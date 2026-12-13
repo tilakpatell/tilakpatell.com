@@ -67,6 +67,7 @@
   --hud-accent: var(--dm-0);
   --hud-accent-ink: var(--dm-3);
   --hud-radius: 0;
+  --hud-pill: 0;
   --hud-border: 3px solid var(--dm-0);
   --hud-shadow: 4px 4px 0 var(--dm-1);
   --hud-face: var(--dm-font);
@@ -105,8 +106,8 @@
 .dm-turn .dm-chip { font-size: 0.8rem; padding: 0.35rem 0.5rem; }
 
 /* the one Menu: a pixel box under its button */
-.dm-menu .hud-menu-list { min-width: 15rem; padding: 0.35rem; border-radius: 0; }
-.dm-menu .hud-menu-list > * { padding: 0.6rem 0.6rem; border-radius: 0; font: 400 var(--dm-text)/1.5 var(--dm-font); text-transform: uppercase; }
+.dm-menu .hud-menu-list { min-width: 15rem; padding: 0.35rem; }
+.dm-menu .hud-menu-list > * { padding: 0.6rem 0.6rem; font: 400 var(--dm-text)/1.5 var(--dm-font); text-transform: uppercase; }
 .dm-menu .hud-menu-list > :is(button, a):hover, .dm-menu .hud-menu-list > :is(button, a):focus-visible { background: var(--dm-2); }
 .dm-menu .hud-menu-list b { font-weight: 400; }
 .dm-menu .hud-menu-list [aria-pressed='false'] { color: var(--dm-1); }

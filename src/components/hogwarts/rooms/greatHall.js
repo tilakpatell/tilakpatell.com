@@ -17,6 +17,7 @@
 //   (sky: ceiling.js’s skyAt() shape, from the grounds’ clock; hour alone works too)
 
 import * as THREE from 'three';
+import { registerSpeaker } from '../play/speakers';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createRoomKit, countOf, instanced } from './kit';
 import { HALL, HIGH_TABLE, hallPlan, seatLift } from './plan/greatHall';
@@ -236,9 +237,18 @@ function people(rt, plan, { tier }) {
   const hash = (i) => ((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
   const spots = plan.seats.filter((s, i) => hash(i) < fill).map((s) => ({ at: s.at, yaw: s.yaw, tag: s.house }));
   const crowd = createCrowd({ rt, spots, bodies: CROWD, clips: { idle: 'sit.idle', cheer: 'sit.cheer' }, tier });
+  let seats = [];
+  let open = true;
+  crowd.ready.then((ok) => {
+    if (!ok || !open) return;
+    seats = crowd.places.map((p) => registerSpeaker(rt, crowd.group, {
+      id: `hall-seat-${p.at.join('-')}`, name: `${p.tag[0].toUpperCase() + p.tag.slice(1)} student`,
+      greet: () => crowd.cheer((seat) => seat === p, 2),
+    }, [p.at[0], p.at[1] + 0.6, p.at[2]]));
+  });
   const staff = plan.staff.map((s, i) => {
     // (no ink hull up here: it draws each figure twice, and from the hall’s floor the line doesn’t read)
-    const f = figure(s.who, { rt, seed: i + 3, ink: false });
+    const f = figure(s.who, { rt, speaker: { id: s.who }, seed: i + 3, ink: false });
     f.group.position.set(s.at[0], HALL.dais.height, s.at[2] + 0.12);
     f.set({ base: i % 3 === 1 ? 'sit.talk' : 'sit.idle' });
     return f;
@@ -281,6 +291,8 @@ function people(rt, plan, { tier }) {
       for (const f of staff) f.tick(dt);
     },
     dispose() {
+      open = false;
+      seats.forEach((remove) => remove());
       crowd.dispose();
       bookGeo.dispose();
       bookMat.dispose();

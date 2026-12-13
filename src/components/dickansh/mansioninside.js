@@ -93,22 +93,23 @@ export function buildInside(kit, scene, { detail = 'high' } = {}) {
 
   // underfoot: marble through the rooms, the doorways’ thresholds, the foyer’s border in granite
   const R = ROOMS;
-  for (const room of [R.foyer, R.living, R.alcove, R.dining, R.sweets, R.kitchen]) floor(marble, room, G + 0.004);
+  // (8 mm proud of the slab: three depth steps from the overview, 80 m off at near 0.15, where 4 mm was under two)
+  for (const room of [R.foyer, R.living, R.alcove, R.dining, R.sweets, R.kitchen]) floor(marble, room, G + 0.008);
   for (const t of [
     [-1.9, 1.9, HOUSE.front - HOUSE.t, HOUSE.front],
     [-7.15, -6.85, -38, -34],
     [6.85, 7.15, -38, -34],
     [13, 15, -41.15, -40.85],
   ])
-    box(granite, t, G - 0.02, G + 0.012);
+    box(granite, t, G - 0.02, G + 0.016);
   for (const [x0, x1, z0, z1] of [
     [-6.3, 6.3, -38.35, -38.15],
     [-6.3, 6.3, -33.15, -32.95],
     [-6.3, -6.1, -38.35, -32.95],
     [6.1, 6.3, -38.35, -32.95],
   ])
-    box(granite, [x0, x1, z0, z1], G, G + 0.008);
-  kit.addGeo(floorPlane(3.5, 3.5, 3.5), kolam, { p: [0, G + 0.012, -36.4] });
+    box(granite, [x0, x1, z0, z1], G, G + 0.013); // (5 mm over the marble)
+  kit.addGeo(floorPlane(3.5, 3.5, 3.5), kolam, { p: [0, G + 0.016, -36.4] });
   const rugTex = kit.keep(rugTexture());
   const rug = kit.mat('rug', { map: rugTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: rugTex, emissiveIntensity: 0.12, polygonOffset: true, polygonOffsetFactor: -2 });
   kit.addGeo(new THREE.PlaneGeometry(8, 5.1).rotateX(-Math.PI / 2), rug, { p: [-17.6, G + 0.014, -41], r: [0, Math.PI / 2, 0] });

@@ -57,7 +57,7 @@ export const MODELS = {
   // (ultra: made again as the stepped terraces round an open court, scripts/meshy-galaxy-ultra.mjs)
   cloudplaza: { made: 'meshy', as: "Cloud City's plaza terraces", metres: 48, along: 'x', hero: true, ultra: { tris: 79998, tex: 8192 } },
   dexdiner: { made: 'meshy', as: "Dex's Diner", metres: 22, along: 'x', solids: 'built' },
-  club: { made: 'meshy', as: 'the Outlander Club', metres: 24, along: 'x', solids: 'built' },
+  club: { made: 'meshy', as: 'the Outlander Club', metres: 24, along: 'x' },
   republica: { made: 'meshy', as: '500 Republica', metres: 330, along: 'y' },
   // Coruscant: a skyscraper of Galactic City
   corutower: { made: 'meshy', as: 'the towers of Galactic City', metres: 220, along: 'y' },

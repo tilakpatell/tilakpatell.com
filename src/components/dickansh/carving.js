@@ -15,7 +15,7 @@
 // panelUV(geo, cell) → the box geometry with every face showing panel `cell`
 
 import * as THREE from 'three';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { reliefOf } from './surfaces';
 import { rng } from './textures';
 
@@ -55,7 +55,7 @@ function stone(height, seed) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = anisotropyFor(8);
+  t.anisotropy = anisoFor('ground');
   return t;
 }
 

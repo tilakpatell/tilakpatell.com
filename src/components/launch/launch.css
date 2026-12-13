@@ -330,6 +330,9 @@
    launch's white clears onto it; over the page and the map's own veil. */
 .launch-arrive { position: fixed; z-index: calc(var(--z-cover) + 3); inset: 0; background: #04050a; color: var(--text); opacity: 1; transition: opacity 0.45s ease; }
 .launch-arrive.is-done { opacity: 0; pointer-events: none; }
+/* (while it's up, its card is the map's loading card: the map's own under it,
+   UniverseMap's, showed through its fade at another place, a second card) */
+html[data-arriving] .loading-veil.universe-loading { opacity: 0; transition: none; }
 .launch-arrive:focus { outline: none; } /* (it holds the focus for its links: nothing to ring) */
 .launch-arrive :focus-visible { outline: 2px solid var(--saber); outline-offset: 3px; }
 .launch-arrive .launch-arrive-veil { --veil-at: center; right: calc(var(--rim-in) + 24px); background: transparent; }

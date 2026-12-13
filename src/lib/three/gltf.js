@@ -34,6 +34,7 @@ import { fitTextures, sharpenTree } from './textures';
 import { basisUp, meshoptUp } from './wasmDecoders.js';
 import { loadBytes } from '../assetLoad';
 import { features } from '../wasm/features.js';
+import { makeCanvas } from '../canvas';
 
 let loader = null;
 let ktx2 = null; // the KTX2Loader, once something has needed it
@@ -153,7 +154,7 @@ export const COMPRESSED = ['WEBGL_compressed_texture_astc', 'WEBGL_compressed_te
 export function probeRenderer(doc = typeof document !== 'undefined' ? document : null) {
   let gl = null;
   try {
-    const canvas = doc.createElement('canvas');
+    const canvas = doc ? doc.createElement('canvas') : makeCanvas(1, 1);
     const ask = { failIfMajorPerformanceCaveat: false, powerPreference: 'high-performance' };
     gl = canvas.getContext('webgl2', ask) ?? canvas.getContext('webgl', ask);
   } catch {
@@ -385,13 +386,21 @@ export function tune(material, { roughness = null, metalness = null, metalNames 
 
 // The hero ships' finish (universe/shipModels.js): a clay-looking export
 // read as paint over metal. The paint a satin, 0.42 to 0.6 rough (the top
-// low enough that the key makes a real highlight on the hull), a tenth
-// metallic; the parts named as metal (not the hull or its plates, which are
-// painted on a ship) 0.65; and the space round it in the hull a little
-// brighter than the scene's own, 1.3, so the hull catches the stars.
+// low enough that the key makes a real highlight on the hull), and not
+// metallic at all: paint is a dielectric, its glint the 4% of three's
+// default reflectance (and F90's toward a grazing angle, lib/three/light/finish.js),
+// as Battlefront II's generic object preset has it (metallic 0, reflectance
+// 0.5: F0 = 0.16 × 0.5² = 0.04; the owner's bf2-web,
+// WebPort/validation/2026-10-16-pbr-material-models; a tenth metallic, as it
+// was, only darkened the paint and tinted its glint); the parts named as
+// metal (not the hull or its plates, which are painted on a ship) 0.65; and
+// the space round it in the hull a little brighter than the scene's own,
+// 1.3, so the hull catches the stars. (That last only where a material wears
+// an environment of its own, a station's inside: three r186 gives one lit by
+// scene.environment the scene's environmentIntensity, whatever its own.)
 export const SHIP_PROFILE = {
   roughness: [0.42, 0.6],
-  metalness: { metal: 0.65, paint: 0.1 },
+  metalness: { metal: 0.65, paint: 0 },
   metalNames: /metal|steel|iron|chrome|gold|silver|brass|copper|alumin|titan|trim|engine|exhaust|thruster|nozzle|gun|cannon|barrel|pipe/i,
   envMapIntensity: 1.3,
   // The hull's light (livery.js reads it): the key at full, the rim at a

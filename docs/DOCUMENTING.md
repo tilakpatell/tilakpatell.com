@@ -7,7 +7,7 @@ Four rules come before the shapes:
 1. **A page is a map, not a copy.** It says which file owns what, what is tested, what is saved, how to check it, and where the design is. It points at the code; it does not repeat it.
 2. **One fact, one home.** A fact is written in the one page the table below gives it, and linked from anywhere else that needs it.
 3. **A doc that stops being true is fixed or removed** in the pull request that made it untrue. The dated records are the exception: a decision, a design, a research note or an evidence folder says what was true on its day, and is answered by a new entry, never rewritten.
-4. **A living page fits one read** ([below](#a-page-fits-one-read)). What is read whole is short enough to be; what is only ever searched, the record of what landed, is kept apart.
+4. **A living page fits one read** ([below](#a-page-fits-one-read)). What is read whole is short enough to be; what is only ever searched, the record of what landed and the decisions’ index, is kept apart.
 
 ## Which page a change writes
 
@@ -83,7 +83,7 @@ A session that lands work moves its line from “Left” to the end of the area�
 
 ## A page fits one read
 
-A session learns a living page by reading it, and one read hands back so much and no more (Claude Code’s Read stops at 25,000 tokens). A page past that is read in pieces, or half read and taken for whole. So every living page (the entry files; the pages straight under `docs/`; the map’s parts; `health/`, `assets/` and `stack/`; the decisions’ index; the hand-offs) stays under 60,000 bytes, about 20,000 tokens. `doc-size` (`scripts/health/doc-size.mjs`) counts the pages over, at a budget of 0.
+A session learns a living page by reading it, and one read hands back so much and no more (Claude Code’s Read stops at 25,000 tokens). A page past that is read in pieces, or half read and taken for whole. So every living page (the entry files; the pages straight under `docs/`; the map’s parts; `health/`, `assets/` and `stack/`; the hand-offs) stays under 64,000 bytes, about 24,000 tokens at the 2.65 bytes a token these pages run ([the decision](decisions/2026-12-08-a-page-is-64000-bytes.md)). `doc-size` (`scripts/health/doc-size.mjs`) counts the pages over, at a budget of 0. The decisions’ index is the exception: it only grows, a row a decision, and is searched for the decision you want rather than read whole, so it has no cap ([the decision](decisions/2026-12-11-the-decisions-index-has-no-size-cap.md)).
 
 A page that outgrows it is split where it divides, never trimmed of what is still true:
 
@@ -117,7 +117,7 @@ The same script answers at every gate: `scripts/docs-check.mjs` (the change) and
 | the tree: `node scripts/docs-check.mjs --tree` | an entry file that stops pointing at the rule pages, or `AGENTS.md` and `CLAUDE.md` that say different things; a file under `docs/` the map does not name; a decision without its four sections, its row, or out of date order; the map’s index missing a part or holding entries; an entry in a part outside a group or out of path order; `doc-map`, `doc-paths` or `doc-size` over budget | the `CI` job and the `Docs` check on every pull request; the deploy; `npm test` (`docs/docs.test.js`); a warning before a push |
 | `doc-map` (`scripts/health/doc-map.mjs`) | a folder under `src/` with no entry in the map (`docs/architecture/`; budget 0) | the tree, and `node scripts/health.mjs --check` |
 | `doc-paths` (`scripts/health/doc-paths.mjs`) | more missing files named by the living docs than its budget; the count only falls | the same |
-| `doc-size` (`scripts/health/doc-size.mjs`) | a living page over one read, 60,000 bytes (budget 0) | the same |
+| `doc-size` (`scripts/health/doc-size.mjs`) | a living page over one read, 64,000 bytes (budget 0) | the same |
 | `stack-pages` | a package with no page | `node scripts/health.mjs --check` |
 | `docs/stack/stack.test.js` | a stack page off its template, or naming a file that is gone | `npm test` |
 | the Claude Code hook as a turn ends | code changed with no page and no line, said once a turn | every Claude Code session |

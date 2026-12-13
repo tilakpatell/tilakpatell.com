@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adoptable, madeFor, recoverNow, sameProps, wants3D, watchNear } from './useWorld';
+import { adoptable, firstStatus, madeFor, recoverNow, sameProps, wants3D, watchNear } from './useWorld';
 
 // A page mounting a module finds a world of that module already on the
 // runtime: one handed over to it (adopt it), or one made for something else
@@ -129,5 +129,25 @@ describe('whether a page draws in 3D', () => {
     expect(wants3D(true, false, true)).toBe(true);
     expect(wants3D(false, true, true)).toBe(false);
     expect(wants3D(false, true)).toBe(false);
+  });
+});
+
+describe('a page’s status before it has heard the runtime', () => {
+  const mine = { id: 'mine' };
+  const theirs = { id: 'theirs' };
+  it('is the runtime’s while the world up, or being made, is this page’s', () => {
+    expect(firstStatus({ current: { module: mine }, loading: null, status: 'on' }, mine)).toBe('on');
+    expect(firstStatus({ current: null, loading: mine, status: 'loading' }, mine)).toBe('loading');
+  });
+  it('is loading while another world is up or being made, whatever that one says', () => {
+    expect(firstStatus({ current: { module: theirs }, loading: null, status: 'on' }, mine)).toBe('loading');
+    expect(firstStatus({ current: null, loading: theirs, status: 'loading' }, mine)).toBe('loading');
+    expect(firstStatus({ current: { module: theirs }, loading: null, status: 'lost' }, mine)).toBe('loading');
+  });
+  it('with none up, is the runtime’s, but for another world’s failure', () => {
+    expect(firstStatus({ current: null, loading: null, status: 'idle' }, mine)).toBe('idle');
+    expect(firstStatus({ current: null, loading: null, status: 'failed', failure: { world: 'theirs' } }, mine)).toBe('loading');
+    expect(firstStatus({ current: null, loading: null, status: 'failed', failure: { world: 'mine' } }, mine)).toBe('failed');
+    expect(firstStatus({ current: null, loading: null, status: 'slow' }, mine)).toBe('slow');
   });
 });

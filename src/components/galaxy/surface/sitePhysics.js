@@ -24,6 +24,8 @@
 //   floorBody(floor, surface?) → desc | null             (pure)
 //   surfaceOf(materials, book, hit) → { tag, friction, restitution } | null   (pure)
 //   cellsAround([x, z], cell, ring) → Set<"cx,cz">   (pure)
+//   slabbed(floor) → bool: a floor a level's engine is given as a slab (pure)
+//   createFloorSlabs({ physics, world }) → { update(), stats(), dispose() }
 //   createSitePhysics({ physics, world, materials, book, cell = CELL, ring = RING }) →
 //     { update([x, z]), stats() → { cells, heightfields, solids, floors }, dispose() }
 
@@ -85,6 +87,52 @@ export function cellsAround([x, z], cell = CELL, ring = RING) {
   const cz = cellOf(z, cell);
   for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) out.add(keyOf(cx + i, cz + j));
   return out;
+}
+
+// A level's engine (level/levelPhysics.js) has the level's own shapes, and
+// nothing of the floors the site and its props lay over it: Kamino's parade
+// pad, its walkways and bridges, a skybridge, a kpad. The soldier's body
+// (playerBody.js) fell through each and was set back under it, over and
+// over. These are given to it as slabs, as a world without a level gets
+// them, and followed as the placer adds them and as they go `off`; the
+// level's own (`level:` tags, lib/level/collision.js's, from its bounds)
+// are left to its shapes.
+export const slabbed = (f) => !String(f?.tag ?? '').startsWith('level:');
+
+export function createFloorSlabs({ physics, world }) {
+  const floors = new Map(); // floor → Body
+  let seen = 0;
+  let disposed = false;
+  return {
+    update() {
+      if (disposed) return;
+      const fl = world.floors ?? [];
+      for (; seen < fl.length; seen++) {
+        const f = fl[seen];
+        if (!slabbed(f) || floors.has(f)) continue;
+        const desc = floorBody(f);
+        if (!desc) continue;
+        let body = null;
+        try {
+          body = physics.add(desc);
+        } catch {
+          body = null; // (a shape the engine won't build: the rest still go in)
+        }
+        if (body) floors.set(f, body);
+      }
+      for (const [f, body] of floors) {
+        body.enable?.(!f.off);
+        if (f.moves && body.body?.setNextKinematicTranslation) body.body.setNextKinematicTranslation({ x: f.x, y: f.y - SLAB / 2, z: f.z });
+      }
+    },
+    stats: () => ({ floors: floors.size }),
+    dispose() {
+      if (disposed) return;
+      for (const body of floors.values()) physics.remove(body);
+      floors.clear();
+      disposed = true;
+    },
+  };
 }
 
 export function createSitePhysics({ physics, world, materials = null, book = null, cell = CELL, ring = RING }) {

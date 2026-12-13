@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
 import '../../styles/lazy/cybertron.css';
+import { discOf, shade, TH, TW } from './flatPlanet';
 
 // Cybertron, turning slowly: a planet plated in metal, scored with glowing
 // circuitry and burning in places from the war. `side` sets the energon
@@ -39,9 +40,6 @@ const FIRES = 22;
 const BASE = { autobot: 0.6, decepticon: 1 }; // each side's own war (./skin.js), at which 14 fires burn
 const firesOf = (side, state) => Math.max(3, Math.min(FIRES, Math.round((14 * (state?.war ?? BASE[side] ?? 0.6)) / (BASE[side] ?? 0.6))));
 const lightsOf = (state) => Math.max(0.3, Math.min(2, state?.cities ?? 1));
-
-const TW = 1024;
-const TH = 512;
 
 function rng(seed) {
   let s = seed >>> 0 || 1;
@@ -161,10 +159,8 @@ function Planet2D({ side = 'autobot', state = null, className = '' }) {
     const tex = paint(side, burning, lights);
     const still = prefersReducedMotion();
     let size = 0;
-    let map = null; // per pixel inside the disc: texture u, v row, light
+    let map = null; // the disc's pixels: where each reads the texture, its light (./flatPlanet.js)
     let img = null;
-    const light = [-0.55, -0.45, 0.7];
-    const ll = Math.hypot(...light);
     const setup = () => {
       const css = cv.clientWidth;
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
@@ -172,23 +168,7 @@ function Planet2D({ side = 'autobot', state = null, className = '' }) {
       cv.width = size;
       cv.height = size;
       img = ctx.createImageData(size, size);
-      const R = size * 0.4;
-      const c = size / 2;
-      const cells = [];
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const nx = (x - c) / R;
-          const ny = (y - c) / R;
-          const d2 = nx * nx + ny * ny;
-          if (d2 > 1) continue;
-          const nz = Math.sqrt(1 - d2);
-          const u = Math.atan2(nx, nz) / (Math.PI * 2) + 0.5;
-          const v = Math.min(TH - 1, Math.max(0, Math.floor((0.5 + Math.asin(ny) / Math.PI) * TH)));
-          const lit = Math.max(0, (nx * light[0] + ny * light[1] + nz * light[2]) / ll);
-          cells.push((y * size + x) * 4, u, v, 0.12 + lit * 0.95, Math.pow(1 - nz, 3));
-        }
-      }
-      map = Float32Array.from(cells);
+      map = discOf(size);
     };
     setup();
 
@@ -203,20 +183,7 @@ function Planet2D({ side = 'autobot', state = null, className = '' }) {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
       if (!still) spin = (spin + dt * 0.012) % 1;
-      const d = img.data;
-      d.fill(0);
-      const flick = 0.85 + 0.15 * Math.sin(now / 140);
-      for (let i = 0; i < map.length; i += 5) {
-        const p = map[i];
-        const tu = Math.floor(((map[i + 1] + spin) % 1) * TW);
-        const t = (map[i + 2] * TW + tu) * 4;
-        const lit = map[i + 3];
-        const rim = map[i + 4];
-        d[p] = Math.min(255, tex.albedo[t] * lit + tex.glow[t] * flick + rim * 60);
-        d[p + 1] = Math.min(255, tex.albedo[t + 1] * lit + tex.glow[t + 1] * flick + rim * 110);
-        d[p + 2] = Math.min(255, tex.albedo[t + 2] * lit + tex.glow[t + 2] * flick + rim * 170);
-        d[p + 3] = 255;
-      }
+      shade(img.data, map, tex.albedo, tex.glow, spin, 0.85 + 0.15 * Math.sin(now / 140));
       ctx.putImageData(img, 0, 0);
       // explosions now and then, flaring and fading on the near side
       if (!still && Math.random() < dt * 0.6 * (burning / 14)) {

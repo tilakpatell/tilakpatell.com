@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { layoutSceneLabels } from './sceneLabels';
+import { NOSE_CLEAR, layoutSceneLabels, noseClear } from './sceneLabels';
 
 const mark = (id, x, y, props = {}) => ({ id, x, y, r: 8, w: 72, h: 44, label: true, station: true, priority: 1, ...props });
 
@@ -47,5 +47,29 @@ test('keeps a name on its previous side while that side has room', () => {
   const station = mark('home', 150, 150);
   const previous = new Map([[station.id, 'left']]);
   expect(layoutSceneLabels([station], { rect, previous }).get(station.id).side).toBe('left');
-  expect(layoutSceneLabels([station], { rect: { ...rect, x: 100 }, previous }).get(station.id).side).toBe('down');
+  // (no room on the left: in flight, beside it on the right, as a tag)
+  expect(layoutSceneLabels([station], { rect: { ...rect, x: 100 }, previous }).get(station.id).side).toBe('right');
+});
+
+test('in flight puts a name beside its place, right then left, as a generated place’s tag', () => {
+  const rect = { x: 0, y: 0, w: 1280, h: 720 };
+  const world = mark('rickmorty', 600, 200, { station: false, r: 14, w: 110, h: 28 });
+  expect(layoutSceneLabels([world], { rect }).get(world.id)).toMatchObject({ side: 'right', off: false });
+  const edge = { ...world, x: 1200 };
+  expect(layoutSceneLabels([edge], { rect }).get(edge.id)).toMatchObject({ side: 'left', off: false });
+});
+
+test('keeps every name off the nose’s reticle', () => {
+  const rect = { x: 0, y: 0, w: 1280, h: 720 };
+  // (the world aimed at just up and to the left of the reticle, its name where it would have stood on it)
+  const reticle = noseClear(640, 300);
+  expect(reticle).toEqual({ x0: 640 - NOSE_CLEAR.side, y0: 300 - NOSE_CLEAR.up, x1: 640 + NOSE_CLEAR.side, y1: 300 + NOSE_CLEAR.down });
+  const world = mark('starwars', 600, 290, { station: false, r: 14, w: 96, h: 28 });
+  const free = layoutSceneLabels([world], { rect }).get(world.id);
+  const box = (p) => ({ x0: world.x + p.dx, y0: world.y + p.dy, x1: world.x + p.dx + p.w, y1: world.y + p.dy + p.h });
+  const hits = (b) => b.x0 < reticle.x1 && reticle.x0 < b.x1 && b.y0 < reticle.y1 && reticle.y0 < b.y1;
+  expect(hits(box(free))).toBe(true);
+  const kept = layoutSceneLabels([world], { rect, signs: [reticle] }).get(world.id);
+  expect(kept.off).toBe(false);
+  expect(hits(box(kept))).toBe(false);
 });

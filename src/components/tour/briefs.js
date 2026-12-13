@@ -315,42 +315,26 @@ export const BRIEFS = {
     {
       id: 'hello',
       title: 'Invincible',
-      text: `${ABOUT['/invincible']} Think, Mark!, the game, is on the page too.`,
+      text: ABOUT['/invincible'],
     },
     {
-      id: 'fly',
-      title: 'Flying',
-      text: 'You fly the way you’re looking. Past about 430 km/h the air breaks with a boom.',
-      keys: [
-        ['W A S D', 'Fly (walk, on the ground)'],
-        ['Space', 'Up (and take off)'],
-        ['C', 'Down (and land)'],
-        ['Shift', 'Flat out'],
-        ['Drag / ← ↑ ↓ →', 'Look round'],
-      ],
-      touch: [
-        ['Stick', 'Fly'],
-        ['Up', 'Up'],
-        ['Down', 'Down'],
-        ['Boost', 'Flat out'],
-      ],
+      id: 'hit',
+      title: 'Hit it',
+      text: 'Click the sky behind the title, or press Hit it. Every hit cracks it a little more; twelve and it breaks.',
+      keys: [['Click', 'Hit the page there']],
+      touch: [['Tap', 'Hit the page there']],
     },
     {
-      id: 'act',
-      title: 'Punching and places',
-      text: 'A little way off, Mark lunges. Come down fast and the street cracks.',
-      keys: [
-        ['J / F / Click', 'Punch'],
-        ['E', 'Go in at a place'],
-      ],
-      touch: [['Punch', 'Punch']],
+      id: 'versus',
+      title: 'Who wins?',
+      text: 'Pick two from the files and press Fight, or let the page pick: three rounds, two to win.',
     },
     {
-      id: 'goal',
-      title: 'Where to start',
-      text: 'Dad’s rings start over the street outside the house: ten of them to the Guardians’ hall, against the clock. Cecil, at the GDA, has a job. Keep climbing and you reach space.',
+      id: 'run',
+      title: 'The run',
+      text: 'Drag through all 144 issues, trade by trade, and see what happens where. Then take the quiz.',
     },
-    help('the city'),
+    help('the page'),
   ],
   '/hogwarts': [
     {
@@ -631,6 +615,39 @@ export const BRIEFS = {
       ],
     },
     help('C-137'),
+  ],
+  '/curve': [
+    {
+      id: 'hello',
+      title: 'The Central Finite Curve',
+      text: ABOUT['/curve'],
+    },
+    {
+      id: 'fly',
+      title: 'Flying',
+      text: 'Throttle up and steer; boost to go fast. The wall turns you back at the edge.',
+      keys: [
+        ['W S', 'Throttle'],
+        ['A D', 'Roll'],
+        ['← ↑ ↓ →', 'Steer the nose'],
+        ['Space / Shift', 'Boost'],
+      ],
+      touch: [
+        ['Stick', 'Steer'],
+        ['Go / Boost', 'Hold to fly, and to go fast'],
+      ],
+    },
+    {
+      id: 'portal',
+      title: 'The portal gun',
+      text: 'J picks a place and opens a portal ahead: fly through it and you’re beside it. Come in slow and E lands you there. U opens the portal home.',
+      keys: [
+        ['J', 'Portal to a place'],
+        ['E', 'Land'],
+        ['U', 'Portal home'],
+      ],
+    },
+    help('the Curve'),
   ],
   '/c-137/citadel': [
     {

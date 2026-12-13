@@ -34,17 +34,27 @@ export function climateOf(spec) {
 
 export const biomeWeights = (spec, x, z) => weightsAt(spec.biomes, ...climateOf(spec)(x, z));
 
+// (one array a call, filled and divided in place: a leaf asks this of every
+// vertex, and the map-and-map it was cost half its time in arrays; the same
+// sums in the same order, so the same bits, Math.hypot kept for it)
 export function weightsAt(biomes, t, m) {
-  const w = biomes.map((b) => 1 - smoothstep(b.reach * 0.6, b.reach, Math.hypot(t - b.at[0], m - b.at[1])));
+  const n = biomes.length;
+  const w = new Array(n);
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const b = biomes[i];
+    const v = 1 - smoothstep(b.reach * 0.6, b.reach, Math.hypot(t - b.at[0], m - b.at[1]));
+    w[i] = v;
+    sum += v;
+  }
   // The first biome takes what the others leave of 1, so where they fade
   // out it fades in. Normalising alone would make one biome's last sliver
   // of weight a whole 1 at the edge of its reach, and the land would step
   // from its stack to the first's in a metre: a cliff a hundred metres high.
-  let sum = 0;
-  for (const v of w) sum += v;
   if (sum < 1) {
     w[0] += 1 - sum;
     sum = 1;
   }
-  return w.map((v) => v / sum);
+  for (let i = 0; i < n; i++) w[i] /= sum;
+  return w;
 }

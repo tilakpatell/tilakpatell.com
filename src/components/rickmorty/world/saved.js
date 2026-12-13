@@ -13,12 +13,14 @@
 //     royDone() → Roy's tasks from what Roy keeps
 //     readBest() → the best age as Roy so far, or null
 //     postersRead() → the posters read, the ones there are
+//     keepBest(game, value) → a run kept on the arcade's board (tp-c137-arcade, ./arcadeBests.js)
 //   }
 
 import { keptOver } from '../../../lib/kept';
 import { TASKS } from './rules';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS } from './town/plan';
+import { arcadeBests } from './arcadeBests';
 
 export const DONE = 'tp-c137-done';
 export const ROY = 'tp-c137-roy';
@@ -51,5 +53,6 @@ export function saved(store) {
     const more = [...royDone(), ...(postersRead().length === POSTER_IDS.size ? ['posters'] : [])].filter((id) => !d.includes(id));
     return more.length ? addDone(d, ...more) : d;
   };
-  return { readDone, addDone, startDone, royDone, readBest, postersRead };
+  const keepBest = (id, value, path) => arcadeBests(store).keep(id, value, path);
+  return { readDone, addDone, startDone, royDone, readBest, postersRead, keepBest };
 }

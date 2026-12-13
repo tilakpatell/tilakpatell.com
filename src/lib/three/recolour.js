@@ -20,6 +20,7 @@
 //     null where there's no canvas (Node) or the pixels can't be read
 
 import * as THREE from 'three';
+import { hasCanvas, makeCanvas } from '../canvas';
 
 export const REF = 0.25; // (a map's mean until it's measured: a mid leaf green's)
 const LUMA = [0.2126, 0.7152, 0.0722];
@@ -76,13 +77,11 @@ export function recolour(material, colour, { ref = REF } = {}) {
 }
 
 export function measureMap(texture, { cut = 0.3 } = {}) {
-  if (!texture?.isTexture || typeof document === 'undefined') return null;
+  if (!texture?.isTexture || !hasCanvas()) return null;
   const img = texture.source?.data ?? texture.image;
   if (!(img?.width > 0 && img?.height > 0)) return null;
   try {
-    const c = document.createElement('canvas');
-    c.width = SIDE;
-    c.height = SIDE;
+    const c = makeCanvas(SIDE, SIDE);
     const ctx = c.getContext('2d');
     ctx.drawImage(img, 0, 0, SIDE, SIDE);
     return meanLuma(ctx.getImageData(0, 0, SIDE, SIDE), { cut });

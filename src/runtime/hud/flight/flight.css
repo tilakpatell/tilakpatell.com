@@ -267,6 +267,8 @@
    .galaxy-page. */
 .fc-speed > span { background: linear-gradient(90deg, #ffd36a, #fff2c4); }
 .fc-speed[data-boost] > span { background: linear-gradient(90deg, #ff9a3d, #ffe08a); box-shadow: 0 0 10px rgb(255 170 60 / 0.7); }
+/* the throttle set (the flight settings' Set it): a tick on the bar at the speed it holds */
+.fc-speed[data-set]::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--set, 0) * 100% - 1px); width: 2px; border-radius: 1px; background: #9ef3ff; box-shadow: 0 0 4px rgb(158 243 255 / 0.8); }
 .fc-target { min-width: 160px; } /* (mostly "No target · T": room for the arms block beside it) */
 .fc-target-name { overflow: hidden; max-width: 200px; text-overflow: ellipsis; white-space: nowrap; }
 .fc-target-hp > span { background: linear-gradient(90deg, #ff5a4a, #ffb08a); }
@@ -313,6 +315,8 @@
 @media (pointer: coarse), (max-width: 767px) {
   /* (the kit makes the cluster the map's box and puts the deflectors in the left column; the radar goes beside them) */
   .fc-target, .fc-speed, .fc-sub { display: none; }
+  /* (but a throttle set, a keyboard's or a controller's on a tablet: its bar and its mark, under the deflectors) */
+  .fc-speed[data-set] { display: block; }
   .fc-radar-place { position: absolute; left: calc(var(--hud-edge, 12px) + 54px); bottom: 66px; width: 76px; height: 76px; }
 }
 @media (max-width: 767px) {

@@ -354,6 +354,33 @@ describe('an environment that changes (a game\u2019s sky swapped for another)', 
     expect(house.uniforms.uLookRef.value.r).toBeCloseTo(2, 3);
   });
 
+  it('keeps a world’s own shade, pinned, until it hands it back to the sky', () => {
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 0);
+    scene.add(sun);
+    const pic = (v) => new THREE.DataTexture(new Float32Array([v, v, v, 1, v, v, v, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType);
+    const env = { texture: pic(0.5), intensity: 1 };
+    const house = houseOn({ renderer: { toneMappingExposure: 1 }, scene, sun, env });
+    const fromSky = house.uniforms.uLookShadow.value.clone();
+    house.shade(0x202040);
+    env.intensity = 2;
+    house.follow();
+    const own = new THREE.Color(0x202040);
+    expect(house.uniforms.uLookShadow.value.equals(own)).toBe(true);
+    house.shade(null);
+    env.intensity = 1;
+    house.follow();
+    expect(house.uniforms.uLookShadow.value.equals(fromSky)).toBe(true);
+  });
+
+  it('starts pinned when its look gives a shadow', () => {
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 0);
+    const pic = new THREE.DataTexture(new Float32Array([1, 1, 1, 1, 1, 1, 1, 1]), 2, 1, THREE.RGBAFormat, THREE.FloatType);
+    const house = houseOn({ renderer: { toneMappingExposure: 1 }, scene, sun, env: { texture: pic, intensity: 1 }, look: { shadow: 0x334455 } });
+    expect(house.uniforms.uLookShadow.value.equals(new THREE.Color(0x334455))).toBe(true);
+  });
+
   it('reads the level lib/hdri measured off a PMREM’s source, which has no pixels of its own', () => {
     const pmrem = new THREE.Texture();
     expect(envLevel(pmrem)).toBe(null);

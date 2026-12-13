@@ -353,10 +353,12 @@ export const PROPS = {
       // (battered rough-stone sides, not a box)
       part(
         loft([
-          { z: -5, pts: trap8(20, 16, 22, 0.6, 11) },
-          { z: 5, pts: trap8(20, 16, 22, 0.6, 11) },
+          { z: -5, pts: trap8(20, 16, 17, 0.6, 8.5) },
+          { z: 5, pts: trap8(20, 16, 17, 0.6, 8.5) },
         ]),
-        { color: '#9d6b60', to: 'adobe' },
+        // (the keep's own weathered stone: it read as a pink slab stood
+        // against the model, 22 m of it, in the first colour)
+        { color: '#8b745e', to: 'adobe' },
       ),
       part(box(9, 12, 2), { at: [0, 0, 4.2], color: '#5a3426', to: 'metal' }),
       part(box(9.6, 0.6, 0.6), { at: [0, 12, 5.4], color: '#4a3a2a', to: 'metal' }),

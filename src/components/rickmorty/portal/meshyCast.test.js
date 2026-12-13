@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { disposeTree } from '../../../lib/three/renderer';
-import { assetUrl, createMeshyCast, cullWithin, FOLDERS, heading, INK_TALLEST, SET_PIECES } from './meshyCast';
+import { assetUrl, createMeshyCast, cullWithin, FOLDERS, heading, INK_SINK, INK_TALLEST, SET_PIECES } from './meshyCast';
 import { meshyRig as fixtureRig, swingClip } from '../../../lib/three/meshyRig.fixture';
 
 // a skinned figure 1.8 m tall, as a Meshy rig arrives: its mesh under a
@@ -200,6 +200,8 @@ describe('a Meshy figure’s line', () => {
     }
     // (and none drawn right at the eye: a camera passing through a figure sees through it)
     expect(inks[0].material.customProgramCacheKey()).toContain('near-0.60');
+    // (and set back behind the figure, so the line never comes up through its creases)
+    expect(inks[0].material.customProgramCacheKey()).toContain(`sink-${(0.01 * INK_SINK).toFixed(4)}`);
     let freed = 0;
     for (const h of inks) h.material.addEventListener('dispose', () => (freed += 1));
     c.release();

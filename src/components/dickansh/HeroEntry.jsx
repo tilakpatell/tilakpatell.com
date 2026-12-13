@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RiCloseLine } from 'react-icons/ri';
 import { soundOn } from '../../lib/audio';
 import { local } from '../../lib/hooks';
@@ -18,6 +19,9 @@ import PartyWall from './PartyWall';
 import { FINALE, massAfter, massFire } from './mass';
 import { MELA } from './melaplan';
 import { PARTY_PLACES, placeIdOf } from './ways';
+import { readPad, typing } from '../games/pad';
+import { createWorldPad, partyPadAction } from './pad';
+import { LAST_RANK } from './tiffin/menu';
 
 import './hero.css';
 import './party.css';
@@ -27,8 +31,9 @@ import './party.css';
 // (./herobeat.js), the boom, the real entry (the birthday video’s 2:30 to
 // 3:55, ./HeroReel.jsx), the black bars of the slow motion and its title
 // cards. The party: where to go, what to set off, the birthday video on the
-// stage’s wall (laid over it where the scene says it is, as the picture
-// hall’s is), Dickansh’s playlist (a friend’s for him, ./partymusic.js, first),
+// stage’s wall (laid under the canvas where the scene says it is, the wall a
+// hole it shows through, so whoever stands in front of it is in front of the
+// video, as the picture hall’s is), Dickansh’s playlist (a friend’s for him, ./partymusic.js, first),
 // his speech coming in over it a while after it starts (the music ducked
 // under him, ./SpeechCard.jsx), the interval, and going round it all on
 // foot. The playlist carries on wherever you go in the world, the island too.
@@ -49,7 +54,8 @@ import './party.css';
 // world's menu: 'tiffin' (on foot at its door), 'walk' (on foot) or 'go' (arg: one of ./ways.js's
 // PARTY_PLACES); `walking`: on foot round the party (the scene's
 // 'partywalk'); `exhibits`: the museum as opened, which names the party's
-// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open.
+// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open;
+// `under`: the layer under the canvas, where the wall's player goes.
 
 const W = 1280;
 const H = 720;
@@ -95,7 +101,7 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false, under = null }) {
   // (everyone else on foot at the party, while you are and you're online)
   const players = useWalkOnline({
     exhibits,
@@ -111,6 +117,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [padDock, setPadDock] = useState(false);
+  const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true, or 'station' at one of its stations): the party's plate steps aside, and at a station its rail
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
@@ -162,7 +170,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   };
   useImperativeHandle(ref, () => ({ start, open }));
   useEffect(() => {
-    if (mode !== 'party') setHere('party');
+    if (mode !== 'party') { setHere('party'); setPadDock(false); }
   }, [mode]);
   useEffect(() => {
     if (walking) onEarn?.('afoot');
@@ -224,6 +232,56 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   useEffect(() => {
     if (mode === 'party') reelOver();
   });
+
+  // The active overlay owns the controller. Keep held controls latched until
+  // released when returning to the party, and release only movement we set.
+  const padState = useRef(null);
+  padState.current = { mode, walking, menu, padDock, finding, interval, watching, walkTo, reelOver, onMenu };
+  useEffect(() => {
+    const sample = createWorldPad();
+    let owned = false;
+    let last = performance.now();
+    const release = () => {
+      if (!owned) return;
+      view.current?.party.stick(0, 0);
+      view.current?.party.jump(false);
+      owned = false;
+    };
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const state = padState.current;
+      const party = view.current?.party;
+      const house = party?.tiffin?.peek();
+      const modal = [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
+      const houseOwns = house && (house.mode !== 'walk' || house.job?.summary);
+      const blocked = document.hidden || !document.hasFocus() || typing(document.activeElement) || state.menu || state.padDock || state.finding || state.interval || state.watching || modal || houseOwns || (state.mode !== 'party' && state.mode !== 'hero');
+      const { pad, pressed } = sample(readPad(), blocked);
+      if (!pad || state.mode !== 'party' || !state.walking) release();
+      else if (pad.lx || pad.ly || pad.a || owned) {
+        owned = true;
+        party?.stick(pad.lx ?? 0, -(pad.ly ?? 0));
+        party?.jump(Boolean(pad.a));
+      }
+      if (!pad) return;
+      if (state.mode === 'party' && (pad.rx || pad.ry)) party?.look((pad.rx ?? 0) * dt * 300, (pad.ry ?? 0) * dt * 300);
+      const action = partyPadAction(pressed, { mode: state.mode, walking: state.walking, house, lastRank: LAST_RANK });
+      if (action === 'skip') { state.reelOver(); party?.skip(); }
+      else if (action === 'menu') state.onMenu?.();
+      else if (action === 'dock') setPadDock(true);
+      else if (action === 'back') {
+        if (!party?.tiffin?.back()) {
+          if (state.walking) state.walkTo(false);
+          else view.current?.leave();
+        }
+      } else if (action === 'near' || action === 'owner' || action === 'quit') party?.tiffin.act(action);
+      else if (action === 'walk') state.walkTo(true);
+      else if (action === 'view') party?.first();
+    };
+    const timer = setInterval(tick, 50);
+    return () => { clearInterval(timer); release(); };
+  }, [view]);
 
   // the hype beat, while it’s the music
   useEffect(() => {
@@ -407,14 +465,16 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     setMusic(m);
   };
   const title = phase ? TITLES[cue?.title] : null;
+  // (the wall's player, under the canvas where there's a layer for it)
+  const stage = partying ? (
+    <div className="hx-stage" aria-hidden={mode === 'hero' ? 'true' : undefined}>
+      <PartyWall key={wallSrc} ref={wall} src={wallSrc} pick={onWall} {...wallWords(onWall)} w={W} h={H} />
+    </div>
+  ) : null;
 
   return (
     <>
-      {partying && (
-        <div className="hx-stage" aria-hidden={mode === 'hero' ? 'true' : undefined}>
-          <PartyWall key={wallSrc} ref={wall} src={wallSrc} pick={onWall} {...wallWords(onWall)} w={W} h={H} />
-        </div>
-      )}
+      {stage && (under ? createPortal(stage, under) : stage)}
 
       {phase && (
         <div className="hx-entry" data-phase={phase}>
@@ -464,11 +524,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       {mode === 'party' && (
         <PartyHud
           view={view}
+          padDock={padDock}
+          onPadDock={setPadDock}
           music={music}
           start={start}
           walk
           walking={walking}
           calm={calm}
+          quiet={cooking}
           players={players}
           here={here}
           onGo={go}
@@ -529,7 +592,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
         </div>
       )}
 
-      {mode === 'party' && <TiffinHud party={view.current?.party} />}
+      {mode === 'party' && <TiffinHud party={view.current?.party} onBusy={setCooking} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">

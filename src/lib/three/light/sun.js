@@ -56,6 +56,7 @@
 
 import { readEntry, sunDir } from './entry.js';
 import { loadCSM, loadThree } from './three.js';
+import { guardShadowNodes } from '../shadowGuard.js';
 
 export const ULTRA_SHADOW_FAR = 140; // m: the site's ultra (the record's Ultra is 70, a 2017 console's)
 export const BLEND = 0.15; // the last cascade's share faded into the distant shadow
@@ -148,7 +149,7 @@ let SunCSM = null;
 async function sunCSM() {
   if (SunCSM) return SunCSM;
   const [CSMShadowNode, { tsl }] = await Promise.all([loadCSM(), loadThree()]);
-  const { float, mix, positionView, smoothstep, uniform, vec4 } = tsl;
+  const { float, mix, normalWorld, positionView, smoothstep, uniform, vec4 } = tsl;
   SunCSM = class extends CSMShadowNode {
     constructor(light, data, { shadowDir, filter, farShadow, cloud, base, cadence = null }) {
       super(light, data);
@@ -169,6 +170,10 @@ async function sunCSM() {
 
     _init(builder) {
       super._init(builder);
+      // (the cascades' own class guarded, whichever copy of three made them:
+      // createWebGPU guards the one it imports, and a second copy of the module,
+      // a dev server's re-optimised one, would not be it; ../shadowGuard.js)
+      if (this._shadowNodes[0]) guardShadowNodes(Object.getPrototypeOf(this._shadowNodes[0]).constructor);
       for (const lw of this.lights) lw.shadow.filterNode = this.filter ?? undefined;
       this.applyBias();
     }
@@ -287,7 +292,16 @@ async function sunCSM() {
       const distant = this.farShadow ?? float(1);
       // (past the far, the distant shadow alone: no cascade is read there)
       const out = t.greaterThanEqual(1).select(vec4(distant), mix(cascades, vec4(distant), w));
-      return this.cloud ? out.mul(vec4(this.cloud)) : out;
+      const shadow = this.cloud ? out.mul(vec4(this.cloud)) : out;
+      // The world normal read here, ahead of the branches (an operator
+      // builds its first operand first). three assigns `normalWorld` in the
+      // shader where it is first read, and that was each cascade's normal
+      // bias, inside the cascades' own branch: a point past the far, or in
+      // no cascade's range, never ran the assignment, and the sky light
+      // after it read a normal nobody had written. Every lit thing past
+      // the shadow's far took the sky's halfway colour: a line across the
+      // ground 30 m out on mid and high, on every surface.
+      return normalWorld.x.mul(0).add(shadow);
     }
   };
   return SunCSM;

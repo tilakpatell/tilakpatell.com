@@ -49,9 +49,9 @@ export function StickerIcon({ kind, size = 22 }) {
 }
 
 // The face of a pack, with stickers where they go (or where they went).
-export function PackFace({ pack, stickers = [], size = 'sm', children, ...rest }) {
+export function PackFace({ pack, stickers = [], size = 'sm', className = '', children, ...rest }) {
   return (
-    <div className="wm-packface" data-pack={pack} data-size={size} style={{ '--face': PACK_FACE[pack] ?? '#ddd' }} {...rest}>
+    <div className={`wm-packface ${className}`.trim()} data-pack={pack} data-size={size} style={{ '--face': PACK_FACE[pack] ?? '#ddd' }} {...rest}>
       {pack === 'box' && <span className="wm-packface-word">LOS POLLOS</span>}
       {pack === 'barrel' && <span className="wm-packface-word">MADRIGAL</span>}
       {stickers.map((s, i) => (

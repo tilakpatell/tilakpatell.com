@@ -4,11 +4,14 @@ import { use3D } from '../../../lib/gpu';
 import { useFrameLoop, useInView, useMediaQuery } from '../../../lib/hooks';
 import { capturePointer } from '../../../lib/pointer';
 import { keyDown, keyUp } from '../../middleearth/towns/keys';
+import { edges, readPad } from '../../games/pad';
 import { RAGAS, SWARA_NAME, TIMES, bolLabel, onHarmoniumNote, onJalTarang, onSitarChikari, onSitarPluck, onTablaBol, onTanpuraPluck, ragaOf, swaraOf } from '../engine';
 import { bowls } from '../jalTarangRules';
 import { useTuning } from '../useTuning';
 import { BODY, EYE, INSTRUMENTS, PITCH, START, lookAside, moveFor, nearInstrument, seatFor, stickMove, verbFor, walker } from './layout';
 import { courtyardTitle, ragasAt, timeAt, timeOf } from './samay';
+import { courtyardPad, createMusicPadGate, musicAudioStatus } from './pad';
+import { MUSIC_BUTTONS, musicBank, musicKey } from './padNotes';
 import './world.css';
 import '../../../styles/lazy/music.css';
 import GuideCue from '../../guide/GuideCue';
@@ -82,12 +85,33 @@ export default function MusicWorld({ panel }) {
   const [open, setOpen] = useState(null);
   const [opened, setOpened] = useState([]); // panels made so far: they stay, so a theka plays on as you walk
   const [moved, setMoved] = useState(false);
+  const [noteBank, setNoteBank] = useState(0);
+  const [audioStatus, setAudioStatus] = useState('ready');
   const canvas = useRef(null);
+  const padBefore = useRef(null);
+  const padGate = useRef(createMusicPadGate());
+  const padNotes = useRef({ bank: 0, held: new Map() });
   const api = useRef(null);
   const wrap = useRef(null);
   const [viewRef, inView] = useInView({ rootMargin: '200px 0px' });
   const sim = useRef({ h: { x: START.x, z: START.z, face: 0, vx: 0, vz: 0 }, yaw: START.yaw, pitch: -0.06, eye: EYE, held: new Set(), stick: null, drag: null, bob: 0, step: 0, near: null, open: null, stood: null, rising: null });
   const want = three.on && gl !== 'failed' && gl !== 'lost';
+  const releaseNotes = useCallback(() => {
+    for (const held of padNotes.current.held.values()) held.target.dispatchEvent(new KeyboardEvent('keyup', { key: held.key, bubbles: true }));
+    padNotes.current.held.clear();
+    padBefore.current = null;
+  }, []);
+  useEffect(() => {
+    const release = () => { padGate.current(readPad(), true); releaseNotes(); };
+    const hidden = () => { if (document.hidden) release(); };
+    window.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      release();
+      window.removeEventListener('blur', release);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, [releaseNotes]);
 
   // the world: made once 3D is on
   useEffect(() => {
@@ -137,6 +161,14 @@ export default function MusicWorld({ panel }) {
   // courtyard, with no instrument's panel up; the courtyard holds still under it
   const menu = useWorldMenu({ enabled: gl === 'on' && inView });
   const live = gl === 'on' && inView && !menu.open;
+  useEffect(() => {
+    if (live) return undefined;
+    const gate = padGate.current;
+    gate(readPad(), true);
+    releaseNotes();
+    // The loop slept while the menu was open; read what is held as it closes.
+    return () => { gate(readPad(), true); };
+  }, [live, releaseNotes]);
 
   // the courtyard keeps the raga's hour, and the jal tarang's bowls are filled for its notes
   useEffect(() => {
@@ -164,12 +196,14 @@ export default function MusicWorld({ panel }) {
   // ── playing an instrument ──
   const openPanel = useCallback((id) => {
     if (!id) return;
-    audioContext(); // inside the press, so it can sound at once
+    setAudioStatus(musicAudioStatus(audioContext())); // a controller press may leave the browser's audio suspended
     const s = sim.current;
     // (where you stood, to get up to again; not if you go straight from one seat to the next)
     if (!s.open) s.stood = { x: s.h.x, z: s.h.z, yaw: s.yaw, pitch: s.pitch };
     s.rising = null;
     s.open = id;
+    padNotes.current.bank = 0;
+    setNoteBank(0);
     s.held.clear();
     setOpen(id);
     setOpened((o) => (o.includes(id) ? o : [...o, id]));
@@ -188,6 +222,23 @@ export default function MusicWorld({ panel }) {
     const el = document.getElementById(`mw-panel-${open}`);
     (el?.querySelector('[data-keys]') ?? el?.querySelector('h3'))?.focus({ preventScroll: true });
   }, [open]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const ac = audioContext();
+    const update = () => setAudioStatus(musicAudioStatus(ac));
+    // A controller poll is not necessarily browser user activation. Retry
+    // synchronously on a real click or key press if autoplay held audio back.
+    const unlock = (e) => { if (e.isTrusted) { audioContext(); update(); } };
+    update();
+    ac?.addEventListener('statechange', update);
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    return () => {
+      ac?.removeEventListener('statechange', update);
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+  }, [open]);
 
   // ── each frame ──
   useFrameLoop((ms) => {
@@ -195,6 +246,44 @@ export default function MusicWorld({ panel }) {
     const a = api.current;
     if (!a) return;
     const dt = Math.min(0.05, ms / 1000);
+    const anotherDialog = [...document.querySelectorAll('[aria-modal="true"], #guide-panel')].some((el) => el.getClientRects().length);
+    const blocked = document.hidden || (document.hasFocus && !document.hasFocus()) || anotherDialog;
+    const pad = padGate.current(readPad(), blocked);
+    const tapped = edges(pad, padBefore.current);
+    padBefore.current = pad;
+    const notes = padNotes.current;
+    const target = document.activeElement;
+    const keys = !anotherDialog && s.open && target?.matches('[data-keys]') && document.getElementById(`mw-panel-${s.open}`)?.contains(target) ? target : null;
+    for (const [button, held] of notes.held) {
+      if (!keys || keys !== held.target || !pad?.[button]) {
+        held.target.dispatchEvent(new KeyboardEvent('keyup', { key: held.key, bubbles: true }));
+        notes.held.delete(button);
+      }
+    }
+    if (keys && pad) {
+      const bank = musicBank(s.open, notes.bank, (tapped.rb ? 1 : 0) - (tapped.lb ? 1 : 0));
+      if (bank !== notes.bank) { notes.bank = bank; setNoteBank(bank); }
+      for (const button of MUSIC_BUTTONS) {
+        const key = musicKey(s.open, notes.bank, button);
+        if (tapped[button] && key) {
+          const status = musicAudioStatus(audioContext());
+          if (status !== 'ready') { setAudioStatus(status); continue; }
+          notes.held.set(button, { target: keys, key });
+          keys.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        }
+      }
+    }
+    const focused = wrap.current?.contains(document.activeElement);
+    const uiCovered = [...document.querySelectorAll('[aria-modal="true"], #guide-panel, [data-pad-menu]')].some((el) => el.getClientRects().length);
+    const input = courtyardPad(pad, tapped, { focused, covered: Boolean(uiCovered), open: Boolean(s.open), near: s.near });
+    const padMoving = input?.move;
+    if (input) {
+      s.yaw -= input.lookX * TURN * dt;
+      s.pitch = Math.max(PITCH.min, Math.min(PITCH.max, s.pitch - input.lookY * TURN * dt));
+      if (input.action === 'instrument') openPanel(s.near);
+      else if (input.action === 'menu') menu.openMenu();
+      else if (input.action === 'leave') document.getElementById('music-title')?.focus();
+    }
     const k = 1 - Math.exp(-dt * SIT);
     // sit down in its player's place, looking over it, turned aside so the panel doesn't hide it;
     // or get up again, back to where you stood
@@ -208,12 +297,13 @@ export default function MusicWorld({ panel }) {
       s.eye += ((to.eye ?? EYE) - s.eye) * k;
       s.bob *= 1 - k;
       // (by the clock, not the frame count, and never against your will: a step ends it)
-      if (s.rising && ((s.rising.left -= ms / 900) <= 0 || s.stick || moveFor(s.held, s.yaw).x || moveFor(s.held, s.yaw).z)) s.rising = null;
+      if (s.rising && ((s.rising.left -= ms / 900) <= 0 || s.stick || padMoving || moveFor(s.held, s.yaw).x || moveFor(s.held, s.yaw).z)) s.rising = null;
     } else {
       s.eye += (EYE - s.eye) * k;
       const turn = (s.held.has('turnR') ? 1 : 0) - (s.held.has('turnL') ? 1 : 0);
       s.yaw -= turn * TURN * dt;
-      const move = s.stick ? stickMove(s.stick.x, -s.stick.y, s.yaw, Math.hypot(s.stick.x, s.stick.y) > 0.92) : moveFor(s.held, s.yaw);
+      const stick = padMoving || s.stick;
+      const move = stick ? stickMove(stick.x, -stick.y, s.yaw, Math.hypot(stick.x, stick.y) > 0.92) : moveFor(s.held, s.yaw);
       const h = walker.step(s.h, move, dt);
       const speed = Math.hypot(h.vx, h.vz);
       s.step += speed * dt * 3.1;
@@ -323,7 +413,7 @@ export default function MusicWorld({ panel }) {
         ref={wrap}
         tabIndex={0}
         role="application"
-        aria-label="The music planet: a courtyard to walk about, at the hour of the raga the room is tuned to. W and S walk, A and D step aside, the arrows turn, drag to look; E plays the instrument in front of you."
+        aria-label="The music planet: a courtyard to walk about, at the hour of the raga the room is tuned to. W and S walk, A and D step aside, the arrows turn, drag to look; E plays the instrument in front of you. On a controller, the left stick walks, the right stick looks, Square or X plays an instrument and Options or Start opens the menu."
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onBlur={(e) => {
@@ -389,6 +479,7 @@ export default function MusicWorld({ panel }) {
             className="mw-panel"
             hidden={open !== id}
             aria-labelledby={`mw-panel-${id}-title`}
+            data-pad-menu={open === id ? '' : undefined}
             onKeyDown={(e) => {
               // Esc goes back to the courtyard, unless an instrument used it up (the sitar's neck stops a sounding string first)
               if (e.key === 'Escape') {
@@ -405,6 +496,8 @@ export default function MusicWorld({ panel }) {
                 Back to the courtyard
               </button>
             </header>
+            {['sitar', 'tabla', 'harmonium', 'jaltarang'].includes(id) && <p className="mw-help">Controller: focus the instrument, play with Cross/A, Square/X and Triangle/Y; L1/LB and R1/RB change the group of notes (group {noteBank + 1}). D-pad moves between controls, Circle/B goes back.</p>}
+            {open === id && audioStatus !== 'ready' && <p className="mw-help" role="status">{audioStatus === 'unavailable' ? 'Sound is not available in this browser.' : 'Sound is waiting for your browser. Click or press a keyboard key once to enable it, then play again.'}</p>}
             <div className="mw-panel-body">{panel(id)}</div>
           </section>
         ))}

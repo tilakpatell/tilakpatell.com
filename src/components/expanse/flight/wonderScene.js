@@ -148,16 +148,20 @@ const SHAPES = {
 // toward the belly than on top
 function heap() {
   const parts = [
-    put(lumpy(0.5, { detail: 1, seed: 3, amount: 0.14, squash: [1, 0.42, 0.8] })),
+    put(lumpy(0.5, { detail: 1, seed: 3, amount: 0.2, squash: [1, 0.55, 0.8] })),
     put(lumpy(0.3, { detail: 1, seed: 5, amount: 0.1, squash: [1, 0.62, 0.9] }), { at: [0.3, 0.08, 0.1] }),
   ];
   const out = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   const nrm = out.attributes.normal;
+  const pos = out.attributes.position;
   const col = new Float32Array(nrm.count * 3);
   for (let i = 0; i < nrm.count; i++) {
-    const t = THREE.MathUtils.smoothstep(nrm.getY(i), -0.6, 0.7);
-    col.fill(0.72 + 0.28 * t, i * 3, i * 3 + 3);
+    // (half-bright at the belly to whole on top, a little lighter or darker by a hash of the corner's
+    // place, the same for every face that shares it, so no face is one flat tone)
+    const t = THREE.MathUtils.smoothstep(nrm.getY(i), -0.7, 0.8);
+    const h = Math.sin(pos.getX(i) * 91.7 + pos.getY(i) * 47.3 + pos.getZ(i) * 63.1) * 43758.5453;
+    col.fill(Math.min(1, (0.5 + 0.5 * t) * (0.92 + 0.16 * (h - Math.floor(h)))), i * 3, i * 3 + 3);
   }
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return out;
@@ -174,7 +178,7 @@ function lookOf(part, k) {
       return new THREE.MeshBasicMaterial({ color: k.kind === 'orb' ? (k.glow ?? '#ffffff') : '#eef2f5', transparent: true, opacity: k.kind === 'orb' ? 0.16 : 0.22, depthWrite: false, side: THREE.DoubleSide });
     case 'cloud':
       // (cloud: pale toward white, lit a little from within so its shade side isn't a hole in the sky)
-      return new THREE.MeshStandardMaterial({ color: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.45), emissive: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.3), emissiveIntensity: 0.28, vertexColors: true, roughness: 1 });
+      return new THREE.MeshStandardMaterial({ color: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.45), emissive: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.3), emissiveIntensity: 0.18, vertexColors: true, roughness: 1 });
     case 'top':
       return new THREE.MeshStandardMaterial({ color: k.top ?? k.colour, roughness: 0.95 });
     case 'pale':

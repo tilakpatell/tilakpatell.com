@@ -26,6 +26,10 @@ export const NEAR_CELLS = 3;
 export const REACH = { low: 260, mid: 320, high: 380, ultra: 460 };
 
 const key = (i, j) => `${i}:${j}`;
+const cellOf = (k) => k.split(':').map(Number);
+// m further than it came in at that a cell built, or a cell’s scatter, is let go: walking a line between two
+// cells the third nearest changed back and forth, and was dropped and built again, its trees with it
+const HOLD = 12;
 const clampCell = (v) => Math.min(COUNT - 1, Math.max(0, v));
 
 // how far a point is from a cell (0 inside it)
@@ -111,7 +115,8 @@ export function createCells({ land, tier = 'high', scatter = null, material, far
     at(x, z) {
       wanted = nearest(x, z);
       const want = new Set(wanted.map(({ i, j }) => key(i, j)));
-      for (const k of [...built.keys(), ...jobs.keys()]) if (!want.has(k)) drop(k);
+      const edge = Math.max(...wanted.map(({ i, j }) => toCell(x, z, i, j))) + HOLD;
+      for (const k of [...built.keys(), ...jobs.keys()]) if (!want.has(k) && !(built.has(k) && toCell(x, z, ...cellOf(k)) < edge)) drop(k);
       for (const { i, j } of wanted) {
         const k = key(i, j);
         if (!built.has(k) && !jobs.has(k)) jobs.set(k, { job: cellJob(land, i, j, { tier, exact }), i, j });
@@ -124,12 +129,13 @@ export function createCells({ land, tier = 'high', scatter = null, material, far
         for (let j = 0; j < COUNT; j++)
           for (let i = 0; i < COUNT; i++) {
             const k = key(i, j);
-            const near = toCell(x, z, i, j) < reach;
+            const d = toCell(x, z, i, j);
+            const near = d < reach;
             if (near && !placed.has(k)) {
               if (!items.has(k)) items.set(k, placementsFor(land, i, j, { tier }));
               scatter.set(`cell:${k}`, items.get(k));
               placed.add(k);
-            } else if (!near && placed.has(k)) {
+            } else if (d > reach + HOLD && placed.has(k)) {
               scatter.free(`cell:${k}`);
               placed.delete(k);
             }

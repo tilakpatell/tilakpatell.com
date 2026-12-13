@@ -6,11 +6,14 @@
 // instances of its parts: as many draws as the model has parts, however
 // many ships, and one more for the light they come out as.
 //
-// buildGateFleet(r, { small }) → { group, mount(model), update(t), flash(), dispose() }
+// buildGateFleet(r, { small }) → { group, mount(model, { warm }), update(t), flash(), dispose() }
 // r: the gate's radius. The group is in the gate's own frame (+y its front,
 // +z up): whoever hangs it stands it as the gate stands (planets.js, with
 // the gate's own `stand`). flash(): how much the mouth flares for a ship
-// coming out this moment, 0 … 1.
+// coming out this moment, 0 … 1. warm(root) → a promise: the instanced
+// parts' shaders made before they're shown. The model comes warmed as plain
+// meshes, and drawn as instances each part is another shader: made on the
+// frame the gate first came into view, three of them stopped it for 133 ms.
 
 import * as THREE from 'three';
 import { LANES, STATIONS, arrivalAt, headingOf } from './gateFleetPlan';
@@ -58,8 +61,10 @@ export function buildGateFleet(r, { small = false } = {}) {
   return {
     group,
     // the model, once: each of its meshes becomes one instanced part, every ship an instance of it
-    mount(model) {
+    mount(model, { warm = null } = {}) {
       if (parts.length || !model) return false;
+      // (made off to the side, and into the group once their shaders are)
+      const staged = new THREE.Group();
       model.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(model);
       const dims = box.getSize(new THREE.Vector3());
@@ -78,10 +83,22 @@ export function buildGateFleet(r, { small = false } = {}) {
         const mesh = new THREE.InstancedMesh(o.geometry, o.material, count);
         mesh.frustumCulled = false; // (its instances stand all round the gate: the part's own bounds say nothing)
         parts.push({ mesh, base: fit.clone().multiply(o.matrixWorld) });
-        group.add(mesh);
+        staged.add(mesh);
       });
-      group.add(streaks);
+      staged.add(streaks);
       this.update(0);
+      const show = () => {
+        if (!parts.length) return; // (let go meanwhile)
+        group.add(...staged.children);
+      };
+      let warmed = null;
+      try {
+        warmed = warm ? Promise.resolve(warm(staged)) : null;
+      } catch {
+        warmed = null; // (shown as it was: made on the frame it's first drawn)
+      }
+      if (warmed) warmed.catch(() => {}).then(show);
+      else show();
       return true;
     },
     update(t) {
@@ -116,11 +133,11 @@ export function buildGateFleet(r, { small = false } = {}) {
     dispose() {
       // (the model's geometry and materials are the loader's to let go of: only the instances' own buffers are ours)
       for (const { mesh } of parts) {
-        group.remove(mesh);
+        mesh.removeFromParent();
         mesh.dispose();
       }
       parts.length = 0;
-      group.remove(streaks);
+      streaks.removeFromParent();
       streaks.dispose();
       for (const x of made) x.dispose();
     },

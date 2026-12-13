@@ -15,6 +15,7 @@ export const TAU = Math.PI * 2;
 export const V3 = THREE.Vector3;
 export const EYE = [-0.6, 1.22, 0.22];
 export const REST = [-0.2, -0.14]; // where you look, at rest: a little right and down
+export const REST_SHARE = 1.7; // (rv.js's: flying, more of a look down than at rest, the wheel above the HUD)
 
 // the road: under the cab's floor, its centre line to your left (you keep
 // to the right-hand lane), and how its textures repeat (metres)

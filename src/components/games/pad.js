@@ -3,7 +3,16 @@
 // X/Square 2, Y/Triangle 3, LB 4, RB 5, LT 6, RT 7, Back/View 8, Start 9.
 
 const DEAD = 0.18;
+const axis = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
 const dz = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
+
+// The browser chooses the id string. It can hint at the glyphs to show, but
+// it never decides which button does what; an unknown name gets generic caps.
+export function padFamily(id = '') {
+  if (/dualsense|dualshock|playstation|sony|(?:vendor:\s*|^|\b)054c\b/i.test(id)) return 'playstation';
+  if (/xbox|xinput|microsoft|(?:vendor:\s*|^|\b)045e\b/i.test(id)) return 'xbox';
+  return 'generic';
+}
 
 // (read every frame by every world: the list is walked as it is, where two
 // copies of it a frame were garbage with no pad in sight; a pad's own
@@ -28,12 +37,19 @@ export function readPad() {
     p ??= g;
   }
   if (!p) return null;
-  const b = (i) => Boolean(p.buttons[i]?.pressed);
+  const b = (i) => Boolean(p.buttons?.[i]?.pressed);
+  const trigger = (i) => {
+    const value = p.buttons?.[i]?.value;
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : Number(b(i));
+  };
   return {
-    lx: dz(p.axes[0] ?? 0),
-    ly: dz(p.axes[1] ?? 0),
-    rx: dz(p.axes[2] ?? 0),
-    ry: dz(p.axes[3] ?? 0),
+    family: padFamily(p.id),
+    mapping: p.mapping,
+    index: p.index,
+    lx: dz(axis(p.axes?.[0])),
+    ly: dz(axis(p.axes?.[1])),
+    rx: dz(axis(p.axes?.[2])),
+    ry: dz(axis(p.axes?.[3])),
     a: b(0),
     b: b(1),
     x: b(2),
@@ -43,10 +59,12 @@ export function readPad() {
     lt: b(6),
     rt: b(7),
     // how far each trigger is pulled, 0…1 (1 or 0 on a pad whose triggers only click)
-    ltv: p.buttons[6]?.value ?? 0,
-    rtv: p.buttons[7]?.value ?? 0,
+    ltv: trigger(6),
+    rtv: trigger(7),
     start: b(9),
     back: b(8),
+    l3: b(10),
+    r3: b(11),
     left: b(14),
     right: b(15),
     up: b(12),

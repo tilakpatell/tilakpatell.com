@@ -30,7 +30,9 @@ describe('flight-probes', () => {
   });
   it('counts the rounds and bolts in flight, not hidden ones', () => {
     const all = [[true, true], [false, true], [true, false], [true, undefined]].map(([visible, heavy]) => ({ isMesh: true, visible, userData: { heavy } }));
+    // (a round is a group: rounds.js's; a group that isn't a bolt isn't counted as one)
+    all.push({ isGroup: true, visible: true, userData: { heavy: true } }, { isGroup: true, visible: true, userData: { heavy: false } });
     globalThis.window = { __universeDebug: { scene: { traverse: (f) => all.forEach(f) } } };
-    expect(inFlight()).toEqual({ rounds: 1, bolts: 1 });
+    expect(inFlight()).toEqual({ rounds: 2, bolts: 1 });
   });
 });

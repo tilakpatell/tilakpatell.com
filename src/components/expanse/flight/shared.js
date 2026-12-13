@@ -266,12 +266,12 @@ export function createSharedWorld({
       if (disposed) return;
       online?.update(ship);
       loader?.update(ship.x, ship.z);
-      if (snap?.pressed?.has('KeyB')) build(ship);
-      if (snap?.pressed?.has('KeyX')) unbuild(ship);
+      if (snap?.pressed?.has('KeyB') || snap?.tapped?.right) build(ship);
+      if (snap?.pressed?.has('KeyX') || snap?.tapped?.left) unbuild(ship);
 
       // your guns
       fireIn -= dt;
-      if (snap?.action?.('fire') && fireIn <= 0) {
+      if ((snap?.action?.('fire') || snap?.pad?.rb) && fireIn <= 0) {
         fireIn = FIRE_EVERY;
         const [fx, fy, fz] = forwardOf(ship);
         const sp = BOLT.speed + ship.speed;

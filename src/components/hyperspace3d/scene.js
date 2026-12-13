@@ -3,20 +3,42 @@
 // screen while far ones barely move. Each star is drawn as a streak whose
 // length is how far it travels while the eye holds its light: a dot while
 // drifting, a line snapping long at the jump, a long blue-white stroke
-// curling round the vanishing point in the tunnel, then a dot again as the
-// ship drops out. Same timeline and callbacks as the 2D version.
+// running down the tunnel (curling round its vanishing point in the Rift’s),
+// then a dot again as the ship drops out. Same timeline and callbacks as the
+// 2D version.
 //
-// Behind the streaks, once the flash has gone over: the tunnel itself
-// (TUNNEL_FRAG), blue cloud winding down its walls with long filaments of
-// light running through it toward a bright far end, looked down as a tunnel
-// is (its depth is one over how far from the middle a pixel is). And the way
-// out is through it: the far end opens from the middle and the place the
-// ship has come to rushes out to the edges behind a ring of light, rather
-// than the whole picture fading at once.
+// Behind the streaks, once the flash has gone over: the tunnel itself, the
+// films’ (tunnel.js: ultramarine cloud, the tin foil’s facets and creases,
+// streaks and bands of light running down it toward a small white heart).
+// And the way out is through it: the far end opens from the middle and the
+// place the ship has come to rushes out to the edges behind a ring of
+// light, rather than the whole picture fading at once.
+//
+// A jump with a `ride` (jumps/styles.js) takes
+// the ship through with it (rideShip.js), and holds its tunnel RIDE seconds
+// so the ship has its time in hyperspace. A tunnel held long for the galaxy
+// shows its loading as a thin line (timeline.js’s heldProgress).
+//
+// A ride through one of the great portals (crossing.js’s four: into the
+// galaxy far, far away and home from it, into the Central Finite Curve and
+// home from it) is no tunnel: the portal sucks the ship in and the camera
+// after it, and its own picture plays, with ships coming out of it the
+// other way (crossingScene.js). Same timeline, same hold and the same
+// callbacks; its way out is longer (crossing.js’s END).
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
-import { T, atPeak, clamp, clampStart, darkAt, ease, exposureAt, flashAt, holdStart, jumpStarted, speedAt, swirlOn } from './timeline';
+import { uploadSlices, warmDraw } from '../../lib/three/gpuWork';
+import { setScreenCover } from '../../lib/screenCover';
+import { jumpShip } from '../../lib/jumpShip';
+import { emerge, expectEmerge } from '../../lib/emerge';
+import { rideShip } from './rideShip';
+import { crossingScene } from './crossingScene';
+import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
+import { isCrossing } from './crossing';
+import { createPace, shows } from './pace';
+export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -25,6 +47,9 @@ const FOV = 60;
 const PACE = 40; // world units a second per unit of the 2D speed curve
 const MAX_LEN = DEPTH * 0.85;
 const SPACE = [3 / 255, 7 / 255, 18 / 255]; // the deep blue-black behind the stars
+
+// The tunnel’s look: the films’ (tunnel.js’s TUNNEL_LOOK)
+const LOOKS = { hyper: TUNNEL_LOOK };
 
 const STAR_VERT = /* glsl */ `
 attribute vec2 aRow;   // x: -1 head cap, 0..1 along the streak, 2 tail cap; y: side
@@ -38,6 +63,7 @@ uniform float uFade;
 uniform vec2 uSpread;
 uniform vec2 uView;
 uniform float uPx;
+uniform vec4 uTint; // the look's colour in the tunnel, and how much of it
 varying float vAcross;
 varying float vCap;
 varying float vHalf;
@@ -96,7 +122,7 @@ void main() {
   float arrive = 1.0 - smoothstep(NEAR + DEPTH * 0.72, NEAR + DEPTH, dHead);
   vGlow = aLook.y * arrive * uFade * (hw / shown) * (0.7 + 0.3 * near);
   float blue = mix(0.15 + aLook.x * 0.25, 0.55 + aLook.x * 0.45, uTunnel);
-  vColor = vec3(1.0 - 0.43 * blue, 1.0 - 0.2 * blue, 1.0);
+  vColor = mix(vec3(1.0 - 0.43 * blue, 1.0 - 0.2 * blue, 1.0), uTint.rgb, uTint.a * uTunnel);
   gl_Position = vec4((here + off) / (0.5 * uView) * clip.w, clip.z, clip.w);
 }
 `;
@@ -129,81 +155,24 @@ void main() {
 const GLOW_FRAG = /* glsl */ `
 uniform vec2 uView;
 uniform float uGlow;
+uniform vec3 uCore;
+uniform vec3 uHalo;
 void main() {
   float r = length(gl_FragCoord.xy - 0.5 * uView) / (0.5 * length(uView));
-  // a blue-white core inside a wider blue, as the 2D version's gradient
-  vec3 core = vec3(180.0, 215.0, 255.0) / 255.0 * 0.5 * exp(-r * r / 0.03);
-  vec3 halo = vec3(70.0, 120.0, 230.0) / 255.0 * 0.3 * exp(-r * r / 0.28);
+  // a blue-white core inside a wider blue, as the 2D version's gradient (or the look's)
+  vec3 core = uCore * 0.5 * exp(-r * r / 0.03);
+  vec3 halo = uHalo * 0.3 * exp(-r * r / 0.28);
   float a = (0.5 * exp(-r * r / 0.03) + 0.3 * exp(-r * r / 0.28)) * uGlow;
   gl_FragColor = vec4((core + halo) * uGlow, min(a, 1.0));
 }
 `;
 
-const TUNNEL_FRAG = /* glsl */ `
-uniform vec2 uView;
-uniform float uTime;
-uniform float uAmount; // 0…1: how much of the tunnel is there
-uniform float uHole; // the way out: how wide it's opened, in half-heights of the view (0: shut)
-
-float hash(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-float noise(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
-}
-float cloud(vec3 p) {
-  float a = 0.5;
-  float sum = 0.0;
-  for (int i = 0; i < 4; i++) {
-    sum += a * noise(p);
-    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
-    a *= 0.5;
-  }
-  return sum;
-}
-
-void main() {
-  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y);
-  float r = length(p) + 1e-4;
-  float depth = 0.5 / r;
-  // round the tunnel as a point on a circle (so there's no seam), winding as it goes down
-  float turn = atan(p.y, p.x) + depth * 0.22 + uTime * 0.22;
-  vec2 ring = vec2(cos(turn), sin(turn));
-  float flow = uTime * 3.4;
-  float n = cloud(vec3(ring * 1.4, depth * 0.9 - flow));
-  // the filaments: fine round the tunnel, long down it, the nearer layer quicker
-  float long1 = pow(smoothstep(0.45, 0.95, noise(vec3(ring * 7.0, depth * 0.22 - flow * 0.35))), 2.0);
-  float long2 = pow(smoothstep(0.6, 1.0, noise(vec3(ring * 15.0 + 4.0, depth * 0.4 - flow * 0.6))), 2.0);
-  vec3 deep = vec3(0.01, 0.035, 0.15);
-  vec3 mid = vec3(0.05, 0.22, 0.78);
-  vec3 pale = vec3(0.55, 0.8, 1.0);
-  vec3 c = mix(deep, mid, smoothstep(0.3, 0.7, n));
-  c = mix(c, pale, smoothstep(0.62, 0.9, n) * 0.7);
-  c += pale * (long1 * 0.7 + long2 * 0.45) * (0.55 + 0.9 * n);
-  // its far end: the walls lost in the distance, and the light it's all heading for
-  c *= mix(0.2, 1.0, smoothstep(0.0, 0.55, r));
-  c += vec3(0.8, 0.92, 1.0) * exp(-r * r / 0.012) * 1.2 + vec3(0.2, 0.45, 1.0) * exp(-r * r / 0.12) * 0.45;
-  c *= 1.0 - 0.35 * smoothstep(1.0, 2.2, r);
-  // the way out: open from the middle, a ring of light on its lip
-  float open = uHole > 0.0 ? smoothstep(uHole - 0.02, uHole + 0.22, r) : 1.0;
-  float lip = uHole > 0.0 ? exp(-pow((r - uHole - 0.06) / 0.1, 2.0)) * (1.0 - smoothstep(1.6, 2.6, uHole)) : 0.0;
-  c += vec3(0.85, 0.95, 1.0) * lip * 1.4;
-  float a = uAmount * open;
-  gl_FragColor = vec4(c * a, a);
-}
-`;
-
 const FLASH_FRAG = /* glsl */ `
 uniform float uFlash;
+uniform vec3 uColour;
 void main() {
   float a = 0.92 * uFlash;
-  gl_FragColor = vec4(vec3(235.0, 244.0, 255.0) / 255.0 * a, a);
+  gl_FragColor = vec4(uColour * a, a);
 }
 `;
 
@@ -268,9 +237,67 @@ function screenPass(frag, uniforms, blend, order) {
   return mesh;
 }
 
-// Runs the jump on `canvas` (a full-screen fixed canvas). Returns { stop }.
+function shipFor(look, crossing) {
+  try {
+    return rideShip(jumpShip(), look, { crossing });
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn('[hyperspace] the ship would not copy', err);
+    return null;
+  }
+}
+
+// (a look’s colour, for a shader’s vec3)
+const rgb = (c) => new THREE.Vector3(c[0], c[1], c[2]);
+
+// The galaxy’s loading, as a thin line inside a tunnel held past
+// PROGRESS_AFTER for it (extras.css’s .hyperspace-progress): made only once
+// it shows, written only when it moves, faded out once the hold lets go.
+// update(now, held): `held`, the jump waiting at its hold point.
+function progressLine(look) {
+  let el = null;
+  let since = 0;
+  let shown = -1;
+  return {
+    update(now, held) {
+      if (!held) {
+        since = 0;
+        if (el && !('gone' in el.dataset)) el.dataset.gone = '';
+        return;
+      }
+      if (!since) since = now;
+      const p = heldProgress();
+      if (p === null || !progressShown(now - since)) return;
+      if (!el || 'gone' in el.dataset) {
+        el?.remove();
+        el = document.createElement('div');
+        el.className = 'hyperspace-progress';
+        el.dataset.look = look;
+        el.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(el);
+        shown = -1;
+      }
+      if (Math.abs(p - shown) > 0.002) {
+        shown = p;
+        el.style.setProperty('--p', p.toFixed(3));
+      }
+    },
+    dispose() {
+      el?.remove();
+      el = null;
+    },
+  };
+}
+
+// Runs the jump on `canvas` (a full-screen fixed canvas), from `from` ms
+// along its timeline (Hyperspace.jsx), calling onExit as its tunnel opens
+// (after any hold); `ride` ({ look }) takes the ship through with it, a
+// crossing’s look through its great portal. Returns { stop }.
 // Throws if WebGL can't start; calls onFail if the context is lost mid-jump.
-export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) {
+export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onExit, onDone, onFail, uncover }) {
+  const riding = !entry && Boolean(ride);
+  const crossing = riding && isCrossing(ride.look) ? ride.look : null;
+  const lookName = crossing ?? 'hyper';
+  const look = LOOKS.hyper;
   let failed = false;
   const fail = () => {
     if (failed) return;
@@ -281,8 +308,11 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   // the intro runs while the page is still loading, so it draws at 1x
   const gl = createRenderer(canvas, { antialias: false, ratio: entry ? 1 : 1.5, onLost: fail });
   const { renderer } = gl;
+  // (a crossing, long, steps its sharpness down while its frames run slow: pace.js)
+  const pace = createPace(gl.ratio, { on: Boolean(crossing) });
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
+  // (a crossing’s traffic comes from further off: crossing.js’s FAR)
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
   const view = new THREE.Vector2(1, 1);
 
   const W0 = window.innerWidth;
@@ -297,6 +327,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     uSpread: { value: new THREE.Vector2(1, 1) },
     uView: { value: view },
     uPx: { value: 1 },
+    uTint: { value: new THREE.Vector4(...look.streak) },
   };
   const stars = new THREE.Mesh(
     streakGeometry(count),
@@ -305,13 +336,40 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   );
   stars.frustumCulled = false;
   stars.renderOrder = 1;
-  const glowU = { uView: { value: view }, uGlow: { value: 0 } };
-  const flashU = { uFlash: { value: 0 } };
-  const tunnelU = { uView: { value: view }, uTime: { value: 0 }, uAmount: { value: 0 }, uHole: { value: 0 } };
+  const glowU = { uView: { value: view }, uGlow: { value: 0 }, uCore: { value: rgb(look.glowCore) }, uHalo: { value: rgb(look.glowHalo) } };
+  const flashU = { uFlash: { value: 0 }, uColour: { value: rgb(look.flash) } };
+  const tunnelU = tunnelUniforms(look, view);
   const tunnel = screenPass(TUNNEL_FRAG, tunnelU, over, -1);
   const glow = screenPass(GLOW_FRAG, glowU, over, 0);
   const flash = screenPass(FLASH_FRAG, flashU, over, 2);
   scene.add(tunnel, glow, stars, flash);
+  // through a great portal: its own picture, traffic and lights in their
+  // place (hidden, they’re neither linked nor drawn), or, through the Star
+  // Wars gates, hyperspace’s own tunnel once the gate has swallowed the view
+  // (crossingScene.js’s `hyper`). Nothing is tone-mapped: no page a crossing
+  // joins maps any (each world’s look.js), and the ship is drawn as its page
+  // drew it (rideShip.js)
+  const cross = crossing ? crossingScene(crossing, { from, view, aspect: () => camera.aspect, portal: jumpShip()?.portal }) : null;
+  if (cross) {
+    if (!cross.hyper) for (const o of [tunnel, glow, stars, flash]) o.visible = false;
+    scene.add(...cross.objects);
+  }
+  // the page this crossing opens on plays its end, the ship out of its
+  // portal, once the overlay’s way out has begun (lib/emerge.js): told now,
+  // before the page changes, and given its word however the overlay ends
+  const rift = crossing === 'rift' || crossing === 'rifthome';
+  let lastRiftFrame = null;
+  const unexpect = cross ? expectEmerge(crossing, { lastFrame: rift ? () => lastRiftFrame : undefined }) : () => {};
+  // the ship that rides it (none, if the map has none to give or it won’t
+  // copy: it rides without), added now so its shaders link with the rest
+  // before the first frame
+  const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from, name: crossing, aspect: () => camera.aspect } : null) : null;
+  // (a crossing’s in a scene of its own, through the chase view’s lens, drawn over the rest;
+  // held where that view has it while the galaxy is flown over round it)
+  if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
+  if (ship?.fly && cross) ship.fly(cross.shipAt);
+  // (the fire through a crossing aims where the ride has the ship: crossingScene.js)
+  if (ship?.screen && cross) cross.aim(ship.screen, ship); // (and the ship answers it: rideShip.js’s react)
 
   const fit = () => {
     const w = window.innerWidth;
@@ -320,6 +378,10 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     renderer.getDrawingBufferSize(view);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (ship?.camera) {
+      ship.camera.aspect = w / h;
+      ship.camera.updateProjectionMatrix();
+    }
     starU.uPx.value = gl.ratio;
     // the field's cross-section fills the view at its far end (and the corners)
     const r = (NEAR + DEPTH) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 1.2;
@@ -328,17 +390,23 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   fit();
   window.addEventListener('resize', fit);
   renderer.setClearColor(new THREE.Color().setRGB(...SPACE, THREE.SRGBColorSpace), 0);
-  // draw one empty frame now: it compiles the shaders (so the first real
-  // frame doesn't stall) and shows up a shader that won't build, in which
-  // case the 2D version takes over
+  // where shaders are checked (development: lib/three/renderer's quiet),
+  // draw one empty frame now, which shows up a shader that won't build, in
+  // which case the 2D version takes over. The built site checks nothing, so
+  // there that frame only linked the four shaders on the spot, stopping the
+  // page for a tenth of a second or so as each jump began: precompile (below)
+  // links them in the background before the first frame
   let broken = false;
   renderer.debug.onShaderError = (glc, program, vs, fs) => {
     broken = true;
     if (import.meta.env.DEV) console.error('[hyperspace] shader failed', glc.getShaderInfoLog(vs), glc.getShaderInfoLog(fs), glc.getProgramInfoLog(program));
   };
   starU.uFade.value = 0;
-  renderer.render(scene, camera);
+  if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
+    unexpect(); // (the 2D jump plays instead: the page waits on nothing)
+    ship?.dispose(); // (its geometries and pictures wrap the map’s: not freed with the rest)
+    cross?.dispose();
     scene.traverse((o) => {
       o.geometry?.dispose();
       o.material?.dispose();
@@ -351,12 +419,17 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   let raf = 0;
   let start = 0;
   let last = 0;
+  let hitch = null; // (the clock riding through a hitch: timeline.js’s ride)
   let swirl = 0;
   let travel = 0;
   let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
   let peaked = false;
+  let exited = false;
   let done = false;
   let covered = entry;
+  const cover = {}; // (this jump's say in lib/screenCover.js)
+  let letRideGo = null; // (the ride’s own hold on the tunnel, taken as it starts)
+  const line = progressLine(lookName);
   const peak = () => {
     if (peaked) return;
     peaked = true;
@@ -379,28 +452,46 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     // timed from the first frame actually drawn, so a slow start skips
     // nothing (and a page waiting on its dark times its fallback from there)
     if (!start) {
-      start = now - (entry ? T.drift : 0);
+      start = now - (entry ? T.drift : from);
+      // (from its first frame, not from the call, so the seconds it holds
+      // are the ship’s in the tunnel and not the shaders’ linking)
+      if (riding) letRideGo = holdJump(holdFor(RIDE, from));
       jumpStarted();
     }
     // (and a stall moves it on 50 ms only: starved, it waits where it was, timeline.js)
     else start = clampStart(start, last, now);
-    start = holdStart(now, start); // (held in the tunnel while the galaxy builds its next system: timeline.js)
+    // (a hitch under that is eased through, the time it took paid back over the frames after: timeline.js’s ride)
+    if (last) {
+      const lag = hitch?.lag ?? 0;
+      hitch = rideClock(hitch, now - last);
+      start += hitch.lag - lag;
+    }
+    const held = holdStart(now, start, cross?.holding); // (the page loads behind the ride; a Rift volley finishes on its own clock)
+    if (held !== start) hitch = { ...hitch, lag: 0 }; // (held, the time behind is the hold’s)
+    start = held;
     const t = now - start;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
+    // (a new sharpness before the draw: resized after it, the cleared buffer would show for a frame)
+    const sharper = pace.frame(now);
+    if (sharper !== null) {
+      gl.setRatio(sharper);
+      fit(); // (the screen passes read the drawing buffer’s size)
+    }
 
     const v = speedAt(t) * PACE;
     travel += v * dt;
     swirl = swirlOn(swirl, t, dt); // (not while held: timeline.js)
-    const dark = darkAt(t);
+    const join = joinFade(t, entry ? 0 : from); // (joined part way: up from clear)
+    const dark = darkAt(t) * join;
     starU.uTravel.value = travel % DEPTH;
     starU.uLen.value = Math.min(MAX_LEN, v * exposureAt(t));
-    starU.uSwirl.value = swirl;
+    starU.uSwirl.value = swirl * look.swirl;
     // blue-white from the flash (which hides the change) until the exit
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
-    starU.uFade.value = t > T.tunnel ? dark : 1;
-    glowU.uGlow.value = t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0;
-    flashU.uFlash.value = flashAt(t);
+    starU.uFade.value = t > T.tunnel ? dark : join;
+    glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
+    flashU.uFlash.value = Math.max(flashAt(t), cross ? cross.whiteAt(t) : 0); // (and the galaxy’s white, as it’s flown into)
     // the tunnel, in under the flash; and out of it through its far end,
     // which opens to past the view's corners (so the dark under it goes at
     // once there: the tunnel is what's still covering the page)
@@ -408,16 +499,58 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
     tunnelU.uTime.value = clock;
     tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140);
+    // (inside a Star Wars gate: the streaks and the glow only once its mouth has the view)
+    if (cross?.hyper) {
+      const h = cross.hyperAt(t);
+      starU.uFade.value *= h;
+      glowU.uGlow.value *= h;
+    }
     tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
-    renderer.setClearAlpha(out > 0 ? 0 : dark);
+    // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
+    // in their place keeps them hidden throughout; linked before the first frame all the same)
+    if (!cross || cross.hyper) {
+      const on = shows({ flash: flashU.uFlash.value, glow: glowU.uGlow.value, streaks: starU.uFade.value, amount: tunnelU.uAmount.value, hole: tunnelU.uHole.value, aspect: camera.aspect });
+      flash.visible = on.flash;
+      glow.visible = on.glow;
+      stars.visible = on.streaks;
+      tunnel.visible = on.tunnel;
+    }
+    // (through a portal, its picture covers what it covers: the canvas under it clear)
+    ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
+    cross?.update(t, clock); // (after the ship: its fire aims where the ship is this frame)
+    // a bolt let through to the shields shakes the view, the ship’s and the rest
+    const shook = cross ? cross.shake() : 0;
+    camera.position.set(shook * 0.035 * Math.sin(clock * 83), shook * 0.03 * Math.sin(clock * 71 + 1), 0);
+    ship?.camera?.position.set(shook * 0.012 * Math.sin(clock * 79 + 2), shook * 0.01 * Math.sin(clock * 67), 0);
+    line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
+    renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
+    // (what the tunnel’s far end opens onto first, the galaxy flown over; the ship last, over all)
+    const below = cross?.below(t);
+    if (below) renderer.render(below.scene, below.camera);
+    renderer.autoClear = !below;
+    if (below) renderer.clearDepth();
     renderer.render(scene, camera);
+    if (ship?.scene) {
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(ship.scene, ship.camera);
+    }
+    renderer.autoClear = true;
+    if (rift) lastRiftFrame = now; // (keep the destination’s arrival for the reveal on a slow but still drawing ride)
+    setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;
       uncover?.();
     }
     if (atPeak(t)) peak();
+    if (t >= T.tunnel && !exited) {
+      exited = true;
+      onExit?.();
+      if (!cross?.emergesLate) emerge();
+    }
+    if (cross?.emergesLate && cross.emerged(t)) emerge();
 
-    if (t < T.end) raf = requestAnimationFrame(frame);
+    if (t < (cross ? cross.end : T.end)) raf = requestAnimationFrame(frame);
     else {
       peak();
       done = true;
@@ -425,16 +558,42 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     }
   };
   // the first frame waits for the shaders to link in the background (a few
-  // frames), rather than stopping the page to link them
-  precompile(renderer, scene, camera).then(() => {
-    if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
-  });
+  // frames), rather than stopping the page to link them, and for the ship’s
+  // pictures to be sent to this renderer’s chip a slice at a time
+  const pictures = [...(ship?.pictures() ?? []), ...(cross?.pictures() ?? [])];
+  const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
+  const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => precompile(renderer, ship.scene, ship.camera)) : null;
+  const apart = (cross?.scenes ?? []).map((b) => precompile(renderer, b.scene, b.camera));
+  // and then everything drawn once, out of sight, a picture a frame (lib/three/gpuWork’s warmDraw):
+  // a shader linked is not yet one the chip has drawn with, and the first draw of each (its state
+  // made, its geometry sent) stopped the crossing a fifth of a second in software GL as the gate’s
+  // traffic came on, as hyperspace’s tunnel came in and as the galaxy opened under it. Here it is
+  // paid while the map’s shot still holds, before the overlay’s clock has started
+  const warmed = async () => {
+    const draws = [[scene, camera], ...(ship?.scene ? [[ship.scene, ship.camera]] : []), ...(cross?.scenes ?? []).map((b) => [b.scene, b.camera])];
+    for (const [s, c] of draws) {
+      if (failed || done) return;
+      await warmDraw(renderer, () => renderer.render(s, c), [s]);
+    }
+  };
+  Promise.all([precompile(renderer, scene, camera), shipReady, ...apart, sent])
+    .then(() => (crossing ? warmed() : null))
+    .catch(() => {})
+    .then(() => {
+      if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
+    });
 
   function stop() {
     cancelAnimationFrame(raf);
     raf = 0;
+    setScreenCover(cover, false);
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
+    letRideGo?.();
+    unexpect();
+    line.dispose();
+    ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
+    cross?.dispose(); // (and its traffic’s, the models’)
     scene.traverse((o) => {
       o.geometry?.dispose();
       o.material?.dispose();

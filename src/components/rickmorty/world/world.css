@@ -41,7 +41,7 @@
 
 /* through a door: a fade to black; through the portal, to green */
 .rm-fade { position: absolute; inset: 0; z-index: 6; background: #07040c; opacity: 0; pointer-events: none; transition: opacity 0.26s ease; }
-.rm-fade[data-kind='portal'] { background: radial-gradient(circle at 50% 55%, #e9ffb0 0%, #9dff5a 18%, #2c8a2a 46%, #07140a 78%); }
+.rm-fade[data-kind='portal'] { background: #07140a url('../../../lib/three/rick-portal.webp') center 55% / cover no-repeat; }
 /* down the hatch (green light below) and up the ladder (the garage's light above): slower */
 .rm-fade[data-kind='down'], .rm-fade[data-kind='up'] { transition-duration: 0.42s; }
 .rm-fade[data-kind='down'] { background: linear-gradient(#07040c 50%, #0b2612); }
@@ -51,8 +51,8 @@
 /* the loading line, round a little portal */
 .rm-loading { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 1rem; color: var(--rm-ink); }
 .rm-loading p { margin: 0; padding: 0.5rem 0.9rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-paper); font: 700 1rem/1 var(--font-sans); box-shadow: 0 3px 0 var(--rm-ink); }
-.rm-swirl { display: block; width: 4.5rem; height: 4.5rem; border: 3px solid var(--rm-ink); border-radius: 50%; background: radial-gradient(circle, #f4ffd8 0 12%, transparent 13%), conic-gradient(from 0deg, #2c8a2a, #9dff5a, #e9ffb0, #6fd23e, #2c8a2a, #9dff5a, #2c8a2a); box-shadow: 0 0 0 4px rgba(157, 255, 90, 0.35); animation: rm-spin 1.6s linear infinite; }
-.rm-swirl-sm { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.1rem; border-width: 2px; box-shadow: none; animation-duration: 3s; }
+.rm-swirl { display: block; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: url('../../../lib/three/rick-portal.webp') center / 160% no-repeat; animation: rm-spin 1.6s linear infinite; }
+.rm-swirl-sm { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.1rem; animation-duration: 3s; }
 @keyframes rm-spin { to { transform: rotate(360deg); } }
 /* over the portal's swirl while the far side loads: it shows only if the wait is more than a moment */
 .rm-opening { z-index: 7; animation: rm-opening 0.25s ease 0.35s both; }
@@ -61,6 +61,8 @@
 /* ── the HUD: it sits over the street, and only its controls take the pointer ── */
 .rm-hud { position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; gap: 1rem; padding: var(--rm-pad) var(--rm-pad-r) var(--rm-pad) var(--rm-pad-l); pointer-events: none; }
 .rm-hud-top { top: 0; align-items: flex-start; }
+/* (the dimension's name under the view switch, the site's bar put away: styles/extras.css) */
+html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--rm-pad))); }
 .rm-hud-bottom { bottom: 0; align-items: flex-end; padding-bottom: var(--rm-pad-b); padding-right: var(--guide-reserve); } /* clear of the site's guide button */
 .rm-brand { display: grid; justify-items: start; gap: 0.55rem; max-width: min(33rem, 60%); }
 .rm-title {
@@ -82,6 +84,9 @@
 .rm-side > * { pointer-events: auto; }
 .rm-map { margin: 0; overflow: hidden; border: 2px solid var(--rm-ink); border-radius: 14px; background: var(--rm-ink); box-shadow: 0 3px 0 rgba(27, 20, 36, 0.55); }
 .rm-map canvas { display: block; width: 184px; height: 124px; }
+.rm-map-open { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.rm-map-open:focus-visible { outline: 3px solid var(--rm-gold); outline-offset: -3px; }
+.rm-map figcaption kbd { margin-left: 0.4rem; }
 .rm-map figcaption { max-width: 184px; padding: 0.3rem 0.6rem 0.35rem; overflow: hidden; color: #fff; font: 700 0.74rem/1.2 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
 .rm-chip { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.75rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-glass); color: #fff; font: 700 0.82rem/1 var(--font-sans); box-shadow: 0 3px 0 var(--rm-ink); cursor: pointer; transition: transform 0.12s ease, background-color 0.12s ease; }
 .rm-chip svg { width: 1.05rem; height: 1.05rem; color: var(--rm-lime); }
@@ -183,7 +188,7 @@
 .rm-act-shoot[data-idle] { background: rgba(255, 106, 90, 0.55); }
 .rm-act-alt { width: 70px; height: 70px; background: var(--rm-paper); font-size: 0.78rem; }
 .rm-act-alt[data-idle] { background: rgba(253, 251, 245, 0.55); }
-.rm-ending { position: absolute; left: 50%; top: 50%; z-index: 6; display: grid; justify-items: center; gap: 0.5rem; width: min(24rem, calc(100% - 2rem)); padding: 1.2rem 1.3rem 1.3rem; border: 3px solid var(--rm-ink); border-radius: 18px; background: var(--rm-glass); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); animation: rm-ending-in 0.25s ease-out both; }
+.rm-ending { position: absolute; left: 50%; top: 50%; z-index: 6; display: grid; justify-items: center; gap: 0.5rem; width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; padding: 1.2rem 1.3rem 1.3rem; border: 3px solid var(--rm-ink); border-radius: var(--r-card); background: var(--rm-glass); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); animation: rm-ending-in 0.25s ease-out both; }
 .rm-ending p { margin: 0; }
 .rm-ending-where { color: rgba(255, 255, 255, 0.72); font: 700 0.74rem/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; }
 .rm-ending-title { margin: 0; color: var(--rm-lime); font: 400 clamp(1.8rem, 1.5rem + 1vw, 2.4rem)/1 'Luckiest Guy', var(--font-sans); letter-spacing: 0.03em; text-shadow: 0 3px 0 var(--rm-ink); }
@@ -262,6 +267,7 @@
 .rm-quiz-score span { color: #dfe9c8; font: 700 1.1rem/1 var(--font-sans); }
 .rm-quiz[data-result='pass'] .rm-quiz-score b { color: #ffd23a; }
 .rm-quiz-verdict { margin: 0; max-width: 40ch; color: #fff; font: 600 1.1rem/1.45 var(--font-sans); }
+.rm-quiz-best { margin: 0; color: #ffd21a; font: 700 0.95rem/1.4 var(--font-sans); }
 
 /* ── without 3D: the places as cards ── */
 .rm-cards-wrap { padding-top: 2.5rem; padding-bottom: 1rem; }

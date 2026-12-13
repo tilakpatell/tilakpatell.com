@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { budget } from '../../lib/device';
 import { CORE, loadCore } from '../../lib/three/core';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { rng } from './textures';
 
 const low = () => budget().tier === 'low';
@@ -71,7 +71,7 @@ function tile(c, { srgb = true } = {}) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = anisotropyFor(16);
+  t.anisotropy = anisoFor('ground');
   return t;
 }
 
@@ -298,6 +298,6 @@ export function fringe({ colour = '#e2b354', dark = '#8a611c', threads = 48 } = 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
-  t.anisotropy = anisotropyFor(8);
+  t.anisotropy = anisoFor('any');
   return t;
 }

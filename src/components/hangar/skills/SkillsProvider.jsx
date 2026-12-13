@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { tellSkills, useWallet, useWalletValue } from '../../universe/shared/wallet';
 import { localSaves } from '../../../runtime/local';
-import { LEGEND, canTake, effectsOf, legendRank, pointsOf, readSkills, resetCost, withTaken } from './rules';
+import { LEGEND, canTake, effectsOf, keyMet, legendRank, pointsOf, readSkills, resetCost, withTaken } from './rules';
 import { NODES } from './tree';
 import { MAX, SkillsContext } from './useSkills';
 import { POWERS_KEY, POWERS_VERSION, readPicks, setPick } from './powerPicks';
@@ -110,6 +110,7 @@ export default function SkillsProvider({ children }) {
       nodes: tree.nodes,
       points: { earned: tree.points.earned, spent, free: tree.points.earned - spent, max: MAX, legend: tree.points.legend },
       can: (id) => canTake(tree.nodes, id, tree.ctx),
+      met: (key) => keyMet(key, tree.ctx.achievements),
       take,
       reset,
       resetCost: cost,

@@ -1,6 +1,7 @@
-// The rocks the ship can hit: the home belt, the rim and the debris streams
-// between the wonders (belt.js's beltRocks, deepspace.js's debrisRocks:
-// the same rocks the meshes draw). Pure (no three.js), so it's tested in
+// The rocks the ship can hit: the home belt, the rim, the debris streams
+// between the wonders, and a world's own debris ring (belt.js's beltRocks,
+// deepspace.js's debrisRocks, planets.js's `rockRing`: the same rocks the
+// meshes draw). Pure (no three.js), so it's tested in
 // Node; the scene sweeps the ship's way each frame against the fields it's
 // near and plays out what a hit does.
 //
@@ -20,7 +21,8 @@
 // rockGrid(rocks, cell) → grid; sweep(grid, from, to, radius, hidden) →
 // { i, t, at } | null; rockDamage(speed, r); toBelt(p, angle) → p in a
 // turning ring's own frame; nearRing(from, to, band) → whether a way comes
-// near a ring at all
+// near a ring at all; worldRing(ring, centre) → { local(p, t), back(p, t),
+// near(from, to) }: a world's debris ring's frame (tilted, turning as one)
 
 export const ROCK_HIT = {
   fast: 14, // past this (the boost, 12, and a little), a rock does damage
@@ -155,4 +157,46 @@ export function nearBox(from, to, { min, max }, margin = 2) {
   // the way's own box against the field's: a way that crosses the box's
   // corner without entering it is swept anyway, which costs only a sweep
   return Math.min(from.x, to.x) <= max.x + margin && Math.max(from.x, to.x) >= min.x - margin && Math.min(from.y, to.y) <= max.y + margin && Math.max(from.y, to.y) >= min.y - margin && Math.min(from.z, to.z) <= max.z + margin && Math.max(from.z, to.z) >= min.z - margin;
+}
+
+// A world's debris ring (planets.js's `rockRing`: Invincible's): tilted by
+// `tilt` (a quaternion, { x, y, z, w }) about the world's middle, `centre`,
+// and turning as one about its own axis at `spin` radians a second, so its
+// rocks stand still in its frame and are swept as the belt's are. `centre` is
+// read at each call, a vector ({ x, y, z }) or an [x, y, z] the world's place
+// is kept in: the world goes round its star, and its ring with it. `local`
+// takes a point on the map into that frame at time t, `back` brings one out;
+// `near`: whether a way comes within the ring's outer edge (`out`) at all.
+export function worldRing({ tilt, spin, out }, centre) {
+  const turn = (v, q, sign) => {
+    // v turned by q (its conjugate for sign -1): v + 2w(u × v) + 2u × (u × v)
+    const ux = q.x * sign;
+    const uy = q.y * sign;
+    const uz = q.z * sign;
+    const tx = 2 * (uy * v.z - uz * v.y);
+    const ty = 2 * (uz * v.x - ux * v.z);
+    const tz = 2 * (ux * v.y - uy * v.x);
+    return { x: v.x + q.w * tx + (uy * tz - uz * ty), y: v.y + q.w * ty + (uz * tx - ux * tz), z: v.z + q.w * tz + (ux * ty - uy * tx) };
+  };
+  const mid = () => (Array.isArray(centre) ? centre : [centre.x, centre.y, centre.z]);
+  return {
+    local: (p, t) => {
+      const [cx, cy, cz] = mid();
+      return toBelt(turn({ x: p.x - cx, y: p.y - cy, z: p.z - cz }, tilt, -1), -spin * t);
+    },
+    back: (p, t) => {
+      const [cx, cy, cz] = mid();
+      const v = turn(toBelt(p, spin * t), tilt, 1);
+      return { x: v.x + cx, y: v.y + cy, z: v.z + cz };
+    },
+    near: (from, to, margin = 5) => {
+      const [cx, cy, cz] = mid();
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const dz = to.z - from.z;
+      const l2 = dx * dx + dy * dy + dz * dz;
+      const k = l2 > 1e-9 ? Math.min(1, Math.max(0, -((from.x - cx) * dx + (from.y - cy) * dy + (from.z - cz) * dz) / l2)) : 0;
+      return Math.hypot(from.x + dx * k - cx, from.y + dy * k - cy, from.z + dz * k - cz) <= out + margin;
+    },
+  };
 }

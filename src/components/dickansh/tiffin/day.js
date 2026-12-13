@@ -17,11 +17,13 @@
 //   halves), tip (₹), points, bill (₹), walked, notes }. results: each
 //   station's score for the ticket (0–100, or a station's score() whole),
 //   one an item cooked, its plating and the drink.
+// asOwner(save) → the save with the Owner's points (at least), so the next
+//   day is worked as the Owner, every dish and every piece of decor open.
 // endDay(save, rated) → { save (the next day's), rankUp, rank, unlocked:
 //   { dishes, decor } (what the day's rank-up opened), grade ('S'–'D'),
 //   summary: { guests, served, walked, stars, tips, points } }.
 
-import { DISHES, RANKS, SIDES, billOf, dishesFor, rankOf } from './menu';
+import { DISHES, LAST_RANK, RANKS, SIDES, billOf, dishesFor, rankOf } from './menu';
 import { rng, shuffle } from './stations/kit';
 import { nameOf } from '../names';
 
@@ -161,7 +163,8 @@ export function planDay(save, seed = 1) {
     const who = vip ? KING : regulars.length && r() < 0.15 ? regulars.pop() : { name: names[i % names.length], temper: 0.9 + r() * 0.25 };
     const order = orderFor(r, open, rank, vip ? Math.min(3, open.length) : 0);
     const asks = order.items.length + (order.drink ? 0.5 : 0);
-    const patience = Math.round(Math.max(45, Math.min(320, (75 + 30 * asks) * hurry * who.temper)));
+    // (long enough for the final cooks: a dish cooks on its own for half a minute or more)
+    const patience = Math.round(Math.max(90, Math.min(420, (110 + 45 * asks) * hurry * who.temper)));
     guests.push({ id: `d${s.day}g${i + 1}`, name: who.name, look: Math.floor(r() * 2 ** 31), vip, arrive: Math.round(at * 10) / 10, patience, order });
     at += gap * (0.75 + r() * 0.5);
   }
@@ -211,6 +214,11 @@ const GRADE_AT = [
   ['B', 3],
   ['C', 2],
 ];
+
+export function asOwner(save) {
+  const s = load(save);
+  return { ...s, points: Math.max(s.points, RANKS[LAST_RANK].points) };
+}
 
 export function endDay(save, rated = []) {
   const s = load(save);

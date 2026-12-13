@@ -7,22 +7,41 @@
 // off; round it a close glow and a wide faint haze so it's found from far
 // off; and gobs of goo falling into it on a tightening spiral, each a drop
 // with its tail behind it, in front of the face and behind, so it has depth
-// as you come round it.
+// as you come round it. Each has a show of its own (portalShow.js): it
+// turns all the time, and every so often surges, its swirl spinning up, its
+// goo falling in faster, lightning over its face, and spits as it settles.
 // Space scenery, so it's all shaders: no model.
 //
-// createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), dispose() }
+// createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), onScreen(id, camera), lip(id), dispose() }
+// t: the portals' own clock (scene.js: the quality floor never parks it).
 // burp(id): something has come out of that portal this moment (portalSpill.js):
-// its lip swells and a ring of light runs out of it.
+// its lip swells and a ring of light runs out of it (as it does by itself
+// as each surge ends).
+// onScreen(id, camera) → { at, x, y } | null: where that portal's lip shows as
+// `camera` sees it, for the crossing through it to open its mouth right
+// there (hyperspace3d/crossing.js's frameOf, as curve/portalDraw.js's for
+// the way home): its middle, and the screen's pictures of its own x and y out
+// to the lip, in half-heights of the view, x right and y up; null where it
+// isn't all before the camera. The owner, 2026-12-10: “I don't like how the
+// Rick portal shows another portal circle when the ship is flying in”: the
+// crossing's mouth opened at a size measured once, two thirds of the view,
+// inside the map's own portal filling it.
+// lip(id) → that portal's lip's radius, the narrowest it wobbles to (0 for
+// none): how near the camera dives into it for it to fill the view
+// (portalShot.js's diveStop; the owner: “just use the map one”).
 
 import * as THREE from 'three';
+import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { PORTALS } from './portals';
+import { SHOWS, crackleAt, gooAt, sinceSurge, spinAt, surgeAt } from './portalShow';
 import { FACE_FRAG, GOB_FRAG, GOB_VERT, HAZE_FRAG, VERT } from './sectorPortalsGlsl';
 
 const LIP = 0.92; // the lip's radius, in the portal's own (the face's lumps and splashes stand out past it)
-const REACH = 1.95; // the face's quad, in lip radii: room for the drops it flings off
 const GOBS = 46;
 const GOBS_SMALL = 18;
 const BURP = 0.9; // seconds a burp takes, from the eye out through the glow
+// each portal's show (portalShow.js): the Curve Rift's, and the way home's by the Citadel
+const SHOW_OF = { rmportal: SHOWS.rift, 'rmportal-back': SHOWS.back };
 
 // a gob's seed: [where in its fall it starts, its angle, how far off the plane, its size (lip radii)]
 function gobSeeds(n, seed) {
@@ -64,9 +83,15 @@ export function createSectorPortals(parent, { small = false } = {}) {
       return m;
     };
     const r = p.show ?? p.r; // (the Curve Rift's is drawn far bigger than it takes you: deep.js)
-    layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
+    // (its show, worked out each frame: how far it has turned, how much it is surging, its lightning, its goo's own clock)
+    const uSpin = { value: 0 };
+    const uSurge = { value: 0 };
+    const uArc = { value: 0 };
+    const uBolt = { value: 0 };
+    const uGoo = { value: 0 };
+    layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed, uSurge }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
     const uBurp = { value: 1 }; // (settled)
-    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: REACH }, uBurp }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * REACH, 3);
+    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: RICK_PORTAL_REACH }, uBurp, uSpin, uSurge, uArc, uBolt }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * RICK_PORTAL_REACH, 3);
 
     // the goo falling in: one ball, drawn once for every gob, each placed by the shader from its seed
     const n = small ? GOBS_SMALL : GOBS;
@@ -76,23 +101,33 @@ export function createSectorPortals(parent, { small = false } = {}) {
     geo.setAttribute('normal', ball.getAttribute('normal'));
     geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(gobSeeds(n, i + 1), 4));
     geo.instanceCount = n;
-    const gobs = new THREE.Mesh(geo, shader({ vertexShader: GOB_VERT, fragmentShader: GOB_FRAG, side: THREE.FrontSide }));
+    const gobs = new THREE.Mesh(geo, shader({ vertexShader: GOB_VERT, fragmentShader: GOB_FRAG, uniforms: { uGoo }, side: THREE.FrontSide }));
     gobs.scale.setScalar(r * LIP); // (the shader works in lip radii)
     gobs.frustumCulled = false; // (its instances are placed in the shader: the ball's own bounds say nothing)
     gobs.renderOrder = 2;
     g.add(gobs);
 
     group.add(g);
-    faces.push({ id: p.id, g, lopsided: Boolean(p.show), seed: i * 1.7, uBurp, burpAt: -Infinity });
+    faces.push({ id: p.id, g, at: p.at, lip: r * LIP, lopsided: Boolean(p.show), seed: i * 1.7, uSeed, show: SHOW_OF[p.id] ?? SHOWS.back, uBurp, uSpin, uSurge, uArc, uBolt, uGoo, burpAt: -Infinity });
   });
   const eye = new THREE.Vector3();
+  const seenAt = new THREE.Vector3();
   return {
     group,
     update(t, camera) {
       uTime.value = t;
       for (const f of faces) {
+        // (a portal that rides with its world goes round with it: its `at` is moved in place, worldsNow.js)
+        f.g.position.set(f.at[0], f.at[1], f.at[2]);
         if (f.burpAt === null) f.burpAt = t; // (asked since the last frame: it starts now)
-        f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP));
+        // (asked for, or its own as a surge ends: whichever is nearer its start)
+        f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP), sinceSurge(f.show, t) / BURP);
+        f.uSpin.value = spinAt(f.show, t);
+        f.uSurge.value = surgeAt(f.show, t);
+        const arc = crackleAt(f.show, t);
+        f.uArc.value = arc.k;
+        f.uBolt.value = arc.bolt;
+        f.uGoo.value = gooAt(f.show, t);
       }
       if (!camera) return;
       camera.getWorldPosition(eye);
@@ -107,6 +142,31 @@ export function createSectorPortals(parent, { small = false } = {}) {
       // (not over one still on its way out)
       if (f && f.uBurp.value >= 1) f.burpAt = null;
       return Boolean(f);
+    },
+    lip(id) {
+      const f = faces.find((x) => x.id === id);
+      return f ? f.lip * (f.lopsided ? 0.96 : 1) : 0;
+    },
+    // Snapshot the frame and the exact show the ship is leaving together.
+    crossing(id, camera) {
+      const f = faces.find((x) => x.id === id);
+      return f ? { frame: this.onScreen(id, camera), t: uTime.value, seed: f.uSeed.value, burp: f.uBurp.value, spin: f.uSpin.value, surge: f.uSurge.value, arc: f.uArc.value, bolt: f.uBolt.value } : null;
+    },
+    onScreen(id, camera) {
+      const f = faces.find((x) => x.id === id);
+      if (!f || !camera) return null;
+      f.g.updateMatrixWorld(true);
+      camera.updateMatrixWorld();
+      // (the face is turned to the camera each frame, lopsided by the group's scale: its lip's x and y are the group's own)
+      const seen = (x, y) => {
+        seenAt.set(x, y, 0).applyMatrix4(f.g.matrixWorld).project(camera);
+        return Math.abs(seenAt.z) <= 1 ? [seenAt.x * camera.aspect, seenAt.y] : null;
+      };
+      const at = seen(0, 0);
+      const x = seen(f.lip, 0);
+      const y = seen(0, f.lip);
+      if (!at || !x || !y) return null;
+      return { at, x: [x[0] - at[0], x[1] - at[1]], y: [y[0] - at[0], y[1] - at[1]] };
     },
     dispose() {
       parent.remove(group);

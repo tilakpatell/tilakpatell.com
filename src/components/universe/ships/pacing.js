@@ -11,7 +11,9 @@
 //   and the works' parts); worksRun(hold, tier) → credits a minute the works'
 //   parts trade makes; combatWithAids(tier, ship) → combat a minute with a
 //   fight's aids spent (held under the best of trade and exploring); minutesTo(credits, fromTier, toTier, ship) → minutes;
-//   targets(ship) → { mk2, allMk3, firstMk5 } in minutes
+//   targets(ship) → { mk2, allMk3, firstMk5 } in minutes; ordersGain() → credits a minute a station's
+//   orders add over selling the same goods there (their premium, an order every PLAY.ordersEvery minutes,
+//   the dearest good a station orders and the most units: an upper bound)
 
 import { EARN } from '../economy';
 import { DROP_WORTH } from '../cargo/work';
@@ -21,6 +23,8 @@ import { coreStats, SYSTEMS } from './profiles';
 import { TIER_PRICE } from './tiers';
 import { GOODS } from '../market/goods';
 import { feeOf, makerOf } from '../market/works';
+import { ORDER, ORDERED } from '../market/contracts';
+import { STATION_TYPES } from '../market/stations';
 
 // (assumed: what a steady player manages in a minute of each kind of play at
 // each tier, Mk I to Mk V, and how far out they work)
@@ -49,6 +53,7 @@ export const PLAY = Object.freeze({
   // a fight's aids (market/aids.js): spent a fighting minute, and the kills they buy (a pilot fights on, not off)
   aidsUsed: 0.15, // (a cell or a pack every six or seven fighting minutes)
   aidsGain: 0.2,
+  ordersEvery: 10, // (a station's order, contracts.js's orderAt, taken and delivered every ten minutes: seen from afar)
 });
 
 // a tier's play, or between two (a pilot part way through buying the next)
@@ -109,3 +114,12 @@ export function targets(ship = 'neutral') {
   const firstMk5 = allMk3 + minutesTo(TIER_PRICE[4], 3.5, ship) + minutesTo(TIER_PRICE[5], 4.5, ship);
   return { mk2, allMk3, firstMk5 };
 }
+
+// the orders' premium a minute over just selling: the dearest good any station orders, at its need price, the most
+// units an order asks, the premium's share, one every PLAY.ordersEvery minutes
+export function ordersGain() {
+  const ordered = [...new Set(Object.values(STATION_TYPES).flatMap((t) => t.needs))].filter((g) => ORDERED.has(GOODS[g]?.family));
+  const dearest = Math.max(...ordered.map((g) => GOODS[g].base));
+  return ((ORDER.premium - 1) * ORDER.n[1] * dearest * PRICE.need) / PLAY.ordersEvery;
+}
+

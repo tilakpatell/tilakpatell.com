@@ -30,10 +30,12 @@ export const clearOf = ({ at, long }) => Math.hypot(...at) - long / 2;
 
 // each: the way out (not down the middle: that is the visitor's way in), the
 // ship's length, how often one comes, when in that, and how far out it cruises
+// (one out of the mouth every eleven seconds or so, three lanes together: the
+// owner asked for more going on at the gate)
 export const LANES = Object.freeze([
-  Object.freeze({ dir: [0.44, 0.86, 0.24], long: 0.6, every: 46, phase: 0, far: 3.6 }),
-  Object.freeze({ dir: [-0.52, 0.8, -0.28], long: 0.5, every: 61, phase: 23, far: 3.9 }),
-  Object.freeze({ dir: [0.12, 0.78, -0.6], long: 0.45, every: 53, phase: 37, far: 3.3 }),
+  Object.freeze({ dir: [0.44, 0.86, 0.24], long: 0.6, every: 30, phase: 0, far: 3.6 }),
+  Object.freeze({ dir: [-0.52, 0.8, -0.28], long: 0.5, every: 38, phase: 17, far: 3.9 }),
+  Object.freeze({ dir: [0.12, 0.78, -0.6], long: 0.45, every: 34, phase: 29, far: 3.3 }),
 ]);
 
 const OUT = 1.6; // seconds from the mouth to its own length again

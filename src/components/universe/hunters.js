@@ -21,7 +21,7 @@
 // pirates on a freighter), and it shoots at that instead until you deal with
 // it, or turns on you if you shoot at it.
 //
-// createHunters(parent, { small, fleet, factions, kinds, solids, engines }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
+// createHunters(parent, { small, fleet, factions, kinds, solids, engines, wells }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
 //   update(dt, t, ship, draw) → events,
 //   hit(from, to, damage) → hit or null, damage(id, n) → hit or null (a hit
 //   another pilot's shot made, told to you), pull(at, r, speed, secs, daze),
@@ -37,13 +37,16 @@
 //   knocking it off its line (the law's knock) }
 // `solids` is what they fly round: ship.js's, or a function giving them (the
 // galaxy's change from system to system).
+// One that comes in where you can see it (`ahead`, or waiting `at` a lane's
+// end: the rules' `jump`) drops out of hyperspace there, long, behind its
+// place and flashing (./arrive.js, ./arriveFx.js), never there in a frame.
 // A pack sent in `ahead` drops in ahead of you (an ambush on the way
 // somewhere) and one that `interdict`s says so in its 'hunted' event: the
 // scene holds the pulse drive down while it's on you. `heat` (the trouble
 // you've made lately) brings more of them, and the ace more often; the
 // `first` pack of a visit is a small one.
 //
-// Events: { type: 'hunted', faction, kinds, prey, interdict }, { type: 'shot', faction },
+// Events: { type: 'hunted', faction, kinds, prey, interdict }, { type: 'shot', faction, kind },
 // { type: 'stage', id, kind, faction, stage, of, summon } (an ace hurt into
 // its next stage: hunterRules.js's `stage`),
 // (one fired at you), { type: 'laser', damage, from } (and hit), { type:
@@ -54,20 +57,28 @@
 import * as THREE from 'three';
 import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
+import { hyperIn } from './arrive';
+import { createJumpFlashes } from './arriveFx';
 import { packSkill } from './difficulty';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, NAMES, createHunt, hasTrait } from './hunterRules';
+import { fallShape } from './wellFall';
 
 export { FACTIONS, HUNTER_KINDS, NAMES };
 
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
-export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false } = {}) {
+export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
-  const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones });
+  const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones, wells });
   const pool = {}; // kind → models not in use
   let difficulty = null; // (set: the `difficulty` below)
   const shown = new Set(); // the hunters with a model out
+  const jumping = new Map(); // hunter → seconds since it dropped out of hyperspace, while it's coming in
+  let undrawn = 0; // the seconds of steps stepped but not drawn (update's `draw`), for the next drawn one
+  const flashes = createJumpFlashes(parent, { most: 6 });
+  const pose = { k: 1, width: 1, length: 1, back: 0, flash: 0 }; // (hyperIn's, filled in place)
+  const way = new THREE.Vector3();
   const laserGeo = boltGeometry(0.009, LASER.length); // (lib/three/bolts: a hot core in its own glow)
   const laserMats = Object.fromEntries(
     Object.entries(factions).map(([id, f]) => [id, boltMaterials(new THREE.Color(...f.laser))]),
@@ -107,6 +118,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     (pool[h.kind] ??= []).push(h.view);
     h.view = null;
     shown.delete(h);
+    jumping.delete(h);
   };
   // one flying its built stand-in, its model come since: the model takes over
   // where it is (the stand-in is not wanted again, so it goes, not to the pool)
@@ -163,6 +175,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       for (const h of members) {
         h.view = take(h.kind);
         shown.add(h);
+        if (h.jump) jumping.set(h, 0);
       }
       return members.map((h) => new THREE.Vector3(h.pos.x, h.pos.y, h.pos.z));
     },
@@ -173,7 +186,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     // slow frame's steps but its last: the scene's fightSteps)
     update(dt, t, ship, draw = true) {
       const events = hunt.update(dt, ship);
-      if (!draw) return events;
+      if (!draw) return (undrawn += dt), events;
+      // (what the drawing ages by: this step's, and the steps' before it that weren't drawn)
+      const drawnDt = dt + undrawn;
+      undrawn = 0;
       // (lookAt takes a point in the world, and the map turns under the
       // camera: each point is the map's, carried into the world first)
       parent.updateWorldMatrix(true, false);
@@ -189,6 +205,21 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         if (x * x + y * y + z * z > 1e-6) g.lookAt(parent.localToWorld(look.set(h.pos.x + x, h.pos.y + y, h.pos.z + z)));
         g.rotateZ(-h.bank);
         g.scale.setScalar(h.type.size * h.view.fit * Math.max(0.001, h.grow));
+        // (falling into a black hole: drawn out along its nose, and smaller as it fades at the horizon, wellFall.js)
+        const fall = fallShape(h.falling);
+        if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
+        // (out of hyperspace: long along its way and behind its place, flashing, then as it is)
+        if (jumping.has(h)) {
+          const age = jumping.get(h) + drawnDt;
+          hyperIn(age, pose);
+          const size = h.type.size;
+          g.scale.multiply(look.set(pose.width, pose.width, pose.length));
+          const sp = Math.sqrt(x * x + y * y + z * z);
+          if (sp > 1e-6) g.position.addScaledVector(way.set(x / sp, y / sp, z / sp), -pose.back * size);
+          flashes.show(h, g.position, size * 2.2, pose.flash);
+          if (pose.k >= 1) jumping.delete(h);
+          else jumping.set(h, age);
+        }
         g.visible = !(h.hidden > 0); // (a flicker, hit: gone from sight a moment)
         // its engines with how fast it's going, flaring past its cruising pace
         if (h.view.engine) {
@@ -197,6 +228,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         }
         h.view.update(t);
       }
+      flashes.sweep();
       hunt.lasers.forEach((l, i) => {
         const m = beams[i];
         m.visible = l.on;
@@ -265,6 +297,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       laserGeo.dispose();
       for (const m of [...Object.values(laserMats), ionMat, missileMat].flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
+      flashes.dispose();
     },
   };
 }

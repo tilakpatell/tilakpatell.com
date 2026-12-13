@@ -64,6 +64,17 @@ describe('the fleet’s models, fitted to their size', () => {
     fleet.dispose();
   });
 
+  it('says when one made ahead is taken, and only then', () => {
+    const took = [];
+    const fleet = createFleet({ glb, build: built(2, 0.5), load: () => new Promise(() => {}), taken: (k) => took.push(k) });
+    fleet.make('tie');
+    expect(took).toEqual([]);
+    fleet.stock('tie', built(2, 3)());
+    fleet.make('tie');
+    expect(took).toEqual(['tie']);
+    fleet.dispose();
+  });
+
   it('fits one made ahead the same way', () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: () => new Promise(() => {}) });
     fleet.stock('tie', built(2, 3)());

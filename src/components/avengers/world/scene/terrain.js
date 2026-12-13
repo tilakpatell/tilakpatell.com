@@ -205,7 +205,8 @@ export async function buildGround({ scene, engine, small, env }) {
   return { grain, flats, grass, waterN };
 }
 
-export async function buildWoods({ scene, small, sunDir }) {
+// (`shadows`: the sun keeps its own pass, so the trees and the lamps cast into it)
+export async function buildWoods({ scene, small, sunDir, shadows = false }) {
   // ── the cars in the car park ──
   const carMats = carMaterials();
   for (const m of Object.values(carMats)) cloudy(m, 'car');
@@ -262,10 +263,10 @@ export async function buildWoods({ scene, small, sunDir }) {
         }
     }
     for (const t of LAWN_TREES) woods.push([t.x, t.z, treeHeight(t), 3, t.tone * 97]);
-    scene.add(await trees(woods));
+    scene.add(await trees(woods, { sun: shadows ? sunDir : null }));
     // street lamps down the drives (Poly Haven's, CC0), their arms out over the drive
-    // (no shadows of their own: within the triangle budget)
-    scene.add(await scatter('lamp', LAMPS.map((l) => [l.x, l.z, 1.15, l.yaw]), { shadows: false }));
+    // (their own shadows only where the sun keeps its pass: 57,000 triangles more in it)
+    scene.add(await scatter('lamp', LAMPS.map((l) => [l.x, l.z, 1.15, l.yaw]), { shadows }));
     // shrubs in the planters by the doors
     const shrubs = [];
     PLANTERS.forEach((p, i) => {
@@ -280,8 +281,9 @@ export async function buildWoods({ scene, small, sunDir }) {
     });
     const shrubGroup = await scatter('shrub', shrubs, { heightAt: () => 0.58, shadows: false });
     scene.add(shrubGroup);
-    // the lawn's trees cast no shadow of their own (they're pictures): a soft one under each
-    const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), LAWN_TREES.length);
+    // a soft shade under each of the lawn's trees: their whole shadow where
+    // the sun keeps no pass (they're pictures), the dark under the canopy where it does
+    const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, opacity: shadows ? 0.5 : 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), LAWN_TREES.length);
     LAWN_TREES.forEach((t, i) => {
       const r = 5.5 + t.tone * 2;
       blobs.setMatrixAt(i, m4.compose(v3.set(t.x + sunDir.x * -1.2, 0.09, t.z + sunDir.z * -1.2), q.identity(), new THREE.Vector3(r, 1, r)));

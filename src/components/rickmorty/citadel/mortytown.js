@@ -48,6 +48,12 @@ export const BLOCKS = [
 // the doors that matter, on the shopfronts
 export const CLUB_DOOR = { x: -23, z: -FRONT };
 export const MART_DOOR = { x: 42, z: FRONT };
+// where each is gone in from, on the pavement in front of it (./MortyShops.jsx:
+// Morty Mart's stockroom, and the back table at The Creepy Morty)
+export const SHOPS = [
+  { id: 'mart', x: MART_DOOR.x, z: MART_DOOR.z - 1.4, r: 2 },
+  { id: 'club', x: CLUB_DOOR.x, z: CLUB_DOOR.z + 1.4, r: 2 },
+];
 // Simple Rick's back door, at the end of the side street
 export const FACTORY_BACK = { x: -8, z: -29.6 };
 
@@ -110,6 +116,11 @@ export const CAST = [
   { id: 'copmorty', name: 'Cop Morty', kind: 'copmorty', x: COP.x, z: COP.z, face: NORTH + 0.5, lines: ['Morty Mart’s been robbed. The Locos again. Bring ’em to me if you find ’em.', 'Three of them, with tattoos. They hide where a Morty hides: down an alley, behind a bin.'] },
   { id: 'coprick', name: 'Cop Rick', kind: 'cop', x: 40.6, z: 7.9, face: NORTH - 0.4, lines: ['My partner does the talking. I do the disintegrating.', 'Mortytown. Every shift, Mortytown.'] },
 ];
+
+// Where the cast stand, as posts: in Rick's way and the walkers' (his walker,
+// ./townsfolk.js), though not among the district's colliders, which say what's
+// ground: their spots are stood on, walked up to and talked at
+export const POSTS = CAST.map((c) => circle(c.id, c.x, c.z, 0.3, { low: true, top: 1.8 }));
 
 // Who walks, and where: Evil Rick up and down the middle of the road, and
 // the street's Mortys round the rest of it.

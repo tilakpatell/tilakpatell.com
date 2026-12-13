@@ -2,7 +2,8 @@
 // A browser check of the Minecraft tribute (src/components/minecraft/): with
 // the dev server up (npx vite --port 5188 --strictPort --host 127.0.0.1),
 //   OUT=/tmp/shots node scripts/mc-check.mjs
-// It opens #/dot-matrix/minecraft, waits for the world module and 25 loaded
+// It opens #/dot-matrix/minecraft, walks past the real game's gate to the
+// tribute, waits for the world module and 25 loaded
 // chunks, screenshots the title, starts, walks forward for 3 seconds,
 // jumps, and screenshots that; it prints the player's place, the chunks
 // loaded and drawn, the draw calls and a frame's time, and fails on any page
@@ -83,8 +84,13 @@ const ticks = async (n) => {
   await until('g.ticks >= arg', t0 + n);
 };
 
+// the real game's gate comes first (src/components/eagler/): past it to the tribute, and its world module on
+const enter = async () => {
+  await page.getByRole('button', { name: /Walk the tribute/ }).click({ timeout: 300000 });
+  await page.waitForFunction((w) => Boolean(eval(w)) && window.__RUNTIME__?.status === 'on', world(), { timeout: 300000 });
+};
 await page.goto(`${base}/#/dot-matrix/minecraft`, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction((w) => Boolean(eval(w)) && window.__RUNTIME__?.status === 'on', world(), { timeout: 300000 });
+await enter();
 await until('g.world.chunks.size >= 25');
 await step('title');
 
@@ -229,7 +235,7 @@ if (log) {
   // a reload finds it all again
   await run('x.debug.save();');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction((w) => Boolean(eval(w)) && window.__RUNTIME__?.status === 'on', world(), { timeout: 300000 });
+  await enter();
   await page.click('.mc-title .mc-btn');
   await until('g.world.loaded(arg[0], arg[2]) && g.world.chunks.size >= 25', [log.x, log.y, log.z]);
   await ticks(10);
@@ -301,7 +307,7 @@ if (log) {
   console.log('  the door, both halves after a use:', JSON.stringify(door));
   if (!(door[0] & 4 && door[1] & 4)) errors.push('the door did not open');
   await ticks(140);
-  const flow = await run('const n = (name) => { let c = 0; for (let dx = -7; dx <= 7; dx++) for (let dz = -12; dz <= 1; dz++) if (g.world.get(args[0] + dx, args[1], args[2] + dz) === x.debug.id(name)) c++; return c; }; return { water: n("water"), lava: n("lava"), frames: x.scene.materials.water.uniforms.anim.value.map((v) => v.toArray()) };', at.X, at.Y, at.Z);
+  const flow = await run('const n = (name) => { let c = 0; for (let dx = -7; dx <= 7; dx++) for (let dz = -12; dz <= 1; dz++) if (g.world.get(args[0] + dx, args[1], args[2] + dz) === x.debug.id(name)) c++; return c; }; return { water: n("water"), lava: n("lava"), frames: x.scene.materials.water.u.anim.array.map((v) => v.toArray()) };', at.X, at.Y, at.Z);
   console.log('  flowed:', JSON.stringify(flow));
   if (flow.water < 20 || flow.lava < 5) errors.push('water or lava did not flow');
   await run('g.player.yaw = 0; g.player.pitch = -0.35;');

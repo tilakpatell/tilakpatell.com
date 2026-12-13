@@ -44,10 +44,18 @@ import { createGhostsOf } from '../middleearth/shared/ghostsOf';
 import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
 import { LIFT } from './online';
 import { ghostGeometry } from './models/ghost';
+import { createLightPool } from '../../lib/three/light/lightPool';
 
 export const S = 0.01;
 // (props that never move, drawn as one mesh a kind: ./instanced.js)
 const STILL = new Set(['tree', 'pine', 'rock']);
+// The chandeliers' lamps: as many as an area hangs (the castle's two), made
+// once with the scene and at nought where none hang, since a light added or
+// taken away as the areas change recompiles every lit material. Decay 2, as
+// a lamp falls off; 170 lights the hall's floor, 13 to 15 m below, as
+// brightly as the 60 at a decay of 1.6 before it (60 × 14^0.4).
+const LAMPS = 2;
+const LAMP = { colour: '#ffcf8a', strength: 170, reach: 30, drop: 260 };
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerpAngle = (a, b, t) => {
   let d = b - a;
@@ -175,8 +183,7 @@ export function createScene(renderer, { small = false, post } = {}) {
   scene.add(sun, sun.target);
   const fill = new THREE.HemisphereLight('#dff0ff', '#6a8a3a', 0.4);
   scene.add(fill);
-  const lamps = new THREE.Group();
-  scene.add(lamps);
+  const lamps = createLightPool(scene, LAMPS);
 
   const world = new THREE.Group();
   const props = new THREE.Group();
@@ -306,24 +313,24 @@ export function createScene(renderer, { small = false, post } = {}) {
     scene.backgroundIntensity = 1;
     scene.fog = new THREE.Fog(area.fog?.color ?? '#cfe3ff', (area.fog?.near ?? 6000) * S, (area.fog?.far ?? 26000) * S);
     const sd = sky.meta.sun?.dir;
+    // (the sun stays in the scene, casting, wherever Mario is: hiding it, or
+    // turning its shadow off, changes the lights every lit material is built
+    // for, and each would be made again. Inside it gives nothing and its map
+    // stops being drawn)
     if (sd && area.sky !== 'inside') {
-      sun.visible = true;
+      sun.shadow.autoUpdate = true;
       sun.userData.dir = new THREE.Vector3(sd[0], sd[1], sd[2]).normalize();
       sun.color.setRGB(...sky.meta.sun.color);
       sun.intensity = 4.6;
       fill.intensity = 0.4;
     } else {
       // inside: warm lamps where the chandeliers hang, and no sun
-      sun.visible = false;
+      sun.intensity = 0;
+      sun.shadow.autoUpdate = false;
       fill.intensity = 0.55;
     }
-    clear(lamps);
-    for (const p of area.props ?? [])
-      if (p.kind === 'chandelier') {
-        const l = new THREE.PointLight('#ffcf8a', 60, 30, 1.6);
-        l.position.set(p.x * S, (p.y - 260) * S, p.z * S);
-        lamps.add(l);
-      }
+    const hung = (area.props ?? []).filter((p) => p.kind === 'chandelier').slice(0, LAMPS);
+    lamps.set(hung.map((p) => ({ candidate: { at: { x: p.x * S, y: (p.y - LAMP.drop) * S, z: p.z * S }, colour: LAMP.colour, strength: LAMP.strength, reach: LAMP.reach }, k: 1 })));
     areaId = id;
   }
 
@@ -402,7 +409,7 @@ export function createScene(renderer, { small = false, post } = {}) {
       camera.lookAt(view.look[0] * S, view.look[1] * S, view.look[2] * S);
     }
     // the sun's shadow box follows him
-    if (sun.visible && sun.userData.dir) {
+    if (sun.intensity > 0 && sun.userData.dir) {
       const d = sun.userData.dir;
       sun.target.position.set(x, y, z);
       sun.position.set(x + d.x * 60, y + d.y * 60, z + d.z * 60);
@@ -413,8 +420,9 @@ export function createScene(renderer, { small = false, post } = {}) {
 
   // ─── Effects ─────────────────────────────────────────────────────────────
   const puffMat = new THREE.MeshBasicMaterial({ color: '#f4efe6', transparent: true, opacity: 0.8, depthWrite: false });
-  const sparkMat = new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
-  const blastMat = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
+  // (the sparkles and the blast lifted over white, so the bloom's threshold of 1 finds them, ./look.js)
+  const sparkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff3b0').multiplyScalar(1.3), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
+  const blastMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb347').multiplyScalar(2), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
   const ball = new THREE.SphereGeometry(1, 12, 8);
   function fx(type, at) {
     const p = new THREE.Vector3(at.x * S, at.y * S, at.z * S);
@@ -486,6 +494,7 @@ export function createScene(renderer, { small = false, post } = {}) {
       ghostShape?.dispose();
       ghostPaint.dispose();
       look.dispose();
+      lamps.dispose();
       pmrem.dispose();
       scene.environment?.dispose?.();
     },

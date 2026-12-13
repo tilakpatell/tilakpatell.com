@@ -17,13 +17,23 @@ const CODE = new Set(['.js', '.jsx', '.mjs', '.ts', '.tsx']);
 const QUOTED = /(['"`])(\/[a-z0-9-]+\/(?:(?!\1)[^\n])*?)\1/gi;
 
 // glob → RegExp: `**` any depth, `*` within one folder
-export const globRe = (glob) =>
-  new RegExp(
-    `^${glob
-      .split(/(\*\*\/?|\*)/)
-      .map((p) => (p.startsWith('**') ? '.*' : p === '*' ? '[^/]*' : p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
-      .join('')}$`,
-  );
+// (each glob's made once and kept: missing() tests every file in public/ against
+// every glob of every pack, and making them afresh each time was half the
+// build's packs step; no flags, so one is the same at every test)
+const made = new Map();
+export const globRe = (glob) => {
+  let re = made.get(glob);
+  if (!re) {
+    re = new RegExp(
+      `^${glob
+        .split(/(\*\*\/?|\*)/)
+        .map((p) => (p.startsWith('**') ? '.*' : p === '*' ? '[^/]*' : p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+        .join('')}$`,
+    );
+    made.set(glob, re);
+  }
+  return re;
+};
 
 // the asset URLs in one file's text, a template's `${…}` as `*`
 export function assetRefs(text) {
@@ -62,8 +72,9 @@ export function undeclared(src, pack) {
 // computed folder it takes nothing from
 // (`published`: site paths the public bucket alone holds, src/data/galaxyAssets.json's,
 // which a checkout never has: present all the same)
-export function missing(pack, publicDir, published = []) {
-  const all = [...new Set([...filesIn(publicDir).map((f) => `/${relative(publicDir, f).split('\\').join('/')}`), ...published])];
+// (`all`: publicFiles(publicDir, published), when the caller checks many packs and has it already)
+export const publicFiles = (publicDir, published = []) => [...new Set([...filesIn(publicDir).map((f) => `/${relative(publicDir, f).split('\\').join('/')}`), ...published])];
+export function missing(pack, publicDir, published = [], all = publicFiles(publicDir, published)) {
   const listed = [...(pack.urls ?? []), ...all.filter((f) => (pack.globs ?? []).some((g) => globRe(g).test(f)))];
   const under = (dir) => (dir.endsWith('/') ? dir : `${dir}/`);
   const there = new Set(published);

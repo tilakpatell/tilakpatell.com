@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shots sheet</title>
+    <!--
+      Each crew's shots side by side, as their ship fires them (universe/shotLooks.js
+      says which; shotForms.js draws the guns' bolts, ordnance.js the heavy rounds):
+      the guns, the secondary's fan, the rack's round and a power's shot, under the
+      map's bloom (look.js's numbers on three's pass). Through the dev server (npx vite):
+        /scripts/preview/shots.html            all four crews
+        …?crew=falcon                          one, closer
+        …&t=0.4                                seconds into their flight (the spin and the flicker)
+      body[data-ready] once it's drawn.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #05070d;
+        color: #e9edf2;
+        font: 13px/1.3 system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #labels div {
+        position: absolute;
+        transform: translate(-50%, 0);
+        padding: 2px 6px;
+        background: rgba(0, 0, 0, 0.7);
+        border-radius: 3px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="labels"></div>
+    <script type="module">
+      import * as THREE from 'three';
+      import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+      import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+      import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+      import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+      import { createGuns, fan } from '/src/lib/combat/flight/guns.js';
+      import { LOOK } from '/src/components/universe/look.js';
+      import { createShots } from '/src/components/universe/shotForms.js';
+      import { createOrdnance } from '/src/components/universe/ordnance.js';
+      import { createRounds } from '/src/components/universe/rounds.js';
+      import { powerShot, shotLook } from '/src/components/universe/shotLooks.js';
+      import { ARSENAL, WEAPONS } from '/src/components/universe/weapons.js';
+
+      const q = new URLSearchParams(location.search);
+      const only = q.get('crew');
+      const at = Number(q.get('t') ?? 0.4); // (seconds into their flight: the spin and the flicker)
+      const CREWS = ['xwing', 'falcon', 'cruiser', 'rv'].filter((c) => !only || c === only);
+      const POWER = { xwing: ['salvo', 'Torpedo salvo'], falcon: ['quad', 'Chewie on the quad guns'], rv: ['heisenberg', 'Say my name'] };
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      document.body.prepend(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.add(new THREE.AmbientLight('#7a86a6', 0.4));
+      const key = new THREE.DirectionalLight('#ffe6c8', 2.2);
+      key.position.set(-3, 4, 5);
+      scene.add(key);
+      const camera = new THREE.PerspectiveCamera(only ? 30 : 34, innerWidth / innerHeight, 0.01, 100);
+      const colX = (i) => (i - (CREWS.length - 1) / 2) * 1.5;
+      const rowY = (j) => (1.5 - j) * (only ? 0.42 : 0.55);
+      camera.position.set(0, only ? 0.1 : 0.5, only ? 3.6 : 7.2);
+      camera.lookAt(0, 0, 0);
+
+      // (each shot flying to the right, as the map's guns fire them)
+      const right = [1, 0, 0];
+      const guns = createGuns({ count: 64, point: () => new THREE.Vector3() });
+      const shots = createShots(scene, guns);
+      const fire = (look, from, dirs, scale = 1) => guns.fire(from, dirs, 60, { life: 1, punch: 1, damage: 1, scale, look });
+      const rounds = createRounds(scene, 8);
+      const kit = createOrdnance();
+      const labels = [];
+      const label = (text, p) => labels.push({ text, p });
+      CREWS.forEach((crew, i) => {
+        const x = colX(i);
+        label(crew, new THREE.Vector3(x, rowY(0) + 0.22, 0));
+        fire(shotLook(crew, 'blaster'), new THREE.Vector3(x, rowY(0), 0), [right]);
+        const w = WEAPONS.spread;
+        // (the fan turned to face you: across the picture, not into it)
+        // (each a little way along its own line, as a moment after the trigger)
+        for (const d of fan([1, 0, 0], w.count, w.cone * 1.4, () => 0).map(([a, b, c]) => [a, -c, b])) fire(shotLook(crew, 'spread'), new THREE.Vector3(x + (d[0] - 1) * 1.5, rowY(1) + d[1] * 1.5, d[2] * 1.5), [d], w.scale);
+        rounds.launch(new THREE.Vector3(x, rowY(2), 0), right, 30, { life: 2, punch: 1, damage: 1, homing: 0, targetId: null, look: shotLook(crew, 'heavy') });
+        const pw = POWER[crew];
+        if (pw) {
+          const look = powerShot(pw[0]);
+          if (look.form === 'quad') fire(look, new THREE.Vector3(x, rowY(3), 0), [right], 1.2);
+          else {
+            const b = kit.body(look);
+            b.position.set(x, rowY(3) - (look.size > 2 ? 0.05 : 0), 0);
+            b.rotation.order = 'YXZ';
+            b.rotation.set(0, Math.atan2(-1, 0), 0);
+            scene.add(b);
+            for (let k = 0; k < 8; k++) (kit.step(at / 8), kit.animate(b, at / 8));
+          }
+          label(pw[1], new THREE.Vector3(x, rowY(3) - 0.22, 0));
+        }
+        ARSENAL[crew].names.forEach((n, r) => label(n, new THREE.Vector3(x, rowY(r) - 0.16, 0)));
+      });
+      shots.show();
+      for (let k = 0; k < 8; k++) rounds.fly(at / 8, () => false, () => {}, null);
+      // (the rounds flew on: put them back in their row)
+      CREWS.forEach((crew, i) => rounds.list[i].position.set(colX(i), rowY(2), 0));
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), LOOK.bloom.strength, LOOK.bloom.radius, LOOK.bloom.threshold));
+      composer.addPass(new OutputPass());
+      composer.render();
+      const box = document.getElementById('labels');
+      for (const l of labels) {
+        const p = l.p.clone().project(camera);
+        const d = document.createElement('div');
+        d.textContent = l.text;
+        d.style.left = `${((p.x + 1) / 2) * innerWidth}px`;
+        d.style.top = `${((1 - p.y) / 2) * innerHeight}px`;
+        box.append(d);
+      }
+      document.body.dataset.ready = '1';
+    </script>
+  </body>

@@ -3,12 +3,14 @@
 // them asks, on the visit's saves, reading what's done in C-137
 // (tp-c137-done) and at the Citadel (tp-citadel-done) as each event comes.
 // In a DEV build the checks drive it through window.__RMSTORY__, as they do
-// C-137 through __C137__.
+// C-137 through __C137__. What it's fed pays too (./purse.js's fed): an
+// episode ended pays its Schmeckles, once ever, on whichever page ends it.
 
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { local } from '../../../lib/hooks';
 import { localSaves } from '../../../runtime/local';
 import { createAdventure } from './adventure';
+import { usePurse } from './purse';
 
 let store = null;
 function adventure() {
@@ -23,5 +25,14 @@ export function useAdventure() {
   const a = adventure();
   // (the server's snapshot is the same: the tests render with renderToStaticMarkup)
   const state = useSyncExternalStore(a.on, a.get, a.get);
-  return { started: a.started, intro: a.intro, state, objective: a.objective(), feed: a.feed, dialOpen: a.dialOpen, coordinates: a.coordinates, lockNote: a.lockNote, setFreeRoam: a.setFreeRoam, keepUnsaid: a.keepUnsaid, takeUnsaid: a.takeUnsaid };
+  const { fed } = usePurse();
+  const feed = useCallback(
+    (e) => {
+      const out = a.feed(e);
+      fed(e, out);
+      return out;
+    },
+    [a, fed],
+  );
+  return { started: a.started, intro: a.intro, state, objective: a.objective(), feed, dialOpen: a.dialOpen, coordinates: a.coordinates, lockNote: a.lockNote, setFreeRoam: a.setFreeRoam, keepUnsaid: a.keepUnsaid, takeUnsaid: a.takeUnsaid };
 }

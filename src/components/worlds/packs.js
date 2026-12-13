@@ -11,6 +11,7 @@ import { PACK as hogwarts } from '../hogwarts/pack.js';
 import { PACK as cybertron } from '../cybertron/pack.js';
 import { PACK as avengers } from '../avengers/pack.js';
 import { PACK as c137 } from '../rickmorty/pack.js';
+import { PACK as curve } from '../curve/pack.js';
 import { PACK as albuquerque } from '../albuquerque/pack.js';
 import { PACK as scranton } from '../office/pack.js';
 import { PACK as galaxy } from '../galaxy/pack.js';
@@ -27,7 +28,7 @@ import { PACK as fly } from '../expanse/flight/pack.js'; // planet flight (scrip
 
 export const PACKS = Object.fromEntries(
   [
-    ...[caribbean, invincible, hogwarts, cybertron, avengers, c137, albuquerque, scranton, galaxy, deathstar, deathstarInside, middleEarth, road, music, dotMatrix, mario64, earth, minecraft],
+    ...[caribbean, invincible, hogwarts, cybertron, avengers, c137, curve, albuquerque, scranton, galaxy, deathstar, deathstarInside, middleEarth, road, music, dotMatrix, mario64, earth, minecraft],
     fly, // planet flight
   ].map((p) => [p.id, p]),
 );

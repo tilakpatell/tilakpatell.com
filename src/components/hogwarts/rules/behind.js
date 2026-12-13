@@ -5,7 +5,8 @@
 // picture and what you look at is still what the middle is on. The line
 // back is walked a step at a time and stops short of the first thing in
 // it, a wall's circle, the room's edge or the ground, so the camera is
-// never through one. Pure: plain arrays, the walk's own world.
+// never through one, and found to within a centimetre or so between the
+// step clear and the one not. Pure: plain arrays, the walk's own world.
 //
 //   BEHIND: { foot, ride }, each { back, up, reach } in metres
 //   behindOf(eye, f, u, world, { back, up, reach }) → { pos, look, room }
@@ -70,7 +71,17 @@ export function behindOf(eye, f, u, world = null, { back = BEHIND.foot.back, up 
       break;
     }
   }
-  const k = clear / STEPS;
+  let k = clear / STEPS;
+  // (and between the last step clear and the first one not, halved five times: it stopped a whole step short, a
+  // fourteenth of the boom, so along a wall the camera came in and went out in jumps of thirty centimetres)
+  if (clear < STEPS) {
+    let hi = (clear + 1) / STEPS;
+    for (let n = 0; n < 5; n++) {
+      const mid = (k + hi) / 2;
+      if (blocked(world, eye[0] + off[0] * mid, eye[1] + off[1] * mid, eye[2] + off[2] * mid)) hi = mid;
+      else k = mid;
+    }
+  }
   return {
     pos: [eye[0] + off[0] * k, eye[1] + off[1] * k, eye[2] + off[2] * k],
     look: [eye[0] + f[0] * reach, eye[1] + f[1] * reach, eye[2] + f[2] * reach],

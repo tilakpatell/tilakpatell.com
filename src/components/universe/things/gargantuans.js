@@ -14,8 +14,9 @@
 // as lane 4a's things do, not by giantK.
 //
 // createGiantDrawer's `lens()` → the black hole built nearest the camera at the last update,
-//   { at: [x, y, z], r, axis, k (its fade), d (how far) }, or null: the scene bends the light round it
-//   (post.js's lens); `holes()` → every one built, [{ id, at, r, disk, axis, k (its fade) }], for what pulls
+//   { id, at: [x, y, z], r, disk, axis, k (its fade), d (how far) }, or null: the scene traces the light round
+//   it (post.js's hole, holeLens.js), and `traced(id, take)` fades its shadow and disk as the trace takes them
+//   over; `holes()` → every one built, [{ id, at, r, disk, axis, k (its fade) }], for what pulls
 //   a ship (../holes.js) and what lights what's near it (../lighting.js's holeLight)
 // holeOf(row) → { r, disk, axis, jet } | null: a hole's or a quasar's black hole, from its row
 //
@@ -36,7 +37,7 @@ import { KINDS, traitsOf } from '../../expanse/shared/gen';
 import { giantK, levelWeights } from '../../expanse/shared/levels';
 import { seededRng } from './layout';
 import { softDot } from './shapes';
-import { blackHoleParts } from '../blackHole';
+import { blackHoleParts, fadeLight } from '../blackHole';
 
 export const GIANT_KINDS = ['hole', 'arc', 'hulk', 'giant', 'dyson'];
 export const QUASAR = Object.freeze({ core: 0.08, disk: 0.6, jet: 1.25, glare: 1.4 }); // (jet: its traits' length, in cores, to the jets' own: things/index.js's drain)
@@ -106,7 +107,9 @@ function build(row, detail, panels) {
     hole.aim();
     g.add(hole.tilt);
     fade(hole.shadow);
+    hole.shadow.userData.traced = true;
     for (const m of hole.lit) m.userData.blend = true;
+    for (const m of hole.traced) m.userData.traced = true;
     for (const p of hole.parts) {
       const m = new THREE.Mesh(p.geometry, p.material);
       m.renderOrder = p.order;
@@ -205,7 +208,8 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
   const built = new Map(); // id → { group, spinning, materials }
   let shown = 0;
   let lens = null; // the black hole nearest the camera, of those built
-  const lensOut = { at: null, r: 0, axis: null, k: 0, d: 0 };
+  const lensOut = { id: null, at: null, r: 0, disk: 0, axis: null, k: 0, d: 0 };
+  const taken = new Map(); // id → how much of a hole the trace draws (holeLens.js), 0 … 1
   const holes = []; // every black hole built, as what pulls a ship reads them
   const holey = kind === 'hole' || kind === 'quasar';
   const turn = new THREE.Quaternion();
@@ -227,7 +231,7 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
         if (holey) {
           const h = holeOf(e.row);
           holes.push({ id: e.id, at: e.row.at, r: h.r, disk: h.disk, axis: h.axis, k });
-          if (!lens || e.d < lens.d) lens = { d: e.d, at: e.row.at, r: h.r, axis: h.axis, k };
+          if (!lens || e.d < lens.d) lens = { id: e.id, d: e.d, at: e.row.at, r: h.r, disk: h.disk, axis: h.axis, k };
         }
         let b = built.get(e.id);
         if (!b) {
@@ -238,12 +242,16 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
           prepare?.(b.group);
         }
         b.group.visible = true;
+        // (close in, the trace draws its shadow and its disk instead: those faded out as it comes in, the shadow's
+        // sphere gone once it has it, so it doesn't stand in the sky the trace looks up behind the hole)
+        const took = taken.get(e.id) ?? 0;
         for (const m of b.materials) {
+          const kk = m.userData.traced ? k * (1 - took) : k;
           if (m.userData.blend) {
-            m.blendAlpha = k; // (a shader's light, faded by its blend: blackHole.js)
-            if (m.userData.depthWhole) m.depthWrite = k >= 1; // (its disk where it is in depth, once it's whole)
-          }
-          else m.opacity = (m.userData.opacity ?? 1) * k;
+            fadeLight(m, kk); // (a shader's light, faded by its blend: blackHole.js)
+            if (m.userData.depthWhole) m.depthWrite = kk >= 1; // (its disk where it is in depth, once it's whole)
+          } else m.opacity = (m.userData.opacity ?? 1) * kk;
+          if (m.userData.traced && !m.userData.blend) m.visible = took <= 0.5;
         }
         if (b.uTime) b.uTime.value = t;
         b.spinning.rotation.z = TAU * frac(t / 600);
@@ -265,14 +273,21 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
     shown: () => shown,
     lens() {
       if (!lens) return null;
+      lensOut.id = lens.id;
       lensOut.at = lens.at;
       lensOut.r = lens.r;
+      lensOut.disk = lens.disk;
       lensOut.axis = lens.axis;
       lensOut.k = lens.k;
       lensOut.d = lens.d;
       return lensOut;
     },
     holes: () => holes,
+    // how much of one the trace draws (scene.js's bend): its meshes give way to it from the next update
+    traced(id, take) {
+      if (take > 0) taken.set(id, take);
+      else taken.delete(id);
+    },
     dispose() {
       lens = null;
       holes.length = 0;

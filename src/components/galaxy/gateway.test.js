@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { MOUTH, buildGateway, stand } from './gateway';
+import { SHOWS, spinAt, surgeAt } from '../universe/portalShow';
 import { MOUTH_EDGE } from './gatewayGlsl';
 
 const R = 150;
@@ -144,5 +145,25 @@ describe('the way into the galaxy, built', () => {
     for (const x of [...mats, ...geos]) x.addEventListener('dispose', () => gone++);
     gate.dispose();
     expect(gone).toBe(mats.size + geos.size);
+  });
+
+  it('plays the gate’s show: its tunnel turning all the time, and surging now and then', () => {
+    const gate = buildGateway(R);
+    const mouth = find(gate.group, 'gate-mouth').material.uniforms;
+    const corona = find(gate.group, 'gate-corona').material.uniforms;
+    gate.update(0, null);
+    expect(mouth.uSpin.value).toBe(spinAt(SHOWS.gate, 0));
+    gate.update(4, null);
+    expect(mouth.uSpin.value).toBeGreaterThan(spinAt(SHOWS.gate, 0));
+    expect(corona.uSurge.value).toBe(0);
+    let height = 0;
+    while (surgeAt(SHOWS.gate, height) < 0.99) height += 0.01;
+    // (its pulse less its breath, which goes by the clock: what is left is the surge's swell)
+    const breath = (t) => 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3);
+    const calm = mouth.uPulse.value - breath(4);
+    gate.update(height, null);
+    expect(corona.uSurge.value).toBeGreaterThan(0.99);
+    expect(mouth.uSpin.value).toBeCloseTo(spinAt(SHOWS.gate, height), 6);
+    expect(mouth.uPulse.value - breath(height)).toBeGreaterThan(calm + 1);
   });
 });

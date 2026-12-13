@@ -53,7 +53,7 @@ if (riftAt) {
     d.state.ship.y = r.y;
     d.state.ship.z = r.z;
   });
-  // (the rift takes 0.6 s of the scene's own clock to open)
+  // (the rift takes riftRules.js's RIFT_TIME.open, 1.5 s of the scene's own clock, to tear open; its pull holds the ship at its mouth meanwhile)
   await page.waitForFunction((b) => Math.hypot(window.__universe().ship.x - b.x, window.__universe().ship.z - b.z) > 100, before, { timeout: 90000 }).catch(() => {});
   const after = await dbg(() => ({ ship: { ...window.__universe().ship } }));
   const moved = Math.hypot(after.ship.x - before.x, after.ship.z - before.z);

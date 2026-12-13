@@ -147,3 +147,42 @@ describe('the published ui-data selection', () => {
     }
   });
 });
+
+// Completed uploads retain per-file digest verification and complete UI data.
+describe('an upload already finished', () => {
+  it('requires every raw UI file but accepts omitted optional Brotli copies', async () => {
+    const { uploadAlreadyComplete } = await import('../lib/bf2web-upload-reuse.mjs');
+    const sha256 = 'a'.repeat(64);
+    const manifest = { entries: [{ path: 'index.html', bytes: 3, sha256 }] };
+    const uiEntries = [{ path: 'screens.json', bytes: 5 }, { path: 'backdrop/home.tone.bin', bytes: 8 }];
+    const listed = [
+      { key: 'sites/x/index.html', size: 3, sha256 },
+      { key: 'sites/x/ui-data/screens.json', size: 5 },
+      { key: 'sites/x/ui-data/backdrop/home.tone.bin', size: 8 },
+      { key: 'sites/x/ui-data/backdrop/home.tone.bin.br', size: 6 },
+    ];
+    expect(uploadAlreadyComplete({ manifest, id: 'x', listed, uiEntries }).complete).toBe(true);
+    expect(uploadAlreadyComplete({ manifest, id: 'x', listed: listed.slice(0, -1), uiEntries }).complete).toBe(true);
+    for (let i = 0; i < listed.length - 1; i++) {
+      const partial = listed.filter((_, n) => i !== n);
+      expect(uploadAlreadyComplete({ manifest, id: 'x', listed: partial, uiEntries }).complete).toBe(false);
+    }
+    const wrongSize = listed.map((entry) => entry.key.endsWith('screens.json') ? { ...entry, size: 6 } : entry);
+    expect(uploadAlreadyComplete({ manifest, id: 'x', listed: wrongSize, uiEntries }).complete).toBe(false);
+  });
+
+  it('requires matching digests as well as sizes, including after an interrupted overwrite', async () => {
+    const { uploadAlreadyComplete } = await import('../lib/bf2web-upload-reuse.mjs');
+    const sha256 = 'a'.repeat(64);
+    const manifest = { entries: [{ path: 'a.res', bytes: 3, sha256 }, { path: 'b/c.json', bytes: 5, sha256 }] };
+    const all = [{ key: 'sites/x/a.res', size: 3, sha256 }, { key: 'sites/x/b/c.json', size: 5, sha256 }, { key: 'sites/x/manifest.json', size: 9 }];
+    expect(uploadAlreadyComplete({ manifest, id: 'x', listed: all })).toEqual({ complete: true, short: [] });
+    expect(uploadAlreadyComplete({ manifest, id: 'x', listed: all.slice(1) })).toEqual({ complete: false, short: ['a.res'] });
+    expect(uploadAlreadyComplete({ manifest, id: 'x', listed: [{ key: 'sites/x/a.res', size: 4 }, all[1]] })).toEqual({ complete: false, short: ['a.res'] });
+    expect(uploadAlreadyComplete({ manifest, id: 'y', listed: all }).complete).toBe(false);
+    for (const digest of [null, undefined, 'b'.repeat(64)]) {
+      expect(uploadAlreadyComplete({ manifest, id: 'x', listed: [{ ...all[0], sha256: digest }, all[1]] }))
+        .toEqual({ complete: false, short: ['a.res'] });
+    }
+  });
+});

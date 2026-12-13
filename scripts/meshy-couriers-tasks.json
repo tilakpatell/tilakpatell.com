@@ -1,0 +1,16 @@
+{
+  "courier-wheel": {
+    "image": "01a25d69-c56e-77a4-8fbd-70d4bae086fd",
+    "model": "01a25d6a-c5c0-7337-bf6b-18015cf1ff00"
+  },
+  "courier-moth": {
+    "image": "01a25d6a-048f-734d-b53c-cdd8463491a0",
+    "model": "01a25d6b-d39b-7323-962f-4fc2b1700040",
+    "rig": "01a25d70-c05c-767e-87c4-f97e74fdeb0a",
+    "idle": "01a25d71-0ea2-713e-a293-b0e230690a43"
+  },
+  "courier-crate": {
+    "image": "01a25d6a-46e2-72da-99dd-fa0e8249bc8f",
+    "model": "01a25d6d-09ca-72f6-9057-0491543f3532"
+  }
+}

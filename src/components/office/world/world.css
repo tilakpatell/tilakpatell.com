@@ -20,7 +20,7 @@
 .dm-stage .shire-bubble b { font-family: 'Courier Prime', ui-monospace, monospace; font-weight: 700; letter-spacing: 0.01em; }
 .dm-stage .shire-title { font-size: clamp(1.5rem, 1rem + 2vw, 2.7rem); text-shadow: 0 2px 16px rgba(10, 14, 24, 0.6), 0 0 2px rgba(10, 14, 24, 0.7); }
 .dm-kicker { margin: 0 0 0.15rem; font: 600 0.72rem/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(246, 244, 238, 0.86); text-shadow: 0 1px 8px rgba(10, 14, 24, 0.7); }
-.dm-room { margin: 0; padding: 0.22rem 0.6rem; border-radius: 999px; background: var(--shire-glass); color: var(--shire-ink); font: 600 0.74rem/1.2 var(--font-sans, system-ui); text-align: center; }
+.dm-room { margin: 0; padding: 0.22rem 0.6rem; border-radius: var(--r-chip); background: var(--shire-glass); color: var(--shire-ink); font: 600 0.74rem/1.2 var(--font-sans, system-ui); text-align: center; }
 .dm-map { background: #ece8de; }
 .dm-stage .shire-meter-bar span { background: linear-gradient(90deg, #f3c74b, #d2462e); }
 .dm-alarm { cursor: default; border-color: rgba(255, 90, 72, 0.75); color: #ffe0da; animation: dm-alarm 0.8s ease-in-out infinite; }
@@ -41,14 +41,14 @@
 /* without 3D */
 .dm-cards { padding-block: 2.5rem 3rem; }
 .dm-card-list { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); margin: 0; padding: 0; list-style: none; }
-.dm-card { padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 0.8rem; background: var(--surface); }
+.dm-card { padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); }
 .dm-card[data-done] { border-color: var(--accent); }
 .dm-card-name { margin: 0; font: 700 1.05rem/1.2 'Courier Prime', ui-monospace, monospace; }
 .dm-card-go { margin: 0.4rem 0 0; font-size: 0.92rem; opacity: 0.85; }
 
 /* free throws in the warehouse: the power meter */
 .dm-hoops { left: 50%; transform: translateX(-50%); width: min(24rem, calc(100% - 1.4rem)); }
-.dm-meter { position: relative; height: 0.9rem; border-radius: 99px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.22)); overflow: hidden; }
+.dm-meter { position: relative; height: 0.9rem; border-radius: var(--r-btn); background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.22)); overflow: hidden; }
 .dm-meter-sweet { position: absolute; top: 0; bottom: 0; background: rgba(110, 224, 122, 0.45); }
 .dm-meter-swish { position: absolute; top: 0; bottom: 0; background: #6ee07a; }
 .dm-meter-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); }

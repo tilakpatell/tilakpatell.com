@@ -30,6 +30,9 @@ const listOf = (read) => {
 // portal goes, and the places played
 const DIAL_IDS = new Set(DIAL.map((d) => d.id));
 const PLACE_OF = new Map(DESTINATIONS.filter((d) => DIAL_IDS.has(d.id) && !isPlanet(d.id)).flatMap((d) => d.tasks.map((t) => [t.id, d.id])));
+// every task's place, through the portal or on a planet (./pay.js: a task done marks its place won)
+const TASK_PLACE = new Map(DESTINATIONS.flatMap((d) => (d.tasks ?? []).map((t) => [t.id, d.id])));
+export const placeOfTask = (id) => TASK_PLACE.get(id) ?? null;
 const playedAt = ({ tasks }) => tasks.map((id) => PLACE_OF.get(id)).filter(Boolean);
 
 export function createAdventure({ saves, read, episodes, ready }) {

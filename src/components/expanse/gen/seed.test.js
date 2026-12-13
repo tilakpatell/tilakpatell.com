@@ -9,6 +9,7 @@ import {
   planetSeed,
   range,
   rngOf,
+  rngOfBig,
   sectorSeed,
   systemSeed,
   universeOf,
@@ -86,5 +87,17 @@ describe('hash64 in two halves', () => {
     const words = [[''], ['tilakverse'], [UNIVERSE, 'sector', 3, -2], [123456789n, 'planet', 7], ['ü', 'ünïcødé ✓'], ['a'.repeat(300)], [0xffffffffffffffffn, 'x']];
     for (const w of words) expect(hash64(...w), String(w)).toBe(hash64Big(...w));
     for (let i = 0; i < 2000; i++) expect(hash64(UNIVERSE, 'thing', i)).toBe(hash64Big(UNIVERSE, 'thing', i));
+  });
+});
+
+describe('rngOf in two halves', () => {
+  it('is the BigInt splitmix64, draw for draw', () => {
+    const seeds = [0n, 1n, 42n, 0xffffffffn, 0x100000000n, 0xffffffffffffffffn, 0x8000000000000000n, -1n, -0x9e3779b97f4a7c15n, 7, UNIVERSE];
+    for (let i = 0; i < 300; i++) seeds.push(hash64(UNIVERSE, 'rng', i));
+    for (const seed of seeds) {
+      const a = rngOf(seed);
+      const b = rngOfBig(seed);
+      for (let k = 0; k < 400; k++) expect(a(), `${seed} #${k}`).toBe(b());
+    }
   });
 });

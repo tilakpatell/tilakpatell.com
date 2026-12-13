@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from './characters';
-import { FAMILIES, SLOT_JITTER, colourDistance, dominantOf, varietyOf } from './variety';
+import { FAMILIES, SEA_KINDS, SLOT_JITTER, colourDistance, dominantOf, varietyOf } from './variety';
 import { SEEDED_EXPANSE, TYPE_LOOK } from './planetTables';
 import { SEEDED_DOMINANT } from '../../space/worldTables.js';
 import { fold as sharedFold } from '../../space/hash64.js';
@@ -127,3 +127,91 @@ describe('the shared tables the universe reads (lib/space/worldTables.js)', () =
     for (const s of [0n, 123456789012345n, -5n, 77]) expect(sharedFold(s)).toBe(fold(s));
   });
 });
+
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const apart = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+const seasOf = (seed, n = 40) =>
+  randomSystems(800, seed)
+    .flat()
+    .filter((r) => r.type === 'ocean')
+    .slice(0, n)
+    .map((r) => [r, varietyOf(r).sea]);
+
+describe('a world’s own sea', () => {
+  it('is an ocean’s or a forest’s alone, the seed’s alone, and plain data', () => {
+    const rows = randomSystems(300, 3).flat();
+    for (const r of rows) {
+      const { family, sea } = varietyOf(r);
+      if (family === 'ocean' || family === 'forest') {
+        expect(sea, r.id).not.toBeNull();
+        expect(Object.keys(SEA_KINDS)).toContain(sea.kind);
+        expect(sea.shallow).toMatch(/^#[0-9a-f]{6}$/);
+        expect(sea.deep).toMatch(/^#[0-9a-f]{6}$/);
+        expect(sea.chop).toBeGreaterThanOrEqual(0);
+        expect(sea.chop).toBeLessThanOrEqual(1);
+        expect(sea.rough).toBeGreaterThanOrEqual(0.04);
+        expect(sea.rough).toBeLessThanOrEqual(0.3);
+        expect(sea.clear).toBeGreaterThanOrEqual(0.78);
+        expect(sea.clear).toBeLessThanOrEqual(0.95);
+        expect(varietyOf(r).sea).toEqual(sea);
+        expect(JSON.parse(JSON.stringify(sea))).toEqual(sea);
+      } else expect(sea, r.id).toBeNull();
+    }
+  });
+
+  it('spreads its kinds, a cold sea with caps of its own, a glassy one calm', () => {
+    const seas = [7, 11, 13].flatMap((s) => seasOf(s)).map(([, sea]) => sea);
+    const kinds = new Set(seas.map((s) => s.kind));
+    expect([...kinds].sort()).toEqual(Object.keys(SEA_KINDS).sort());
+    for (const s of seas) {
+      expect(s.caps > 0, s.kind).toBe(s.kind === 'cold');
+      if (s.kind === 'glassy') expect(s.chop).toBeLessThanOrEqual(0.3);
+    }
+  });
+
+  it('gives no two oceans the same sea, within a kind as across them (three fixed lists of 40)', () => {
+    for (const seed of [7, 11, 13]) {
+      const seas = seasOf(seed);
+      const within = [];
+      for (let i = 0; i < seas.length; i++)
+        for (let j = i + 1; j < seas.length; j++) {
+          const [[ra, a], [rb, b]] = [seas[i], seas[j]];
+          const d = apart(a.shallow, b.shallow) + apart(a.deep, b.deep);
+          // (never one sea twice: shallows and deep together at least this far apart, in RGB levels)
+          expect(d, `${ra.id} ${rb.id}`).toBeGreaterThanOrEqual(6);
+          if (a.kind === b.kind) within.push(d);
+        }
+      within.sort((x, y) => x - y);
+      // (and two of a kind well apart as a rule: tropical against tropical as much as against cold)
+      expect(within[within.length >> 1], `seed ${seed}`).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it('leans on its world: an archipelago tropical more often, an exotic world murky', () => {
+    const rows = randomSystems(4000, 5).flat().filter((r) => r.type === 'ocean' || r.type === 'forest');
+    const share = (pick, kind) => {
+      const v = rows.map(varietyOf).filter(pick);
+      return v.filter((x) => x.sea.kind === kind).length / v.length;
+    };
+    expect(share((v) => v.exotic, 'murky')).toBeGreaterThan(share((v) => !v.exotic, 'murky') * 3);
+    expect(share((v) => v.character?.kind === 'archipelago', 'tropical')).toBeGreaterThan(share((v) => v.character?.kind !== 'archipelago', 'tropical'));
+  });
+});
+describe('sibling moons past a family’s slots', () => {
+  // (a planet's moons are rock or ice only: sixteen of each round one parent, their seeds made up)
+  const moons = (type, n = 16) => Array.from({ length: n }, (_, k) => varietyOf({ id: `e:9,9:3:2:${k}`, type, seed: String(1000003n * BigInt(k + 1) + 77n), radius: 3, parent: 'e:9,9:3:2' }));
+
+  it('keeps sixteen rock moons, sixteen ice moons and the two together pairwise at least 1 apart', () => {
+    const all = [...moons('rocky'), ...moons('icy')];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(colourDistance(all[i].dominant, all[j].dominant), `${i} ${j}`).toBeGreaterThanOrEqual(1);
+  });
+
+  it('leaves the first eight of a family as they were (their colours pinned before the ninth had its own)', () => {
+    const first = [...moons('rocky', 8), ...moons('icy', 8)].map((v) => v.dominant.map((x) => Math.round(x * 1e6)).join(',')).join(';');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < first.length; i++) h = Math.imul(h ^ first.charCodeAt(i), 0x01000193);
+    expect((h >>> 0).toString(16)).toBe(FIRST_EIGHT);
+  });
+});
+// (the digest main gave, before a ninth moon had a slot of its own)
+const FIRST_EIGHT = 'ca4f0792';

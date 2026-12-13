@@ -16,8 +16,9 @@ import { STOCK, isOpen, partEffects, partsFor } from '../outfit';
 import { BUILD_SLOTS, isModuleOpen, modulesFor } from './parts';
 import { STOCK_BUILD, isStockModule } from './build';
 import { itemOfModule, itemOfPart, lockHint, partOpen } from '../yardRules';
+import { priced } from '../../../lib/money';
 
-const cr = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const cr = (n) => priced(n); // (in the ship's money: lib/money.js)
 const DOES = { boost: 'Boost', accel: 'Acceleration', cruise: 'Cruise', agility: 'Agility', level: 'Self-levelling' };
 const moduleEffects = (m) => [
   ...(m.does.plant ? [`${m.does.plant} MW plant`] : []),

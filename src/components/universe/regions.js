@@ -115,23 +115,26 @@ export const REGION_COUNT = NEIGHBOURHOODS.length + CORE_GROUPS; // (besides the
 // (a sun given to a neighbourhood after its region was made, deep.js's `sun`: one of the region's members, but its
 // id, its name and its hub are reckoned without it, so the beacon the far fights are shared by stays what and where it was)
 const LATER_SUNS = new Set(WONDERS.filter((w) => w.sun).map((w) => w.id));
-function regionOf(all, name, i) {
+// (`by`: the landmark a neighbourhood's beacon stands by, neighbourhoods.js's `beacon`: out from it toward home, as a
+// lone place's is, where the middle of its members would stand on the ring one of them goes round)
+function regionOf(all, name, i, by = null) {
   const first = all.filter((p) => !LATER_SUNS.has(p.id));
   const g = first.length ? first : all;
   const biggest = g.reduce((a, b) => (b.reach > a.reach ? b : a));
-  const at = g.length > 1 ? centroid(g) : toward(g[0], ALONE);
+  const mark = by && all.find((p) => p.id === by);
+  const at = mark ? toward(mark, ALONE) : g.length > 1 ? centroid(g) : toward(g[0], ALONE);
   const lifted = [at[0], at[1] + (i % 2 ? -HUB_LIFT : HUB_LIFT), at[2]];
   return { id: biggest.id, name: name ?? `Near ${nameOf(biggest.id).replace(/^The /, 'the ')}`, members: all.map((p) => p.id), hub: clearOf(lifted) };
 }
 
 function build() {
-  const rows = NEIGHBOURHOODS.map((n) => ({ name: n.name, neighbourhood: n.id, g: FAR.filter((p) => NEIGHBOURHOOD_OF[p.id] === n.id || (p.id === 'rmportal' && n.id === 'rift')) }));
+  const rows = NEIGHBOURHOODS.map((n) => ({ name: n.name, neighbourhood: n.id, by: n.beacon ?? null, g: FAR.filter((p) => NEIGHBOURHOOD_OF[p.id] === n.id || (p.id === 'rmportal' && n.id === 'rift')) }));
   const left = FAR.filter((p) => !rows.some((r) => r.g.includes(p)));
   rows.push(...cluster(left, CORE_GROUPS).map((g) => ({ name: null, neighbourhood: null, g })));
   const rest = rows
     .map((r) => ({ ...r, mid: centroid(r.g) }))
     .sort((a, b) => Math.atan2(a.mid[2], a.mid[0]) - Math.atan2(b.mid[2], b.mid[0]))
-    .map((r, i) => ({ ...regionOf(r.g, r.name, i), neighbourhood: r.neighbourhood }));
+    .map((r, i) => ({ ...regionOf(r.g, r.name, i, r.by), neighbourhood: r.neighbourhood }));
   const home = { id: 'home', name: 'The home system', members: STATIONS, hub: [0, 0, HOME_RADIUS + 240], neighbourhood: null };
   return [home, ...rest];
 }

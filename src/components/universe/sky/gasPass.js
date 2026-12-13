@@ -16,7 +16,8 @@
 //   shown() → the key of the sky in b (null before the first)
 //   want(gas): the gas a sky should be made of (gasFor's); made when its key is not the shown one's
 //   step(dt, renderer, whole) → true while there is making or easing left: one strip (a whole
-//     face when `whole`: in a jump's dark, where a part-made sky no longer wanted is dropped for
+//     face when `whole`: in a jump's dark, where an ease still going is ended for a sky wanted
+//     since, and a part-made sky no longer wanted is dropped for
 //     the one that is), or a little of the ease
 //   drew() → whether the last step drew a face (so the frame has had its making)
 //   setSlow(k): each face in k times the strips from the next sky on (the pace has stepped the
@@ -154,8 +155,16 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
         return true;
       }
       if (mix < 1) {
-        mix = Math.min(1, mix + Math.max(0, dt) / EASE);
-        return true;
+        // (in a jump's dark, an ease still going is ended now, unseen, so the
+        // wanted sky begins this frame, a face a frame: left to finish, a jump
+        // landing in the second after another made all six of it at once)
+        if (whole && pending()) {
+          mix = 1;
+          from = front;
+        } else {
+          mix = Math.min(1, mix + Math.max(0, dt) / EASE);
+          return true;
+        }
       }
       if (pending()) {
         start();

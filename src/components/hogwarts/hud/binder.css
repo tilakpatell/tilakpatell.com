@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 0.6rem;
   padding: 1rem 1.1rem;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: rgb(233 222 196 / 0.95);
   color: #2a1d12;
   box-shadow: 0 10px 40px rgb(0 0 0 / 0.45);

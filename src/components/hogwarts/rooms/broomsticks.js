@@ -181,7 +181,7 @@ function build(rt, ctx = {}) {
 
   // the people: Rosmerta behind the bar, students at the tables, Hagrid by the fire of an evening
   const house = ctx.house ?? null;
-  const rosmerta = figure('rosmerta', { rt, seed: 5 });
+  const rosmerta = figure('rosmerta', { rt, speaker: { id: 'rosmerta', name: 'Madam Rosmerta', talk: () => out.use('bar') }, seed: 5 });
   rosmerta.group.position.set(ASK[0] - 0.3, 0, BAR.z - 0.9);
   rosmerta.set({ base: null, speed: 0 });
   group.add(rosmerta.group);
@@ -197,7 +197,7 @@ function build(rt, ctx = {}) {
   });
   const many = { low: 3, mid: 5, high: 8, ultra: 10 }[tier] ?? 8;
   const folk = folkSpots.slice(0, many).map((s, i) => {
-    const f = figure(CROWD[i % CROWD.length], { rt, seed: 20 + i });
+    const f = figure(CROWD[i % CROWD.length], { rt, speaker: { id: `broomsticks-student-${i}`, name: 'Hogwarts student' }, seed: 20 + i });
     f.group.position.set(s.at[0], 0, s.at[1]);
     f.group.rotation.y = s.yaw;
     f.set({ base: i % 3 === 1 ? 'sit.talk' : 'sit.idle' });
@@ -205,7 +205,7 @@ function build(rt, ctx = {}) {
     return f;
   });
   const hagridSeat = seatsOf(TABLES[0], 1.0)[0];
-  const hagrid = evening ? figure('hagrid', { rt, seed: 9 }) : null;
+  const hagrid = evening ? figure('hagrid', { rt, speaker: { id: 'hagrid' }, seed: 9 }) : null;
   if (hagrid) {
     hagrid.group.position.set(hagridSeat.at[0], 0, hagridSeat.at[1]);
     hagrid.group.rotation.y = hagridSeat.yaw;
@@ -253,6 +253,7 @@ function build(rt, ctx = {}) {
     },
     use(id) {
       if (id !== 'bar') return;
+      if (props.attitude?.('rosmerta') < 0) return ctx.say?.('Madam Rosmerta puts the mug away. “Manners first.”');
       ctx.say?.(poured ? LINES.again : LINES.butterbeer);
       if (!poured) ctx.tell?.('butterbeer', {});
       poured = true;

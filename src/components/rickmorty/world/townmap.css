@@ -1,0 +1,155 @@
+/* The town map (TownMap.jsx): Rick's scanner over the whole town, and the
+   list of C-137's games beside it. A cover: it takes the screen and its four
+   safe areas, at the world's place depth (UI rule 10); the scanner's own
+   night-green, as the corner map draws it (mapLook.js's SCAN). Corners are
+   the place's roles (UI rule 8). */
+.rm-townmap {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-place);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: 1rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: radial-gradient(120% 100% at 30% 20%, #0b2a1d, #030b08 75%);
+  color: #d8ffe4;
+  animation: rm-townmap-in var(--t-base, 0.22s) ease-out both;
+}
+@keyframes rm-townmap-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-townmap {
+    animation: none;
+  }
+}
+.rm-townmap-map {
+  position: relative;
+  min-height: 0;
+  border: 2px solid rgba(157, 255, 90, 0.55);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+  box-shadow: 0 0 32px rgba(157, 255, 90, 0.18), inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+.rm-townmap-map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rm-townmap-away {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--r-btn);
+  background: rgba(3, 11, 8, 0.86);
+  color: #d8ffe4;
+  font: 700 0.85rem/1.3 var(--font-sans);
+  transform: translateX(-50%);
+}
+.rm-townmap-side {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 0.25rem 1rem;
+}
+.rm-townmap-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.rm-townmap-kicker {
+  margin: 0 0 0.2rem;
+  color: #9dff5a;
+  font: 700 0.72rem/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rm-townmap-head h2 {
+  margin: 0;
+  color: #fff;
+  font: 400 clamp(1.6rem, 3vw, 2.2rem) / 1 'Luckiest Guy', var(--font-sans);
+  letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0 #030b08;
+}
+.rm-townmap-close {
+  flex: none;
+}
+.rm-townmap-lede {
+  margin: 0.75rem 0 1rem;
+  color: #b8d8c4;
+  font: 500 0.9rem/1.45 var(--font-sans);
+}
+.rm-townmap-group h3 {
+  margin: 1rem 0 0.4rem;
+  color: #9dff5a;
+  font: 800 0.78rem/1.2 var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.rm-townmap-group ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rm-townmap-game {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid rgba(157, 255, 90, 0.28);
+  border-radius: var(--r-row);
+  background: rgba(13, 36, 27, 0.85);
+  color: #e8fff0;
+  font: 700 0.86rem/1.25 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .rm-townmap-game {
+    min-height: 44px;
+  }
+}
+.rm-townmap-game:hover,
+.rm-townmap-game[aria-pressed='true'] {
+  border-color: #ffd23a;
+  background: rgba(40, 52, 20, 0.9);
+}
+.rm-townmap-game:focus-visible {
+  outline: 3px solid #ffd23a;
+  outline-offset: 2px;
+}
+.rm-townmap-game[data-done] .rm-townmap-name {
+  color: #b8d8c4;
+}
+.rm-townmap-name {
+  flex: 1;
+}
+.rm-townmap-tag {
+  display: inline-block;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid rgba(157, 255, 90, 0.5);
+  border-radius: var(--r-chip);
+  color: #9dff5a;
+  font: 700 0.7rem/1.2 var(--font-mono);
+}
+.rm-townmap-tick {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #9dff5a;
+}
+/* a tablet held upright, or a narrow window: the map on top, the list under it */
+@media (max-width: 900px) {
+  .rm-townmap {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}

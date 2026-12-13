@@ -3,6 +3,7 @@ import * as travellers from './travellers';
 import * as ghosts from './ghosts';
 import * as ghostsOf from './ghostsOf';
 import * as ghostNodes from './ghostNodes';
+import * as pushOut from './pushOut';
 
 // Middle-earth's face: exactly these names and nothing else
 const FACE = [
@@ -10,6 +11,7 @@ const FACE = [
   [ghosts, ['ALLY_HALO', 'GHOST_HALO', 'createGhosts']],
   [ghostsOf, ['createGhostsOf']],
   [ghostNodes, ['ghostNodeMaterial']],
+  [pushOut, ['pushOut']],
 ];
 
 describe('middleearth/shared', () => {

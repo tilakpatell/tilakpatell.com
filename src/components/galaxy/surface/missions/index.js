@@ -290,7 +290,10 @@ MISSIONS.hoth = {
     kind: 'quest',
     name: 'The First Transport',
     ride: null, // (on foot, from the transport to the ion cannon)
-    start: [-238, 36],
+    // (the site's pad on the plain east of the base, sites/ice.js's PAD, and
+    // its ion control under the game's cannon: where both stand since the
+    // site's things were put on the game's ground)
+    start: [332, -4],
     yaw: -0.85, // (toward the cargo by the transport's ramp)
     stars: [140, 190],
     achievement: 'firsttransport',
@@ -323,17 +326,17 @@ MISSIONS.hoth = {
       id: 'mission-transport',
       name: 'The First Transport',
       steps: [
-        { type: 'use', id: 'cargo', at: [-252, 52], r: 3.2, prompt: 'Load the last crates', text: 'Get the last of the cargo aboard' },
+        { type: 'use', id: 'cargo', at: [318, 12], r: 3.2, prompt: 'Load the last crates', text: 'Get the last of the cargo aboard' },
         {
           type: 'shoot',
           tag: 'snowtroops',
           n: 4,
           text: 'Hold off the snowtroopers coming over the ridge',
           lines: [['Loadmaster', 'Snowtroopers! Keep them off the ramp till she’s up!']],
-          spawn: { kind: 'snowtrooper', n: 4, at: [-190, 110], spread: 12, roam: 5, hp: 2, tag: 'snowtroops', hostile: hostile(44, 2.6, 6, { chase: 2.2, delay: 1.5, burst: { n: 2, gap: 0.14 } }) },
+          spawn: { kind: 'snowtrooper', n: 4, at: [380, 70], spread: 12, roam: 5, hp: 2, tag: 'snowtroops', hostile: hostile(44, 2.6, 6, { chase: 2.2, delay: 1.5, burst: { n: 2, gap: 0.14 } }) },
         },
-        { type: 'reach', at: [-30, 316], r: 7, time: 110, text: 'Run for the ion cannon', lines: [['Loadmaster', 'She’s lifting! Get to the ion cannon, quick!']] },
-        { type: 'use', id: 'fire', at: [-30, 317], r: 4, prompt: 'Fire the ion cannon', text: 'Fire on the Star Destroyer', end: [{ signal: 'fire' }, { shake: 0.6 }] },
+        { type: 'reach', at: [131, -104], r: 7, time: 110, text: 'Run for ion control, under the cannon', lines: [['Loadmaster', 'She’s lifting! Get to the ion cannon, quick!']] },
+        { type: 'use', id: 'fire', at: [130, -104], r: 4, prompt: 'Fire the ion cannon', text: 'Fire on the Star Destroyer', end: [{ signal: 'fire' }, { shake: 0.6 }] },
       ],
     },
   },

@@ -28,6 +28,10 @@ describe('the matrix', () => {
     expect(STATES[0]).toBe('rest');
   });
 
+  it('opens C-137 and the Citadel as 3D routes, so a tablet is checked in the Rick and Morty worlds', () => {
+    for (const p of ['/c-137', '/c-137/citadel']) expect(ROUTES.find((r) => r.path === p)?.threeD, p).toBe(true);
+  });
+
   it('plans one visit per device, mode and route', () => {
     expect(plan()).toHaveLength(DEVICES.length * MODES.length * ROUTES.length);
     expect(plan({ devices: [device('phone')], modes: ['dark'], routes: ROUTES.slice(0, 2) })).toHaveLength(2);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { passable, unlock } from './doors';
+import { passable, unlock } from '../../../../lib/rooms/doors';
 import { STEP, drain, newGame, promptOf, step, teleport, ticksFor } from './game';
 import { blank } from './save';
-import { createBody } from './walker';
+import { createBody } from '../../../../lib/rooms/walker';
 
 const STILL = { dir: { x: 0, z: 0 }, yaw: 0, pitch: 0 };
 const NORTH = { ...STILL, dir: { x: 0, z: -1 } };

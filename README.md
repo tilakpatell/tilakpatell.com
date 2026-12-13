@@ -102,7 +102,7 @@ Fly far enough and the map never ends. Space goes on in every direction, generat
 | [Albuquerque](https://tilakpatell.com/albuquerque) | Breaking Bad | Walt’s Aztek, a handbrake that drifts, a town that grows with him |
 | [Scranton](https://tilakpatell.com/scranton) | The Office | A week at Dunder Mifflin as Jim, in seven jobs |
 | [Dimension C-137](https://tilakpatell.com/c-137) | Rick and Morty | The Smiths’ street, and a story in thirteen episodes that opens the portal gun’s thirty-two places, [the Citadel](https://tilakpatell.com/c-137/citadel) among them |
-| [Invincible](https://tilakpatell.com/invincible) | Invincible | The Graysons’ whole city to fly as Mark, up to the Moon and Mars |
+| [Invincible](https://tilakpatell.com/invincible) | Invincible | A comic-book page for the comic: hit it until the title breaks, settle who wins between its people, scrub all 144 issues and take the quiz |
 | [The Caribbean](https://tilakpatell.com/caribbean) | Pirates of the Caribbean | *Dead Man’s Tide* at the Black Pearl’s helm |
 | [Dot Matrix](https://tilakpatell.com/dot-matrix) | Gaming | A Game Boy island, a [Super Mario 64](https://tilakpatell.com/dot-matrix/64) tribute and a [Minecraft](https://tilakpatell.com/dot-matrix/minecraft) one |
 | [Earth](https://tilakpatell.com/earth) | Travel | The real globe, and a little plane to every place I’ve been |
@@ -113,7 +113,7 @@ Fly far enough and the map never ends. Space goes on in every direction, generat
 <td width="25%"><img src="docs/readme/surface-tatooine.webp" alt="Han and Chewie in the Jundland Wastes on Tatooine, a landspeeder beside them"></td>
 <td width="25%"><img src="docs/readme/world-cybertron.webp" alt="Optimus Prime in a neon-lit street of Iacon at night"></td>
 <td width="25%"><img src="docs/readme/world-citadel.webp" alt="Rick on the Citadel of Ricks’ concourse, with crowds of Ricks and Mortys"></td>
-<td width="25%"><img src="docs/readme/world-invincible.webp" alt="Mark Grayson flying over a sprawling city, with his speed and height on the HUD"></td>
+<td width="25%"><img src="docs/readme/world-invincible.webp" alt="The Invincible page’s title cracked in two over a night sky, sound words where it was hit and Mark flying past"></td>
 </tr>
 </table>
 
@@ -137,7 +137,7 @@ The same setup drives a sister project, a browser port of a real game engine, wh
 
 | When | What runs |
 | --- | --- |
-| Every pull request | [`ci.yml`](.github/workflows/ci.yml): lint, the Vitest suite, the build and the health check; three Star Wars worlds booted in software GL; the AI pipelines’ contract tests and renders of any changed model; and multiplayer, with two browsers meeting on a stand-in relay |
+| Every pull request | [`ci.yml`](.github/workflows/ci.yml): lint, the Vitest suite, the build and the health check; three Star Wars worlds booted in software GL; the AI pipelines’ contract tests and renders of any changed model; and multiplayer, with two browsers meeting on a stand-in relay. A pull request that changes only docs runs the docs’ checks and the health check alone ([`scripts/ci-scope.mjs`](scripts/ci-scope.mjs)) |
 | Every push to `main` | [`deploy.yml`](.github/workflows/deploy.yml): the same gates, then `dist/` to the Cloudflare Worker that serves tilakpatell.com ([`wrangler.jsonc`](wrangler.jsonc), [the page](docs/stack/cloudflare.md)), the heavy assets to a storage bucket by hash, and a prerendered page for each route with its own title and preview card |
 | Every night | [`worlds.yml`](.github/workflows/worlds.yml): all seventeen Star Wars worlds booted, each checked to come up without an error; [`ai-health.yml`](.github/workflows/ai-health.yml): the models and the judges, on the GPU at home |
 | When an agent asks | [`gen3d`](.github/workflows/gen3d.yml), [`voices`](.github/workflows/voices.yml) and [`motion`](.github/workflows/motion.yml), on the GPU at home |

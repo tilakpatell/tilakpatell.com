@@ -65,6 +65,7 @@ import { KIND, checkEvent, hex, signEvent } from './events';
 import { createIdentity } from './identity';
 import { openFrom, sealFor } from './partyCrypt';
 import { poolFor } from './pool';
+import { createOutbox } from './outbox';
 import { localSaves } from '../../../runtime/local';
 import { sameCells } from '../../../lib/net/cells';
 
@@ -183,9 +184,6 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
   const actions = {};
   const known = new Map(); // pilot → { heard (ms), skew (s, their clock against yours), chain, met, visit (theirs now, from a word whose signature checked out) }
   const seen = new Map(); // event id → ms (taken once, from whichever relay's first)
-  let queue = [];
-  let timer = 0;
-  let lastFlush = -Infinity;
   let hurried = -Infinity; // the last change of cell that sent its bundle at once
   let left = false;
   let status = 'connecting';
@@ -311,34 +309,23 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
 
   const broadcast = (ev) => sub.send(JSON.stringify(['EVENT', ev]));
 
-  // out with what's waiting (the newest pose and pointer only)
-  const flush = async () => {
-    timer = 0;
-    if (!queue.length || left) return;
-    lastFlush = Date.now();
-    const out = [];
-    const last = {};
-    for (const m of queue.splice(0)) {
-      if (latest.has(m[0])) last[m[0]] = m;
-      else out.push(m);
-    }
-    out.push(...Object.values(last));
-    // your cell, and the cell of each pilot a message is for (so it passes their filter)
-    const g = new Set();
-    for (const m of out) if (m[2] !== undefined && known.get(m[2])?.cell) g.add(known.get(m[2]).cell);
-    if (cell) g.delete(cell);
-    broadcast(await signAway(secretKey, self, { tags: [...ownTags(), ...[...g].map((t) => ['g', t])], content: JSON.stringify(out) }));
-  };
-  const post = (m) => {
-    if (left) return;
-    queue.push(m);
-    if (queue.length > QUEUE_MAX) queue.splice(0, queue.length - QUEUE_MAX);
-    if (!timer) timer = setTimeout(flush, Math.max(0, lastFlush + flushMs - Date.now()));
-  };
+  const outbox = createOutbox({
+    latest,
+    limit: QUEUE_MAX,
+    flushMs,
+    async send(out) {
+      // Your cell and the cells of the pilots a message is for, to pass their filters.
+      const g = new Set();
+      for (const m of out) if (m[2] !== undefined && known.get(m[2])?.cell) g.add(known.get(m[2]).cell);
+      if (cell) g.delete(cell);
+      const event = await signAway(secretKey, self, { tags: [...ownTags(), ...[...g].map((t) => ['g', t])], content: JSON.stringify(out) });
+      if (!left) broadcast(event);
+    },
+  });
   // here: so the pilots already in meet you straight away (and the
   // goodbye's signed now, ready for when you go)
   const announce = () => {
-    post(['@join']);
+    outbox.post(['@join']);
     if (!bye) signBye();
   };
   // (signed again when your cell changes, so it passes the filters of those round you now;
@@ -367,7 +354,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
         onMessage: null,
         send(data, opts) {
           const to = opts?.target;
-          post(to ? [ns, data, to] : [ns, data]);
+          outbox.post(to ? [ns, data, to] : [ns, data]);
           return Promise.resolve();
         },
       };
@@ -382,11 +369,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
       // (a newcomer's first words straight out; flying along a cell line can't make it a flood)
       if (Date.now() - hurried < HURRY_MS) return;
       hurried = Date.now();
-      lastFlush = -Infinity;
-      if (timer) {
-        clearTimeout(timer);
-        timer = setTimeout(flush, 0);
-      }
+      outbox.hurry();
     },
     setCells(next) {
       const g = next?.length ? [...next] : null;
@@ -409,7 +392,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
     leave() {
       if (left) return Promise.resolve();
       left = true;
-      clearTimeout(timer);
+      outbox.close();
       clearTimeout(reask);
       clearInterval(sweep);
       if (bye) broadcast(bye);

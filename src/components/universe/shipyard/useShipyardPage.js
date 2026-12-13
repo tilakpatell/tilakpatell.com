@@ -20,6 +20,7 @@ import { useWallet, useWalletValue } from '../useWallet';
 import { droppedParts, loadoutOf } from '../outfit';
 import { applyYardDraft, keepBuild, keepLoadouts, keepTune, readSaves } from './yardPage';
 import { coreOf } from '../ships/tiers';
+import { priced } from '../../../lib/money';
 
 const NOTE_MS = 3200;
 const NO_TUNE = Object.freeze({}); // (one object for no tune, so what depends on it isn't rebuilt)
@@ -72,7 +73,7 @@ export function useShipyardPage({ ship, unlocked = [] }) {
   };
   const sellPart = (item) => {
     const back = economy?.sell(item);
-    if (back) sayYard(`Sold the ${item.name} for ${back.toLocaleString('en-GB')} ¢.`);
+    if (back) sayYard(`Sold the ${item.name} for ${priced(back)}.`);
     return back;
   };
   const live = useMemo(() => ({ build, loadout, tune }), [build, loadout, tune]);

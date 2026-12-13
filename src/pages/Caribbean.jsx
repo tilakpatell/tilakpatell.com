@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Compass from '../components/caribbean/Compass';
+import CrewPoster from '../components/caribbean/CrewPoster';
 import { Jar, Rum } from '../components/caribbean/Effects';
 import { GIBBS, nextGibbs } from '../components/caribbean/lines';
 import DeadMansTide from '../components/caribbean/tide/DeadMansTide';
@@ -150,7 +151,8 @@ export default function Caribbean() {
     <div className="relative cb-page" data-tipsy={tipsy || undefined}>
       <div className="cb-chart" aria-hidden="true" />
 
-      <section id="tide" className="shell relative z-10 scroll-mt-24 pb-14 pt-[calc(var(--nav-h)+28px)] md:pb-20" aria-labelledby="cb-title">
+      {/* (a page with its game in it: the heading stays clear of the view switch in the corner even with the game drawing, styles/extras.css) */}
+      <section id="tide" className="shell relative z-10 scroll-mt-24 pb-14 pt-[calc(max(var(--nav-h),var(--world-row,0px))+28px)] md:pb-20" aria-labelledby="cb-title">
         <div className="cb-hero-head">
           <div>
             <p className="eyebrow">Pirates of the Caribbean · aboard the Black Pearl</p>
@@ -216,17 +218,7 @@ export default function Caribbean() {
         <p className="lead mt-4 max-w-[60ch]">By order of the East India Trading Company. Every poster does something: two recolour the whole site, and one is cursed.</p>
         <ul className="cb-crew mt-10">
           {CREW.map((c) => (
-            <li key={c.id} className="cb-poster">
-              <p className="cb-poster-head">Wanted</p>
-              <img src={ART(`cast/${c.id}`)} alt="" width="600" height="800" loading="lazy" decoding="async" />
-              <h3 className="cb-poster-name">{c.name}</h3>
-              <p className="cb-poster-of">{c.of}</p>
-              <p className="cb-poster-charge">{c.id === 'gibbs' && gibbs ? GIBBS[gibbs] : c.charge}</p>
-              <p className="cb-poster-reward">Reward · {c.reward}</p>
-              <button type="button" className="cb-poster-act" onClick={act[c.id][1]}>
-                {act[c.id][0]}
-              </button>
-            </li>
+            <CrewPoster key={c.id} member={c} art={ART(`cast/${c.id}`)} caption={c.id === 'gibbs' && gibbs ? GIBBS[gibbs] : c.charge} label={act[c.id][0]} onHelp={act[c.id][1]} />
           ))}
         </ul>
         <p className="mt-6 text-sm text-muted">Or type savvy anywhere on the site.</p>

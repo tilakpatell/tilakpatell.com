@@ -59,7 +59,7 @@
 // ones on a run or your tail back out (Han's corkscrew, overshot); swallow
 // puts out the lasers at a portal's mouth.
 //
-// createHunt({ rand, factions, kinds, solids, lasers, nerve }) → { pack(faction, ship, opts) → hunters,
+// createHunt({ rand, factions, kinds, solids, lasers, nerve, wells }) → { pack(faction, ship, opts) → hunters,
 //   update(dt, ship) → events, hit(from, to, damage) → hit or null,
 //   damage(id, n) → hit or null, shape(hunter) → { hull, pose } or null,
 //   pull(at, r, speed, secs, daze) → how many,
@@ -68,8 +68,11 @@
 // A hunter is { id, kind, type, pack, pos, vel, prev, hp, mode, bank, grow,
 // alive, view (the drawing's to use) }; pos, vel and prev are { x, y, z }.
 // `solids` is ship.js's ([{ at: [x, y, z], r }]) or a function giving them.
+// `wells` (wellFall.js's pullFrom): black holes' pulls, which carry them in
+// and, past the point of no return, take them (h.falling while it falls).
+// Events add { type: 'swallowed', id, kind, faction } (one gone into one).
 // Events: { type: 'hunted', faction, kinds, prey, interdict }, { type:
-// 'shot', faction } (one fired at you), { type: 'laser', damage, from, bomb, by }
+// 'shot', faction, kind } (one fired at you), { type: 'laser', damage, from, bomb, by }
 // (and hit: `by` the hunter's id), { type: 'spotlit', faction, id } (a spotlight on you),
 // { type: 'flank', faction, id } (one swinging round behind you), { type: 'escaped', faction,
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
@@ -77,11 +80,12 @@
 import { intercept, nose, sweptHit } from './targeting';
 import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
-import { grazeRadius, knock, shotRadius } from '../../lib/combat/contact';
+import { grazeRadius, knock, shotRadius, touchAt } from '../../lib/combat/contact';
 import { zoneHit } from '../../lib/combat/zones';
 import { factionsOf, kindsOf, namesOf } from './sides';
 import { PACE } from './ship';
 import { alongNose, noseFrame } from './lanes';
+import { wellStep } from './wellFall';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
 import { consider, pick } from '../../lib/ai/utility';
@@ -415,7 +419,7 @@ export function blocked(a, b, solids) {
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
 // (`nerve: false` for a hunt whose quarry isn't you: a skirmish's, fought to the end)
-export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false, zones = false } = {}) {
+export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false, zones = false, wells = null } = {}) {
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   // a hunter's hull for your shots (the galaxy's hulls design: galaxy/hulls.js's
   // get(kind), null until it has loaded): the model it's drawn as (its kind's
@@ -722,7 +726,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.r = missile ? MISSILE.burst : bomb ? BOMB.burst : null;
     m.damage = missile ? MISSILE.damage : bomb ? BOMB.damage : ion ? ION.damage : (type.damage ?? (sniper ? SNIPER.damage : null));
     m.by = h.id;
-    if (!toPrey) events.push({ type: missile ? 'missile' : 'shot', faction: h.pack.faction, id: h.id });
+    if (!toPrey) events.push({ type: missile ? 'missile' : 'shot', faction: h.pack.faction, kind: h.kind, id: h.id });
   };
 
   return {
@@ -791,6 +795,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           lit: false, // has pinned you with its spotlight, this run
           bombed: false, // has dropped its bomb, this run
           grow: f.portal ? 0 : 1,
+          // (one that comes in where you can see it, an ambush ahead or waiting at a lane's end, drops out of
+          // hyperspace there: hunters.js draws it, ./arrive.js's hyperIn; one behind you is out of sight)
+          jump: Boolean(ahead || at) && !from,
           alive: true,
           view: null,
           role: 'wait',
@@ -904,6 +911,15 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           drag(h, ship.magnet ?? h.heldAt, dt);
           h.held -= dt;
           if (h.held <= 0) letGo(h);
+          continue;
+        }
+        // a black hole's pull (wellFall.js): carried in as it flies, and past the point of no return, falling
+        const fate = wells ? wellStep(h, wells, dt) : null;
+        if (fate === 'falling' || fate === 'gone') {
+          if (fate === 'gone') {
+            remove(h);
+            events.push({ type: 'swallowed', id: h.id, kind: h.kind, faction: pack.faction });
+          } else release(h);
           continue;
         }
         if (h.daze > 0) h.daze = Math.max(0, h.daze - dt);
@@ -1257,9 +1273,14 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           continue;
         }
         // (a ghost isn't there to hit: the laser flies on past)
-        if (ship && !ship.ghost && m.at === 'you' && sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) !== null) {
+        const struck = ship && !ship.ghost && m.at === 'you' ? sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) : null;
+        if (struck !== null) {
           m.on = false;
-          const e = { type: 'laser', damage: m.damage ?? LASER.damage, from: { x: m.x, y: m.y, z: m.z }, bomb: m.bomb, by: m.by };
+          // (where it first met you: its frame's end is mostly past your middle at a bolt's
+          // speed, and the scene marks the plating nearest the point it's told, the far side)
+          const k = touchAt(aim, m, youPrev, you, m.r ?? SHIP_R) ?? struck;
+          const from = { x: aim.x + (m.x - aim.x) * k, y: aim.y + (m.y - aim.y) * k, z: aim.z + (m.z - aim.z) * k };
+          const e = { type: 'laser', damage: m.damage ?? LASER.damage, from, bomb: m.bomb, by: m.by };
           if (m.missile) e.missile = true;
           if (m.ion) e.ion = true;
           events.push(e);
@@ -1441,7 +1462,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     get targets() {
       targets.length = 0;
       for (const h of live) {
-        if (!h.alive || h.pack.gone || h.hidden > 0) continue;
+        if (!h.alive || h.pack.gone || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours)
         h.target.prey = Boolean(h.pack.prey && !h.pack.angry); // (after someone else, not you)
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;

@@ -234,12 +234,12 @@ describe('a shock out here', () => {
   });
 
   it('keeps every new civilian’s way clear of it while it lasts; fighters still come', () => {
-    const near = (shocked) => {
+    const near = (shocked, at) => {
       random.mockImplementation(seeded(9));
       const { traffic } = setup();
-      const at = [parked.x, parked.y, parked.z];
       const born = new Map(); // id → whether it was born while the shock was going
       let closest = Infinity;
+      let where = null;
       let civil = 0;
       let armed = 0;
       for (let i = 0; i < 1500; i++) {
@@ -253,16 +253,67 @@ describe('a shock out here', () => {
             else armed++;
           }
           if (!born.get(g.id) || g.event || !TYPES[g.kind].civil) continue;
-          for (const p of g.ships) closest = Math.min(closest, Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]));
+          for (const p of g.ships) {
+            const d = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]);
+            if (d < closest) [closest, where] = [d, [p[0], p[1], p[2]]];
+          }
         }
       }
-      return { closest, civil, armed };
+      return { closest, where, civil, armed };
     };
-    const calm = near(false);
-    expect(calm.closest).toBeLessThan(SHOCK.blast.block * 0.5); // (without it they do come close)
-    const shaken = near(true);
+    // (the fight where a civilian came nearest the parked ship with nothing
+    // going on: one flies right through there without it. It was beside the
+    // ship, under 25 off; the worlds grew half again, 2026-12-08, and the
+    // lanes round them with their reach, and the nearest is now 56 off)
+    const calm = near(false, [parked.x, parked.y, parked.z]);
+    expect(calm.where).not.toBeNull();
+    expect(calm.closest).toBeLessThan(SHOCK.blast.reach); // (and that's still where you are, in a blast's reach)
+    const shaken = near(true, calm.where);
     expect(shaken.civil).toBeGreaterThan(0);
     expect(shaken.armed).toBeGreaterThan(0);
     expect(shaken.closest).toBeGreaterThan(SHOCK.blast.block * 0.5);
+  });
+});
+
+// someone's script keeps its time and place, so its ship can't start further
+// back out of sight as an everyday one does: one that would start in sight
+// fades in where it starts, from nothing (the owner's rule: nothing pops in)
+describe('an event’s ship doesn’t pop in either', () => {
+  it('a distress call that starts in sight fades in there; one out of sight is drawn whole', () => {
+    const { fleet, parent, traffic } = setup();
+    const camera = cameraAt(parent, [parked.x + 14, parked.y + 3, parked.z + 6], planet.at);
+    const seen = { in: 0, out: 0 };
+    for (let i = 0; i < 40; i++) {
+      traffic.clear();
+      traffic.update(DT, i - DT, parked, { camera, px: PX }); // (the view it's called in: a frame's)
+      traffic.clear();
+      const ship = traffic.distress(parked, SIDES.starwars);
+      if (!ship) continue;
+      traffic.update(DT, i, parked, { camera, px: PX });
+      const g = traffic.groups.find((x) => x.event === 'distress');
+      const m = fleet.made.find((x) => x.group === ship); // (kept models are used again)
+      const px = drawnPx(camera, parent, ship.position, TYPES[m.kind].size * 0.5);
+      if (px >= 3) {
+        seen.in++;
+        expect(g.fade).toBe(true);
+        expect(ship.scale.x).toBeLessThan(TYPES[m.kind].size * 0.1);
+      } else seen.out++;
+    }
+    expect(seen.in).toBeGreaterThan(0); // (so the test sees one)
+  });
+
+  it('an escort’s ship fades in from where it drops in', () => {
+    const { traffic } = setup();
+    const path = [
+      [parked.x + 20, parked.y, parked.z],
+      [parked.x + 20, parked.y, parked.z - 60],
+      [parked.x + 20, parked.y, parked.z - 120],
+    ];
+    const run = traffic.escort(path, 2, SIDES.starwars);
+    traffic.update(DT, DT, parked);
+    const first = run.ship.scale.x;
+    for (let t = 2 * DT; t < 6; t += DT) traffic.update(DT, t, parked);
+    expect(first).toBeLessThan(run.ship.scale.x * 0.1);
+    expect(traffic.groups.find((x) => x.event === 'escort').fade).toBe(true);
   });
 });

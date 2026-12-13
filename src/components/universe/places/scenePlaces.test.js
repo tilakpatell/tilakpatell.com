@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { PLACE } from '../words';
 import { OPEN_SPACE, PARK_GAP, SOLIDS, headingTo, spawn, step } from '../ship';
-import { aimTargets } from '../aim';
+import { aimFrom, aimTargets } from '../aim';
 import { destinationById } from '../nav';
 import { UNIVERSE, fullSector, moonAt, sectorJob, thingRow, universeOf } from '../../expanse/shared/gen';
 import { universeBudget } from '../budget';
 import { LENGTH } from '../scale';
 import { resolvePlace } from './resolve';
 import { followPark, parkPlace } from './park';
+import { fieldTargets } from './scenePlaces';
 import { hereZone } from './around';
 import { createScenePlaces } from './scenePlaces';
 import { addBodies } from '../../expanse/gen/systems';
@@ -459,5 +460,39 @@ describe('the scene’s generated places', () => {
       expect(count({ tier: 'mid' })).toBe(6);
       expect(count({ tier: 'mid' }, [2, false])).toBe(universeBudget({ tier: 'mid' }, 2).tags);
     });
+  });
+});
+
+describe('J at a field', () => {
+  const field = (id, at) => ({ id, at, reach: 0, src: { row: { kind: 'field' } } });
+
+  it('takes the fields round the ship, and nothing else, as generated targets weighed as a system is', () => {
+    const rows = [field('E:1,0:w1', [0, 0, -9000]), { id: 'E:1,0:3', at: [0, 0, -20000], src: { row: { kind: 'system' } } }, { ...field('E:1,0:w2', null) }, { id: 'E:1,0:w3', at: [5, 0, 5], src: { row: { kind: 'icefield' } } }];
+    expect(fieldTargets(rows)).toEqual([
+      { id: 'E:1,0:w1', at: [0, 0, -9000], reach: 0, gen: true },
+      { id: 'E:1,0:w3', at: [5, 0, 5], reach: null, gen: true },
+    ]);
+  });
+
+  it('never takes the aim from a system as near that the nose is truer on, and takes it where it’s truer', () => {
+    const from = [0, 0, 0];
+    const nose = [0, 0, -1];
+    const off = (a, d) => [Math.sin(a) * d, 0, -Math.cos(a) * d];
+    let fields = 0;
+    let systems = 0;
+    for (let i = 0; i < 400; i++) {
+      const a = (i % 20) * 0.003; // (the system's way off the nose)
+      const fa = Math.floor(i / 20) * 0.003; // (the field's, the other side)
+      const sys = { id: 'sys', at: off(a, 9000 + (i % 3) * 3000), gen: true };
+      const f = fieldTargets([field('field', off(-fa, 9000 + (i % 5) * 2000))]);
+      const got = aimFrom(from, nose, [sys, ...f], null)?.id;
+      if (got === 'field') (fields++, expect(fa).toBeLessThanOrEqual(a));
+      if (got === 'sys') (systems++, expect(a).toBeLessThanOrEqual(fa));
+    }
+    expect(fields).toBeGreaterThan(0);
+    expect(systems).toBeGreaterThan(0);
+    // (alone in the cone, it's the aim; a hand-made place in it always wins, as aim.js has it)
+    expect(aimFrom(from, nose, fieldTargets([field('field', off(0.01, 9000))]), null)?.id).toBe('field');
+    expect(aimFrom(from, nose, [{ id: 'made', at: off(0.03, 90000) }, ...fieldTargets([field('field', off(0, 9000))])], null)?.id).toBe('made');
   });
 });

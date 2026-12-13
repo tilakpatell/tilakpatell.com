@@ -8,7 +8,7 @@
 .dundie-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(#1b1d29, #0b0c12); border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .dundie-big { position: absolute; left: 50%; bottom: 17%; height: 56%; width: auto; translate: -50% 0; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 22px rgba(255, 214, 120, 0.25)); animation: dundie-pop 0.7s var(--ease-spring); }
 @keyframes dundie-pop { from { transform: translateY(14px) scale(0.86); opacity: 0.4; } }
-.dundie-award { position: absolute; left: 50%; bottom: 3.5%; translate: -50% 0; width: min(88%, 30rem); padding: 0.5rem 0.9rem; border: 1px solid rgba(246, 215, 122, 0.45); border-radius: 6px; background: rgba(10, 10, 14, 0.82); text-align: center; color: #f3ead2; }
+.dundie-award { position: absolute; left: 50%; bottom: 3.5%; translate: -50% 0; width: min(88%, 30rem); padding: 0.5rem 0.9rem; border: 1px solid rgba(246, 215, 122, 0.45); border-radius: var(--r-panel); background: rgba(10, 10, 14, 0.82); text-align: center; color: #f3ead2; }
 .dundie-award-title { display: block; font: 700 clamp(0.95rem, 0.8rem + 0.6vw, 1.15rem)/1.25 'Courier Prime', var(--font-mono); color: #f6d77a; }
 .dundie-award-desc { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: #d8d0bb; }
 .dundie-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 1.1rem 0.75rem; text-align: center; }
@@ -54,7 +54,7 @@ html[data-mode='dark'] .of-desk { fill: #6d5636; stroke: #a8865a; }
   .office-mark::after { inset: -4px; }
   .office-plan > .office-mark { pointer-events: none; }
 }
-.office-mark { position: absolute; display: grid; place-items: center; width: 34px; height: 34px; translate: -50% -50%; border: 2px solid var(--surface); border-radius: 999px; background: var(--text); color: var(--bg); font: 700 0.72rem/1 var(--font-sans); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--shadow-ink) 45%, transparent); transition: transform 0.15s ease, background-color 0.15s ease; }
+.office-mark { position: absolute; display: grid; place-items: center; width: 34px; height: 34px; translate: -50% -50%; border: 2px solid var(--surface); border-radius: 999px; /* a plan's marker, round by nature */ background: var(--text); color: var(--bg); font: 700 0.72rem/1 var(--font-sans); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--shadow-ink) 45%, transparent); transition: transform 0.15s ease, background-color 0.15s ease; }
 .office-mark:hover { transform: scale(1.12); }
 .office-mark[aria-pressed='true'] { background: var(--btn-bg); color: var(--btn-ink); transform: scale(1.18); }
 .office-mark:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
@@ -64,7 +64,7 @@ html[data-mode='dark'] .of-desk { fill: #6d5636; stroke: #a8865a; }
 }
 /* on a phone, pick someone by name */
 .office-roll { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.office-roll button { min-height: 2.25rem; padding: 0.3rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.85rem; font-weight: 600; }
+.office-roll button { min-height: 2.25rem; padding: 0.3rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--r-btn); background: var(--surface); color: var(--text); font-size: 0.85rem; font-weight: 600; }
 .office-roll button[aria-pressed='true'] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
 @media (pointer: coarse) { .office-roll button { min-height: 44px; } }
 .office-panel { padding: 1.5rem; }

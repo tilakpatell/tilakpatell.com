@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ISLAND, RING, exhibitNear, exhibitSpot, islandPlan, underFloor } from './island';
+import { ISLAND, RING, exhibitNear, exhibitSpot, islandPlan, nearestLamps, underFloor } from './island';
 import { BODY, PACE, groundAt, stride } from './walk';
 
 const still = (at) => ({ x: at.x, z: at.z, yaw: at.yaw ?? 0, y: 0, vy: 0, speed: 0, side: 0 });
@@ -105,5 +105,19 @@ describe('what the island’s floor hides', () => {
     const edge = (RING + thing.r) + (eye.x - RING - thing.r) * (1 - k);
     expect(edge).toBeGreaterThan(ISLAND - 1);
     expect(underFloor(eye, thing)).toBe(false);
+  });
+});
+
+describe('the real lamps the cases share', () => {
+  const spots = [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 20, z: 0 }, { x: 30, z: 0 }];
+  it('lights the cases nearest the eye, nearest first, and never more than there are', () => {
+    expect(nearestLamps({ x: 21, z: 1 }, spots, 2)).toEqual([2, 3]);
+    expect(nearestLamps({ x: -5, z: 0 }, spots, 9)).toEqual([0, 1, 2, 3]);
+  });
+  it('keeps a lit case lit until another is nearer by more than a metre', () => {
+    // (halfway between 1 and 2, a little toward 2: 1 keeps its lamp)
+    expect(nearestLamps({ x: 15.4, z: 0 }, spots, 1, [1])).toEqual([1]);
+    expect(nearestLamps({ x: 15.4, z: 0 }, spots, 1)).toEqual([2]);
+    expect(nearestLamps({ x: 17, z: 0 }, spots, 1, [1])).toEqual([2]);
   });
 });

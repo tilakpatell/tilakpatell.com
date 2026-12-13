@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// What a page's earning says (useEarn.js): a moment's "+40 ¢" over the HUD,
+// What a page's earning says (useEarn.js): a moment's "+40" over the HUD (in the ship's money),
 // or a level reached with its title. Always there, empty between notes, so a
 // screen reader hears each one as it comes. Given `notes` (usePay's store),
 // it reads the note itself, so the page above it isn't re-rendered for one;

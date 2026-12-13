@@ -93,7 +93,8 @@ describe('the portals between the sectors', () => {
   it('flies the autopilot from the Rick and Morty planet into the portal, and through', () => {
     // (the planet is in its neighbourhood, the Curve Rift, a jump from home: neighbourhoods.js)
     let s = { ...spawn(null), ...parkAt('rickmorty'), speed: 0 };
-    const park = parkFor('rmportal', [s.x, s.z]);
+    // (a trip on through it, into its middle: one to it stops out past its grab, facing it, and is drawn in, nav.js, pull.js)
+    const park = parkFor('rmportal', [s.x, s.z], { through: true });
     let through = null;
     for (let t = 0; t < 150 && !through; t += 1 / 60) {
       const a = autopilot(s, 'rmportal', park, undefined, 1);

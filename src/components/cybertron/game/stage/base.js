@@ -12,7 +12,9 @@
 // in them, and the space bridge's frame on the west side, its own blue one
 // in it. Concrete, steel, paint and light are a draw each.
 //
-// buildStage(area, { renderer }) → Promise<{ group, update(t), dispose }>
+// buildStage(area, { renderer }) → Promise<{ group, lamps, update(t), dispose }>
+//   (lamps: its point lights as numbers, out of the scene; ../scene.js's
+//   fixed set takes them up each frame)
 
 import * as THREE from 'three';
 import { createLibrary } from '../../../../lib/cc0';
@@ -217,23 +219,25 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
   const LZ = B.maxZ - B.minZ;
   const SHAFT = { x: 0, z: 0, r: 14, top: H + 64 };
 
-  // the light: strips overhead, the screens' green, a warm lamp in the bay
+  // the light: strips overhead, the screens' green, a warm lamp in the bay.
+  // The point lights fall off as light does (decay 2), each as bright as it
+  // was at 1.6 or 1.8 where it does its work: the strips on a robot 36 m
+  // under them (1700 × 36^0.4), the screens and the bridge's glow 12 m off
+  // (× 12^0.2), the bay's lamp on the cars 14 m off (× 14^0.4).
+  const LAMP = 7100;
   group.add(new THREE.HemisphereLight('#a8c8bc', '#2a2a26', 0.5));
   const key = new THREE.DirectionalLight('#e8fff4', 0.6);
   key.position.set(20, 60, 30);
   group.add(key);
   const lamps = [-40, 0, 40].map((x) => {
-    const l = new THREE.PointLight('#dff8ee', 1700, 90, 1.6);
+    const l = new THREE.PointLight('#dff8ee', LAMP, 90, 2);
     l.position.set(x, H - 6, 0);
-    group.add(l);
     return l;
   });
-  const screenGlow = new THREE.PointLight('#5dff9a', 500, 45, 1.8);
+  const screenGlow = new THREE.PointLight('#5dff9a', 820, 45, 2);
   screenGlow.position.set(0, 12, B.minZ + 10);
-  group.add(screenGlow);
-  const bay = new THREE.PointLight('#ffd9a0', 900, 50, 1.6);
+  const bay = new THREE.PointLight('#ffd9a0', 2600, 50, 2);
   bay.position.set(54, 14, -26);
-  group.add(bay);
 
   // the floor: steel deck from the CC0 library where it loads
   const lib = createLibrary(renderer);
@@ -525,9 +529,8 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
   portal.position.set(bc.x, 10, bc.z);
   portal.rotation.y = Math.PI / 2;
   group.add(portal);
-  const glowG = new THREE.PointLight('#5dff9a', 900, 50, 1.8);
+  const glowG = new THREE.PointLight('#5dff9a', 1480, 50, 2);
   glowG.position.set(B.maxX - 8, th / 2, 0);
-  group.add(glowG);
 
   // Bumblebee's car and Bulkhead's truck, in the bay where they're parked
   for (const p of area.stage.parked ?? [])
@@ -540,6 +543,7 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
   let last = -1;
   return {
     group,
+    lamps: [...lamps, screenGlow, bay, glowG],
     update(t) {
       green.uTime.value = t;
       blue.uTime.value = t;
@@ -548,7 +552,7 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
         last = t;
         tele.draw(t);
       }
-      lamps[1].intensity = 1700 * (0.97 + 0.03 * Math.sin(t * 40));
+      lamps[1].intensity = LAMP * (0.97 + 0.03 * Math.sin(t * 40));
     },
     dispose() {
       for (const x of own) x.dispose?.();

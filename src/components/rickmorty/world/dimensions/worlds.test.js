@@ -1,7 +1,8 @@
 // Every place's world record (./worlds.js), held to the rules
 // (./worldRules.js) against the place it's for, and every crowd kind's
 // triangles to the model's own file.
-import { existsSync, readFileSync } from 'node:fs';
+import { Buffer } from 'node:buffer';
+import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TRIS, WORLDS } from './worlds';
 import { BLOCKS } from './blocks';
@@ -12,11 +13,22 @@ import { MESHY, assetUrl } from '../../portal/meshyCastCore';
 import { standAt } from './crowdPose';
 import { TASKS } from '../rules';
 
-// a GLB's triangles, from its header (its index counts)
+// a GLB's triangles, from its header (its index counts): only its JSON chunk
+// is read, not the whole file (90 models, 27 MB read whole, were what ran
+// this past its time under a full run's load)
 function trianglesIn(path) {
-  const b = readFileSync(path);
-  const len = b.readUInt32LE(12);
-  const j = JSON.parse(b.subarray(20, 20 + len).toString('utf8'));
+  const fd = openSync(path, 'r');
+  let j;
+  try {
+    const head = Buffer.alloc(20);
+    readSync(fd, head, 0, 20, 0);
+    const len = head.readUInt32LE(12);
+    const chunk = Buffer.alloc(len);
+    readSync(fd, chunk, 0, len, 20);
+    j = JSON.parse(chunk.toString('utf8'));
+  } finally {
+    closeSync(fd);
+  }
   let t = 0;
   for (const m of j.meshes ?? []) for (const p of m.primitives) t += Math.floor(j.accessors[p.indices ?? p.attributes.POSITION].count / 3);
   return t;
@@ -24,14 +36,31 @@ function trianglesIn(path) {
 const fileOf = (kind) => (kind.startsWith('crowd:') ? `public/games/meshy/crowd/${kind.slice(6)}.glb` : `public${assetUrl(MESHY[kind].a)}`);
 const TASK_IDS = TASKS.map((t) => t.id);
 
+// (the one test here that opens the models: 90 of them, each opened once (a
+// missing one fails by its path, as existsSync did) and only its JSON chunk
+// read. Warm it takes about 10 ms, but on a fresh runner or after a branch
+// switch every open goes to the disk, and under a full run's load that has
+// passed vitest's 5 s default (5.1, 5.3 and 7.2 s were seen), so it has a
+// minute of its own. What it checks is as it was: TRIS, the index the crowd
+// is budgeted by, against every model's own count.)
+const FILES_MS = 60_000;
+const opened = (path) => {
+  try {
+    return trianglesIn(path);
+  } catch {
+    return null;
+  }
+};
+
 describe('the worlds round the places', () => {
   it('count each crowd kind’s triangles as its model has them', () => {
     for (const [kind, n] of Object.entries(TRIS)) {
       const path = fileOf(kind);
-      expect(existsSync(path), path).toBe(true);
-      expect(Math.abs(trianglesIn(path) - n) / n, kind).toBeLessThan(0.01);
+      const t = opened(path);
+      expect(t, `${path} is there and a GLB`).not.toBe(null);
+      expect(Math.abs(t - n) / n, kind).toBeLessThan(0.01);
     }
-  });
+  }, FILES_MS);
 
   it('are each for a place there is, and keep the rules', () => {
     for (const [id, world] of Object.entries(WORLDS)) {

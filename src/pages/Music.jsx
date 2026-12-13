@@ -381,7 +381,7 @@ export default function Music() {
           <div className="relative">
             <Waypoint top="0.6rem" />
             <p className="eyebrow">Riyaz room</p>
-            <h1 id="music-title" className="display mt-5 text-[clamp(2.6rem,1.4rem+5vw,5rem)]">
+            <h1 id="music-title" tabIndex={-1} className="display mt-5 text-[clamp(2.6rem,1.4rem+5vw,5rem)]">
               Indian classical music
             </h1>
             <p className="lead mt-6 max-w-[54ch]">

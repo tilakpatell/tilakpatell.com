@@ -6,9 +6,11 @@ import { UNIVERSE } from './seed';
 import { fullSector } from './space';
 
 const ids = (rows) => rows.map((r) => r.id);
-// the worlds that go round with a ring of their own: every mover but the stations, whose ring lies
-// inside the home sphere (a station has no row: see below)
-const RINGED = MOVERS.filter((id) => systemOf(id).kind !== 'station');
+// the worlds that go round with a ring of their own: every mover of the main map but the stations, whose
+// ring lies inside the home sphere (a station has no row: see below); the Curve's worlds go round inside
+// the pocket, whose one sphere covers them (below)
+const RINGED = MOVERS.filter((id) => systemOf(id).kind !== 'station' && sectorOf(...systemOf(id).at) === 'main');
+const POCKET = MOVERS.filter((id) => sectorOf(...systemOf(id).at) === 'rickmorty');
 
 describe('keep-outs', () => {
   it('puts home first', () => {
@@ -88,6 +90,16 @@ describe('keep-outs', () => {
     expect(rows).toEqual([{ id: 'rickmorty', at: SECTORS.rickmorty.origin, r: SECTOR_RADIUS.rickmorty + 4000 }]);
   });
 
+  it('needs no row for the Curve’s worlds, which go round the Curve’s Sun: each ring, three reaches round it, lies inside the pocket’s sphere', () => {
+    expect(POCKET).toHaveLength(10);
+    const pocket = KEEP_OUTS.find((k) => k.id === 'rickmorty' && k.at.every((v, i) => v === SECTORS.rickmorty.origin[i]));
+    for (const id of POCKET) {
+      const p = PLACES.find((o) => o.id === id);
+      expect(KEEP_OUTS.some((k) => k.id === id), id).toBe(false);
+      for (let i = 0; i < 64; i++) expect(keepGap(pocket, ringAt(id, (i / 64) * systemOf(id).year)), id).toBeLessThan(-3 * p.reach);
+    }
+  });
+
   it('needs no row for the stations, which go round the home sun: their whole ring, three reaches wide, lies inside the home sphere', () => {
     const stations = MOVERS.filter((id) => systemOf(id).kind === 'station');
     expect([0, 6]).toContain(stations.length); // (all six with the stations’ switch on, systems.js’s STATIONS_ORBIT; none with it off)
@@ -123,12 +135,22 @@ describe('keep-outs', () => {
   it('has nothing generated in a ring’s band: no system of the old layer or the new, no wonder, no station, no thing', () => {
     const rings = KEEP_OUTS.filter((k) => k.ring);
     expect(rings.length).toBe(RINGED.length);
-    // (a ring fits in its star's sector, universe/worldRings.test.js, and is level: its band is all in that one cube)
-    const sectors = new Map(rings.map((k) => [sectorAt(...k.at).join(','), sectorAt(...k.at)]));
+    // (a ring is level, and may cross a face into a sector of its own neighbourhood's, universe/worldRings.test.js:
+    // every sector its band reaches, a keep round its level square, is looked in)
+    const sectors = new Map();
+    for (const k of rings) {
+      const span = k.ring + k.r;
+      const [lo, hi] = [sectorAt(k.at[0] - span, k.at[1], k.at[2] - span), sectorAt(k.at[0] + span, k.at[1], k.at[2] + span)];
+      for (let sx = lo[0]; sx <= hi[0]; sx++) for (let sz = lo[2]; sz <= hi[2]; sz++) if (keepOutsNear(sx, lo[1], sz, [k]).length) sectors.set(`${sx},${lo[1]},${sz}`, [sx, lo[1], sz]);
+    }
+    // (each ring's own star's sector among them, and more where a band crosses a face)
+    for (const k of rings) expect(sectors.has(sectorAt(...k.at).join(',')), k.id).toBe(true);
+    expect(sectors.size).toBeGreaterThan(new Set(rings.map((k) => sectorAt(...k.at).join(','))).size);
+    let legacy = 0;
     for (const [sx, sy, sz] of sectors.values()) {
       const s = fullSector(UNIVERSE, sx, sy, sz);
-      const here = rings.filter((k) => sectorAt(...k.at).join(',') === `${sx},${sy},${sz}`);
-      expect(s.legacy.systems).toBeGreaterThan(0); // (the old middle layer's are among them: it never asked the keep-outs)
+      const here = keepOutsNear(sx, sy, sz, rings);
+      legacy += s.legacy.systems; // (the old middle layer's are among them: it never asked the keep-outs)
       for (const k of here) {
         for (const sys of s.systems) expect(keepGap(k, sys.at), `${k.id} by ${sys.id}`).toBeGreaterThanOrEqual(sys.reach);
         for (const w of s.wonders) expect(keepGap(k, w.at), `${k.id} by ${w.id}`).toBeGreaterThanOrEqual(w.r ?? 0);
@@ -139,5 +161,6 @@ describe('keep-outs', () => {
         }
       }
     }
+    expect(legacy).toBeGreaterThan(0);
   });
 });

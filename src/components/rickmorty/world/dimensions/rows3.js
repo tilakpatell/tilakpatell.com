@@ -449,7 +449,7 @@ export const ROWS = [
     kind: 'outdoor',
     deep: 50,
     wide: 70,
-    sky: { top: 0x1a3a6a, mid: 0x5a9ad8, low: 0xc8e8f0, sun: 0xfff0d8, clouds: 1, moons: 2 },
+    sky: { top: 0x745d99, mid: 0xed9b72, low: 0xffdfaa, sun: 0xfff0c4, clouds: 0.55, moons: 2 },
     people: [{ id: 'drick', who: 'rick', dx: 0, dz: -12, face: S, ai: { watch: 10, bark: { r: 6, every: 12, lines: ['Mega Trees, Morty. Mega Seeds. Up you go. I’d do it but I have a bad back from being right all the time.', 'Don’t eat them. Whatever you do, don’t eat them, and don’t ask why I know that.'] } } }],
     extras: [
       { kind: 'gromflomite', dx: 16, dz: 4, face: W, ai: { wander: [[16, 4], [22, 10], [12, 12]], speed: 1.2, pause: 2, hunt: { speed: 3.0, catchR: 1.3, near: 5, lose: 9 } } },
@@ -538,6 +538,7 @@ export const ROWS = [
       frundleshouse: { who: null, text: 'The Hendersons’ house. It has his eyes now, big and black and wet, and the porch is a mouth, and it looks very happy to see you.' },
     },
     collect: { task: 'frundles', spots: ['fsummer', 'fbeth', 'fjerry'], escape: { s: 50 } },
+    achieve: 'frundles',
     goal: 'fsummer',
     caught: 'A soft fuzzy thing gets its mouth round your ankle. Everything goes warm and brown and friendly. You come round by the portal, Rick slapping you: “Not yet. NOT yet.”',
     spotted: 'Something with his face has seen you, and it’s so pleased.',

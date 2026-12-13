@@ -52,6 +52,7 @@ import { LOADOUT_KEY, SLOTS, STOCK, readLoadouts } from './outfit';
 import { BUILD_SLOTS } from './shipyard/parts';
 import { GARAGE_KEY, HULL_KEY, readHulls } from './shipyard/build';
 import { LEVELS as STANDING_LEVELS } from './standing';
+import { priced } from '../../lib/money';
 
 export const PILOT_KEY = 'tp-pilot';
 const VERSION = 2; // (1 → 2: the log, empty to start)
@@ -137,7 +138,7 @@ export function levelOf(xp) {
 // level reached with its title when there is one, or null for nothing.
 export function earnNote(got) {
   if (!got || !(got.credits > 0 || got.levelUp)) return null;
-  const parts = got.credits > 0 ? [`+${got.credits} ¢`] : [];
+  const parts = got.credits > 0 ? [`+${priced(got.credits)}`] : []; // (in the ship's money, on the map: lib/money.js)
   if (got.levelUp) parts.push(`Level ${got.levelUp} · ${TITLES[got.levelUp - 1]}`);
   return { text: parts.join(' · '), level: Boolean(got.levelUp) };
 }

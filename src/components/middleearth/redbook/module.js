@@ -26,6 +26,7 @@
 // for the checks. In development, window.__REDBOOK__ = { world, info() }.
 
 import * as THREE from 'three';
+import { createBookPointer } from './padPointer';
 import { budget } from '../../../lib/device';
 import { WORLD_MB } from '../../worlds/worlds';
 import { leaf as leafOf, newBook, open as openOf, pageFromAddress, stepBook, turnTo } from './book';
@@ -44,6 +45,9 @@ import { WINDOW } from './outside';
 import { createPalantir, createRing, envArt, RADIUS } from './palantir';
 import { createMusic } from './music';
 import { LINES, lineFor } from './sauron';
+import { warmUntilQuiet } from '../../../lib/three/warmNodes';
+import { choose, createLightPool } from '../../../lib/three/light/lightPool';
+import { BOOT, shaderShare } from '../road/boot';
 
 export const KEYS = {
   prev: ['ArrowLeft', 'PageUp'],
@@ -63,6 +67,8 @@ const SIZE = { low: 0.5, mid: 0.75, high: 1 };
 const FIRE_FOR = 7; // s the Ring lies in the fire before it is taken out
 const KEEP_SPREADS = 4; // spreads kept painted; the oldest go
 const HEARTH = new THREE.Vector3(-1.06, -0.6, -0.05); // in the flames
+const POP_LIGHTS = 3; // the pop-up's point lights, lit or not
+const BLOOM_WAIT = 4000; // ms the veil waits on the bloom chain's own shaders
 const inHand = new THREE.Vector3();
 
 export default {
@@ -91,6 +97,12 @@ export default {
     const ringArt = createRing({ mats, env });
     ringArt.group.position.set(...RING_AT);
     scene.add(study.group, book.group, stoneArt.group, ringArt.group);
+    // the pop-up's lights: a fixed few point lights (a change of count would
+    // make every lit material again), handed each frame to the lit lanterns,
+    // windows and fires on the open spread that shine most (./spread.js)
+    const pool = createLightPool(scene, POP_LIGHTS);
+    const popLit = [];
+    let focal = 600;
     // the music, every call to it guarded: a sound that fails is let go, and
     // the picture goes on (a world whose step throws is taken down)
     const score = createMusic(rt, { on: props.music !== false, reduced });
@@ -163,6 +175,9 @@ export default {
     const eyeLook = [0, 0];
     const counts = {};
     const look = { yaw: 0, pitch: 0, pan: 0 };
+    // (where the head is being turned, a new view’s straight ahead or round to the hearth: turned there as the
+    // camera goes, where it was cut there in a frame while the camera eased)
+    let lookTo = null;
     let aspect = 1.6;
     const start = poseFor(bk.cover < 1 ? 'room' : 'book', aspect);
     const pose = { at: [...start.at], look: [...start.look], fov: start.fov };
@@ -283,8 +298,7 @@ export default {
       if (v === view) return;
       if (wantStone) holdStone(false);
       view = v;
-      look.yaw = 0;
-      look.pitch = 0;
+      lookTo = [0, 0];
       music.page(v === 'window' ? 'havens' : (PAGES[bk.page]?.id ?? 'met'));
       lit = null;
       if (v !== 'window') study.outside.light(null, false);
@@ -318,15 +332,21 @@ export default {
       tell('room', { id: thing.id, name: thing.name, say: nextLine(thing, counts[d.id] - 1), clip: thing.clip ?? null, sound: thing.sound ?? null, told });
     };
 
+    const bookPointer = createBookPointer();
     const world = {
       ready: rt.gfx?.compile?.(scene, camera),
       scene,
       resize(w, h) {
         aspect = w / Math.max(1, h);
+        focal = h / 2 / Math.tan((camera.fov * Math.PI) / 360);
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
       },
       step(dt, input) {
+        const covered = input?.pad && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+          || document.activeElement?.matches('input, textarea, select')
+          || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel, .loading-veil:not(.is-done)')].some(el => el.getClientRects().length));
+        bookPointer(input?.pad, input?.tapped, covered, dt, world, point => tell('pad-pointer', { point }));
         const pressed = (name) => KEYS[name].some((c) => input?.pressed?.has?.(c));
         if (pressed('prev') || pressed('next') || pressed('ring') || pressed('stone') || pressed('look') || pressed('window')) music.wake();
         if (pressed('prev')) world.turn(-1);
@@ -419,7 +439,12 @@ export default {
 
         // the drawing
         lay();
-        for (const sp of new Set([book.shown.left, book.shown.right])) sp?.tick(dt, ring.vision);
+        popLit.length = 0;
+        for (const sp of new Set([book.shown.left, book.shown.right])) {
+          sp?.tick(dt, ring.vision);
+          sp?.lights(popLit);
+        }
+        pool.set(choose(popLit, POP_LIGHTS, { eye: camera.position, focal }));
         study.tick(dt, { dread: ring.dread, vision: ring.vision, camera, view });
         stoneArt.tick(dt, { held: stone.held, eye: stone.eye, seen: stone.seen, look: eyeLook, camera, reduced });
         const carry = ringHeld ? camera.localToWorld(inHand.set(0.06, 0.02, -0.17)) : ringFire > 0 ? HEARTH : null;
@@ -438,6 +463,12 @@ export default {
         pose.at = damp(pose.at, want.at, dt, rate, reduced);
         pose.look = damp(pose.look, want.look, dt, rate, reduced);
         pose.fov += (want.fov - pose.fov) * (reduced ? 1 : 1 - Math.exp(-rate * dt));
+        if (lookTo) {
+          const k = reduced ? 1 : 1 - Math.exp(-rate * 1.5 * dt);
+          look.yaw += (lookTo[0] - look.yaw) * k;
+          look.pitch += (lookTo[1] - look.pitch) * k;
+          if (Math.abs(lookTo[0] - look.yaw) + Math.abs(lookTo[1] - look.pitch) < 1e-3) lookTo = null;
+        }
         // the visitor’s look, settling back once let go where the view settles
         dragging += dt;
         const limits = LOOK_LIMITS[mode] ?? LOOK_LIMITS.book;
@@ -466,6 +497,29 @@ export default {
         else (f?.renderer ?? rt.gfx.renderer).render(scene, camera);
       },
       wants: () => true,
+      // The study made whole behind the page's veil, before it's shown: the
+      // bloom chain first (the first frame draws through it), then the page
+      // the book opens on laid out, and everything in the room drawn out of
+      // sight until no shader is left to build (lib/three/warmNodes). The Eye
+      // in the stone, the Ring's fire-letters and the night through the
+      // window are drawn too, so neither the first frame nor the first look
+      // into the stone or out of the window stops for one. “Go in anyway” on
+      // the veil (its 'prepare-skip') goes in with what is made.
+      async prepare(onProgress, { alive: live = () => true } = {}) {
+        let skipped = false;
+        const off = rt.events?.on?.('prepare-skip', (e) => e?.module === 'redbook' && (skipped = true));
+        const alive = () => live() && !skipped;
+        try {
+          onProgress(BOOT.load[0], 'load');
+          if (post) await Promise.race([Promise.resolve(post.ready).catch(() => {}), new Promise((r) => setTimeout(r, BLOOM_WAIT))]);
+          if (!alive()) return;
+          lay();
+          onProgress(BOOT.load[1], 'shaders');
+          await warmUntilQuiet({ renderer: rt.gfx?.renderer, draw: () => world.draw(), roots: [scene], alive, onLeft: (left, most) => onProgress(shaderShare(left, most), 'shaders') });
+        } finally {
+          off?.();
+        }
+      },
       anchor: () => camera.position.toArray(),
       lowerQuality(level) {
         if (level >= 1) {
@@ -571,6 +625,8 @@ export default {
       // a drag, in pixels: turns the head, or the Eye’s gaze while the stone is held
       drag(dx, dy) {
         dragging = 0;
+        // (the visitor’s hand turns the head from where it is)
+        lookTo = null;
         music.wake();
         if (wantStone) {
           eyeLook[0] = Math.max(-1, Math.min(1, eyeLook[0] + dx / 300));
@@ -609,8 +665,7 @@ export default {
         // (round to the hearth, to watch it)
         if (wantStone) holdStone(false);
         setView('look');
-        look.yaw = 0.95;
-        look.pitch = -0.38;
+        lookTo = [0.95, -0.38];
         ringState();
         tell('room', { id: 'ring-fire', name: 'The One Ring, in the fire', say: 'Letters of fire come up on the band, in the tongue of Mordor. Gandalf will not say them aloud here.', clip: 'oneRing', sound: null, told: [] });
       },
@@ -675,6 +730,7 @@ export default {
         rt.input?.unbind?.();
         save();
         music.dispose();
+        pool.dispose();
         for (const s of spreads.values()) s.dispose();
         spreads.clear();
         study.dispose();

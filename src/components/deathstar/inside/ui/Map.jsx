@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { buildLayout } from '../rules/layout';
+import { buildLayout } from '../../../../lib/rooms/layout';
 import { STATIONS } from '../rules/stations';
 import { blueprint } from './blueprint';
 import { sectionName } from './state';
@@ -114,7 +114,9 @@ export default function MapPanel({ station, seen, here, at, route, onClose }) {
   const layout = layoutOf(station);
   const room = layout.rooms.get(here);
   return (
-    <div className="ds-map" role="dialog" aria-modal="true" aria-label="Station map">
+    <div className="ds-map" role="dialog" aria-modal="true" aria-label="Station map" onKeyDown={(e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
+    }}>
       <div className="ds-map-frame">
         <header className="ds-map-head">
           <div>

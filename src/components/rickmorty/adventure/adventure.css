@@ -39,7 +39,7 @@
 
 /* an episode's card, as it starts: in the middle of the stage, under the
    portal's fade, on the page's glass (no blur), letting taps through to the world */
-.rm-episode { position: absolute; left: 50%; top: 50%; z-index: 5; display: grid; justify-items: center; gap: 0.45rem; width: min(26rem, calc(100% - 2rem)); padding: 1.1rem 1.3rem 1.25rem; border: 3px solid var(--rm-ink, #1b1424); border-radius: 18px; background: var(--rm-glass, rgba(27, 20, 36, 0.86)); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); pointer-events: none; animation: rm-episode-in 0.3s ease-out both; }
+.rm-episode { position: absolute; left: 50%; top: 50%; z-index: 5; display: grid; justify-items: center; gap: 0.45rem; width: min(26rem, calc(100% - 2rem)); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; padding: 1.1rem 1.3rem 1.25rem; border: 3px solid var(--rm-ink, #1b1424); border-radius: var(--r-card); background: var(--rm-glass, rgba(27, 20, 36, 0.86)); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); pointer-events: none; animation: rm-episode-in 0.3s ease-out both; }
 .rm-episode p { margin: 0; }
 .rm-episode-n { color: rgba(255, 255, 255, 0.78); font: 700 0.74rem/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; }
 .rm-episode-title { color: var(--rm-lime, #c9ff5a); font: 400 clamp(1.8rem, 1.5rem + 1vw, 2.4rem)/1 'Luckiest Guy', var(--font-sans); letter-spacing: 0.03em; text-shadow: 0 3px 0 var(--rm-ink, #1b1424); }
@@ -56,3 +56,58 @@
 @media (prefers-reduced-motion: reduce) {
   .rm-episode { animation: none; }
 }
+
+/* the purse (./PurseChip.jsx): Schmeckles in the show's ink, a pay just made
+   popping beside it in slime green; tabular figures so the sum doesn't jig */
+.rm-purse { display: inline-flex; align-items: baseline; gap: 0.35rem; margin: 0; padding: 0.3rem 0.7rem; border: 2px solid #1b1424; border-radius: var(--hud-pill, 999px); background: #fdfbf5; box-shadow: 3px 3px 0 #1b1424; color: #1b1424; font: 800 0.82rem/1.2 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rm-purse-unit { font-weight: 600; font-size: 0.72rem; }
+.rm-purse-paid { padding: 0 0.35rem; border-radius: var(--hud-pill, 999px); background: #c9ff5a; animation: rm-purse-pop 1.6s ease-out both; }
+@keyframes rm-purse-pop { 0% { opacity: 0; translate: 0 4px; } 15%, 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rm-purse-paid { animation: none; }
+}
+
+/* Rick's bench (./Bench.jsx): a paper counter in the show's ink, the perks a
+   row each, the shelf a grid of slots with the picked curio turning under it */
+.rm-bench { display: grid; gap: 1rem; width: min(100%, 52rem); margin: 0 auto; padding: clamp(1rem, 0.6rem + 2vw, 1.8rem); border: 3px solid var(--rm-ink); border-radius: 16px; background: var(--rm-paper, #fdfbf5); box-shadow: 4px 4px 0 var(--rm-ink); color: var(--rm-ink); }
+.rm-bench-purse { margin: 0; font: 800 1rem/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.rm-bench-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rm-bench .rm-btn-ghost { background: transparent; color: var(--rm-ink); border-color: var(--rm-ink); }
+.rm-bench .rm-btn-ghost[aria-pressed='true'] { background: var(--rm-lime); box-shadow: 0 3px 0 var(--rm-ink); }
+.rm-bench-list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.rm-bench-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.7rem 0.9rem; border: 2px solid var(--rm-ink); border-radius: 12px; background: #fff; }
+.rm-bench-row > div { display: grid; gap: 0.2rem; flex: 1 1 18rem; }
+.rm-bench-row b { font: 800 1rem/1.2 var(--font-sans); }
+.rm-bench-row span { font: 500 0.9rem/1.4 var(--font-sans); }
+.rm-bench-row em { font: 700 0.85rem/1.2 var(--font-sans); font-style: normal; color: #5b5266; }
+.rm-bench-row[data-state='owned'] { background: #ecffd0; }
+.rm-bench-row[data-state='owned'] em { color: #2f6b10; }
+.rm-bench-said { min-height: 1.4em; margin: 0; font: 700 0.9rem/1.4 var(--font-sans); }
+.rm-shelf { display: grid; gap: 0.8rem; }
+.rm-shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.rm-shelf-slot { display: grid; place-items: center; gap: 0.2rem; width: 100%; min-height: 4.2rem; padding: 0.5rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: #fff; color: var(--rm-ink); font: 700 0.82rem/1.25 var(--font-sans); text-align: center; cursor: pointer; }
+.rm-shelf-slot[aria-pressed='true'] { background: var(--rm-lime); box-shadow: 0 3px 0 var(--rm-ink); }
+.rm-shelf-slot:focus-visible { outline: 3px solid var(--rm-gold); outline-offset: 2px; }
+.rm-shelf-slot[data-empty] { border-style: dashed; background: transparent; color: #5b5266; font-weight: 600; cursor: default; }
+.rm-shelf-slot[data-empty] span[aria-hidden] { font: 400 1.4rem/1 'Luckiest Guy', var(--font-sans); }
+.rm-shelf-pick { display: grid; justify-items: center; gap: 0.5rem; margin: 0; }
+.rm-curio-view { width: min(100%, 18rem); aspect-ratio: 1; }
+.rm-curio-view canvas { display: block; width: 100%; height: 100%; }
+.rm-shelf-pick figcaption { max-width: 32rem; font: 500 0.95rem/1.45 var(--font-sans); text-align: center; }
+
+/* the purse beside the title, in the title's own row: under the objective
+   it made the HUD's left column taller, and the toast (hung under that
+   column, ../world/RmHud.jsx's --rm-under-l) came down over an episode's card */
+.rm-brand:has(> .rm-purse) { grid-template-columns: auto auto; column-gap: 0.7rem; }
+.rm-brand:has(> .rm-purse) > * { grid-column: 1 / -1; }
+.rm-brand:has(> .rm-purse) > :first-child { grid-column: 1; }
+.rm-brand > .rm-purse { grid-column: 2; grid-row: 1; align-self: center; justify-self: start; }
+
+/* Encore (./EncoreList.jsx), the Story tab once the story's over: its headings in
+   the show's lime on the list's dark glass, the notes a step quieter */
+.rm-encore { display: grid; gap: 0.45rem; }
+.rm-encore .rm-story-title { margin-top: 0.4rem; color: var(--rm-lime, #c9ff5a); }
+.rm-encore .rm-story-title:first-child { margin-top: 0; }
+.rm-list .rm-encore-list { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.rm-list .rm-encore-list li { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.25rem 0; }
+.rm-encore-note { margin: 0; color: rgba(255, 255, 255, 0.78); font: 500 0.85rem/1.4 var(--font-sans); }

@@ -1,9 +1,8 @@
 // The planets' ground cover, drawn instanced by the hundred (a scatter
 // builder: (kit, opts) → { parts, radius }, radius null to walk through
-// it): Gazorpazorp's red rocks and the men's bones, Squanch's cat trees,
+// it): Gazorpazorp's red rocks and the men's bones,
 // Bird World's feathers and eggs, Gear World's bolts, Pluto's ice shards,
-// the Purge Planet's lanterns. The bones, cat trees, feathers and bolts were
-// the universe map's moons' (landings/rmmoons.js), which take them from here.
+// and the Purge Planet's lanterns.
 
 import * as THREE from 'three';
 import { ball, box, cyl, part, rockGeometry } from '../../../galaxy/surface/kit';
@@ -20,14 +19,6 @@ export const SCATTER = {
   bone(k) {
     const parts = [part(cyl(0.05, 0.05, 0.7, 6), { rot: [0, 0, PI / 2], at: [0, 0.06, 0], color: '#e8e0c8', to: 'paint' }), ball(0.09, [0.35, 0.08, 0], 1, { color: '#e8e0c8', to: 'paint' }, 6), ball(0.09, [-0.35, 0.08, 0], 1, { color: '#e8e0c8', to: 'paint' }, 6)];
     return one(k, parts, 'paint', null);
-  },
-  // a cat tree: a carpeted post with platforms, Squanch's kind of tree
-  cattree(k, { seed = 4 } = {}) {
-    const rand = rng(seed);
-    const parts = [part(cyl(0.35, 0.3, 5 + rand() * 2, 8), { color: '#d8c8a8', to: 'cloth' })];
-    for (let i = 1; i <= 3; i++) parts.push(part(box(1.8 - i * 0.2, 0.2, 1.8 - i * 0.2), { at: [0, 1.6 * i, 0], color: i % 2 ? '#c8a888' : '#e8d8b8', to: 'cloth' }));
-    parts.push(ball(0.3, [0.9, 5.4, 0], 1, { color: '#ff6a8a', to: 'paint' }, 8));
-    return one(k, parts, 'cloth', 0.6);
   },
   feather(k) {
     const parts = [part(box(0.06, 0.02, 0.5), { at: [0, 0.01, 0], rot: [0, 0.6, 0], color: '#e8f0e0', to: 'paint' }), part(box(0.22, 0.01, 0.3), { at: [0, 0.015, 0.05], rot: [0, 0.6, 0], color: '#d8e8d0', to: 'paint' })];

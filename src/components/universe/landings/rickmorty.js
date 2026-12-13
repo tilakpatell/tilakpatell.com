@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { ball, box, cyl, part } from '../../galaxy/surface/kit';
 import { rng } from '../../galaxy/surface/noise';
-import { SWIRL_GLSL } from '../../rickmorty/swirl';
+import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
 import { METRE } from '../foot';
 
 const { PI, cos, sin } = Math;
@@ -16,28 +17,10 @@ const { PI, cos, sin } = Math;
 export const PROPS = {
   // a portal standing open on the lawn, 2.6 m tall, turning; it glows
   portal(k) {
-    const mat = k.own(
-      new THREE.ShaderMaterial({
-        transparent: true,
-        premultipliedAlpha: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: { t: { value: 0 } },
-        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `
-          uniform float t;
-          varying vec2 vUv;
-          ${SWIRL_GLSL}
-          void main() {
-            vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, t, 1.0, 5.0);
-            if (c.a < 0.004) discard;
-            gl_FragColor = vec4(c.rgb * 1.15, c.a);
-          }`,
-      }),
-    );
+    const mat = k.own(createRickPortalMaterial());
     const object = new THREE.Group();
     object.name = 'portal';
-    const disc = new THREE.Mesh(k.own(new THREE.PlaneGeometry(2.4, 2.9)), mat);
+    const disc = new THREE.Mesh(k.own(new THREE.PlaneGeometry(2 * RICK_PORTAL_REACH, 2.4 * RICK_PORTAL_REACH)), mat);
     disc.position.y = 1.5;
     disc.renderOrder = 4;
     object.add(disc);
@@ -48,7 +31,7 @@ export const PROPS = {
       object,
       solids: [{ box: [0, 0, 1.1, 0.25] }],
       update(t) {
-        mat.uniforms.t.value = t;
+        mat.uniforms.uTime.value = t;
         light.intensity = (0.42 + 0.08 * sin(t * 3.1)) * METRE * METRE;
       },
     };

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
-import { PROPS, clearProps, fitted, fromScene, propUrl, upgrade, upgradePart } from './meshyProps';
+import { ROCK_FILL } from '../../lib/three/rock';
+import { CHUNK_PROPS } from './crashFlavour';
+import { PROPS, WARM, clearProps, fitted, fromScene, propReady, propUrl, upgrade, upgradePart, warmProps } from './meshyProps';
 
 // a model as the loader gives one: its mesh under a node that scales it, its positions quantized
 // (16-bit, normalised, as a meshopt file's are), 4 long along x
@@ -77,6 +79,42 @@ describe('the universe’s props', () => {
     expect(a.userData.prop).toBe('crystal');
   });
 
+  it('brings Meshy’s rock up to the belt’s stone: its albedo raised, no metal, lit in its shade as rock', async () => {
+    for (const name of ['asteroid', 'asteroidlo']) {
+      clearGLTFCache();
+      clearProps();
+      const { scene } = model();
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+      expect(await upgrade(mesh, name, { loader: loaderOf({ scene }) })).toBe(true);
+      expect(mesh.material.color.r).toBeCloseTo(PROPS[name].look.albedo, 5);
+      expect(mesh.material.metalness).toBe(0);
+      expect(mesh.material.userData.fill).toBe(ROCK_FILL);
+    }
+    // (its map's mean is 0.05 linear, the belt's stone's 0.18: the gain takes it most of the way)
+    expect(PROPS.asteroid.look.albedo * 0.05).toBeGreaterThan(0.12);
+    expect(PROPS.asteroid.look.albedo * 0.05).toBeLessThan(0.2);
+  });
+
+  it('raises no texel of Meshy’s rock past an albedo of one', async () => {
+    const { readFileSync } = await import('node:fs');
+    const sharp = (await import('sharp')).default;
+    const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    for (const name of ['asteroid', 'asteroidlo']) {
+      // (the GLB's base colour map, read from its binary chunk)
+      const glb = readFileSync(new URL(`../../../public/models/universe/props/${name}.glb`, import.meta.url));
+      const jsonLength = glb.readUInt32LE(12);
+      const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
+      const bin = glb.subarray(20 + jsonLength + 8);
+      const tex = json.textures[json.materials[0].pbrMetallicRoughness.baseColorTexture.index];
+      const view = json.bufferViews[json.images[tex.source ?? Object.values(tex.extensions ?? {})[0].source].bufferView];
+      const start = view.byteOffset ?? 0;
+      const { data, info } = await sharp(bin.subarray(start, start + view.byteLength)).raw().toBuffer({ resolveWithObject: true });
+      let most = 0;
+      for (let i = 0; i < data.length; i += info.channels) most = Math.max(most, lin(data[i]), lin(data[i + 1]), lin(data[i + 2]));
+      expect(most * PROPS[name].look.albedo).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('lays the maps on a material the map still drives, the same one, where told to adopt', async () => {
     const { scene, map } = model();
     const own = new THREE.MeshStandardMaterial({ color: '#888888', emissive: '#ff7a2a', emissiveIntensity: 3 });
@@ -122,10 +160,52 @@ describe('the universe’s props', () => {
     expect(part.tint).toBe('#f2f2f2');
   });
 
+  it('puts a model already in in place within the call that asks for it: no frame of the built shape', async () => {
+    const loader = loaderOf(model());
+    const first = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    await upgrade(first, 'ore', { loader });
+    expect(propReady('ore')).toBe(true);
+    const later = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const built = later.geometry;
+    const pending = upgrade(later, 'ore', { loader });
+    expect(later.geometry).not.toBe(built); // (before the promise has settled)
+    expect(later.userData.prop).toBe('ore');
+    expect(await pending).toBe(true);
+  });
+
+  it('warms what an event brings, from mid up, one after another, and nothing on the low tier', async () => {
+    const loader = loaderOf(model());
+    await warmProps({ tier: 'low', loader, now: true });
+    expect(loader.loadAsync).not.toHaveBeenCalled();
+    await warmProps({ tier: 'mid', loader, now: true });
+    expect(loader.loadAsync.mock.calls.map(([url]) => url)).toEqual(WARM.map(propUrl));
+    for (const name of WARM) expect(propReady(name), name).toBe(true);
+    expect(WARM.every((name) => PROPS[name])).toBe(true);
+  });
+
+  it('gives a painted creature its skin, and asked for, its swim', async () => {
+    const { scene } = model();
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 1), new THREE.MeshStandardMaterial(), 3);
+    expect(await upgrade(mesh, 'purrgil', { swim: true, loader: loaderOf({ scene }) })).toBe(true);
+    expect(mesh.geometry.getAttribute('uv')).toBeTruthy();
+    expect(mesh.material.map).toBeTruthy();
+    expect(mesh.geometry.morphAttributes.position).toHaveLength(2);
+    // (an instanced mesh's weights, a row for every instance it holds, made before it's drawn)
+    expect(mesh.morphTexture.image.height).toBe(3);
+    expect(mesh.morphTargetInfluences).toEqual([0, 0]);
+    // (not asked for: no swim, as lane 4a's drawers have it)
+    const part = { name: 'body', prop: 'ray', geometry: new THREE.BoxGeometry(), material: new THREE.MeshStandardMaterial() };
+    await upgradePart(part, { loader: loaderOf(model()) });
+    expect(part.geometry.getAttribute('uv')).toBeTruthy();
+    expect(part.geometry.morphAttributes.position).toBeUndefined();
+  });
+
   it('has a model on disk for every prop it names, and every part of lane 4a’s that names one names a prop it has', async () => {
     const { existsSync } = await import('node:fs');
     for (const name of Object.keys(PROPS)) expect(existsSync(`public${propUrl(name)}`), name).toBe(true);
     const { DRAWN, partsOf } = await import('./things/shapes');
     for (const kind of DRAWN) for (const p of partsOf(kind)) if (p.prop) expect(PROPS[p.prop], `${kind}:${p.name}`).toBeTruthy();
+    // (and every model a crash's or a ring's flakes are drawn as: crashFlavour.js)
+    for (const p of CHUNK_PROPS) expect(PROPS[p], p).toBeTruthy();
   });
 });

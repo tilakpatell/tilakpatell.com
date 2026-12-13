@@ -25,9 +25,11 @@
 // keeps out of the members by itself (keepOuts.js).
 //
 // NEIGHBOURHOODS: [{ id, name, centre: [x, y, z], members: { id: [dx, dy, dz] },
-//   landmarks: { wonderId: [dx, dy, dz] }, light?: { at: [dx, dy, dz], colour }, about }]
+//   landmarks: { wonderId: [dx, dy, dz] }, light?: { at: [dx, dy, dz], colour }, beacon?: wonderId, about }]
 //   (light: what lights a neighbourhood with no star among its landmarks,
-//   lighting.js; a light alone, nothing drawn or solid there)
+//   lighting.js; a light alone, nothing drawn or solid there: none has, since
+//   every world has a sun. beacon: the landmark its region's beacon stands
+//   by, regions.js, where the middle of its members would be on a world's ring)
 // NEIGHBOURHOOD_OF: id (a world or a wonder) → its neighbourhood's id
 // memberAt(id) → [x, y, z] for a member or a landmark, null for anything else
 
@@ -38,7 +40,9 @@ export const NEIGHBOURHOODS = Object.freeze([
     id: 'heroes',
     name: 'Hero Reach',
     about: 'Capes and robots round a red giant.',
-    centre: [186000, 300, -152000],
+    // (2,500 further from its sector's face than it was laid, Ember and its worlds together, 2026-12-06: so
+    // Cybertron's ring round Ember, 7,445 out, keeps a keep's width inside the face; till then it was held)
+    centre: [188500, 300, -152000],
     members: { marvel: [-3750, 215, 1730], invincible: [3800, -250, 4200], transformers: [1560, 585, -7280] },
     landmarks: { ember: [0, 0, 0] },
   },
@@ -48,8 +52,10 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Wizards and rings, in the light of the Veil.',
     centre: [-274000, -250, 126000],
     members: { middleearth: [-7800, -200, 2600], potter: [5600, 350, 6600] },
-    // (Vesper, the young star at the Veil's edge that lights them: out of its gas, between its two worlds)
-    landmarks: { veil: [0, 0, 0], vesper: [-1500, 250, 7900] },
+    // (Vesper, the young star at the Veil's edge that lights them: out of its gas, between its two worlds.
+    // The Veil drifted off the way it lay from Vesper, 2026-12-06, to 15,000 from it: its gas, 5,500 across
+    // its middle, was in the way of both worlds' rings round Vesper, so they were held)
+    landmarks: { veil: [1200, 0, -6800], vesper: [-1500, 250, 7900] },
   },
   {
     id: 'earthside',
@@ -65,8 +71,11 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Music, alone with a stellar nursery.',
     centre: [-58000, 175, 295000],
     members: { music: [8200, 250, 1500] },
-    // (Chorus, the newborn star out of the Cradle that lights it: clear of its gas, on Music's side)
-    landmarks: { cradle: [0, 0, 0], chorus: [5200, 300, -6500] },
+    // (Chorus, the newborn star out of the Cradle that lights it: clear of its gas, on Music's side. Moved in
+    // beside Music, 2026-12-06, 4,000 off it, away from the Cradle and from the sector's face: Music's ring
+    // round it, 8,500 out from where it was, ran through the gas and over the face, so it was held; now the
+    // ring keeps 1,700 clear of the gas and 1,200 inside the face, and Music its 3,900 from every place)
+    landmarks: { cradle: [0, 0, 0], chorus: [11670, 300, -500] },
   },
   {
     id: 'arcade',
@@ -84,6 +93,9 @@ export const NEIGHBOURHOODS = Object.freeze([
     members: { rickmorty: [0, -150, 0] },
     // (Schism, the green sun the rift's glow came from, where the glow was)
     landmarks: { schism: [-6000, 1200, 4000] }, // (under the ceiling: the autopilot parks level with it)
+    // (its beacon by its sun, 2026-12-06: reckoned from its world and the portal, it stood 160 off the world, on the
+    // ring the world goes round Schism on)
+    beacon: 'schism',
   },
   {
     id: 'maelstrom',
@@ -91,8 +103,9 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'The hyperspace gate to a galaxy far, far away.',
     centre: [401000, 60, 54000],
     members: { starwars: [0, 0, 0] },
-    landmarks: {},
-    light: { at: [6000, 1500, -4000], colour: '#cfe0ff' }, // (the Maelstrom's glare)
+    // (Lodestar, the white sun whose glare the Maelstrom was lit by, where that glare came from, brought under the
+    // ceiling so the autopilot parks level with it: every world has a sun, the owner's word of 2026-12-06)
+    landmarks: { lodestar: [6000, 1100, -4000] },
   },
 ].map((n) => Object.freeze(n)));
 

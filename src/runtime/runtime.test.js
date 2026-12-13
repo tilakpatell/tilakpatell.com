@@ -1247,6 +1247,44 @@ describe('the picture’s source and cadence (lane N2)', () => {
     expect(q.setSource).toHaveBeenLastCalledWith('classic', expect.objectContaining({ gpuTime: null, fps: null, tier: null }));
   });
 
+  it('tunes the pace to a module’s own as each world starts, and to the pace’s own for one without', async () => {
+    const q = { ...fakeQuality(), tune: vi.fn() };
+    const { rt } = make({ quality: q });
+    const pace = { target: 1000 / 60, strikes: 2, climb: true };
+    await rt.mount({ id: 'u', pace, create: () => fakeWorld() }, {}, fakeHost());
+    expect(q.tune).toHaveBeenLastCalledWith(pace);
+    await rt.mount({ id: 'g', create: () => fakeWorld() }, {}, fakeHost());
+    expect(q.tune).toHaveBeenLastCalledWith(null);
+  });
+
+  it('lets the frames drawn under a cover over the page go by unjudged (a jump’s dark)', async () => {
+    const { setScreenCover } = await import('../lib/screenCover');
+    const q = { ...fakeQuality(), hold: vi.fn(), reset: vi.fn() };
+    const { rt, loop } = make({ quality: q });
+    await rt.mount({ id: 'u', create: () => fakeWorld() }, {}, fakeHost());
+    q.hold.mockClear();
+    loop.tick(100);
+    expect(q.hold).not.toHaveBeenCalled();
+    const jump = {};
+    setScreenCover(jump, true);
+    try {
+      loop.tick(120);
+      expect(q.hold).toHaveBeenCalledWith(300);
+    } finally {
+      setScreenCover(jump, false);
+    }
+    q.hold.mockClear();
+    loop.tick(140);
+    expect(q.hold).not.toHaveBeenCalled();
+  });
+
+  it('never tunes the pace to a frame time for a visitor who pins 30', async () => {
+    const q = { ...fakeQuality(), tune: vi.fn() };
+    const { rt } = make({ quality: q, fps: 30 });
+    await rt.mount({ id: 'u', pace: { target: 1000 / 60, climb: true }, create: () => fakeWorld() }, {}, fakeHost());
+    expect(q.tune).toHaveBeenLastCalledWith(null);
+  });
+
   it('a new level on the GPU clock never resizes the canvas', async () => {
     const { rt, quality, gfx, loop } = gpuMake();
     const world = fakeWorld({ lowerQuality: vi.fn() });

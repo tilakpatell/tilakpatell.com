@@ -5,6 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { createAnimator } from '../../../lib/three/animator';
 import { faceAhead, forFigure, heading, restOf } from '../../../lib/three/clipLibrary';
 import { inkHull } from '../../../lib/three/inkNodes';
+import { registerSpeaker } from '../play/speakers';
 import { creased, facing } from './normals';
 import { even } from './skin';
 import { createDress, dressOf, fitOf } from './dress';
@@ -340,7 +341,7 @@ export function moveFor(speed, walk, run) {
   return 1;
 }
 
-export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null, house = null } = {}) {
+export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null, house = null, speaker = null } = {}) {
   // (a teacher who is a ghost wears the ghosts’ stuff unless told otherwise: Binns)
   const ghosted = !given && dressOf(name)?.ghost ? [] : null;
   const material = given ?? (ghosted ? () => ghosted[ghosted.push(ghostMaterial([0.82, 0.86, 0.95])) - 1] : null);
@@ -351,6 +352,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
   let want = { base: null, speed: 0, side: 0 };
   let shownBase = null;
   let gone = false;
+  let unregister;
   const ready = loadFigure(name, rt).then((tpl) => {
     if (!tpl || gone) return false;
     const model = cloneSkinned(tpl.scene);
@@ -402,6 +404,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       o.boundingSphere = reachOf(o);
       o.frustumCulled = Boolean(o.boundingSphere);
     });
+    if (speaker) unregister = registerSpeaker(rt, group, speaker, [0, (height ?? heightOf(name)) * 0.75, 0]);
     return true;
   });
   const frame = { forward: new THREE.Vector3(), up: new THREE.Vector3() };
@@ -456,6 +459,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     },
     dispose() {
       gone = true;
+      unregister?.();
       group.removeFromParent();
       if (!st) return;
       st.anim.dispose();

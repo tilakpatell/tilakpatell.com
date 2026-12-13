@@ -1638,7 +1638,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // `entry` (entry.js's entering(), flown down into the air): where it went
   // in ({ n, h }), how fast and which way (`vel`, `speed`); the ship's flown
   // down to the ground from there instead of set down from where it was
-  const begin = ({ id, ship, model, kind, light, near = null, entry = null }) => {
+  const begin = ({ id, ship, model, kind, light, near = null, entry = null, who = null }) => {
     const planet = planetOf[id];
     const u = byId(id);
     if (!planet || !u || u.kind === 'core' || u.portal || !model) return false; // (a station, or the gate into the galaxy: nowhere to walk)
@@ -1721,7 +1721,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     S.t = 0;
     S.health = FOOT.health;
     S.troops = [];
-    S.lead = 0;
+    // (whoever flew it down steps out first: the one you played as you boarded)
+    S.lead = Math.max(0, Math.min(1, (PARTY[kind] ?? PARTY.rv).findIndex((p) => p.id === who)));
     S.done = null;
     S.cam.pitch = 0.22;
     S.cam.pos = null;
@@ -2033,11 +2034,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   };
 
   // the nearest of the landing's spots you're within reach of (a door, someone to talk to)
-  const nearSpot = () => {
+  const nearSpot = (residentOnly = false) => {
     if (!S.me || !rocks?.spots?.length) return null;
     let best = null;
     let bd = Infinity;
     for (const s of rocks.spots) {
+      if (residentOnly ? !s.resident : !s.say && !s.label) continue;
       const d = apart(S.me, s, S.R);
       if (d <= s.r && d < bd) {
         bd = d;
@@ -3310,6 +3312,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       const s = S.phase === 'walk' ? nearSpot() : null;
       return s?.label ? { id: S.id, label: s.label } : null;
     },
+    nearbyResident() {
+      return S.phase === 'walk' ? nearSpot(true)?.resident ?? null : null;
+    },
+    speakTo(id, action) {
+      const person = S.phase === 'walk' ? nearSpot(true)?.resident : null;
+      return person?.id === id ? person.choose(action, S.clock) : null;
+    },
     // the targeting, for the HUD: what the gun's on, where it's pointed, the
     // way back to the ship, the health; and anything here that answers you
     info() {
@@ -3332,7 +3341,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         mate: mateP()?.spec.name ?? null,
         troops: troopsAlive().map((o) => ({ id: o.id, at: chest(o, TROOPS[o.kind].tall) })),
         first: S.cam.first,
-        near: spot && { label: spot.label, say: spot.say },
+        near: spot && { label: spot.label, say: spot.resident && !spot.resident.welcomes(S.clock) ? null : spot.say },
         // the emote wheel: open (its slices, the one pointed at), what you're doing, the last, and for a moment after
         emote: { open: emotes.open, hover: emotes.hover, on: S.emote?.id ?? null, last: emotes.last, fresh: S.emoteAt != null && S.clock - S.emoteAt < 2.2 },
         // the gun in hand for the cluster's arms (footArms.js): its name, its heat, the vent's marker while it's locked

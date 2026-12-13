@@ -288,6 +288,13 @@ export const INK_TALLEST = 4;
 // (and none of it nearer the eye than this, in metres: a camera passing
 // through a figure sees through it, as it would without the line)
 const INK_NEAR = 0.6;
+// How far behind the figure the line is set, as a share of its width
+// (lib/three/ink.js's `sink`): a Meshy figure's surface is lumpy, and its
+// back faces pushed out came up through every crease of its shirt, hair
+// and face as dark scratches; set back four widths they show only past the
+// figure's outline, round it and where one part stands well in front of
+// another.
+export const INK_SINK = 4;
 // the cast's figures found on Sketchfab rather than made, by their files
 export const FOUND = { krombopulos: '/games/meshy/krombopulos.glb' };
 export const FOLDERS = Object.fromEntries([...RICKALL_PROPS, ...FAMILY_PROPS, ...MORTYTOWN_PROPS, ...DEST_PROPS].map((a) => [a, '/models/c137/rm']));
@@ -451,7 +458,7 @@ function createMeshyCast({ kinds = MESHY, rigged = RIGGED, cull = false, ink = 0
     model.position.copy(src.offset).multiplyScalar(k);
     body.add(model);
     // (its line before the culling, so the line's culled with it)
-    const line = ink > 0 && inkHull && !SET_PIECES.has(spec.a) && spec.h <= INK_TALLEST ? inkHull(model, ink, { near: INK_NEAR }) : null;
+    const line = ink > 0 && inkHull && !SET_PIECES.has(spec.a) && spec.h <= INK_TALLEST ? inkHull(model, ink, { near: INK_NEAR, sink: ink * INK_SINK }) : null;
     // (its meshes the cast's, as a set piece's are, below: their geometry and
     // the loader's materials go with the cast, not with the figure; what's
     // made for it alone, its line and a clone's shirt, goes with release)

@@ -4,7 +4,8 @@ import { PRINTED, plainSector } from "./fixtures/fingerprint";
 import { revsFor } from "./orbits";
 import { UNIVERSE, hash64, moonSeed, sectorSeed, sectorSeedOf } from "./seed";
 import { makeSector } from "./sector";
-import { MINED, OUTER, WIDE_MAX, addBodies, moonsOf, ringBandOf, systemClaim, systemReach } from "./systems";
+import { DEAD, GIANT, WARM, kindsAt } from "./starlight";
+import { LAW, MINED, OUTER, WIDE_MAX, addBodies, lastReach, moonsOf, ringBandOf, systemClaim, systemReach } from "./systems";
 import { extentOf } from "./extent";
 
 const raw = PRINTED.map(([sx, sz]) => makeSector(UNIVERSE, sx, sz));
@@ -138,42 +139,91 @@ describe("ringBandOf", () => {
   });
 });
 
-describe("planets, spaced by their whole reach", () => {
+describe("planets, formed by their star's light", () => {
   const ROSTER_SYSTEMS = new Set(SEEDED_EXPANSE.map(([id]) => id.slice(0, id.lastIndexOf(":"))));
   const wide = systems.filter((s) => !ROSTER_SYSTEMS.has(s.id.toLowerCase()) && !s.id.startsWith("E:0,0:"));
-  it("has no planet inside a neighbour's moons or rings: each whole reach is 40 and more clear of the next", () => {
+  // (a system too wide for WIDE_MAX even at its tightest is drawn in towards its slots, and its planets stand closer: a few in a thousand)
+  const drawnIn = (s) => s.reach > WIDE_MAX - 1;
+  const laid = wide.filter((s) => !drawnIn(s));
+  const GIANTS = new Set(["gas", "ringed"]);
+
+  it("stands each planet its whole reach, its neighbour's and 40 more clear of the one inside it, the first four or more star sizes out", () => {
     let pairs = 0;
-    for (const s of wide) {
-      expect(s.reach, s.id).toBeLessThanOrEqual(WIDE_MAX + 1e-6);
-      // (a system that would be wider than WIDE_MAX is drawn in to it, and its planets stand closer: a few in a thousand)
-      if (s.reach > WIDE_MAX - 1) continue;
+    for (const s of wide) expect(s.reach, s.id).toBeLessThanOrEqual(WIDE_MAX + 1e-6);
+    expect(laid.length).toBeGreaterThan(0.99 * wide.length);
+    for (const s of laid) {
+      const [first] = s.planets;
+      if (first) {
+        expect(first.orbit, first.id).toBeGreaterThanOrEqual(LAW.first[0] * s.star.size - 1e-6);
+        expect(first.orbit, first.id).toBeGreaterThanOrEqual(s.star.size + extentOf(first) + LAW.clear - 1e-6);
+      }
       for (let j = 1; j < s.planets.length; j++) {
         const [a, b] = [s.planets[j - 1], s.planets[j]];
         pairs++;
         expect(b.orbit - a.orbit, b.id).toBeGreaterThanOrEqual(extentOf(a) + extentOf(b) + 40 - 1e-6);
-        expect(b.orbit - a.orbit, b.id).toBeLessThanOrEqual(Math.max(extentOf(a) + extentOf(b), 2 * Math.max(a.radius, b.radius)) + 400 + 1e-6);
       }
     }
     expect(pairs).toBeGreaterThan(300);
   });
-  it("keeps every planet its slot, the old law's orbit, and a system's claim is its reach by those", () => {
+  it("widens the gaps outward, by the law's step: each orbit a share further than the one inside it", () => {
+    const steps = laid.flatMap((s) => s.planets.slice(1).map((p, j) => p.orbit / s.planets[j].orbit));
+    const at = (f) => [...steps].sort((x, y) => x - y)[Math.floor(f * steps.length)];
+    expect(at(0.1)).toBeGreaterThan(LAW.least - 0.05);
+    expect(at(0.5)).toBeGreaterThan(LAW.spread[0]);
+    expect(at(0.5)).toBeLessThan(LAW.spread[1]);
+    // (and so the gaps grow: a system's last gap is wider than its first)
+    const grows = laid.filter((s) => s.planets.length >= 4).map((s) => {
+      const o = s.planets.map((p) => p.orbit);
+      return o.at(-1) - o.at(-2) > o[1] - o[0];
+    });
+    // (not every one: a giant's moons can hold the gap past it wider than the law's)
+    expect(grows.filter(Boolean).length).toBeGreaterThan(0.75 * grows.length);
+  });
+  it("makes each planet the kind that forms where it goes round: lava close in, oceans and forests where it is temperate, giants and ice past the frost line", () => {
+    const fits = laid.flatMap((s) => s.planets.map((p) => (kindsAt(s.star, p.orbit).find((k) => k.type === p.type)?.weight ?? 0) > 0));
+    expect(fits.filter(Boolean).length).toBeGreaterThan(0.99 * fits.length);
+    // (how far out each kind goes round, by its star's warm orbit: the median of each)
+    const out = (types) => {
+      const xs = laid.flatMap((s) => s.planets.filter((p) => types.includes(p.type)).map((p) => p.orbit / (s.star.size * WARM[s.star.class]))).sort((x, y) => x - y);
+      return xs[Math.floor(xs.length / 2)];
+    };
+    // (rock and desert form either side of the temperate, as Mercury and Mars did)
+    expect(out(["lava"])).toBeLessThan(0.6);
+    expect(out(["lava"])).toBeLessThan(out(["ocean", "forest"]));
+    expect(out(["ocean", "forest"])).toBeGreaterThan(0.85);
+    expect(out(["ocean", "forest"])).toBeLessThan(1.3);
+    expect(out(["ocean", "forest"])).toBeLessThan(out(["gas", "ringed"]));
+    expect(out(["gas", "ringed"])).toBeLessThan(out(["ice"]));
+    for (const s of laid) {
+      if (DEAD.has(s.star.class)) for (const p of s.planets) expect(["ocean", "forest"], p.id).not.toContain(p.type);
+      // (and no giant as big as its star)
+      for (const p of s.planets) if (GIANTS.has(p.type)) expect(p.radius, p.id).toBeLessThanOrEqual(Math.round(GIANT.most * s.star.size));
+    }
+  });
+  it("keeps every planet its slot and the old law's planet there, and a system's claim is its reach by those", () => {
     let moved = 0;
     for (const s of wide) {
       expect(s.claim).toBe(systemClaim(s));
-      expect(s.claim).toBeLessThanOrEqual(s.reach);
+      let claim = 3 * s.star.size;
       s.planets.forEach((p, j) => {
-        if (!j) expect(p.slot).toBeUndefined(); // (the first goes round where it did, three of its star's sizes out)
-        if (p.slot === undefined) return;
         moved++;
-        expect(p.slot).toBeLessThan(p.orbit);
+        if (!j) expect(p.slot).toBe(3 * s.star.size);
+        else expect(p.slot).toBeGreaterThan(s.planets[j - 1].slot);
         expect(p.slot).toBeLessThanOrEqual(2600);
-        // (out along the same line from its star, at the same height)
-        const k = p.orbit / p.slot;
+        expect(p.slotReach).toBeGreaterThanOrEqual(18);
+        claim = Math.max(claim, p.slot + p.slotReach);
+        // (out along the same line from its star as it always was, at the same height)
         expect(Math.hypot(p.at[0] - s.at[0], p.at[2] - s.at[2])).toBeCloseTo(p.orbit, 6);
-        expect(k).toBeGreaterThan(1);
       });
+      expect(s.claim).toBe(claim);
     }
     expect(moved).toBeGreaterThan(200);
+  });
+  it("measures the old law's planet by its last moon's draws as systemReach measures it with all its moons made", () => {
+    for (const [, p] of planets) {
+      const last = p.moonList.at(-1);
+      expect(lastReach(p), p.id).toBe(Math.max(p.radius, p.ringBand ? p.ringBand.outer : 0, last ? last.orbit + last.radius : 0));
+    }
   });
   it("leaves the roster's systems and the Core's own sector on the old law: no slot, the claim the reach", () => {
     const kept = systems.filter((s) => ROSTER_SYSTEMS.has(s.id.toLowerCase()));

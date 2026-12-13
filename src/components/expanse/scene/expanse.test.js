@@ -242,11 +242,15 @@ describe('the endless space round the camera', () => {
     createNear.mockClear();
     const ex = createExpanse(new THREE.Group(), { budget: HIGH, tier: 'high', prepare, dress });
     expect(createNear).toHaveBeenCalledTimes(1);
-    expect(createNear.mock.calls[0][1]).toEqual({ budget: HIGH, tier: 'high', prepare, dress });
+    expect(createNear.mock.calls[0][1]).toEqual({ budget: HIGH, tier: 'high', prepare, dress, disturb: null });
     ex.dispose();
     // (and none unless one is given)
     createExpanse(new THREE.Group(), { budget: HIGH }).dispose();
     expect(createNear.mock.calls[1][1].dress).toBe(null);
+    // (where a disturbed world is: the physics' place, handed on as given)
+    const disturb = { place: () => 0 };
+    createExpanse(new THREE.Group(), { budget: HIGH, disturb }).dispose();
+    expect(createNear.mock.calls[2][1].disturb).toBe(disturb);
   });
 
   it('hands the near systems the frame’s step, the orbit clock beside it', () => {

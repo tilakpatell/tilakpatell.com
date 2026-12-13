@@ -51,6 +51,10 @@
   letter-spacing: 0.04em;
   color: #d9c8ef;
 }
+.cabinet-combo[data-hot] {
+  color: #ffd21a;
+  font-weight: 700;
+}
 .cabinet-hud b {
   font-family: 'Luckiest Guy', var(--rm-font, system-ui, sans-serif);
   font-weight: 400;
@@ -152,6 +156,10 @@
   font-size: 0.95rem;
   line-height: 1.5;
   color: #e6dcf3;
+}
+.cabinet-card .cabinet-best {
+  color: #ffd21a;
+  font-weight: 700;
 }
 .cabinet-card .cabinet-colour {
   font-style: italic;

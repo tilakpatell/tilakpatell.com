@@ -10,8 +10,16 @@
 // about, the mission's beacon, and the chase camera. sim.js says where
 // everything is; this only shows it (bodies.js says how it looks).
 //
-// createGame(canvas, { tier, onLost }) → Promise<{ setArea(id), render(sim, view, dt, now),
-//   events(list, sim), resize(w, h), precompile(), info(), cost(), dispose() }>
+// createGame(gfx, { tier }) → Promise<{ setArea(id), render(sim, view, dt),
+//   events(list, sim), resize(w, h), precompile(), lowerQuality(level), info(), cost(), dispose() }>
+// It draws on the world runtime's renderer (`gfx`, rt.gfx: ./module.js),
+// which sizes it, sets its sharpness and is lost and made again as a whole;
+// what it sets on that renderer for its own frames (no tone mapped by the
+// renderer, renderer.info counted over the whole frame) is set only while
+// it draws them and put back after, and what it sets for its life (the
+// shadow map at High) goes back as it goes. When frames run late the
+// runtime's governor tells it a level (`lowerQuality`), and it draws a step
+// softer through its post, as its own pace did.
 // An area is shown only once it's ready on the graphics chip (`prepare`:
 // its pictures sent, every shader made for where it's drawn, one frame
 // drawn whole out of sight), and what the area before it held there is let
@@ -23,9 +31,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { budget, device } from '../../../lib/device';
 import { createLoose } from './loose';
-import { createPace } from '../../../lib/three/pace';
-import { guard } from '../../../lib/three/frameGuard';
-import { quiet, releaseContext } from '../../../lib/three/renderer';
+import { sharpnessAt } from './qualityStep';
 import { createPost } from '../../universe/post';
 import { makeFigure, makeThing } from './bots';
 import { bake, centresOf, cluster, makeTransformer } from './chunks';
@@ -45,6 +51,7 @@ import { ghostFigure, ghostPose } from './ghosts';
 import { CAM, createCamera } from './camera';
 import { costOf, heldBy, letGo } from './held';
 import { keptChange, readyArea } from './ready';
+import { createLightPool } from '../../../lib/three/light/lightPool';
 
 const STAGES = {
   iacon: () => import('./stage/iacon'),
@@ -54,28 +61,33 @@ const STAGES = {
 };
 const plainStage = () => import('./stage/plain');
 
-export async function createGame(canvas, { tier = 'high', onLost } = {}) {
+export async function createGame(gfx, { tier = 'high' } = {}) {
   const B = budget(tier);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-  // (what arrives late is held back until it's ready, not waited for: lib/three/frameGuard)
-  guard(renderer);
-  quiet(renderer);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, B.ratio));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // (the runtime's: sRGB out, its frame guard on, its sharpness the
+  // runtime's at the budget's ratio, ./module.js)
+  const { renderer } = gfx;
+  const lent = { shadows: renderer.shadowMap.enabled, shadowType: renderer.shadowMap.type };
   renderer.shadowMap.enabled = !!B.shadows && tier === 'high';
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  let lost = false;
-  const onContextLost = (e) => {
-    e.preventDefault();
-    lost = true;
-    onLost?.();
+  // (a frame of its own: no tone mapped by the renderer, as on the renderer
+  // it made, since the post does it; renderer.info counted over the whole
+  // frame, its passes and all, for info(); both put back after)
+  const during = (draw) => {
+    const autoReset = renderer.info.autoReset;
+    const toneMapping = renderer.toneMapping;
+    renderer.info.autoReset = false;
+    renderer.toneMapping = THREE.NoToneMapping;
+    try {
+      return draw();
+    } finally {
+      renderer.info.autoReset = autoReset;
+      renderer.toneMapping = toneMapping;
+    }
   };
-  canvas.addEventListener('webglcontextlost', onContextLost);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAM.robot.fov, 1, 0.6, 9000);
   const post = createPost(renderer, scene, camera, { small: tier !== 'high' });
-  const pace = createPace();
   const pmrem = new THREE.PMREMGenerator(renderer);
   // (each kept as the buffer it was drawn into: letting go of its picture
   // alone leaves the buffer on the chip, one more at every bridge crossed)
@@ -107,12 +119,26 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   let people = new Map(); // id → figure (and its mind: bodies.js's createPersonBody)
   const foes = new Map(); // id → { figure, boomed }
   const matrixModel = { object: null, loading: null }; // (the Matrix, once a mission puts it down)
-  // the Matrix's light, in the scene from the start of an area that holds
-  // it and dark till it's there: a light added in the middle of play is
-  // another shader for everything lit, all made again in that one frame
+  // the Matrix's light, in the scene from the start and dark (at nought)
+  // till the Matrix is there, in every area: a light shown, hidden, added
+  // or taken away in the middle of play changes the count of lights, and
+  // that is another shader for everything lit, all made again in that frame
   const matrixLight = new THREE.PointLight('#9fe4ff', 0, 60, 2);
-  matrixLight.visible = false;
   scene.add(matrixLight);
+  // and for the same reason the area's own (its fires, its strips, the
+  // vats' glow: a stage's `lamps`, kept out of the scene as numbers): six,
+  // the most an area has, made once and handed them each frame, the rest
+  // at nought. Made with each stage, the count changed area to area.
+  const lamps = createLightPool(scene, 6).lights;
+  const lampsOf = (want = []) =>
+    lamps.forEach((l, i) => {
+      const w = want[i];
+      l.intensity = w ? w.intensity : 0;
+      if (!w) return;
+      l.position.copy(w.position);
+      l.color.copy(w.color);
+      l.distance = w.distance;
+    });
   // the shake (lib/three/feel: still under reduced motion, and the hitstop
   // GameWorld steps by). The old jolts were metres: a boss going up, 2.4, was
   // ±1.2 m; `jolt(k)` gives each its old size at its peak, and the feel's
@@ -149,7 +175,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   });
   // the hero's light: a soft key from over the camera's shoulder, so the
   // one you play reads against a city at night, as a third-person game lights him
-  const heroLight = tier === 'low' ? null : new THREE.PointLight('#e6eeff', 0, 46, 1.4);
+  const heroLight = tier === 'low' ? null : new THREE.PointLight('#e6eeff', 0, 46, 2);
   if (heroLight) scene.add(heroLight);
   const muzzleAt = new THREE.Vector3();
   const foeMuzzle = new THREE.Vector3();
@@ -200,6 +226,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       stage.dispose();
       stage = null;
     }
+    lampsOf();
     for (const f of people.values()) {
       scene.remove(f.group);
       heldBy(f.group, left);
@@ -258,7 +285,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   let disposed = false;
   const prepare = (alive) => {
     house.adopt(scene);
-    return readyArea({ renderer, scene, camera, target: post.target, draw: () => post.render(size.w, size.h), alive: () => alive() && !lost && !disposed });
+    return readyArea({ renderer, scene, camera, target: post.target, draw: () => during(() => post.render(size.w, size.h)), alive: () => alive() && !gfx.lost && !disposed });
   };
 
   const setArea = (area) => {
@@ -276,7 +303,6 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       scene.environmentIntensity = look.env ?? 0.45;
       scene.background = new THREE.Color(fog[0]);
       effects.energon(look.energon);
-      matrixLight.visible = (area.pickups ?? []).some((k) => k.kind === 'matrix');
       loose?.dispose();
       loose = null;
       // (the crates come with the area, so the warm-up below readies them
@@ -294,6 +320,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
         return;
       }
       scene.add(stage.group);
+      lampsOf(stage.lamps);
       areaLights.key = null;
       areaLights.sky = null;
       stage.group.traverse((o) => {
@@ -423,8 +450,8 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const gp = new THREE.Vector3();
 
   const drawn = { calls: 0, triangles: 0 }; // (the last frame's, whole)
-  const render = (sim, view, dt, now) => {
-    if (lost) return;
+  const render = (sim, view, dt) => {
+    if (gfx.lost) return;
     clock += dt;
     const p = sim.player;
     loose?.step(dt, p);
@@ -636,6 +663,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       gates.instanceMatrix.needsUpdate = true;
     }
     stage?.update(clock, dt, camera, sim);
+    lampsOf(stage?.lamps);
     others.update(view.travellers ?? [], clock, dt);
     happened.hitMe = null;
     happened.fired = false;
@@ -647,18 +675,17 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     // scene under the new area's lights (5 crossing to Kaon, 4 to the
     // base), which the warm-up makes a slice at a time instead.
     if (setting) return;
-    const sharp = pace.frame(now);
-    if (sharp !== null) post.sharpness = sharp;
     ground?.update();
     // (the shade follows the area's light; what's come in since, taken on now and then)
     lightsOf();
     house.follow({ adopt: houseFrames++ % 60 === 0 });
     // (counted over the whole frame, the post's passes and all, for info())
-    renderer.info.autoReset = false;
-    renderer.info.reset();
-    post.render(size.w, size.h);
-    drawn.calls = renderer.info.render.calls;
-    drawn.triangles = renderer.info.render.triangles;
+    during(() => {
+      renderer.info.reset();
+      post.render(size.w, size.h);
+      drawn.calls = renderer.info.render.calls;
+      drawn.triangles = renderer.info.render.triangles;
+    });
   };
 
   return {
@@ -707,15 +734,19 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
         else if (e.type === 'pickup') effects.boom(e.x, (e.y ?? 0) + 1, e.z, 2.5);
       }
     },
+    // (the canvas is the runtime's to size: this is the camera's and the post's)
     resize(w, h) {
       size.w = Math.max(1, Math.round(w));
       size.h = Math.max(1, Math.round(h));
-      renderer.setSize(size.w, size.h, false);
       camera.aspect = size.w / size.h;
       camera.updateProjectionMatrix();
     },
     // (an area is readied as it's set: this is the wait for the one in hand)
     precompile: () => loading,
+    // the runtime's governor: a level, a step softer through the post (./qualityStep.js)
+    lowerQuality(level) {
+      post.sharpness = sharpnessAt(level);
+    },
     // the hitstop's clock (GameWorld steps the game by feel.step) and the knocks
     feel,
     knock(force, at) {
@@ -751,9 +782,9 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       skyEnv?.dispose();
       pmrem.dispose();
       post.composer?.dispose?.();
-      canvas.removeEventListener('webglcontextlost', onContextLost);
-      renderer.dispose();
-      if (!lost) releaseContext(renderer);
+      // (the renderer stays the runtime's, as it was lent)
+      renderer.shadowMap.enabled = lent.shadows;
+      renderer.shadowMap.type = lent.shadowType;
     },
   };
 }

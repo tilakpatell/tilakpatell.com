@@ -100,6 +100,7 @@ export const ROUTE_THEMES = {
   '/cybertron': 'optimus',
   '/albuquerque': 'heisenberg',
   '/c-137': 'portal',
+  '/curve': 'portal', // (the Central Finite Curve: Rick and Morty's, as C-137 is)
   '/dot-matrix': 'gameboy',
   '/earth': 'travel',
 };
@@ -108,6 +109,41 @@ export const ROUTE_THEMES = {
 // and Avengers HQ’s buildings (a game opens over the compound at its own
 // address). The Citadel, the 64 and a project’s sub-pages keep the house’s.
 export const ROUTE_PREFIX_THEMES = { '/middle-earth': 'shire', '/avengers': 'stark' };
+
+// A game’s corners by its character, whatever the visitor’s colour: round
+// only where the place is (a cartoon’s, a hobbit-hole’s), square where it is
+// forged or drawn in panels, hairlines in the Star Wars galaxy, a ship’s
+// instruments on the map. The looks are src/index.css’s :root[data-corners];
+// decisions/2026-12-07-corners-by-character.md. A prefix ends at a ‘/’,
+// and the longest wins (Mordor inside Middle-earth).
+export const ROUTE_CORNERS = {
+  '/universe': 'tight',
+  '/fly': 'tight', // planet flight
+  '/galaxy': 'hairline',
+  '/deathstar': 'hairline',
+  '/battlefront': 'hairline',
+  '/c-137': 'round',
+  '/curve': 'round', // (Rick and Morty's: a cartoon's, as C-137)
+  '/cybertron': 'square',
+  '/invincible': 'square',
+  '/dot-matrix': 'square',
+  '/middle-earth': 'soft',
+  '/middle-earth/mordor': 'hairline',
+  '/earth': 'soft',
+  '/hogwarts': 'tight',
+  '/albuquerque': 'tight',
+  '/avengers': 'tight',
+  '/scranton': 'tight',
+  '/caribbean': 'tight',
+};
+
+export function routeCorners(pathname) {
+  if (!pathname) return undefined;
+  const hit = Object.keys(ROUTE_CORNERS)
+    .filter((p) => pathname === p || pathname.startsWith(`${p}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return hit && ROUTE_CORNERS[hit];
+}
 
 // A page’s colours by its address: its own first, else its world’s. A prefix
 // ends at a ‘/’, so /middle-earth/bree is the Shire’s and /middle-earthly isn’t.

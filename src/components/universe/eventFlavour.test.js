@@ -30,4 +30,23 @@ describe('what a region makes likelier', () => {
     expect(wild('hunt', EVENTS.hunt)).toBeCloseTo(calm('hunt', EVENTS.hunt) * 2, 9);
     expect(wild('comet', EVENTS.comet)).toBe(calm('comet', EVENTS.comet));
   });
+
+  it('gives every event the director has a place it’s likelier, and every region something it keeps away', () => {
+    const named = new Set(Object.values(FLAVOUR).flatMap((t) => Object.keys(t)));
+    for (const id of Object.keys(EVENTS)) expect(named.has(id), id).toBe(true);
+    for (const [kind, table] of Object.entries(FLAVOUR)) {
+      expect(Math.max(...Object.values(table)), kind).toBeGreaterThan(1.5);
+      expect(Math.min(...Object.values(table)), kind).toBeLessThan(1);
+    }
+  });
+
+  it('sends the herds through the reefs and the Quiet, the derelicts to the graveyards, the traders to the forges', () => {
+    const at = (kind) => flavourOf({ kind, danger: 0 });
+    expect(at('reef')('migration', EVENTS.migration)).toBeGreaterThan(at('forge')('migration', EVENTS.migration) * 4);
+    expect(at('cradle')('bloom', EVENTS.bloom)).toBeGreaterThan(2);
+    expect(at('grave')('derelict', EVENTS.derelict)).toBeGreaterThan(2);
+    expect(at('forge')('trader', EVENTS.trader)).toBeGreaterThan(at('deep')('trader', EVENTS.trader) * 4);
+    expect(at('ice')('cometpass', EVENTS.cometpass)).toBeGreaterThan(2);
+    expect(at('deep')('tidal', EVENTS.tidal)).toBeGreaterThan(1);
+  });
 });

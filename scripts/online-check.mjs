@@ -33,6 +33,8 @@
 // Bravo's map in the ally green, then in Bree the chip counting the mate
 // and the quip heard (OUT has the shots: the bubble over the ghost):
 //   RELAY=fake node scripts/online-check.mjs --party
+// or, a game of noughts and crosses in the music courtyard, on desktop and tablet:
+//   RELAY=fake node scripts/online-check.mjs --grid
 // (BASE=http://127.0.0.1:5188/?quality=low# for a dev server elsewhere)
 // (behind a proxy: HTTPS_PROXY, and BRIDGE=1 NODE_USE_ENV_PROXY=1 if the
 // browser's WebSockets can't get through it)
@@ -49,6 +51,8 @@ import { flyCheck } from './lib/fly-check.mjs'; // planet flight
 import { stormCheck } from './lib/storm-check.mjs'; // planet flight
 import { partyCheck } from './lib/party-check.mjs';
 import { duelCheck } from './lib/duel-check.mjs';
+import { GRID_WORLD, gridCheck } from './lib/grid-check.mjs';
+import { DEVICES } from './lib/devices.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => {
@@ -65,7 +69,9 @@ if (party) args.splice(args.indexOf('--party'), 1);
 // or, a duel at Hogwarts (--duel, ./lib/duel-check.mjs): Alpha challenges Bravo on the lawn from Play, Bravo accepts, they duel to a result
 const duel = args.includes('--duel');
 if (duel) args.splice(args.indexOf('--duel'), 1);
-let own = party || duel;
+const grid = args.includes('--grid');
+if (grid) args.splice(args.indexOf('--grid'), 1);
+let own = party || duel || grid;
 // planet flight: begin
 const fly = args.includes('--fly');
 if (fly) args.splice(args.indexOf('--fly'), 1);
@@ -80,12 +86,12 @@ const BASE = process.env.BASE ?? `http://localhost:${process.env.PORT ?? 5173}/?
 // a browser profile that doesn't trust it yet)
 const proxy = process.env.HTTPS_PROXY ? [`--proxy-server=${process.env.HTTPS_PROXY}`, '--proxy-bypass-list=localhost;127.0.0.1'] : [];
 if (process.env.PROXY_CA_SPKI) proxy.push(`--ignore-certificate-errors-spki-list=${process.env.PROXY_CA_SPKI}`, '--disable-http2');
-const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: [...proxy, '--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: [...proxy, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const relays = process.env.RELAY === 'fake' ? fakeRelays() : null;
 
 const errors = [];
-async function visitor(name, ship = null, viewport = { width: 1280, height: 800 }) {
-  const ctx = await browser.newContext({ viewport });
+async function visitor(name, ship = null, options = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
   await ctx.addInitScript(([n, ship]) => {
     window.localStorage.setItem('tp-intro', '1');
     if (ship) window.localStorage.setItem('tp-universe-ship', JSON.stringify(ship));
@@ -235,6 +241,7 @@ async function warm(path, ready) {
 }
 if (universe || ride || party) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
 else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
+else if (grid) await warm(GRID_WORLD, () => Boolean(document.querySelector('.mw')));
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
 
 // (on the map, Bravo's window small: software drawing is slow, and Bravo's
@@ -242,9 +249,12 @@ else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('
 // two windows small too: at 1280 × 800 each of two map pages took about 1.25 s
 // a frame in CI's SwiftShader, 350 ms at 640 × 400, and every step of the
 // party's dialogs waits on a frame, so its 60 s waits were spent on frames)
-const PARTY_VIEW = { width: 640, height: 400 };
-const a = await visitor('Alpha', universe || ride || party ? 'xwing' : null, party ? PARTY_VIEW : undefined);
-const b = await visitor('Bravo', universe || ride || party ? 'falcon' : null, universe ? { width: 480, height: 320 } : party ? PARTY_VIEW : undefined);
+const partyScreen = { viewport: { width: 640, height: 400 } };
+const tablet = DEVICES.find((d) => d.id === 'tablet-landscape');
+const tabletScreen = { viewport: { width: tablet.width, height: tablet.height }, hasTouch: tablet.touch, userAgent: tablet.ua };
+const bravoScreen = grid ? tabletScreen : universe ? { viewport: { width: 480, height: 320 } } : party ? partyScreen : undefined;
+const a = await visitor('Alpha', universe || ride || party ? 'xwing' : null, party ? partyScreen : undefined);
+const b = await visitor('Bravo', universe || ride || party ? 'falcon' : null, bravoScreen);
 let failed = 0;
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -306,6 +316,14 @@ if (universe) {
     check(/^\d(\.\d)? ?k?m$|^\d+ m$/.test(far.dist) && far.px >= 12 && far.inside && far.level === null, `far tag at 300 units: ${JSON.stringify(far)}`);
     if (out) await a.screenshot({ path: `${out}/tags-far.png`, timeout: 120000 });
     await a.setViewportSize({ width: 360, height: 740 });
+    // CSS resizes the overlay before the scene projects its tags again. Wait
+    // for the camera to pick up the new dimensions and render a flight frame.
+    const resized = await a.waitForFunction(() => {
+      const box = document.querySelector('.universe-tags');
+      const view = window.__universeDebug.camera.view;
+      return box && view?.fullWidth === box.clientWidth && view.fullHeight === box.clientHeight && window.__universe().t;
+    }, null, { timeout: 60000 });
+    await a.waitForFunction((at) => window.__universe().t > at, await resized.jsonValue(), { timeout: 60000 });
     const phone = await waitFor(async () => {
       await placeBravo(300);
       const t = await tagOf(a, 'Bravo');
@@ -545,6 +563,15 @@ if (duel) {
     failed++;
     console.log(`FAIL ${e.message}`);
     if (out) for (const [who, p] of [['Alpha', a], ['Bravo', b]]) await p.screenshot({ path: `${out}/fail-duel-${who}.png` }).catch(() => {});
+  }
+}
+if (grid) {
+  try {
+    await gridCheck({ a, b, base: BASE, check });
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${e.message}`);
+    if (out) for (const [name, page] of [['Alpha', a], ['Bravo', b]]) await page.screenshot({ path: `${out}/fail-grid-${name}.png` }).catch(() => {});
   }
 }
 console.log(`errors: ${JSON.stringify(errors.slice(0, 10))}`);

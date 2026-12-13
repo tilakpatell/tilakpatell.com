@@ -1,0 +1,8 @@
+{
+  "nova-remnant": {
+    "image": "01a25965-1509-755c-8d92-91de487466fe"
+  },
+  "nova-plasma": {
+    "image": "01a25965-1672-74b9-b4c1-62ebb89ebfea"
+  }
+}

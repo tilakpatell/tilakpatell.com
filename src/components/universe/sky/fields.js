@@ -9,9 +9,11 @@
 //   these replace)
 // fieldParts(size) → how many strips a face is made in on a cruise, so no
 //   frame draws more of this noise than a weak chip's face (the lowest tier's)
-// createFields({ size, seed, noise }) → { a, b (cube textures), size,
+// createFields({ size, seed, noise, held }) → { a, b (cube textures), size,
 //   face(renderer, i, drift, part) (i 0 … 11: a's six, then b's; part: ./cube.js's strip), all(renderer, drift),
 //   prepare(renderer) → Promise, dispose() }
+//   held: { a, b }, the octaves each cube holds (./fine.js's fineCuts, the
+//   rest left to the look); none, all of them
 
 import { precompile } from '../../../lib/three/renderer';
 import { createCubeDraw } from './cube';
@@ -24,11 +26,12 @@ export const FIELD_FACES = 12;
 // (about two hundred thousand pixels of it a frame: 1, 2, 4 and 7 strips a face by tier)
 export const fieldParts = (size) => Math.max(1, Math.round((size * size) / 200000));
 
-export function createFields({ size, seed = 0, noise }) {
+export function createFields({ size, seed = 0, noise, held = null }) {
   // (one seed and one drift between the two: they are one sky)
   const shared = { uSeed: { value: seed }, uDrift: { value: [0, 0, 0] } };
   const fragmentShader = fieldsFrag(noise);
-  const cubes = [createCubeDraw({ name: 'sky.fields.a', size, fragmentShader, uniforms: shared }), createCubeDraw({ name: 'sky.fields.b', size, fragmentShader, uniforms: shared, defines: { FIELD_B: 1 } })];
+  const cut = held ? { HELD_A: held.a, HELD_B: held.b } : {};
+  const cubes = [createCubeDraw({ name: 'sky.fields.a', size, fragmentShader, uniforms: shared, defines: { ...cut } }), createCubeDraw({ name: 'sky.fields.b', size, fragmentShader, uniforms: shared, defines: { ...cut, FIELD_B: 1 } })];
   let gone = false;
   const face = (renderer, i, drift = [0, 0, 0], part = null) => {
     if (gone || !renderer) return;

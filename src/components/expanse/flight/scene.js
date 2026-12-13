@@ -39,10 +39,11 @@ import { skyLookOf } from './skyLook';
 import { starOf } from './star';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
+import { prefersReducedMotion } from '../../../lib/hooks';
 
 const FOV = 62; // the chase's lens (wider with the speed: ./flightFxRules.js's lensKick)
-// (a visitor who asks for less motion gets no tremble on the burn)
-const calm = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+// (a visitor who asks for less motion, in the system's settings or the site's, gets no tremble on the burn)
+const calm = () => prefersReducedMotion(); // (asked when a scene is made, not as this file loads)
 // m: the lens's near plane, chasing and on foot. The walker's camera is held only 0.35 m over
 // the ground (walker.js's GROUND_CLEAR), so on foot the near plane is well inside that, its
 // corners too, or the ground in front of the lens is cut away (the galaxy's walk draws from 0.12)

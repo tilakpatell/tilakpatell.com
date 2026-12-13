@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bigScreenOnly, linkFor, placeName, routeOf, stayAt } from './rules';
+import { bigScreenOnly, linkFor, placeName, routeOf, stayAt, worldPage } from './rules';
 import { WORLDS } from '../worlds/worlds';
 
 describe('what a phone is shown', () => {
   it('keeps the universe and every world for bigger screens', () => {
-    for (const path of ['/', '/universe', '/universe/marvel', '/battlefront', '/battlefront/hoth/assault', '/galaxy/hoth/surface', '/middle-earth/moria', '/c-137/squanch', '/%67aLaXY/HOTH', '/UNIVERSE/', '/dickansh', '/str%65am', '//']) {
+    for (const path of ['/', '/universe', '/universe/marvel', '/battlefront', '/battlefront/hoth/assault', '/galaxy/hoth/surface', '/middle-earth/moria', '/c-137/squanch', '/curve', '/CURVE/', '/%67aLaXY/HOTH', '/UNIVERSE/', '/dickansh', '/str%65am', '//']) {
       expect(bigScreenOnly(path), path).toBe(true);
     }
     for (const w of WORLDS) expect(bigScreenOnly(w.to), w.to).toBe(true);
@@ -23,6 +23,16 @@ describe('what a phone is shown', () => {
     for (const [, path] of app.matchAll(/<Route path="(\/[^"]*)"/g)) {
       const sample = path.replace(/:\w+\??/g, 'place');
       expect(bigScreenOnly(sample), path).toBe(!pages.has(sample.split('/')[1]));
+    }
+  });
+
+  it('knows a world’s page from the map and the pages', () => {
+    for (const path of ['/battlefront', '/galaxy', '/galaxy/hoth/surface', '/middle-earth', '/middle-earth/moria', '/c-137/squanch', '/%67aLaXY/HOTH', '/dickansh', '/stream']) {
+      expect(worldPage(path), path).toBe(true);
+    }
+    for (const w of WORLDS) expect(worldPage(w.to), w.to).toBe(true);
+    for (const path of ['/', '//', '/universe', '/universe/marvel', '/UNIVERSE/', '/home', '/experience/aws', '/worlds', '/changes', '/no-such-page']) {
+      expect(worldPage(path), path).toBe(false);
     }
   });
 

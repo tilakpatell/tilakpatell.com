@@ -8,7 +8,9 @@
 //     on the HUD; Start opens the menu (its Help tab the controller's) and
 //     shuts it; → the galaxy map; ↓ the gate home on the autopilot, and the
 //     right stick takes that trip off it; with A and D on Strafe, the left
-//     stick side to side slides it, its nose held
+//     stick side to side slides it, its nose held; with the Throttle at Set
+//     it, the left stick up nudges a speed set that its centre holds, and
+//     the HUD's bar marks it
 // With the dev server up (npx vite --port 5173):
 //   node scripts/galaxy-pad-check.mjs [--system tatooine]
 // PORT=5175 for a dev server on another port; OUT=dir for pictures.
@@ -37,7 +39,7 @@ try {
     window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
     window.localStorage.setItem('tp-software', JSON.stringify('on'));
     window.localStorage.setItem('tp-flight-menu-tab', JSON.stringify('help'));
-    window.localStorage.setItem('tp-universe-controls', JSON.stringify({ ad: 'strafe' })); // (A and D, and the left stick side to side, on Strafe: the shared step)
+    window.localStorage.setItem('tp-universe-controls', JSON.stringify({ ad: 'strafe', throttle: 'set' })); // (A and D, and the left stick side to side, on Strafe: the shared step; the throttle Set it, the stick's up nudging it)
     window.sessionStorage.setItem('tp-gl-anyway', 'true');
     window.sessionStorage.setItem('tp-galaxy-intro', '1');
     const pad = { connected: true, mapping: 'standard', id: 'probe pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -110,6 +112,16 @@ try {
   const st = await page.evaluate(() => ({ side: window.__galaxyDebug.state.ship.side, heading: window.__galaxyDebug.state.ship.heading }));
   await axes([0, 0, 0, 0]);
   ok(slid && Math.abs(st.heading - h0) < 0.01, `with A and D on Strafe, the left stick slides it sideways, nose held (${(st.side ?? 0).toFixed(2)} a second)`);
+  // the Throttle at Set it: the left stick up nudges the speed set, its centre holds it, the HUD's bar marks it
+  await axes([0, -1, 0, 0]);
+  await page.waitForFunction(() => window.__galaxyDebug.throttleSet.set > 0.3, null, { timeout: 60000, polling: 100 });
+  await axes([0, 0, 0, 0]);
+  const share = await page.evaluate(() => window.__galaxyDebug.throttleSet.set);
+  await page.waitForTimeout(8000);
+  const sv = await page.evaluate(() => ({ speed: window.__galaxyDebug.state.ship.speed, set: window.__galaxyDebug.throttleSet.set, mark: document.querySelector('.fc-speed')?.hasAttribute('data-set') ?? false }));
+  await page.waitForTimeout(3000);
+  const sv2 = await page.evaluate(() => window.__galaxyDebug.state.ship.speed);
+  ok(sv.set === share && sv.mark && sv.speed > 0.5 && Math.abs(sv2 / sv.speed - 1) < 0.03, `with the Throttle at Set it, the left stick nudges a speed set (${share.toFixed(2)} of the cruise) that its centre holds (${sv.speed.toFixed(2)} → ${sv2.toFixed(2)}), the HUD's bar marked`);
   ok(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ') || 'none'})`);
 } catch (e) {
   failed++;

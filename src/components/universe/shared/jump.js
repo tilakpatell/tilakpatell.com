@@ -5,6 +5,9 @@ import { CROSS, GUN } from '../gunPortal';
 import { JUMP_FLIGHT, jumpFlight, jumpShipAt } from '../jumpFlight';
 import { fireSound } from '../sounds';
 
+// the hyperspace ships' launch and drop out (jumpRun.js), the same on both maps
+export { createJumpRun } from '../jumpRun';
+
 export const CREW_JUMP = {
   flight: JUMP_FLIGHT,
   // Start the overlay while the ship is still approaching. A late frame

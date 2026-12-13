@@ -176,6 +176,9 @@ describe('the chase camera', () => {
     expect(chaseDist({ speed: 12, boost: 12 })).toBeCloseTo(CHASE.dist + CHASE.speed, 9);
     expect(chaseDist({ speed: 1e4, boost: 12 })).toBeCloseTo(CHASE.dist + 1.5 * CHASE.speed, 9);
     expect(chaseDist({ streak: 1 })).toBeCloseTo(CHASE.dist + CHASE.streak, 9);
+    // (the boost lighting: the ship surges ahead of the camera and the camera catches it up)
+    expect(chaseDist({ surge: 1 })).toBeCloseTo(CHASE.dist + CHASE.surge, 9);
+    expect(CHASE.surge).toBeGreaterThan(0);
   });
 
   it('takes the ship nearer than the target: ahead of it, the depth is less than the distance', () => {

@@ -153,4 +153,16 @@ describe("createBatches", () => {
       "horizon",
     ]);
   });
+
+  it("casts the arena's batches into the sun's shadow and never the horizon's", () => {
+    const { root, band } = roots();
+    const batches = createBatches(band);
+    const material = new THREE.MeshStandardMaterial();
+    batches.set({ geometry: quad(), material }, [at(0)], "arena");
+    batches.set({ geometry: quad(), material }, [at(0)], "horizon");
+    const by = Object.fromEntries(root.children.map((m) => [m.userData.band, m]));
+    expect(by.arena.castShadow).toBe(true);
+    expect(by.horizon.castShadow).toBe(false);
+    expect(by.horizon.receiveShadow).toBe(true);
+  });
 });

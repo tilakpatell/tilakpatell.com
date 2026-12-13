@@ -18,6 +18,7 @@
 // atmosphere.js), shared with the universe map's planets ──
 import { NOISE } from '../../lib/three/noiseGlsl';
 import { ATMO, SHELL_FRAG, SHELL_VERT } from '../../lib/three/atmosphere';
+import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { withSkin } from './bodySkin';
 import { FAMILIES } from './bodyFamilyShaders';
 
@@ -228,7 +229,15 @@ void nearRelief(vec3 P, inout Surf s) {
 }
 #endif`;
 
-// relief, clouds, sunlight (one or two suns), the sea's glint, a faint
+// The night side, lit by the sky (lib/three/nightSide.js): its ground's own
+// colours and its clouds', a seventh of a full sun's on them (a sun here tops
+// out about 1.2, bodies.js's uSunCol), in a cool tint. Its floor was 0.018 of
+// the ground's colour, and a world seen from its dark side was a black disc.
+const NIGHT_LIGHT = nightLight(1.2);
+const NIGHT_SKY = /* glsl */ `${NIGHT_GLSL}
+const vec3 NIGHT_LIGHT = vec3(${NIGHT_LIGHT.map((v) => v.toFixed(4)).join(', ')});`;
+
+// relief, clouds, sunlight (one or two suns), the sea's glint, the sky's
 // light on the night side, the look's own light, then the haze
 const SURFACE_MAIN = /* glsl */ `
 void main() {
@@ -276,8 +285,9 @@ void main() {
     col += sunC * lit * (1.0 - s.shade) * (s.alb * ndl + s.wet * spec);
     ccol += sunC * smoothstep(-0.15, 0.45, mu) * (0.4 + 0.6 * smoothstep(-0.05, 0.7, mu));
   }
-  col += s.alb * 0.018;
-  col = mix(col, uCloudCol * (ccol * (0.62 + 0.38 * thick) + 0.012), s.cloud);
+  vec3 nightSky = NIGHT_LIGHT * nightOf(max(dot(Ng, uSunDir[0]), dot(Ng, uSunDir[1])));
+  col += s.alb * (0.018 + nightSky);
+  col = mix(col, uCloudCol * (ccol * (0.62 + 0.38 * thick) + 0.012 + nightSky), s.cloud);
   col += s.emit * (1.0 - s.cloud * 0.75);
   #ifdef ATMO
   vec3 ro = (cameraPosition - uCenter) / uR;
@@ -300,7 +310,7 @@ void main() {
 // without one, the same text it always was
 export function surfaceFrag(family, slots, { skin = false, glow = null, fine = false } = {}) {
   const names = slots.map((n, i) => `#define ${n.toUpperCase()} uPal[${i}]`).join('\n');
-  const frag = [NOISE, SURFACE_HEAD, CLOUDS, ATMO, names, FAMILIES[family], DETAIL, SURFACE_MAIN].join('\n');
+  const frag = [NOISE, SURFACE_HEAD, CLOUDS, ATMO, names, FAMILIES[family], DETAIL, NIGHT_SKY, SURFACE_MAIN].join('\n');
   return skin ? withSkin(frag, { glow, fine }) : frag;
 }
 

@@ -678,6 +678,17 @@ describe('traits: how some kinds fight their own way', () => {
     expect(pass(true)).toEqual([expect.objectContaining({ damage: BOMB.damage })]);
   });
 
+  it('says a laser struck where it first met you, on the side it came from, not where its frame ended', () => {
+    // (a bolt crossing the ship in one frame, from in front of it to past its middle)
+    const hunt = createHunt({ rand: seeded() });
+    const m = hunt.lasers[0];
+    Object.assign(m, { on: true, x: 0, y: 0, z: -0.3, vx: 0, vy: 0, vz: 34, life: 1, at: 'you', faction: 'empire' });
+    const hits = hunt.update(DT, start()).filter((e) => e.type === 'laser');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].from.z).toBeCloseTo(-SHIP_R, 6);
+    expect(hits[0].from.x).toBeCloseTo(0, 9);
+  });
+
   it('has one that holds off never close in on you, and still fire from range', () => {
     let nearest = Infinity;
     let plainNearest = Infinity;

@@ -36,11 +36,16 @@ import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
 import { vehicleById } from '../vehicles';
+import { cabDetail, captainChair } from './rvCabDetail';
+import { buildDriver } from './rvDriver';
 
 const TAU = Math.PI * 2;
 const V3 = THREE.Vector3;
 const EYE = [-0.6, 1.22, 0.22];
 const REST = [-0.2, -0.14]; // where you look, at rest: a little right and down
+// flying, more of a look down than at rest (lib/flight/seatControls.js): the
+// wheel and your hands on it above the HUD's panel
+const REST_SHARE = 1.7;
 
 // the road: under the cab's floor, its centre line to your left (you keep
 // to the right-hand lane), and how its textures repeat (metres)
@@ -415,10 +420,13 @@ function mouldedMaps(seed) {
     512,
     512,
     (g, W, H) => {
-      g.fillStyle = '#808080';
+      // Red holds the pebble relief, green the finish. The broad rubbed
+      // patches polish the surface without flattening the moulded grain.
+      g.fillStyle = 'rgb(128,248,0)';
       g.fillRect(0, 0, W, H);
+      blots(g, W, H, r, 18, ['128,150,0,0.85'], 58);
       for (let i = 0; i < 16000; i++) {
-        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+        g.fillStyle = r() < 0.5 ? 'rgba(255,183,0,0.2)' : 'rgba(0,250,0,0.2)';
         g.beginPath();
         g.arc(r() * W, r() * H, 0.7 + r() * 1.5, 0, TAU);
         g.fill();
@@ -1482,28 +1490,6 @@ function fences(postMat, wireMat) {
   return group;
 }
 
-// ── the cab ──
-
-// a captain's chair: pedestal, cushion, high back and fold-down armrests
-function captainChair(bin, M, x, z, { head = true } = {}) {
-  bin.add(M.black, roundedBox(0.36, 0.24, 0.36, 0.03), [x, 0.12, z + 0.04]);
-  bin.add(M.brown, roundedBox(0.58, 0.07, 0.54, 0.025), [x, 0.28, z]);
-  bin.add(M.velour, roundedBox(0.54, 0.16, 0.52, 0.065), [x, 0.4, z - 0.01]);
-  // the cushion's front roll and its side bolsters
-  bin.add(M.velour, rod(0.05, 0.05, 0.52, 14), [x, 0.42, z - 0.25], [0, Math.PI / 2, 0]);
-  for (const s of [-1, 1]) bin.add(M.velour, roundedBox(0.08, 0.1, 0.48, 0.035), [x + s * 0.24, 0.5, z]);
-  // the back, leaning back, in its shell, and the head roll
-  const lean = 0.15;
-  bin.add(M.velour, roundedBox(0.52, 0.82, 0.15, 0.07), [x, 0.9, z + 0.28], [lean, 0, 0]);
-  if (head) for (const s of [-1, 1]) bin.add(M.velour, roundedBox(0.08, 0.78, 0.17, 0.035), [x + s * 0.235, 0.9, z + 0.27], [lean, 0, s * 0.06]);
-  bin.add(M.tanDeep, roundedBox(0.56, 0.9, 0.05, 0.02), [x, 0.92, z + 0.37], [lean, 0, 0]);
-  if (head) bin.add(M.velour, roundedBox(0.4, 0.2, 0.14, 0.065), [x, 1.42, z + 0.36], [lean, 0, 0]);
-  for (const s of [-1, 1]) {
-    bin.add(M.brown, roundedBox(0.075, 0.075, 0.38, 0.03), [x + s * 0.33, 0.68, z - 0.02]);
-    bin.add(M.black, new THREE.CylinderGeometry(0.015, 0.015, 0.03, 10), [x + s * 0.33, 0.68, z + 0.19], [0, 0, Math.PI / 2]);
-  }
-}
-
 // ── the wings ──
 // Walt's home-made wings, the site owner's Meshy models (scripts/meshy-rv.mjs):
 // one wing as it came, a right one (its root at +z, its tip at −z, its
@@ -1741,7 +1727,7 @@ function flyerOf(model) {
   };
 }
 
-export async function build({ rich, coarse, renderer, pmrem, say, added }) {
+export async function build({ rich, coarse, renderer, pmrem, say, added, level, reduced = false, pilot = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const small = coarse || Math.min(window.innerWidth, window.innerHeight) < 600;
@@ -1797,11 +1783,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   };
   const std = (o) => new THREE.MeshStandardMaterial(o);
   const M = {
-    tan: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
-    tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
-    brown: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.4, color: 0x52392a, roughness: 0.52 }), 0.5),
-    pad: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.7, color: 0x93785c, roughness: 0.78 }), 0.5),
-    beige: tri(std({ map: mould.map, bumpMap: mould.bump, bumpScale: 0.15, color: 0xf4ead6, roughness: 0.36 }), 0.3),
+    tan: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, roughness: 0.62 }), 0.5),
+    tanDeep: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.5, color: 0xb8a080, roughness: 0.6 }), 0.5),
+    brown: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.4, color: 0x52392a, roughness: 0.52 }), 0.5),
+    pad: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.7, color: 0x93785c, roughness: 0.78 }), 0.5),
+    beige: tri(std({ map: mould.map, bumpMap: mould.bump, roughnessMap: mould.bump, bumpScale: 0.15, color: 0xf4ead6, roughness: 0.36 }), 0.3),
     chrome: std({ color: 0xe2e4e8, roughness: 0.14, metalness: 1 }),
     satin: std({ color: 0xc8c2b8, roughness: 0.32, metalness: 0.85 }),
     black: std({ color: 0x171615, roughness: 0.55, metalness: 0.05 }),
@@ -2287,8 +2273,11 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   }
 
   // ── the seats ──
-  captainChair(bin, M, -0.6, 0.21, { head: false });
-  captainChair(bin, M, 0.6, 0.1);
+  // (their piping, the door's card and the pillars' trim: ./rvCabDetail.js)
+  const kit = { roundedBox, rod, beam, WS };
+  captainChair(bin, M, kit, -0.6, 0.21, { head: false });
+  captainChair(bin, M, kit, 0.6, 0.1);
+  cabDetail(bin, M, kit);
 
   // ── the coach behind: the door, the dinette, the galley, cabinets ──
   bin.add(M.lino, new THREE.BoxGeometry(2.36, 0.04, 2.9), [0, -0.02, 2.0]);
@@ -2377,6 +2366,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   // a curtain across the doorway to the back
   bin.add(M.curtain, new THREE.BoxGeometry(0.8, 1.9, 0.03), [0, 0.98, 3.38]);
 
+  // you at the wheel (./rvDriver.js), where the seat's taken (not at low)
+  const driver = pilot && level?.id !== 'low' ? buildDriver({ inside, wheel, spin, wheelR: WHEEL_R, shifter, knob, std, painted, rng, cast: rich, bin, M, roundedBox }) : null;
   bin.build(inside);
   wbin.build(wheel);
   sbin.build(spin);
@@ -2798,9 +2789,12 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
   return {
     inside,
     outside,
+    // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
+    rig: { key, hemi, practicals: [bounce, dashGlow, radioGlow] },
     environment: env,
     eye: EYE,
     rest: REST,
+    restShare: REST_SHARE,
     range: [1.95, 0.5],
     hfov: 92,
     vmin: 58,
@@ -2835,7 +2829,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       const night = smooth((k - 0.4) / 0.38);
       const starsK = smooth((k - 0.38) / 0.42);
       const lights = smooth((k - 0.3) / 0.04);
-      const glow = smooth((k - 0.26) / 0.18);
+      // In space the panel is powered even while the launch clock is idle.
+      const glow = fly ? 0.32 : smooth((k - 0.26) / 0.18);
       const lift = launching ? smooth((lt - p.lift) / (p.peak - p.lift)) : 0;
       // from outside, at the last: how far through that shot (−1 before it)
       const out = flyer && launching && lt >= p.cut ? clamp01((lt - p.cut) / (p.peak - p.cut)) : -1;
@@ -2953,7 +2948,9 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       const dim = Math.max(dusk * 0.7, night);
       hemi.intensity = 0.4 * (1 - 0.78 * dim);
       moon.intensity = 0.3 * night;
-      faceM.emissiveIntensity = 1.3 * glow;
+      // The instrument backlight is on at ignition. Only the printed
+      // ticks and numerals transmit it through the black dial faces.
+      faceM.emissiveIntensity = 0.46 + 0.84 * glow;
       needleM.emissiveIntensity = 0.25 + 1.6 * glow;
       radioM.emissiveIntensity = 0.15 + 1.2 * glow;
       dashGlow.intensity = 0.5 * glow;
@@ -2979,7 +2976,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       for (const [id, m] of Object.entries(lamps)) m.material.color.copy(m.userData.col).multiplyScalar(0.05 + 2.2 * lampLevel[id]);
 
       // into drive: the shifter comes down through the gate
-      const wantShift = launching ? smooth((lt - 120) / 280) : fly ? 1 : 0;
+      // (your hand on it first, where you're at the wheel)
+      const wantShift = launching ? smooth((lt - (driver ? 300 : 120)) / 280) : fly ? 1 : 0;
       shiftK += (wantShift - shiftK) * Math.min(1, dt * 20);
       shifter.rotation.z = 0.22 - 0.5 * shiftK;
       gearPointer.position.x = -0.0285 + 0.0475 * shiftK * 0.67;
@@ -3012,12 +3010,15 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
       }
       jesseMove?.(t);
       waltMove?.(t);
+      // your hands: a squeeze on the boost (or as it pulls away and lifts), the right to the shifter and back
+      driver?.update(dt, t, { grip: fly ? fly.boost : launching ? 0.5 * clamp01((v - 2) / 30) + 0.5 * lift : 0, push: ride.push, reach: launching ? smooth(lt / 260) - smooth((lt - 720) / 380) : 0, reduced });
     },
     dispose() {
       gone = true;
       for (const off of undress) off();
       jesse?.dispose();
       walt?.dispose();
+      driver?.dispose();
       models.dispose();
       renderer.shadowMap.enabled = false;
       env?.dispose();

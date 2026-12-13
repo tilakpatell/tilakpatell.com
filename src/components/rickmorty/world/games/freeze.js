@@ -20,8 +20,11 @@
 //   freezeNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   freezeReadout(snapshot) → { on, vitals, line }   for the HUD's meter
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): a spare heart a tier
+// (withHits), each forgiving a move while they look (they turn their backs
+// again: a `spared` event); none, or none owned, and it's as it always was.
+
+import { withHits } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   still: 0.4, // m/s: slower than this is keeping still
@@ -45,9 +48,9 @@ export const takesJump = (g) => g?.phase === 'run' && g.eyes === 'away';
 
 export const jumpSplashes = (g, { done = false } = {}) => done || takesJump(g);
 
-// (the options may carry `perks`; none is read yet)
-export function newFreeze() {
-  return { phase: 'idle', eyes: null, beat: 0, left: 0, len: 0, told: false, events: [] };
+export function newFreeze({ perks = null } = {}) {
+  const spare = withHits(0, perks);
+  return { phase: 'idle', eyes: null, beat: 0, left: 0, len: 0, told: false, events: [], ...(spare && { spare }) };
 }
 
 const eyesFor = (g, eyes, len) => Object.assign(g, { eyes, left: len, len });
@@ -85,7 +88,15 @@ export function stepFreeze(prev, input = {}, dt = 1 / 60) {
     }
     return g;
   }
-  if (input.moving && g.eyes === 'look') return lose('moved');
+  if (input.moving && g.eyes === 'look') {
+    // (a spare heart: they blink, and turn their backs again)
+    if (!(g.spare > 0)) return lose('moved');
+    g.spare -= 1;
+    g.events.push({ type: 'spared' });
+    g.beat += 1;
+    eyesFor(g, 'away', TUNING.away[g.beat % TUNING.away.length]);
+    return g;
+  }
   g.left -= step;
   if (g.left > 0) return g;
   if (g.eyes === 'away') eyesFor(g, 'turn', TUNING.turn);

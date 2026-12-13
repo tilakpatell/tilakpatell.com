@@ -33,6 +33,7 @@
 //     last drawn)
 //
 // Pure, for the tests: frameAt(t, frames, fps, rate, phase) → [f0, f1, a];
+//   bonesTexture(data, w, h) (half floats where every number is under HALF_MAX);
 //   packRows(m, out, at) (a matrix's top three rows into out at `at`);
 //   crowdShader({ vertexShader, fragmentShader }) → the same, skinned and dressed;
 //   recolourWeight([r, g, b]) → 0…1, how much of a texel `cloth` takes
@@ -192,6 +193,19 @@ export function crowdShader({ vertexShader, fragmentShader }) {
   };
 }
 
+// the bones' picture in half floats (half the memory, the same draw) when
+// every number in it is small enough to keep its place to a few
+// millimetres: a body's matrices, in its own metres, are; else in floats
+export const HALF_MAX = 8;
+export function bonesTexture(data, w, h) {
+  let max = 0;
+  for (let i = 0; i < data.length; i++) max = Math.max(max, Math.abs(data[i]));
+  if (!(max <= HALF_MAX)) return new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  const half = new Uint16Array(data.length);
+  for (let i = 0; i < data.length; i++) half[i] = THREE.DataUtils.toHalfFloat(data[i]);
+  return new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+}
+
 const colour = (c) => (c == null ? null : new THREE.Color(typeof c === 'string' ? (SWATCHES[c] ?? 0xffffff) : c));
 
 // a body loaded and baked: its geometry (and far geometry), its texture of
@@ -286,7 +300,7 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
     action.stop();
   });
   mixer.uncacheRoot(model);
-  const tex = new THREE.DataTexture(data, nb * ROW, rows, THREE.RGBAFormat, THREE.FloatType);
+  const tex = bonesTexture(data, nb * ROW, rows);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;

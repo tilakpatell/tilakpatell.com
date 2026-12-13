@@ -46,6 +46,22 @@ describe('the Mortytown Locos', () => {
     const sets = new Set([1, 2, 3, 4, 5].map((seed) => newHunt(seed).locos.map((l) => l.hide).sort().join()));
     expect(sets.size).toBeGreaterThan(1);
   });
+  it('pauses an unwilling escort until he accepts conversation again', () => {
+    const hunt = newHunt(1);
+    const loco = hunt.locos[0];
+    const rick = { x: loco.x, z: loco.z + (loco.z > 0 ? -2 : 2), face: 0 };
+    const willing = () => false;
+    stepHunt(hunt, rick, DT, { willing });
+    expect(loco.state).toBe('hiding');
+    stepHunt(hunt, rick, DT);
+    expect(loco.state).toBe('following');
+    rick.z += loco.z > 0 ? -2 : 2;
+    const z = loco.z;
+    stepHunt(hunt, rick, DT, { willing });
+    expect(loco.z).toBe(z);
+    stepHunt(hunt, rick, DT);
+    expect(loco.z).not.toBe(z);
+  });
   it('finds a Loco only up close and in sight', () => {
     const h = newHunt(1);
     const l = h.locos[0];
@@ -113,5 +129,15 @@ describe('the Mortytown Locos', () => {
     const rick = { x: COP.x - 1.5, z: COP.z - 2, face: 0 };
     const ev = wait(h, rick, 3);
     expect(ev.filter((e) => e.type === 'delivered')).toEqual([{ type: 'delivered', id: l.id }]);
+  });
+  it('times the hunt while it’s on, and stops the clock once it’s won', () => {
+    const h = newHunt(4);
+    expect(h.t).toBe(0);
+    stepHunt(h, { x: 0, z: 0, face: 0 }, 0.5);
+    stepHunt(h, { x: 0, z: 0, face: 0 }, 0.5);
+    expect(h.t).toBeCloseTo(1);
+    h.state = 'won';
+    stepHunt(h, { x: 0, z: 0, face: 0 }, 0.5);
+    expect(h.t).toBeCloseTo(1);
   });
 });

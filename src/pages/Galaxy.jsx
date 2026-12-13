@@ -13,6 +13,7 @@ import { useOnline } from '../components/universe/online/useOnline';
 import EarnNote from '../components/universe/EarnNote';
 import { usePay } from '../components/universe/useEarn';
 import { FIRST, goalsOf, parseSystem, systemById } from '../components/galaxy/systems';
+import { LAST_KEY } from '../components/galaxy/lastSystem'; // (the system you were last in)
 import '../components/galaxy/wilds'; // (the uncharted systems: their ids are ones parseSystem knows, the URL's and the last one's)
 import { SITES, canLand } from '../components/galaxy/surface/sites';
 import { wayDown, waysDown } from '../components/galaxy/gameLevels';
@@ -38,11 +39,12 @@ import { RANKS, rankOf } from '../components/galaxy/ranks';
 import GalaxyView from '../components/galaxy/GalaxyView';
 import GalaxyPanel from '../components/galaxy/GalaxyPanel';
 import { holdJump } from '../components/hyperspace3d/timeline';
+import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
+import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import HoloMap from '../components/galaxy/HoloMap';
 import { createHoloLink } from '../components/galaxy/holo/link';
 import { readFound } from '../components/galaxy/places';
 import { HOME_GATE, HOME_NOTE_KEY, homeNoteDue } from '../components/galaxy/homeGate';
-import GalaxyIntro from '../components/galaxy/GalaxyIntro';
 import '../components/galaxy/galaxy.css';
 import { thud } from '../lib/sfx';
 import { createImpacts } from '../lib/impact';
@@ -61,10 +63,9 @@ import { useControls } from '../components/universe/useControls';
 const knockLaw = createImpacts();
 
 const FOUND_KEY = 'tp-galaxy-found'; // the places found out in the open, per system (places.js; the scene writes it)
-const LAST_KEY = 'tp-galaxy-system'; // the system you were last in
 const PANEL_KEY = 'tp-galaxy-panel'; // 'tucked' once the panel's been put away
-const INTRO_KEY = 'tp-galaxy-intro'; // (session) the "long time ago" seen this visit
 const DIVE_MAX = 4000; // ms at most the landing waits for the dive's end
+const HOME_HOLD = 9000; // ms at most the crossing home waits inside the gate for the map to come up
 
 // A galaxy far, far away: the Star Wars galaxy as a universe of its own,
 // inside the universe map (the Star Wars planet there jumps you here). You
@@ -99,6 +100,11 @@ export default function Galaxy() {
   useEffect(() => {
     warmCrewJump(crew?.jump);
   }, [crew?.jump]);
+  // the ships that come out of the gate home as you go through it (hyperspace3d/crossing.js), once the galaxy has had its moment
+  useEffect(() => {
+    const t = setTimeout(() => warmCrossing('gatehome'), 8000);
+    return () => clearTimeout(t);
+  }, []);
   // flying to another pilot in this system (the roster's “Fly to”, or its
   // “Go” from another page: useOnline's follow): once the ship's in and
   // they're flying here in sight, the autopilot takes it to them (the
@@ -226,13 +232,6 @@ export default function Galaxy() {
   const [leaving, setLeaving] = useState(null); // { to } once you're on your way out of the page
   const [choosing, setChoosing] = useState(null); // { id, crash } while a world's way down is asked (LandChoice.jsx)
   const [tucked, setTucked] = useState(() => local.get(PANEL_KEY) === 'tucked');
-  const [intro, setIntro] = useState(() => {
-    try {
-      return !reduced && window.sessionStorage.getItem(INTRO_KEY) !== '1';
-    } catch {
-      return false;
-    }
-  });
   const timer = useRef(0);
   const gateTrip = useRef(null);
   useEffect(() => () => {
@@ -253,10 +252,10 @@ export default function Galaxy() {
   // shuts it: otherwise the jump would stall behind it.
   const openYard = useCallback(
     (on) => {
-      if (on && (mapOpen || jumping || intro || leaving || choosing)) return;
+      if (on && (mapOpen || jumping || leaving || choosing)) return;
       setYard(on);
     },
-    [setYard, mapOpen, jumping, intro, leaving, choosing],
+    [setYard, mapOpen, jumping, leaving, choosing],
   );
   useEffect(() => {
     if (jumping && yard) setYard(false);
@@ -304,7 +303,7 @@ export default function Galaxy() {
   // the way home, said once a visit as the flying begins (homeGate.js): a line over the HUD's mark; a touch screen's Home button says it (GalaxyView's `homeNew`)
   const [homeNew, setHomeNew] = useState(false);
   useEffect(() => {
-    if (drawn !== 'live' || !ship || intro) return undefined;
+    if (drawn !== 'live' || !ship) return undefined;
     let seen = '1';
     try {
       seen = window.sessionStorage.getItem(HOME_NOTE_KEY);
@@ -316,9 +315,9 @@ export default function Galaxy() {
     setHomeNew(true);
     const t = setTimeout(() => setHomeNew(false), 8000);
     return () => clearTimeout(t);
-  }, [drawn, ship, intro]);
+  }, [drawn, ship]);
   const [controls, setControls] = useControls();
-  const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !intro && !yard;
+  const menuOk = quiet && !leaving && !choosing && !mapOpen && !jumping && !yard;
   const menu = useFlightMenu({ enabled: menuOk });
   const { openMenu, closeMenu, openShip } = menu;
   const menuOn = useRef(false);
@@ -337,13 +336,23 @@ export default function Galaxy() {
   };
 
   // out of the page: the screen fades, and on (down through the air, glowing,
-  // when it's onto the planet)
+  // when it's onto the planet). Home to the map, through the gate home: its
+  // gold mouth sucks the ship in and the camera after it, out over the
+  // galaxy falling away below and through the map's own gate
+  // (hyperspace3d/crossing.js's 'gatehome'), held inside till the map has
+  // come up under it (pages/Universe.jsx lets it go); `through`, flown into
+  // the gate (the ship caught up with from its eye), or the portal opening
+  // ahead of it, asked for from the menu or the map. The crew's own jump
+  // where the crossing can't play.
   const leave = useCallback(
-    (to, { jump = false, land = false } = {}) => {
+    (to, { jump = false, land = false, through = false } = {}) => {
       if (leaving || gateTrip.current) return;
-      setLeaving({ to, land });
+      // (a crossing home rides over the galaxy as it is: no fade to black under it, hyperspace3d/crossing.js)
+      const ride = jump && canRide();
+      setLeaving({ to, land, ride });
       if (jump) {
-        gateTrip.current = jumpOut({ style: crew?.jump, to, navigate, delay: 1250 });
+        const cross = ride ? { style: 'hyper', ride: { look: 'gatehome' }, from: through ? CROSS_JOIN : 0, hold: true, holdMost: HOME_HOLD } : { style: crew?.jump };
+        gateTrip.current = jumpOut({ to, navigate, delay: 1250, ...cross });
         return;
       }
       timer.current = setTimeout(() => navigate(to), land ? 1500 : 650);
@@ -546,7 +555,7 @@ export default function Galaxy() {
         return;
       }
       if (e.type === 'home') { // (into the gate home, homeGate.js: the crew's own jump, and out at the gate on the universe map)
-        leave(e.to, { jump: true });
+        leave(e.to, { jump: true, through: true });
         return;
       }
       // (the Shipyard's open: its own keys are the ones that count, and the map and the jump wait)
@@ -578,9 +587,11 @@ export default function Galaxy() {
         if (e.phase === 'spool') {
           letGo();
           jumpHold.current = holdJump();
-          if (e.shot) warmCrewJump(crewById(e.kind)?.jump);
+          // (a crew door's, or a hyperspace ship's launch, covered at its flash: jumpCover, above)
+          if (e.shot || e.launch) warmCrewJump(crewById(e.kind)?.jump);
           else window.dispatchEvent(new Event('tp:hyperspace'));
-          comms.current?.handle({ type: 'event', id: 'jump' });
+          // (through a black hole, the crew's had their word as it took them: galaxy/holes.js)
+          if (e.why !== 'hole') comms.current?.handle({ type: 'event', id: 'jump' });
         } else if (e.phase === 'out' || e.phase === 'cancel') letGo();
         return;
       }
@@ -706,7 +717,7 @@ export default function Galaxy() {
   // (every system's colour is light, readable on the dark page: so dark on a button)
   const accent = { '--accent': sys.accent, '--accent-text': sys.accent, '--btn-bg': sys.accent, '--btn-ink': '#03040a' };
   return (
-    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || !panelNow ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
+    <div className="dark-scope universe-page galaxy-page" style={accent} data-tucked={tucked || !panelNow ? '' : undefined} data-quiet={quiet ? '' : undefined} data-card="" data-leaving={leaving && !leaving.prep && !leaving.ride ? (leaving.land ? 'land' : leaving.crash ? 'crash' : 'fade') : undefined} data-jumping={jumping?.phase} data-held={held ? '' : undefined}>
       <h1 className="sr-only">A galaxy far, far away: {sys.name}</h1>
       <p className="sr-only" aria-live="polite">
         {jumping ? `Jumping to ${systemById(jumping.to)?.name ?? 'lightspeed'}` : held ? `Interdicted short of ${systemById(held.to)?.name ?? sys.name}: an Imperial Interdictor's gravity well holds you` : `In the ${sys.system ?? sys.name} system`}
@@ -723,7 +734,7 @@ export default function Galaxy() {
         skillFx={skillFx}
         powerPicks={powerPicks}
         net={online.client}
-        frozen={Boolean(leaving) || Boolean(choosing) || intro || yard || (menu.open && !online.on)}
+        frozen={Boolean(leaving) || Boolean(choosing) || yard || (menu.open && !online.on)}
         quiet={quiet}
         controls={controls}
         onControls={setControls}
@@ -750,7 +761,7 @@ export default function Galaxy() {
             onOpen={openYard}
             tab={hangarTab}
             onTab={setHangarTab}
-            enabled={yard || (!mapOpen && !jumping && !intro && !choosing)}
+            enabled={yard || (!mapOpen && !jumping && !choosing)}
             ship={ship}
             shipName={crew?.ship ?? ''}
             live={live}
@@ -812,20 +823,8 @@ export default function Galaxy() {
         />
       )}
       {panelNow && galaxyPanel(false)}
-      {quiet && !ship && !leaving && !choosing && !jumping && !intro && !mapOpen && <LookPrompt where="galaxy" onAct={(id) => (id === 'map' ? setMapOpen(true) : id === 'ship' && openShip('overview'))} />}
+      {quiet && !ship && !leaving && !choosing && !jumping && !mapOpen && <LookPrompt where="galaxy" onAct={(id) => (id === 'map' ? setMapOpen(true) : id === 'ship' && openShip('overview'))} />}
       {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave(HOME_GATE.to, { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
-      {intro && (
-        <GalaxyIntro
-          onDone={() => {
-            try {
-              window.sessionStorage.setItem(INTRO_KEY, '1');
-            } catch {
-              /* storage unavailable */
-            }
-            setIntro(false);
-          }}
-        />
-      )}
       {ship && !leaving && !choosing && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
         <button type="button" className="galaxy-land" onClick={() => land(current)}>
           <kbd>E</kbd> Land on {at === 'cloudcity' ? 'Cloud City' : sys.name}

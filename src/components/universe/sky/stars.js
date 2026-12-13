@@ -38,7 +38,7 @@
 //   from there to put the nose on, the brightest `max` of them (kept and written over from call to call) }
 
 import { SECTOR, parseSpaceId, sectorAt, spaceId } from '../../../lib/space/address';
-import { starSeen, starStops } from '../../../lib/space/starSky';
+import { SKY_STAR, starSeen, starStops } from '../../../lib/space/starSky';
 
 export const STAR_SKY = Object.freeze({
   // the sky's exposure: a sun like ours a sector off arrives as log2 of this many doublings
@@ -53,6 +53,19 @@ export const STAR_SKY = Object.freeze({
 
 const REACH = { ultra: 8, high: 8, mid: 7, low: 5 };
 export const starReach = ({ small = false, level = null } = {}) => (small ? REACH.low : (REACH[level] ?? REACH.mid));
+
+// (how far, squared and over a star's light, a star can be and still be `least` bright: none past it, whatever its
+// fades. Its stops then are those starSeen's line reaches `least` at; 0 where any star could be, a floor at or under
+// `least`'s line)
+const farCut = (least) => {
+  const [floor, gain, most] = SKY_STAR.bright;
+  if (!(least > floor) || !(gain > 0)) return 0;
+  if (least > most) return -1;
+  const stops = (least - floor) / gain;
+  return Math.max(0, STAR_SKY.light / 2 ** stops);
+};
+const NEAR2 = STAR_SKY.near[0] * STAR_SKY.near[0];
+const BRIGHT = SKY_STAR.bright; // (and none inside where a star is its system's own: faded to nothing)
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -177,9 +190,10 @@ export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
   };
 
   const rel = [0, 0, 0];
+  // (a square root, not Math.hypot: asked of every star of the book each time the aim's list is made)
   const relOf = (v, point) => {
     for (let j = 0; j < 3; j++) rel[j] = cell[v * 3 + j] + at[v * 3 + j] - point[j] / SECTOR;
-    return Math.hypot(rel[0], rel[1], rel[2]);
+    return Math.sqrt(rel[0] * rel[0] + rel[1] * rel[1] + rel[2] * rel[2]);
   };
   const fadeAt = (d) => (1 - smooth(far * STAR_SKY.edge, far, d)) * smooth(STAR_SKY.near[0], STAR_SKY.near[1], d);
 
@@ -208,11 +222,25 @@ export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
   const list = [];
   const targets = (point, { least = STAR_SKY.aim, max = 3000 } = {}) => {
     let n = 0;
+    // (most of the book is too faint to aim at from here: told by its light over the square of how far, before any
+    // root or log. A star is seen no brighter than starSeen's line at its stops, and the fades only take from that)
+    const cut = farCut(least);
+    const px = point[0] / SECTOR;
+    const py = point[1] / SECTOR;
+    const pz = point[2] / SECTOR;
     for (let v = 0; v < verts; v++) {
       const lum = look[v * 4 + 3];
       if (!(lum > 0)) continue;
+      if (cut > 0) {
+        const dx = cell[v * 3] + at[v * 3] - px;
+        const dy = cell[v * 3 + 1] + at[v * 3 + 1] - py;
+        const dz = cell[v * 3 + 2] + at[v * 3 + 2] - pz;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > lum * cut || d2 <= NEAR2) continue;
+      }
       const d = Math.max(relOf(v, point), 1e-5);
-      const seen = starSeen(starStops(lum, d, STAR_SKY.light)).bright * fadeAt(d);
+      // (starSeen's brightness, its sum written out: no record made for each of the thousands bright enough)
+      const seen = Math.min(BRIGHT[2], Math.max(0, BRIGHT[0] + BRIGHT[1] * starStops(lum, d, STAR_SKY.light))) * fadeAt(d);
       if (seen < least) continue;
       const t = pool[n] ?? (pool[n] = { id: null, at: [0, 0, 0], gen: true, sky: true, seen: 0 });
       t.id = idOf(v);

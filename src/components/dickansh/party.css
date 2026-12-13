@@ -63,6 +63,9 @@
   background-clip: text;
 }
 .px-where-at { color: var(--px-body); font-size: 0.76rem; }
+.px-hud[data-quiet] .px-where { display: none; } /* (the Tiffin House's own day bar stands there) */
+.px-hud:has(~ .tf-hud .tf-reach) .px-hint { display: none; } /* (the Tiffin House's prompt, F to talk or to work, stands where the walking keys are) */
+.px-hud[data-quiet='station'] .px-dock { display: none; } /* (at a station: its work and its tickets; Esc or its card's close steps away) */
 .px-where .px-where-who { justify-self: start; margin-top: 0.35rem; pointer-events: auto; }
 /* the mass meter: the page writes its fill into --mass (0 to 1) as it goes */
 .px-mass {

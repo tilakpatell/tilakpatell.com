@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIR, CRUSH, DECK_WHITE, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveFx, divePath, diveSpot, entering, entryAhead, entryGuess, entryPath, entrySpot, fxAt, velocityOf } from './entry';
+import { AIR, CRUSH, DECK_WHITE, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveFx, diveHeldFx, divePath, diveSpot, entering, entryAhead, entryGuess, entryPath, entrySpot, fxAt, velocityOf } from './entry';
 import { PLANETS, SHIP, headingTo, spawn, step } from './ship';
 import { NOSE, fromAngles, rotate } from './orient';
 import { flat, vec } from './foot';
@@ -595,7 +595,7 @@ describe('diving into a generated planet', () => {
   const ts = Array.from({ length: Math.round(DIVE.T * 100) + 1 }, (_, i) => i / 100);
 
   it('is two to three seconds, handing off behind the cloud', () => {
-    expect(DIVE).toEqual({ T: 2.4, hand: 2.1, quick: 1.4, hover: 0.06, giveUp: 4 });
+    expect(DIVE).toEqual({ T: 2.4, hand: 2.1, quick: 1.4, hover: 0.06, giveUp: 4, thicken: 0.3 });
     expect(DIVE.T).toBeGreaterThanOrEqual(2);
     expect(DIVE.T).toBeLessThanOrEqual(3);
     expect(DIVE.hand).toBeLessThan(DIVE.T);
@@ -608,6 +608,30 @@ describe('diving into a generated planet', () => {
     expect(diveFx(DIVE.hand).white).toBeGreaterThan(0.6);
     expect(diveFx(DIVE.T).white).toBeLessThan(0.05); // (the cloud has cleared by the dive's end)
     for (const t of [0, 0.7, 1.5, DIVE.hand, DIVE.T]) expect(diveFx(t)).toEqual(fxAt(t * DIVE.quick));
+  });
+
+  it('plays diveFx to the hand-off, then holds it, the white-out thickening on to whole under the page’s fade', () => {
+    for (const t of ts.filter((t) => t <= DIVE.hand)) expect(diveHeldFx(t)).toEqual(diveFx(t));
+    const at = diveFx(DIVE.hand);
+    // (a slow frame that reads the hand-off late reads it held: the cloud never clears onto the ground)
+    for (const t of [DIVE.hand + 0.01, DIVE.hand + 0.2, DIVE.T, DIVE.T + 1]) {
+      const f = diveHeldFx(t);
+      expect(f.cloud).toBe(at.cloud);
+      expect(f.burn).toBe(at.burn);
+      expect(f.white).toBeGreaterThanOrEqual(at.white);
+      expect(f.white).toBeLessThanOrEqual(1);
+    }
+    expect(diveHeldFx(DIVE.hand + DIVE.thicken).white).toBe(1);
+    expect(diveHeldFx(DIVE.T + 5).white).toBe(1);
+    // (and thickening, not a cut: no frame at sixty a second a step of more than a fifth)
+    let was = diveHeldFx(DIVE.hand).white;
+    for (let t = DIVE.hand; t <= DIVE.hand + DIVE.thicken; t += 1 / 60) {
+      const w = diveHeldFx(t).white;
+      expect(w).toBeGreaterThanOrEqual(was);
+      expect(w - was).toBeLessThan(0.2);
+      was = w;
+    }
+    expect(DIVE.hand + DIVE.thicken).toBeLessThan(DIVE.hand + DIVE.giveUp);
   });
 
   it('dives down, never nearer than its hover, ending over the spot', () => {
@@ -742,10 +766,28 @@ describe('down into what nothing lands on', () => {
       expect(f.title).toBe(false);
     }
     expect(crushFx(0).burn).toBe(0);
-    expect(crushFx(CRUSH.T).burn).toBe(1);
+    const thin = (1 - CRUSH.clear) * CRUSH.T; // (where the burn and the deck begin to thin)
+    expect(crushFx(thin).burn).toBe(1);
     expect(crushFx(0.2 * CRUSH.T).cloud).toBe(0);
-    expect(crushFx(CRUSH.T).cloud).toBe(1);
+    expect(crushFx(thin).cloud).toBe(1);
     expect(crushFx(CRUSH.T).shake).toBeGreaterThan(crushFx(0.3 * CRUSH.T).shake);
+  });
+
+  it('thins the burn and the deck to nothing as it meets what it plunges into, so the crash takes over from a clear view', () => {
+    // (held whole to the end, they went from the whole view in one frame, the crash's flash a third of a second off)
+    expect(crushFx(CRUSH.T).burn).toBe(0);
+    expect(crushFx(CRUSH.T).cloud).toBe(0);
+    let was = crushFx((1 - CRUSH.clear) * CRUSH.T);
+    for (let t = (1 - CRUSH.clear) * CRUSH.T; t <= CRUSH.T + 1e-9; t += CRUSH.T / 200) {
+      const f = crushFx(t);
+      expect(f.burn).toBeLessThanOrEqual(was.burn + 1e-12);
+      expect(f.cloud).toBeLessThanOrEqual(was.cloud + 1e-12);
+      // (and never a jump between frames at sixty a second: thinned, not cut)
+      expect(was.cloud - f.cloud).toBeLessThan(0.15);
+      was = f;
+    }
+    expect(CRUSH.clear).toBeGreaterThan(0);
+    expect(CRUSH.clear).toBeLessThan(0.5); // (the deck's coming up is the plunge's: its thinning is its last moment)
   });
 
   it('is a body’s air as entering reads it: in at cruise is an entry, as a landing’s', () => {

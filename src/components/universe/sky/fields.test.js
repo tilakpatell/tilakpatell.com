@@ -30,6 +30,20 @@ describe('the sky’s shapes', () => {
     f.dispose();
   });
 
+  it('bakes only the octaves it is told each cube holds, every one unless told', () => {
+    const r = fakeRenderer();
+    const cut = createFields({ size: 16, noise: '', held: { a: 4, b: 3 } });
+    cut.all(r);
+    const defs = r.render.mock.calls.map(([scene]) => scene.children[0].material.defines);
+    expect(new Set(defs.map((d) => `${d.HELD_A},${d.HELD_B},${d.FIELD_B ?? 0}`))).toEqual(new Set(['4,3,0', '4,3,1']));
+    cut.dispose();
+    const all = createFields({ size: 16, noise: '' });
+    const r2 = fakeRenderer();
+    all.all(r2);
+    expect(r2.render.mock.calls.every(([scene]) => scene.children[0].material.defines.HELD_A === undefined)).toBe(true);
+    all.dispose();
+  });
+
   it('draws one face when asked for one, at no drift unless given', () => {
     const f = createFields({ size: 16, noise: '' });
     const r = fakeRenderer();

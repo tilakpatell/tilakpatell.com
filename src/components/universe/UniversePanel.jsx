@@ -173,13 +173,19 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
     refocus.current = true;
     onTuck(on);
   };
-  // shown again by a press: it slides in from the edge (universe.css's
-  // [data-opening]), marked before it's painted, so no frame has it whole
-  // and in place before the slide begins; let go of once it's in (or at
-  // once, where the sheet or the reduced motion has no slide to end)
+  // shown again, however (a press, docking at a station, a tour starting): it
+  // slides in from the edge (universe.css's [data-opening]), marked before
+  // it's painted, so no frame has it whole and in place before the slide
+  // begins; let go of once it's in (or at once, where the sheet or the
+  // reduced motion has no slide to end). Only a press slid it once: brought
+  // back by docking, it was there whole in a frame while the map beside it
+  // still eased aside for it.
+  const wasTucked = useRef(tucked);
   useLayoutEffect(() => {
     const el = panel.current;
-    if (!refocus.current || tucked || !el) return undefined;
+    const back = wasTucked.current && !tucked;
+    wasTucked.current = tucked;
+    if (!back || !el) return undefined;
     el.setAttribute('data-opening', '');
     const done = () => el.removeAttribute('data-opening');
     const ended = (e) => e.target === el && done(); // (not a card's own animation, inside it)

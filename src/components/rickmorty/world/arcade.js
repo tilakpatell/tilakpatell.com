@@ -21,6 +21,9 @@ import { AREAS, FURNITURE } from './rules';
 import { MARQUEES } from './games/cabinet';
 import { at, batch, coloured, fitModel, glowMaterial, logoText, mergeParts, neonCopy, paint, rng } from './kit';
 import { createNpcs } from './npc';
+import { drawBoard } from './arcadeBoard';
+import { arcadeBests } from './arcadeBests';
+import { local } from '../../../lib/hooks';
 
 const A = AREAS.arcade;
 const CX = (A.x0 + A.x1) / 2; // the walkway's middle line, and the hall's
@@ -347,50 +350,6 @@ function bulbMaterial() {
   });
 }
 
-// The high-score board: Roy's best lives, Morty's 55 and the visitor's best.
-function drawBoard(g, w, h, best) {
-  g.fillStyle = '#0b0620';
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#ff3fd0';
-  g.lineWidth = 10;
-  g.strokeRect(14, 14, w - 28, h - 28);
-  g.strokeStyle = '#2ff5e0';
-  g.lineWidth = 4;
-  g.strokeRect(30, 30, w - 60, h - 60);
-  logoText(g, 'ROY: A LIFE WELL LIVED', w / 2, h * 0.17, h * 0.11, { maxW: w * 0.86 });
-  g.fillStyle = '#2ff5e0';
-  g.font = `700 ${h * 0.075}px 'Courier New', 'DejaVu Sans Mono', monospace`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('HIGH SCORES', w / 2, h * 0.31);
-  g.fillStyle = '#b9a6ff';
-  g.font = `700 ${h * 0.05}px 'Courier New', 'DejaVu Sans Mono', monospace`;
-  g.textAlign = 'left';
-  g.fillText('PLAYER', w * 0.14, h * 0.42);
-  g.textAlign = 'right';
-  g.fillText('AGE', w * 0.86, h * 0.42);
-  const you = Number.isFinite(best) && best > 0 ? Math.floor(best) : null;
-  const rows = [
-    ['MORTY', 55, '#ffd21a'],
-    ['YOU', you, '#ffffff'],
-  ].sort((a, b) => (b[1] ?? -1) - (a[1] ?? -1));
-  rows.forEach(([name, age, col], i) => {
-    const y = h * (0.56 + i * 0.16);
-    g.fillStyle = col;
-    g.font = `700 ${h * 0.1}px 'Courier New', 'DejaVu Sans Mono', monospace`;
-    g.textAlign = 'left';
-    g.fillText(`${i + 1}. ${name}`, w * 0.12, y);
-    g.textAlign = 'right';
-    g.fillText(age == null ? '—' : String(age), w * 0.88, y);
-    g.fillStyle = 'rgba(185,166,255,0.35)';
-    g.fillRect(w * 0.12, y + h * 0.065, w * 0.76, 3);
-  });
-  g.fillStyle = '#ff7ad9';
-  g.font = `700 ${h * 0.05}px 'Courier New', 'DejaVu Sans Mono', monospace`;
-  g.textAlign = 'center';
-  g.fillText('PUT THE HEADSET ON', w / 2, h * 0.9);
-}
-
 // ── the arcade ──
 
 export async function buildArcade(kit) {
@@ -666,11 +625,17 @@ export async function buildArcade(kit) {
     group.add(holder);
   } else royScreen = royStandIn(props, C, VC, neon, glow, roySpot);
   const boardCanvas = document.createElement('canvas');
-  boardCanvas.width = 768;
-  boardCanvas.height = 484;
+  boardCanvas.width = 1152;
+  boardCanvas.height = 726;
   const boardG = boardCanvas.getContext('2d');
-  drawBoard(boardG, boardCanvas.width, boardCanvas.height, null);
+  let royBest = null;
+  let lastFrame = null;
+  const redrawBoard = () => {
+    drawBoard(boardG, boardCanvas.width, boardCanvas.height, royBest, arcadeBests(local).read());
+    boardTex.needsUpdate = true;
+  };
   const boardTex = own(canvasTexture(boardCanvas, renderer, { wrap: false }));
+  redrawBoard();
   const board = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), own(new THREE.MeshBasicMaterial({ map: boardTex, color: hot(0xffffff, 1.2) })));
   board.position.set(BOARD.x, BOARD.y + BOARD.h / 2, BOARD.z - 0.03);
   group.add(board);
@@ -840,13 +805,18 @@ export async function buildArcade(kit) {
     noInk: [dome, bulbMesh, screenMesh, marqueeMesh, nameMesh, board, doors, posters, signMesh, ...glows],
     light: ARCADE_LIGHT,
     actions: {
-      // the visitor's best age as Roy (a number; anything else shows "—")
+      // the visitor's best age as Roy (a number; anything else shows "—"),
+      // and the town's games' bests, read fresh (tp-c137-arcade, ./arcadeBests.js)
       setBoard(best) {
-        drawBoard(boardG, boardCanvas.width, boardCanvas.height, best);
-        boardTex.needsUpdate = true;
+        royBest = best;
+        redrawBoard();
       },
     },
     update(t, dt, state) {
+      // walked in (only the area he's in is updated, so a gap in its frames):
+      // the board again, for a best kept out in the town since
+      if (lastFrame == null || t - lastFrame > 0.5) redrawBoard();
+      lastFrame = t;
       domeMat.uniforms.t.value = t;
       bulbMat.uniforms.t.value = t;
       screenMat.uniforms.t.value = t;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { writeInstances } from '../../../../lib/level/instances';
-import { SHADOW_REACH, createLevelScene } from './levelScene';
+import { LEVEL_SHARE, SHADOW_REACH, createLevelScene } from './levelScene';
 
 // a rock (r 1, three LODs), a crate mirrored (r 0.5), a hangar piece (r 20);
 // the instance table holds two rocks, the crate and the hangar
@@ -300,5 +300,28 @@ describe('setHorizon with a coarse cell (lane N4)', () => {
     expect(layer.stats()).toMatchObject({ cells: 1, shown: 1 });
     expect(level.setHorizon({ coarse: {}, key: null })).toBe(layer);
     level.dispose();
+  });
+
+  it('on mid draws the level to a reach within its share of the row where you stand; on high to the pack’s own', async () => {
+    // two heavy pieces (r 1) at 2 m and 30 m: both together over half of mid's 1.5M, either alone within it
+    const heavy = { ...pack, meshes: [{ radius: 1, lods: [600000, 600000], glb: ['a0.glb', 'a1.glb'] }], cull: { high: { K: 40, dropped: [] }, mid: { K: 40, dropped: [] } }, far: { draws: [{ mesh: 0, offset: 0, count: 2, mirrored: false }] } };
+    const two = recs([[[2, 0, 0]], [[30, 0, 0]]]);
+    expect(LEVEL_SHARE.high).toBeUndefined();
+    const count = async (tier) => {
+      const scene = new THREE.Scene();
+      const level = createLevelScene({ scene, pack: heavy, loadGltf, tier });
+      level.setTable(two);
+      level.update([0, 0]);
+      await settle();
+      const n = drawn(scene).reduce((k, m) => k + m.count, 0);
+      const reach = level.reach();
+      level.dispose();
+      return { n, reach };
+    };
+    expect(await count('high')).toEqual({ n: 2, reach: 40 });
+    const mid = await count('mid');
+    expect(mid.n).toBe(1);
+    expect(mid.reach).toBeGreaterThanOrEqual(2);
+    expect(mid.reach).toBeLessThan(30);
   });
 });

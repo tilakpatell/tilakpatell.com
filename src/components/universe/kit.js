@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sharpen } from '../../lib/three/textures';
+import { makeCanvas } from '../../lib/canvas';
 
 // A tiling copy of a texture (the image is shared; the repeat is its own).
 export function tiled(t, nx, ny) {
@@ -30,9 +31,7 @@ export function rng(id) {
 }
 
 export function paint(draw, w, h) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const c = makeCanvas(w, h);
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

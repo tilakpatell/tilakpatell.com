@@ -149,6 +149,8 @@ describe('earth module', () => {
     run(world, 3, snapshot({ pad: { lx: 0, ly: -1, rx: 0, ry: 0, a: true }, tapped: {} }));
     expect(world.sim.f.km).toBeGreaterThan(km0);
     world.step(1 / 60, snapshot({ pad: { lx: 0, ly: 0, rx: 0, ry: 0 }, tapped: { start: true } }), 0);
+    expect(rt.emitted.at(-1).type).toBe('pad-menu');
+    world.step(1 / 60, snapshot({ pad: { lx: 0, ly: 0, rx: 0, ry: 0 }, tapped: { x: true } }), 0);
     expect(world.sim.mode).toBe('rise');
   });
 

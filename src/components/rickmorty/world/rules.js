@@ -18,7 +18,11 @@
 import { seeded } from '../../../lib/seeded';
 import { springStep } from '../../../lib/spring';
 import { makeWalker, pushOut } from '../../middleearth/towns/walker';
+import { steerMorty } from './move';
+import { pastPeople } from './solid';
 import { DESTINATIONS, DIAL, GARAGE_BACK, isBigPlanet, isPlanet } from './dimensions/destinations';
+import { CABINET_TASKS } from './games/cabinet';
+import { SZECHUAN_AREA, SZECHUAN_DOOR, SZECHUAN_ITEMS, SZECHUAN_NAME, SZECHUAN_PEOPLE, SZECHUAN_SPOTS, SZECHUAN_TASKS } from './town/szechuan';
 import { CROSS, LANE, TOWN, TOWN_PEOPLE, TOWN_ROOFS, TOWN_SOLIDS, TOWN_SPOTS, TOWN_STANDING, TOWN_STEPS, TOWN_TASKS, TOWN_TREES, onRoad } from './town/plan';
 
 export { behindYaw, cameraMove } from '../../middleearth/towns/walker';
@@ -47,10 +51,12 @@ export const AREAS = {
   diner: { x0: -307, x1: -293, z0: 794, z1: 804 },
   // Dr. Wong's office, through its door in the house next to Shoney's
   wong: { x0: -305, x1: -295, z0: 894, z1: 904 },
+  // Szechuan Palace, inside, through its door on the town's shop row (./town/szechuan.js)
+  szechuan: SZECHUAN_AREA,
   // the multiverse's destinations, through the garage portal as it's dialled (./dimensions/destinations.js)
   ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.area])),
 };
-export const ROOM_IDS = ['house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong'];
+export const ROOM_IDS = ['house', 'upstairs', 'garage', 'school', 'arcade', 'basement', 'mindblowers', 'oval', 'diner', 'wong', 'szechuan'];
 export const OUTDOOR = ['street', 'annex', ...DESTINATIONS.filter((d) => d.kind === 'outdoor').map((d) => d.id)];
 
 // `pad` grows the area (shrinks it, below zero) all round
@@ -211,6 +217,9 @@ export const LINKS = [
   // Dr. Wong's office
   { id: 'wong-door', area: 'street', ...WONG_DOOR, r: 1.6, kind: 'door', to: 'wong', label: 'Dr. Wong’s office', arrive: into('wong') },
   exit('wong', 'street', beside(WONG_DOOR, 0, 2.4)),
+  // Szechuan Palace, on the shop row
+  { id: 'szechuan-door', area: 'street', ...SZECHUAN_DOOR, r: 1.4, kind: 'door', to: 'szechuan', label: SZECHUAN_NAME, arrive: into('szechuan'), town: true },
+  exit('szechuan', 'street', beside(SZECHUAN_DOOR, 0, -2.4)),
   // every destination's portal, home to the garage (the garage's goes where the dial is set: ./dimensions/destinations.js's linkTarget)
   ...DESTINATIONS.map((d) => ({ id: `${d.id}-portal`, area: d.id, x: d.back.x, z: d.back.z, r: 1.4, kind: 'portal', to: 'garage', label: 'Back to the garage', arrive: GARAGE_BACK })),
 ];
@@ -370,6 +379,7 @@ export const PLAN = [
   room('office', 'oval', 'The Oval Office', -308, -292, 694, 706, 0xd9c79a),
   room('shoneys', 'diner', 'Shoney’s', -307, -293, 794, 804, 0xe8e2d2),
   room('wongoffice', 'wong', 'Dr. Wong’s office', -305, -295, 894, 904, 0x9a8a72),
+  room('szechuanroom', 'szechuan', SZECHUAN_NAME, SZECHUAN_AREA.x0, SZECHUAN_AREA.x1, SZECHUAN_AREA.z0, SZECHUAN_AREA.z1, 0x8a2e2c),
 ];
 
 // The round rooms: an ellipse in the area, `a` across x and `b` along z from
@@ -584,6 +594,8 @@ export const FURNITURE = [
   item('wong-chair', 'armchair', 'wong', -303.6, 898.2, 0.9, 0.9, 0.95, E),
   item('wong-plant', 'plant', 'wong', -304.3, 894.7, 0.6, 0.6, 1.6),
   item('wong-desk', 'desk', 'wong', -296.4, 894.5, 1.6, 0.7, 0.75),
+  // Szechuan Palace (./town/szechuan.js): the counter, the shelf of sauce, six tables and their chairs
+  ...SZECHUAN_ITEMS.map(([id, kind, x, z, w, d, h, turn]) => item(id, kind, 'szechuan', x, z, w, d, h, turn)),
 ];
 
 // ── the people ──
@@ -596,6 +608,8 @@ export const FURNITURE = [
 // `who` is the model, where it isn't the id. `until`: there till that thing's
 // done (the President's visit to the street, and his Secret Service agent).
 const PERSON = 0.3;
+// (as high as anyone who walks stands: a Morty up on something higher walks over them)
+const PERSON_TALL = 1.5;
 const S = -Math.PI / 2; // facing south
 export const PEOPLE = [
   { id: 'jerry', area: 'house', x: -301.6, z: -3.5, face: 0, sits: true },
@@ -644,6 +658,7 @@ export const PEOPLE = [
   { id: 'tricia', area: 'upstairs', x: -304.35, z: 397.85, face: S, sits: true },
   { id: 'diane', area: 'basement', x: -303.6, z: 504.6, face: -Math.PI / 4, holo: true },
   { id: 'drwong', area: 'wong', x: -300, z: 895.9, face: S, sits: true },
+  ...SZECHUAN_PEOPLE,
   // the destinations' people (./dimensions/destinations.js)
   ...DESTINATIONS.flatMap((d) => d.people),
 ];
@@ -684,13 +699,16 @@ export const HOUSE_SPOTS = [
 const box = (id, x, z, w, d, turn = 0, top = null) => ({ id, kind: 'box', x, z, w, d, turn, ...(top != null && { top }) });
 const slab = (id, x0, x1, z0, z1) => box(id, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0);
 const circle = (id, x, z, r) => ({ id, kind: 'circle', x, z, r });
+// someone standing where they were put, in Morty's way. One with a brain
+// (`ai`: ./npc.js's) is marked: it may go off, and the walkers count it where it is
+const person = (id, x, z, ai = null) => ({ ...circle(id, x, z, PERSON), ...(ai && { npc: true }) });
 const furnished = (area) => [
   ...FURNITURE.filter((f) => f.area === area).map((f) => box(f.id, f.x, f.z, f.w, f.d, f.turn, f.h)),
   // (someone who roams, stage.js's NPC behaviour, is nowhere in particular: not in the way)
-  ...PEOPLE.filter((p) => p.area === area && !p.sits && !p.holo && !p.roams).map((p) => circle(p.id, p.x, p.z, PERSON)),
+  ...PEOPLE.filter((p) => p.area === area && !p.sits && !p.holo && !p.roams).map((p) => person(p.id, p.x, p.z, p.ai)),
 ];
 // the President's motorcade: the limo and the two beside it, in the way till he's met
-export const MOTORCADE = [box('limo', LIMO.x, LIMO.z, LIMO.w, LIMO.d, LIMO.turn), ...PEOPLE.filter((p) => p.until === 'president').map((p) => circle(p.id, p.x, p.z, PERSON))];
+export const MOTORCADE = [box('limo', LIMO.x, LIMO.z, LIMO.w, LIMO.d, LIMO.turn), ...PEOPLE.filter((p) => p.until === 'president').map((p) => person(p.id, p.x, p.z, p.ai))];
 
 export const COLLIDERS = {
   street: [
@@ -703,7 +721,7 @@ export const COLLIDERS = {
     ...TREES.map((t, i) => circle(`tree${i}`, t.x, t.z, trunk(t))),
     ...DECOR.map(decorCollider),
     ...VEHICLES.map((v) => box(v.id, v.x, v.z, v.w, v.d, v.turn)),
-    ...PEOPLE.filter((p) => p.area === 'street' && !p.until && !p.roams).map((p) => circle(p.id, p.x, p.z, PERSON)),
+    ...PEOPLE.filter((p) => p.area === 'street' && !p.until && !p.roams).map((p) => person(p.id, p.x, p.z, p.ai)),
     // the town round the street (./town/plan.js): its houses, shops, pond and
     // the rest, the bandstand's floor a step up, and its trees
     ...TOWN_SOLIDS.map((c) => (c.kind === 'box' ? box(c.id, c.x, c.z, c.w, c.d, c.turn) : circle(c.id, c.x, c.z, c.r))),
@@ -723,9 +741,10 @@ export const COLLIDERS = {
   oval: furnished('oval'),
   diner: furnished('diner'),
   wong: furnished('wong'),
+  szechuan: furnished('szechuan'),
   // each destination's buildings and fittings, and its people (but those who
   // roam, people or crowd: they're never where they started for long)
-  ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, [...d.solids.map((o) => ({ ...(o.r ? circle(o.id, o.x, o.z, o.r) : box(o.id, o.x, o.z, o.w, o.d, o.turn)), ...(o.top != null && { top: o.top }), ...(o.ledge && { ledge: true }) })), ...d.people.filter((o) => !o.roams).map((o) => circle(o.id, o.x, o.z, PERSON)), ...d.extras.flatMap((o, n) => (o.roams ? [] : [circle(`${d.id}-extra-${n}`, o.x, o.z, PERSON)]))]])),
+  ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, [...d.solids.map((o) => ({ ...(o.r ? circle(o.id, o.x, o.z, o.r) : box(o.id, o.x, o.z, o.w, o.d, o.turn)), ...(o.top != null && { top: o.top }), ...(o.ledge && { ledge: true }) })), ...d.people.filter((o) => !o.roams).map((o) => person(o.id, o.x, o.z, o.ai)), ...d.extras.flatMap((o, n) => (o.roams ? [] : [person(`${d.id}-extra-${n}`, o.x, o.z, o.ai)]))]])),
 };
 // Walls: the street's fences, the house's inner walls and the low banister up
 // the stairs' open side, and the balcony's low railing on its south edge. A
@@ -743,12 +762,16 @@ export const WALLS = {
   oval: ringWalls(RINGS.oval),
   diner: [],
   wong: [],
+  szechuan: [],
   ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, []])),
 };
 // The parked cruiser is not here: it moves, so whoever walks passes it in.
 // Nor is the motorcade (`motorcade`: with it, as it stands till the President's met).
 export const collidersIn = (area, { motorcade = false } = {}) => (motorcade && area === 'street' ? [...COLLIDERS.street, ...MOTORCADE] : COLLIDERS[area]);
 export const wallsIn = (area) => WALLS[area];
+// What no one who walks there is ever inside (./solid.js, ./npc.js's `hard`):
+// what Morty walks into, but those with a brain, whom the walkers count where they are
+export const hardIn = (area) => ({ colliders: (COLLIDERS[area] ?? []).filter((c) => !c.npc), walls: WALLS[area] ?? [] });
 
 // What's in the walking camera's way at an outdoor place (scene.js's
 // clearance asks, and swings round it): its solids, not its people, each a
@@ -796,6 +819,8 @@ export const HOTSPOTS = [
   spot('portalpanic', 'garage', -302.45, 103.1, 'Portal panic cabinet', 'Play'),
   // Rick's portal gun, on the bench's arm by the portal: its dial sets where the portal opens (./dimensions/destinations.js)
   spot('dial', 'garage', -302.55, 100.15, 'The portal gun: pick a dimension', 'Dial'),
+  // just past the bench's east end, clear of Rick: perks for Schmeckles and the shelf of curios found (../adventure/Bench.jsx)
+  spot('bench', 'garage', -299.6, 98.95, 'Rick’s bench: perks and the shelf', 'Browse'),
   spot('quiz', 'school', -300, 196.4, 'Mr. Goldenfold’s pop quiz', 'Sit the quiz'),
   // the principal, and the class from the aisle beside their desks
   spot('principal', 'school', -303.4, 196.55, 'Principal Vagina', 'Talk'),
@@ -805,9 +830,9 @@ export const HOTSPOTS = [
   spot('ethan', 'school', -303.1, 201.25, 'Ethan', 'Talk'),
   spot('tinyrick', 'school', -303.1, 203.25, 'Tiny Rick', 'Talk'),
   spot('roy', 'arcade', -300, 293.6, 'Roy: A Life Well Lived', 'Put the headset on'),
-  spot('cabinet1', 'arcade', -308.4, 297, 'Arcade cabinet', 'Play'),
+  spot('cabinet1', 'arcade', -308.4, 297, 'Space Mortyball', 'Play'),
   spot('cabinet2', 'arcade', -291.6, 300, 'Plumbus Smash', 'Play'),
-  spot('cabinet3', 'arcade', -308.4, 303, 'Arcade cabinet', 'Play'),
+  spot('cabinet3', 'arcade', -308.4, 303, 'Cronenberg Crush', 'Play'),
   // Rick's clone lab: the tube, the west desk's screens, Pickle Rick in his jar on the east desk
   spot('clone', 'basement', -300, 500.9, 'The clone tube', 'Look'),
   spot('console', 'basement', -306.6, 499.2, 'Rick’s console', 'Look'),
@@ -837,6 +862,7 @@ export const HOTSPOTS = [
   spot('tricia', 'upstairs', -304.35, 397.85, 'Tricia', 'Talk'),
   spot('diane', 'basement', -303.35, 504.35, 'Diane', 'Look'),
   spot('therapy', 'wong', -300, 895.9, 'Dr. Wong', 'Family therapy'),
+  ...SZECHUAN_SPOTS.map(([id, x, z, label, verb]) => spot(id, 'szechuan', x, z, label, verb)),
   // the destinations' people and things (./dimensions/destinations.js)
   ...DESTINATIONS.flatMap((d) => d.hotspots),
 ];
@@ -845,6 +871,36 @@ export const HOTSPOTS = [
 // `gone(id)`: one gone for now, a crystal picked up)
 export const hotspotsIn = (area, done, gone = null) => HOTSPOTS.filter((h) => h.area === area && (!done || present(h, done)) && !gone?.(h.id));
 export const nearHotspot = (area, x, z, done, gone = null) => nearest(done || gone ? hotspotsIn(area, done, gone) : HOTSPOTS, area, x, z);
+
+// What E would use, best first: every door and thing in reach, scored by how
+// far it is as a share of its reach, plus what turning to it costs (nothing
+// straight ahead, FACING right behind him), so between two seats it's the one
+// he faces. His forward is (cos face, −sin face), as the walker turns him.
+// (`done` and `gone` as nearLink's and nearHotspot's.) Proved in
+// proofs/Proofs/RmTarget.lean.
+export const FACING = 0.6;
+export function targetScore(o, m) {
+  const dx = o.x - m.x;
+  const dz = o.z - m.z;
+  const d = Math.hypot(dx, dz);
+  const ahead = d > 1e-6 ? (dx * Math.cos(m.face) - dz * Math.sin(m.face)) / d : 1;
+  return d / o.r + (FACING * (1 - ahead)) / 2;
+}
+export function targets(area, m, done, gone = null) {
+  const links = (done ? LINKS.filter((l) => linkOpen(l, done)) : LINKS).filter((l) => l.area === area);
+  const spots = done || gone ? hotspotsIn(area, done, gone) : HOTSPOTS.filter((h) => h.area === area);
+  return [...links.map((o) => [`link:${o.id}`, o]), ...spots.map((o) => [`spot:${o.id}`, o])]
+    .filter(([, o]) => Math.hypot(o.x - m.x, o.z - m.z) <= o.r)
+    .map(([key, o]) => [key, targetScore(o, m)])
+    .sort((a, b) => a[1] - b[1])
+    .map(([key]) => key);
+}
+// the one after `now` in the list, round to the first; null with nothing else to go to
+export function nextTarget(list, now) {
+  if (list.length < 2) return list.length === 1 && list[0] !== now ? list[0] : null;
+  const i = list.indexOf(now);
+  return list[(i + 1) % list.length];
+}
 
 // ── walking ──
 
@@ -856,7 +912,7 @@ export const newMorty = (at = START, mode = null) => ({ x: at.x, z: at.z, face: 
 // as high as he gets onto anything: the top of a jump, and a step over it
 export const CLIMB = MORTY.step + MORTY.jump ** 2 / (2 * MORTY.gravity);
 // each area's ceiling (in the rooms, as ./interiors draws them; outside, the sky)
-export const CEILING = { street: Infinity, annex: Infinity, house: 2.6, upstairs: 2.6, garage: 2.9, school: 2.9, arcade: 8, basement: 4.4, mindblowers: 3.6, oval: 3.4, diner: 3, wong: 2.8, ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.kind === 'outdoor' ? Infinity : d.ceiling])) };
+export const CEILING = { street: Infinity, annex: Infinity, house: 2.6, upstairs: 2.6, garage: 2.9, school: 2.9, arcade: 8, basement: 4.4, mindblowers: 3.6, oval: 3.4, diner: 3, wong: 2.8, szechuan: 3.2, ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.kind === 'outdoor' ? Infinity : d.ceiling])) };
 
 // What Morty can stand on in an area: what's low enough to get onto (or a
 // place's ledge, `ledge: true`: got onto from the one below it, however high:
@@ -900,6 +956,7 @@ const walkerFor = (area, extra = [], reach = 0, pen = null) =>
     walls: wallsIn(area),
     blocked: (x, z) => !inArea(area, x, z, -MORTY.radius) || (pen != null && !inPen(pen, x, z)),
     body: MORTY,
+    steer: steerMorty, // (his own feet: ./move.js)
   });
 // kept by area, how many of its tops he's above, the motorcade, where the
 // cruiser's parked, his pen, and who's standing about (the crowd)
@@ -928,15 +985,29 @@ function walkerAt(area, y, cruiser, motorcade, pen, crowd) {
 // `jump` (on his feet, he jumps). `cruiser` is where the cruiser is parked, if
 // it is: it stands in the street; `motorcade`, whether the President's limo
 // and his people stand there too; `crowd`, others standing about ({ id, x, z,
-// r }: Total Rickall's); `press`, his jump's (lib/press.js), read in place of
+// r }: Total Rickall's); `people`, who's walking about ({ id, x, z, r }:
+// ./npc.js's posts), walked into, not through, while his feet are under their
+// heads; `press`, his jump's (lib/press.js), read in place of
 // `move.jump`. He walks up what's a step high, falls off edges,
 // lands on what's under him, and a ceiling stops his head. His mode keeps him
 // in its pen (brought in to its nearest point, if he's outside it).
-export function stepMorty(m, move, dt, area, { cruiser, motorcade = false, crowd = null, press = null } = {}) {
+export function stepMorty(m, move, dt, area, { cruiser, motorcade = false, crowd = null, people = null, press = null } = {}) {
   const pen = PENS[m.mode]?.area === area ? PENS[m.mode] : null;
   if (pen && !inPen(pen, m.x, m.z)) m = { ...m, x: clamp(m.x, pen.x0, pen.x1), z: clamp(m.z, pen.z0, pen.z1) };
   const y0 = m.y ?? 0;
-  const n = walkerAt(area, y0, cruiser, motorcade, pen, crowd).step(m, move, dt);
+  const w = walkerAt(area, y0, cruiser, motorcade, pen, crowd);
+  let n = w.step(m, { ...move, air: Boolean(m.air) }, dt);
+  // (they move every frame, so they're not in the walker: he's let off them after it, ./solid.js)
+  if (people?.length && y0 < PERSON_TALL) {
+    const p = pastPeople(w.push, m, n, people, MORTY.radius);
+    if (p.x !== n.x || p.z !== n.z) {
+      const ok = inArea(area, p.x, p.z, -MORTY.radius) && (pen == null || inPen(pen, p.x, p.z));
+      const [x, z] = ok ? [p.x, p.z] : [m.x, m.z];
+      const step = Math.max(dt, 1e-6);
+      const speed = Math.hypot(x - m.x, z - m.z) / step;
+      n = { ...n, x, z, vx: (x - m.x) / step, vz: (z - m.z) / step, speed, running: n.running && speed > MORTY.walk + 0.3 };
+    }
+  }
   let y = y0;
   let vy = m.vy ?? 0;
   const ground = supportAt(area, n.x, n.z, y0);
@@ -1110,7 +1181,10 @@ export const TASKS = [
   // (a big planet's box tasks are retired: it's a world of its own now, its
   // quests kept apart from these, so C-137 neither counts nor points to them)
   ...DESTINATIONS.filter((d) => !isBigPlanet(d.id)).flatMap((d) => d.tasks),
+  // (the walkway's two canvas cabinets)
+  ...CABINET_TASKS,
   // (the town's, new on the end of the list)
+  ...SZECHUAN_TASKS,
   ...TOWN_TASKS,
 ];
 

@@ -340,30 +340,41 @@ export function readOutfit(data, paint = STOCK) {
 // The hangar's read-out: how it does against the factory ship, as
 // { id, value (1 as it comes), bar (0…1 of the best any fit could do), change (%) }.
 // (its flying as it flies: held to what any fit can do, ship.js's tuned)
-const measures = (s) => ({
-  speed: tuned(s).boost * (s.core?.engines ?? 1),
-  accel: tuned(s).accel * (s.core?.engines ?? 1),
-  agility: tuned(s).agility * (s.core?.agility ?? 1),
-  firepower: s.punch / s.cadence, // (what the guns do to hunters in a second, against the factory guns)
-  shields: 1 / s.armor,
-  recharge: s.regen * (5 / s.delay),
-  ordnance: s.ordnance,
-});
-// the best of each over every fit there is (power aside)
-const BEST = (() => {
-  const best = {};
+// (tuned once: bestOf asks this of every fit)
+const measures = (s) => {
+  const t = tuned(s);
+  return {
+    speed: t.boost * (s.core?.engines ?? 1),
+    accel: t.accel * (s.core?.engines ?? 1),
+    agility: t.agility * (s.core?.agility ?? 1),
+    firepower: s.punch / s.cadence, // (what the guns do to hunters in a second, against the factory guns)
+    shields: 1 / s.armor,
+    recharge: s.regen * (5 / s.delay),
+    ordnance: s.ordnance,
+  };
+};
+// the best of each over every fit there is (power aside), worked out the
+// first time it's asked for: every fit is 90,000 of them, 0.4 s of a page's
+// thread, and the front door and the portfolio import this module (for the
+// achievements) without ever drawing a bar
+// (docs/research/2026-12-07-rust-for-speed.md)
+let best = null;
+export function bestOf() {
+  if (best) return best;
+  const b = {};
   const walk = (i, l) => {
     if (i === PARTS_SLOTS.length) {
-      for (const [k, v] of Object.entries(measures(statsOf('falcon', l)))) best[k] = Math.max(best[k] ?? 0, v);
+      for (const [k, v] of Object.entries(measures(statsOf('falcon', l)))) b[k] = Math.max(b[k] ?? 0, v);
       return;
     }
     for (const p of partsFor(PARTS_SLOTS[i])) walk(i + 1, { ...l, [PARTS_SLOTS[i]]: p.id });
   };
   walk(0, { ...STOCK_LOADOUT });
-  return best;
-})();
+  return (best = b);
+}
 export function readout(kind, loadout, build = null, tune = null, core = null) {
-  return Object.entries(measures(statsOf(kind, loadout, build, tune, NO_FX, core))).map(([id, value]) => ({ id, value, bar: Math.min(1, value / BEST[id]), change: Math.round((value - 1) * 100) }));
+  const most = bestOf();
+  return Object.entries(measures(statsOf(kind, loadout, build, tune, NO_FX, core))).map(([id, value]) => ({ id, value, bar: Math.min(1, value / most[id]), change: Math.round((value - 1) * 100) }));
 }
 // What a part does, in words, for the hangar's list: ['Boost +25%', …].
 // Given the ship (its kind), a gun part says what it does on that ship: on

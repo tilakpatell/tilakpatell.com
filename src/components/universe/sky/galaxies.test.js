@@ -2,13 +2,58 @@ import { describe, expect, it, vi } from 'vitest';
 import { SECTOR, parseSpaceId, sectorAt } from '../../../lib/space/address';
 import { galaxyById } from '../../../lib/space/galaxies';
 import { UNIVERSE, leadSystem } from '../../expanse/shared/gen';
-import { GALAXY_SKY, galaxyFade, galaxyMost, galaxyPort, galaxySky, galaxyTargets } from './galaxies';
+import { GALAXY_SKY, galaxyDrawn, galaxyFade, galaxyLight, galaxyMost, galaxyPort, galaxySky, galaxyTargets } from './galaxies';
+import { SKY_STAR } from '../../../lib/space/starSky';
+import { FOV } from '../flight';
 import { BAND_OUT, HEART, HOME_GALAXY, REACH, vantageAt } from './place';
 
 // well outside the home galaxy, and over its disc
 const FAR = [60 * SECTOR, 20 * SECTOR, 10 * SECTOR];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const homeIn = (rows) => rows.find((r) => r.id === HOME_GALAXY.id);
+
+describe('how big a galaxy is drawn, and how bright', () => {
+  // (the map's view: FOV degrees high on a 720-pixel screen; the biggest star's sprite, its halo and spikes, across)
+  const PX = 360 / Math.tan(((FOV / 2) * Math.PI) / 180);
+  const STAR_MOST = SKY_STAR.size[2] * (1 + 2.2);
+
+  it('is drawn as big as it is from near on, and bigger than it is further off, the farther the more', () => {
+    for (const span of [GALAXY_SKY.near, 0.3, 1]) expect(galaxyDrawn(span)).toBe(span);
+    let was = 0;
+    let grew = 1;
+    for (let span = GALAXY_SKY.near * 0.99; span > GALAXY_SKY.least; span *= 0.8) {
+      const d = galaxyDrawn(span);
+      expect(d).toBeGreaterThan(span);
+      expect(d / span).toBeGreaterThan(grew - 1e-12);
+      grew = d / span;
+      if (was) expect(d).toBeLessThan(was); // (still smaller the farther: how far off it is reads)
+      was = d;
+    }
+  });
+
+  it('is many times a star’s size until it is very far off', () => {
+    // (at the least it is drawn at, a galaxy is still wider across than three of the biggest stars)
+    expect(2 * galaxyDrawn(GALAXY_SKY.least * 2) * PX).toBeGreaterThan(3 * STAR_MOST);
+    expect(2 * galaxyDrawn(GALAXY_SKY.least) * PX).toBeGreaterThan(2 * STAR_MOST);
+    // (and only one far past the drawn ones comes down to a star’s size)
+    expect(2 * galaxyDrawn(GALAXY_SKY.least / 30) * PX).toBeLessThan(STAR_MOST);
+  });
+
+  it('is fainter the farther off, never less than half as bright', () => {
+    expect(galaxyLight(GALAXY_SKY.near)).toBe(1);
+    expect(galaxyLight(1)).toBe(1);
+    expect(galaxyLight(GALAXY_SKY.least)).toBeCloseTo(0.45, 9);
+    expect(galaxyLight(GALAXY_SKY.least / 10)).toBeCloseTo(0.45, 9);
+    expect(galaxyLight(0.02)).toBeGreaterThan(galaxyLight(0.01));
+  });
+
+  it('hands each row its drawn size and light, its span still its true size', () => {
+    for (const r of galaxySky(FAR, { most: 48 })) {
+      expect(r.drawn).toBe(galaxyDrawn(r.span));
+      expect(r.light).toBe(galaxyLight(r.span));
+    }
+  });
+});
 
 describe('how much of a galaxy’s picture shows', () => {
   it('is none of it from inside, all of it from outside, and more the further out between', () => {

@@ -11,7 +11,7 @@ async function reach(entry) {
     const text = uncomment(readFileSync(f, 'utf8'));
     for (const m of [...text.matchAll(FROM), ...text.matchAll(SIDE_EFFECT)]) for (const to of await resolve(m[2], f)) if (/\.jsx?$/.test(to)) seen.add(to);
   }
-  return [...seen].map((f) => f.slice(ROOT.length));
+  return [...seen].map((f) => f.slice(ROOT.length).replaceAll('\\', '/'));
 }
 // the packages a source reaches by static imports ('three' for 'three/examples/…', '@scope/name' whole)
 async function packages(entry) {

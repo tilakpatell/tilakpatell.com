@@ -15,8 +15,8 @@
 //   step(dt, live): what's round the ship (once a second of the scene's
 //     clock, or after REFRESH.moved of flight), then, while there are hunters
 //     (none with reduced motion): a check's soon, a held event, the director,
-//   happen(id, ship, { force, hold, at, side }) → whether it started (or was
-//     kept): unforced, as the director would allow it and only while nothing
+//   happen(id, ship, { force, hold, at, side, species }) → whether it started
+//     (or was kept; `species` a check's kind for a migration: species.js's): unforced, as the director would allow it and only while nothing
 //     holds the director; forced, at once; forced and held (the law's bounty),
 //     past the zone and the calm but after the arrival's minute, a big one
 //     (for a big one) and a full budget, kept (one at most) till then,
@@ -116,6 +116,7 @@ import { byId } from '../universes';
 import { createHere } from './holder';
 import { trafficHere } from './life';
 import { FOLLOW, besideBeacon } from './signals';
+import { WORK, planWork, workPose } from './worksites';
 import { ZONE, systemAt, whereFor, zonesAround } from './zones';
 
 // what's round the ship, gathered again this often (s of the scene's clock) or after this much flight
@@ -191,6 +192,7 @@ export function createSceneEvents(deps) {
     rand,
     budget,
     at: o.at ?? null,
+    species: o.species ?? null,
   });
   // the ctx every player's update is handed: one, set to how things are now
   // each frame (nothing read here: the scene's state isn't made yet)
@@ -234,11 +236,11 @@ export function createSceneEvents(deps) {
     return c;
   };
 
-  const happen = (id, ship, { force = false, hold = false, at = null, side = null } = {}) => {
+  const happen = (id, ship, { force = false, hold = false, at = null, side = null, species = null } = {}) => {
     if (!ship || !playerOf(id)) return false;
     fresh(ship);
     const p = posOf(ship);
-    const o = { force, at, side };
+    const o = { force, at, side, species };
     if (force) {
       if (!hold || !waits(id)) return startOn(id, ship, o);
       held = { id, o, from: p };
@@ -338,6 +340,20 @@ export function createSceneEvents(deps) {
     if (kind === 'remover') return removerSpot(at);
     if (kind === 'tidal') return tidalSpot(at, sectorsNow(), t);
     if (kind === 'eclipse') return eclipseSpot(at);
+    if (kind in WORK) {
+      const sectors = sectorsNow();
+      const kinds = kind === 'salvage' ? ['derelict', 'debris'] : ['station'];
+      const sites = kinds.map((k) => nearestOfKind(sectors.values(), k, at, t)).filter(Boolean);
+      for (const site of sites.sort((a, b) => far(a.at, at) - far(b.at, at))) {
+        const around = zonesAround(sectors, site.at, { t, rowAt });
+        const host = around.find((z) => z.id === site.id && z.what === WORK[kind]);
+        if (!host) continue;
+        const [x, y, z] = host.at;
+        const plan = planWork(kind, { x, y: y + host.reach + 32, z }, [host], solids());
+        if (plan) return out(off(workPose(plan, t, { craft: [], target: [] }).craft, at, 220));
+      }
+      return null;
+    }
     if (kind === 'trader') return traderSpot(at, sectorsNow(), t);
     if (kind === 'derelict') return derelictSpot(at, sectorsNow(), t);
     return besideSystem(at, kind === 'council' ? 'rickmorty' : null);

@@ -63,9 +63,9 @@ import { CAST, perceptionOf } from './cast';
 import { COMBAT, gunOf, WEAPONS } from './combat';
 import { CHALLENGE, disguised } from './disguise';
 import { createFights, FIGHT, fallbackFrom, fightStep, searchOf, searchStep, standOff } from './fight';
-import { offTags } from './layout';
+import { offTags } from '../../../../lib/rooms/layout';
 import { canPass, faceTo, legsOf, placeOf, resetRoutine, routineFor, runRoutine, stepLegs, walkTo } from './routines';
-import { BODY, createBody, lineClear } from './walker';
+import { BODY, createBody, lineClear } from '../../../../lib/rooms/walker';
 
 export const BARKS = Object.freeze({
   seen: Object.freeze(['Contact. Over there.', 'Intruder on the deck.', 'There he is. Cut him off.']),

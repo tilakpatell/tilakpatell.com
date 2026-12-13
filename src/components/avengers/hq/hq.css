@@ -6,7 +6,7 @@
 .hq-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; }
 .hq-canvas[data-on] { opacity: 1; }
 .hq-loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.hq-loading-ring { width: 34px; height: 34px; border: 2px solid rgba(255, 255, 255, 0.15); border-top-color: var(--hq-accent); border-radius: 999px; animation: hq-spin 0.9s linear infinite; }
+.hq-loading-ring { width: 34px; height: 34px; border: 2px solid rgba(255, 255, 255, 0.15); border-top-color: var(--hq-accent); border-radius: 999px; /* a spinner ring, round by nature */ animation: hq-spin 0.9s linear infinite; }
 @keyframes hq-spin { to { transform: rotate(360deg); } }
 
 .hq-overlay { position: absolute; z-index: 4; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.35rem; padding: clamp(1rem, 4vw, 2.5rem); text-align: center; color: #fff; background: radial-gradient(120% 90% at 50% 40%, rgba(4, 7, 12, 0.35), rgba(4, 7, 12, 0.82)); }
@@ -18,9 +18,9 @@
 .hq-overlay-best { margin-top: 0.5rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.6); }
 .hq-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.1rem; max-width: 48ch; margin-top: 0.8rem; font-size: 0.76rem; color: rgba(255, 255, 255, 0.78); }
 .hq-keys li { display: inline-flex; align-items: center; gap: 0.3rem; }
-.hq-keys kbd { min-width: 1.6em; padding: 0.1rem 0.4rem; border: 1px solid rgba(255, 255, 255, 0.35); border-bottom-width: 2px; border-radius: 5px; font: 600 0.7rem/1.4 var(--font-sans); text-align: center; color: #fff; }
+.hq-keys kbd { min-width: 1.6em; padding: 0.1rem 0.4rem; border: 1px solid rgba(255, 255, 255, 0.35); border-bottom-width: 2px; border-radius: min(4px, var(--r-chip)); font: 600 0.7rem/1.4 var(--font-sans); text-align: center; color: #fff; }
 @media (hover: none) and (pointer: coarse) { .hq-keys { display: none; } }
-.hq-stone { display: inline-flex; align-items: center; gap: 0.55rem; margin-top: 0.7rem; padding: 0.45rem 0.85rem; border: 1px solid color-mix(in srgb, var(--glow) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--glow) 14%, rgba(0, 0, 0, 0.4)); font-size: 0.82rem; }
+.hq-stone { display: inline-flex; align-items: center; gap: 0.55rem; margin-top: 0.7rem; padding: 0.45rem 0.85rem; border: 1px solid color-mix(in srgb, var(--glow) 55%, transparent); border-radius: var(--r-panel); background: color-mix(in srgb, var(--glow) 14%, rgba(0, 0, 0, 0.4)); font-size: 0.82rem; }
 .hq-stone .stone-dot { margin: 0; }
 .hq-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.75rem; color: var(--muted); }
 /* a disabled button dims by colour, never by fading (RULES.md, UI 6): for the toys' disabled .btn and,

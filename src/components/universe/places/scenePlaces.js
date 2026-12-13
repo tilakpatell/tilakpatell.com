@@ -13,12 +13,14 @@
 //
 // createScenePlaces({ group, universe, expanse, workers, startAt, toScreen,
 //   prepare, emit, note, device, clock, tags, onPick, frame, makeTags,
+//   (aimTargets(sector, at) also holds the fields round the ship, fieldTargets, where fieldAim() says;
+//   off by default: mining's pace with a jump to a field is the owner's call)
 //   named, label }) → {   (label(row) → the name a tag shows: its own, unless the
 //   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
-//   arrived, held, aim, picked }), pick(px, py, { tanHalf, height }),
+//   arrived, held, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
-//   docked(), resolve(id), fetch(id), find(id), missing(id), park(id, from),
+//   docked(), berth(id) → { station, mouth } | null, resolve(id), fetch(id), find(id), missing(id), park(id, from),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
 //   sector(key), handle, debug, dispose() }
 // handle is { place: find, fetchPlace: fetch, nearby, look }: the page's
@@ -33,7 +35,12 @@
 // is null when there's nothing there).
 // The names: tags (a thunk, the scene's tag box) shows at most budget.tags
 // of them, the gone-to, aimed and picked places first, then the one it's at,
-// then those near the nose within 45,000 ship-lengths (pick.js's tagsFor),
+// then `also`, the scene's own places named the same way (the wonders, a star
+// of the sky the nose is on: [{ id, name, at, reach }], read, never kept),
+// the tag of `ringed`, the light highlighted, clear of its ring and marked as
+// the aim (that one, or the aimed place with no light),
+// then those near the nose within 45,000 ship-lengths (pick.js's tagsFor) while
+// the nose is on none,
 // none while held or not flying. frame() is the scene's { w, h }; onPick(id)
 // is a tag's click. named(ids), if given, hears the ids newly among the names
 // shown (those not shown the time before), once a change and never none: the
@@ -50,29 +57,66 @@ import { AROUND, aimStars, hereZone, orbitingPlace, placesAround } from './aroun
 import { carry, carryFrames, frameOf } from './carry';
 import { dockState } from './dock';
 import { atTime, canonicalPlace } from './ids';
-import { followPark, parkPlace } from './park';
+import { FIELD_KINDS, followPark, parkPlace } from './park';
 import { PICK, pickPlace, tagsFor } from './pick';
 import { LENGTH } from '../scale';
 import { createPlaceTags } from './placeTags';
+import { RING_CLEAR } from '../sky/twinkle';
 import { resolvePlace } from './resolve';
 import { createStationLook } from './stationLook';
+import { mouthOf, stationKindOf } from './stationKit';
+import { areaOf } from '../regionOf';
+import { tradesOf } from '../market/stations';
+
+// (a station's interior seed from its id: FNV-1a, a whole number, the same on every visit)
+const seedOf = (id) => {
+  let h = 2166136261;
+  for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h;
+};
 
 const REFRESH = 0.25; // (seconds of the wall clock between lists of what's near)
 const MOVED = 500; // (or the camera this far since the last)
 const STARS_EVERY = 1; // (seconds between the generated stars the aim takes)
 const FETCHED = 4; // (sectors fetched from the pool kept beside the loaded ones)
+const NONE = Object.freeze([]);
 const smoothstep = (e0, e1, x) => {
   const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return u * u * (3 - 2 * u);
 };
-const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// (a square root, not Math.hypot: asked of every station and row near the ship each frame, where hypot's guard
+// against overflow costs several times as much and no distance on the map comes near it)
+const len = (a, b) => {
+  const dx = a[0] - b[0];
+  const dy = a[1] - b[1];
+  const dz = a[2] - b[2];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+};
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name }) {
+// the asteroid and ice fields among the rows round the ship, as J's targets: generated ones weighed exactly as
+// aim.js weighs a system round the ship (no `seen`: as bright as it is near), no more, so beside a system as
+// near it takes the aim only where the nose is truer on it (a jump to one comes out at park.js's field edge)
+export const fieldTargets = (rows) => rows.filter((r) => FIELD_KINDS.has(r.src?.row?.kind) && r.at).map((r) => ({ id: r.id, at: r.at, reach: r.reach ?? null, gen: true }));
+
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false }) {
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
   let budget = universeBudget(device, 0);
-  const look3 = createStationLook(group, { prepare });
+  const look3 = createStationLook(group, { prepare, tier: device.tier });
+  // (a station's look by its id, as its market reads its area and type: made once a station, the few hundred of a flight)
+  const kinds = new Map();
+  let dressed = undefined; // (debug.lookAs's: every station as one model, or null as the built one)
+  const kindOf = (id) => {
+    let k = kinds.get(id);
+    if (!k) {
+      const at = parseSpaceId(id);
+      k = stationKindOf({ id }, areaOf(at ? [at.sx, at.sy, at.sz] : [0, 0, 0]));
+      if (kinds.size > 512) kinds.clear();
+      kinds.set(id, k);
+    }
+    return dressed === undefined ? k : dressed && { ...k, ...dressed };
+  };
   const v = new THREE.Vector3();
   const cam = [0, 0, 0];
   const listedAt = [NaN, NaN, NaN];
@@ -83,6 +127,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   let lastT = null;
   let here = null;
   let docked = null;
+  let berthed = null; // ({ id, value }: the last station's berth asked for)
   let frames = [];
   let drawn = []; // ({ id, at, size, grow }: the stations in view)
   let solidList = [];
@@ -92,6 +137,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   const fetched = new Map();
   const asking = new Map();
   let starList = [];
+  let fieldAims = []; // (the asteroid and ice fields round the ship, J's to aim at: fieldTargets)
   let starsWhen = -Infinity;
   let aimList = null;
   let aimKey = null;
@@ -122,7 +168,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     tagged = list.map((r) => r.id);
     if (fresh.length) named?.(fresh);
   };
-  const showTags = (ship, nose, focus) => {
+  const showTags = (ship, nose, focus, also = NONE, ringed = null) => {
     const view = tagsNow();
     if (!view) return;
     if (!ship) {
@@ -130,10 +176,12 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       return view.show([], frame());
     }
     const list = [];
-    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, max: budget.tags, cone: NAME_CONE, far: TAG_FAR })) {
+    // (the nose on one, only it is named by the nose, as the scene names its worlds then: aim.js's nameShows)
+    const aimed = ringed ?? focus[1] ?? null;
+    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, also, max: budget.tags, cone: aimed === null ? NAME_CONE : undefined, far: TAG_FAR })) {
       const p = toScreen(r.at[0], r.at[1], r.at[2], pt);
       if (!(p.z > PICK.near)) continue; // (behind the camera, or at it)
-      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y });
+      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y, r: r.id === ringed ? RING_CLEAR : undefined, aim: r.id === aimed });
     }
     tell(view.show(list, frame()));
   };
@@ -214,9 +262,18 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       for (const st of s.stations ?? []) {
         const sys = s.systems?.[st.i];
         if (!sys) continue;
-        const d = len(cam, sys.at);
-        if (d >= sys.reach) continue;
-        drawn.push({ id: st.id, at: st.at, size: st.size, grow: smoothstep(sys.reach, 0.85 * sys.reach, d), d });
+        // (most stations are of systems far off: told by the squares, before any root)
+        const dx = cam[0] - sys.at[0];
+        const dy = cam[1] - sys.at[1];
+        const dz = cam[2] - sys.at[2];
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (!(d2 < sys.reach * sys.reach)) continue;
+        const d = Math.sqrt(d2);
+        const ex = cam[0] - st.at[0];
+        const ey = cam[1] - st.at[1];
+        const ez = cam[2] - st.at[2];
+        const dist = Math.sqrt(ex * ex + ey * ey + ez * ez); // (the camera's from the station: which cut it's drawn with)
+        drawn.push({ id: st.id, at: st.at, size: st.size, grow: smoothstep(sys.reach, 0.85 * sys.reach, d), d, kind: kindOf(st.id), dist });
       }
     }
     drawn.sort((a, b) => a.d - b.d);
@@ -235,7 +292,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     get budget() {
       return budget;
     },
-    update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, aim = null, picked = null }) {
+    update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, aim = null, picked = null, also = NONE, ringed = null }) {
       sectorsMemo = null;
       if (!started) {
         started = true;
@@ -265,6 +322,8 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         listedAt[0] = cam[0];
         listedAt[1] = cam[1];
         listedAt[2] = cam[2];
+        fieldAims = fieldTargets(rows);
+        aimList = null;
       }
       if (wall - starsWhen >= STARS_EVERY) {
         starList = aimStars(sectors(), cam, { max: 2000 });
@@ -318,7 +377,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         }
       }
       frames = carryFrames(frames, frameOf(rows, { here, going }), dt);
-      if (!held) showTags(ship, nose, [going, aim, picked]);
+      if (!held) showTags(ship, nose, [going, aim, picked], also, ringed);
     },
     // a click on the flight: the place under it, where it shows (a far thing as much as a near one)
     pick: (px, py, opts) => (flyingNow && toScreen ? pickPlace(rows, toScreen, px, py, opts) : null),
@@ -333,6 +392,22 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     solids: () => solidList,
     here: () => (here ? { id: here, place: rowOf(here)?.place ?? null } : null),
     docked: () => docked,
+    // a station's berth (lane 3's dock, dockScene.js): its name, size, seed, family and type, and
+    // the mouth its bay opens at, in the map's space; null for anything without a mouth (kept a
+    // station: it's asked every frame you're parked by one)
+    berth(id) {
+      if (berthed?.id === id) return berthed.value;
+      let st = null;
+      for (const s of sectors().values()) for (const x of s.stations ?? []) if (x.id === id) st = x;
+      const kind = st ? kindOf(id) : null;
+      const mouth = kind?.model ? mouthOf(kind, st.at, st.size) : null;
+      // (and what it sells, its stalls' goods: market/stations.js's tradesOf, as its market has it)
+      const at = mouth ? parseSpaceId(id) : null;
+      const sells = mouth ? tradesOf(kind.type, areaOf(at ? [at.sx, at.sy, at.sz] : [0, 0, 0])).sells : [];
+      const value = mouth ? { station: { id, name: st.name, size: st.size, seed: seedOf(id), type: kind.type, family: kind.family, sells }, mouth } : null;
+      berthed = { id, value };
+      return value;
+    },
     resolve,
     fetch,
     find,
@@ -353,10 +428,11 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     // the hand-made places, then (in the main map, not the Curve) the
     // generated stars, as one array kept until the stars refresh
     aimTargets(sector, at) {
-      const key = `${sector}|${at}`;
+      const fields = fieldAim(); // (off unless the scene says: scene.js's JUMP_TO_FIELDS, pacing's call)
+      const key = `${sector}|${at}|${fields}`;
       if (aimList && aimKey === key) return aimList;
       const base = handMadeTargets(sector, at);
-      aimList = sector === 'main' ? [...base, ...starList] : base;
+      aimList = sector === 'main' ? [...base, ...starList, ...(fields ? fieldAims : [])] : base;
       aimKey = key;
       return aimList;
     },
@@ -372,8 +448,15 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       },
       stations() {
         const all = [];
-        for (const s of sectors().values()) for (const st of s.stations ?? []) all.push({ id: st.id, name: st.name, at: st.at, size: st.size, d: len(cam, st.at) });
+        for (const s of sectors().values()) for (const st of s.stations ?? []) all.push({ id: st.id, name: st.name, at: st.at, size: st.size, d: len(cam, st.at), model: kindOf(st.id)?.model ?? 'built', mouth: mouthOf(kindOf(st.id), st.at, st.size) });
         return all.sort((a, b) => a.d - b.d).slice(0, 20);
+      },
+      drawn: () => look3.drawn, // (the stations each model's cut drew last frame, by file)
+      lit: () => look3.lit, // (the mouths lit last frame)
+      held: () => look3.held, // (the models' cuts held, and their maps' MB on the chip)
+      // (every station drawn as one model, 'st-<family>-<archetype>'; 'built' as the built station; null as its own)
+      lookAs(model) {
+        dressed = model === 'built' ? null : model ? { model, family: model.split('-')[1], archetype: model.split('-').slice(2).join('-') } : undefined;
       },
     },
     toScreen,

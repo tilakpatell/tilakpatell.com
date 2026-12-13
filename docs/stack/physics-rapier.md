@@ -14,6 +14,7 @@ The rest of the site reaches it through `src/lib/physics/`:
 
 - `src/components/universe/landings/physics.js` and `src/components/universe/landings/bodies.js`: landings on the universe map.
 - `src/components/universe/footScene.js`: walking on a landed planet.
+- `scripts/lib/tiffin-binbake.mjs`, run by `scripts/tiffin-bins-bake.mjs`: offline, never in a visit. It settles the Tiffin Room's ingredient pans (hull colliders dropped into a trimesh pan, the world ten times their size, 240 Hz with continuous collision) and writes the poses to `src/components/dickansh/tiffin/binsettle.json`, which the game reads. It loads `world.js` through Vite's SSR loader so the binary is found as it is in the browser.
 
 ## How the site uses it
 

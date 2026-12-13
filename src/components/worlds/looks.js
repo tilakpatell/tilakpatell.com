@@ -41,6 +41,7 @@ export const LOOK_FOLDERS = [
   { folder: 'universe/shipyard', routes: ['/universe'] },
   { folder: 'galaxy', routes: ['/galaxy'] },
   { folder: 'galaxy/surface', routes: ['/galaxy/endor/surface'] },
+  { folder: 'curve', routes: ['/curve'] },
   { folder: 'expanse/flight', routes: ['/fly'] }, // planet flight (scripts/flight-island.mjs removes this row)
   { folder: 'deathstar', routes: ['/deathstar'] },
   { folder: 'deathstar/inside', routes: ['/deathstar/inside'] },
@@ -63,9 +64,6 @@ export const LOOK_FOLDERS = [
   { folder: 'cybertron/rollout', routes: ['/cybertron'] },
   { folder: 'avengers/world', routes: ['/avengers'] },
   { folder: 'avengers/hq', routes: ['/avengers'] },
-  { folder: 'invincible/world', routes: ['/invincible'] },
-  { folder: 'invincible/thinkmark', routes: ['/invincible'] },
-  { folder: 'invincible/viewer', routes: ['/invincible'] },
   { folder: 'rickmorty', routes: ['/c-137'] },
   { folder: 'rickmorty/world', routes: ['/c-137'] },
   { folder: 'rickmorty/citadel', routes: ['/c-137/citadel'] },

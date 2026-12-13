@@ -40,6 +40,30 @@ describe('the fleet that keeps the hyperspace gate, drawn', () => {
     expect(fleet.mount(model())).toBe(false); // (once)
   });
 
+  it('shows its instances only once their shaders are made, so the gate coming into view stops no frame', async () => {
+    const fleet = buildGateFleet(R);
+    let done;
+    const asked = [];
+    const warm = (root) => {
+      asked.push(root);
+      return new Promise((ok) => (done = ok));
+    };
+    expect(fleet.mount(model(), { warm })).toBe(true);
+    expect(parts(fleet)).toHaveLength(0);
+    expect(asked).toHaveLength(1);
+    expect(asked[0].children.filter((o) => o.isInstancedMesh)).toHaveLength(4); // (its three parts and the arrivals’ light)
+    fleet.update(2); // (and kept placed meanwhile)
+    done();
+    await new Promise((ok) => setTimeout(ok, 0));
+    expect(parts(fleet)).toHaveLength(3);
+    expect(streaks(fleet)).toBeTruthy();
+    // a warm that fails still shows it, as it would have been
+    const other = buildGateFleet(R);
+    other.mount(model(), { warm: () => Promise.reject(new Error('lost')) });
+    await new Promise((ok) => setTimeout(ok, 0));
+    expect(parts(other)).toHaveLength(3);
+  });
+
   it('holds its station ships where the plan has them, each its own length, clear of the way through', () => {
     const fleet = buildGateFleet(R);
     fleet.mount(model());

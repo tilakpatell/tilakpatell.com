@@ -105,6 +105,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
   const crew = createCrew();
   const held = { up: 0, down: 0, left: 0, right: 0, stepL: 0, stepR: 0, run: 0, jump: 0 };
   const jump = createJump(); // (Space as a press: once a press, not again on every landing)
+  let padJump = false;
   const stickAt = { x: 0, y: 0 };
   // the floor being walked: the hall's, until start() is given another
   const home = { name: 'talkies', group: hall, plan: HALL, fill: FILL };
@@ -236,7 +237,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
   };
   const keyDown = onKey(true);
   const keyUp = onKey(false);
-  const letGo = () => Object.keys(held).forEach((k) => (held[k] = 0));
+  const letGo = () => { Object.keys(held).forEach((k) => (held[k] = 0)); padJump = false; };
 
   // you, your tub and your light are on the floor you walk; the others are the hall's
   const onto = () => {
@@ -330,6 +331,9 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
     stick(x, y) {
       stickAt.x = x;
       stickAt.y = y;
+    },
+    jump(down) {
+      padJump = Boolean(down);
     },
     munch() {
       if (on && munching <= 0) munching = MUNCH;
@@ -454,7 +458,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
     },
     update(dt, t) {
       if (!on) return;
-      jump.hold(!sat && held.jump === 1);
+      jump.hold(!sat && (held.jump === 1 || padJump));
       const input = {
         move: Math.max(-1, Math.min(1, held.up - held.down + stickAt.y)),
         turn: Math.max(-1, Math.min(1, held.right - held.left + stickAt.x)),

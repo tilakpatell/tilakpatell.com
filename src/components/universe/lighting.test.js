@@ -158,7 +158,10 @@ describe('the worlds in their stars’ light', () => {
     expect(worldShare(from(ember.full * 1.25), ember)).toBeCloseTo(0.64, 9);
     expect(worldShare(from(ember.full * 9), ember)).toBe(WORLD_LIGHT.least);
     expect(WORLD_LIGHT.least).toBeCloseTo(FLOOR / KEY, 12);
-    const glow = GLOWS[0];
+    // (no neighbourhood is lit by a glow now: every world has a sun, 2026-12-06; a black hole's disk is a glow still)
+    expect(GLOWS).toEqual([]);
+    const glow = HOLES[0];
+    expect(glow.glow).toBe(true);
     expect(worldShare([glow.at[0] + 100, glow.at[1], glow.at[2]], glow)).toBe(1);
     expect(worldShare([0, 0, 0], null)).toBe(0);
   });
@@ -166,7 +169,7 @@ describe('the worlds in their stars’ light', () => {
     expect(litBy(POSITIONS.home).id).toBe('sun');
     expect(litBy(POSITIONS.marvel).id).toBe('ember');
     expect(litBy(POSITIONS.middleearth).id).toBe('vesper');
-    expect(litBy(POSITIONS.starwars).glow).toBe(true); // (the gate is no world: it keeps the Maelstrom's glare)
+    expect(litBy(POSITIONS.starwars).id).toBe('lodestar'); // (the gate goes round the sun the Maelstrom's glare came from)
     expect(litBy([30 * 120000, 0, -22 * 120000])).toBeNull();
   });
   it('every light has a full distance inside its reach', () => {

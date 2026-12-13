@@ -65,9 +65,11 @@ export const courtyardTitle = (time) => `A courtyard ${TIMES[time]?.when ?? TIME
 //   lamps    how lit the lamps and diyas are (0 to 1; nobody burns oil at noon)
 //   cloud    [cover 0 to 1, lit colour, shaded colour]
 //   bloom    the glow of what is brighter than white, against the look's own
-//            (./look.js): [its strength, times; its threshold, added]. Wide
-//            and soft after dark, when the lamps and the notes are the
-//            light; nearly off under a noon sun, where white stone would burn
+//            (./look.js): [its strength, times; its threshold, added]. A
+//            little wider after dark, when the lamps and the notes are the
+//            light, but never with the line lowered (a lamp glows because
+//            it is hot, and a lowered line blooms the stone round it too);
+//            nearly off under a noon sun, where white stone would burn
 //   env      how much of the sky the lacquer, brass and water reflect
 //   wet      rain on the paving (0 to 1)
 //   weather  what is in the air: 'rain', 'petals', 'fireflies', 'birds'
@@ -178,7 +180,7 @@ export const SKIES = {
     rings: 1.3,
     lamps: 1,
     env: 1.6,
-    bloom: [1.25, -0.04],
+    bloom: [1.2, 0],
     cloud: [0.18, '#c4604a', '#231b3a'],
     weather: ['fireflies'],
   }),
@@ -195,7 +197,7 @@ export const SKIES = {
     rings: 1.5,
     lamps: 1,
     env: 2,
-    bloom: [1.4, -0.06],
+    bloom: [1.27, 0],
     cloud: [0.1, '#3a4270', '#0a0c1c'],
     weather: ['fireflies'],
   }),
@@ -212,7 +214,7 @@ export const SKIES = {
     rings: 1.7,
     lamps: 0.9,
     env: 2,
-    bloom: [1.5, -0.08],
+    bloom: [1.33, 0],
     cloud: [0.06, '#2c3258', '#07080f'],
     weather: ['fireflies'],
   }),
@@ -229,7 +231,7 @@ export const SKIES = {
     fog: ['#7a848e', 24, 420],
     rings: 0,
     lamps: 0.75,
-    bloom: [0.9, -0.01],
+    bloom: [0.9, 0],
     cloud: [1, '#8d97a4', '#333b48'],
     wet: 1,
     weather: ['rain'],

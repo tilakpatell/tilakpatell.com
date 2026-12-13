@@ -10,10 +10,8 @@ const flags = (m) => Object.fromEntries(FLAGS.map((k) => [k, m[k]]));
 const make = (P) => {
   const parent = new THREE.Group();
   const fx = P.createPowerFx(parent);
-  fx.torpedoes([{ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: -3 }, { x: 1, y: 0, z: 0, vx: 1, vy: 0, vz: 0 }]);
   fx.beam({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -5 });
   fx.magnet({ x: 0, y: 1, z: 0 }, 0.6);
-  fx.crystal({ x: 0, y: -1, z: 0 }, 0.5);
   fx.shock({ x: 2, y: 0, z: 0 }, 3);
   for (let i = 0; i < 4; i++) fx.update(0.05);
   return { parent, fx };

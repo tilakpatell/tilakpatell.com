@@ -28,6 +28,7 @@ import { looks } from './looks';
 import { METRE } from '../../universe/foot';
 import { breathe } from '../../../lib/three/gait';
 import { NO_CALLS, seedOf } from '../../../lib/three/figureCalls';
+import { boundFigure } from '../../../lib/three/figureBounds';
 import { EVERYONE } from '../../rickmorty/wardrobe/looks';
 import { CREW, cutsOf, faceOf, figureLoaderFor, fileOf } from './crewList';
 import { cloneModel, loadGlb } from './placer';
@@ -41,6 +42,13 @@ export { CREW, figureLoaderFor, fileOf };
 const DRESSED = new Set(EVERYONE);
 
 const UP = new THREE.Vector3(0, 1, 0);
+// A figure's skinned meshes are culled as one sphere round the whole figure
+// (lib/three/figureBounds.js): centred at its middle, out to its height and
+// a fifth more with 2.5 m over, room for a roll, a leap or a fall away from
+// where it stands. Before this every figure of a world was drawn every
+// frame wherever the camera looked, and into each of the sun's cascades:
+// Geonosis at low drew 700,000 triangles of people, most of them behind you.
+export const figureSphere = (tall) => ({ centre: [0, (tall * METRE) / 2, 0], radius: (tall * 1.2 + 2.5) * METRE });
 const _q = new THREE.Quaternion();
 
 // a kind its loader refuses (an own rig whose pack isn't built yet): skipped,
@@ -91,6 +99,21 @@ export async function crewFigure(kind, i = 0) {
   model.traverse((o) => {
     if (o.isMesh) o.castShadow = !o.userData.noShadow; // (a 2017 figure's small parts: none)
   });
+  // (and drawn only where it is in view; a cut swapped on later brings new
+  // meshes, bounded as its old ones go: `rebound`, each step)
+  const sphere = figureSphere(c.tall);
+  const firstSkinned = () => {
+    let found = null;
+    model.traverse((o) => (found ??= o.isSkinnedMesh ? o : null));
+    return found;
+  };
+  boundFigure(model, sphere);
+  let bounded = firstSkinned();
+  const rebound = () => {
+    if (bounded?.parent) return;
+    boundFigure(model, sphere);
+    bounded = firstSkinned();
+  };
   // (a 2017 figure in the game's own surface shader on the node renderer:
   // its pack's recipes, by the file it is; crewSurface.js)
   const file = fileOf(c);
@@ -113,6 +136,7 @@ export async function crewFigure(kind, i = 0) {
     skeleton: fig.skeleton ?? null,
     clips: fig.clips ?? null,
     update(dt, move, motion = null) {
+      rebound();
       // (the figure reads its motion in the units it stands in, under this
       // group: metres over the group's scale, which is the map's units over
       // the caller's own scale)

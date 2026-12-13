@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EVENTS } from '../director';
 import { MAW } from '../maw';
 import { noseOf } from '../ship';
@@ -13,13 +13,6 @@ import { zonesAround } from './zones';
 // rocks, its traffic and its state: the shields drained in a storm front as
 // lane 4a's storms drain them, the comet's pass and its ice, and the pull
 // of a black hole.
-
-// (a canvas to paint the storm's streaks on, in node: the test only needs it to take the calls)
-beforeAll(() => {
-  const g = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, save() {}, restore() {}, translate() {}, scale() {} };
-  vi.stubGlobal('document', { createElement: () => ({ getContext: () => g }) });
-});
-afterAll(() => vi.unstubAllGlobals());
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const seeded = (seed = 21) => () => {
@@ -118,6 +111,22 @@ describe('an ion storm front, played', () => {
     r.run(1);
     expect(r.st.static).toBe(0);
     expect(r.st.shield).toBeCloseTo(96, 6);
+  });
+
+  it('comes into sight before reaching the ship and dims as its trailing edge recedes', () => {
+    const r = rig();
+    r.p.start('stormfront', r.st.ship, r.ctx());
+    const opacity = r.shown()[0].material.uniforms.uPresence;
+    expect(opacity.value).toBe(0);
+    r.run(1);
+    expect(opacity.value).toBeGreaterThan(0);
+    expect(opacity.value).toBeLessThan(1);
+    const front = r.p.front();
+    let end = 0;
+    while (!stormPast(front, end, [r.st.ship.x, r.st.ship.y, r.st.ship.z])) end += DT;
+    r.run(end - 2);
+    expect(opacity.value).toBeGreaterThan(0);
+    expect(opacity.value).toBeLessThan(1);
   });
 
   it('is let go once it’s swept past you, its look hidden', () => {

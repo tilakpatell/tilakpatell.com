@@ -16,23 +16,23 @@
 .ro-hud { color: var(--ro-ink); }
 .ro-hud { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; align-content: start; gap: 0.75rem; padding: clamp(0.6rem, 0.4rem + 1vw, 1.1rem); font-family: var(--ro-font); letter-spacing: 0.06em; }
 .ro-hud[hidden] { display: none; }
-.ro-hud-left { display: grid; gap: 0.45rem; justify-items: start; justify-self: start; padding: 0.5rem 0.6rem; border: 1px solid var(--ro-line); border-radius: 12px; background: var(--ro-glass); }
+.ro-hud-left { display: grid; gap: 0.45rem; justify-items: start; justify-self: start; padding: 0.5rem 0.6rem; border: 1px solid var(--ro-line); border-radius: var(--r-panel); background: var(--ro-glass); }
 .ro-hud-centre { display: grid; gap: 0.35rem; justify-items: center; text-align: center; }
-.ro-hud-right { display: grid; justify-items: end; justify-self: end; margin-right: 5.2rem; padding: 0.4rem 0.6rem; border: 1px solid var(--ro-line); border-radius: 12px; background: var(--ro-glass); }
+.ro-hud-right { display: grid; justify-items: end; justify-self: end; margin-right: 5.2rem; padding: 0.4rem 0.6rem; border: 1px solid var(--ro-line); border-radius: var(--r-panel); background: var(--ro-glass); }
 .ro-shields { display: flex; gap: 0.3rem; }
 .ro-shields span { display: grid; place-items: center; width: clamp(20px, 1.2rem + 0.6vw, 28px); height: clamp(20px, 1.2rem + 0.6vw, 28px); color: rgba(255, 255, 255, 0.18); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); transition: color 0.2s ease, transform 0.25s var(--ease-spring); }
 .ro-shields span[data-on] { color: #ff3b4e; }
 .ro-shields svg { width: 100%; height: 100%; }
 .ro-energon { display: grid; gap: 0.2rem; width: clamp(120px, 6rem + 8vw, 220px); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #c4f1ff; }
 .ro-energon .g3-meter { height: 9px; box-shadow: inset 0 0 0 1px rgba(63, 210, 255, 0.4), 0 0 12px rgba(63, 210, 255, 0.25); }
-.ro-mode { display: inline-flex; align-items: baseline; gap: 0.5rem; padding: 0.22rem 0.55rem; border: 1px solid var(--ro-line); border-radius: 8px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--ro-cyan); }
+.ro-mode { display: inline-flex; align-items: baseline; gap: 0.5rem; padding: 0.22rem 0.55rem; border: 1px solid var(--ro-line); border-radius: var(--r-panel); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--ro-cyan); }
 .ro-mode[data-mode='robot'] { color: var(--ro-hot); border-color: rgba(255, 176, 58, 0.5); }
 .ro-mode small { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0; color: rgba(255, 255, 255, 0.82); }
-.ro-stage, .ro-boss { display: grid; gap: 0.3rem; width: min(100%, 320px); padding: 0.4rem 0.7rem 0.5rem; border: 1px solid var(--ro-line); border-radius: 12px; background: var(--ro-glass); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+.ro-stage, .ro-boss { display: grid; gap: 0.3rem; width: min(100%, 320px); padding: 0.4rem 0.7rem 0.5rem; border: 1px solid var(--ro-line); border-radius: var(--r-panel); background: var(--ro-glass); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
 .ro-boss { color: #ff9aa8; }
 .ro-boss span { font-size: 0.9rem; font-weight: 800; letter-spacing: 0.12em; text-shadow: 0 0 16px rgba(255, 58, 90, 0.7); }
 .ro-boss .g3-meter { height: 10px; }
-.ro-wall { margin-top: 0.3rem; padding: 0.3rem 0.7rem; border-radius: 4px; background: rgba(255, 176, 58, 0.92); color: #05070c; font: 700 clamp(0.72rem, 0.56rem + 0.4vw, 0.85rem)/1.2 var(--ro-font); letter-spacing: 0.04em; text-shadow: none; animation: ro-pulse 0.9s ease-in-out infinite alternate; }
+.ro-wall { margin-top: 0.3rem; padding: 0.3rem 0.7rem; border-radius: var(--r-chip); background: rgba(255, 176, 58, 0.92); color: #05070c; font: 700 clamp(0.72rem, 0.56rem + 0.4vw, 0.85rem)/1.2 var(--ro-font); letter-spacing: 0.04em; text-shadow: none; animation: ro-pulse 0.9s ease-in-out infinite alternate; }
 .ro-wall[data-kind='gap'] { background: rgba(127, 216, 255, 0.92); }
 .ro-wall[hidden] { display: none; }
 @keyframes ro-pulse { from { opacity: 0.75; } to { opacity: 1; } }
@@ -63,7 +63,7 @@
 .ro-screen .g3-tool { background: var(--ro-glass); }
 
 /* the garage: pick an Autobot, a difficulty, a stage */
-.ro-card { display: grid; justify-items: center; width: min(100%, 38rem); padding: clamp(0.8rem, 0.5rem + 1.4vw, 1.4rem); border: 1px solid var(--ro-line); border-radius: 16px; background: rgba(5, 9, 18, 0.74); }
+.ro-card { display: grid; justify-items: center; width: min(100%, 38rem); padding: clamp(0.8rem, 0.5rem + 1.4vw, 1.4rem); border: 1px solid var(--ro-line); border-radius: var(--r-card); background: rgba(5, 9, 18, 0.74); }
 .ro-title { font: 800 clamp(1.5rem, 1rem + 2.4vw, 2.6rem)/1.05 var(--ro-font); letter-spacing: 0.08em; text-transform: uppercase; background: linear-gradient(180deg, #ffffff 0%, #c9d1dc 44%, #6b7686 54%, #e6ebf1 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5)); }
 .ro-sub { margin-top: 0.6rem; max-width: 44ch; font-size: 0.9rem; line-height: 1.5; color: rgba(255, 255, 255, 0.82); }
 .ro-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; width: 100%; margin-top: 1rem; }

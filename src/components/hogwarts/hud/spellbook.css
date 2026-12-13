@@ -12,7 +12,7 @@
   padding: 0.3rem 0.9rem;
   border: 1px solid transparent;
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--r-btn) var(--r-btn) 0 0;
   background: none;
   color: #5b4632;
   font: 700 0.9rem/1 Cinzel, Georgia, serif;
@@ -53,7 +53,7 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.6rem 0.7rem;
-  border-radius: 8px;
+  border-radius: var(--r-row);
   border-left: 4px solid var(--spell, #5b4632);
   background: rgb(246 236 210 / 0.85);
 }

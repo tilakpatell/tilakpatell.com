@@ -15,11 +15,20 @@
 // of its sides (`wings`), the jets under them light (`jets`), it lifts off
 // the road (`lift`), and the view cuts outside to watch it climb for space
 // with Hank after it (`cut`).
+//
+// `cruise`: where a launch that gets there with the universe still being
+// made behind it flies on, for as long as that takes (CRUISE_MOST at the
+// most), instead of flashing onto a loading card: the Falcon and the X-wing
+// inside the tunnel, once it has snapped round them; the cruiser through its
+// portal, down the flume to the far mouth. The launch's time stands there
+// while everything that moves by the clock (the tunnel, the swirl, the
+// shudder) goes on; then on to the flash. The RV's long drive is wait
+// enough, and has none.
 
 export const PLANS = {
-  falcon: { spool: 1000, peak: 3050, end: 3700 },
-  xwing: { spool: 800, peak: 2850, end: 3500 },
-  cruiser: { spool: 1500, peak: 3300, end: 3950 },
+  falcon: { spool: 1000, peak: 3050, end: 3700, cruise: 2520 },
+  xwing: { spool: 800, peak: 2850, end: 3500, cruise: 2360 },
+  cruiser: { spool: 1500, peak: 3300, end: 3950, cruise: 2900 },
   rv: { spool: 1100, wings: 3800, jets: 5700, lift: 7900, cut: 9300, peak: 12600, end: 13350 },
 };
 
@@ -40,9 +49,25 @@ export function phaseAt(p, t) {
   return { name: 'done', k: 1 };
 }
 
-// Skipping: on to just before the flash (never back, never past it).
+// Skipping: on to just before the flash (never back, never past it); with
+// the universe still being made (`cruise`), on to the cruise instead, where
+// there is one, to fly on there rather than flash onto a loading card.
 export const LEAD = 350;
-export const skipTo = (p, t) => Math.max(t, p.peak - LEAD);
+export const skipTo = (p, t, { cruise = false } = {}) => Math.max(t, cruise && p.cruise != null ? p.cruise : p.peak - LEAD);
+
+// How much longer a cruise begun at `since` (ms) goes on at `now`: none once
+// the universe is made, and none past CRUISE_MOST (the arrival's card, with
+// its bar and its way in anyway, takes over then).
+export const CRUISE_MOST = 20000;
+export const cruiseLeft = ({ since, now, made }) => (made ? 0 : Math.max(0, CRUISE_MOST - Math.max(0, now - since)));
+
+// How often the cockpit draws in a cruise (in display beats): while its
+// frames come on time, as often as it did; once they're held up (the gap
+// between them half a beat past what was asked, the chip saturated), a beat
+// less often, down to every CRUISE_CADENCE-th, so the universe being made
+// underneath, what the cruise waits on, has the chip between.
+export const CRUISE_CADENCE = 4;
+export const cruiseCadence = (gap, beat, cadence) => (gap > (cadence + 0.5) * beat ? Math.min(CRUISE_CADENCE, cadence + 1) : cadence);
 
 // The flash: up hard in the last moments before the peak, gone by the end.
 export function flashAt(p, t) {

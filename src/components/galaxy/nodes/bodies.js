@@ -39,7 +39,7 @@ import { shieldFrag, surfaceFrag } from './bodyShaders';
 import { createAtmosphere, stepsFor } from '../../../lib/three/atmosphereNodes';
 import { detailLevel } from '../../../lib/detail';
 import { loadScan, scanOf } from '../surface/nodes/kit';
-import { forgetTexture, loadTexture } from '../../../lib/three/textures';
+import { anisotropyFor, forgetTexture, loadTexture } from '../../../lib/three/textures';
 import PLANET_SKINS from '../../../data/planetSkins.json';
 import { ORBIT_SKIN, skinBytes, skinFile, skinMixAt, skinRelief } from '../bodySkin';
 import { CHARTED_LOOKS } from '../charted/looks';
@@ -300,11 +300,14 @@ const blanks = () => {
   return blank;
 };
 // an orbit map's colour or relief as a texture: round the planet, not over
-// the poles, mipmapped, as the painted skins' are
+// the poles, mipmapped, as the painted skins' are, and filtered across as the
+// tier's maps are (anisotropy: toward its limb, where a sphere's ground is seen
+// edge-on, it went soft at one)
 const orbitTexture = (bytes, { width, height }, colorSpace) => {
   const t = new THREE.DataTexture(bytes, width, height);
   t.colorSpace = colorSpace;
   t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = anisotropyFor(16);
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;

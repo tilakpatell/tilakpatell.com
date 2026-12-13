@@ -38,4 +38,11 @@ describe('what C-137 keeps between visits', () => {
     expect(saved(store({ [ROY]: { best: 61.7 } })).readBest()).toBe(61);
     expect(saved(store()).readBest()).toBe(null);
   });
+
+  it('keeps a game’s best for the arcade’s board, as ./arcadeBests.js keeps it', () => {
+    const s = store();
+    expect(saved(s).keepBest('chase', 33.33)).toMatchObject({ kept: true, best: 33.3 });
+    expect(saved(s).keepBest('chase', 40)).toMatchObject({ kept: false, best: 33.3 });
+    expect(s.get('tp-c137-arcade')).toEqual({ chase: 33.3 });
+  });
 });

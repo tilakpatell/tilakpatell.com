@@ -18,6 +18,15 @@ describe('makeSpace', () => {
     // a pebble doesn't count
     expect(space.openness(300, 0, -230)).toBeGreaterThan(0.5);
   });
+  it('shuts the drive round a black hole from a little past its point of no return, not from where it parks', () => {
+    // (holes.js's solid: parked at out to its reach, the drive down from its `drive`)
+    const hole = { id: 'maw', at: [1000, 0, 0], r: 60, reach: 360, drive: 220, swallow: true, goal: true };
+    const sp = makeSpace([planet, hole]);
+    expect(sp.openness(1000 - 230, 0, 0)).toBe(0);
+    expect(sp.openness(1000 - 300, 0, 0)).toBeGreaterThan(0);
+    expect(sp.openness(1000 - 360, 0, 0)).toBeGreaterThan(0.5);
+    expect(sp.goals.maw).toBe(hole);
+  });
   it('is open: 2,400 out to its edge, and the sublight drive up to 120 out in it', () => {
     expect(EDGE).toBe(2400);
     expect(PULSE).toBe(120);

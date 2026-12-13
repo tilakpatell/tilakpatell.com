@@ -401,3 +401,54 @@ describe('the mip bias following the scale (lane N2)', () => {
     setMipBias(0);
   });
 });
+
+describe('tune (a module’s own pace)', () => {
+  it('hands a module’s pace to the pace, and null for the one it was made with', () => {
+    const pace = { ...createPace(), tune: vi.fn() };
+    const q = createQuality({ tier: 'high', pace });
+    q.tune({ target: 1000 / 60 });
+    expect(pace.tune).toHaveBeenLastCalledWith({ target: 1000 / 60 });
+    q.tune();
+    expect(pace.tune).toHaveBeenLastCalledWith(null);
+  });
+
+  it('climbs back with a tuned pace that may, from a pace made never to', () => {
+    const q = createQuality({ tier: 'high', pace: createPace({ climb: false }) });
+    q.tune({ target: 1000 / 60, strikes: 2, climb: true });
+    let t = 1000;
+    const feed = (count, ms) => {
+      const levels = [];
+      for (let i = 0; i < count; i++) {
+        t += ms;
+        const l = q.frame(t);
+        if (l !== null) levels.push(l);
+      }
+      return levels;
+    };
+    feed(121, 16.7);
+    expect(feed(40, 33.4)).toEqual([1]);
+    expect(feed(300, 16.7)).toEqual([0]);
+  });
+});
+
+describe('holds asked for while one is going', () => {
+  it('keep the longer: a short one never cuts a world’s warm-up short, and a longer one runs on past a short one', () => {
+    const levels = [];
+    const q = createQuality({ tier: 'high', pace: fakePace([1, 1, 1, 1, 1, 1, 1, 1]) });
+    q.hold(3000);
+    q.hold(300); // (before its first frame)
+    expect(q.frame(1000)).toBe(null); // (the 3 s run from here)
+    q.hold(300);
+    expect(q.frame(2000)).toBe(null);
+    q.hold(300);
+    expect(q.frame(3900)).toBe(null);
+    levels.push(q.frame(4001));
+    expect(levels).toEqual([1]);
+    // a short one, then a longer one asked for during it: the longer
+    q.hold(300);
+    expect(q.frame(5000)).toBe(null);
+    q.hold(3000);
+    expect(q.frame(5400)).toBe(null); // (past the short one's end: held by the longer)
+    expect(q.frame(8300)).toBe(null);
+  });
+});

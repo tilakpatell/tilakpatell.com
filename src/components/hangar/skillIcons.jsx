@@ -1,4 +1,4 @@
-// Each skill node's mark on the Hangar's tree (SkillTree.jsx), drawn in a
+// Each skill's mark on the Hangar's Skills cards (SkillsTab.jsx), drawn in a
 // 24 px box in the node's own colour (currentColor, stroked). A node that
 // lends another crew's powers wears that crew's power's mark instead.
 import { POWER_ICONS } from '../universe/shared/powers';

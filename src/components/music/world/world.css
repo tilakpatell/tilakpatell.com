@@ -12,6 +12,8 @@
 .mw-hud { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: clamp(0.75rem, 2vw, 1.4rem); pointer-events: none; }
 .mw-hud > * { pointer-events: auto; }
 .mw-hud-top { top: 0; }
+/* (the courtyard's name under the view switch, the site's bar put away: styles/extras.css) */
+html[data-world] .mw-hud-top > :first-child { margin-top: max(0px, calc(var(--world-row) - clamp(0.75rem, 2vw, 1.4rem))); }
 .mw-hud-bottom { bottom: 0; justify-content: center; padding-bottom: max(clamp(1rem, 4vh, 2.2rem), env(safe-area-inset-bottom, 0px)); } /* clear of a phone's home bar */
 .mw-eyebrow { margin: 0; color: #ffd9a4; font: 600 0.78rem/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 .mw-title { margin: 0.45rem 0 0; color: #fff4e2; font: 400 clamp(1.7rem, 1.1rem + 2.4vw, 3rem)/1.05 'Yatra One', Georgia, serif; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55); }

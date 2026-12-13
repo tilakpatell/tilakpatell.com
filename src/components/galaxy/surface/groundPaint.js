@@ -24,16 +24,20 @@
 // deep colour. Where grass grows, the grass's own colour over it, as much as
 // grows (its `mid`, toward its `dry` in drifts, as the old blades had them):
 // the blades take the map's colour, and from far off a meadow is its grass.
+// The colour is laid by the sward (grass.js's coverAt with `sward`: the
+// meadow as it lies), the blades by what is left of it standing: a place's
+// flat, the landing and a pad carry no blade and are the meadow's colour.
 
 import * as THREE from 'three';
 import { fbm, smoothstep } from './noise';
-import { coverAt } from './grass';
+import { clearedAt, coverAt } from './grass';
 import { HALF } from './terrain';
 
 export const SHADE = { colour: 0.75, grass: 0.4 };
 // metres: a shade circle (or a street) is found by the cells it touches, not by looking at them all
 const CELL = 40;
 const EDGE = 1; // metres a street's edge softens over
+const SWARD = { sward: true };
 
 export const mapAreaOf = () => ({ x0: -HALF, z0: -HALF, w: 2 * HALF, d: 2 * HALF });
 
@@ -132,10 +136,15 @@ export function groundPainter(site, grid, { shade = [] } = {}) {
         mix(out, tmp, k, out);
       }
       if (wetLevel != null) mix(out, wetColour, (1 - smoothstep(wetLevel, wetLevel + wetBand, h0)) * 0.75, out);
-      let grass = coverAt(grid, site, x, z);
-      if (grass > 0 && grassMid) {
+      // (the colour by the sward, the meadow as it lies; the blades by what
+      // of it is left standing: a place's flat, the landing and a pad are
+      // cleared of blades, and painted as the land round them, where the
+      // bare floor's colour made each a disc of another green from above)
+      const sward = coverAt(grid, site, x, z, SWARD);
+      let grass = sward > 0 ? sward * clearedAt(site, x, z) : 0;
+      if (sward > 0 && grassMid) {
         mix(grassMid, grassDry, smoothstep(-0.15, 0.45, fbm(x / dryScale, z / dryScale, { octaves: 2, seed: drySeed })), tmp);
-        mix(out, tmp, grass, out);
+        mix(out, tmp, sward, out);
       }
       let paved = 0;
       for (const s of pavingAt(x, z) ?? []) paved = Math.max(paved, smoothstep(EDGE / 2, -EDGE / 2, paveOff(s, x, z)));

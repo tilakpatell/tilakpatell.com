@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FAR_STARS, SPECK_LOOK, brightness, createFarStars, realAt, speckLook, starK, starPx } from './farStars';
+import { FAR_STARS, SPECK_LOOK, STATION_REAL, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx, twinkleSeed } from './farStars';
+import { SHIMMER, shimmerAt } from '../../lib/space/starSky';
+import { BEACON_GLSL } from '../../lib/three/beaconLook';
 import { MOONS, UNIVERSES } from './universes';
 import { SUN } from './layout';
 
@@ -72,6 +74,45 @@ describe('drawn', () => {
     expect(parent.children).toHaveLength(0);
   });
 
+  it('holds a world real past where it’s a star, then draws the ball it is, at its true distance, lit from its star', () => {
+    // (the owner: “a lot of planets are like blurry or not rendering sometimes”: a world 93 pixels across went to a star)
+    const g = group();
+    const tones = { a: [0.02, 0.05, 0.3], b: [0.8, 0.3, 0.05], share: 0.25 };
+    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'w', at: [0, 0, -10000], reach: 100, color: '#88aaff', sector: 'main', group: g, r: 50, tones, light: [3, 0, 4] }], skyFar: 24000 });
+    const A = stars.points.geometry.attributes;
+    const round = (xs) => xs.map((v) => Math.round(v * 1e6) / 1e6);
+    expect(A.aR.getX(0)).toBe(50);
+    expect(round([A.aBall.getX(0), A.aBall.getY(0), A.aBall.getZ(0)])).toEqual(tones.a);
+    expect(round([A.aBall2.getX(0), A.aBall2.getY(0), A.aBall2.getZ(0), A.aBall2.getW(0)])).toEqual([...tones.b, tones.share]);
+    const real = realAt({ reach: 100 });
+    // (past where it's a star, inside the hold: the star's, and still real)
+    stars.update(camAt(0, 0, -10000 + real * (WORLD_HOLD - 0.1)), 1 / 60, { sector: 'main' });
+    expect(stars.kOf('w')).toBe(1);
+    expect(g.visible).toBe(true);
+    // (past the hold: the ball alone, written at its true distance, its light's way a unit)
+    const d = real * (WORLD_HOLD + 0.1);
+    stars.update(camAt(0, 0, -10000 + d), 1 / 60, { sector: 'main' });
+    expect(g.visible).toBe(false);
+    expect(A.position.getZ(0)).toBeCloseTo(-d, 3);
+    expect([A.aLight.getX(0), A.aLight.getY(0), A.aLight.getZ(0)].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0.6, 0, 0.8]);
+    // (and on the sky's sphere again once past the far plane)
+    stars.update(camAt(0, 0, 50000), 1 / 60, { sector: 'main' });
+    expect(Math.hypot(A.position.getX(0), A.position.getY(0), A.position.getZ(0))).toBeCloseTo(24000, 3);
+    stars.dispose();
+    expect(g.visible).toBe(true);
+  });
+
+  it('draws no ball for a place with no body, nor a station, and hides those where it always did', () => {
+    const g = group();
+    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'p', at: [0, 0, -10000], reach: 100, color: '#88aaff', sector: 'main', group: g }], skyFar: 24000 });
+    const A = stars.points.geometry.attributes;
+    expect(A.aR.getX(0)).toBe(0);
+    stars.update(camAt(0, 0, -10000 + realAt({ reach: 100 }) * (WORLD_HOLD - 0.1)), 1 / 60, { sector: 'main' });
+    expect(g.visible).toBe(false);
+    const st = createFarStars(new THREE.Group(), { places: [{ id: 's', at: [SUN.at[0] + 140, 0, SUN.at[2]], reach: 25, color: '#ffffff', sector: 'main', station: true, r: 20, tones: { a: [1, 1, 1], b: [1, 1, 1], share: 0 } }], skyFar: 24000 });
+    expect(st.points.geometry.attributes.aR.getX(0)).toBe(0);
+  });
+
   it('hides the other sector: no star, nothing real, its name off', () => {
     const gMain = group();
     const gRm = group();
@@ -93,13 +134,16 @@ describe('drawn', () => {
     stars.dispose();
   });
 
-  it('folds the stations into home: real near the sun, nothing at all past 2,500 of it', () => {
+  it('folds the stations into home: real near the sun, nothing at all past STATION_REAL of it', () => {
     const g = group();
     const stars = createFarStars(new THREE.Group(), { places: [{ id: 's', at: [SUN.at[0] + 140, 0, SUN.at[2]], reach: 25, color: '#ffffff', sector: 'main', station: true, group: g }], skyFar: 24000 });
     stars.update(camAt(0, 0, 2000), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(true);
     expect(stars.kOf('s')).toBe(0);
-    stars.update(camAt(0, 0, 3000), 1 / 60, { sector: 'main' });
+    expect(STATION_REAL).toBeCloseTo(4527, 0); // (3,250, out with the ring: layout.js's HOME_OUT)
+    stars.update(camAt(0, 0, 3500), 1 / 60, { sector: 'main' });
+    expect(g.visible).toBe(true); // (a tablet held upright's overview, 4,220 off)
+    stars.update(camAt(0, 0, 4800), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(false);
     expect(alphaOf(stars, 0)).toBe(0);
     expect(stars.kOf('s')).toBe(1);
@@ -111,6 +155,40 @@ describe('drawn', () => {
     stars.update(camAt(0, 0, 0), 1 / 60, { sector: 'main', focus: 'b' });
     const f = stars.points.geometry.attributes.aFocus;
     expect([f.getX(0), f.getX(1)]).toEqual([0, 1]);
+    stars.dispose();
+  });
+});
+
+describe('the twinkle', () => {
+  it('draws a far place as the Star Wars galaxy draws another system: its beacon, a cross of spikes in a glare', () => {
+    const stars = createFarStars(new THREE.Group(), { places: [], skyFar: 24000 });
+    const m = stars.points.material;
+    expect(m.fragmentShader).toContain(BEACON_GLSL);
+    // (a place's light is the beacon's, twinkling; the aimed-at one brighter, its spikes not turned up: the page's twinkle is over it)
+    expect(m.fragmentShader).toContain('if (vBeacon > 0.5) return beaconLight(q, vColor, 0.0) * vLum * vTw * (1.0 + vFocus * 0.3);');
+    expect(m.vertexShader).toContain('vBeacon = aKind < 0.5 ? 1.0 : 0.0;');
+    stars.dispose();
+  });
+
+  it('wavers each light in its own time, by the sky’s shimmer, never a disc, and holds still under reduced motion', () => {
+    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'a', at: [0, 0, -9000], reach: 10, color: '#ffffff' }], skyFar: 24000 });
+    const m = stars.points.material;
+    // (lib/space/starSky.js's numbers, as lib/three/starLook.js wavers a star)
+    expect(m.vertexShader).toContain(`mix(${SHIMMER.rate[0].toFixed(2)}, ${SHIMMER.rate[1].toFixed(2)}, ta)`);
+    expect(m.vertexShader).toContain(`vTw = 1.0 + ${SHIMMER.amp.toFixed(2)} * lean;`);
+    expect(m.vertexShader).toContain(`color *= 1.0 + ${SHIMMER.hue.toFixed(2)} * lean * vec3(1.0, 0.0, -1.0);`);
+    expect(m.vertexShader).toContain('* uLive * (1.0 - vDisc);');
+    expect(m.vertexShader).toContain('float sd = fract(float(gl_VertexID) * 0.6180339 + 0.17);');
+    // (each its own: neighbours in the draw seeded apart, so the sky doesn't pulse as one)
+    const seeds = [0, 1, 2, 3, 4].map(twinkleSeed);
+    expect(new Set(seeds.map((v) => v.toFixed(3))).size).toBe(5);
+    expect(Math.abs(shimmerAt(seeds[0], 3).light - shimmerAt(seeds[1], 3).light)).toBeGreaterThan(0.01);
+    // (its light within the shimmer's swing)
+    for (let t = 0; t < 20; t += 0.7) expect(Math.abs(shimmerAt(seeds[2], t).light - 1)).toBeLessThanOrEqual(SHIMMER.amp + 1e-9);
+    stars.update(camAt(0, 0, 0), 1 / 60, {});
+    expect(m.uniforms.uLive.value).toBe(1);
+    stars.update(camAt(0, 0, 0), 1 / 60, { live: false });
+    expect(m.uniforms.uLive.value).toBe(0);
     stars.dispose();
   });
 });

@@ -6,6 +6,9 @@
 //
 //   choicesOf(ship, slot, carry) → [{ id, crew, own, locked, opens (the lending node's name, or null) }]
 //   lengthsOf(id, fx) → { dur, cool (null for the big one) } in seconds
+//   beatOf(id, fx) → { dur, cool, on }: its lengths, and the share of its
+//     cycle it's on, for the tab's bar (never under a sliver; the big one,
+//     which doesn't cool, all of it)
 
 import { POWERS, powersOf } from '../universe/shared/powers';
 import { NODES } from './skills/tree';
@@ -29,4 +32,9 @@ const tenth = (v) => Math.round(v * 10) / 10;
 export function lengthsOf(id, fx) {
   const p = POWERS[id];
   return { dur: tenth(p.dur * times(fx?.powerDur)), cool: p.cool ? tenth(p.cool * times(fx?.powerCool)) : null };
+}
+
+export function beatOf(id, fx) {
+  const { dur, cool } = lengthsOf(id, fx);
+  return { dur, cool, on: cool ? Math.max(0.04, Math.round((dur / (dur + cool)) * 100) / 100) : 1 };
 }

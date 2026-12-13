@@ -22,6 +22,13 @@
 //   and nothing loaded, paid on delivery here at its price here and a premium
 //   (offer: { id, kind: 'order', from, to, toLabel, good, n, deposit: 0, pay,
 //   minutes }); accept takes one on as a job, deliverAt pays it
+// ordersKnown({ market, places, from, t }) → [{ station, order, d }]: the orders posted this hour at the
+//   stations you know (store.js's known(), with the hand-made places' markets), not taken yet, nearest
+//   first from `from` ({ sector, pocket }: d sectors apart, Infinity in another universe), then the best
+//   paid; seen from afar, as an order loads nothing and takes no deposit
+// takeOrder({ market, economy, crew, room, station, offer, t }) → { ok, why }: an order taken as it was
+//   shown, from anywhere, or { ok: false, why: 'gone' } when the station's order now is another (the hour
+//   turned) or none (taken already): never a different order than the one shown
 
 import { hash64 } from '../../expanse/shared/gen'; // (the Expanse's hash, by its face)
 import { distanceOf } from './areas';
@@ -45,7 +52,7 @@ export const JOBS = Object.freeze({
 // (an order: one an hour at most, a station's, at half its hours; paid its price here and a fifth again; an hour and more
 // to make or buy it and come back)
 export const ORDER = Object.freeze({ chance: 0.5, n: [2, 4], premium: 1.2, minutes: 60 });
-const ORDERED = new Set(['refined', 'made']);
+export const ORDERED = Object.freeze(new Set(['refined', 'made']));
 
 const roll = (...k) => Number(hash64('job', ...k) % 1000003n) / 1000003;
 const apart = (a, b) => distanceOf([0, 1, 2].map((i) => (a?.[i] ?? 0) - (b?.[i] ?? 0)));
@@ -65,8 +72,14 @@ export function offersAt({ market, station, places = [], t }) {
     const id = `${station.stationId}:${hour}:${i}`;
     if (taken.has(id)) continue;
     const to = dests[Math.floor(roll(station.stationId, hour, i, 'to') * dests.length)];
-    const good = sells[Math.floor(roll(station.stationId, hour, i, 'good') * sells.length)];
+    const g0 = Math.floor(roll(station.stationId, hour, i, 'good') * sells.length);
+    let good = sells[g0];
     if (!to || !good || GOODS[good]?.rare) continue;
+    // (the same load to the same station is one offer: each rolls its own, and two can come up alike, so a
+    // repeat takes the next good the station sells that isn't one, or is left out)
+    const alike = (g) => GOODS[g]?.rare || out.some((o) => o.to === to.stationId && o.good === g);
+    for (let k = 1; alike(good) && k < sells.length; k++) good = sells[(g0 + k) % sells.length];
+    if (alike(good)) continue;
     const n = JOBS.n[0] + Math.floor(roll(station.stationId, hour, i, 'n') * (JOBS.n[1] - JOBS.n[0] + 1));
     const pocket = (to.pocket ?? null) !== (station.pocket ?? null);
     const d = pocket ? 0 : apart(to.sector, station.sector);
@@ -129,3 +142,27 @@ export function lapse(market, t) {
   for (const j of late) market.dropJob(j.id);
   return late;
 }
+
+export function ordersKnown({ market, places = [], from = null, t }) {
+  if (!market) return [];
+  const seen = new Set();
+  const out = [];
+  for (const station of [...market.known(), ...places]) {
+    if (!station?.stationId || seen.has(station.stationId)) continue;
+    seen.add(station.stationId);
+    const order = orderAt({ market, station, t });
+    if (!order) continue;
+    const near = from?.sector && (station.pocket ?? null) === (from.pocket ?? null);
+    out.push({ station, order, d: near ? apart(station.sector, from.sector) : Infinity });
+  }
+  return out.sort((a, b) => a.d - b.d || b.order.pay - a.order.pay);
+}
+
+export function takeOrder({ market, economy, crew, room, station, offer, t }) {
+  if (!market || !station || offer?.kind !== 'order') return { ok: false, why: 'shop' };
+  const now = orderAt({ market, station, t });
+  // (the same order, its own id, good and count; its pay as it was shown, the terms taken on)
+  if (!now || now.id !== offer.id || now.good !== offer.good || now.n !== offer.n) return { ok: false, why: 'gone' };
+  return accept({ market, economy, crew, room, offer, station, t });
+}
+

@@ -3,6 +3,7 @@
 // one import for scene.js however many there are, so the scene doesn't
 // grow a line with each. Re-exports, the same names.
 
+export { createWorkPlay } from './playWork';
 export { createFarPlay } from './playFar';
 export { createFightsPlay } from './playFights';
 export { createHerdsPlay } from './playHerds';

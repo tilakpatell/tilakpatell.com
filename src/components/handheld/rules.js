@@ -15,6 +15,14 @@ const worlds = new Set([...WORLDS.map((world) => world.to), '/universe', '/battl
 const routes = [{ path: '/' }, ...Array.from(worlds, (to) => ({ path: `${to}/*` }))];
 const match = (pathname) => matchRoutes(routes, { pathname })?.[0];
 export const bigScreenOnly = (pathname) => Boolean(match(pathname));
+// A world's page: one of those, and not the universe map itself. On a bigger
+// screen it is the game alone, the site's bar put away (App.jsx marks
+// html[data-world]; Nav.jsx leaves the view switch, on the HUD's glass).
+const MAP = new Set(['/', '/universe/*']);
+export const worldPage = (pathname) => {
+  const m = match(pathname);
+  return Boolean(m) && !MAP.has(m.route.path);
+};
 const placePath = (pathname) => (match(pathname)?.pathname ?? pathname).toLowerCase().replace(/\/+$/, '') || '/';
 
 // The place the card names: a world ("Hogwarts"), a Rick and Morty planet

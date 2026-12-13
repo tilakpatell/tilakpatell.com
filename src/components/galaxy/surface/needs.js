@@ -38,6 +38,7 @@
 import { consider, cooldown, curve, pick } from '../../../lib/ai/utility';
 import { slotOf, taken } from '../../../lib/ai/needs';
 import { SOLDIERS } from './ground/troops';
+import { interruptRoutine } from './actorRoutine';
 
 const REACH = 120; // metres: a want further off isn't wanted
 const AGAIN = 240; // seconds before a want visited draws again
@@ -106,11 +107,13 @@ export function relate(b, spec, others, t, { seesThrough = null } = {}) {
   };
   const feared = nearest(spec.fears, FEAR);
   if (feared) {
+    interruptRoutine(b, spec);
     b.flee = { from: [feared.x, feared.z], until: t + FLEE };
     return { flee: { x: feared.x, z: feared.z }, until: t + FLEE };
   }
   const prey = nearest(spec.chases, CHASE);
   if (prey) {
+    interruptRoutine(b, spec);
     b.chase = { to: [prey.x, prey.z], until: t + AFTER };
     return { chase: { x: prey.x, z: prey.z }, until: t + AFTER };
   }
@@ -148,28 +151,29 @@ const SCATTER = [5, 8]; // seconds it runs for
 const SCATTER_PACE = 2.2; // its walk's pace times this
 const TURNED = [2.5, 4]; // seconds the rest stand turned toward it
 
-export function hear(b, spec, { at, loudness = 1 } = {}, t = 0, rand = Math.random) {
+export function hear(b, spec, { at, loudness = 1 } = {}, t = 0, rand = Math.random, { startle = 1, recover = 1 } = {}) {
   if (!b || !at) return null;
   if (Math.hypot(b.x - at[0], b.z - at[1]) > EARSHOT * loudness) return null;
   const how = mannerOf(spec).hears;
   if (!how) return null;
   // (one that stands where it was put stays there: it ducks, or turns its head)
   if (spec.still) return how;
+  interruptRoutine(b, spec);
   const span = ([lo, hi]) => lo + (hi - lo) * rand();
   if (how === 'scatter') {
     // (already running: on, and away from this one now)
     if (b.flee?.pace && t < b.flee.until) {
       b.flee.from = [at[0], at[1]];
-      b.flee.until = Math.max(b.flee.until, t + span(SCATTER));
+      b.flee.until = Math.max(b.flee.until, t + span(SCATTER) * recover);
       return how;
     }
-    b.hold = t + span(STARTLE);
+    b.hold = t + span(STARTLE) * startle;
     b.holdFace = null;
-    b.flee = { from: [at[0], at[1]], until: b.hold + span(SCATTER), pace: SCATTER_PACE };
+    b.flee = { from: [at[0], at[1]], until: b.hold + span(SCATTER) * recover, pace: SCATTER_PACE };
     b.to = null;
     b.wait = 0;
   } else {
-    b.hold = t + span(TURNED);
+    b.hold = t + span(TURNED) * recover;
     b.holdFace = Math.atan2(at[0] - b.x, at[1] - b.z);
   }
   return how;

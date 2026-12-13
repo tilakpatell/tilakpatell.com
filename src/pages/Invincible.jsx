@@ -1,15 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ThinkMark from '../components/invincible/thinkmark/ThinkMark';
-import InvWorld from '../components/invincible/world/InvWorld';
-import Viewer from '../components/invincible/viewer/Viewer';
-import ModelCredits from '../components/ModelCredits';
+import { useAchievements } from '../components/Achievements';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
-import { LINES, THINK_REPLY } from '../components/invincible/father';
+import Sky from '../components/invincible/Sky';
+import Versus from '../components/invincible/Versus';
+import Run from '../components/invincible/Run.jsx';
+import Quiz from '../components/invincible/Quiz.jsx';
+import { EPISODES, HITS_TO_BREAK, figureSrc, sfxFor, standing, wearOf } from '../components/invincible/rules';
 import { audioContext } from '../lib/audio';
 import { jumpTo } from '../lib/anchors';
-import { sayVoiced, stopVoiced } from '../lib/voiced';
-import { prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
+import { useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import '@fontsource/bebas-neue/400.css';
 import '../components/invincible/invincible.css';
 
@@ -19,202 +19,236 @@ const sound = (name) => {
   sfx().then((s) => s[name]?.());
 };
 
-// The first season's episodes, each named for a line said in it; the title
-// card has a worse time of it every week.
-const EPISODES = [
-  { n: 1, title: 'It’s About Time', bg: '#1d8fd6' },
-  { n: 2, title: 'Here Goes Nothing', bg: '#e8452c' },
-  { n: 3, title: 'Who You Calling Ugly?', bg: '#2f9e5b' },
-  { n: 4, title: 'Neil Armstrong, Eat Your Heart Out', bg: '#7b4bd6' },
-  { n: 5, title: 'That Actually Hurt', bg: '#f08a1c' },
-  { n: 6, title: 'You Look Kinda Dead', bg: '#13a3a8' },
-  { n: 7, title: 'We Need to Talk', bg: '#d6336c' },
-  { n: 8, title: 'Where I Really Come From', bg: '#1b2a4a' },
+// what the title says about itself, by how it is holding up
+const HOLDING = {
+  holding: 'It holds.',
+  cracking: 'It’s cracking.',
+  going: 'It’s going.',
+  broken: 'Broken. Mostly.',
+};
+
+// The story so far: the comic's set-up in five panels, in the page's own
+// words; figs: the figures in each, [file, pose]
+const PANELS = [
+  { sfx: 'FWOOM', wide: true, figs: [['nolan', 'stand']], text: 'Earth has a protector, Omni-Man. He has kept it safe for as long as anyone remembers, and has never once lost a fight.' },
+  { sfx: null, figs: [['mark', 'stand']], text: 'His son Mark is seventeen when it starts, in #1: the strength first, the flying later, and badly.' },
+  { sfx: 'KRAK', figs: [['mark', 'lose']], text: 'A suit, a name, and a first few weeks of being put through walls by people who have done this longer.' },
+  { sfx: null, figs: [['nolan', 'win']], text: 'Then, in #7, the Guardians of the Globe are found dead, and the one man strong enough to have done it is the last anyone would suspect.' },
+  { sfx: 'THOOM', wide: true, figs: [['thragg', 'stand'], ['mark', 'win']], text: 'What Nolan really is, where he comes from and what his people want with Earth takes 144 issues to settle. Read them; then watch the show.' },
 ];
 
-// What a Viltrumite would say about each of the things people built to fly, lift and think.
-const MIMIC = ['a jumbo jet', 'a Saturn V', 'a forklift', 'a supercomputer', 'the Game Boy emulator on this site', 'a hydraulic press', 'the Hubble Space Telescope', 'a bullet train'];
+const TICKER = ['Flight', 'Strength', 'Speed', 'Healing', 'A very long life', 'A family secret', 'A lot of broken buildings'];
 
-// Things your father said (components/invincible/father.js). Each card does something.
-const CARD = Object.fromEntries(LINES.map((l) => [l.id, l]));
-
-// Invincible: the Grayson family's city. Fly Think, Mark! over it, meet the
-// cast in HD on the GDA's turntable, and hear what your father had to say.
+// Invincible: a comic-book page for the comic and the show made of it. The
+// title takes a punch, the files settle who wins, the run scrubs from #1
+// to #144, the quiz asks what you know, and the season's cards get
+// rougher as it goes. The figures are the site's own models, photographed
+// (scripts/inv-figures.mjs).
 export default function Invincible() {
   useDocumentTitle('Invincible');
-  const [ep, setEp] = useState(0);
-  const [mimic, setMimic] = useState(-1);
-  const [sure, setSure] = useState(0);
-  const [still, setStill] = useState(false);
-  const [shake, setShake] = useState(false);
+  const reduced = useReducedMotion();
+  const { unlock } = useAchievements();
+  const sky = useRef(null);
+  const hero = useRef(null);
+  const [hits, setHits] = useState(0);
+  const [words, setWords] = useState([]); // the sound words on screen: { id, x, y, word }
+  const [shake, setShake] = useState(0);
   const shook = useRef(0);
-  // the world (InvWorld) puts a function here; Think, Mark! calls it with its result (the last episode ends on it)
-  const thinkMark = useRef(null);
-  useEffect(() => () => clearTimeout(shook.current), []);
-  // a card's lines in their speakers' own voices, where they've been made
-  // (lib/voiced.js), one after the other; another press starts over, and
-  // leaving the page stops them
-  const speaking = useRef(0);
+  const wordId = useRef(0);
+  const fades = useRef([]);
   useEffect(
     () => () => {
-      speaking.current += 1;
-      stopVoiced();
+      clearTimeout(shook.current);
+      fades.current.forEach(clearTimeout);
     },
     [],
   );
-  const speak = async (...lines) => {
-    const mine = ++speaking.current;
-    for (const l of lines) {
-      if (mine !== speaking.current) return;
-      const h = await sayVoiced(l.voice, l.said);
-      await h?.ended;
+
+  const state = standing(hits);
+  const broken = state === 'broken';
+
+  // a hit at (x, y) in the hero's own pixels
+  const hitAt = (x, y) => {
+    if (broken) return;
+    const n = hits;
+    sky.current?.hit(x, y, n);
+    const id = ++wordId.current;
+    setWords((w) => [...w.slice(-3), { id, x, y, word: sfxFor(n) }]);
+    // (a timer, not the animation's end: with less motion there is no animation)
+    fades.current.push(setTimeout(() => setWords((all) => all.filter((x) => x.id !== id)), 900));
+    setHits(n + 1);
+    if (n + 1 >= HITS_TO_BREAK) {
+      sound('crumble');
+      unlock?.('cracked');
+    } else sound(n % 2 ? 'knock' : 'stone');
+    if (!reduced) {
+      setShake(n + 1 >= HITS_TO_BREAK ? 2 : 1);
+      clearTimeout(shook.current);
+      shook.current = setTimeout(() => setShake(0), n + 1 >= HITS_TO_BREAK ? 700 : 380);
     }
   };
-  // the page's own look (invincible.css)
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.world = 'invincible';
-    return () => delete root.dataset.world;
-  }, []);
-  const episode = EPISODES[ep];
 
-  const act = {
-    think: [
-      'Think',
-      () => {
-        sound('thunk');
-        speak(CARD.think, THINK_REPLY);
-        if (prefersReducedMotion()) return;
-        setShake(true);
-        clearTimeout(shook.current);
-        shook.current = setTimeout(() => setShake(false), 520);
-      },
-    ],
-    mimic: [
-      mimic < 0 ? 'Look' : 'Look at something else',
-      () => {
-        sound('flyby');
-        speak(CARD.mimic);
-        setMimic((i) => (i + 1) % MIMIC.length);
-      },
-    ],
-    sure: [
-      sure ? 'Yes' : 'I’m sure',
-      () => {
-        sound('knock');
-        speak(CARD.sure); // (once a press: the reply says it as often as you've pressed)
-        setSure((n) => n + 1);
-      },
-    ],
-    still: [
-      still ? 'Say it again' : 'Answer him',
-      () => {
-        sound('ding');
-        speak(CARD.still);
-        setStill(true);
-      },
-    ],
+  const onSkyPress = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('a, button')) return;
+    const box = hero.current.getBoundingClientRect();
+    hitAt(e.clientX - box.left, e.clientY - box.top);
   };
-  const reply = {
-    think: THINK_REPLY.said,
-    mimic: mimic < 0 ? null : `Look what they need to mimic a fraction of our power: ${MIMIC[mimic]}.`,
-    sure: sure ? `${'Are you sure? '.repeat(Math.min(sure, 4)).trim()}` : null,
-    still: still ? 'He stops. Then he leaves, for a long time.' : null,
+
+  // the button's hit lands somewhere round the title
+  const onHitButton = () => {
+    const box = hero.current.getBoundingClientRect();
+    const r = Math.random;
+    hitAt(box.width * (0.2 + r() * 0.6), box.height * (0.18 + r() * 0.4));
+  };
+
+  const heal = () => {
+    sky.current?.heal();
+    setHits(0);
+    setWords([]);
+    fades.current.forEach(clearTimeout);
+    fades.current = [];
+    sound('ding');
   };
 
   return (
-    <div className="inv-page relative" data-shake={shake || undefined}>
-      <div className="inv-dots" aria-hidden="true" />
+    <div className="inv-page">
+      <header ref={hero} className="inv-hero" data-state={state} data-shake={shake || undefined} onPointerDown={onSkyPress}>
+        <Sky ref={sky} reduced={reduced} />
+        <div className="inv-halftone" aria-hidden="true" />
+        <div className="inv-flash" key={hits} aria-hidden="true" />
+        <img className="inv-flyby" src={figureSrc('mark', 'fly')} alt="" width="640" height="320" decoding="async" aria-hidden="true" />
+        {words.map((w) => (
+          <span key={w.id} className="inv-sfx" style={{ left: w.x, top: w.y }} aria-hidden="true">
+            {w.word}
+          </span>
+        ))}
 
-      <InvWorld thinkMark={thinkMark} />
-
-      <section className="shell relative z-10 pb-10 pt-10 md:pb-14 md:pt-14" aria-labelledby="inv-title">
-        <div className="inv-hero">
-          <button type="button" className="inv-card" style={{ '--card': episode.bg }} data-ep={episode.n} onClick={() => (sound('drum'), setEp((i) => (i + 1) % EPISODES.length))} aria-label={`Invincible, episode ${episode.n} · ${episode.title}. Next episode`}>
-            <span className="inv-card-word" aria-hidden="true">
+        <div className="shell inv-hero-inner">
+          <p className="eyebrow inv-eyebrow">Invincible · a fan’s page</p>
+          <h1 className="inv-title" aria-label="Invincible" style={{ '--hits': Math.min(hits, HITS_TO_BREAK) }}>
+            <span className="inv-title-top" aria-hidden="true">
               INVINCIBLE
-            </span>{' '}
-            <span className="inv-card-ep" aria-hidden="true">
-              Episode {episode.n} · {episode.title}
-            </span>{' '}
-            <span className="inv-card-hint" aria-hidden="true">
-              Next episode
             </span>
-          </button>
-          <div>
-            <p className="eyebrow">Invincible · the Graysons’ city</p>
-            <h1 id="inv-title" className="display inv-display mt-4 text-[clamp(2.6rem,1.4rem+4.6vw,5rem)]">
-              Think, Mark.
-            </h1>
-            <p className="lead mt-5 max-w-[46ch]">You’re Mark Grayson: eighteen, half-Viltrumite, and still learning to fly. Your father is the strongest man on Earth. That’s about to be a problem.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#inv-game" className="btn btn-primary" onClick={(e) => jumpTo(e, 'inv-game')}>
-                Fly over the city
-              </a>
-              <a href="#inv-cast" className="btn btn-ghost" onClick={(e) => jumpTo(e, 'inv-cast')}>
-                Meet the cast
-              </a>
-              <Link to="/" className="btn btn-ghost">
-                Back to the site
-              </Link>
-            </div>
-            <WorldSwitcher className="mt-8" />
-          </div>
-        </div>
-      </section>
-
-      <section id="inv-game" className="shell relative z-10 scroll-mt-24 py-10 md:py-14" aria-labelledby="inv-game-title">
-        <h2 id="inv-game-title" className="title inv-title">
-          Think, Mark!
-        </h2>
-        <p className="lead mt-4 max-w-[60ch]">Four chapters over the city: a flight lesson with your father, a portal full of Flaxans, your father, and then the Grand Regent of the Viltrum Empire. Dodge as the ring closes on them; hit them while they recover.</p>
-        <div className="mt-8">
-          <ThinkMark
-            onResult={(won) => thinkMark.current?.(won)}
-            fallback={
-              <div className="inv-fallback">
-                <p className="inv-fallback-word">INVINCIBLE</p>
-                <p>Think, Mark! is a 3D game, and this browser has no 3D. The four chapters: a flight lesson through rings over the city, the Flaxans’ portal over the river, Omni-Man, and Thragg.</p>
-              </div>
-            }
-          />
-        </div>
-      </section>
-
-      <section id="inv-cast" className="shell relative z-10 scroll-mt-24 py-12 md:py-16" aria-labelledby="inv-cast-title">
-        <h2 id="inv-cast-title" className="title inv-title">
-          The files
-        </h2>
-        <p className="lead mt-4 max-w-[60ch]">What the Global Defense Agency keeps on the three of them, with each of them on the turntable. Drag to turn him; pick a pose.</p>
-        <div className="mt-8">
-          <Viewer />
-        </div>
-      </section>
-
-      <section id="inv-lines" className="shell relative z-10 scroll-mt-24 py-12 md:py-16" aria-labelledby="inv-lines-title">
-        <h2 id="inv-lines-title" className="title inv-title">
-          Things your father said
-        </h2>
-        <p className="lead mt-4 max-w-[56ch]">Each one does something.</p>
-        <ul className="inv-lines mt-8">
-          {LINES.map((l) => (
-            <li key={l.id} className="inv-quote">
-              <p className="inv-quote-said">“{l.said}”</p>
-              <p className="inv-quote-who">{l.who}</p>
-              <p className="inv-quote-reply" aria-live="polite">
-                {reply[l.id]}
-              </p>
-              <button type="button" className="inv-quote-act" onClick={act[l.id][1]}>
-                {act[l.id][0]}
+            <span className="inv-title-bottom" aria-hidden="true">
+              INVINCIBLE
+            </span>
+          </h1>
+          <p className="inv-lead">Seventeen, half alien and the son of the strongest man on Earth. Nothing about that goes the way he thinks it will.</p>
+          <div className="inv-actions">
+            {broken ? (
+              <button type="button" className="btn btn-primary" onClick={heal}>
+                Patch it up
               </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={onHitButton}>
+                Hit it
+              </button>
+            )}
+            <a href="#inv-versus" className="btn btn-ghost inv-btn-ghost" onClick={(e) => jumpTo(e, 'inv-versus')}>
+              Who wins?
+            </a>
+            <Link to="/" className="btn btn-ghost inv-btn-ghost">
+              Back to the site
+            </Link>
+          </div>
+          <p className="inv-count" aria-live="polite">
+            <span className="inv-count-n">{Math.min(hits, HITS_TO_BREAK)}</span>
+            <span className="inv-count-of">/ {HITS_TO_BREAK}</span> {HOLDING[state]}
+            {!broken && hits === 0 && <span className="inv-count-hint"> Click the sky.</span>}
+          </p>
+        </div>
+      </header>
+
+      <div className="inv-ticker" aria-hidden="true">
+        <div className="inv-ticker-row">
+          {[0, 1].map((k) => (
+            <span key={k} className="inv-ticker-run">
+              {TICKER.map((t) => (
+                <span key={t}>
+                  {t}
+                  <b>✶</b>
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <section className="shell py-14 md:py-20" aria-labelledby="inv-story-title">
+        <h2 id="inv-story-title" className="inv-h2">
+          The story so far
+        </h2>
+        <ol className="inv-panels">
+          {PANELS.map((p, i) => (
+            <li key={i} className="inv-panel" data-wide={p.wide || undefined} style={{ '--i': i }}>
+              <div className="inv-panel-art" aria-hidden="true">
+                <span className="inv-panel-lines" />
+                {p.figs.map(([id, pose], k) => (
+                  <img key={k} className="inv-panel-fig" data-k={k} src={figureSrc(id, pose)} alt="" width="400" height="500" loading="lazy" decoding="async" />
+                ))}
+                {p.sfx && <span className="inv-panel-sfx">{p.sfx}</span>}
+              </div>
+              <p className="inv-panel-caption">{p.text}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
-      <section className="shell relative z-10 pb-24 pt-6 md:pb-28">
-        <ModelCredits where="invincible" line className="inv-credits" />
-        <p className="inv-credits mt-2">Invincible himself was made for this page with Meshy, from a description of the suit; the skies are “Kloofendal 48d Partly Cloudy”, “Kloppenheim 06” and “Kloppenheim 02” from Poly Haven (CC0); the city, the Flaxans and every sound are code. Invincible is Robert Kirkman’s, Cory Walker’s and Ryan Ottley’s, and Amazon’s; this is a fan’s tribute, not affiliated with any of them.</p>
+      <section id="inv-versus" className="shell scroll-mt-24 py-14 md:py-20" aria-labelledby="inv-versus-title">
+        <h2 id="inv-versus-title" className="inv-h2">
+          The files. Who wins?
+        </h2>
+        <p className="lead mt-4 max-w-[56ch]">Ten of the comic’s people, three numbers each. Press two cards to put them in the corners, then Fight: power, speed, then who can take a hit. Or let the page pick.</p>
+        <div className="mt-10">
+          <Versus reduced={reduced} onRound={(i) => sound(i % 2 ? 'stone' : 'knock')} onResult={() => (sound('drum'), unlock?.('matchup'))} />
+        </div>
+      </section>
+
+      <section id="inv-run" className="shell scroll-mt-24 py-14 md:py-20" aria-labelledby="inv-run-title">
+        <h2 id="inv-run-title" className="inv-h2">
+          The run, #1 to #144
+        </h2>
+        <p className="lead mt-4 max-w-[60ch]">Fifteen years of a monthly comic, from January 2003 to February 2018: Robert Kirkman wrote all of it, Cory Walker drew the start, Ryan Ottley most of the rest. Drag through it.</p>
+        <div className="mt-10">
+          <Run onMoment={() => sound('knock')} />
+        </div>
+      </section>
+
+      <section className="shell py-14 md:py-20" aria-labelledby="inv-quiz-title">
+        <h2 id="inv-quiz-title" className="inv-h2">
+          Pop quiz
+        </h2>
+        <p className="lead mt-4 max-w-[56ch]">Eight questions on the comic. Everything you need is somewhere on this page.</p>
+        <div className="mt-10">
+          <Quiz onAnswer={(right) => sound(right ? 'ding' : 'stone')} onDone={(score, of) => (sound('drum'), score === of && unlock?.('fullrun'))} />
+        </div>
+      </section>
+
+      <section className="py-14 md:py-20" aria-labelledby="inv-season-title">
+        <div className="shell">
+          <h2 id="inv-season-title" className="inv-h2">
+            Season one, a card an episode
+          </h2>
+          <p className="lead mt-4 max-w-[60ch]">On Prime Video since 25 March 2021: four seasons so far, a fifth from 17 February 2027. Like the show’s own, the cards have a worse time of it every week.</p>
+        </div>
+        <ol className="inv-season" aria-label="The first season’s episodes">
+          {EPISODES.map((e) => (
+            <li key={e.n} className="inv-ep" style={{ '--ep': e.colour, '--wear': wearOf(e.n) }}>
+              <span className="inv-ep-n">Episode {e.n}</span>
+              <span className="inv-ep-title">{e.title}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="shell section-last pt-6" aria-label="Elsewhere">
+        <div className="inv-outro">
+          <p className="inv-h2">That’s the page.</p>
+          <p className="lead max-w-[52ch]">The show’s planet is in the universe too, war-worn, with the city round the crater.</p>
+          <WorldSwitcher className="mt-6" />
+        </div>
+        <p className="inv-credits mt-10">The figures are the site’s own models of the cast, made with Meshy AI and photographed for this page; the sky, the cracks, the panels and the cards are drawn in code. Invincible is Robert Kirkman’s, Cory Walker’s and Ryan Ottley’s, published by Image Comics under Skybound, and on screen Amazon’s; this is a fan’s tribute, not affiliated with any of them.</p>
       </section>
     </div>
   );

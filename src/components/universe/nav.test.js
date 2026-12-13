@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
+import { BEAM, RIFT } from './pull';
 import { byId, MOONS } from './universes';
 import { sunFor } from './lighting';
 import { fullSector, UNIVERSE } from '../expanse/shared/gen';
@@ -107,9 +108,43 @@ describe('where there is to go', () => {
     const p = parkFor(MAW.id, [0, 0]);
     expect(Math.hypot(p.x - MAW.at[0], p.z - MAW.at[2])).toBeLessThan(MAW.reach);
     expect(Math.hypot(p.x - MAW.at[0], p.z - MAW.at[2])).toBeGreaterThan(MAW.reach * 0.8);
-    for (const id of worlds) {
+    for (const id of worlds.filter((w) => w !== 'starwars')) {
       const q = parkFor(id, [0, 0]);
       expect(orbiting({ ...q }, null), id).toBe(id);
+    }
+  });
+
+  it('parks a trip to the Star Wars gate out past its beam, facing it, and one on through it at its mouth', () => {
+    const gate = destinationById('starwars').at;
+    for (const from of [[0, 0], [gate[0] + 30000, gate[2] - 8000], [gate[0] - 5000, gate[2] + 20000]]) {
+      const q = parkFor('starwars', from);
+      const d = Math.hypot(q.x - gate[0], q.z - gate[2]);
+      expect(d).toBeCloseTo(BEAM.reach * GATE_OUT, 3);
+      expect(d).toBeGreaterThan(BEAM.reach);
+      // (its nose on the gate, so it's flown straight in)
+      const nose = noseOf({ heading: q.heading, pitch: 0 });
+      expect((nose[0] * (gate[0] - q.x) + nose[2] * (gate[2] - q.z)) / d).toBeGreaterThan(0.999);
+      for (const o of SOLIDS) if (o.id !== 'starwars') expect(Math.hypot(q.x - o.at[0], q.z - o.at[2]), o.id).toBeGreaterThan(o.reach);
+      // (on through it to a system in the galaxy: at its mouth, as the page takes it on in from there)
+      expect(orbiting({ ...parkFor('starwars', from, { through: true }) }, null)).toBe('starwars');
+    }
+  });
+
+  it('parks a jump to the Curve Rift out past its grab, facing it, and a flight on through it at its middle', () => {
+    const rift = PORTALS.find((p) => p.id === 'rmportal').at;
+    for (const from of [[0, 0], [rift[0] + 30000, rift[2] - 8000], [rift[0] - 5000, rift[2] + 20000]]) {
+      const q = parkFor('rmportal', from);
+      const d = Math.hypot(q.x - rift[0], q.z - rift[2]);
+      expect(d).toBeCloseTo(RIFT.reach * GATE_OUT, 3);
+      expect(d).toBeGreaterThan(RIFT.reach);
+      // (its nose on the portal, so it's drawn straight in: pull.js's draw)
+      const nose = noseOf({ heading: q.heading, pitch: 0 });
+      expect((nose[0] * (rift[0] - q.x) + nose[2] * (rift[2] - q.z)) / d).toBeGreaterThan(0.999);
+      for (const o of SOLIDS) if (o.id !== 'rmportal') expect(Math.hypot(q.x - o.at[0], q.z - o.at[2]), o.id).toBeGreaterThan(o.reach);
+      expect(mapSectorOf(q.x, q.y ?? 0, q.z)).toBe('main');
+      // (flown on through it by the autopilot: its middle, as every portal's, so it's flown into)
+      const t = parkFor('rmportal', from, { through: true });
+      expect([t.x, t.y, t.z]).toEqual(rift);
     }
   });
 
@@ -151,7 +186,8 @@ describe('the drives', () => {
       const quick = fly(startFor(id), id, OVERDRIVE);
       expect(quick.done, id).toBe(true);
       expect(quick.hits, id).toBe(0);
-      expect(orbiting(quick.s, null), id).toBe(id);
+      if (id === 'starwars') expect(Math.hypot(quick.s.x - GOALS[id].at[0], quick.s.z - GOALS[id].at[2]), id).toBeGreaterThan(BEAM.reach); // (out past its beam: parkFor)
+      else expect(orbiting(quick.s, null), id).toBe(id);
       expect(quick.t, id).toBeLessThan(cruise.t * 0.65);
       expect(quick.t, id).toBeLessThan(60); // (about 1.5 times the 34 s it took the Caribbean, the furthest, at the spread to four: scale.js's SPREAD, six since 2026-10-09; under 20 before either)
       if (id !== 'starwars') expect(quick.top, id).toBeGreaterThan(SHIP.pulse * (inMain(id) ? 2 : 1)); // (well past the pulse drive; the gate's close to home, and the sector's first worlds to the Citadel)
@@ -180,10 +216,11 @@ describe('the drives', () => {
   });
 
   it('drops out of super speed in a couple of seconds once the pilot takes the stick', () => {
-    // flying out at super speed, then let go of the autopilot (no overdrive)
+    // flying out at super speed, then let go of the autopilot (no overdrive). (It weaves out among the stations
+    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before)
     let s = spawn('home');
     const park = parkFor('invincible', [s.x, s.z]);
-    for (let t = 0; t < 7; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
+    for (let t = 0; t < 8; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
     expect(s.speed).toBeGreaterThan(SHIP.pulse * 2);
     for (let t = 0; t < 2; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60).ship;
     expect(s.speed).toBeLessThanOrEqual(SHIP.pulse + 1);
@@ -360,9 +397,11 @@ describe('the galaxy’s systems, through the gate', () => {
     const s = spawn(null);
     expect(goalOf('sys:hoth')).toBe('starwars');
     expect(goalOf('marvel')).toBe('marvel');
-    expect(tripTime(s, 'sys:hoth', 'super')).toBe(tripTime(s, 'starwars', 'super'));
+    // (on through the gate: parked at its mouth, not out past its beam as a trip to the gate itself is)
+    expect(tripTime(s, 'sys:hoth', 'super')).toBe(tripTime(s, 'starwars', 'super', { through: true }));
     expect(distanceTo(s, 'sys:hoth')).toBe(distanceTo(s, 'starwars'));
-    expect(parkFor('sys:hoth', [0, 0])).toEqual(parkFor('starwars', [0, 0]));
+    expect(parkFor('sys:hoth', [0, 0])).toEqual(parkFor('starwars', [0, 0], { through: true }));
+    expect(parkFor('sys:hoth', [0, 0])).not.toEqual(parkFor('starwars', [0, 0]));
   });
 });
 
@@ -473,7 +512,7 @@ describe('across the sectors', () => {
   it('flies from the Rick and Morty planet’s neighbourhood through the portal to Gazorpazorp, and lands there', () => {
     let s = nearBy('rickmorty');
     const first = legOf(s, 'gazorpazorp');
-    let park = parkFor(first, [s.x, s.z]);
+    let park = parkFor(first, [s.x, s.z], { through: true });
     let through = null;
     let t = 0;
     for (; t < 90 && !through; t += 1 / 60) {
@@ -611,7 +650,7 @@ describe('a long trip, timed without flying it', () => {
   it('takes a portal leg that far by the formula too, and comes out of it as the jump does', () => {
     const p = PORTALS.find((x) => x.id === 'rmportal');
     expect(legOf(out(), 'gazorpazorp')).toBe(p.id);
-    const first = longTrip(out(), parkFor(p.id, [600000, 0]), 'cruise');
+    const first = longTrip(out(), parkFor(p.id, [600000, 0], { through: true }), 'cruise'); // (the leg's flown on through it: its middle)
     expect(first).toBeGreaterThan(150);
     const through = transit({ ...out(), x: p.at[0], y: p.at[1], z: p.at[2], speed: 0 }, p.id).ship;
     expect(tripTime(out(), 'gazorpazorp', 'cruise')).toBeCloseTo(first + TRANSIT + tripTime(through, 'gazorpazorp', 'cruise'), 9);

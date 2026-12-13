@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { box, cyl, rbox, tint, turned, weld } from './craft';
 
 const LETTERS = 'ABCDEFGH';
@@ -90,7 +90,7 @@ function plateSheet(seats, cols) {
   });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = anisotropyFor(8);
+  t.anisotropy = anisoFor('text');
   return { texture: t, cols, rows };
 }
 

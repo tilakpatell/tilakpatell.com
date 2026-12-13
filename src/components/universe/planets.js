@@ -19,13 +19,16 @@
 // loadTextures({ small }) → the textures (any that fail are just missing)
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
-// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level) }
+// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null, flare(k) | null (the gate's) }
+// orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids (heldSolids.js)
 
 import * as THREE from 'three';
+import { sphereGeometry } from '../../lib/three/sphere';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
-import { SWIRL_GLSL } from '../../lib/three/swirl';
+import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
 import { globeData } from '../travel/globe3d/data';
 import { facing, fit, glowMat, orbit, paint, rng, rounded } from './kit';
 import { POSITIONS } from './layout';
@@ -38,18 +41,21 @@ import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
 import { grained, stone } from '../../lib/three/rock';
 import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
-import { bossMug, elementTile, glowingGems, shardCluster } from './props';
+import { bossMug, elementTile, shardCluster } from './props';
 import { keyHook } from '../../lib/three/keySun';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
 import { potter } from './planetSkins';
 import { upgrade } from './meshyProps';
+import { BANDS, DUST_OPACITY } from './ringPass';
+import { infinityStones } from './infinityStones';
+import { heldBalls } from './heldSolids';
+import { buildHomeBay } from './homeBay';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
 export { celShade, ditherShade, styleFor, variants } from './planetShading';
-
 
 // ── Textures ── (planetMaps.js: the maps, their files, and what a planet wears near)
 
@@ -256,10 +262,11 @@ const BUILDERS = {
     const gate = buildGateway(r, { small: T.small, face });
     const fleet = buildGateFleet(r, { small: T.small });
     p.group.add(gate.group, stand(fleet.group, face));
-    // (the mouth flares for each ship that drops out of it)
-    p.tick.push((t, camera) => {
-      fleet.update(t);
-      gate.update(t, camera, fleet.flash());
+    // (the mouth flares for each ship that drops out of it, and for yours home through it, `flare`: emergeOutScene.js; on the portals' clock, `flow`, which the floor never parks)
+    p.flare = (k) => (p.flared = k);
+    p.tick.push((t, camera, flow = t) => {
+      fleet.update(flow);
+      gate.update(flow, camera, Math.max(fleet.flash(), p.flared ?? 0));
     });
 
     // a Republic attack cruiser further out (the site owner's Meshy model,
@@ -272,7 +279,7 @@ const BUILDERS = {
     // (`take`: the fleet makes its own instances of it)
     p.slots = {
       cruiser: { holder: far.holder, size: r * 0.14, turn: [0, -Math.PI / 2, -0.1], sway: 0.08 },
-      fleet: { take: (model) => fleet.mount(model) },
+      fleet: { take: (model, how) => fleet.mount(model, how) },
     };
   },
 
@@ -293,9 +300,7 @@ const BUILDERS = {
         g.clearRect(0, 0, w, h);
         for (let x = 0; x < w; x++) {
           const k = x / w;
-          // dense in the middle, thin toward the edges, with gaps
-          const body = Math.sin(k * Math.PI) ** 0.6 * (0.55 + 0.45 * Math.sin(k * 41 + Math.sin(k * 13) * 2)) * (k > 0.62 && k < 0.66 ? 0.1 : 1);
-          const a = Math.max(0, Math.min(1, body * (0.7 + ring() * 0.3)));
+          const a = Math.max(0, Math.min(1, BANDS.music(k) * (0.7 + ring() * 0.3))); // (ringPass.js's band, gap and all: what's drawn is what a pass meets)
           const tone = 150 + Math.sin(k * 23) * 50 + ring() * 30;
           g.fillStyle = `rgba(${Math.min(255, tone + 70)}, ${tone * 0.72}, ${tone * 0.32}, ${a.toFixed(3)})`;
           g.fillRect(x, 0, 1, h);
@@ -317,10 +322,11 @@ const BUILDERS = {
       strings.add(line);
       lines.push(line);
     }
-    let pluckAt = -1;
+    let pluckAt = -99, now = 0; // (long ago: still)
     p.onSelect = (t) => (pluckAt = t);
+    p.rings.push({ mesh: ringDisc, inner: IN, outer: OUT, band: 'music', colours: ['#e9c27c', '#c98b2e'], onCross: () => (pluckAt = now) }); // (flown through, plucked as when picked: ringScene.js)
     p.tick.push((t) => {
-      const age = pluckAt < 0 ? 99 : t - pluckAt;
+      const age = (now = t) - pluckAt;
       lines.forEach((line, i) => {
         const a = age < 3 ? 0.06 * Math.exp(-age * 2.2) * Math.sin(age * 28 + i * 1.3) : 0;
         line.rotation.x = a;
@@ -373,6 +379,7 @@ const BUILDERS = {
     const o = orbit(p.group, { radius: r * 1.55, tilt: 0.42, speed: 0.22, phase: 4 });
     o.holder.add(ring);
     p.orbits.push(o);
+    p.held = [{ obj: ring, r: r * 0.29 }]; // (met, not flown through: heldSolids.js; out to its rim)
     p.tick.push((t) => {
       ring.rotation.set(0.9 + Math.sin(t * 0.5) * 0.3, t * 0.6, 0.3);
       ringMat.emissiveIntensity = 0.75 + 0.35 * Math.sin(t * 1.7) ** 2;
@@ -433,7 +440,7 @@ const BUILDERS = {
     p.slots = { rival: { holder: rival, size: r * 0.58, turn: [0, Math.atan2(-dx, -dz), 0], sway: 0.12 } };
   },
 
-  marvel(p, { u, T }) {
+  marvel(p, { u, T, tier }) {
     const r = u.size;
     // Earth-616 as the comics draw it (scripts/planets/marvel.mjs): the real
     // coasts inked, flat fills laid in Ben-Day dots, the Savage Land and
@@ -449,48 +456,8 @@ const BUILDERS = {
     });
     celShade(p.body.material);
     p.night = T['marvel-night'] ?? null;
-    // the six Stones in a ring round it, cut as they're set in the
-    // gauntlet and lit from within: Space, Mind, Reality, Power, Time, Soul
-    const STONES = ['#3d7bff', '#ffd23d', '#ff2e2e', '#a34dff', '#3dff8a', '#ff8a3d'];
-    const stones = glowingGems(STONES, r * 0.13);
-    const ring = new THREE.Group();
-    ring.rotation.set(0.3, 0, -0.18);
-    ring.add(stones);
-    p.group.add(ring);
-    // and each one's glow round it
-    const halo = paint(
-      (g, w, h) => {
-        const k = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-        k.addColorStop(0, 'rgba(255,255,255,0.9)');
-        k.addColorStop(0.25, 'rgba(255,255,255,0.35)');
-        k.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = k;
-        g.fillRect(0, 0, w, h);
-      },
-      64,
-      64,
-    );
-    const glows = STONES.map((hex) => {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      sp.scale.setScalar(r * 0.3);
-      ring.add(sp);
-      return sp;
-    });
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const e = new THREE.Euler();
-    const s = new THREE.Vector3(1, 1, 1);
-    const at = new THREE.Vector3();
-    p.tick.push((t) => {
-      for (let i = 0; i < 6; i++) {
-        const a = t * 0.3 + (i / 6) * Math.PI * 2;
-        at.set(Math.cos(a) * r * 1.3, 0, Math.sin(a) * r * 1.3);
-        q.setFromEuler(e.set(t * 0.8 + i, t * 0.5, 0));
-        stones.setMatrixAt(i, m.compose(at, q, s));
-        glows[i].position.copy(at);
-      }
-      stones.instanceMatrix.needsUpdate = true;
-    });
+    // the six Stones in a ring round it, solid (infinityStones.js)
+    infinityStones(p, { r, tier });
     const o = orbit(p.group, { radius: r * 1.55, tilt: -0.4, speed: 0.16, phase: 3 });
     p.orbits.push(o);
     p.slot = { holder: o.holder, size: r * 0.62, turn: [0, Math.PI / 2, 0] };
@@ -602,6 +569,7 @@ const BUILDERS = {
     const o = orbit(p.group, { radius: r * 1.5, tilt: 0.32, speed: 0.28, phase: 5 });
     o.holder.add(mug);
     p.orbits.push(o);
+    p.held = [{ obj: mug, r: r * 0.14 }]; // (met, not flown through: heldSolids.js; its mean half-width)
     p.tick.push((t) => mug.rotation.set(0.25 + Math.sin(t * 0.6) * 0.2, t * 0.5, 0.15));
   },
 
@@ -633,30 +601,15 @@ const BUILDERS = {
     }
     // a portal hangs on the cruiser's orbit, so it flies through it
     const o = orbit(p.group, { radius: r * 1.55, tilt: 0.36, speed: 0.24, phase: 1 });
-    const portalMat = new THREE.ShaderMaterial({
-      transparent: true,
-      premultipliedAlpha: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      uniforms: { t: { value: 0 } },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `
-        uniform float t;
-        varying vec2 vUv;
-        ${SWIRL_GLSL}
-        void main() {
-          vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, t, 1.0, 3.0);
-          if (c.a < 0.004) discard;
-          gl_FragColor = c;
-        }`,
-    });
-    const portal = new THREE.Mesh(new THREE.PlaneGeometry(r * 0.8, r * 0.8), portalMat);
+    const portalMat = createRickPortalMaterial();
+    const width = r * 0.65 * RICK_PORTAL_REACH;
+    const portal = new THREE.Mesh(new THREE.PlaneGeometry(width, width), portalMat);
     portal.position.set(Math.cos(2.4) * r * 1.55, 0, -Math.sin(2.4) * r * 1.55);
     portal.renderOrder = 3;
     o.plane.add(portal);
     const q = new THREE.Quaternion();
     p.tick.push((t, camera) => {
-      portalMat.uniforms.t.value = t;
+      portalMat.uniforms.uTime.value = t;
       if (!camera) return;
       // always face the camera: undo the turns above it, then take the camera's
       portal.parent.getWorldQuaternion(q);
@@ -886,6 +839,7 @@ const BUILDERS = {
   },
 
   invincible(p, { u, T, tier }) {
+    const RING_TURN = 0.07; // radians a second the debris ring goes round, as one: once in 90 s
     const r = u.size;
     const P = u.palette;
     const rand = rng('invincible');
@@ -990,7 +944,7 @@ const BUILDERS = {
       const bits = Array.from({ length: N }, () => {
         const a = rand() * Math.PI * 2;
         const rad = r * (1.48 + rand() * 0.34 + (rand() < 0.15 ? rand() * 0.2 : 0));
-        return { a, rad, y: (rand() - 0.5) * r * 0.05, s: r * (0.006 + rand() ** 3 * 0.03), spin: (rand() - 0.5) * 2, ax: rand() * 6, w: 0.05 + rand() * 0.04 };
+        return { a, rad, y: (rand() - 0.5) * r * 0.05, s: r * (0.006 + rand() ** 3 * 0.03), spin: (rand() - 0.5) * 2, ax: rand() * 6 };
       });
       const c = new THREE.Color();
       bits.forEach((b, i) => rocks.setColorAt(i, c.set(rand() < 0.2 ? '#5a3a30' : rand() < 0.5 ? '#9a6a50' : '#7a4a38')));
@@ -1004,27 +958,38 @@ const BUILDERS = {
       const e = new THREE.Euler();
       const at = new THREE.Vector3();
       const sc = new THREE.Vector3();
+      // (the ring goes round as one, RING_TURN, each rock tumbling as it
+      // goes: so each stands still in the ring's own frame, and the scene's
+      // rock fields sweep the ship against them as against the belt's)
+      const gone = new Set(); // (smashed by the ship, gone a while: the scene's rock fields)
       const place = (t) => {
         bits.forEach((b, i) => {
-          const a = b.a + t * b.w;
+          const a = b.a + t * RING_TURN;
           at.set(Math.cos(a) * b.rad, b.y, Math.sin(a) * b.rad);
           q.setFromEuler(e.set(b.ax + t * b.spin, b.ax * 2 + t * b.spin * 0.7, 0));
-          rocks.setMatrixAt(i, m.compose(at, q, sc.setScalar(b.s)));
+          rocks.setMatrixAt(i, m.compose(at, q, sc.setScalar(gone.has(i) ? 0 : b.s)));
         });
         rocks.instanceMatrix.needsUpdate = true;
       };
       place(0);
       p.tick.push(place);
-      // and the dust it's grinding into, a faint band
+      p.rockRing = {
+        id: `${u.id}-ring`,
+        tilt: new THREE.Quaternion().setFromEuler(belt.rotation),
+        spin: RING_TURN,
+        rocks: bits.map((b) => ({ x: Math.cos(b.a) * b.rad, y: b.y, z: Math.sin(b.a) * b.rad, r: b.s * 1.1 })),
+        out: r * 1.92,
+        hide: (i) => gone.add(i),
+        show: (i) => gone.delete(i),
+      };
+      // and the dust it's grinding into, a faint band (ringPass.js's, alpha and all: what's drawn is what a pass meets)
       const IN = r * 1.42;
       const OUT = r * 1.9;
       const bands = paint(
         (g, w, h) => {
           g.clearRect(0, 0, w, h);
           for (let x = 0; x < w; x++) {
-            const k = x / w;
-            const a = Math.sin(k * Math.PI) ** 1.4 * (0.45 + 0.55 * Math.abs(Math.sin(k * 23 + Math.sin(k * 7) * 2)));
-            g.fillStyle = `rgba(220, 150, 110, ${(a * 0.55).toFixed(3)})`;
+            g.fillStyle = `rgba(220, 150, 110, ${BANDS.dust(x / w).toFixed(3)})`;
             g.fillRect(x, 0, 1, h);
           }
         },
@@ -1035,9 +1000,10 @@ const BUILDERS = {
       const dp = disc.attributes.position;
       const uv = disc.attributes.uv;
       for (let i = 0; i < dp.count; i++) uv.setXY(i, (Math.hypot(dp.getX(i), dp.getY(i)) - IN) / (OUT - IN), 0.5);
-      const dust = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: bands, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+      const dust = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: bands, transparent: true, opacity: DUST_OPACITY, depthWrite: false, side: THREE.DoubleSide }));
       dust.rotation.x = -Math.PI / 2;
       belt.add(dust);
+      p.rings.push({ mesh: dust, inner: IN, outer: OUT, band: 'dust', colours: ['#dc966e', '#9a6a50'] }); // (flown through, its grit rattles off the hull: ringScene.js)
     }
 
     // ── a moon, broken: cracks of light through it, and pieces drifting off its side ──
@@ -1095,6 +1061,8 @@ const BUILDERS = {
         o.holder.add(c);
         chunks.push({ c, dir: new THREE.Vector3(1, (rand() - 0.5) * 1.2, (rand() - 0.5) * 1.2).normalize(), d: mr * (1.15 + rand() * 0.9), ph: rand() * 6, spin: (rand() - 0.5) * 0.8 });
       }
+      // (the moon and its pieces met, not flown through: heldSolids.js; a piece as wide as the stone's bulk)
+      p.held = [{ obj: moon, r: mr }, ...chunks.map(({ c }) => ({ obj: c, r: Math.max(c.scale.x, c.scale.y, c.scale.z) * 1.1 }))];
       p.tick.push((t) => {
         moon.rotation.y = t * 0.05;
         for (const k of chunks) {
@@ -1221,11 +1189,16 @@ const GROW = 0.7;
 // as it did
 export const growsIn = ({ shown, reduced }) => Boolean(shown && !reduced);
 
+// (what goes round the worlds near a ship that it meets: heldSolids.js)
+export { orbitSolids } from './heldSolids';
+
 // `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
 // pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
 // one as it always did. `share` ({ value }): how much of the key light it takes, written by the
-// scene from how far it is from its own star (lighting.js's worldShare; keySun.js).
-export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null } = {}) {
+// scene from how far it is from its own star (lighting.js's worldShare; keySun.js); `fix`
+// ({ value: THREE.Color }, shared): what the key lost to a world's shadow at the ship, given
+// back to a world still in its own star's light (keySun.js, universe/keyShade.js).
+export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null, fix = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
   // sunFor, turned with the map by the scene each frame): one vector its
@@ -1258,9 +1231,14 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     group.add(shell.mesh);
     haloMesh.visible = false;
   }
-  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW };
+  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [] };
   const sphere = body.geometry;
   BUILDERS[u.id]?.(p, { u, T, tier });
+  // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
+  if (core && typeof document !== 'undefined') {
+    p.bay = buildHomeBay(p, u, { tier });
+    p.tick.push((t, camera) => p.bay.tick(t, camera));
+  }
 
   if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW });
   // the clouds' shadows, the ground's detail and a sea's glint (groundHooks),
@@ -1274,7 +1252,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const fine = new Map();
   const make = (mesh, far, level) => {
     const s = nearSegments(level);
-    if (s && !fine.has(mesh)) fine.set(mesh, new THREE.SphereGeometry(far.parameters.radius, s[0], s[1]));
+    if (s && !fine.has(mesh)) fine.set(mesh, sphereGeometry(far.parameters.radius, s[0], s[1])); // (three's to the byte, in a seventh of the time: lib/three/sphere.js)
   };
   const finer = (mesh, far, on, level) => {
     if (on) make(mesh, far, level); // (made ahead, nearShapes, where nearMaps asks: only worn here)
@@ -1292,7 +1270,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
-  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW, share);
+  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW, share, fix);
   // (with real air round it, the air draws the limb: the rim in its ground goes)
   const rimGlow = () => p.body.material?.userData?.air;
   if (shell && rimGlow()) rimGlow().uRimStrength.value = 0;
@@ -1314,6 +1292,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   let level = 0; // the pace's step
   let selected = false;
   let t0 = 0;
+  const holds = heldBalls(p, group, u.id);
 
   return {
     id: u.id,
@@ -1322,6 +1301,23 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     sign,
     // what a crash lays its shockwave on (a station's is hidden: none)
     surface: core ? null : body,
+    rings: p.rings, // what a ship flies through: { mesh (in its own xy plane), inner, outer, band (ringPass.js's BANDS), colours, onCross } (ringScene.js)
+    // what goes round it that a ship meets (the Stones' ring, its moons, the
+    // models on its orbits: heldSolids.js), as balls in the map's axes where
+    // they were last drawn, pushed onto `out`; null for a world with none
+    // (orbitSolids, for the scene's step)
+    solids: p.solids || holds
+      ? (out) => {
+          const n = out.length;
+          p.solids?.(t0, out);
+          holds?.(out);
+          for (let i = n; i < out.length; i++) for (let k = 0; k < 3; k++) out[i].at[k] += group.position.getComponent(k);
+          return out;
+        }
+      : null,
+    rockRing: p.rockRing ?? null, // (a debris ring's rocks, for the scene's rock fields: rockHits.js's worldRing)
+    bay: p.bay ?? null, // (a home station's landing bay: homeBay.js)
+    flare: p.flare ?? null, // (the gate's: flare(k), 0 … 1, its mouth lit as a ship comes out of it, on top of its own fleet's)
     body,
     swapMaps,
     nearSet: (level) => (core ? [] : nearSet(u.id, level)),
@@ -1381,8 +1377,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     },
     // (`live`: it's in view and big enough to see, so its own motion, which
     // can be a lot, is worth working out; all of it goes by `t`, so it's
-    // where it should be the moment it's back in view)
-    update(t, camera, live = true, clock = t) {
+    // where it should be the moment it's back in view; `flow`: the gate's)
+    update(t, camera, live = true, clock = t, flow = t) {
       t0 = t;
       c0 = clock;
       body.rotation.y = held ?? turn0 + turned(t, clock);
@@ -1391,7 +1387,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
       // (where the clouds have turned to over the ground: on the ground, or turning on their own)
       if (ground && cloudMesh) ground.uCloudTurn.value = (cloudMesh.rotation.y - (cloudMesh.parent === body ? 0 : body.rotation.y)) / (Math.PI * 2);
       for (const o of p.orbits) o.set(t);
-      if (live) for (const fn of p.tick) fn(t, camera);
+      if (live) for (const fn of p.tick) fn(t, camera, flow);
     },
     // `dim`: somewhere else is picked, so this station's sign steps back
     setState({ hover, selected: sel, dim = false }) {
@@ -1413,10 +1409,10 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     // where the map's already seen, so it grows into its slot over GROW
     // seconds rather than popping in (not one that's the planet itself,
     // which takes the sphere's place as it is)
-    mount(model, name, { grow = false } = {}) {
+    mount(model, name, { grow = false, warm = null } = {}) {
       const s = name ? p.slots?.[name] : p.slot;
       if (!s || !model) return false;
-      if (s.take) return s.take(model); // (a spot that places the model itself)
+      if (s.take) return s.take(model, { warm }); // (a spot that places the model itself: `warm` makes what it draws it as)
       const holder = fit(model, s.size);
       holder.rotation.set(...s.turn);
       const growing = grow && !s.skin ? new THREE.Group() : null;

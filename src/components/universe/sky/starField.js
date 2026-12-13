@@ -16,7 +16,8 @@
 // createStarField({ small, level, universe, ask }) → { points, count, book,
 //   setRatio(r), setPlace([x, y, z], centre = the same) (where the ship is; `centre`, where its stars are asked
 //   for: a jump's far end, while its tunnel plays), setTime(t, live = true), focus(id | null),
-//   targets(point, opts) (the book's), settled(), version() (a number that changes when stars arrive), dispose() }
+//   targets(point, opts) (the book's), tintOf(id) → its tint ([r, g, b], linear) | null, settled(),
+//   version() (a number that changes when stars arrive), dispose() }
 //   ask(msg) → Promise<answer | null> | null (null: no pool yet, asked again next frame); ask.chunk, how many
 //   sectors an ask (fewer where there is no worker and the asking is done here)
 
@@ -139,6 +140,10 @@ export function createStarField({ small = false, level = null, universe = UNIVER
       refocus();
     },
     targets: (point, opts) => (gone ? [] : book.targets(point, opts)),
+    tintOf(id) {
+      const v = gone || !id ? -1 : book.vertexOf(id);
+      return v < 0 ? null : [book.look[v * 4], book.look[v * 4 + 1], book.look[v * 4 + 2]];
+    },
     settled: () => gone || (!flying && book.settled()),
     version: () => version,
     dispose() {

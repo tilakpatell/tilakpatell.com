@@ -37,6 +37,7 @@
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, noseOf, parkAt, step } from './ship';
 import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
+import { PULLS } from './pull';
 import { WONDERS, reachOf } from './deep';
 import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, UNIVERSE_RADIUS, mapSectorOf } from './layout';
 import { MOONS, byId } from './universes';
@@ -102,19 +103,20 @@ const WONDER_ABOUT = {
   glacia: 'An ice giant: cold, blue and very quiet.',
   ember: 'An orange sun with two planets of its own, a rock and an ocean world.',
   halcyon: 'A blue sun, hot and young, with a rock and a gas giant round it.',
-  vesper: 'A young violet sun at the Veil’s edge. Middle-earth and the Wizarding World go round it.',
+  vesper: 'A young violet sun out of the Veil. Middle-earth and the Wizarding World go round it.',
   chorus: 'A newborn sun out of the Cradle, pale gold. Music goes round it.',
-  schism: 'A green sun by the rift. Rick and Morty’s world goes round it.',
+  schism: 'A green sun by the rift. Rick and Morty’s world goes round it, the portal into the Curve beside it.',
+  lodestar: 'A white sun, the Maelstrom’s glare. The hyperspace gate goes round it.',
   maw: 'A black hole. The autopilot stops you at the edge of its pull: past that it has you, and on its far side is a friend’s universe.',
   veil: 'A nebula, purple and rose. Not solid: fly right through it on the pulse drive.',
   cradle: 'A green and gold nebula. Not solid: fly right through it on the pulse drive.',
   citadel: 'The Citadel of Ricks, at the middle of its own sector of space. Fly into it too fast and you’re inside its world.',
-  curvesun: 'The Rick and Morty sector’s own sun, a little green: everything in the Curve is a little off.',
+  curvesun: 'The Rick and Morty sector’s own sun, a little green, over the Citadel: every world in the Curve goes round it, and everything in the Curve is a little off.',
   rmportal: 'A green portal beside the Rick and Morty planet. Fly into it and you come out by the Citadel, in a sector of space of its own.',
   'rmportal-back': 'The portal home, beside the Citadel. Fly into it and you come out by the Rick and Morty planet.',
   lantern: 'A pulsar: a dead star the size of a city, spinning, two beams of light sweeping round it. Nobody goes near.',
   twins: 'Two suns, one gold and one white, close enough to share a bridge of burning gas.',
-  wanderer: 'A rogue planet with no sun of its own: dark, ice-crusted, lit only by its auroras and a thin ring of ice. Far out, below the disc.',
+  wanderer: 'A rogue planet the home sun caught: its farthest world, dark and ice-crusted, lit by its auroras and a thin ring of ice more than by the sun. Far out, below the disc.',
   graveyard: 'A white dwarf with a field of dead ships drifting round it, from every fleet and none. Quiet.',
 };
 const wonderColor = (w) => w.color ?? w.colors?.[0] ?? (w.kind === 'black-hole' ? '#ffb070' : '#7fd6ff');
@@ -154,7 +156,7 @@ export const DESTINATIONS = [
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
+      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}. ${systemLine(id)}`.trim() : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
@@ -178,7 +180,7 @@ export const DESTINATIONS = [
     at: w.at,
     reach: reachOf(w),
     color: wonderColor(w),
-    about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, with the home sun's; no other wonder is a world round a star)
+    about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, and the Wanderer's, with the home sun's; no other wonder is a world round a star)
     to: null,
   })),
   ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),
@@ -313,10 +315,25 @@ export function tourFrom(ship, ids = tourIdsIn(mapSectorOf(ship.x, ship.y ?? 0, 
 
 // where the ship parks at a place (the Maw: the edge of its pull, not in it)
 // (a generated place: where the lookup's park says; null if it hasn't got it)
-export function parkFor(id, from, { park } = {}) {
+// The Star Wars gate itself is parked at out past its pull's reach (GATE_OUT of it), the whole gate and
+// its galaxy ahead, so it's flown into and its pull, then its gravity, take the ship (pull.js; the owner,
+// 2026-12-10: “spawn the ships further away when we jump to the portals”, when a jump came out at its
+// rim). A trip on through it to a system in the galaxy (`through`, or a system's own id) parks at its
+// mouth as before: the page takes it on in from there, the gate filling the view as the crossing wants.
+// The Curve Rift the same, GATE_OUT of its grab's reach (the owner, 2026-12-09: “Fix the jump spawn for
+// the portals to Rick and Morty and Star Wars”: a jump to it came out in the middle of its goo, the
+// screen a flat green, and went straight through), the whole portal ahead, and drawn in as the ship
+// goes forward (pull.js's draw). The autopilot on through it (`through`: trips.js's leg, flown, not
+// jumped) still parks at its middle, so it's flown into and the grab takes it on the way.
+export const GATE_OUT = 1.25;
+export function parkFor(id, from, { park, through = false } = {}) {
+  through ||= Boolean(mapDestination(id)?.via);
   id = goalOf(id);
   if (isPlaceId(id)) return (typeof park === 'function' && park(id, from)) || null;
   if (id === MAW.id) return parkNear(from);
+  // (out past a great portal's pull, facing it: pull.js's PULLS)
+  const pull = through ? null : PULLS.find((p) => p.id === id);
+  if (pull) return parkAt(id, from, { out: pull.reach * GATE_OUT });
   // (a portal: right into its middle, so the ship goes through: portals.js)
   const portal = portalById(id);
   if (portal) return { x: portal.at[0], y: portal.at[1], z: portal.at[2], heading: headingTo(portal.at[0] - from[0], portal.at[2] - from[1]) };
@@ -400,6 +417,7 @@ export function distanceTo(ship, id, opts = {}) {
 // within `limit` is flown as before.)
 export const TRANSIT = 0.6; // seconds through a portal (the flash)
 export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, ...look } = {}) {
+  look.through ||= Boolean(mapDestination(id)?.via); // (a system in the galaxy: to the gate's mouth, parkFor)
   id = goalOf(id);
   const dest = generated(id, look.place);
   if (!ship || !(goalAt(id) || dest)) return null;
@@ -410,7 +428,7 @@ export function tripTime(ship, id, drive = 'super', { limit = 150, dt = 1 / 30, 
     let out;
     if (drive === 'hyper') first = HYPER.length;
     else {
-      const park = parkFor(leg, [ship.x, ship.z]);
+      const park = parkFor(leg, [ship.x, ship.z], { through: true }); // (flown on through it: its middle)
       const est = longTrip(ship, park, drive);
       const od = driveById(drive).od;
       let s = { ...ship };

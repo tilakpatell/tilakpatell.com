@@ -11,7 +11,7 @@
 .office3d-pin:hover { scale: 1.12; }
 .office3d-pin[aria-pressed='true'] { scale: 1.18; }
 .office3d-controls { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
-.office3d-controls button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 1.15rem; box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--shadow-ink) 40%, transparent); } /* (its own lift, not the float’s: that one’s spread is wider than this little button) */
+.office3d-controls button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 999px; /* a round button, round by nature */ background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 1.15rem; box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--shadow-ink) 40%, transparent); } /* (its own lift, not the float’s: that one’s spread is wider than this little button) */
 .office3d-controls button:hover { background: var(--surface); }
 .office3d-controls button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .office3d-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; font-size: 0.85rem; color: var(--muted); }
@@ -26,28 +26,28 @@
 .toss-gl { opacity: 0; transition: opacity 0.5s ease; }
 .toss-stage[data-3d] .toss-gl { opacity: 1; }
 .toss-stage[data-3d] .toss-flat { visibility: hidden; }
-.toss-loading { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 0.4rem 0.8rem; border-radius: 999px; background: rgba(20, 22, 26, 0.7); color: #fff; font-size: 0.85rem; }
+.toss-loading { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 0.4rem 0.8rem; border-radius: var(--r-panel); background: rgba(20, 22, 26, 0.7); color: #fff; font-size: 0.85rem; }
 .toss-hud { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: clamp(10px, 2vw, 18px); pointer-events: none; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
 .toss-hud-left, .toss-hud-right { display: grid; gap: 0.35rem; }
 .toss-hud-right { justify-items: end; text-align: right; }
 .toss-balls { display: flex; gap: 4px; }
-.toss-ball-icon { width: 13px; height: 13px; border-radius: 45% 55% 50% 48%; background: radial-gradient(circle at 35% 35%, #fff, #c9cbd0); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.toss-ball-icon { width: 13px; height: 13px; border-radius: 45% 55% 50% 48%; /* a paper ball's drawn shape */ background: radial-gradient(circle at 35% 35%, #fff, #c9cbd0); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .toss-ball-icon[data-used] { opacity: 0.28; }
 .toss-score { margin: 0; display: flex; align-items: baseline; gap: 0.5rem; }
 .toss-score-n { font: 800 clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem)/1 var(--font-sans); font-variant-numeric: tabular-nums; }
-.toss-streak { padding: 0.1rem 0.45rem; border-radius: 999px; background: #e8453c; font: 800 0.8rem/1.3 var(--font-sans); text-shadow: none; }
+.toss-streak { padding: 0.1rem 0.45rem; border-radius: var(--r-chip); background: #e8453c; font: 800 0.8rem/1.3 var(--font-sans); text-shadow: none; }
 .toss-dist { margin: 0; font: 700 1rem/1 var(--font-mono); }
-.toss-wind { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.25rem 0.6rem; border-radius: 999px; background: rgba(232, 69, 60, 0.92); font: 700 0.8rem/1.2 var(--font-sans); text-shadow: none; }
+.toss-wind { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.25rem 0.6rem; border-radius: var(--r-panel); background: rgba(232, 69, 60, 0.92); font: 700 0.8rem/1.2 var(--font-sans); text-shadow: none; }
 .toss-wind[data-calm] { background: rgba(20, 22, 26, 0.55); font-weight: 600; }
 .toss-wind-arrow { display: inline-block; transition: transform 0.4s ease; }
-.toss-say { position: absolute; left: 50%; top: 18%; translate: -50% 0; margin: 0; padding: 0.4rem 0.9rem; border-radius: 10px; background: rgba(20, 22, 26, 0.72); color: #fff; font: 700 clamp(0.95rem, 0.85rem + 0.5vw, 1.2rem)/1.3 'Courier Prime', var(--font-mono); white-space: nowrap; pointer-events: none; animation: toss-say 2.2s ease forwards; }
+.toss-say { position: absolute; left: 50%; top: 18%; translate: -50% 0; margin: 0; padding: 0.4rem 0.9rem; border-radius: var(--r-panel); background: rgba(20, 22, 26, 0.72); color: #fff; font: 700 clamp(0.95rem, 0.85rem + 0.5vw, 1.2rem)/1.3 'Courier Prime', var(--font-mono); white-space: nowrap; pointer-events: none; animation: toss-say 2.2s ease forwards; }
 .toss-say[data-good] { background: rgba(31, 78, 140, 0.88); }
 @keyframes toss-say { 0% { opacity: 0; transform: translateY(6px); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
-.toss-power { position: absolute; left: 50%; bottom: 7%; width: min(46%, 320px); height: 10px; translate: -50% 0; border-radius: 999px; background: rgba(20, 22, 26, 0.45); overflow: hidden; pointer-events: none; }
+.toss-power { position: absolute; left: 50%; bottom: 7%; width: min(46%, 320px); height: 10px; translate: -50% 0; border-radius: var(--r-btn); background: rgba(20, 22, 26, 0.45); overflow: hidden; pointer-events: none; }
 .toss-power span { display: block; height: 100%; background: linear-gradient(90deg, #6fc36b, #f2c230 60%, #e8453c); transform-origin: left; }
-.toss-hint { position: absolute; left: 50%; bottom: 14%; translate: -50% 0; margin: 0; padding: 0.3rem 0.7rem; border-radius: 999px; background: rgba(20, 22, 26, 0.62); color: #fff; font-size: 0.85rem; pointer-events: none; animation: toss-hint 1.6s ease-in-out infinite alternate; }
+.toss-hint { position: absolute; left: 50%; bottom: 14%; translate: -50% 0; margin: 0; padding: 0.3rem 0.7rem; border-radius: var(--r-panel); background: rgba(20, 22, 26, 0.62); color: #fff; font-size: 0.85rem; pointer-events: none; animation: toss-hint 1.6s ease-in-out infinite alternate; }
 @keyframes toss-hint { to { transform: translateY(-6px); } }
-.toss-card { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 0.5rem; width: min(88%, 26rem); padding: clamp(1rem, 0.6rem + 2vw, 1.75rem); border-radius: 16px; background: color-mix(in srgb, var(--surface) 95%, transparent); color: var(--text); text-align: center; box-shadow: var(--shadow-dialog); }
+.toss-card { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 0.5rem; width: min(88%, 26rem); padding: clamp(1rem, 0.6rem + 2vw, 1.75rem); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface) 95%, transparent); color: var(--text); text-align: center; box-shadow: var(--shadow-dialog); }
 .toss-card-kicker { margin: 0; font: 700 0.75rem/1.2 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .toss-card-title { margin: 0; font: 800 clamp(1.6rem, 1.2rem + 2vw, 2.4rem)/1.05 'Courier Prime', var(--font-mono); }
 .toss-card-body { margin: 0 0 0.4rem; font-size: 0.95rem; line-height: 1.45; color: var(--text-body); }
@@ -65,11 +65,11 @@
 
 /* ── Dwight's fact check ────────────────────────────────────────────────── */
 .fc-pips { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.fc-pips li { flex: 1; height: 4px; border-radius: 4px; background: var(--border); transition: background-color 0.2s ease; }
+.fc-pips li { flex: 1; height: 4px; border-radius: var(--r-btn); background: var(--border); transition: background-color 0.2s ease; }
 .fc-pips li[data-done] { background: var(--border-strong); }
 .fc-pips li[data-now] { background: var(--accent); }
 .fc-answer { position: relative; }
-.fc-stamp { position: absolute; right: 0; top: -0.4rem; padding: 0.15rem 0.6rem; border: 3px solid var(--danger); border-radius: 6px; color: var(--danger); font: 700 1.05rem/1.2 'Courier Prime', var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; rotate: -8deg; opacity: 0.85; animation: fc-stamp 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.fc-stamp { position: absolute; right: 0; top: -0.4rem; padding: 0.15rem 0.6rem; border: 3px solid var(--danger); border-radius: var(--r-chip); color: var(--danger); font: 700 1.05rem/1.2 'Courier Prime', var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; rotate: -8deg; opacity: 0.85; animation: fc-stamp 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .fc-stamp[data-right] { border-color: var(--ok); color: var(--ok); }
 @keyframes fc-stamp { from { transform: scale(1.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fc-stamp { animation: none; } }

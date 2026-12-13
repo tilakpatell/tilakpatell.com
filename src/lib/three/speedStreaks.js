@@ -1,15 +1,16 @@
-// Stars and dust streaming past at speed (moved from the universe map's
+// Stars streaming past at super speed (moved from the universe map's
 // scene, which drew them first, so the galaxy draws the same ones): the
-// caller adds `lines` to its camera and says each frame how fast they go and
-// how many show (lib/flight/speedFeel.js's look.streaks); nothing here knows
-// what's flying. Additive, no textures, one draw.
+// caller adds the group to its camera and says each frame how far they're
+// drawn out and how fast they go (lib/flight/speedFeel.js's look.lines);
+// nothing here knows what's flying. Additive, no textures, one draw. The
+// boost's own streaks were drawn by the same field until 2026-12-09, when
+// the owner chose the Edge rush over them (./speedFx.js).
 //
-// createSpeedStreaks({ rand, count }) → { lines (the camera's child), setTint(colour), update(dt, speed, amount, flight), busy, dispose() }
 // createWarpLines({ small }) → { group, set({ stretch, speed }), busy, update(dt, flight), dispose() }: super speed's
 //   long lines, the stars ahead drawn out (what ./speedLines.js drew as hairlines, with its numbers)
 // createStreakField({ count, rand, depth, near, radius: [least, most], width: [px, most px], squash, tail })
-//   → { mesh, material, update(by, amount, flight) }: the field both the boost's streaks and
-//   super speed's long lines are drawn as. Its uniforms:
+//   → { mesh, material, update(by, amount, flight) }: the field super
+//   speed's long lines are drawn as. Its uniforms:
 //   uTravel (camera travel in spans of the field), uFlight (its view-space direction), uLen (a streak's length, in the
 //   field's units), uAmount (0…1: how many show and how bright), uColor,
 //   uHalfH (half the drawing's height in its pixels, for the widths).
@@ -145,37 +146,6 @@ export function createStreakField({ count = STREAKS, rand = Math.random, depth =
     dispose() {
       g.dispose();
       material.dispose();
-    },
-  };
-}
-
-export function createSpeedStreaks({ rand = Math.random, count = STREAKS } = {}) {
-  const field = createStreakField({ rand, count });
-  const lines = field.mesh;
-  const mat = field.material;
-  lines.renderOrder = 2;
-  const tint = new THREE.Color();
-  return {
-    lines,
-    // white, with a touch of the ship's colour (brighter than white at the
-    // head, so the nearest catch the bloom)
-    setTint(color) {
-      tint.set(color);
-      mat.uniforms.uColor.value.set('#ffffff').lerp(tint, 0.35).multiplyScalar(1.6);
-    },
-    // speed: how fast they rush past (the field's units a second); amount 0…1: how many show, how long and bright
-    update(dt, speed, amount, flight) {
-      lines.visible = amount > 0.01;
-      if (!lines.visible) return;
-      const u = mat.uniforms;
-      field.update(speed * dt * 3.4, amount, flight);
-      u.uLen.value = (0.5 + speed * 0.3) * (0.35 + 0.85 * amount);
-    },
-    get busy() {
-      return lines.visible;
-    },
-    dispose() {
-      field.dispose();
     },
   };
 }

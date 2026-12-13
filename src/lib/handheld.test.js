@@ -67,9 +67,11 @@ describe('this device', () => {
     vi.stubGlobal('window', { dispatchEvent: (e) => heard.push([e.type, e.detail]) });
     openBigScreen('Hogwarts');
     openBigScreen();
+    openBigScreen('Hogwarts', '/hogwarts');
     expect(heard).toEqual([
-      [BIG_SCREEN_EVENT, { name: 'Hogwarts' }],
-      [BIG_SCREEN_EVENT, { name: null }],
+      [BIG_SCREEN_EVENT, { name: 'Hogwarts', path: null }],
+      [BIG_SCREEN_EVENT, { name: null, path: null }],
+      [BIG_SCREEN_EVENT, { name: 'Hogwarts', path: '/hogwarts' }],
     ]);
   });
 });

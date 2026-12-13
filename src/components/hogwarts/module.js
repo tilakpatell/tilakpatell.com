@@ -8,7 +8,11 @@
 //
 // Props: { at: an hour (‘dusk’, ‘noon’, ‘night’, ‘18:30’) or a place’s id
 // (rules/places.js) to stand at, week (the term’s, a prop until the term
-// lands), reduced }.
+// lands), reduced, cue: () => 'held' while an entry cutscene plays over the
+// page (the arrival stands on its first frame till release(), rules/cue.js),
+// landing: () => 'smooth' | 'crash' | null, come in by ship from the universe
+// map (world/landing.js: the ship comes down live first; held on its first
+// frame while the cue holds) }.
 //
 // Events to the page (rt.events): 'near' { door: { label, verb, key } | null }
 // as a door comes into reach or goes (its prompt, key first), 'toast'
@@ -19,7 +23,8 @@
 // (the touch stick), enter(roomId, from) and leave() (a room in and out; a
 // door does it itself), and `scene`, `walker`, `grounds` for the checks. In
 // development, window.__HOGWARTS__ = { state(), place(x, z, yaw), view(at, look),
-// go(placeId), time(hour), term(week), dusk(s), world, camera }.
+// go(placeId), time(hour), term(week), dusk(s), world, camera, and devFilm.js’s settle(), light(), puffs(), bare() },
+// and window.__FILM__, the film script’s face (devFilm.js’s filmOf).
 //
 // The term (play/school.js, Lane F) keeps the week, the points and the
 // quests and hears everything the world tells the page; the notice board
@@ -87,6 +92,8 @@ import * as THREE from 'three';
 import { createGroundsHouse } from './world/hooks';
 import { createGrounds } from './world/grounds';
 import { KEYS, createWalker } from './play/walk';
+import { createHogwartsPad } from './play/pad';
+import { createSchoolSocial, consumeSocialPad } from './play/social';
 import { WAND_KEYS, createWand } from './play/wandfx';
 import { BROOM_KEYS, createBroom } from './play/broom';
 import { airspaceOf, createFlight } from './play/air';
@@ -102,10 +109,13 @@ import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
 import { ARRIVE, parseAt } from './rules/clock';
 import { HALF, placeById } from './rules/places';
+import { ANCHORS_C, SPAWN } from './rules/anchors';
+import { paced } from './rules/cue';
 import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
+import { createLanding } from './world/landing';
 import { createArrivalGrade } from './world/arrival/grade';
 import { SAVE, landsInArrival, migrate } from './rules/save';
 import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
@@ -123,39 +133,17 @@ import { createDementors, playNotes } from './world/grounds/dementors';
 import { drain, pull } from './rules/dementors';
 import { afterHours } from './rules/curfew';
 import { shoreAt } from './world/terrain';
+import { SPELLS } from './rules/spells';
 import { LOCAL as ROOMS_BUILT } from './rooms/host';
 import { snowAt } from './rules/hogsmeade';
 import { frameYaw, fromRoom } from './rules/paths';
+import { warmUntilQuiet } from '../../lib/three/warmNodes';
+import { nextFrame } from '../../lib/three/gpuWork';
 
-export { KEYS, solidsOf };
+export { ANCHORS_C, KEYS, SPAWN, solidsOf };
 
-// where you stand when the world opens: the lawn below the castle’s east
-// front, the castle up the slope to the west with the lake beyond it
-export const SPAWN = { at: [196, -14], yaw: 1.36 };
 const BOUNDS = { x0: -HALF + 12, x1: HALF - 12, z0: -HALF + 12, z1: HALF - 12 };
 
-// The arrival's lake on the grounds (world/arrival/shots.js's anchors, in
-// this world's frame): the boats from the south shore's strand straight
-// across the Black Lake toward the castle's cliff, in to the boathouse at
-// its foot; the castle on its crag, its middle and the Astronomy Tower's
-// tip (castle/plan.js), the cave mouth beside the boathouse, the lake at 0.
-export const ANCHORS_C = {
-  route: [
-    [38, 440],
-    [34, 404],
-    [26, 336],
-    [14, 254],
-    [0, 172],
-    [-12, 112],
-    [-20, 76],
-  ],
-  castle: [0, -40],
-  crown: [-82, 152, -86],
-  cave: [-8, 52],
-  middle: [-10, 96, -30],
-  shore: { jetty: [38, 446], bank: [46, 470] },
-  water: 0,
-};
 // (the night the arrival puts the world's clock on to: the first night, the windows all lit)
 const ARRIVAL_NIGHT = 21.5;
 
@@ -175,7 +163,7 @@ const RUN = 3.6; // m/s on foot past which a run is heard down a corridor
 export default {
   id: 'hogwarts',
   shading: 'nodes',
-  mb: 35,
+  mb: 39, // (WORLD_MB['/hogwarts']: the pack and the entry cutscene's films a visit plays)
   label: 'Hogwarts: the castle on its crag over the Black Lake, its grounds, the lake and the forest’s edge',
   async create(rt, props = {}) {
     const reduced = Boolean(props.reduced);
@@ -206,8 +194,11 @@ export default {
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
     const post = rt.gfx?.post?.(grounds.passes) ?? null;
     const renderer = rt.gfx?.renderer ?? null;
+    // (come in by ship from the universe map: it comes down live before you have the walk, world/landing.js)
+    const landing = createLanding({ scene, renderer, outcome: props.landing?.() ?? null, tier });
 
     rt.input?.bind?.({ ...KEYS, ...WAND_KEYS, ...BROOM_KEYS, ...CLOAK_KEYS, ...VIEW_KEYS });
+    const readController = createHogwartsPad();
     const touch = { x: 0, y: 0, rise: false, sink: false, catch: false };
     // what the walk stands on and goes round: the grounds (a bridge’s deck or
     // a stair’s step near the height you were at); a room has its own (rooms/host.js)
@@ -320,6 +311,7 @@ export default {
 
     let shown = null; // the prompt the page has
     let fixed = null; // { at, look }: the development hook’s view, for the checks’ poses
+    let unfilm = () => {}; // (the film’s face taken away: devFilm.js, in development)
     let act = false;
     let busy = false; // (a room loading: the doors wait)
     // (the prompt's own button: the broom at your feet before the grounds' doors)
@@ -349,7 +341,8 @@ export default {
     // (every room is told the house and the Sorting’s password, the common rooms’ doors ask for it; and
     // the hour, the week, the snow and what you’ve found, Hogsmeade’s rooms read them; and the world’s clock,
     // the staff’s rooms read whose day has them there now: rooms/staff/shell.js)
-    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
+    const social = createSchoolSocial({ rt, camera, scene, tell, objective: () => school.view().objective });
+    const rooms = createRoomHost({ rt, scene, camera, house, tier, reduced, outside: under, lights, tell, load: (id) => (ROOMS[id] ?? LOCAL[id])?.load?.(), context: () => ({ attitude: social.attitude, house: arrival.save.house, password: arrival.save.password, hour: grounds.hour, clock: hours, week: school.week, snow: snowAt(school.week), houseName: school.house, found: school.found() }), out: () => world.out(), lesson: (id, at) => classes.start(id, at), grade: (inside) => grounds.indoors?.(inside) });
     const hostEnter = rooms.enter;
     rooms.enter = (...args) => {
       if (!rooms.room) under.splice(0, under.length, ...scene.children.filter((o) => o.visible && !o.isLight && !carried.has(o) && !arrivalOwn.has(o)));
@@ -424,7 +417,7 @@ export default {
       if (rooms.room) rooms.leave();
       walker.place(SPAWN.at, SPAWN.yaw);
     };
-    const curfew = createCurfew({ tell, onCaught: toBed });
+    const curfew = createCurfew({ attitude: social.attitude, tell, onCaught: toBed });
     const COME = 'The lake has gone flat and still, and a cold is coming off it.';
     let coldWas = 0;
     const dementorsStep = (dt) => {
@@ -521,7 +514,12 @@ export default {
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
-    if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
+    // (an entry cutscene playing over the page: props.cue() says 'held' till its dissolve, and the ride stands on its first frame till then, rules/cue.js)
+    let cued = props.cue?.() === 'held';
+    const cueHeld = () => cued && props.cue?.() === 'held';
+    // (a first visit come in by ship: the arrival once the ship is down and you have stood by it)
+    let arriveAfter = Boolean(landing) && !known(props.at) && landsInArrival(arrival.save);
+    if (!landing && (known(props.at) || landsInArrival(arrival.save))) arrival.start(known(props.at) ? props.at : null, { held: cued });
     // you, from behind (play/you.js): kept up in a room, as the others are
     const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
     carried.add(you.group);
@@ -530,15 +528,46 @@ export default {
     const turnView = () => tell('view', { seen: you.turn() });
     const others = createOthers({ rt, scene, house: () => school.house ?? null, look: house, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
-    built(0.92, 'shaders');
+    built(0.9, 'load');
     const world = {
       // (and, on a ride's first shot, the station's figures: the runtime holds its loading veil for both, 4 s at most)
-      ready: Promise.all([rt.gfx?.compile?.(scene, camera), arrival.opening]),
+      ready: Promise.all([rt.gfx?.compile?.(scene, camera), arrival.opening, landing?.ready]),
+      // The grounds made whole behind the page's veil, before they're shown:
+      // what stands round where you start brought in first (grounds.settle:
+      // the near cells, the trees and rocks in their pools, the landmarks'
+      // models), then everything in the scene drawn out of sight, the hidden
+      // and the far side of the lake too, again each frame until the pipeline
+      // guard has nothing left to build (lib/three/warmNodes). The first frame
+      // seen is whole and builds no shader, and the broom, the wand's light and
+      // the lessons' props don't stop the walk the first time they're shown.
+      // “Go in anyway” (its 'prepare-skip') goes in with what is made.
+      async prepare(onProgress, { alive: live = () => true } = {}) {
+        let skipped = false;
+        const off = rt.events?.on?.('prepare-skip', (e) => e?.module === 'hogwarts' && (skipped = true));
+        const alive = () => live() && !skipped;
+        try {
+          // (what stands round where you start first: the trees, the rocks, the landmarks' models)
+          // (held for a cutscene, at half the slice a frame: rules/cue.js)
+          await grounds.settle({ alive, frame: paced(nextFrame, cueHeld), onShare: (k) => onProgress(0.9 + 0.03 * k, 'load') });
+          if (!alive()) return;
+          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, frame: paced(nextFrame, cueHeld), onLeft: (left, most) => onProgress(0.93 + 0.04 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+        } finally {
+          off?.();
+        }
+      },
       resize(w, h) {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
       },
       step(dt, input, now) {
+        // A dialog owns the pad while it is up, including the press that
+        // closes it; the world's own keyboard and pointer still work as before.
+        const blocked = typeof document !== 'undefined' && (document.hidden || (document.hasFocus && !document.hasFocus()) || Boolean(document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]')) || [...document.querySelectorAll('[aria-modal="true"], #guide-panel, [data-pad-menu], .hud-menu-list, .hogwarts-list[role="dialog"]')].some((el) => el.getClientRects().length));
+        const canSpeak = !blocked && rooms.room && !rooms.hold && !arrival.active && !lessons.active && !grimoire.duelists?.active && !cloaked && !(typeof document !== 'undefined' && document.querySelector('.hw-wheel[role="menu"], .hogwarts-choices'));
+        if (social.step(dt, input, Boolean(canSpeak), rooms.room?.group)) input = consumeSocialPad(input);
+        const controller = readController(input, dt, blocked);
+        input = controller.input;
+        const padTouch = blocked ? { x: 0, y: 0, rise: false, sink: false, catch: false } : controller.stick ? { ...touch, x: controller.stick.x || touch.x, y: controller.stick.y || touch.y } : touch;
         if (release && (releaseIn -= dt) <= 0) {
           release();
           release = null;
@@ -557,13 +586,23 @@ export default {
           arrivalGrade.off();
           arrival.idle(dt);
         }
+        // (the ship you came in on, down live: the landing holds the camera, the walk waits; held on its
+        // first frame while the entry’s cover is over the page, and at its end you stand beside the ship)
+        if (landing?.active) {
+          eyeNow = landing.drive(dt, { camera, walker, ground, held: cueHeld(), tell });
+          grounds.step(dt, { at: null, act: false, awake });
+          if (landing.done && arriveAfter) arrival.start(null);
+          arriveAfter &&= !landing.done;
+          return;
+        }
+        landing?.after(dt);
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
           riding = true;
           eyeNow = false;
           // (Esc on the ride is the page's menu too: the boats go on under it)
           if (pressed('menu')) tell('menu');
-          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
+          arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') || (!blocked && input?.tapped?.a) : pressed(name)));
           if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
           return;
         }
@@ -571,7 +610,7 @@ export default {
         // The world’s time goes on in there: the people walk, the term counts, the curfew bites)
         if (rooms.room) {
           if (pressed('menu')) world.leave();
-          else classes.room(dt, input, touch, pressed, camera);
+          else classes.room(dt, input, padTouch, pressed, camera);
           // Escape and an exit door can both return to the grounds during this frame.
           if (!rooms.room) return;
           const rw = rooms.hold ? null : rooms.walker;
@@ -588,13 +627,18 @@ export default {
           return;
         }
         classes.outside();
+        if (controller.previous || controller.next) {
+          const current = SPELLS.findIndex((spell) => spell.id === wand.state().active);
+          const offset = controller.next ? 1 : -1;
+          wand.choose(SPELLS[(current + offset + SPELLS.length) % SPELLS.length].id);
+        }
         if (pressed('cloak')) wear(!cloaked);
         if (pressed('menu')) tell('menu');
         // (the walls near you, and the gates as they stand this frame)
         const s0 = walker.state;
-        ground.solids = near([...castleWalls, ...boardWalls, ...solidsOf(grounds.doors?.colliders() ?? [])], s0.x, s0.z);
+        ground.solids = near([...castleWalls, ...boardWalls, ...solidsOf(grounds.doors?.colliders() ?? []), ...(landing?.solids() ?? [])], s0.x, s0.z);
         const stick = input?.stick ?? touch;
-        const pad = { x: stick.x || touch.x, y: stick.y || touch.y, rise: touch.rise, sink: touch.sink, catch: touch.catch };
+        const pad = { x: controller.stick?.x || (blocked ? 0 : stick.x || touch.x), y: controller.stick?.y || (blocked ? 0 : stick.y || touch.y), rise: padTouch.rise, sink: padTouch.sink, catch: padTouch.catch };
         // (a lesson has E while it runs; let go of it is its too)
         const lessonAct = pressed('act') && lessons.act(true);
         if (lessons.active && KEYS.act.some((c) => input?.pressed && !input.keys?.has?.(c) && heldAct.has(c))) lessons.act(false);
@@ -687,6 +731,11 @@ export default {
       enter,
       // the arrival: the Menu's “The arrival”, the Sorting card's answers, Enter's skip
       arrive: (at = null) => arrival.start(at),
+      // the entry cutscene’s dissolve (or the scene gone): the arrival rides on from its first frame, and the world prepares at its own pace
+      release() {
+        cued = false;
+        return arrival.release();
+      },
       answer: (i) => arrival.answer(i),
       skip: () => arrival.skip(),
       arrival,
@@ -740,6 +789,7 @@ export default {
         rt.input?.unbind?.();
         arrivalGrade.off();
         arrival.dispose();
+        landing?.dispose();
         rooms.dispose();
         board.dispose();
         road.dispose();
@@ -758,6 +808,7 @@ export default {
         grounds.dispose();
         post?.dispose?.();
         if (typeof window !== 'undefined' && window.__HOGWARTS__?.world === world) delete window.__HOGWARTS__;
+        unfilm();
       },
     };
 
@@ -784,6 +835,9 @@ export default {
         if (p) walker.place([p.at[0], p.at[1] + (p.kind === 'door' ? 4 : 0)], p.kind === 'door' ? (p.faces ?? 0) + Math.PI : walker.state.yaw);
         return Boolean(p);
       };
+      // (the film script’s face, window.__FILM__, and its parts in this hook: devFilm.js)
+      const film = await import('./devFilm');
+      const face = film.filmOf({ world, grounds, scene, renderer, camera, wand, view: (at, look) => (fixed = at ? { at, look } : null) });
       window.__HOGWARTS__ = {
         world,
         renderer,
@@ -806,6 +860,8 @@ export default {
         info: () => rooms.room?.info?.() ?? null,
         arrive: (at) => arrival.start(at),
         arrival: () => arrival.info(),
+        // (the landing, at t seconds in: world/landing.js)
+        landing: (t) => landing?.seek(t),
         answer: (i) => arrival.answer(i),
         go: goTo,
         time: (h) => grounds.setHour(parseAt(h) ?? Number(h)),
@@ -841,7 +897,9 @@ export default {
         lesson: (id) => world.lesson(id),
         lessons: () => lessons.state(),
         quidditch: () => ({ ...quidditch.state(), rider: broom.rider && { p: broom.rider.p.map((v) => Math.round(v * 10) / 10), spd: Math.round(broom.rider.spd * 3.6), mode: broom.rider.mode } }),
+        ...film.hookOf(face, wand), // (the film script’s: devFilm.js)
       };
+      unfilm = film.expose(face);
     }
     return world;
   },

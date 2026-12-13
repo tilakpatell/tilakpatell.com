@@ -1,0 +1,70 @@
+{
+  "sectors": [
+    {
+      "sector": [
+        0,
+        0,
+        3
+      ],
+      "id": "E:0,3:w10219",
+      "name": "Dykry Dock",
+      "size": 32.502093759392615,
+      "model": "st-own-research",
+      "inAfter": "in",
+      "drawn": {
+        "/models/universe/stations/own-research.glb": 1
+      },
+      "shot": null,
+      "note": "its shot was written over by the fourth sector’s (the same model, the same file name then); the script names shots by sector since"
+    },
+    {
+      "sector": [
+        -3,
+        0,
+        0
+      ],
+      "id": "E:-3,0:w10190",
+      "name": "Xerkvi Dock",
+      "size": 29.50638329406604,
+      "model": "st-rm-frontier",
+      "inAfter": "in",
+      "drawn": {
+        "/models/universe/stations/rm-frontier.glb": 1
+      },
+      "shot": "-3_0_0-rm-frontier.jpg"
+    },
+    {
+      "sector": [
+        3,
+        0,
+        0
+      ],
+      "id": "E:3,0:w10124",
+      "name": "Xogdestski Dock",
+      "size": 32.861906411237314,
+      "model": "st-sw-frontier",
+      "inAfter": "in",
+      "drawn": {
+        "/models/universe/stations/sw-frontier.glb": 1
+      },
+      "shot": "3_0_0-sw-frontier.jpg"
+    },
+    {
+      "sector": [
+        -3,
+        0,
+        3
+      ],
+      "id": "E:-3,3:w10062",
+      "name": "Brixu Yards",
+      "size": 24.06557094637421,
+      "model": "st-own-research",
+      "inAfter": "in",
+      "drawn": {
+        "/models/universe/stations/own-research.glb": 1
+      },
+      "shot": "-3_0_3-own-research.jpg"
+    }
+  ],
+  "errors": []
+}

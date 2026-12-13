@@ -3,7 +3,7 @@ import { BARKS, assign } from '../brains';
 import { furnish } from '../furnish';
 import { GAP } from '../breach';
 import { STEP, alertOf, drain, newGame, objectiveOf, promptOf, step, teleport } from '../game';
-import { BODY } from '../walker';
+import { BODY } from '../../../../../lib/rooms/walker';
 import { feedPlot, startPlot } from './plot';
 import { autoInput } from './autoplay';
 import { toStep } from './beats';

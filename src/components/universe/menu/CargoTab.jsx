@@ -7,6 +7,7 @@ import { AIDS as AID } from '../market/aids';
 import { headOf } from '../../hangar/hangarHead';
 import GoodIcon from './GoodIcon';
 import { useWantsNear } from './useWantsNear';
+import OrdersPanel from './OrdersPanel';
 import './cargo.css';
 
 // The flight menu's Cargo tab: the money and the hold. The credits (one purse
@@ -25,12 +26,14 @@ import './cargo.css';
 // is drawn plain. The charts and the unsold data are its `explored` and
 // `data`. Under the hold, the deliveries taken on (the market's jobs(): { id,
 // to, toLabel, good, n, pay, until }), each as the Market tab says it, with a
-// way there (onFly(to): the page's travel) where the page can fly to it.
+// way there (onFly(to): the page's travel) where the page can fly to it. Over
+// them, this hour's orders at the stations you know (OrdersPanel.jsx, for the
+// `crew` and its hold's `room`), each taken from here.
 
 const HOLD = 12; // (the room drawn while there's no sheet to say it)
 const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '0');
 
-export default function CargoTab({ from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
+export default function CargoTab({ crew = null, room: roomOf = 0, from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
   const { economy } = useEconomy();
   // (the nearest area wanting each good, from the ship's sector: worked out at idle, said when ready)
   const near = useWantsNear(from);
@@ -131,6 +134,8 @@ export default function CargoTab({ from = null, hold = null, manifest = null, we
           {said ?? ''}
         </p>
       </section>
+      {/* (this hour's orders at the stations you know, taken from here: OrdersPanel.jsx) */}
+      <OrdersPanel crew={crew} room={roomOf} from={from} onFly={onFly} onSaid={setSaid} />
       {jobs.length > 0 && (
         <section className="fm-jobs" aria-label="Deliveries">
           <h3 className="fm-h">Deliveries</h3>

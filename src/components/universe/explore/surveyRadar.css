@@ -3,7 +3,7 @@
   position: absolute;
   inset: 0;
   display: grid;
-  align-items: end;
+  align-items: start; /* (its word at the top of the radar: at the foot it covered the range under the disc's centre) */
   justify-items: center;
   border-radius: 50%;
   color: var(--hud-cluster-ink, #e8f4ff);
@@ -12,7 +12,7 @@
 }
 .universe-cluster:not([data-on]) :is(.survey-scan, .survey-readout) { visibility: hidden; }
 .survey-scan > span {
-  margin-bottom: 2px;
+  margin-top: 2px;
   padding: 1px 5px;
   border-radius: var(--r-btn);
   background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8));

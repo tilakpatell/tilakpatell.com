@@ -89,6 +89,9 @@ export function drain(g) {
   return out;
 }
 
+// A conversation chosen between two physics steps reaches the UI before drain().
+export function deliverDialogs(g) { react(g); }
+
 // what new events change: stars, cards, warps, dialogs, deaths
 function react(g) {
   while (g.cursor < g.out.length) {

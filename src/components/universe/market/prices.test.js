@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GOODS } from './goods';
-import { PRICE, drift, haulOf, priceOf, yoursAt } from './prices';
+import { MARKET } from '../words';
+import { PRICE, drift, haulOf, priceOf, yoursAt, yoursDown } from './prices';
 
 const at = { sector: [12, 0, 3], pocket: null };
 const base = { stationId: 'E:12,3:w10004', type: 'mining', area: { id: 'heroes' }, at, t: 1.7e12 };
@@ -54,3 +55,23 @@ describe('prices', () => {
     expect(priceOf({ ...base, good: 'unobtainium' })).toBe(null);
   });
 });
+
+describe('your selling’s answer, read for a row', () => {
+  it('says how far your selling has a price down, and when it’s back to full, by the half-life', () => {
+    expect(yoursDown(0)).toBe(null);
+    expect(yoursDown(-5)).toBe(null);
+    // (a unit or two: under a share worth saying)
+    expect(yoursDown(0.5)).toBe(null);
+    const r = yoursDown(20);
+    expect(r.down).toBeCloseTo(PRICE.step * 20, 10);
+    // (back to within a hundredth of full: step × n halved till under 0.01)
+    const minutes = (PRICE.halfLife * Math.log2((PRICE.step * 20) / 0.01)) / 60000;
+    expect(r.back).toBe(Math.ceil(minutes));
+    expect(yoursAt({ n: 20, t: 0 }, r.back * 60000) * PRICE.step).toBeLessThanOrEqual(0.01);
+    expect(yoursAt({ n: 20, t: 0 }, (r.back - 1) * 60000) * PRICE.step).toBeGreaterThan(0.01);
+    // (at the floor, never past it)
+    expect(yoursDown(1000).down).toBeCloseTo(1 - PRICE.floor, 10);
+    expect(MARKET.yoursDown(Math.round(r.down * 100), r.back)).toBe(`Down 30% from your selling here · back to full in ~${r.back} min`);
+  });
+});
+

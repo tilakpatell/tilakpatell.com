@@ -10,13 +10,15 @@
 // comes from ./layout.js, so what you see is what you bump into.
 
 import * as THREE from 'three';
-import { SWIRL_GLSL } from '../swirl';
+import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
 import { toon, toonify } from '../portal/toon';
 import { bake } from '../../middleearth/towns/bake';
 import { makeCanvas } from '../../../lib/paint';
 import { hot } from '../stage';
 import { ARCH, BALLPIT, BENCHES, BOOTH, BOOTH_BACK, CORE, DESKS, DOORS, KIOSKS, PEN, PLANTERS, PLANTER_R, SLIDE } from './layout';
 import { buildCity } from './city';
+import { dressConcourse } from './furniture';
 import { fluidMaterial } from './fluid';
 import { curveHologram } from './curve';
 
@@ -306,27 +308,6 @@ function paintHolo(c, mood) {
   for (let y = 0; y < HOLO.h; y += 6) g.fillRect(0, y, HOLO.w, 2);
 }
 
-// the portal's swirl, the show's green, as the rest of the site has it
-const portalMat = () =>
-  new THREE.ShaderMaterial({
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-    uniforms: { t: { value: 0 }, seed: { value: 3 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float t, seed;
-      varying vec2 vUv;
-      ${SWIRL_GLSL}
-      void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * 1.22, t, 1.0, seed);
-        if (c.a < 0.004) discard;
-        gl_FragColor = c;
-      }`,
-  });
-
 // ── the build ──
 
 export async function buildConcourse(renderer, { models, tier = 'high', cruiser = null }) {
@@ -465,7 +446,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     lights.push([Math.cos(a) * (R - 4), 4, Math.sin(a) * (R - 4), 0xf3e7b0]);
   }
   // the portal terminal: an arch and the swirl, a pad on the floor
-  const swirl = { mat: portalMat() };
+  const swirl = { mat: createRickPortalMaterial() };
   {
     // a ring standing on a plinth, the swirl in it
     const PR = ARCH.w / 2 - 0.25;
@@ -474,7 +455,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     box(ARCH.w, 0.5, ARCH.d, M.trim, ARCH.x, 0.25, ARCH.z);
     const ring = mesh(new THREE.TorusGeometry(PR, 0.07, 8, 48), M.glow);
     ring.position.set(ARCH.x, PR + 0.45, ARCH.z - 0.31);
-    const disc = mesh(new THREE.CircleGeometry(PR - 0.12, 48), swirl.mat, group);
+    const disc = mesh(new THREE.CircleGeometry(PR * RICK_PORTAL_REACH, 48), swirl.mat, group);
     disc.position.set(ARCH.x, PR + 0.45, ARCH.z - 0.02);
     hide.push(disc);
     const pad = mesh(new THREE.RingGeometry(2.1, 2.35, 48), M.glowSoft);
@@ -778,7 +759,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     lights.push([PEN.x, 3.5, PEN.z, 0xfff1d0]);
   }
   // Kenney's chair for the Day Care Rick (and his magazine on the desk)
-  const chair = await models?.load?.('station-chair');
+  const [chair, furniture] = await Promise.all([models?.load?.('station-chair'), dressConcourse(group, models)]);
   if (chair) {
     const c = models.single(chair, 1.15);
     toonify(c);
@@ -906,8 +887,6 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
       scr.rotation.y = a;
     }
   }
-  const leafA = toon(0x3fae8a);
-  const leafB = toon(0x7a5ad0);
   for (const [x, z] of PLANTERS) {
     const pot = mesh(
       new THREE.LatheGeometry(
@@ -926,17 +905,8 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     const band = mesh(new THREE.TorusGeometry(PLANTER_R + 0.01, 0.05, 6, 40), M.glowSoft);
     band.rotation.x = Math.PI / 2;
     band.position.set(x, 0.62, z);
-    // an alien shrub: a trunk and puffs of leaves, tall enough to hide behind
-    const trunk = mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 8), toon(0x6a4a3a));
-    trunk.position.set(x, 1.6, z);
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2.4 + x;
-      const puff = mesh(new THREE.IcosahedronGeometry(0.75 - i * 0.06, 1), i % 2 ? leafB : leafA);
-      puff.position.set(x + Math.cos(a) * 0.45, 1.7 + i * 0.28, z + Math.sin(a) * 0.45);
-      puff.scale.set(1, 0.8, 1);
-    }
   }
-  for (const b of BENCHES) {
+  for (const b of furniture.seats ? [] : BENCHES) {
     box(b.w, 0.1, b.d, M.panel, b.x, 0.48, b.z, b.turn);
     for (const s of [-1, 1]) {
       const leg = box(0.12, 0.46, b.d - 0.1, M.trim, b.x, 0.23, b.z, b.turn);
@@ -949,7 +919,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     box(d.w, 1.05, d.d, M.panel, d.x, 0.525, d.z, d.turn);
     box(d.w + 0.1, 0.12, d.d + 0.1, M.trim, d.x, 1.1, d.z, d.turn);
     box(d.w, 0.08, 0.06, M.glow, d.x, 0.9, d.z + d.d / 2 + 0.01, d.turn);
-    for (const s of [-1, 1]) {
+    for (const s of furniture.computers ? [] : [-1, 1]) {
       const scr = mesh(cellPlane(0.9, 0.6, 17), M.windows);
       scr.position.set(d.x + s * 0.8, 1.45, d.z - 0.2);
       scr.rotation.y = Math.PI;
@@ -1003,7 +973,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     fluid.uniforms.uTime.value = t;
     stemFluid.uniforms.uTime.value = t;
     fluid.uniforms.uAgitate.value = mood === 'red' ? 1 : 0;
-    swirl.mat.uniforms.t.value = t;
+    swirl.mat.uniforms.uTime.value = t;
     gateK += ((gateOpen ? 1 : 0) - gateK) * Math.min(1, dt * 3);
     for (const h of gate) h.rotation.y = -h.userData.side * gateK * 1.6; // out, to the east
     doorK += ((hangarOpen ? 1 : 0) - doorK) * Math.min(1, dt * 1.6);
@@ -1030,6 +1000,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
   };
 
   const dispose = () => {
+    furniture.dispose();
     group.traverse((o) => {
       if (o.userData?.shared) return;
       o.geometry?.dispose?.();

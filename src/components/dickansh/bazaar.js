@@ -208,7 +208,7 @@ export function bazaar({ keep, flowers: f }) {
     goods: keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })),
   };
   for (const surface of b.surfaces()) {
-    const mesh = b.mesh(surface, mats[surface], keep);
+    const mesh = b.mesh(surface, mats[surface], keep, { indexed: true });
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }

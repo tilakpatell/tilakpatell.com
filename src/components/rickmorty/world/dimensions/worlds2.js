@@ -20,6 +20,8 @@ export const WORLDS2 = {
     hero: [6, -12.6],
     vista: 0.3,
     pieces: [
+      { model: '/models/c137/rm/squanchy-house.glb', at: [22, -14], turn: -0.5, h: 7.5 },
+      { model: '/models/c137/rm/squanchy-house.glb', at: [-25, 4], turn: 1.2, h: 6.5 },
       // (the big one on its solid, by its own Look spot)
       { model: '/models/c137/rm/sm/suckulent.glb', at: [-19, 11], turn: 0.4, h: 1.8, own: 'suckulents' },
       { model: '/models/c137/rm/sm/suckulent.glb', at: [-28, -8], turn: 2.1, h: 1.4 },
@@ -53,6 +55,10 @@ export const WORLDS2 = {
       s: { styles: ['adobe'], rows: 1, h: [8, 12] },
     },
     far: { e: { styles: ['adobe'], h: [40, 56] }, s: { styles: ['adobe'], h: [40, 52] }, w: { styles: ['adobe'], h: [40, 56] } },
+    pieces: [
+      { model: '/models/c137/rm/birdperch.glb', at: [-16, 10], h: 7.5, turn: 0.6 },
+      { model: '/models/c137/rm/birdperch.glb', at: [18, 6], h: 8.5, turn: 4.1 },
+    ],
     hero: [0, -16],
     vista: 0.3,
     forecourt: { props: [{ model: 'q:Flower_1_Single', h: 0.5, n: 6 }] },

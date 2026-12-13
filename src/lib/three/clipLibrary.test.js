@@ -254,6 +254,7 @@ describe('the clip library', () => {
 describe('Quaternius’s clips, baked', () => {
   // UAL's clip → ours (scripts/ual-bake.mjs's `life` set)
   const UAL = {
+    Walk_Loop: 'walk.ual',
     Idle_Talking_Loop: 'talk',
     Sitting_Enter: 'sit.enter',
     Sitting_Idle_Loop: 'sit.idle',

@@ -76,4 +76,18 @@ describe('what the cabinet redraws', () => {
     expect(drawn({ ...g, lives: 2 })).not.toBe(drawn(g));
     expect(drawn({ ...g, drops: [...g.drops, { id: 2, lane: 1, y: 0 }] })).not.toBe(drawn(g));
   });
+
+  it('ends an endless run as a lost one ends: keys and buttons held as the card settles, then Esc and B leave, A goes again', () => {
+    expect(keyFor('over', 'Escape', true)).toBe('hold');
+    expect(keyFor('over', 'Escape', false)).toBe('leave');
+    expect(keyFor('over', 'ArrowLeft', false)).toBe(null);
+    expect(padFor('over', { a: true }, true)).toBe('hold');
+    expect(padFor('over', { a: true }, false)).toBe('again');
+    expect(padFor('over', { b: true }, false)).toBe('leave');
+  });
+
+  it('draws again when the combo moves', () => {
+    const g = { score: 0, lives: 3, stuck: 0, drops: [], combo: 4 };
+    expect(drawn({ ...g, combo: 5 })).not.toBe(drawn(g));
+  });
 });

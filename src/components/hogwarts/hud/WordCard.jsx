@@ -20,6 +20,7 @@ export default function WordCard({ ask, onSay, onClose }) {
     <form
       className="hp-card hp-word"
       role="dialog"
+      data-pad-menu
       aria-label={ask.title}
       onSubmit={(e) => {
         e.preventDefault();

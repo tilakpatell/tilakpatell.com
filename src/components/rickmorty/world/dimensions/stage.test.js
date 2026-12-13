@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { stage } from './stage';
+import { REPLAY } from './records';
+import { CLOCK_SHARE, dayKey, riftOf } from './rift';
 
 // A place built through stage() in Node, as a builder builds it, on a fake
 // room kit: the mats painted and toon as plain materials, the portal's swirl
@@ -50,6 +52,19 @@ function visit(id, { missing = [], build } = {}) {
 }
 
 describe('a place built through stage() in Node, on a fake room kit', () => {
+  it('offers a rendered extra at their live position and removes them when their scene hides them', async () => {
+    let visible = true;
+    const v = visit('gromflomites', { build: S => S.people({ extras: { when: () => visible } }) });
+    await settle();
+    v.step();
+    const fart = v.area.actions.residents().find(row => row.id === 'fart-0');
+    expect(fart).toMatchObject({ name: 'Fart', rendered: true, ai: { bark: { lines: expect.any(Array) } } });
+    expect(fart.x).toBe(v.S.d.extras[0].x);
+    visible = false;
+    v.step();
+    expect(v.area.actions.residents().some(row => row.id === 'fart-0')).toBe(false);
+  });
+
   it('builds the Blood Dome: its room, its world round, its actions, and its people once the cast lands', async () => {
     const v = visit('blooddome', { build: (S) => S.people() });
     expect(v.area.group.children.length).toBeGreaterThan(0);
@@ -155,9 +170,10 @@ describe('a catch in the update the job’s won in (../news.js hears the win thr
     v.said.length = 0;
     v.area.actions[`sequence-${order.at(-1)}`]();
     v.step();
-    expect(v.said.map(([n, e]) => [n, e.who ?? e.task])).toEqual([
+    expect(v.said.map(([n, e]) => [n, e.who ?? e.task ?? null])).toEqual([
       ['caught', 'heister-b1'],
       ['done', 'heistcon'],
+      ['won', null], // (its record kept: a replay's pay, the purse's won)
     ]);
   });
 });
@@ -195,20 +211,25 @@ describe('the stage’s climb (Fantasy World’s Stair Goblins)', () => {
     expect(goblin.userData.rest).toEqual({ ry: 0, s: 1 }); // (the one that stood, posed from its rest)
   });
 
-  it('skips the climb once its task’s done: no bite on a tread, and the stairs sway at rest', () => {
+  it('once its task’s done, sways the stairs at rest till he climbs again; then they bite as before, and nothing’s done again', () => {
     const goblin = new THREE.Group();
     const v = visit('fantasy', { build: (S) => S.climb({ stairs: { [S.d.climb.stairs[0].id]: goblin } }) });
     v.state.done = [v.S.d.climb.task];
-    onTread(v, tread(v.S.d, 0));
     const turns = new Set();
     for (let i = 0; i < 100; i++) {
       v.step(1, 0.05);
       turns.add(goblin.rotation.y.toFixed(3));
     }
-    expect(v.heard('caught')).toEqual([]);
-    expect(v.area.actions.climb()).toMatchObject({ phase: 'idle', t: 0 });
+    expect(v.area.actions.climb().phase).toBe('idle');
     expect(goblin.scale.y).toBe(1);
     expect(turns.size).toBeGreaterThan(10); // (a slow sway)
+    expect(v.area.actions.meter().on).toBe(false); // (no meter at rest)
+    onTread(v, tread(v.S.d, 0));
+    for (let i = 0; i < 100 && v.area.actions.climb().phase !== 'lost'; i++) v.step(1, 0.05);
+    expect(v.area.actions.climb().phase).toBe('lost');
+    expect(v.heard('caught').map((e) => e.text)).toEqual([v.S.d.climb.lost]);
+    // (only its achievement, handed over once on the visit as ever)
+    expect(v.heard('done')).toEqual([{ area: 'fantasy', task: 'fantasy', unlock: 'fantasy' }]);
   });
 });
 
@@ -233,3 +254,349 @@ describe('the crowd’s cheer (the stage’s world round)', () => {
     expect(crowd.hops).toBe(0);
   });
 });
+
+// a browser's localStorage, as a plain map, for the record's save
+function withStore() {
+  const m = new Map();
+  vi.stubGlobal('window', { localStorage: { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) } });
+  return m;
+}
+
+describe('a place’s game run again once won, every win a run kept (./records.js)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // (the first day from 2026-01-01 whose Rift is `place`, at noon)
+  const dayOf = (place) => {
+    for (let i = 0; i < 2000; i++) {
+      const t = new Date(2026, 0, 1 + i, 12);
+      if (riftOf(dayKey(t)).place === place) return t;
+    }
+    throw new Error(`no Rift at ${place}`);
+  };
+
+  // (each test here is played on gearworld’s Rift day, a place none of them visits, whatever today is: on a
+  // place’s own Rift day its replay’s clock is short and its win says the Rift’s word last, ./rift.js. The
+  // Rift’s own tests set their day over this one)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(dayOf('gearworld'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  // the Microverse's cells, carried in `steps` frames a trip
+  const carry = (v, steps = 3) => {
+    for (let i = 0; i < v.S.d.power.need; i++) {
+      v.area.actions['power-take']();
+      v.step(steps);
+      v.area.actions['power-give']();
+      v.step(steps);
+    }
+  };
+
+  it('keeps the first win as a run, says nothing over the story’s toast, and deals the game again once the task’s kept', async () => {
+    const m = withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    carry(v);
+    // (said every frame till the task's kept, as ever)
+    expect(new Set(v.heard('done').map((e) => JSON.stringify(e)))).toEqual(new Set([JSON.stringify({ area: 'microverse', task: 'microverse', unlock: null })]));
+    // (a first win's toast is the story's: no note to push it off)
+    expect(v.heard('note')).toEqual([]);
+    const best = JSON.parse(m.get('tp-rm-bests')).microverse;
+    expect(best.stars).toBe(3);
+    expect(best.t).toBeGreaterThan(0);
+    expect(v.area.actions.power().phase).toBe('won'); // (still won till the task's kept)
+    v.state.done = ['microverse'];
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ phase: 'idle', delivered: 0 });
+    expect(v.area.actions.record()).toMatchObject({ t: 0, recorded: false, par: 15 });
+  });
+
+  it('deals the game with the perks on the render state, and as ever with none', async () => {
+    withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ charge: 25, max: 25 });
+    v.state.perks = { hearts: 0, clock: 1.2, stun: 0, laser: 1, window: 1 };
+    v.step();
+    expect(v.area.actions.power().max).toBeCloseTo(30);
+    v.state.perks = null;
+    v.step();
+    expect(v.area.actions.power()).toMatchObject({ charge: 25, max: 25 });
+  });
+
+  it('hears a catch a spare heart forgave as a miss, and the run isn’t clean', async () => {
+    withStore();
+    const v = visit('needful');
+    await settle();
+    v.state.perks = { hearts: 1, clock: 1, stun: 0, laser: 1, window: 1 };
+    v.step();
+    const dl = v.S.d.deal;
+    v.area.actions.setDeal({ bad: [dl.items[0]], left: 0 });
+    for (let i = 0; i < 2; i++) {
+      v.area.actions[`deal-${dl.items[0]}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal().phase).toBe('run');
+    expect(v.heard('miss')).toHaveLength(1);
+    expect(v.heard('caught')).toEqual([]);
+    expect(v.area.actions.record().hurt).toBe(true);
+  });
+
+  it('hands over the place’s achievement once its game’s won, not only for the talk (the Microverse’s, Zeep’s)', async () => {
+    withStore();
+    const v = visit('microverse');
+    await settle();
+    v.step();
+    carry(v);
+    v.state.done = ['microverse'];
+    v.step(3);
+    expect(v.heard('done').filter((e) => e.unlock)).toEqual([{ area: 'microverse', task: 'microverse', unlock: 'microverse' }]);
+  });
+
+  it('plays the replay as the first: no task done again, a slower run not kept, and a loss still a catch', async () => {
+    const m = withStore();
+    const v = visit('microverse');
+    v.state.done = ['microverse'];
+    await settle();
+    v.step();
+    carry(v, 20);
+    carry(v, 20); // (the second carried at once after the first: it's dealt again)
+    // (no task done again: only the place's achievement, handed over once on the visit, ./records.js and `achieve`)
+    expect(v.heard('done')).toEqual([{ area: 'microverse', task: 'microverse', unlock: 'microverse' }]);
+    expect(v.heard('note').every((e) => e.after)).toBe(true);
+    const notes = v.heard('note').map((e) => e.text);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toMatch(/^Run: \d+\.\d s, ★★★ \(par 15 s\)\. A new best\.$/);
+    expect(notes[1]).toMatch(/Best: \d+\.\d s, ★★★\.$/);
+    expect(Object.keys(JSON.parse(m.get('tp-rm-bests')))).toEqual(['microverse']);
+    // (a third, left to run down: caught, as ever)
+    v.area.actions['power-take']();
+    v.step(30 * 30);
+    expect(v.heard('caught')).toHaveLength(1);
+  });
+
+  it('marks a run with a wrong pick as not clean: a Jerry taken who isn’t ours', async () => {
+    const m = withStore();
+    const v = visit('jerryboree');
+    await settle();
+    v.step();
+    const fd = v.S.d.find;
+    v.area.actions.setFind({ ours: fd.items[0] });
+    const wrong = fd.items[1];
+    for (const u of [wrong, wrong, fd.items[0], fd.items[0]]) {
+      v.area.actions[`find-${u}`]();
+      v.step();
+    }
+    expect(v.area.actions.find().phase).toBe('won');
+    expect(v.area.actions.record()).toMatchObject({ hurt: true, recorded: true });
+    expect(JSON.parse(m.get('tp-rm-bests')).jerryboree.stars).toBeLessThan(3);
+  });
+
+  it('readies Heist-Con’s job again without its crew once its task’s done', () => {
+    const v = visit('heistcon');
+    v.state.done = ['heistcon'];
+    v.step();
+    expect(v.area.actions.sequence()).toMatchObject({ phase: 'idle', ready: true });
+    v.area.actions['sequence-start']();
+    v.step();
+    expect(v.area.actions.sequence().phase).toBe('run');
+    expect(v.area.actions.meter().on).toBe(true);
+  });
+
+  it('leaves a won freeze till the next visit: his first step would start it again at the vat', async () => {
+    withStore();
+    const v = visit('vat');
+    await settle();
+    v.step();
+    v.area.actions.setFreeze({ phase: 'won' });
+    v.step();
+    v.state.done = ['vat'];
+    v.step(10);
+    expect(v.area.actions.freeze().phase).toBe('won');
+    v.area.actions.calm();
+    v.step();
+    expect(v.area.actions.freeze().phase).toBe('idle');
+  });
+
+  it('plays a won sequence again as a memory game: its order shown, then hidden, a set longer each win', async () => {
+    withStore();
+    const v = visit('cablestudio');
+    v.state.done = ['cablestudio'];
+    await settle();
+    v.step();
+    const len = v.area.actions.sequence().order.length;
+    expect(len).toBe(v.S.d.sequence.need);
+    v.area.actions['sequence-start']();
+    v.step(1, 0.05);
+    const first = v.area.actions.sequence();
+    expect(first.showing).toBe(first.order[0]);
+    expect(v.area.actions.meter().line).toMatch(/^Watch the order: 1 of /);
+    v.step(Math.ceil((len * 0.8 + 0.7) / 0.05), 0.05);
+    expect(v.area.actions.sequence()).toMatchObject({ showing: null, hidden: true });
+    expect(v.area.actions.meter().line).toMatch(/which is next\?/);
+    for (const u of v.area.actions.sequence().order) {
+      v.area.actions[`sequence-${u}`]();
+      v.step(1, 0.05);
+    }
+    v.step(2, 0.05);
+    expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
+    const next = v.area.actions.sequence();
+    expect(next).toMatchObject({ phase: 'idle' });
+    expect(next.order).toHaveLength(len + 1);
+    // (the record's time is the run's alone, not the showing)
+    expect(v.area.actions.record().t).toBe(0);
+  });
+
+  it('deals a replay a step harder: power’s ramp, the deal’s window, the find’s two clues; the first as ever', async () => {
+    withStore();
+    const fresh = visit('microverse');
+    await settle();
+    fresh.step();
+    expect(fresh.area.actions.power().ramp).toBe(0);
+    const again = visit('microverse');
+    again.state.done = ['microverse'];
+    await settle();
+    again.step();
+    expect(again.area.actions.power().ramp).toBe(REPLAY.ramp);
+    const jerrys = visit('jerryboree');
+    jerrys.state.done = ['jerryboree'];
+    await settle();
+    jerrys.step();
+    expect(jerrys.area.actions.find().clues).toBe(2);
+  });
+
+  it('pushes its luck on a replayed deal: one more in the window, then banked and said', async () => {
+    withStore();
+    const v = visit('needful');
+    v.state.done = ['needful'];
+    await settle();
+    v.step();
+    const dl = v.S.d.deal;
+    const [clean, more] = dl.items;
+    v.area.actions.setDeal({ bad: dl.items.slice(2), left: 5 });
+    for (const u of [clean, clean]) {
+      v.area.actions[`deal-${u}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal().phase).toBe('more');
+    for (const u of [more, more]) {
+      v.area.actions[`deal-${u}`]();
+      v.step();
+    }
+    expect(v.area.actions.deal()).toMatchObject({ phase: 'more', extra: 1 });
+    v.step(Math.ceil(REPLAY.push / 0.05) + 2, 0.05);
+    expect(v.heard('note').map((e) => e.text)).toContain(REPLAY.words.banked(1));
+    expect(v.heard('caught')).toEqual([]);
+  });
+
+  it('deals the same run from the same seed', async () => {
+    const order = async (seed) => {
+      const v = visit('cablestudio');
+      await settle();
+      v.step();
+      v.area.actions.setSeed(seed);
+      return [v.area.actions.sequence().order, v.area.actions.seed()];
+    };
+    const [a, sa] = await order(42);
+    const [b, sb] = await order(42);
+    expect(a).toEqual(b);
+    expect(sa).toBe(sb);
+    const [c] = await order(43);
+    expect(c).not.toEqual(a);
+  });
+
+  it('runs a place’s ring to hold: pressed, filled with him in it, the hunters on him, and its run kept with no task done', async () => {
+    const m = withStore();
+    const v = visit('gromflomites', { build: (S) => S.people() });
+    await settle();
+    v.step();
+    const hd = v.S.d.hold;
+    expect(v.area.actions.hold().phase).toBe('idle');
+    v.area.actions['hold-start']();
+    v.step();
+    expect(v.area.actions.hold().phase).toBe('run');
+    Object.assign(v.state.morty, { x: hd.x, z: hd.z });
+    v.step(10);
+    expect(v.area.actions.meter().line).toMatch(/^In the ring: \d+% held$/);
+    // (no one on him at first; some by halfway, ../games/hold.js's released)
+    expect(v.area.actions.npcs().some((n) => n.hunting)).toBe(false);
+    v.area.actions.setHold({ fill: 0.5 });
+    v.step();
+    const after = v.area.actions.npcs().filter((n) => n.hunting).length;
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThan(v.area.actions.npcs().length + 1);
+    // (out of it, it drains)
+    const was = v.area.actions.hold().fill;
+    Object.assign(v.state.morty, { x: hd.x + hd.r + 2 });
+    v.step(5);
+    expect(v.area.actions.hold().fill).toBeLessThan(was);
+    v.area.actions.setHold({ fill: 0.99 });
+    Object.assign(v.state.morty, { x: hd.x });
+    v.step(10);
+    expect(v.area.actions.hold().phase).toBe('idle'); // (won, kept, and dealt again)
+    expect(v.heard('done')).toEqual([]);
+    expect(v.heard('note').at(-1).text).toMatch(/^Run: /);
+    expect(JSON.parse(m.get('tp-rm-bests')).gromflomites.stars).toBeGreaterThanOrEqual(1);
+    expect(v.area.actions.npcs().every((n) => !n.hunting)).toBe(true);
+  });
+
+  it('plays today’s Rift as the day says: its seed, its short clock, said as he arrives, its win the streak’s', async () => {
+    const m = withStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(dayOf('microverse'));
+    try {
+      const v = visit('microverse');
+      v.state.done = ['microverse'];
+      await settle();
+      v.step(2);
+      expect(v.area.actions.power().max).toBeCloseTo(25 * CLOCK_SHARE);
+      expect(v.heard('note').map((e) => e.text)).toContain('Rift of the day: the clock’s short here today');
+      carry(v);
+      v.step(2);
+      expect(JSON.parse(m.get('tp-rm-rift'))).toMatchObject({ last: dayKey(new Date()), streak: 1 });
+      expect(v.heard('note').map((e) => e.text)).toContain('The Rift of the day is closed. Come back tomorrow for the next');
+      // (and the first, story play of it is as ever: no short clock)
+      const first = visit('microverse');
+      await settle();
+      first.step(2);
+      expect(first.area.actions.power().max).toBe(25);
+      // (and its story win, which makes it a replay, says nothing of the Rift over the story's own line)
+      carry(first);
+      first.state.done = ['microverse'];
+      first.step(3);
+      expect(first.heard('note').map((e) => e.text)).not.toContain('Rift of the day: the clock’s short here today');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets a ring’s hunters out twice as fast on its Rift day, and as ever on another', async () => {
+    withStore();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const out = async (day) => {
+        vi.setSystemTime(day);
+        const v = visit('gromflomites', { build: (S) => S.people() });
+        await settle();
+        v.step();
+        v.area.actions['hold-start']();
+        v.step();
+        v.area.actions.setHold({ fill: 0.3 });
+        v.step();
+        return v.area.actions.npcs().filter((n) => n.hunting).length;
+      };
+      const rift = dayOf('gromflomites');
+      let other = new Date(rift);
+      other.setDate(other.getDate() + 1);
+      while (riftOf(dayKey(other)).place === 'gromflomites') other.setDate(other.getDate() + 1);
+      expect(await out(rift)).toBeGreaterThan(0);
+      expect(await out(other)).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+

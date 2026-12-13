@@ -191,7 +191,8 @@ export function generatedSpecOf(row, family) {
       sky: d.sky,
     };
   }
-  const water = v.water && { kind: v.water.kind, level: 0, ...(v.water.colour ? { colour: v.water.colour } : {}) };
+  // (a sea of its own, lib/space/variety.js's `sea`: its colour, glint and clarity, read by expanse/flight/water.js)
+  const water = v.water && { kind: v.water.kind, level: 0, ...(v.water.colour ? { colour: v.water.colour } : {}), ...(v.sea ? { shallow: v.sea.shallow, deep: v.sea.deep, rough: v.sea.rough, clear: v.sea.clear } : {}) };
   const radius = groundRadius(row);
   // (its own biomes and climate, ./biomeSets.js; a family with no pool keeps its template's)
   const set = biomeSetOf(family, seed);

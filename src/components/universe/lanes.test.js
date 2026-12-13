@@ -279,11 +279,44 @@ const levelShips = () =>
     const [x, z] = by ? [POSITIONS[by][0] + REACH[by] + 24, POSITIONS[by][2] + 6] : [Math.cos(k * 1.3) * (400 + k * 300), Math.sin(k * 1.3) * (400 + k * 300)];
     return { x, y: k * 40 - 200, z, heading: k * 0.52, pitch: 0, bank: 0, speed: k * 25 };
   });
+// The places the fixture's lanes are laid from, picked as they were when it was written: every place but
+// one added since (Lodestar, the Star Wars gate's sun). Two have moved since, so their worlds go round a sun
+// (2026-12-06, decisions/2026-12-06-every-world-goes-round-a-sun.md): Hero Reach, Marvel's neighbourhood,
+// 2,500 further from its sector's face, its solids with it, and Glacia out past Aurelia. A lane is laid
+// about its place, so each lane of theirs is the fixture's own moved as far as its place moved, to the
+// last bit (`moved` below). And the worlds grew half again on 2026-12-08 (scale.js's WORLD_SCALE), Glacia
+// with them: a lane laid about a world is laid by its reach, so the lanes laid about one of those, its
+// local, departing and docking lanes (Marvel's, Travel's, Music's, Rick and Morty's, the Caribbean's,
+// Glacia's, Middle-earth's), and those alone, were taken again that day, stored as before their place
+// moved; every lane laid about the ship came out as it was.
+// And the home system grew about its bigger sun on 2026-12-09 (scale.js's SUN_SCALE): the lanes laid
+// about a station (Home's, Terminal's, Resume's) and about the three ships parked inside the home system
+// (the fifth, sixth and seventh, 150 to 220 from the sun, now by the ring), and those alone, were taken
+// again that day; every other lane came out as it was.
+// And a meteor storm's rocks grew by ROCK_SCALE later that day (meteors.js), the band ahead its lane is
+// laid in deepening with them (lanes.js's METEORS): every ship's meteor lane but the sixth's, whose stream
+// came out where it was, and those alone, were taken again then.
+// And the stations' ring moved out of the sun's glow on 2026-12-12 (layout.js's RING_OUT, 1.87 of the sun's
+// radius to 2.6): the lanes laid about a station (the first, second and eleventh ships' local, departing and
+// docking lanes, the twelfth's docking) and every lane of the three ships parked by the ring (the fifth, sixth
+// and seventh), and those alone, were taken again that day; every other lane came out as it was.
+const ADDED = new Set(['lodestar']);
+const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
+const THEN = PLACES.filter((p) => !ADDED.has(p.id));
+// the fixture's lanes for ship k, those laid by a place that has moved since moved with it
+const moved = (want) =>
+  want.map((lanes, k) => {
+    const docks = THEN.filter(dockable);
+    const by = { local: THEN[(k * 5) % THEN.length].id, depart: THEN[(k * 5) % THEN.length].id, dockIn: docks[(k * 3) % docks.length].id, dockOut: docks[(k * 3) % docks.length].id };
+    const out = { ...lanes };
+    for (const [key, id] of Object.entries(by)) if (MOVED[id] && out[key]) out[key] = out[key].map((p) => p.map((v, i) => v + MOVED[id][i]));
+    return out;
+  });
 const levelLanes = () => {
-  const docks = PLACES.filter(dockable);
+  const docks = THEN.filter(dockable);
   return levelShips().map((ship, k) => {
     const r = (j) => seeded(1000 + k * 32 + j);
-    const place = PLACES[(k * 5) % PLACES.length];
+    const place = THEN[(k * 5) % THEN.length];
     const dock = docks[(k * 3) % docks.length];
     const out = {
       near: laneNear(ship, r(0)),
@@ -327,7 +360,7 @@ describe('in three dimensions', () => {
     if (!existsSync(LEVEL) && process.env.LANES_WRITE) writeFileSync(LEVEL, `${JSON.stringify(levelLanes(), keepSign)}\n`);
     const want = JSON.parse(readFileSync(LEVEL, 'utf8'), readSign);
     expect(want).toHaveLength(12);
-    expect(levelLanes()).toEqual(want);
+    expect(levelLanes()).toEqual(moved(want));
   });
 
   it('knows ahead, right and up: for a level ship exactly from forward(), for a pitched one along its nose', () => {

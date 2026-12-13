@@ -8,9 +8,20 @@ describe('the cockpit at each quality level', () => {
     for (let i = 1; i < ORDER.length; i++) {
       const a = LEVELS[ORDER[i - 1]];
       const b = LEVELS[ORDER[i]];
-      for (const k of ['ratio', 'pixels', 'samples', 'shadows', 'stars', 'streaks', 'sky']) expect(b[k], `${ORDER[i]} ${k}`).toBeGreaterThanOrEqual(a[k]);
+      for (const k of ['ratio', 'pixels', 'samples', 'shadows', 'stars', 'streaks', 'sky', 'probe', 'aniso']) expect(b[k], `${ORDER[i]} ${k}`).toBeGreaterThanOrEqual(a[k]);
       for (const k of ['taps', 'aberration', 'dirt', 'flare', 'grain']) expect(b.lens[k], `${ORDER[i]} lens ${k}`).toBeGreaterThanOrEqual(a.lens?.[k] ?? 0);
     }
+  });
+
+  it('takes the cabin’s live probe only with the post chain, and more often in a launch and up the levels', () => {
+    for (const id of ORDER) {
+      const { probe, takes, post } = LEVELS[id];
+      if (!post) expect(probe, id).toBe(0);
+      if (probe) expect(takes[1], id).toBeLessThan(takes[0]);
+      // (a face a frame: a cube can't be begun again before its six are in)
+      if (probe) expect(Math.min(...takes), id).toBeGreaterThanOrEqual(6);
+    }
+    expect(LEVELS.ultra.takes[1]).toBeLessThanOrEqual(LEVELS.high.takes[1]);
   });
 
   it('has a post chain and its lens together, or neither', () => {

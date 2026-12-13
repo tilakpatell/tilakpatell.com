@@ -10,7 +10,8 @@
 //   PLACED: [{ model, at: [x, z], yaw, s?, box?: [w, d] (along the model’s own x and z) | r, y?, solid?, cast?, mirror? }] (pure: where each stands)
 //   flatten(scene) → [{ geometry, material }] a model as a mesh a material
 //   ringOf(at, n, r, seed) → [{ at, yaw, s, tilt }] a ring of stones (pure)
-//   createPlaced({ load, tier, ground, onMesh }) → { group, colliders: [{ kind, at, … }], ready, near(x, z), dispose() }
+//   createPlaced({ load, tier, ground, onMesh }) → { group, colliders: [{ kind, at, … }], ready, near(x, z), standing(model), dispose() }
+//     standing(model): whether any of that model is drawn now (its LOD at a level with something in it)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -89,6 +90,9 @@ export const LOAD_AT = 330;
 export const CLOSE = 150;
 // and a set of them (the pitch’s towers, the greenhouses, the carriages, the stones), from its middle
 export const GONE_SET = 320;
+// (a tenth of a level’s distance either side of it before the level changes back: a model at its distance
+// blinked as the walk bobbed the eye over it)
+const BAND = 0.1;
 
 // A model as a mesh a material: its parts baked where they stand and merged by the material they wear, so
 // a carriage of ninety parts is the two or three draws its materials are. (An attribute not every part has
@@ -279,8 +283,9 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
             near.add(dress(inst, { cast: mine.length < 8 && mine[0].cast !== false, mirror: false }));
           }
           set.addLevel(near, 0);
-          set.addLevel(new THREE.Object3D(), low ? GONE_SET * 0.45 : GONE_SET);
+          set.addLevel(new THREE.Object3D(), low ? GONE_SET * 0.45 : GONE_SET, BAND);
           group.add(set);
+          drawnBy(name).push(set);
           return;
         }
         for (const p of mine) {
@@ -295,9 +300,10 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
             lod.addLevel(o, 0);
           });
           // (and past GONE metres nothing: the station is not drawn from the castle, nor the hut from the pitch)
-          lod.addLevel(new THREE.Object3D(), low ? GONE * 0.5 : GONE);
+          lod.addLevel(new THREE.Object3D(), low ? GONE * 0.5 : GONE, BAND);
           group.add(lod);
           stood.push({ name, p, lod });
+          drawnBy(name).push(lod);
         }
         if (nearCut(name) !== farCut(name)) closer.add(name);
       })
@@ -308,6 +314,9 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
   // two megabytes of the first download for cuts no one was within a furlong of.
   const stood = [];
   const closer = new Set();
+  // every LOD of a model, by its name: what standing() reads
+  const drawn = new Map();
+  const drawnBy = (name) => drawn.get(name) ?? (drawn.set(name, []), drawn.get(name));
   const fetchNear = (name) =>
     Promise.resolve(load(fileOf(name, nearCut(name))))
       .then((gltf) => {
@@ -321,6 +330,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
           const o = new THREE.Group();
           for (const { geometry, material } of flat) o.add(dress(new THREE.Mesh(geometry, p.glass ? glazed(material, { fine: tier !== 'low', base: ground(p.at[0], p.at[1]) }) : material), { cast: true, mirror: false }));
           lod.levels[0].distance = NEAR;
+          lod.levels[0].hysteresis = BAND;
           lod.addLevel(o, 0);
           // (the light cut casts nothing once the near one is there to)
           lod.levels[1].object.traverse((m) => m.isMesh && (m.castShadow = false));
@@ -353,6 +363,8 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
     },
     // each frame’s where-you-are (grounds.js): what has come into reach is fetched
     near: (x, z) => near(x, z, low ? LOAD_AT * 0.5 : LOAD_AT),
+    // (the level an LOD shows is chosen as it is drawn, so this is the last frame’s: a frame of both, never a gap)
+    standing: (model) => (drawn.get(model) ?? []).some((lod) => lod.getCurrentLevel() < lod.levels.length - 1),
     dispose() {
       gone = true;
       // (the merged geometry is this file’s; the models’ materials are the loader’s, shared)

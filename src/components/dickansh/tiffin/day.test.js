@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { KING, KING_FROM, SAVE_KEY, endDay, load, planDay, rate } from './day';
-import { DISHES, RANKS, SIDES, dishesFor } from './menu';
+import { KING, KING_FROM, SAVE_KEY, asOwner, endDay, load, planDay, rate } from './day';
+import { DISHES, LAST_RANK, RANKS, SIDES, dishesFor, rankOf } from './menu';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 11);
 const saveAt = (day, points = 0) => ({ v: 1, day, points, tips: 0, best: 0, served: 0 });
@@ -219,5 +219,16 @@ describe('the day’s end', () => {
     }
     expect(save.day).toBe(4);
     expect(save.points).toBeGreaterThanOrEqual(RANKS[1].points);
+  });
+});
+
+describe('starting as the Owner', () => {
+  it('lifts a save to the Owner’s points, keeping the rest, and never lowers one', () => {
+    const s = asOwner({ v: 1, day: 3, points: 120, tips: 40, best: 4, served: 9 });
+    expect(rankOf(s.points)).toBe(LAST_RANK);
+    expect(s).toMatchObject({ day: 3, tips: 40, best: 4, served: 9 });
+    expect(planDay(s, 5).rank).toBe(LAST_RANK);
+    expect(asOwner({ v: 1, day: 30, points: 9000, tips: 0, best: 0, served: 0 }).points).toBe(9000);
+    expect(rankOf(asOwner(null).points)).toBe(LAST_RANK);
   });
 });

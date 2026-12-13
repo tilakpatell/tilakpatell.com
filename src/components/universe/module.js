@@ -30,4 +30,9 @@ export default {
   // (its own calibration, in its prepare: scene.js times its passes, the
   // runtime's tune() a whole frame)
   calibrate: false,
+  // (60 a second held: a run of frames slower than that, its hitches left
+  // out, two runs in a row, is a step softer through the post, and with room
+  // in the frame again it climbs back, since no step resizes the canvas:
+  // lib/three/pace's target, runtime/module.js's `pace`)
+  pace: { target: 1000 / 60, strikes: 2, climb: true },
 };

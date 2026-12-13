@@ -83,4 +83,17 @@ describe('grassNodes, the twin of grass', () => {
     expect(b.material.customProgramCacheKey()).toContain('blade');
     expect(a.material.customProgramCacheKey()).not.toContain('blade');
   });
+
+  it('puts the root’s shade in the colour when asked, so a look reading dim light as shadow sees the blade as lit as its ground', () => {
+    const make = (more = {}) => nodes.createGrass({ ground: createGroundMap({ area: AREA, size: 4, paint }), wind: createWind(), side: 6, size: 3, ...more });
+    const lit = make();
+    const own = make({ rootInColour: true });
+    expect(lit.material.customProgramCacheKey()).toContain('grass:root');
+    expect(own.material.customProgramCacheKey()).not.toContain('grass:root');
+    expect(own.material.customProgramCacheKey()).toContain('grass:colour|root');
+    // (the same uniform drives it either way)
+    own.set({ root: 0.6 });
+    expect(own.uniforms.uGrassRoot.value).toBe(0.6);
+  });
 });
+

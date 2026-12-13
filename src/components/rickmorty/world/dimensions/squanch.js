@@ -1,6 +1,6 @@
 // Planet Squanch ("The Wedding Squanchers"): red grass under a teal sky with
 // a ringed planet low over it, Squanchy's cat-tree house (Meshy) and two
-// more like it, built here, the suckulents (their model, stood by the place's
+// more from the same model, the suckulents (their model, stood by the place's
 // world, ./worlds.js), and the wedding: a white arch of flowers, two blocks
 // of white chairs with the aisle between, lanterns, and the long table where
 // the toast is given. Raised (the area's
@@ -13,37 +13,6 @@ import { BALL } from '../interiors/shell';
 import { specks, stage } from './stage';
 
 const LIGHT = { sun: [0xfff0d8, 1.6], hemi: [0xbfefe8, 0x6a2a2a, 1.25], fog: [0x9adcd2, 60, 300] };
-const SISAL = 0xcdb68a;
-const CARPET = 0xd8c8a8;
-const BROWN = 0x8a6a4a;
-
-// a cat tree, `h` tall: posts wrapped in rope, round carpeted platforms, a den on top
-function catTree(R, x, z, turn, h = 7) {
-  const f = R.frame(x, z, turn);
-  const k = h / 7;
-  f.cyl(CARPET, 0, 0, 0, 2.4 * k, 0.35 * k);
-  for (const [u, v, top] of [
-    [0, 0, 6],
-    [1.3, 0.6, 3.2],
-    [-1.2, -0.7, 4.6],
-  ])
-    f.cyl(SISAL, u * k, 0, v * k, 0.3 * k, top * k);
-  for (const [u, v, y, r, c] of [
-    [1.3, 0.6, 3.2, 1.3, CARPET],
-    [-1.2, -0.7, 4.6, 1.2, BROWN],
-    [0, 0, 2, 1.8, BROWN],
-  ])
-    f.cyl(c, u * k, y * k, v * k, r * k, 0.25 * k);
-  // the den at the top, its round door facing out
-  f.cyl(CARPET, 0, 6 * k, 0, 1.1 * k, 1.4 * k).cyl(BROWN, 0, 7.4 * k, 0, 1.15 * k, 0.12 * k).cyl(0x3a2a1a, 0, 6.7 * k, 1.02 * k, 0.45 * k, 0.1 * k, Math.PI / 2);
-  // toys on strings
-  for (const [u, v, y, c] of [
-    [1.9, 1.2, 3.2, 0xe84a4a],
-    [-1.8, -1.4, 4.6, 0x4aa8e8],
-  ])
-    f.cyl(0xf6f2e6, u * k, (y - 1) * k, v * k, 0.01, 1 * k).ball(c, u * k, (y - 1.05) * k, v * k, 0.18 * k);
-}
-
 export async function buildSquanch(kit) {
   const S = stage(kit, 'squanch', { ground: specks('#b83a3a', ['#a83232', '#c84a42', '#d85a4a', '#9a2c2c'], 31), groundTile: 6 });
   const { R, P } = S;
@@ -56,9 +25,6 @@ export async function buildSquanch(kit) {
 
   // Squanchy's house, and two more of the street's
   S.figure('squanchy-house', { x: P(-14, -14)[0], z: P(-14, -14)[1], face: -Math.PI / 2 + 0.4, h: 9 });
-  catTree(R, ...P(22, -14), -0.5, 7.5);
-  catTree(R, ...P(-25, 4), 1.2, 6.5);
-
   // (the suckulents round the edges are the world record's pieces: the row's
   // solid keeps Morty off the big one)
 

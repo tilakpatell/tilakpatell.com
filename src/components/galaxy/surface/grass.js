@@ -8,7 +8,11 @@
 // [steep, flat] (the ground's normal y it fades in over), above: metres
 // over the water it starts, wind: how hard it blows here (0…1) }
 //
-//   coverAt(grid, site, x, z, { e }) → 0…1
+//   coverAt(grid, site, x, z, { e, sward }) → 0…1 (`sward`: the meadow as it
+//     lies, built ground and all: what the ground map colours by, so a
+//     place's flat is the land round it and not a disc of bare floor)
+//   clearedAt(site, x, z) → 0…1: the share of it that stands as blades (none
+//     on a place's flat, the landing or a pad); coverAt is the two together
 //   coverMap(grid, site, { size }) → RGBA bytes over the walkable square
 //     (red: cover, green: how tall, blue: how dry), row by row from -z
 import { HALF } from './terrain';
@@ -39,7 +43,26 @@ function padsOf(site) {
   return list;
 }
 
-export function coverAt(grid, site, x, z, { e = 2.5 } = {}) {
+// (`k` of the grass left once the places' flats, the landing and the pads
+// are cleared of it, each soft at its edge)
+function cleared(site, x, z, k) {
+  for (const p of site.places ?? []) {
+    if (!p.flat) continue;
+    k *= smoothstep(p.flat.r, p.flat.r + 6, Math.hypot(x - p.at[0], z - p.at[1]));
+    if (k <= 0) return 0;
+  }
+  const land = site.land?.at ?? [0, 0];
+  k *= smoothstep(26, 32, Math.hypot(x - land[0], z - land[1]));
+  // (and none through the landing pads laid on it)
+  for (const [px, pz, r] of padsOf(site)) {
+    if (k <= 0) break;
+    k *= smoothstep(r, r + 4, Math.hypot(x - px, z - pz));
+  }
+  return k;
+}
+export const clearedAt = (site, x, z) => cleared(site, x, z, 1);
+
+export function coverAt(grid, site, x, z, { e = 2.5, sward = false } = {}) {
   const g = site.grass;
   if (!g) return 0;
   const seed = (site.ground?.seed ?? 1) + 101;
@@ -50,20 +73,7 @@ export function coverAt(grid, site, x, z, { e = 2.5 } = {}) {
   const scale = g.scale ?? 90;
   let k = smoothstep(steep, flat, grid.normalAt(x, z, e)[1]);
   if (k > 0 && water != null) k *= smoothstep(water + above, water + above + 0.6, grid.heightAt(x, z));
-  if (k > 0) {
-    for (const p of site.places ?? []) {
-      if (!p.flat) continue;
-      k *= smoothstep(p.flat.r, p.flat.r + 6, Math.hypot(x - p.at[0], z - p.at[1]));
-      if (k <= 0) break;
-    }
-    const land = site.land?.at ?? [0, 0];
-    k *= smoothstep(26, 32, Math.hypot(x - land[0], z - land[1]));
-    // (and none through the landing pads laid on it)
-    for (const [px, pz, r] of padsOf(site)) {
-      if (k <= 0) break;
-      k *= smoothstep(r, r + 4, Math.hypot(x - px, z - pz));
-    }
-  }
+  if (k > 0 && !sward) k = cleared(site, x, z, k);
   if (k <= 0) return 0;
   // (in drifts, not everywhere alike)
   const n = fbm(x / scale, z / scale, { octaves: 3, seed }) * 0.5 + 0.5;

@@ -26,8 +26,8 @@
 .amonhen-skipping .shire-panel-say b { color: var(--shire-gold); }
 .amonhen-skipping .shire-panel-stats { flex-wrap: wrap; gap: 0.35rem 1rem; }
 .amonhen-skipping[data-cheer] { border-color: rgba(240, 200, 80, 0.85); }
-.amonhen-tilt { position: relative; display: block; flex: 1; min-width: 6rem; height: 0.7rem; border-radius: 99px; background: linear-gradient(90deg, rgba(160, 200, 230, 0.35), rgba(255, 255, 255, 0.14) 60%, rgba(255, 120, 80, 0.3)); }
-.amonhen-tilt-best { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: rgba(120, 220, 120, 0.55); }
+.amonhen-tilt { position: relative; display: block; flex: 1; min-width: 6rem; height: 0.7rem; border-radius: var(--r-btn); background: linear-gradient(90deg, rgba(160, 200, 230, 0.35), rgba(255, 255, 255, 0.14) 60%, rgba(255, 120, 80, 0.3)); }
+.amonhen-tilt-best { position: absolute; top: 0; bottom: 0; border-radius: var(--r-btn); background: rgba(120, 220, 120, 0.55); }
 .amonhen-tilt-steep { position: absolute; top: -0.15rem; bottom: -0.15rem; width: 2px; background: rgba(255, 90, 50, 0.85); }
 .amonhen-tilt i { position: absolute; top: -0.3rem; bottom: -0.3rem; left: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff4d0; box-shadow: 0 0 6px rgba(255, 230, 160, 0.9); }
 .amonhen-meter-throw span { background: linear-gradient(90deg, #8ab0c8, #f0e0a0 80%, #fff); transform: scaleX(0); transition: none; }

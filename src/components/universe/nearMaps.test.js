@@ -104,6 +104,25 @@ describe('the near maps, loaded and swapped', () => {
     expect((await load.mock.results[1].value).disposed).toBe(true);
   });
 
+  it('wears its finer sphere only within six radii, its maps from twelve', async () => {
+    // (the maps cost no triangles; the finer sphere, 160 × 100 at high, about 32,000 more)
+    const { load, calls } = loader();
+    const near = createNearMaps({ level: 'high', load });
+    const a = planet('a', 9);
+    near.update([0, 0, 0], [a]);
+    calls[0].resolve();
+    await flush();
+    expect(a.swapMaps).toHaveBeenCalledTimes(1);
+    expect(a.nearGeometry).not.toHaveBeenCalled();
+    near.update([4, 0, 0], [a]); // (five radii off)
+    expect(a.nearGeometry).toHaveBeenLastCalledWith(true, 'high');
+    near.update([2, 0, 0], [a]); // (seven: held, so its edge doesn't flicker)
+    expect(a.nearGeometry).toHaveBeenCalledTimes(1);
+    near.update([1, 0, 0], [a]); // (eight: off again, its maps kept)
+    expect(a.nearGeometry).toHaveBeenLastCalledWith(false, 'high');
+    expect(near.resident()).toEqual(['a']);
+  });
+
   it('does not install a set that arrives after the planet left', async () => {
     const { load, calls } = loader();
     const forget = vi.fn();

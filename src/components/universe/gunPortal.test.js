@@ -114,4 +114,10 @@ describe('flying into a Rick portal', () => {
   it('goes through on its own only well after the jump would have had it through', () => {
     expect(CROSS.most * 1000).toBeGreaterThan(T.jump + 20 - CROSS.from + 1000);
   });
+
+  it('waits far longer once the page’s overlay has the jump: a cold one loading never finds the ship gone through', () => {
+    expect(CROSS.held).toBeGreaterThan(CROSS.most * 4);
+    // (a safety only: an overlay that hangs still lets the ship go in the end)
+    expect(Number.isFinite(CROSS.held)).toBe(true);
+  });
 });

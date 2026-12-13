@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { groundMaterial } from './groundLook';
+import { CARRY, groundMaterial } from './groundLook';
 import COMPILED from './groundLook.fixture.json';
 
 // a walkable surface's ground, by hand: sand under a palette, with its scan (so `splat` layers it)
@@ -57,6 +57,37 @@ describe('the ground’s material', () => {
       expect(material.defines.BIOME).toBeUndefined();
       expect(material.customProgramCacheKey()).not.toContain('biome');
       for (const stage of [shader.vertexShader, shader.fragmentShader]) expect(stage).not.toMatch(/aTint|vTint/);
+    }
+  });
+
+  it('carries the scan past its fade only when asked, and never under the layered ground', () => {
+    const { material, shader } = compiled({ carry: true });
+    expect(material.defines.CARRY).toBe('');
+    expect(material.customProgramCacheKey()).toMatch(/:carry$/);
+    const frag = shader.fragmentShader;
+    expect(frag).toContain('uniform vec3 uScanFar;');
+    // (the coarser repeat comes in as the fine one goes, and ends at its own far)
+    const fine = frag.indexOf('c *= mix(vec3(1.0), sc, uScanK.y * scanNear);', frag.indexOf('#else'));
+    const coarse = frag.indexOf('float scanFar = (1.0 - scanNear) * (1.0 - smoothstep(uScanFar.z * 0.5, uScanFar.z, dist));');
+    expect(coarse).toBeGreaterThan(fine);
+    expect(frag).toContain('c *= mix(vec3(1.0), sf, uScanFar.y * scanFar);');
+    // (its size, its share of the scan's colour, and four times the fade's far: 360 m)
+    const u = groundMaterial(site, { carry: true }).uniforms.uScanFar.value;
+    expect(u.toArray()).toEqual([CARRY.scale, CARRY.color * 0.75, CARRY.far * 90]);
+    // (a site says its own, or none)
+    const own = { ground: { ...site.ground, detailLook: { color: 0.5, far: 60, carry: { scale: 0.3, color: 1, far: 3 } } } };
+    expect(groundMaterial(own, { carry: true }).uniforms.uScanFar.value.toArray()).toEqual([0.3, 0.5, 180]);
+    const none = { ground: { ...site.ground, detailLook: { carry: false } } };
+    expect(groundMaterial(none, { carry: true }).material.customProgramCacheKey()).not.toContain('carry');
+    // (not asked, layered, or with no scan: the shaders as they were, the strength nothing)
+    for (const [o, st] of [[{}, site], [{ carry: true, splat: true }, site], [{ carry: true, small: true }, site], [{ carry: true }, { ground: { ...site.ground, detail: undefined } }]]) {
+      const m = groundMaterial(st, o);
+      const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
+      m.material.onBeforeCompile(sh);
+      expect(m.material.defines?.CARRY).toBeUndefined();
+      expect(m.material.customProgramCacheKey()).not.toContain('carry');
+      expect(sh.fragmentShader).not.toMatch(/uScanFar|scanFar/);
+      expect(m.uniforms.uScanFar.value.y).toBe(0);
     }
   });
 });

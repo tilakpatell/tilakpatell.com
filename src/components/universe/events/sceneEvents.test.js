@@ -396,6 +396,17 @@ describe('starting one', () => {
     expect(Array.isArray(ctx.zones)).toBe(true);
     expect(Array.isArray(ctx.solids)).toBe(true);
     expect(typeof ctx.rand).toBe('function');
+    expect(ctx.species).toBe(null);
+  });
+
+  it('hands a check’s species on to the migration it starts, held or not', () => {
+    const r = rig({ at: voidAt, director: quiet() });
+    r.frame();
+    r.ev.happen('migration', r.st.ship, { force: true, species: 'ray' });
+    expect(r.ctx('migration').species).toBe('ray');
+    r.ev.debug.soon('migration', { species: 'whale' });
+    r.frame();
+    expect(r.ctx('migration').species).toBe('whale');
   });
 
   it('gives back a pick that couldn’t start', () => {

@@ -24,7 +24,7 @@
 .bree-pints .shire-panel-title { grid-column: 1 / -1; }
 
 /* the glass: the ale rising, its head, the two lines to stop between */
-.bree-glass { position: relative; grid-row: 2 / span 3; width: 3.2rem; height: 6.4rem; border: 2px solid rgba(240, 232, 214, 0.75); border-top: 0; border-radius: 0 0 0.5rem 0.5rem; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.bree-glass { position: relative; grid-row: 2 / span 3; width: 3.2rem; height: 6.4rem; border: 2px solid rgba(240, 232, 214, 0.75); border-top: 0; border-radius: 0 0 0.5rem 0.5rem; /* a drawn tankard */ background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .bree-glass-ale { position: absolute; inset: 0; background: linear-gradient(180deg, #d0861e, #8a4a10); transform-origin: bottom; }
 .bree-glass-head { position: absolute; left: 0; right: 0; background: #fff4dc; }
 .bree-glass-line { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--shire-gold); box-shadow: 0 0 6px rgba(240, 192, 64, 0.8); }
@@ -37,7 +37,7 @@
 /* (bottom left, as the pints are, so Frodo up on the table stays in view) */
 .bree-song { width: min(21rem, calc(100% - 1.4rem)); justify-items: center; text-align: center; }
 .bree-song-words { margin: 0; min-height: 2.6em; color: var(--shire-ink); font: italic 500 1.02rem/1.3 'Cinzel', Georgia, serif; letter-spacing: 0.01em; }
-.bree-lanes { display: block; width: min(18rem, 100%); height: auto; aspect-ratio: 320 / 130; border-radius: 10px; background: rgba(0, 0, 0, 0.28); }
+.bree-lanes { display: block; width: min(18rem, 100%); height: auto; aspect-ratio: 320 / 130; border-radius: var(--r-panel); background: rgba(0, 0, 0, 0.28); }
 .bree-song .shire-meter { width: 100%; box-sizing: border-box; }
 .bree-song-keys { justify-content: center; }
 .bree-beat { min-width: 6.5rem; touch-action: none; user-select: none; -webkit-user-select: none; }

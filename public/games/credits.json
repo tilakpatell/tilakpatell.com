@@ -5477,6 +5477,36 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/chunk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b49-f226-7746-a266-d4099b049257",
+    "file": "public/models/universe/props/chunk.glb",
+    "name": "A great chunk of a broken world, thrown as the planet powers break one on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/shard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b49-fb9b-7710-9326-284ab3e1f988",
+    "file": "public/models/universe/props/shard.glb",
+    "name": "A shard of a broken world’s rock, thrown as the planet powers break one on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/slab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b4a-0383-75e9-a1ba-3672d3efd0fe",
+    "file": "public/models/universe/props/slab.glb",
+    "name": "A slab of a broken world’s crust, thrown as the planet powers break one on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/icelo": {
     "source": "https://www.meshy.ai",
     "id": "01a2499f-1eca-7301-9620-3737013f561e",
@@ -5572,6 +5602,66 @@
     "id": "01a249a2-0366-7442-8302-403ce56af5d7",
     "file": "public/models/universe/props/creature.glb",
     "name": "A space whale, the herds on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/purrgil": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521f-364e-739b-8d39-eb2cb9bae540",
+    "file": "public/models/universe/props/purrgil.glb",
+    "name": "A purrgil, the space whales that cross the universe map in a Star Wars crew’s migrations and pass as its leviathans, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/ray": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521d-faaf-74bb-95fc-693c5c0098a8",
+    "file": "public/models/universe/props/ray.glb",
+    "name": "A rime ray, the manta-like creatures of the universe map’s icy regions, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/grazer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521f-f5fd-71fa-b6e8-52db6dd8cd35",
+    "file": "public/models/universe/props/grazer.glb",
+    "name": "A stone grazer, the armoured creatures that graze among the universe map’s graveyards and forges, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/jelly": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521d-f0ef-73e2-9937-564d35a62436",
+    "file": "public/models/universe/props/jelly.glb",
+    "name": "A lantern jelly, the drifting glowing creatures of the universe map’s blooms, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/gem": {
+    "source": "https://www.meshy.ai",
+    "id": "01a257b1-694f-76ca-8131-71043b037052",
+    "file": "public/models/universe/props/gem.glb",
+    "name": "A cut gem, the Infinity Stones round Marvel’s world on the universe map, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, lit in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/skitter": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521e-0f32-766c-99df-8c0ade5c4a51",
+    "file": "public/models/universe/props/skitter.glb",
+    "name": "An ember skitter, the small winged creatures of the universe map’s nebula swarms, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -5687,5 +5777,1114 @@
     ],
     "license": "CC0 1.0",
     "size": "the model’s far copy: its geometry only, 548 of its 2765 triangles"
+  },
+  "meshy/rm/megaseed": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25a22-3096-7588-815f-e25054fb8b03",
+    "name": "megaseed, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "tex/nova-remnant": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25965-1509-755c-8d92-91de487466fe",
+    "name": "A star’s remnant nebula (textures/universe/nova-remnant.webp), drawn for this site with Meshy AI’s text-to-image from a description written for it (scripts/meshy-nova-textures.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "size": "1K, and 512 (-sm)"
+  },
+  "tex/nova-plasma": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25965-1672-74b9-b4c1-62ebb89ebfea",
+    "name": "A shock front’s hot gas (textures/universe/nova-plasma.webp), drawn for this site with Meshy AI’s text-to-image from a description written for it and made to tile (scripts/meshy-nova-textures.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "size": "1K, and 512 (-sm)"
+  },
+  "meshy/dickansh/gate/cart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b57-ff49-7301-953f-8c0df2f20b01",
+    "file": "public/models/dickansh/gate/cart.glb",
+    "name": "A South Indian street-food pushcart with a striped awning, its tawa and steel tins, in the temple gate's courtyard, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the tiffin cart in the courtyard (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/banana": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-05c3-721a-92a9-ee8d6196ad04",
+    "file": "public/models/dickansh/gate/banana.glb",
+    "name": "A young banana plant with its bunch and flower, either side of the temple gate's door, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the banana plants at the gate's door (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/mast": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-0da9-72a3-992e-ce8774d31c32",
+    "file": "public/models/dickansh/gate/mast.glb",
+    "name": "A brass temple flag mast (dhwajastambham) on a carved granite base, by the temple gate's path, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the flag mast by the gate's path (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/bell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-14a1-75e7-9664-7b03769f8ab9",
+    "file": "public/models/dickansh/gate/bell.glb",
+    "name": "A cast-brass temple bell on its chain, hung in the temple gate's porch, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the bell in the porch (src/components/dickansh/mandapam.js)"
+  },
+  "meshy/universe/stations/own-mining": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c57-e8ae-749e-9484-9e7d37cb9066",
+    "files": [
+      "public/models/universe/stations/own-mining.glb",
+      "public/models/universe/stations/own-mininglo.glb"
+    ],
+    "name": "A space mining station bolted into the side of a large asteroid, one of the generated stations of the Expanse on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-industry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c57-f184-76b0-81a3-87064145dc37",
+    "files": [
+      "public/models/universe/stations/own-industry.glb",
+      "public/models/universe/stations/own-industrylo.glb"
+    ],
+    "name": "A space foundry station, one of the generated stations of the Expanse on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-farming": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c57-f94c-746f-a210-62b054b327ec",
+    "files": [
+      "public/models/universe/stations/own-farming.glb",
+      "public/models/universe/stations/own-farminglo.glb"
+    ],
+    "name": "An agricultural space station, one of the generated stations of the Expanse on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-research": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-02d5-7126-bb00-03e2a1ab7f50",
+    "files": [
+      "public/models/universe/stations/own-research.glb",
+      "public/models/universe/stations/own-researchlo.glb"
+    ],
+    "name": "A scientific research space station, one of the generated stations of the Expanse on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-military": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-09d2-779e-8b0e-b54c5a11b7e0",
+    "files": [
+      "public/models/universe/stations/own-military.glb",
+      "public/models/universe/stations/own-militarylo.glb"
+    ],
+    "name": "A military space bastion, one of the generated stations of the Expanse on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-frontier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-1236-7520-94d6-d1c83598ea42",
+    "files": [
+      "public/models/universe/stations/own-frontier.glb",
+      "public/models/universe/stations/own-frontierlo.glb"
+    ],
+    "name": "A frontier trading post, one of the generated stations of the Expanse on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-haven": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-1aa5-72a0-b61c-55fd6b5e9026",
+    "files": [
+      "public/models/universe/stations/own-haven.glb",
+      "public/models/universe/stations/own-havenlo.glb"
+    ],
+    "name": "A pirate hideout hollowed out of a dark asteroid, one of the generated stations of the Expanse on the universe map (its haven kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/own-grave": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-22e2-735d-ba54-f040b0936d30",
+    "files": [
+      "public/models/universe/stations/own-grave.glb",
+      "public/models/universe/stations/own-gravelo.glb"
+    ],
+    "name": "A space station grown out of the wrecks of old ships, one of the generated stations of the Expanse on the universe map (its grave kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-mining": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-2c16-758b-bc99-ed0152431ea1",
+    "files": [
+      "public/models/universe/stations/rm-mining.glb",
+      "public/models/universe/stations/rm-mininglo.glb"
+    ],
+    "name": "A small cartoon mining outpost on a lumpy grey space rock, one of the generated stations by the Curve Rift on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-industry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-34c4-77da-80d7-b703b1f338eb",
+    "files": [
+      "public/models/universe/stations/rm-industry.glb",
+      "public/models/universe/stations/rm-industrylo.glb"
+    ],
+    "name": "A cartoon space station built like a huge mechanical cog, one of the generated stations by the Curve Rift on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-farming": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-3de1-75d8-80b9-e9d6eac96c53",
+    "files": [
+      "public/models/universe/stations/rm-farming.glb",
+      "public/models/universe/stations/rm-farminglo.glb"
+    ],
+    "name": "A cartoon space farm, one of the generated stations by the Curve Rift on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-research": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-478c-70e7-9f98-402944aaa3c3",
+    "files": [
+      "public/models/universe/stations/rm-research.glb",
+      "public/models/universe/stations/rm-researchlo.glb"
+    ],
+    "name": "A cartoon scientist’s space outpost, one of the generated stations by the Curve Rift on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-military": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-52fb-7284-acab-9da112c9dfa7",
+    "files": [
+      "public/models/universe/stations/rm-military.glb",
+      "public/models/universe/stations/rm-militarylo.glb"
+    ],
+    "name": "A cartoon galactic government military outpost, one of the generated stations by the Curve Rift on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/rm-frontier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-5bde-7566-81dd-5d2c713b8863",
+    "files": [
+      "public/models/universe/stations/rm-frontier.glb",
+      "public/models/universe/stations/rm-frontierlo.glb"
+    ],
+    "name": "A cartoon shopping hub on an asteroid, one of the generated stations by the Curve Rift on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-mining": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-63a3-77c7-9401-1c061ada1ef6",
+    "files": [
+      "public/models/universe/stations/sw-mining.glb",
+      "public/models/universe/stations/sw-mininglo.glb"
+    ],
+    "name": "A grimy mining trading post in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-industry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-6c77-74aa-9078-4e59f231dd5b",
+    "files": [
+      "public/models/universe/stations/sw-industry.glb",
+      "public/models/universe/stations/sw-industrylo.glb"
+    ],
+    "name": "An orbital shipyard station, one of the generated stations by the Maelstrom’s mouth on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-farming": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-7484-7688-816c-f80ce6b66686",
+    "files": [
+      "public/models/universe/stations/sw-farming.glb",
+      "public/models/universe/stations/sw-farminglo.glb"
+    ],
+    "name": "A hydroponic farming barge in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-research": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-7c0d-7203-8eab-ce1b73e7c094",
+    "files": [
+      "public/models/universe/stations/sw-research.glb",
+      "public/models/universe/stations/sw-researchlo.glb"
+    ],
+    "name": "A remote observatory station in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-military": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-8546-75b3-b787-cb79debfe4e3",
+    "files": [
+      "public/models/universe/stations/sw-military.glb",
+      "public/models/universe/stations/sw-militarylo.glb"
+    ],
+    "name": "An imperial checkpoint station, one of the generated stations by the Maelstrom’s mouth on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/stations/sw-frontier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c58-8dcf-71ba-afcd-d1bce81a57ea",
+    "files": [
+      "public/models/universe/stations/sw-frontier.glb",
+      "public/models/universe/stations/sw-frontierlo.glb"
+    ],
+    "name": "A salvage station ring built from stripped starships, one of the generated stations by the Maelstrom’s mouth on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/party-elephant": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b5b-c603-777e-ab58-a80e08603b4f",
+    "name": "a decorated South Indian temple elephant, for the party at Granby Ct, made for this site with Meshy (scripts/meshy-party.mjs) and cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Meshy, on the site owner’s account"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/party-bull": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b5c-97f1-7567-af05-8c06b7813ff4",
+    "name": "a decorated gangireddu festival bull, for the party at Granby Ct, made for this site with Meshy (scripts/meshy-party.mjs) and cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Meshy, on the site owner’s account"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiobarometer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b84-51f5-7496-8f0f-cf1dfdc812e2",
+    "name": "curiobarometer, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiothunder": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b84-5202-7539-b29f-9d09486dd5cd",
+    "name": "curiothunder, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioowl": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b84-5209-7662-bf63-6379195c345e",
+    "name": "curioowl, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiosnail": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b84-5203-753d-8f38-162a12c2425f",
+    "name": "curiosnail, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioteacup": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b85-23e7-73b8-8ab2-e3681df2d891",
+    "name": "curioteacup, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiocrane": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b85-371f-73e0-bb4a-1d236b723511",
+    "name": "curiocrane, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiolunchbox": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b85-4b3e-702c-beb6-0c335bc12404",
+    "name": "curiolunchbox, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiognome": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b85-5eb1-7029-8cf7-0845cbddc760",
+    "name": "curiognome, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioegglamp": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b85-e023-721f-a9ba-9ecea1734d6a",
+    "name": "curioegglamp, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiomarble": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b86-0918-7141-ac10-3805479363da",
+    "name": "curiomarble, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioshell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-3fe1-767e-8758-018eee99d3d9",
+    "name": "curioshell, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiocandle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-3ffa-737b-967d-c14a8ccc5f35",
+    "name": "curiocandle, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiocube": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-4067-7479-9c58-3e6aa3da2793",
+    "name": "curiocube, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiohourglass": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-41aa-746d-b282-a00174588167",
+    "name": "curiohourglass, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiocompass": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-d550-7028-89db-1cc8a5cf03fc",
+    "name": "curiocompass, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiofish": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-d5d3-73bd-ab43-56afd53c4b4b",
+    "name": "curiofish, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioglobe": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8c-ec13-724d-b531-0cf878627f8a",
+    "name": "curioglobe, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioslipper": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8d-3996-738a-afc3-d8193290e18c",
+    "name": "curioslipper, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiotrumpet": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8d-6ad8-71cb-899e-f820bfda31aa",
+    "name": "curiotrumpet, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiopebble": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8d-6b8c-7167-9e70-222f600a6666",
+    "name": "curiopebble, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiofeather": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8d-a8dc-709f-a63e-b824b51d5594",
+    "name": "curiofeather, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiorobot": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8d-cf25-71b9-b3fc-2238f6b2c490",
+    "name": "curiorobot, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiospoon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8d-ec01-7274-af19-c4fb1076b39c",
+    "name": "curiospoon, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiostamp": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8e-15f3-70bf-91a5-bf0c15aade23",
+    "name": "curiostamp, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiotag": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8e-5087-7337-9a46-24548305d9b0",
+    "name": "curiotag, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiocapsule": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8e-6b71-7563-a131-82c7f1a4a5ad",
+    "name": "curiocapsule, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiobell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8e-760e-74a0-8a23-c76f0f1e3d98",
+    "name": "curiobell, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiolanyard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8e-bdab-7299-858c-3cd8752ecdf5",
+    "name": "curiolanyard, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curioqueue": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8e-cf30-7102-ab43-395b4847c4d5",
+    "name": "curioqueue, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/curiokey": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b8f-76b4-70c4-87d2-3eb59427abb2",
+    "name": "curiokey, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/note": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-a3c1-73d7-862e-72604cd69a55",
+    "file": "public/models/universe/props/note.glb",
+    "name": "A musical note in brass, what the music planet throws up in a crash and what its sitar ring sprays, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/doubloon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-abe9-73c2-8a69-cc24d14eba7b",
+    "file": "public/models/universe/props/doubloon.glb",
+    "name": "A gold doubloon, what the Caribbean throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/energon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-b6c7-77a8-b52c-cc9f5f7fa2b7",
+    "file": "public/models/universe/props/energon.glb",
+    "name": "A shard of energon, what Cybertron throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/blueshard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-bef0-7384-b500-6108c091e315",
+    "file": "public/models/universe/props/blueshard.glb",
+    "name": "A shard of blue crystal, what Albuquerque throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/concrete": {
+    "source": "https://www.meshy.ai",
+    "id": "01a256f2-cfbd-7048-ba74-a2c952b397a5",
+    "file": "public/models/universe/props/concrete.glb",
+    "name": "A chunk of city concrete, what Invincible’s city throws up in a crash, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/courier-moth": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25d6b-d39b-7323-962f-4fc2b1700040",
+    "name": "courier-moth, a moth-like postal courier, an original design generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/courier-wheel": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25d6a-c5c0-7337-bf6b-18015cf1ff00",
+    "name": "courier-wheel, a one-wheeled parcel courier, an original design generated for this site with Meshy AI (scripts/meshy-couriers.mjs), cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/courier-crate": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25d6d-09ca-72f6-9057-0491543f3532",
+    "name": "courier-crate, a crate-bodied courier robot on treads, an original design generated for this site with Meshy AI (scripts/meshy-couriers.mjs), cut for the web by scripts/gen3d/web.mjs",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/dickansh/tiffin/ricesack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-05a9-7447-9c13-24335c10fc13",
+    "file": "public/models/dickansh/tiffin/ricesack.glb",
+    "name": "A full burlap rice sack tied at the top with twine, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the rice sack by the store shelves in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
+  },
+  "meshy/dickansh/tiffin/onions": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-0f1f-70ec-aa42-6109ed5ac5df",
+    "file": "public/models/dickansh/tiffin/onions.glb",
+    "name": "A heap of red onions, cut to sit in the Tiffin House’s crate, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the onions heaped in a crate in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
+  },
+  "meshy/dickansh/tiffin/tomatoes": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-162f-7541-8b13-0237af0200ef",
+    "file": "public/models/dickansh/tiffin/tomatoes.glb",
+    "name": "A heap of ripe red tomatoes, cut to sit in the Tiffin House’s crate, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the tomatoes heaped in a crate in the Tiffin House’s kitchen (src/components/dickansh/tiffin/house.js)"
+  },
+  "quaternius/modular-scifi-megakit": {
+    "source": "https://opengameart.org/content/modular-sci-fi-megakit",
+    "id": "modular-scifi-megakit",
+    "files": [
+      "public/models/universe/inside/kit-own.glb",
+      "public/models/universe/inside/kit-ownlo.glb",
+      "public/models/universe/inside/kit-rm.glb",
+      "public/models/universe/inside/kit-rmlo.glb",
+      "public/models/universe/inside/kit-sw.glb",
+      "public/models/universe/inside/kit-swlo.glb"
+    ],
+    "name": "Modular Sci-Fi MegaKit (standard): its walls, the rows over them, floor and ceiling plates, columns, door frames and doors, windows, rails, a computer and crates, the kit a generated station’s rooms are dressed in on the universe map, one file a station family, its trim sheets in the family’s colours (scripts/inside-megakit.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "meshy/universe/inside/own-pad": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc0-6ef6-72fb-b8d6-096ad5abf676",
+    "files": [
+      "public/models/universe/inside/own-pad.glb",
+      "public/models/universe/inside/own-padlo.glb"
+    ],
+    "name": "A landing platform of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/own-stall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc0-7548-7046-9f74-4963edd63233",
+    "files": [
+      "public/models/universe/inside/own-stall.glb",
+      "public/models/universe/inside/own-stalllo.glb"
+    ],
+    "name": "A trading stall of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/own-bar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc0-7cbe-737e-9333-31213e0617a2",
+    "files": [
+      "public/models/universe/inside/own-bar.glb",
+      "public/models/universe/inside/own-barlo.glb"
+    ],
+    "name": "A bar counter of a space station’s inside, in the universe's own look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/rm-pad": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc0-c71d-74e5-9621-97b7047841aa",
+    "files": [
+      "public/models/universe/inside/rm-pad.glb",
+      "public/models/universe/inside/rm-padlo.glb"
+    ],
+    "name": "A landing platform of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/rm-stall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc0-cf08-709b-88f4-e2086c69f4d0",
+    "files": [
+      "public/models/universe/inside/rm-stall.glb",
+      "public/models/universe/inside/rm-stalllo.glb"
+    ],
+    "name": "A trading stall of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/rm-bar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc0-d7f7-7670-a160-e4b252cf1b12",
+    "files": [
+      "public/models/universe/inside/rm-bar.glb",
+      "public/models/universe/inside/rm-barlo.glb"
+    ],
+    "name": "A bar counter of a space station’s inside, in Rick and Morty's look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/sw-pad": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc1-21fe-73c3-afb8-dd63f7dff7b5",
+    "files": [
+      "public/models/universe/inside/sw-pad.glb",
+      "public/models/universe/inside/sw-padlo.glb"
+    ],
+    "name": "A landing platform of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/sw-stall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc1-2924-74ba-a3e9-60efef584bd3",
+    "files": [
+      "public/models/universe/inside/sw-stall.glb",
+      "public/models/universe/inside/sw-stalllo.glb"
+    ],
+    "name": "A trading stall of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/inside/sw-bar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25fc1-3113-76f0-9ef4-ebd02ab34b55",
+    "files": [
+      "public/models/universe/inside/sw-bar.glb",
+      "public/models/universe/inside/sw-barlo.glb"
+    ],
+    "name": "A bar counter of a space station’s inside, in Star Wars' look: part of the kit a generated station’s rooms are dressed in on the universe map (and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-interiors.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/bay": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-9a07-7772-b85a-2fe63dfa4ef4",
+    "files": [
+      "public/models/universe/home/bayhq.glb",
+      "public/models/universe/home/bay.glb",
+      "public/models/universe/home/baylo.glb"
+    ],
+    "name": "A home station’s landing bay, hung under it on the universe map: the hangar its ship flies into (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/holotable": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-a0b4-76ce-887a-dad7f7ea3fc5",
+    "files": [
+      "public/models/universe/home/holotablehq.glb",
+      "public/models/universe/home/holotable.glb",
+      "public/models/universe/home/holotablelo.glb"
+    ],
+    "name": "A round holographic projector table, in a home station’s atrium (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/sofa": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-a8b2-7124-b6dd-9fcd897ed032",
+    "files": [
+      "public/models/universe/home/sofahq.glb",
+      "public/models/universe/home/sofa.glb",
+      "public/models/universe/home/sofalo.glb"
+    ],
+    "name": "A curved lounge sofa, before a home station’s screen and in its atrium (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/shelf": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-b075-7339-ac26-4a491bf521ef",
+    "files": [
+      "public/models/universe/home/shelfhq.glb",
+      "public/models/universe/home/shelf.glb",
+      "public/models/universe/home/shelflo.glb"
+    ],
+    "name": "A wall shelf of keepsakes, in the Home station’s atrium (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/case": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-b735-74ec-96bf-c3ecdd3c0902",
+    "files": [
+      "public/models/universe/home/casehq.glb",
+      "public/models/universe/home/case.glb",
+      "public/models/universe/home/caselo.glb"
+    ],
+    "name": "A display plinth with a glass case, an exhibit in the Experience and Projects stations’ halls (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/handheld": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-c057-7643-be8c-4f96316e4142",
+    "files": [
+      "public/models/universe/home/handheldhq.glb",
+      "public/models/universe/home/handheld.glb",
+      "public/models/universe/home/handheldlo.glb"
+    ],
+    "name": "A giant handheld game console on a plinth, the Projects station’s centrepiece (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/bench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-c71a-75bc-b713-3449e222b182",
+    "files": [
+      "public/models/universe/home/benchhq.glb",
+      "public/models/universe/home/bench.glb",
+      "public/models/universe/home/benchlo.glb"
+    ],
+    "name": "An engineer’s workbench, in the Projects station’s workshop (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/lectern": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-ce6f-75c5-850a-8d0e0e53807d",
+    "files": [
+      "public/models/universe/home/lecternhq.glb",
+      "public/models/universe/home/lectern.glb",
+      "public/models/universe/home/lecternlo.glb"
+    ],
+    "name": "A lectern with a glowing reading top, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/cabinet": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-d5df-703f-a3ee-b073407de462",
+    "files": [
+      "public/models/universe/home/cabinethq.glb",
+      "public/models/universe/home/cabinet.glb",
+      "public/models/universe/home/cabinetlo.glb"
+    ],
+    "name": "A tall archive cabinet of drawers, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/console": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-ddad-74be-8798-8d3a2838c9a2",
+    "files": [
+      "public/models/universe/home/consolehq.glb",
+      "public/models/universe/home/console.glb",
+      "public/models/universe/home/consolelo.glb"
+    ],
+    "name": "A comms console with three screens, in the Contact station’s comms room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/dish": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-e52a-737b-9046-094addaae088",
+    "files": [
+      "public/models/universe/home/dishhq.glb",
+      "public/models/universe/home/dish.glb",
+      "public/models/universe/home/dishlo.glb"
+    ],
+    "name": "A communications dish on a pylon, in the Contact station’s comms room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/rack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-ec63-7589-a4df-6bc66d1eb544",
+    "files": [
+      "public/models/universe/home/rackhq.glb",
+      "public/models/universe/home/rack.glb",
+      "public/models/universe/home/racklo.glb"
+    ],
+    "name": "A tall server rack, in the Terminal station’s server room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/crt": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26430-f54d-73c5-99bd-42c12e9f8461",
+    "files": [
+      "public/models/universe/home/crthq.glb",
+      "public/models/universe/home/crt.glb",
+      "public/models/universe/home/crtlo.glb"
+    ],
+    "name": "A retro computer terminal on a desk, in the Terminal station’s server room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/door": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26642-f78f-7572-99d0-2072bec1c10c",
+    "files": [
+      "public/models/universe/home/doorhq.glb",
+      "public/models/universe/home/door.glb",
+      "public/models/universe/home/doorlo.glb"
+    ],
+    "name": "One half of a landing bay’s blast door, two shut over each home station’s bay mouth on a ship come in (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26642-ff69-7721-85d2-c4957a528f44",
+    "files": [
+      "public/models/universe/home/beaconhq.glb",
+      "public/models/universe/home/beacon.glb",
+      "public/models/universe/home/beaconlo.glb"
+    ],
+    "name": "A landing bay’s warning lamp, either side of each home station’s bay mouth (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/suburb-colonial": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2659f-f84e-76ff-b4ab-fde0c43640da",
+    "name": "suburb-colonial, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/suburb-ranch": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2659f-f91c-75b0-8469-7cc876cff090",
+    "name": "suburb-ranch, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/rm/suburb-split": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2659f-f91a-723d-bc34-ff058d643fc0",
+    "name": "suburb-split, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

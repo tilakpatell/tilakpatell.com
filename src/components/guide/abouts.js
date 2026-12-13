@@ -12,7 +12,7 @@ export const ABOUT = {
   '/fly': 'A ship low over a planet that never ends: Hoth’s snowfields and ridges, Echo Base flat among them, and forty-nine more worlds.', // planet flight (scripts/flight-island.mjs removes this row)
   '/deathstar/inside': 'Still being built: both Death Stars, to walk room by room. For now the page says what’s coming.',
   '/caribbean': 'You’re Jack Sparrow at the Black Pearl’s helm in Dead Man’s Tide: sink the patrol, take the chests, then face the kraken.',
-  '/invincible': 'The Graysons’ city, to fly about as Mark: race Dad’s rings, punch the Flaxans out of the sky, and climb to space.',
+  '/invincible': 'A comic-book page for the comic: hit it until the title breaks, pick two of its people and settle who wins, scrub through all 144 issues, then take the quiz.',
   '/hogwarts': 'You’re a first-year at Hogwarts: cross the Black Lake, be sorted, then learn a wand, a broom and the Marauder’s Map.',
   '/middle-earth': 'Bag End’s study at night, the Red Book open on the desk. Turn its pages, look into the Palantír, or put on the Ring.',
   '/middle-earth/road': 'One ride from Bag End to the Grey Havens, the films’ moments round you. The games wait at its end.',
@@ -21,6 +21,7 @@ export const ABOUT = {
   '/scranton': 'Dunder Mifflin in 3D, as Jim: put the stapler in Jell-O, carry Kevin’s chili, and get through the week to a Dundie.',
   '/cybertron': 'Iacon at war, to walk and drive as Optimus: transform any time, take the missions, and join the Autobots or the Decepticons.',
   '/albuquerque': 'Drive round town in Walt’s Aztek. Places open up as Walt’s career grows, each with its own game.',
+  '/curve': 'The Central Finite Curve: the wall round every reality where Rick is the smartest in it. Fly Rick’s cruiser round the Citadel and the show’s worlds, and get about by portal gun.',
   '/c-137': 'The Smiths’ street in 3D, as Morty: dial the portal gun to thirty-two places from the show, or take Rick’s cruiser up.',
   '/c-137/citadel': 'The Citadel of Ricks, as Rick C-137. Round up the day care’s Mortys, stack Simple Rick’s wafers, face the Council, then vote on election day.',
   '/dot-matrix': 'A Game Boy island: find the eight cartridges hidden round it, each a project of mine, and play the giant Game Boy.',

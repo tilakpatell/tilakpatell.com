@@ -63,6 +63,21 @@ describe('the level’s colliders', () => {
     const box = walk.solids.all[0];
     expect(box.hw ?? box.w / 2).toBeCloseTo(2, 3);
   });
+
+  it('a ceiling’s hull is no floor either: its box stays, nobody is stood on it', async () => {
+    const slab = [];
+    for (const x of [-4, 4]) for (const y of [-0.3, 0]) for (const z of [-4, 4]) slab.push(x, y, z);
+    const bins = { 'physics/slab.bin': packShapes([{ kind: 'hull', points: slab, part: 0, material: 0, root: 0 }]) };
+    const shaped = (name) => ({ meshes: [{ name, bounds: [-4, -0.3, -4, 4, 0, 4] }], cells: { '0,0': { draws: [{ mesh: 0, offset: 0, count: 1 }] } }, physics: { meshes: { 0: { file: 'physics/slab.bin', collision: true } } } });
+    const one = writeInstances({ count: 1, position: new Float32Array([0, 6, 0]), quaternion: new Float32Array([0, 0, 0, 1]), scale: new Float32Array([1, 1, 1]) });
+    const over = async (name) => {
+      const walk = { heightAt: () => 0, solids: createSolids(), floors: [] };
+      await createColliders(walk, 'high', { loadBin: async (f) => bins[f] }).add('0,0', shaped(name), one);
+      return groundAt(walk, 1, 1);
+    };
+    expect(await over('hall_floor_01_mesh.glb')).toBe(6);
+    expect(await over('ul_ceiling_01_384_mesh.glb')).toBe(0);
+  });
 });
 
 describe('the level’s colliders from the game’s shapes', () => {

@@ -1,0 +1,19 @@
+/* Middle-earth's loading veil (worlds/LoadingVeil.jsx), the Red Book's:
+   Bag End by candlelight, warm dark glass with Cinzel for its words and the
+   candle's gold for its bar, as the Road's (styles/lazy/road.css's
+   .road-veil). The house veil reads the HUD kit's accent; a dark island's
+   own accent is passed over for the gold. */
+.loading-veil.me-veil {
+  --hud-accent: #e0b25c;
+  --me-veil-ink: #f3ead6;
+  background: radial-gradient(ellipse at center 58%, rgb(54 34 17 / 0.96), rgb(12 8 5 / 0.99));
+  color: var(--me-veil-ink);
+}
+.me-veil .loading-veil-kicker { color: #d9c49a; font-family: 'Cinzel', Georgia, serif; }
+.me-veil .loading-veil-title { font: 700 var(--fs-display-3) / 1.1 'Cinzel', Georgia, serif; letter-spacing: 0.03em; }
+.me-veil .loading-veil-line { color: rgb(243 234 214 / 0.78); font-family: 'Cinzel', Georgia, serif; font-style: italic; letter-spacing: 0.02em; }
+.me-veil .loading-veil-stages li { color: rgb(243 234 214 / 0.55); }
+.me-veil .loading-veil-stages li[data-state='now'],
+.me-veil .loading-veil-stages li[data-state='done'] { color: var(--me-veil-ink); }
+.loading-veil.me-veil .loading-veil-bar span { background: var(--hud-accent); }
+.loading-veil.me-veil .loading-veil-stages li[data-state='now']::before { border-color: var(--hud-accent); background: var(--hud-accent); box-shadow: 0 0 8px var(--hud-accent); }

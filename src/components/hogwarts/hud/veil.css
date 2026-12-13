@@ -1,0 +1,32 @@
+/* Hogwarts' loading veil (HogwartsWorld.jsx, worlds/LoadingVeil.jsx): the
+   night over the Black Lake, and on it a card of the HUD's parchment
+   (hogwarts.css's cream and brown-black ink, Cinzel for its words), its bar
+   and the stage it's at in the school's scarlet. */
+.loading-veil.hp-veil {
+  --hud-accent: #8f1d24;
+  --hp-veil-ink: #2a1d12;
+  background: radial-gradient(ellipse at center 55%, rgb(30 38 70 / 0.97), rgb(6 8 16 / 0.995));
+}
+.hp-veil .loading-veil-card {
+  padding: 1.4rem 1.6rem 1.25rem;
+  border: 1px solid rgb(42 29 18 / 0.28);
+  border-radius: var(--r-card, 6px);
+  background: rgb(244 234 210 / 0.97);
+  color: var(--hp-veil-ink);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.5);
+}
+.hp-veil .loading-veil-kicker { color: #5b4632; font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.14em; }
+.hp-veil .loading-veil-title { font: 700 var(--fs-display-3) / 1.1 'Cinzel', Georgia, serif; letter-spacing: 0.03em; color: var(--hp-veil-ink); }
+.hp-veil .loading-veil-bar { background: rgb(42 29 18 / 0.16); }
+.loading-veil.hp-veil .loading-veil-bar span { background: var(--hud-accent); }
+/* (fetching, before there's a fraction: the light along the track in ink, not the house veil's white) */
+.hp-veil .loading-veil-bar.is-waiting { background: linear-gradient(90deg, rgb(42 29 18 / 0.08) 0%, rgb(42 29 18 / 0.32) 50%, rgb(42 29 18 / 0.08) 100%) 0 0 / 40% 100% no-repeat, rgb(42 29 18 / 0.14); }
+.hp-veil .loading-veil-step,
+.hp-veil .loading-veil-line,
+.hp-veil .loading-veil-wait { color: rgb(42 29 18 / 0.8); }
+.hp-veil .loading-veil-pct { color: #5b4632; }
+.hp-veil .loading-veil-line { font-family: 'Cinzel', Georgia, serif; font-style: italic; letter-spacing: 0.02em; }
+.hp-veil .loading-veil-stages li { color: #6f5a44; }
+.hp-veil .loading-veil-stages li[data-state='done'],
+.hp-veil .loading-veil-stages li[data-state='now'] { color: var(--hp-veil-ink); }
+.loading-veil.hp-veil .loading-veil-stages li[data-state='now']::before { border-color: var(--hud-accent); background: var(--hud-accent); box-shadow: 0 0 6px rgb(143 29 36 / 0.55); }

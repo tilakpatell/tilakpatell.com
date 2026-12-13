@@ -14,13 +14,16 @@
 //   the worlds were stepped to t by `at` (mods: { name: module }); the worlds are put back where they were
 //   laid before it returns
 // nearOf(id) → how far round a world its own things are looked for: a fandom's world 3,000 (its moons,
-//   its ramps, its wars' lines, out past them); a station four of its reaches (its ramp, its park, its
-//   label: what is a station's lies within its keep, and past that is the home system's, the sun's and
-//   the other stations')
+//   its ramps, its wars' lines, out past them), and a spread less in the Curve's pocket, whose layout is
+//   a spread smaller (layout.js); a station four of its reaches (its ramp, its park, its label: what is a
+//   station's lies within its keep, and past that is the home system's, the sun's and the other stations')
+// laidOf(id) → where a world was laid: a body's LAID, a wonder world's its row's (systems.js: its own
+//   `at` is moved in place)
 
-import { LAID, REACH } from './layout';
+import { LAID, REACH, SECTOR_OF } from './layout';
 import { ringAt, systemOf } from './systems';
 import { setWorldsTime, worldsLaid } from './worldsNow';
+import { SPREAD } from './scale';
 
 const num = (n) => typeof n === 'number' && Number.isFinite(n);
 
@@ -68,7 +71,8 @@ export function placesIn(root, name) {
 
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export const nearOf = (id) => (systemOf(id)?.kind === 'station' ? 4 * REACH[id] : 3000);
+export const nearOf = (id) => (systemOf(id)?.kind === 'station' ? 4 * REACH[id] : SECTOR_OF[id] === 'rickmorty' ? 3000 / SPREAD : 3000);
+export const laidOf = (id) => LAID[id] ?? systemOf(id).at;
 
 export function followed(mods, ids, { near = nearOf, t = 1_800_030_000, at = ringAt } = {}) {
   const found = [];
@@ -76,18 +80,19 @@ export function followed(mods, ids, { near = nearOf, t = 1_800_030_000, at = rin
   for (const [name, mod] of Object.entries(mods)) {
     for (const p of placesIn(mod, name)) {
       const was = p.read();
-      for (const id of ids) if (far(was, LAID[id]) < within(id)) found.push({ ...p, id, was });
+      for (const id of ids) if (far(was, laidOf(id)) < within(id)) found.push({ ...p, id, was });
     }
   }
   setWorldsTime(t, { at, ids });
   const out = found.map(({ id, path, read, was }) => {
     const now = read();
     const world = at(id, t);
-    const off = [was[0] - LAID[id][0], was[1] - LAID[id][1], was[2] - LAID[id][2]];
+    const laid = laidOf(id);
+    const off = [was[0] - laid[0], was[1] - laid[1], was[2] - laid[2]];
     const rides = far(now, [world[0] + off[0], world[1] + off[1], world[2] + off[2]]) < 1e-6;
     const c = systemOf(id).ring.centre;
     const out2 = (p) => Math.hypot(p[0] - c[0], p[2] - c[2]);
-    const turns = !rides && far(now, was) > 1e-6 && Math.abs(far(now, world) - far(was, LAID[id])) < 1e-6 && Math.abs(out2(now) - out2(was)) < 1e-6;
+    const turns = !rides && far(now, was) > 1e-6 && Math.abs(far(now, world) - far(was, laid)) < 1e-6 && Math.abs(out2(now) - out2(was)) < 1e-6;
     return { id, path, how: rides ? 'rides' : turns ? 'turns' : 'still' };
   });
   worldsLaid();

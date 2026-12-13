@@ -183,8 +183,8 @@ export const SECTOR_CHECKS = {
     await page.waitForFunction(() => JSON.parse(window.localStorage.getItem('tp-c137-done') ?? '[]').includes('pluto'), null, { timeout: 30000, polling: 100 }).catch(() => {
       throw new Error('the two true claims didn’t win Pluto');
     });
-    // (the king told: a claim's press only says its line now)
-    await promptIs(page, planet, 'Look', 'with Pluto won,');
+    // (the king told: the claims are dealt again to play once more, so a claim's press weighs it up again)
+    await promptIs(page, planet, PLACES.spot('pluto', 'claim-planet').verb, 'with Pluto won,');
     await home(page, 'pluto');
 
     // Planet Squanch: a glass raised, and home inside the minute: the last part, episode 11 over

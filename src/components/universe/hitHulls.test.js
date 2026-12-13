@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { segmentHit } from '../../lib/combat/hulls';
+import { hullFromTriangles, segmentHit } from '../../lib/combat/hulls';
+import { createFleet } from './glbFleet';
 import { HULL_TRIS, createHitHulls } from './hitHulls';
 
 const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -204,5 +205,102 @@ describe('the map’s hit shapes', () => {
     expect(hulls.get('dart')).toBeNull(); // (not in the frame that asked)
     s.run();
     expect(hulls.get('dart').rays.count).toBeGreaterThan(0);
+  });
+
+  it('measures a built one the fleet still hides while its shaders are made, and leaves it hidden', () => {
+    // (the real fleet: a kind that is only ever built, its shaders never done, none made ahead)
+    const box = () => {
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 1), new THREE.MeshStandardMaterial()));
+      return { group, size: { x: 0.2, y: 0.1, z: 1 }, update() {}, dispose() {} };
+    };
+    const fleet = createFleet({ glb: {}, build: box, prepare: () => new Promise(() => {}) });
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['shuttle']);
+    s.run();
+    const hull = hulls.get('shuttle');
+    expect(hull).not.toBeNull();
+    expect(hull.rays.count).toBeGreaterThan(0);
+    // (and still out of sight, as the fleet left it: it shows once its shaders are made)
+    const stocked = fleet.make('shuttle');
+    expect(stocked.group.children[0].visible).toBe(false);
+  });
+});
+
+describe('the map’s hit shapes made elsewhere (a worker’s build)', () => {
+  // (a build that answers when told: what lib/combat/hullBuilds.js does in a worker)
+  function later() {
+    const out = [];
+    const build = (positions, indices, opts) =>
+      new Promise((resolve) => out.push({ opts, answer: () => resolve(hullFromTriangles(positions, indices, opts)) }));
+    return { build, out };
+  }
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('has none while the hull is out, asks for it once, and has it once it is back', async () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const b = later();
+    const hulls = createHitHulls({ fleet, idle: s.idle, build: b.build });
+    hulls.want(['dart']);
+    s.run();
+    expect(b.out).toHaveLength(1);
+    expect(b.out[0].opts).toEqual({ maxTris: HULL_TRIS.small, name: 'dart' });
+    expect(hulls.get('dart')).toBeNull();
+    hulls.want(['dart']);
+    s.run();
+    expect(b.out).toHaveLength(1); // (on its way: not asked again)
+    b.out[0].answer();
+    await flush();
+    const hull = hulls.get('dart');
+    expect(segmentHit(hull, pose(), [0, 1, 0.49], [0, -1, 0.49])).not.toBeNull();
+    expect(segmentHit(hull, pose(), [0, 1, 0.52], [0, -1, 0.52])).toBeNull();
+  });
+
+  it('sends the next kind once the last one’s hull is back: one out at a time', async () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const b = later();
+    const hulls = createHitHulls({ fleet, idle: s.idle, build: b.build });
+    hulls.want(['dart', 'skiff']);
+    s.run();
+    s.run();
+    expect(b.out).toHaveLength(1);
+    b.out[0].answer();
+    await flush();
+    s.run();
+    expect(b.out).toHaveLength(2);
+    b.out[1].answer();
+    await flush();
+    expect(hulls.get('dart')).not.toBeNull();
+    expect(hulls.get('skiff')).not.toBeNull();
+  });
+
+  it('keeps nothing that comes back after it is let go, and a failed build leaves the ball', async () => {
+    const fleet = fakeFleet();
+    const s = slices();
+    const b = later();
+    const hulls = createHitHulls({ fleet, idle: s.idle, build: b.build });
+    hulls.want(['dart']);
+    s.run();
+    hulls.dispose();
+    b.out[0].answer();
+    await flush();
+    expect(hulls.get('dart')).toBeNull();
+
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      const h2 = createHitHulls({ fleet: fakeFleet(), idle: s.idle, build: () => Promise.reject(new Error('worker gone')) });
+      h2.want(['dart']);
+      s.run();
+      await flush();
+      expect(h2.get('dart')).toBeNull();
+      h2.want(['dart']);
+      expect(s.jobs).toHaveLength(0); // (made, as a ball: not asked for again)
+    } finally {
+      console.warn = warn;
+    }
   });
 });

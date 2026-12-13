@@ -1,0 +1,332 @@
+// The ship that rides a jump (a jump with a `ride`, jumps/styles.js): a copy
+// of the one the page flies (lib/jumpShip.js; shipCopy.js copies it into this
+// renderer’s own), banking gently, its engines alight. As the way out opens
+// it flies on into the opening and is gone before the place beyond shows.
+//
+// Through hyperspace’s tunnel it rides ahead of the camera, low and to the
+// left, lit by the tunnel round it, its materials their classic twins.
+//
+// Through a great portal (a crossing, crossing.js) it is the ship you were
+// flying, a cutscene of it: drawn by the page’s own shaders on the page’s
+// own numbers (shipCopy.js’s `same`), lit by the page’s own lights from
+// where they lit it, reflecting what the page’s metal reflects (rideLook.js),
+// as big as the page flies it, and seen as the page’s chase camera sees it,
+// through a camera of its own with the chase view’s lens (crossing.js’s
+// chasePlace), in a scene of its own drawn over the portal’s. Caught up with
+// from a spark in the eye where the map’s shot left it (chaseAt), or there
+// already where the page’s chase view had it, and on into the way out.
+//
+// rideShip(ship, look, { crossing }) → { holder, lights, scene?, camera?,
+//   prepare(renderer)?, screen()?, pictures(), update(t, clock, amount), dispose() } | null
+//   (`ship` lib/jumpShip.js’s { object, engines, look }; `look` the tunnel’s,
+//   scene.js, or the crossing’s (its engines’ colour); `crossing` { from,
+//   name, aspect() }: the crossing’s join, which it is and the camera’s
+//   aspect now; or null for the tunnel. A crossing’s ship brings its own
+//   `scene` and `camera`, to be drawn after the rest, and `prepare`, which
+//   makes what it reflects before its shaders are made)
+
+import * as THREE from 'three';
+import { T, clamp, ease } from './timeline';
+import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, outAt, shipFrom } from './crossing';
+import { METAL, copyShip } from './shipCopy';
+import { rideLook } from './rideLook';
+
+export { copyShip, ownMaterial } from './shipCopy';
+
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+
+// Where it rides: low and left of the tunnel’s middle, clear of the far
+// end’s light (tuned by eye). Its length is 1, or as much more as brings a
+// narrow ship (the RV, seen from behind) up to SPAN across, about a fifth
+// of a 16:9 view, but never past MOST, so its tail stays off the lens.
+const PLACE = { x: -0.36, y: -0.4, z: -SHIP_NEAR };
+const SPAN = 0.8;
+const MOST = 1.8;
+// how far on it has flown by the time the way out has opened, and by when
+// (a share of the way out) it has faded: gone before the place beyond shows
+const AWAY = -13;
+const GONE_BY = 0.6;
+// the engines’ glow, across, as a share of the ship’s length
+const GLOW = 0.12;
+const BANK = 0.08; // rad, the gentle roll either way
+
+// The engines’ glow: a soft round light, white, tinted by its sprite’s colour.
+function glowPicture() {
+  const n = 32;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const r = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2);
+      const a = Math.max(0, 1 - r) ** 2.2;
+      data.set([255, 255, 255, Math.round(a * 255)], (y * n + x) * 4);
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+// light added to the tunnel’s, as much as the glow’s alpha (a sprite’s
+// shader leaves its colour unmultiplied), the canvas’s alpha never past 1
+const added = {
+  blending: THREE.CustomBlending,
+  blendEquation: THREE.AddEquation,
+  blendSrc: THREE.SrcAlphaFactor,
+  blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.OneFactor,
+  blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+};
+
+const rgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+
+function tunnelLights(look, holder) {
+  const sky = new THREE.HemisphereLight(rgb(look.pale), rgb(look.deep), 1.6);
+  const key = new THREE.DirectionalLight(rgb([0.86, 0.92, 1]), 1.2);
+  key.position.set(2.4, 3.2, 2);
+  key.target = holder;
+  const rim = new THREE.DirectionalLight(rgb(look.pale), 2.5);
+  rim.position.set(0.5, 1.1, -14);
+  rim.target = holder;
+  return { lights: [sky, key, rim], rim, strength: 2.5 };
+}
+
+// The map’s lights (universe/scene.js: its key '#fff8f0' 2.35 from up on
+// the left and toward the eye, post.js’s LIGHT; its fill '#8497e6' 0.36 from
+// down on the right and ahead, FILL; its ambient '#a9b6ea' 0.31), as the
+// camera sees them, and a rim from ahead in the portal’s colour. Each a
+// direction, aimed at the middle. The crossing’s scene has them (scene.js):
+// the traffic coming out through the portal is lit by them too.
+export function mapLights(rim) {
+  const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+  key.position.set(-0.6, 0.62, 0.48);
+  const fill = new THREE.DirectionalLight('#8497e6', 0.36);
+  fill.position.set(0.7, -0.4, -0.3);
+  const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+  const from = new THREE.DirectionalLight(rgb(rim), 1.1);
+  from.position.set(0.3, 0.6, -1);
+  return [key, fill, ambient, from];
+}
+
+// the engines: a soft round light at each nozzle, in its kind’s colour
+function engineGlows(root, engines, colour, size) {
+  const glowMat = new THREE.SpriteMaterial({ map: glowPicture(), color: rgb(colour), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, ...added });
+  for (const at of Array.isArray(engines) ? engines : []) {
+    if (!Array.isArray(at) || at.length < 3 || !at.every(Number.isFinite)) continue;
+    const s = new THREE.Sprite(glowMat);
+    // (half its size behind the nozzle, toward the eye: in its plane, the
+    // hull’s back and the glow fought over every pixel)
+    s.position.set(at[0], at[1], at[2] + size / 2);
+    s.scale.setScalar(size);
+    s.renderOrder = 1.6; // (over its own hull)
+    s.frustumCulled = false;
+    root.add(s);
+  }
+  return glowMat;
+}
+
+// faded, not hidden, so its shaders still link with the rest (a compile
+// passes over what's hidden); unseen till its first update says how much of
+// it shows: a frame drawn before then (the check of the shaders in
+// development) would show it whole over the page it's leaving
+function fader(materials, holder) {
+  for (const [m] of materials) m.opacity = 0;
+  let shown = -1;
+  return (fade) => {
+    if (Math.abs(fade - shown) <= 1e-3) return;
+    shown = fade;
+    for (const [m, base] of materials) m.opacity = base * fade;
+    holder.visible = fade > 1e-3;
+  };
+}
+
+export function rideShip(ship, look, { crossing = null } = {}) {
+  return crossing ? crossShip(ship, look, crossing) : tunnelShip(ship, look);
+}
+
+function tunnelShip(ship, look) {
+  const copy = copyShip(ship?.object);
+  if (!copy) return null;
+  const { root, length, width, centre } = copy;
+  // its size (PLACE), its middle where the holder is
+  const k = Math.min(Math.max(1, (SPAN * length) / Math.max(width, 1e-6)), MOST) / length;
+  root.scale.setScalar(k);
+  root.position.copy(centre).multiplyScalar(-k);
+  // (after the stars, under the flash: scene.js’s order. A group sets the
+  // order of all under it, so the ship’s groups keep the scene’s)
+  root.traverse((o) => {
+    o.renderOrder = o.isGroup ? 0 : 1.5 + o.renderOrder; // (its glass after the rest: shipCopy.js’s GLASS)
+  });
+  const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
+
+  const holder = new THREE.Object3D(); // (not a group: its order is its parts’)
+  holder.add(root);
+  holder.position.set(PLACE.x, PLACE.y, PLACE.z);
+
+  // Lit by the tunnel: the sky its colours round it, a key from behind the
+  // camera, up and to the right, and a rim from the far end, so its outline
+  // catches the light it’s flying into. Never switched off (a light more or
+  // less is another shader): it fades by its materials instead.
+  const { lights, rim, strength } = tunnelLights(look, holder);
+  const fade = fader([...copy.materials, [glowMat, 1]], holder);
+
+  return {
+    holder,
+    lights,
+    // every picture it draws, for the renderer to send ahead of its first frame
+    pictures: () => [...copy.pictures, glowMat.map],
+    // `t` ms along the jump, `clock` the tunnel’s own seconds, `amount` how
+    // much of the tunnel is there (it comes in with it, under the flash)
+    update(t, clock, amount) {
+      const out = t > T.tunnel ? clamp((t - T.tunnel) / (T.end - T.tunnel)) : 0;
+      const on = ease(out);
+      const roll = BANK * Math.sin(clock * 0.7);
+      // banking into a slow drift either way, and on into the way out
+      holder.position.set((PLACE.x - 0.25 * roll) * (1 - on), (PLACE.y + 0.012 * Math.sin(clock * 1.3)) * (1 - on), PLACE.z + (AWAY - PLACE.z) * on);
+      holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
+      rim.intensity = strength * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
+      fade(amount * (1 - ease(clamp(out / GONE_BY))));
+    },
+    dispose() {
+      holder.removeFromParent();
+      for (const l of lights) {
+        l.removeFromParent();
+        l.dispose();
+      }
+      copy.dispose();
+      glowMat.map.dispose();
+      glowMat.dispose();
+    },
+  };
+}
+
+// Through a great portal: the page’s ship as its chase camera sees it
+// (above). Its place is in the page’s own units, a chase view’s length off;
+// crossing.js’s ride units (the spark’s SHIP_FAR, the traffic’s lanes) are
+// SHIP_NEAR to that length.
+function crossShip(ship, look, crossing) {
+  const place = chasePlace();
+  const frame = new THREE.Quaternion().setFromAxisAngle(X_AXIS, place.pitch);
+  const lit = rideLook(ship, { frame });
+  const copy = copyShip(ship?.object, { same: true, adjust: lit.adjust, metal: METAL });
+  if (!copy) {
+    lit.dispose();
+    return null;
+  }
+  const { root, length } = copy;
+  // as big as the page flies it, turned about its pivot as the page turns it
+  root.scale.setScalar(ship.object.getWorldScale(new THREE.Vector3()).x || 1);
+  const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
+  const holder = new THREE.Object3D();
+  holder.add(root);
+
+  const scene = new THREE.Scene();
+  scene.add(holder, ...lit.lights);
+  scene.environmentIntensity = lit.intensity;
+  const camera = new THREE.PerspectiveCamera(place.fov, 1, 0.01, 400);
+  const tan = Math.tan(THREE.MathUtils.degToRad(place.fov / 2));
+  const unit = place.depth / SHIP_NEAR; // (the page’s units to a ride unit)
+  const fade = fader([...copy.materials, [glowMat, 1]], holder);
+  const bank = new THREE.Quaternion();
+  const turn = new THREE.Euler();
+  let pose = null;
+  // where it is on the screen and how big, half-heights (for the fire at it: crossingBolts.js)
+  const span = (copy.width * root.scale.x) / 2;
+  const seen = { x: 0, y: 0, half: [0, 0], shown: 0 };
+  // under fire (crossingBolts.js): knocked aside by a bolt let through, a
+  // flick of its roll toward a bolt as the deflector goes up, a weave while
+  // the fire’s on; springs on its place (half-heights) and its roll, settling
+  const kick = { x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0 };
+  let evading = 0;
+  let evadeTo = 0;
+  let lastClock = null;
+
+  return {
+    holder,
+    lights: [],
+    scene,
+    camera,
+    // what its metal reflects, made on the overlay’s renderer before its shaders are
+    async prepare(renderer) {
+      const env = await lit.environment(renderer).catch(() => null);
+      if (env) scene.environment = env;
+    },
+    pictures: () => [...copy.pictures, glowMat.map],
+    // where it is on the screen now ({ x, y } from the middle, `half` its half size across and up,
+    // half-heights), and how much of it shows
+    screen: () => seen,
+    // the ship held where the chase view has it while another part of the
+    // crossing flies the world round it (crossingFlyover.js): fn(t) → { roll,
+    // fade } while it does, null when it gives the ship back
+    fly(fn) {
+      pose = typeof fn === 'function' ? fn : null;
+    },
+    // the fire’s say: 'hit' (a bolt let through), 'turned' (one deflected), 'raise' (the deflector up),
+    // `dir` the way the bolt came (ride units, toward the ship), null for none
+    react(how, dir = null) {
+      const [dx, dy] = Array.isArray(dir) ? dir : [0, 0];
+      const side = dx > 0.05 ? 1 : dx < -0.05 ? -1 : Math.sign(kick.r) || 1;
+      if (how === 'hit') {
+        kick.vx += 0.55 * (dx || side * 0.4);
+        kick.vy += 0.4 * dy - 0.12;
+        kick.vr -= 4.5 * side;
+      } else if (how === 'turned') {
+        kick.vx += 0.12 * dx;
+        kick.vr -= 1.4 * side;
+      } else if (how === 'raise') kick.vr += 5.5 * side;
+    },
+    // how much it weaves, 0 … 1: all of it while the fire’s on (crossingScene.js)
+    evade(k) {
+      evadeTo = clamp(Number(k) || 0);
+    },
+    update(t, clock, amount) {
+      const step = lastClock === null ? 0 : Math.min(0.05, Math.max(0, clock - lastClock));
+      lastClock = clock;
+      // (critically damped: back to rest with no overshoot to speak of)
+      const spring = (x, v, w) => {
+        const a = -w * w * kick[x] - 2 * w * kick[v];
+        kick[v] += a * step;
+        kick[x] += kick[v] * step;
+      };
+      spring('x', 'vx', 7);
+      spring('y', 'vy', 7);
+      spring('r', 'vr', 9);
+      evading += (evadeTo - evading) * Math.min(1, step * 1.5);
+      const held = pose?.(t) ?? null;
+      // (on into the light as the hold ends where the page plays the way out, gone as it opens; through
+      // the way out where the flyover will hold it)
+      const out = held ? 0 : pose ? outAt(t) : leaveAt(t);
+      const on = ease(out);
+      // (the weave: an S either way, banked into as a ship turning is, its roll the way it slides)
+      const wx = evading * 0.075 * Math.sin(clock * 1.15);
+      const wy = evading * 0.03 * Math.sin(clock * 1.9 + 0.6);
+      const wroll = -evading * 0.075 * 1.15 * Math.cos(clock * 1.15) * 3.2;
+      const roll = held ? held.roll : BANK * Math.sin(clock * 0.7) + wroll + kick.r;
+      // caught up with: its place on the screen, as far off as it is (crossing.js)
+      const { side, depth } = chaseAt(t, crossing.from, crossing.name);
+      const [ex, ey] = shipFrom(t, crossing.name, crossing.aspect?.(), crossing.from);
+      // (where on the screen, half-heights: from the eye to the chase view’s own place)
+      const sx = ex * (1 - side) + (held ? -0.18 * roll : -0.18 * BANK * Math.sin(clock * 0.7) + wx + kick.x) * side;
+      const sy = ey * (1 - side) + (place.eye + 0.01 * Math.sin(clock * 1.3) + (held ? 0 : wy + kick.y)) * side;
+      // and on into the way out, ahead down its view to the light it’s flying into
+      const d = depth * unit * (1 + 6 * on);
+      holder.position.set(sx * (1 - on) * tan * d, sy * (1 - on) * tan * d, -d);
+      const across = span / (d * tan);
+      seen.x = sx * (1 - on);
+      seen.y = sy * (1 - on);
+      seen.half = [across, across * 0.42];
+      bank.setFromEuler(turn.set(0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll));
+      holder.quaternion.copy(frame).multiply(bank);
+      seen.shown = amount * (held ? held.fade : 1 - ease(pose ? clamp(out / GONE_BY) : out));
+      fade(seen.shown);
+    },
+    dispose() {
+      holder.removeFromParent();
+      lit.dispose();
+      copy.dispose();
+      glowMat.map.dispose();
+      glowMat.dispose();
+    },
+  };
+}

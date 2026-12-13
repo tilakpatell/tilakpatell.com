@@ -11,8 +11,11 @@
 //
 // shipAhead(kind)   one made ahead, if it has a model and none is coming
 // takeShip(kind) → Promise<{ group, … } (the cruiser's) | Object3D (a model) | null>
+// crewLooks() → the crew's looks as the wardrobe has them now (the cruiser wears them; the entry
+//   cutscene's worker, which has no storage, is handed them: scene.js's shipDress)
 
 import { atPriority } from '../../lib/assetLoad';
+import { detailLevel } from '../../lib/detail';
 import { local } from '../../lib/hooks';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { LOOK_KEY, readLooks } from '../rickmorty/wardrobe/looks';
@@ -28,6 +31,9 @@ const spares = createSpares({
     // the C-137 page's cruiser, crew aboard; its ink drawn to the map's
     // scale (it's 2.7 across there, LENGTH here), theirs finer (they're drawn big)
     if (kind === 'cruiser') return import('../rickmorty/cruiser3d').then((m) => atPriority(SHIP_PRIORITY, () => m.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK, fine: true, keep: true })));
+    if (kind === 'falcon' && ['high', 'ultra'].includes(detailLevel())) {
+      return loadGLTF('/models/universe/arrivals/falcon.glb').then((g) => g || loadGLTF(SHIP_MODELS.falcon)).then((g) => g && cloneScene(g));
+    }
     if (SHIP_MODELS[kind]) return loadGLTF(SHIP_MODELS[kind]).then((g) => g && cloneScene(g));
     return null;
   },
@@ -35,10 +41,12 @@ const spares = createSpares({
 
 export const shipAhead = (kind) => spares.want(kind);
 
+export const crewLooks = () => readLooks(local.get(LOOK_KEY));
+
 export const takeShip = (kind) =>
   spares.take(kind).then((made) => {
     performance.mark?.('universe:ship-made', { detail: kind }); // (scripts/ship-load-check.mjs: built, before its shaders)
     // (made ahead, perhaps a visit ago: the crew in the wardrobe's looks as they are now)
-    Promise.resolve(made?.setLooks?.(readLooks(local.get(LOOK_KEY)))).catch(() => {});
+    Promise.resolve(made?.setLooks?.(crewLooks())).catch(() => {});
     return made;
   });

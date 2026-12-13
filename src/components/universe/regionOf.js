@@ -17,10 +17,15 @@
 //   or 'The Dunara Graveyard · Sector 4, 0, 1' crossing into a major area from outside it (`from`: the
 //   sector the ship was in, so a flight through its nine sectors names it once); null for the Core and
 //   for no sector
+// galaxyNote(sectorKey, from) → 'Between the galaxies · the nearest is The Ashune Cloud' crossing out of a
+//   galaxy's band (sky/place.js's: where the sky's band is gone), 'Into The Ashune Cloud' crossing into one,
+//   and null on any other line: what the sky going dark out there is, said (the owner, 2026-12-09: far from
+//   home “the background got weird”)
 // areaOf: market/areas.js's, with these regions in
 
 import { generatedRegion } from '../../lib/space/regions';
-import { parseSectorKey } from '../../lib/space/address';
+import { parseSectorKey, sectorCentre } from '../../lib/space/address';
+import { BAND_OUT, discOver, galaxyAt } from './sky/place';
 import { neighbourhoodInSector } from './neighbourhoods';
 import { areaOf, setRegions } from './market/areas';
 import { CHART_WORDS } from './words';
@@ -52,6 +57,21 @@ export function regionNote(key, from = null) {
   const was = parseSectorKey(from);
   const inside = was !== null && regionOf(was).id === r.id;
   return r.name && !inside ? `${r.name} · ${CHART_WORDS.sector(at)}` : CHART_WORDS.sector(at);
+}
+
+// (the galaxy a sector's in, or null out between them: its band is gone past BAND_OUT's far end)
+const galaxyIn = (at) => {
+  const p = sectorCentre(...at);
+  const g = galaxyAt(p);
+  return { g, id: discOver(g, p) < BAND_OUT[1] ? g.id : null };
+};
+export function galaxyNote(key, from = null) {
+  const at = parseSectorKey(key);
+  const was = parseSectorKey(from);
+  if (!at || !was) return null;
+  const now = galaxyIn(at);
+  if (now.id === galaxyIn(was).id) return null;
+  return now.id === null ? CHART_WORDS.between(now.g.name) : CHART_WORDS.into(now.g.name);
 }
 
 setRegions(regionOf);

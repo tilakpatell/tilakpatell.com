@@ -1,6 +1,5 @@
 // A game's 3D view, made only when it's needed. A page has several games
-// (the compound, each building's game, Titan; Invincible's world, its game
-// and its viewer) and the runtime one renderer, which draws one world at a
+// (the compound, each building's game, Titan) and the runtime one renderer, which draws one world at a
 // time: so there is one live view on the page at a time (useLive, below),
 // the one most on screen once the scrolling settles, mounted on the runtime
 // (useStage, through runtime/useWorld). It draws only while it's on screen;

@@ -3,8 +3,9 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { local, useDocumentTitle, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
+import { arrivalOf } from '../components/universe/playAs';
 import { parseId } from '../components/universe/layout';
-import { beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
+import { DIVE_MS, beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
@@ -16,9 +17,16 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
-import { holdJump } from '../components/hyperspace3d/timeline';
+import { handJumpTill, holdFor, holdJump, letHandedGo } from '../components/hyperspace3d/timeline';
+import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
+import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
+import { coverWay } from '../components/jumps/wayCover';
+import { noteLanded } from '../lib/homeLanded';
+import { cutsceneWay, nearWorld, pressWorld, readyWays } from '../components/cutscene/wayIn';
+import { intoCurve, wayIn } from '../components/curve/wayIn';
+import { onCurveReady } from '../components/curve/ready';
 import UniverseMap from '../components/universe/UniverseMap';
 import UniversePanel from '../components/universe/UniversePanel';
 import Comms from '../components/universe/Comms';
@@ -41,6 +49,8 @@ import { worldStore } from '../runtime';
 import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import HudShift from '../components/universe/HudShift';
+import { useHudSkin } from '../components/universe/useHudSkin';
 import { flightQuiet } from '../components/universe/menu/dress';
 import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
@@ -54,6 +64,11 @@ const PhoneOverlay = lazy(() => import('../components/dickansh/PhoneOverlay'));
 const NavMap = lazy(() => import('../components/universe/NavMap'));
 const SAFFRON = '#ff9a2a';
 const PHONE_MS = 700;
+// The colour the page washes out in as it leaves (`leaving`, as it's set): the cloud a dive came
+// down through, the phone's saffron, the portal's green, the black on the way beyond, a dive's or a
+// crash's place's own. The next page comes up under the same colour (components/jumps/wayCover.js)
+const fadeOf = (leaving) =>
+  leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
 const PANEL_KEY = 'tp-universe-panel'; // 'tucked' once the panel's been put away
 // In a narrow touch viewport the open panel covers the flight controls.
 // Tuck it on launch only where thumbs.css hides the grid.
@@ -61,6 +76,13 @@ const PANEL_COVERS_CONTROLS = '(pointer: coarse) and (max-width: 767px) and (min
 // (the page you go into knows you came from the map, so its way out can be
 // back to space: the Citadel's)
 const FROM_MAP = { state: { from: 'universe' } };
+// how long at most the Star Wars gate's hyperspace waits for the galaxy to
+// draw, the tunnel held (past 4 s with the galaxy's loading line in it,
+// hyperspace3d/timeline.js): the crawl that used to cover a slow load is gone
+const GATE_HOLD = 20000;
+// and the Curve's portal ride, held in its vortex for the Curve to draw
+// (curve/ready.js): the ride is its loading
+const CURVE_HOLD = 20000;
 
 // The galaxy's page and its scene, fetched once its gate is picked or
 // flown into, so the jump into it isn't waiting on them (App.jsx loads the
@@ -68,6 +90,9 @@ const FROM_MAP = { state: { from: 'universe' } };
 // world's surface on the way down to it.
 let galaxyFetched = null;
 const prefetchGalaxy = () => (galaxyFetched ??= Promise.all([import('./Galaxy'), import('../components/galaxy/scene')]).catch(() => (galaxyFetched = null)));
+// and the Curve's, as a crossing into it begins
+let curveFetched = null;
+const prefetchCurve = () => (curveFetched ??= Promise.all([import('./Curve'), import('../components/curve/scene')]).catch(() => (curveFetched = null)));
 
 // The universe map: every fandom on the site is a planet, and you travel
 // between them, flying a ship of your choice (remembered between visits,
@@ -110,6 +135,7 @@ export default function Universe({ ask = false }) {
   const [mapState, setMapState] = useState('loading'); // ('live', 'loading' or 'flat': whether a scene runs to find it)
   const [found, setFound] = useState(null); // ({ id, dest }: what the scene found for a place, dest null for nothing there)
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)
+  const [inStation, setInStation] = useState(false); // (on foot in a station's inside: the menu's Leave the station)
   const [at, setAt] = useState(null); // (and the hand-made place it's at)
   const reduced = useReducedMotion();
   const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, useAid: () => null, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
@@ -124,6 +150,21 @@ export default function Universe({ ask = false }) {
     warmCrewJump(crew?.jump);
     warmCrewJump('portal');
   }, [crew?.jump]);
+  // The great portals' crossings (hyperspace3d/crossing.js): the ships that
+  // come out of them, loaded once the map is up and has had its moment (most
+  // are the map's own traffic's files, loaded once for both), and a crossing
+  // home from the galaxy or the Curve, held inside its portal till the map
+  // has come up under it (or given up on its scene)
+  useEffect(() => {
+    if (mapState === 'loading') return undefined;
+    letHandedGo();
+    if (mapState !== 'live') return undefined;
+    const t = setTimeout(() => {
+      warmCrossing('gate');
+      warmCrossing('rift');
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [mapState]);
   // the wallet (economy.js): what the scene pays for, a good standing
   // reached and an alliance made earn into it, with a note over the HUD
   const { pay, notes: earned } = usePay({ client: online.client });
@@ -157,6 +198,7 @@ export default function Universe({ ask = false }) {
   };
   const jumped = useRef(false); // the crew's had their say about a jump this visit
   const skyHold = useRef(null); // a jump held in its tunnel while the sky of where it comes out is made (universe/mapSky.js)
+  const lengthHold = useRef(null); // and for its length (it lets itself go)
   const [leaving, setLeaving] = useState(null); // { id, mode } once Enter is pressed
   const [diving, setDiving] = useState(null); // a generated planet the scene dives into, till its hand-off or a give-up (flight.js's divingNow)
   // the front door's choice, on a first arrival; never under the intro (the
@@ -183,6 +225,12 @@ export default function Universe({ ask = false }) {
   // the menu: over the flying, not over a dive, the nav map, the Hangar, the phone or the front door's choice
   const menuOk = quiet && !leaving && !diving && !charting && !phone && !yard && !asking;
   const menu = useFlightMenu({ enabled: menuOk });
+  // the HUD's character: the ship's dress, or the world's whose region it's in (universe/hudSkin.js)
+  const readWhere = useCallback(() => map.current.where?.() ?? null, []);
+  const look = useHudSkin({ ship, read: readWhere });
+  // (within a world's reach, its entry cutscene readied: its script, whether this browser can play it, its first clip)
+  useEffect(() => readyWays(), []); // (whether this browser can play an entry cutscene, asked once the map is quiet: cutscene/wayIn.js)
+  useEffect(() => void (look.world && nearWorld(byId(look.world)?.to)), [look.world]);
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
@@ -220,7 +268,8 @@ export default function Universe({ ask = false }) {
       afterMenu.current = () => fn(...a);
       closeMenu();
     };
-  useFlightMode(quiet && !leaving);
+  // (kept through a way out too: the nav dropping back in over a dive's wash, gone again with the world, was a flicker)
+  useFlightMode(quiet);
   const timer = useRef(0);
   const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
   const trip = useRef(null); // a jump out (jumps/jumpOut.js): this page gone first, its dark coming late changes nothing
@@ -345,20 +394,39 @@ export default function Universe({ ask = false }) {
     local.set(SHIP_KEY, id);
   };
 
+  // Preserve the same dressed hull and crew the map last drew. The ticket
+  // belongs only to this navigation; ordinary page visits keep their normal UI.
+  const homeNavigation = (u, to, { mode, speed, dress, picture, place, colour } = {}) => {
+    const kind = dress?.kind ?? ship;
+    const label = crewById(kind)?.label;
+    const ticket = noteLanded({
+      id: u.id, to, place: place ?? u.label, crew: label ? [label] : [], kind,
+      picture: picture ?? null, colour: colour ?? u.accent,
+      arrival: !reduced && mode && dress ? { mode, speed, dress } : null,
+    });
+    return ticket ? { state: { ...FROM_MAP.state, homeFlight: ticket } } : FROM_MAP;
+  };
+
   // into a place: the selected one (Enter, E), or a station whose sign was
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
-  // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through
-  const go = (u, to = u?.to, { colour = null } = {}) => {
+  // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through;
+  // `beam`: brought into the Star Wars gate's eye by the Maelstrom's pull (its jump joins at the flash);
+  // `outcome`: 'crash', flown down into a world too fast, which brings the crash down itself (cutscene/wayIn.js)
+  const go = (u, to = u?.to, { colour = null, beam = false, entrySpeed = null, outcome = 'smooth' } = {}) => {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
-    const plan = enterPlan(u, { reduced, three: map.current.live, ship });
+    let plan = enterPlan(u, { reduced, three: map.current.live, ship });
+    // (flown down through its cloud already, the cruiser too washes out in the cloud's colour: a portal opened inside it,
+    // in its own green, came after the dive it had)
+    if (colour && plan.mode === 'portal') plan = { ...plan, mode: 'dive' };
     if (plan.mode === 'now') {
       navigate(to, FROM_MAP);
       return;
     }
     audioContext(); // inside the press, so the way out can sound
-    setLeaving({ id: u.id, mode: plan.mode, ...(colour && plan.mode === 'dive' ? { colour } : {}) });
+    const leave = { id: u.id, mode: plan.mode, ...(colour && plan.mode === 'dive' ? { colour } : {}) };
+    setLeaving(leave);
     if (plan.mode === 'jump') {
       // the page changes under the jump's dark. Into the galaxy, its page
       // and scene are fetched now, and the jump's tunnel is held from the
@@ -366,14 +434,81 @@ export default function Universe({ ask = false }) {
       // not its loading line
       const galaxy = Boolean(to?.startsWith('/galaxy'));
       if (galaxy) prefetchGalaxy();
-      trip.current = jumpOut({ style: crew?.jump, to, navigate: (page) => navigate(page, FROM_MAP), hold: galaxy, delay: plan.delay });
+      // The Star Wars gate picks its own crossing, whatever the ship: its
+      // mouth sucks the ship in and the camera after it, out into the dark
+      // between galaxies with ships coming out of it the other way
+      // (hyperspace3d/crossing.js's 'gate', the ship riding it:
+      // jumps/styles.js's `ride`), joined as the mouth begins to swell where
+      // the gate's shot has it framed (from its own start, the mouth opening
+      // ahead, flown in by hand), and held up to GATE_HOLD for the galaxy to
+      // draw (no crawl comes between: the portal takes you straight into it)
+      const gate = u.id === 'starwars';
+      trip.current = jumpOut({ style: gate ? 'hyper' : crew?.jump, to, navigate: (page) => navigate(page, FROM_MAP), hold: galaxy, ...(galaxy ? { holdMost: GATE_HOLD } : {}), delay: plan.delay, ...(gate ? { ride: { look: 'gate' }, from: beam ? CROSS_JOIN : 0 } : {}) });
       return;
     }
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
-    timer.current = setTimeout(() => navigate(to, FROM_MAP), plan.delay);
+    const dress = map.current.shipDress?.();
+    pressWorld(to, dress, outcome); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
+    timer.current = setTimeout(() => {
+      asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
+      const arrival = to === u.to ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
+      if (!cutsceneWay({ to, colour: fadeOf(leave), dress, arrival, outcome })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
+      const nav = Number.isFinite(entrySpeed) && arrival?.how === 'page'
+        ? homeNavigation(u, to, { dress, mode: 'smooth', speed: entrySpeed })
+        : FROM_MAP;
+      navigate(to, nav);
+    }, plan.delay);
   };
   const enter = () => go(universe);
+  // Landed at a home station (places/homeBays.js): into its page, your crew on it (lib/homeLanded.js). Through its
+  // screen, the screen filled the view as the scene's last frame, so the picture of the page on it is over the
+  // change, and goes as the page comes (WayCover.jsx's 'screen'); straight in, the map washes out in the station's
+  // colour as the ship goes on into the mouth (not frozen: 'home' leaves it flying), and the page flies up
+  const homePage = (e) => {
+    const u = byId(e.id);
+    if (!u || leaving || trip.current) return;
+    setCharting(false);
+    stopTour();
+    const to = e.to ?? u.to;
+    const colour = e.colour ?? u.accent;
+    const dress = map.current.shipDress?.();
+    const landed = { dress, place: e.place, picture: e.picture, colour };
+    audioContext();
+    if (e.from === 'inside') {
+      asked.current = true;
+      setLeaving({ id: u.id, mode: 'screen', colour }); // (and the map's HUD off it: none left standing on the page's picture)
+      coverWay(colour, { how: 'screen', picture: e.screen ?? null });
+      navigate(to, homeNavigation(u, to, landed));
+      return;
+    }
+    const leave = { id: u.id, mode: 'home', colour };
+    setLeaving(leave);
+    timer.current = setTimeout(() => {
+      asked.current = true;
+      coverWay(colour, arrivalOf(u, { crew }));
+      const mode = e.from === 'runIn' ? (e.crash ? 'crash' : 'smooth') : null;
+      navigate(to, homeNavigation(u, to, { ...landed, mode, speed: e.entrySpeed }));
+    }, reduced ? 0 : DIVE_MS);
+  };
+  // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
+  // whose ship would come out in the map's old pocket (the Curve Rift, or
+  // the gun fired at home) takes the page to /curve instead, at the
+  // crossing's peak, where the scene says so ('sector'). The crossing's
+  // portal ride holds in its vortex till the Curve has drawn (curve/ready.js),
+  // CURVE_HOLD at most, so the ride is the Curve's loading. It opens where a
+  // trip through it was going, the gun's world, or the Citadel (curve/wayIn.js)
+  const curveBound = useRef(false);
+  const toCurve = (e) => {
+    if (curveBound.current || leaving || trip.current) return;
+    curveBound.current = true;
+    onward.current = null;
+    stopTour();
+    setCharting(false);
+    prefetchCurve();
+    handJumpTill(onCurveReady, CURVE_HOLD);
+    navigate(wayIn({ ship: map.current.where?.()?.ship, then: e.then }), FROM_MAP);
+  };
   // the phone unlocked: the Dickansh and Deekbeggers Universe (its page keeps
   // the password the lock screen kept for it)
   const unlockPhone = () => {
@@ -388,7 +523,10 @@ export default function Universe({ ask = false }) {
     audioContext();
     portalSound();
     setLeaving({ id: 'phone', mode: 'phone' });
-    timer.current = setTimeout(() => navigate('/dickansh'), PHONE_MS);
+    timer.current = setTimeout(() => {
+      coverWay(SAFFRON);
+      navigate('/dickansh');
+    }, PHONE_MS);
   };
   // the nav map's "straight in" for a system: the gate's jump, then the system
   const enterDest = (id) => {
@@ -403,7 +541,7 @@ export default function Universe({ ask = false }) {
   // Fallen into the black hole: on through to what's on its far side, a
   // friend's universe (deep.js's `beyond`), the screen going black on the
   // way, and the site left behind (Back brings you home)
-  const crashInto = (id, page = null) => {
+  const crashInto = (id, page = null, impact = null) => {
     if (leaving) return false;
     const far = beyondOf(id);
     if (far) {
@@ -415,9 +553,19 @@ export default function Universe({ ask = false }) {
     const u = byId(id);
     const plan = crashPlan(u, { reduced });
     if (!plan) return false;
-    setLeaving({ id: u.id, mode: plan.mode });
+    const leave = { id: u.id, mode: plan.mode };
+    setLeaving(leave);
+    const to = page ?? u.crashTo ?? u.to;
+    const dress = map.current.shipDress?.();
+    const arrival = page ? null : arrivalOf(u, { crew });
     // (a wonder with a page of its own, the Citadel, goes there)
-    timer.current = setTimeout(() => navigate(page ?? u.crashTo ?? u.to, FROM_MAP), plan.delay);
+    timer.current = setTimeout(() => {
+      asked.current = true;
+      const colour = fadeOf(leave);
+      coverWay(colour, arrival);
+      const nav = arrival?.how === 'page' ? homeNavigation(u, to, { mode: 'crash', speed: impact, dress }) : FROM_MAP;
+      navigate(to, nav);
+    }, plan.delay);
     return true;
   };
 
@@ -435,6 +583,7 @@ export default function Universe({ ask = false }) {
       setLeaving(a.leave);
       timer.current = setTimeout(() => {
         asked.current = true;
+        coverWay(fadeOf(a.leave)); // (the flight's page has its own cover in the same cloud: wayCover's goes once it's up)
         navigate(a.to, { state: a.state });
       }, landPlan({ reduced }).delay);
     } else if (a?.thaw && leaving?.mode === 'dive' && leaving.id === e.id) {
@@ -462,6 +611,8 @@ export default function Universe({ ask = false }) {
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
     if (e.type === 'land') return landed(e);
+    if (e.type === 'homePage') return homePage(e);
+    if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);
     else if (e.type === 'depart') setAt((was) => (was === e.id ? null : was));
@@ -484,11 +635,21 @@ export default function Universe({ ask = false }) {
       } else if (e.what === 'undock') setDocked(null);
       return;
     }
+    // walking a station, at its outfitter (docks lane 4d, places/spots.js): the Hangar's Shipyard, as a dock opens it
+    if (e.type === 'yard') {
+      if (quiet) openShip('shipyard');
+      else {
+        setHangarTab('shipyard');
+        setYard(true);
+      }
+      return;
+    }
     if (e.type === 'launch' && !tucked && window.matchMedia?.(PANEL_COVERS_CONTROLS).matches) tuck(true);
     // (the hello says what you are to the others: useOnline.js reads it again)
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));
-    // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it)
+    // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it; and, at home, the Curve it goes into)
     if (e.type === 'event' && e.id === 'portalgun') warmCrewJump('portal');
+    if (e.type === 'event' && e.id === 'portalgun' && e.sub === 'out') prefetchCurve();
     if (e.type === 'event' && e.id === 'standing' && goodStanding(e.sub) && stood.once(`${e.side}:${e.sub}`)) pay('standingUp', 1, e.side);
     // a trip to a pilot over (with them, gone, or the stick taken back): the follow's done
     if ((e.type === 'arrived' || e.type === 'jumped' || e.type === 'lost') && followRef.current && e.id === `pilot:${followRef.current}`) follow(null);
@@ -533,15 +694,29 @@ export default function Universe({ ask = false }) {
       // under its flash (the scene goes anyway if this never says); quiet,
       // for the gun was heard as it fired and the portal's swirl is heard as
       // the ship comes out (Comms, on 'sector')
-      window.dispatchEvent(jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
+      // The Curve Rift's crossing is its own (hyperspace3d/crossing.js's
+      // 'rift'): the goo swells over the view and gulps the ship and the camera
+      // down a flume through the Curve, Rick's saucers coming the other way,
+      // joined as the mouth begins to swell where the Rift's shot has it
+      // framed (where it can't play, no 3D or less motion, its 2D portal as before)
+      const ride = e.ride && canRide() ? { look: e.ride } : null;
+      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'sector')
+      const ev = ride ? jumpEvent('hyper', { from: CROSS_JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() });
+      window.dispatchEvent(ev);
+      // (App.jsx has it and will call the flash, however the overlay ends: the map waits on that, not its own
+      // clock, so a cold overlay still loading never finds the ship already out the far side)
+      if (ev.detail.taken) map.current?.crossHold?.();
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
-      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, onExit: e.onExit }));
       // (held in its tunnel until the scene says the sky there is made, or two
-      // and a half seconds whatever happens: it clears onto the finished sky)
+      // and a half seconds whatever happens: it clears onto the finished sky;
+      // and for the jump's length, how far it goes: lib/flight/jump.js)
       skyHold.current?.();
       skyHold.current = holdJump(2500);
+      lengthHold.current?.();
+      lengthHold.current = e.seconds > 0 ? holdJump(holdFor(e.seconds, e.from)) : null;
       if (!jumped.current) {
         jumped.current = true;
         comms.current?.handle({ type: 'event', id: 'hyperspeed' });
@@ -550,10 +725,10 @@ export default function Universe({ ask = false }) {
       skyHold.current?.();
       skyHold.current = null;
     } else if (e.type === 'portal') {
-      // The beam can bring the ship through before its plotted trip finishes.
+      // The gate's pull can bring the ship through before its plotted trip finishes.
       const on = onward.current;
       onward.current = null;
-      go(byId(e.id), on?.via === e.id ? on.to : undefined);
+      go(byId(e.id), on?.via === e.id ? on.to : undefined, { beam: Boolean(e.beam) });
     }
     else if (e.type === 'phone') {
       if (e.what === 'open') setPhone(true);
@@ -562,6 +737,7 @@ export default function Universe({ ask = false }) {
       unlock('citadelfall'); // (you helped bring it down)
       comms.current?.handle(e);
     } else if (e.type === 'rifted') unlock('rifted'); // (the crew's line comes as an event of its own)
+    else if (e.type === 'sector' && intoCurve(e.id)) toCurve(e);
     else if (e.type === 'sector') {
       // through a portal into the other sector of the map: a place picked on
       // this side is let go (a trip on through it picked where it's going)
@@ -594,7 +770,7 @@ export default function Universe({ ask = false }) {
     if (dest?.via) id = dest.via;
     const u = byId(id);
     if (flies) {
-      const going = map.current.travel(id, d);
+      const going = map.current.travel(id, d, { through: Boolean(onward.current) }); // (on through the gate: parked at its mouth)
       select(u || isPlaceId(id) ? id : null); // (a wonder has no card: the panel goes back to the map's; a generated place's stays up)
       if (!going) onward.current = null;
       return going;
@@ -717,7 +893,7 @@ export default function Universe({ ask = false }) {
   const far = universe ? null : (wonderDest ?? (place ? cardRow(place, found, mapState) : null));
   const looking = universe ? { name: universe.label, goIn: true } : far ? { name: far.name ?? 'This place', goIn: false } : null;
   const accent = universe ? { '--accent': universe.accent, '--accent-text': universe.accent, '--btn-bg': universe.accent } : undefined;
-  const fade = leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
+  const fade = fadeOf(leaving);
 
   return (
     <div className="dark-scope universe-page" style={accent} data-leaving={leaving?.mode} data-card={universe ? '' : undefined} data-tucked={tuckedNow ? '' : undefined} data-quiet={quiet ? '' : undefined}>
@@ -729,11 +905,12 @@ export default function Universe({ ask = false }) {
         key={pocket.word}
         universe={pocket.universe}
         pocket={pocket.pocket}
+        pocketName={pocket.name}
         selected={selected}
         onSelect={select}
         onOpen={(id, o) => go(byId(id), undefined, o)}
         handle={map}
-        frozen={Boolean(leaving) || (menu.open && !online.on)}
+        frozen={(Boolean(leaving) && leaving.mode !== 'home') || (menu.open && !online.on)}
         quiet={quiet}
         controls={controls}
         onControls={setControls}
@@ -794,8 +971,10 @@ export default function Universe({ ask = false }) {
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
       {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
+      {!leaving && <HudShift skin={look.skin} corners={look.corners} />}
       {quiet && !leaving && (
         <FlightMenu
+          skin={look.skin}
           open={menu.open}
           tab={menu.tab}
           onTab={menu.setTab}
@@ -827,6 +1006,7 @@ export default function Universe({ ask = false }) {
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           onAid={(good) => map.current.useAid?.(good) ?? null}
+          leave={inStation ? { label: 'Leave the station', back: 'Back to the station', run: () => map.current?.leave?.() } : null}
           here={() => map.current.where?.()?.ship ?? null}
           mapKey
           paused={!online.on}

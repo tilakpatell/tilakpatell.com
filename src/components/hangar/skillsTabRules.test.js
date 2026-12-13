@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRANCHES, NODES } from './skills/tree';
-import { TREE, columnsOf, nodeCard, resetLabel, treeOf } from './skillsTabRules';
+import { branchSum, columnsOf, effectChips, nodeCard, resetLabel, tiersOf } from './skillsTabRules';
 
 describe('the Hangar’s skills', () => {
   it('lay the tree out in four columns, a branch each, rows 1 to 4, every node once', () => {
@@ -8,6 +8,7 @@ describe('the Hangar’s skills', () => {
     expect(cols.map((c) => c.branch)).toEqual(BRANCHES);
     for (const c of cols) {
       expect(typeof c.label).toBe('string');
+      expect(c.about.length).toBeGreaterThan(10);
       expect(c.rows).toHaveLength(4);
     }
     const all = cols.flatMap((c) => c.rows.flat());
@@ -16,12 +17,21 @@ describe('the Hangar’s skills', () => {
   });
   it('say what each node needs, or that it’s taken', () => {
     expect(nodeCard('afterburn', [], { ok: true, why: null })).toMatchObject({ id: 'afterburn', state: 'open', name: 'Afterburn', cost: '1 point', says: 'Take it' });
-    expect(nodeCard('deflectors', [], { ok: false, why: 'parent' })).toMatchObject({ state: 'parent', cost: '2 points', says: 'Needs one from the row above' });
+    expect(nodeCard('deflectors', [], { ok: false, why: 'parent' })).toMatchObject({ state: 'parent', cost: '2 points', says: 'Take one from tier 1 first' });
+    expect(nodeCard('instinct', [], { ok: false, why: 'parent' }).says).toBe('Take one from tier 3 first');
     expect(nodeCard('afterburn', ['afterburn'], { ok: false, why: 'taken' })).toMatchObject({ state: 'taken', says: 'Taken' });
     expect(nodeCard('kesselrun', [], { ok: false, why: 'key' }).says).toBe('Needs an achievement from Star Wars');
     expect(nodeCard('b-cruiser', [], { ok: false, why: 'key' }).says).toBe('Needs an achievement from Rick and Morty');
     expect(nodeCard('u-seismic', [], { ok: false, why: 'soon' }).says).toBe('Not here yet');
     expect(nodeCard('racks', [], { ok: false, why: 'points' }).says).toBe('Short of points');
+    expect(nodeCard('racks', [], { ok: false, why: 'points' }, 0).says).toBe('Needs 1 more point');
+    expect(nodeCard('deflectors', ['afterburn'], { ok: false, why: 'points' }, 0).says).toBe('Needs 2 more points');
+    expect(nodeCard('deflectors', ['afterburn'], { ok: false, why: 'points' }, 1).says).toBe('Needs 1 more point');
+  });
+  it('name the universe a skill needs an achievement from, and only then', () => {
+    expect(nodeCard('kesselrun', [], { ok: false, why: 'parent' }).from).toBe('Star Wars');
+    expect(nodeCard('u-energon', [], { ok: false, why: 'parent' }).from).toBe('The universe’s worlds');
+    expect(nodeCard('afterburn', [], { ok: true }).from).toBe(null);
   });
   it('call a node taken whatever the rules say of it now', () => {
     expect(nodeCard('trim', ['trim'], { ok: false, why: 'points' }).state).toBe('taken');
@@ -32,55 +42,71 @@ describe('the Hangar’s skills', () => {
   });
 });
 
-// (what the rules would say: open in row 1, the row above wanted after)
-const canFor = (nodes) => (id) => (nodes.includes(id) ? { ok: false, why: 'taken' } : { ok: false, why: 'parent' });
+// (what the rules would say: taken, open in tier 1 and in a tier under one taken, the tier above wanted otherwise)
+const canFor = (nodes) => (id) => {
+  if (nodes.includes(id)) return { ok: false, why: 'taken' };
+  const n = NODES[id];
+  const open = n.row === 1 || nodes.some((t) => NODES[t].branch === n.branch && NODES[t].row === n.row - 1);
+  return open ? { ok: true, why: null } : { ok: false, why: 'parent' };
+};
 const flight = () => columnsOf()[0];
-const wire = (t, key) => t.wires.find((w) => w.key === key);
 
-describe('the Hangar’s skill tree, drawn as paths', () => {
-  it('places every node of a branch inside its board, rows top to bottom, a row’s nodes side by side', () => {
-    const t = treeOf(flight(), [], canFor([]));
-    expect(t.width).toBe(TREE.width);
-    expect(t.nodes.map((n) => n.id)).toEqual(['afterburn', 'trim', 'deflectors', 'plating', 'slipstream', 'hotdrive', 'instinct', 'kesselrun']);
-    for (const n of t.nodes) {
-      expect(n.x).toBeGreaterThan(0);
-      expect(n.x).toBeLessThan(t.width);
-      expect(n.y + TREE.block).toBeLessThanOrEqual(t.height);
+describe('a skill’s numbers', () => {
+  it('read as the Shipyard reads the same: an adder’s share, a multiplier’s change, a count as more', () => {
+    expect(effectChips('afterburn')).toEqual([{ amount: '+10%', what: 'Boost' }]);
+    expect(effectChips('plating')).toEqual([{ amount: '−10%', what: 'Damage taken' }]);
+    expect(effectChips('deflectors')).toEqual([{ amount: '+25%', what: 'Shield recharge' }]);
+    expect(effectChips('racks')).toEqual([{ amount: '+1', what: 'Ordnance round' }]);
+    expect(effectChips('slipstream')).toEqual([
+      { amount: '+10%', what: 'Cruise' },
+      { amount: '+15%', what: 'Acceleration' },
+    ]);
+  });
+  it('turn the primary’s shorter wait into a fire rate', () => {
+    expect(effectChips('trigger')).toEqual([{ amount: '+9%', what: 'Primary fire rate' }]);
+  });
+  it('say what a unique weapon’s skill and a lent pair of powers open', () => {
+    expect(effectChips('u-seismic')).toEqual([{ amount: 'Opens', what: 'a unique weapon' }]);
+    expect(effectChips('b-rv')).toEqual([{ amount: 'Lends', what: 'two powers to any ship' }]);
+  });
+  it('give every skill a name for each of its numbers', () => {
+    for (const id of Object.keys(NODES)) {
+      const chips = effectChips(id);
+      expect(chips.length, id).toBeGreaterThan(0);
+      for (const c of chips) expect(c.what, id).not.toMatch(/^[a-z]+[A-Z]?[a-z]*$/);
     }
-    expect(t.nodes[0].y).toBe(t.nodes[1].y);
-    expect(t.nodes[2].y).toBeGreaterThan(t.nodes[0].y);
-    expect(t.nodes[0].x).toBeLessThan(t.nodes[1].x);
+    expect(effectChips('nothing')).toEqual([]);
   });
-  it('powers the first row from the root, and nothing deeper till a node above is taken', () => {
-    const t = treeOf(flight(), [], canFor([]));
-    expect(wire(t, 'root').state).toBe('live');
-    expect(wire(t, 'in:afterburn').state).toBe('live');
-    expect(wire(t, 'bus:1').state).toBe('dead');
-    expect(wire(t, 'in:deflectors').state).toBe('dead');
-    expect(wire(t, 'out:afterburn').state).toBe('dead');
+});
+
+describe('a branch in tiers', () => {
+  it('opens the first tier from the start and each one under it once one above is taken', () => {
+    const none = tiersOf(flight(), [], canFor([]), 0);
+    expect(none.map((t) => t.open)).toEqual([true, false, false, false]);
+    expect(none.map((t) => t.done)).toEqual([false, false, false, false]);
+    expect(none[0].says).toBe('Open from the start');
+    expect(none[1].says).toBe('Needs one from tier 1');
+    const one = tiersOf(flight(), ['afterburn'], canFor(['afterburn']), 1);
+    expect(one.map((t) => t.open)).toEqual([true, true, false, false]);
+    expect(one.map((t) => t.done)).toEqual([true, false, false, false]);
+    expect(one[1].says).toBe('Open');
   });
-  it('lights the path a taken node opens, and the bus it feeds once a node below it is taken too', () => {
-    const one = treeOf(flight(), ['afterburn'], canFor(['afterburn']));
-    expect(wire(one, 'root').state).toBe('taken');
-    expect(wire(one, 'in:afterburn').state).toBe('taken');
-    expect(wire(one, 'out:afterburn').state).toBe('taken');
-    expect(wire(one, 'out:trim').state).toBe('dead');
-    expect(wire(one, 'bus:1').state).toBe('live');
-    expect(wire(one, 'in:deflectors').state).toBe('live');
-    const two = treeOf(flight(), ['afterburn', 'deflectors'], canFor(['afterburn', 'deflectors']));
-    expect(wire(two, 'bus:1').state).toBe('taken');
-    expect(wire(two, 'in:deflectors').state).toBe('taken');
-    expect(wire(two, 'in:plating').state).toBe('live');
+  it('holds every skill of the branch once, a card each, tier by tier', () => {
+    const t = tiersOf(flight(), ['afterburn'], canFor(['afterburn']), 1);
+    expect(t.map((x) => x.cards.map((c) => c.id))).toEqual([
+      ['afterburn', 'trim'],
+      ['deflectors', 'plating'],
+      ['slipstream', 'hotdrive'],
+      ['instinct', 'kesselrun'],
+    ]);
+    expect(t[0].cards[0].state).toBe('taken');
+    expect(t[0].cards[1].state).toBe('open');
+    expect(t[1].cards[0]).toMatchObject({ state: 'open', points: 2 });
+    expect(t[2].cards[0].says).toBe('Take one from tier 2 first');
   });
-  it('gives the last row no way out, and every wire a path to draw', () => {
-    const t = treeOf(columnsOf()[1], [], canFor([]));
-    expect(t.wires.some((w) => w.key === 'out:u-seismic')).toBe(false);
-    expect(t.wires.some((w) => w.key === 'bus:3')).toBe(true);
-    for (const w of t.wires) expect(w.d).toMatch(/^M[\d.]+ [\d.]+( [LH] ?[\d. ]+)+$/);
-  });
-  it('carries each node’s card on it', () => {
-    const t = treeOf(flight(), ['afterburn'], (id) => (id === 'afterburn' ? { ok: false, why: 'taken' } : { ok: true, why: null }));
-    expect(t.nodes[0]).toMatchObject({ id: 'afterburn', state: 'taken', name: 'Afterburn', row: 1 });
-    expect(t.nodes[1].state).toBe('open');
+  it('sums a branch: points spent of its whole, and how many skills can be taken now', () => {
+    expect(branchSum(flight(), [], canFor([]))).toEqual({ spent: 0, total: 15, ready: 2 });
+    expect(branchSum(flight(), ['afterburn', 'deflectors'], canFor(['afterburn', 'deflectors']))).toEqual({ spent: 3, total: 15, ready: 4 });
+    for (const c of columnsOf()) expect(branchSum(c, [], canFor([])).total).toBe(15);
   });
 });

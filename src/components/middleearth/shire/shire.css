@@ -40,11 +40,11 @@
 .shire-hud-bottom { bottom: 0; align-items: flex-end; padding-right: var(--guide-reserve); padding-bottom: var(--hud-pad-b); } /* clear of the site's guide button and the home bar */
 .shire-brand { display: grid; gap: 0.55rem; max-width: min(32rem, 60%); pointer-events: none; }
 .shire-title { margin: 0; color: var(--shire-ink); font: 600 clamp(1.8rem, 1.1rem + 2.4vw, 3rem)/1 'Cinzel', Georgia, serif; letter-spacing: 0.04em; text-shadow: 0 2px 16px rgba(20, 12, 4, 0.6), 0 0 2px rgba(20, 12, 4, 0.5); }
-.shire-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 1px solid var(--shire-line); border-radius: 8px; background: var(--shire-glass); color: var(--shire-ink); font: 500 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.4 var(--font-sans); } /* (on glass, never blurred: a blur over the town redrawn every frame costs a frame) */
+.shire-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 500 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.4 var(--font-sans); } /* (on glass, never blurred: a blur over the town redrawn every frame costs a frame) */
 .shire-objective span { color: var(--shire-gold); }
 .shire-side { display: grid; justify-items: end; gap: 0.5rem; }
 .shire-map { width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32); }
-.shire-chip { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: 1px solid var(--shire-line); border-radius: 8px; background: var(--shire-glass); color: var(--shire-ink); font: 600 0.82rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+.shire-chip { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 600 0.82rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
 .shire-chip:hover, .shire-chip:focus-visible { background: var(--shire-glass-hi); border-color: var(--shire-gold); }
 .shire-chip b { color: var(--shire-gold); font-variant-numeric: tabular-nums; }
 .shire-ring-btn { border-color: rgba(240, 192, 64, 0.65); }
@@ -62,7 +62,6 @@
   --hud-glass-hi: var(--shire-glass-hi);
   --hud-line: var(--shire-line);
   --hud-accent: var(--shire-gold);
-  --hud-radius: 8px;
   --hud-border: 1px solid var(--shire-line);
   --hud-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
   --hud-face: var(--font-sans);
@@ -76,11 +75,11 @@
   .town-menu .hud-btn::after { content: ''; position: absolute; inset: -9px -4px; }
   .town-menu .hud-menu-list > :is(button, a) { min-height: 44px; display: flex; align-items: center; }
 }
-.shire-world kbd { margin-left: 0.35rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: 4px; font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
+.shire-world kbd { margin-left: 0.35rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
 
-.shire-meter { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--shire-line); border-radius: 8px; background: var(--shire-glass); color: var(--shire-ink); font: 700 0.72rem/1 var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; }
+.shire-meter { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 700 0.72rem/1 var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; }
 .shire-meter-label { white-space: nowrap; }
-.shire-meter-bar { display: block; flex: 1; min-width: 6rem; height: 0.5rem; border-radius: 99px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.shire-meter-bar { display: block; flex: 1; min-width: 6rem; height: 0.5rem; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .shire-meter-bar span { display: block; height: 100%; background: linear-gradient(90deg, #f6d36a, #f08a2a); transform-origin: left; transition: transform 0.15s linear; }
 .shire-meter-eye span { background: linear-gradient(90deg, #ff9a2a, #d8280a); }
 .shire-meter-time { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--shire-gold); }
@@ -90,28 +89,28 @@
 /* caught or found: dark for a moment while he's put back, not a cut */
 .shire-fade { position: absolute; inset: 0; z-index: 1; background: #05070a; opacity: 0; pointer-events: none; transition: opacity 0.26s ease; }
 .shire-fade[data-on] { opacity: 1; }
-.shire-toast { position: absolute; top: clamp(8.6rem, 24%, 11.5rem); left: 50%; z-index: 3; max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--shire-gold); border-radius: 8px; background: var(--shire-glass-hi); color: var(--shire-ink); font: 500 0.95rem/1.4 var(--font-sans); text-align: center; transform: translateX(-50%); animation: shire-toast 4.2s ease both; pointer-events: none; }
+.shire-toast { position: absolute; top: clamp(8.6rem, 24%, 11.5rem); left: 50%; z-index: 3; max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--shire-gold); border-radius: var(--r-panel); background: var(--shire-glass-hi); color: var(--shire-ink); font: 500 0.95rem/1.4 var(--font-sans); text-align: center; transform: translateX(-50%); animation: shire-toast 4.2s ease both; pointer-events: none; }
 .shire-toast[data-bad] { border-left-color: #ff7a5a; }
 .shire-stage[data-mode='show'] .shire-toast, .shire-stage[data-mode='rings'] .shire-toast, .shire-stage[data-mode='inside'] .shire-toast { top: 3.6rem; }
 @keyframes shire-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 /* who's talking: a bubble over their head */
 .shire-bubble { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
-.shire-bubble > div { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(17rem, 70vw); padding: 0.55rem 0.75rem; border-radius: 12px; background: #fbf4e2; color: #2a1d10; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--font-sans); }
+.shire-bubble > div { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(17rem, 70vw); padding: 0.55rem 0.75rem; border-radius: var(--r-card); background: #fbf4e2; color: #2a1d10; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--font-sans); }
 .shire-bubble > div::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: #fbf4e2; transform: translateX(-50%) rotate(45deg); }
 .shire-bubble b { color: var(--shire-green); font: 600 0.74rem/1.1 'Cinzel', Georgia, serif; letter-spacing: 0.05em; }
 
-.shire-door { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.45rem; width: min(22rem, calc(100% - 2rem)); padding: 0.85rem 1rem 0.95rem; border: 1px solid rgba(240, 192, 64, 0.55); border-radius: 12px; background: var(--shire-glass-hi); color: var(--shire-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
+.shire-door { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.45rem; width: min(22rem, calc(100% - 2rem)); padding: 0.85rem 1rem 0.95rem; border: 1px solid rgba(240, 192, 64, 0.55); border-radius: var(--r-panel); background: var(--shire-glass-hi); color: var(--shire-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
 /* the key first, as the guide writes it ("E Go in") */
 .shire-world kbd.key-first { margin: 0 0.35rem 0 0; }
 .shire-door-name { margin: 0; font: 600 1.15rem/1.15 'Cinzel', Georgia, serif; letter-spacing: 0.03em; }
 .shire-world .btn-primary { background: var(--shire-gold); color: #1d160a; border-color: transparent; }
 .shire-world .btn-ghost { background: rgba(255, 255, 255, 0.08); color: var(--shire-ink); border-color: rgba(255, 255, 255, 0.35); }
 .shire-cards-wrap .btn-ghost { background: transparent; color: inherit; border-color: var(--border); }
-.shire-hint { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); max-width: calc(100% - 2rem); margin: 0; padding: 0.5rem 0.85rem; border-radius: 8px; background: var(--shire-glass); color: var(--shire-ink); font: 500 0.84rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); pointer-events: none; }
+.shire-hint { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); max-width: calc(100% - 2rem); margin: 0; padding: 0.5rem 0.85rem; border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 500 0.84rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); pointer-events: none; }
 
 /* the activities' panels */
-.shire-panel { position: absolute; left: var(--hud-pad-l); bottom: var(--hud-pad-b); z-index: 2; display: grid; gap: 0.55rem; width: min(22rem, calc(100% - 1.4rem)); padding: 0.85rem 1rem; border: 1px solid var(--shire-line); border-radius: 12px; background: var(--shire-glass-hi); color: var(--shire-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
+.shire-panel { position: absolute; left: var(--hud-pad-l); bottom: var(--hud-pad-b); z-index: 2; display: grid; gap: 0.55rem; width: min(22rem, calc(100% - 1.4rem)); padding: 0.85rem 1rem; border: 1px solid var(--shire-line); border-radius: var(--r-card); background: var(--shire-glass-hi); color: var(--shire-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
 .shire-panel-title { margin: 0; font: 600 1.05rem/1.15 'Cinzel', Georgia, serif; letter-spacing: 0.03em; color: var(--shire-gold); }
 .shire-panel-stats { display: flex; gap: 1.1rem; margin: 0; font: 500 0.9rem/1.2 var(--font-sans); }
 .shire-panel-stats b { color: var(--shire-gold); font-variant-numeric: tabular-nums; }
@@ -123,7 +122,7 @@
 .shire-colours { display: flex; gap: 0.45rem; }
 .shire-colour { position: relative; width: 2.25rem; height: 2.25rem; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 8%, var(--c) 30%, color-mix(in srgb, var(--c) 55%, #000) 100%); cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
 .shire-colour[aria-checked='true'] { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 14px var(--c); }
-.shire-colour small { position: absolute; right: -0.25rem; bottom: -0.25rem; padding: 0 0.22rem; border-radius: 4px; background: #1d160a; color: #fbf4e2; font: 700 0.6rem/1.3 var(--font-mono); }
+.shire-colour small { position: absolute; right: -0.25rem; bottom: -0.25rem; padding: 0 0.22rem; border-radius: var(--r-chip); background: #1d160a; color: #fbf4e2; font: 700 0.6rem/1.3 var(--font-mono); }
 
 /* the touch stick */
 .shire-stick { position: relative; width: 116px; height: 116px; border-radius: 50%; background: rgba(20, 26, 14, 0.45); border: 2px solid rgba(255, 255, 255, 0.4); touch-action: none; }
@@ -132,11 +131,11 @@
 /* the list of things to do */
 /* (under the map and the chips, measured by the kit's list however many
    chips a town has, and clear of the site's "?" at the foot) */
-.shire-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)); z-index: 4; width: min(25rem, calc(100% - 1.4rem)); max-height: calc(100% - var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)) - var(--guide-clear)); overflow-y: auto; padding: 0.75rem; border: 1px solid var(--shire-line); border-radius: 12px; background: rgba(24, 30, 18, 0.95); color: var(--shire-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); }
+.shire-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)); z-index: 4; width: min(25rem, calc(100% - 1.4rem)); max-height: calc(100% - var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)) - var(--guide-clear)); overflow-y: auto; padding: 0.75rem; border: 1px solid var(--shire-line); border-radius: var(--r-card); background: rgba(24, 30, 18, 0.95); color: var(--shire-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); }
 .shire-list-head, .shire-list .hud-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 'Cinzel', Georgia, serif; }
 .shire-list-head p, .shire-list .hud-list-head p { margin: 0; }
 .shire-list ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.shire-list li { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: 9px; background: rgba(255, 255, 255, 0.05); }
+.shire-list li { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: var(--r-row); background: rgba(255, 255, 255, 0.05); }
 .shire-list li[data-next] { box-shadow: inset 0 0 0 1px var(--shire-gold); }
 .shire-list li:not([data-open]) { opacity: 0.6; color: inherit; }
 .shire-list li > div { flex: 1; min-width: 0; }

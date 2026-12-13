@@ -25,7 +25,7 @@ import { PACE, newClock, step as stepClock } from './clock';
 import { SAVE, recent, resume, ridden as riddenOf, savedAt, shouldOffer } from './entry';
 import { carryFrom } from './carry';
 import { ABOVE_GROUND, LOOK_LIMIT, fovFor, pose, settleLook } from './director';
-import { keyLight, light as lightAt, refFloor, shadeOf, skyLight } from './daylight';
+import { keyLight, light as lightAt, mixLight, refFloor, shadeOf, skyLight } from './daylight';
 import { at as lineAt, sOf, total } from './line';
 import { createSky } from './sky';
 import { createLands } from './lands';
@@ -46,14 +46,17 @@ import { createScenes } from './scenes';
 import { createLamps } from './lamps';
 import { CASTS } from './stages/parts';
 import { createDoing } from './doing';
+import { createRoadPad } from './roadPad';
+import { createPadRest } from '../../../lib/padRest';
+import { createConversation } from '../../../lib/ai/conversation';
 import { createClear, tooNear } from './clear';
 import { createRiders } from './riders';
 import { stepOf } from './riders.rules';
 import { LINES } from './voicelines';
 import { ease as easePose } from './director';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { nextFrame, revealAll } from '../../../lib/three/gpuWork';
-import { guardOf as pipelinesOf } from '../../../lib/three/pipelineGuard';
+import { nextFrame } from '../../../lib/three/gpuWork';
+import { warmUntilQuiet } from '../../../lib/three/warmNodes';
 import { BOOT_WAIT, QUIET, loadShare, settled, shaderShare } from './boot';
 
 const TOTAL = total(STAGES);
@@ -64,6 +67,7 @@ const MARKS = [...STAGES.flatMap((st) => (BEATS_OF[st.id] ?? []).map((b) => ({ s
 const nextMark = (s) => MARKS.find((m) => m.s > s + 1e-9)?.s ?? null;
 const holdAt = (s) => MARKS.find((m) => Math.abs(m.s - s) < 1e-9 && m.hold > 0)?.hold ?? 0;
 const BLEND = 1.2; // s a cut that is not a cut eases over
+const SEAM = 2.5; // s the light is crossed over in, walking on into the next stage
 const SAVE_EVERY = 5; // s
 const PROGRESS_EVERY = 0.25; // s
 const LOOK_SPEED = 0.004; // radians a pixel of drag
@@ -213,6 +217,11 @@ export default {
     let lastFrameMs;
     let shot = null; // { key, from (pose), t }: the camera’s blend between rigs
     let lastPose = null;
+    // (the lead and the stage it was last framed on: each stage is its own frame, the lead at its metres along it,
+    // so at a seam the last pose is moved by where the lead now stands, and an ease begun there starts behind the
+    // walkers, not back across the stage before)
+    let lastLead = null;
+    let lastIndex = -1;
     let fxVision = false;
     let shook = 0; // s the frame has been shaken, for the jolt’s phase
     let wasRidden = riddenOf(saved);
@@ -240,8 +249,13 @@ export default {
       else rt.events?.emit?.(type, data);
     };
     // what the visitor does: the deeds the walk waits on, and a word with the company
-    const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), clip: (id) => ambience.clip(id), reduced });
+    let padTime = 0;
+    const respond = createConversation();
+    const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), replyTo: who => respond(who, 'talk', padTime), clip: (id) => ambience.clip(id), reduced });
     doing.jumped(clock.s);
+    const roadPad = createRoadPad(respond);
+    const ownPad = createPadRest();
+    let padHint = '';
     let present = []; // the ids walking now, as the last frame had them
     // the others riding the Road now (the page's room of them, handed in by
     // online(): ./riders.rules.js), drawn on the verge of the stage you're in,
@@ -290,8 +304,18 @@ export default {
     let vision = newVision();
     let visionOn = false;
     let sinceAdopt = Infinity;
+    // (walking on into the next stage the light is crossed over to its, where it was cut in a frame: days pass
+    // between some, night to noon; a jump, the first light and reduced motion cut, as before)
+    let seam = null; // { from: the light the seam was crossed in, t: s since }
+    let lightIndex = -1;
     const relight = () => {
-      const l = lightAt(STAGES, clock.s);
+      const want = lightAt(STAGES, clock.s);
+      const index = lineAt(STAGES, clock.s).index;
+      if (index !== lightIndex) {
+        seam = index === lightIndex + 1 && daylight && !jumped && !clock.reduced ? { from: daylight, t: 0 } : null;
+        lightIndex = index;
+      }
+      const l = seam ? mixLight(seam.from, want, THREE.MathUtils.smoothstep(seam.t, 0, SEAM)) : want;
       daylight = l;
       sky.set(l);
       mountains.set(l);
@@ -389,6 +413,14 @@ export default {
       const carried = scenes.floor(here.index, -ABREAST, here.local);
       const leader = { at: [-ABREAST, carried == null ? ground : Math.max(ground, carried), here.local], heading: 0 };
       const want = pose({ rig: b?.rig ?? 'follow', params, lead: leader, tangent: [0, 0, 1], metres: here.local, look, mode: 'walk', reduced: clock.reduced, heightAt: lands.heightAt, t: b ? (beat.since[b.id] ?? 0) : 0 });
+      if (here.index !== lastIndex && lastLead) {
+        const d = [0, 1, 2].map((i) => leader.at[i] - lastLead[i]);
+        const moved = (q) => q && { ...q, at: q.at.map((v, i) => v + d[i]), lookAt: q.lookAt.map((v, i) => v + d[i]) };
+        lastPose = moved(lastPose);
+        if (shot) shot.from = moved(shot.from);
+      }
+      lastIndex = here.index;
+      lastLead = leader.at;
       const key = b?.id ?? 'follow';
       if (shot?.key !== key) shot = { key, from: lastPose, t: b?.cut === 0 || !lastPose ? BLEND : 0 };
       shot.t += dt;
@@ -428,7 +460,7 @@ export default {
       sun.target.position.copy(camera.position);
       cascades?.follow();
       cascades?.update(camera);
-      lamps.update(camera);
+      lamps.update(camera, dt);
       sky.update(camera, dt);
       return here;
     };
@@ -475,6 +507,10 @@ export default {
       doing.jumped(clock.s);
       clear.reset();
       jumped = true;
+      // (a jump is a cut: the next shot from where the ride now is, not eased from where it was)
+      lastPose = null;
+      lastLead = null;
+      shot = null;
       relight();
       // (the page told where the ride now is at once: the ribbon and the stage's name, not a quarter second on)
       sinceProgress = PROGRESS_EVERY;
@@ -484,34 +520,11 @@ export default {
     relight();
     frame();
 
-    // everything in the scene drawn once out of sight, hidden things and
-    // things off screen too, through the chain (one pixel of it on the
-    // canvas, which in a handover is still the old world's): what the
-    // pipeline guard held back to build, with what it is still linking
-    const pipes = pipelinesOf(renderer);
-    const warm = () => {
-      const was = pipes?.held() ?? 0;
-      const undo = revealAll(scene);
-      try {
-        renderer?.setScissor?.(0, 0, 1, 1);
-        renderer?.setScissorTest?.(true);
-        // (held back as a frame's draw is, on WebGL 2 too: the next warm draws it again)
-        if (pipes) pipes.holding(() => world.draw());
-        else world.draw();
-      } catch (err) {
-        if (import.meta.env?.DEV) console.warn('[road] warm draw failed', err);
-      } finally {
-        undo();
-        renderer?.setScissorTest?.(false);
-      }
-      return pipes ? Math.max(0, pipes.held() - was) + pipes.pending() : 0;
-    };
-
     // the boot's two parts, for prepare below
     const boot = async (onProgress, alive) => {
       const here = lineAt(STAGES, clock.s).index;
       const parts = [() => scenes.built(here), ...[...cast.values()].map((w) => settled(w.ready))];
-      let t0 = Date.now();
+      const t0 = Date.now();
       for (;;) {
         const got = parts.filter((f) => f()).length;
         onProgress(loadShare(got, parts.length), 'load');
@@ -523,18 +536,11 @@ export default {
       if (!alive()) return;
       // (the scene put where a frame puts it, its figures posed)
       frame();
-      let most = 0;
-      let quiet = 0;
-      t0 = Date.now();
-      while (alive() && quiet < QUIET && Date.now() - t0 < BOOT_WAIT) {
-        const left = warm();
-        most = Math.max(most, left);
-        onProgress(shaderShare(left, most), 'shaders');
-        quiet = left ? 0 : quiet + 1;
-        if (!pipes) break;
-        lands.step();
-        await nextFrame();
-      }
+      // everything in the scene drawn once out of sight, hidden things and
+      // things off screen too, through the chain (one pixel of it on the
+      // canvas, which in a handover is still the old world's), again each
+      // frame until the pipeline guard holds nothing back (lib/three/warmNodes)
+      await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], quiet: QUIET, wait: BOOT_WAIT, alive, between: () => lands.step(), onLeft: (left, most) => onProgress(shaderShare(left, most), 'shaders') });
     };
 
     const world = {
@@ -552,13 +558,27 @@ export default {
         const pressed = (name) => (name === 'next' && nudge) || KEYS[name].some((c) => input?.pressed?.has?.(c));
         // (while the resume card waits, nothing walks: Enter, under reduced
         // motion, is its yes; the card's own buttons take the rest)
+        const raw = input?.pad;
+        const covered = offerOpen || (raw && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+          || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel')].some(el => el.getClientRects().length)));
+        const pad = ownPad(raw, covered);
+        const taps = pad ? input.tapped ?? {} : {};
+        padTime += dt;
+        const stage = lineAt(STAGES, clock.s).stage;
+        const social = roadPad({ pad, tapped: taps }, stage, present, !covered && !doing.active(), padTime);
+        if (social.hint !== padHint) {
+          padHint = social.hint;
+          tell('company-controls', { text: padHint });
+        }
+        if (social.reply) ambience.say(social.who, social.reply);
+        if (social.talk && !doing.talk(stage, [social.talk])) ambience.say(social.talk, 'Let us keep moving.');
         if (offerOpen) {
           if (clock.reduced && pressed('next')) world.carryOn();
           relight();
           report(frame(dt, elapsed), dt);
           return;
         }
-        if (pressed('menu')) tell('menu');
+        if (pressed('menu') || taps.start) tell('menu');
         if (pressed('lore')) tell('lore');
         // (while a word is to be chosen, the digits choose it rather than a stage)
         const choosing = doing.choosing();
@@ -569,11 +589,11 @@ export default {
           else world.goTo(STAGES[i - 1].id);
         }
         const keys = {
-          walk: touch.walk || Boolean(input?.action?.('walk')),
-          run: touch.run || Boolean(input?.action?.('run')),
-          back: Boolean(input?.action?.('back')),
-          toggleAuto: pressed('auto'),
-          next: pressed('next'),
+          walk: touch.walk || Boolean(input?.action?.('walk')) || pad?.ly < -0.25,
+          run: touch.run || Boolean(input?.action?.('run')) || Boolean(pad?.l3),
+          back: Boolean(input?.action?.('back')) || pad?.ly > 0.25,
+          toggleAuto: pressed('auto') || (!social.owned && taps.y),
+          next: pressed('next') || (clock.reduced && !social.owned && taps.a),
         };
         // (the first key, touch or drag wakes the sound: the browser starts a context on a gesture only)
         if (keys.walk || keys.run || keys.back || keys.toggleAuto || keys.next || input?.pressed?.size || input?.pointer?.drag) ambience.wake();
@@ -581,7 +601,7 @@ export default {
         const at = lineAt(STAGES, clock.s);
         clock = stepClock(clock, dt, keys, { total: TOTAL, holdAt, nextBeat: nextMark, gate: doing.gate, holdAfter: doing.holdAfter, pace: PACE[modeAt(stageById(at.stage), at.local)] ?? 1, elapsed });
         // (the deed on the mark, if the walk waits on one; under reduced motion Enter does it too)
-        const deedKeys = { act: pressed('act') || (clock.reduced && keys.next), acting: KEYS.act.some((c) => input?.keys?.has?.(c)), left: pressed('left'), right: pressed('right'), pick };
+        const deedKeys = { act: pressed('act') || (!social.owned && taps.a) || (clock.reduced && keys.next), acting: KEYS.act.some((c) => input?.keys?.has?.(c)) || (!social.owned && pad?.a), left: pressed('left') || taps.left, right: pressed('right') || taps.right, pick };
         doing.step(dt, deedKeys, { s: clock.s, stage: at.stage, since: lastSince, present, auto: clock.auto });
         if (pressed('talk')) doing.talk(at.stage, present);
         // (Next under reduced motion is how that ride is walked, so it counts)
@@ -594,6 +614,7 @@ export default {
           look.pitch = Math.max(-LOOK_LIMIT.pitch, Math.min(LOOK_LIMIT.pitch, look.pitch - drag.dy * LOOK_SPEED));
           still = 0;
         } else if ((still += dt) > LOOK_REST) Object.assign(look, settleLook(look, dt));
+        if (seam && (seam.t += dt) >= SEAM) seam = null;
         relight();
         const here = frame(dt, elapsed);
         report(here, dt);

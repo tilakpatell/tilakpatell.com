@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { crossingStart } from './timing';
+import { giveBack, startGL, takeShader } from './jumpGL';
 import { T, clampStart, darkAt, flashAt, holdStart, jumpStarted } from '../hyperspace3d/timeline';
 
 // A jump drawn over the whole page by a fragment shader, on the jump to
@@ -22,79 +23,17 @@ import { T, clampStart, darkAt, flashAt, holdStart, jumpStarted } from '../hyper
 // where WebGL won't start, or gives out before the flash (after it the page
 // has already changed, so the jump just ends). `view` is { W, H, aspect }.
 // `from`: ms along the timeline its first frame is at (jumps/styles.js's
-// jumpFrom: a jump whose opening the scene has already drawn).
+// jumpFrom: a jump whose opening the scene has already drawn). `onExit`
+// is called as its way out begins (T.tunnel on its clock, after any hold).
+// The shader is the one linked ahead where it was (jumpGL.js's keepShader:
+// the page warms its crew's), so it draws from the first frame; else it's
+// linked here, in the background with `soft`.
 // Reduced motion isn't handled here: App plays the site's crossfade instead.
 
-const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
-
-// `lazy`: the program links in the background where the browser can
-// (KHR_parallel_shader_compile), and ready() says when: true once it can
-// draw, false while it links, null if it failed. Without `lazy` (or the
-// extension) it links here and now, as it always did.
-function startGL(canvas, frag, names, lazy = false) {
-  let gl = null;
-  try {
-    gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-  } catch {
-    gl = null;
-  }
-  if (!gl) return null;
-  const sh = (type, src) => {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    return s;
-  };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, frag));
-  gl.linkProgram(prog);
-  const parallel = lazy ? gl.getExtension('KHR_parallel_shader_compile') : null;
-  let u = null;
-  let state = false;
-  const linked = () => {
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      if (import.meta.env?.DEV) console.warn('jump shader failed to link', gl.getProgramInfoLog(prog));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      state = null;
-      return false;
-    }
-    gl.useProgram(prog);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'p');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-    u = Object.fromEntries(['res', 't', 'clock', 'flash', 'dark', ...names].map((k) => [k, gl.getUniformLocation(prog, k)]));
-    state = true;
-    return true;
-  };
-  if (!parallel && !linked()) return null;
-  return {
-    ready() {
-      if (state === false && (gl.isContextLost() || gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR))) linked();
-      return state;
-    },
-    draw(w, h, values) {
-      if (gl.isContextLost()) return false;
-      gl.viewport(0, 0, w, h);
-      gl.uniform2f(u.res, w, h);
-      for (const k in values) if (u[k]) gl.uniform1f(u[k], values[k]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      return true;
-    },
-    dispose() {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-    },
-  };
-}
-
-export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, from = 0, soft = false }) {
+export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, onExit, from = 0, soft = false }) {
   const box = useRef(null);
-  const cbs = useRef({ onPeak, onDone, uniforms, fallback });
-  cbs.current = { onPeak, onDone, uniforms, fallback };
+  const cbs = useRef({ onPeak, onDone, onExit, uniforms, fallback });
+  cbs.current = { onPeak, onDone, onExit, uniforms, fallback };
 
   useEffect(() => {
     const el = box.current;
@@ -107,16 +46,27 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
     const dpr = Math.min(window.devicePixelRatio || 1, frag ? 1.5 : Math.min(1, 960 / Math.max(W, H)));
     const w = Math.max(1, Math.round(W * dpr));
     const h = Math.max(1, Math.round(H * dpr));
-    const make = () => {
-      const c = document.createElement('canvas');
+    const make = (c = document.createElement('canvas')) => {
       c.width = w;
       c.height = h;
       c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
       el.append(c);
       return c;
     };
-    let canvas = make();
-    let gl = frag && startGL(canvas, frag, Object.keys(cbs.current.uniforms?.(0, 0, view) ?? {}), soft);
+    // (the shader linked ahead, lent for this jump; else one of its own)
+    let held = frag ? takeShader(frag) : null;
+    let canvas = make(held?.canvas);
+    let gl = held ? held.gl : frag && startGL(canvas, frag, soft);
+    const drop = (ok) => {
+      if (held) giveBack(held, ok);
+      else gl?.dispose();
+      held = null;
+    };
+    // (still linking, with nothing to stand in for it: here and now, as it always was)
+    if (held && !soft && gl.finish() !== true) {
+      drop(false);
+      gl = null;
+    }
     let ctx = null;
     // `soft`: the 2D version draws on a canvas of its own under the shader's
     // until the shader has linked, so a jump over a running scene never
@@ -137,6 +87,7 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     let peaked = false;
+    let exited = false;
     let finished = false;
     const peak = () => {
       if (peaked) return;
@@ -148,14 +99,16 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
       finished = true;
       cbs.current.onDone?.();
     };
-    // Both clocks start on the first drawn frame. A standalone jump can
-    // linger after a stall; the flight crosses in real time under its flash.
+    // Both clocks start on the first drawn frame. A jump lingers through a
+    // stall; the flight crosses in real time up to its flash.
     let start = null;
     let t0 = 0;
     let last = 0;
     let raf = 0;
     const frame = (now) => {
-      if (start !== null) start = from ? crossingStart(start, now, peaked) : clampStart(start, last, now);
+      // (a crossing keeps the wall's time up to its peak, the ship flying into the goo on it; after it, as any
+      // jump, a stall moves it on 50 ms only: the scene's arrival frame, starved, skipped the flash and the vortex)
+      if (start !== null) start = from && !peaked ? crossingStart(start, now) : clampStart(start, last, now);
       else {
         t0 = now;
         start = now - from;
@@ -176,6 +129,7 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
         } else if (ready === null) {
           // (it never linked: the 2D version is the jump)
           canvas.remove();
+          drop(false);
           canvas = under;
           under = gl = null;
         }
@@ -183,6 +137,7 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
       if (gl && !under) {
         if (!gl.draw(w, h, u)) {
           // WebGL gave out: before the flash the 2D version carries on from here; after it, the jump just ends
+          drop(false);
           gl = null;
           if (peaked) {
             finish();
@@ -203,6 +158,10 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
       if (from && ms < T.jump) el.style.opacity = Math.min(1, (ms - from) / Math.min(120, T.jump - from));
       else if (from) el.style.opacity = 1;
       if (ms >= T.jump + 20) peak();
+      if (ms >= T.tunnel && !exited) {
+        exited = true;
+        cbs.current.onExit?.();
+      }
       if (ms < T.end) raf = requestAnimationFrame(frame);
       else {
         peak();
@@ -212,8 +171,8 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, f
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      gl?.dispose();
       canvas.remove();
+      if (gl) drop(true);
       under?.remove();
       el.style.opacity = '';
     };

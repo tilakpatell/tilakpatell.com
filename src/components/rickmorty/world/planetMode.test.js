@@ -126,19 +126,17 @@ describe('C-137: a planet played on its own', () => {
     expect(relabel(null, { planet: purge })).toBeNull();
   });
 
-  it('says a done game’s spots only look (or talk, where someone stands), and leaves anyone else’s verb be', () => {
+  it('keeps a done game’s spots at their game’s verbs (it plays again), rests a done collect’s crew, and leaves anyone else’s verb be', () => {
     const booth = spotPrompt('cablebooth');
-    expect(relabel(booth, { done: ['cablestudio'] })).toMatchObject({ id: 'cablebooth', name: 'The control booth', verb: 'Look' });
+    expect(relabel(booth, { done: ['cablestudio'] })).toBe(booth);
     expect(relabel(booth, { done: [] })).toBe(booth);
     expect(relabel(booth)).toBe(booth);
     expect(booth.verb).toBe('Start the countdown');
-    expect(relabel(spotPrompt('set-ants'), { done: ['cablestudio'] }).verb).toBe('Look');
-    // (Heist-Con's plan, booths and badge only look; its recruits, who stand at their spots, talk)
+    expect(relabel(spotPrompt('set-ants'), { done: ['cablestudio'] }).verb).toBe(spotPrompt('set-ants').verb);
+    // (Heist-Con's plan and booths play again; its crew, done, only look, or talk where they stand)
     const heist = ['heistplan', 'heistbooth', 'heistbadge', 'heister-a1', 'heister-b1'].map((id) => relabel(spotPrompt(id), { done: ['heistcon'] }).verb);
-    expect(heist).toEqual(['Look', 'Look', 'Look', 'Talk', 'Talk']);
-    expect(relabel(spotPrompt('claim-planet'), { done: ['pluto'] }).verb).toBe('Look');
-    expect(relabel(spotPrompt('gcog-nw'), { done: ['gearworld'] }).verb).toBe('Look');
-    expect(relabel(spotPrompt('zeepcells'), { done: ['microverse'] }).verb).toBe('Look');
+    expect(heist).toEqual([spotPrompt('heistplan').verb, spotPrompt('heistbooth').verb, 'Look', 'Talk', 'Talk']);
+    for (const [id, task] of [['claim-planet', 'pluto'], ['gcog-nw', 'gearworld'], ['zeepcells', 'microverse']]) expect(relabel(spotPrompt(id), { done: [task] }).verb, id).toBe(spotPrompt(id).verb);
     // someone who isn't one of the game's things talks either way
     for (const done of [[], ['heistcon']]) expect(relabel(spotPrompt('miles'), { done })).toMatchObject({ verb: 'Talk' });
     expect(relabel(spotPrompt('flippynips'), { done: ['pluto'] }).verb).toBe('Talk');
@@ -154,10 +152,10 @@ describe('C-137: a planet played on its own', () => {
     expect(deal.seen).toEqual({ typewriter: 'bad', cream: 'good', aftershave: 'blind' });
     const at = (id, play) => relabel(spotPrompt(id), play).verb;
     expect(['cream', 'aftershave', 'typewriter', 'shopclock'].map((id) => at(id, { deal }))).toEqual(['Take', 'Take', 'Look', 'Look over']);
-    // (not looked at, it's as it is; done, it only looks)
+    // (not looked at, it's as it is; done, a replay's second press takes it all the same)
     const clock = spotPrompt('shopclock');
     expect(relabel(clock, { deal })).toBe(clock);
-    expect(at('cream', { deal, done: ['needful'] })).toBe('Look');
+    expect(at('cream', { deal, done: ['needful'] })).toBe('Take');
     // Pluto's claims: one weighed true is told the king; one told, or a lie weighed, only looks
     const claims = DESTINATIONS.find((d) => d.id === 'pluto').deal;
     const weighed = (uses) => uses.reduce((g, use) => stepDeal(g, { use }), newDeal({ items: claims.items, bad: claims.bad, need: 2, looks: 2 }));
@@ -171,7 +169,7 @@ describe('C-137: a planet played on its own', () => {
     expect(at('jerrytv', { find: asked(['jerrytv']) })).toBe('Take him');
     expect(at('jerrytv', { find: asked(['jerrytv', 'jerrytv']) })).toBe('Talk');
     expect(at('jerryrobe', { find: asked(['jerrytv']) })).toBe('Talk');
-    expect(at('jerrytv', { find: asked(['jerrytv']), done: ['jerryboree'] })).toBe('Talk');
+    expect(at('jerrytv', { find: asked(['jerrytv']), done: ['jerryboree'] })).toBe('Take him'); // (a replay's)
     // (a game not under way, lost or not begun, takes nothing)
     expect(at('cream', { deal: { ...deal, phase: 'lost' } })).toBe('Look over');
     expect(at('jerrytv', { find: { ...asked(['jerrytv']), phase: 'lost' } })).toBe('Talk');

@@ -1,0 +1,135 @@
+{
+  "sectors": [
+    {
+      "sector": [
+        0,
+        0,
+        3
+      ],
+      "id": "E:0,3:w10219",
+      "name": "Dykry Dock",
+      "size": 32.502093759392615,
+      "model": "st-own-research",
+      "inAfter": "in",
+      "drawn": {
+        "/models/universe/stations/own-research.glb": 1
+      },
+      "shot": "0_0_3-own-research.jpg"
+    }
+  ],
+  "errors": [],
+  "models": [
+    {
+      "model": "built",
+      "in": true,
+      "calls": 43,
+      "triangles": 270929,
+      "lit": 0,
+      "held": {
+        "cuts": 1,
+        "mb": 32
+      },
+      "textures": 234,
+      "geometries": 489,
+      "shot": "E_0_3_w10219-built.jpg"
+    },
+    {
+      "model": "st-own-mining",
+      "in": true,
+      "calls": 49,
+      "triangles": 291008,
+      "lit": 1,
+      "held": {
+        "cuts": 2,
+        "mb": 64
+      },
+      "textures": 241,
+      "geometries": 494,
+      "shot": "E_0_3_w10219-own-mining.jpg"
+    },
+    {
+      "model": "st-own-farming",
+      "in": true,
+      "calls": 46,
+      "triangles": 286352,
+      "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 246,
+      "geometries": 499,
+      "shot": "E_0_3_w10219-own-farming.jpg"
+    },
+    {
+      "model": "st-rm-research",
+      "in": true,
+      "calls": 48,
+      "triangles": 291017,
+      "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 248,
+      "geometries": 499,
+      "shot": "E_0_3_w10219-rm-research.jpg"
+    },
+    {
+      "model": "st-rm-frontier",
+      "in": true,
+      "calls": 48,
+      "triangles": 291073,
+      "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 249,
+      "geometries": 499,
+      "shot": "E_0_3_w10219-rm-frontier.jpg"
+    },
+    {
+      "model": "st-sw-military",
+      "in": true,
+      "calls": 44,
+      "triangles": 286225,
+      "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 249,
+      "geometries": 499,
+      "shot": "E_0_3_w10219-sw-military.jpg"
+    },
+    {
+      "model": "st-sw-industry",
+      "in": true,
+      "calls": 49,
+      "triangles": 290631,
+      "lit": 1,
+      "held": {
+        "cuts": 3,
+        "mb": 96
+      },
+      "textures": 250,
+      "geometries": 499,
+      "shot": "E_0_3_w10219-sw-industry.jpg"
+    },
+    {
+      "model": "away",
+      "in": true,
+      "calls": 43,
+      "triangles": 67465,
+      "lit": 0,
+      "held": {
+        "cuts": 0,
+        "mb": 0
+      },
+      "textures": 245,
+      "geometries": 500,
+      "shot": null
+    }
+  ]
+}

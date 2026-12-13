@@ -1,5 +1,7 @@
 // A page puts a world module on the runtime: useWorld(module, { props,
-// enabled, onEvent, attempt, rebuild, near }) → { host, status, on, meant, world, rt }
+// enabled, onEvent, attempt, rebuild, near, progress }) → { host, status, progress, on, meant, world, rt }
+// (`progress: false` leaves the prepare's progress to the page's own
+// usePrepareProgress, in the loading screen that shows it: it stays at 0 here)
 // (`attempt` bumped mounts it again after a failure; `rebuild` is what the
 // world is made for, and a change of it makes the world again: a mission
 // the page changes to, say; `near`, a margin round the viewport ('0px',
@@ -88,13 +90,26 @@ export function sameProps(a, b) {
 }
 export const adoptable = (current, module, rebuild) => Boolean(current && current.module === module && (!madeFor.has(current.world) || madeFor.get(current.world) === rebuild));
 
+// A page's status before it has heard the runtime: the runtime's own while the
+// world up, or being made, is this page's, or none is. Another world's read as
+// this one's, a page's first frames went wrong: the world going as this page
+// came was 'on', so its loading veil waited a frame and its HUD showed over
+// nothing; an earlier world's failure showed this one's fallback first
+// (GalaxyView reads the runtime as it is for that). 'loading' instead, which
+// is what this page's mount will say
+export function firstStatus(rt, module) {
+  const up = rt.current?.module ?? rt.loading ?? null;
+  if (up) return up === module ? rt.status : 'loading';
+  return rt.status === 'failed' && rt.failure?.world !== module?.id ? 'loading' : rt.status;
+}
+
 // How far a module's prepare has got (the runtime's 'prepare' events), for a
 // page's loading screen: { value 0…1, step }. A page landing on another
-// world (a dive) listens for that world's.
+// world (a dive) listens for that world's; given no module, it listens for none.
 export function usePrepareProgress(module) {
   const [progress, setProgress] = useState({ value: 0, step: 'load' });
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (typeof window === 'undefined' || !module) return undefined;
     let shown = { value: -1, step: '' };
     return runtime().events.on('prepare', (e) => {
       if (e.module !== module?.id) return;
@@ -107,12 +122,15 @@ export function usePrepareProgress(module) {
   return progress;
 }
 
-export function useWorld(module, { props, enabled = true, onEvent = null, attempt = 0, rebuild = null, near = null, own3D = false } = {}) {
+export function useWorld(module, { props, enabled = true, onEvent = null, attempt = 0, rebuild = null, near = null, own3D = false, progress: watch = true } = {}) {
   const host = useRef(null);
   const world = useRef(null);
   const three = use3D();
-  const [status, setStatus] = useState(() => (typeof window === 'undefined' ? 'idle' : runtime().status));
-  const progress = usePrepareProgress(module);
+  const [status, setStatus] = useState(() => (typeof window === 'undefined' ? 'idle' : firstStatus(runtime(), module)));
+  // (a page whose loading screen is a component of its own watches the
+  // prepare there, `progress: false`: a step of it then re-renders that
+  // screen alone, not the page and everything on it, a hundred times a load)
+  const progress = usePrepareProgress(watch ? module : null);
   const propsRef = useRef(props);
   propsRef.current = props;
   const eventRef = useRef(onEvent);

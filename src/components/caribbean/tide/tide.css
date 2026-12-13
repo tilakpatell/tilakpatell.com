@@ -28,7 +28,7 @@
 .dt-gold { font: 400 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1 'Pirata One', var(--font-sans); font-variant-numeric: tabular-nums; color: var(--dt-gold); text-shadow: 0 2px 0 #3a2606, 0 3px 8px rgba(0, 0, 0, 0.6); }
 .dt-combo { min-width: 2.6em; font: 700 0.9rem/1 var(--font-mono); color: #fff; }
 .dt-goal { display: grid; justify-items: center; text-align: center; }
-.dt-chapter { display: grid; gap: 0.2rem; padding: 0.4rem 0.9rem 0.5rem; border-radius: 4px; background: linear-gradient(rgba(10, 18, 24, 0.86), rgba(10, 18, 24, 0.78)); box-shadow: inset 0 0 0 1px rgba(201, 162, 90, 0.4); } /* (glass at 0.78 at least: words over the live sea) */
+.dt-chapter { display: grid; gap: 0.2rem; padding: 0.4rem 0.9rem 0.5rem; border-radius: var(--r-panel); background: linear-gradient(rgba(10, 18, 24, 0.86), rgba(10, 18, 24, 0.78)); box-shadow: inset 0 0 0 1px rgba(201, 162, 90, 0.4); } /* (glass at 0.78 at least: words over the live sea) */
 .dt-chapter small { font: 600 0.7rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dt-brass); }
 .dt-chapter span { font: 400 clamp(1rem, 0.85rem + 0.6vw, 1.3rem)/1.15 'IM Fell English', Georgia, serif; color: var(--dt-paper); }
 .dt-boss { display: grid; gap: 0.3rem; width: min(100%, 420px); }
@@ -48,7 +48,7 @@
 .dt-deck { grid-row: 3; justify-self: center; display: grid; grid-template-columns: auto minmax(0, 22rem) auto; align-items: end; gap: clamp(0.5rem, 1.4vw, 1.1rem); width: min(100%, 46rem); padding-inline: clamp(6.5rem, 15vw, 9.5rem) 0.5rem; }
 .dt-guns { display: grid; gap: 0.3rem; min-width: 5.6rem; font: 600 0.7rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(239, 226, 194, 0.75); }
 .dt-guns-star { text-align: right; }
-.dt-guns kbd { display: inline-block; min-width: 1.5em; padding: 0.12rem 0.3rem; border: 1px solid rgba(239, 226, 194, 0.55); border-bottom-width: 2px; border-radius: 4px; font: 700 0.7rem/1 var(--font-mono); text-align: center; color: #fff; background: rgba(10, 18, 24, 0.5); }
+.dt-guns kbd { display: inline-block; min-width: 1.5em; padding: 0.12rem 0.3rem; border: 1px solid rgba(239, 226, 194, 0.55); border-bottom-width: 2px; border-radius: min(4px, var(--r-chip)); font: 700 0.7rem/1 var(--font-mono); text-align: center; color: #fff; background: rgba(10, 18, 24, 0.5); }
 .dt-load { position: relative; height: 9px; overflow: hidden; border-radius: 2px; background: rgba(10, 18, 24, 0.7); box-shadow: inset 0 0 0 1px rgba(201, 162, 90, 0.55); }
 .dt-load > i { position: absolute; inset: 0; background: #8d7a52; transform-origin: left; }
 .dt-guns-star .dt-load > i { transform-origin: right; }
@@ -64,7 +64,7 @@
 .dt-sail i { width: 9px; height: 11px; clip-path: polygon(0 100%, 100% 100%, 100% 0); background: rgba(239, 226, 194, 0.25); }
 .dt-sail i[data-on] { background: var(--dt-paper); }
 /* the other players online, by the tools: how many, or a way to see them */
-.dt-players { display: inline-flex; align-items: center; gap: 0.35rem; height: 36px; padding: 0 0.8rem; border: 1px solid rgba(201, 162, 90, 0.55); border-radius: 10px; background: rgba(6, 8, 14, 0.78); color: var(--dt-paper); font: 600 0.72rem/1 var(--font-mono); white-space: nowrap; }
+.dt-players { display: inline-flex; align-items: center; gap: 0.35rem; height: 36px; padding: 0 0.8rem; border: 1px solid rgba(201, 162, 90, 0.55); border-radius: var(--r-btn); background: rgba(6, 8, 14, 0.78); color: var(--dt-paper); font: 600 0.72rem/1 var(--font-mono); white-space: nowrap; }
 .dt-players b { color: #c9dcff; font-variant-numeric: tabular-nums; }
 button.dt-players { cursor: pointer; }
 button.dt-players:not([data-on]) { border-style: dashed; } /* (the way in alone: once you’re in, the count that opens your party is a button too, and mustn’t pass for it) */
@@ -92,7 +92,7 @@ button.dt-players:focus-visible { outline: 2px solid #fff; outline-offset: 2px; 
 
 /* touch */
 .dt-stick { position: absolute; z-index: 3; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.dt-stick::before { content: ''; position: absolute; left: -64px; top: -22px; width: 128px; height: 44px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(10, 18, 24, 0.35); }
+.dt-stick::before { content: ''; position: absolute; left: -64px; top: -22px; width: 128px; height: 44px; border-radius: 999px; /* the stick's track, round by nature */ border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(10, 18, 24, 0.35); }
 .dt-stick i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(242, 196, 90, 0.85); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 .dt-touch-sail { right: 10px; bottom: calc(72px + var(--dt-foot)); flex-direction: column; }
 .dt-touch-sail .g3-touch-btn { width: 48px; height: 48px; }
@@ -103,7 +103,7 @@ button.dt-players:focus-visible { outline: 2px solid #fff; outline-offset: 2px; 
 /* (the view's button, while it looks from the helm: lit as the players chip's edge is) */
 .dt-screen .g3-tool[aria-pressed='true'] { border-color: rgba(201, 162, 90, 0.9); color: var(--dt-gold); }
 .dt-touch-fire { right: 10px; bottom: var(--dt-foot); }
-.dt-touch-fire .dt-fire { width: auto; min-width: 86px; padding: 0 0.9rem; border-radius: 14px; font: 700 0.78rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; border-color: var(--dt-gold); color: var(--dt-gold); }
+.dt-touch-fire .dt-fire { width: auto; min-width: 86px; padding: 0 0.9rem; border-radius: var(--r-btn); font: 700 0.78rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; border-color: var(--dt-gold); color: var(--dt-gold); }
 
 /* the title, the shipwright, the end */
 .dt-overlay { background: radial-gradient(90% 80% at 50% 50%, rgba(6, 14, 20, 0.5), rgba(4, 9, 13, 0.88)); }
@@ -119,8 +119,8 @@ button.dt-players:focus-visible { outline: 2px solid #fff; outline-offset: 2px; 
 .dt-kicker { font: 600 0.7rem/1.2 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dt-brass); }
 .dt-title { margin-top: 0.5rem; font: 400 clamp(2.4rem, 1.4rem + 5vw, 5.2rem)/0.95 'Pirata One', var(--font-sans); letter-spacing: 0.01em; color: var(--dt-paper); text-shadow: 0 2px 0 #7a5413, 0 5px 0 #1a0f05, 0 10px 30px rgba(0, 0, 0, 0.7); text-wrap: balance; }
 .dt-sub { margin-top: 0.9rem; max-width: 50ch; font: 400 clamp(1rem, 0.9rem + 0.4vw, 1.2rem)/1.45 'IM Fell English', Georgia, serif; color: rgba(239, 226, 194, 0.92); text-wrap: pretty; }
-.dt-overlay .g3-seg { border-color: rgba(201, 162, 90, 0.5); border-radius: 10px; }
-.dt-overlay .g3-seg button { border-radius: 7px; min-width: 7.2rem; }
+.dt-overlay .g3-seg { border-color: rgba(201, 162, 90, 0.5); border-radius: var(--r-btn); }
+.dt-overlay .g3-seg button { border-radius: var(--r-btn); min-width: 7.2rem; }
 .dt-go { min-width: 11rem; }
 .dt-screen .btn-primary { background: linear-gradient(#f4cf72, #d19a2a); color: #1d1204; border: 0; box-shadow: 0 2px 0 #7a5413, 0 6px 18px rgba(0, 0, 0, 0.4); }
 .dt-screen .btn-primary:hover { background: linear-gradient(#ffdf8e, #e0aa38); }
@@ -135,7 +135,7 @@ button.dt-players:focus-visible { outline: 2px solid #fff; outline-offset: 2px; 
 @media (max-width: 639px) { .dt-picks { grid-template-columns: 1fr; } }
 .dt-pick {
   position: relative; display: grid; gap: 0.35rem; align-content: start; min-height: 7.6rem; padding: 1rem 1rem 1.1rem; text-align: left;
-  border-radius: 6px; color: #2a1c08; background: linear-gradient(160deg, #f3e6c4, #dcc390);
+  border-radius: var(--r-card); color: #2a1c08; background: linear-gradient(160deg, #f3e6c4, #dcc390);
   box-shadow: inset 0 0 0 1px rgba(90, 60, 14, 0.5), inset 0 0 24px rgba(120, 84, 24, 0.28), 0 6px 18px rgba(0, 0, 0, 0.45);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }

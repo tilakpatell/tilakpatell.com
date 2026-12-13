@@ -30,14 +30,17 @@ export const AREAS = Object.freeze({
   earthside: area('Earthside', 'neighbourhood', ['paper', 'rum', 'pollos'], ['fuelcells', 'exotic', 'voidcrystal', 'relics', 'silk']),
   stage: area('The Stage', 'neighbourhood', ['vinyl', 'rigs'], ['electronics']),
   arcade: area('The Arcade Drift', 'neighbourhood', ['arcade'], ['electronics', 'components']),
-  maelstrom: area('The Maelstrom’s mouth', 'portal', ['imperialscrap', 'spice', 'kyber', 'bacta', 'tibanna'], []),
-  rift: area('The Curve Rift', 'portal', ['portalfluid', 'plumbus'], ['megaseeds']),
-  starwars: area('The Star Wars galaxy', 'pocket', ['spice', 'kyber', 'bacta', 'tibanna'], []),
-  curve: area('The Curve', 'pocket', ['portalfluid', 'plumbus', 'kalaxian'], ['megaseeds']),
+  // (each franchise's own goods made in its own space, docks lane 4e: Kessel's coaxium and the underworld's death
+  // sticks at the Maelstrom's mouth, all four in the galaxy; Isotope 322 and the time crystals at the Rift, those
+  // and the fleeb juice in the Curve, whose juice the Rift's plumbus makers want)
+  maelstrom: area('The Maelstrom’s mouth', 'portal', ['imperialscrap', 'spice', 'kyber', 'bacta', 'tibanna', 'coaxium', 'deathsticks'], ['bluemilk']),
+  rift: area('The Curve Rift', 'portal', ['portalfluid', 'plumbus', 'isotope322', 'timecrystals'], ['megaseeds', 'fleebjuice']),
+  starwars: area('The Star Wars galaxy', 'pocket', ['spice', 'kyber', 'bacta', 'tibanna', 'coaxium', 'beskar', 'bluemilk', 'deathsticks'], []),
+  curve: area('The Curve', 'pocket', ['portalfluid', 'plumbus', 'kalaxian', 'fleebjuice', 'isotope322', 'timecrystals'], ['megaseeds']),
   ice: area('The Rime', 'region', ['ice', 'cometwater'], ['food', 'machinery']),
   reef: area('Nebula reef', 'region', ['gas'], ['components'], ['silk']),
   grave: area('Ship graveyard', 'region', ['scrap', 'components'], ['fuelcells'], ['relics']),
-  haven: area('Pirate haven', 'region', ['munitions', 'contraband'], ['luxuries']),
+  haven: area('Pirate haven', 'region', ['munitions', 'contraband'], ['luxuries', 'timecrystals', 'deathsticks']),
   cradle: area('Star nursery', 'region', ['stellargas', 'plasma', 'megaseeds'], ['machinery']),
   deep: area('The Quiet', 'region', [], [], ['voidcrystal', 'exotic']),
   forge: area('Dyson forge', 'region', ['alloys', 'machinery'], ['iron', 'titanium', 'exotic']),

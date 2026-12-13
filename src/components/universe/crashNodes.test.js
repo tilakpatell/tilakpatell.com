@@ -32,14 +32,20 @@ describe('crashNodes, the twin of crash', () => {
     const a = make(glsl);
     const n = make(nodes);
     const all = (w) => [...w.parent.children, ...w.body.children];
-    expect(all(n).map((o) => o.type)).toEqual(all(a).map((o) => (o.isPoints ? 'Sprite' : o.type)));
+    expect(all(n).map((o) => o.type)).toEqual(all(a).map((o) => o.type));
     all(n).forEach((o, i) => {
       expect(o.material.isNodeMaterial).toBe(true);
       expect(flags(o.material)).toEqual(flags(all(a)[i].material));
       expect(o.visible).toBe(all(a)[i].visible);
     });
+    // (the sparks streaks on both, two points a spark; the smoke's colour and alpha each instance's)
     const sparks = n.parent.children[1];
-    expect(sparks.count).toBe(90);
+    expect(sparks.isLineSegments).toBe(true);
+    expect(sparks.geometry.attributes.position.count).toBe(180);
+    const smoke = (w) => w.parent.getObjectByName('crash-smoke');
+    expect(smoke(n).geometry.attributes.color.itemSize).toBe(4);
+    expect(smoke(n).geometry.attributes.color.isInstancedBufferAttribute).toBe(true);
+    expect(smoke(n).count).toBe(smoke(a).count);
     n.crash.dispose();
     expect(n.parent.children).toHaveLength(0);
   });
@@ -72,6 +78,24 @@ describe('crashNodes, the twin of crash', () => {
       expect(shell.material.uniforms.uCrater.value).toBe(1);
       expect(shell.material.uniforms.uWave.value.toArray()).toEqual(new THREE.Color(1.6, 1.2, 0.9).toArray());
       crash.dispose();
+    }
+  });
+
+  it('opens a wider portal and ring for a bigger hyperdrive, as crash does', () => {
+    const scales = (C, kind, size) => {
+      const parent = new THREE.Group();
+      const crash = C.createCrash(parent);
+      crash.arrive({ point: new THREE.Vector3(), kind, size });
+      crash.update(0.2, new THREE.PerspectiveCamera());
+      const out = parent.children.filter((o) => o.visible).map((o) => o.scale.x);
+      crash.dispose();
+      return out;
+    };
+    for (const kind of ['cruiser', 'xwing']) {
+      const one = scales(glsl, kind, 1);
+      expect(scales(glsl, kind, 2)).not.toEqual(one);
+      expect(scales(nodes, kind, 2)).toEqual(scales(glsl, kind, 2));
+      expect(scales(nodes, kind, 1)).toEqual(one);
     }
   });
 });

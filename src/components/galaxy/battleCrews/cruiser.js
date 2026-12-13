@@ -415,7 +415,7 @@ export default {
           ],
           [
             "rick",
-            "Ground floor of the comeback, Morty. In a couple of decades they rebrand as the First Order.",
+            "Ground floor of the comeback, Morty. Empires don’t die, they just keep coming back in worse uniforms.",
           ],
         ],
       },

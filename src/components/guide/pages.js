@@ -3,7 +3,8 @@ import { GUIDES, guideKeyFor } from './routes';
 import { CYBERTRON_KEYS, CYBERTRON_PAD, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
-import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
+import { CURVE } from './curve';
+import { HOGWARTS_KEYS, HOGWARTS_PAD, HOGWARTS_TOUCH } from './hogwarts';
 import { SEAT_ROW, VIEW_ROW } from '../../lib/viewMode';
 import { PAD_CAPS } from '../../lib/padInUse';
 
@@ -25,7 +26,7 @@ const ARMS = [
   ['X', 'The big one, once your kills have charged it: a torpedo salvo, Chewie on the guns, the death ray or Say my name'],
 ];
 const fly = () => [
-  ['W S', 'Throttle'],
+  ['W S', 'Throttle (or tap to set a speed it holds: flight settings)'],
   ['A D', 'Roll (or turn, or strafe: flight settings)'],
   ['← →', 'Swing the nose (a tap nudges it)'],
   ['↑ ↓', 'Nose up and down (all the way over, if you hold it)'],
@@ -71,6 +72,7 @@ export const PAGES = {
         ],
       },
     ],
+    pad: [{ label: 'The Game Boy', rows: [['Left stick / cross', 'Move'], ['A / Cross and B / Circle', 'The handheld’s A and B'], ['Start / Options', 'Start'], ['View / Create', 'Select'], ['R3', 'Leave the handheld']] }],
     touch: [{ label: 'The Game Boy', rows: [['Tap', 'Its own buttons']] }],
   },
   '/experience': {
@@ -108,7 +110,7 @@ export const PAGES = {
   '/universe': {
     about: ABOUT['/universe'],
     keys: [
-      { label: 'Flying', rows: [...fly(), ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked, or stop the remaining hops'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['U', 'Home, from the Central Finite Curve: to its portal and through, back to the universe'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
+      { label: 'Flying', rows: [...fly(), ['B', 'The attack sight for your crew’s planet power, out among the generated stars: it locks on to the world your nose is on and says what the power will do; B again (or Fire) uses it, Esc shuts it. Luke’s Force lift (B again throws it), Han’s baradium payload, Rick’s planet vaporiser (keep the nose on it; on a sun, the sun goes nova and throws its worlds, a blue giant supernova), Walt’s planet magnet. A use or two, each back after minutes'], ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked, or stop the remaining hops'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['U', 'Home, from the Central Finite Curve: to its portal and through, back to the universe'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
       { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
       { label: 'On the nav map', rows: [['W A S D / ← ↑ ↓ →', 'Drive the ship across the chart; it’s put where it stops, parked at a place it stops beside'], ['Click the chart', 'The ship flies itself there'], ['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
     ],
@@ -116,7 +118,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
@@ -169,7 +171,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
@@ -211,7 +213,8 @@ export const PAGES = {
           ['Space', 'Jump'],
           ['Click, then the mouse', 'Look round (Esc lets go; the menu’s Settings has drag instead)'],
           ['Scroll', 'Zoom'],
-          ['E', 'Talk, ride (and get off), go in, get in the ship'],
+          ['E', 'Talk or continue a quest, ride (and get off), go in, get in the ship'],
+          ['N', 'Speak with a nearby person: greet, ask about their day or apologise when they are ready'],
           ['F / Left button', 'Fire your blaster (bursts and pellets as the gun has them); with a lightsaber, a stroke on release: strokes chain, and held is the heavy one, which breaks shields'],
           ['Right button', 'Hold to aim down the sights (the weapon’s zoom; a steadier shot); with a lightsaber, hold to block'],
           ['C', 'Hold to block with the lightsaber: bolts come off the blade, swipes cost your guard; a block as a swipe lands is a parry'],
@@ -230,6 +233,25 @@ export const PAGES = {
         ],
       },
     ],
+    pad: [
+      {
+        rows: [
+          ['Left stick / L3', 'Walk or steer; click the stick to run or boost'],
+          ['Right stick / R3', 'Look around; hold the stick button to crouch'],
+          ['A / Cross', 'Jump; hold to climb on a flying ride'],
+          ['X / Square', 'Talk or continue a quest, ride, use a nearby object or board the ship'],
+          ['B / Circle', 'Dodge'],
+          ['Y / Triangle', 'Facing a nearby person, open conversation choices; otherwise swap to your crewmate'],
+          ['RT / R2', 'Fire or swing; hold and release for a heavy lightsaber strike'],
+          ['LT / L2', 'Hold to aim, or block with a lightsaber'],
+          ['LB / L1', 'Throw the lightsaber or vent heat'],
+          ['RB / R1 / D-pad right', 'First power / second power'],
+          ['D-pad left / up', 'Toggle lock-on / first-person view'],
+          ['D-pad down', 'Hold for the emote wheel, then point with the left stick'],
+        ],
+      },
+      { label: 'Conversation choices', rows: [['D-pad', 'Move between the choices'], ['A / Cross', 'Choose'], ['B / Circle', 'Close the choices']] },
+    ],
     touch: [
       {
         rows: [
@@ -238,6 +260,7 @@ export const PAGES = {
           ['Fire', 'Hold to fire (Swing, with a lightsaber: held, the heavy stroke); it brings the fight’s buttons out, which go eight seconds after the fight'],
           ['Jump', 'Jump'],
           ['The words over them', 'What there is to do here, when there is something: talk, ride, go in, get in the ship'],
+          ['Speak', 'Choose a greeting, ask about their day or apologise when they are ready'],
           ['Block / Aim', 'In a fight: hold to block with the lightsaber, or toggle the sights'],
           ['Dodge', 'In a fight: a roll'],
           ['Push / Bomb, Pull / Charge', 'In a fight: the Force, or the detonator and the overcharge'],
@@ -249,6 +272,7 @@ export const PAGES = {
     ],
     tips: [
       ['Play as', 'Loadout, on the menu’s World tab (Esc, or Menu in the top corner): pick who you play as (Luke, Leia, Han, Chewie, Ahsoka, Boba Fett); for a Jedi the blade’s colour, the hilt and the stance (single, double, dual, crossguard); for the rest the gun (the galaxy’s and others’) and two mods on it; and three perks for anyone, Battlefront’s star cards in spirit.'],
+      ['Speaking', 'Face someone nearby and use N, Speak or Y/Triangle for conversation choices. E or X/Square keeps the usual quest action. Release LT/L2 and RT/R2 before opening the choices. People keep going about their day, and may move on while you decide.'],
       ['The fight', 'Enemies show their health over their heads; the one you’re squared up to wears a ring and is named at the bottom, and your strokes step in to them. Blocking spends your guard: broken, you stagger. A duellist’s guard is the white line over his health: his blade turns your strokes until it breaks. Guns heat up; vent early or ride the lock.'],
       ['The places', 'The compass names the places from the films until you’ve found them, with what the crew have to say about each.'],
       ['Galactic assault', 'On Hoth, Geonosis, Scarif and Endor, a battle for the command posts (from the system’s mission page). Pick a side and a post to deploy at; stand in a post with more of yours than theirs and it turns; take every post of the phase and the next begins. Down, you deploy again for one of your side’s reinforcements.'],
@@ -262,6 +286,7 @@ export const PAGES = {
   },
   '/deathstar': {
     about: ABOUT['/deathstar'],
+    pad: [{ label: 'The trench run', rows: [['Left stick / D-pad', 'Steer'], ['RT / R2', 'Hold to fire lasers'], ['A / Cross', 'Fire a torpedo'], ['X / Square', 'Switch the targeting computer'], ['Start / Options', 'Pause']] }],
     keys: [
       {
         label: 'The trench run',
@@ -284,6 +309,21 @@ export const PAGES = {
   // planet flight: begin (scripts/flight-island.mjs removes this block)
   '/fly': {
     about: ABOUT['/fly'],
+    pad: [{ label: 'Planet flight', rows: [
+      ['Start / Options', 'Open or close the world menu'],
+      ['View / Create', 'Open or close the planet map'],
+      ['R3', 'Toggle the camera view'],
+      ['D-pad up', 'Harvest while walking, where available'],
+      ['Left stick', 'Pitch and bank; on foot, walk and step aside'],
+      ['Right stick', 'Turn; on foot, turn'],
+      ['LT / RT', 'Slower / faster'],
+      ['RB', 'Fire'],
+      ['D-pad right / left', 'Build / take down a turret'],
+      ['X / Square', 'Land, get out or board'],
+      ['Y / Triangle', 'Return to orbit'],
+      ['A / Cross', 'Rise from the ground; on foot, jump'],
+      ['L3', 'Run on foot'],
+    ] }],
     keys: [
       {
         rows: [
@@ -318,6 +358,20 @@ export const PAGES = {
   // planet flight: end
   '/deathstar/inside': {
     about: ABOUT['/deathstar/inside'],
+    pad: [{ label: 'Aboard', rows: [
+      ['Left / right stick', 'Walk / look'],
+      ['A / Cross', 'Jump'],
+      ['X / Square', 'Use a lift, console, person or hatch'],
+      ['B / Circle', 'Crouch'],
+      ['LB / L1', 'Run'],
+      ['LT / L2 and RT / R2', 'Aim and fire'],
+      ['RB / R1', 'Vent the gun'],
+      ['R3', 'Hold for the alternate or Force action'],
+      ['Y / Triangle', 'Change view'],
+      ['View / Create', 'Open or close the station map'],
+      ['Start / Options', 'Pause'],
+      ['Directional pad', 'In a conversation, choose a reply: up, right, down, left. Otherwise left changes the helmet and down roars'],
+    ] }],
     keys: [
       {
         label: 'Moving',
@@ -401,60 +455,29 @@ export const PAGES = {
     about: ABOUT['/invincible'],
     keys: [
       {
-        label: 'The city',
+        label: 'The page',
         rows: [
-          ['W A S D', 'Fly the way you’re looking (walk, on the ground)'],
-          ['Space', 'Up (and take off)'],
-          ['C', 'Down (and land)'],
-          ['Shift', 'Flat out: past about 430 km/h the air breaks with a boom'],
-          ['Drag / ← ↑ ↓ →', 'Look round'],
-          VIEW_ROW,
-          ['J / F / Click', 'Punch (a little way off, he lunges); held, he takes hold of a foe or a car, and lets go to throw it'],
-          ['Space, over a foe', 'Dive onto them, from 30 m up or more: the higher, the harder'],
-          ['Shift, on the ground', 'Block a swing; the punch after it counts double'],
-          ['C, on the ground', 'Pound the street: a ring that floors the small ones and rocks the big'],
-          ['G, in the air', 'Your power, flying as Eve (a wall, or a mend), Omni-Man (the line) or Thragg (the shout); Mark has none'],
-          ['E', 'Go in at a place (Cecil, at the GDA, has a job)'],
-          ['T', 'The time of day'],
-          ['R', 'Take the radio’s call (a chase, a photo, Eve’s race)'],
-          ['Q', 'Call a mission off'],
+          ['Click the sky', 'Hit the page there (the Hit it button does the same)'],
+          ['Space / Enter', 'Hit it, from the button'],
+          ['Click a file', 'Put them in the next corner of the fight'],
+          ['← / →', 'The run, an issue back or on (on its slider)'],
           ['H / ?', 'The guide'],
         ],
       },
-      {
-        label: 'Think, Mark!',
-        rows: [
-          ['W A S D', 'Fly the way the camera looks'],
-          ['Space / C', 'Climb / drop'],
-          ['Shift', 'Flat out'],
-          ['Drag / ← ↑ ↓ →', 'Look round'],
-          ['J / Click', 'Punch'],
-          ['K / Right-click', 'Dodge'],
-          ['Tab', 'Next target'],
-          VIEW_ROW,
-          ['P', 'Pause'],
-        ],
-      },
     ],
-    touch: [
-      { label: 'The city', rows: [['Stick', 'Fly (on the left)'], ['Up', 'Up'], ['Down', 'Down'], ['Boost', 'Flat out'], ['Punch', 'Punch'], ['Menu', 'View: over the shoulder, or through his eyes']] },
-      { label: 'Think, Mark!', rows: [['Stick', 'Left of the screen steers'], ['Drag', 'Right of the screen looks'], ['Tap', 'Punch'], ['Dodge', 'Dodge'], ['View', 'Over the shoulder, or through his eyes']] },
-    ],
+    touch: [{ label: 'The page', rows: [['Tap the sky', 'Hit the page there'], ['Tap a file', 'Put them in the next corner of the fight'], ['Drag the run', 'Through the issues, #1 to #144']] }],
     tips: [
-      ['A pad', 'In the city: the left stick flies, the right stick looks, A goes up, B down, RT is flat out, X punches and Y goes in.'],
-      ['The city', 'Six kilometres of downtown, river, suburbs, coast and hills. Come down fast and the street cracks; hit a tower too fast and you bounce off it. The places: the Graysons’, the high school, Burger Mart, the Guardians’ hall, the GDA.'],
-      ['Things to do', 'Dad’s rings start over the street outside the house: ten of them to the Guardians’ hall, against the clock. The first season’s eight title cards are hidden round the city (one high up). Every minute or so someone needs catching: follow the red beacon, catch them, land to set them down. Fly alongside the airliner and your father has something to say.'],
-      ['The Flaxans', 'They come through a portal over the river, when Cecil sends you or a few minutes in on their own. Punch them out of the sky, or fly into them fast; their purple bolts knock you about. All twelve down and the portal closes.'],
-      ['Space', 'Keep climbing: the sky goes dark, the stars come out, and past 9 km you’re out of the air with the Earth under you. Out there you drift, and flat out you go twenty times faster. The Moon and Mars are on the gauge: land on them (Space jumps off again), and someone’s waiting at each. Dive back and you come down through fire over the city.'],
-      ['Think, Mark!', 'Four chapters: your father’s rings, the Flaxans, then Omni-Man and Thragg. A Viltrumite blocks and hits back unless he’s recovering from a charge: dodge as the ring closes round him, then hit him while he’s open. A last-moment dodge slows everything down. A controller works too.'],
-      ['The title card', 'Press it for the next episode. It has a rough season.'],
-      ['The files', 'Drag a figure to turn him, or pick a pose: they’re the HD models the game uses.'],
-      ['Things your father said', 'Every card does something.'],
+      ['The title', 'Every hit leaves a crack in the sky behind it. Twelve and it gives; Patch it up puts it back.'],
+      ['Who wins?', 'Pick two from the files, or tap two cards; or press Pick for me. Three rounds: power, then speed, then who can take it. Two rounds out of three wins; the margin says how long it took.'],
+      ['The run', 'Every issue from #1 to #144, in its 25 trades, most named after a sitcom. Press a spine or a mark on the track to jump to a turning point.'],
+      ['Pop quiz', 'Eight questions on the comic; get them all for an achievement.'],
+      ['The season', 'The first season’s eight episodes, a card each. Like the show’s own, they get rougher as the season goes on.'],
     ],
   },
   '/hogwarts': {
     about: ABOUT['/hogwarts'],
     keys: HOGWARTS_KEYS,
+    pad: HOGWARTS_PAD,
     touch: HOGWARTS_TOUCH,
     tips: [
       ['The shore', 'You come in on the shingle as the light goes, the castle lit across the water. The jetty and its boats are down the shingle on your right: walk out to them.'],
@@ -467,7 +490,10 @@ export const PAGES = {
       {
         label: 'In the study',
         rows: [
-          ['← →', 'Turn the pages'],
+          ['← → / LB RB', 'Turn the pages'],
+          ['D-pad · A / Cross', 'Select and activate a control'],
+          ['Right stick · RT / R2', 'Point at and inspect something in the study'],
+          ['LT / L2 + right stick', 'Look around'],
           ['L', 'Look round the study, or back to the book'],
           ['W', 'Look out of the window, or back to the book'],
           ['B', 'Back to the book'],
@@ -626,6 +652,7 @@ export const PAGES = {
     ],
   },
   '/c-137': { about: ABOUT['/c-137'], ...C137 },
+  '/curve': { about: ABOUT['/curve'], ...CURVE },
   // a Rick and Morty planet, landed on from the universe map (/c-137/<id>)
   '/c-137/planet': {
     about: 'A planet from the show, landed on from the universe map. Gazorpazorp is a whole world: the cruiser sets down and you climb out as Rick, Morty beside you. The others you walk into as Morty, through a portal, with something to do.',
@@ -716,6 +743,7 @@ export const PAGES = {
           ['← ↑ ↓ →', 'C buttons (the camera)'],
           ['Enter', 'Start'],
           ['Q E', 'L and R'],
+          ['Hold both stick buttons', 'Leave the emulator and return to the island after one second'],
         ],
       },
       {
@@ -758,6 +786,7 @@ export const PAGES = {
         ],
       },
     ],
+    pad: [{ label: 'The tribute', rows: [['Left stick / Right stick', 'Walk and look'], ['A / Cross', 'Jump'], ['B / Circle', 'Sneak'], ['L3', 'Sprint'], ['RT / R2', 'Dig'], ['LT / L2', 'Use or place'], ['LB / L1 and RB / R1', 'Change hotbar slot'], ['Y / Triangle', 'Open or close the inventory'], ['R3', 'Change view'], ['Start / Options', 'Pause']] }],
     touch: [{ rows: [['Stick', 'Walk'], ['Drag', 'Look'], ['Jump', 'Jump; swim up'], ['Sneak', 'Sneak'], ['Pause', 'The game menu, and the view: first or third person']] }],
     tips: [
       ['The game itself', 'With the password, Minecraft 1.12.2 and 1.8.8 run right here (Eaglercraft): singleplayer worlds saved on this device, worlds to import and export, and Open to LAN for friends. Its controls are the game’s own.'],
@@ -772,6 +801,7 @@ export const PAGES = {
   },
   '/earth': {
     about: ABOUT['/earth'],
+    pad: [{ rows: [['Left stick / D-pad', 'Steer the plane'], ['Right stick', 'Look round'], ['A / Cross or RT / R2', 'Fly faster'], ['B / Circle', 'Barrel roll'], ['X / Square', 'Orbit or fly'], ['Y / Triangle', 'Open the passport'], ['RB / R1', 'Cockpit or chase camera'], ['Start / Options', 'Open the menu']] }],
     keys: [
       { label: 'From orbit', rows: [['Drag', 'Turn the globe'], ['Click', 'A place, to fly there'], ['M', 'Down to the globe, or back up']] },
       { label: 'Flying', rows: [['W A S D / ← ↑ ↓ →', 'Turn, climb and descend'], ['Shift / Space', 'Faster'], ['R', 'A barrel roll'], ['Drag', 'Look round'], ['V', 'Cockpit or chase camera'], ['P', 'The passport'], ['N', 'Always day'], ['Esc', 'Take the controls back from the autopilot']] },
@@ -788,6 +818,7 @@ export const PAGES = {
     keys: [{ label: 'The courtyard', rows: [['W A S D', 'Walk'], ['← →', 'Turn'], ['Drag', 'Look round'], ['E', 'Sit down to the instrument you’re by'], ['Esc', 'Get up again']] }, { label: 'The sitar and the jal tarang', rows: [['1 to = , Q to ]', 'The frets, or the bowls, in order'], ['hold Space', 'A chikari roll']] }],
     touch: [{ label: 'The courtyard', rows: [...WALK_TOUCH, ['Tap', 'An instrument’s button to play it']] }],
     tips: [
+      ['Controller', 'Focus the courtyard to walk with the left stick and look with the right. Square (PlayStation) or X (Xbox) opens a nearby instrument, Options or Start opens the menu, and Circle or B returns to the music room. In an instrument panel, use the D-pad or left stick to move between controls. With the sitar, tabla, harmonium or jal tarang focused, Cross/A, Square/X and Triangle/Y play notes; the bumpers change groups.'],
       ['Tune up', 'Pick a Sa and a raga (nearly fifty of them, or one of your own), then start the tanpura.'],
       ['The hour', 'The courtyard keeps the hour of the raga you tune to: dawn for Bhairav, the dead of night for Malkauns, rain for Megh. This hour’s raga picks one for the time it is where you are.'],
       ['Play', 'Click the sitar’s frets, the harmonium’s keys, the tabla or the jal tarang’s bowls. Everything tunes to the same Sa. Record the room keeps what you play.'],
@@ -816,6 +847,7 @@ export const SHORTCUTS = [
 
 export const SITE = [
   ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other, and the site remembers which you picked.'],
+  ['Controller', 'On the classic site and in menus, use the D-pad or left stick to move focus, Cross (PlayStation) or A (Xbox) to select, and Circle or B to close a dialog. The right stick scrolls; left and right adjust a focused slider or list. Select a text field to open the controller keyboard. Games have their own controls, shown in their guide.'],
   ['Getting around', 'The menu at the top, or the command palette, which goes anywhere and does most things. The Terminal page takes commands too.'],
   ['Colours', 'The dot in the menu picks the site’s colours: each company I’ve worked at, any fan world’s you’ve unlocked, or your own. Each brings a background: quiet for the companies, lively for the fan worlds (click an empty part of the page). Switch them off at the bottom of the same menu.'],
   ['Settings', 'The gear beside the colours (or ⌘K, Settings) sets the quality: Auto picks what this machine can draw, or choose Low, Medium, High or Ultra yourself. Sound, motion, sharpness and what your device is doing are there too.'],

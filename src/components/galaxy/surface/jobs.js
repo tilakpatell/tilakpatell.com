@@ -32,6 +32,15 @@
 // (its kind), `pay` (how many of the wallet's jobDone it pays), `to` (where
 // it first sends you, for the board's "320 m north-east") and, where its
 // foes are the war's holder's, `war` (jobRank.js: a point for your side).
+//
+// A site may set its own work, `site.jobs` = { kinds, racers, dress } (none
+// of the galaxy's worlds does, so theirs is the board above): `kinds`, which
+// of KINDS and FAR_KINDS it offers; `racers`, rides of its own a speeder run
+// can be on ({ kind: { name, top } }, beside RIDES's speeders); and
+// `dress(job, { where, ride })` → the job in its own words (or null, and the
+// board leaves it out), `where` the place's name as a sentence has it or
+// null for open ground, `ride` the ride's name. The Rick and Morty planets'
+// (rickmorty/planets/jobs.js) is the first.
 
 import { sideOfKind, relation } from './ground/standing';
 import { dressOf, kindFor } from './ground/troops';
@@ -217,12 +226,12 @@ function loopOf(start, ok, rand) {
   return null;
 }
 
-const race = ({ id, ride, ok, rand }) => {
+const race = ({ id, ride, ok, rand, book = RIDES }) => {
   const gates = loopOf(near(ride.at, 18, ok, rand), ok, rand);
   if (!gates) return null;
   let length = 0;
   for (let i = 1; i < gates.length; i++) length += dist(gates[i - 1], gates[i]);
-  const spec = RIDES[ride.kind];
+  const spec = book[ride.kind];
   const time = Math.round(length / (spec.top * 0.62) + 8);
   return {
     id,
@@ -335,13 +344,17 @@ const MAKE = { bounty, salvage, courier, race, patrol };
 // from further out where the ground holds a place within OUT.
 export function jobBoard(site, { from, home = site.land?.at ?? from, ok = () => true, rand = Math.random, effects = null, n = 3, start = 0, waysides = null } = {}) {
   if (!from) return [];
+  const own = site.jobs ?? null;
+  const offered = (k) => !own?.kinds || own.kinds.includes(k);
+  const dressed = (job, ctx) => (job && own?.dress ? own.dress(job, ctx) : job);
+  const book = own?.racers ? { ...RIDES, ...own.racers } : RIDES;
   const foes = foesOf(site, effects);
   const { named, open } = spotsFor(site, from, ok, rand);
-  const speeders = (site.rides ?? []).filter((r) => SPEEDERS.has(r.kind) && r.at && dist(r.at, from) <= FAR && RIDES[r.kind]);
+  const speeders = (site.rides ?? []).filter((r) => (SPEEDERS.has(r.kind) || Object.hasOwn(own?.racers ?? {}, r.kind)) && r.at && dist(r.at, from) <= FAR && book[r.kind]);
   const kinds = shuffled(
     KINDS.filter((k) => k !== 'race' || speeders.length),
     rand,
-  );
+  ).filter(offered);
   // (a gang camps and a wreck lies out on open ground; a parcel goes to a
   // place, and a patrol walks to one: each the first free of its own sort,
   // else of the other, a spot used once)
@@ -359,7 +372,7 @@ export function jobBoard(site, { from, home = site.land?.at ?? from, ok = () => 
     const id = `job:${site.id ?? 'site'}:${start + out.length}`;
     const foe = foes[Math.floor(rand() * foes.length)];
     const ride = speeders[Math.floor(rand() * speeders.length)];
-    const job = MAKE[kind]({ id, spot, foe, home, ok, rand, ride });
+    const job = dressed(MAKE[kind]({ id, spot, foe, home, ok, rand, ride, book }), { where: spot?.name ?? null, ride: ride ? book[ride.kind].name : null });
     if (!job) continue;
     out.push(job);
   }
@@ -368,9 +381,11 @@ export function jobBoard(site, { from, home = site.land?.at ?? from, ok = () => 
   if (ways.length) {
     for (const kind of shuffled(FAR_KINDS, rand)) {
       const way = FAR_FROM[kind](ways);
-      if (!way) continue;
+      if (!way || !offered(kind)) continue;
       const foe = foes[Math.floor(rand() * foes.length)];
-      out.push(FAR_MAKE[kind]({ id: `job:${site.id ?? 'site'}:${start + out.length}`, way: { ...way, far: way.far ?? dist(way.at, from) }, from, foe, ok, rand }));
+      const job = dressed(FAR_MAKE[kind]({ id: `job:${site.id ?? 'site'}:${start + out.length}`, way: { ...way, far: way.far ?? dist(way.at, from) }, from, foe, ok, rand }), { where: null, ride: null });
+      if (!job) continue;
+      out.push(job);
       break;
     }
   }

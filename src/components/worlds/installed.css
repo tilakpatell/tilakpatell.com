@@ -1,6 +1,6 @@
 /* ─── The worlds on this device (/worlds, InstalledList.jsx) ─── */
 .installed-list { margin-top: 1rem; display: grid; gap: 0.6rem; }
-.installed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 12px; }
+.installed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: var(--r-panel); }
 .installed-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; min-width: 0; }
 .installed-name a { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
 /* (a name is a link on a row of its own: 36px to press, 44 by touch) */

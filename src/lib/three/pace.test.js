@@ -161,3 +161,125 @@ describe('pace', () => {
     expect(pace.level).toBe(2);
   });
 });
+
+describe('pace with a target (a world that softens through its own passes)', () => {
+  const SIXTY = { target: 1000 / 60, strikes: 2 };
+  // (each warm-up below is 121 frames: its first starts the clock, so the runs that follow begin with what's fed)
+
+  it('steps down on a 120 Hz screen drawn at 50 a second, which the late frames alone let go', () => {
+    const plain = createPace();
+    run(plain, 1000, 600, (i) => (i < 120 ? 8.33 : 20));
+    expect(plain.level).toBe(0);
+    const pace = createPace(SIXTY);
+    const { changes } = run(pace, 1000, 200, (i) => (i < 120 ? 8.33 : 20));
+    expect(changes[0]).toBe(STEPS[1]);
+  });
+
+  it('takes two slow runs in a row to step down', () => {
+    const pace = createPace(SIXTY);
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 20, 20)); // one slow run
+    expect(pace.level).toBe(0);
+    ({ t } = run(pace, t, 20, 16.7)); // an even one between
+    ({ t } = run(pace, t, 20, 20)); // and one more slow: not two in a row
+    expect(pace.level).toBe(0);
+    run(pace, t, 20, 20); // the second in a row
+    expect(pace.level).toBe(1);
+  });
+
+  it('leaves out a run’s slowest frames, so a hitch now and then never moves it', () => {
+    const pace = createPace(SIXTY);
+    run(pace, 1000, 1200, (i) => (i % 20 === 7 ? 90 : i % 20 === 13 ? 40 : 16.7));
+    expect(pace.level).toBe(0);
+  });
+
+  it('steps down on a 60 Hz screen dropping a frame in five', () => {
+    const pace = createPace(SIXTY);
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 40, (i) => (i % 5 === 0 ? 33.4 : 16.7)));
+    expect(pace.level).toBe(1);
+  });
+
+  it('climbs back on a 60 Hz screen after the wait, and on a faster one only with room in the frame', () => {
+    const sixty = createPace(SIXTY);
+    let { t } = run(sixty, 1000, 121, 16.7);
+    ({ t } = run(sixty, t, 40, 33.4));
+    expect(sixty.level).toBe(1);
+    expect(run(sixty, t, 300, 16.7).changes).toEqual([STEPS[0]]);
+
+    const fast = createPace(SIXTY);
+    ({ t } = run(fast, 1000, 121, 8.33));
+    ({ t } = run(fast, t, 40, 20));
+    expect(fast.level).toBe(1);
+    // 66 a second: on target, but no room to go back up into
+    ({ t } = run(fast, t, 600, 15));
+    expect(fast.level).toBe(1);
+    // 100 a second: room, and back up after the wait
+    expect(run(fast, t, 600, 10).changes).toEqual([STEPS[0]]);
+  });
+
+  it('counts only late frames, never a mean a little over the target, towards the floor', () => {
+    let told = 0;
+    const pace = createPace({ ...SIXTY, onFloor: () => (told += 1) });
+    let { t } = run(pace, 1000, 121, 8.33);
+    ({ t } = run(pace, t, 600, 19)); // down to the softest at 52 a second
+    expect(pace.level).toBe(STEPS.length - 1);
+    run(pace, t, 1200, 19);
+    expect(pace.stuck).toBe(0);
+    expect(told).toBe(0);
+  });
+
+  it('is tuned for the scene that follows, and tune(null) puts back what it was made with', () => {
+    const pace = createPace();
+    pace.tune(SIXTY);
+    let { t } = run(pace, 1000, 200, (i) => (i < 120 ? 8.33 : 20));
+    expect(pace.level).toBe(1);
+    pace.reset();
+    pace.tune(null);
+    ({ t } = run(pace, t + 5000, 600, (i) => (i < 120 ? 8.33 : 20)));
+    expect(pace.level).toBe(0);
+  });
+
+  it('takes a calibrated step as where it starts, not a ceiling, and climbs past it with room', () => {
+    // (the owner: “a lot of planets are like blurry”: one slow measure behind the loading screen held the map soft all visit)
+    const pace = createPace({ ...SIXTY, climb: true, wait: 100 });
+    pace.set(2);
+    expect(pace.level).toBe(2);
+    run(pace, 1000, 600, 16.7);
+    expect(pace.level).toBe(0);
+  });
+
+  it('climbs on runs with a hitch or two in them, as many as its mean leaves out, but not more', () => {
+    const pace = createPace({ ...SIXTY, climb: true });
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 40, 33.4));
+    expect(pace.level).toBe(1);
+    // (a picture going up now and then: two long frames a run)
+    ({ t } = run(pace, t, 600, (i) => (i % 20 === 3 || i % 20 === 11 ? 40 : 16.7)));
+    expect(pace.level).toBe(0);
+    const busy = createPace({ ...SIXTY, climb: true });
+    ({ t } = run(busy, 1000, 121, 16.7));
+    ({ t } = run(busy, t, 40, 33.4));
+    // (three late frames a run, each only just late: never slow on the mean, but no clean run to climb on)
+    run(busy, t, 600, (i) => (i % 20 === 3 || i % 20 === 7 || i % 20 === 11 ? 22 : 16.7));
+    expect(busy.level).toBe(1);
+  });
+
+  it('lets go of a ceiling at a reset, for the scene that follows', () => {
+    const pace = createPace({ wait: 100 });
+    pace.set(2);
+    pace.reset();
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 40, 33.4));
+    expect(pace.level).toBeGreaterThan(0);
+    run(pace, t, 3000, 16.7);
+    expect(pace.level).toBe(0);
+  });
+
+  it('takes a 30 Hz screen’s beat as the frame time to hold in time, as without one', () => {
+    const pace = createPace(SIXTY);
+    run(pace, 1000, 1800, 33.4); // a minute
+    const { changes } = run(pace, 70000, 900, 33.4);
+    expect(changes).toEqual([]);
+  });
+});

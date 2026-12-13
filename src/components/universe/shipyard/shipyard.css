@@ -58,15 +58,15 @@
 .yard-still { position: absolute; inset: 0; display: grid; place-content: center; gap: 0.3rem; text-align: center; }
 .yard-still b { font-size: 1.1rem; }
 .yard-still span { color: var(--muted); font-size: 0.85rem; }
-.yard-caption { position: absolute; left: 50%; top: 14px; margin: 0; padding: 0.3rem 0.8rem; translate: -50% 0; border-radius: 999px; background: var(--yz-glass); color: var(--muted); font: 500 0.74rem/1.2 var(--font-mono); letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; }
-.yard-hint { position: absolute; left: 50%; top: 48px; max-width: 26rem; margin: 0; padding: 0.4rem 0.8rem; translate: -50% 0; border: 1px solid color-mix(in srgb, var(--yz-warn) 40%, transparent); border-radius: 8px; background: var(--yz-glass); color: var(--yz-warn); font-size: 0.78rem; text-align: center; }
+.yard-caption { position: absolute; left: 50%; top: 14px; margin: 0; padding: 0.3rem 0.8rem; translate: -50% 0; border-radius: var(--r-panel); background: var(--yz-glass); color: var(--muted); font: 500 0.74rem/1.2 var(--font-mono); letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; }
+.yard-hint { position: absolute; left: 50%; top: 48px; max-width: 26rem; margin: 0; padding: 0.4rem 0.8rem; translate: -50% 0; border: 1px solid color-mix(in srgb, var(--yz-warn) 40%, transparent); border-radius: var(--r-panel); background: var(--yz-glass); color: var(--yz-warn); font-size: 0.78rem; text-align: center; }
 
 /* the list: a game menu's column */
 .yz-list { position: absolute; left: 12px; top: 12px; bottom: 96px; z-index: 1; width: min(320px, 34%); }
-.yl { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--yz-line); border-radius: 12px; background: var(--yz-glass); }
+.yl { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--yz-line); border-radius: var(--r-panel); background: var(--yz-glass); }
 .yl-head { display: flex; align-items: center; gap: 0.4rem; min-height: 52px; padding: 0 0.9rem 0 0.4rem; border-bottom: 1px solid var(--yz-line); }
 .yl-head:not(:has(.yl-back)) { padding-left: 1rem; }
-.yl-back { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 8px; color: var(--text); font-size: 1.35rem; }
+.yl-back { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--r-btn); color: var(--text); font-size: 1.35rem; }
 .yl-back:hover { background: var(--yz-hi); }
 .yl-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--text); font: 800 1.05rem/1.1 var(--font-sans); letter-spacing: 0.06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .yl-credits { flex: none; color: var(--engine, #e8eefc); font: 600 0.86rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -119,21 +119,21 @@
 .yl-row[data-sure] .yl-status { color: var(--yz-warn); }
 .yl-quiet { margin: 0; padding: 0.6rem 1rem; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 .yl-paste { display: flex; gap: 0.4rem; padding: 0.4rem 1rem; }
-.yl-paste input { flex: 1; min-width: 0; min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--yz-line); border-radius: 8px; background: transparent; color: var(--text); font: 500 0.8rem/1 var(--font-mono); }
-.yl-paste button { min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--yz-line); border-radius: 8px; color: var(--text); font-size: 0.8rem; font-weight: 600; }
+.yl-paste input { flex: 1; min-width: 0; min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--yz-line); border-radius: var(--r-row); background: transparent; color: var(--text); font: 500 0.8rem/1 var(--font-mono); }
+.yl-paste button { min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--yz-line); border-radius: var(--r-btn); color: var(--text); font-size: 0.8rem; font-weight: 600; }
 .yl-keys { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; padding: 0.55rem 1rem; border-top: 1px solid var(--yz-line); color: var(--muted); font-size: 0.72rem; }
 .yl-keys span { display: inline-flex; align-items: center; gap: 0.25rem; }
 
 /* the card: what's pointed at, the performance, the power */
 .yz-stats { position: absolute; right: 12px; top: 12px; z-index: 1; width: min(290px, 30%); max-height: calc(100% - 108px); overflow-y: auto; scrollbar-width: thin; }
-.ys { display: grid; gap: 0.9rem; padding: 0.9rem 1rem 1rem; border: 1px solid var(--yz-line); border-radius: 12px; background: var(--yz-glass); }
+.ys { display: grid; gap: 0.9rem; padding: 0.9rem 1rem 1rem; border: 1px solid var(--yz-line); border-radius: var(--r-panel); background: var(--yz-glass); }
 .ys-item { display: grid; gap: 0.4rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--yz-line); }
 .ys-name { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: var(--text); font: 700 1.05rem/1.2 var(--font-sans); }
 .ys-name svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .ys-blurb, .ys-why { margin: 0; color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
 .ys-why { color: var(--yz-warn); }
 .ys-does { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
-.ys-does li { padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--yz-hi); color: var(--text); font: 600 0.72rem/1.4 var(--font-mono); }
+.ys-does li { padding: 0.15rem 0.5rem; border-radius: var(--r-chip); background: var(--yz-hi); color: var(--text); font: 600 0.72rem/1.4 var(--font-mono); }
 .ys-meta { display: flex; gap: 0.8rem; margin: 0; color: var(--muted); font: 500 0.76rem/1 var(--font-mono); }
 .ys-h { margin: 0; color: var(--muted); font: 600 0.7rem/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; }
 .ys-perf { display: grid; gap: 0.7rem; }
@@ -162,12 +162,12 @@
 
 /* the purchase bar */
 .yc { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1; }
-.yc-note { position: absolute; left: 50%; bottom: calc(100% + 10px); max-width: min(34rem, 90%); margin: 0; padding: 0.45rem 0.9rem; translate: -50% 0; border: 1px solid var(--yz-line); border-radius: 999px; background: var(--yz-glass); color: var(--text); font-size: 0.82rem; text-align: center; }
-.yc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; min-height: 72px; padding: 0.6rem 0.7rem 0.6rem 1rem; border: 1px solid var(--yz-line); border-radius: 12px; background: var(--yz-glass); }
+.yc-note { position: absolute; left: 50%; bottom: calc(100% + 10px); max-width: min(34rem, 90%); margin: 0; padding: 0.45rem 0.9rem; translate: -50% 0; border: 1px solid var(--yz-line); border-radius: var(--r-panel); background: var(--yz-glass); color: var(--text); font-size: 0.82rem; text-align: center; }
+.yc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; min-height: 72px; padding: 0.6rem 0.7rem 0.6rem 1rem; border: 1px solid var(--yz-line); border-radius: var(--r-panel); background: var(--yz-glass); }
 .yc[data-dirty] .yc-bar { border-color: color-mix(in srgb, var(--engine, #e8eefc) 45%, transparent); }
 .yc-what { flex: 1; min-width: 12rem; display: grid; gap: 0.3rem; }
 .yc-changes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-.yc-changes li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--yz-hi); font-size: 0.8rem; }
+.yc-changes li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border-radius: var(--r-chip); background: var(--yz-hi); font-size: 0.8rem; }
 .yc-changes b { color: var(--muted); font: 600 0.74rem/1 var(--font-mono); }
 .yc-slot { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .yc-quiet { margin: 0; color: var(--muted); font-size: 0.84rem; }
@@ -177,7 +177,7 @@
 .yc-total b { font: 700 1.25rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .yc-total em { color: var(--yz-warn); font: 600 0.74rem/1 var(--font-mono); font-style: normal; }
 .yc-actions { display: flex; gap: 0.5rem; }
-.yc-actions button { min-height: 48px; padding: 0 1.1rem; border-radius: 10px; font-size: 0.92rem; font-weight: 700; }
+.yc-actions button { min-height: 48px; padding: 0 1.1rem; border-radius: var(--r-btn); font-size: 0.92rem; font-weight: 700; }
 .yc-revert { border: 1px solid var(--yz-line); color: var(--text); }
 .yc-apply { border: 1px solid var(--engine, #e8eefc); background: var(--engine, #e8eefc); color: #05070c; }
 .yc-actions button:disabled { opacity: 1; border-color: var(--yz-line); background: transparent; color: var(--muted); cursor: default; }
@@ -196,7 +196,7 @@
 @media (max-width: 899px) {
   .yz { display: flex; flex-direction: column; overflow-y: auto; }
   /* (the showroom stays in sight up top as the list scrolls under it: what you pick, you see on the ship) */
-  .yz .yard-stage { position: sticky; top: 0; z-index: 2; flex: none; height: min(27vh, 230px); min-height: 170px; border-radius: 12px; }
+  .yz .yard-stage { position: sticky; top: 0; z-index: 2; flex: none; height: min(27vh, 230px); min-height: 170px; border-radius: var(--r-panel); }
   .yz-list, .yz-stats { position: static; width: auto; max-height: none; overflow: visible; }
   .yz-list { margin: 0.5rem 0.5rem 0; }
   .yz-stats { margin: 0.5rem; }
@@ -206,7 +206,7 @@
   /* (the bar rides along the foot only while there's something on it) */
   .yc { position: static; margin: 0 0.5rem 0.5rem; }
   .yc[data-dirty] { position: sticky; left: auto; right: auto; bottom: 0; z-index: 2; }
-  .yc-note { position: static; translate: none; max-width: none; margin-bottom: 0.4rem; border-radius: 10px; }
+  .yc-note { position: static; translate: none; max-width: none; margin-bottom: 0.4rem; border-radius: var(--r-panel); }
   .yc-bar { gap: 0.5rem 0.8rem; min-height: 0; padding: 0.55rem; }
   .yc-what { flex-basis: 100%; min-width: 0; }
   .yc-what:not(:has(.yc-changes, .yc-issue)) { display: none; }

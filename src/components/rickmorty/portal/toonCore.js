@@ -12,6 +12,7 @@
 //   releaf(color, leaf), releafMap(map, leaf)
 
 import * as THREE from 'three';
+import { makeCanvas } from '../../../lib/canvas';
 
 let steps = null;
 export function gradient() {
@@ -42,7 +43,19 @@ export function toonifyWith(toon) {
         if (made.has(m)) return made.get(m);
         const c = (m.color ?? new THREE.Color(1, 1, 1)).clone();
         if (tint) c.lerp(new THREE.Color(tint), mix);
-        const t = toon(c, { map: m.map ?? null, ...(gradientMap ? { gradientMap } : {}) });
+        // Keep the source silhouette. Leaf cards use the base texture's alpha
+        // on both faces, and some models bake their shading into vertex colours.
+        const t = toon(c, {
+          map: m.map ?? null,
+          alphaMap: m.alphaMap ?? null,
+          alphaTest: m.alphaTest,
+          side: m.side,
+          vertexColors: m.vertexColors,
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+          ...(gradientMap ? { gradientMap } : {}),
+        });
         if (aniso && m.map) m.map.anisotropy = aniso;
         if (dispose) m.dispose();
         if (glow && /light|glass|screen|window/i.test(m.name ?? '')) {
@@ -91,9 +104,7 @@ export function releaf(color, leaf) {
 export function releafMap(map, leaf) {
   const img = map?.image;
   if (!img?.width) return map;
-  const c = document.createElement('canvas');
-  c.width = img.width;
-  c.height = img.height;
+  const c = makeCanvas(img.width, img.height);
   const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(img, 0, 0);
   const px = x.getImageData(0, 0, c.width, c.height);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { followed, nearOf, placesIn } from './worldsFollow.fixture';
 import { MOVERS, STATIONS_ORBIT, systemOf } from './systems';
-import { LAID, POSITIONS, REACH } from './layout';
+import { LAID, POSITIONS, REACH, SECTOR_OF } from './layout';
+import { SPREAD } from './scale';
 import { ride, unride } from './worldsNow';
 import * as layout from './layout';
 import * as deep from './deep';
@@ -17,9 +18,16 @@ import * as neighbourhoods from './neighbourhoods';
 // The map's own tables, the ones a world's place is read from: the scan of every module in the
 // folder is worldsFollow.scenario.test.js's, which takes ten seconds and runs when asked.
 const MODS = { layout, deep, ship, nav, regions, waypoints, wars, marks, groups, neighbourhoods };
-// What stands still by design, by its path: where a world was laid. (The generator's keep-outs are
-// made from laid places and rings, never from where a world is now: expanse/gen/keepOuts.test.js.)
-const STILL = [/^layout\.LAID\./];
+// What stands still by design, by its path: where a world was laid; and a neighbourhood's own, which
+// lie at its middle, where the world it was named for was laid before it went round its star (Games,
+// the Curve's world, the gate: 2026-12-06): the middle itself, its region's beacon, the beacon's
+// waypoint, and the chart's name for it and its group. A neighbourhood keeps its place in its sectors;
+// its world goes round inside it. (The generator's keep-outs are made from laid places and rings, never
+// from where a world is now: expanse/gen/keepOuts.test.js.)
+const STILL = [/^layout\.LAID\./, /^neighbourhoods\.NEIGHBOURHOODS\.\d+\.centre$/, /^regions\.REGIONS\.\d+\.hub$/, /^groups\.GROUPS\.\d+\.at$/];
+// (and, by what they are rather than their path, a beacon's waypoint and a region's name on the chart)
+const nth = (path, re) => Number(re.exec(path)?.[1] ?? -1);
+const stillByKind = (path) => waypoints.NODES[nth(path, /^waypoints\.NODES\.(\d+)\.at$/)]?.kind === 'beacon' || marks.HAND_MARKS[nth(path, /^marks\.HAND_MARKS\.(\d+)\.at$/)]?.kind === 'region';
 
 describe('nothing is left pointing at where a world was', () => {
   it('finds a place wherever it is kept: an array, an object, a map', () => {
@@ -35,7 +43,7 @@ describe('nothing is left pointing at where a world was', () => {
     const rows = followed(MODS, MOVERS);
     // (each world’s own place is held in half a dozen tables and more: the solids, the goals, the destinations, the marks)
     for (const id of MOVERS) expect(rows.filter((r) => r.id === id && r.how === 'rides').length, id).toBeGreaterThan(5);
-    const still = rows.filter((r) => r.how === 'still' && !STILL.some((re) => re.test(r.path)));
+    const still = rows.filter((r) => r.how === 'still' && !STILL.some((re) => re.test(r.path)) && !stillByKind(r.path));
     expect(still.map((r) => `${r.id}: ${r.path}`)).toEqual([]);
     // a ramp rides, a war's line turns: both are found
     expect(rows.some((r) => r.how === 'rides' && /^waypoints\.NODES\./.test(r.path))).toBe(true);
@@ -49,7 +57,8 @@ describe('nothing is left pointing at where a world was', () => {
     // next station 140 away, is the sun's, the home sector's, the chart's and the ships' own hull offsets, none
     // of a station's: measured 2026-12-05 by widening the look to seven reaches)
     for (const id of MOVERS) {
-      if (systemOf(id).kind !== 'station') expect(nearOf(id), id).toBe(3000);
+      // (the Curve's pocket is laid a spread smaller than the main map: layout.js)
+      if (systemOf(id).kind !== 'station') expect(nearOf(id), id).toBe(SECTOR_OF[id] === 'rickmorty' ? 3000 / SPREAD : 3000);
       else {
         expect(nearOf(id), id).toBe(4 * REACH[id]);
         expect(nearOf(id), id).toBeGreaterThan(REACH[id] + 4);

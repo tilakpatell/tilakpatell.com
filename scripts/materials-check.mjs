@@ -142,8 +142,27 @@ const clear = (page, sel) =>
     return { ok: inView && Boolean(top && el.contains(top)) && !gauge && !exits, why: `on top: ${top?.className || 'nothing'}${inView ? '' : ', out of view'}${gauge ? ', the gauge over it' : ''}${exits ? ', the exits over it' : ''}` };
   }, sel);
 
+// (a press's answer in a dock's Market tab, MarketAnswer.jsx: in view, on top where it lies, and on no button)
+const answer = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.universe-market-answer');
+    if (!el) return { ok: false, why: 'none', text: '' };
+    const r = el.getBoundingClientRect();
+    // (it lets taps through, pointer-events: none, which elementFromPoint skips: read with them on a moment)
+    el.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    el.style.pointerEvents = '';
+    const onButton = [...document.querySelectorAll('.universe-market button')].some((b) => {
+      const q = b.getBoundingClientRect();
+      return q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
+    });
+    const inView = r.top >= 0 && r.bottom <= window.innerHeight;
+    return { ok: inView && Boolean(top && el.contains(top)) && !onButton, why: `${inView ? '' : 'out of view, '}${top && el.contains(top) ? 'on top' : `under ${top?.className || 'nothing'}`}${onButton ? ', on a button' : ''}`, text: el.textContent };
+  });
+
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+  { name: 'laptop', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 },
   { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
 
@@ -310,7 +329,7 @@ try {
         d.market().hold('rv', d.state.core.hold).add('coils', 1, { sector: [0, 0, 0], pocket: null });
       });
       const systems = await openSystems(page);
-      const wants = systems.locator('.hangar-lines > li[data-system="engines"] .hangar-wants li[data-good="coils"]');
+      const wants = systems.locator('.hangar-system-list > li[data-system="engines"] .hangar-wants li[data-good="coils"]');
       const said = await wants.innerText().catch(() => '');
       check(/2 drive coils/.test(said) && /1 aboard, 1 short/.test(said) && /made at industry, military or research stations’ works/.test(said), `${size.name}: the Hangar says what Mk III engines take: ${said.replace(/\s+/g, ' ')}`);
       await wants.scrollIntoViewIfNeeded().catch(() => {});
@@ -433,17 +452,139 @@ try {
         check(sold.credits - was.credits === quote, `${size.name}: the sale paid just what the chip quoted, ${quote} credits`);
         const agreeAfter = await counts();
         check(agreeAfter.gauge === agreeAfter.market && agreeAfter.gauge !== agreeBefore.gauge, `${size.name}: after the press the gauge followed the sale at once, ${agreeAfter.gauge} and the Market ${agreeAfter.market}`);
-        // (what the press did, said where it's seen: pinned at the foot of the panel's view, on top there)
-        const seen = await page.evaluate(() => {
-          const el = document.querySelector('.universe-market [role="status"]');
-          const r = el?.getBoundingClientRect();
-          if (!r || !r.height) return false;
-          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return r.top >= 0 && r.bottom <= window.innerHeight && Boolean(top && el.contains(top));
-        });
-        check(seen, `${size.name}: the line it says is in view, not under the fold`);
+        // (what the press did, said where it was pressed: over the station's wants, the chip's row's line; MarketAnswer.jsx)
+        const seen = await answer(page);
+        check(seen.ok && /^Sold \d+ units for/.test(seen.text), `${size.name}: the chip's answer is in view where it was pressed, on top, on no button (${seen.why}): “${seen.text}”`);
         check((await kinds.locator('button[data-kind="raw"]').count()) === 0, `${size.name}: the raw chip gone with the raw goods`);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}-sold.png`) });
+        // (your selling answered on a row, prices.js's yoursDown: 20 food sold here in four presses of its Sell all, the row
+        // saying how far it has the price down and when it's back; nothing said before)
+        const foodRow = market.locator('.universe-market-rows li[data-good="food"]');
+        const yoursBefore = await foodRow.locator('.universe-market-yours').count();
+        check(yoursBefore === 0, `${size.name}: the food’s row says nothing of your selling before any`);
+        await foodRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.screenshot({ path: join(OUT, `yours-${size.name}.png`) });
+        for (let i = 0; i < 4; i++) {
+          await page.evaluate(() => {
+            const d = window.__universeDebug;
+            d.market().hold('rv', d.state.core.hold).add('food', 5, { sector: [0, 0, 0], pocket: null });
+          });
+          await foodRow.locator('button', { hasText: /^Sell all$/ }).click();
+          await page.waitForTimeout(150);
+        }
+        const yoursLine = (await foodRow.locator('.universe-market-yours').innerText().catch(() => '')).trim();
+        check(/^Down 30% from your selling here · back to full in ~\d+ min$/.test(yoursLine), `${size.name}: 20 food sold, its row says so: “${yoursLine}”`);
+        await foodRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const seenYours = await clear(page, '.universe-market-rows li[data-good="food"] .universe-market-yours');
+        check(seenYours.ok, `${size.name}: the food’s line is in view, nothing drawn over it (${seenYours.why})`);
+        await page.screenshot({ path: join(OUT, `yours-${size.name}-sold.png`) });
+        // (a press's answer takes no room: the next row's buttons stay where they were before the press, while it's said and
+        // after it goes; it lies over its own row's line, on no button, and goes after its seconds)
+        await page.evaluate(() => {
+          const d = window.__universeDebug;
+          d.market().hold('rv', d.state.core.hold).add('food', 6, { sector: [0, 0, 0], pocket: null });
+        });
+        await page.waitForTimeout(300);
+        const nextY = () =>
+          page.evaluate(() => {
+            const li = document.querySelector('.universe-market-rows li[data-good="food"]')?.nextElementSibling;
+            return li?.querySelector('button')?.getBoundingClientRect().top ?? null;
+          });
+        await foodRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const y0 = await nextY();
+        await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
+        await page.waitForTimeout(250);
+        const y1 = await nextY();
+        const said1 = await answer(page);
+        check(said1.ok && /^Sold 1 food for/.test(said1.text), `${size.name}: a Sell's answer is on its own row, on top, on no button (${said1.why}): “${said1.text}”`);
+        await page.screenshot({ path: join(OUT, `answer-${size.name}.png`) });
+        await until(page, () => !document.querySelector('.universe-market-answer'), null, 10000);
+        const y2 = await nextY();
+        check(y0 !== null && y0 === y1 && y1 === y2, `${size.name}: the next row’s buttons don’t move as the answer comes and goes (${y0}, ${y1}, ${y2})`);
+        // (its four seconds, timed in the page: a press, and the frames till the answer's gone; the check's own round trips,
+        // slow on a software renderer, kept out of it)
+        const lasted = await page.evaluate(
+          () =>
+            new Promise((done) => {
+              const btn = [...document.querySelectorAll('.universe-market-rows li[data-good="food"] button')].find((b) => /^Sell ·/.test(b.textContent));
+              const t0 = performance.now();
+              btn.click();
+              const tick = () => (document.querySelector('.universe-market-answer') && performance.now() - t0 < 10000 ? window.requestAnimationFrame(tick) : done(performance.now() - t0));
+              setTimeout(tick, 100);
+            }),
+        );
+        check(lasted >= 3900 && lasted <= 5500, `${size.name}: the answer goes after its four seconds (${(lasted / 1000).toFixed(2)} s, timed in the page)`);
+        // (a newer answer in an older one's stead: two presses, one answer, the second's words)
+        await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
+        await page.waitForTimeout(150);
+        await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
+        await page.waitForTimeout(250);
+        const ones = await page.locator('.universe-market-answer').count();
+        check(ones === 1, `${size.name}: a newer answer stands in the older one's stead (${ones} said)`);
+        // (the last of a good sold, its row gone: the answer's said at the row now where it was, still in view)
+        const spiceN = await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          h.add('spice', 3, { sector: [0, 0, 0], pocket: 'starwars' });
+          return h.count('spice');
+        });
+        const spiceRow = market.locator('.universe-market-rows li[data-good="spice"]');
+        await spiceRow.waitFor({ timeout: 5000 }).catch(() => {});
+        await spiceRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        await spiceRow.locator('button', { hasText: /^Sell all$/ }).click();
+        await page.waitForTimeout(300);
+        const lastGone = await spiceRow.count();
+        const said2 = await answer(page);
+        check(lastGone === 0 && said2.ok && new RegExp(`^Sold ${spiceN} spice for`).test(said2.text), `${size.name}: the last spice sold, its row gone, the answer still in view (${said2.why}): “${said2.text}”`);
+        await page.screenshot({ path: join(OUT, `answer-${size.name}-last.png`) });
+        await page.waitForTimeout(4200);
+        // (this hour's order at the exchange, from the Cargo tab's panel of orders at the stations you know: taken there,
+        // then the goods brought and delivered at the dock for its pay; contracts.js's ordersKnown and takeOrder)
+        const orderTab = page.locator('.fm-cargo');
+        for (let i = 0; i < 3 && !(await orderTab.isVisible().catch(() => false)); i++) {
+          await page.keyboard.press('i');
+          if (await orderTab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
+        }
+        const ord = page.locator('.fm-orders li[data-order]').first();
+        await ord.waitFor({ timeout: 5000 }).catch(() => {});
+        const ordSaid = (await ord.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+        const ordId = await ord.getAttribute('data-order').catch(() => null);
+        check(Boolean(ordId) && / wants \d+ .+ within 60 min/.test(ordSaid) && /Pays [\d,]+ ¢ on delivery, this sector/.test(ordSaid) && /aboard/.test(ordSaid), `${size.name}: the Cargo tab lists the exchange’s order: “${ordSaid}”`);
+        check((await ord.locator('.fm-job-go').count()) === 1, `${size.name}: the order has its way there`);
+        await ord.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const seenOrd = await clear(page, '.fm-orders li[data-order]');
+        check(seenOrd.ok, `${size.name}: the order is in view, nothing drawn over it (${seenOrd.why})`);
+        await page.screenshot({ path: join(OUT, `orders-${size.name}.png`) });
+        await ord.locator('.fm-order-take').click();
+        await page.waitForTimeout(300);
+        const job = await page.evaluate((id) => window.__universeDebug.market().jobs().find((j) => j.id === id) ?? null, ordId);
+        const listed = await page.locator(`.fm-orders li[data-order="${ordId}"]`).count();
+        const asJob = await page.locator('.fm-jobs .fm-job').count();
+        check(job && job.kind === 'order' && listed === 0 && asJob > 0, `${size.name}: taken from the panel: a delivery now (${job ? `${job.n} ${job.good}, ${job.pay} ¢` : 'none'}), off the panel`);
+        await page.locator('.fm-jobs').scrollIntoViewIfNeeded().catch(() => {});
+        await page.screenshot({ path: join(OUT, `orders-${size.name}-taken.png`) });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        // (the goods brought: made room for, put aboard; then delivered at the dock, its pay on delivery)
+        const paidBefore = await page.evaluate((j) => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          for (const g of ['spice', 'scrap', 'contraband']) h.remove(g, 99);
+          h.add(j.good, j.n, { sector: [0, 0, 0], pocket: null });
+          return d.economy.credits;
+        }, job);
+        const deliver = market.locator(`.universe-market-jobs li[data-job="${ordId}"] button`);
+        await deliver.waitFor({ timeout: 5000 }).catch(() => {});
+        await deliver.click().catch(() => {});
+        await page.waitForTimeout(300);
+        const paidAfter = await page.evaluate((id) => ({ credits: window.__universeDebug.economy.credits, left: window.__universeDebug.market().jobs().some((j) => j.id === id) }), ordId);
+        check(job && paidAfter.credits - paidBefore === job.pay && !paidAfter.left, `${size.name}: delivered at the dock, its pay on delivery: ${paidAfter.credits - paidBefore} ¢`);
+        await market.locator('[role="status"]').scrollIntoViewIfNeeded().catch(() => {});
+        await page.screenshot({ path: join(OUT, `orders-${size.name}-delivered.png`) });
       }
     }
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map

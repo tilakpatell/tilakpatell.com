@@ -100,3 +100,36 @@ export function impostorForest(imp, points, { fog = true } = {}) {
   inst.receiveShadow = false;
   return inst;
 }
+
+// The forest's shadows: the same cards turned to face the sun instead of the
+// camera, so what the sun sees of each tree is its picture's silhouette, and
+// drawn only into the sun's shadow map. three's shadow pass draws a card with
+// its own depth material (the picture and its alpha cut copied across, not
+// this material's hook), so the hook below folds every card to nothing in the
+// picture you see and leaves the shadow whole. `sun` is the direction to the
+// sun; the cards stand as impostorForest's do.
+export function impostorShadows(imp, points, sun) {
+  const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const mat = new THREE.MeshBasicMaterial({ map: imp.map ?? imp.texture, alphaTest: 0.5, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = vec4(0.0, 0.0, -2.0, 1.0); // (shadow only: nothing in the view)');
+  };
+  mat.customProgramCacheKey = () => 'impostor-shadow';
+  const inst = new THREE.InstancedMesh(geo, mat, points.length);
+  const yaw = Math.atan2(sun.x, sun.z);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const s = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  points.forEach(([x, y, z, height, flip = 1], i) => {
+    const k = height / imp.height;
+    s.set(imp.span * k * flip, imp.span * k, 1);
+    inst.setMatrixAt(i, m.compose(p.set(x, y, z), q, s));
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  inst.frustumCulled = false;
+  inst.castShadow = true;
+  inst.receiveShadow = false;
+  inst.name = 'tree-shadows';
+  return inst;
+}

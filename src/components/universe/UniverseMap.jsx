@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { WorldHost, useWorld } from '../../runtime';
 import universeModule from './module';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
@@ -6,18 +6,26 @@ import { useWallet, useWalletValue } from './useWallet';
 import { coreOf, tiersOf } from './ships/tiers';
 import FlightSettings from './FlightSettings';
 import Hangar from './Hangar';
-import { UNIVERSES } from './universes';
+import { UNIVERSES, byId } from './universes';
+import { useNavigate } from 'react-router-dom';
 import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
-import GuideCue from '../guide/GuideCue';
+import FootHint from './FootHint';
+// (a stall's dialog, walking a station: fetched the first time one's opened)
+const StallDialog = lazy(() => import('./places/StallDialog'));
+const HomeCard = lazy(() => import('./places/HomeCard'));
+const HomeWay = lazy(() => import('./places/HomeWay'));
+const BayFilm = lazy(() => import('./places/BayFilm'));
 import { askBrief } from '../tour/brief';
-import LoadingVeil from '../worlds/LoadingVeil';
+import UniverseLoading from './UniverseLoading.jsx';
 import { crewById } from './crews';
-import { loadStages } from './loadSteps';
-import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
+import { forgetMap, mapDrawing, mapLoading, mapReady } from '../../lib/mapReady';
 import { settle } from '../../lib/settle';
+import { onPadInUse, padInUse } from '../../lib/padInUse';
+import { setMoneyShip } from '../../lib/money';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
+import AttackSight from './AttackSight';
 import SurveyRadar from './explore/SurveyRadar';
 // (the kit's parts by their files, not its index: the index brings the
 // Battlefront screens and their records, 260 KB of JSON parsed before the
@@ -27,10 +35,11 @@ import '../../runtime/hud/hud.css';
 import '../../runtime/hud/cluster.css';
 import Abilities from '../../runtime/hud/Abilities.jsx';
 import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
+import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
-import { CARGO, WAY_HOME } from './words';
+import { CARGO, HOME_WORDS, WAY_HOME } from './words';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -60,7 +69,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -79,18 +88,37 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     economy.setCargo(market && ship ? market.cargo(ship, coreOf(economy, ship).hold) : null);
     return () => economy.setCargo(null);
   }, [economy, market, ship, tiers]);
+  // the money every sum is shown in while the map's open: the ship's (lib/money.js), the universe's credits after
+  useEffect(() => {
+    setMoneyShip(ship);
+    return () => setMoneyShip(null);
+  }, [ship]);
   const hud = useRef(null);
+  const gunner = useRef(null); // the gunner's HUD, on a crewmate's guns (ride/GunnerHud.jsx: the scene writes it)
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
   const cargoEl = useRef(null); // the hold's gauge, flying (cargo/gauge.js: the scene writes it)
+  const sightEl = useRef(null); // the planet power's attack sight, opened by B (cataclysm/sight.js: the scene writes it)
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
+  const [inStation, setInStation] = useState(false); // (on foot in a station's inside, places/dockScene.js: no gun, no abilities)
   const [looking, setLooking] = useState(null); // the look on foot: its mode, and whether the pointer's locked (scene.js's 'look')
   const [reticle, setReticle] = useState(null); // the crosshair on foot (runtime/hud's reticleState, scene.js's 'reticle')
   const [landable, setLandable] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone out past the belt (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
+  const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
+  // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
+  // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
+  const [homeWay, setHomeWay] = useState(null);
+  const [homeBay, setHomeBay] = useState(null); // (its bay's doors and air as the ship comes in and goes out: 'homeBay')
+  const [homeIn, setHomeIn] = useState(null);
+  const [homeCard, setHomeCard] = useState(null);
+  const closeHomeCard = useCallback(() => setHomeCard(null), []);
+  const navigate = useNavigate();
+  const closeStall = useCallback(() => setStall(null), []);
+  const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller in use: the hint on foot names its buttons)
   // the place's name as you come down on a planet (landings.js)
   const [arrive, setArrive] = useState(null);
   // (the flight settings are the page's, kept there: the flight menu's Settings tab changes them too)
@@ -120,8 +148,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   events.current = onEvent;
   const reduced = useReducedMotion();
   const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
-  const { host, on, meant, rt, progress, status } = useWorld(universeModule, {
+  const { host, on, meant, rt, status } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
+    progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
       reduced,
@@ -142,13 +171,15 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       market,
       record,
       hud,
+      gunner,
       siege: siegeEl,
       net,
       tags,
       prompt,
       cargo: cargoEl,
+      sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar, // (the Shipyard over it: nothing moves, nothing's drawn)
+      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard), // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
       drive,
       charting,
       startAt,
@@ -180,12 +211,24 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'foot' && e.id === 'arrive') setArrive({ title: e.title, sub: e.sub, at: Date.now() });
       if (e.type === 'foot' && e.id === 'out') {
         setOnFoot(true);
+        setInStation(e.where === 'station');
         setFootHint(true);
+        setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
       if (e.type === 'foot' && (e.id === 'off' || e.id === 'in')) {
         setOnFoot(false);
+        setInStation(false);
         setArrive(null);
+        setStall(null);
+        setHomeIn(null);
+        setHomeCard(null);
       }
+      if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
+      if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
+      if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
+      if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
+      if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
+      if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
   });
@@ -198,6 +241,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     }),
     [rt],
   );
+  // (what's bought or sold at a stall's counter, carried by the dock's loaders: scene.js's haul, places/haul.js)
+  const haulTrade = useCallback((t) => view.current?.haul?.(t) ?? false, [view]);
 
   // (whether the ship's in a pocket of space with a way home: looked at as the map comes up and now and then after, since a save,
   // a link or a respawn can put it there with no portal flown; the 'sector' event above says a crossing at once)
@@ -231,9 +276,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       live = false;
     };
   }, [meant, on, status, rt]);
-  useEffect(() => {
-    if (meant && !on) mapProgress(progress.value, progress.step);
-  }, [meant, on, progress.value, progress.step]);
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
@@ -281,13 +323,16 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     handle.current = {
       live: on,
       dive: (id) => view.current?.dive?.(id) ?? 0,
+      shipDress: () => view.current?.shipDress?.() ?? null, // (what the ship was dressed from: the entry cutscene dresses it the same)
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
-      travel: (id, d) => view.current?.travel?.(id, d) ?? false,
+      travel: (id, d, o) => view.current?.travel?.(id, d, o) ?? false,
       useAid: (good) => view.current?.useAid?.(good) ?? null, // (a fight's aid from the hold: the Cargo tab's, scene.js's handle)
       moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,
       crossNow: () => view.current?.crossNow?.(),
+      crossHold: () => view.current?.crossHold?.(), // (the page's overlay has the portal jump: the map waits on its flash)
+      leave: () => view.current?.leave?.() ?? false, // (the menu's Leave the station: places/dockScene.js's leave())
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
       seat: () => view.current?.seat?.(),
       portalGun: () => view.current?.portalGun?.(),
@@ -314,11 +359,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   };
 
   // the touch buttons (FlightHud's grid: the held ones keep the finger till it lifts, so a thumb that drifts off doesn't let go)
+  // (in a station there's no gun, and the view is your own eyes: the scene's swap() there)
   const buttons = {
-    fire: (x) => view.current?.fire?.(x),
+    fire: inStation ? null : (x) => view.current?.fire?.(x),
     boost: (x) => view.current?.boost?.(x),
     climb: (x) => view.current?.climb?.(x),
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
+    viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),
   };
   let jump = null;
@@ -330,35 +377,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const refit = () => view.current?.refit?.(); // (the grid's size changed: the scene measures the open map again)
 
   return (
-    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined}>
+    <WorldHost world={{ host }} className="universe-map" data-ship={ship || undefined} data-foot={onFoot || undefined} data-station={inStation || undefined} data-home={(inStation && Boolean(homeIn)) || undefined}>
       {meant ? (
         <>
-          {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame) */}
-          {/* (drawn, the bar runs on to the end as the veil fades, by its own
-              transition: the map comes in a step or two before the last of the
-              prepare's, and the bar stood at 32 or 45% as it went) */}
-          {/* (with a ship: whose it is, pictured (the flight menu's portrait, on black: universe.css), the wait's
-              stages, and the keys for the first minute, read while there's nothing else to do) */}
-          <LoadingVeil
-            className="universe-loading"
-            shown={!on}
-            progress={on ? 1 : progress.value}
-            step={progress.step}
-            title="Charting the universe"
-            kicker={flier ? `${flier.ship} · ${flier.label}` : ''}
-            art={flier ? <img className="universe-loading-ship" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" decoding="async" /> : null}
-            stages={loadStages(Boolean(flier))}
-            hint={
-              flier ? (
-                <>
-                  <span className="universe-loading-keys">
-                    <kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle · arrows steer · <kbd className="hud-cap">M</kbd> the map · <kbd className="hud-cap">Esc</kbd> the menu
-                  </span>
-                  <span className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</span>
-                </>
-              ) : null
-            }
-          />
+          {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
+              drawn, the bar runs on to the end as the veil fades, by its own transition. The chart is of where the ship is
+              going, how far along under it; with a ship, a brief beside them: UniverseLoading.jsx) */}
+          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>
@@ -426,9 +451,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <SurveyRadar pulse={scanPulse} cooling={scannerCooling} onScan={() => view.current?.scan?.()} onCourse={(id) => view.current?.travel?.(id)} onDismiss={() => setScanPulse(null)} />
                 )}
                 // (a touch screen's powers and abilities are round buttons in the thumbs' grid)
-                powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} />}
+                powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} planet />}
                 // (on foot: your crew member's two abilities, G and V; the scene writes their names and cooldowns)
-                row={onFoot && !touch && <Abilities slots={FOOT_ABILITIES} />}
+                row={onFoot && !inStation && !touch && <Abilities slots={FOOT_ABILITIES} />}
                 overlay={
                   <div ref={siegeEl} className="universe-siege" role="status">
                     <b>The Citadel</b>
@@ -464,8 +489,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 onThumbsFit={refit}
                 thumbs={
                   <>
-                    {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} />}
-                    {onFoot && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
+                    {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
+                    {onFoot && !inStation && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>
                         Board
@@ -479,6 +504,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </>
                 }
               />
+              {/* on a crewmate's guns: the gunner's own first-person HUD, and the pilot's line about theirs (the scene writes it: ride/) */}
+              {!onFoot && <GunnerHud hudRef={gunner} />}
               {/* the hold: how full, the last thing taken aboard, a word near full (the scene writes it: cargo/) */}
               {!onFoot && (
                 <div ref={cargoEl} className="universe-cargo hud-glass" data-quiet={quiet || undefined} hidden>
@@ -499,22 +526,56 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </button>
                 </div>
               )}
+              {/* the planet power's attack sight: B (or its tile) opens it, B again or Fire uses it (the scene writes it: cataclysm/sight.js) */}
+              {!onFoot && <AttackSight ship={ship} reduced={reduced} rootRef={sightEl} onFire={() => view.current?.power?.('planet')} onCancel={() => view.current?.closeSight?.()} />}
               {arrive && (
                 <div className="universe-arrive" key={arrive.at} role="status">
                   <p className="universe-arrive-title">{arrive.title}</p>
                   {arrive.sub && <p className="universe-arrive-sub">{arrive.sub}</p>}
                 </div>
               )}
-              {onFoot && looking?.mode === 'lock' && !looking.locked && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && (
-                <p className="universe-hint">
-                  <span className="universe-hint-keys">
-                    {/* the four that matter on foot; the guide has the rest */}
-                    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>F</kbd> fire, <kbd>G</kbd> <kbd>V</kbd> your abilities (<kbd>G</kbd> at the ship, back in), <kbd>Enter</kbd> into the world
-                    <GuideCue />
-                  </span>
-                  <span className="universe-hint-touch">Drag to walk, Fire to shoot, the two round buttons your abilities, Board to get back in, Enter to go into the world<GuideCue touch /></span>
-                </p>
+              {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
+              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
+              {homeWay && !onFoot && (
+                <Suspense fallback={null}>
+                  <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />
+                </Suspense>
+              )}
+              {homeBay && !homeWay && !onFoot && (
+                <Suspense fallback={null}>
+                  <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} landing={homeBay.landing} />
+                </Suspense>
+              )}
+              {homeIn && inStation && !homeCard && !homeIn.stepping && (
+                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
+                  <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
+                  <kbd className="universe-wayin-key" aria-hidden="true">
+                    R
+                  </kbd>
+                </button>
+              )}
+              {homeCard && inStation && (
+                <Suspense fallback={null}>
+                  <HomeCard
+                    card={homeCard}
+                    hands={pad ? 'pad' : touch ? 'touch' : 'keys'}
+                    onClose={closeHomeCard}
+                    onScreen={() => {
+                      setHomeCard(null);
+                      // (the walk let go first: the scene frozen under the card can't start one)
+                      setTimeout(() => view.current?.homePage?.(), 0);
+                    }}
+                    onPage={(href) => {
+                      setHomeCard(null);
+                      navigate(href, { state: { from: 'universe' } });
+                    }}
+                  />
+                </Suspense>
+              )}
+              {stall && inStation && (
+                <Suspense fallback={null}>
+                  <StallDialog stall={stall} crew={ship} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onClose={closeStall} onTrade={haulTrade} />
+                </Suspense>
               )}
             </>
           )}

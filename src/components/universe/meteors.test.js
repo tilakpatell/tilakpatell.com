@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createMeteors, stormPlan } from './meteors';
+import { METEOR_SIZE, createMeteors, stormPlan } from './meteors';
+import { ROCK_SCALE } from './scale';
+
+// (how far a storm scatters its rocks across its lane and up from it: four and three, grown by ROCK_SCALE)
+const ACROSS = 4 * ROCK_SCALE;
+const UP = 3 * ROCK_SCALE;
 
 const seeded = (seed = 1) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -19,15 +24,17 @@ describe('a meteor storm', () => {
       // along the lane's first stretch, scattered a little across and up
       expect(r.at[0]).toBeGreaterThanOrEqual(-70 - 4);
       expect(r.at[0]).toBeLessThanOrEqual(-70 + 40 + 4);
-      expect(Math.abs(r.at[2] - 60)).toBeLessThanOrEqual(4);
-      expect(Math.abs(r.at[1] - 2)).toBeLessThanOrEqual(3);
+      expect(Math.abs(r.at[2] - 60)).toBeLessThanOrEqual(ACROSS);
+      expect(Math.abs(r.at[1] - 2)).toBeLessThanOrEqual(UP);
       // moving the lane's way, 12 to 16 a second
       const speed = Math.hypot(...r.vel);
       expect(speed).toBeGreaterThanOrEqual(12);
       expect(speed).toBeLessThanOrEqual(16);
       expect(r.vel[0] / speed).toBeGreaterThan(0.99);
-      expect(r.size).toBeGreaterThanOrEqual(0.25);
-      expect(r.size).toBeLessThanOrEqual(0.7);
+      // (each rock grown against the ship as the home belt’s are: 0.25 to 0.7 till then)
+      expect(METEOR_SIZE).toEqual([0.25 * ROCK_SCALE, 0.7 * ROCK_SCALE]);
+      expect(r.size).toBeGreaterThanOrEqual(METEOR_SIZE[0]);
+      expect(r.size).toBeLessThanOrEqual(METEOR_SIZE[1]);
     }
     for (const a of rocks) for (const b of rocks) if (a !== b) expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2])).toBeGreaterThan(a.size + b.size);
   });
@@ -86,7 +93,7 @@ describe('a shower along a lane it’s handed, in ice', () => {
     for (const r of m.targets) {
       expect(r.at.x).toBeGreaterThanOrEqual(5000 - 4);
       expect(r.at.x).toBeLessThanOrEqual(5000 + 40 + 4);
-      expect(Math.abs(r.at.z + 2000)).toBeLessThanOrEqual(4);
+      expect(Math.abs(r.at.z + 2000)).toBeLessThanOrEqual(ACROSS);
       expect(r.vel.x).toBeGreaterThan(0);
     }
     const ice = shown(parent, 'meteors ice');
@@ -145,5 +152,64 @@ describe('the ice at rest', () => {
     m.storm(ship, seeded(3), []);
     expect(ice.visible).toBe(false);
     m.dispose();
+  });
+});
+
+describe('rocks near an open rift', () => {
+  const mouth = [0, 0, 0];
+  const axis = [0, 0, 1];
+  const fly = (m, secs, open = 1) => {
+    const gone = [];
+    for (let i = 0; i < secs * 60; i++) {
+      gone.push(...m.well(mouth, axis, 4, open, 1 / 60));
+      m.update(1 / 60, null);
+    }
+    return gone;
+  };
+
+  it('puts the rocks it’s handed where it’s told, as many as it holds', () => {
+    const m = createMeteors(new THREE.Group(), { small: true });
+    const ids = m.add(Array.from({ length: 30 }, (_, i) => ({ at: [i, 0, 20], vel: [0, 0, 0], size: 0.5 })), { damage: 3 });
+    expect(ids).toHaveLength(16);
+    expect(m.count).toBe(16);
+    expect(m.targets[3].at.toArray()).toEqual([3, 0, 20]);
+    expect(m.targets[3].damage).toBe(3);
+  });
+
+  it('draws them in and swallows them, drawn out along their fall as they speed', () => {
+    const m = createMeteors(new THREE.Group());
+    m.add([
+      { at: [20, 0, 0], vel: [0, 0, 0], size: 0.5 },
+      { at: [-12, 9, 0], vel: [0, 6, 0], size: 0.3 },
+      { at: [500, 0, 0], vel: [0, 0, 0], size: 0.5 },
+    ]);
+    let stretched = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      m.well(mouth, axis, 4, 1, 1 / 60);
+      for (const r of m.targets) stretched = Math.max(stretched, r.stretch ?? 0);
+      m.update(1 / 60, null);
+    }
+    expect(stretched).toBeGreaterThan(1);
+    // (the one out of its reach is left alone, and not drawn out)
+    expect(m.count).toBe(1);
+    expect(m.targets[0].at.x).toBe(500);
+    expect(m.targets[0].stretch).toBe(0);
+  });
+
+  it('says which it swallowed, and where, and leaves them be while it is shut', () => {
+    const m = createMeteors(new THREE.Group());
+    const [id] = m.add([{ at: [10, 0, 0], vel: [0, 0, 0], size: 0.4 }]);
+    expect(fly(m, 2, 0)).toHaveLength(0);
+    const gone = fly(m, 6);
+    expect(gone.map((g) => g.id)).toEqual([id]);
+    expect(Math.hypot(...gone[0].at.toArray())).toBeLessThan(2);
+  });
+
+  it('gives up one it’s asked for, once', () => {
+    const m = createMeteors(new THREE.Group());
+    const [id] = m.add([{ at: [10, 2, 0], vel: [0, 0, 0], size: 2 }]);
+    expect(m.take(id)).toEqual({ at: new THREE.Vector3(10, 2, 0), size: 2 });
+    expect(m.take(id)).toBeNull();
+    expect(m.count).toBe(0);
   });
 });

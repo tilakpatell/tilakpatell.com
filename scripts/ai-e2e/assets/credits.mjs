@@ -9,7 +9,7 @@
 //   src/data/modelCredits.json       "<name>": its `file`, else /models/sketchfab/<name>.glb; or its
 //                                     `paths` (a level pack credited whole: everything under those folders)
 //   public/models/<dir>/credits.json "<name>": the cast's name for a model in that folder
-//                                     (civA → civ-a.glb, omni → omni-man.glb: src/components/invincible/cast.js)
+//                                     (civA → civ-a.glb, omni → omni-man.glb)
 //
 // A model's cuts are credited with it: <name>.hq.glb, <name>.lo.glb, <name>.ultra.glb and the
 // galaxy surfaces' far-off <name>.lod1.glb, and

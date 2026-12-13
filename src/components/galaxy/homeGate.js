@@ -14,6 +14,13 @@
 //   the moment round the planet and clear of everything solid there; with no
 //   `seen`, or no room in view, round from the system's own bearing (the
 //   same every time)
+// gateBehind(ship, solids) → [x, y, z] | null: where it hangs when you came
+//   out of it (the crossing in from the universe map, lib/emerge.js): straight
+//   behind the ship ({ x, y, z, heading, pitch }) along its tail, GATE_BEHIND.dist
+//   off, so the ship has just burst out of its mouth and the chase camera starts
+//   right by its rim; null where that spot hasn't GATE_BEHIND.clear of room
+//   (gateSpot's room: the gate's reach to anything solid's), so the scene hangs
+//   it in view instead
 // gateSolid(at) → the scene's solid for it (space.js's shape: a goal, not solid, flown `into`)
 // intoGate(gate, ship) → { x, y, z, heading }: where the autopilot takes you: its middle
 // throughGate(a, b, gate) → whether the step from a to b ({ x, y, z }) went into its mouth
@@ -148,6 +155,22 @@ export function gateSpot(sys, solids = [], seen = null) {
     }
   }
   return best.at;
+}
+
+// come out of it: how far behind the ship its middle hangs (just past its
+// mouth's ball, HOME_GATE.r × mouth, 14.8: flying on takes you away from it,
+// not through it, and the chase camera, 1.1 to 1.5 behind the ship, starts
+// right by its rim), and the least room it needs there (less than SPOT.clear:
+// where you came out is fixed, and the nearest planet's moment is 57 clear of
+// it at worst, Alderaan's)
+export const GATE_BEHIND = Object.freeze({ dist: 16.5, clear: 20 });
+
+export function gateBehind(ship, solids = []) {
+  // (the tail: universe/ship.js's noseOf, written out so this file imports nothing, turned round)
+  const p = ship.pitch || 0;
+  const n = [-Math.sin(ship.heading) * Math.cos(p), Math.sin(p), -Math.cos(ship.heading) * Math.cos(p)];
+  const at = [ship.x - n[0] * GATE_BEHIND.dist, ship.y - n[1] * GATE_BEHIND.dist, ship.z - n[2] * GATE_BEHIND.dist];
+  return roomAt(at[0], at[1], at[2], solids) >= GATE_BEHIND.clear ? at : null;
 }
 
 // (r: not solid, flown through; `into`: the autopilot goes to its middle, not to a park beside it)

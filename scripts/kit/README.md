@@ -44,16 +44,6 @@ npx vitest run scripts/kit scripts/kit-check.test.mjs      # the pure half, the 
   them (`kits()` in `scripts/credits.mjs`) into one line of CREDITS.md's
   CC0 section: Quaternius, each pack and its model count.
 
-## The city's bays
-
-`node scripts/kit/bays.mjs` bakes the Invincible city's walls
-(`src/components/invincible/world/bays.js`): each bay a 4 m by 3 m storey of
-the Downtown City MegaKit's brick, trim or metal modules, pictured face-on
-in headless Chromium (three and the GLBs served from disk, no dev server)
-into `public/kit/city/bays.webp` (colour, the glass in the alpha) and
-`bays-n.webp` (the modules' normals). Run it after re-importing the city's
-`brick metal trim cornice` families.
-
 ## FBX packs
 
 `node scripts/kit/fbx.mjs <pack>` turns every `lab/assets/<pack>/FBX/*.fbx`

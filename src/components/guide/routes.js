@@ -17,6 +17,7 @@ export const GUIDES = {
   '/terminal': { title: 'The terminal' },
   '/universe': { title: 'The universe' },
   '/galaxy': { title: 'A galaxy far, far away' },
+  '/curve': { title: 'The Central Finite Curve', nudge: true },
   '/galaxy/surface': { title: 'Down on the surface', nudge: true },
   '/galaxy/mission': { title: 'Mission briefing' },
   '/deathstar': { title: 'The Death Star', nudge: true },

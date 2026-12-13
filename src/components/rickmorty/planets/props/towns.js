@@ -3,11 +3,10 @@
 // city's walls and towers and the men's fighting pit on Gazorpazorp, Gear
 // World's cog-faced towers and its oil canals, Pluto's mine mouths and the
 // king's rally stage, the snakes' domes, tunnels and launch gantry, the
-// Purge Planet's huts and lighthouse, and Cronenberg World's broken houses
-// and dead trees. In metres, standing on y = 0, facing +z.
+// Purge Planet's huts and lighthouse, and Cronenberg World's broken houses. In metres, standing on y = 0, facing +z.
 
 import * as THREE from 'three';
-import { ball, box, cyl, dome, part, ring, rockGeometry } from '../../../galaxy/surface/kit';
+import { ball, box, cyl, dome, part, ring } from '../../../galaxy/surface/kit';
 import { rng } from '../../../galaxy/surface/noise';
 
 const { PI, cos, sin } = Math;
@@ -46,25 +45,12 @@ export const PROPS = {
     return { object: k.build(parts, { name: 'womenstower' }), solids: [{ circle: [0, 0, 3.6] }] };
   },
 
-  // the pit where the men fight: a ring of standing boulders round a hollow
-  // of trampled sand, bones at its edge
-  fightpit(k, { r = 12, seed = 3 } = {}) {
-    const rand = rng(seed);
+  // The pit's trampled floor and bones. The site seats scanned boulders
+  // around it, each solid over its own footprint.
+  fightpit(k, { r = 12 } = {}) {
     const parts = [part(new THREE.CircleGeometry(r, 32).rotateX(-PI / 2), { at: [0, 0.03, 0], color: '#a84a30', to: 'sand' })];
-    const solids = [];
-    const n = 11;
-    for (let i = 0; i < n; i++) {
-      // (a gap on its south side: the way in)
-      if (i === 0) continue;
-      const a = (i / n) * PI * 2 + PI / 2;
-      const s = 1.4 + rand() * 1.2;
-      const x = cos(a) * (r + 1);
-      const z = sin(a) * (r + 1);
-      parts.push(part(rockGeometry(seed + i, { sharp: 0.5, flat: 0.3 }).scale(s, s * 1.6, s), { at: [x, s * 0.6, z], color: '#8a3a2a', to: 'rock' }));
-      solids.push({ circle: [x, z, s * 0.9] });
-    }
     for (let i = 0; i < 6; i++) parts.push(part(cyl(0.05, 0.05, 0.7, 6), { at: [cos(i * 1.1) * (r - 1), 0.05, sin(i * 1.1) * (r - 1)], rot: [0, i, PI / 2], color: '#e8e0c8', to: 'paint' }));
-    return { object: k.build(parts, { name: 'fightpit' }), solids };
+    return { object: k.build(parts, { name: 'fightpit' }) };
   },
 
   // a Gear World tower: a brass block with a great cog for a face, turning
@@ -228,18 +214,5 @@ export const PROPS = {
     // (fleshy growth over the rubble: the Cronenberging got in)
     for (let i = 0; i < 4; i++) parts.push(ball(0.6 + rand() * 0.8, [-w / 4 + rand() * 2, 0.3, d / 2 - rand() * 3], [1, 0.6, 1], { color: '#c87a7a', to: 'paint' }, 10));
     return { object: k.build(parts, { name: 'brokenhouse' }), solids: [{ box: [0, 0, w / 2, d / 2] }] };
-  },
-
-  // a dead tree: a grey trunk, a few bare limbs reaching
-  deadtree(k, { h = 7, seed = 9 } = {}) {
-    const rand = rng(seed);
-    const parts = [part(cyl(0.35, 0.18, h, 8), { color: '#5a524a', to: 'bark' })];
-    for (let i = 0; i < 5; i++) {
-      const y = h * (0.4 + rand() * 0.5);
-      const a = rand() * PI * 2;
-      const len = 1.5 + rand() * 2;
-      parts.push(part(cyl(0.12, 0.04, len, 6), { at: [0, y, 0], rot: [0, a, 0.7 + rand() * 0.5], color: '#5a524a', to: 'bark' }));
-    }
-    return { object: k.build(parts, { name: 'deadtree' }), solids: [{ circle: [0, 0, 0.4] }] };
   },
 };

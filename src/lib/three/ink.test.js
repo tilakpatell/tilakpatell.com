@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { inkHull, rimToon, smoothNormals } from './ink';
+import { inkHull, inkReach, rimToon, smoothNormals } from './ink';
 
 const at = (g, i) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, i);
 const ink = (g, i) => new THREE.Vector3().fromBufferAttribute(g.attributes.inkNormal, i);
@@ -79,6 +79,28 @@ describe('inkHull', () => {
     expect(plain.shader.fragmentShader).not.toMatch(/vInkZ < [\d.]+\) discard/);
     expect(near.mat.customProgramCacheKey()).not.toBe(plain.mat.customProgramCacheKey());
   });
+
+  it('sets the line `sink` further from the eye along its line of sight, when asked, so it shows past the outline and not through the front', () => {
+    const compiled = (opts) => {
+      const root = new THREE.Group();
+      root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+      const mat = inkHull(root, 0.01, opts);
+      const shader = { vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader, uniforms: {} };
+      mat.onBeforeCompile(shader);
+      return { mat, shader };
+    };
+    const sunk = compiled({ sink: 0.04 });
+    // (along the view ray, after the push out: the same place on screen, only deeper)
+    const v = sunk.shader.vertexShader;
+    expect(v).toMatch(/mvPosition\.xyz \+= normalize\(mvPosition\.xyz\) \* 0\.0400;/);
+    expect(v.indexOf('normalize(mvPosition.xyz)')).toBeGreaterThan(v.indexOf('mvPosition.xyz += inkN'));
+    expect(v.indexOf('normalize(mvPosition.xyz)')).toBeLessThan(v.indexOf('gl_Position = projectionMatrix * mvPosition;', v.indexOf('mvPosition.xyz += inkN')));
+    // (by default none: every other line stays where it was)
+    const plain = compiled();
+    expect(plain.shader.vertexShader).not.toMatch(/normalize\(mvPosition\.xyz\)/);
+    expect(sunk.mat.customProgramCacheKey()).toContain('sink-0.0400');
+    expect(plain.mat.customProgramCacheKey()).not.toContain('sink');
+  });
 });
 
 describe('rimToon', () => {
@@ -88,3 +110,25 @@ describe('rimToon', () => {
     expect(m.customProgramCacheKey()).toContain('rim');
   });
 });
+
+describe('inkReach', () => {
+  // a line `width` wide at distance d covers width · H / (2 d tan(fov / 2)) pixels of a picture H high
+  const px = (width, d, fov, h) => (width * h) / (2 * d * Math.tan(((fov * Math.PI) / 180) / 2));
+  it('is the distance at which the line is one pixel wide', () => {
+    const d = inkReach(0.01, 55, 720);
+    expect(px(0.01, d, 55, 720)).toBeCloseTo(1, 9);
+    // C-137's line, 1 cm, through its 55° lens: about 6.9 m on a 720-pixel picture, 10.4 on 1080
+    expect(d).toBeCloseTo(6.92, 2);
+    expect(inkReach(0.01, 55, 1080)).toBeCloseTo(10.37, 2);
+  });
+  it('is under a pixel past it, and over before', () => {
+    const d = inkReach(0.01, 55, 1440);
+    expect(px(0.01, d * 1.01, 55, 1440)).toBeLessThan(1);
+    expect(px(0.01, d * 0.99, 55, 1440)).toBeGreaterThan(1);
+  });
+  it('reaches further for a thinner pixel asked for, a taller picture or a narrower lens', () => {
+    expect(inkReach(0.01, 55, 720, 0.5)).toBeCloseTo(2 * inkReach(0.01, 55, 720), 9);
+    expect(inkReach(0.01, 40, 720)).toBeGreaterThan(inkReach(0.01, 55, 720));
+  });
+});
+

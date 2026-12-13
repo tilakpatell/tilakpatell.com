@@ -6,7 +6,7 @@ Under twenty frames a second the runtime holds a frame’s time to its cap (0.05
 
 ## Decision
 
-The fight takes the ship’s clock: `handling.js`’s `fightSteps(dt, k)` gives a frame’s fight as `n` steps of `each` seconds, the wall clock’s time held to STEP.most (0.15 s, at most three steps), each no longer than the ship’s own step. A frame the device kept up with is one step of its own time, the same number, so a full-speed frame is as it was, to the byte. The scene runs the hunters, the wing (`helpFrom`), your bolts and missiles and a power’s bolts that many times; `events/playFar.js` runs the skirmish, and a battle’s second fight, the same. The models are placed only on a frame’s last step (`hunters.js`’s, `wingmen.js`’s and `skirmishes.js`’s `draw`), so the steps between cost only the rules. The rest of the frame (the director, the law, the set pieces, the clock they keep) stays on the frame’s time. The galaxy is left as it was: importing `handling.js` there would be one cross-area import over the health budget.
+The fight takes the ship’s clock: `handling.js`’s `fightSteps(dt, k)` gives a frame’s fight as `n` steps of `each` seconds, the wall clock’s time held to STEP.most (0.15 s, at most three steps), each no longer than the ship’s own step. A frame the device kept up with is one step of its own time, the same number, so a full-speed frame is as it was, to the byte. The scene runs the hunters, the wing (`helpFrom`), your bolts and missiles and a power’s bolts that many times; `events/playFar.js` runs the skirmish, and a battle’s second fight, the same. The models are placed only on a frame’s last step (`hunters.js`’s, `wingmen.js`’s and `skirmishes.js`’s `draw`), so the steps between cost only the rules. The rest of the frame (the director, the law, the set pieces, the clock they keep) stays on the frame’s time. The galaxy, which since flies on the universe’s rig (`universe/shared/rig.js`) and keeps the ship’s catch-up through it, steps its hunters, its escort, your bolts and heavy rounds the same way, `fightSteps` lent through the rig.
 
 ## Consequences
 
@@ -14,4 +14,4 @@ At 15 and 10 a second the hunters fly 0.998 and 0.996 of their pace a wall secon
 
 ## Revisit when
 
-A fight’s rules grow costly enough that three steps a frame weigh on a slow device (cap the fight at two), the boundary budget makes room for the galaxy’s catch-up, or the director’s own clock is to keep the wall clock too.
+A fight’s rules grow costly enough that three steps a frame weigh on a slow device (cap the fight at two), or the director’s own clock is to keep the wall clock too.

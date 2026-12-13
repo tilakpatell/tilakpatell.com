@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../cast';
-import { buildLayout } from '../layout';
+import { buildLayout } from '../../../../../lib/rooms/layout';
 import { STATIONS } from '../stations';
 import { garrison } from './garrison';
 

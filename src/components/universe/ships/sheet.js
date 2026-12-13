@@ -61,7 +61,7 @@ const typeList = (types) => {
   const names = types.map((t) => STATION_TYPES[t].name.toLowerCase());
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
 };
-const whereOf = (id) => {
+export const whereOf = (id) => {
   const g = GOODS[id];
   if (g?.rare) return `found ${g.pure ? PURE_FROM : RARE_FROM} or more sectors out`;
   const r = makerOf(id);

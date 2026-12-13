@@ -15,7 +15,7 @@ import { newCurfew, step as stepCurfew } from '../rules/curfew';
 const HEARD = 'Somewhere close, a shuffle quickens: Filch has heard something.';
 const LED = 8; // s you’re in someone’s charge after being caught (the room you’re sent to loads in that time)
 
-export function createCurfew({ tell = () => {}, onCaught = () => {} } = {}) {
+export function createCurfew({ tell = () => {}, onCaught = () => {}, attitude } = {}) {
   let state = newCurfew();
   let shown = 0; // the eye as the page last had it (0 shut … 1 wide), stepped so it isn’t told every frame
   let led = 0; // s of being walked back to bed: nobody catches you twice on the way
@@ -26,7 +26,7 @@ export function createCurfew({ tell = () => {}, onCaught = () => {} } = {}) {
         led = Math.max(0, led - dt);
         return;
       }
-      const r = stepCurfew(state, { hour, dt, player, figures, house });
+      const r = stepCurfew(state, { hour, dt, player, figures, house, attitude });
       state = r.state;
       for (const e of r.events) {
         if (e.type === 'peeves') tell('line', { name: 'Peeves', text: e.line });

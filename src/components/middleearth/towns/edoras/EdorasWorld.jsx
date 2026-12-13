@@ -1,3 +1,4 @@
+import { useChapterConversation } from '../useChapterConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../../Achievements';
 import { audioContext } from '../../../../lib/audio';
@@ -200,6 +201,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
+  const [chapterPad, socialHint] = useChapterConversation(live, list, QUESTS);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   const placeAir = useCallback(() => {
     const s = sim.current;
@@ -553,11 +555,11 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = readPad();
+    const rawPad = readPad();
+    const pad = chapterPad(rawPad, a, s, p.next, say);
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
-    s.padBefore = pad ?? {};
-    if (pad && s.talk && pressed('a')) talkOnward(0);
+    s.padBefore = rawPad ?? {};
 
     // walking: the hill, the hall (and the brawl in it)
     if ((s.mode === 'walk' || s.mode === 'brawl') && (s.zone === 'hill' || s.zone === 'hall') && !s.busy) {
@@ -814,6 +816,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         </h1>
       )}
 
+      {socialHint && !toast && <p className="shire-toast">{socialHint}</p>}
       {toast && (
         <p className="shire-toast" data-bad={toast.bad || undefined} role="status" key={toast.at}>
           {toast.text}

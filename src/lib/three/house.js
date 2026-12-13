@@ -288,7 +288,11 @@ export function shadowFor(mood) {
 // light (or the ambient where there's no sky),
 // recomputed when the sky light changes; `{ adopt: true }` also takes on
 // whatever has come into the scene since. Call follow() after the world
-// sets its lights (once a frame, or when they change).
+// sets its lights (once a frame, or when they change). shade(colour) pins a
+// world's own shadow colour, which follow() then leaves be, and shade(null)
+// hands it back to the sky (a look given with a `shadow` starts pinned): a
+// bright sky's own shade can come out near white, and lift every shadow
+// back up to the sunlit ground round it.
 export function houseOn({ renderer, scene, sun = null, hemi = null, ambient = null, env = null, keepExposure = false, toneMap = true, look = {} }) {
   const house = createHouse(look);
   if (toneMap) {
@@ -304,6 +308,14 @@ export function houseOn({ renderer, scene, sun = null, hemi = null, ambient = nu
   // it again, mid-frame)
   guardOf(renderer)?.adopt(scene, (object) => house.adopt(object));
   const seen = { hex: -1, k: -1 };
+  let pinned = look.shadow ?? null;
+  house.shade = (colour = null) => {
+    pinned = colour;
+    if (colour != null) house.set({ shadow: colour });
+    // (handed back: the sky's shade is worked out again at the next follow())
+    seen.hex = -1;
+    seen.k = -1;
+  };
   // (an HDR environment: its mean radiance, measured again whenever its
   // picture is swapped for another)
   const envLight = env ? { level: null, intensity: 1, of: null } : null;
@@ -317,7 +329,9 @@ export function houseOn({ renderer, scene, sun = null, hemi = null, ambient = nu
       envLight.intensity = typeof env.intensity === 'function' ? env.intensity() : (env.intensity ?? 1);
     }
     house.light({ sun, hemi, ambient, env: envLight });
-    if (envLight?.level) {
+    if (pinned != null) {
+      // (the world's own shade, left as it set it)
+    } else if (envLight?.level) {
       // (lit mostly by its environment: the shade's hue is the environment's)
       if (envLight.intensity !== seen.k) {
         seen.k = envLight.intensity;

@@ -49,6 +49,16 @@ describe('the ship contact collector', () => {
     expect(hits.sweep(...way(0, -1, 6), 1 / 60, 0).outcome.kind).toBe('ram');
   });
 
+  it('closes at your slide’s speed too: a sideways slide into a foe is a ram, as a planet counts it', () => {
+    // (nose along −z at no speed, sliding +x at 8 a second: the way the frame went is the slide)
+    const slide = { heading: 0, pitch: 0, speed: 0, vy: 0, slip: [8, 0, 0] };
+    const f = body('f', 0, { at: { x: 0.1, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } });
+    const hits = createShipHits({ sources: [() => [f]] });
+    const h = hits.sweep({ ...slide, x: -0.2, y: 0, z: 0 }, { ...slide, x: -0.06, y: 0, z: 0 }, 1 / 60, 0);
+    expect(h.into).toBeCloseTo(8, 5);
+    expect(h.outcome.kind).toBe('ram');
+  });
+
   it('knocks the other ship away from you, along the contact, by the law’s shove', () => {
     const f = body('f', -0.5, { vel: { x: 0, y: 0, z: 2 } });
     const hits = createShipHits({ sources: [() => [f]] });

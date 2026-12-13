@@ -5,6 +5,8 @@
 //     moon: { phase, el }, stars, pall: { amount, from }, exposure, murk }
 //   LIGHTS: { [stage]: { start, end } }, eased from one to the other by
 //     smoothstep over the stage’s length
+//   mixLight(a, b, k) → a light k of the way from a to b (the sun the short
+//     way round): module.js crosses a seam over with it
 //   keyLight(light) → { dir: [x, y, z], colour, intensity, moon }: the one light
 //     that casts, the sun by day and the moon by night (cold, as bright as its
 //     phase, none under a storm or the pall), so a night reads by moonlight
@@ -111,6 +113,22 @@ export function light(stages, s) {
     pall: { amount: mix(a.pall.amount, b.pall.amount, k), from: mix3(a.pall.from, b.pall.from, k) },
     exposure: mix(a.exposure, b.exposure, k),
     murk: w,
+  };
+}
+
+// (the stages hand over in the sun’s colour alone: where days pass between two, the rest was cut at the seam,
+// night to noon in a frame, with only a small card to say so)
+export function mixLight(a, b, k) {
+  const turn = Math.atan2(Math.sin(b.sun.az - a.sun.az), Math.cos(b.sun.az - a.sun.az));
+  return {
+    sun: { az: a.sun.az + turn * k, el: mix(a.sun.el, b.sun.el, k), colour: mix3(a.sun.colour, b.sun.colour, k) },
+    ambient: mix(a.ambient, b.ambient, k),
+    fog: { colour: mix3(a.fog.colour, b.fog.colour, k), density: mix(a.fog.density, b.fog.density, k) },
+    moon: { phase: mix(a.moon.phase, b.moon.phase, k), el: mix(a.moon.el, b.moon.el, k) },
+    stars: mix(a.stars, b.stars, k),
+    pall: { amount: mix(a.pall.amount, b.pall.amount, k), from: mix3(a.pall.from, b.pall.from, k) },
+    exposure: mix(a.exposure, b.exposure, k),
+    murk: mix(a.murk ?? 0, b.murk ?? 0, k),
   };
 }
 

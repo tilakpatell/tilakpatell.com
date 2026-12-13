@@ -10,10 +10,11 @@
 //     point: () → a point { x, y, z } (the scene's THREE.Vector3, so its hit
 //       tests get what they always did); made here, once, and never after
 //     bolts: the slots, { on, at, from, v, life, punch, damage, heavy, warPunch,
-//       heading, pitch, scale, fresh } (fresh: true till the scene has turned and
+//       heading, pitch, scale, look, fresh } (fresh: true till the scene has turned and
 //       sized the mesh it draws the slot with)
-//     fire(at, dirs, speed, { life, punch, damage, heavy = false, scale }): a bolt
-//       along each unit direction, from a copy of at (a full pool takes slot 0)
+//     fire(at, dirs, speed, { life, punch, damage, heavy = false, scale, look }): a bolt
+//       along each unit direction, from a copy of at (a full pool takes slot 0);
+//       `look` is what the scene draws it as (universe/shotLooks.js's), or null
 //     step(dt, sources) → any still in flight: each bolt on by v·dt, offered to
 //       the sources in order till one takes it
 //     strike(from, to, shot, sources) → what took it, or null: one shot's
@@ -117,7 +118,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export function createGuns({ count = 40, point }) {
   const bolts = [];
-  for (let i = 0; i < count; i++) bolts.push({ on: false, at: point(), from: point(), v: [0, 0, 0], life: 0, punch: 1, damage: undefined, heavy: false, warPunch: 1, heading: 0, pitch: 0, scale: 1, fresh: false });
+  for (let i = 0; i < count; i++) bolts.push({ on: false, at: point(), from: point(), v: [0, 0, 0], life: 0, punch: 1, damage: undefined, heavy: false, warPunch: 1, heading: 0, pitch: 0, scale: 1, look: null, fresh: false });
   // (strike's segment and shot, kept)
   const sFrom = point();
   const sTo = point();
@@ -128,7 +129,7 @@ export function createGuns({ count = 40, point }) {
   };
   return {
     bolts,
-    fire(at, dirs, speed, { life, punch, damage, heavy = false, scale }) {
+    fire(at, dirs, speed, { life, punch, damage, heavy = false, scale, look = null }) {
       for (let i = 0; i < dirs.length; i++) {
         const d = dirs[i];
         const b = free();
@@ -146,6 +147,7 @@ export function createGuns({ count = 40, point }) {
         b.heavy = heavy;
         b.warPunch = punch;
         b.scale = scale;
+        b.look = look;
         // (targeting.js's aimAngles, without its arrays: the same to the bit)
         const l = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1;
         b.heading = Math.atan2(-(d[0] / l), -(d[2] / l));

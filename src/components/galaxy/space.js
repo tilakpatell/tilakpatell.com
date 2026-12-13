@@ -28,10 +28,11 @@
 // took twelve seconds at the boost, like glue.
 //
 // EDGE, CEILING, PULSE, WIDE; FAR (the camera's far plane, for all of it in view)
-// makeSpace(solids) → { edge, ceilingAt, openness, driveAt, driveAlong, wideAlong, overdriveAt, homeAt, boostAt, brakeAt, coastAt, solids, goals }
-// solids: [{ id, at: [x, y, z], r, reach, band?, swallow? }]: what the ship
-// bumps into (the planet, its moons, the Death Star, the big rocks…); the
-// ones with `goal` are somewhere the autopilot can take you.
+// makeSpace(solids) → { edge, pulse, ceilingAt, openness, driveAt, driveAlong, wideAlong, overdriveAt, homeAt, boostAt, brakeAt, coastAt, solids, goals }
+// solids: [{ id, at: [x, y, z], r, reach, band?, swallow?, drive? }]: what the
+// ship bumps into (the planet, its moons, the Death Star, the big rocks, a
+// black hole…); the ones with `goal` are somewhere the autopilot can take
+// you; `drive`, where one closes the drive if not its reach (a black hole's).
 
 import { OVERDRIVE, SHIP, headingTo } from '../universe/ship';
 import { gapAlong } from '../universe/deep';
@@ -61,8 +62,9 @@ export function makeSpace(solids, { edge = EDGE, ceiling = CEILING } = {}) {
   const big = solids.filter((o) => o.r >= 1.5 || o.goal);
   // how open it is at (x, y, z) going the way `f` points (a unit vector;
   // none: as it would be going straight at the nearest thing)
-  // (a planet closes it from just over its surface, the rest from their reach)
-  const edgeOf = (o) => (o.planet ? o.r * (1 + AIR) : (o.reach ?? o.r));
+  // (a planet closes it from just over its surface, a black hole from a little past its point of no return,
+  // its `drive`, as the map's Maw does: holes.js; the rest from their reach)
+  const edgeOf = (o) => o.drive ?? (o.planet ? o.r * (1 + AIR) : (o.reach ?? o.r));
   const driveAlong = (x, y, z, f = null) => {
     let gap = Infinity;
     for (const o of big) gap = Math.min(gap, gapAlong(x, y, z, f, o.at, edgeOf(o)));
@@ -78,6 +80,7 @@ export function makeSpace(solids, { edge = EDGE, ceiling = CEILING } = {}) {
   const overdriveAt = (x, y, z, f = null) => 1 + (OVERDRIVE - 1) * wideAlong(x, y, z, f);
   return {
     edge,
+    pulse: PULSE, // (the drive's top out in the open: step()'s pulse drive gets up to it, and drops out of super speed past it, as the universe map's does to its own; a tier's pulse drive is times this, ship.js's pulsedSpace)
     ceilingAt: () => ceiling,
     openness,
     driveAt: openness, // (how far the sublight drive's open: all of how open it is)

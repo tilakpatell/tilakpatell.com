@@ -107,6 +107,15 @@ export const DISHES = {
   andhra_meals: { name: 'Andhra meals', te: 'ఆంధ్రా భోజనం', price: 180, kind: 'meal', station: 'stove', serve: 'leaf', sides: ['pappu', 'sambar', 'rasam', 'gongura', 'avakaya', 'curd', 'appadam'], rank: 5, secs: 70 },
   curd_rice: { name: 'Curd rice', te: 'పెరుగన్నం', price: 80, kind: 'meal', station: 'stove', serve: 'plate', sides: ['avakaya'], rank: 5, secs: 30 },
   biryani: { name: 'Hyderabadi chicken biryani', te: 'హైదరాబాదీ బిర్యానీ', price: 280, kind: 'meal', station: 'stove', serve: 'plate', sides: ['salan', 'raita'], rank: 6, secs: 45 },
+  // the curries and rice of an Andhra and Telangana home, each with its rice (pulihora is its own)
+  tomato_pappu: { name: 'Tomato pappu', te: 'టమాటా పప్పు', price: 110, kind: 'meal', station: 'stove', serve: 'plate', sides: ['avakaya', 'appadam'], rank: 2, secs: 45 },
+  pulihora: { name: 'Pulihora', te: 'పులిహోర', price: 90, kind: 'meal', station: 'stove', serve: 'plate', sides: ['appadam'], rank: 3, secs: 35 },
+  bendakaya_fry: { name: 'Bendakaya fry', te: 'బెండకాయ వేపుడు', price: 120, kind: 'meal', station: 'stove', serve: 'plate', sides: ['rasam'], rank: 3, secs: 40 },
+  gutti_vankaya: { name: 'Gutti vankaya kura', te: 'గుత్తి వంకాయ కూర', price: 160, kind: 'meal', station: 'stove', serve: 'plate', sides: ['pappu', 'curd'], rank: 4, secs: 55 },
+  kodi_kura: { name: 'Andhra kodi kura', te: 'ఆంధ్రా కోడి కూర', price: 240, kind: 'meal', station: 'stove', serve: 'plate', sides: ['rasam'], rank: 5, secs: 55 },
+  chepala_pulusu: { name: 'Chepala pulusu', te: 'చేపల పులుసు', price: 260, kind: 'meal', station: 'stove', serve: 'plate', sides: ['appadam'], rank: 5, secs: 55 },
+  gongura_mutton: { name: 'Gongura mutton', te: 'గోంగూర మటన్', price: 320, kind: 'meal', station: 'stove', serve: 'plate', sides: ['curd'], rank: 6, secs: 65 },
+  royyala_iguru: { name: 'Royyala iguru', te: 'రొయ్యల ఇగురు', price: 300, kind: 'meal', station: 'stove', serve: 'plate', sides: ['rasam'], rank: 6, secs: 45 },
   // ── the coffee counter ──
   filter_coffee: { name: 'Filter coffee', te: 'ఫిల్టర్ కాఫీ', price: 40, kind: 'drink', station: 'coffee', serve: 'tumbler', sides: [], rank: 0, secs: 20 },
   irani_chai: { name: 'Irani chai', te: 'ఇరానీ చాయ్', price: 40, kind: 'drink', station: 'coffee', serve: 'tumbler', sides: [], rank: 4, secs: 20 },
@@ -163,11 +172,11 @@ for (const [id, d] of Object.entries(DECOR)) d.id = id;
 export const RANKS = [
   { name: 'Helper', te: 'సహాయకుడు', points: 0, dishes: ['plain_dosa', 'masala_dosa', 'idli', 'medu_vada', 'filter_coffee'], decor: [] },
   { name: 'Server', te: 'సర్వర్', points: 150, dishes: ['ghee_karam_dosa', 'podi_dosa', 'punugulu'], decor: ['torans'] },
-  { name: 'Tawa hand', te: 'పెనం మనిషి', points: 400, dishes: ['pesarattu', 'upma', 'onion_uttapam'], decor: ['brass_lamp'] },
-  { name: 'Fry master', te: 'వేపుడు మాస్టర్', points: 800, dishes: ['mla_pesarattu', 'mirchi_bajji', 'pongal'], decor: ['film_posters'] },
-  { name: 'Head cook', te: 'ప్రధాన వంటవాడు', points: 1300, dishes: ['poori', 'onion_rava_dosa', 'irani_chai'], decor: ['neon_sign'] },
-  { name: 'Kitchen boss', te: 'వంటింటి బాస్', points: 1900, dishes: ['andhra_meals', 'curd_rice'], decor: ['marigolds'] },
-  { name: 'Biryani ustad', te: 'బిర్యానీ ఉస్తాద్', points: 2700, dishes: ['biryani'], decor: ['big_board', 'tv'] },
+  { name: 'Tawa hand', te: 'పెనం మనిషి', points: 400, dishes: ['pesarattu', 'upma', 'onion_uttapam', 'tomato_pappu'], decor: ['brass_lamp'] },
+  { name: 'Fry master', te: 'వేపుడు మాస్టర్', points: 800, dishes: ['mla_pesarattu', 'mirchi_bajji', 'pongal', 'pulihora', 'bendakaya_fry'], decor: ['film_posters'] },
+  { name: 'Head cook', te: 'ప్రధాన వంటవాడు', points: 1300, dishes: ['poori', 'onion_rava_dosa', 'irani_chai', 'gutti_vankaya'], decor: ['neon_sign'] },
+  { name: 'Kitchen boss', te: 'వంటింటి బాస్', points: 1900, dishes: ['andhra_meals', 'curd_rice', 'kodi_kura', 'chepala_pulusu'], decor: ['marigolds'] },
+  { name: 'Biryani ustad', te: 'బిర్యానీ ఉస్తాద్', points: 2700, dishes: ['biryani', 'gongura_mutton', 'royyala_iguru'], decor: ['big_board', 'tv'] },
   { name: 'Owner', te: 'యజమాని', points: 3600, dishes: [], decor: ['chandelier'] },
 ];
 

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { bakeSize, createSky, nebulaeOf, starCount } from './sky';
 import FIXTURE from './__fixtures__/sky.json';
 import { STAR_FRAG, STAR_OUT, starDefines } from '../../lib/three/starLook';
+import { BEACON_GLSL } from '../../lib/three/beaconLook';
 import { starSeen } from '../../lib/space/starSky';
 import { SYSTEMS, courseTo, systemById } from './systems';
 import { beaconsOf, wildsSeen } from './skyBeacons';
@@ -374,6 +375,16 @@ describe('its stars, each a system of the atlas', () => {
     expect(focus.value).toBe(-1);
     sky.focus(held);
     expect(focus.value).toBe(systemsDrawn(sky, hoth).findIndex((o) => o.id === held));
+    sky.dispose();
+  });
+
+  it('throbs the picked beacon by the light every sky shares (lib/three/beaconLook.js), always live', () => {
+    const sky = skyOf(tatooine);
+    const { vertexShader, fragmentShader } = beaconsIn(sky).material;
+    expect(vertexShader).toContain(BEACON_GLSL);
+    expect(vertexShader).toContain('float pulse = beaconPulse(aFocus, uTime, 1.0);');
+    expect(vertexShader).toContain('gl_PointSize = aSize * uDpr * pulse;');
+    expect(fragmentShader).toContain('beaconLight(gl_PointCoord * 2.0 - 1.0, vColor, vFocus)');
     sky.dispose();
   });
 

@@ -24,6 +24,7 @@ import { SLOTS, STOCK, equip, isOpen, parsePart, partById, statsOf } from './out
 import { STOCK_BUILD, TUNE_SLOTS, buildCode, parseBuildCode, readTune, rollBuild } from './shipyard/build';
 import { BUILD_SLOTS, isModuleOpen, moduleById } from './shipyard/parts';
 import { coreOf } from './ships/tiers';
+import { priced } from '../../lib/money';
 
 // The catalogue's item for a part or paint, and for a module (so the view
 // never builds a key).
@@ -127,7 +128,7 @@ export function check(draft, { kind, unlocked = [], economy = null } = {}) {
   const short = economy ? Math.max(0, total - economy.credits) : 0;
   // (the wallet loads after the page: until it's there, nothing can be bought)
   if (!economy) issues.push({ slot: null, id: null, why: 'unowned', text: 'The shop’s still opening.' });
-  if (short > 0) issues.push({ slot: null, id: null, why: 'short', text: `Short ${short} ¢.` });
+  if (short > 0) issues.push({ slot: null, id: null, why: 'short', text: `Short ${priced(short)}.` });
   return { ok: issues.length === 0, issues, toBuy, total, short, power: s.power, capacity: s.capacity, mass: s.mass };
 }
 

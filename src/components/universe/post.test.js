@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { guard } from '../../lib/three/frameGuard';
-import { MAP_LENS, RCAS_STOPS, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
+import { MAP_LENS, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
+import { HoleTracePass } from './holeLens';
+import { SHADOW } from './holeTrace';
 
 // just enough of a renderer for the composer to be built (nothing is drawn)
 const renderer = () => ({
@@ -384,13 +387,18 @@ describe('the soft edge', () => {
   });
 });
 
-// the map's own lens: the toe takes only the black between the stars. A
-// rock or a ship in shadow, a planet's night side, sit at 0.01 to 0.08
-// linear (10 to 30 % grey on screen) and must come through as drawn
+// the map's own lens: the toe takes only what's darker than the dark between
+// the stars. A rock or a ship in shadow, a planet's night side, sit at 0.01 to
+// 0.08 linear (10 to 30 % grey on screen) and must come through as drawn, and
+// so must the sky's own blue-black and the faint stars over it, as the Star
+// Wars galaxy draws them
 describe("the map's lens", () => {
   const [lo, hi] = MAP_LENS.toe;
-  it('blacks out the empty sky', () => {
-    expect(toe(0.001, lo, hi)).toBe(0);
+  // (the sky shader's dark between, sky/shaders.js's and galaxy/sky.js's vec3(0.0035, 0.005, 0.011), as a luminance)
+  const dark = 0.2126 * 0.0035 + 0.7152 * 0.005 + 0.0722 * 0.011;
+  it('keeps the dark between the stars as the Star Wars galaxy draws it, and blacks out what is darker', () => {
+    expect(toe(dark, lo, hi)).toBe(dark);
+    expect(toe(0.0002, lo, hi)).toBe(0);
   });
   it('leaves a dim lit surface and a night side as they are', () => {
     for (const l of [0.012, 0.02, 0.05, 0.08]) expect(toe(l, lo, hi)).toBe(l);
@@ -401,21 +409,54 @@ describe("the map's lens", () => {
   });
 });
 
-describe('a black hole’s lens', () => {
-  it('draws its photon ring on the shadow’s edge only where there’s a shadow drawn, and none when it’s off', () => {
+describe('a black hole traced round', () => {
+  const aim = (camera) => ({ camera, at: new THREE.Vector3(0, 0, -500), n: new THREE.Vector3(0, 1, 0), u: new THREE.Vector3(1, 0, 0), r: 50, inner: 1.155, outer: 10, bound: 12, mix: 1, steps: 160, time: 3 });
+  it('is the universe map’s pass, after the scene and before the bloom, off till a hole is aimed', () => {
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 5000);
+    camera.updateMatrixWorld();
+    const post = createPost(renderer(), new THREE.Scene(), camera, { chain: true });
+    const passes = post.composer.passes;
+    const i = passes.findIndex((p) => p instanceof HoleTracePass);
+    expect(i).toBe(passes.findIndex((p) => p instanceof RenderPass) + 1);
+    expect(passes.findIndex((p) => p instanceof ChainBloomPass)).toBeGreaterThan(i);
+    expect(passes[i].enabled).toBe(false);
+    expect(post.hole(aim(camera))).toBe(true);
+    expect(passes[i].enabled).toBe(true);
+    const u = passes[i].uniforms;
+    // (in its horizons: the shadow's 50 is 3√3/2 of them, and the hole 500 ahead)
+    expect(u.uRs.value).toBeCloseTo(50 / SHADOW, 6);
+    expect(u.uC.value.z).toBeCloseTo(-500 / (50 / SHADOW), 4);
+    expect(u.uInner.value).toBeCloseTo(1.155 * SHADOW, 6);
+    expect(u.uSteps.value).toBe(160);
+    expect(post.hole(null)).toBe(false);
+    expect(passes[i].enabled).toBe(false);
+  });
+  it('takes fewer steps as the pace steps down, and none in another scene’s view', () => {
+    const camera = new THREE.PerspectiveCamera();
+    camera.updateMatrixWorld();
+    const post = createPost(renderer(), new THREE.Scene(), camera, { chain: true });
+    const pass = post.composer.passes.find((p) => p instanceof HoleTracePass);
+    post.setLevel(3);
+    post.hole(aim(camera));
+    expect(pass.uniforms.uSteps.value).toBe(Math.round(160 * TRACE_PACE[3]));
+    post.view(new THREE.Scene(), camera);
+    expect(post.hole(aim(camera))).toBe(false);
+  });
+  it('is the galaxy’s too, with the house’s bloom, when it asks for it', () => {
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 5000);
+    camera.updateMatrixWorld();
+    const post = createPost(renderer(), new THREE.Scene(), camera, { hole: true });
+    const passes = post.composer.passes;
+    expect(passes.findIndex((p) => p instanceof HoleTracePass)).toBe(passes.findIndex((p) => p instanceof RenderPass) + 1);
+    expect(passes.some((p) => p instanceof ChainBloomPass)).toBe(false);
+    expect(post.hole(aim(camera))).toBe(true);
+    expect(post.hole(null)).toBe(false);
+  });
+  it('has no hole where none is asked for', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
-    const u = gradeOf(post).uniforms;
-    expect(u.uLensRing.value).toBe(0);
-    post.lens(0.4, 0.6, 0.05, { front: 100, twist: 0.1, black: 0.08, ring: 0.7 });
-    expect(u.uLens.value.toArray()).toEqual([0.4, 0.6, 0.05]);
-    expect(u.uLensMore.value.toArray()).toEqual([100, 0.1, 0.08]);
-    expect(u.uLensRing.value).toBe(0.7);
-    // (no black edge to draw it on: none)
-    post.lens(0.4, 0.6, 0.05, { ring: 1 });
-    expect(u.uLensRing.value).toBe(0);
-    post.lens(0, 0, 0);
-    expect(u.uLensRing.value).toBe(0);
-    expect(gradeOf(post).material.fragmentShader).toContain('uLensRing');
+    expect(post.composer.passes.some((p) => p instanceof HoleTracePass)).toBe(false);
+    expect(post.hole(aim(new THREE.PerspectiveCamera()))).toBe(false);
+    expect(gradeOf(post).material.fragmentShader).not.toContain('uLens');
   });
 });
 

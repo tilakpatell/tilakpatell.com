@@ -98,6 +98,20 @@ PROPS.lothspire = (k, { h = 20, r = 4.6, seed = 1, color = '#a59684' } = {}) => 
   return { object: k.build([part(g, { at: [0, -0.6, 0], color, to: 'rock', shade })], { name: 'lothspire' }), solids: [{ circle: [0, 0, r * 0.92] }] };
 };
 
+// Sorgan's krill ponds (The Mandalorian's Sanctuary): a still sheet of
+// water, `r` across, laid in a pit the site digs for it at the water's
+// level, the krill glinting blue just under it. Waded through: no solid.
+PROPS.krillpond = (k, { r = 7.5, seed = 5 } = {}) => {
+  const rand = rng(seed);
+  const parts = [part(new THREE.CircleGeometry(r, 28).rotateX(-PI / 2), { color: '#3d6a62', to: 'glass' })];
+  for (let i = 0; i < 14; i++) {
+    const a = rand() * PI * 2;
+    const d = Math.sqrt(rand()) * r * 0.8;
+    parts.push(part(new THREE.SphereGeometry(0.05 + rand() * 0.04, 5, 4), { at: [Math.cos(a) * d, -0.12, Math.sin(a) * d], color: '#6fd8ff', to: 'glow' }));
+  }
+  return { object: k.build(parts, { name: 'krillpond' }) };
+};
+
 export const SCATTER = {
   // the glass the bombing made of the sand: shards of it standing up out of
   // the ground, catching the light (walked through)

@@ -81,6 +81,9 @@ describe('a migration’s crossing', () => {
       const path = migrationPath(ship, seeded(i + 1));
       const out = { at: [0, 0, 0], size: 0 };
       let shown = 0;
+      let largest = 0;
+      let widest = 0;
+      let farthest = 0;
       let closest = Infinity;
       for (let s = 0; !herdPast(path, s); s += 0.5) {
         const here = [];
@@ -88,15 +91,18 @@ describe('a migration’s crossing', () => {
           herdAt(path, s, m, out);
           if (out.size <= 0) continue;
           shown += 1;
-          expect(out.size).toBeLessThanOrEqual(path.scale + 1e-9);
-          expect(offLine(out.at, path.from, path.to) / path.scale).toBeLessThanOrEqual(5);
-          expect(len(out.at, posOf(ship))).toBeLessThan(FAR_PLANE);
+          largest = Math.max(largest, out.size);
+          widest = Math.max(widest, offLine(out.at, path.from, path.to));
+          farthest = Math.max(farthest, len(out.at, posOf(ship)));
           here.push([...out.at]);
         }
         for (let a = 0; a < here.length; a++) for (let b = a + 1; b < here.length; b++) closest = Math.min(closest, len(here[a], here[b]));
         expect(s, 'it gets past').toBeLessThan(300);
       }
       expect(shown).toBeGreaterThan(0);
+      expect(largest).toBeLessThanOrEqual(path.scale + 1e-9);
+      expect(widest / path.scale).toBeLessThanOrEqual(5);
+      expect(farthest).toBeLessThan(FAR_PLANE);
       expect(closest / path.scale).toBeGreaterThan(1.1);
       // (every point of its way, ends and all, inside the far plane)
       expect(len(path.from, posOf(ship))).toBeLessThan(FAR_PLANE);
@@ -208,6 +214,27 @@ describe('a bloom of glowing things', () => {
     });
   });
 
+  it('leaves the flight path clear and carries the whole shoal along the same current', () => {
+    for (const [i, ship] of SHIPS.slice(0, 30).entries()) {
+      const plan = bloomPlan(ship, seeded(i + 1));
+      const nose = noseOf(ship);
+      const p = posOf(ship);
+      const ahead = p.map((v, c) => v + nose[c] * 1000);
+      expect(offLine(plan.at, p, ahead)).toBeGreaterThan(BLOOM.spread);
+      expect(plan.jellies.every((j) => len(j.at, p) > 300)).toBe(true);
+      const v = plan.jellies[0].v;
+      expect(plan.jellies.every((j) => j.v.reduce((sum, x, c) => sum + x * v[c], 0) > 0)).toBe(true);
+    }
+  });
+
+  it('keeps the shoal in its host cloud or declines the encounter at the rim', () => {
+    const ship = SHIPS[0];
+    const cloud = { at: posOf(ship), reach: 1000 };
+    const plan = bloomPlan(ship, seeded(3), [], cloud);
+    expect(len(plan.at, cloud.at) + BLOOM.spread).toBeLessThanOrEqual(cloud.reach);
+    expect(bloomPlan(ship, seeded(3), [], { ...cloud, reach: 100 })).toBeNull();
+  });
+
   it('pulses and drifts, each its own way, and holds still for a visitor who asks for less motion', () => {
     const plan = bloomPlan(SHIPS[2], seeded(3), []);
     const a = { at: [0, 0, 0], size: 0 };
@@ -226,12 +253,50 @@ describe('a bloom of glowing things', () => {
     expect(len(a.at, b.at)).toBeGreaterThan(0);
   });
 
+  it('lights each jelly at its own moment in its first seconds, from nothing, never all in a frame', () => {
+    const plan = bloomPlan(SHIPS[4], seeded(5), []);
+    const out = { at: [0, 0, 0], size: 0, glow: 0 };
+    const moments = plan.jellies.map((j) => j.light);
+    for (const m of moments) {
+      expect(m).toBeGreaterThanOrEqual(0);
+      expect(m).toBeLessThan(BLOOM.light);
+    }
+    // (spread over the whole of it, not bunched)
+    expect(Math.max(...moments) - Math.min(...moments)).toBeGreaterThan(BLOOM.light * 0.6);
+    plan.jellies.forEach((j, i) => {
+      expect(jellyAt(plan, i, j.light, out).glow).toBe(0);
+      expect(out.size).toBeGreaterThan(0);
+      expect(jellyAt(plan, i, j.light + BLOOM.fade[0], out).glow).toBe(1);
+    });
+    // (how many are lit climbs a little a frame: at no frame does much of the bloom come on at once)
+    let was = 0;
+    for (let s = 0; s <= BLOOM.light + BLOOM.fade[0]; s += 1 / 60) {
+      let lit = 0;
+      for (let i = 0; i < plan.n; i++) lit += jellyAt(plan, i, s, out).glow;
+      expect(lit - was).toBeLessThan(plan.n * 0.02);
+      was = lit;
+    }
+  });
+
   it('comes in and goes out over its life, never popping', () => {
     const plan = bloomPlan(SHIPS[4], seeded(5), []);
     const out = { at: [0, 0, 0], size: 0 };
-    expect(jellyAt(plan, 0, 0, out).size).toBe(0);
-    expect(jellyAt(plan, 0, BLOOM.life, out).size).toBe(0);
+    expect(jellyAt(plan, 0, 0, out).glow).toBe(0);
+    expect(jellyAt(plan, 0, BLOOM.life, out).glow).toBe(0);
+    expect(out.size).toBeGreaterThan(0);
     expect(jellyAt(plan, 0, BLOOM.life / 2, out).size).toBeGreaterThan(0);
+  });
+
+  it('pulses each to its own beat, or all in step as they’re drawn to you (sync)', () => {
+    const plan = bloomPlan(SHIPS[2], seeded(3), []);
+    const swellOf = (i, s, sync) => jellyAt(plan, i, s, { at: [0, 0, 0], size: 0 }, false, sync).size / plan.jellies[i].size;
+    const s = BLOOM.life / 2;
+    const own = [0, 1, 2, 3].map((i) => swellOf(i, s, 0));
+    expect(Math.max(...own) - Math.min(...own)).toBeGreaterThan(1e-3);
+    const together = [0, 1, 2, 3].map((i) => swellOf(i, s, 1));
+    expect(Math.max(...together) - Math.min(...together)).toBeLessThan(1e-9);
+    // (and a sync of 0 is the pulse it always had)
+    expect(jellyAt(plan, 1, s, { at: [0, 0, 0], size: 0 }).size).toBe(jellyAt(plan, 1, s, { at: [0, 0, 0], size: 0 }, false, 0).size);
   });
 
   it('never inside a solid passed, or none at all', () => {

@@ -158,8 +158,11 @@ const placing = ({ at, scale }) => new THREE.Matrix4().compose(new THREE.Vector3
 const GOLD = 0xf2c14e;
 const CLOTH = [0xc0303a, 0xe8a33a, 0x7a2a8a];
 function figure(kind, low = false) {
-  // (the lowest tier draws them at about half the segments: from across the courtyard no one counts)
-  const n = (k) => (low ? Math.max(3, Math.round(k * 0.55)) : k);
+  // (they stand sixty metres off and more, a metre tall: a few pixels each.
+  // The lowest tier draws them at about two fifths of the segments, the
+  // others at three quarters; their normals are smooth, so a round part
+  // reads round however few its sides)
+  const n = (k) => Math.max(low ? 4 : 5, Math.round(k * (low ? 0.4 : 0.75)));
   const parts = [];
   const add = (hex, g) => parts.push(tintAll(g, hex));
   const body = 0xffffff;
@@ -173,7 +176,7 @@ function figure(kind, low = false) {
     add(GOLD, new THREE.TorusGeometry(0.2, 0.025, 3, n(12)).translate(0, 0.6, -0.06));
   } else {
     // standing: legs, a dhoti, a body, four arms (a guardian has a club)
-    for (const s of [-1, 1]) add(body, cyl(0.035, 0.045, 0.42, s * (kind === 2 ? 0.09 : 0.05), 0, 0, 6).rotateZ(kind === 2 ? s * -0.15 : 0));
+    for (const s of [-1, 1]) add(body, cyl(0.035, 0.045, 0.42, s * (kind === 2 ? 0.09 : 0.05), 0, 0, n(6)).rotateZ(kind === 2 ? s * -0.15 : 0));
     add(CLOTH[kind === 2 ? 0 : 2], lathe([[0.1, 0.25], [0.15, 0.32], [0.13, 0.5], [0.1, 0.55]], 0, 0, 0, n(10)));
     add(body, cyl(0.12, 0.09, 0.25, 0, 0.55, 0, n(10)));
     add(body, new THREE.SphereGeometry(0.075, n(8), n(6)).translate(0, 0.88, 0));

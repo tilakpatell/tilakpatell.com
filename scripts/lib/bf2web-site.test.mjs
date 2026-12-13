@@ -178,7 +178,7 @@ describe('uploading a build', () => {
     const bytes = Buffer.from([0, 17, 34, 128, 255]), digest = createHash('sha256').update(bytes).digest('hex');
     const next = entry('scene-cloudy/scene-t-591.pixels', bytes.length, digest), old = entry('scene-t-581.pixels', bytes.length, digest);
     expect(movedPlan([next], [old], [{key: previousPrefix + old.path, size: bytes.length}])).toEqual([
-      {action: 'copy', key: prefix + next.path, from: previousPrefix + old.path, replaceMetadata: true},
+      {action: 'copy', key: prefix + next.path, from: previousPrefix + old.path, path: next.path, replaceMetadata: true},
       {action: 'put', key: prefix + 'manifest.json', path: 'manifest.json'},
     ]);
   });
@@ -211,8 +211,8 @@ describe('uploading a build', () => {
     const next = entry('new.pixels', 5, sha('b')), old = [entry('a.pixels', 5, sha('b')), next];
     const options = {prefix, previousPrefix, previous: {entries: old}, previousExisting: old.map(e => ({key: previousPrefix + e.path, size: e.bytes}))};
     expect(uploadPlan({entries: [next]}, {...options, existing: [{key: prefix + next.path, size: 5, sha256: sha('b')}]})[0]).toEqual({action: 'skip', key: prefix + next.path});
-    expect(uploadPlan({entries: [next]}, {...options, existing: [{key: prefix + next.path, size: 4}]})[0]).toEqual({action: 'copy', key: prefix + next.path, from: previousPrefix + next.path});
-    expect(uploadPlan({entries: [next]}, {prefix, previousPrefix, previous: {entries: [next]}})[0]).toEqual({action: 'copy', key: prefix + next.path, from: previousPrefix + next.path});
+    expect(uploadPlan({entries: [next]}, {...options, existing: [{key: prefix + next.path, size: 4}]})[0]).toEqual({action: 'copy', key: prefix + next.path, from: previousPrefix + next.path, path: next.path, replaceMetadata: true});
+    expect(uploadPlan({entries: [next]}, {prefix, previousPrefix, previous: {entries: [next]}})[0]).toEqual({action: 'copy', key: prefix + next.path, from: previousPrefix + next.path, path: next.path, replaceMetadata: true});
   });
 
   it('skips a key already there only when its recorded sha256 matches the manifest, not on its size alone', () => {
@@ -233,7 +233,7 @@ describe('uploading a build', () => {
     const previous = manifest([entry('scene.res', 5, sha('b')), entry('new.res', 6, sha('d'))]);
     const plan = uploadPlan(m, { prefix: 'sites/n/', previous, previousPrefix: 'sites/o/', existing: [{ key: 'sites/n/index.html', size: 10, sha256: sha('a') }] });
     expect(plan.find((p) => p.key === 'sites/n/index.html')).toEqual({ action: 'skip', key: 'sites/n/index.html' });
-    expect(plan.find((p) => p.key === 'sites/n/scene.res')).toEqual({ action: 'copy', key: 'sites/n/scene.res', from: 'sites/o/scene.res' });
+    expect(plan.find((p) => p.key === 'sites/n/scene.res')).toEqual({ action: 'copy', key: 'sites/n/scene.res', from: 'sites/o/scene.res', path: 'scene.res', replaceMetadata: true });
     expect(plan.find((p) => p.key === 'sites/n/new.res')).toEqual({ action: 'put', key: 'sites/n/new.res', path: 'new.res' });
     expect(plan.at(-1)).toEqual({ action: 'put', key: 'sites/n/manifest.json', path: 'manifest.json' });
     expect(uploadPlan(m, { prefix: 'sites/n/' }).filter((p) => p.action === 'put')).toHaveLength(m.entries.length + 1);
@@ -250,4 +250,13 @@ describe('a build that sends its own floor', () => {
     expect(floorNeeds(floor, null, requires).limits.maxSampledTexturesPerShaderStage).toBe(23);
     expect(floorNeeds(floor, 16, { maxSampledTexturesPerShaderStage: 12 }).limits.maxSampledTexturesPerShaderStage).toBe(12);
   });
+});
+
+// (fast-release-path-1086 B1) every copy records the manifest's sha256, so the next run (the publish after the pre-upload) finds it by HEAD and skips
+it('a same-path copy replaces its metadata and names its manifest entry, so its sha256 is recorded', async () => {
+  const { copyUploadHeaders } = await import('./bf2web-upload-response.mjs');
+  const e = { path: 'scene.res', bytes: 3, sha256: 'ab'.repeat(32) };
+  const p = uploadPlan({ entries: [e] }, { prefix: 'sites/n/', previousPrefix: 'sites/o/', previous: { entries: [e] } })[0];
+  expect(p).toEqual({ action: 'copy', key: 'sites/n/scene.res', from: 'sites/o/scene.res', path: 'scene.res', replaceMetadata: true });
+  expect(copyUploadHeaders('/b/sites/o/scene.res', p.replaceMetadata, e.sha256)['x-amz-meta-sha256']).toBe(e.sha256);
 });

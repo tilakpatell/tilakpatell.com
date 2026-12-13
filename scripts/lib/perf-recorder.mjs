@@ -183,7 +183,12 @@ export function recorder() {
     });
     timed(p, 'bufferSubData', (a) => {
       cur.buf += 1;
-      cur.bufBytes += a[2]?.byteLength ?? 0;
+      // (what goes up, not the array it's taken from: three sends a range of
+      // an attribute as srcOffset and length, in elements, and counting the
+      // whole array overstated a frame's uploads twenty-fold)
+      const src = a[2];
+      const bpe = src?.BYTES_PER_ELEMENT ?? 1;
+      cur.bufBytes += a[4] ? a[4] * bpe : Math.max(0, (src?.byteLength ?? 0) - (a[3] ?? 0) * bpe);
     });
     timed(p, 'readPixels');
     counted(p, 'drawElements', (a) => {
