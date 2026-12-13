@@ -22,7 +22,7 @@
 // STAR_STRENGTH: how strongly a star of a class lights what's near it
 // createNear(group, { budget, tier, build = buildBody, prepare = null, dress = null, perFrame = 1, disturb = null }) → {
 //   disturb: where a world something has disturbed is (universe/cataclysm/cosmos.js's place: 0 on its
-//   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid); null, every one on its orbit.
+//   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid, and back from it it swells to its size over FORM seconds); null, every one on its orbit.
 //   Its optional star(system) → { heat, gone } | null: a star heated swells and blazes (STAR_SWELL) and lights
 //   its worlds the brighter; a gone one is hidden, lights nothing, is no solid (nor are its companions, gone with it), and leaves its worlds REMNANT_LIGHT
 //   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
@@ -85,6 +85,10 @@ const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thi
 // a star heated by something (the vaporiser): its size, its glow and its light on its worlds, each 1 + k · heat²
 export const STAR_SWELL = Object.freeze({ size: 0.28, glow: 2.5, light: 1.2 });
 export const REMNANT_LIGHT = 0.05; // (what lights a gone star's worlds: the glow of what it left)
+// a world back from gone re-forms: it, its ring and its solid swell from nothing to its size over so many
+// seconds of the frame's own step, eased (the Maw's wake leaving it, universe/mawEats.js)
+export const FORM = 6;
+const formed = (k) => Math.max(0.01, k * k * (3 - 2 * k));
 
 // the way round a planet's orbit (orbits.js's turning axis), for its ring's plane
 export const axisOf = (p) => {
@@ -171,7 +175,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02, sunset: look.atmo?.sunset ?? null }; // (its air's sunset: the light it bends round into its shadow, universe/keyShade.js)
         // (its turn about the way round its orbit, leaned; a ringed world upright in its ring)
         const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: 0 } : {}) });
-        const rec = { row: p, body, kind: 'planet', system: s, family: look.family, swatch: look.swatch, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false };
+        const rec = { row: p, body, kind: 'planet', system: s, family: look.family, swatch: look.swatch, solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full), ready: false, gone: false, form: 1, r0: solid.r, reach0: solid.reach };
         show(body.group, sys, () => (rec.ready = true));
         sys.bodies.push(rec);
         sys.solids.push(solid);
@@ -201,7 +205,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           if (works) mb.group.add(works.mesh);
           g.add(mb.group);
           const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05, sunset: moonLook.atmo?.sunset ?? null };
-          const rec = { row: m, body: mb, kind: 'moon', planet: p, system: s, family: 'moon', swatch: moonLook.swatch, solid: ms, works, ready: false, gone: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
+          const rec = { row: m, body: mb, kind: 'moon', planet: p, system: s, family: 'moon', swatch: moonLook.swatch, solid: ms, works, ready: false, gone: false, form: 1, r0: ms.r, reach0: ms.reach, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
           show(mb.group, sys, () => (rec.ready = true));
           sys.bodies.push(rec);
           sys.solids.push(ms);
@@ -316,10 +320,18 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
             b.gone = gone;
             b.solid.gone = gone;
             if (!gone && b.ready) b.body.group.visible = true;
+            if (!gone) b.form = 0;
           }
           if (gone) {
             b.body.group.visible = false;
             continue;
+          }
+          if (b.form < 1) {
+            b.form = Math.min(1, b.form + (dt > 0 ? dt : 0) / FORM);
+            const k = formed(b.form);
+            b.body.group.scale.setScalar(k);
+            b.solid.r = b.r0 * k;
+            b.solid.reach = b.reach0 * k;
           }
           b.body.group.position.set(at[0], at[1], at[2]);
           b.solid.at[0] = at[0];
@@ -357,6 +369,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
             continue;
           }
           if (r.ready) r.ring.visible = true;
+          r.ring.scale.setScalar(r.rec.body.group.scale.x);
           const at = r.rec.body.group.position;
           r.ring.position.copy(at);
           at.toArray(ringAt);
@@ -378,7 +391,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       ringList.length = 0;
       for (const sys of built.values()) {
         for (const r of sys.rings) {
-          if (!r.ring.visible) continue;
+          if (!r.ring.visible || r.rec.form < 1) continue; // (one re-forming is no ring to fly through yet)
           const at = r.ring.position;
           ringList.push({ id: `ring:${r.planet.id}`, at: [at.x, at.y, at.z], normal: r.normal, inner: r.inner, outer: r.outer, colours: r.colours });
         }

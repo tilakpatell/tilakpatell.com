@@ -111,7 +111,7 @@ import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, throttleMem, throttleOff } from '../universe/controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { GALAXY_PRESSES } from './pad';
@@ -1076,6 +1076,16 @@ export async function create(canvas, ctx) {
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   let padBefore = null;
   const padOut = [];
+  // the target button, a key's (T), a pad's (RB) or the touch Target button's: a tap the next target, held what's on you
+  // (lane 2, slice 4: targeting.js's onYou)
+  const targetSays = (k) => {
+    heard();
+    state.cycle = k === 'hold' ? 'threat' : 1;
+    ctx.invalidate();
+  };
+  const targetKey = createTargetButton(targetSays);
+  const touchTarget = createTargetButton(targetSays);
+  const rbHold = targetMem();
   const padDo = (does) => {
     if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
     heard();
@@ -1946,6 +1956,9 @@ export async function create(canvas, ctx) {
     // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
     padRead = readPad();
     for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
+    // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
+    const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
+    if (rbSays) targetSays(rbSays);
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump) {
@@ -2851,11 +2864,18 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
       return;
     }
-    if (key === 't' || key === 'q') {
+    if (key === 'q' || (key === 't' && e.shiftKey)) {
+      // the target before, round the nose (Q, or Shift+T)
       e.preventDefault();
       heard();
-      state.cycle = key === 'q' || e.shiftKey ? -1 : 1;
+      state.cycle = -1;
       ctx.invalidate();
+      return;
+    }
+    if (key === 't') {
+      // T: a tap the next target round the nose, on its release; held, what's on you (controls.js's createTargetButton)
+      e.preventDefault();
+      targetKey.down(e.timeStamp);
       return;
     }
     if (key === 'g' || key === 'x') {
@@ -2898,6 +2918,7 @@ export async function create(canvas, ctx) {
   const onKeyUp = (e) => {
     if (typeof e.key !== 'string') return;
     const key = e.key.toLowerCase();
+    if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     const k = KEYS[key];
     if (!k) return;
@@ -2906,6 +2927,7 @@ export async function create(canvas, ctx) {
     state.keys[k] = still;
   };
   const onBlur = () => {
+    targetKey.cancel();
     state.pad = null;
     held.clear();
     state.keys = {};
@@ -3346,6 +3368,11 @@ export async function create(canvas, ctx) {
     weapon() {
       heard();
       pickWeapon('next');
+    },
+    // the touch Target button: down and up (a tap the next target; held, what's on you)
+    target(down, at) {
+      if (down) touchTarget.down(at);
+      else touchTarget.up(at);
     },
     climb(way) {
       heard();
