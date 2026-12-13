@@ -274,6 +274,10 @@ describe('the list of things to do', () => {
   it('is “Things to do” with a Close, the world’s flavour under it', () => {
     const html = renderToStaticMarkup(<QuestList sub="This week at Dunder Mifflin" quests={[{ id: 'a', name: 'Pretzel day', open: true, where: 'Kitchen', blurb: 'Get one' }]} next="a" onClose={() => {}} />);
     expect(html).toContain('aria-label="Things to do"');
+    // (its buttons are the kit's, on the world's glass, not the site's)
+    const list = renderToStaticMarkup(<QuestList quests={[{ id: 'a', name: 'Pretzel day', open: true }]} canGo={() => true} onGo={() => {}} onClose={() => {}} />);
+    expect(list.match(/<button type="button" class="hud-btn">/g)).toHaveLength(2);
+    expect(list).not.toContain('btn-ghost');
     expect(renderToStaticMarkup(<QuestList label="Places in Albuquerque" quests={[]} onClose={() => {}} />)).toContain('aria-label="Places in Albuquerque"');
     expect(html).toContain('>Close<');
     expect(html).toContain('This week at Dunder Mifflin');
