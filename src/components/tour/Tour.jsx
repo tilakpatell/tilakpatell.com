@@ -20,8 +20,8 @@ import './tour.css';
 // is. Back, Next and Skip, or ← → Enter and Esc. It's a modal dialog: focus
 // stays in the card, the page under it takes no clicks or keys (the universe
 // doesn't fly), and focus goes back where it was at the end. Loaded the first
-// time a tour starts (TourHost); the stops are in steps.js, and a world's
-// basics (kind 'brief', the same cards with its keys on them) in briefs.js.
+// time a tour starts (TourHost); the stops are in steps.js, and the map's
+// flying cards, the player's tour's first chapter, in briefs.js.
 //
 // An audience's tour is chapters, each on one page. Arriving at a chapter
 // on another page, it asks TourHost to open it, and the card waits in the
@@ -90,17 +90,14 @@ const timers = {
   now: () => performance.now(),
 };
 
-const WORDS = {
-  tour: { count: 'Tour', skip: 'Skip the tour', done: 'Done' },
-  brief: { count: 'The basics', skip: 'Skip the basics', done: 'Let’s go' },
-};
+const WORDS = { count: 'Tour', skip: 'Skip the tour', done: 'Done' };
 
 const noop = () => {};
 
-export default function Tour({ list, chapters, start, kind = 'tour', pathname, onEnd, onProgress = noop, onNavigate = noop, onAction = noop, onBriefSeen = noop }) {
+export default function Tour({ list, chapters, start, pathname, onEnd, onProgress = noop, onNavigate = noop, onAction = noop }) {
   const crosses = Boolean(chapters?.length);
   const [touch] = useState(coarse);
-  const words = WORDS[kind] ?? WORDS.tour;
+  const words = WORDS;
   // the chapter asked for ({ c, stop?, dir }: a new object each time), and
   // the one shown once its page is ready ({ c, stops, lost })
   const [want, setWant] = useState(() => ({
@@ -108,7 +105,7 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
     stop: start?.stop,
     dir: 1,
   }));
-  const [shownCh, setCh] = useState(() => (crosses ? null : { c: 0, stops: resolveSteps(list, has, kind === 'brief') }));
+  const [shownCh, setCh] = useState(() => (crosses ? null : { c: 0, stops: resolveSteps(list, has) }));
   const [s, setS] = useState(0);
   const [late, setLate] = useState(false); // a `wait` stop's target not there yet
   const [asking, setAsking] = useState(false); // a world chapter's gate up, waiting on the visitor
@@ -144,17 +141,11 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
   // html[data-touring]: 'release' only where ? goes through (the guide takes ? on that word alone), 'keys' where only the palette's does
   const touringAs = !release ? '' : step.release.includes('?') ? 'release' : 'keys';
 
-  const seenBrief = () => chapter?.brief && onBriefSeen(chapter.brief);
-  const finish = (how) => {
-    // (the basics shown as a chapter are seen once you've reached their end)
-    if (ch && s === stops.length - 1) seenBrief();
-    onEnd(how);
-  };
+  const finish = (how) => onEnd(how);
   const forward = () => {
     if (waiting) return;
     if (s < stops.length - 1) return setS(s + 1);
     if (lastChapter) return finish('done');
-    seenBrief();
     setWant({ c: want.c + 1, dir: 1 });
   };
   const back = () => {
@@ -427,7 +418,7 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
   const dot = crosses ? want.c : s;
 
   return createPortal(
-    <div className="tour" data-kind={kind} data-lit={box ? '' : undefined} data-waiting={waiting ? '' : undefined} data-asking={asking ? '' : undefined} data-release={release ? '' : undefined} data-over={over ? '' : undefined}>
+    <div className="tour" data-lit={box ? '' : undefined} data-waiting={waiting ? '' : undefined} data-asking={asking ? '' : undefined} data-release={release ? '' : undefined} data-over={over ? '' : undefined}>
       {/* the clicks on the page under it stop here */}
       <div className="tour-veil" aria-hidden="true" />
       {box && <div className="tour-spot" aria-hidden="true" style={box} />}

@@ -6,7 +6,6 @@ import { byPath } from '../../universe/universes';
 import { placeName } from '../../universe/online/where';
 import { guideFor } from '../../guide/pages';
 import { keyTokens } from '../../guide/keys';
-import { briefKeyFor } from '../../tour/brief';
 import { ACHIEVEMENTS } from '../../Achievements';
 import { SAVE } from './rules/save';
 import { objectiveOf } from './rules/game';
@@ -405,12 +404,11 @@ describe('aboard the Death Star, on the site', () => {
     expect(app).toMatch(new RegExp(`pathname !== '${PATH}'[^\\n]*<Footer />`));
   });
 
-  it('is named for the other pilots, the guide and the tour', () => {
+  it('is named for the other pilots and the guide', () => {
     // (read as “went to …” and “Go to …”, so a place, not “aboard”)
     expect(placeName(PATH)).toBe('the Death Star’s corridors');
     expect(guideFor(PATH).key).toBe(PATH);
     expect(guideFor(PATH).title).toBe('Aboard the Death Star');
-    expect(briefKeyFor(PATH)).toBe(PATH);
   });
 
   it('tells both pause keys in the guide, P for while the pointer is held', () => {
