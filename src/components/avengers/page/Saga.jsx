@@ -120,7 +120,7 @@ function Year({ year, rows, many }) {
             <cite>{r.title}</cite>
             {r.kind !== 'film' && <span className="dd-work-kind">{NAMES[r.kind]}</span>}
             {r === BRANCH && <span className="dd-work-note">The Sacred Timeline breaks here, and the multiverse opens.</span>}
-            {r === LAST && <span className="dd-work-note">In cinemas. The end of the line, and the night the clock above counts to.</span>}
+            {r === LAST && <span className="dd-work-note">In cinemas, and the night the clock above counts to. The line ends here only because today does: the saga runs on to Avengers: Secret Wars, dated 17 December 2027.</span>}
           </li>
         ))}
       </ul>
@@ -146,7 +146,7 @@ export default function Saga() {
         Every step to Doomsday
       </h2>
       <p className="lead mt-4 max-w-[60ch]">
-        {plural(COUNT.film, 'film', 'films')}, {plural(COUNT.series, 'series', 'series')} and {plural(COUNT.special, 'special', 'specials')}, in the order they came out. One line from {ROWS[0].title} on, until the multiverse opens; many after, and every one of them runs to the same night.
+        {plural(COUNT.film, 'film', 'films')}, {plural(COUNT.series, 'series', 'series')} and {plural(COUNT.special, 'special', 'specials')}, in the order they came out. One line from {ROWS[0].title} on, until the multiverse opens; many after, as far as the night the clock above counts to.
       </p>
       <Strip />
       <ul className="dd-saga-key" aria-label="Key">

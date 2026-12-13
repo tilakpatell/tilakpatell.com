@@ -70,4 +70,10 @@ describe('the saga', () => {
     expect(quietYears()).toEqual([2009, 2020]);
     expect(quietYears([{ date: '2001-01-01' }, { date: '2003-01-01' }])).toEqual([2002]);
   });
+  it('holds the checked list: 39 films, 24 series and 3 specials, and nothing made beside the phases', () => {
+    expect(tally()).toEqual({ film: 39, series: 24, special: 3, all: 66 });
+    expect(ROWS.some((r) => /X-Men ’97|Legends|Assembled/.test(r.title))).toBe(false);
+    expect(ROWS.find((r) => r.title === 'The Fantastic Four: First Steps').phase).toBe(6);
+    expect(ROWS.find((r) => r.title === 'Ironheart').phase).toBe(5);
+  });
 });

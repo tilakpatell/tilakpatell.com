@@ -3,8 +3,12 @@
 // page's saga section (Saga.jsx) draws it by. Titles and first release dates
 // only: the date is the first day it could be seen in the United States, a
 // series by its first episode, and a series' later seasons are rows of their
-// own. The sources are in the page's entry (docs/architecture/worlds.md) and
-// the record of lane M2. Pure, held by saga.test.js.
+// own. Phases are Wikipedia's (its Phase Four, Five and Six pages); a release
+// made beside the phases rather than in one (X-Men '97, the clip shows) is left
+// out. The line stops at Doomsday because that is where today stands: Phase
+// Six and the saga run on to Avengers: Secret Wars (17 December 2027). The
+// sources are in the record of lane M2 (docs/superpowers/landed/worlds.md).
+// Pure, held by saga.test.js.
 //
 //   ROWS: { title, date: 'YYYY-MM-DD', kind: 'film' | 'series' | 'special', phase: 1 … 6, branch? }
 //   SAGAS, PHASES: the two sagas and the six phases, in order
@@ -80,11 +84,11 @@ export const ROWS = Object.freeze(
     f('Ant-Man and the Wasp: Quantumania', '2023-02-17', 5),
     f('Guardians of the Galaxy Vol. 3', '2023-05-05', 5),
     s('Secret Invasion', '2023-06-21', 5),
+    s('I Am Groot, season two', '2023-09-06', 5),
     s('Loki, season two', '2023-10-05', 5),
     f('The Marvels', '2023-11-10', 5),
     s('What If…?, season two', '2023-12-22', 5),
     s('Echo', '2024-01-09', 5),
-    s('X-Men ’97', '2024-03-20', 5),
     f('Deadpool & Wolverine', '2024-07-26', 5),
     s('Agatha All Along', '2024-09-18', 5),
     s('What If…?, season three', '2024-12-22', 5),
@@ -94,7 +98,13 @@ export const ROWS = Object.freeze(
     f('Thunderbolts*', '2025-05-02', 5),
     s('Ironheart', '2025-06-24', 5),
     f('The Fantastic Four: First Steps', '2025-07-25', 6),
+    s('Eyes of Wakanda', '2025-08-01', 6),
+    s('Marvel Zombies', '2025-09-24', 6),
+    s('Wonder Man', '2026-01-27', 6),
+    s('Daredevil: Born Again, season two', '2026-03-24', 6),
+    x('The Punisher: One Last Kill', '2026-05-12', 6),
     f('Spider-Man: Brand New Day', '2026-07-31', 6),
+    s('VisionQuest', '2026-10-14', 6),
     f('Avengers: Doomsday', '2026-12-18', 6),
   ].map(Object.freeze),
 );
