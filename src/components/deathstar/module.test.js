@@ -82,6 +82,35 @@ describe('the Death Star module', () => {
     expect(levels).toEqual([['a', 0], ['a', 2], ['b', 2]]);
   });
 
+  it('steps down itself where every frame is too slow for the governor to judge, as the old watchdog did', () => {
+    const { world } = make();
+    const levels = [];
+    world.stage({ setLevel: (l) => levels.push(l) });
+    world.tick(() => true).start();
+    // (400 ms frames: the governor takes each for a pause; four of them over three seconds is a step)
+    let now = 1000;
+    const frames = (n, every) => {
+      for (let i = 0; i < n; i++) world.step(0.016, {}, (now += every));
+    };
+    frames(9, 400);
+    expect(levels).toEqual([0, 1]);
+    // (a gap over a second starts the count again)
+    frames(1, 2000);
+    frames(7, 400);
+    expect(levels).toEqual([0, 1]);
+    frames(2, 400);
+    expect(levels).toEqual([0, 1, 2]);
+    frames(20, 400);
+    expect(world.level).toBe(2);
+    // (the governor can't climb back past it; smooth frames never step)
+    world.lowerQuality(0);
+    expect(world.level).toBe(2);
+    const calm = make();
+    calm.world.tick(() => true).start();
+    for (let t = 1000; t < 9000; t += 16) calm.world.step(0.016, {}, t);
+    expect(calm.world.level).toBe(0);
+  });
+
   it('tells a picture its context went when the world goes with the canvas lost', () => {
     const { world, views } = make(fakeRt({ renderer: {}, lost: true }));
     const s = { lose: vi.fn(), dispose: vi.fn() };

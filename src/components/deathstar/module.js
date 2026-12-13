@@ -2,8 +2,8 @@
 // floor's design, §4.3): the hero (./DeathStar3D.js) and the trench run
 // (./Trench3D.js), each a view of the runtime's one canvas
 // (runtime/views.js), where each used to make a WebGLRenderer, a loop and a
-// watchdog of its own. The page mounts the module with useWorld, in the
-// hero's box (the bigger picture, at the top); each picture, made by its own
+// watchdog of its own. The page mounts the module with useWorld, in a box
+// held to the screen (its loop runs while that's on screen); each picture, made by its own
 // component as before, asks for the world that's up (`whenUp`), adds its
 // view and a tick, and draws through view.draw. Still 'glsl': its shaders
 // are GLSL, its post the classic EffectComposer, so the picture is the
@@ -15,6 +15,9 @@
 //   wants, lowerQuality and dispose. A picture's tick returns false to stop.
 
 import { WORLD_MB } from '../worlds/worlds';
+
+// the pictures' steps: the pixel ratio to 1, then no bloom
+const MOST = 2;
 
 let up = null;
 let refused = null;
@@ -62,6 +65,43 @@ export function makeWorld(rt, { createViews, doc = typeof document !== 'undefine
   };
   doc?.addEventListener?.('visibilitychange', onVis);
 
+  // The level is the runtime's governor's (lowerQuality), or the pictures'
+  // old watchdog's where it says lower: the governor takes a frame over a
+  // quarter of a second for a pause and judges none, so where every frame is
+  // that slow (High in software) only the watchdog steps. Its rule is theirs:
+  // over three seconds of four frames or more, a mean of 36 ms or more (under
+  // 28 fps, the site's floor being 30) is a step down; a gap over a second
+  // starts the count again.
+  let paced = 0;
+  let watched = 0;
+  const settle = () => {
+    const l = Math.max(paced, watched);
+    if (l === level) return;
+    level = l;
+    for (const s of stages) s.setLevel?.(l);
+  };
+  const perf = { acc: 0, n: 0, last: 0 };
+  const watch = (now) => {
+    if (now == null) {
+      perf.acc = perf.n = perf.last = 0;
+      return;
+    }
+    const gap = perf.last ? now - perf.last : 0;
+    perf.last = now;
+    if (!gap || gap > 1000) {
+      perf.acc = perf.n = 0;
+      return;
+    }
+    perf.acc += gap;
+    perf.n += 1;
+    if (perf.acc < 3000 || perf.n < 4) return;
+    const avg = perf.acc / perf.n;
+    perf.acc = perf.n = 0;
+    if (avg < 36 || watched >= MOST) return;
+    watched += 1;
+    settle();
+  };
+
   const world = {
     rt,
     views,
@@ -108,7 +148,9 @@ export function makeWorld(rt, { createViews, doc = typeof document !== 'undefine
     step(dt, input, now) {
       if (disposed) return;
       views.frame();
-      for (const t of [...ticks].filter((x) => x.on)) {
+      const on = [...ticks].filter((x) => x.on);
+      watch(on.length ? now : null);
+      for (const t of on) {
         if (!t.on || t.last === now) continue;
         const ms = t.last ? Math.min(50, now - t.last) : 16;
         t.last = now;
@@ -132,8 +174,8 @@ export function makeWorld(rt, { createViews, doc = typeof document !== 'undefine
     },
     wants: () => [...ticks].some((t) => t.on),
     lowerQuality(l) {
-      level = l;
-      for (const s of stages) s.setLevel?.(l);
+      paced = l;
+      settle();
     },
     dispose() {
       if (disposed) return;
