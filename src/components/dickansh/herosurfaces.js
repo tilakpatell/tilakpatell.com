@@ -144,7 +144,7 @@ export const PROPS = {
   plinthWhite: ['concrete', 0.35, 0.5],
   deck: ['stone', 0.45, 0.6],
   copper: ['metal', 0.3, 0.4],
-  stageWhite: ['tiles', 0.3, 0.5],
+  stageWhite: ['tiles', 0.5, 0.7],
   counter: ['wood', 0.35, 0.6],
 };
 
@@ -156,8 +156,8 @@ export function dressProps(kit, { detail = 'high' } = {}) {
 
 // how much of the night's room each takes, over the scene's own strength
 export const ENV = {
-  lawn: 4,
-  turf: 2.5,
+  lawn: 2,
+  turf: 1.4,
   paving: 2,
   carpet: 1.5,
   gold: 5,
