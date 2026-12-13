@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LANES, STATIONS, THROUGH, arrivalAt, clearOf, headingOf } from './gateFleetPlan';
+import { LANES, SPAT, STATIONS, THROUGH, arrivalAfter, arrivalAt, clearOf, headingOf, spatShipAt } from './gateFleetPlan';
+import { SHOWS, sinceSurge, surgeAt } from './portalShow';
 import { byId } from './universes';
 
 describe('the fleet that keeps the hyperspace gate', () => {
@@ -69,6 +70,52 @@ describe('the fleet that keeps the hyperspace gate', () => {
       expect(arrivalAt(lane, t0 + lane.every * 0.9)).toBeNull();
       // and round again
       expect(arrivalAt(lane, t0 + lane.every)).toEqual(arrivalAt(lane, t0));
+    }
+  });
+
+  it('spits a ship of its own out as each surge ends, down a lane clear of the rest, gone before the next', () => {
+    const show = SHOWS.gate;
+    // nothing before the first surge has ended
+    expect(spatShipAt(show, 0)).toBeNull();
+    expect(spatShipAt(show, show.phase)).toBeNull();
+    // find the first surge's end, by the show's own clock
+    let end = null;
+    for (let t = 0; t < 120 && end === null; t += 0.01) if (Number.isFinite(sinceSurge(show, t))) end = t;
+    expect(end).not.toBeNull();
+    const out = spatShipAt(show, end + 0.005);
+    expect(Math.hypot(...out.at)).toBeLessThan(0.2);
+    expect(out.flash).toBeGreaterThan(0.98);
+    expect(surgeAt(show, end + 0.005)).toBe(0);
+    // gone before any next surge can end
+    const gone = SPAT.every * 0.7;
+    expect(gone).toBeLessThan(show.every - show.jitter);
+    expect(arrivalAfter(SPAT, gone)).toBeNull();
+    // over many surges: out after each, never two at once (null between, out again)
+    let comings = 0;
+    let was = null;
+    for (let t = 0; t < 600; t += 0.05) {
+      const a = spatShipAt(show, t);
+      if (a && (!was || Math.hypot(...a.at) < Math.hypot(...was.at) - 0.5)) comings += 1;
+      if (a && was) expect(Math.hypot(...a.at)).toBeGreaterThanOrEqual(Math.hypot(...was.at) - 1e-9);
+      was = a;
+    }
+    expect(comings).toBeGreaterThan(15);
+  });
+
+  it('sends the surge\'s ship toward home, not down the middle, and wide of the lanes and the stations', () => {
+    const l = Math.hypot(...SPAT.dir);
+    const u = SPAT.dir.map((c) => c / l);
+    expect(u[1]).toBeGreaterThan(0.7);
+    expect(u[1]).toBeLessThan(0.97);
+    for (const lane of LANES) {
+      const ll = Math.hypot(...lane.dir);
+      const cos = (u[0] * lane.dir[0] + u[1] * lane.dir[1] + u[2] * lane.dir[2]) / ll;
+      expect(cos).toBeLessThan(0.92);
+    }
+    // all the way out its lane, no station is nearer than its own half length and the ship's
+    for (let k = 0; k < SPAT.every * 0.62; k += 0.1) {
+      const a = arrivalAfter(SPAT, k);
+      for (const s of STATIONS) expect(Math.hypot(a.at[0] - s.at[0], a.at[1] - s.at[1], a.at[2] - s.at[2])).toBeGreaterThan((s.long + SPAT.long) / 2);
     }
   });
 });

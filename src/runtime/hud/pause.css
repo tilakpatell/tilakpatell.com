@@ -72,16 +72,22 @@
   --pause-measure: 1200px;
   --pause-gutter: max(1.6rem, calc((var(--pause-w) - var(--pause-measure)) / 2));
   position: fixed;
-  z-index: var(--z-sheet);
+  z-index: var(--z-dialog); /* (modal: a dialog's depth, over the sheets) */
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, var(--pause-h));
   align-content: center;
   justify-content: center;
   padding: calc(env(safe-area-inset-top, 0px) + max(16px, 3dvh)) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + max(16px, 3dvh)) max(16px, env(safe-area-inset-left, 0px));
-  background: rgba(3, 5, 9, 0.72);
+  background: rgba(3, 5, 9, 0.82); /* (dark enough to need no blur over a canvas still drawing) */
   color: var(--pause-ink);
   font-family: var(--pause-body);
+}
+/* (a tablet upright is taller than 860: the panel takes the room, less the
+   scrim's padding and the tabs' row, so a long tab does not scroll between
+   two dead bands) */
+@media (pointer: coarse) {
+  :where(.hud-pause):not(hud-none):not(hud-nil) { --pause-h: min(calc(100dvh - 2 * max(16px, 3dvh) - 46px), 1100px); }
 }
 :where(.hud-pause-tabs):not(hud-none):not(hud-nil) { position: relative; z-index: 1; display: flex; justify-content: safe center; gap: 6px; padding-inline: var(--pause-gutter); overflow-x: auto; scrollbar-width: none; }
 :where(.hud-pause-tab):not(hud-none):not(hud-nil) {
@@ -104,6 +110,8 @@
   cursor: pointer;
 }
 :where(.hud-pause-tab):not(hud-none):not(hud-nil)[aria-selected='true'] { background: var(--pause-bg); color: var(--pause-ink); }
+/* (undressed or in the house dress, the tab you are on differed by its ink and a shade of ground alone: a line of the accent along its top) */
+:where(.hud-pause:is(:not([data-dress]), [data-dress='house']) .hud-pause-tab):not(hud-none):not(hud-nil)[aria-selected='true'] { box-shadow: inset 0 2px var(--pause-accent); }
 :where(.hud-pause-tab):not(hud-none):not(hud-nil):focus-visible { outline: 2px solid var(--pause-accent); outline-offset: -4px; }
 :where(.hud-pause-tab-n):not(hud-none):not(hud-nil) { grid-area: 1 / 1; justify-self: end; margin-inline-end: 0.5rem; font: 600 0.72rem/1 var(--pause-num); opacity: 0.7; }
 :where(.hud-pause-tab-word):not(hud-none):not(hud-nil) { grid-area: 1 / 2; }

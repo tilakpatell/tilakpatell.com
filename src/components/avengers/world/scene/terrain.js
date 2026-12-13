@@ -112,7 +112,9 @@ export async function buildGround({ scene, engine, small, env }) {
 
   // the river, and its bank
   const waterN = waterNormal();
-  const water = cloudy(new THREE.MeshPhysicalMaterial({ envMap: env, color: 0x1f3c44, roughness: 0.3, metalness: 0, normalMap: waterN, normalScale: new THREE.Vector2(0.22, 0.22), envMapIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.18 }), 'water');
+  // (its ripples' repeat, 37 by 29 m, hidden as the lawn's is: a second
+  // copy, turned, blended in by a slow noise, both drifting with the current)
+  const water = antiTile(cloudy(new THREE.MeshPhysicalMaterial({ envMap: env, color: 0x1f3c44, roughness: 0.3, metalness: 0, normalMap: waterN, normalScale: new THREE.Vector2(0.22, 0.22), envMapIntensity: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.18 }), 'water'), { frequency: 0.03, angle: 1.9, scale: 0.73 });
   waterN.repeat.set(1 / 37, 1 / 29);
   const river = new THREE.Mesh(flatShape(RIVER, -0.25, 1, SC), water);
   river.receiveShadow = true;
