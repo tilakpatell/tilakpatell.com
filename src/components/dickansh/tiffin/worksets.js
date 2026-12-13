@@ -33,6 +33,7 @@ import { DISHES } from './menu';
 import { metal } from './foodkit';
 import { STATIONS } from './plan';
 
+const whereSum = new THREE.Vector3(); // (`where`'s sum of a kind's places, ./pointer.js, each frame, no garbage)
 const CLICK = 0.008; // metres moved before a press on the board is a drag, not a cut
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -196,9 +197,16 @@ export function createWorksets(food, { shadows = true, renderer = null, lamp: gi
         const t = targets(kind, 'work', now.stations[kind]?.view() ?? {}, { top: food.top })[0];
         return t ? anchor.localToWorld(out.set(t.x, t.y ?? 0, t.z)) : null;
       }
-      const tool = tools[kind]?.find((x) => x.id === want) ?? (want.endsWith(':') ? tools[kind]?.find((x) => x.id.startsWith(want)) : null);
-      if (!tool) return null;
-      return tool.bin ? (set.bins?.where(tool.id, out) ?? null) : set.worktop.where(tool.id, out);
+      const one = (tool) => (tool.bin ? (set.bins?.where(tool.id, out) ?? null) : set.worktop.where(tool.id, out));
+      const tool = tools[kind]?.find((x) => x.id === want);
+      if (tool) return one(tool);
+      // (a kind of them, the toppings' pans or the batters: the middle of them all, not the
+      // first, which at the stove's forty pans is a corner at the frame's edge)
+      const kin = want.endsWith(':') ? (tools[kind] ?? []).filter((x) => x.id.startsWith(want)) : [];
+      let n = 0;
+      const sum = whereSum.set(0, 0, 0);
+      for (const x of kin) if (one(x)) (sum.add(out), n++);
+      return n ? out.copy(sum).divideScalar(n) : null;
     },
     // what the hand is on: the thing held, else the one under the pointer (its id), or null
     get touching() {

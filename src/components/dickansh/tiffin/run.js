@@ -127,6 +127,11 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
   let pointWant = null;
   let shelfOpen = false; // (the manager's shelf, taken by a controller: act 'shelf')
   const touched = new Set();
+  // (the hand on what the pointer wants, noted as it lands, not only on a frame: a tap that is
+  // down and up between two frames, on a slow tablet, still counts)
+  const felt = () => {
+    if (pointWant && matches(pointWant, worksets.touching)) touched.add(pointWant);
+  };
   const pointAt = new THREE.Vector3();
   await pause();
   // indoors, the room's own reflections (the scene's environment, ../scene.js's RoomEnvironment,
@@ -692,6 +697,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     // the pointer over the 3D at a station: what's under it, lifted a little, its name for the HUD
     hover(ray) {
       const name = mode === 'station' ? worksets.hover(ray) : null;
+      felt();
       if (name !== hovered) {
         hovered = name;
         rev++;
@@ -701,7 +707,9 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     // at a station: a thing on the worktop picked up (or a bell, a piece in the oil, pressed)
     grab(ray) {
       if (mode !== 'station') return false;
-      return worksets.grab(ray);
+      const took = worksets.grab(ray);
+      felt();
+      return took;
     },
     carry: (ray) => worksets.carry(ray),
     drop: (ray) => worksets.drop(ray),
