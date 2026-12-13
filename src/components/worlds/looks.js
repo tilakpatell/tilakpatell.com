@@ -52,7 +52,7 @@ export const LOOK_FOLDERS = [
   { folder: 'middleearth/towns', routes: ['/middle-earth/bree'] },
   { folder: 'middleearth/rush', routes: ['/middle-earth/shire'] },
   { folder: 'middleearth/road', routes: ['/middle-earth/road'] },
-  { folder: 'middleearth/redbook', routes: ['/middle-earth'] },
+  { folder: 'middleearth/redbook', routes: ['/middle-earth/study', '/middle-earth/shire'] }, // (the study page, and the book read in Bag End)
   { folder: 'albuquerque/world', routes: ['/albuquerque'] },
   { folder: 'albuquerque/casa', routes: ['/albuquerque'] },
   { folder: 'albuquerque/metherria', routes: ['/albuquerque'] },

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { markPages } from './lib/pages';
 import { AchievementProvider, useAchievements } from './components/Achievements';
@@ -414,7 +414,8 @@ function Shell() {
                 <Route path="/fly/:planet?" element={<Fly />} /> {/* planet flight */}
                 <Route path="/music" element={<Music />} />
                 <Route path="/middle-earth/road" element={<TheRoad />} />
-                <Route path="/middle-earth" element={<RedBook />} />
+                <Route path="/middle-earth" element={<ToBagEnd />} />
+                <Route path="/middle-earth/study" element={<RedBook />} />
                 <Route path="/middle-earth/map" element={<MiddleEarth />} />
                 <Route path="/middle-earth/:place" element={<MiddleEarth />} />
                 <Route path="/scranton" element={<Scranton />} />
@@ -458,6 +459,15 @@ function Shell() {
     </SkillsProvider>
     </EconomyProvider>
   );
+}
+
+// Middle-earth's front door is Bilbo's desk in Hobbiton, the Red Book open at the page asked
+// (docs/decisions/2026-12-13-the-red-book-is-read-in-bag-end.md); the study page is /middle-earth/study
+// (the Road's end, ?from=road, still lands in the study, where the Road is won and its journal written)
+function ToBagEnd() {
+  const [q] = useSearchParams();
+  if (q.get('from')) return <Navigate replace to={`/middle-earth/study?${q}`} />;
+  return <Navigate replace to={`/middle-earth/shire?read=${encodeURIComponent(q.get('page') || 'bag-end')}`} />;
 }
 
 export default function App() {

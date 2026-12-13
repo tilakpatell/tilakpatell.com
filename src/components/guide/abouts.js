@@ -14,7 +14,7 @@ export const ABOUT = {
   '/caribbean': 'You’re Jack Sparrow at the Black Pearl’s helm in Dead Man’s Tide: sink the patrol, take the chests, then face the kraken.',
   '/invincible': 'A comic-book page for the comic: hit it until the title breaks, pick two of its people and settle who wins, scrub through all 144 issues, then take the quiz.',
   '/hogwarts': 'You’re a first-year at Hogwarts: cross the Black Lake, be sorted, then learn a wand, a broom and the Marauder’s Map.',
-  '/middle-earth': 'Bag End’s study at night, the Red Book open on the desk. Turn its pages, look into the Palantír, or put on the Ring.',
+  '/middle-earth': 'Bilbo’s study in Bag End, in Hobbiton, the Red Book open on his desk. Turn its pages, touch what stands up, then stand and walk out into the Shire.',
   '/middle-earth/road': 'One ride from Bag End to the Grey Havens, the films’ moments round you. The games wait at its end.',
   '/middle-earth/place': 'Walk the place as Frodo, then cook in its kitchen, Overcooked-style, alone or with friends.',
   '/avengers': 'The compound in 3D, as Spider-Man: swing across it, and win each building’s game to gather the Infinity Stones.',

@@ -110,7 +110,7 @@ const PROMPT = {
   spoons: { name: 'Lobelia Sackville-Baggins', act: 'Race her for Bilbo’s spoons' },
 };
 
-export default function ShireWorld({ onLeave, onBook }) {
+export default function ShireWorld({ onLeave, onBook, read = null }) {
   const three = use3D();
   const [done, setDone] = useState(() => {
     const d = local.get(DONE, []);
@@ -144,12 +144,12 @@ export default function ShireWorld({ onLeave, onBook }) {
   const world = three.on && !failure;
   return (
     <section className="shire-world" aria-labelledby="shire-title" data-mode={world ? '3d' : 'cards'}>
-      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} onBook={onBook} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
+      {world ? <World prog={prog} done={done} complete={complete} side={side} winSide={winSide} onFailure={setFailure} onLeave={onLeave} onBook={onBook} read={read} /> : <Cards prog={prog} side={side} three={three} failure={failure} retry={() => setFailure(null)} />}
     </section>
   );
 }
 
-function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook }) {
+function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook, read }) {
   const [picture, setPicture] = useState('loading');
   // come in by ship from the universe map: it comes down live first (./landing.js), held on its first
   // frame while the map's cloud is over the page; or ?landing=crash|smooth (with motion turned down, none)
@@ -313,6 +313,18 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
   }, []);
 
   const live = shown && inView;
+  // ?read= (Middle-earth's front door, /middle-earth): straight to Bilbo's desk in Bag End, the Red
+  // Book open at the page asked; not over the ship coming down, which hands over to the walk
+  useEffect(() => {
+    const s = sim.current;
+    const r = api.current?.read;
+    if (!shown || !read || !r || s.mode === 'landing') return;
+    s.mode = 'inside';
+    s.ringStep = 'book';
+    s.stepT = 0;
+    r.open(read);
+    r.start();
+  }, [shown, read]);
   const townMenu = useTownMenu();
   const [conversation, socialHint] = useCastConversation(live && !list && !townMenu?.open);
   const toMenu = useTownEscape(); // (Esc walking: the menu every world has)

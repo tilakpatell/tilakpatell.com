@@ -110,7 +110,7 @@ A session takes the next lane whose state allows it, runs until its budget, merg
 
 ## The end, on the desk (2026-10-21)
 
-- **The end is the Red Book**, which is `/middle-earth` now: `'end'` `{ ridden }` → `/middle-earth?from=road`, the book at the Shire with walk it yourself; `lotrRoad` is won there when two thirds were walked. The hub (`/middle-earth/map`) offers the Road by `hub/hubState.js`'s `firstStep(unlocked, { ridden })` and `ghost`, read from the Road's save by `record.js`'s `roadRidden` (the browser's `{ v, data }`); the save's `on` is the day it was first ridden, for the journal's row.
+- **The end is the Red Book’s study**: `'end'` `{ ridden }` → `/middle-earth?from=road`, which goes on to `/middle-earth/study` (every other `/middle-earth` opens the book at Bilbo’s desk in Hobbiton), the book at the Shire with walk it yourself; `lotrRoad` is won there when two thirds were walked. The hub (`/middle-earth/map`) offers the Road by `hub/hubState.js`'s `firstStep(unlocked, { ridden })` and `ghost`, read from the Road's save by `record.js`'s `roadRidden` (the browser's `{ v, data }`); the save's `on` is the day it was first ridden, for the journal's row.
 - `entry.js`'s `firstVisitRides` is still wired to nothing: the Red Book's design made the book the first visit. Sending a first visitor down the Road instead is the owner's call.
 
 ## Water a stage keeps (2026-10-21)
