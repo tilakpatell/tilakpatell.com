@@ -329,9 +329,11 @@ export const VILLAGERS = [
 const VILLAGER = Object.fromEntries(VILLAGERS.map((v) => [v.id, v]));
 export const HEART_EVERY = 15; // coins picked up between hearts back
 
-// The camera: how far it stands from the hero (the wheel, a pinch, + and -,
-// or a pad's triggers change it), and how steeply it looks down from there
-// (less, the closer it comes, so a close view is more over his shoulder).
+// The camera: its lens (scene.js's), how far it stands from the hero (the
+// wheel, a pinch, + and -, or a pad's triggers change it), and how steeply it
+// looks down from there (less, the closer it comes, so a close view is more
+// over his shoulder).
+export const LENS = { fov: 36, near: 0.5 };
 export const ZOOM = { min: 7, start: 12.5, max: 20 };
 export const zoomTo = (dist, k) => Math.max(ZOOM.min, Math.min(ZOOM.max, dist * k));
 export const pitchFor = (dist) => 0.68 + (dist - ZOOM.start) * 0.018;
