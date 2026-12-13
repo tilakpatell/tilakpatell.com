@@ -138,7 +138,7 @@ export default function Resume() {
         {view === 'interactive' && (
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" aria-live="polite">
             {active.length === 0 ? (
-              <p className="text-sm text-muted">No skill selected. Try Python, React or MCP below.</p>
+              <p className="hidden text-sm text-muted sm:block">No skill selected. Try Python, React or MCP below.</p>
             ) : (
               <>
                 {active.map((s) => (

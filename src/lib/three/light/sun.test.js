@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
 import { normalWorld } from 'three/tsl';
-import { BLEND, CADENCE, REF_TEXEL, SHADOWS, ULTRA_SHADOW_FAR, biasFor, cadenceFor, cascadeDue, cascadesFor, castCascades, createSun, inCascade, readShadowRecord, splitsFor } from './sun';
+import { BLEND, CADENCE, REF_TEXEL, SHADOWS, ULTRA_SHADOW_FAR, biasFor, cadenceFor, cascadeDue, cascadesFor, castCascades, createSun, inCascade, readShadowRecord, splitsFor, sunTurned } from './sun';
 import { sunDir } from './entry';
 import { raysLight } from './post';
 import hoth from './fixtures/hoth.ve.json';
@@ -251,6 +251,33 @@ describe('the cascades’ cadence (lane N3)', () => {
     expect(inCascade([12, -50, 0], 1, [0, 0, 0], axes, box)).toBe(false);
     expect(inCascade([0, 5, 0], 1, [0, 0, 0], axes, box)).toBe(false);
     expect(inCascade([0, -50, 30], 1, [0, 0, 20], axes, box)).toBe(true);
+  });
+  it('sunTurned: the rounding of a direction rebuilt from far-off positions is not a turn; a weather’s is', () => {
+    const was = new THREE.Vector3(0.3, 0.8, -0.52).normalize();
+    let rounded = 0;
+    for (let at = 12.5; at < 4000; at += 97.25) {
+      const target = new THREE.Vector3(at, 2.5, -0.7 * at);
+      const now = target.clone().addScaledVector(was, 300).sub(target).normalize();
+      if (!now.equals(was)) rounded++;
+      expect(sunTurned(was, now)).toBe(false);
+    }
+    // (the rounding is there: an exact test called most of these a turn)
+    expect(rounded).toBeGreaterThan(10);
+    expect(sunTurned(was, was.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.001))).toBe(true);
+  });
+  it('a followed sun keeps its direction through rounding, so a cached cascade stays cached', async () => {
+    const light = new THREE.DirectionalLight();
+    light.position.set(0, 300, 0);
+    const c = await castCascades(light, {}, { tier: 'mid', cadence: true });
+    const before = c.shadowDir.clone();
+    light.target.position.set(1234.5, 0, -987.25);
+    light.position.copy(light.target.position).add(new THREE.Vector3(0, 300, 0));
+    c.follow();
+    expect(c.shadowDir.equals(before)).toBe(true);
+    light.position.copy(light.target.position).add(new THREE.Vector3(30, 300, 0));
+    c.follow();
+    expect(c.shadowDir.x).toBeGreaterThan(0.09);
+    c.dispose();
   });
   it('a sun on a cadence can track a body and says each cascade’s draws', async () => {
     const sun = await createSun(hoth.sunny, { tier: 'ultra', cadence: true });
