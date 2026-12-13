@@ -17,7 +17,6 @@
 
 import * as THREE from 'three';
 import { createStage } from '../../../lib/stage3d';
-import { outlivers } from '../../../lib/three/outlivers';
 import { budget, device } from '../../../lib/device';
 import { antiTile } from '../../../lib/three/surface';
 import { createGhosts } from '../../middleearth/towns/ghosts';
@@ -63,8 +62,6 @@ export async function createMusicWorld(el, { onLost, time = 'sunset' } = {}) {
   const fit = budget(tier);
   const small = tier !== 'high';
   const stage = createStage(el, { shadows: true, fov: 64, near: 0.05, far: 9000, onLost, exposure: 1.08, bloom: LOOK.bloom });
-  // what would keep the renderer and this page after it's gone (lib/three/outlivers)
-  const outliving = outlivers(stage.renderer);
   const { scene, camera, renderer } = stage;
   stage.grade({ contrast: 0.1, saturation: 1.08, vignette: 0.24, grain: 0.018, shadow: [0.0, 0.006, 0.03], high: [0.035, 0.014, 0] });
   const aniso = Math.min(fit.aniso, renderer.capabilities.getMaxAnisotropy());
@@ -609,7 +606,6 @@ export async function createMusicWorld(el, { onLost, time = 'sunset' } = {}) {
       }
     }
     stage.render(ms);
-    outliving.note(stage.scene);
   };
 
   // build the shaders of what's there now, before the first frame
@@ -651,7 +647,6 @@ export async function createMusicWorld(el, { onLost, time = 'sunset' } = {}) {
       props.dispose();
       for (const t of labelCache.values()) t.dispose();
       stage.dispose();
-      outliving.release();
     },
     get lost() {
       return stage.lost;
