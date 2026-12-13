@@ -126,6 +126,7 @@ Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was f
 
 ## The owner’s rules
 
+- Phones stay Classic only (2026-12-13, the answer to question 16 of [the UX audit](specs/2026-12-13-ux-ui-audit.md), relayed by the session that runs its lanes): `/music`, `/invincible` and `/caribbean` do not become readable on a phone, and the device rule in `docs/health/RULES.md` stands as it is. Not to be asked again.
 - Albuquerque: the show’s character figures and its branded signage stay as they are; nothing new recreates known characters or the shows’ marks. Every new building, car, sign and prop is original, and the shop names are invented.
 - The Invincible planet stays original: no characters, logos or suits. The Invincible cast is made from the show’s own art on the wiki, but the studio’s pictures are never committed; only the models ship.
 - Avengers HQ: Spider-Man, Thor, Natasha, the Hulk and the armour are other people’s credited Sketchfab models. The site only poses and moves them and adds no Marvel artwork of its own.
