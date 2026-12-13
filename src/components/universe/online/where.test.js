@@ -3,7 +3,9 @@ import { AWAY, UNIVERSE, cleanWhere, isFlight, ownCorner, placeName, whereOf } f
 
 describe('whereOf', () => {
   it('keeps Avengers HQ one place while a building’s game is open over it', () => {
-    for (const p of ['/avengers', '/avengers/gate', '/avengers/nowhere']) expect(whereOf(p), p).toBe('/avengers');
+    for (const p of ['/avengers/compound', '/avengers/compound/gate', '/avengers/compound/nowhere']) expect(whereOf(p), p).toBe('/avengers/compound');
+    // (the fandom's page is a place of its own, not the compound)
+    expect(whereOf('/avengers')).toBe('/avengers');
     expect(whereOf('/avengersx')).toBe('/avengersx');
   });
   it('keeps one place for the map and the experience page', () => {

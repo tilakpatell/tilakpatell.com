@@ -4,7 +4,7 @@ import { SECTOR } from '../../lib/space/address';
 
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
 const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
-const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), setOut: vi.fn(), stepOut: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), setBand: vi.fn(), rows: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const deep = vi.hoisted(() => ({ setPlace: vi.fn(), setBand: vi.fn(), hide: vi.fn(), settled: vi.fn(() => true), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
@@ -166,6 +166,7 @@ describe('the map’s sky', () => {
     expect(stars.setPlace).toHaveBeenLastCalledWith(to, to);
     expect(galaxies.setPlace).toHaveBeenLastCalledWith(to);
     expect(stars.setTime.mock.calls).toEqual([[0.1, true]]);
+    expect(stars.stepOut).toHaveBeenLastCalledWith(0.1); // (a gone star's light looked at on the frame's time: starField.js)
     expect(galaxies.setTime.mock.calls.map((c) => c[0])).toEqual([0.1]);
     // (a little way on, the gas is not looked up again)
     sky.update(cam(20100, 0, 0), 0.1);

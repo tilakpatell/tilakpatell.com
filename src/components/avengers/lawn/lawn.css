@@ -17,7 +17,7 @@
 .tl-charge svg { width: 22px; height: 22px; fill: rgba(191, 224, 255, 0.35); }
 .tl-charge-bar { width: 140px; height: 6px; overflow: hidden; border-radius: 3px; background: rgba(191, 224, 255, 0.16); }
 .tl-charge-bar span { display: block; height: 100%; background: linear-gradient(90deg, #5aa8ff, #e8f4ff); transition: width 0.2s ease; }
-.tl-charge-label { font-size: 0.66rem; font-weight: 700; font-stretch: 125%; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+.tl-charge-label { font-size: var(--hud-min); font-weight: 700; font-stretch: 125%; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
 .tl-charge[data-ready] svg { fill: #e8f4ff; filter: drop-shadow(0 0 6px #8fc8ff); animation: tl-pulse 0.8s ease-in-out infinite alternate; }
 .tl-charge[data-ready] .tl-charge-label { opacity: 1; color: #e8f4ff; }
 @keyframes tl-pulse { to { filter: drop-shadow(0 0 12px #bfe0ff); } }

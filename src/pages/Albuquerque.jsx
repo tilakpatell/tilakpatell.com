@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Cast from '../components/albuquerque/Cast';
 import AbqWorld from '../components/albuquerque/world/AbqWorld';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
@@ -8,6 +8,7 @@ import WorldPhotos from '../components/worlds/WorldPhotos';
 import { hasPhotos, hasScenes } from '../components/worlds/media';
 import { useDocumentTitle } from '../lib/hooks';
 import '../styles/lazy/albuquerque.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const PLACES = [
   { id: 'bb-albuquerque', title: 'Albuquerque, New Mexico', note: 'Where both shows are set, and where they were filmed.' },
@@ -43,6 +44,7 @@ const SCENES = ['bbDanger', 'bbKnocks', 'bbJesse', 'bbGusExplain', 'bbGusHand', 
 // Albuquerque: the town to drive round (the places open as Walt's career
 // grows, each with its game), then the cast, the scenes and the real places.
 export default function Albuquerque() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Albuquerque');
 
   return (
@@ -56,8 +58,8 @@ export default function Albuquerque() {
             Breaking Bad and Better Call Saul. Drive Walt’s Aztek round town: cook in the RV, see Saul, meet Gus at Los Pollos Hermanos, buy the superlab, and visit Hector at Casa Tranquila. Keep clear of Hank.
           </p>
         </div>
-        <Link to="/" className="btn btn-ghost">
-          Back to the site
+        <Link to={way.to} className="btn btn-ghost">
+          {way.label}
         </Link>
       </section>
       <section className="shell relative z-10 pb-2">

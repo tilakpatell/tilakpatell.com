@@ -368,14 +368,22 @@ export function restWhenIdle(renderer, { idle = 120 } = {}) {
 // render object let go of releases its pipeline when it is the last to use
 // it, and the next world, here the same one again, would link it again. A
 // scene drawn again (one a world keeps between visits) keeps its own.
+// three's module-level model nodes (modelWorldMatrix and its five kin, one
+// of each for every renderer in the page) keep the last mesh drawn, and so
+// its scene, until another world draws: leave() lets go of it (about 8 MB
+// a Shire visit). Each sets its object3d from the frame before reading it,
+// so a null there is never seen. What still outlives a world is three's
+// _bindingGroupsCache (NodeBuilder.js), which nothing outside three can
+// clear: the runtime's hand-off has the upstream note.
 // These are three's own: webgpu.test.js pins what is leaned on.
 //
-// leftBehind(renderer) → { leave(), sweep() → render objects let go of }
-export function leftBehind(renderer) {
+// leftBehind(renderer, shared = sharedModelNodes(…)) → { leave(), sweep() → render objects let go of }
+export function leftBehind(renderer, shared = []) {
   let noted = null;
   const drawn = () => renderer?._objects?._renderObjects;
   return {
     leave() {
+      for (const node of shared) node.object3d = null;
       const all = drawn();
       noted = all instanceof Set ? new Set(all) : null;
       const lists = renderer?._renderLists?._activeLists;
@@ -412,10 +420,16 @@ export function leftBehind(renderer) {
   };
 }
 
+// the model nodes three/tsl exports once for the page: every ModelNode in it
+// sharedModelNodes(tsl, ModelNode) → [node]
+export function sharedModelNodes(tsl, ModelNode) {
+  return typeof ModelNode === 'function' ? Object.values(tsl).filter((v) => v instanceof ModelNode) : [];
+}
+
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
 export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
-  const { WebGPURenderer, NodeMaterialObserver, ShadowNode } = await import('three/webgpu');
+  const { WebGPURenderer, NodeMaterialObserver, ShadowNode, ModelNode } = await import('three/webgpu');
   // (a shadow map three has freed is passed by, not read: lib/three/shadowGuard.js)
   guardShadowNodes(ShadowNode);
   keepSpriteGeometry();
@@ -525,7 +539,7 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   flipDepthBias(renderer, gfx.reversedDepth);
   gfx.jitter = (i) => (jitter ??= createJitter(renderer)).set(i);
   // (a world's draws let go once it's gone: leftBehind above)
-  const behind = leftBehind(renderer);
+  const behind = leftBehind(renderer, sharedModelNodes(await import('three/tsl'), ModelNode));
   gfx.leave = behind.leave;
   gfx.sweep = behind.sweep;
   return gfx;
