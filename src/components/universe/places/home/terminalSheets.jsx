@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { roles } from '../../../../data/roles';
 import { BLANK, L, PROMPT, runShell, siteCommands } from '../../../../lib/shell';
 import { BREAKERS, roleLog } from './terminal';
+import { GLYPHS, cellAt } from './terminalRain';
 
 // The Terminal's sheets (places/HomeUse.jsx opens them, by name): `shell`,
 // the site's own shell on the old terminal in the server room. The commands
@@ -67,6 +68,53 @@ const DOORS = [
   L('  hall   → plant   east, at the cross aisle nearest the lobby', 'out', 9),
 ];
 
+// the rain behind the words: terminalRain.js’s rule on a canvas, a frame every other display frame, red while
+// the core is down and green once it is up; one still frame under reduced motion
+const RAIN_CELL = 14;
+function useRain(canvas, up) {
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext?.('2d');
+    if (!el || !ctx) return undefined;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ink = up ? '93,255,160' : '255,74,58';
+    const head = up ? '#eafff0' : '#ffd6cf';
+    let raf = 0;
+    let odd = false;
+    let flow = 0;
+    let last = performance.now();
+    const draw = (now) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const [w, h] = [el.clientWidth, el.clientHeight];
+      if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) (el.width = Math.round(w * dpr)), (el.height = Math.round(h * dpr));
+      flow += Math.min(0.1, (now - last) / 1000) * (up ? 1 : 0.25);
+      last = now;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = `600 ${RAIN_CELL - 2}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const cols = Math.ceil(w / RAIN_CELL);
+      const rows = Math.ceil(h / RAIN_CELL);
+      for (let i = 0; i < cols; i++)
+        for (let r = 0; r < rows; r++) {
+          const c = cellAt(i, r, flow, rows);
+          if (c.b <= 0.02) continue;
+          ctx.fillStyle = c.head ? head : `rgba(${ink},${(c.b * 0.9).toFixed(2)})`;
+          ctx.fillText(GLYPHS[c.glyph], i * RAIN_CELL + RAIN_CELL / 2, r * RAIN_CELL + RAIN_CELL / 2);
+        }
+    };
+    const tick = (now) => {
+      odd = !odd;
+      if (odd) draw(now);
+      raf = requestAnimationFrame(tick);
+    };
+    if (still) draw((last = performance.now()) + 2000);
+    else raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [canvas, up]);
+}
+
 export function Shell({ doing, hands, close }) {
   const [lines, setLines] = useState(() => [L('  CORE TERMINAL · tty1 · the Terminal station', 'sys'), L(`  Core ${doing.done('breakers') ? 'up' : 'down'}. Clearance: visitor.`, 'ok'), BLANK, L('  Type help, or press a command below.', 'sys')]);
   const [input, setInput] = useState('');
@@ -74,6 +122,19 @@ export function Shell({ doing, hands, close }) {
   const [cursor, setCursor] = useState(-1);
   const log = useRef(null);
   const field = useRef(null);
+  const rain = useRef(null);
+  useRain(rain, doing.done('breakers'));
+  // (what a command prints types itself in, a line at a time; what was there as it opened is there at once)
+  const [shown, setShown] = useState(() => lines.length);
+  useEffect(() => {
+    if (shown >= lines.length) {
+      if (shown > lines.length) setShown(lines.length);
+      return undefined;
+    }
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = setTimeout(() => setShown((n) => (still ? lines.length : Math.min(lines.length, n + 1))), 22);
+    return () => clearTimeout(id);
+  }, [shown, lines.length]);
   const commands = useMemo(
     () => ({
       ...siteCommands({ boxWidth: () => COLS - 4 }),
@@ -114,7 +175,7 @@ export function Shell({ doing, hands, close }) {
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [lines]);
+  }, [lines, shown]);
   const onKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -137,13 +198,16 @@ export function Shell({ doing, hands, close }) {
   // keyboard slides up unasked)
   const typed = hands === 'keys';
   return (
-    <div className="home-shell">
-      <div ref={log} className="home-shell-log" role="log" aria-live="polite" aria-label="Terminal output" onClick={() => typed && field.current?.focus({ preventScroll: true })}>
-        {lines.map((l, i) => (l.kind === 'blank' ? <div key={i} className="home-shell-gap" /> : <p key={i} data-kind={l.kind} data-pre={l.pre || l.kind === 'ascii' || undefined}>{l.text}</p>))}
-        <label className="home-shell-line">
-          <span aria-hidden="true">{PROMPT}</span>
-          <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown} data-sheet-first={typed ? '' : undefined} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Command" />
-        </label>
+    <div className="home-shell" data-core={doing.done('breakers') ? 'up' : 'down'}>
+      <div className="home-shell-crt">
+        <canvas ref={rain} className="home-shell-rain" aria-hidden="true" />
+        <div ref={log} className="home-shell-log" role="log" aria-live="polite" aria-label="Terminal output" onClick={() => typed && field.current?.focus({ preventScroll: true })}>
+          {lines.slice(0, shown).map((l, i) => (l.kind === 'blank' ? <div key={i} className="home-shell-gap" /> : <p key={i} data-kind={l.kind} data-pre={l.pre || l.kind === 'ascii' || undefined} style={l.hang ? { paddingLeft: `${l.hang}ch`, textIndent: `-${l.hang}ch` } : undefined}>{l.text}</p>))}
+          <label className="home-shell-line">
+            <span aria-hidden="true">{PROMPT}</span>
+            <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown} data-sheet-first={typed ? '' : undefined} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Command" />
+          </label>
+        </div>
       </div>
       <p className="home-shell-quick">
         {QUICK.map((name, i) => (
