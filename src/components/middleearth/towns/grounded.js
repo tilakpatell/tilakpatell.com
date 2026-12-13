@@ -15,14 +15,32 @@
 // a time (lib/three/groundwork); `sunFloor` how much of the sun the floor
 // keeps where the mask has none (a wood: under the canopy the mask's sun is
 // nought, and a floor lit by the sky's term alone goes black).
+//
+// Given its `stage`, `sky` and `hemi` too, a town is lit by its sun and sky
+// (./sunlight.js): the sun's real shadows round the view on High and Ultra
+// (the stage asked for them with townStage()), the blobs put away under
+// them, and the town's own sky as its environment.
+// `update(ms)` then fits the sun before the floor's frame.
 
+import { budget } from '../../../lib/device';
 import { groundWorld } from '../../../lib/three/groundworkNodes';
+import { createTownLight, townShadows } from './sunlight';
 
 export const FIGURE = 0.84; // a figure's blob, across (the circles it replaces were 0.42 in radius)
 
-export function groundTown({ renderer, scene, terrain, outdoors, sun, height, people = [], skip = [], tier = 'mid', centre = [0, 0], radius = 60, shade = 0x2e2620, sunFloor = 0, matcap = [], bounce = {}, clip = false }) {
+// (whether the pointer is a finger: no real shadows by touch)
+const coarse = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+
+// what a town asks its stage for: the sun's shadow pass where ./sunlight.js
+// will draw it, and the occlusion (High and Ultra: ../nodes/stage.js)
+export function townStage() {
+  return { shadows: Boolean(townShadows(budget(), { coarse: coarse() })), occlusion: true };
+}
+
+export function groundTown({ renderer, scene, terrain, outdoors, sun, height, people = [], skip = [], tier = 'mid', centre = [0, 0], radius = 60, shade = 0x2e2620, sunFloor = 0, matcap = [], bounce = {}, clip = false, stage = null, sky = null, hemi = null }) {
   const movers = people.filter(Boolean).map((p) => (p.object ? { size: [FIGURE, FIGURE], ...p } : { object: p, size: [FIGURE, FIGURE] }));
-  return groundWorld({
+  const lit = Boolean(stage);
+  const ground = groundWorld({
     renderer,
     scene,
     floor: [].concat(terrain),
@@ -39,5 +57,22 @@ export function groundTown({ renderer, scene, terrain, outdoors, sun, height, pe
     matcap,
     auto: true,
     clip,
+    // (the sun's own pass kept, where the town draws it: ./sunlight.js stands the bake's sun down under it)
+    sunPass: lit && Boolean(stage.shadows),
+  });
+  if (!lit) return ground;
+  const light = createTownLight({ renderer, scene, camera: stage.camera, stage, sun, hemi, sky, ground, outdoors, floor: terrain, movers, skip, height, fit: budget(), coarse: coarse() });
+  const update = ground.update;
+  const dispose = ground.dispose;
+  return Object.assign(ground, {
+    light,
+    update(ms) {
+      light.frame(ms);
+      return update();
+    },
+    dispose() {
+      light.dispose();
+      return dispose();
+    },
   });
 }

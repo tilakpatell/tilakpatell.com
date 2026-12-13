@@ -1,0 +1,32 @@
+# Hand-off: Middle-earth’s towns, their sun, sky and contact
+
+A lane of the worlds (`src/components/middleearth/towns/`, the towns’ stage `src/components/middleearth/nodes/stage.js`), from the high-definition audit’s second wave: the twelve towns stood on their ground with nothing under them (every stage asked for `shadows: false`, the floor a baked shade and blobs), lit by a hemisphere light and no sky. Since 2026-12-13 a town handed its stage, sky and sky light by `groundTown` (`grounded.js`) is lit by them through `sunlight.js`: on High and Ultra the sun’s shadow map follows the view (Albuquerque’s rule, the statics through one merged proxy drawn on the light’s own layer, so the pass is a few draws), the town’s own dome is baked as its environment in place of most of the sky light, and the stage draws GTAO, the first thing shed. Mid and Low draw as they did. Which towns have it, and which kept their own light, is under “Left”.
+
+## The designs
+
+- `../research/2026-12-13-high-definition-audit.md`: the audit; its second wave names this lane.
+- `../architecture/worlds.md`, the towns’ entry: where the parts are.
+- `../../src/components/albuquerque/world/sunlight.js`: the pattern on the classic renderer (the view-following map, the sky bake); `proofs/Proofs/SunShadow.lean` proves its snap, which the towns share.
+- `proofs/Proofs/TownLight.lean`: the sky’s share handed to the environment, and the bake’s wait.
+
+## Landed
+
+What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an entry a change, the newest at its end: search it for `sunlight.js` or `townStage` rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+
+## Left
+
+- **Owed: frame times on a real chip (`scripts/perf-probe.mjs`)**, at High and Ultra, for a town with its shadow map, its environment and its occlusion, against `src/lib/budgets.js`’s High row (700 calls, 3 M triangles); then `SHADOW_SPAN`, the proxy’s smallest caster and `OCCLUSION.radius` by what is seen. Every picture so far is SwiftShader’s.
+- **The rest of the towns.** The multi-zone towns (Cirith Ungol, Mount Doom, the Dead Marshes, Moria, Orthanc) make one `groundTown` a zone and are not lit by `sunlight.js` yet; see the pull request for which were judged to keep their own light (night, cave and fire) and why.
+- **A finish for the albedo-only models.** Middle-earth’s 29 Meshy models have no normal map. Albuquerque’s `finish.js` is GLSL (`onBeforeCompile`) for the classic renderer; the towns draw on the node renderer, so it wants a TSL twin, lifted to `src/lib/three/` rather than copied (the cast is `src/components/middleearth/cast3d.js`, outside this lane). Asked of the coordinator; not started.
+- **The Shire.** Its grass and fog (the audit’s) and the same light wait for pull request #1998, which holds `src/components/middleearth/shire/` whole.
+
+## Checks
+
+- `npx vitest run src/components/middleearth/towns src/components/middleearth/nodes/stage.test.js`: the shadows’ plan, the focus and snap, the sky’s throttle and share; the stage’s occlusion and its ladder.
+- `cd proofs && lake build`: `TownLight.lean` with the rest.
+- Pictures: the dev server, then a town at `/#/middle-earth/<place>` with `tp-quality` `high` in Playwright’s Chromium on SwiftShader; the town’s DEV global (`window.__EDORAS__`, `__MINAS__`, …) has `api.ground.light.info()` (shadows, map, proxy triangles, environment strength, bakes) and `sim.debugCam` (`{ at, look }`) to frame a view.
+
+## The owner’s rules
+
+- “Phones use the Classic site in both orientations” (`docs/health/RULES.md`): the towns are never drawn on a phone; real shadows are never drawn by touch.
+- What costs a frame is gated to High and Ultra and shed before resolution (the audit’s brief, 2026-12-13).
