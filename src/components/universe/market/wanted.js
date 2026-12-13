@@ -25,7 +25,9 @@
 //   and the hand-made markets), the nearest that pays more for it, sectors apart from `from` (Chebyshev;
 //   Infinity in another pocket or with no `from`, so those come last); a tie by the better price, then
 //   by id, so the pick is the same every time. The wanted line's way there: Fly there to it, or, with
-//   none, “not charted yet”
+//   none, “not charted yet”. { liveOf }: liveOf(station) → { mul, until } | null, a station's live
+//   shortage on the good (trade.js's shortAt), which it pays on top: a station short now counts, and
+//   its pick carries it (`short`); one that's run out counts as it did
 
 import { AREAS, areaOf, distanceOf } from './areas';
 import { GOODS } from './goods';
@@ -110,16 +112,17 @@ const apart = (station, from) => {
   return distanceOf([0, 1, 2].map((i) => (station.sector[i] ?? 0) - (from.sector[i] ?? 0)));
 };
 
-export function bestKnown(good, stations = [], from = null) {
+export function bestKnown(good, stations = [], from = null, { liveOf = null } = {}) {
   let best = null;
   const seen = new Set();
   for (const station of stations) {
     if (!station?.stationId || seen.has(station.stationId)) continue;
     seen.add(station.stationId);
-    const mul = paysMore(good, station);
+    const short = liveOf?.(station) ?? null;
+    const mul = paysMore(good, station) * (short?.mul > 1 ? short.mul : 1);
     if (!(mul > 1)) continue;
     const d = apart(station, from);
-    if (!best || d < best.d || (d === best.d && (mul > best.mul || (mul === best.mul && station.stationId < best.station.stationId)))) best = { station, mul, d };
+    if (!best || d < best.d || (d === best.d && (mul > best.mul || (mul === best.mul && station.stationId < best.station.stationId)))) best = { station, mul, d, ...(short?.mul > 1 ? { short } : {}) };
   }
   return best;
 }
