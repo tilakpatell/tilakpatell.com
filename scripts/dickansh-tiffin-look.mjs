@@ -10,7 +10,7 @@
 // the mean lightness of each frame and the biggest jump between two.
 //
 //   node scripts/dickansh-tiffin-look.mjs [--tiers low,mid,high] [--size 1280x720]
-//     [--spots across,step,doors,glass,mansion,hall,kitchen] [--walk] [--shots <dir>] [--out <file.json>]
+//     [--spots across,step,doors,glass,mansion,hall,kitchen] [--walk] [--calm] [--shots <dir>] [--out <file.json>]
 //
 // For each spot: `still`, the mean change in a pixel's lightness (0 to 255)
 // over six frames of one instant against the first, `pops` the share of
@@ -42,6 +42,7 @@ const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const shots = opt('shots', null);
 const out = opt('out', null);
 const walkThrough = args.includes('--walk');
+const calm = args.includes('--calm'); // (the party's no-flashing switch on: its beat no longer kicks the glow)
 const PORT = 5197;
 let base = process.env.BASE;
 
@@ -298,6 +299,7 @@ try {
     await d(() => window.__dickansh.party.walk(true, { x: 10, z: 70, yaw: -Math.PI / 2 }));
     await page.waitForFunction(() => window.__dickansh.party.tiffin.peek(), null, { timeout: 240000 }).catch(() => {});
     await settle(10000);
+    if (calm) await d(() => window.__dickansh.party.calm(true));
     let first = false;
     for (const id of only) {
       const s = SPOTS[id];
