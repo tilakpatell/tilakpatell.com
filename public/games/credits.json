@@ -7143,5 +7143,13 @@
       "Quaternius"
     ],
     "license": "CC0 1.0"
+  },
+  "gen3d/mv-rock-a": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a tall cliff of black basalt three times taller than it is wide, built of tall hexagonal columns with sharp broken tops, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
