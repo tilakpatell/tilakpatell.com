@@ -82,6 +82,7 @@ import LoadingVeil from '../../worlds/LoadingVeil';
 import SmokeRings from '../SmokeRings';
 import { throttled } from '../../worlds/loadingSteps';
 import { LOOK } from './landing';
+import Reading from './Reading';
 
 // this world's address: the universe map's way into Middle-earth, which brings the ship you came in on
 // down here (cutscene/wayIn.js's landsLive)
@@ -153,8 +154,17 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
   // come in by ship from the universe map: it comes down live first (./landing.js), held on its first
   // frame while the map's cloud is over the page; or ?landing=crash|smooth (with motion turned down, none)
   const [params] = useSearchParams();
-  const book = useRef(onBook); // (the Red Book's page, opened from Bilbo's study: the page's)
+  const book = useRef(onBook); // (the Red Book's page, where the world can't read it in place)
   book.current = onBook;
+  // the Red Book read at Bilbo's desk (./bagend/, ./Reading.jsx): the page open and the line a toy said
+  const [reading, setReading] = useState(null);
+  const heard = useCallback((type, d = {}) => {
+    if (type === 'read') setReading(d.on ? { page: { index: api.current?.read?.page ?? 0 }, say: null } : null);
+    else if (type === 'page') setReading((r) => r && { page: d, say: null });
+    else if (type === 'toy' || type === 'found') setReading((r) => r && { ...r, say: d.say ?? `Found: ${d.name}.` });
+  }, []);
+  const hear = useRef(heard);
+  hear.current = heard;
   const [landing] = useState(() => {
     const way = (cutscene()?.to === ROUTE ? cutscene().landing : null) ?? params.get('landing');
     return LANDINGS.includes(way) && !prefersReducedMotion() ? way : null;
@@ -234,7 +244,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
       .then(({ createShireWorld }) => {
         if (dead || !canvas.current) return null;
         // (with motion turned down, the leaves lie as they fell)
-        return createShireWorld(canvas.current, { onLost: () => !dead && onFailure('lost'), reduced: prefersReducedMotion(), landing });
+        return createShireWorld(canvas.current, { onLost: () => !dead && onFailure('lost'), reduced: prefersReducedMotion(), landing, onRead: (t, d) => hear.current(t, d) });
       })
       .then(async (a) => {
         if (!a) return;
@@ -416,7 +426,14 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
           sounds().then((x) => x.rocket());
         }
       } else if (s.mode === 'inside') {
-        if (s.ringStep === 'book') return book.current?.();
+        if (s.ringStep === 'book') {
+          // sit at the desk and read; once reading, a touch is on the page
+          const r = api.current?.read;
+          if (!r) return book.current?.();
+          if (!r.on) return r.start();
+          if (nx != null) r.tap(nx, ny);
+          return;
+        }
         if (s.ringStep === 'safe') return;
         if (s.ringStep === 'letters' && s.stepT < 2.6) return;
         s.ringStep = nextRingStep(s.ringStep);
@@ -469,6 +486,14 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
         else if (k === 'm' || k === 'M') setList((v) => !v);
         else if (k === 'Escape') toMenu(e); // (nothing to back out of: the menu every world has, townMenu.js)
         return;
+      }
+      const r = s.mode === 'inside' ? api.current?.read : null;
+      if (r?.on) {
+        const turn = k === 'ArrowLeft' || k === 'PageUp' ? -1 : k === 'ArrowRight' || k === 'PageDown' ? 1 : 0;
+        if (turn || k === 'Escape') e.preventDefault();
+        if (turn) r.turn(turn);
+        if (k === 'Escape') r.stop();
+        if (turn || k === 'Escape') return;
       }
       if (k === 'Escape' && (s.mode !== 'inside' || s.ringStep === 'book')) {
         e.preventDefault();
@@ -718,7 +743,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
     if (s.mode === 'inside') {
       s.stepT += dt;
       if (pressed('a')) act();
-      if (pressed('b') && s.ringStep === 'book') leave();
+      if (pressed('b') && s.ringStep === 'book') {
+        if (api.current?.read?.on) api.current.read.stop();
+        else leave();
+      }
       if (s.ringStep === 'safe' && s.stepT > 3.2) {
         complete('ring');
         leave();
@@ -852,6 +880,8 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
     const s = sim.current;
     if (e.type === 'pointerdown') {
       audioContext();
+      // (a press on a panel's button is the button's, not a touch on the world behind it)
+      if (e.target?.closest?.('.shire-panel')) return;
       if (s.mode === 'walk' || s.mode === 'rider') {
         drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
         return;
@@ -1048,7 +1078,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
         </div>
       )}
 
-      {mode === 'inside' && (
+      {mode === 'inside' && reading && (
+        <Reading page={reading.page} say={reading.say} touch={touch} onTurn={(d) => api.current?.read?.turn(d)} onStand={() => api.current?.read?.stop()} />
+      )}
+      {mode === 'inside' && !reading && (
         <div className="shire-panel shire-panel-inside">
           <p className="shire-panel-title">Bag End</p>
           <p className="shire-panel-say">{inside?.say}</p>
