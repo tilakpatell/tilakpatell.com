@@ -170,7 +170,7 @@ export default {
     const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
-    const water = createWater(view.scene, spec);
+    const water = createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
     const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     let clock = 0; // s, the weather's
@@ -454,7 +454,7 @@ export default {
         view.place(ship, at, dt, out ? foot : ship);
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
-        water?.place(ship, at);
+        water?.place(ship, at, clock);
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;
