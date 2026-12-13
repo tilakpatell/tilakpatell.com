@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address.js';
 import { createRecord } from '../explore/record';
 import { gradeOf } from '../market/yields';
-import { RICH_SHOWN, richFields } from './richFields';
+import { HELD_MOST, RICH_SHOWN, createHeldOre, richFields } from './richFields';
 
 const o = [2 * SECTOR, 0, 1 * SECTOR];
 const ship = { x: o[0], y: 0, z: o[2] };
@@ -64,3 +64,36 @@ describe('the rich fields the nav map marks', () => {
     expect(all).toHaveLength(RICH_SHOWN);
   });
 });
+
+describe('the rich lone rocks the scan listed, held for the visit', () => {
+  const ore = (id, grade, kind = 'rock', x = 100) => ({ id, name: `Rock ${id}`, grade, kind, at: [o[0] + x, 0, o[2]] });
+
+  it('holds the rich lone rocks a pulse lists, never a lean one, an ice shard or a field', () => {
+    const held = createHeldOre();
+    held.take([ore('r1', 'rich'), ore('r2', 'lean'), ore('i1', null, 'ice'), ore('f1', 'rich', 'field')]);
+    expect(held.list()).toEqual([{ id: 'r1', name: 'Rock r1', at: [o[0] + 100, 0, o[2]] }]);
+    held.clear();
+    expect(held.list()).toEqual([]);
+  });
+
+  it('keeps HELD_MOST at most, the oldest let go, and a rock listed again as the newest', () => {
+    const held = createHeldOre();
+    for (let i = 0; i < HELD_MOST + 3; i++) held.take([ore(`r${i}`, 'rich')]);
+    expect(held.list()).toHaveLength(HELD_MOST);
+    expect(held.list()[0].id).toBe('r3');
+    held.take([ore('r3', 'rich')]);
+    expect(held.list().at(-1).id).toBe('r3');
+  });
+
+  it('marks them on the map as rich asteroids, “· rich”, with the fields, mined-out ones left out, no record needed', () => {
+    const held = createHeldOre();
+    held.take([ore('E:2,1:w70', 'rich', 'rock', 50), ore('E:2,1:w71', 'rich', 'rock', 80)]);
+    const out = richFields(sectorOf([row(rich, 500)]), { record: scanned(rich), ship, held: held.list(), left: (id) => id !== 'E:2,1:w71' });
+    expect(out).toEqual([
+      { id: 'E:2,1:w70', name: 'Rock E:2,1:w70 · rich', type: 'Rich asteroid', at: [o[0] + 50, 0, o[2]] },
+      { id: rich, name: `Field ${rich.slice(-3)} · rich`, type: 'Rich asteroid field', at: [o[0] + 500, 0, o[2]] },
+    ]);
+    expect(richFields([], { ship, held: held.list() }).map((f) => f.id)).toEqual(['E:2,1:w70', 'E:2,1:w71']);
+  });
+});
+
