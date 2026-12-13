@@ -7,12 +7,44 @@
 // 400 draws for a 10-chunk view of hills, where a draw a section was 600.
 // They share one index buffer that draws every quad as two triangles, and
 // three culls each column against the frustum by a sphere round the
-// heights it has, never computed from the vertices.
+// heights it has, never computed from the vertices. An answer that brings
+// a section's vertices back as they were (an edit's neighbours, re-lit and
+// meshed again for light that may cross into them) leaves its column alone,
+// and a frame builds a few columns at most, the nearest first, so a burst
+// of answers (a tab come back, a teleport) is spread over frames.
 
 import * as THREE from 'three';
 import { STRIDE } from '../rules/mesher.js';
 
 const PASSES = ['opaque', 'cutout', 'water'];
+// columns built a frame at most: an edit's own column is the nearest, so it
+// is in the first frame; a burst of answers spreads over the next ones
+export const COLUMNS_A_FRAME = 4;
+
+// whether two of a section's meshes ({ pass: { data, count } | null }) are
+// the same vertices, so the one on screen can stay
+export function sameSection(a, b) {
+  for (const pass of PASSES) {
+    const x = a?.[pass];
+    const y = b?.[pass];
+    if (!x || !y) {
+      if (x || y) return false;
+      continue;
+    }
+    if (x.count !== y.count || x.data.length !== y.data.length) return false;
+    for (let i = 0; i < x.data.length; i++) if (x.data[i] !== y.data[i]) return false;
+  }
+  return true;
+}
+
+// the n column keys (`cx,cz`) nearest a point, by their middles
+export function nearestFirst(keys, x, z, n) {
+  const d = (k) => {
+    const [cx, cz] = k.split(',').map(Number);
+    return (cx * 16 + 8 - x) ** 2 + (cz * 16 + 8 - z) ** 2;
+  };
+  return [...keys].map((k) => [d(k), k]).sort((a, b) => a[0] - b[0]).slice(0, n).map((e) => e[1]);
+}
 
 export function createChunks(scene, { materials }) {
   const group = new THREE.Group();
@@ -104,11 +136,14 @@ export function createChunks(scene, { materials }) {
 
   return {
     group,
-    // one section's meshes; the column is rebuilt at the next flush
+    // one section's meshes; the column is rebuilt at a flush, unless they're the ones it has
     setMesh(cx, cz, sy, meshes) {
-      const col = columnOf(cx, cz);
-      col.sections[sy] = meshes && PASSES.some((p) => meshes[p]) ? meshes : null;
-      dirty.add(`${cx},${cz}`);
+      const k = `${cx},${cz}`;
+      const next = meshes && PASSES.some((p) => meshes[p]) ? meshes : null;
+      const col = columns.get(k);
+      if (col && sameSection(col.sections[sy], next)) return;
+      columnOf(cx, cz).sections[sy] = next;
+      dirty.add(k);
     },
     drop(cx, cz) {
       const k = `${cx},${cz}`;
@@ -118,13 +153,14 @@ export function createChunks(scene, { materials }) {
       columns.delete(k);
       dirty.delete(k);
     },
-    // rebuild what changed, once a frame
-    flush() {
-      for (const k of dirty) {
+    // rebuild what changed, once a frame: the columns nearest (x, z) first, a few at most
+    flush(x = 0, z = 0) {
+      const next = dirty.size > COLUMNS_A_FRAME ? nearestFirst(dirty, x, z, COLUMNS_A_FRAME) : [...dirty];
+      for (const k of next) {
+        dirty.delete(k);
         const col = columns.get(k);
         if (col) build(col);
       }
-      dirty.clear();
     },
     stats() {
       let meshes = 0;
@@ -137,7 +173,7 @@ export function createChunks(scene, { materials }) {
           vertices += m.geometry.drawRange.count / 1.5;
         }
       }
-      return { columns: columns.size, sections, meshes, vertices };
+      return { columns: columns.size, sections, meshes, vertices, dirty: dirty.size };
     },
     dispose() {
       for (const col of columns.values()) clearMeshes(col);

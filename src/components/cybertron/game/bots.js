@@ -18,6 +18,7 @@
 //   loadModel(kind) → Promise<{ scene, animations, spec } | null>
 //   askedModel(kind) → that promise if the model was ever asked for, else null
 //   makeFigure(kind, { shadows, seed }) → Promise<Figure>
+//   cullWide(skinnedMesh, reach?) → boolean: culled by a sphere wide enough for any pose
 //   standIn(kind) → THREE.Group
 //
 // Figure: { group, kind, spec, height, rigged, play(state, { speed, side,
@@ -768,14 +769,47 @@ export async function makeFigure(kind, { shadows = false, seed = null } = {}) {
     }
     f ??= stillFigure(kind, spec, model, clips, own);
   }
+  // (a figure whose clip is a whole change, Megatron's or Barricade's, goes
+  // from a robot to a tank or a car on it: no one pose's sphere holds that,
+  // so it stays drawn wherever it is, as every figure was)
+  const changes = Boolean(spec?.clips?.transform);
+  f.group.updateMatrixWorld(true);
   f.group.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = shadows;
     o.receiveShadow = false;
-    if (o.isSkinnedMesh) o.frustumCulled = false;
+    if (o.isSkinnedMesh && (changes || !cullWide(o))) o.frustumCulled = false;
   });
   f.group.userData.kind = kind;
   return f;
+}
+
+// A skinned mesh's own bounds are its bind pose's and never follow its
+// bones, so every figure's was drawn wherever it stood (frustumCulled off:
+// Jasper's watcher, 67 meshes, drawn with the camera turned away). Given a
+// sphere round the pose it is made in, wide enough for any pose it takes,
+// it is culled like anything else, in every pass, as Hogwarts' cast is
+// (hogwarts/cast/figures.js). REACH: a robot going over like a tower about
+// its feet reaches its own height out from them, about 1.1 of it from its
+// middle, against the half of it a standing pose's sphere is. Kept on the
+// geometry, which every copy of a kind shares; false (and left unculled)
+// where no sphere can be had.
+const REACH = 2.4;
+export function cullWide(o, reach = REACH) {
+  const g = o.geometry;
+  let sphere = g?.userData.cullReach;
+  if (!sphere) {
+    o.skeleton?.update();
+    o.computeBoundingSphere();
+    const b = o.boundingSphere;
+    if (!b || !(b.radius > 0) || !Number.isFinite(b.radius)) return false;
+    sphere = b.clone();
+    sphere.radius *= reach;
+    g.userData.cullReach = sphere;
+  }
+  o.boundingSphere = sphere;
+  o.frustumCulled = true;
+  return true;
 }
 
 // A vehicle (or prop) as it stands: a copy of its model, or its stand-in
