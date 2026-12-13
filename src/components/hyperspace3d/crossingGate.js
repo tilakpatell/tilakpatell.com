@@ -155,9 +155,12 @@ void main() {
   vec3 hot = mix(vec3(0.9, 0.96, 1.0), vec3(1.0, 0.95, 0.8), uHome);
 
   // the far side, seen through the mouth (and all round, once you're through)
+  // (only where the mouth shows it: while the mouth is small, most of the screen is outside it,
+  // and the far side's four noise sums a pixel were made for nothing there)
   float gateBody = 0.0;
-  vec3 far = uHome < 0.5 ? galaxyAhead(p, s, uOut) : galaxyBelow(p, s, uOut, gateBody);
   float inMouth = smoothstep(uMouth + 0.006, uMouth - 0.006, r);
+  vec3 far = vec3(0.0);
+  if (inMouth > 0.0) far = uHome < 0.5 ? galaxyAhead(p, s, uOut) : galaxyBelow(p, s, uOut, gateBody);
   vec4 col = vec4(far, 1.0) * inMouth;
 
   // round it, while it's swelling: the page dims and its light is drawn into the eye
@@ -174,13 +177,21 @@ void main() {
   col.rgb += outside * fire * line * 0.9;
 
   // the mouth's edge on fire, arcs crawling round it, a corona torn off it
+  // (the arcs' noise and the flames' sum made only where the ring or the flames have any light:
+  // past four widths of the ring and seven of the flames' reach they are under a thousandth)
   float w = 0.01 + 0.022 * uMouth;
   vec2 round = vec2(cos(a), sin(a));
-  float arcs = pow(sw_noise(round * 3.2 + vec2(uTime * 1.6, uTime * 3.1 + uSeed)), 4.0);
-  float ring = exp(-pow((r - uMouth) / w, 2.0)) * (0.55 + 2.2 * arcs);
+  float arcs = 0.0;
+  float ring = 0.0;
+  if (abs(r - uMouth) < 4.0 * w) {
+    arcs = pow(sw_noise(round * 3.2 + vec2(uTime * 1.6, uTime * 3.1 + uSeed)), 4.0);
+    ring = exp(-pow((r - uMouth) / w, 2.0)) * (0.55 + 2.2 * arcs);
+  }
   // (the fire's light spills a little way inside the mouth, the gate's own blue on the dark beyond)
   float spill = exp(-max(uMouth - r, 0.0) / (0.04 + 0.08 * uMouth)) * step(r, uMouth) * (1.0 - smoothstep(1.4, 2.4, uMouth));
-  float flame = smoothstep(0.5, 0.85, sw_fbm(round * (3.0 + (r - uMouth) * 5.0) - vec2(uTime * 2.3) + uSeed)) * exp(-max(r - uMouth, 0.0) / (0.05 + 0.05 * uMouth)) * step(uMouth, r);
+  float reach = 0.05 + 0.05 * uMouth;
+  float flame = 0.0;
+  if (r >= uMouth && r - uMouth < 7.0 * reach) flame = smoothstep(0.5, 0.85, sw_fbm(round * (3.0 + (r - uMouth) * 5.0) - vec2(uTime * 2.3) + uSeed)) * exp(-(r - uMouth) / reach);
   float corona = exp(-max(r - uMouth, 0.0) / 0.3) * 0.3 * step(uMouth, r);
   vec3 glow = fire * (ring * 1.2 + flame * 0.9 + corona + spill * 0.35) + hot * ring * arcs;
   col.rgb += glow;

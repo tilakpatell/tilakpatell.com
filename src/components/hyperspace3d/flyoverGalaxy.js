@@ -126,6 +126,7 @@ uniform float uNear;
 uniform float uMost;
 uniform float uLeast;
 uniform float uLow;
+uniform float uTrim;
 varying vec3 vColor;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -136,18 +137,26 @@ void main() {
   // along the disc, a line of sight goes through an arm's whole length of them, and they'd add up to white)
   float keep = smoothstep(uNear * 0.35, uNear, d) * clamp(uMost / max(px, 1.0), 0.0, 1.0) * min(1.0, px / uLeast);
   keep *= 1.0 - uLow * 0.75 * smoothstep(50.0, 220.0, d);
-  gl_PointSize = clamp(px, uLeast, uMost);
+  gl_PointSize = clamp(px, uLeast, uMost) * uTrim;
   vColor = aColor * keep;
   gl_Position = projectionMatrix * mv;
+  // (one faded to nothing is not drawn at all: the clouds close by and the outsize ones, faded out,
+  // were still each a square of up to half the view's height, every pixel of it shaded to black)
+  if (keep < 0.004) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }
 }`;
 
-// a cloud: soft all the way out, brightest in the middle
+// a cloud: soft all the way out, brightest in the middle. Drawn only to TRIM of its size, where its
+// light is down to a twentieth, eased to nothing over the last of that: past it, a third of each
+// cloud's pixels carried almost none of its light, and the clouds are most of the flyover's cost
+// (a cloud of the 2,600 is a hundred pixels across seen from over the disc, and up to half the
+// view's height close to)
+const TRIM = 0.8;
 const CLOUD_FRAG = /* glsl */ `
 varying vec3 vColor;
 void main() {
-  float r = length(gl_PointCoord - 0.5) * 2.0;
-  if (r > 1.0) discard;
-  float a = exp(-r * r * 3.2) * (1.0 - r * r);
+  float r = length(gl_PointCoord - 0.5) * 2.0 * ${TRIM.toFixed(2)};
+  if (r > ${TRIM.toFixed(2)}) discard;
+  float a = exp(-r * r * 3.2) * (1.0 - r * r) * (1.0 - smoothstep(${(TRIM - 0.2).toFixed(2)}, ${TRIM.toFixed(2)}, r));
   gl_FragColor = vec4(vColor * a, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -180,8 +189,8 @@ export function buildFlyoverGalaxy(R, { small = false } = {}) {
     group.add(points);
     return mat.uniforms;
   };
-  const clouds = layer(cloudField(Math.round(DEPTH.clouds * share), R), CLOUD_FRAG, { uScale: { value: 500 }, uNear: { value: DEPTH.near }, uMost: { value: 400 }, uLeast: { value: 2 }, uLow: { value: 0 } });
-  const stars = layer(starField(Math.round(DEPTH.stars * share), R), STAR_FRAG, { uScale: { value: 500 }, uNear: { value: 0.4 }, uMost: { value: 24 }, uLeast: { value: 1.5 }, uLow: { value: 0 } });
+  const clouds = layer(cloudField(Math.round(DEPTH.clouds * share), R), CLOUD_FRAG, { uScale: { value: 500 }, uNear: { value: DEPTH.near }, uMost: { value: 400 }, uLeast: { value: 2 }, uLow: { value: 0 }, uTrim: { value: TRIM } });
+  const stars = layer(starField(Math.round(DEPTH.stars * share), R), STAR_FRAG, { uScale: { value: 500 }, uNear: { value: 0.4 }, uMost: { value: 24 }, uLeast: { value: 1.5 }, uLow: { value: 0 }, uTrim: { value: 1 } });
 
   return {
     group,
