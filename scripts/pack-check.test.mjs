@@ -26,6 +26,13 @@ describe('the pack check', () => {
     expect(undeclared(join(FIX, 'src/world'), { ...pack, globs: [...pack.globs, '/models/w/*.glb'] })).toEqual([]);
   });
 
+  it('leaves out a folder inside the source that is another pack’s', () => {
+    const pack = { id: '/s', globs: ['/models/s/*'] };
+    expect(undeclared(join(FIX, 'src/split'), pack)).toEqual(['/models/o/globe.glb']);
+    expect(undeclared(join(FIX, 'src/split'), { ...pack, skip: ['split/other'] })).toEqual([]);
+    expect(undeclared(join(FIX, 'src/split'), { ...pack, skip: ['split/other/scene.js'] })).toEqual([]);
+  });
+
   it('covers a folder named by its prefix', () => {
     expect(covered('/textures/w/', { globs: ['/textures/w/*'] })).toBe(true);
     expect(covered('/textures/w', { globs: ['/textures/w/*'] })).toBe(true);
