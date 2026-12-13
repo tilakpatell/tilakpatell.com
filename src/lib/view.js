@@ -14,21 +14,15 @@ export const isMapPath = (pathname) => pathname === '/' || pathname === '/univer
 
 const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal|changes|worlds)(\/|$)/;
 
-// The worlds the site routes to (App.jsx), each a place reached from either
-// view. A world added there is added here (view.test.js reads the routes).
-const WORLD = /^\/(albuquerque|avengers|battlefront|c-137|caribbean|curve|cybertron|deathstar|dickansh|dot-matrix|earth|fly|galaxy|hogwarts|invincible|middle-earth|music|scranton|stream)(\/|$)/;
-
-// The view a page is in: 'universe' (the map), 'world' for a world (a place
-// reached from either view, which belongs to neither, whatever the visitor
-// picked), and 'classic' for the pages, /changes and /worlds among them (they
-// wear the classic bar and footer), and for a page that is not there (the
-// 404 wears them too). (Callers still pass the pick; it has no say here,
-// homeView has.)
+// The view a page is in: 'universe' (the map), 'classic' for the pages,
+// /changes and /worlds among them (they wear the classic bar and footer), and
+// 'world' for a world and any other address: a place reached from either
+// view, which belongs to neither, whatever the visitor picked. (Callers
+// still pass the pick; it has no say here, homeView has.)
 export function viewOf(pathname) {
   if (isMapPath(pathname)) return 'universe';
   if (CLASSIC.test(pathname)) return 'classic';
-  if (WORLD.test(pathname)) return 'world';
-  return 'classic';
+  return 'world';
 }
 
 // The view a world's way out leads to: the classic site for a visitor who
