@@ -2,7 +2,7 @@
 // from it, how much of its light it takes there, and how it turns. Pure
 // numbers, tested in Node: planets.js spins each world by it, the scene
 // lights each by it (lighting.js's worldShare through the key's share,
-// lib/three/keySun.js), and deepspace.js lights the Wanderer by it.
+// lib/three/bodyLight.js), and deepspace.js lights the Wanderer by it.
 //
 // The owner's ask (2026-12-05): "Make it so planets spin and each planet
 // including our custom planets is in a proper solar system etc. and planets
