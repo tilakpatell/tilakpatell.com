@@ -34,9 +34,10 @@ describe('the flight scanner', () => {
     expect(radar({ pulse: { paid: 8, survey: null } })).toContain('+8 data');
   });
 
-  it('names the fields in reach that are rich or lean, and adds no line when there are none', () => {
-    const out = radar({ pulse: { ...result, ore: [{ id: 'f1', name: 'Deselu Belt', grade: 'rich' }, { id: 'f2', name: 'Kava Drift', grade: 'lean' }] } });
-    expect(out).toContain('Deselu Belt · rich, Kava Drift · lean');
+  it('names what’s in reach to mine, a rich one “· rich”, a lean one by its name alone, a lone shard “· ice”, and adds no line when there are none', () => {
+    const out = radar({ pulse: { ...result, ore: [{ id: 'f1', name: 'Deselu Belt', grade: 'rich', kind: 'field' }, { id: 'f2', name: 'Kava Drift', grade: 'lean', kind: 'field' }, { id: 'r1', name: 'Civol', grade: 'rich', kind: 'rock' }, { id: 'i1', name: 'Oslo', grade: null, kind: 'ice' }] } });
+    expect(out).toContain('Deselu Belt · rich, Kava Drift, Civol · rich, Oslo · ice');
+    expect(out).not.toContain('lean');
     expect(radar({ pulse: { ...result, ore: [] } })).not.toContain('survey-ore');
   });
 
@@ -45,6 +46,9 @@ describe('the flight scanner', () => {
     expect(out).toMatch(/<button[^>]*class="survey-course survey-ore-course"[^>]*aria-label="Set course to Aleba Belt, rich ore"/);
     expect(out).not.toContain('Set course to Caala Belt');
     expect(out.match(/survey-ore-course/g)).toHaveLength(1);
+    // (a rich lone rock: its course as a field's)
+    const rock = radar({ pulse: { ...result, ore: [{ id: 'E:1,0:w867', name: 'Civol', grade: 'rich', kind: 'rock' }] } });
+    expect(rock).toMatch(/aria-label="Set course to Civol, rich ore"/);
   });
 
   it('leaves the ordinary radar on other maps and puts the flight scanner away on foot', () => {

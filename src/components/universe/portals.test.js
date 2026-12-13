@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PORTALS, exitSpot, portalById, portalHit, transit } from './portals';
+import { PORTALS, curveHold, exitSpot, portalById, portalHit, transit } from './portals';
 import { GOALS, SHIP, SOLIDS, autopilot, parkAt, spawn, step } from './ship';
 import { POSITIONS, REACH, SECTORS, mapSectorOf as sectorOf } from './layout'; // (the Curve's or the main map's: the Rick and Morty planet is out in the Expanse, in its neighbourhood)
 import { WONDERS, reachOf, wonderById } from './deep';
@@ -14,7 +14,7 @@ describe('the portals between the sectors', () => {
     const back = portalById('rmportal-back');
     expect(sectorOf(...there.at)).toBe('main');
     expect(sectorOf(...back.at)).toBe('rickmorty');
-    expect(there.leadsTo).toEqual({ sector: 'rickmorty', exit: 'rmportal-back' });
+    expect(there.leadsTo).toEqual({ sector: 'rickmorty', exit: 'rmportal-back', curve: true });
     expect(back.leadsTo).toEqual({ sector: 'main', exit: 'rmportal' });
     // beside its planet and the Citadel: close enough to be seen with them, clear of them
     const rm = apart(there.at, POSITIONS.rickmorty);
@@ -49,6 +49,27 @@ describe('the portals between the sectors', () => {
     expect(p.take).toBeLessThan(p.show * 0.92); // (inside the lip drawn round it: sectorPortals.js's LIP)
     expect(portalHit({ x: x - 50, y, z }, { x: x - 30, y, z })).toBeNull(); // (short of it)
     expect(portalHit(null, { x, y, z })).toBeNull();
+  });
+
+  it('holds the ship at the Curve Rift’s mouth, still, for the page to take it to the Curve', () => {
+    const p = portalById('rmportal');
+    for (let h = 0; h < 6.28; h += 0.5) {
+      const ship = { ...spawn(null), x: p.at[0], y: p.at[1], z: p.at[2], heading: h, speed: 300, pitch: 0.4 };
+      const r = curveHold(ship, p.id);
+      expect(r.curve).toBe(true);
+      // (on the main map still, out past where it takes a ship, on the side it came in from)
+      expect(sectorOf(r.ship.x, r.ship.y, r.ship.z)).toBe('main');
+      expect(apart([r.ship.x, r.ship.y, r.ship.z], p.at)).toBeGreaterThan(p.take);
+      expect(r.ship.speed).toBe(0);
+      expect(r.ship.pitch).toBe(0);
+      expect(r.ship.heading).toBe(h);
+      // (held there, it isn't taken through again)
+      expect(portalHit(r.ship, r.ship)).toBeNull();
+      expect(portalHit(r.ship, step(r.ship, {}, 1 / 60).ship)).toBeNull();
+    }
+    // (and for no other portal)
+    expect(curveHold(spawn(null), 'rmportal-back')).toBeNull();
+    expect(curveHold(spawn(null), 'citadel')).toBeNull();
   });
 
   it('puts the ship out by the far end, going on away from it, clear, slower', () => {
@@ -103,6 +124,8 @@ describe('the portals between the sectors', () => {
       s = next;
     }
     expect(through).toBe('rmportal');
+    expect(curveHold(s, through).curve).toBe(true); // (on to the Curve, its own universe: the page goes, pages/Universe.jsx)
+    // (where its far end was in the map's old pocket, for the trips the map times through it, nav.js)
     const out = transit(s, through);
     expect(out.sector).toBe('rickmorty');
     // and from there, the Citadel's portal home

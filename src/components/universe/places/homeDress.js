@@ -16,12 +16,13 @@
 // models and panels the plan places. It exports
 //   createScene({ id, tier, accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
 //     → it, load, url(piece), shows(room), doing }) → { ready?, update?(dt, me), use?(spot, me),
-//     offers?(spot), dispose?() } | null
+//     offers?(spot), flags?(), dispose?() } | null
 // inRoom: the object drawn only while its room is (as the panels are); keep: disposed with the station;
 // url: a home piece’s file at this quality level (homeUrl), for a model the scene moves itself;
-// me: who walks, { x, z, yaw, room } (dockScene.js’s), or null; doing: what is done here (homeDo.js’s
+// me: who walks, { x, y, z, yaw, room } (dockScene.js’s), or null; doing: what is done here (homeDo.js’s
 // homeDo.at(id): seen, done, happen, undo); use: E at one of its use spots (what it returns is
-// HomeDo.jsx’s to act on); offers: whether a use spot is on offer now, and as what ({ verb, sign }).
+// HomeDo.jsx’s to act on); offers: whether a use spot is on offer now, and as what ({ verb, sign }); flags:
+// the Set of flags set now, which open the plan’s doors locked by `flag:<name>` (the rooms library’s doors).
 //
 //   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
 //     full one on mid (1,024) and its light one on low (512, fewer triangles)
@@ -374,6 +375,8 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
       return o && typeof o === 'object' ? { ...spot, ...o } : spot;
     },
     use: (spot, me) => mine?.use?.(spot, me),
+    // the flags the station’s scene has set: its doors locked by `flag:<name>` open to them (dockScene.js’s doors)
+    flags: () => mine?.flags?.() ?? null,
     update(dt, me = null) {
       clock += dt;
       for (const [room, list] of rooms) {

@@ -76,10 +76,10 @@ function shade(hex, t) {
 
 export async function create(canvas, ctx) {
   if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 800))]);
-  const gl = createRenderer(canvas, { alpha: true, ratio: 1.75, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  // (a view of the pages' world's renderer, where it draws there: runtime/usePageScene;
+  // its neutral tone is the view's own)
+  const gl = (ctx.createRenderer ?? createRenderer)(canvas, { alpha: true, ratio: 1.75, toneMapping: THREE.NeutralToneMapping, exposure: 1, onLost: ctx.onLost, onSlow: ctx.onSlow });
   const { renderer } = gl;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();

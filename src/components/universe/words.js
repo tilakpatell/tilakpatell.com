@@ -26,13 +26,12 @@ export const ARRIVAL_WORDS = {
 export const LOADING_WORDS = {
   universe: 'Charting the universe',
   pocket: (name) => `Charting ${name}`,
-  curve: 'Charting the Central Finite Curve',
   pocketKicker: 'Pocket universe',
   arrive: 'Arriving at the home system',
   back: ARRIVAL_WORDS.back,
   bound: (name) => (name ? `Bound for ${name}` : 'Bound for deep space'),
   out: (n) => `${n} sector${n === 1 ? '' : 's'} out`,
-  centre: { universe: 'Home system', curve: 'The Citadel' },
+  centre: { universe: 'Home system' },
   tags: { arrive: 'You arrive', resume: 'Your ship', bound: 'Destination' },
 };
 
@@ -317,6 +316,7 @@ export const THINGS = {
   grade: { lean: 'lean', rich: 'rich' },
   graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
   richField: 'Rich asteroid field', // (a scanned rich field's kind on the nav map, its mark and its card: cargo/richFields.js)
+  richRock: 'Rich asteroid', // (a rich lone rock the scan listed, the same on the nav map: cargo/richFields.js)
   did: ({ verb, pay, lore, leads, trap, name }) => {
     if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
     if (verb === 'salvage') return !pay ? `Nothing left worth taking from ${name}.` : trap ? `Salvaged ${name}. Something on it has woken up.` : `Salvaged ${name}.`;

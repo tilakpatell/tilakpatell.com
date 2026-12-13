@@ -26,6 +26,10 @@
 //                 never the wingman; the card says Foe and On you; the wingman locked by hand (a tap's lock) is
 //                 bracketed round, Friend, no lead pip; a pack after someone else, locked, a dashed square, Neutral
 //   galaxy-sides  the same in the galaxy
+//   missile       the heavy line in hand, a still TIE held on the nose: the missile lock's ring fills and locks; a
+//                 torpedo fired then homes on it and takes it; a second swung off the nose, the lock breaks, and a
+//                 round fired flies straight (lane 2, slice 5)
+//   galaxy-missile the same in the galaxy
 //
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many
 // FAILs. A Chromium: CHROMIUM (CHROME for the galaxy's), else the
@@ -45,7 +49,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -508,7 +512,145 @@ async function wingRadar(page) {
   say(got.wing && got.green > 5, `a wing called up is on the radar, green (${got.wing ? 'wing up' : 'no wing'}; ${got.green ?? 'no radar'} green px)`);
 }
 
-const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides';
+// The missile lock (lane 2, slice 5): the heavy line in hand and a still TIE held on the nose, the ring round its
+// bracket fills and locks; a torpedo fired homes on it and takes it; a second TIE swung off the nose, the lock breaks
+// past its grace, and a round fired then flies straight (dumb-fire)
+async function missile(page, galaxy = false) {
+  const map = galaxy ? 'the galaxy: ' : '';
+  const name = galaxy ? 'galaxy-missile' : 'missile';
+  await page.evaluate((galaxy) => {
+    const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
+    window.__ms = {
+      d,
+      frame: galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1),
+      ahead: (s, k, side = 0) => ({ x: s.x - Math.sin(s.heading) * k + Math.cos(s.heading) * side, y: s.y, z: s.z - Math.cos(s.heading) * k - Math.sin(s.heading) * side }),
+      // a TIE come in, then held still (its clock stopped) where it's put, locked by hand
+      tie: async (side) => {
+        const { d, frame, ahead } = window.__ms;
+        const h = d.hunters;
+        h.clear();
+        h.pack('empire', d.state.ship, { size: 1, ace: false, kinds: ['tie'], more: 0 });
+        for (let i = 0; i < 240 && !h.targets.length; i++) await frame();
+        if (!h.update.stopped) {
+          const real = h.update;
+          const still = (dt, ...rest) => real.call(h, 0, ...rest);
+          still.stopped = true;
+          h.update = still;
+        }
+        const t = h.targets[0];
+        if (!t) return null;
+        window.__ms.put = (k = side) => Object.assign(t.at, ahead(d.state.ship, 16, k));
+        window.__ms.put();
+        d.state.lock = { id: t.id, out: 0, manual: true };
+        return t;
+      },
+      ring: () => {
+        const el = document.querySelector('.universe-lock');
+        return { acquiring: Boolean(el?.hasAttribute('data-acquiring')), locked: Boolean(el?.hasAttribute('data-missile')), acq: Number(el?.style.getPropertyValue('--acq') || 0) };
+      },
+      // the heavy rounds in flight: what each homes on
+      rounds: () => {
+        const out = [];
+        d.scene.traverse((o) => o.visible && o.userData?.heavy === true && out.push(o.userData.targetId ?? null));
+        return out;
+      },
+      // the trigger, pressed till a round leaves (the line's cadence, a slow page's frames)
+      fire: async () => {
+        const { d, frame, rounds } = window.__ms;
+        const was = rounds().length;
+        for (let i = 0; i < 80; i++) {
+          d.state.fireBtn = true;
+          await frame();
+          d.state.fireBtn = false;
+          window.__ms.put();
+          const now = rounds();
+          if (now.length > was) return now.at(-1);
+        }
+        return undefined;
+      },
+    };
+  }, galaxy);
+  // the lock gathering on a TIE on the nose
+  const gathered = await page.evaluate(async (galaxy) => {
+    const { d, frame, tie, ring } = window.__ms;
+    if (galaxy) d.pin({});
+    else await window.__universe().pose('far-rim');
+    d.state.ship = { ...d.state.ship, speed: 0 };
+    if (d.throttleSet) d.throttleSet.set = 0;
+    d.arms().select(2);
+    const t = await tie(0);
+    if (!t) return { skipped: 'no TIE came in' };
+    window.__ms.rows = [];
+    // (on till it's part filled: a picture of it acquiring)
+    for (let i = 0; i < 120; i++) {
+      window.__ms.put();
+      await frame();
+      const r = ring();
+      window.__ms.rows.push({ state: d.state.missile.state, fill: d.state.missile.fill, ...r });
+      if ((r.acquiring && r.acq >= 0.4) || d.state.missile.state === 'locked') break;
+    }
+    return { id: t.id, weapon: d.arms().id, line: d.arms().line };
+  }, galaxy);
+  if (gathered.skipped) return say(false, `${map}the missile lock (${gathered.skipped})`);
+  await shoot(page, `${name}-acquiring`);
+  const rows = await page.evaluate(async () => {
+    const { d, frame, ring, rows } = window.__ms;
+    for (let i = 0; i < 120 && d.state.missile.state !== 'locked'; i++) {
+      window.__ms.put();
+      await frame();
+      rows.push({ state: d.state.missile.state, fill: d.state.missile.fill, ...ring() });
+    }
+    return rows;
+  });
+  const fills = rows.filter((r) => r.state === 'acquiring').map((r) => r.fill);
+  const rising = fills.every((f, i) => i === 0 || f >= fills[i - 1]);
+  const mid = rows.find((r) => r.acquiring && r.acq > 0 && r.acq < 1);
+  say(gathered.line === 'ordnance' && fills.length >= 3 && rising && Boolean(mid), `${map}the heavy line in hand (${gathered.weapon}), the ring fills as it acquires (${fills.length} frames, ${fills.map((f) => f.toFixed(2)).slice(0, 6).join(', ')}…; drawn at ${mid ? mid.acq.toFixed(2) : '-'})`);
+  const last = rows.at(-1);
+  say(last.state === 'locked' && last.locked && !last.acquiring, `${map}then locked, the ring whole (${last.state}, ${last.locked ? 'drawn locked' : 'not drawn'})`);
+  await shoot(page, `${name}-locked`);
+  // a torpedo away on the full lock: it homes on the TIE, and takes it
+  const fired = await page.evaluate(async (id) => {
+    const { d, frame, fire } = window.__ms;
+    const homes = await fire();
+    let gone = false;
+    for (let i = 0; i < 60 && !gone; i++) {
+      await frame();
+      gone = !d.hunters.targets.some((t) => t.id === id);
+    }
+    return { homes, gone };
+  }, gathered.id);
+  say(fired.homes === gathered.id, `${map}a torpedo fired on the full lock homes on the TIE (${fired.homes === undefined ? 'none fired' : (fired.homes ?? 'straight')})`);
+  say(fired.gone, `${map}and takes it (${fired.gone ? 'gone' : 'still there'})`);
+  // a second, locked, then swung off the nose: the lock breaks past its grace, and a round flies straight
+  const swung = await page.evaluate(async () => {
+    const { d, frame, tie, ring, fire } = window.__ms;
+    const t = await tie(0);
+    if (!t) return { skipped: 'no second TIE' };
+    for (let i = 0; i < 120 && d.state.missile.state !== 'locked'; i++) {
+      window.__ms.put();
+      await frame();
+    }
+    const locked = d.state.missile.state === 'locked';
+    window.__ms.put = ((k) => () => Object.assign(t.at, window.__ms.ahead(d.state.ship, 16, k)))(9); // (about 29° off: in the guns' hold, out of the launcher's cone)
+    let broke = false;
+    for (let i = 0; i < 120 && !broke; i++) {
+      window.__ms.put();
+      await frame();
+      broke = d.state.missile.state !== 'locked';
+    }
+    const r = ring();
+    await new Promise((done) => setTimeout(done, 300));
+    const homes = await fire();
+    return { locked, broke, state: d.state.missile.state, ring: r, gunLock: d.state.lock?.id === t.id, homes };
+  });
+  if (swung.skipped) return say(false, `${map}the lock broken (${swung.skipped})`);
+  await shoot(page, `${name}-broken`);
+  say(swung.locked && swung.broke && !swung.ring.locked && swung.gunLock, `${map}a second TIE locked, then swung off the nose: the lock breaks, the guns still on it (${swung.state}, ring ${swung.ring.locked ? 'locked' : 'not locked'})`);
+  say(swung.homes === null, `${map}and a round fired then flies straight (${swung.homes === undefined ? 'none fired' : (swung.homes ?? 'straight')})`);
+}
+
+const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile';
 const { browser, page, errors } = galaxy ? await openGalaxy() : await openUniverse();
 try {
   if (scenario === 'order') await order(page);
@@ -516,6 +658,8 @@ try {
   if (scenario === 'galaxy-lead') await lead(page, true);
   if (scenario === 'sides') await sides(page);
   if (scenario === 'galaxy-sides') await sides(page, true);
+  if (scenario === 'missile') await missile(page);
+  if (scenario === 'galaxy-missile') await missile(page, true);
   if (scenario === 'crash') await crash(page);
   if (scenario === 'galaxy-bolt') await galaxyBolt(page);
   if (scenario === 'unique-pilots') await uniquePilots(page);

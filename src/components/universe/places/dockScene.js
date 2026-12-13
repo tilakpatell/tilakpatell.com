@@ -604,7 +604,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const out = sledsOf(built.haul);
     // (and for whoever walks a home station: homeFolk.js’s walkers)
     const folk = built.dress?.folk?.bodies() ?? [];
-    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }, ...out.map((sl) => ({ x: sl.x, z: sl.z, y: 0, side: 'rebel' })), ...folk.map((f) => ({ x: f.x, z: f.z, y: 0, side: 'rebel' }))] });
+    // (a home station’s scene may hold a door shut until its flag is set: homeDress.js’s flags, e.g. the archive’s vault)
+    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }, ...out.map((sl) => ({ x: sl.x, z: sl.z, y: 0, side: 'rebel' })), ...folk.map((f) => ({ x: f.x, z: f.z, y: 0, side: 'rebel' }))], flags: built.dress?.flags?.() ?? undefined });
     clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }, ...out.map((sl) => ({ x: sl.x, z: sl.z, r: SLED_R, y: 0, h: 1.4 }))]);
     stepHaul(built.haul, dt, { open });
     const was = { x: body.x, z: body.z };
@@ -618,7 +619,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
     if (spot?.kind === 'use') spot = built.dress.offer(spot); // (a thing to use, homeDo.js: the station's scene says whether it is on offer, and as what)
-    built.dress?.update(dt, { x: body.x, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
+    built.dress?.update(dt, { x: body.x, y: body.y, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
     built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r)); // (lane F3: the pool to the lamps nearest)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);

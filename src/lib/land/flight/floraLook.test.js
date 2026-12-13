@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CROWN_DEEP, FLORA_MATERIALS, floraLookOf } from './floraLook';
-import { FLORA_TRUNKS, clutterKitOf } from './landmarkTables';
+import { COVER_KIT, FLORA_TRUNKS, clutterKitOf } from './landmarkTables';
 import { planetSpecOf as specWith } from './planetSpec';
 import { lookupOf, randomSystems } from './fixtures/generated';
 import { planetSpecOf } from './fixtures/expanse.js';
@@ -42,6 +42,20 @@ describe('floraLookOf', () => {
     const dark = { round: { radius: 1 }, ground: { palette: { low: '#000000', high: '#010101', rock: '#101010', accent: '#020202', deep: '#000000' } } };
     const c = lin(floraLookOf(dark).crown);
     expect(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]).toBeGreaterThan(0.02);
+  });
+
+  it('recolours every material a cover wears, so no cover keeps the kit’s own green', () => {
+    const root = fileURLToPath(new URL('../../../../public/kit/', import.meta.url));
+    const materialsOf = (path) => {
+      const b = readFileSync(path);
+      return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).materials.map((m) => m.name);
+    };
+    for (const list of Object.values(COVER_KIT)) {
+      for (const c of list) {
+        const index = JSON.parse(readFileSync(`${root}${c.kit}/index.json`, 'utf8'));
+        for (const name of materialsOf(`${root}${c.kit}/${index.models[c.name].file}`)) expect(FLORA_MATERIALS[c.kit].cover, `${c.name}/${name}`).toContain(name);
+      }
+    }
   });
 
   it('recolours materials the kits have: every name in the pack’s index, and every tree a generated forest stands', () => {

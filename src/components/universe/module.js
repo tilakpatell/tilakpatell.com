@@ -22,7 +22,7 @@ import { fromScene } from '../../runtime/module';
 
 export default {
   ...fromScene('universe', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
-    mb: 11, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
+    mb: 21, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
     ratio: 2, // (a 1× screen still draws at the budget’s least, lib/device’s minRatio)
     sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
     canvas: 'screen', // (the least and the render resolution are the post’s: its finish)

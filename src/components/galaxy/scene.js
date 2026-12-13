@@ -107,11 +107,12 @@ import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
-import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
+import { lockSound, missileLockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, throttleMem, throttleOff } from '../universe/controls';
+import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { GALAXY_PRESSES } from './pad';
@@ -506,6 +507,11 @@ export async function create(canvas, ctx) {
   if (hunters) hunters.difficulty = diff;
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
+  // the ordnance line's missile lock (lib/combat/flight/ordnance.js): gathered on the guns' lock while the heavy line
+  // is in hand, a round homing on a full one only; its tone's beat
+  state.missile = createMissileLock();
+  const missileTone = { next: 0 };
+  const LOCK_QUIET = { beep: 0, held: false };
   const foeBuf = [];
   const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
   let lockWar = NO_TARGETS; // (this frame's war list: the nose follows the war's ships too)
@@ -1076,6 +1082,16 @@ export async function create(canvas, ctx) {
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   let padBefore = null;
   const padOut = [];
+  // the target button, a key's (T), a pad's (RB) or the touch Target button's: a tap the next target, held what's on you
+  // (lane 2, slice 4: targeting.js's onYou)
+  const targetSays = (k) => {
+    heard();
+    state.cycle = k === 'hold' ? 'threat' : 1;
+    ctx.invalidate();
+  };
+  const targetKey = createTargetButton(targetSays);
+  const touchTarget = createTargetButton(targetSays);
+  const rbHold = targetMem();
   const padDo = (does) => {
     if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
     heard();
@@ -1185,7 +1201,7 @@ export async function create(canvas, ctx) {
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, punch);
     else if (w.heavy) {
-      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null, look: shotLook(state.kind, arm.id) }); // (never homing on a friend)
+      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: homingId(state.missile, state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null), look: shotLook(state.kind, arm.id) }); // (on a full missile lock only, never on a friend)
       state.kick = Math.max(state.kick, 0.4);
     } else {
       guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
@@ -1946,6 +1962,9 @@ export async function create(canvas, ctx) {
     // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
     padRead = readPad();
     for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
+    // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
+    const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
+    if (rbSays) targetSays(rbSays);
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump) {
@@ -2145,6 +2164,9 @@ export async function create(canvas, ctx) {
     lockWar = warCands;
     shotReach(arms().weapon, ship, sightIn); // (the line picked: its shot's speed and life)
     if (sight.update(ship, cands, dt, sightIn) && state.shown && !document.hidden) lockSound();
+    stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
+    state.missile.flew = true;
+    missileLockSound(toneStep(state.missile, missileTone, dt), !state.shown || document.hidden || state.view === 'map');
     sight.lean(state.bias, ship, dt, reduced);
 
     shipToModel(dt, t, input);
@@ -2407,7 +2429,7 @@ export async function create(canvas, ctx) {
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
   const flightHud = createFlightHud({ distText });
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
   // its `at` moved with the ship each frame. "· J" only where there's a key to press.
@@ -2446,6 +2468,8 @@ export async function create(canvas, ctx) {
     v.bracket = undefined;
     v.lead = state.lead;
     v.life = sightIn.life;
+    v.missile = state.missile;
+    v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunters, the war's, a pilot whose shots have been landing)
     v.cands = sight.cands;
     // (your allies off the screen, and the pilot you're flying to, ally or not)
@@ -2598,6 +2622,12 @@ export async function create(canvas, ctx) {
     fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive && flying()) moving = stepDive(dt, t);
     else if (flying() && !props.frozen) moving = fly(dt, t);
+    // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
+    if (state.missile.flew) state.missile.flew = false;
+    else if (state.missile.state !== 'none') {
+      stepMissileLock(state.missile, null, 0);
+      missileLockSound(LOCK_QUIET, true);
+    }
     if (!flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying()) follow(dt);
 
@@ -2851,11 +2881,18 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
       return;
     }
-    if (key === 't' || key === 'q') {
+    if (key === 'q' || (key === 't' && e.shiftKey)) {
+      // the target before, round the nose (Q, or Shift+T)
       e.preventDefault();
       heard();
-      state.cycle = key === 'q' || e.shiftKey ? -1 : 1;
+      state.cycle = -1;
       ctx.invalidate();
+      return;
+    }
+    if (key === 't') {
+      // T: a tap the next target round the nose, on its release; held, what's on you (controls.js's createTargetButton)
+      e.preventDefault();
+      targetKey.down(e.timeStamp);
       return;
     }
     if (key === 'g' || key === 'x') {
@@ -2898,6 +2935,7 @@ export async function create(canvas, ctx) {
   const onKeyUp = (e) => {
     if (typeof e.key !== 'string') return;
     const key = e.key.toLowerCase();
+    if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     const k = KEYS[key];
     if (!k) return;
@@ -2906,6 +2944,7 @@ export async function create(canvas, ctx) {
     state.keys[k] = still;
   };
   const onBlur = () => {
+    targetKey.cancel();
     state.pad = null;
     held.clear();
     state.keys = {};
@@ -2945,6 +2984,7 @@ export async function create(canvas, ctx) {
   };
   const onHidden = () => {
     syncJumpPause();
+    if (document.hidden) missileLockSound(LOCK_QUIET, true); // (no frames while hidden: the held note mustn't ring on)
     engine?.set({ speed: 0, on: !document.hidden && state.shown });
   };
   window.addEventListener('keydown', onKeyDown);
@@ -3347,6 +3387,11 @@ export async function create(canvas, ctx) {
       heard();
       pickWeapon('next');
     },
+    // the touch Target button: down and up (a tap the next target; held, what's on you)
+    target(down, at) {
+      if (down) touchTarget.down(at);
+      else touchTarget.up(at);
+    },
     climb(way) {
       heard();
       state.climbBtn = way;
@@ -3410,6 +3455,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       holo.dispose();
+      missileLockSound(LOCK_QUIET, true);
       disposed = true;
       unsetJumpShip();
       unhearOut?.();

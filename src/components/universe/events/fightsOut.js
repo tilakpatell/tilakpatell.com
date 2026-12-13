@@ -18,7 +18,7 @@
 //   clock, in seconds), null when it fights never or not now. system: a
 //   sector's system, or the zone zones.js made from one (its `row`).
 // Fight = { id: 'fight:<system id>', at: [x, y + reach + lift, z], size, hot, system: <its id>, name: <its name> }
-// fightsAround(systems, cam, t, { max = 3, far, held = false, core = false }) → Fight[]:
+// fightsAround(systems, cam, t, { max = 3, far, held = false, core = false, gone = null }) → Fight[]:
 //   the nearest `max` fights on further than `far` from cam (within it the real
 //   one is drawn), nearest first. systems: sector systems or zones (anything
 //   but a system zone is passed over); cam: { x, y, z } or [x, y, z], in the
@@ -26,7 +26,8 @@
 //   as this file can't import three.js; it has no default. None at all while
 //   a pose is held (the shared clock is 0 there, and a fight on then would
 //   add a draw to the pose) or in the core (a hand-made region or the Rick
-//   and Morty pocket, whose pictures stay as they are).
+//   and Morty pocket, whose pictures stay as they are). gone(at) → true for a place no fight
+//   burns: one the Maw has torn up, or past a black hole's point of no return (the scene's).
 // fightCycle(system, t) → { cycle, until } while the system's fight is on at t (cycle: which of its
 //   fights on the shared clock, the same count for every pilot; until: when it goes out), else null
 // fightNode(system) → { id: 'node:<system id>', kind: 'beacon', at, region: null, name }:
@@ -98,7 +99,7 @@ export function fightCycle(system, t) {
   return { cycle: Math.floor(k), until: t + (on - into) * FIGHTS_OUT.every };
 }
 
-export function fightsAround(systems, cam, t, { max = 3, far, held = false, core = false } = {}) {
+export function fightsAround(systems, cam, t, { max = 3, far, held = false, core = false, gone = null } = {}) {
   if (typeof far !== 'number') throw new TypeError('fightsAround needs far: how far from the camera a fight is drawn as light');
   if (held || core || max < 1) return [];
   const [cx, cy, cz] = xyz(cam);
@@ -106,7 +107,7 @@ export function fightsAround(systems, cam, t, { max = 3, far, held = false, core
   for (const s of systems ?? []) {
     if (!s || (s.what && s.what !== 'system')) continue;
     const f = fightOf(s, t);
-    if (!f) continue;
+    if (!f || gone?.(f.at)) continue;
     const d = Math.hypot(f.at[0] - cx, f.at[1] - cy, f.at[2] - cz);
     if (d <= far || (kept.length === max && d >= kept[max - 1].d)) continue;
     let j = kept.length < max ? kept.length : max - 1;

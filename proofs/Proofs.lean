@@ -29,6 +29,7 @@ public import Proofs.CurveChart
 public import Proofs.CurveTraffic
 public import Proofs.DayEvents
 public import Proofs.Doors
+public import Proofs.DoorStop
 public import Proofs.Errands
 public import Proofs.PortalShot
 public import Proofs.NavMap
@@ -81,6 +82,7 @@ public import Proofs.ViewWay
 public import Proofs.HomeCast
 public import Proofs.Incursion
 public import Proofs.HomeLights
+public import Proofs.ContactDial
 public import Proofs.HomeTerminal
 public import Proofs.WallsNear
 public import Proofs.Cast

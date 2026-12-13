@@ -160,6 +160,31 @@ describe('makeLeaf', () => {
     for (let r = 0; r < some.length; r += 6) expect(at.has(`${some[r]},${some[r + 2]}`)).toBe(true);
   });
 
+  it('keeps a dry row over the sea, the rest where they stood', () => {
+    const spec = roundSpec({ type: 'forest', kind: 'continents' });
+    const f = planetField(spec);
+    const rows = (dry, level) => {
+      const s = { ...spec, water: { kind: 'sea', level }, clutter: [{ kind: 'debris', perKm2: 400, depth: 5, ...(dry ? { dry } : {}) }] };
+      const out = [];
+      for (let ix = 0; ix < 4; ix++) out.push(...makeLeaf(s, leafOf(5, 30 + ix, 30), { n, field: f, tier: 'high' }).clutter);
+      return out;
+    };
+    const all = rows(false, 0);
+    const ys = [];
+    for (let r = 0; r < all.length; r += 6) ys.push(all[r + 1]);
+    const level = ys.sort((a, b) => a - b)[Math.floor(ys.length / 2)];
+    expect(rows(false, level)).toEqual(all);
+    const dry = rows(true, level);
+    expect(dry.length).toBeGreaterThan(0);
+    expect(dry.length).toBeLessThan(all.length);
+    const at = new Set();
+    for (let r = 0; r < all.length; r += 6) at.add(`${all[r]},${all[r + 2]}`);
+    for (let r = 0; r < dry.length; r += 6) {
+      expect(dry[r + 1]).toBeGreaterThanOrEqual(level + 0.3);
+      expect(at.has(`${dry[r]},${dry[r + 2]}`)).toBe(true);
+    }
+  });
+
   it('carries the biome’s tint on a round planet, none on a plane', () => {
     const spec = roundSpec({ type: 'forest', kind: 'continents' });
     const field = planetField(spec);
