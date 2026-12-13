@@ -24,6 +24,8 @@
 //   how near the nose it is (a bright star takes the aim from a faint one beside it); `keep`, the one it had,
 //   is `stick` radians nearer than it is; with none in the cone, `keep` is still it out to `hold`
 
+import { toLinear } from '../colour.js';
+
 export const STAR_LUM = Object.freeze({ O: 16, B: 8, A: 4, F: 2, G: 1.2, K: 0.7, M: 0.35, D: 0.22, 'white dwarf': 0.22, neutron: 0.3 });
 
 export const lumOf = (cls, share = 1) => (STAR_LUM[cls] ?? 1) * share * share;
@@ -55,7 +57,6 @@ export function starSeen(stops) {
   return { bright: clamp(L.bright[0] + L.bright[1] * stops, 0, L.bright[2]), size, big: smooth(L.big[0], L.big[1], size) };
 }
 
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const tints = new Map();
 export function starTint(hex) {
   let c = tints.get(hex);

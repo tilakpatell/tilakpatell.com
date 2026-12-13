@@ -50,6 +50,7 @@ public import Proofs.MipBias
 public import Proofs.Shadow
 public import Proofs.CrashSmoke
 public import Proofs.PlanetAir
+public import Proofs.BodyLight
 public import Proofs.Cruise
 public import Proofs.Pacing
 public import Proofs.CrowdFade

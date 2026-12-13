@@ -10,15 +10,11 @@
 import * as THREE from 'three';
 import { clamp, dot, materialReference, uniform, vec3, vec4 } from 'three/tsl';
 import { asNode, keyed } from './hookNodes';
+import { LINEAR } from '../colour';
 
 export const REF = 0.25; // (a map's mean until it's measured: a mid leaf green's)
 const LUMA = [0.2126, 0.7152, 0.0722];
 const SIDE = 32; // (the canvas a map is measured on: its mean needs no more)
-
-const linear = (byte) => {
-  const c = byte / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
 
 export function meanLuma({ width, height, data }, { cut = 0.3 } = {}) {
   if (!(width > 0 && height > 0) || !data) return null;
@@ -27,7 +23,7 @@ export function meanLuma({ width, height, data }, { cut = 0.3 } = {}) {
   let n = 0;
   for (let i = 0; i + 3 < data.length; i += 4) {
     if (data[i + 3] <= edge) continue;
-    sum += LUMA[0] * linear(data[i]) + LUMA[1] * linear(data[i + 1]) + LUMA[2] * linear(data[i + 2]);
+    sum += LUMA[0] * LINEAR[data[i]] + LUMA[1] * LINEAR[data[i + 1]] + LUMA[2] * LINEAR[data[i + 2]];
     n++;
   }
   return n ? sum / n : null;
