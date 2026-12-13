@@ -21,13 +21,14 @@
 //   TUFT: { cell, chunk, near, keepFar, fade, full } (metres, the share)
 //   tuftRadius(tier, touch) → metres (0: none)
 //   tuftBase(spec, tier, touch) → 0…1, the share of cells with a tuft at the eye (0: none)
-//   tuftRow(spec) → the cover's row (debris, `dry`) | null
+//   tuftRow(spec) → the cover's row (debris, `dry`) | null: none for a grass (TUFT_COVERS)
 //   tuftsFor(spec, chunk { ix, iz }, { field, tier, n, touch }) → Float32Array
 //     rows [x, y, z, yaw, scale, appear] each (world metres; scale times the row's size)
 //   appearOf(u, base, radius) → metres (-1: never); fadeOf(d, appear) → 0…1
 
 import { seeded } from '../../seeded.js';
 import { DENSITY } from './leafMesh.js';
+import { coverOf } from './landmarkTables.js';
 import { MAX_DEPTH, sizeAt } from './quadtree.js';
 
 export const TUFT = { cell: 3, chunk: 30, near: 25, keepFar: 0.25, fade: 9, full: 20 };
@@ -43,9 +44,15 @@ export function tuftRadius(tier, touch = false) {
   return tier === 'high' || tier === 'ultra' ? 90 : 60;
 }
 
+// (the covers whose leaves are cut out of their maps, `Leaves`: the plants, ferns and clover. The
+// grasses are opaque, and thick round the eye they cost a software frame half again whatever their
+// count, radius or level, the near blades filling the screen; they wait for a real chip's number)
+export const TUFT_COVERS = /^(Plant|Fern|Clover)_/;
+
 export function tuftRow(spec) {
   if (!spec?.round) return null;
-  return spec.clutter?.find((c) => c.kind === 'debris' && c.dry) ?? null;
+  const row = spec.clutter?.find((c) => c.kind === 'debris' && c.dry) ?? null;
+  return row && TUFT_COVERS.test(coverOf(spec)?.name ?? '') ? row : null;
 }
 
 export function tuftBase(spec, tier, touch = false) {

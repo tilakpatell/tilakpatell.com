@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { TUFT, appearOf, fadeOf, tuftBase, tuftRadius, tuftRow, tuftsFor } from './tufts';
+import { TUFT, TUFT_COVERS, appearOf, fadeOf, tuftBase, tuftRadius, tuftRow, tuftsFor } from './tufts';
+import { COVER_KIT, coverOf } from './landmarkTables';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { makeLeaf } from './leafMesh';
 import { heightOn } from './sample';
 import { MAX_DEPTH, leafOf, sizeAt } from './quadtree';
@@ -10,7 +13,8 @@ import { lookupOf, randomSystems } from './fixtures/generated';
 
 const rows = randomSystems(200, 7).flat();
 const lookup = lookupOf(rows);
-const specs = rows.map((r) => generatedSpecOf(r.id, { expanse: lookup })).filter((s) => s && tuftRow(s));
+const all = rows.map((r) => generatedSpecOf(r.id, { expanse: lookup })).filter(Boolean);
+const specs = all.filter((s) => tuftRow(s));
 const wet = specs.find((s) => s.water && s.flora?.family === 'forest');
 const field = planetField(wet);
 // (a chunk on land with a sea near it: the first, out from the spot, that grows tufts and has a chunk that grows none)
@@ -31,7 +35,7 @@ const around = (spec, f, reach = 4) => {
 
 describe('tufts', () => {
   it('grows on a generated world with cover only, never on low, none on the fifty', () => {
-    expect(specs.length).toBeGreaterThan(20);
+    expect(specs.length).toBeGreaterThan(10);
     expect(tuftRadius('low')).toBe(0);
     expect(tuftRadius('mid')).toBe(60);
     expect(tuftRadius('high')).toBe(90);
@@ -43,6 +47,24 @@ describe('tufts', () => {
     for (const id of ['endor', 'tatooine', 'kashyyyk']) expect(tuftRow(planetSpecOf(id))).toBe(null);
     const bare = { ...wet, clutter: wet.clutter.map((c) => ({ ...c, dry: false })) };
     expect(tuftsFor(bare, { ix: 0, iz: 0 }, { field, tier: 'high' }).length).toBe(0);
+  });
+
+  it('tufts only the covers cut out of their maps, never a grass', () => {
+    // (a cover's materials, from its file: every tufted one wears only `Leaves`, alpha-cut)
+    const root = fileURLToPath(new URL('../../../../public/kit/', import.meta.url));
+    const index = JSON.parse(readFileSync(`${root}naturemega/index.json`, 'utf8'));
+    const materialsOf = (file) => {
+      const b = readFileSync(`${root}naturemega/${file}`);
+      return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).materials.map((m) => m.name);
+    };
+    for (const c of Object.values(COVER_KIT).flat()) {
+      const mats = materialsOf(index.models[c.name].file);
+      expect(TUFT_COVERS.test(c.name), c.name).toBe(mats.every((m) => index.materials[m]?.leaf && index.materials[m]?.alpha === 'mask'));
+    }
+    const grass = all.filter((s) => s.clutter?.some((c) => c.kind === 'debris' && c.dry) && /^Grass_/.test(coverOf(s)?.name ?? ''));
+    expect(grass.length).toBeGreaterThan(0);
+    for (const s of grass) expect(tuftRow(s)).toBe(null);
+    for (const s of specs) expect(TUFT_COVERS.test(coverOf(s).name)).toBe(true);
   });
 
   it('is the same on every load, one a cell at most, each in its own cell and chunk', () => {
