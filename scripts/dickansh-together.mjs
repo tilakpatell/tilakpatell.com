@@ -219,6 +219,9 @@ async function playQuiz() {
   // (Cy's by the controller: the main button has the focus, A presses it)
   await padPress(cy, 0);
   await asha.page.waitForFunction(() => Object.keys(window.__dkQuiz.view().s.players).length === 3, null, { timeout: 30000 });
+  // (and each of the others' screens with her value: a moment behind hers)
+  const hostId = (await quiz(asha)).self;
+  for (const f of [bo, cy]) await f.page.waitForFunction((id) => window.__dkQuiz?.view().s?.host === id && Object.keys(window.__dkQuiz.view().s.players).length === 3, hostId, { timeout: 20000 }).catch(() => {});
   const [a0, b0, c0] = await Promise.all([asha, bo, cy].map(quiz));
   check(a0.host && !b0.host && !c0.host && b0.s.host === a0.self && c0.s.host === a0.self, 'one table, Asha hosting, Bo and Cy at it');
   // ready: Bo by a tap, Cy by the controller's A
