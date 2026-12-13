@@ -174,6 +174,6 @@ describe('the Death Star’s people, on the cast', () => {
     const rules = [...CALLBACKS, ...GREETS];
     expect(VOICED.length).toBe(rules.filter((r) => r.voice).length + 2 * rules.filter((r) => !r.voice).length);
     const voices = new Set(Object.values(CAST).map((c) => c.voice).filter(Boolean));
-    for (const l of VOICED) expect(['tarkin', 'motti', 'jerjerrod', ...voices]).toContain(l.who);
+    for (const l of VOICED) expect(['tarkin', 'jerjerrod', ...voices]).toContain(l.who);
   });
 });

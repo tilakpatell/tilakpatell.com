@@ -116,7 +116,7 @@ export const GREETS = Object.freeze([
   line('greet', { again: true, downedYou: SOME }, 'Didn’t I put you on the deck last time? Must have been someone else.'),
   line('greet', { again: true }, 'We have met before. I don’t forget a face, and I have seen yours on this station more than once.', { who: 'tarkin', voice: 'tarkin' }),
   line('greet', { again: true, last: 'maimed' }, 'The last time you stood near me, I was shot. I have had the locks changed.', { who: 'tarkin', voice: 'tarkin' }),
-  line('greet', { again: true }, 'You again. The conference hasn’t improved since.', { who: 'motti', voice: 'motti' }),
+  line('greet', { again: true }, 'You again. The conference hasn’t improved since.', { who: 'motti', voice: 'imperialofficer' }),
   line('greet', { again: true }, 'Back on my station. I hope you bring better news than last time.', { who: 'jerjerrod', voice: 'jerjerrod' }),
   line('greet', { again: true }, 'You again. Every file you read last time is where you left it. Mostly.', { who: 'librarian', voice: 'imperialofficer' }),
   line('greet', { again: true }, 'I remember you.', { who: 'vader', voice: 'vader' }),
