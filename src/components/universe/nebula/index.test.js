@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
-import { nebulaAtStep, nebulaBudget } from './budget';
+import { nebulaAtStep, nebulaBudget } from '../budget';
 import { createNebulae } from './index';
 import { FORMS, fogLayers } from './rules';
 

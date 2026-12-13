@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
-import { NEBULA_BUDGET } from './budget';
+import { nebulaBudget } from '../budget';
 import { FORMS, PAINT_IN, PAINT_OUT, checkDesc, detailAt, paintAt, envelope, fogLayers, insideOf, placement, seedOf, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
@@ -40,8 +40,8 @@ describe('its levels', () => {
     expect(detailAt(4 * 200 * 0.79, 200)).toBe(1);
     expect(detailAt(8400, 5500)).toBe(0);
     expect(detailAt(5000, 5500)).toBe(1);
-    expect(stepsAt(0, NEBULA_BUDGET.high)).toBe(6);
-    expect(stepsAt(1, NEBULA_BUDGET.high)).toBe(32);
+    expect(stepsAt(0, nebulaBudget('high'))).toBe(6);
+    expect(stepsAt(1, nebulaBudget('high'))).toBe(32);
   });
 });
 describe('its shape', () => {
@@ -71,12 +71,12 @@ describe('inside', () => {
 });
 describe('the fog’s layers', () => {
   it('starts clear of the ship and grows by one ratio', () => {
-    const l = fogLayers(NEBULA_BUDGET.high, 700);
+    const l = fogLayers(nebulaBudget('high'), 700);
     expect(l).toHaveLength(4);
     expect(l[0]).toBe(8); // (the chase camera is at most 2.5 behind the ship: flight.js's CHASE)
     expect(l.at(-1)).toBeCloseTo(350);
     expect(l[2] / l[1]).toBeCloseTo(l[1] / l[0], 9);
-    expect(fogLayers(NEBULA_BUDGET.high, 1e5).at(-1)).toBe(3000);
+    expect(fogLayers(nebulaBudget('high'), 1e5).at(-1)).toBe(3000);
   });
 });
 describe('a description', () => {

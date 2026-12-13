@@ -9,7 +9,7 @@
 //   createGroundsHouse(look) → { house, adopt(root) }
 //   createHogwartsHouse(look) → the house alone (Lane A’s name, kept)
 //   gradeNode(texture, uNight) → the chain’s grade: the picture shown, tone-mapped and encoded
-//   chainFor(tier, backend, { scene, camera, grade }) → the post chain as data
+//   chainFor(tier, backend, { scene, camera, grade }) → the post chain as data (its occlusion on high and ultra)
 //     (lib/three/light/post.js’s kinds through rt.gfx.post; post.js’s CANNOT respected)
 //   TIERS: what each tier draws beyond the chain (the design’s §4.14): shadows and
 //     their reach, the lake’s reflection, the ink line round the cast, the near castle’s reach
@@ -64,7 +64,8 @@ const CHAINS = {
   // (mid takes the grade too: it is one cheap pass, and it is what turns night's lifted exposure into moonlight;
   // without it mid's lawn at midnight stood a daylight green under a dark castle)
   mid: ['render', 'bloom', 'grade', 'smaa', 'output'],
-  high: ['render', 'bloom', 'grade', 'traa', 'output'],
+  // (high takes the occlusion too: contact under the figures, the trees and the train, and in the castle's corners)
+  high: ['render', 'ao', 'bloom', 'grade', 'traa', 'output'],
   ultra: ['render', 'ao', 'bloom', 'grade', 'traa', 'output'],
 };
 
