@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEAR, skyPlan, stars } from './sky';
+import { NEAR, skyPlan, stars } from './skyPlan';
 
 const SIZES = [
   [1440, 900],

@@ -40,18 +40,20 @@
 import * as THREE from 'three';
 import { local } from '../../lib/hooks';
 import { typing } from '../games/pad';
-import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, easeView, motionOf } from '../universe/shared/foot';
+import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, motionOf } from '../universe/shared/foot';
 import { WHO_KEY, createCrew, nextWho } from './crew';
 import { HALL, SEAT, SIT_LOOK, seatAt, seatBeside, seatNear, sitView } from './hall';
 import { clearView, forwardOf, groundAt, stride } from './walk';
 import { createPeople, nameTag } from './people';
 import { makeBucket } from './popcorn';
+import { chasePose, follow, share, walked } from './pacing';
 
 // W and S go, A and D step aside, the arrows (or Q and E) turn: the mouse
 // looks, so the keys under the left hand are all for the feet. (They were the
 // universe's on foot, A and D turning: with nothing else to look round by)
 export const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'stepL', KeyD: 'stepR', ArrowLeft: 'left', ArrowRight: 'right', KeyQ: 'left', KeyE: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
 const MUNCH = 0.9; // seconds, the tub to your face and back
+const STEP_DT = 0.05; // seconds, the longest slice of a stride (./walk.js's own limit)
 const EASE = 12; // a second: the camera's follow, as the universe's borrowers have it
 const HAND = /right.?hand$|hand.?r$|r.?hand$|^hand_r|wrist.?r$|r.?wrist$/i;
 const UP = [0, 1, 0];
@@ -466,7 +468,28 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
         run: held.run === 1 || Math.abs(stickAt.y) > 0.92,
         press: jump.press,
       };
-      if (!sat) h = stride(h, input, dt, at.plan);
+      // (a long frame walked whole, in slices no longer than the stride's own step: a slow
+      // device walks at the same pace as a fast one, ./pacing.js)
+      // the camera: the universe's own on foot, in the floor's metres, eased, and brought in
+      // front of anything that would stand between it and you; sat, the seat's own (out of
+      // your eyes, or from over its back). Stepped with the walk, slice by slice, so its follow
+      // is exact in time against a walker that moves (./pacing.js)
+      const tall = me?.spec.tall ?? 1.8;
+      const view = (now, slice) => {
+        const top = [now.x, now.y + tall * 0.92, now.z];
+        const want = sat ? { ...sitView(sat, { ...head, first: cam.first }), up: UP } : chaseView({ head: top, n: UP, f: forwardOf(now.yaw), pitch: cam.pitch, first: cam.first, metre: 1 });
+        if (!cam.first && !sat) want.pos = clearView(at.plan, top, want.pos);
+        want.pos[1] = Math.max(Math.min(0, now.y) + 0.3, want.pos[1]); // (never under the floor, or the stair's tread)
+        cam.prev = cam.first && !sat ? want : chasePose(cam.prev, cam.want, want, slice, sat ? EASE * 0.6 : EASE, reduced);
+        cam.want = want;
+      };
+      if (sat) view(h, dt);
+      else
+        h = walked(h, dt, STEP_DT, (was, slice) => {
+          const next = stride(was, input, slice, at.plan);
+          view(next, slice);
+          return next;
+        });
       const f = forwardOf(h.yaw);
       // (how high off what's underfoot, for the figure: up on the stage it stands, not hangs in a jump)
       const w = { n: UP, f, speed: sat ? 0 : h.speed, side: sat ? 0 : h.side, h: sat ? 0 : Math.max(0, h.y - groundAt(at.plan, h.x, h.z, h.y)) * METRE };
@@ -480,15 +503,6 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       // the seat on offer: the nearest free one, from where you stand in the hall
       offer = sat || at !== home ? null : seatNear(h.x, h.z, taken());
       tellSeat();
-      // the camera: the universe's own on foot, in the floor's metres, eased,
-      // and brought in front of anything that would stand between it and you;
-      // sat, the seat's own (out of your eyes, or from over its back)
-      const tall = me?.spec.tall ?? 1.8;
-      const top = [h.x, h.y + tall * 0.92, h.z];
-      const want = sat ? { ...sitView(sat, { ...head, first: cam.first }), up: UP } : chaseView({ head: top, n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
-      if (!cam.first && !sat) want.pos = clearView(at.plan, top, want.pos);
-      want.pos[1] = Math.max(Math.min(0, h.y) + 0.3, want.pos[1]); // (never under the floor, or the stair's tread)
-      cam.prev = cam.first && !sat ? want : easeView(cam.prev, want, dt, sat ? EASE * 0.6 : EASE, reduced);
       camera.position.copy(floor.localToWorld(v.fromArray(cam.prev.pos)));
       camera.up.set(0, 1, 0);
       camera.lookAt(floor.localToWorld(v2.fromArray(cam.prev.look)));
@@ -504,7 +518,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
         hand.rotation.set(0.12 + lift * 0.5, -0.25, 0.04 - lift * 0.2);
       } else if (tub.visible) carry(tub, me, lift * 0.45);
       // the others: eased to where the room says they are, moved as the pace they came at
-      const k = 1 - Math.exp(-dt * 9);
+      const k = share(9, dt);
       for (const o of others.values()) {
         if (!o.s || at !== theirs) continue;
         const { to } = o;
@@ -522,7 +536,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
         }
         o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
         const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
-        o.speed += (pace - o.speed) * Math.min(1, dt * 8);
+        o.speed = follow(o.speed, pace, 8, dt);
         // (sat, where the room has them in a seat: facing the screen, on its cushion)
         const seated = theirs === home ? seatAt(to.x, to.z) : null;
         const of = seated ? [0, 0, -1] : [Math.cos(o.face), 0, -Math.sin(o.face)];

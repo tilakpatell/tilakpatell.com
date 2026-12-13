@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { shownLoop } from '../../../lib/shownLoop';
-import { skyPlan, stars } from './sky';
+import { skyPlan, stars } from './skyPlan';
 
 // The night behind the page's title, on a 2D canvas: stars, and two Earths
-// as far apart as the clock says (./sky.js's plan from ../clock/rules.js's
+// as far apart as the clock says (./skyPlan.js's plan from ../clock/rules.js's
 // separation). Where the dark between them is thin the boundary wears: a
 // seam of light, and motes drawn into it. All of it is drawn here in code,
 // two plain discs and no one's likeness.

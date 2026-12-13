@@ -6,6 +6,7 @@
 // measured in the page off the canvas.
 //
 //   node scripts/dickansh-frames.mjs [--tiers low,mid,high] [--places gate,island,...] [--shots <dir>] [--out <file.json>]
+//   (places: gate, island, exhibit, island-foot, party, porch, party-foot, tiffin-hall, tiffin-station)
 //
 // For each place: `crawl`, the mean change in a pixel's lightness (0 to 255)
 // between the frame half a pixel over and the first frame slid sideways by
@@ -212,7 +213,7 @@ try {
       console.log(`  ${tier} ${id.padEnd(12)} crawl ${String(r.crawl).padStart(7)}  pops ${String(r.pops).padStart(7)}%  slide ${r.slide}  still ${String(r.still).padStart(6)}  detail ${r.detail}`);
     };
     console.log(`at ${tier}`);
-    await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded', timeout: 240000 }); // (a dev server's first load can take a while)
     await page.waitForFunction(() => window.__dickansh && window.__dickansh.frames > 3, null, { timeout: 240000 });
     await settle(15000);
     await d(() => window.__dickansh.snap());
@@ -237,7 +238,7 @@ try {
     await settle(8000);
     await take('island-foot');
     await d(() => window.__dickansh.walk(false));
-    if (want('party') || want('party-foot') || want('porch')) {
+    if (['party', 'party-foot', 'porch', 'tiffin-hall', 'tiffin-station'].some(want)) {
       await d(() => window.__dickansh.leave());
       await page.waitForFunction(() => window.__dickansh.mode === 'gate', null, { timeout: 60000 });
       await d(() => {
@@ -263,6 +264,30 @@ try {
         await settle(15000);
         await take('party-foot');
           }
+      // the Tiffin House: up to it first, as a visitor comes (its life is built within 45 m), then
+      // on foot in its hall, then at the tawa's close-up on a day as the Owner (the cost script's)
+      if (want('tiffin-hall') || want('tiffin-station')) {
+        await d(() => window.__dickansh.party.walk(true, { x: 10, z: 60, yaw: -Math.PI / 2 }));
+        await page.waitForFunction(() => window.__dickansh.party.tiffin.peek(), null, { timeout: 240000 }).catch(() => {});
+        await d(() => window.__dickansh.party.walk(true, { x: 28.5, z: 76.5, yaw: -Math.PI / 2 }));
+        await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'walk', null, { timeout: 120000 }).catch(() => {});
+        await settle(15000);
+        await take('tiffin-hall');
+        if (want('tiffin-station')) {
+          await d(() => {
+            window.__dickansh.party.tiffin.act('owner');
+            window.__dickansh.party.tiffin.act('station:tawa');
+          });
+          await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'station', null, { timeout: 120000 }).catch(() => {});
+          await settle(12000); // (and the camera's ease over the worktop)
+          await take('tiffin-station');
+          await d(() => {
+            window.__dickansh.party.tiffin.back();
+            window.__dickansh.party.tiffin.act('quit');
+          });
+        }
+        await d(() => window.__dickansh.party.walk(false));
+      }
     }
     await ctx.close();
   }
