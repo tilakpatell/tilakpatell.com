@@ -102,3 +102,24 @@ A laser at you lands only when `lib/npc/pressure.js` says so: a shooter holding 
 | … boosting away: shot down | 1 | 22 | 29 | 35 |
 
 A ship that does nothing is shot down by every faction’s pack as it is sent, on Normal in at least 35 of 40 seeds (the cartel’s pairs of car bombs the fewest, 35), but by the two that never fire until fired on (the Cousins, Krombopulos Michael), which close and sit there as they always have. Hard and Outlaw differ from Normal by more than their damage: at Normal’s, Hard’s pursuit pilot loses 66 shield to Normal’s 50, and Outlaw’s wins 16 of 40 to Normal’s 32. Before lane B 36 fights of 40 on Normal ended with the pack climbing away to be deleted; now none is deleted, and a pilot who chases runs down two thirds of a leaver a fight. The mouse’s rows are a stick-and-lag pilot without the mouse’s own pointing, so they are a floor; that pilot jinking costs it aim it cannot spare. Boosting away is no longer free (on Normal, shot down in 22 of 40), and four in five of the lazy pilot’s shots on Story still win it the fight.
+## Twelve of one people (lane D), on a stand-in
+
+`variation-standin.webp`: twelve people drawn on one model by `src/lib/three/castLookNodes.js`, each the look `castLook.js` gives the seed `biped-0` to `biped-11` from `castKits.js`’s biped table (12 different looks), playing the library’s idle at a phase each, with four of their ships behind, each painted in its pilot’s palette. On 13 December the Meshy account held 1 credit, so no people of its own was made: the body is the site’s plain Meshy man (`public/models/people/man.glb`) and the ship the map’s hauler (`public/models/universe/props/hauler.glb`), each put through the peoples’ cut first. The cut found the man’s three colours as cloth, skin and hair, and the hauler’s as three greys. Both files came out under 0.5 MB (147 KB and 469 KB). What reads at a glance is the palette (six) and the build (the heavy at the right end is a tenth bigger, with a thicker chest and arms); scars show close, not at this distance. The kit pieces are not in it, since the stand-in has none. The same picture for each people replaces this one once they are made. To make it again:
+
+```
+node scripts/meshy-peoples-fetch.mjs --try biped public/models/people/man.glb lab/peoples/standin.glb
+node scripts/meshy-peoples-fetch.mjs --try biped public/models/universe/props/hauler.glb lab/peoples/standin-ship.glb --ship
+node scripts/peoples-check.mjs --plan biped --body /lab/peoples/standin.glb --clip idle --ship /lab/peoples/standin-ship.glb --out lab/peoples/standin-row.png
+```
+
+## Twelve of each people, from the CC0 pack
+
+`twelve-biped.webp`, `twelve-floater.webp`, `twelve-swarm.webp`: twelve of each of three peoples on its one model, each the look `castLook.js` gives the seeds `<plan>-0` to `<plan>-11`, playing the model’s own clip (the biped its walk, the floater and the swarm their idle hover), four of their ships behind. The models are **pack models, not generated**: Quaternius’ Ultimate Space Kit (CC0), its large enemy, flying enemy and extra-small enemy, and its four spaceships, put through the peoples’ cut by `scripts/peoples-packs.mjs` (biped 4,724 triangles and 280 KB with its own fourteen clips; floater 45 KB; swarm 33 KB; ships 21 to 48 KB). They stand for the peoples until Meshy’s are made, and a Meshy model replaces one only where it is clearly better. Looks counted: 12 of 12 for the biped and the floater, 9 of 12 for the swarm (its table has no marks or kit, so palette and build alone). Each row reads as twelve at a glance by colour and size. The hunter and the serpent have no pack model and wait for Meshy. To make them again:
+
+```
+node scripts/assets-fetch.mjs space
+node scripts/peoples-packs.mjs
+node scripts/peoples-check.mjs --plan biped --clip own:Walk
+node scripts/peoples-check.mjs --plan floater --clip own:Flying_Idle
+node scripts/peoples-check.mjs --plan swarm --clip own:Flying_Idle
+```
