@@ -42,7 +42,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `gen3d/` | reference pictures for models generated on the owner’s desktop | you request or check on a generated model |
+| `gen3d/` | reference pictures for models generated on the owner’s desktop, and the words a world’s asks are made from (`gen3d/marvel/asks.md`, the Citadel’s) | you request or check on a generated model |
 | `readme/` | pictures for the README | never, unless you change the README’s pictures |
 
 ## How the docs are sorted
