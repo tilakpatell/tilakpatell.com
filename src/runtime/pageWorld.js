@@ -3,8 +3,8 @@
 // one by one the rest), each a view of the runtime's one canvas
 // (./views.js), where each made a WebGLRenderer and a loop of its own
 // through lib/three/useScene. One world for them all, mounted by
-// <PageWorld /> (./PageWorld.jsx) beside the ambience in App while any
-// scene wants it; a scene's hook (./usePageScene.js) waits for it
+// <PageWorld /> (./PageWorld.jsx, which App's ./PageWorldSlot.jsx loads)
+// beside the ambience while any scene wants it (./pageWants.js); a scene's hook (./usePageScene.js) waits for it
 // (`whenUp`), hands its scene a renderer that is a view of the world's
 // (`viewRenderer`) and draws it on a tick of the world's loop.
 //
@@ -22,56 +22,9 @@
 import * as THREE from 'three';
 import { guardOf } from '../lib/three/frameGuard';
 import { maxRatio } from '../lib/three/renderer';
+import { arrive, leave } from './pageWants';
 
-let up = null;
-let refused = null;
-const waiting = new Set();
-const wanting = new Set();
-let wants = 0;
-
-// The world, once it's up (at once if it is); refused when it won't come
-// (its mount failed or was lost, or 3D went off), so the scene falls back
-// as it would have. → Promise<world>
-export function whenUp() {
-  if (up) return Promise.resolve(up);
-  if (refused) return Promise.reject(refused);
-  return new Promise((resolve, reject) => waiting.add({ resolve, reject }));
-}
-export function refuse(why = 'no world') {
-  refused = new Error(why);
-  for (const w of waiting) w.reject(refused);
-  waiting.clear();
-}
-export function askAgain() {
-  refused = null;
-}
-
-// A scene wanting the world: <PageWorld /> mounts it while any does. → let go
-export function want() {
-  wants += 1;
-  for (const fn of wanting) fn(wants);
-  let gone = false;
-  return () => {
-    if (gone) return;
-    gone = true;
-    wants -= 1;
-    for (const fn of wanting) fn(wants);
-  };
-}
-export const wanted = () => wants;
-export function onWanted(fn) {
-  wanting.add(fn);
-  return () => wanting.delete(fn);
-}
-
-// (for the tests: nothing up, nobody waiting or wanting)
-export function reset() {
-  up = null;
-  refused = null;
-  waiting.clear();
-  wanting.clear();
-  wants = 0;
-}
+export { askAgain, onWanted, refuse, reset, wanted, want, whenUp } from './pageWants';
 
 export function makeWorld(rt, { createViews, doc = typeof document !== 'undefined' ? document : null } = {}) {
   const gfx = rt.gfx;
@@ -169,7 +122,7 @@ export function makeWorld(rt, { createViews, doc = typeof document !== 'undefine
       if (disposed) return;
       disposed = true;
       doc?.removeEventListener?.('visibilitychange', onVis);
-      if (up === world) up = null;
+      leave(world);
       const lost = Boolean(gfx?.lost);
       for (const s of [...stages]) if (lost) s.lose?.();
       stages.clear();
@@ -307,10 +260,7 @@ export default {
   async create(rt) {
     const { createViews } = await import('./views');
     const world = makeWorld(rt, { createViews });
-    up = world;
-    refused = null;
-    for (const w of waiting) w.resolve(world);
-    waiting.clear();
+    arrive(world);
     return world;
   },
 };

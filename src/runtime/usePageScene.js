@@ -16,7 +16,7 @@
 
 import { handheld } from '../lib/handheld';
 import { useScene } from '../lib/three/useScene';
-import { viewRenderer, want, whenUp } from './pageWorld';
+import { want, whenUp } from './pageWants';
 
 // whether the pages' world draws the page scenes here: not on a handheld
 export const onRuntimeHere = () => !handheld();
@@ -44,7 +44,8 @@ export const worldDrive = {
       }
       return Boolean(more) || again;
     };
-    const ctx = whenUp().then((world) => {
+    // (three.js and the world's code come with the world, not with the page)
+    const ctx = Promise.all([whenUp(), import('./pageWorld')]).then(([world, { viewRenderer }]) => {
       if (dead) throw new Error('gone');
       tick = world.tick(step, { el: canvas });
       return { createRenderer: (c, opts) => (gl = viewRenderer(world, c, opts)) };

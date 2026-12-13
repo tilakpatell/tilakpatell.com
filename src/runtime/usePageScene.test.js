@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 afterEach(() => {
   vi.resetModules();
   vi.doUnmock('../lib/handheld');
+  vi.doUnmock('./views');
 });
 
-const load = async (handheld) => {
+const load = async (handheld, views = null) => {
   vi.resetModules();
   vi.doMock('../lib/handheld', () => ({ handheld: () => handheld }));
+  if (views) vi.doMock('./views', () => ({ createViews: () => views }));
   const pages = await import('./pageWorld');
   const mod = await import('./usePageScene');
   return { ...mod, pages };
@@ -49,9 +51,8 @@ describe('usePageScene: where page scenes draw', () => {
   });
 
   it('draws a frame on a tick, a kick inside it folded in, and the view drawn after', async () => {
-    const { worldDrive, pages } = await load(false);
     const views = fakeViews();
-    vi.doMock('./views', () => ({ createViews: () => views }));
+    const { worldDrive, pages } = await load(false, views);
     const canvas = { id: 'c' };
     let kickInside = false;
     let gl = null;
@@ -84,13 +85,11 @@ describe('usePageScene: where page scenes draw', () => {
     link.dispose();
     expect(world.wants()).toBe(false);
     expect(pages.wanted()).toBe(0);
-    vi.doUnmock('./views');
   });
 
   it('sizes the scene again when its view’s ratio has moved, as it last asked', async () => {
-    const { worldDrive, pages } = await load(false);
     const views = fakeViews();
-    vi.doMock('./views', () => ({ createViews: () => views }));
+    const { worldDrive, pages } = await load(false, views);
     const link = worldDrive.open({ frame: () => false, canvas: {} });
     const v = { resize: vi.fn() };
     // (no renderer yet: nothing to size)
@@ -105,6 +104,5 @@ describe('usePageScene: where page scenes draw', () => {
     link.before(v);
     expect(v.resize).toHaveBeenCalledWith(320.5, 200);
     link.dispose();
-    vi.doUnmock('./views');
   });
 });
