@@ -37,7 +37,7 @@ import './tiffin.css';
 //   end (./hud/Summary.jsx).
 // Keys: F (what's in reach, or a bite), 1–9 (a ticket off the line: the
 // main one, or at the plating table into its slot), Enter at the plating
-// table (the bell). Esc is the party's (../HeroEntry.jsx): up from the
+// table (the bell), Backspace at a station (start it again). Esc is the party's (../HeroEntry.jsx): up from the
 // table, out of the station.
 //
 // <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
@@ -139,6 +139,7 @@ export default function TiffinHud({ party, onBusy }) {
         else if (v.guest?.phase === 'eating') act('bite');
         else return;
       } else if (e.code === 'Enter' && !e.repeat && st?.plating && !e.target?.closest?.('button')) act('bell');
+      else if (e.code === 'Backspace' && !e.repeat && st?.scrap) act('scrap');
       else if (/^Digit[1-9]$/.test(e.code) && v.job && !v.job.summary) {
         // (a ticket off the line by its number: the main one, or into the plating table's slot)
         const t = v.job.tickets[Number(e.code.slice(5)) - 1];
@@ -174,13 +175,13 @@ export default function TiffinHud({ party, onBusy }) {
           {day && (
             <div className="tf-side">
               {sign && <Logo />}
-              <DayBar j={j} act={act} />
+              <DayBar j={j} act={act} pic={pic} />
             </div>
           )}
           <Line j={j} act={act} pic={pic} at={p.mode === 'station' && j.station?.plating ? 'plating' : null} waiting={nearKind === 'window' && p.mode === 'walk' ? null : j.counter} />
           <Slip slip={j.slip} pic={pic} />
           {(at === 'window' || jar) && <TipsJar tips={j.tips} />}
-          {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} />}
+          {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} usual={j.usual} />}
         </>
       )}
 
