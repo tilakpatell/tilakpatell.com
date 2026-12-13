@@ -17,7 +17,7 @@
 //   1440 × 900): right from the end of the grid's row reaches the column, and
 //   left comes back into the grid
 // With the dev server up (npx vite --port 5173):
-//   node scripts/menu-pad-check.mjs
+//   node scripts/menu-pad-check.mjs   (ONLY=classic,desktop,tablet,tablet-1024,tablet-portrait: some of it)
 // PORT=5175 for a dev server on another port; OUT=dir for the pictures.
 import { chromium } from 'playwright-core';
 
@@ -58,10 +58,14 @@ async function visitor(name, viewport, touch) {
 // a press held till the page shows it was heard (`seen`), at most `most` ms: software GL's long frames can fall
 // across a short press between the page's polls
 const pressTill = async (page, button, seen, arg = null, most = 2500) => {
-  await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-  const heard = await page.waitForFunction(seen, arg, { timeout: most, polling: 50 }).then(() => true, () => false);
-  await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
-  await page.waitForTimeout(250);
+  let heard = false;
+  // (once more if it wasn't heard: a press can fall wholly inside one long frame of software GL)
+  for (let tries = 0; tries < 2 && !heard; tries++) {
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
+    heard = await page.waitForFunction(seen, arg, { timeout: most, polling: 50 }).then(() => true, () => false);
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
+    await page.waitForTimeout(250);
+  }
   return heard;
 };
 const state = (page) =>
@@ -82,6 +86,36 @@ const state = (page) =>
     };
   });
 const tabIs = (n) => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent?.includes(n) ?? false;
+// The D-pad pressed toward the first control `sel` matches inside the menu, at most `most` presses, until it has
+// focus: down while focus is above its row, up while below it, left or right along it. Steered each press, since a
+// press held till heard can outlast the walker's repeat on a slow frame and go one too far.
+// → { got, path, disabled }: whether it got there, the path walked, and whether it ever stood on a disabled control
+async function walkTo(page, sel, most = 60) {
+  const path = [];
+  let disabled = false;
+  for (let i = 0; i < most; i++) {
+    const way = await page.evaluate((q) => {
+      const t = document.querySelector(q);
+      const el = document.activeElement;
+      if (!t) return 'none';
+      if (el === t || t.contains(el)) return 'there';
+      const a = el?.getBoundingClientRect();
+      const b = t.getBoundingClientRect();
+      if (!a || !document.querySelector('.hud-pause')?.contains(el)) return 'down';
+      const ay = a.top + a.height / 2;
+      if (ay < b.top) return 'down';
+      if (ay > b.bottom) return 'up';
+      return a.left + a.width / 2 < b.left + b.width / 2 ? 'right' : 'left';
+    }, sel);
+    if (way === 'there') return { got: true, path, disabled };
+    if (way === 'none') return { got: false, path, disabled };
+    const was = await page.evaluate(() => (document.activeElement?.textContent || '').trim().slice(0, 40));
+    await pressTill(page, BTN[way], focusMoved, was, 1500);
+    path.push(`${way}:${(await page.evaluate(() => (document.activeElement?.textContent || '').trim().slice(0, 14)))}`);
+    if (await page.evaluate(() => Boolean(document.activeElement?.disabled))) disabled = true;
+  }
+  return { got: false, path, disabled };
+}
 const focusMoved = (w) => (document.activeElement?.textContent || '').trim().slice(0, 40) !== w;
 
 async function run(v) {
@@ -113,13 +147,12 @@ async function run(v) {
   ok(await pressTill(page, BTN.lb, tabIs, 'Ship'), `${name}: LB goes back a tab`);
   ok(await pressTill(page, BTN.lb, tabIs, 'Site'), `${name}: LB from the first goes round to the last (${(await state(page)).tab})`);
   ok(await pressTill(page, BTN.rb, tabIs, 'Ship'), `${name}: RB from the last goes round to the first`);
-  await pressTill(page, BTN.rb, tabIs, 'Cargo');
+  for (let i = 0; i < 8 && (await state(page)).tab !== 'Cargo'; i++) await pressTill(page, BTN.rb, (t) => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent !== t, await page.evaluate(() => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent));
+  await page.waitForSelector('.hud-pause .fm-order-take', { timeout: 15000 }).catch(() => {});
   // on Cargo, down past the fold to the order's Take, scrolled into view; A takes it
+  const toTake = await walkTo(page, '.hud-pause .fm-order-take', 80);
   let s = await state(page);
-  for (let i = 0; i < 30 && !/fm-order-take/.test(s.cls); i++) {
-    await pressTill(page, BTN.down, focusMoved, s.focus, 1500);
-    s = await state(page);
-  }
+  if (!toTake.got) console.log(`--   ${name}: the walk to Take: ${toTake.path.join(' › ')}`);
   ok(/fm-order-take/.test(s.cls) && s.inView, `${name}: the D-pad walks down the Cargo tab to an order’s Take, in view (${s.focus}, in view: ${s.inView})`);
   await shot('chip');
   const jobs = await page.evaluate(() => window.__universeDebug.market().jobs().length);
@@ -127,12 +160,7 @@ async function run(v) {
   ok((await page.evaluate(() => window.__universeDebug.market().jobs().length)) > jobs, `${name}: A takes the order: a delivery now`);
   // on the Ship tab, a Hangar page: B backs out to the overview, then shuts the menu
   await pressTill(page, BTN.lb, tabIs, 'Ship');
-  s = await state(page);
-  for (let i = 0; i < 6 && s.focus !== 'Overview'; i++) {
-    await pressTill(page, BTN.down, focusMoved, s.focus, 1500);
-    s = await state(page);
-  }
-  await pressTill(page, BTN.right, focusMoved, s.focus, 1500);
+  await walkTo(page, '.hud-pause .fm-pages-strip [role="tab"]:nth-child(2)', 20); // (the Hangar's first page, beside the Overview)
   const crewAt = (await state(page)).focus;
   await pressTill(page, BTN.a, () => (document.querySelector('.fm-pages-strip [aria-selected="true"]')?.textContent?.trim() ?? 'Overview') !== 'Overview');
   s = await state(page);
@@ -142,14 +170,11 @@ async function run(v) {
   ok(s.open && s.page === 'Overview', `${name}: B backs out of the Hangar page to the overview, the menu still open (${s.page}, open: ${s.open})`);
   // on Settings, a slider: right turns it a step
   for (let i = 0; i < 8 && (await state(page)).tab !== 'Settings'; i++) await pressTill(page, BTN.lb, (t) => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent !== t, await page.evaluate(() => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent));
+  // (the Settings tab is loaded the first time it's opened: its sliders there before the walk)
+  await page.waitForSelector('.hud-pause-body input[type="range"]', { timeout: 15000 }).catch(() => {});
+  const toSlider = await walkTo(page, '.hud-pause-body input[type="range"]', 60);
   s = await state(page);
-  const walked = [];
-  for (let i = 0; i < 40 && s.kind !== 'range'; i++) {
-    await pressTill(page, BTN.down, focusMoved, s.focus, 1500);
-    s = await state(page);
-    walked.push(s.focus.slice(0, 14));
-  }
-  if (s.kind !== 'range') console.log(`--   ${name}: the walk down Settings: ${walked.join(' › ')}`);
+  if (s.kind !== 'range') console.log(`--   ${name}: the walk down Settings: ${toSlider.path.join(' › ')}`);
   const was = await page.evaluate(() => document.activeElement?.value ?? null);
   // (right a step, or left where it's at its top already: Flight assist comes all the way on)
   if (!(await pressTill(page, BTN.right, (w) => document.activeElement?.value !== w, was))) await pressTill(page, BTN.left, (w) => document.activeElement?.value !== w, was);
@@ -209,7 +234,7 @@ async function classic() {
 
 try {
   try {
-    await classic();
+    if (!process.env.ONLY || process.env.ONLY.split(',').includes('classic')) await classic();
   } catch (e) {
     failed++;
     console.log('FAIL classic', e.message);
@@ -220,6 +245,7 @@ try {
     ['tablet-1024', { width: 1024, height: 768 }, true],
     ['tablet-portrait', { width: 744, height: 1133 }, true],
   ]) {
+    if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // (ONLY=desktop,tablet-portrait: those sizes alone)
     const v = await visitor(name, viewport, touch);
     try {
       await run(v);
