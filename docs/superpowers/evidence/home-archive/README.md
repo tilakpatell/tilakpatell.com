@@ -44,7 +44,7 @@ Fourteen concept pictures (6 credits each) and fourteen models from them (30 eac
 ## Fixed by looking
 
 - **A way that stopped at the gallery’s door.** The paths took every solid in a room as standing on one floor, so the station’s wall units under a gallery shut the door on the gallery above them: the vault and the print room could not be walked to. `src/lib/rooms/nav.js` now leaves out a solid that says its height and stands on another deck.
-- **A grey screen with your back to a wall.** The chase camera stopped 8% of its reach short of a wall, inside the 0.8 m of wall units that stand on it, and showed a unit’s inside. Every room on the spine has a door behind where the check stands you, so it had not been seen; the wings have none. `places/dockScene.js` stops it 0.95 m short, and the archive’s wall linings are one face each, so a camera behind one sees through it.
+- **A grey screen with your back to a wall.** The chase camera stopped 8% of its reach short of a wall, inside the 0.8 m of wall units that stand on it, and showed a unit’s inside. Every room on the spine has a door behind where the check stands you, so it had not been seen; the wings have none. `places/dockScene.js` stops it 1.1 m short (`WALL_CLEAR`, from the Projects lane, which met the same fault and landed first; this lane’s own 0.95 m gave way to it), and the archive’s wall linings are one face each, so a camera behind one sees through it.
 - **The vault’s door edge-on.** Its model’s front is its file’s +x; it stands turned a quarter.
 - **A chair across a door.** The gallery’s reading chairs stood where the wings’ doors open; they are in the south corners.
 - **Dust as squares.** The motes were plain points, square and too big close to; they are soft round dots, smaller.
