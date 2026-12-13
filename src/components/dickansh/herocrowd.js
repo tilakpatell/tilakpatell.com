@@ -24,6 +24,10 @@
 //   seed; one kept 30 m or more under the ground isn't drawn); near: metres within which a body is its whole model (else its far
 //   one; 0 for every body far); switches: dances some of them may be put
 //   into later (the flash mob's, the drop's)
+// A row that walks (WALKS) is paced from how far it went since the last
+// update (paceOf, tested), so its stride keeps to the ground (lib/three/
+// crowd.js strideRate); a change of dance eases over (crowd.js fadeAt).
+// boneOf(k, bone, out): where the k-th row's bone is, for what it carries.
 
 import * as THREE from 'three';
 import { createCrowd } from '../../lib/three/crowd';
@@ -47,15 +51,29 @@ export const CLIP = {
   stand: 'idle.calm',
   walk: 'walk.ual',
   dhol: 'walk.ual',
-  carry: 'walk.ual',
-  cook: 'chop',
-  stir: 'chop',
+  carry: 'walk.ual|drive', // (the walk's legs under the hands held before the chest: a plate carried, lib/three/crowd.js LAYER)
+  cook: 'counter.idle', // (hands at work on a worktop: the library's chop swung an axe over the head)
+  stir: 'counter.idle',
   sit: 'sit.idle',
-  eat: 'sit.idle',
+  eat: 'sit.talk', // (sat, hands forward over the plate: the library's own eat is stood)
   jump: 'jump.happy',
   handsup: 'cheer.up',
 };
 const clipOf = (kind) => CLIP[kind] ?? 'dance.hiphop';
+// the kinds that walk somewhere, and the clips of all their kinds
+export const WALKS = new Set(['walk', 'dhol', 'carry']);
+
+// a walker's pace (m/s) from where it was and where it is `dt` seconds on,
+// eased toward (so a frame's jitter doesn't change the stride), and kept
+// when no time has passed; a jump of more than PACE_JUMP metres (put
+// somewhere new) isn't a pace at all
+export const PACE_JUMP = 2;
+export function paceOf(was, dx, dz, dt, ease = 8) {
+  const d = Math.hypot(dx, dz);
+  if (!(dt > 0) || d > PACE_JUMP) return was;
+  const now = d / dt;
+  return was == null ? now : was + (now - was) * Math.min(1, dt * ease);
+}
 
 // a hold: what, on which bone, where from the bone as the body stands at rest (metres, facing +z)
 const HOLD = {
@@ -136,7 +154,7 @@ function makeProps() {
 
 const SWITCHES = ['dance.joy', 'cheer.up', 'jump.happy'];
 
-export function createHeroCrowd({ folk, rows, near = 16, switches = SWITCHES }) {
+export function createHeroCrowd({ folk, rows, near = 16, switches = SWITCHES, bones = [] }) {
   const src = rows.map((i) => folk.people[i]);
   const people = src.map((p) => {
     const look = crowdOf({ ...p, drawn: true });
@@ -146,13 +164,19 @@ export function createHeroCrowd({ folk, rows, near = 16, switches = SWITCHES }) 
   const clips = {};
   for (const p of people) clips[p.body] = switches;
   const { props, dispose } = makeProps();
-  const crowd = createCrowd({ people, clips, props, near });
+  const crowd = createCrowd({ people, clips, props, near, bones });
+  let tWas = null;
   return {
     group: crowd.group,
     ready: crowd.ready,
+    boneOf: (k, bone, out) => crowd.boneOf(k, bone, out),
     update(t) {
+      const dt = tWas == null ? 0 : t - tWas;
+      tWas = t;
       src.forEach((p, k) => {
         const c = people[k];
+        // (a walker's pace from how far it went; anyone else's stride as the clip has it)
+        c.speed = WALKS.has(p.kind) ? paceOf(c.speed, p.x - c.x, p.z - c.z, dt) : undefined;
         c.x = p.x;
         c.y = p.y;
         c.z = p.z;

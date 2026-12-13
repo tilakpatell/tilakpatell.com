@@ -31,21 +31,86 @@
 //   update(t, eye): t, seconds, every clip's clock; eye: a Vector3 (the
 //     camera), which copies are near (else where it was as the crowd was
 //     last drawn)
+//   A copy given a new clip (or a new phase) eases into it over FADE
+//   seconds, both poses skinned and mixed by fadeAt's weight, as a figure
+//   with a skeleton cross-fades; one given a new rate keeps its place in
+//   the clip (its phase shifted to match), so a stride changing pace
+//   doesn't jump. `speed` (m/s along the ground) sets a walk's rate from how
+//   far the clip's own stride carries it (strideRate), so the feet keep to
+//   the ground; `bones`: bones to keep for boneOf beyond the holds'.
+//   boneOf(i, bone, out) → out: where copy i's bone is in the world (a
+//   Matrix4, at rest in metres as the holds' are), or null
 //
 // Pure, for the tests: frameAt(t, frames, fps, rate, phase) → [f0, f1, a];
+//   fadeAt(t, t0, d) → 0…1, how far into a new clip (eased; 1 when done or
+//   none); strideRate(speed, clipSpeed) → the rate a walk plays at;
 //   bonesTexture(data, w, h) (half floats where every number is under HALF_MAX);
 //   packRows(m, out, at) (a matrix's top three rows into out at `at`);
 //   crowdShader({ vertexShader, fragmentShader }) → the same, skinned and dressed;
-//   recolourWeight([r, g, b]) → 0…1, how much of a texel `cloth` takes
+//   recolourWeight([r, g, b]) → 0…1, how much of a texel `cloth` takes;
+//   layerSpan(lower, upper) → { total, lowerLoops, upperLoops }: how long a
+//   layered clip runs so both its parts loop whole in it
+// A clip may be two, `<legs>|<arms>` (LAYER): the legs, the hips and their
+// travel from the first, the back, the arms and the head from the second,
+// both looped whole over one length (layerSpan), so a walk can carry a
+// plate, or a drummer strike his dhol as he goes.
 
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { MESHY_MASKS } from './animator';
 import { faceAhead, forFigure, restOf } from './clipLibrary';
 import { BAND, FOLK, SWATCHES } from './folk';
 import { loadGltf } from './gltf';
 
 export const FPS = 30;
 const ROW = 3; // (texels a bone takes in a frame: its matrix's top three rows)
+export const LAYER = '|';
+
+// a layered clip's length: the legs' looped a whole number of times, near
+// the arms' own length (at least once), and the arms' a whole number of
+// times in that, played a hair faster or slower to fit
+export function layerSpan(lower, upper) {
+  const lowerLoops = Math.max(1, Math.round(upper / lower));
+  const total = lower * lowerLoops;
+  const upperLoops = Math.max(1, Math.round(total / upper));
+  return { total, lowerLoops, upperLoops };
+}
+const UPPER = new Set(MESHY_MASKS.upper);
+// (the two clips sampled into one, at the bake's frames)
+function layered(lower, upper, fps) {
+  const { total, upperLoops } = layerSpan(lower.duration, upper.duration);
+  const n = Math.max(2, Math.round(total * fps)) + 1;
+  const times = Float32Array.from({ length: n }, (_, i) => (i / (n - 1)) * total);
+  const bone = (track) => track.name.split('.')[0];
+  const sample = (track, at) => {
+    const it = track.createInterpolant();
+    const size = track.getValueSize();
+    const out = new Float32Array(n * size);
+    times.forEach((t, i) => out.set(it.evaluate(at(t)), i * size));
+    return new track.constructor(track.name, times, out);
+  };
+  const ld = lower.duration;
+  const ud = upper.duration;
+  const tracks = [
+    // (the hips' travel kept continuous across the legs' loops: each loop starts where the last ended)
+    ...lower.tracks.filter((tr) => !UPPER.has(bone(tr))).map((tr) => (tr.name.endsWith('.position') ? travelled(tr, times, ld) : sample(tr, (t) => t % ld))),
+    ...upper.tracks.filter((tr) => UPPER.has(bone(tr)) && !tr.name.endsWith('.position')).map((tr) => sample(tr, (t) => ((t / total) * upperLoops * ud) % ud)),
+  ];
+  return new THREE.AnimationClip(`${lower.name}${LAYER}${upper.name}`, total, tracks);
+}
+// a position track looped: its offset over a loop carried into the next
+function travelled(track, times, d) {
+  const it = track.createInterpolant();
+  const a = Float32Array.from(it.evaluate(0));
+  const b = Float32Array.from(it.evaluate(d));
+  const out = new Float32Array(times.length * 3);
+  times.forEach((t, i) => {
+    const k = Math.floor(t / d + 1e-6);
+    const v = it.evaluate(t - k * d);
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = v[c] + (c === 1 ? 0 : (b[c] - a[c]) * k);
+  });
+  return new THREE.VectorKeyframeTrack(track.name, times, out);
+}
 
 // where a copy is in its clip at `t`: the frame before, the frame after
 // (round the loop) and how far between
@@ -55,6 +120,27 @@ export function frameAt(t, frames, fps = FPS, rate = 1, phase = 0) {
   if (f < 0) f += n;
   const f0 = Math.floor(f);
   return [f0, (f0 + 1) % n, f - f0];
+}
+
+// how far a copy is into a clip it was given at t0, over d seconds, eased
+// in and out (smoothstep: proofs/Proofs/CrowdFade.lean): 0 at the switch, 1
+// once it's done; 1 with no fade, or with the clock gone back past it (the
+// music sought)
+export const FADE = 0.35;
+export function fadeAt(t, t0, d = FADE) {
+  if (!(d > 0) || !(t >= t0)) return 1;
+  const x = Math.min(1, (t - t0) / d);
+  return x * x * (3 - 2 * x);
+}
+
+// a walk's rate from the pace it's walked at and the pace its own stride
+// carries it (both m/s): the feet keep to the ground; a clip that goes
+// nowhere, or no pace said, plays as made; held between a slow amble and a
+// run's (RATE)
+export const RATE = [0.4, 2.5];
+export function strideRate(speed, clipSpeed) {
+  if (!(speed >= 0) || !(clipSpeed > 0.2)) return 1;
+  return Math.min(RATE[1], Math.max(RATE[0], speed / clipSpeed));
 }
 
 export function packRows(m, out, at) {
@@ -102,6 +188,8 @@ attribute vec4 aAnim;
 attribute vec4 aShirt;
 attribute vec4 aLegs;
 attribute vec4 aCloth;
+attribute vec4 aFrom;
+attribute vec4 aFade;
 varying vec3 vFolkP;
 varying vec4 vShirt;
 varying vec4 vLegs;
@@ -119,17 +207,30 @@ mat4 crowdBone(float r0, float r1, float k, float bone) {
   vec4 a = mix(a0, a1, k); vec4 b = mix(b0, b1, k); vec4 c = mix(c0, c1, k);
   return mat4(vec4(a.x, b.x, c.x, 0.0), vec4(a.y, b.y, c.y, 0.0), vec4(a.z, b.z, c.z, 0.0), vec4(a.w, b.w, c.w, 1.0));
 }
+// a copy's skin at its place in a clip (an: first row, frames, phase, rate)
+mat4 crowdPose(vec4 an) {
+  float f = mod((uTime * an.w + an.z) * uFps, an.y);
+  float f0 = floor(f);
+  float k = f - f0;
+  float r0 = an.x + f0;
+  float r1 = an.x + mod(f0 + 1.0, an.y);
+  return skinWeight.x * crowdBone(r0, r1, k, skinIndex.x)
+    + skinWeight.y * crowdBone(r0, r1, k, skinIndex.y)
+    + skinWeight.z * crowdBone(r0, r1, k, skinIndex.z)
+    + skinWeight.w * crowdBone(r0, r1, k, skinIndex.w);
+}
+// (fadeAt's)
+float crowdFade(float t, float t0, float d) {
+  if (d <= 0.0 || t < t0) return 1.0;
+  float x = min(1.0, (t - t0) / d);
+  return x * x * (3.0 - 2.0 * x);
+}
 `;
 const SKIN = `
-float crowdF = mod((uTime * aAnim.w + aAnim.z) * uFps, aAnim.y);
-float crowdF0 = floor(crowdF);
-float crowdK = crowdF - crowdF0;
-float crowdR0 = aAnim.x + crowdF0;
-float crowdR1 = aAnim.x + mod(crowdF0 + 1.0, aAnim.y);
-mat4 crowdSkin = skinWeight.x * crowdBone(crowdR0, crowdR1, crowdK, skinIndex.x)
-  + skinWeight.y * crowdBone(crowdR0, crowdR1, crowdK, skinIndex.y)
-  + skinWeight.z * crowdBone(crowdR0, crowdR1, crowdK, skinIndex.z)
-  + skinWeight.w * crowdBone(crowdR0, crowdR1, crowdK, skinIndex.w);
+mat4 crowdSkin = crowdPose(aAnim);
+// (a copy given a new clip a moment ago: the old one's pose mixed in, fading)
+float crowdW = crowdFade(uTime, aFade.x, aFade.y);
+if (crowdW < 1.0) crowdSkin = crowdSkin * crowdW + crowdPose(aFrom) * (1.0 - crowdW);
 vFolkP = position;
 vShirt = aShirt;
 vLegs = aLegs;
@@ -223,11 +324,16 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
   const hipsY = hips.position.y;
   const rest = restOf(model);
   const key = `folk:${who}`;
-  const names = [...new Set(['walk', ...clipNames])];
+  const names = [...new Set(['walk', ...clipNames.flatMap((c) => c.split(LAYER))])];
   const loaded = await Promise.all(names.map((c) => forFigure(c, { hipsY, up, key, rest }).catch(() => null)));
   const set = {};
   names.forEach((c, i) => loaded[i] && (set[c] = loaded[i].clone()));
   faceAhead(set, up);
+  // (and the layered ones, from their parts, once each part faces ahead)
+  for (const c of clipNames) {
+    const [legs, arms] = c.split(LAYER);
+    if (arms && set[legs] && set[arms]) set[c] = layered(set[legs], set[arms], fps);
+  }
   const box = new THREE.Box3().setFromObject(model);
   const k = spec.h / Math.max(box.max.y - box.min.y, 1e-3);
   model.scale.setScalar(k);
@@ -281,7 +387,8 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
     hipsAt(Math.max(0, dur - 1e-4), a1);
     const dx = a1.x - a0.x;
     const dz = a1.z - a0.z;
-    clipAt[name] = { start: row, frames: n };
+    // (and how fast its stride carries it along the ground, m/s: a walk's pace, for strideRate)
+    clipAt[name] = { start: row, frames: n, speed: dur > 0 ? Math.hypot(dx, dz) / dur : 0 };
     for (let i = 0; i < n; i++, row++) {
       const t = (i / n) * dur;
       mixer.setTime(t);
@@ -330,7 +437,7 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
   };
 }
 
-export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true } = {}) {
+export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true, bones = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'crowd';
   const uTime = { value: 0 };
@@ -341,7 +448,7 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
     byBody.get(who).push(i);
   });
   // (every bone anyone holds a prop with)
-  const held = [...new Set(people.flatMap((p) => (p.hold ?? []).map((h) => h.bone)))];
+  const held = [...new Set([...people.flatMap((p) => (p.hold ?? []).map((h) => h.bone)), ...bones])];
   const heldAt = Object.fromEntries(held.map((n, i) => [n, i]));
   // the props, each one draw
   const propMeshes = {};
@@ -392,7 +499,7 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
     im.frustumCulled = false;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     im.onBeforeRender = (r, sc, cam) => seen.copy(cam.getWorldPosition(v3));
-    im.userData.attrs = { anim: attr('aAnim', 4), shirt: attr('aShirt', 4), legs: attr('aLegs', 4), cloth: attr('aCloth', 4) };
+    im.userData.attrs = { anim: attr('aAnim', 4), from: attr('aFrom', 4), fade: attr('aFade', 4), shirt: attr('aShirt', 4), legs: attr('aLegs', 4), cloth: attr('aCloth', 4) };
     group.add(im);
     return im;
   };
@@ -445,9 +552,64 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
     return l.v;
   };
 
+  // each copy's place in its clip as last drawn: { an: [first row, frames,
+  // phase, rate], from (the clip it's fading out of, the same four), t0, d
+  // (the fade's start and length), shift (its phase moved to keep its place
+  // through a change of rate), world (its matrix), body }
+  const state = [];
+  const animOf = (i, p, c, t) => {
+    const rate = (p.rate ?? 1) * (p.speed != null ? strideRate(p.speed, c.speed) : 1);
+    const phase = p.phase ?? 0;
+    let st = state[i];
+    if (!st || st.fresh) {
+      st = state[i] = { an: [c.start, c.frames, phase, rate], from: [c.start, c.frames, phase, rate], t0: 0, d: 0, shift: 0, world: st?.world ?? new THREE.Matrix4(), body: null, t };
+      return st.an;
+    }
+    const [s0, n0, ph0, r0] = st.an;
+    if (s0 !== c.start || n0 !== c.frames || Math.abs(ph0 - st.shift - phase) > 1e-6) {
+      // a new clip (or a new place in it): fade from where it was
+      st.from = [s0, n0, ph0, r0];
+      st.t0 = t;
+      st.d = FADE;
+      st.shift = 0;
+    } else if (Math.abs(r0 - rate) > 1e-6) {
+      // the same clip at another pace: the phase moved so the frame now stays the frame it was
+      st.shift += t * (r0 - rate);
+    }
+    st.an = [c.start, c.frames, phase + st.shift, rate];
+    return st.an;
+  };
+  // a held bone's matrix (in the copy's own frame) for its clip and the one
+  // it's fading from, each between its two frames, as the shader skins it
+  const ja = new THREE.Matrix4();
+  const jb = new THREE.Matrix4();
+  const lerpInto = (out, a, k) => {
+    const o = out.elements;
+    const x = a.elements;
+    for (let n = 0; n < 16; n++) o[n] += (x[n] - o[n]) * k;
+    return out;
+  };
+  const poseOf = (b, an, h, t, out) => {
+    const [f0, f1, a] = frameAt(t, an[1], fps, an[3], an[2]);
+    out.fromArray(b.joints, ((an[0] + f0) * b.held.length + h) * 16);
+    return lerpInto(out, jb.fromArray(b.joints, ((an[0] + f1) * b.held.length + h) * 16), a);
+  };
+  const jointOf = (b, st, h, t, out) => {
+    poseOf(b, st.an, h, t, out);
+    const w = fadeAt(t, st.t0, st.d);
+    if (w < 1) lerpInto(poseOf(b, st.from, h, t, ja), out, w), out.copy(ja);
+    return out;
+  };
+
   return {
     group,
     ready,
+    boneOf(i, bone, out = new THREE.Matrix4()) {
+      const st = state[i];
+      const h = heldAt[bone];
+      if (!st?.body || h == null) return null;
+      return out.multiplyMatrices(st.world, jointOf(st.body, st, h, st.t, out));
+    },
     update(t, eye = seen) {
       uTime.value = t;
       for (const im of Object.values(propMeshes)) im.count = 0;
@@ -457,29 +619,36 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
         for (const i of b.list) {
           const p = people[i];
           const s = p.scale ?? 1;
-          if (s <= 0 || p.hidden) continue;
+          if (s <= 0 || p.hidden) {
+            // (out of sight: back in its own clip at once when it's next seen, nothing to fade from)
+            if (state[i]) state[i].fresh = true;
+            continue;
+          }
           const close = !b.far || Math.hypot(eye.x - p.x, eye.y - (p.y ?? 0), eye.z - p.z) < near;
           const im = close ? b.near : b.far;
           const k = im.count++;
           mx.compose(pos.set(p.x, p.y ?? 0, p.z), q.setFromEuler(e.set(0, p.face ?? 0, 0)), sc.setScalar(s));
           im.setMatrixAt(k, mx);
           const c = b.clipAt[p.clip] ?? b.clipAt[b.first];
-          const rate = p.rate ?? 1;
-          const phase = p.phase ?? 0;
-          const { anim, shirt, legs, cloth } = im.userData.attrs;
-          anim.setXYZW(k, c.start, c.frames, phase, rate);
+          const an = animOf(i, p, c, t);
+          const { anim, from, fade, shirt, legs, cloth } = im.userData.attrs;
+          const st = state[i];
+          anim.setXYZW(k, ...an);
+          from.setXYZW(k, ...st.from);
+          fade.setXYZW(k, st.t0, st.d, 0, 0);
           const [ls, ll, lc] = lookOf(p);
           shirt.setXYZW(k, ...ls);
           legs.setXYZW(k, ...ll);
           cloth.setXYZW(k, ...lc);
+          st.body = b;
+          st.t = t;
+          st.world.copy(mx);
           // what's in their hands
           if (p.hold?.length) {
-            const [f0] = frameAt(t, c.frames, fps, rate, phase);
-            const row = c.start + f0;
             for (const h of p.hold) {
               const pm = propMeshes[h.prop];
               if (!pm) continue;
-              jm.fromArray(b.joints, (row * b.held.length + heldAt[h.bone]) * 16);
+              jointOf(b, st, heldAt[h.bone], t, jm);
               const at = h.at ?? [0, 0, 0];
               if (h.upright) {
                 // (only where the bone is: the prop stands up in the copy's own frame)

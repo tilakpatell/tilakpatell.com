@@ -16,14 +16,23 @@
 
 import * as THREE from 'three';
 import { createFolk } from '../herofolk';
-import { createHeroCrowd, handOver } from '../herocrowd';
+import { CLIP, createHeroCrowd, handOver } from '../herocrowd';
 import { FLOOR, NODES, STATIONS } from './plan';
+import { turnToward } from './staffmove';
 
 const PACE = 1.25; // metres a second, a walk
 const GUESTS = 12;
 const AWAY = -60; // (where a guest who isn't in is kept: under the ground, out of sight)
 const SHIRTS = [0xc81e2c, 0xe8b23a, 0x1f6f5c, 0x2a4fa8, 0x7a2f8f, 0xd9631e, 0x2d8a8a, 0xff3fa4, 0xf2ede2, 0x101010, 0x3a6b2f, 0x8a5a2a];
 const LEGS = [0x1c2233, 0x3a2f28, 0x2b3a2e, 0x4a4f5c, 0x101010, 0xf2ede2];
+// every clip anyone here is put into, baked up front: a body bakes only the
+// clips it's given, and a guest who starts stood would otherwise walk, sit
+// and eat in its first (stood, gliding)
+export const KINDS = ['stand', 'walk', 'carry', 'cook', 'stir', 'sit', 'eat'];
+export const STAFF_CLIPS = [...new Set(KINDS.map((k) => CLIP[k]))];
+const HANDS = ['RightHand', 'LeftHand'];
+const BOTH = 0.45; // (metres between the hands within which a plate is on both)
+const PALM = 0.04; // (a plate's rest over the hand's bone)
 // the walk's yaw (forward −sin, −cos) as the crowd's face (forward sin, cos)
 const faceOf = (yaw) => yaw + Math.PI;
 
@@ -39,7 +48,8 @@ export function createStaff(scene, { detail = 'high' } = {}) {
   const placed = rows.map((r) => ({ ...r, y: r.y ?? FLOOR }));
   const handed = handOver(placed);
   const folk = createFolk(placed, { coarse: detail === 'low' });
-  const crowd = createHeroCrowd({ folk, rows: handed, near: detail === 'low' ? 0 : 12, switches: [] });
+  const crowd = createHeroCrowd({ folk, rows: handed, near: detail === 'low' ? 0 : 12, switches: STAFF_CLIPS, bones: HANDS });
+  const drawnAs = new Map(handed.map((i, k) => [i, k])); // (a row → its copy in the crowd)
   const group = new THREE.Group();
   group.name = 'tiffin-staff';
   group.add(folk.group, crowd.group);
@@ -47,6 +57,11 @@ export function createStaff(scene, { detail = 'high' } = {}) {
   const index = new Map(rows.map((r, i) => [r.id, i]));
   const moving = new Map(); // id → { way, i, kind, then, resolve }
   const holding = new Map(); // id → Object3D
+  const bone = new THREE.Matrix4();
+  const bone2 = new THREE.Matrix4();
+  const hand = new THREE.Vector3();
+  const hand2 = new THREE.Vector3();
+  const goals = new Map(); // id → the face they're turning to (./staffmove.js: eased, never snapped)
 
   const person = (id) => folk.people[index.get(id)];
   const put = (id, change) => folk.put(index.get(id), change);
@@ -72,9 +87,11 @@ export function createStaff(scene, { detail = 'high' } = {}) {
       if (sit) {
         // (on the chair, 0.12 behind the seat's spot, facing the table)
         put(id, { x: sit.x + Math.sin(sit.face) * 0.12, z: sit.z + Math.cos(sit.face) * 0.12, y: FLOOR, face: faceOf(sit.face), kind: kind === 'eat' ? 'eat' : 'sit', walkT: undefined });
+        goals.set(id, faceOf(sit.face));
         return;
       }
       put(id, { x, z, y: FLOOR, ...(face != null && { face: faceOf(face) }), kind, walkT: undefined });
+      if (face != null) goals.set(id, faceOf(face));
     },
     hide(id) {
       moving.get(id)?.resolve(false);
@@ -105,7 +122,7 @@ export function createStaff(scene, { detail = 'high' } = {}) {
           const dx = tx - p.x;
           const dz = tz - p.z;
           const d = Math.hypot(dx, dz);
-          if (d > 0.001) put(id, { face: Math.atan2(dx, dz) });
+          if (d > 0.001) goals.set(id, Math.atan2(dx, dz));
           if (d <= left) {
             put(id, { x: tx, z: tz });
             left -= d;
@@ -118,17 +135,31 @@ export function createStaff(scene, { detail = 'high' } = {}) {
         put(id, { walkT: (p.walkT ?? 0) + dt });
         if (m.i >= m.way.length) {
           moving.delete(id);
-          put(id, { kind: m.then, walkT: undefined, ...(m.face != null && { face: faceOf(m.face) }) });
+          put(id, { kind: m.then, walkT: undefined });
+          if (m.face != null) goals.set(id, faceOf(m.face));
           m.resolve(true);
         }
       }
+      // everyone turns toward where they're going, eased
+      for (const [id, goal] of goals) put(id, { face: turnToward(person(id).face, goal, dt) });
       folk.update(t);
       crowd.update(t);
-      // what's held: before them at the height of their hands
+      // what's held: on their hands, as the clip moves them (between the two
+      // when both are under it, else on the right, a palm's depth up), kept
+      // level; before them at a hand's height while their body isn't in
       for (const [id, obj] of holding) {
         const p = person(id);
-        const sitting = p.kind === 'sit' || p.kind === 'eat';
-        obj.position.set(p.x + Math.sin(p.face) * 0.42, p.y + (sitting ? 0.7 : 1.05), p.z + Math.cos(p.face) * 0.42);
+        const k = drawnAs.get(index.get(id));
+        const r = k == null ? null : crowd.boneOf(k, 'RightHand', bone);
+        const l = r && crowd.boneOf(k, 'LeftHand', bone2);
+        if (r) {
+          hand.setFromMatrixPosition(r);
+          if (l && hand2.setFromMatrixPosition(l).distanceTo(hand) < BOTH) hand.lerp(hand2, 0.5);
+          obj.position.set(hand.x, hand.y + PALM, hand.z);
+        } else {
+          const sitting = p.kind === 'sit' || p.kind === 'eat';
+          obj.position.set(p.x + Math.sin(p.face) * 0.42, p.y + (sitting ? 0.7 : 1.05), p.z + Math.cos(p.face) * 0.42);
+        }
         obj.rotation.y = p.face;
       }
     },
