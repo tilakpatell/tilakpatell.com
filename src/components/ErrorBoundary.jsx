@@ -28,7 +28,7 @@ export default class ErrorBoundary extends Component {
     // a file that wouldn't come while the browser's offline: not a deploy
     const offline = stale && !browserOnline();
     return (
-      <div className="shell flex min-h-[70vh] items-center py-32">
+      <div className="shell flex min-h-[70dvh] items-center py-32">
         <div className="max-w-lg">
           <p className="eyebrow">Something went wrong</p>
           <h1 className="title mt-3">{offline ? 'You’re offline.' : stale ? 'The site was just updated.' : 'This page didn’t load.'}</h1>

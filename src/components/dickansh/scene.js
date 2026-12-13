@@ -19,7 +19,7 @@
 // foot, in the picture hall or on the island among the exhibits:
 // ./hallwalk.js), 'near' { index } (the exhibit you've walked up to, -1 for
 // none), 'look' { taken } (the mouse taken for looking round, or given
-// back) and, as it loads, 'load' { step, value } (./loadplan.js's stages,
+// back), 'arrived' (the arrival over the island over, or cut short) and, as it loads, 'load' { step, value } (./loadplan.js's stages,
 // for the loading screen; the party's and the Tiffin House's say `of` too). The page calls enter(), leave(), focus(i), readList(), stop(name),
 // walk(where: 'talkies' | 'island' | false); and while walking, stick(x, y)
 // for a thumb, walker() for where you are and others(list, place) for who else is
@@ -69,7 +69,8 @@ import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
 import { createFiltering } from './filtering';
-import { ARRIVE, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
+import { ARRIVE, SWAP, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
+import { frameTime, share } from './pacing';
 
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
 const BLOOM_MAX_SIDE = 640; // pixels in the largest blur target
@@ -253,6 +254,7 @@ export async function create(canvas, ctx) {
   // an arrival cut short (walking off, or a snap) takes its veil with it: only
   // the arrival's own clock lowers the veil, so else its last frame stays up
   const settle = () => {
+    if (arrive > 0) tell({ type: 'arrived' });
     arrive = 0;
     over.set({});
   };
@@ -285,6 +287,27 @@ export async function create(canvas, ctx) {
     Object.assign(cam, from);
     cam.target = from.target.clone();
     Object.assign(goal, { yaw: v.yaw, pitch: v.pitch, dist: v.dist, target: v.target.clone() });
+  };
+  // the orbit a share `k` of the way to its goal (./pacing.js's share: exact in time)
+  const ease = (k) => {
+    cam.yaw += (goal.yaw - cam.yaw) * k;
+    cam.pitch += (goal.pitch - cam.pitch) * k;
+    cam.dist += (goal.dist - cam.dist) * k;
+    cam.target.lerp(goal.target, k);
+  };
+  const toward = new THREE.Vector3(); // (the crossing's, made once: no garbage a frame)
+  // the arrival's veil and view, `wall` seconds on
+  const arriving = (wall, t) => {
+    arrive = Math.max(0, arrive - wall);
+    const a = arrivalAt(1 - arrive / ARRIVE, Boolean(ctx.reduced));
+    camera.fov = a.fov;
+    camera.updateProjectionMatrix();
+    bloom.strength = BLOOM + a.veil * 1.2;
+    over.set({ ...a, time: t, aspect: camera.aspect });
+    if (arrive === 0) {
+      over.set({});
+      tell({ type: 'arrived' }); // (the page goes on to a place asked for on the way: on the scene's clock, not its own)
+    }
   };
   const place = () => {
     const cp = Math.cos(cam.pitch);
@@ -380,15 +403,18 @@ export async function create(canvas, ctx) {
     stage.start({ skip });
     tell({ type: 'focus', index: -1 });
   };
-  const arriveInUniverse = () => {
+  // `late`: the seconds the frame that swapped ran past the swap, already lived through on the
+  // island's side (the arrival's clock and its settle on, so 30 frames a second land where 144 do)
+  const arriveInUniverse = (late = 0) => {
     stage.stop();
     stage.island(uni.scene);
     mode = 'universe';
     warp = null;
-    arrive = ARRIVE;
+    arrive = Math.max(1e-6, ARRIVE - late);
     pass.scene = uni.scene;
     // (the island framed from the first frame: it settles a little, it doesn't fly in)
     setView(VIEWS.universe, { yaw: 0.9, pitch: 0.42, dist: 64, target: VIEWS.universe.target });
+    if (late > 0) ease(share(3.2, late));
     focused = -1;
     hover = -1;
     tell({ type: 'mode', mode });
@@ -545,26 +571,55 @@ export async function create(canvas, ctx) {
   let lowered = false;
   let nudged = 0;
   const turned = new THREE.Quaternion();
+  // (the QA scripts' clock, ./pacing.js's measure: `manual` stops the loop's frames, `step` runs one
+  // by hand, without its draw when `dry`; `timing` the last frames' step and draw, in ms)
+  let manual = false;
+  let stepping = false;
+  let dry = false;
+  const SPAN = 120;
+  const took = { step: new Float32Array(SPAN), draw: new Float32Array(SPAN), n: 0 };
+  let stepFrom = 0;
   const draw = (dt) => {
+    const t1 = performance.now();
+    took.step[took.n % SPAN] = t1 - stepFrom;
+    if (dry) {
+      took.draw[took.n++ % SPAN] = 0;
+      return;
+    }
     if (nudged) {
       turned.copy(camera.quaternion);
       camera.rotateY(nudged);
       camera.updateMatrixWorld();
     }
+    if (thinned.length && frames % THIN === 0)
+      for (const w of thinned) {
+        const l = w.deref();
+        if (l) l.shadow.needsUpdate = true;
+      }
     renderer.info.reset(); // (counted across the composer's passes: `drawn`)
     composer.render(dt);
     if (nudged) camera.quaternion.copy(turned);
+    took.draw[took.n++ % SPAN] = performance.now() - t1;
   };
   // what a slow device gives back before sharpness, one thing each time the
   // watchdog finds the frames slow (lib/three/renderer.js `watchdog`'s `shed`):
-  // the glow drawn at half its size, then no shadows, then no glow; true while
-  // something was given
-  const shadowsOff = () => {
+  // the glow drawn at half its size, then the moving shadows drawn one frame in
+  // THIN, then no glow; true while something was given. (The shadows were turned
+  // off, `castShadow`: that is in every lit material's program, so all of them
+  // were built again in the very frames that were already slow, and the gate's and
+  // the island's shadows, drawn once and kept, gave nothing back for it. Thinned,
+  // no program changes and nothing pops: a shadow that moves follows at a sixth of
+  // the frames, and one that stands still was never redrawn)
+  const THIN = 6;
+  const thinned = []; // (held weakly: a party let go on low is let go with its lights)
+  const thinShadows = () => {
     let any = false;
     for (const s of new Set([gate.scene, uni.scene, pass.scene]))
       s.traverse((o) => {
-        if (o.isLight && o.castShadow) {
-          o.castShadow = false;
+        if (o.isLight && o.castShadow && o.shadow.autoUpdate) {
+          o.shadow.autoUpdate = false;
+          o.shadow.needsUpdate = true;
+          thinned.push(new WeakRef(o));
           any = true;
         }
       });
@@ -576,7 +631,7 @@ export async function create(canvas, ctx) {
       sizePost();
       return true;
     }
-    if (shadowsOff()) return true;
+    if (thinShadows()) return true;
     if (bloom.enabled) {
       bloom.enabled = false;
       return true;
@@ -616,9 +671,10 @@ export async function create(canvas, ctx) {
       jump: (down) => stage.walker?.jump(down),
       look: (dx, dy) => stage.drag(dx, dy),
       first: () => stage.walker?.first() ?? false,
-      where: () => (stage.walking ? stage.walker.state() : null),
+      // (sat at a table or at a station in the Tiffin House, still there for the others: where you stood, still)
+      where: () => (stage.walking ? stage.walker.state() : stage.tiffin?.holds && stage.walker ? { ...stage.walker.state(), moving: false, speed: 0 } : null),
       // (online: who you walk as, and everyone else on foot at the party, ./useWalkOnline.js)
-      who: () => (stage.walking ? (stage.walker.who?.() ?? null) : null),
+      who: () => (stage.walking || stage.tiffin?.holds ? (stage.walker?.who?.() ?? null) : null),
       swap: () => (stage.walking ? stage.walker.swap?.() : null),
       rewear: () => (stage.walking ? stage.walker.rewear?.() : null),
       others: (list) => stage.walker?.others?.(list),
@@ -699,6 +755,33 @@ export async function create(canvas, ctx) {
     nudge(rad = 0) {
       nudged = rad;
     },
+    // the scene's clock by hand (scripts/dickansh-smooth.mjs: the same input at 30, 60 and 144
+    // frames a second, and the script's share of a frame): manual(true) stops the loop's frames,
+    // step(ms, now, { draw }) runs one (`draw: false` leaves the draw out), manual(false) gives
+    // the clock back
+    manual(on) {
+      manual = Boolean(on);
+      if (!manual) ctx.invalidate?.();
+    },
+    step(ms, now, { draw: drawIt = true } = {}) {
+      stepping = true;
+      dry = !drawIt;
+      try {
+        return api.render(ms, now);
+      } finally {
+        stepping = false;
+        dry = false;
+      }
+    },
+    // the last frames' JS time, ms each: the step (everything but the draw) and the draw
+    get timing() {
+      const n = Math.min(took.n, SPAN);
+      const at = (a) => Array.from({ length: n }, (_, i) => a[(took.n - n + i) % SPAN]);
+      return { step: at(took.step), draw: at(took.draw), frames: took.n };
+    },
+    get camera() {
+      return camera;
+    },
     // the sharpness held where it started, the watchdog off (for the QA scripts:
     // software GL is slow enough to trip it, at a different moment each run)
     hold() {
@@ -761,18 +844,20 @@ export async function create(canvas, ctx) {
       for (const s of [gate.scene, uni.scene]) s.traverse((o) => o.isLight && (o.castShadow = false));
     },
     render(ms, now) {
+      if (manual && !stepping) return false;
+      stepFrom = performance.now();
       const dt = Math.min(0.05, ms / 1000);
       const wall = Math.min(0.25, ms / 1000); // the crossing keeps to the clock, however slow the frames
       const t = now / 1000;
-      // the party's walk keeps to the clock: useScene hands a frame 50 ms at
-      // most, so a slow device's frame is read off `now` instead (to 0.25 s)
-      const pace = lastNow && now > lastNow ? Math.min(0.25, (now - lastNow) / 1000) : dt;
+      // the walks and the camera's follows keep to the clock: useScene hands a frame 50 ms at
+      // most, so a slow device's frame is read off `now` instead, whole to a second (./pacing.js)
+      const pace = frameTime(now, lastNow, dt);
       lastNow = now;
       if (gl.ratio !== ratio) {
         ratio = gl.ratio;
         sizePost();
       }
-      idle += dt;
+      idle += pace;
       const party = stage.frame(dt, wall, pace);
       if (party.island) arriveInUniverse();
       // (the page's player is under the canvas: where it's laid, the wall is a hole it shows
@@ -788,7 +873,7 @@ export async function create(canvas, ctx) {
         sweep();
         draw(dt);
         frames += 1;
-        if (!held) gl.watch(now);
+        if (!held && !dry) gl.watch(now);
         return true;
       }
       if (pass.scene === gate.scene) gate.update(dt, t, camera);
@@ -801,27 +886,29 @@ export async function create(canvas, ctx) {
       goal.pitch = Math.max(view.pitchMin, Math.min(view.pitchMax, goal.pitch));
       goal.dist = Math.max(view.distMin, Math.min(view.distMax, goal.dist));
       if (Number.isFinite(view.yawMax)) goal.yaw = Math.max(-view.yawMax, Math.min(view.yawMax, goal.yaw));
-      if (mode === 'universe' && focused === -1 && idle > 4 && !ctx.reduced) goal.yaw += dt * 0.06;
-      const k = 1 - Math.exp(-dt * (focused !== -1 ? 2.6 : 3.2));
-      cam.yaw += (goal.yaw - cam.yaw) * k;
-      cam.pitch += (goal.pitch - cam.pitch) * k;
-      cam.dist += (goal.dist - cam.dist) * k;
-      cam.target.lerp(goal.target, k);
+      if (mode === 'universe' && focused === -1 && idle > 4 && !ctx.reduced) goal.yaw += pace * 0.06;
+      ease(share(focused !== -1 ? 2.6 : 3.2, pace));
 
       if (mode === 'warp' && warp) {
         warp.t += wall;
         // (up to the swirl, never through it: the veil hides the swap)
         const c = crossingAt(warp.t, Boolean(ctx.reduced));
-        camera.position.lerpVectors(warp.from, gate.portalCenter.clone().setZ(0.9), c.push);
-        camera.lookAt(warp.look.clone().lerp(gate.portalCenter, Math.min(1, c.push * 1.5)));
+        camera.position.lerpVectors(warp.from, toward.copy(gate.portalCenter).setZ(0.9), c.push);
+        camera.lookAt(toward.copy(warp.look).lerp(gate.portalCenter, Math.min(1, c.push * 1.5)));
         camera.fov = c.fov;
         camera.updateProjectionMatrix();
         gate.setPower(c.power);
         bloom.strength = BLOOM + c.power * c.power * 1.2 + c.veil;
         over.set({ ...c, time: t, aspect: camera.aspect });
-        if (c.swap) arriveInUniverse();
+        if (c.swap) {
+          // (and the island's first frame drawn from where the arrival is by now, not the portal's)
+          arriveInUniverse(warp.t - SWAP);
+          place();
+          arriving(0, t);
+        }
       } else if (walk.on) {
-        walk.update(dt, t);
+        // (on the clock's own pace, the stride in slices: ./hallwalk.js)
+        walk.update(pace, t);
         const over = crossing(walk.place, walk.feet(), island.plan);
         if (over) cross(over);
         else if (walk.place === 'island') {
@@ -831,15 +918,8 @@ export async function create(canvas, ctx) {
         bloom.strength = BLOOM;
       } else {
         place();
-        if (arrive > 0) {
-          arrive = Math.max(0, arrive - wall);
-          const a = arrivalAt(1 - arrive / ARRIVE, Boolean(ctx.reduced));
-          camera.fov = a.fov;
-          camera.updateProjectionMatrix();
-          bloom.strength = BLOOM + a.veil * 1.2;
-          over.set({ ...a, time: t, aspect: camera.aspect });
-          if (arrive === 0) over.set({});
-        } else bloom.strength = party.bloom ?? BLOOM;
+        if (arrive > 0) arriving(wall, t);
+        else bloom.strength = party.bloom ?? BLOOM;
         stage.shake(camera);
       }
       if (pass.scene === uni.scene) uni.cull(camera.position);
@@ -852,7 +932,7 @@ export async function create(canvas, ctx) {
       sweep();
       draw(dt);
       frames += 1;
-      if (!held) gl.watch(now);
+      if (!held && !dry) gl.watch(now);
       return true;
     },
     dispose() {

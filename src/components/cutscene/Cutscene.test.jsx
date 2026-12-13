@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import Cutscene from './Cutscene';
-import { endCutscene, playCutscene } from './store';
+import Scene from './Scene';
+import { cutscene, endCutscene, playCutscene } from './store';
 import script from './worlds/hogwarts/script';
 
-const html = () =>
-  renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/universe']}>
-      <Cutscene />
-    </MemoryRouter>,
-  );
+// (the overlay as the host draws it once its file is in: the host itself is lazy, which a static render can't wait on)
+const html = () => {
+  const scene = cutscene();
+  return renderToStaticMarkup(<MemoryRouter initialEntries={['/universe']}>{scene ? <Scene key={scene.id} scene={scene} /> : <Cutscene />}</MemoryRouter>);
+};
 
 afterEach(() => endCutscene());
 

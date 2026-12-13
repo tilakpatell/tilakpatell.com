@@ -59,9 +59,10 @@
 .chikari-btn { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sn2-chikari { fill: none; stroke: #e6dcc2; stroke-width: 0.9; opacity: 0.85; }
 .sn2-labels > span { display: grid; justify-items: center; gap: 0.1rem; }
-.sn2-labels > span[data-out] { opacity: 0.55; font-weight: 500; }
-.sn2-labels > span[data-out][data-lit] { opacity: 1; }
-.sn2-key { font: 600 0.62rem/1 var(--font-mono); color: var(--muted); opacity: 0.8; }
+/* (a note outside the raga is dimmed by colour, not faded: it is still read) */
+.sn2-labels > span[data-out] { color: var(--muted); font-weight: 500; }
+.sn2-labels > span[data-out][data-lit] { color: inherit; }
+.sn2-key { font: 600 var(--fs-xs)/1 var(--font-mono); color: var(--muted); }
 .sitar-neck:not([data-vertical]) .sn2-labels { height: 3.1rem; }
 .sitar-neck[data-vertical] .sn2-svg { height: var(--sn2-h, min(66vh, 620px)); }
 .sn2-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; min-height: 2.2rem; font-size: 0.95rem; }

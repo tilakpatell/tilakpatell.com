@@ -198,13 +198,18 @@ describe('the ship riding the tunnel', () => {
     const ride = rideShip({ object: pivot, engines: [[-0.05, 0, 0.18], [0.05, 0, 0.18], ['not', 'a', 'place']] }, look);
     const box = new THREE.Box3();
     ride.holder.updateMatrixWorld(true);
-    ride.holder.traverse((o) => o.isMesh && box.union(new THREE.Box3().setFromObject(o)));
+    ride.holder.traverse((o) => o.isMesh && o.name !== 'engine-flame' && box.union(new THREE.Box3().setFromObject(o)));
     const size = box.getSize(new THREE.Vector3());
     expect(size.z).toBeCloseTo(1, 1);
     expect(ride.lights.map((l) => l.type)).toEqual(['HemisphereLight', 'DirectionalLight', 'DirectionalLight']);
     let sprites = 0;
-    ride.holder.traverse((o) => (sprites += o.isSprite ? 1 : 0));
+    let flames = 0;
+    ride.holder.traverse((o) => {
+      sprites += o.isSprite ? 1 : 0;
+      flames += o.name === 'engine-flame' ? 1 : 0;
+    });
     expect(sprites).toBe(2);
+    expect(flames).toBe(2); // (a plume out of each nozzle, besides its glow)
     expect(ride.pictures().length).toBeGreaterThanOrEqual(2);
     ride.dispose();
   });
@@ -388,13 +393,22 @@ describe('the ship riding through a great portal', () => {
     }
   });
 
-  it('holds where the chase view has it while another part of the crossing flies the world round it', () => {
+  it('holds where the chase view has it through the gate’s drop out of hyperspace, jolted, then faded onto the page’s own', () => {
     const { pivot } = onPage();
     const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gate') });
-    ride.fly((t) => (t >= T.tunnel ? { roll: 0.3, fade: 0.5 } : null));
-    ride.update(T.tunnel + 600, 3, 1);
-    expect(-ride.holder.position.z).toBeCloseTo(place.depth, 6); // (not flown off into the way out)
-    expect(new THREE.Euler().setFromQuaternion(ride.holder.quaternion, 'XYZ').z).toBeCloseTo(0.3, 1);
+    ride.fly((t) => (t >= T.tunnel ? { fade: t >= T.tunnel + 300 ? 0 : 1, lurch: t === T.tunnel + 100 ? 1 : 0 } : null));
+    ride.update(HOLD_AT, 2, 1);
+    const z = ride.holder.position.z;
+    ride.update(T.tunnel, 2.05, 1);
+    expect(ride.holder.position.z).toBeCloseTo(z, 6); // (not flown off into the way out)
+    expect(-ride.holder.position.z).toBeCloseTo(place.depth, 6);
+    ride.update(T.tunnel + 100, 2.1, 1);
+    expect(-ride.holder.position.z).toBeLessThan(place.depth * 0.95); // (thrown at the camera as it brakes)
+    ride.update(T.tunnel + 200, 2.2, 1);
+    expect(-ride.holder.position.z).toBeCloseTo(place.depth, 6); // (and back where the page has its own)
+    expect(ride.holder.visible).toBe(true);
+    ride.update(T.tunnel + 300, 2.3, 1);
+    expect(ride.holder.visible).toBe(false);
     ride.fly(null);
     ride.update(T.tunnel + 600, 3, 1);
     expect(-ride.holder.position.z).toBeGreaterThan(place.depth);

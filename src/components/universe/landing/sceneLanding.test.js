@@ -245,6 +245,37 @@ describe('the scene’s landings: generated planets in their orbit maps', () => 
     expect(gone.release).not.toHaveBeenCalled();
   });
 
+  it('asks for a finer map when the body does, draws when it comes, and lets it go if the body goes first', async () => {
+    const fine = later();
+    const d = deps();
+    const asks = vi.fn(() => fine.promise);
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: asks, glow: false });
+    const landing = createSceneLanding(d);
+    const build = fakeBuild();
+    const b = landing.dress('moon-dust', { r: 30, of: planetOf }, build);
+    await tick();
+    const drawn = d.invalidate.mock.calls.length;
+    expect(asks).not.toHaveBeenCalled(); // (asked by the body, not the landing)
+    b.opts.orbit.fine();
+    expect(asks).toHaveBeenCalledTimes(1);
+    fine.resolve(MAP);
+    await tick();
+    expect(d.invalidate.mock.calls.length).toBe(drawn + 1);
+    b.dispose();
+    expect(d.link.release).not.toHaveBeenCalled(); // (both in: nothing to let go)
+    const slow = later();
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: () => slow.promise, glow: false });
+    const c = landing.dress('moon-dust', { r: 30, of: planetOf }, build);
+    await tick();
+    c.opts.orbit.fine();
+    c.dispose();
+    expect(d.link.release).toHaveBeenCalledWith(planetOf, { fine: true });
+    expect(d.link.release).toHaveBeenCalledTimes(1);
+    // (a tier with one map hands no ask on)
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: null, glow: false });
+    expect(landing.dress('moon-dust', { r: 30, of: planetOf }, build).opts.orbit.fine).toBeNull();
+  });
+
   it('still puts the ship outside a fandom planet’s air for a script', () => {
     const p = LANDABLE.find((o) => o.id === 'marvel');
     expect(p).toBeTruthy();

@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../../ErrorBoundary';
-import { AWAY, UNIVERSE, cleanWhere, isFlight } from './where';
+import { AWAY, UNIVERSE, cleanWhere, isFlight } from './whereKey';
 
 // Always up, in OnlineProvider (inside the router, online or not): opens the
 // party's dialog when something asks ('tp:party', lib/palette's openParty;

@@ -29,4 +29,10 @@ describe('station controller gestures', () => {
     expect(step.actions.map(([type]) => type)).toEqual(['previous', 'next', 'ticket', 'bell', 'leave']);
     expect(stationPad(step.state, held, 16, true).actions).toEqual([]);
   });
+  it('starts the station again on View/Share, once per press', () => {
+    const s = stationPad(newStationPad(), neutral, 16, true).state;
+    const step = stationPad(s, { ...neutral, back: true }, 16, true);
+    expect(step.actions).toEqual([['scrap']]);
+    expect(stationPad(step.state, { ...neutral, back: true }, 16, true).actions).toEqual([]);
+  });
 });

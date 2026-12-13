@@ -347,10 +347,89 @@ export function restWhenIdle(renderer, { idle = 120 } = {}) {
   };
 }
 
+// What the node renderer keeps of a world after it's gone. three keeps a
+// render object for every mesh, material and pass it has drawn
+// (renderer._objects._renderObjects), each holding its scene, and lets one
+// go only when its mesh, material or geometry is disposed. A world's own are;
+// what the page-life caches share between visits (a model's geometry and
+// materials, a label's canvas) is not, so every world the runtime let go of
+// stayed whole, scene and all, on the renderer it keeps: the Shire's heap
+// grew 38 MB a visit. Three more of its own outlive a world the same way:
+// its shader builds (renderer._nodes.nodeBuilderCache), each holding the
+// material it was built for, and its geometries (renderer._geometries.
+// _geometryDisposeListeners: a geometry never disposed is never let go, its
+// buffers on the chip with it); and its render lists hold the last frame's
+// meshes until ten more frames are drawn, which none are with no world up.
+// leave() notes what is drawn as the last world goes (unmount: none is up)
+// and empties the lists; sweep(), after the next world's first frame, lets
+// go of what was noted for a scene that world doesn't draw, then of every
+// build and geometry no draw left uses (a geometry let go of goes up again
+// when it's next drawn, as three does after a dispose). Not at leave: a
+// render object let go of releases its pipeline when it is the last to use
+// it, and the next world, here the same one again, would link it again. A
+// scene drawn again (one a world keeps between visits) keeps its own.
+// three's module-level model nodes (modelWorldMatrix and its five kin, one
+// of each for every renderer in the page) keep the last mesh drawn, and so
+// its scene, until another world draws: leave() lets go of it (about 8 MB
+// a Shire visit). Each sets its object3d from the frame before reading it,
+// so a null there is never seen. What still outlives a world is three's
+// _bindingGroupsCache (NodeBuilder.js), which nothing outside three can
+// clear: the runtime's hand-off has the upstream note.
+// These are three's own: webgpu.test.js pins what is leaned on.
+//
+// leftBehind(renderer, shared = sharedModelNodes(…)) → { leave(), sweep() → render objects let go of }
+export function leftBehind(renderer, shared = []) {
+  let noted = null;
+  const drawn = () => renderer?._objects?._renderObjects;
+  return {
+    leave() {
+      for (const node of shared) node.object3d = null;
+      const all = drawn();
+      noted = all instanceof Set ? new Set(all) : null;
+      const lists = renderer?._renderLists?._activeLists;
+      if (lists instanceof Set) {
+        for (const list of lists) list.clear?.();
+        lists.clear();
+      }
+    },
+    sweep() {
+      const all = drawn();
+      if (!noted || !(all instanceof Set)) return 0;
+      const live = new Set();
+      for (const o of all) if (!noted.has(o)) live.add(o.scene);
+      let gone = 0;
+      for (const o of noted) {
+        if (!all.has(o) || live.has(o.scene)) continue;
+        o.dispose();
+        gone += 1;
+      }
+      noted = null;
+      // what the draws let go of leave behind: builds and geometries no draw uses
+      const builds = new Set();
+      const shapes = new Set();
+      for (const o of all) {
+        builds.add(renderer._nodes?.get?.(o)?.nodeBuilderState);
+        shapes.add(o.geometry);
+      }
+      const cache = renderer._nodes?.nodeBuilderCache;
+      if (cache instanceof Map) for (const [key, state] of [...cache]) if (!builds.has(state)) cache.delete(key);
+      const geometries = renderer._geometries?._geometryDisposeListeners;
+      if (geometries instanceof Map) for (const [geometry, free] of [...geometries]) if (!shapes.has(geometry)) free();
+      return gone;
+    },
+  };
+}
+
+// the model nodes three/tsl exports once for the page: every ModelNode in it
+// sharedModelNodes(tsl, ModelNode) → [node]
+export function sharedModelNodes(tsl, ModelNode) {
+  return typeof ModelNode === 'function' ? Object.values(tsl).filter((v) => v instanceof ModelNode) : [];
+}
+
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
 export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
-  const { WebGPURenderer, NodeMaterialObserver, ShadowNode } = await import('three/webgpu');
+  const { WebGPURenderer, NodeMaterialObserver, ShadowNode, ModelNode } = await import('three/webgpu');
   // (a shadow map three has freed is passed by, not read: lib/three/shadowGuard.js)
   guardShadowNodes(ShadowNode);
   keepSpriteGeometry();
@@ -459,5 +538,9 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   // (a decal's polygon offset the right way round for that buffer: three flips the test, not the offset)
   flipDepthBias(renderer, gfx.reversedDepth);
   gfx.jitter = (i) => (jitter ??= createJitter(renderer)).set(i);
+  // (a world's draws let go once it's gone: leftBehind above)
+  const behind = leftBehind(renderer, sharedModelNodes(await import('three/tsl'), ModelNode));
+  gfx.leave = behind.leave;
+  gfx.sweep = behind.sweep;
   return gfx;
 }

@@ -1,0 +1,32 @@
+{
+  "sha": "77dae26ebd",
+  "ref": "origin/main",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "tookMs": 4815,
+      "shots": {
+        "hero": {
+          "box": ".ds-hero"
+        },
+        "trench": {
+          "box": ".trench-screen"
+        }
+      },
+      "errors": []
+    },
+    "high": {
+      "tookMs": 5093,
+      "shots": {
+        "hero": {
+          "box": ".ds-hero"
+        },
+        "trench": {
+          "box": ".trench-screen"
+        }
+      },
+      "errors": []
+    }
+  }
+}

@@ -572,6 +572,7 @@ export const HOLD = {
 
 // loose cargo gathered with the ship (cargo/): the gauge on the flight HUD, and what breaks loose
 export const CARGO = {
+  dust: 'Only dust broke off that time. Try again: a better ship breaks off more.',
   label: 'Hold',
   took: (name, n) => `+${n} ${name.toLowerCase()}`,
   near: (left) => `Room for ${left} more`,

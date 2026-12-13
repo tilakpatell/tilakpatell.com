@@ -106,7 +106,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [looking, setLooking] = useState(null); // the look on foot: its mode, and whether the pointer's locked (scene.js's 'look')
   const [reticle, setReticle] = useState(null); // the crosshair on foot (runtime/hud's reticleState, scene.js's 'reticle')
   const [landable, setLandable] = useState(null);
-  const [phoneNear, setPhoneNear] = useState(false); // at the phone out past the belt (phone.js): a touch button to pick it up
+  const [phoneNear, setPhoneNear] = useState(false); // at the phone in the Vault (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
   const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked

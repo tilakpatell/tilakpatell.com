@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { loadGltf } from '../../../lib/three/gltf';
+import { shadeMesh } from '../herokit';
 import { FLOOR, STATIONS, TIFFIN, WALL } from './plan';
 
 const DIR = '/models/dickansh/tiffin';
@@ -57,13 +58,31 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     f.position.y = C - h;
     fans.push(f);
   }
+  let plastic = null;
   if (chair) {
     house.anchors.fallback.forEach((m) => (m.visible = false));
+    // (the scan's chair is white; a tiffin centre's are red, moulded: its maps kept, its colour
+    // red, a thin gloss over the plastic as a moulded chair's has)
+    chair.traverse((o) => {
+      if (!o.isMesh || plastic) return;
+      const m = o.material;
+      plastic = new THREE.MeshPhysicalMaterial({ color: 0xb8222c, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, roughness: 0.85, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff8a8a) });
+    });
     house.anchors.chairs.children.forEach((g) => {
       const c = fitted(chair, 0.82, 'y');
+      if (plastic) c.traverse((o) => o.isMesh && (o.material = plastic));
       g.add(c);
     });
   }
+  // the soft dark under each thing stood on the floor (one instanced draw; the chairs' are the house's)
+  const shades = [];
+  const shadeUnder = (o, grow = 1.25) => {
+    if (!o) return;
+    o.updateWorldMatrix(true, true);
+    const b = new THREE.Box3().setFromObject(o);
+    const s = b.getSize(new THREE.Vector3());
+    shades.push([(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, s.x * grow, s.z * grow]);
+  };
   if (!low) {
     const names = ['shelves', 'cylinder', 'brasspot', 'brasspot2', 'brasspan', 'enamelpot', 'steeljug', 'jug', 'clock', 'crate', 'basket', 'chalkboard', 'bananas', 'lemon', 'board', 'teaset', 'ricesack', 'onions', 'tomatoes'];
     const m = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await get(n)])));
@@ -71,6 +90,7 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     const [sx0, sx1, sz0, sz1] = TIFFIN.shelves;
     const shelf = put(m.shelves, 1.9, 'y', [(sx0 + sx1) / 2, FLOOR, (sz0 + sz1) / 2]);
     if (shelf) {
+      shadeUnder(shelf, 1.1);
       // (its long side along the wall)
       const s = new THREE.Box3().setFromObject(shelf).getSize(new THREE.Vector3());
       if (s.z > s.x) shelf.rotation.y = Math.PI / 2;
@@ -81,7 +101,7 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
       put(m.brasspan, 0.42, 'max', [sx0 + 0.6, FLOOR + 1.25, (sz0 + sz1) / 2]);
       put(m.steeljug, 0.25, 'y', [sx0 + 1.2, FLOOR + 1.25, (sz0 + sz1) / 2]);
     }
-    for (const [x, z] of TIFFIN.cylinders) put(m.cylinder, 0.85, 'y', [x, FLOOR, z], Math.random() * 6);
+    for (const [x, z] of TIFFIN.cylinders) shadeUnder(put(m.cylinder, 0.85, 'y', [x, FLOOR, z], Math.random() * 6));
     put(m.clock, 0.45, 'max', [29.6, FLOOR + 2.95, TIFFIN.box[3] - t - 0.05], Math.PI);
     const [cx0, cx1, cz0] = TIFFIN.counter;
     put(m.basket, 0.32, 'max', [cx0 + 0.3, FLOOR + 1.06, cz0 + 0.4]);
@@ -99,12 +119,21 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     for (const [i, heap] of [m.onions, m.tomatoes].entries()) {
       const z = z0 + 0.25 + i * 0.48;
       const crate = put(m.crate, 0.41, 'max', [x, FLOOR, z], Math.PI / 2);
+      shadeUnder(crate);
       const h = crate ? new THREE.Box3().setFromObject(crate).getSize(new THREE.Vector3()).y : 0.26;
       put(heap, 0.4, 'max', [x, FLOOR + h - 0.08, z], Math.PI / 2);
     }
-    for (let i = 0; i < 3; i++) put(m.ricesack, 0.75, 'y', [x, FLOOR, z0 + 1.35 + i * 0.6], Math.PI / 2 + (i - 1) * 0.35);
+    for (let i = 0; i < 3; i++) shadeUnder(put(m.ricesack, 0.75, 'y', [x, FLOOR, z0 + 1.35 + i * 0.6], Math.PI / 2 + (i - 1) * 0.35));
     const cf = STATIONS.coffee.box;
     put(m.teaset, 0.35, 'max', [cf[1] - 0.3, FLOOR + 0.92, (cf[2] + cf[3]) / 2]);
+  }
+  let shadeIm = null;
+  if (shades.length) {
+    shadeIm = shadeMesh(shades.length);
+    const m4 = new THREE.Matrix4();
+    shades.forEach(([x, z, w, d], i) => shadeIm.setMatrixAt(i, m4.compose(new THREE.Vector3(x, FLOOR + 0.006, z), new THREE.Quaternion(), new THREE.Vector3(w, 1, d))));
+    // (the shelves stand in the house's group, whose frame is the world's)
+    group.add(shadeIm);
   }
   return {
     update(dt) {
@@ -112,6 +141,13 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     },
     dispose() {
       group.removeFromParent();
+      plastic?.dispose();
+      if (shadeIm) {
+        shadeIm.geometry.dispose();
+        shadeIm.material.alphaMap?.dispose();
+        shadeIm.material.dispose();
+        shadeIm.dispose();
+      }
       // (the models' geometry and textures are the shared cache's: ../../../lib/three/gltf.js)
     },
   };

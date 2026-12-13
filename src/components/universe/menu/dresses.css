@@ -150,12 +150,20 @@
   background: repeating-linear-gradient(0deg, rgb(127 178 255 / 0.045) 0 1px, transparent 1px 3px);
   pointer-events: none;
 }
+/* (the Aurebesh line is set into the head's foot, out of its row: in the
+   row it took the right-hand place and left the credits mid-head) */
+.fm[data-dress='xwing'] .hud-pause-head { position: relative; }
+.fm[data-dress='xwing'] .hud-pause-head .fm-head-stats { margin-left: auto; }
 .fm[data-dress='xwing'] .hud-pause-head::after {
   content: 'astromech diagnostic r2';
+  position: absolute;
+  right: var(--pause-gutter);
+  bottom: 0.3rem;
   color: rgb(127 178 255 / 0.5);
   font: 400 0.8rem/1 'BF Aurebesh', var(--font-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
+  pointer-events: none;
 }
 .fm[data-dress='xwing'] .hud-pause-tab { border: 0; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; }
 .fm[data-dress='xwing'] .hud-pause-tab-word::before { content: '['; color: var(--pause-line); margin-inline-end: 0.25em; }
@@ -417,3 +425,13 @@
 @keyframes fm-scan { from { background-position: 0 -100%; filter: brightness(2.2); } to { background-position: 0 0; filter: none; } }
 @keyframes fm-portal { 0% { clip-path: circle(0% at 50% 50%); filter: hue-rotate(40deg) brightness(1.6); } 100% { clip-path: circle(80% at 50% 50%); filter: none; } }
 @keyframes fm-flip { from { transform: perspective(300px) rotateX(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* A stencil is the panel's wall, never over what is on it: behind the
+   panel's own things (the panel is its own stacking context for it), and
+   put away on a short screen, where the Shipyard's staged bar and a
+   settings switch came down onto it (1280 x 720, a tablet on its side). */
+.fm:is([data-dress='falcon'], [data-dress='rv']) .hud-pause-panel { isolation: isolate; }
+.fm:is([data-dress='falcon'], [data-dress='rv']) .hud-pause-panel::after { z-index: -1; }
+@media (max-height: 800px) {
+  .fm:is([data-dress='falcon'], [data-dress='rv']) .hud-pause-panel::after { display: none; }
+}

@@ -53,7 +53,7 @@ describe('createHomeGate', () => {
     expect(g.group.visible).toBe(false);
     g.dispose();
   });
-  it('is the way in’s own mouth, solid, the size the rules fly through', () => {
+  it('is the way in’s own gate, its field solid, the size the rules fly through', () => {
     const g = make();
     const mouth = find(g.group, 'gate-mouth');
     expect(mouth.material.isShaderMaterial).toBe(true);
@@ -65,17 +65,20 @@ describe('createHomeGate', () => {
     expect(HOME_GATE.r * HOME_GATE.mouth).toBeLessThan(drawn);
     g.dispose();
   });
-  it('is drawn in Home’s gold where the way in is blue', () => {
+  it('has its field in Home’s gold where the way in is blue, in the same ring', () => {
     const g = make();
     const gold = find(g.group, 'gate-mouth').material.defines;
     const blue = find(buildGateway(150).group, 'gate-mouth').material.defines;
     const rgb = (d, k) => d[`HUE_${k}`].match(/\d*\.\d+/g).map(Number);
-    for (const k of ['MID', 'HOT', 'CREST', 'END_GLOW', 'FIRE', 'RIM', 'CORONA', 'FALL', 'STREAK']) {
+    for (const k of ['MID', 'HOT', 'CREST', 'END_GLOW', 'STREAK', 'EDGE_GLOW', 'ARC', 'NODE']) {
       expect(rgb(gold, k)[0], k).toBeGreaterThan(rgb(gold, k)[2]);
       expect(rgb(blue, k)[2], k).toBeGreaterThan(rgb(blue, k)[0]);
     }
     expect(rgb(blue, 'MID')).toEqual(HYPERSPACE.MID);
-    expect(find(g.group, 'gate-corona').material.defines.HUE_RIM).toBe(gold.HUE_RIM);
+    expect(find(g.group, 'gate-crackle').material.defines.HUE_ARC).toBe(gold.HUE_ARC);
+    // (the ring round it is the way in's own, the same grey hull)
+    const hull = (o) => find(o, 'gate-sections').material.color.getHex();
+    expect(hull(g.group)).toBe(hull(buildGateway(150).group));
     g.dispose();
   });
   it('keeps its tunnel’s body under the lens’s shoulder, so it stays gold, and the light at its far end over it', () => {
