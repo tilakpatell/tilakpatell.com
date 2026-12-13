@@ -63,6 +63,7 @@ const HALL = [28.5, 78]; // the hall's middle
 const LIGHTS = 40; // metres: the house's lights come on within this
 const LIGHT_BAND = 2; // (on under 38 m, off past 42: no blinking on the line)
 const DOORWAY = 0.4; // metres: how far in past the front wall the room's light is the room's
+const HUSH = 4; // metres of the court before the lot where the party's beat stops kicking the glow
 const ROOM_LIGHT = 0.75; // the environment's strength indoors (the party keeps its night's, ../herostage.js)
 const FIRST = [1, 6, 14]; // seats the house's first guests are at (not the door's)
 const AMBIENT = [
@@ -130,6 +131,11 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
   let lamps = 0;
   let lampsOn = false;
   let indoors = false;
+  // how far you're at the house, 0 to 1 (its lot and a few metres of the court before it, eased): the
+  // party's beat kicks its glow a frame at a time, and every bright edge in and round the house (the
+  // doors' stiles against the lit hall, the board, the tubes) jumped up and back with it, a flicker;
+  // the party scales its kick down by this (../herostage.js)
+  let hush = 0;
   // everyone who could come to a door: you, then the house's people (their places read each frame)
   const comers = [];
   const people = [staff.who.manager, staff.who.server, staff.who.cookA, staff.who.cookB, ...staff.who.guests];
@@ -493,6 +499,10 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     get inside() {
       return mode === 'station';
     },
+    // (at the house: the party's beat doesn't kick the glow, ../herostage.js; `hush` above)
+    get hush() {
+      return hush;
+    },
     // (a day on: the party dresses you in the kitchen's whites, ../herostage.js)
     get working() {
       return job.on;
@@ -548,6 +558,9 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       const dHall = Math.hypot(p.x - HALL[0], p.z - HALL[1]);
       indoors = indoors ? inside(p.x, p.z) : inside(p.x - DOORWAY, p.z);
       const inn = indoors;
+      const [lx0, lx1, lz0, lz1] = TIFFIN.lot;
+      const atHouse = p.x > lx0 - HUSH && p.x < lx1 && p.z > lz0 - 1 && p.z < lz1 + 1;
+      hush = reduced ? (atHouse ? 1 : 0) : approach(hush, atHouse ? 1 : 0, 3, dt);
       roomLight = approach(roomLight, inn ? ROOM_LIGHT : night, 5, dt);
       scene.environmentIntensity = roomLight;
       const walledIn = walls.update(camera, mode !== 'station');
