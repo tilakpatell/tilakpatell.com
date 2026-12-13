@@ -263,3 +263,54 @@ In Node: `ordnance.test.js` (acquire, the cone narrower than the guns’, starti
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Each pair was run on one dev server, its checkout switched between this branch and `main` at `a7259fb7`, each measured run after a warm one: 30.8, 29.5 and 25.7 here against 28.6, 28.6 and 27.5 on `main`, within the runs’ spread. The change a frame is one lock stepped (a dot product and an arc-cosine), with no allocation. The galaxy has no figure: its journey seldom reaches the system on a fresh server here (slice 4’s section above).
 
 The pictures: on the universe map, [acquiring](missile-acquiring.jpg), [locked](missile-locked.jpg) and [broken](missile-broken.jpg); in the galaxy, [acquiring](galaxy-missile-acquiring.jpg), [locked](galaxy-missile-locked.jpg) and [broken](galaxy-missile-broken.jpg).
+
+## A missile on you (2026-12-13)
+
+Lane 2’s slice 6 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A missile after you shows MISSILE under the reticle, with what to do about it now, and the nearest one’s mark (an arrow at the edge off the screen) with its range. A warble quickens as it closes. This is on both maps; the galaxy had no warning at all. An enemy seeker keeps to your 0.6 s grace: out of its sight longer, it has lost you for good. The galaxy’s laser lands as the map’s does now (`universe/struck.js`).
+
+**What the warning says to do.** The coordinator asked that the warning come with what the player can do, since a warning someone can’t act on is noise. The first words were “Break hard across it”; flying the hunters’ own fights in Node said otherwise. Each case is 20 seeded one-minute fights against a missile boat, the ship at the map’s own speeds (cruise 3.3, boost 12, turn 2 rad/s, less at the boost), against its missiles (13.2, turning 3 rad/s, out at 7.5 s):
+
+| the pilot | missiles before the grace (blind as long as you like) | with the grace |
+| --- | --- | --- |
+| cruising round, paying no mind | 160 fired, 150 landed | 160 fired, 150 landed |
+| boosting away, along its way, from the moment it’s on you | 140 fired, 2 landed | 140 fired, 2 landed |
+| breaking hard across it, from 4 units off | 171 fired, 159 landed | 171 fired, 161 landed, 6 shaken |
+| breaking hard across it, from 2 units off | 159 fired, 131 landed | 159 fired, 131 landed, 21 shaken |
+
+So the warning says “Boost away: it burns out”. The grace makes a late, hard break throw a few for good, and the HUD says “Missile shaken off” when one does, but it isn’t what to tell a pilot first.
+
+**The galaxy, before and after.** Its laser was a bare hurt; it now goes through the map’s bucket (a pack’s bolts in one breath cost the biggest of them), with the hull’s mark, the shake, the ion hold and who hit you. The spec expected that to make the galaxy a little harder; measured, it is a little easier. Each faction is 12 seeded one-minute fights, a pack of four, the ship circling at cruise; damage in shield points, before the map’s difficulty:
+
+| faction | hits | before (each in full) | after (the bucket) | after / before | ion hits | missile hits |
+| --- | --- | --- | --- | --- | --- | --- |
+| empire | 485 | 6648 | 6402 | 96% | 0 | 36 |
+| separatists | 442 | 5304 | 5304 | 100% | 0 | 0 |
+| remnant | 439 | 5268 | 5268 | 100% | 0 | 0 |
+| rebellion | 492 | 6354 | 6222 | 98% | 0 | 0 |
+| rebelnavy | 494 | 6846 | 6630 | 97% | 0 | 0 |
+| newrepublic | 441 | 5292 | 5292 | 100% | 0 | 0 |
+| republic | 460 | 5520 | 5520 | 100% | 0 | 0 |
+| republicnavy | 454 | 5448 | 5448 | 100% | 0 | 0 |
+| navy | 472 | 6696 | 6360 | 95% | 0 | 38 |
+| fett | 445 | 5340 | 5340 | 100% | 0 | 0 |
+| ig88 | 456 | 5472 | 5472 | 100% | 0 | 0 |
+| bossk | 470 | 5640 | 5628 | 100% | 0 | 0 |
+| dengar | 448 | 5376 | 5376 | 100% | 0 | 0 |
+| weequay | 411 | 4932 | 4932 | 100% | 0 | 0 |
+
+No galaxy faction flies an ion ship, so the ion hold changes nothing there today. The missiles’ warning, and the grace, make the two factions with missile boats (the empire’s and the navy’s) easier to fly against, by as much as the pilot boosts away. The shake and the mark change how a hit feels, not what it takes.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs incoming` and `galaxy-incoming`, software GL), six lines on each map. With a missile boat’s pack after a ship at rest:
+
+- its missile away: the warning shows, with what to do (“Missile Boost away: it burns out”);
+- its mark: an arrow at the edge, the missile coming from behind;
+- the ship put behind the missile, out of its sight: past the grace the missile has lost you, its seeker off, and it is out of the hunters’ incoming (8 frames on the map, 230 in the galaxy at this machine’s rate);
+- with no other on you, the warning clears (in the galaxy run a second missile was already on its way);
+- the pack gone, its missiles with it: the warning and the mark clear;
+- no page errors.
+
+In Node: `incoming.test.js` (the seeker’s grace, yours; back on you inside it, lost for good past it; the nearest; the warning’s beat), `hunterRules.missile.test.js` (a missile boat’s missile in `incoming` and its launch event; turned out of its sight past the grace, shaken once, out of `incoming`, flying straight; inside the grace, back on you), `struck.test.js` (the bucket, the difficulty’s scale, who hit you, the shake and none with motion reduced, the ion hold), `K/frame.test.js` and `K/flightHud.test.js` (the mark, the arrow, the range and the warning).
+
+On the way, the galaxy stopped drawing: its scene made `struck` before its `state` was declared, which the runtime caught as a failed world and showed as “3D is off here”, with no page error. Today’s `main` opened, the branch didn’t; moved after the sight’s, it opens.
+
+The pictures: the warning on [the universe map](incoming-warn.jpg) and [in the galaxy](galaxy-incoming-warn.jpg); [shaken off](incoming-shaken.jpg) and [in the galaxy](galaxy-incoming-shaken.jpg).
