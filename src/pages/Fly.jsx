@@ -169,7 +169,7 @@ function Flight({ spec, landing, from, cover, row = null }) {
             again as you leave) */}
         <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && meant && status !== 'on') || leaving ? '' : undefined} />
         {/* (the veil every world waits under, while this one is on its way; the line alone where it is not coming) */}
-        <LoadingVeil className="fly-veil" shown={meant && status !== 'on'} progress={progress.value} step={progress.step} title={`Coming down over ${spec.name}`} />
+        <LoadingVeil className="fly-veil" shown={meant && status !== 'on'} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
         {!meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}
