@@ -25,7 +25,8 @@
 // place each run, and the counts would wander with it.
 //
 // --places tiffin-front,tiffin-hall,tiffin-station measures the Tiffin House: from across the court, on foot in its
-// hall, and at the tawa's close-up on a day as the Owner.
+// hall, and at the tawa's close-up on a day as the Owner; --stations tawa,stove,… at each of those
+// close-ups in turn (tiffin-station is the tawa's, tiffin-<kind> the others').
 // --tablet measures a tablet instead: 744×1133, touch and
 // 3D turned on (lib/gpu's 'tp-3d'), at the low tier unless --tiers says.
 // --out (default docs/superpowers/evidence/dickansh) gets cost[-tablet].json and
@@ -48,6 +49,7 @@ const tiers = opt('tiers', tablet ? 'low' : 'low,mid,high,ultra').split(',');
 const shots = opt('shots', null);
 const out = opt('out', 'docs/superpowers/evidence/dickansh');
 const only = opt('places', null)?.split(',');
+const stations = opt('stations', 'tawa').split(',');
 const PORT = 5199;
 let base = process.env.BASE;
 
@@ -230,7 +232,7 @@ async function measureTier(browser, tier) {
     while (v.frames < f && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 30));
   }, n);
 
-  const want = (id) => !only || only.includes(id);
+  const want = (id) => !only || only.includes(id) || (only.includes('tiffin-station') && stations.includes(id.slice(7)) && id.startsWith('tiffin-'));
   const places = [];
   let seen = { ...bytes };
   let had = new Set();
@@ -388,12 +390,16 @@ async function measureTier(browser, tier) {
     await record('tiffin-hall', 'the Tiffin House, on foot in its hall');
     if (want('tiffin-station')) {
       await d(() => window.__dickansh.party.tiffin.act('owner'));
-      await d(() => window.__dickansh.party.tiffin.act('station:tawa'));
-      await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'station', null, { timeout: 60000 }).catch(() => {});
-      await page.waitForTimeout(2500); // (the camera's ease over the worktop)
-      await frames(6);
-      await record('tiffin-station', 'at the tawa, a day as the Owner');
-      await d(() => window.__dickansh.party.tiffin.back());
+      for (const kind of stations) {
+        await d((k) => window.__dickansh.party.tiffin.act(`station:${k}`), kind);
+        await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'station', null, { timeout: 60000 }).catch(() => {});
+        await page.waitForTimeout(2500); // (the camera's ease over the worktop)
+        if ((await d(() => window.__dickansh.party.tiffin.peek()?.mode)) !== 'station') console.log(`  (not at the ${kind}: its close-up is not counted)`);
+        await frames(6);
+        await record(kind === 'tawa' ? 'tiffin-station' : `tiffin-${kind}`, `at the ${kind}, a day as the Owner`);
+        await d(() => window.__dickansh.party.tiffin.back());
+        await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode !== 'station', null, { timeout: 30000 }).catch(() => {});
+      }
       await d(() => window.__dickansh.party.tiffin.act('quit'));
     }
     await d(() => window.__dickansh.party.walk(false));
