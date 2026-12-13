@@ -24,4 +24,21 @@ describe('a rider on the Road', () => {
     expect(f.staff.rotation.x).toBeCloseTo(0, 2);
     f.dispose();
   });
+
+  it('raises the staff to hail, shakes it at a deed done, and lowers it after', () => {
+    const f = makeRider();
+    const rest = f.staff.position.y;
+    for (let i = 0; i < 60; i++) stride(f, i / 60, { moving: false, emote: { id: 'wave', t: i / 60 } }, 1 / 60);
+    expect(f.lift).toBeGreaterThan(0.95);
+    expect(f.staff.position.y).toBeGreaterThan(rest + 0.3);
+    // (the wire holds a wave longer than the staff is held up)
+    for (let i = 0; i < 120; i++) stride(f, 1 + i / 60, { moving: false, emote: { id: 'wave', t: 4 + i / 60 } }, 1 / 60);
+    expect(f.staff.position.y).toBeCloseTo(rest, 2);
+    for (let i = 0; i < 40; i++) stride(f, 3 + i / 60, { moving: false, emote: { id: 'cheer', t: i / 60 } }, 1 / 60);
+    expect(f.staff.position.y).toBeGreaterThan(rest + 0.3);
+    for (let i = 0; i < 240; i++) stride(f, 4 + i / 60, { moving: false }, 1 / 60);
+    expect(f.staff.position.y).toBeCloseTo(rest, 3);
+    expect(f.body.position.y).toBeCloseTo(0, 3);
+    f.dispose();
+  });
 });

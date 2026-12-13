@@ -28,7 +28,7 @@
   display: grid;
   place-items: center;
   color: var(--ds-dim);
-  font-size: 0.62rem;
+  font-size: var(--hud-min, 0.7rem);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -39,7 +39,7 @@
   padding: 0 0.35em;
   border: 1px solid var(--ds-rule);
   color: var(--ds-dim);
-  font-size: 0.58rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 700;
   line-height: 1.5;
 }

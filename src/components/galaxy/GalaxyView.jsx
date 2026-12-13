@@ -262,7 +262,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
                     <span className="galaxy-star-name">{o.name}</span>
                     <span className="galaxy-star-more">
                       {o.wild && !o.listed ? 'Uncharted · ' : ''}
-                      {lightYears(hereSys, o).toLocaleString('en-US')} ly · <kbd>J</kbd> to jump
+                      {lightYears(hereSys, o).toLocaleString('en-US')} ly · <kbd className="hud-cap">J</kbd> to jump
                     </span>
                   </button>
                 </li>

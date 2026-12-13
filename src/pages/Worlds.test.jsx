@@ -61,6 +61,6 @@ describe('the worlds page’s list', () => {
         <InstalledList rows={[ROWS[2]]} onInstall={() => {}} onRemove={() => {}} />
       </MemoryRouter>,
     );
-    expect(html).toContain('No world is installed yet');
+    expect(html).toContain('No worlds yet');
   });
 });

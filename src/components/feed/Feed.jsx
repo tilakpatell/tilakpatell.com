@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { RiArrowDownLine, RiArrowUpLine, RiRocketLine, RiTerminalBoxLine } from 'react-icons/ri';
 import { PageContext } from '../../lib/page';
@@ -66,8 +66,24 @@ function FeedRun({ entry, onCurrent }) {
   // put back when it is current again
   const searches = useRef({});
   const remembers = useMemo(() => Object.fromEntries(FEED.map((c) => [c.id, (s) => (searches.current[c.id] = s)])), []);
-  const contexts = useMemo(() => Object.fromEntries(FEED.map((c) => [c.id, { active: c.id === active, remember: remembers[c.id] }])), [active, remembers]);
+  // each page's context, a new object only when its own `active` flips, so
+  // a page boundary re-renders the page left and the page entered, not all six
+  const kept = useRef({});
+  const contexts = useMemo(() => {
+    const next = {};
+    for (const c of FEED) {
+      const was = kept.current[c.id];
+      next[c.id] = was && was.active === (c.id === active) ? was : { active: c.id === active, remember: remembers[c.id] };
+    }
+    kept.current = next;
+    return next;
+  }, [active, remembers]);
 
+  // (the router's navigate is a new function at every address, which the
+  // scroll changes at each boundary: held here, so onMiddle stays the same
+  // and no page re-renders for it)
+  const go = useRef(navigate);
+  go.current = navigate;
   const onMiddle = useCallback(
     (id) => {
       if (id === current.current) return;
@@ -75,9 +91,9 @@ function FeedRun({ entry, onCurrent }) {
       onCurrent(id);
       setActive(id);
       const search = searches.current[id];
-      navigate(`${byId(id).to}${search ? `?${search}` : ''}`, { replace: true, state: feedState });
+      go.current(`${byId(id).to}${search ? `?${search}` : ''}`, { replace: true, state: feedState });
     },
-    [navigate, onCurrent],
+    [onCurrent],
   );
   const onReady = useCallback((id) => setReady((r) => (r[id] ? r : { ...r, [id]: true })), []);
   const append = useCallback(() => setStack((s) => (s.length < FEED.length ? [...s, nextOf(s[s.length - 1]).id] : s)), []);
@@ -108,7 +124,9 @@ function FeedRun({ entry, onCurrent }) {
   );
 }
 
-function FeedPage({ id, entry, first, context, onMiddle, onReady, onMore }) {
+// (memo: the feed re-renders as the address follows the scroll, and a page
+// whose own props are the same is left alone)
+const FeedPage = memo(function FeedPage({ id, entry, first, context, onMiddle, onReady, onMore }) {
   // a page that fails to load (its file, or a bug in it) is fenced off with
   // a Retry, not the whole feed: and React.lazy remembers a failed load, so
   // Retry makes it anew
@@ -118,6 +136,25 @@ function FeedPage({ id, entry, first, context, onMiddle, onReady, onMore }) {
   // a page mounted a viewport ahead would play its hero animation unseen:
   // the wrapper waits (feed.css pauses .hero-in under it) until it is in sight
   const [wait, setWait] = useState(!first);
+  // once the page has been drawn whole, its sections out of sight are
+  // skipped (feed.css): a change of colour restyles what is on the screen,
+  // not the whole feed. Drawn first so each keeps its real size while skipped.
+  const [drawn, setDrawn] = useState(false);
+  const [skip, setSkip] = useState(false);
+  const onMount = useCallback(
+    (pageId) => {
+      onReady(pageId);
+      setDrawn(true);
+    },
+    [onReady],
+  );
+  useEffect(() => {
+    if (!drawn) return undefined;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setSkip(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [drawn]);
 
   useEffect(() => {
     const el = ref.current;
@@ -146,20 +183,20 @@ function FeedPage({ id, entry, first, context, onMiddle, onReady, onMore }) {
   }, [wait]);
 
   return (
-    <div ref={ref} className="feed-page" data-feed-page={id} data-active={context.active || undefined} data-wait={wait || undefined}>
+    <div ref={ref} className="feed-page" data-feed-page={id} data-active={context.active || undefined} data-wait={wait || undefined} data-skip={skip || undefined}>
       {!first && <FeedDivider id={id} place={placeOf(entry, id)} />}
       <PageContext.Provider value={context}>
         <ErrorBoundary key={attempt} fallback={<FeedPageError id={id} onRetry={() => setAttempt((a) => a + 1)} />}>
           <Suspense fallback={<div className="feed-loading" aria-hidden="true" />}>
             <Page />
-            <Mounted id={id} onMount={onReady} />
+            <Mounted id={id} onMount={onMount} />
           </Suspense>
         </ErrorBoundary>
       </PageContext.Provider>
       {onMore && <Sentinel onNear={onMore} />}
     </div>
   );
-}
+});
 
 // One page of the feed that didn't load, in its place, with a way to try
 // again (the pages round it carry on).

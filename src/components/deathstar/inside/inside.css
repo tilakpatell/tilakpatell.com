@@ -11,7 +11,7 @@
   --ds-faint: rgba(205, 212, 222, 0.38);
   --ds-rule: rgba(205, 212, 222, 0.2);
   --ds-rule-strong: rgba(221, 226, 232, 0.55);
-  --ds-glass: rgba(5, 7, 9, 0.74);
+  --ds-glass: rgba(5, 7, 9, 0.8);
   --ds-glass-top: rgba(18, 21, 25, 0.8);
   --ds-bg: #050607;
   --ds-red: #e2382d;
@@ -36,9 +36,12 @@
 .ds[data-mode='overlay'] {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  /* the one height every world's place over the page takes (the HUD kit's) */
+  z-index: var(--z-place, 70);
 }
-.ds-stage {
+/* (two classes: the stage is also the runtime's .world-host, which says
+   position: relative at one class's weight and may load later) */
+.ds .ds-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -64,15 +67,14 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 10px 28px -18px #000;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  /* (no blur: one over a canvas redrawn every frame costs a frame; the glass is 0.8) */
 }
 .ds-kicker {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
   color: var(--ds-dim);
-  font-size: 0.66rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 650;
   font-stretch: 115%;
   letter-spacing: 0.2em;
@@ -83,7 +85,7 @@
   margin-left: auto;
   overflow: hidden;
   color: var(--ds-faint);
-  font-size: 0.66rem;
+  font-size: var(--hud-min, 0.7rem);
   letter-spacing: 0.08em;
   text-transform: none;
   white-space: nowrap;
@@ -93,7 +95,7 @@
   padding: 0.1em 0.45em;
   border: 1px solid var(--ds-rule);
   color: var(--ds-ink);
-  font-size: 0.58rem;
+  font-size: var(--hud-min, 0.7rem);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   vertical-align: 0.1em;
@@ -231,6 +233,8 @@
   gap: 10px;
 }
 .ds-top-left {
+  /* (under the view switch's row, not behind it) */
+  margin-top: max(0px, calc(var(--world-row, 0px) - var(--ds-pad)));
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -281,7 +285,7 @@
   align-items: center;
   gap: 0.45em;
   color: var(--ds-dim);
-  font-size: 0.64rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -353,7 +357,7 @@
   align-items: center;
   gap: 0.6rem;
   color: var(--ds-dim);
-  font-size: 0.62rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -473,7 +477,7 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 0.68rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -514,7 +518,7 @@
 .ds-subtitle-who {
   margin-right: 0.5em;
   color: var(--ds-dim);
-  font-size: 0.68rem;
+  font-size: var(--hud-min, 0.7rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;

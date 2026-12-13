@@ -1,9 +1,11 @@
-import { RiArrowRightLine, RiStarFill, RiStarHalfFill, RiStarLine, RiUserFollowLine, RiUserUnfollowLine } from 'react-icons/ri';
+import { RiArrowRightLine, RiFireFill, RiHeart3Fill, RiStarFill, RiStarHalfFill, RiStarLine, RiUserFollowLine, RiUserUnfollowLine } from 'react-icons/ri';
 import { RANKS } from '../menu';
 import Thumb from './Thumb';
 
 // The day's end, as a stamp: the grade, the guests' stars, three counts,
-// the rank's bar to the next, and what the day opened, in pictures.
+// the rank's bar to the next, and what the day opened, in pictures; and
+// what the pass added (../pass.js): the best streak, the regulars served
+// their usual, the specials sent out.
 export default function Summary({ s, act, pic }) {
   const stars = Math.round(s.stars * 2) / 2;
   const from = RANKS[s.rank].points;
@@ -36,6 +38,25 @@ export default function Summary({ s, act, pic }) {
           <RiStarFill aria-hidden="true" /> <b>{s.points}</b>
         </li>
       </ul>
+      {(s.best >= 2 || s.usuals > 0 || s.specials > 0) && (
+        <ul className="tf-tiles tf-pass">
+          {s.best >= 2 && (
+            <li data-pass="streak" aria-label={`Best run: ${s.best} in a row`} title="Best run">
+              <RiFireFill aria-hidden="true" /> <b>{s.best}</b>
+            </li>
+          )}
+          {s.usuals > 0 && (
+            <li data-pass="usual" aria-label={`${s.usuals} regular${s.usuals > 1 ? 's' : ''} served their usual`} title="Regulars’ usuals">
+              <RiHeart3Fill aria-hidden="true" /> <b>{s.usuals}</b>
+            </li>
+          )}
+          {s.specials > 0 && s.special && (
+            <li data-pass="special" aria-label={`${s.specials} of the day’s special`} title="The day’s special">
+              <Thumb id={s.special} pic={pic} size={28} /> <b>×{s.specials}</b>
+            </li>
+          )}
+        </ul>
+      )}
       <div className="tf-rank" data-up={s.rankUp || undefined}>
         <span>{s.rankName}</span>
         <span className="tf-rank-bar" aria-hidden="true">

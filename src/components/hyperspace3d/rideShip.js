@@ -2,6 +2,9 @@
 // of the one the page flies (lib/jumpShip.js; shipCopy.js copies it into this
 // renderer’s own), banking gently, its engines alight. As the way out opens
 // it flies on into the opening and is gone before the place beyond shows.
+// Its engines burn: a glow at each nozzle and a plume out of it
+// (rideFlames.js), longer as it weaves or flies on into the light, cut as it
+// brakes out of hyperspace.
 //
 // Through hyperspace’s tunnel it rides ahead of the camera, low and to the
 // left, lit by the tunnel round it, its materials their classic twins.
@@ -33,6 +36,7 @@ import { T, clamp, ease } from './timeline';
 import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
+import { engineFlames } from './rideFlames';
 
 export { copyShip, ownMaterial } from './shipCopy';
 
@@ -166,6 +170,7 @@ function tunnelShip(ship, look) {
     o.renderOrder = o.isGroup ? 0 : 1.5 + o.renderOrder; // (its glass after the rest: shipCopy.js’s GLASS)
   });
   const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
+  const flames = engineFlames(root, ship.engines, look.engine, length);
 
   const holder = new THREE.Object3D(); // (not a group: its order is its parts’)
   holder.add(root);
@@ -176,7 +181,7 @@ function tunnelShip(ship, look) {
   // catches the light it’s flying into. Never switched off (a light more or
   // less is another shader): it fades by its materials instead.
   const { lights, rim, strength } = tunnelLights(look, holder);
-  const fade = fader([...copy.materials, [glowMat, 1]], holder);
+  const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
 
   return {
     holder,
@@ -194,6 +199,8 @@ function tunnelShip(ship, look) {
       holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
       rim.intensity = strength * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
       fade(amount * (1 - ease(clamp(out / GONE_BY))));
+      // (a cruise through the tunnel, opened up as it flies on into the way out)
+      flames.update(clock, 0.25 + 0.75 * on);
     },
     dispose() {
       holder.removeFromParent();
@@ -204,6 +211,7 @@ function tunnelShip(ship, look) {
       copy.dispose();
       glowMat.map.dispose();
       glowMat.dispose();
+      flames.dispose();
     },
   };
 }
@@ -225,6 +233,7 @@ function crossShip(ship, look, crossing) {
   // as big as the page flies it, turned about its pivot as the page turns it
   root.scale.setScalar(ship.object.getWorldScale(new THREE.Vector3()).x || 1);
   const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
+  const flames = engineFlames(root, ship.engines, look.engine, length);
   const holder = new THREE.Object3D();
   holder.add(root);
 
@@ -234,7 +243,7 @@ function crossShip(ship, look, crossing) {
   const camera = new THREE.PerspectiveCamera(place.fov, 1, 0.01, 400);
   const tan = Math.tan(THREE.MathUtils.degToRad(place.fov / 2));
   const unit = place.depth / SHIP_NEAR; // (the page’s units to a ride unit)
-  const fade = fader([...copy.materials, [glowMat, 1]], holder);
+  const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
   const bank = new THREE.Quaternion();
   const turn = new THREE.Euler();
   let pose = null;
@@ -328,6 +337,8 @@ function crossShip(ship, look, crossing) {
       holder.quaternion.copy(frame).multiply(bank);
       seen.shown = amount * (held ? held.fade : 1 - ease(out));
       fade(seen.shown);
+      // (a cruise; harder as it weaves under fire and as it flies on into the light; cut as it brakes)
+      flames.update(clock, (0.2 + 0.45 * evading + 0.8 * on) * (1 - jolt));
     },
     dispose() {
       holder.removeFromParent();
@@ -335,6 +346,7 @@ function crossShip(ship, look, crossing) {
       copy.dispose();
       glowMat.map.dispose();
       glowMat.dispose();
+      flames.dispose();
     },
   };
 }
