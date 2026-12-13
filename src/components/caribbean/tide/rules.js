@@ -246,6 +246,10 @@ function begin(g, i) {
   }
 }
 
+// Straight to a chapter, as the browser checks go (scripts/cast-world/caribbean.mjs): its foes
+// spawned and its 'chapter' told, as when the last one is done.
+export const beginChapter = (g, i) => (i >= 0 && i < CHAPTERS.length ? (begin(g, i), true) : false);
+
 // After a chapter: three refits to choose from (ones that still have room).
 function offer(g) {
   const pool = Object.keys(UPS).filter((id) => (g.ups[id] ?? 0) < UPS[id].max);
