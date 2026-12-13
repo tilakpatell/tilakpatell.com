@@ -1,11 +1,15 @@
 // The Curve’s gun portals use the same face as the great Rift. Flight sets
 // their pose and opening, and hands the lip’s place and clock to the ride home.
+// The portal home shows a goo tunnel down through its face (portalTunnel.js),
+// asked for by `deep`: not while the ship is still coming out of it (the
+// tube would run round the ship hidden in the goo).
 //
-// createPortalDraw(parent) → { show(portal, k, t), hide(), onScreen(camera), dispose() }
+// createPortalDraw(parent) → { show(portal, k, t, deep), hide(), onScreen(camera), dispose() }
 
 import * as THREE from 'three';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
+import { createPortalTunnel } from './portalTunnel';
 import { PORTAL } from './travel';
 
 const FACE = new THREE.Vector3(0, 0, 1);
@@ -21,13 +25,17 @@ export function createPortalDraw(parent) {
   const disc = new THREE.Mesh(geo, mat);
   disc.name = 'curve-portal';
   disc.visible = false;
+  const tunnel = createPortalTunnel(EDGE);
+  disc.add(tunnel.mesh);
   // Keep the light in the rig between jumps so opening a portal needs no
   // new lighting variant to compile. Its spill only reaches nearby hulls.
   const spill = new THREE.PointLight('#9bff59', 0, 18);
   parent.add(disc, spill);
   return {
-    show(portal, k, t) {
+    show(portal, k, t, deep = false) {
       disc.visible = k > 0.001;
+      tunnel.mesh.visible = deep;
+      tunnel.set(t);
       disc.position.set(...portal.at);
       spill.position.copy(disc.position);
       spill.intensity = 42 * k;
@@ -38,6 +46,7 @@ export function createPortalDraw(parent) {
     hide() {
       spill.intensity = 0;
       disc.visible = false;
+      tunnel.mesh.visible = false;
     },
     // Where it shows as `camera` sees it, for the crossing home to take it up
     // there (hyperspace3d/crossing.js’s frameOf): its middle, and the screen’s
@@ -61,6 +70,7 @@ export function createPortalDraw(parent) {
     dispose() {
       parent.remove(disc, spill);
       spill.dispose();
+      tunnel.dispose();
       geo.dispose();
       mat.dispose();
     },

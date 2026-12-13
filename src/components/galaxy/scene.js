@@ -163,7 +163,7 @@ import { createSkyStreaks } from './skyStreaks';
 import { laneLinks } from './skyTraffic';
 import { FAR, PULSE, aligned, atGoal, makeSpace, parkBy, steerToward } from './space';
 import { createFinds } from './places';
-import { HOME_GATE, gateSolid, gateSpot, intoGate, throughGate } from './homeGate';
+import { HOME_GATE, gateBehind, gateSolid, gateSpot, intoGate, throughGate } from './homeGate';
 import { createHomeGate } from './homeGateDraw';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
@@ -614,15 +614,18 @@ export async function create(canvas, ctx) {
   };
   // The gate home hung in view of where you come out of hyperspace, `a`
   // (homeGate.js's gateSpot), clear of the system's solids and a battle's
-  // hulls, its tunnel open toward you. Moved in place: the space, the
-  // autopilot and its name read the same solid
+  // hulls, its tunnel open toward you; or, come out of the gate itself (the
+  // crossing in from the map, `behind`), straight behind the ship, the mouth
+  // it has just burst out of (gateBehind), in view where there's no room
+  // there. Moved in place: the space, the autopilot and its name read the same solid
   // coming out by the gate home: it opens and flares once you can see it
   // (homeGateDraw.js's arrive; reduced motion, a flash and no more)
   const gateArrive = () => (reduced ? homeGate.flash() : homeGate.arrive());
-  function hangGate(a) {
+  function hangGate(a, behind = false) {
     const gate = state.gate;
     if (!gate || !state.world) return;
-    const at = gateSpot(state.sys, war?.solids?.length ? [...state.world.solids, ...war.solids] : state.world.solids, { at: [a.x, a.y, a.z], aspect: camera.aspect, fov: FOV });
+    const solids = war?.solids?.length ? [...state.world.solids, ...war.solids] : state.world.solids;
+    const at = (behind && gateBehind(a, solids)) || gateSpot(state.sys, solids, { at: [a.x, a.y, a.z], aspect: camera.aspect, fov: FOV });
     gate.at.splice(0, 3, ...at);
     homeGate.place(gate.at, [a.x - at[0], a.y - at[1], a.z - at[2]]);
   }
@@ -2533,7 +2536,7 @@ export async function create(canvas, ctx) {
       const launched = takeOff(state.sys);
       const a = launched ?? arrival(state.sys, null, Math.random, camera.aspect);
       if (!launched) {
-        hangGate(a);
+        hangGate(a, Boolean(comeIn)); // (come out of the gate, it's behind you)
         gateArrive();
       }
       state.ship = { ...spawn(null, a), speed: reduced ? 0 : launched ? 30 : 46, pitch: launched ? 0.25 : 0 };
