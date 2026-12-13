@@ -22,9 +22,11 @@
 // Sat down or at a station the house has the camera (`holds`): the walk is
 // stood still and the camera eases to the seat's eye or over the station.
 //
-// createTiffin({ house, scene, camera, detail, renderer, reduced, target, earn })
-//   (`target()`: the buffer the party is drawn into, what a day's things are compiled for)
-//   → { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
+// createTiffin({ house, scene, camera, detail, renderer, reduced, target, earn, pause })
+//   (`target()`: the buffer the party is drawn into, what a day's things are compiled for;
+//   `pause()`: awaited between the build's heavy steps, the next frame for ../herostage.js, so
+//   the house is built a slice a frame, not in one long task)
+//   → a Promise of { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
 //   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
@@ -99,15 +101,19 @@ function showing(made, anchors) {
   };
 }
 
-export function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, target = () => null, earn = () => {} }) {
+export async function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, target = () => null, earn = () => {}, pause = () => Promise.resolve() }) {
   const staff = createStaff(scene, { detail });
+  staff.group.visible = false; // (out of sight till the build is done: no one stood unposed between its frames)
+  await pause();
   const sfx = createSfx();
   const food = createFood();
   // (the dishes' pictures for the HUD's tickets and menu, each drawn the first time it's asked for)
   const thumbs = createThumbs(renderer, food);
+  await pause();
   const closeups = showing(createCloseups(food), house.anchors.stations);
   // (every station's things out on its worktop, your tray, and your hands at the one you're at: ./worksets.js)
   const worksets = createWorksets(food, { shadows: detail !== 'low', renderer, lamp: scene.getObjectByName(LAMP_NAME) ?? null });
+  await pause();
   // indoors, the room's own reflections (the scene's environment, ../scene.js's RoomEnvironment,
   // a lit room) brought up from the party's night: the steel shows the room instead of black and
   // one clipped highlight, and nothing in the hall has to glow to look lit. It's the environment's
@@ -118,6 +124,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   // (a sign over each station, lit with the dish wanted or at it, and a meter on each with a dish to watch: ./stationsigns.js, ./stationmeter.js)
   const signs = typeof document === 'undefined' ? null : createStationSigns(house.anchors.stations, { thumb: (id) => thumbs.url(id) });
   const meters = createStationMeters(house.anchors.stations);
+  await pause();
   let signsAt = 0;
   let lit = {}; // (each station's state, as its sign shows it)
   let like = {}; // (what each station's work is most like)
@@ -252,7 +259,11 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     putDown(seat, plate);
     ambient.push({ id, seat, plate });
   };
-  FIRST.forEach((seat, i) => seatGuest(seat, AMBIENT[i]));
+  // (a guest a frame: each one's plate is painted as it's served)
+  for (let i = 0; i < FIRST.length; i++) {
+    seatGuest(FIRST[i], AMBIENT[i]);
+    await pause();
+  }
   const sendHome = () => {
     for (const a of ambient.splice(0)) {
       clear(a.seat, a.plate);
@@ -288,6 +299,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     return idle.works[kind];
   };
   paintMenu(house.anchors.menuMat).catch(() => {});
+  await pause();
 
   // ── the camera, sat or at a station ──
   const eye = new THREE.Vector3();
@@ -672,5 +684,6 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       food.dispose();
     },
   };
+  staff.group.visible = true;
   return tiffin;
 }
