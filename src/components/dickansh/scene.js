@@ -70,6 +70,7 @@ import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
 import { createFiltering } from './filtering';
 import { ARRIVE, arrivalAt, crossingAt, skipTo, veil as veilOver } from './crossing';
+import { frameTime, share } from './pacing';
 
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
 const BLOOM_MAX_SIDE = 640; // pixels in the largest blur target
@@ -545,7 +546,21 @@ export async function create(canvas, ctx) {
   let lowered = false;
   let nudged = 0;
   const turned = new THREE.Quaternion();
+  // (the QA scripts' clock, ./pacing.js's measure: `manual` stops the loop's frames, `step` runs one
+  // by hand, without its draw when `dry`; `timing` the last frames' step and draw, in ms)
+  let manual = false;
+  let stepping = false;
+  let dry = false;
+  const SPAN = 120;
+  const took = { step: new Float32Array(SPAN), draw: new Float32Array(SPAN), n: 0 };
+  let stepFrom = 0;
   const draw = (dt) => {
+    const t1 = performance.now();
+    took.step[took.n % SPAN] = t1 - stepFrom;
+    if (dry) {
+      took.draw[took.n++ % SPAN] = 0;
+      return;
+    }
     if (nudged) {
       turned.copy(camera.quaternion);
       camera.rotateY(nudged);
@@ -554,6 +569,7 @@ export async function create(canvas, ctx) {
     renderer.info.reset(); // (counted across the composer's passes: `drawn`)
     composer.render(dt);
     if (nudged) camera.quaternion.copy(turned);
+    took.draw[took.n++ % SPAN] = performance.now() - t1;
   };
   // what a slow device gives back before sharpness, one thing each time the
   // watchdog finds the frames slow (lib/three/renderer.js `watchdog`'s `shed`):
@@ -699,6 +715,33 @@ export async function create(canvas, ctx) {
     nudge(rad = 0) {
       nudged = rad;
     },
+    // the scene's clock by hand (scripts/dickansh-smooth.mjs: the same input at 30, 60 and 144
+    // frames a second, and the script's share of a frame): manual(true) stops the loop's frames,
+    // step(ms, now, { draw }) runs one (`draw: false` leaves the draw out), manual(false) gives
+    // the clock back
+    manual(on) {
+      manual = Boolean(on);
+      if (!manual) ctx.invalidate?.();
+    },
+    step(ms, now, { draw: drawIt = true } = {}) {
+      stepping = true;
+      dry = !drawIt;
+      try {
+        return api.render(ms, now);
+      } finally {
+        stepping = false;
+        dry = false;
+      }
+    },
+    // the last frames' JS time, ms each: the step (everything but the draw) and the draw
+    get timing() {
+      const n = Math.min(took.n, SPAN);
+      const at = (a) => Array.from({ length: n }, (_, i) => a[(took.n - n + i) % SPAN]);
+      return { step: at(took.step), draw: at(took.draw), frames: took.n };
+    },
+    get camera() {
+      return camera;
+    },
     // the sharpness held where it started, the watchdog off (for the QA scripts:
     // software GL is slow enough to trip it, at a different moment each run)
     hold() {
@@ -761,18 +804,20 @@ export async function create(canvas, ctx) {
       for (const s of [gate.scene, uni.scene]) s.traverse((o) => o.isLight && (o.castShadow = false));
     },
     render(ms, now) {
+      if (manual && !stepping) return false;
+      stepFrom = performance.now();
       const dt = Math.min(0.05, ms / 1000);
       const wall = Math.min(0.25, ms / 1000); // the crossing keeps to the clock, however slow the frames
       const t = now / 1000;
-      // the party's walk keeps to the clock: useScene hands a frame 50 ms at
-      // most, so a slow device's frame is read off `now` instead (to 0.25 s)
-      const pace = lastNow && now > lastNow ? Math.min(0.25, (now - lastNow) / 1000) : dt;
+      // the walks and the camera's follows keep to the clock: useScene hands a frame 50 ms at
+      // most, so a slow device's frame is read off `now` instead, whole to a second (./pacing.js)
+      const pace = frameTime(now, lastNow, dt);
       lastNow = now;
       if (gl.ratio !== ratio) {
         ratio = gl.ratio;
         sizePost();
       }
-      idle += dt;
+      idle += pace;
       const party = stage.frame(dt, wall, pace);
       if (party.island) arriveInUniverse();
       // (the page's player is under the canvas: where it's laid, the wall is a hole it shows
@@ -788,7 +833,7 @@ export async function create(canvas, ctx) {
         sweep();
         draw(dt);
         frames += 1;
-        if (!held) gl.watch(now);
+        if (!held && !dry) gl.watch(now);
         return true;
       }
       if (pass.scene === gate.scene) gate.update(dt, t, camera);
@@ -801,8 +846,8 @@ export async function create(canvas, ctx) {
       goal.pitch = Math.max(view.pitchMin, Math.min(view.pitchMax, goal.pitch));
       goal.dist = Math.max(view.distMin, Math.min(view.distMax, goal.dist));
       if (Number.isFinite(view.yawMax)) goal.yaw = Math.max(-view.yawMax, Math.min(view.yawMax, goal.yaw));
-      if (mode === 'universe' && focused === -1 && idle > 4 && !ctx.reduced) goal.yaw += dt * 0.06;
-      const k = 1 - Math.exp(-dt * (focused !== -1 ? 2.6 : 3.2));
+      if (mode === 'universe' && focused === -1 && idle > 4 && !ctx.reduced) goal.yaw += pace * 0.06;
+      const k = share(focused !== -1 ? 2.6 : 3.2, pace);
       cam.yaw += (goal.yaw - cam.yaw) * k;
       cam.pitch += (goal.pitch - cam.pitch) * k;
       cam.dist += (goal.dist - cam.dist) * k;
@@ -821,7 +866,8 @@ export async function create(canvas, ctx) {
         over.set({ ...c, time: t, aspect: camera.aspect });
         if (c.swap) arriveInUniverse();
       } else if (walk.on) {
-        walk.update(dt, t);
+        // (on the clock's own pace, the stride in slices: ./hallwalk.js)
+        walk.update(pace, t);
         const over = crossing(walk.place, walk.feet(), island.plan);
         if (over) cross(over);
         else if (walk.place === 'island') {
@@ -852,7 +898,7 @@ export async function create(canvas, ctx) {
       sweep();
       draw(dt);
       frames += 1;
-      if (!held) gl.watch(now);
+      if (!held && !dry) gl.watch(now);
       return true;
     },
     dispose() {

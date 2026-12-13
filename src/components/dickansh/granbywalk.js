@@ -33,6 +33,7 @@ import { blocked, groundAt } from './granbyplan';
 import { forwardOf } from './hall';
 import { KEYS, pose, stand } from './hallwalk';
 import { indoors, placeOf, strideOn } from './partywalk';
+import { follow, share } from './pacing';
 
 const EASE = 12; // a second: the camera's follow
 const UP = [0, 1, 0];
@@ -289,7 +290,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       camera.up.set(0, 1, 0);
       camera.lookAt(cam.prev.look[0], cam.prev.look[1], cam.prev.look[2]);
       // the others: eased to where the room says they are, moved at the pace they came at
-      const k = 1 - Math.exp(-dt * 9);
+      const k = share(9, dt);
       for (const o of others.values()) {
         if (!o.s) continue;
         const { to } = o;
@@ -304,7 +305,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
         }
         o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
         const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
-        o.speed += (pace - o.speed) * Math.min(1, dt * 8);
+        o.speed = follow(o.speed, pace, 8, dt);
         const of = [Math.cos(o.face), 0, -Math.sin(o.face)];
         pose(o.s, dt, { x: o.x, y: o.y, z: o.z }, of, { n: UP, f: of, speed: o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 });
         // (no one walks through the inside of a friend)
