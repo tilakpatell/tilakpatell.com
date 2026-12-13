@@ -8,7 +8,10 @@
 // where it winds up round the column in the middle; west of the crossing is
 // the instrument room, a wall of each role’s tools. Its words are
 // homeWords.js’s, by slot. Pure: the shape is home/index.js’s, the tools are
-// homePlan.js’s.
+// homePlan.js’s. Its light is still the light’s lane’s first showing (F3,
+// places/homeLights.js says the rows’ shape): the nave dark, a warm spot on
+// each role’s case, the timeline’s glow along the floor; part two makes it
+// the museum’s own.
 //
 //   MUSEUM: the nave’s measures, metres (the colonnade’s line out from the spine, an alcove’s length
 //     along the nave, the crossing’s depth, a partition’s thickness and height, the dais)
@@ -133,4 +136,21 @@ export default Object.freeze({
       post('instruments', T.x + 1.2, T.z, 1.5, 4);
     }
   },
+  // ── its light (lane F3): the last properties here, the hall of roles’ own lane’s to make its own ──
+  lights({ H, things, glow }) {
+    const rows = [];
+    // a warm spot on each case, from a track under the roof a third of the way in from its wall
+    for (const c of things.props.filter((p) => p.piece === 'case' && p.room === 'hall')) {
+      const out = Math.sign(c.x) || 1;
+      rows.push({ kind: 'spot', room: 'hall', at: [c.x - out * 2.6, H.h - 0.55, c.z], to: [c.x, 1.25, c.z], colour: '#ffd2a0', strength: 260, reach: 13, angle: 0.34, soft: 0.7, cone: 0.9 });
+    }
+    // the timeline’s glow, a strip either side of it down the floor
+    const line = things.panels.find((p) => p.id === 'hall-timeline');
+    if (line) for (const side of [-1, 1]) rows.push({ kind: 'strip', room: 'hall', from: [line.x + side * (line.w / 2 + 0.14), line.z - line.h / 2], to: [line.x + side * (line.w / 2 + 0.14), line.z + line.h / 2], colour: glow, strength: 3.5, reach: 6, spill: 1.1 });
+    return rows;
+  },
+  grade: Object.freeze({
+    rooms: Object.freeze({ hall: Object.freeze({ key: 0.22, fill: 0.14, ambient: 0.07, ambientColour: '#b9a48c', haze: 0.7, hazeColour: '#ffe0b8', strips: 0.02, reflections: 0.16 }) }),
+    reflect: Object.freeze({ walls: '#0b0907', deck: '#080706', strips: '#ffd9a8' }),
+  }),
 });

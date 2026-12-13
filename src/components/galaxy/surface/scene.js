@@ -1101,6 +1101,12 @@ export async function create(canvas, ctx) {
       ground: kinds.has('snow') ? 'snow' : site.water?.kind === 'swamp' ? 'mud' : 'sand',
     },
   });
+  // (the band where you are, a room's or the site's: kept, so it can rest under the menu and come back, render below)
+  let band = null;
+  const music = (name) => {
+    band = name;
+    sounds.music?.(name);
+  };
   let strode = 0;
   // ── The 2017 soldier's body (playerBody.js) ──
   // A level whose shapes are in a physics engine (lane P0's stream) hands it
@@ -1824,7 +1830,7 @@ export async function create(canvas, ctx) {
       if (e.kill) activity.kill(e.kill);
       if (e.hide) life.hide(e.hide, true);
       if (e.show) life.hide(e.show, false);
-      if (e.music !== undefined) sounds.music?.(e.music);
+      if (e.music !== undefined) music(e.music);
       if (e.sound) sounds[e.sound]?.();
       if (e.shake) state.shake = Math.min(1, state.shake + e.shake);
       if (e.say) say(e.say);
@@ -2012,7 +2018,7 @@ export async function create(canvas, ctx) {
     state.cam.dist = Math.min(state.cam.dist, 3.4);
     camInit = false;
     lighting(z);
-    sounds.music(z.music ?? null);
+    music(z.music ?? null);
     emit({ type: 'zone', id: z.id, name: z.name });
     questEvent({ type: 'enter', zone: z.id });
   }
@@ -2032,7 +2038,7 @@ export async function create(canvas, ctx) {
     state.cam.dist = CAM.dist;
     camInit = false;
     lighting(null);
-    sounds.music(site.music ?? null);
+    music(site.music ?? null);
     emit({ type: 'zone', id: null });
   }
 
@@ -3562,7 +3568,28 @@ export async function create(canvas, ctx) {
     ref.current = spotOf(_talk, size.w, size.h);
   }
   let shown = true;
+  // Under the page's menu with nobody else down here (props.frozen; online
+  // the page never says it) the world holds still, as the galaxy's map does
+  // under its own (../scene.js): no step, so no brain, mixer or clock moves,
+  // and no frame asked for. A frame that is asked for all the same (the one
+  // as the menu opens, a resize, a setting turned in the menu, the
+  // runtime's timing of a draw) is drawn as the world stands. Its band
+  // rests meanwhile (./sounds.js schedules it from the step, and would play
+  // every beat it missed at once), and is struck up again as the menu goes.
+  let still = false;
   function render(ms, now) {
+    if (props.frozen) {
+      if (!still) sounds.music?.(null);
+      still = true;
+      draw(now);
+      return false;
+    }
+    if (still) {
+      still = false;
+      sounds.music?.(band);
+      // (what is still down as the menu shuts, the button that shut it, is no press to the world: surfacePad.js's gate)
+      padBefore = gatePad(readPad(), true);
+    }
     state.frames = (state.frames ?? 0) + 1;
     tick(Math.min(0.05, ms / 1000));
     draw(now);
@@ -4207,7 +4234,10 @@ export async function create(canvas, ctx) {
     },
     render,
     update(next) {
+      // (the menu gone: the world moves again, from the frame it was held on)
+      const thawed = Boolean(props.frozen) && !next.frozen;
       props = next;
+      if (thawed) ctx.invalidate();
       for (const id of next.found ?? []) state.found.add(id);
       for (const id of next.done ?? []) state.done.add(id);
       if (next.frozen) for (const k of Object.keys(state.keys)) state.keys[k] = false; // (nothing held while the Hangar's open)

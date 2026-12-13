@@ -101,10 +101,13 @@ export function createDither(camera) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+  // (drawn as a mesh, not in a Scene of its own, as three's full-screen quad
+  // is: the island drawn into the target is then the frame alone, and what
+  // comes into it late, held back from a frame to be readied, is readied for
+  // the island (lib/three/frameGuard); a second Scene drawn after it, every
+  // frame, had the guard forget the island's and drop what it held)
   const quad = new THREE.Mesh(geo, material);
   quad.frustumCulled = false;
-  const scene = new THREE.Scene();
-  scene.add(quad);
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   const setPalette = (id) => {
@@ -133,7 +136,7 @@ export function createDither(camera) {
       u.uNear.value = camera.near;
       u.uFar.value = camera.far;
       renderer.setRenderTarget(null);
-      renderer.render(scene, ortho);
+      renderer.render(quad, ortho);
     },
     dispose() {
       geo.dispose();
