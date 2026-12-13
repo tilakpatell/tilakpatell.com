@@ -52,9 +52,9 @@ The record of what has landed in the home stations’ insides since it got a rec
   - Forty of Hogwarts’ candles float over the reading room.
   - The books stir on every deck.
   - Five regulars stand a deck up, as `homeCast.js` now gives each person the floor of the deck they are put on (`y`), and `homeFolk.js` stands them there.
-  - You ask the archivist across the desk, facing him.
+  - You ask the archivist across the desk, facing him; the first time you talk to him, he leads you as if asked.
 
-  Measured in software GL: at most 108 calls on mid and 80 on low, under half their rows. Left: E at the archivist counting as talking to him (#2303), and a walker that changes decks.
+  Measured in software GL: at most 108 calls on mid and 80 on low, under half their rows. Left: each later E at him asking the next question, and a walker that changes decks.
 
 ## H5, Contact: the comms array
 

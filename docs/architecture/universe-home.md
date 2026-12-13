@@ -45,7 +45,7 @@ A library two decks tall ([the decision](../decisions/2026-12-13-the-archives-up
   - **Candles.** Forty of Hogwarts’ `hall/candle.glb`, instanced (14 on low, 28 on mid), float over the reading room’s void, their flames flickering.
   - **Books.** The books that stir are on every book wall, the galleries’ and the stacks’ too, each stirring only for someone on its deck.
   - **People a deck up.** Five more regulars: Legolas on the west gallery, Harry and a mouse droid in the stacks, McGonagall in the print room, a power droid in the vault.
-  - **The archivist.** You ask him across the desk, facing him; the desk’s card is read from its corner.
+  - **The archivist.** You ask him across the desk, facing him; the desk’s card is read from its corner. The first time you talk to him (E at him, which `homeFolk.js` reports as `talk:quill`), he leads you as if asked.
 - Part two’s things to do (on `places/homeDo.js`) are three, listed in `home/resume.js`’s `todo`:
   - **Ask the archivist.** A use spot at the enquiry desk; E asks the next of `ASKS`. The archivist answers, and `home/resumeWay.js` lays a trail of small lamps along the rooms library’s way (`trailOf`) from you to the exhibit that answers. Reaching it puts the trail out and reports `archivist-led`.
   - **Find the four seals.** One a section (`SECTIONS`), left a deck up (`sealsOf`: on a gallery’s armchair each side, on the stacks’ desk, on the print room’s cart). E takes one (`find`), and its socket in the ring on the vault’s floor lights; with all four in, the ring glows.

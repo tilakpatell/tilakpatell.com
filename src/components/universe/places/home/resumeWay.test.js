@@ -49,4 +49,17 @@ describe('the archive’s way', () => {
     expect(doing.seen('use', 'archivist-led')).toBe(true);
     expect(drawn.filter((d) => d.o.name?.startsWith('archive-trail-')).reduce((n, d) => n + d.o.count, 0)).toBe(0);
   });
+
+  it('lays the trail when you first talk to the archivist himself (homeFolk.js reports it), as if you had asked', () => {
+    const doing = fake();
+    const { way, drawn } = wayOf(doing);
+    const ask = spot('ask');
+    const me = { x: ask.x, z: ask.z, room: ask.room };
+    const marks = () => drawn.filter((d) => d.o.name?.startsWith('archive-trail-')).reduce((n, d) => n + d.o.count, 0);
+    way.update(0.1, me, 1);
+    expect(marks()).toBe(0);
+    doing.happen({ by: 'talk', id: 'quill' });
+    way.update(0.1, me, 2);
+    expect(marks()).toBeGreaterThan(0);
+  });
 });
