@@ -241,7 +241,9 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const B = TIFFIN.board;
   const boardMat = keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.55 }));
   const board = new THREE.Mesh(new THREE.PlaneGeometry(B.z1 - B.z0, B.y1 - B.y0), boardMat);
-  board.position.set(B.x - 0.02, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2);
+  // (3 cm proud of its frame's face, at B.x − 0.02: on that face the two fought in depth, the lettering torn
+  // into streaks that moved as you walked)
+  board.position.set(B.x - 0.05, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2);
   board.rotation.y = -Math.PI / 2;
   group.add(board);
   own.push(board.geometry);

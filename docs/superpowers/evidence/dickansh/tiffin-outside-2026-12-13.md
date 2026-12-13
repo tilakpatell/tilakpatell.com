@@ -19,7 +19,7 @@ node scripts/dickansh-cost.mjs --tiers low --places tiffin-front,tiffin-hall,tif
 - **The board was crossed by a bar.** The parapet’s lip and its string of lights stood 25 mm proud of the board’s face, a dark bar through its lettering.
 - **The doors were thin glass boxes fixed open** with a rim and a rod for a handle; the swing door a green slab fixed half open with a round window stuck on. From inside, the windows were openings with mullions and no frame.
 - **His photos** hung in two frames, the hall’s and the kitchen’s over the pass.
-- **Nothing changed with the clock held**: every spot’s `still` and `pops` were 0, before and after. No surface fought another in depth, no shadow was drawn one frame and not the next, no transparent changed its order with time stopped. The flicker needed time.
+- **Nothing changed with the clock held**: every spot’s `still` and `pops` were 0, before and after: no shadow was drawn one frame and not the next, no transparent changed its order with time stopped. The flicker needed time or a moving view (the board, below).
 
 ## The flicker, its causes and what each measured
 
@@ -41,6 +41,7 @@ node scripts/dickansh-cost.mjs --tiers low --places tiffin-front,tiffin-hall,tif
 | through the glass | 0.502 % | 0.105 % |
 | in the hall | 0.235 % | 0.036 % |
 
+- **The board fought its frame in depth.** Its painted face stood on the very plane of the front face of the box framing it (x 23.86), so which won changed as the view moved: on `low`, from across the court, the lettering was torn into streaks across the whole board, and on `mid` across its top. A flip measure with the camera still can’t see a fight that changes only with the view; it was found in the cost script’s pictures. The face is 3 cm proud of the frame now.
 - **The ceiling fans strobed.** Their maps put the flips on the blades: at 7 radians a second each blade jumped 13° a frame at 30 frames a second, and the ceiling under it went blade, plaster, blade. At 2.2 (`props.js` `FAN_SPIN`) the blades’ edges glide, 2° a frame at 60. This was most of the hall’s and the glass’s.
 - **The party’s beat kicked the glow.** `herostage.js` adds the beat’s hit to the bloom a frame at a time, and every bright edge in and round the house jumped up and back with it (the doors’ stiles against the lit hall, the tubes, the board). With the party’s calm switch on, the doors’ flips fell from 0.248 to 0.045 %. At the house (its lot and 4 m of the court before it, eased) the kick is now scaled away: `run.js` `hush`, one line in `herostage.js`. Out at the party it is as it was. The numbers between runs move with where the party’s synthetic beat is when the frames are taken (a drop kicks harder than a groove), so the doors’ 0.18 to 0.25 % after is a range, not a change.
 - **The doors’ leaves closed on the following camera.** Walking out, the camera a couple of metres behind you was still in the doorway when the leaves shut on it; the camera now counts among those at a door.
@@ -83,11 +84,11 @@ Six more frames on the house’s one atlas (`tiffin/photos.js`), no draw more: t
 
 | place | draws | triangles |
 | --- | --- | --- |
-| from across the court | 418 → COURT_DRAWS | 1,224k → COURT_TRIS |
-| the hall | 223 → HALL_DRAWS | 506k → HALL_TRIS |
-| at the tawa | 90 → TAWA_DRAWS | 114k → TAWA_TRIS |
+| from across the court | 418 → 395 | 1,224k → 1,161k |
+| the hall | 223 → 216 | 506k → 484k |
+| at the tawa | 90 → 91 | 114k → 114k |
 
-The chairs were 32 draws, a mesh each; they are one instanced draw now, which pays for the front’s new models. Downloaded: the gate’s lighter banana plant and cart (0.3 and 0.7 MB, already the gate’s; cached if you came through it) and the city kit’s door and prop files (0.19 and 0.77 MB).
+The chairs were 32 draws, a mesh each; they are instanced a table at a time now (one draw for all 32 had one bound over the whole hall and was drawn whole from the kitchen, 107k triangles more at the tawa), and on `low` they and the fans wear lighter copies (`scripts/dickansh-lods.mjs`: the chair 3,356 → 1,200 triangles, the fan 7,998 → 3,000), which pays for the front’s new models (the cart 11.5k, the banana plants 6.5k each). The tawa’s one draw more is a two-box textured mesh of the house’s kit that comes into its view; it wasn’t named in the time (a census of what’s in the frustum, before and after, in `lab/`), and the triangles there are as they were. Programs from the court 188 → 192 (the doors’ and the front’s materials, the instanced draws’ own); textures 276 → 282 (the doors’, the AC’s and the gate’s models’ maps). Downloaded: the gate’s lighter banana plant and cart (0.3 and 0.7 MB, already the gate’s; cached if you came through it) and the city kit’s door and prop files (0.19 and 0.77 MB).
 
 ## Left
 
