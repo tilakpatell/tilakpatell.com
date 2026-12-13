@@ -51,63 +51,55 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
     await page.waitForTimeout(2000);
     const still = await frames(page);
     await page.screenshot({ path: join(OUT, 'band.png') });
-    const ids = await debug(page, () => window.__universeDebug.cargo.debug.drift.pieces.map((p) => p.id));
-    // (the press, and the pieces it broke loose read at once: where each is against the ship, the moon's skin
-    // and the struck rig, and how fast it goes)
-    await page.keyboard.press('e');
-    const shed = await debug(
+    // (the spill a press makes, caught as it is made: where it starts against the ship, the moon's skin and the
+    // struck rig at that instant, and the speed it carries; the pieces drift, and the moon goes on round its planet)
+    await debug(
       page,
-      async ({ ids, moon }) => {
+      async (moon) => {
         const d = window.__universeDebug;
-        for (let i = 0; i < 40 && !d.cargo.debug.drift.pieces.some((p) => !ids.includes(p.id)); i++) await new Promise((r) => setTimeout(r, 25));
         const { moonAt } = await import('/src/components/expanse/shared/gen.js');
-        const sys = [...d.expanse.sectors().values()]
-          .flatMap((sec) => sec.systems ?? [])
-          .flatMap((x) => x.planets ?? [])
-          .find((p) => p.id === moon.planet);
-        const m = sys.moonList.find((x) => x.id === moon.id);
-        const t = d.state.spaceT;
-        const mc = moonAt(m, sys, t);
-        const s = d.state.ship;
-        const fresh = d.cargo.debug.drift.pieces.filter((p) => !ids.includes(p.id));
-        let rig = null;
+        let struckAt = null;
         try {
-          const { struckAt } = await import('/src/components/universe/cargo/rigs.js');
-          rig = struckAt(m, mc, s, t);
+          ({ struckAt } = await import('/src/components/universe/cargo/rigs.js'));
         } catch {
-          rig = null; // (a checkout without it: main's)
+          struckAt = null; // (a checkout without it: main's)
         }
+        const p = [...d.expanse.sectors().values()].flatMap((sec) => sec.systems ?? []).flatMap((x) => x.planets ?? []).find((x) => x.id === moon.planet);
+        const m = p.moonList.find((x) => x.id === moon.id);
+        const drift = d.cargo.debug.drift;
+        const was = drift.spill;
         const len = (v) => Math.hypot(v[0], v[1], v[2]);
-        const r1 = (v) => +v.toFixed(2);
-        return {
-          n: fresh.length,
-          ship: fresh.map((p) => r1(len([p.at[0] - s.x, p.at[1] - s.y, p.at[2] - s.z]))),
-          skin: fresh.map((p) => r1(len([p.at[0] - mc[0], p.at[1] - mc[1], p.at[2] - mc[2]]) - m.radius)),
-          rig: rig
-            ? {
-                part: rig.part,
-                r: r1(rig.r),
-                off: fresh.map((p) => r1(len([p.at[0] - rig.at[0], p.at[1] - rig.at[1], p.at[2] - rig.at[2]]))),
-                carry: rig.carry.map(r1),
-                speed: r1(len(rig.carry)),
-              }
-            : null,
-          v: fresh.map((p) => p.v.map(r1)),
+        const r2 = (v) => +v.toFixed(2);
+        window.__spills = [];
+        drift.spill = (o) => {
+          const t = d.state.spaceT;
+          const mc = moonAt(m, p, t);
+          const s = d.state.ship;
+          const rig = struckAt ? struckAt(m, mc, s, t) : null;
+          window.__spills.push({ ship: r2(len([o.at[0] - s.x, o.at[1] - s.y, o.at[2] - s.z])), skin: r2(len([o.at[0] - mc[0], o.at[1] - mc[1], o.at[2] - mc[2]]) - m.radius), n: o.goods.reduce((a, g) => a + g.n, 0), carry: o.carry ? o.carry.map(r2) : null, rig: rig && { part: rig.part, r: r2(rig.r), off: +len([o.at[0] - rig.at[0], o.at[1] - rig.at[1], o.at[2] - rig.at[2]]).toFixed(3), carry: rig.carry.map(r2), speed: r2(len(rig.carry)) } });
+          drift.spill = was;
+          return was(o);
         };
       },
-      { ids, moon },
+      moon,
     );
+    await page.keyboard.press('e');
+    await until(page, () => window.__spills?.length > 0, null, 15000);
+    const spill = (await debug(page, () => window.__spills))[0] ?? null;
+    const shed = spill ? { n: spill.n, ship: [spill.ship], skin: [spill.skin], carry: spill.carry, rig: spill.rig } : { n: 0, ship: [0], skin: [0], rig: null };
     await page.waitForTimeout(1500);
     const loose = await frames(page);
+    const cargoDraws = await debug(page, () => window.__universeDebug.cargo.debug.draws());
     await page.screenshot({ path: join(OUT, 'workings.png') });
-    numbers.workings = { moon: moon.id, radius: moon.r, still, loose, shed };
+    numbers.workings = { moon: moon.id, radius: moon.r, still, loose, cargoDraws, shed };
     if (got && shed.n > 0) pass(`a mined-out moon (${moon.id}, radius ${Math.round(moon.r)}): “${mn.verb} · ${mn.name}”, ${shed.n} broke loose, ${Math.min(...shed.ship)}–${Math.max(...shed.ship)} off the ship and ${Math.min(...shed.skin)}–${Math.max(...shed.skin)} off the moon's skin`);
     else fail(`the mined-out moon ${moon.id}: near ${JSON.stringify(mn)}, ${JSON.stringify(shed)}`);
     if (shed.rig) {
-      if (shed.n > 0 && Math.max(...shed.rig.off) < 0.2 && shed.rig.speed > 0) pass(`they broke loose at the struck ${shed.rig.part}'s face (within ${Math.max(...shed.rig.off)} of it), carrying the moon's spin there, ${shed.rig.speed} a second`);
+      const same = shed.carry && shed.carry.every((v, i) => Math.abs(v - shed.rig.carry[i]) < 0.02);
+      if (shed.n > 0 && shed.rig.off < 0.05 && shed.rig.speed > 0 && same) pass(`they broke loose at the struck ${shed.rig.part}'s face (${shed.rig.off} off it), carrying the moon's spin there, ${shed.rig.speed} a second`);
       else fail(`the workings' pieces against the struck rig: ${JSON.stringify(shed.rig)}`);
     }
-    pass(`at the workings: ${still.calls} draws and ${still.triangles} triangles before the press, ${loose.calls} and ${loose.triangles} with its pieces loose`);
+    pass(`at the workings: ${still.calls} draws and ${still.triangles} triangles before the press, ${loose.calls} and ${loose.triangles} with its pieces loose (cargo's own draws ${cargoDraws})`);
   };
 
   // the nav map's rich fields (cargo/richFields.js, chart/marks.js): before a scan, no mark for the rich field
