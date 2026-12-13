@@ -4,7 +4,8 @@
 // before every spell he lets go; Protego as his bolt arrives (its first
 // part) sends it straight back. An Expelliarmus that lands takes the round;
 // a Stupefy that lands puts the one it hits on the floor and loses them it.
-// First to two rounds, twenty points; lose, and E has you up again.
+// First to two rounds, twenty points; lose, and E has you up again. He
+// remembers earlier visits' duels (rules/remember.js) and says so.
 // The spells you’ve found and carry (play/grimoire.js, the spellbook’s
 // three) are on 1, 2 and 3 while it runs, with what rules/arts.js says
 // they do and cost: a price in points is taken, a backfire loses you the
@@ -13,7 +14,8 @@
 //   create(ctx, at) → { step, act(down), state(), over, dispose() }
 
 import * as THREE from 'three';
-import { CASTS, DUEL, duelBot, newDuel, result, stepDuel } from '../../rules/duel';
+import { CASTS, DUEL, FOE_LINES, duelBot, newDuel, result, stepDuel } from '../../rules/duel';
+import { MALFOY, duelLine, duelNote } from '../../rules/remember';
 import { spellById } from '../../rules/spells';
 import { createBolt } from '../glow';
 import { makeProp } from '../props';
@@ -27,6 +29,8 @@ const CHEST = 1.25; // m: where the bolts fly, over the floor
 const NAMES = { you: 'You', foe: 'Malfoy' };
 // the wheel’s spells whose keys (1, 2, 3) cast what you carry while the duel runs
 const KEYED = ['lumos', 'leviosa', 'alohomora'];
+// a line of his by its words, so the cast can answer for it (rules/remember.js)
+const KEY_OF = Object.fromEntries(Object.entries(FOE_LINES).map(([k, text]) => [text, k]));
 
 export function create(ctx, at) {
   const { scene, camera, house, rt, floorAt, said, cards, wand, feel } = ctx;
@@ -73,7 +77,12 @@ export function create(ctx, at) {
   let down = { you: 0, foe: 0 }; // s on the floor
   let flung = null; // { from, v, t }: a wand in the air
   const views = []; // a drawn bolt for each of the rules’ bolts
-  const say = (text) => text && said?.say(WHO, text, head);
+  const heard = []; // his lines this time, for the checks (state().said)
+  const say = (text) => text && heard.push(text) && said?.say(WHO, text, head);
+  // Malfoy remembers earlier visits' duels (the living cast: ctx.cast, lib/npc/world.js),
+  // each callback once a visit, however many rematches
+  const memory = {};
+  const line = (text) => (KEY_OF[text] ? duelLine(KEY_OF[text], ctx.cast?.recall(MALFOY) ?? {}, memory) : text);
   const objective = () => {
     if (d.over) ctx.objective(d.winner === 'you' ? null : 'E · ask him for another', true);
     else ctx.objective(`Round ${d.round} · you ${d.wins.you}, Malfoy ${d.wins.foe} · 6 Expelliarmus · 7 Stupefy · 8 Protego${carry.map((id, i) => ` · ${i + 1} ${spellById(id).word}`).join('')}`);
@@ -111,7 +120,7 @@ export function create(ctx, at) {
       pending = null;
       d = stepDuel(d, input, dt);
       for (const e of d.ev) {
-        if (e.type === 'line') say(e.text);
+        if (e.type === 'line') say(line(e.text));
         else if (e.type === 'cast' && e.who === 'foe') {
           if (e.spell === 'protego') sounds.hum();
           else sounds.cast(spellById(e.spell));
@@ -146,6 +155,7 @@ export function create(ctx, at) {
         else if (e.type === 'over') {
           const r = result(d);
           ctx.tell?.('club', { won: r.won, dark: Boolean(r.dark) });
+          ctx.cast?.note(MALFOY, { authored: true }, duelNote(r));
           if (r.won) {
             ctx.points(r.points, 'duel');
             ctx.done({ won: true });
@@ -226,7 +236,7 @@ export function create(ctx, at) {
       if (r.cast) pending = r.cast;
       if (d.over && d.winner !== 'you') self.act(true);
     },
-    state: () => ({ round: d.round, wins: { ...d.wins }, over: d.over, winner: d.winner, bolts: d.bolts.length, windup: d.foe.windup?.spell ?? null, names: NAMES }),
+    state: () => ({ round: d.round, wins: { ...d.wins }, over: d.over, winner: d.winner, bolts: d.bolts.length, windup: d.foe.windup?.spell ?? null, names: NAMES, said: [...heard] }),
     dispose() {
       ctx.tell?.('duelkeys', { spells: null });
       wand?.take?.(null);
