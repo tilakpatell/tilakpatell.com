@@ -188,7 +188,8 @@ describe('a world’s house', () => {
     // (the sky alone gives an open face half of one; the tint is the shadow over that)
     expect(house.uniforms.uLookTint.value.r).toBeCloseTo(shadow.r / 0.5, 5);
     expect(house.uniforms.uLookForm.value.x).toBe(LOOK.form);
-    expect(house.uniforms.uLookForm.value.y).toBe(LOOK.formCap);
+    expect(house.uniforms.uLookForm.value.y).toBe(LOOK.formFloor);
+    expect(house.uniforms.uLookForm.value.z).toBe(LOOK.formCap);
     // (so the light an open face takes in shade, tinted, is the flat shade again)
     expect(0.5 * house.uniforms.uLookTint.value.g).toBeCloseTo(shadow.g, 5);
     // (a new shadow colour retints)
@@ -207,16 +208,29 @@ describe('a world’s house', () => {
   it('gives shade its form in the shader: the flat shade and the tinted light, mixed by the form, capped', () => {
     const fs = houseShader(SHADER, {}, CHUNKS).fragmentShader;
     expect(fs).toContain('uniform vec3 uLookTint;');
-    expect(fs).toContain('uniform vec2 uLookForm;');
+    expect(fs).toContain('uniform vec3 uLookForm;');
     expect(fs).toContain('vec3 lkFlat = lkAlbedo * uLookShadow;');
-    expect(fs).toContain('min(lkLight * uLookTint, lkFlat * uLookForm.y)');
+    // (held between a floor and a cap, as shares of the flat: never black, never blown out)
+    expect(fs).toContain('clamp(lkLight * uLookTint, lkFlat * uLookForm.y, lkFlat * uLookForm.z)');
     // (mix(light, mix(flat, formed, form), shade), written as the flat's blend and the formed's, mixed by the form)
-    expect(fs).toContain('outgoingLight = mix(mix(lkLight, lkAlbedo * uLookShadow, lkShade), mix(lkLight, min(');
+    expect(fs).toContain('outgoingLight = mix(mix(lkLight, lkAlbedo * uLookShadow, lkShade), mix(lkLight, clamp(');
     expect(fs).toContain('lkShade), uLookForm.x) + totalEmissiveRadiance;');
     // (the flat shade alone, on asking: the line as it was)
     const flat = houseShader(SHADER, { form: false }, CHUNKS).fragmentShader;
     expect(flat).toContain('outgoingLight = mix(lkLight, lkAlbedo * uLookShadow, lkShade) + totalEmissiveRadiance;');
     expect(flat).not.toContain('uLookTint, ');
+  });
+
+  it('leaves a floor on baked floor light (lib/three/grounding) its own shade, the flat one, and keys it apart', () => {
+    const house = createHouse();
+    const floor = new THREE.MeshLambertMaterial();
+    floor.userData.floorShadow = { uShadeMix: { value: 0.5 } };
+    const wall = new THREE.MeshLambertMaterial();
+    house.adopt(new THREE.Mesh(new THREE.BufferGeometry(), [floor, wall]));
+    expect(compiled(floor).fragmentShader).toContain('outgoingLight = mix(lkLight, lkAlbedo * uLookShadow, lkShade) + totalEmissiveRadiance;');
+    expect(compiled(wall).fragmentShader).toContain('uLookTint, ');
+    expect(floor.customProgramCacheKey()).toContain(':flat');
+    expect(wall.customProgramCacheKey()).not.toContain(':flat');
   });
 
   it('leaves a material lib/three/light/finish.js taught its own form in shade', () => {

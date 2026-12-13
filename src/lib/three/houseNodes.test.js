@@ -4,6 +4,7 @@ import * as glsl from './house';
 import * as nodes from './houseNodes';
 import { createGroundMap } from './groundmapNodes';
 import { uniform } from 'three/tsl';
+import { MeshLambertNodeMaterial } from 'three/webgpu';
 
 const plain = (v) => (v?.toArray ? v.toArray() : v);
 
@@ -83,6 +84,16 @@ describe('houseNodes, the twin of house', () => {
     expect(plain(n.uniforms.uLookTint.value)).toEqual(plain(a.uniforms.uLookTint.value));
     expect(plain(n.uniforms.uLookForm.value)).toEqual(plain(a.uniforms.uLookForm.value));
     expect(n.uniforms.uLookForm.value.x).toBe(0.7);
+  });
+
+  it('a floor on baked floor light keeps the flat shade, keyed apart', () => {
+    const n = nodes.createHouse({ fog: false });
+    const floor = new MeshLambertNodeMaterial();
+    floor.userData.floorShadow = {};
+    const wall = new MeshLambertNodeMaterial();
+    n.adopt(new THREE.Mesh(new THREE.BoxGeometry(), [floor, wall]));
+    expect(floor.customProgramCacheKey()).toContain('house:look:flat');
+    expect(wall.customProgramCacheKey()).not.toContain(':flat');
   });
 
   it('a sheen only on asking: a Phong in the look, its diffuse the Lambert’s; without one the same Lambert and key', () => {
