@@ -49,6 +49,10 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
+## Made with Meshy
+
+On 13 December 2026 the owner chose Meshy for the Citadel's models, on their own key, after six tries on the desktop made none at the bar. `scripts/meshy-citadel.mjs` reads the same words: each model's look and `what:` (or its `prompt:`) here, its `faces:` and its row's `hero` in the manifest. It asks Meshy's text to image (`nano-banana-pro`) for a concept picture on a plain ground, then image to 3D at the row's faces with PBR maps (4k for a hero, 2k for the rest), and publishes the three cuts through the gen3d pipeline's own `publish` with a Meshy credit. A light cut over its budget is cut again across its seams. The first stretch, 22 models (batches 1 to 3, less the lift's two), came back in one round, each judged by eye on its four-view sheet; three concept pictures were asked again first, as `MESHY` in the script records: the sixth rock drew a ball, the hall's column a twisted classical one, and the two doors did not match, so the left door's picture is the right's, flopped. No still, logo, likeness or name of a film, a character or a studio goes into any of it, as for the desktop.
+
 ## Batch 1: the boot stretch
 
 ### mv-shelf

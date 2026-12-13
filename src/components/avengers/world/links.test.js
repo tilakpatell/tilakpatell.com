@@ -47,7 +47,7 @@ describe('the compound’s addresses', () => {
     expect(movedTo('/avengers/gate/')).toBe('/avengers/compound/gate');
     expect(movedTo('/Avengers/Gate')).toBe('/avengers/compound/gate');
     for (const p of ['/avengers/nowhere', '/avengers/stark', '/avengers/gate/deeper']) expect(movedTo(p), p).toBe(PAGE_HOME);
-    for (const p of ['/avengers', '/avengers/', '/avengers/compound', '/avengers/compound/gate', '/middle-earth', '', undefined, null]) expect(movedTo(p), String(p)).toBe(null);
+    for (const p of ['/avengers', '/avengers/', '/avengers/compound', '/avengers/compound/gate', '/avengers/citadel', '/Avengers/Citadel/', '/middle-earth', '', undefined, null]) expect(movedTo(p), String(p)).toBe(null);
   });
 
   it('goes back in the page only from a door the page opened, else puts the compound in its place', () => {
@@ -83,6 +83,7 @@ describe('the compound’s addresses', () => {
       ['w-av-lab', 'Avengers HQ · Smash Run', '/avengers/compound/lab'],
       ['w-av-gate', 'Avengers HQ · Thwip!', '/avengers/compound/gate'],
       ['w-av-hangar', 'Avengers HQ · Tesseract Run', '/avengers/compound/hangar'],
+      ['w-av-citadel', 'The Citadel at the End of Time', '/avengers/citadel'],
       ['w-av-page', 'Avengers: Doomsday', '/avengers'],
     ]);
     expect(HQ_PALETTE[0].keywords).toMatch(/^marvel avengers compound tower .* world$/);

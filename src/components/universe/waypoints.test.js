@@ -31,7 +31,7 @@ afterEach(() => worldsLaid());
 // all, since online the far fights are shared by these ids; and with the
 // stations' ring moved out of the sun's glow on 2026-12-12, layout.js's
 // RING_OUT, the home system's edge with it, the four home beacons out again,
-// 727 to 918, and those three ramps turned with them, ids and all
+// 727 to 918, and those three ramps turned with them, ids and all; and the Marvel ramp's name with its world on 2026-12-13, the Citadel at the End of Time for Avengers HQ (lane M4), its id kept
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));

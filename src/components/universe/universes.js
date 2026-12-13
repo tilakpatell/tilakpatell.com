@@ -179,12 +179,15 @@ const FANDOMS = [
     air: { colour: '#86bcff', density: 2.0, top: 1.05 },
     rim: '#86bcff',
     label: 'Marvel',
-    world: 'Avengers HQ',
-    // (the compound till the Citadel stands: spec 2026-12-13-marvel-citadel-design, lane M1)
-    to: '/avengers/compound',
+    world: 'The Citadel at the End of Time',
+    // (the Citadel's first stretch, lane M4 of spec 2026-12-13-marvel-citadel-design; the compound is one of its pages)
+    to: '/avengers/citadel',
     // flown in too fast, the ship comes down on the fandom's page, not in its world
     crashTo: '/avengers',
-    pages: [{ to: '/avengers', world: 'Avengers: Doomsday' }],
+    pages: [
+      { to: '/avengers', world: 'Avengers: Doomsday' },
+      { to: '/avengers/compound', world: 'Avengers HQ' },
+    ],
     swatch: '#ff5a5a',
     accent: '#ff5a5a',
     size: 0.64,

@@ -26,6 +26,7 @@ export const GUIDES = {
   '/middle-earth/place': { title: 'A stop on the road' },
   '/middle-earth/road': { title: 'The Road' },
   '/avengers': { title: 'Avengers: Doomsday' },
+  '/avengers/citadel': { title: 'The Citadel at the End of Time' },
   '/avengers/compound': { title: 'Avengers HQ' },
   '/scranton': { title: 'Scranton' },
   '/cybertron': { title: 'Cybertron' },
