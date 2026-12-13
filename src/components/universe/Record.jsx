@@ -64,7 +64,7 @@ export default function Record({ open, onClose }) {
     <section className="universe-record" aria-labelledby={`${id}-title`}>
       <header className="universe-record-head">
         <h3 id={`${id}-title`}>Flight record</h3>
-        <button ref={back} type="button" className="universe-record-back" onClick={onClose}>
+        <button ref={back} type="button" className="universe-record-back" onClick={onClose} data-pad-back>
           Back
         </button>
       </header>

@@ -4,7 +4,10 @@
 // a board of red goatskin, bevelled and worn at its edges and corners,
 // under its share of the text block, whose page curves down into the
 // gutter; the share follows how far through the book you are, so a book
-// open at its start is thin on the left and thick on the right. The fore
+// open at its start is thin on the left and thick on the right. Both pages
+// meet at one height in the gutter, so a pop-up standing across it never
+// steps there; the thick half’s page rises a little to its fore edge, the
+// thin half’s falls, and the boards stay flat on the desk under them. The fore
 // edge and the head and tail show the leaves’ lines, the paper’s cream and
 // its age. The spine is round-backed, with five raised bands and gilt
 // between them, and it bends from the round back of the shut book to lie
@@ -22,7 +25,7 @@
 import * as THREE from 'three';
 import { PD, PW } from './spread';
 import { canvasMap } from './mats';
-import { BLOCK, gutter, hinge, split } from './binding';
+import { BLOCK, gutter, rise, split } from './binding';
 import { bandArt, coverArt, edgeArt, leatherArt, paperArt, spineArt } from './bookArt';
 
 const BOARD = 0.0042; // the boards, m
@@ -39,6 +42,7 @@ const LEAF_X = 24; // the leaf’s columns
 const LEAF_Z = 6; // and rows: its corner leads
 const SPINE_S = 14; // the spine’s cross-section
 const SPINE_Z = 120; // and along it (the bands want it fine)
+const HC = BOARD + BLOCK / 2; // where both pages meet in the gutter, over the desk
 
 // the board’s outline in its own plane (x out from the spine, y toward the
 // reader), its corners a little irregular, as a century of handling leaves them
@@ -152,15 +156,20 @@ function blockGeometry(side) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  let was = -1;
-  g.userData.set = (t) => {
-    if (Math.abs(t - was) < 1e-5) return;
-    was = t;
+  let was = NaN;
+  // (tilted by `a`, the half's page rises from the gutter; its block's foot
+  // stays on the board, flat on the desk, so it is as deep as the half's share at the fore edge)
+  g.userData.set = (a) => {
+    if (Math.abs(a - was) < 1e-7) return;
+    was = a;
     const p = g.attributes.position;
     const q = g.attributes.uv;
+    const sin = Math.sin(a);
+    const cos = Math.cos(a);
     for (const i of bottom) {
-      p.setY(i, -t);
-      q.setY(i, t / BLOCK);
+      const y = -(BLOCK / 2 + p.getX(i) * sin) / cos;
+      p.setY(i, y);
+      q.setY(i, -y / BLOCK);
     }
     p.needsUpdate = true;
     q.needsUpdate = true;
@@ -278,15 +287,18 @@ export function createBook({ mats, size = 1, env = null }) {
   group.add(leaf);
 
   // the state: how open, how far through
-  const state = { open: 1, f: 0, left: 0, right: 0, pivot: 0, dirty: true };
+  const state = { open: 1, f: 0, left: 0, right: 0, tiltL: 0, tiltR: 0, dirty: true };
   const p0 = new THREE.Vector2();
   const p1 = new THREE.Vector2();
   const tmp = new THREE.Vector2();
 
-  // the left half's point (local x, y) in the group, as it is turned now
-  const fromLeft = (x, y, out) => {
-    const a = halves.left.rotation.z;
-    return out.set(Math.cos(a) * x - Math.sin(a) * y, state.pivot + Math.sin(a) * x + Math.cos(a) * y);
+  // a point on a half's board (its own x, y) in the book's group, as the half and the board are turned now
+  const v3 = new THREE.Vector3();
+  const corner = (name, x, y, out) => {
+    boards[name].updateMatrix();
+    halves[name].updateMatrix();
+    v3.set(x, y, 0).applyMatrix4(boards[name].matrix).applyMatrix4(halves[name].matrix);
+    return out.set(v3.x, v3.y);
   };
 
   // the spine's curve: from the right board's edge to the left's, standing
@@ -311,17 +323,22 @@ export function createBook({ mats, size = 1, env = null }) {
     const [l, r] = split(state.f);
     state.left = l;
     state.right = r;
-    state.pivot = hinge(state.open, l, r, BOARD);
-    halves.right.position.y = BOARD + r;
-    halves.left.position.y = state.pivot;
-    halves.left.rotation.z = -(1 - state.open) * Math.PI;
-    boards.right.position.y = -r;
-    boards.left.position.y = -l;
-    blocks.right.userData.set(r);
-    blocks.left.userData.set(l);
+    // each half tilted by its rise over a page (./binding.js), as far as the cover is open
+    state.tiltR = Math.atan(rise(r) / PW) * state.open;
+    state.tiltL = -Math.atan(rise(l) / PW) * state.open;
+    halves.right.position.y = HC;
+    halves.left.position.y = HC;
+    halves.right.rotation.z = state.tiltR;
+    halves.left.rotation.z = -(1 - state.open) * Math.PI + state.tiltL;
+    for (const [name, a] of [['right', state.tiltR], ['left', state.tiltL]]) {
+      // (the board turned back flat, its top where the block's foot is at the spine)
+      boards[name].rotation.z = -a;
+      boards[name].position.set(-(BLOCK / 2) * Math.sin(a), -(BLOCK / 2) * Math.cos(a), 0);
+      blocks[name].userData.set(a);
+    }
     // the spine's ends: the outer face of each board at its edge
-    p0.set(JOINT, 0);
-    fromLeft(-JOINT, -l - BOARD, p1);
+    corner('right', JOINT, -BOARD, p0);
+    corner('left', -JOINT, -BOARD, p1);
     const z0 = -DEPTH / 2;
     const sp = spineGeo.attributes.position;
     const si = spineIn.attributes.position;
@@ -372,7 +389,7 @@ export function createBook({ mats, size = 1, env = null }) {
     }
     // the ribbon: along the gutter on the lower of the two pages, then over
     // the tail and down onto the desk
-    const face = Math.min(BOARD + r, state.open >= 1 ? BOARD + l : BOARD + r);
+    const face = HC;
     const rp = ribbonGeo.attributes.position;
     const W = 0.0035;
     const inGutter = 0.62; // of the ribbon's points, those that lie in the gutter
@@ -444,13 +461,16 @@ export function createBook({ mats, size = 1, env = null }) {
       leafFront.material = from?.groundMat ?? paper;
       leafBack.material = to?.groundMat ?? paper;
       const e = t * t * (3 - 2 * t);
-      const theta = e * Math.PI;
+      // (from the right page, tilted as it is, over to the left page as it is)
+      const a0 = state.tiltR;
+      const a1 = Math.PI + state.tiltL;
+      const theta = a0 + e * (a1 - a0);
       const up = Math.sin(e * Math.PI);
       // the curl: the outer edge lags the spine while the leaf is up, and the
       // corner nearer the reader leads, as a thumb turns a page
       const curl = up * 1.1;
       const lead = up * 0.45;
-      leaf.position.y = BOARD + state.right + (state.left - state.right) * e + 0.0015;
+      leaf.position.y = HC + 0.0015;
       const n = 12;
       for (const geo of [front, backGeo]) {
         const pos = geo.attributes.position;
@@ -463,7 +483,7 @@ export function createBook({ mats, size = 1, env = null }) {
             let y = 0;
             for (let k = 0; k < n; k++) {
               const s = ((k + 0.5) / n) * u;
-              const phi = Math.min(Math.PI, Math.max(0, theta - curl * s + lead * s * zN));
+              const phi = Math.min(a1, Math.max(a0, theta - curl * s + lead * s * zN));
               x += Math.cos(phi) * (u / n) * PW;
               y += Math.sin(phi) * (u / n) * PW;
             }
