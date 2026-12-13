@@ -18,9 +18,10 @@
 // kindOf(good) → 'ore' | 'ice' | 'can' | 'rare': how a piece of it is drawn
 // createDrift({ max }) → {
 //   pieces: the live pieces [{ id, good, kind, at, v, size, age, life, spin, axis, from, held }],
-//   spill({ at, goods: [{ good, n }], from, seed, toward, speed, cast }) → pieces made: each unit a piece,
+//   spill({ at, goods: [{ good, n }], from, seed, toward, speed, cast, carry }) → pieces made: each unit a piece,
 //     thrown out from `at` round `toward` (a unit vector, or none for every way) at about `speed`;
-//     `cast`: jettisoned, so neither drawn in nor taken till the ship has been out of reach of it once,
+//     `cast`: jettisoned, so neither drawn in nor taken till the ship has been out of reach of it once;
+//     `carry`: the speed of what it broke off ([x, y, z], a moon's spin at its rig), added to each piece's,
 //   step(dt, ship, { accept, pull }) → { taken: [piece], lost: n, refused: n }: the pieces
 //     moved; within DRIFT.take of the ship (x, y, z) a piece is offered to accept(piece) → boolean
 //     (the hold: false when it's full, and the piece stays); with pull (the ship slow enough)
@@ -75,7 +76,8 @@ export function createDrift({ max = DRIFT.max } = {}) {
   let lastShip = null; // (the ship's place last step, for its speed: a drawn piece keeps up with it)
   const shipV = [0, 0, 0];
 
-  const spill = ({ at, goods, from = null, seed = made, toward = null, speed = DRIFT.spill, cast = false }) => {
+  const spill = ({ at, goods, from = null, seed = made, toward = null, speed = DRIFT.spill, cast = false, carry = null }) => {
+    const c = Array.isArray(carry) && carry.length >= 3 && carry.slice(0, 3).every(Number.isFinite) ? carry : null;
     if (!Array.isArray(at) || !Array.isArray(goods)) return [];
     const r = rngOf(seed);
     const out = [];
@@ -91,7 +93,7 @@ export function createDrift({ max = DRIFT.max } = {}) {
           good: g.good,
           kind,
           at: [at[0] + dir[0] * 0.05, at[1] + dir[1] * 0.05, at[2] + dir[2] * 0.05],
-          v: [dir[0] * s, dir[1] * s, dir[2] * s],
+          v: [dir[0] * s + (c?.[0] ?? 0), dir[1] * s + (c?.[1] ?? 0), dir[2] * s + (c?.[2] ?? 0)], // (and whatever it broke off was going: a moon's spin)
           size: DRIFT.size[kind] * (0.8 + 0.4 * r()),
           age: 0,
           life: DRIFT.life,
