@@ -47,7 +47,8 @@ export function createArrival({ scene, renderer, outcome, tier }) {
     view(camera, t) {
       drawn.seek(t);
       const v = drawn.step(0);
-      // (the orbit stands further back on a tall screen, scene.js’s camera: so does the end of the glide)
+      // (the orbit stands further back on a tall screen, scene.js’s camera: so does the end of the glide,
+      // nothing before it and only more over it; proofs/Proofs/IslandLanding.lean’s tall)
       const tall = camera.aspect < 1 ? (1 - camera.aspect) * 0.65 * smooth01((t - from) / landing.GLIDE) : 0;
       camera.position.set(v.at[0] + (v.at[0] - v.look[0]) * tall, v.at[1] + (v.at[1] - v.look[1]) * tall, v.at[2] + (v.at[2] - v.look[2]) * tall);
       camera.lookAt(v.look[0], v.look[1], v.look[2]);

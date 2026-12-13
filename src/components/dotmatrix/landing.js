@@ -20,7 +20,8 @@
 //   SCALE
 //   orbitView({ x, z }, yaw, dist) → { at, look, fov }: the orbit camera round a hero standing on the
 //     ground there (scene.js’s, on a wide screen: a tall one stands it further back)
-//   keepOut(h, solids) → h: the hero put back outside the wreck, if he walked into it
+//   keepOut(h, solids) → h: the hero put back outside the wreck, if he walked into it (on a circle’s
+//     edge, along the line from its middle through him: proofs/Proofs/IslandLanding.lean)
 
 import { headingOf, makeLanding } from '../../lib/landing';
 import { HERO, LENS, WATER, ZOOM, floorAt, pitchFor, tileAt } from './rules';
