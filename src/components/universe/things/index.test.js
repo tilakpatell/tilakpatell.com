@@ -202,14 +202,18 @@ describe('mining at a rock', () => {
           const l = Math.hypot(...out);
           const st = ship(mc.map((v, k) => v + (out[k] / l) * m.radius * 1.7));
           p.update(st, 0.1, t);
-          if (p.near()?.kind === 'workings') found = { m, mc, st };
+          if (p.near()?.kind === 'workings') found = { m, pl, st };
         }
     expect(found).toBeTruthy();
-    const { m, mc, st } = found;
+    const { m, pl, st } = found;
     expect(p.near()).toMatchObject({ kind: 'workings', verb: 'salvage' });
+    // (pressed three seconds on, before the next look: the moon has gone on round its planet, and the rig with it)
+    const later = t + 3;
+    p.update(st, 0.01, later);
     expect(p.press(st)).toBe(true);
     const o = stow.mock.calls[0][0];
-    const want = struckAt(m, mc, st.ship, t);
+    const mc = moonAt(m, pl, later);
+    const want = struckAt(m, mc, st.ship, later);
     expect(o).toMatchObject({ kind: 'workings', at: want.at, toward: want.out, carry: want.carry, size: want.r });
     // (on the moon's works, near its skin: not ten units off the ship)
     expect(Math.hypot(o.at[0] - mc[0], o.at[1] - mc[1], o.at[2] - mc[2])).toBeLessThan(m.radius * 1.5);
