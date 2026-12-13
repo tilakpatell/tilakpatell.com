@@ -10,6 +10,8 @@ describe('colour as plain numbers', () => {
     }
     expect(toLinear(0)).toBe(0);
     expect(toLinear(1)).toBe(1);
+    // (with its '#' or without, as an air's colours were read)
+    expect(linearOf('9fc4ff')).toEqual(linearOf('#9fc4ff'));
   });
   it('goes back to sRGB, and every byte comes back as itself', () => {
     expect(LINEAR).toHaveLength(256);

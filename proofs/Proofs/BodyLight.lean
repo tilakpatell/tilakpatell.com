@@ -6,8 +6,8 @@ public import Mathlib
 # A world lit by its own star, proved
 
 The rules `src/lib/three/bodyLight.js` lights the universe map's hand-made worlds by (its JS and
-the GLSL in the same file, and `src/lib/three/atmosphere.js`'s physical air, which thins its sun
-by the same rule), stated over the reals with their constants as variables, and proved:
+the GLSL in the same file; their dusk is the air's, `AirScatter.lean`'s), stated over the reals
+with their constants as variables, and proved:
 
 * the star as a sphere of light (`sunWrap`, Frostbite's fit, `w = max(c⁺, a·c·(p − pᵇ) + pᵇ)`,
   `p = (c + 1)/2`): `wrap_ge`, never under the plain cosine; `wrap_le_one`, never over the sun
@@ -16,13 +16,6 @@ by the same rule), stated over the reals with their constants as variables, and 
   `s²` in [0, 1];
 * the ground's light (`irradiance`): `relief_night`, no relief where the ground's own sun is down;
   `relief_day`, the relief's own light where the whole star is up;
-* the air a ray of sunlight crosses (Schüler's Chapman, `ch = k/((k − 1)μ + 1)`): `ch_top`, one
-  air straight up; `ch_ge_one` and `ch_le`, between one air and `k` for a sun above the horizon;
-  `ch_anti`, more the lower the sun;
-* the light through it (Beer and Lambert, `T = e^(−e·(ch − 1))`): `through_pos` and
-  `through_le_one`, a share, never none; `through_top`, the light the maps were painted under at
-  noon; `through_mono`, less the lower the sun; `through_dusk`, its sunset colour at dusk, by the
-  extinction `extinctionOf` works out from it;
 * `hue_luma`, a star's colour at a luminance of one (`lighting.js`'s `hueOf`).
 -/
 
@@ -108,70 +101,6 @@ theorem relief_day {g d : ℝ} (hg : 0 ≤ g) : ground g g d 1 = d := by
   unfold ground
   rw [max_eq_left hg]
   ring
-
-/-! ## The air a ray of sunlight crosses -/
-
-/-- Schüler's Chapman: the air crossed toward a sun at `μ` from overhead, against straight up;
-`k = √(πx/2)`, `x` the world's radius over its air's scale height. -/
-noncomputable def ch (k μ : ℝ) : ℝ := k / ((k - 1) * μ + 1)
-
-theorem ch_top {k : ℝ} (hk : 0 < k) : ch k 1 = 1 := by
-  unfold ch
-  rw [show (k - 1) * 1 + 1 = k by ring, div_self hk.ne']
-
-theorem ch_ge_one {k μ : ℝ} (hk : 1 ≤ k) (h0 : 0 ≤ μ) (h1 : μ ≤ 1) : 1 ≤ ch k μ := by
-  unfold ch
-  have hd : 0 < (k - 1) * μ + 1 := by nlinarith [mul_nonneg (sub_nonneg.2 hk) h0]
-  rw [le_div_iff₀ hd]
-  nlinarith [mul_nonneg (sub_nonneg.2 hk) (sub_nonneg.2 h1)]
-
-theorem ch_le {k μ : ℝ} (hk : 1 ≤ k) (h0 : 0 ≤ μ) : ch k μ ≤ k := by
-  unfold ch
-  have hd : 1 ≤ (k - 1) * μ + 1 := by nlinarith [mul_nonneg (sub_nonneg.2 hk) h0]
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ k) (sub_nonneg.2 hd)]
-
-theorem ch_anti {k μ ν : ℝ} (hk : 1 ≤ k) (h0 : 0 ≤ μ) (h : μ ≤ ν) : ch k ν ≤ ch k μ := by
-  unfold ch
-  have hμ : 0 < (k - 1) * μ + 1 := by nlinarith [mul_nonneg (sub_nonneg.2 hk) h0]
-  have hν : (k - 1) * μ + 1 ≤ (k - 1) * ν + 1 := by
-    nlinarith [mul_nonneg (sub_nonneg.2 hk) (sub_nonneg.2 h)]
-  exact div_le_div_of_nonneg_left (by linarith) hμ hν
-
-/-! ## The light through it -/
-
-/-- A channel of the sunlight reaching the ground: `e` its extinction, `m` the air crossed. -/
-noncomputable def through (e m : ℝ) : ℝ := exp (-(e * (m - 1)))
-
-theorem through_pos (e m : ℝ) : 0 < through e m := exp_pos _
-
-theorem through_le_one {e m : ℝ} (he : 0 ≤ e) (hm : 1 ≤ m) : through e m ≤ 1 := by
-  unfold through
-  rw [Real.exp_le_one_iff]
-  nlinarith
-
-theorem through_top (e : ℝ) : through e 1 = 1 := by
-  unfold through
-  simp
-
-theorem through_mono {e k μ ν : ℝ} (he : 0 ≤ e) (hk : 1 ≤ k) (h0 : 0 ≤ μ) (h : μ ≤ ν) :
-    through e (ch k μ) ≤ through e (ch k ν) := by
-  unfold through
-  apply Real.exp_le_exp.mpr
-  have := ch_anti hk h0 h
-  nlinarith [mul_le_mul_of_nonneg_left this he]
-
-/-- `extinctionOf`: the extinction that makes the light at dusk `s`, a channel of the sunset's
-colour, `κ = ch(dusk) − 1` the air crossed past one at dusk. -/
-noncomputable def ext (s κ : ℝ) : ℝ := -log s / κ
-
-theorem through_dusk {s κ : ℝ} (hs : 0 < s) (hκ : 0 < κ) : through (ext s κ) (κ + 1) = s := by
-  unfold through ext
-  rw [show κ + 1 - 1 = κ by ring, div_mul_cancel₀ _ hκ.ne', neg_neg, exp_log hs]
-
-theorem ext_nonneg {s κ : ℝ} (hs : 0 < s) (hs1 : s ≤ 1) (hκ : 0 < κ) : 0 ≤ ext s κ := by
-  unfold ext
-  exact div_nonneg (neg_nonneg.2 (log_nonpos hs.le hs1)) hκ.le
 
 /-! ## A star's colour -/
 

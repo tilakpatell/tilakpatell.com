@@ -21,12 +21,9 @@
 // - Its relief lights only where its ground does: the normal map's slopes
 //   fade out as the ground's own sun goes down (`irradiance`), so no ridge is
 //   lit on the night side, and its sea's glint goes with them.
-// - The light comes through its air: thinned by Beer and Lambert along the
-//   air a ray of sunlight crosses, its length by Schüler's approximation of
-//   the Chapman function (GPU Pro 3), each colour by how much of it the air
-//   lets through, which the world's sunset says: the light at a sun
-//   `BODY.dusk` high is that colour (`through`). Its noon is the light the
-//   maps were painted under, so only its dusk changes.
+// - Its dusk is its air's: universe/planetShading.js's duskLight, after this,
+//   reddens the light toward the terminator by the curve its scattering air
+//   is drawn by (lib/three/scatter.js), so the ground and the air agree.
 // - Its night side by the sky, as before (nightSide.js), as light on its
 //   ground rather than glowing from it; and its shade is that, not the
 //   house look's lilac (lib/three/house.js: `noHouse`), which painted every
@@ -39,13 +36,9 @@
 //   key's 0.050, both through the house tone mapping, `middleearth` pose, high),
 //   so its own sun keeps that light and the maps keep the noon they were
 //   painted under; its night side is a share of it. `relief`: how fast the
-//   relief comes in with the ground's sun (full from n·l 1/relief); `airless`: a world with no air's star's size
-//   (the sine of its radius); `twilight`: how much of an air's twilight the
-//   sun's light reaches into; `dusk`: the sine of the sun's height at which
-//   its light is the world's sunset colour; `deep`: the most air a ray under
-//   the ground is taken to cross, as a power of e (finite, so a colour the air
-//   doesn't thin isn't 0 × ∞); `falloff` and `sunset`, an air's when it
-//   doesn't say (lib/three/atmosphere.js's)
+//   relief comes in with the ground's sun (full from n·l 1/relief); `airless`:
+//   a world with no air's star's size (the sine of its radius); `twilight`:
+//   how much of an air's twilight the sun's light reaches into
 // sunWrap(c, s2) → 0 … 1: how lit ground is under a star whose radius's
 //   sine squared is s2, its centre at cosine c from overhead, against the
 //   star overhead (irradianceSphereOrDiskApprox over π·s2)
@@ -54,17 +47,8 @@
 // irradiance(g, d, s2) → 0 … 1: the ground's light, g the cosine to the sun
 //   from the sphere's own normal and d from the relief's
 // sizeOf(air) → s2 for a world with that air (null: none)
-// chapman(x, mu) → how much air a ray at mu from overhead crosses against one
-//   straight up, x the world's radius over its air's scale height (mu ≥ 0)
-// airMass(x, hr, mu) → the same from `hr` radii up, the sun at any height,
-//   against straight up from the ground
-// scaleOf(air) → x for that air: its height over how fast it thins
-// through(mu, air) → linear [r, g, b], 1 at noon: the sun's light at the ground
-//   with the sun at mu
-// extinctionOf(air) → { ext: linear [r, g, b], x }: what the shader reads
-// AIR_GLSL: chapman, airMass and sunThrough(ext, x, hr, mu) in GLSL
-// BODY_GLSL: sunWrap, the irradiance and the light through the air at the
-//   ground, in GLSL, the same numbers (uBodySun2, uBodyX, uBodyExt its uniforms)
+// BODY_GLSL: sunWrap and the irradiance in GLSL, the same numbers (uBodySun2
+//   its uniform)
 // bodyLight(mat, { key, sun, share, fix, hue, air, night }) → its uniforms: the
 //   hook (`hue`: its star's colour, linear [r, g, b], its luminance 1; `air`:
 //   universes.js's, or null; `night`: what its night side gives a white ground,
@@ -73,9 +57,8 @@
 
 import * as THREE from 'three';
 import { NIGHT_GLSL } from './nightSide';
-import { linearOf } from '../colour';
 
-export const BODY = Object.freeze({ sun: 1.5, relief: 4, airless: 0.05, twilight: 0.6, dusk: 0.04, falloff: 3.5, sunset: '#ffa070', deep: 60 });
+export const BODY = Object.freeze({ sun: 1.5, relief: 4, airless: 0.05, twilight: 0.6 });
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
@@ -98,8 +81,6 @@ export function sunWrapExact(c, s2) {
 
 export const irradiance = (g, d, s2) => clamp01(sunWrap(g, s2) + (d - clamp01(g)) * clamp01(BODY.relief * g));
 
-// (the air's height over the world's radius, as lib/three/atmosphere.js lays it: its top, and how fast it thins)
-export const scaleOf = (air) => (air?.falloff ?? BODY.falloff) / Math.max(1e-3, (air?.top ?? 1.06) - 1);
 export function sizeOf(air) {
   const own = BODY.airless * BODY.airless;
   if (!air || air.flat) return own;
@@ -108,56 +89,9 @@ export function sizeOf(air) {
   return Math.max(own, s * s);
 }
 
-export function chapman(x, mu) {
-  const c = Math.sqrt((Math.PI * x) / 2);
-  return c / ((c - 1) * Math.max(0, mu) + 1);
-}
-// how much air a ray toward the sun crosses from a point `hr` radii up, the
-// sun at `mu` from its overhead, against one straight up from the ground: a sun
-// below its horizon by the air at the ray's lowest point, twice over, less the
-// half it doesn't cross (Schüler's)
-export function airMass(x, hr, mu) {
-  const up = Math.exp(-hr * x);
-  if (mu >= 0) return up * chapman(x, mu);
-  const low = (1 + hr) * Math.sqrt(1 - mu * mu) - 1;
-  // (a ray that passes under the ground: as good as none, and held finite, so a colour the air lets through whole isn't 0 × ∞)
-  return 2 * Math.exp(Math.min(-low * x, BODY.deep)) * chapman(x, 0) - up * chapman(x, -mu);
-}
-
-export function extinctionOf(air) {
-  if (!air || air.flat) return { ext: [0, 0, 0], x: 1 };
-  const x = scaleOf(air);
-  const k = chapman(x, BODY.dusk) - 1;
-  return { ext: linearOf(air.sunset ?? BODY.sunset).map((v) => -Math.log(Math.min(1, Math.max(0.02, v))) / k), x };
-}
-export function through(mu, air) {
-  const { ext, x } = extinctionOf(air);
-  const m = chapman(x, mu) - 1;
-  return ext.map((e) => Math.exp(-e * m));
-}
-
 const f = (v) => v.toFixed(16);
-// (chapman, airMass and the light through the air at a height, as above, for the
-// ground and lib/three/atmosphere.js's air alike)
-export const AIR_GLSL = /* glsl */ `
-float chapman(float x, float mu) {
-  float c = sqrt(${f(Math.PI / 2)} * x);
-  return c / ((c - 1.0) * max(mu, 0.0) + 1.0);
-}
-float airMass(float x, float hr, float mu) {
-  float up = exp(-hr * x);
-  if (mu >= 0.0) return up * chapman(x, mu);
-  float low = (1.0 + hr) * sqrt(max(0.0, 1.0 - mu * mu)) - 1.0;
-  return 2.0 * exp(min(-low * x, ${BODY.deep.toFixed(1)})) * chapman(x, 0.0) - up * chapman(x, -mu);
-}
-vec3 sunThrough(vec3 ext, float x, float hr, float mu) {
-  return min(vec3(1.0), exp(-ext * (airMass(x, hr, mu) - 1.0)));
-}`;
 export const BODY_GLSL = /* glsl */ `
 uniform float uBodySun2;
-uniform float uBodyX;
-uniform vec3 uBodyExt;
-${AIR_GLSL}
 float bodyWrap(float c, float s2) {
   float a = ${f(-0.6905764279078392)} * s2 + ${f(0.5596360872817733)};
   float b = ((${f(-10.482754040641785)} * s2 + ${f(18.258890855931938)}) * s2 - ${f(11.710918966746307)}) * s2 + ${f(4.997864091319427)};
@@ -167,9 +101,6 @@ float bodyWrap(float c, float s2) {
 }
 float bodyIrradiance(float g, float d) {
   return saturate(bodyWrap(g, uBodySun2) + (d - saturate(g)) * saturate(${BODY.relief.toFixed(1)} * g));
-}
-vec3 bodyThrough(float mu) {
-  return sunThrough(uBodyExt, uBodyX, 0.0, max(mu, 0.0));
 }`;
 
 const LUMA = 'vec3( 0.2126, 0.7152, 0.0722 )';
@@ -182,7 +113,6 @@ const KEYED = `getDirectionalLightInfo( directionalLight, directLight );
           #ifdef BODY_HUE
           directLight.color = uBodyHue * dot( directLight.color, ${LUMA} );
           #endif
-          directLight.color *= bodyThrough( dot( bodyN, directLight.direction ) );
         } else {
           directLight.color = vec3( 0.0 );
         }`;
@@ -202,7 +132,6 @@ void RE_Direct_Body( const in IncidentLight directLight, const in vec3 geometryP
 #define RE_Direct RE_Direct_Body`;
 
 export function bodyLight(mat, { key, sun, share = null, fix = null, hue = null, air = null, night = null } = {}) {
-  const { ext, x } = extinctionOf(air);
   const u = {
     uKeyW: key,
     uKeySunW: { value: sun },
@@ -210,8 +139,6 @@ export function bodyLight(mat, { key, sun, share = null, fix = null, hue = null,
     uKeyFix: fix ?? { value: new THREE.Color(1, 1, 1) },
     uBodyHue: { value: hue ? new THREE.Color(...hue) : new THREE.Color(1, 1, 1) },
     uBodySun2: { value: sizeOf(air) },
-    uBodyX: { value: x },
-    uBodyExt: { value: new THREE.Vector3(...ext) },
     // (the night side's light, as the sky's light on the ground, a share of the world's own full
     // sun, which is BODY.sun of the key: three's diffuse is the light over π)
     uBodyNight: { value: new THREE.Vector3(...(night ?? [0, 0, 0])).multiplyScalar(Math.PI * BODY.sun) },

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { AIR_GLSL, BODY, airMass, bodyLight, chapman, extinctionOf, irradiance, scaleOf, sizeOf, sunWrap, sunWrapExact, through } from './bodyLight';
+import { BODY, bodyLight, irradiance, sizeOf, sunWrap, sunWrapExact } from './bodyLight';
 
 const middleearth = { colour: '#9fc4ff', density: 1.8, top: 1.05, sunset: '#ffb070' };
-const linear = (hex) => {
-  const c = new THREE.Color(hex);
-  return [c.r, c.g, c.b];
-};
 
 describe('the star as a sphere of light (sunWrap)', () => {
   const sizes = [sizeOf(null), sizeOf(middleearth), sizeOf({ top: 1.12 }), 0.2];
@@ -56,41 +52,6 @@ describe('the ground’s light (irradiance)', () => {
   });
 });
 
-describe('the light through the air (Chapman, Beer and Lambert)', () => {
-  const x = scaleOf(middleearth);
-  it('crosses one air straight up and √(πx/2) along the ground', () => {
-    expect(chapman(x, 1)).toBeCloseTo(1, 12);
-    expect(chapman(x, 0)).toBeCloseTo(Math.sqrt((Math.PI * x) / 2), 12);
-    expect(airMass(x, 0, 1)).toBeCloseTo(1, 12);
-    expect(airMass(x, 0.02, 1)).toBeCloseTo(Math.exp(-0.02 * x), 12);
-  });
-  it('crosses more the lower the sun, and past its horizon, more again', () => {
-    let last = 0;
-    for (let mu = 1; mu >= -0.3; mu -= 0.01) {
-      const m = airMass(x, 0.01, mu);
-      expect(m).toBeGreaterThanOrEqual(last - 1e-9);
-      last = m;
-    }
-    // (and stays a number with the ground in the way: as good as no light, not 0 × ∞)
-    expect(Number.isFinite(airMass(x, 0, -1))).toBe(true);
-  });
-  it('lights the ground at noon as the maps were painted, and in its sunset colour at dusk', () => {
-    expect(through(1, middleearth)).toEqual([1, 1, 1]);
-    const dusk = through(BODY.dusk, middleearth);
-    linear(middleearth.sunset).forEach((c, i) => expect(dusk[i]).toBeCloseTo(c, 6));
-    for (const mu of [0, 0.02, 0.1, 0.5]) for (const v of through(mu, middleearth)) expect(v).toBeGreaterThan(0);
-  });
-  it('lets the light through whole where a world has no air, or a cartoon’s', () => {
-    expect(extinctionOf(null).ext).toEqual([0, 0, 0]);
-    expect(extinctionOf({ ...middleearth, flat: true }).ext).toEqual([0, 0, 0]);
-    expect(through(0, null)).toEqual([1, 1, 1]);
-  });
-  it('writes the same numbers in its GLSL', () => {
-    expect(AIR_GLSL).toContain(`sqrt(${(Math.PI / 2).toFixed(16)} * x)`);
-    expect(AIR_GLSL).toContain(`min(-low * x, ${BODY.deep.toFixed(1)})`);
-  });
-});
-
 describe('bodyLight, the hook', () => {
   const compile = (mat) => {
     const lib = THREE.ShaderLib.standard;
@@ -133,9 +94,14 @@ describe('bodyLight, the hook', () => {
     expect(fragmentShader).toContain('vec3 irradiance = vec3( 0.0 );');
     expect(mat.customProgramCacheKey()).toBe('sun-body-dark-air');
   });
-  it('a world with no air is lit by a star its own size, and nothing thins its light', () => {
+  it('a world with no air is lit by a star its own size', () => {
     const u = bodyLight(new THREE.MeshStandardMaterial(), { key, sun });
     expect(u.uBodySun2.value).toBeCloseTo(BODY.airless ** 2, 12);
-    expect(u.uBodyExt.value.toArray()).toEqual([0, 0, 0]);
+  });
+  it('leaves its dusk to its air’s (planetShading.js’s duskLight): the key is not thinned here', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    bodyLight(mat, { key, sun, air: middleearth });
+    const { fragmentShader } = compile(mat);
+    expect(fragmentShader).not.toMatch(/directLight\.color \*= .*[Tt]hrough/);
   });
 });
