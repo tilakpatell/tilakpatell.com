@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_PHASES, LIFT, SEAL, VENT, bayAt, docking, dockStep, launching, liftLamps, liftTime, onMap, takesBack, venting, walkable } from './dockStates';
+import { DOCK_PHASES, LIFT, SEAL, VENT, bayAt, docking, dockStep, launching, liftGoes, liftLamps, liftTime, onMap, takesBack, venting, walkable } from './dockStates';
 
 const station = { id: 'E:1,0:w10003', name: 'Dykry Dock', size: 'middle' };
 // a run of events from the start, each { type, now }
@@ -141,44 +141,72 @@ describe('the dock’s states', () => {
     s = dockStep(s, { type: 'arrived', now: 2 });
     expect(s.phase).toBe('seal');
     expect(onMap(s)).toBe(true); // (filmed outside, in the map)
-    expect(bayAt(s, 2)).toEqual({ shut: 0, air: 0, sink: 0, stage: 'shutting', alarm: true });
+    expect(bayAt(s, 2)).toEqual({ shut: 0, air: 0, hoist: 0, stage: 'shutting', alarm: true });
     s = dockStep(s, { type: 'ready', now: 3 });
     expect(s.ready).toBe(true);
     expect(dockStep(s, { type: 'tick', now: 2 + SEAL.time - 0.01 }).phase).toBe('seal');
     const mid = bayAt(s, 2 + (SEAL.shut[0] + SEAL.shut[1]) / 2);
     expect(mid.shut).toBeCloseTo(0.5, 6);
     expect(bayAt(s, 2 + SEAL.shut[1] + 0.01).stage).toBe('pressurising');
-    // (its air in, and only then the deck under the ship goes down, all the way before the lift's shaft is cut to)
-    expect(bayAt(s, 2 + SEAL.air[1] + 0.01)).toEqual({ shut: 1, air: 1, sink: 0, stage: 'pressurised', alarm: false });
-    expect(SEAL.sink[0]).toBeGreaterThanOrEqual(SEAL.air[1]);
-    expect(SEAL.sink[1]).toBeLessThan(SEAL.time);
-    expect(bayAt(s, 2 + (SEAL.sink[0] + SEAL.sink[1]) / 2).sink).toBeCloseTo(0.5, 6);
-    expect(bayAt(s, 2 + SEAL.time - 0.05)).toEqual({ shut: 1, air: 1, sink: 1, stage: 'pressurised', alarm: false });
+    // (its air in, and only then the deck under the ship takes it up, gathering way to the cut to the lift's shaft)
+    expect(bayAt(s, 2 + SEAL.air[1] + 0.01)).toEqual({ shut: 1, air: 1, hoist: 0, stage: 'pressurised', alarm: false });
+    expect(SEAL.hoist[0]).toBeGreaterThanOrEqual(SEAL.air[1]);
+    expect(SEAL.hoist[1]).toBe(SEAL.time); // (still going up as it cuts)
+    const half = bayAt(s, 2 + (SEAL.hoist[0] + SEAL.hoist[1]) / 2).hoist;
+    expect(half).toBeCloseTo(0.25, 6);
+    expect(bayAt(s, 2 + SEAL.time).hoist).toBeCloseTo(1, 9);
+    for (let t = SEAL.hoist[0], was = 0; t <= SEAL.time; t += 0.05) {
+      const h = bayAt(s, 2 + t).hoist;
+      expect(h).toBeGreaterThanOrEqual(was); // (never back down on the way up)
+      was = h;
+    }
     s = dockStep(s, { type: 'tick', now: 2 + SEAL.time + 1e-3 });
     expect(s.phase).toBe('lift');
+    expect(liftGoes(s)).toBe('up'); // (a home bay hangs under its station)
     s = dockStep(dockStep(s, { type: 'tick', now: 10 }), { type: 'board', now: 20 }); // (the lift's three seconds, from the seal's end)
+    expect(liftGoes(s)).toBe('down');
     s = dockStep(s, { type: 'tick', now: 23 });
     expect(s.phase).toBe('vent');
     expect(onMap(s)).toBe(true);
-    // (back up out of the well first, the doors still shut; up before the boost could take it out between them)
-    expect(bayAt(s, 23)).toEqual({ shut: 1, air: 1, sink: 1, stage: 'venting', alarm: true });
-    expect(bayAt(s, 23 + VENT.rise[1])).toMatchObject({ shut: 1, sink: 0 });
-    expect(VENT.rise[1]).toBeLessThan(VENT.burst);
+    // (back down onto the bay's floor first, the doors still shut; down before the boost could take it out
+    // between them)
+    expect(bayAt(s, 23)).toEqual({ shut: 1, air: 1, hoist: 1, stage: 'venting', alarm: true });
+    expect(bayAt(s, 23 + VENT.lower[1] + 1e-6)).toMatchObject({ shut: 1, hoist: 0 });
+    expect(VENT.lower[1]).toBeLessThan(VENT.burst);
     expect(bayAt(s, 23 + VENT.air[1]).stage).toBe('opening');
-    expect(bayAt(s, 23 + VENT.time - 0.05)).toEqual({ shut: 0, air: 0, sink: 0, stage: 'open', alarm: false });
+    expect(bayAt(s, 23 + VENT.time - 0.05)).toEqual({ shut: 0, air: 0, hoist: 0, stage: 'open', alarm: false });
     expect(dockStep(s, { type: 'tick', now: 23 + VENT.time - 0.01 }).phase).toBe('vent');
     s = dockStep(s, { type: 'tick', now: 23 + VENT.time + 1e-3 });
     expect(s.phase).toBe('launch');
     expect(bayAt(s, 30)).toBeNull();
     // (a build that fails while it's shut: the doors opened again, and out)
     const failed = run([['arrived', 1], ['fail', 2]], docking(home, 0));
-    expect(failed).toMatchObject({ phase: 'vent', failed: true });
-    expect(bayAt(failed, 2).sink).toBe(0); // (it never went down: nothing to come up)
+    expect(failed).toMatchObject({ phase: 'vent', failed: true, from: 0 });
+    expect(bayAt(failed, 2).hoist).toBe(0); // (it never left the floor: nothing to come down)
+    // (one that fails with the ship already on its way up: let down from where it had got to, not dropped
+    // to the floor in a frame and not taken to the top first)
+    const at = 1 + (SEAL.hoist[0] + SEAL.hoist[1]) / 2;
+    const high = run([['arrived', 1], ['fail', at]], docking(home, 0));
+    const was = bayAt(run([['arrived', 1]], docking(home, 0)), at).hoist;
+    expect(was).toBeGreaterThan(0.2);
+    expect(high.from).toBeCloseTo(was, 9);
+    expect(bayAt(high, at).hoist).toBeCloseTo(was, 9);
+    expect(bayAt(high, at + 1 / 60).hoist).toBeGreaterThan(was * 0.99); // (no drop in its first frame)
+    for (let t = 0, last = was; t <= VENT.lower[1]; t += 0.05) {
+      const h = bayAt(high, at + t).hoist;
+      expect(h).toBeLessThanOrEqual(last + 1e-12);
+      last = h;
+    }
+    expect(bayAt(high, at + VENT.lower[1] + 1e-6).hoist).toBe(0);
     // (back from its page: the air let out, then the launch)
     const back = venting(home, 4);
-    expect(back).toEqual({ phase: 'vent', station: home, since: 4, field: true, ready: true, failed: false });
+    expect(back).toEqual({ phase: 'vent', station: home, since: 4, field: true, ready: true, failed: false, from: 0 });
+    expect(bayAt(back, 4).hoist).toBe(0);
     expect(dockStep(back, { type: 'tick', now: 4 + VENT.time + 1e-3 }).phase).toBe('launch');
     // (a trader's bay has no doors: none of it)
     expect(run([['arrived', 1]]).phase).toBe('lift');
+    expect(liftGoes(run([['arrived', 1]]))).toBe('down'); // (and its lift goes down from its bay, back up to it)
+    expect(liftGoes(run([['arrived', 1], ['ready', 2], ['tick', 9], ['leave', 12]]))).toBe('up');
+    expect(liftGoes(docking(home, 0))).toBeNull();
   });
 });
