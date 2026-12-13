@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Compass from '../components/caribbean/Compass';
 import CrewPoster from '../components/caribbean/CrewPoster';
 import { Jar, Rum } from '../components/caribbean/Effects';
@@ -17,6 +17,7 @@ import { sayVoiced } from '../lib/voiced';
 import { useTheme } from '../theme/ThemeProvider';
 import '../components/caribbean/fonts.css';
 import '../components/caribbean/caribbean.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const ART = (name) => `${import.meta.env.BASE_URL}games/caribbean/art/${name}.webp`;
 const sound = (name) => {
@@ -96,6 +97,7 @@ const PLACES = [
 // of which does something; the code; a soundboard; the films and where they
 // were shot.
 export default function Caribbean() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('The Caribbean');
   const { savvy } = useFun();
   const { mode, toggleMode } = useTheme();
@@ -169,8 +171,8 @@ export default function Caribbean() {
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => savvy('pearl')}>
                 Savvy?
               </button>
-              <Link to="/" className="btn btn-ghost btn-sm cb-home">
-                Back to the site
+              <Link to={way.to} className="btn btn-ghost btn-sm cb-home">
+                {way.label}
               </Link>
             </div>
           </div>

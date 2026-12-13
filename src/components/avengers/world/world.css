@@ -22,6 +22,8 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) { .cw-stage { height: max(30rem, calc(100svh - var(--nav-h))); } }
 /* (its own ground the haze's grey: should a frame ever come up see-through, the
    painted green below isn't a block over the bottom of the screen) */
 .cw-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #858f90; opacity: 0; transition: opacity 0.9s ease; touch-action: pan-y; cursor: grab; }
@@ -70,7 +72,7 @@
 .cw-stones[data-pulse] { animation: cw-pulse 0.7s ease-in-out 3; }
 @keyframes cw-pulse { 50% { transform: scale(1.06); border-color: var(--cw-cyan); box-shadow: 0 0 18px color-mix(in srgb, var(--cw-cyan) 55%, transparent); } }
 /* (a key cap in the HUD is the kit's; the game's page, over the site, keeps its own) */
-.cw-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
+.cw-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 var(--hud-min)/1.4 var(--font-mono); opacity: 0.75; }
 
 /* who's talking: a bubble over their head */
 .cw-bubble { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
@@ -225,3 +227,6 @@
   .cw-trick { animation: none; }
   .cw-speed { display: none; }
 }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

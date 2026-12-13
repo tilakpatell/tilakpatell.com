@@ -1,8 +1,11 @@
 /* The music planet's courtyard: the stage, its HUD, and the panels the
    instruments open in. The HUD sits over the 3D; only its controls take the pointer. */
-.mw { position: relative; z-index: 10; padding-top: var(--nav-h); }
+/* (the kit's skin, set here because the courtyard's HUD is its own rows: glass at the HUD's floor or over, never blurred, a blur over a canvas redrawn every frame costing a frame) */
+.mw { --hud-glass: rgba(20, 14, 30, 0.8); --hud-glass-hi: rgba(36, 20, 30, 0.9); --hud-line: rgba(255, 228, 190, 0.45); --hud-accent: rgba(255, 228, 190, 0.85); position: relative; z-index: 10; padding-top: var(--nav-h); }
 /* (66rem: a 1080p laptop's screen under the bar, filled: at 56 a band of the page showed under the world) */
 .mw-stage { position: relative; height: clamp(30rem, calc(100svh - var(--nav-h)), 66rem); overflow: hidden; background: radial-gradient(120% 90% at 50% 100%, #c8734a 0%, #4b2f5c 55%, #16173a 100%); outline: none; }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) { .mw-stage { height: max(30rem, calc(100svh - var(--nav-h))); } }
 .mw-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--accent-text); }
 .mw-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; cursor: grab; touch-action: pan-y; }
 .mw-canvas:active { cursor: grabbing; }
@@ -14,32 +17,33 @@
 .mw-hud-top { top: 0; }
 /* (the courtyard's name under the view switch, the site's bar put away: styles/extras.css) */
 html[data-world] .mw-hud-top > :first-child { margin-top: max(0px, calc(var(--world-row) - clamp(0.75rem, 2vw, 1.4rem))); }
-.mw-hud-bottom { bottom: 0; justify-content: center; padding-bottom: max(clamp(1rem, 4vh, 2.2rem), env(safe-area-inset-bottom, 0px)); } /* clear of a phone's home bar */
+.mw-hud-bottom { bottom: 0; justify-content: center; padding-bottom: max(clamp(1rem, 4svh, 2.2rem), env(safe-area-inset-bottom, 0px)); } /* clear of a phone's home bar */
 .mw-eyebrow { margin: 0; color: #ffd9a4; font: 600 0.78rem/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 .mw-title { margin: 0.45rem 0 0; color: #fff4e2; font: 400 clamp(1.7rem, 1.1rem + 2.4vw, 3rem)/1.05 'Yatra One', Georgia, serif; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55); }
 /* the raga the room is in, and when it is sung: why the sky is as it is */
 .mw-raga { margin: 0.4rem 0 0; color: #ffe2b8; font: 600 0.92rem/1.3 var(--font-mono); letter-spacing: 0.02em; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
-.mw-help { max-width: 34rem; margin: 0.7rem 0 0; padding: 0.5rem 0.75rem; border-radius: 8px; background: rgba(20, 14, 30, 0.55); color: #fbead2; font-size: 0.88rem; line-height: 1.4; backdrop-filter: blur(6px); }
-.mw-chip { flex: none; min-height: 40px; padding: 0 0.9rem; border: 1px solid rgba(255, 228, 190, 0.45); border-radius: 999px; background: rgba(20, 14, 30, 0.5); color: #fff1dc; font-size: 0.85rem; backdrop-filter: blur(6px); }
-.mw-chip:hover { background: rgba(40, 26, 50, 0.7); }
+.mw-help { max-width: 34rem; margin: 0.7rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--hud-radius); background: var(--hud-glass); color: #fbead2; font-size: 0.88rem; line-height: 1.4; }
+.mw-chip { flex: none; min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--hud-line); border-radius: var(--hud-pill); background: var(--hud-glass); color: #fff1dc; font-size: 0.85rem; }
+@media (pointer: coarse) { .mw-chip { min-height: 44px; } }
+.mw-chip:hover { background: var(--hud-glass-hi); }
 /* the chips over the courtyard: the other listeners online, the way down to the room */
 .mw-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 span.mw-chip { display: inline-flex; align-items: center; gap: 0.35rem; }
 .mw-chip b { color: #ffd27a; font-variant-numeric: tabular-nums; }
 .mw-chip[data-allies] { border-color: rgba(141, 255, 173, 0.55); } /* your allies among the listeners: the site's ally green */
-span.mw-chip:hover { background: rgba(20, 14, 30, 0.5); }
-.mw-prompt { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 1.2rem; border: 1px solid rgba(255, 214, 150, 0.7); border-radius: 999px; background: rgba(36, 20, 30, 0.72); color: #fff4e2; font-weight: 600; font-size: 1rem; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 24px rgba(255, 170, 80, 0.25); backdrop-filter: blur(8px); animation: mw-in 0.25s ease both; }
+span.mw-chip:hover { background: var(--hud-glass); }
+.mw-prompt { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 1.2rem; border: 1px solid rgba(255, 214, 150, 0.7); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: #fff4e2; font-weight: 600; font-size: 1rem; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 24px rgba(255, 170, 80, 0.25); animation: mw-in 0.25s ease both; }
 .mw-prompt kbd { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border: 1px solid rgba(255, 228, 190, 0.55); border-radius: 6px; font: 600 0.8rem/1 var(--font-mono); }
 .mw-prompt:focus-visible, .mw-chip:focus-visible { outline: 2px solid #ffd27a; outline-offset: 3px; }
 @keyframes mw-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* the thumb stick: clear of a phone's home bar too */
-.mw-stick { position: absolute; left: 1.2rem; bottom: max(1.4rem, env(safe-area-inset-bottom, 0px)); width: 112px; height: 112px; border-radius: 999px; background: rgba(20, 14, 30, 0.35); border: 1px solid rgba(255, 228, 190, 0.35); touch-action: none; }
-/* (the kit moves the knob 26 px by --sx/--sy at full tilt; this one went 34, to the ring's edge, as before the kit) */
-.mw-stick > span { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 999px; background: rgba(255, 228, 190, 0.75); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); transform: translate(calc(var(--sx, 0px) * 34 / 26), calc(var(--sy, 0px) * 34 / 26)); }
+.mw-stick { position: absolute; left: 1.2rem; bottom: max(1.4rem, env(safe-area-inset-bottom, 0px)); background: rgba(20, 14, 30, 0.35); border: 1px solid rgba(255, 228, 190, 0.35); } /* (the kit's ring and knob, 116 and 46, in the courtyard's colours) */
+/* (the kit moves the knob 26 px by --sx/--sy at full tilt; this one goes 35, to the ring's edge, as before the kit) */
+.mw-stick > span { background: var(--hud-accent); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); transform: translate(calc(var(--sx, 0px) * 35 / 26), calc(var(--sy, 0px) * 35 / 26)); }
 
 /* an instrument, open: beside the courtyard on a wide screen, over its lower part on a phone */
-.mw-panel { position: absolute; top: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: min(46rem, calc(100% - 1.5rem)); display: flex; flex-direction: column; border-radius: 16px; background: color-mix(in srgb, var(--bg, #fdf8f0) 94%, transparent); color: var(--text); box-shadow: var(--shadow-dialog); backdrop-filter: blur(10px); animation: mw-panel-in 0.3s var(--ease-smooth) both; }
+.mw-panel { position: absolute; top: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: min(46rem, calc(100% - 1.5rem)); display: flex; flex-direction: column; border-radius: 16px; background: color-mix(in srgb, var(--bg, #fdf8f0) 96%, transparent); color: var(--text); box-shadow: var(--shadow-dialog); animation: mw-panel-in 0.3s var(--ease-smooth) both; }
 .mw-panel[hidden] { display: none; }
 .mw-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--border); }
 .mw-panel-head h3 { margin: 0; font: 400 1.5rem/1 'Yatra One', Georgia, serif; outline: none; }
@@ -53,3 +57,6 @@ span.mw-chip:hover { background: rgba(20, 14, 30, 0.5); }
 .mw-off { position: relative; z-index: 10; padding-top: calc(var(--nav-h) + 1.5rem); }
 .mw-off-card { max-width: 40rem; padding: 1.2rem 1.4rem; }
 @media (prefers-reduced-motion: reduce) { .mw-canvas, .mw-prompt, .mw-panel { transition: none; animation: none; } }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

@@ -11,9 +11,10 @@
 .cyw-kicker { font-size: 0.72rem; letter-spacing: 0.24em; text-transform: uppercase; color: #ffb36a; }
 .cyw-title { margin-top: 6px; color: #f2f7ff; font-size: clamp(1.6rem, 1rem + 2.4vw, 2.6rem); font-weight: 800; letter-spacing: 0.04em; text-shadow: 0 0 24px rgba(63, 210, 255, 0.45); }
 .cyw-lede { margin: 10px auto 18px; max-width: 46ch; font-family: var(--font-sans); font-size: 0.95rem; line-height: 1.55; color: #c8d6ea; }
-.cyw-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; margin: 18px 0 4px; font-size: 0.72rem; text-align: left; }
-.cyw-keys div { display: flex; gap: 8px; align-items: baseline; }
-.cyw-keys dt { min-width: 64px; color: #7fd8ff; font-weight: 700; }
+/* (two columns, each a fixed cell for the keys: every label starts at one x, whatever the keys' width) */
+.cyw-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 18px 0 4px; font-size: 0.72rem; text-align: left; }
+.cyw-keys div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.cyw-keys dt { color: #7fd8ff; font-weight: 700; }
 /* the guide's key caps (guide/KeyTable Keys), in the card's cyan */
 .cyw-keys { --border-strong: rgba(127, 216, 255, 0.45); --surface-2: rgba(127, 216, 255, 0.08); --text: #7fd8ff; } /* (the house cap, src/index.css, in the card's cyan) */
 .cyw-keys .guide-keyset { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; }
@@ -166,3 +167,6 @@
   .cyw-spinner, .cyw-toast, .cyw-fade, .cyw-cross.cyw-hitmark, .cyw-hurt.cyw-hurt-on { animation: none; }
   .cyw-arrow { transition: none; }
 }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

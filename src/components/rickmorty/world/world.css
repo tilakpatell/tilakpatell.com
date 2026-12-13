@@ -33,6 +33,8 @@
   -webkit-user-select: none;
   color: #fff;
 }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) and (min-height: 501px) { .rm-world-stage { height: max(30rem, calc(100svh - var(--nav-h))); } } /* (a short screen on its side has its own rule, below) */
 .rm-world-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; touch-action: pan-y; cursor: grab; }
 .rm-world-canvas:active { cursor: grabbing; }
 .rm-world-canvas[data-on] { opacity: 1; }
@@ -577,3 +579,6 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 @media (pointer: coarse), (max-width: 767px) {
   .rm-cluster.rm-meter .hud-vitals-block { bottom: calc(max(178px, calc(138px + var(--rm-prompt-h, 0px))) + var(--rm-pad-b)); width: auto; max-width: 46vw; }
 }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

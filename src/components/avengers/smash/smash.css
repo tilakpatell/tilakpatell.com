@@ -19,7 +19,7 @@
 .sr-rage { position: absolute; left: 16px; bottom: 14px; display: grid; gap: 5px; }
 .sr-rage-bar { width: 150px; height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(125, 255, 106, 0.16); box-shadow: inset 0 0 0 1px rgba(125, 255, 106, 0.3); }
 .sr-rage-bar span { display: block; height: 100%; background: linear-gradient(90deg, #2a8a2a, #7dff6a); transition: width 0.15s linear; }
-.sr-rage-label { font-size: 0.68rem; font-weight: 800; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.sr-rage-label { font-size: var(--hud-min); font-weight: 800; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
 .sr-rage[data-full] .sr-rage-bar span { background: linear-gradient(90deg, #7dff6a, #e8ffd8); box-shadow: 0 0 10px #7dff6a; }
 .sr-rage[data-full] .sr-rage-label { color: #b8ff9a; opacity: 1; animation: sr-throb 0.4s ease-in-out infinite alternate; }
 @keyframes sr-throb { to { text-shadow: 0 0 12px #7dff6a; } }
