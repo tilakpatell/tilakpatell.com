@@ -52,6 +52,7 @@ describe('a world that brings the ship down itself', () => {
     expect(landsLive('/hogwarts', { ...falcon, build: {} })).toBe(false);
     expect(landsLive('/hogwarts', null)).toBe(false);
     expect(landsLive('/middle-earth', falcon)).toBe(false);
+    expect(landsLive('/middle-earth/shire', falcon)).toBe(true); // (Middle-earth's own way down: Hobbiton)
   });
 
   it('holds the cloud over the page with the landing to bring down, a crash or a set-down', () => {
