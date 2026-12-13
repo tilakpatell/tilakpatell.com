@@ -55,24 +55,25 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 
 ### Readied under the cover (`arrive/prepare.js`)
 
-`readyArrival(steps)` runs the steps the module waits on, each with its time (`STEP_MS`):
-- the ground in round the strike and its plough, on real leaves, not covers: 4 s;
-- the plan: 1.5 s;
-- the hull’s `ready`: 3 s.
+`readyArrival(steps)` runs the steps the module waits on, in order, all of them within one time, `WITHIN` (4 s), not a time each:
+- the ground in round the strike and along its plough, on real leaves, not covers (the ground’s `depthUnder(x, z)` at the depth needed, or P1’s `stats().under`, whichever is on `main` then);
+- the plan;
+- the hull adopted and its shaders made, before the warm draw.
 
-A step that runs out, fails or gives nothing gives the arrival up. The flight starts at `ARRIVE`, and the console says why, once a visit.
+The world being let go is checked between steps, as `prepare`’s `on()` is today. Progress is reported inside the loader’s share for it, below 0.7, so the loader never goes back. A step still running when the time is up, a step that fails or gives nothing, or the world let go gives the arrival up. The flight starts at `ARRIVE`, and the console says why, once a visit.
 
 ### The flight (part 2: the planet-flying lane’s files)
 
-- `Fly.jsx` hands on the state’s `landing`.
-- `module.js` starts in a phase `'arrive'`: no keys are bound, and there is no crash rule or respawn. The ship is posed from the plan each frame on the wall clock, the camera from the plan where it gives one.
+- `Fly.jsx` hands on the history state’s `arrival` (`'smooth'` or `'crash'`; anything else, or no state, is none) as an `arrival` prop. `props.landing` stays the object it is (`chart`, `start`), and so does everything that reads it. With no state the flight starts as it does today, byte for byte: `online-check --fly`, the flight’s sky and shore shots and the Worlds jobs enter so.
+- `'arrive'` is one of `landing.js`’s phases, not a second variable in the module. The module enters it, and leaves it for `'fly'`, or for `'down'` with `parkAt` for a wreck. The keys (`sync()`), the respawn, the crash rule and the HUD’s offer all read `landing.phase`, so none acts in it: G, R and T can’t fire, and the HUD offers nothing. The ship is posed from the plan each frame on the wall clock, and the camera from the plan where it gives one. `shared.step` runs on, so the room sees the arrival. The module’s own `down` (crashed, waiting to respawn) is not the wreck’s `'down'`.
+- Taking off from a wreck works as from any landing: R, from `'down'`.
 - The touch controls are hidden until the hand-over, then shown at 44 px or more.
 - `landing.js` gains `parkAt(ship)`, to start in `'down'`.
 - The puffs and the furrow are `lib/three/landing.js`’s `drawLandingWith(CLASSIC, { ship: false })`, which draws no ship of its own. Their count follows the tiers already there: `PUFFS` low 90, mid 140, high 200, ultra 240.
 
 ### The crash from the map (part 3)
 
-`sceneLanding.js`’s `generated()` sends a hot entry into a landable body down as a dive, with `why: 'hot'` and its `roughFx`. `route()` carries `landing: 'crash'` in its state.
+`sceneLanding.js`’s `generated()` sends a hot entry into a landable body down as a dive, with `why: 'hot'` and its `roughFx`. `route()` carries `arrival: 'crash'` in its state (`'smooth'` for a calm dive).
 
 ## How it is tested and checked
 
@@ -84,7 +85,7 @@ A step that runs out, fails or gives nothing gives the arrival up. The flight st
   - the skim;
   - calmed motion;
   - the give-up path.
-- **`scripts/fly-arrival-check.mjs` (part 4):** both kinds from the map, on desktop and on both tablets by touch, with:
+- **`scripts/fly-arrival-check.mjs` (part 4):** both kinds, from the map and from a route that sets the state, never by changing the checks that enter with none, on desktop and on both tablets by touch, with:
   - the strike’s ground a real leaf;
   - holes in the ground through the descent at 1024 × 768 in SwiftShader and at desktop size;
   - frame times p50 and p95 during the arrival against level flight, per tier;

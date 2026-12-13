@@ -1,19 +1,24 @@
-// The arrival readied under the page's cover (../module.js's prepare), or given up: every step it
-// waits on (the ground in under the strike and its plough, the plan, the hull) has its own time, and
-// any one that runs out, or fails, gives up the whole arrival. The flight then starts as it always
-// has, at ARRIVE, and the console is told once a visit why. The cover never waits on an arrival
-// longer than its steps' times together.
+// The arrival readied under the page's cover (../module.js's prepare), or given up. Its steps (the
+// ground in under the strike and its plough, the plan, the hull adopted and compiled) share one time
+// between them, WITHIN, not a time each, so the cover never waits on an arrival longer than that. A
+// step that is still running when the time is up, that fails or that gives nothing gives up the whole
+// arrival, and so does the world being let go between steps (`alive`). The flight then starts as it
+// always has, at ARRIVE, and the console is told why once a visit.
 // Pure: the timers are the caller's.
 //
-//   STEP_MS → { ground, plan, hull }: ms at most each step waits
-//   readyArrival(steps, { wait, log }) → Promise<value of the last step | null>
-//     steps: [{ name, run: (got) → value | Promise<value>, ms }], run in order, each handed what the
-//       one before gave; a step that gives null or undefined gives up too
+//   WITHIN → ms: all the steps together wait at most this
+//   readyArrival(steps, { within, wait, log, alive, progress, from, to }) → Promise<value of the last
+//     step | null>
+//     steps: [{ name, run: (got) → value | Promise<value> }], run in order, each handed what the one
+//       before gave
 //     wait(ms) → Promise that settles after ms (setTimeout's, for the page)
-//     log(text): told once, when it gives up
-//   givenUp() → the reason the arrival was last given up, or null (for the checks)
+//     log(text): told once a visit, when it gives up
+//     alive() → whether the world is still wanted, checked between steps (as the module's on())
+//     progress(k, what): told as each step ends, k from `from` to `to` (the loader's share for the
+//       arrival, so it never goes back)
+//   givenUp() → why the arrival was last given up, or null (for the checks)
 
-export const STEP_MS = { ground: 4000, plan: 1500, hull: 3000 };
+export const WITHIN = 4000;
 
 const TIMED_OUT = Symbol('timed out');
 let said = false;
@@ -28,26 +33,38 @@ export const forgetGivenUp = () => {
 
 const waitFor = (ms) => new Promise((done) => setTimeout(done, ms));
 
-export async function readyArrival(steps, { wait = waitFor, log = (t) => console.info(t) } = {}) {
+export async function readyArrival(steps, { within = WITHIN, wait = waitFor, log = (t) => console.info(t), alive = () => true, progress = null, from = 0, to = 1 } = {}) {
+  // (one time for all of them: each step races what is left of it)
+  let over = false;
+  const out = wait(within).then(() => {
+    over = true;
+    return TIMED_OUT;
+  });
+  const give = (reason) => {
+    why = reason;
+    if (!said) {
+      said = true;
+      log(`The arrival was skipped: ${reason}. The flight starts as it always has.`);
+    }
+    return null;
+  };
   let got = null;
-  for (const step of steps) {
-    let out;
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (!alive()) return give('the world was let go');
+    if (over) return give(`the arrival took over ${within} ms, at ${step.name}`);
+    let r;
     try {
-      out = await Promise.race([Promise.resolve().then(() => step.run(got)), wait(step.ms).then(() => TIMED_OUT)]);
+      r = await Promise.race([Promise.resolve().then(() => step.run(got)), out]);
     } catch (e) {
-      out = { failed: e };
+      return give(`${step.name} failed: ${e?.message ?? e}`);
     }
-    const reason = out === TIMED_OUT ? `${step.name} took over ${step.ms} ms` : out?.failed ? `${step.name} failed: ${out.failed?.message ?? out.failed}` : out == null ? `${step.name} gave nothing` : null;
-    if (reason) {
-      why = reason;
-      if (!said) {
-        said = true;
-        log(`The arrival was skipped: ${reason}. The flight starts as it always has.`);
-      }
-      return null;
-    }
-    got = out;
+    if (r === TIMED_OUT) return give(`the arrival took over ${within} ms, at ${step.name}`);
+    if (r == null) return give(`${step.name} gave nothing`);
+    got = r;
+    progress?.(from + ((to - from) * (i + 1)) / steps.length, step.name);
   }
+  if (!alive()) return give('the world was let go');
   why = null;
   return got;
 }

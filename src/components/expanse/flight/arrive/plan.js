@@ -27,7 +27,8 @@
 //   crashWorld({ start, yaw }, groundAt, rnd, { water, scale, view }) → { hit, facing, world } | null:
 //     makeLanding's world, its strike, and the rest's heading the camera's last view is set behind
 //   arrivalOf({ outcome, landing, spec, groundAt, water, scale, view, reduced }) → null (none: the
-//     flight starts as it always has, at ARRIVE), or {
+//     flight starts as it always has, at ARRIVE; `outcome` the page's `arrival` prop, 'smooth' or
+//     'crash', and `landing` the flight's own, lib/land/flight/arrival.js's landingOf), or {
 //     kind: 'smooth' | 'skim' | 'crash', T (s), still (s: the crash at rest; any input hands over from
 //     here), at(t) → { ship, camera: { at, look, fov } | null (the flight's own chase), beat },
 //     end: { phase: 'fly' | 'down', ship }, landing (makeLanding's, for the puffs), plan, hit }
