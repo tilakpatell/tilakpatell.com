@@ -6,7 +6,8 @@ import Thumb from './Thumb';
 // the rank's bar to the next, and what the day opened, in pictures; and
 // what the pass added (../pass.js): the best streak, the regulars served
 // their usual, the specials sent out.
-export default function Summary({ s, act, pic }) {
+// (`shelf`: the shop, ./Shop.jsx, laid in under the tiles before the buttons)
+export default function Summary({ s, act, pic, shelf = null }) {
   const stars = Math.round(s.stars * 2) / 2;
   const from = RANKS[s.rank].points;
   const to = s.next;
@@ -72,6 +73,7 @@ export default function Summary({ s, act, pic }) {
           ))}
         </div>
       )}
+      {shelf}
       <div className="tf-controls">
         <button type="button" className="tf-btn tf-next" onClick={() => (act('summary'), act('manager'))}>
           Day {s.day + 1} <RiArrowRightLine aria-hidden="true" />
