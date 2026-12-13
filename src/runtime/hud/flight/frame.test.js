@@ -154,3 +154,12 @@ describe('the missile lock’s ring', () => {
     expect([0.1, 0.3, 0.62, 0.99].map((k) => fill({ lock: LOCK, missile: acquiring(k), reduced: true }).lock.acq)).toEqual([0, 0.25, 0.5, 0.75]);
   });
 });
+
+describe('a missile on you', () => {
+  it('marks the nearest where it is, with its range; none with none, or with the HUD off', () => {
+    const inc = { at: P(700, 400, 30), dist: 12.5 };
+    expect(fill({ incoming: inc }).incoming).toMatchObject({ on: true, x: 700, y: 400, z: 30, dist: 12.5 });
+    expect(fill({ incoming: null }).incoming.on).toBe(false);
+    expect(fill({ incoming: inc, on: false }).incoming.on).toBe(false);
+  });
+});

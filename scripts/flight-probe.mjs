@@ -30,6 +30,10 @@
 //                 torpedo fired then homes on it and takes it; a second swung off the nose, the lock breaks, and a
 //                 round fired flies straight (lane 2, slice 5)
 //   galaxy-missile the same in the galaxy
+//   incoming      a missile boat after you: once its missile is away, the warning shows, with what to do, and the
+//                 missile's mark or its arrow; the ship then out of its sight (behind it), it is shaken off past its
+//                 grace, out of the hunters' incoming, and the warning clears (lane 2, slice 6)
+//   galaxy-incoming the same in the galaxy
 //
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many
 // FAILs. A Chromium: CHROMIUM (CHROME for the galaxy's), else the
@@ -49,7 +53,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'incoming', 'galaxy-incoming'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -650,7 +654,67 @@ async function missile(page, galaxy = false) {
   say(swung.homes === null, `${map}and a round fired then flies straight (${swung.homes === undefined ? 'none fired' : (swung.homes ?? 'straight')})`);
 }
 
-const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile';
+// A missile on you (lane 2, slice 6): a missile boat's missile away after you, the warning and its mark; then the
+// ship put behind the missile, out of its sight, it is shaken off past its grace and the warning clears
+async function incoming(page, galaxy = false) {
+  const map = galaxy ? 'the galaxy: ' : '';
+  const name = galaxy ? 'galaxy-incoming' : 'incoming';
+  const away = await page.evaluate(async (galaxy) => {
+    const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
+    const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
+    const warn = () => {
+      const w = document.querySelector('.universe-warn');
+      const m = document.querySelector('.universe-incoming');
+      return { warn: Boolean(w?.hasAttribute('data-on')), words: w?.textContent ?? '', mark: Boolean(m?.hasAttribute('data-on')), off: Boolean(m?.hasAttribute('data-off')) };
+    };
+    window.__inc = { d, frame, warn };
+    if (galaxy) d.pin({});
+    else await window.__universe().pose('far-rim');
+    d.state.ship = { ...d.state.ship, speed: 0 };
+    if (d.throttleSet) d.throttleSet.set = 0;
+    d.state.shield = 100;
+    d.hunters.clear();
+    d.hunters.pack('empire', d.state.ship, { size: 1, ace: false, kinds: ['missileboat'], more: 0 });
+    let m = null;
+    for (let i = 0; i < 900 && !m; i++) {
+      d.state.shield = 100; // (kept up: the check is the warning, not the fight)
+      await frame();
+      m = d.hunters.incoming[0] ?? null;
+    }
+    if (!m) return { skipped: 'no missile came' };
+    window.__inc.m = m;
+    for (let i = 0; i < 3; i++) await frame();
+    return { ...warn(), live: d.hunters.incoming.includes(m) };
+  }, galaxy);
+  if (away.skipped) return say(false, `${map}a missile on you (${away.skipped})`);
+  await shoot(page, `${name}-warn`);
+  say(away.warn && /missile/i.test(away.words) && /boost away/i.test(away.words), `${map}a missile away after you: the warning shows, and what to do (“${away.words.trim()}”)`);
+  say(away.mark, `${map}and its mark, ${away.off ? 'an arrow at the edge' : 'where it is'}`);
+  const thrown = await page.evaluate(async () => {
+    const { d, frame, warn, m } = window.__inc;
+    let n = 0;
+    // (the ship put behind the missile, each frame, out of all it can see: as a hard break across it does)
+    for (; n < 240 && m.seek; n++) {
+      const sp = Math.hypot(m.vx, m.vy, m.vz) || 1;
+      d.state.ship = { ...d.state.ship, x: m.x - (m.vx / sp) * 8, y: m.y - (m.vy / sp) * 8, z: m.z - (m.vz / sp) * 8, speed: 0 };
+      d.state.shield = 100;
+      await frame();
+    }
+    for (let i = 0; i < 3; i++) await frame();
+    const after = { seek: m.seek, listed: d.hunters.incoming.includes(m), left: d.hunters.incoming.length, frames: n, ...warn() };
+    // (and the pack gone, its missiles with it: nothing on you, the warning down)
+    d.hunters.clear();
+    for (let i = 0; i < 3; i++) await frame();
+    const w = warn();
+    return { ...after, gone: { left: d.hunters.incoming.length, warn: w.warn, mark: w.mark } };
+  });
+  await shoot(page, `${name}-shaken`);
+  say(thrown.seek === 0 && !thrown.listed, `${map}out of its sight past its grace, the missile has lost you (${thrown.frames} frames; seeker ${thrown.seek ? 'still on' : 'off'})`);
+  say(thrown.left > 0 || (!thrown.warn && !thrown.mark), `${map}and with no other on you the warning clears (${thrown.warn ? 'still shown' : 'gone'}${thrown.left ? `; ${thrown.left} other on you` : ''})`);
+  say(thrown.gone.left === 0 && !thrown.gone.warn && !thrown.gone.mark, `${map}the pack gone, its missiles with it: the warning and the mark clear (${thrown.gone.warn || thrown.gone.mark ? 'still shown' : 'gone'})`);
+}
+
+const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile' || scenario === 'galaxy-incoming';
 const { browser, page, errors } = galaxy ? await openGalaxy() : await openUniverse();
 try {
   if (scenario === 'order') await order(page);
@@ -660,6 +724,8 @@ try {
   if (scenario === 'galaxy-sides') await sides(page, true);
   if (scenario === 'missile') await missile(page);
   if (scenario === 'galaxy-missile') await missile(page, true);
+  if (scenario === 'incoming') await incoming(page);
+  if (scenario === 'galaxy-incoming') await incoming(page, true);
   if (scenario === 'crash') await crash(page);
   if (scenario === 'galaxy-bolt') await galaxyBolt(page);
   if (scenario === 'unique-pilots') await uniquePilots(page);

@@ -107,11 +107,12 @@ import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
-import { lockSound, missileLockSound, shieldSound, shipEngine } from '../universe/sounds';
+import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
+import { INCOMING, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
@@ -143,7 +144,7 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -507,10 +508,14 @@ export async function create(canvas, ctx) {
   if (hunters) hunters.difficulty = diff;
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
+  // what a hunter's shot does to you, as on the universe map (its struck.js, lane 2's slice 6): the bucket, the mark on
+  // your plating, the shake, the ion hold, who hit you; the laser was a bare hurt here before
+  const struck = createStruck({ parent: scene, flashes, reduced, state, hurt: (n) => hurt(n), note: (text) => emit({ type: 'note', text }) });
   // the ordnance line's missile lock (lib/combat/flight/ordnance.js): gathered on the guns' lock while the heavy line
   // is in hand, a round homing on a full one only; its tone's beat
   state.missile = createMissileLock();
   const missileTone = { next: 0 };
+  const warnMem = { next: 0 }; // (a missile on you: the warning's beat)
   const LOCK_QUIET = { beep: 0, held: false };
   const foeBuf = [];
   const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
@@ -764,6 +769,7 @@ export async function create(canvas, ctx) {
     }
     if (state.model) {
       exhaust.mount(null, null);
+      struck.clear(state.model.pivot); // (the marks on it go with it, before its tree is disposed of: their plate and paint are the marks' own)
       scene.remove(state.model.group);
       state.model.dispose();
       disposeTree(state.model.group);
@@ -2000,6 +2006,7 @@ export async function create(canvas, ctx) {
     input.surge = pickups.mods().boost; // (Overcharge: the boost and the pull-up both, ×1.35, on top of what's fitted, whoever's flying)
     if (state.keys.fire || state.fireBtn || state.pad?.fire) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
+    if (struck.ionHeld()) input.boost = false; // (an ion hit: no boost, and the pulse drive held down, till it wears off)
     if (input.boost && input.throttle > 0 && !state.auto) {
       const f = forward(state.ship.heading);
       input.overdrive = state.space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, [f[0], 0, f[1]]);
@@ -2007,7 +2014,7 @@ export async function create(canvas, ctx) {
     // (under the Interdictor's hold, or a battle's gravity wells still up, the sublight drive stays shut: the boost is the boost)
     const before = state.ship;
     solidsNow = solidsWith(state.space.solids, moving);
-    const { ship: stepped, events } = step(state.ship, state.held || war?.interdicted ? { ...input, interdicted: true } : input, dt * state.catchUp, solidsNow, state.space); // (the wall clock's time on a slow device: handling.js)
+    const { ship: stepped, events } = step(state.ship, state.held || war?.interdicted || struck.ionHeld() ? { ...input, interdicted: true } : input, dt * state.catchUp, solidsNow, state.space); // (the wall clock's time on a slow device: handling.js)
     if (state.point) state.point = pointStep(state.point, stepped, dt * state.catchUp); // (a drag's aim, less what it turned)
     let ship = powers.afterStep(stepped, dt); // (Han's corkscrew: its sidestep)
     // the tractor beam (Alderaan's Death Star): drawn in, and harder the nearer
@@ -2167,6 +2174,11 @@ export async function create(canvas, ctx) {
     stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
     state.missile.flew = true;
     missileLockSound(toneStep(state.missile, missileTone, dt), !state.shown || document.hidden || state.view === 'map');
+    // a missile on you (lane 2, slice 6; lib/combat/flight/incoming.js): the nearest, for the HUD's mark and its warning,
+    // and the warning's beat, quicker as it closes
+    state.incoming = nearestOf(hunters?.incoming, ship);
+    const warnHz = warnStep(warnMem, state.incoming ? state.incoming.dist : null, dt);
+    if (warnHz && state.shown && !document.hidden) missileWarnSound(warnHz);
     sight.lean(state.bias, ship, dt, reduced);
 
     shipToModel(dt, t, input);
@@ -2195,7 +2207,8 @@ export async function create(canvas, ctx) {
       // (ace: the kind of the faction's ace, when it came along, for its own line)
       const ace = FACTIONS[e.faction]?.ace;
       if (!e.prey) emit({ type: 'hunted', faction: e.faction, ace: ace && e.kinds.includes(ace) ? ace : null });
-    } else if (e.type === 'laser') hurt(e.damage * diff().damage);
+    } else if (e.type === 'laser') struck.laser(e, diff().damage);
+    else if (e.type === 'shaken') emit({ type: 'note', text: INCOMING.shaken }); // (a missile thrown off by a hard turn: lib/combat/flight/incoming.js)
     else if (e.type === 'shot') emit(e);
     else if (e.type === 'escaped' || e.type === 'cleared') {
       // (the last of them rammed down: the crew's ram line for it)
@@ -2261,7 +2274,7 @@ export async function create(canvas, ctx) {
       if (hunters) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, powers.shipFor(live), draw)) onHunters(e);
       // the escort's shots, put on the hunters after you
       if (wingmen && (wingmen.active || live)) {
-        const r = wingmen.update(fightStep.each, t, live, live ? hunters.targets.filter((o) => !o.prey) : [], {}, draw);
+        const r = wingmen.update(fightStep.each, t, live, live ? hunters.targets.filter((o) => !o.prey) : [], { grudge: state.hitBy ?? null }, draw); // (the wing goes for the one that hit you last, as the map's: struck.js)
         for (const h of r.hits) {
           const got = hunters.damage(h.id, h.damage);
           if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
@@ -2429,7 +2442,7 @@ export async function create(canvas, ctx) {
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
   const flightHud = createFlightHud({ distText });
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
   // its `at` moved with the ship each frame. "· J" only where there's a key to press.
@@ -2469,6 +2482,7 @@ export async function create(canvas, ctx) {
     v.lead = state.lead;
     v.life = sightIn.life;
     v.missile = state.missile;
+    v.incoming = state.incoming ?? null;
     v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunters, the war's, a pilot whose shots have been landing)
     v.cands = sight.cands;
@@ -2624,9 +2638,12 @@ export async function create(canvas, ctx) {
     else if (flying() && !props.frozen) moving = fly(dt, t);
     // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
     if (state.missile.flew) state.missile.flew = false;
-    else if (state.missile.state !== 'none') {
-      stepMissileLock(state.missile, null, 0);
-      missileLockSound(LOCK_QUIET, true);
+    else {
+      state.incoming = null; // (and no missile's warning)
+      if (state.missile.state !== 'none') {
+        stepMissileLock(state.missile, null, 0);
+        missileLockSound(LOCK_QUIET, true);
+      }
     }
     if (!flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying()) follow(dt);
@@ -2754,6 +2771,7 @@ export async function create(canvas, ctx) {
     models.update(t);
     bolts.update(dt);
     flashes.update(dt);
+    struck.update(dt);
     speedFx.update(dt, speedFeel.look, { shown: flying() && !state.jump, velocity: travelVelocity, space: scene, camera }); // (none through a jump: the site's own is over it; poured toward where it's going)
     // (both, every frame: a portal's way in is the one and its way out the other, playing at once)
     const crashBusy = crashFx.update(dt, camera);
@@ -3455,6 +3473,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       holo.dispose();
+      struck.dispose();
       missileLockSound(LOCK_QUIET, true);
       disposed = true;
       unsetJumpShip();

@@ -71,6 +71,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       lockName: q('.universe-lock-name'),
       lockDist: q('.universe-lock-dist'),
       lead: q('.universe-lead'),
+      incoming: q('.universe-incoming'),
+      incomingDist: q('.universe-incoming-dist'),
+      warn: q('.universe-warn'),
       nav: q('.universe-nav'),
       navName: q('.universe-nav-name'),
       navDist: q('.universe-nav-dist'),
@@ -222,6 +225,16 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         }
       }
     }
+    // a missile on you (lane 2, slice 6): its mark, or an arrow at the edge, and the warning with what to do about it
+    const inc = f.incoming;
+    if (e.incoming) {
+      flag(e.incoming, 'data-on', inc.on);
+      if (inc.on) {
+        mark(e.incoming, inc, f.rect, false);
+        dist(e.incomingDist, inc);
+      }
+    }
+    if (e.warn) flag(e.warn, 'data-on', inc.on);
     if (f.threats) {
       for (let i = 0; i < e.threats.length; i++) {
         const on = i < f.threats.n;

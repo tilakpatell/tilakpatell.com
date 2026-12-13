@@ -265,6 +265,45 @@
 :where(.universe-hud) .universe-lock[data-tough] .universe-lock-hp { display: block; }
 .universe-hud > span[data-off] .universe-lock-hp { top: calc(50% + 41px); }
 /* one coming at you, off the screen: a red arrow at the edge, pulsing */
+/* a missile on you (lane 2, slice 6): a diamond where it is, pulsing, its range under it; off the screen, the arrow at
+   the edge the way it's coming from. And the warning, under the reticle, with what to do about it now */
+:where(.universe-hud) .universe-incoming { color: #ff3b2f; }
+:where(.universe-hud) .universe-incoming:not([data-off])::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  rotate: 45deg;
+  filter: drop-shadow(0 0 4px rgb(255 59 47 / 0.7));
+}
+:where(.universe-hud) .universe-incoming[data-on] { animation: universe-threat 0.5s ease-in-out infinite; }
+:where(.universe-hud) .universe-incoming-dist {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  translate: -50% 0;
+  font-size: var(--hud-fs-label);
+  white-space: nowrap;
+}
+.universe-hud > span[data-off] .universe-incoming-dist { top: calc(50% + 14px); }
+.universe-hud > span.universe-warn {
+  left: 50%;
+  top: calc(50% + 64px);
+  translate: -50% 0;
+  padding: 4px 10px;
+  border: 1px solid rgb(255 59 47 / 0.7);
+  border-radius: 3px;
+  background: rgb(40 6 4 / 0.78);
+  color: #ffd2cc;
+  font-size: var(--hud-fs-label);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  will-change: auto;
+}
+.universe-hud > span.universe-warn b { color: #ff5a4e; text-transform: uppercase; letter-spacing: 0.12em; }
 :where(.universe-hud) .universe-threat { color: var(--hot); }
 :where(.universe-hud) .universe-threat[data-on] { animation: universe-threat 0.9s ease-in-out infinite; }
 @keyframes universe-threat { 50% { opacity: 0.45; } }
@@ -285,6 +324,7 @@
   :where(.universe-hud) .universe-reticle[data-crit],
   :where(.universe-hud) .universe-lock[data-on] > i { animation: none; }
   :where(.universe-hud) .universe-threat[data-on] { animation: none; }
+  :where(.universe-hud) .universe-incoming[data-on] { animation: none; }
   .universe-hud > span { transition: none; }
 }
 

@@ -271,6 +271,9 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     get targets() {
       return hunt.targets;
     },
+    get incoming() {
+      return hunt.incoming; // (the missiles after you: lib/combat/flight/incoming.js)
+    },
     get active() {
       return hunt.active;
     },
