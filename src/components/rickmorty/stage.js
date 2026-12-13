@@ -235,6 +235,7 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
   let made = null;
   const want = () => ({ w: size.w, h: size.h, r: ratio * k });
   const fitBuffers = () => {
+    if (soft) return false; // this stage draws directly into the runtime’s canvas
     const n = want();
     if (made && n.w === made.w && n.h === made.h && n.r === made.r) return false;
     made = n;
@@ -383,7 +384,7 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
     // drawing between frames), and back
     hold,
     giveBack,
-    ratio: full,
+    get ratio() { return soft ? (rt.gfx.ratio ?? full) : full; },
     get size() {
       return size;
     },

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { onPadInUse, padInUse } from '../../../lib/padInUse';
 import { useReducedMotion } from '../../../lib/hooks';
 import { WorldHost, useWorld } from '../../../runtime';
 import { TouchButton } from '../../../runtime/hud';
 import { Prompt } from '../../../runtime/hud';
 import SocialChoices from './SocialChoices';
-import surfaceModule from './module';
+import { surfaceFor } from './module';
 import { heroById, heroSpec } from '../heroes';
 import { ABILITIES, abilitiesOf, kindOf } from './abilityRules';
 import LoadingVeil from '../../worlds/LoadingVeil';
@@ -39,7 +40,8 @@ const touchWord = (id) => TOUCH[id] ?? TOUCH[kindOf(id)] ?? ABILITIES[id].name;
 // labels }, the right thumb's sets and words in place of ./thumbs.js's (ids
 // of the scene's presses), and `talkAt`, a ref the scene writes where who's
 // talking stands on the screen ({ x, y } in the canvas's pixels, or null).
-export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, padBlocked = false, fight = false, buttons = null, talkAt = null }) {
+export default function SurfaceView({ landingShip = null, landed = false, arrivalPlaying = false, system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, padBlocked = false, fight = false, buttons = null, talkAt = null }) {
+  const surfaceModule = surfaceFor(site);
   const saber = Boolean(hero && heroById(hero.id)?.weapon === 'saber');
   // (the hero's own two abilities, on the buttons: abilityRules.js)
   const powers = abilitiesOf(hero ? heroSpec(hero) : null);
@@ -75,7 +77,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
   // mission is another world, made again)
   const { host, on, meant, rt, progress } = useWorld(surfaceModule, {
     // (`finds`: what's been found out in the free roam, finds.js; `far`: a ref the compass writes how far what you're on is into)
-    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen, padBlocked, talkAt },
+    props: { landingShip, landed, system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen, padBlocked, talkAt },
     // (another of the world's maps, a district, is another world, made again)
     rebuild: `${missionSpec?.id ?? mission ?? 'explore'}${site?.district ? `@${site.district}` : ''}`,
     onEvent: (e) => {
@@ -123,7 +125,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [on, rt]);
+  }, [on, rt, surfaceModule]);
 
   // the stick: where the thumb is from where it came down
   const stick = useRef({ id: null, x: 0, y: 0 });
@@ -174,7 +176,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
     lookAt.current.clear();
     (rt?.current?.module === surfaceModule ? rt.current.world.scene : null)?.input?.stick(0, 0);
     setHeld(0);
-  }, [socialPanel, rt]);
+  }, [socialPanel, rt, surfaceModule]);
   const press = (name) => (e) => {
     e.preventDefault();
     view.current?.input?.press(name);
@@ -226,9 +228,13 @@ export default function SurfaceView({ system = null, site = null, mission = null
 
   return (
     <WorldHost world={{ host }} className="surface-map">
+      {arrivalPlaying && patience.onSkip && createPortal(
+        <button type="button" className="btn surface-arrival-skip" onClick={patience.onSkip}>Go in anyway</button>,
+        document.body,
+      )}
       {meant ? (
         // (until it's drawing: on a flown landing it's up before the page is, so this is a direct visit's)
-        <LoadingVeil shown={!on} progress={progress.value} step={progress.step} title="Coming down through the atmosphere" waiting={patience.waiting} onSkip={patience.onSkip} line={film ? tip : ''} backdrop={film ? <Film film={film} className="surface-veil-film" /> : null} />
+        <LoadingVeil shown={!on && !arrivalPlaying} progress={progress.value} step={progress.step} title="Coming down through the atmosphere" waiting={patience.waiting} onSkip={patience.onSkip} line={film ? tip : ''} backdrop={film ? <Film film={film} className="surface-veil-film" /> : null} />
       ) : (
         <p className="surface-loading" role="status">
           Landing needs 3D, and this browser has it turned off.

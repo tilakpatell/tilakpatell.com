@@ -16,4 +16,8 @@ export const homeLink = (planet) => (planet ? { to: '/c-137', label: HOME, state
 export const arriveAt = (state) => (state?.arrive === 'garage' ? { area: 'garage', ...GARAGE_BACK } : null);
 
 // (the map says so in the router's state, Universe.jsx; anywhere else is C-137)
-export const citadelOut = (state) => (state?.from === 'universe' ? { to: '/universe/citadel', state: undefined, label: 'Back to space' } : { to: '/c-137', state: HOME_STATE, label: 'Back to C-137' });
+export function citadelOut(state) {
+  if (state?.from === 'curve') return { to: '/curve?at=citadel', state: undefined, label: 'Back to the Curve' };
+  if (state?.from === 'universe') return { to: '/universe/citadel', state: undefined, label: 'Back to space' };
+  return { to: '/c-137', state: HOME_STATE, label: 'Back to C-137' };
+}

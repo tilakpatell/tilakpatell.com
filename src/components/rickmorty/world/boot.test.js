@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOT_AREA, KEEP_ON_TABLET, NEAR_DOOR, STREET_MODELS, bootModels, doorsNear, keepPlaces, toFree } from './boot';
+import { BOOT_AREA, KEEP_ON_TABLET, NEAR_DOOR, STREET_MODELS, modelsForArea, softwareMoonRatio, doorsNear, keepPlaces, toFree } from './boot';
 
 const links = [
   { id: 'a', area: 'street', x: 0, z: 0, r: 1.6, to: 'house' },
@@ -11,8 +11,22 @@ const links = [
 describe('boot', () => {
   it('starts on the street, waiting only for the models the street draws', () => {
     expect(BOOT_AREA).toBe('street');
-    expect(bootModels(['smith-house', 'school', 'arcade', 'roy-cabinet', 'shoneys', 'limo', 'fedship'])).toEqual(['smith-house', 'school', 'shoneys', 'limo', 'fedship']);
+    expect(modelsForArea('street')).toEqual(['smith-house', 'school', 'shoneys', 'limo', 'fedship']);
     for (const n of STREET_MODELS) expect(['smith-house', 'school', 'shoneys', 'limo', 'fedship']).toContain(n);
+  });
+
+  it('keeps Earth props off a direct moon landing and loads each cabinet in its own room', () => {
+    expect(modelsForArea('birdworld')).toEqual([]);
+    expect(modelsForArea('garage')).toEqual([]);
+    expect(modelsForArea('annex')).toEqual(['arcade']);
+    expect(modelsForArea('arcade')).toEqual(['roy-cabinet']);
+  });
+
+  it('caps the walk canvas only for a low-tier moon landing on software graphics', () => {
+    expect(softwareMoonRatio('pluto', { tier: 'low', why: ['software'] })).toBe(0.7);
+    expect(softwareMoonRatio(null, { tier: 'low', why: ['software'] })).toBeUndefined();
+    expect(softwareMoonRatio('pluto', { tier: 'low', why: ['memory'] })).toBeUndefined();
+    expect(softwareMoonRatio('pluto', { tier: 'high', why: ['software'] })).toBeUndefined();
   });
 
   it('fetches the room behind a door once Morty is within a few metres of its ring', () => {

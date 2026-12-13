@@ -32,7 +32,7 @@ Left by the pass of 2026-12-12 ([the decision](../decisions/2026-12-12-a-glow-is
 - Not seen on a real chip: Albuquerque’s six pooled street lights, the Red Book’s three, the towns’ softer bloom from 1; Hogwarts’ multiplying pools (bank 2.4, station 1.6) at 13:00 and at night; Earth’s sun at ×1.
 - Not seen in a browser: the Death Star’s, the 64’s and Cybertron’s bloom from 1 and their lifted emitters (the 64 outdoors under its sun, the trench’s boom and torpedo blasts, the beacon at 40 m, Cybertron’s base under decay-2 strips).
 - Lights made per room: Hogwarts’ rooms (a fixed pool for rooms and grounds). Not seen: Dickansh’s party lights and Cybertron’s hero light at decay 2. Doom’s summit light, at decay 2 for 80 m, is dimmer from the far plain: look at it.
-- Flat round windows in the Shire (`shire/build.js`, `props.js`); metals with no environment (the Shire, Hogsmeade’s iron).
+- Flat round windows in the Shire (`shire/build.js`, `props.js`); metals with no environment (the Shire’s: `lib/three/light/wornEnv.js`’s `openScene` is the way).
 
 ### Albuquerque
 
@@ -83,7 +83,7 @@ Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was f
 
 ### Middle-earth
 
-- The Red Book in Bag End (`docs/superpowers/specs/2026-12-13-the-red-book-in-bag-end-design.md`): lane 4 (`/middle-earth` opening at Bilbo’s desk in Hobbiton, and the links that open the Red Book’s page sent there instead) is next. Reading in Bag End has the book, its pop-ups, toys, finds and music; the study page’s Palantír, the Ring held up and worn (the moon-letters and finds need its vision) and the night through the window with Gandalf and the Valar are not yet at Hobbiton’s desk. Bag End’s parlour fire is sprites; the Shire’s particle fire (`src/components/middleearth/nodes/shire/fx.js`) drew a livelier one before the room had a scene of its own, and could be lent to the room.
+- The Red Book in Bag End (`docs/superpowers/specs/2026-12-13-the-red-book-in-bag-end-design.md`): its four lanes landed. Reading in Bag End has the book, its pop-ups, toys, finds and music; the study page’s Palantír, the Ring held up and worn (the moon-letters and finds need its vision) and the night through the window with Gandalf and the Valar are not yet at Hobbiton’s desk, so the study page stays at `/middle-earth/study` (and the Road ends there) until they are; then it can go. Bag End’s parlour fire is sprites; the Shire’s particle fire (`src/components/middleearth/nodes/shire/fx.js`) drew a livelier one before the room had a scene of its own, and could be lent to the room.
 - Shots of every walkable world now the side games are in, then dress what looks bare.
 - The Road’s veil (`styles/lazy/road.css`’s `.road-veil`) and the Red Book’s (`middleearth/veil.css`’s `.me-veil`) are two dresses of one candlelit look: the Road could take `.me-veil` and drop its own.
 - What the warm-up before the first frame costs on a real GPU is not measured (the record: “Middle-earth and Hogwarts open drawn”). In software GL it puts the Red Book on at 11.6 s where it was 5.8, and Hogwarts at 12.8 where it was 5.3, for nothing held back after; on the owner’s desktop the runtime’s `'prepare'` events time each step, and if the shaders’ share is long the stages could warm in pieces.
