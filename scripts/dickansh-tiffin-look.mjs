@@ -10,7 +10,7 @@
 // the mean lightness of each frame and the biggest jump between two.
 //
 //   node scripts/dickansh-tiffin-look.mjs [--tiers low,mid,high] [--size 1280x720]
-//     [--spots across,step,doors,glass,mansion,hall,kitchen] [--walk] [--calm] [--shots <dir>] [--out <file.json>]
+//     [--spots across,step,doors,glass,mansion,hall,kitchen] [--walk] [--swing] [--calm] [--shots <dir>] [--out <file.json>]
 //
 // For each spot: `still`, the mean change in a pixel's lightness (0 to 255)
 // over six frames of one instant against the first, `pops` the share of
@@ -24,6 +24,13 @@
 // or flipped, a map of where. It seals
 // the same made-up museum as scripts/dickansh-cost.mjs and puts the owner's
 // sealed.json back. Software GL: pictures and counts, not frame times.
+//
+// With --swing: from the step, the front doors shut, you walk up to them out
+// of your own eyes and the frame is drawn every 1/30 s for 1.6 s as they open:
+// `flips` in each 0.4 s of it (a leaf still creeping to its stop crawls its
+// stiles across the pixels, up and back), and `rest`, the seconds until the
+// leaves last moved. A measure at the doors with the leaves at rest is the
+// spots' `doors`; this one is the swing's own.
 
 import { chromium } from 'playwright-core';
 import { spawn, spawnSync } from 'node:child_process';
@@ -42,6 +49,7 @@ const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const shots = opt('shots', null);
 const out = opt('out', null);
 const walkThrough = args.includes('--walk');
+const swing = args.includes('--swing');
 const calm = args.includes('--calm'); // (the party's no-flashing switch on: its beat no longer kicks the glow)
 const PORT = 5197;
 let base = process.env.BASE;
@@ -238,6 +246,52 @@ const WALK = async ({ secs, ms, T0 }) => {
   return { rows, jump };
 };
 
+// in the page: the doors opening as you come up to them, a frame each 1/30 s; flips a window of `win`
+// frames, and when the leaves last moved
+const SWING = async ({ T, frames, win }) => {
+  const v = window.__dickansh;
+  const canvas = document.querySelector('canvas.scene-canvas') ?? document.querySelector('canvas');
+  const w = canvas.width;
+  const h = canvas.height;
+  const c2 = document.createElement('canvas');
+  c2.width = w;
+  c2.height = h;
+  const g = c2.getContext('2d', { willReadFrequently: true });
+  const leaves = [];
+  v.scene.traverse((o) => o.isInstancedMesh && o.name === 'tiffin-door' && leaves.push(o));
+  const pose = () => leaves.map((o) => Array.from(o.instanceMatrix.array).join(',')).join('|');
+  let was = pose();
+  let rest = 0;
+  const L = [null, null];
+  const flips = [];
+  let flip = new Uint8Array(w * h);
+  for (let k = 0; k < frames; k++) {
+    v.step(1000 / 30, T + (k * 1000) / 30);
+    const now = pose();
+    if (now !== was) rest = ((k + 1) * 1) / 30;
+    was = now;
+    g.clearRect(0, 0, w, h);
+    g.drawImage(canvas, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    const cur = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) cur[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+    if (L[0] && L[1] && k % win !== 0 && k % win !== 1)
+      for (let i = 0; i < cur.length; i++) {
+        const a1 = L[1][i] - L[0][i];
+        const a2 = cur[i] - L[1][i];
+        if (Math.abs(a1) > 25.5 && Math.abs(a2) > 25.5 && Math.sign(a1) !== Math.sign(a2)) flip[i] = 1;
+      }
+    [L[0], L[1]] = [L[1], cur];
+    if ((k + 1) % win === 0) {
+      let n = 0;
+      for (let i = 0; i < flip.length; i++) n += flip[i];
+      flips.push(+((n / flip.length) * 100).toFixed(3));
+      flip = new Uint8Array(w * h);
+    }
+  }
+  return { flips, rest: +rest.toFixed(2), leaves: leaves.length };
+};
+
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ uncapped: true }) });
 if (shots) mkdirSync(shots, { recursive: true });
 const results = {};
@@ -316,6 +370,24 @@ try {
       delete r.flipMap;
       (results[tier] ??= {})[id] = r;
       console.log(`  ${id.padEnd(8)} still ${String(r.still).padStart(7)}  pops ${String(r.pops).padStart(7)}%  where ${JSON.stringify(r.where)}  flips ${String(r.flips).padStart(7)}%  at ${JSON.stringify(r.flipsAt)}`);
+    }
+    if (swing) {
+      // (from the step, the doors let shut, then up to them out of your own eyes)
+      if (first) first = await d(() => window.__dickansh.party.first());
+      await d(() => window.__dickansh.party.walk(true, { x: 19.6, z: 78, yaw: -Math.PI / 2 }));
+      await settle(3000);
+      await d(() => {
+        const v = window.__dickansh;
+        for (let k = 0; k < 120; k++) v.render(1000 / 30, 700000 + (k * 1000) / 30);
+      });
+      if (!first) first = await d(() => window.__dickansh.party.first());
+      // (the loop's own frames stopped, so the swing starts on the first frame drawn)
+      await d(() => window.__dickansh.manual(true));
+      await d((at) => window.__dickansh.party.walk(true, at), { x: SPOTS.doors.x, z: SPOTS.doors.z, yaw: SPOTS.doors.yaw });
+      const r = await d(SWING, { T: 705000, frames: 48, win: 12 });
+      await d(() => window.__dickansh.manual(false));
+      (results[tier] ??= {}).swing = r;
+      console.log(`  swing    flips each 0.4 s ${JSON.stringify(r.flips)}%  the leaves last moved at ${r.rest} s`);
     }
     if (first) await d(() => window.__dickansh.party.first());
     if (walkThrough) {

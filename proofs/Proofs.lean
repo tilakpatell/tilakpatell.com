@@ -29,6 +29,7 @@ public import Proofs.CurveChart
 public import Proofs.CurveTraffic
 public import Proofs.DayEvents
 public import Proofs.Doors
+public import Proofs.DoorStop
 public import Proofs.Errands
 public import Proofs.PortalShot
 public import Proofs.NavMap
