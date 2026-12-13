@@ -118,7 +118,7 @@ export function rgbOf(hex) {
 }
 
 const asStation = (s) => (typeof s === 'string' ? stationOf(s) : s);
-const boxOf = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2, h: r.h });
+const boxOf = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2, h: r.h, y: r.y ?? 0 }); // (y: its floor, a raised room’s deck)
 const planFor = (station, plan) => plan ?? homeInteriorOf(station?.id);
 
 function rowsOf(station, plan, things, glow) {
@@ -170,7 +170,7 @@ export function lightProblems(which, plan = null, things = null) {
     }
     if (!(row.at?.length === 3 && row.at.every(num))) return say('at is [x, y, z]');
     if (!inside(b, row.at[0], row.at[2])) say('stands outside its room');
-    if (row.at[1] < 0 || row.at[1] > b.h) say(`is under the floor or over the ceiling (${b.h} m)`);
+    if (row.at[1] < b.y || row.at[1] > b.y + b.h) say(`is under the floor or over the ceiling (${b.y} to ${b.y + b.h} m)`);
     if (row.kind === 'spot') {
       if (!(row.to?.length === 3 && row.to.every(num))) return say('to is [x, y, z]');
       if (!inside(b, row.to[0], row.to[2])) say('looks out of its room');
