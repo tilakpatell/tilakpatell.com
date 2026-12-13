@@ -16,7 +16,7 @@ export const HEAVY = [
   { journey: 'universe', route: '/universe' },
   { journey: 'middleEarth', route: '/middle-earth' },
   { journey: 'c137', route: '/c-137' },
-  { journey: 'avengers', route: '/avengers' },
+  { journey: 'avengers', route: '/avengers/compound' },
   { journey: 'deathstar', route: '/deathstar' },
   { journey: 'deathstarInside', route: '/deathstar/inside' },
 ];

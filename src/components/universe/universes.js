@@ -177,7 +177,11 @@ const FANDOMS = [
     rim: '#86bcff',
     label: 'Marvel',
     world: 'Avengers HQ',
-    to: '/avengers',
+    // (the compound till the Citadel stands: spec 2026-12-13-marvel-citadel-design, lane M1)
+    to: '/avengers/compound',
+    // flown in too fast, the ship comes down on the fandom's page, not in its world
+    crashTo: '/avengers',
+    pages: [{ to: '/avengers', world: 'Avengers: Doomsday' }],
     swatch: '#ff5a5a',
     accent: '#ff5a5a',
     size: 0.64,
