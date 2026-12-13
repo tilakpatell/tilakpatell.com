@@ -695,6 +695,10 @@ export const CREWS = [
         ['morty', 'Rick… those are all dead ships.'],
         ['rick', 'Ship graveyard round a white dwarf, Morty. Somebody’s bad day, times a thousand. Don’t touch anything.'],
       ],
+      vault: [
+        ['morty', 'Rick, there’s a phone in there. It’s still on.'],
+        ['rick', 'Pocket universe, Morty. Somebody sealed a whole reality shut and put a lock screen on it. Twelve percent battery. Amateurs.'],
+      ],
       citadel: [
         ['morty', 'The Citadel of Ricks!'],
         ['rick', 'A whole city of me, Morty. Worst place in the multiverse.'],
@@ -1419,6 +1423,10 @@ export const CREWS = [
         ['luke', 'Look at them all. A whole fleet, just… drifting.'],
         ['r2', '[A low, sad whistle.]'],
       ],
+      vault: [
+        ['r2', '[A sealed pocket of space. The lock is a handheld comm. It wants a password.]'],
+        ['luke', 'Whoever left this didn’t want it opened, Artoo. Not without the right word.'],
+      ],
       citadel: [
         ['luke', 'A whole city out here, full of… the same old man?'],
         ['r2', '[a confused warble]'],
@@ -2112,6 +2120,10 @@ export const CREWS = [
       graveyard: [
         ['chewie', '[A low, uneasy growl.]'],
         ['han', 'Yeah. I see them. Ships don’t end up like that by accident, Chewie.'],
+      ],
+      vault: [
+        ['han', 'A vault, way out here. Bound up tight, and the lock’s a comm unit. Chewie, don’t even think about it.'],
+        ['chewie', '[A curious, hopeful growl.]'],
       ],
       citadel: [['han', 'A station full of the same crazy old guy. I’ve seen worse cantinas.']],
       rmportal: [['han', 'Green swirly thing. I’ve flown through worse. Probably.']],
@@ -2873,6 +2885,10 @@ export const CREWS = [
       graveyard: [
         ['jesse', 'Mr. White. Those are wrecks. Like, hundreds.'],
         ['walt', 'A graveyard round a dead star. Whatever happened here, Jesse, it happened fast.'],
+      ],
+      vault: [
+        ['jesse', 'Yo, Mr. White, is that a phone? In a bubble?'],
+        ['walt', 'It is a lock, Jesse. Someone went to a great deal of trouble to keep that shut. Respect the trouble.'],
       ],
       citadel: [
         ['jesse', 'A whole city of the same old dude?'],

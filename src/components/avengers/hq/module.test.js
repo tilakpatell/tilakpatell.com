@@ -28,8 +28,8 @@ const fakeView = () => {
 
 describe('an HQ game as a world module', () => {
   it('is a classic module with the route’s download, drawn at its tier, never calibrated', () => {
-    const mod = validateModule(hqModule({ id: 'hq-test', route: '/avengers', label: 'A test.', load: async () => () => fakeView() }));
-    expect(mod).toMatchObject({ id: 'hq-test', shading: 'glsl', mb: WORLD_MB['/avengers'], label: 'A test.', calibrate: false });
+    const mod = validateModule(hqModule({ id: 'hq-test', route: '/avengers/compound', label: 'A test.', load: async () => () => fakeView() }));
+    expect(mod).toMatchObject({ id: 'hq-test', shading: 'glsl', mb: WORLD_MB['/avengers/compound'], label: 'A test.', calibrate: false });
     expect(mod.ratio).toBeGreaterThan(0);
   });
 
@@ -38,7 +38,7 @@ describe('an HQ game as a world module', () => {
     const make = vi.fn(() => view);
     const frame = { current: null };
     const rt = fakeRt();
-    const world = validateWorld(await hqModule({ id: 'hq-test', route: '/avengers', load: async () => make }).create(rt, { frame, options: { calm: true } }));
+    const world = validateWorld(await hqModule({ id: 'hq-test', route: '/avengers/compound', load: async () => make }).create(rt, { frame, options: { calm: true } }));
     expect(make).toHaveBeenCalledWith(rt, expect.objectContaining({ calm: true }));
     expect(world.view).toBe(view);
     expect(world.wants()).toBe(false);
@@ -59,7 +59,7 @@ describe('an HQ game as a world module', () => {
     const rt = fakeRt();
     await hqModule({
       id: 'hq-test',
-      route: '/avengers',
+      route: '/avengers/compound',
       load: async () => (r, o) => {
         options = o;
         return fakeView();
@@ -73,7 +73,7 @@ describe('an HQ game as a world module', () => {
   it('warms a game’s shaders, or prepares a world in full, at its box’s size first', async () => {
     const warm = fakeView();
     const rt1 = fakeRt();
-    const w1 = await hqModule({ id: 'a', route: '/avengers', load: async () => () => warm }).create(rt1, {});
+    const w1 = await hqModule({ id: 'a', route: '/avengers/compound', load: async () => () => warm }).create(rt1, {});
     await w1.prepare(() => {}, { alive: () => true });
     // (the canvas too: sized before the prepare's work, not after it)
     expect(rt1.gfx.size).toEqual({ w: 800, h: 450 });
@@ -81,7 +81,7 @@ describe('an HQ game as a world module', () => {
     expect(warm.engine.precompile).toHaveBeenCalled();
     expect(warm.engine.prepare).not.toHaveBeenCalled();
     const full = fakeView();
-    const w2 = await hqModule({ id: 'b', route: '/avengers', prepare: 'full', load: async () => () => full }).create(fakeRt(), {});
+    const w2 = await hqModule({ id: 'b', route: '/avengers/compound', prepare: 'full', load: async () => () => full }).create(fakeRt(), {});
     const report = () => {};
     const opts = { alive: () => true };
     await w2.prepare(report, opts);
@@ -96,7 +96,7 @@ describe('an HQ game as a world module', () => {
       views.push(v);
       return v;
     });
-    const mod = hqModule({ id: 'kept', route: '/avengers', keep: true, load });
+    const mod = hqModule({ id: 'kept', route: '/avengers/compound', keep: true, load });
     mod.keep(true);
     const first = await mod.create(fakeRt({ renderer }), {});
     first.dispose();
@@ -116,7 +116,7 @@ describe('an HQ game as a world module', () => {
     const views = [];
     const mod = hqModule({
       id: 'kept',
-      route: '/avengers',
+      route: '/avengers/compound',
       keep: true,
       load: async () => () => {
         const v = fakeView();
@@ -133,7 +133,7 @@ describe('an HQ game as a world module', () => {
 
   it('runs a frame asked for once, ahead of the page’s, and takes the frame of a page that adopts it', async () => {
     const frame = { current: vi.fn() };
-    const world = await hqModule({ id: 'g', route: '/avengers', load: async () => () => fakeView() }).create(fakeRt(), { frame });
+    const world = await hqModule({ id: 'g', route: '/avengers/compound', load: async () => () => fakeView() }).create(fakeRt(), { frame });
     const once = vi.fn();
     frame.once = once;
     expect(world.wants()).toBe(true);
@@ -150,7 +150,7 @@ describe('an HQ game as a world module', () => {
   it('draws its first frame again once placed, for a module with one', async () => {
     const view = fakeView();
     const first = vi.fn();
-    const world = await hqModule({ id: 'titanish', route: '/avengers', first, load: async () => () => view }).create(fakeRt(), {});
+    const world = await hqModule({ id: 'titanish', route: '/avengers/compound', first, load: async () => () => view }).create(fakeRt(), {});
     await world.prepare(() => {}, { alive: () => true });
     expect(first).toHaveBeenCalledWith(view, {});
     expect(world.wants()).toBe(true);
@@ -161,7 +161,7 @@ describe('an HQ game as a world module', () => {
 
   it('never keeps a world whose frame threw', async () => {
     const view = fakeView();
-    const mod = hqModule({ id: 'kept', route: '/avengers', keep: true, load: async () => () => view });
+    const mod = hqModule({ id: 'kept', route: '/avengers/compound', keep: true, load: async () => () => view });
     mod.keep(true);
     const frame = {
       current: () => {
@@ -175,14 +175,14 @@ describe('an HQ game as a world module', () => {
   });
 
   it('starts at the tier’s pixels over the box its page measured', () => {
-    const mod = hqModule({ id: 'g', route: '/avengers', load: async () => () => fakeView() });
+    const mod = hqModule({ id: 'g', route: '/avengers/compound', load: async () => () => fakeView() });
     mod.measure(800, 450);
     expect(mod.ratio).toBeGreaterThan(0);
   });
 
   it('lets a world go at once when it isn’t kept', async () => {
     const view = fakeView();
-    const mod = hqModule({ id: 'game', route: '/avengers', load: async () => () => view });
+    const mod = hqModule({ id: 'game', route: '/avengers/compound', load: async () => () => view });
     mod.keep(true); // (a module that doesn't keep ignores it)
     (await mod.create(fakeRt(), {})).dispose();
     expect(view.dispose).toHaveBeenCalled();
@@ -201,7 +201,7 @@ describe('the HQ games’ modules', () => {
   });
   for (const [path, mod] of mods) {
     it(`${path} is a classic module with its route’s download`, () => {
-      expect(validateModule(mod)).toMatchObject({ shading: 'glsl', mb: WORLD_MB['/avengers'], calibrate: false });
+      expect(validateModule(mod)).toMatchObject({ shading: 'glsl', mb: WORLD_MB['/avengers/compound'], calibrate: false });
       expect(typeof mod.warm).toBe('function');
     });
   }

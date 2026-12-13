@@ -36,7 +36,10 @@
   z-index: var(--z-place, 70);
   background: #000;
 }
-.mc-stage {
+/* (two classes: the runtime's .world-host, which this element also is, says
+   position: relative at the same weight and loads later, and the stage then
+   stops at the canvas's own height with a dead band under the game) */
+.mc .mc-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -79,8 +82,9 @@
   line-height: 1.6;
   text-shadow: 2px 2px 0 #3f3f3f;
 }
+/* (the small print: never under the HUD's floor, a step up at GUI scale 3) */
 .mc-small {
-  font-size: 10px;
+  font-size: max(var(--hud-min, 0.7rem), calc(4px * var(--gui)));
   color: #e0e0e0;
 }
 /* the seed and the guide's cue after it: on a phone the cue goes to the next
@@ -137,8 +141,10 @@
   bottom: 8px;
   left: 8px;
   right: 8px;
+  /* (clear of the guide's corner, and as much on the left so the lines stay centred) */
+  padding-inline: var(--guide-reserve, 4.5rem);
   margin: 0;
-  font-size: 8px;
+  font-size: max(var(--hud-min, 0.7rem), calc(4px * var(--gui)));
   line-height: 1.6;
   text-shadow: 1px 1px 0 #3f3f3f;
 }
@@ -189,6 +195,14 @@
 .mc-input:focus {
   outline: none;
   border-color: #fff;
+}
+
+/* by touch a button and a field take a whole finger */
+@media (pointer: coarse) {
+  .mc-btn,
+  .mc-input {
+    min-height: 44px;
+  }
 }
 
 /* ── the HUD ── */

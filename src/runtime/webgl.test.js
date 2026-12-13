@@ -109,4 +109,37 @@ describe('the classic chain’s edges, occlusion and dither', () => {
     post.passes[1].setSize(200, 100);
     expect([post.passes[1].width, post.passes[1].height]).toEqual([100, 50]);
   });
+
+  it('draws only what blocks light into its normals: a cut-out leaf, glass, a shader’s own and the sky are left out, and put back', () => {
+    const world = new THREE.Scene();
+    world.background = new THREE.Color(0x223344);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial({ alphaTest: 0.5 }));
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial());
+    const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial());
+    world.add(box, leaf, glass, grass, dust);
+    const post = buildComposer(at(1), [{ kind: 'render', scene: world, camera }, { kind: 'ao', scene: world, camera }, { kind: 'output' }], { w: 64, h: 64 }, { row: () => high });
+    const ao = post.passes[1];
+    const seen = [];
+    ao._renderOverride = () => seen.push({ shown: world.children.filter((o) => o.visible) });
+    ao._overrideVisibility();
+    ao._renderOverride();
+    ao._restoreVisibility();
+    expect(seen[0].shown).toEqual([box]);
+    expect(world.children.every((o) => o.visible)).toBe(true);
+  });
+
+  it('clears the sky out of its normals while it draws them, and puts it back', () => {
+    const world = new THREE.Scene();
+    const sky = new THREE.Color(0x223344);
+    world.background = sky;
+    const post = buildComposer(at(1), [{ kind: 'render', scene: world, camera }, { kind: 'ao', scene: world, camera }, { kind: 'output' }], { w: 64, h: 64 }, { row: () => high });
+    const ao = post.passes[1];
+    let during = 'unset';
+    const renderer = { getClearColor: (c) => c, getClearAlpha: () => 1, autoClear: true, setRenderTarget() {}, setClearColor() {}, setClearAlpha() {}, clear() {}, render: () => (during = world.background), getRenderTarget: () => null };
+    ao._renderOverride(renderer, ao.normalMaterial, ao.normalRenderTarget, 0x7777ff, 1);
+    expect(during).toBe(null);
+    expect(world.background).toBe(sky);
+  });
 });

@@ -11,7 +11,7 @@ describe('whereKey', () => {
   it('keys a page without naming it', () => {
     expect(key.whereOf('/middle-earth/bree/inn')).toBe('/middle-earth/bree');
     expect(key.whereOf('/dickansh')).toBe(key.AWAY);
-    expect(key.whereOf('/avengers/lab')).toBe('/avengers');
+    expect(key.whereOf('/avengers/compound/lab')).toBe('/avengers/compound');
   });
 
   // the shell imports this file: Middle-earth's chapters (and its road) stay out of it
