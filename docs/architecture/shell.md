@@ -1,6 +1,6 @@
 # Architecture: the shell and the classic pages
 
-The frame every page sits in and the classic portfolio (the feed, the pages, the guide, the tour, the settings, the themes). What a visit opens on, the launch, the cockpit and the jumps between places, is [the front door](front-door.md). Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md), whose area is the map and the site’s shell. One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The frame every page sits in and the classic portfolio (the feed, the pages, the guide, the tour, the settings, the themes). What a visit opens on, the launch, the cockpit and the jumps between places, is [the front door](front-door.md), the part split from this one. Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md), whose area is the map and the site’s shell. One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

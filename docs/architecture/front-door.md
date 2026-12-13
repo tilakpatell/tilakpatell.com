@@ -1,6 +1,6 @@
 # Architecture: the front door
 
-What a visit opens on: the launch, the cockpit and the jumps between places. Split from [the shell and the classic pages](shell.md) when that part outgrew one read. Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md), whose area is the map and the site’s shell. One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+What a visit opens on, and the jumps between places: the launch, the pilot’s seat and its cockpits, hyperspace and the crews’ own jumps. Split from [the shell](shell.md), whose second group it was, when that part outgrew one read. Open work is in [the universe’s hand-off](../superpowers/HANDOFF-universe.md), whose area is the map and the site’s shell. One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 
