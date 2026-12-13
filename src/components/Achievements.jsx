@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation } from 'react-router-dom';
 import { local, storage } from '../lib/hooks';
 import { keptOver } from '../lib/kept';
+import { useDialogUp } from '../lib/useDialog';
 import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { useCovered, useTouring } from './tour/useTouring';
@@ -419,11 +420,15 @@ export function AchievementProvider({ children }) {
     if (THEME_ORDER.every((t) => seen.has(t))) unlock('cartographer');
   }, [seen, unlock]);
 
-  // (a toast waits while a tour runs: it'd sit over the tour's card; and
-  // while the launch covers the page: it'd come and go under it)
+  // (a toast waits while a tour runs: it'd sit over the tour's card; while
+  // the launch covers the page: it'd come and go under it;
+  // and while a modal dialog or the phone menu is up: it'd land on the
+  // palette's results, the menu's rows, or under the dialog's dim, cut
+  // (lib/useDialog))
   const touring = useTouring();
   const covered = useCovered();
-  const toast = touring || covered || queue[0]?.holds ? null : queue[0];
+  const dialogUp = useDialogUp();
+  const toast = touring || covered || dialogUp || queue[0]?.holds ? null : queue[0];
   const toastMs = toast ? (toast.ms ?? (toast.gif ? 7000 : 3800)) : 0;
   const shut = useCallback(() => setQueue((q) => q.slice(1)), []);
   useEffect(() => {
@@ -445,7 +450,7 @@ export function AchievementProvider({ children }) {
       {children}
       {/* taps pass through the toast to whatever is under it, except on its own controls */}
       {/* in language mode the toast reads plainly, and sits above the Back to English pill */}
-      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : ''} z-[var(--z-sheet)] flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
+      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : ''} flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
         {toast && (
           <div
             key={toast.key}
