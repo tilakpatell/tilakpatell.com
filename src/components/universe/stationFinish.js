@@ -87,8 +87,7 @@ export function bakeStationAO(root, { tier = 'high', reach = null } = {}) {
     parts.push({ mesh: o, positions: g.attributes.position.array, normals: g.attributes.normal.array, index: g.index?.array ?? null });
   });
   if (!parts.length) return Promise.resolve(null);
-  // (by the station's size where given, not its box: a long one, the Projects yard, had a reach half again
-  // the others' through a lattice of thin girders, and took ten times as long)
+  // (by the station's size where given, not its box: one reach for all six, whatever juts out of them)
   if (!reach) {
     const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
     reach = Math.max(size.x, size.y, size.z) * 0.05;
