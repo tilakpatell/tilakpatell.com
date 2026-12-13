@@ -3,6 +3,7 @@ import { createHunt } from './hunterRules';
 import { WING, WING_KINDS, createWing } from './wingRules';
 import { SHIP } from './ship';
 import { PLATING } from './sides';
+import { pullAt, wellOf } from './maw';
 
 // a seeded random, so a fight is the same every time
 const seeded = (seed = 7) => () => {
@@ -528,5 +529,30 @@ describe('a grudge', () => {
       chosePlain = plain.live[0]?.target ?? null;
     }
     expect(chosePlain).toBe(1);
+  });
+
+  it('is carried in by a black hole near it, and past the point of no return falls and is gone', () => {
+    // (a small hole of its own where the wing comes up from: its pull from 60 out, no return from 28)
+    const s = start();
+    const wing = createWing({ rand: seeded(4) });
+    wing.join('xwing', s, 2);
+    const from = wing.live[0].pos;
+    const hole = wellOf({ id: 'test', at: [from.x, from.y, from.z + 20], r: 6, axis: [0, 1, 0] });
+    const taken = createWing({ rand: seeded(4), wells: (x, y, z) => pullAt(x, y, z, hole) });
+    taken.join('xwing', s, 2);
+    const events = [];
+    let fell = false;
+    for (let t = 0; t < 12 && taken.live.length; t += DT) {
+      for (const e of taken.update(DT, s, []).events) events.push(e.type);
+      if (taken.live.some((w) => w.falling)) fell = true;
+    }
+    expect(fell).toBe(true);
+    expect(events.filter((e) => e === 'swallowed').length).toBeGreaterThan(0);
+    // (and one with nothing to pull it flies on, as ever)
+    const far = createWing({ rand: seeded(4), wells: (x, y, z) => pullAt(x, y, z, { ...hole, at: [1e6, 0, 0] }) });
+    far.join('xwing', s, 2);
+    for (let t = 0; t < 3; t += DT) far.update(DT, s, []);
+    expect(far.live).toHaveLength(2);
+    expect(far.live.every((w) => !w.falling)).toBe(true);
   });
 });

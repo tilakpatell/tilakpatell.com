@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOONS } from '../universe/universes';
-import { POSITIONS, SECTORS } from '../universe/layout';
-import { CURVE_EDGE, PLACES, SUN, crashPlace, placeById, startOf } from './places';
+import { LAID, SECTORS } from '../universe/layout';
+import { CURVE_EDGE, OLD_POCKET, PLACES, SUN, crashPlace, inOldPocket, placeById, startOf } from './places';
 import { curveSpace } from './space';
 
 describe('the Curve’s places', () => {
@@ -10,11 +10,14 @@ describe('the Curve’s places', () => {
     expect(PLACES.map((p) => p.id)).toContain('citadel');
     expect(placeById('citadel').at).toEqual([0, 0, 0]);
   });
-  it('puts each world where the map does, less the sector’s origin', () => {
+  it('puts each world where the map laid it in its old pocket, less the pocket’s origin, to a tenth', () => {
+    // (the Curve's own numbers; while the map still has the pocket, they're its)
     const o = SECTORS.rickmorty.origin;
+    expect(OLD_POCKET).toEqual(o);
+    expect(CURVE_EDGE).toBe(SECTORS.rickmorty.edge);
     for (const m of MOONS) {
       const p = placeById(m.id);
-      expect(p.at).toEqual(POSITIONS[m.id].map((v, i) => v - o[i]));
+      p.at.forEach((v, i) => expect(Math.abs(v - (LAID[m.id][i] - o[i])), m.id).toBeLessThanOrEqual(0.05 + 1e-9));
       expect(p.to).toBe(m.to);
       expect(p.r).toBe(m.size);
     }
@@ -46,10 +49,18 @@ describe('the Curve’s space', () => {
 describe('coming in from the map', () => {
   it('names the place nearest where the ship came out in the pocket', async () => {
     const { entryFrom } = await import('./places');
-    const o = SECTORS.rickmorty.origin;
-    const bird = POSITIONS.birdworld;
+    const o = OLD_POCKET;
+    const bird = LAID.birdworld;
     expect(entryFrom({ x: bird[0] + 30, y: bird[1], z: bird[2] })).toBe('birdworld');
     expect(entryFrom({ x: o[0], y: o[1] + 20, z: o[2] + 420 })).toBe('citadel');
     expect(entryFrom(null)).toBe('citadel');
+  });
+  it('knows a point in the map’s old pocket, to its wall, and nowhere else', () => {
+    const [x, y, z] = OLD_POCKET;
+    expect(inOldPocket({ x, y, z })).toBe(true);
+    expect(inOldPocket({ x: x + CURVE_EDGE, y, z })).toBe(true);
+    expect(inOldPocket({ x: x + CURVE_EDGE + 2, y, z })).toBe(false);
+    expect(inOldPocket({ x: 0, y: 0, z: 0 })).toBe(false);
+    expect(inOldPocket(null)).toBe(false);
   });
 });
