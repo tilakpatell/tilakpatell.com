@@ -122,8 +122,8 @@ export function useDialog({ open = true, onClose, modal = true, lock = modal, re
       to.focus({ preventScroll: true });
     }
     return () => s.remove(entry);
-    // (el and focus are refs, read when it opens)
-  }, [open, modal, lock]); // eslint-disable-line react-hooks/exhaustive-deps
+    // (el and focus are refs: the same objects every render)
+  }, [open, modal, lock, el, focus]);
 
   return el;
 }
