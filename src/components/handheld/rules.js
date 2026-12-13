@@ -1,6 +1,6 @@
 import { matchRoutes } from 'react-router-dom';
 import { classicPathFor } from '../../lib/view';
-import { UNLISTED_WORLDS } from '../universe/online/where';
+import { UNLISTED_WORLDS } from '../universe/online/whereKey';
 import { byPath } from '../universe/universes';
 import { WORLDS, needsGpu, worldAt } from '../worlds/worlds';
 
