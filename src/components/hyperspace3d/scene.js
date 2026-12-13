@@ -48,6 +48,7 @@ import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
 import { createPace, shows } from './pace';
 import { createKeep } from './keep';
+import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
 import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
@@ -713,11 +714,13 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     // that link went on to make would stay on the kept renderer)
     const own = ownOf(stage);
     for (const o of own) scene.remove(o);
-    const free = () => {
-      ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
-      cross?.dispose(); // (and its traffic’s, the models’)
-      for (const o of own) freeUnder(o);
-    };
+    // (and the stages of programs freed undrawn with them: stages.js)
+    const free = () =>
+      freeWith(renderer, () => {
+        ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
+        cross?.dispose(); // (and its traffic’s, the models’)
+        for (const o of own) freeUnder(o);
+      });
     if (linking) linking.then(free, free);
     else free();
     keep.give(stage, ok); // (kept for the next jump: no context given back, no program linked again)
