@@ -1,0 +1,206 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Folk shot</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #1a2029;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A home station’s visitor as the station has it, for scripts/folk-shot.mjs
+         (through the dev server): ?who=<FOLK id>&tier=mid&rows=rest,still,idle,…&w=200&h=300
+         A row each: `rest` (the skin where it was bound, no clip), `still` (the copy
+         the station bakes and instances), and any clip the animator plays, laid as
+         homeFolk.js lays it (idle, idle2, walk, talk, listen, wave, reach, sit, look).
+         Columns: front and side, two moments. The title says what was measured. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { bakePose } from '/src/lib/three/bakePose.js';
+      import { createAnimator } from '/src/lib/three/animator.js';
+      import { FOLK } from '/src/components/universe/places/homeCast.js';
+      const body = await import(new URLSearchParams(location.search).get('body') ?? '/src/components/universe/places/homeBody.js');
+      const { templateOf } = body;
+      import * as moves from '/src/components/universe/places/homeMoves.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 200);
+      const H = Number(q.get('h') ?? 300);
+      const who = q.get('who');
+      const tier = q.get('tier') ?? 'mid';
+      const rows = (q.get('rows') ?? 'rest,still,idle,idle2,walk,talk,listen,wave,reach,sit').split(',');
+      const COLS = [
+        [0, 0.35],
+        [Math.PI / 2, 0.35],
+        [0, 0.8],
+        [Math.PI / 2, 0.8],
+      ];
+      const loader = gltfLoader();
+      const load = (url) => loader.loadAsync(url);
+      const spec = FOLK[who];
+      const t = await templateOf(spec, tier, load);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W * COLS.length, H * rows.length);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const sun = new THREE.DirectionalLight('#fff4e6', 2.4);
+      sun.position.set(2, 4, 3);
+      scene.add(sun, new THREE.HemisphereLight('#ccd8e6', '#3a3028', 1.4));
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), new THREE.MeshBasicMaterial({ color: '#2c3644' }));
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+      const cam = new THREE.PerspectiveCamera(28, W / H, 0.01, 100);
+      const info = { who, rig: t?.rig, wide: t?.wide == null ? null : +t.wide.toFixed(3), rows: {} };
+      // (the figure stands at its height, its feet at 0: as homeFolk.js stands it)
+      const stand = (o) => {
+        const g = new THREE.Group();
+        o.scale.setScalar(t.k);
+        o.position.y = -t.ground * t.k;
+        g.add(o);
+        return g;
+      };
+      const shoot = (g, row, measure) => {
+        scene.add(g);
+        COLS.forEach(([yaw, at], col) => {
+          measure?.(at);
+          g.rotation.y = yaw;
+          g.updateMatrixWorld(true);
+          const d = (spec.tall / 2 / Math.tan(THREE.MathUtils.degToRad(14))) * 1.15;
+          cam.position.set(0, spec.tall * 0.55, d);
+          cam.lookAt(0, spec.tall * 0.5, 0);
+          const y = (rows.length - 1 - row) * H;
+          renderer.setViewport(col * W, y, W, H);
+          renderer.setScissor(col * W, y, W, H);
+          scene.background = new THREE.Color(row % 2 ? '#1d2430' : '#222b38');
+          renderer.render(scene, cam);
+        });
+        scene.remove(g);
+      };
+      // the skin’s reach out of the body: the furthest a vertex goes forward of the hips (z), and the
+      // lowest foot, in metres, for a row at a moment
+      const reach = (g) => {
+        g.updateMatrixWorld(true);
+        const box = new THREE.Box3();
+        g.traverse((o) => o.isSkinnedMesh && box.expandByObject(o, true));
+        g.traverse((o) => o.isMesh && !o.isSkinnedMesh && box.expandByObject(o));
+        return { front: +box.max.z.toFixed(3), back: +box.min.z.toFixed(3), low: +box.min.y.toFixed(3), high: +box.max.y.toFixed(3) };
+      };
+      // how far the belly reaches forward of the hips, metres (the skin of the hips’ and the belly’s
+      // bones, between the hips and the chest), the figure turned to face the camera
+      const WAIST = new Set(['Hips', 'Spine', 'Spine01']);
+      const belly = (g) => {
+        const was = g.rotation.y;
+        g.rotation.y = 0;
+        g.updateMatrixWorld(true);
+        const v = new THREE.Vector3();
+        const at = {};
+        g.traverse((o) => o.isBone && !at[o.name] && (at[o.name] = o.getWorldPosition(new THREE.Vector3())));
+        const front = { waist: -Infinity, chest: -Infinity };
+        g.traverse((o) => {
+          if (!o.isSkinnedMesh || !at.Hips || !at.Spine02) return;
+          o.skeleton.update();
+          const { skinIndex, skinWeight, position } = o.geometry.attributes;
+          for (let i = 0; i < position.count; i += 2) {
+            let best = 0;
+            for (let j = 1; j < 4; j++) if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, best)) best = j;
+            const b = o.skeleton.bones[skinIndex.getComponent(i, best)]?.name;
+            const part = WAIST.has(b) ? 'waist' : b === 'Spine02' ? 'chest' : null;
+            if (!part) continue;
+            o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld);
+            front[part] = Math.max(front[part], v.z);
+          }
+        });
+        g.rotation.y = was;
+        g.updateMatrixWorld(true);
+        const up = at.neck && at.Hips ? at.neck.clone().sub(at.Hips) : null;
+        // the belly ahead of the chest (m), and the back’s lean (deg, + forward) and twist (deg) from the hips to the neck
+        return {
+          arch: Number.isFinite(front.waist + front.chest) ? +(front.waist - front.chest).toFixed(3) : null,
+          lean: up ? +THREE.MathUtils.radToDeg(Math.atan2(up.z, up.y)).toFixed(1) : null,
+          side: up ? +THREE.MathUtils.radToDeg(Math.atan2(up.x, up.y)).toFixed(1) : null,
+        };
+      };
+      const LAYER = { talk: 'upper', listen: 'upper', wave: 'upper', reach: 'upper', look: null };
+      for (const [row, name] of rows.entries()) {
+        if (!t) break;
+        if (name === 'rest') {
+          const g = stand(body.restCopy ? body.restCopy(t) : (await import('three/examples/jsm/utils/SkeletonUtils.js')).clone(t.scene));
+          g.traverse((o) => o.isSkinnedMesh && (o.frustumCulled = false));
+          shoot(g, row);
+          info.rows.rest = { ...reach(g), ...belly(g) };
+          continue;
+        }
+        if (name === 'still') {
+          const clip = t.clips.idle ?? null;
+          const geometry = t.rig === 'still' ? null : bakePose(t.scene, clip, 0);
+          let material = null;
+          t.scene.traverse((o) => o.isSkinnedMesh && !material && (material = [o.material].flat()[0]));
+          const g = new THREE.Group();
+          if (geometry) {
+            const m = new THREE.Mesh(geometry, material);
+            m.scale.setScalar(t.k);
+            m.position.y = -t.ground * t.k;
+            g.add(m);
+          }
+          shoot(g, row);
+          info.rows.still = reach(g);
+          continue;
+        }
+        const { clone } = await import('three/examples/jsm/utils/SkeletonUtils.js');
+        const model = clone(t.scene);
+        const g = stand(model);
+        model.traverse((o) => o.isSkinnedMesh && (o.frustumCulled = false));
+        if (name === 'sit' && t.lib && !t.clips.sit) t.clips.sit = await t.lib(moves.MOVES.sit);
+        const clips = body.clipsFor ? body.clipsFor(t, { seat: name === 'sit', idle: name === 'idle2' ? 'idle2' : 'idle' }) : { idle: name === 'sit' ? t.clips.sit : t.clips.idle, walk: t.clips.walk };
+        if (t.rig !== 'meshy') {
+          shoot(g, row);
+          continue;
+        }
+        const anim = createAnimator(model, { clips, hipsY: t.hipsY, up: t.up, rest: t.rest, key: `${t.key}:shot:${name}`, seed: 3, unit: t.k });
+        const walking = name === 'walk';
+        const m = { move: walking ? 0.41 : 0, speed: walking ? 1.15 : 0, side: 0, turn: 0, down: 0, air: 0 };
+        let wait = null;
+        if (LAYER[name] !== undefined && name !== 'look') {
+          const as = { talk: body.clipsFor ? moves.talkOf(t.wide) : 'talk', listen: 'listen', wave: 'wave', reach: 'interact' }[name];
+          wait = anim.play(as, { layer: 'upper', loop: name === 'talk' || name === 'listen' });
+        }
+        // (the clips come: a second of frames before anything is measured)
+        const tick = (s) => {
+          for (let i = 0; i < Math.round(s * 30); i++) {
+            if (name === 'look') anim.look(new THREE.Vector3(1.5, 1.5, 2), { rate: 5 });
+            anim.locomote(m);
+            anim.update(1 / 30);
+            g.updateMatrixWorld(true);
+            anim.after(1 / 30);
+          }
+        };
+        await new Promise((r) => setTimeout(r, 50));
+        tick(0.2);
+        if (wait) await Promise.race([new Promise((r) => setTimeout(r, 4000)), new Promise((r) => setTimeout(r, 1500))]);
+        tick(0.4);
+        let last = 0;
+        const out = [];
+        shoot(g, row, (at) => {
+          // (each column a moment: on from the last)
+          const s = Math.max(0, at - last) * 1.6;
+          if (s > 0) tick(s);
+          last = at;
+          out.push({ ...reach(g), ...belly(g) });
+        });
+        info.rows[name] = { ...out[0], arch: Math.max(...out.map((o) => o.arch ?? -1)), lean: out[0].lean };
+        anim.dispose();
+      }
+      document.title = JSON.stringify(info);
+      window.__done = true;
+    </script>
+  </body>
+</html>
