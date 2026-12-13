@@ -21,6 +21,7 @@ import { neonSign, paint } from './herokit';
 import { makeFx } from './herofx';
 import { catenary, say } from './signs';
 import { MELA, wheelCar } from './melaplan';
+import { createMelaCrowd } from './melacrowd';
 import { buildStands } from './melagames/stands';
 
 const TIER = { low: 0, mid: 1, high: 2, ultra: 3 };
@@ -298,7 +299,8 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   // its cars, hanging level, an instanced draw: a tub, a canopy over it, its colour each
   const carGeo = keep(
     join([
-      placed(new THREE.CylinderGeometry(0.75, 0.6, 0.9, seg), [0, -W.hang + 0.45, 0]),
+      // (a tub a seated rider's shoulders clear, under a canopy their head is below: ./melacrowd.js's riders show)
+      placed(new THREE.CylinderGeometry(0.75, 0.6, 0.75, seg), [0, -W.hang + 0.375, 0]),
       placed(new THREE.ConeGeometry(0.95, 0.5, seg), [0, -0.25, 0]),
       placed(new THREE.CylinderGeometry(0.04, 0.04, W.hang - 0.4, 6), [0, -(W.hang - 0.4) / 2 - 0.1, 0]),
     ]),
@@ -309,6 +311,8 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   cars.frustumCulled = false; // (they move: their bounds are the wheel's)
   scene.add(cars);
+  // its people: at the stalls, strolling the street, riding the wheel (./melacrowd.js)
+  const people = createMelaCrowd(scene, { detail });
 
   const R = MELA.round;
   const round = new THREE.Group();
@@ -411,6 +415,7 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
         cars.setMatrixAt(i, m4.compose(pos.set(W.x, y, z), q.identity(), one));
       }
       cars.instanceMatrix.needsUpdate = true;
+      people.update(t);
       round.rotation.y = -t * R.turn;
       for (let i = 0; i < R.horses; i++) {
         const a = (i / R.horses) * Math.PI * 2;
@@ -426,6 +431,7 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
     dispose() {
       for (const o of own) o.dispose?.();
       cars.dispose();
+      people.dispose();
       horses.dispose();
       for (const c of [...wheel.children, ...round.children]) if (c.isInstancedMesh) c.dispose();
     },
