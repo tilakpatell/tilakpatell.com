@@ -7143,5 +7143,13 @@
       "Quaternius"
     ],
     "license": "CC0 1.0"
+  },
+  "gen3d/mv-crown-east": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its left end and falling away to its right, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its right end, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
