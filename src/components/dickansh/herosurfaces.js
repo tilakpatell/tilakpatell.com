@@ -24,6 +24,12 @@
 //   called once they're all made and before the kit is baked: the stalls'
 //   timber its grain, the trusses', the scaffold's and the brass's metal
 //   handling marks, the white plinths' and the pool deck's stone
+// dressRoofs(kit, { detail }) → Promise: every roof at the party, the
+//   mansion's and the neighbours' (one `roofTile` material in the kit), in
+//   Poly Haven's interlocking clay tiles (public/dickansh/tex/rooftile,
+//   scripts/party-textures.mjs: Mangalore's kind, 2.5 m a repeat) in place of
+//   the tiles painted in code; their 512 copies on low and mid, the relief and
+//   the roughness from mid up, on stand-ins until they're in
 // lendEnvironment(scene, kit, { detail }) → dispose: the scene's own
 //   environment lent to the ground and the gold as their own map, each at its
 //   own strength (ENV), from the first frame it has one. three gives every
@@ -137,6 +143,9 @@ export const PROPS = {
   brass: ['metal', 0.22, 0.35],
   plinthWhite: ['concrete', 0.35, 0.5],
   deck: ['stone', 0.45, 0.6],
+  copper: ['metal', 0.3, 0.4],
+  stageWhite: ['tiles', 0.3, 0.5],
+  counter: ['wood', 0.35, 0.6],
 };
 
 export function dressProps(kit, { detail = 'high' } = {}) {
@@ -146,7 +155,24 @@ export function dressProps(kit, { detail = 'high' } = {}) {
 }
 
 // how much of the night's room each takes, over the scene's own strength
-export const ENV = { lawn: 4, turf: 2.5, paving: 2, carpet: 1.5, gold: 5, brass: 4, steel: 3, nightGlass: 5 };
+export const ENV = {
+  lawn: 4,
+  turf: 2.5,
+  paving: 2,
+  carpet: 1.5,
+  gold: 5,
+  brass: 4,
+  steel: 3,
+  copper: 4,
+  nightGlass: 5,
+  // the houses' render and stone, the mansion's and the neighbours' (./granbyhorizon.js's tints), and
+  // the roofs: lit by the moon and the party's glow alone they read as flat boxes from the lawn
+  render: 2.5,
+  stone: 2.5,
+  roofTile: 2.5,
+  compoundWall: 2,
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`nbrWall${i}`, 2.5])),
+};
 
 export function lendEnvironment(scene, kit, { detail = 'high' } = {}) {
   if (detail === 'low') return () => {};
@@ -166,4 +192,39 @@ export function lendEnvironment(scene, kit, { detail = 'high' } = {}) {
   return () => {
     if (scene.onBeforeRender === lend) scene.onBeforeRender = before;
   };
+}
+
+const ROOF = '/dickansh/tex/rooftile/';
+const ROOF_METRES = 2.5; // the scan's repeat (./housekit.js's hipRoof lays its UVs in metres)
+
+export function dressRoofs(kit, { detail = 'high' } = {}) {
+  const roof = kit.mat('roofTile');
+  const low = detail === 'low';
+  const small = low || detail === 'mid';
+  // (a roughness map from the start, at what the material's roughness was, so the scan's goes in
+  // with no shader made again: three reads its green)
+  if (!low) {
+    const r = kit.keep(flat(Math.round(255 * roof.roughness)));
+    roof.roughnessMap = r;
+    roof.roughness = 1;
+    roof.needsUpdate = true;
+  }
+  const loader = new THREE.TextureLoader();
+  const get = (name, srgb) =>
+    loader.loadAsync(`${ROOF}${name}${small ? '-sm' : ''}.webp`).then((t) => {
+      kit.keep(t);
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.setScalar(1 / ROOF_METRES);
+      t.anisotropy = anisoFor('ground');
+      return t;
+    });
+  return Promise.all([get('color', true), low ? null : get('normal', false), low ? null : get('arm', false)])
+    .then(([map, normalMap, arm]) => {
+      roof.map = map;
+      roof.color.set(0xffffff);
+      if (normalMap && roof.normalMap) roof.normalMap = normalMap;
+      if (arm && roof.roughnessMap) roof.roughnessMap = arm;
+    })
+    .catch(() => {});
 }
