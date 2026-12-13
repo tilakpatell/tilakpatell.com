@@ -11,7 +11,7 @@ A lane of the planet flight (`/fly`, `src/components/expanse/flight/`), cut from
 
 ## Landed
 
-What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+What has landed here is recorded in [`landed/flight-light.md`](landed/flight-light.md), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
 
 ## Left
 
