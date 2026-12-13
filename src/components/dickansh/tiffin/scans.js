@@ -7,9 +7,10 @@
 // the same drawing: the grout sunk, each tile's edge eased, the glaze smooth
 // and the grout rough.
 //
-// tiledBox(w, h, d, tile = 1, [u0, v0]) → a BoxGeometry whose faces' UVs run
+// tiledBox(w, h, d, tile = 1, [u0, v0], turn) → a BoxGeometry whose faces' UVs run
 //   in metres over `tile`, started at u0, v0 (so two doors of one scan don't
-//   wear the same patch of it)
+//   wear the same patch of it); `turn`, its top and bottom's u runs along z, not x
+//   (a scan's grain along a top that's long in z)
 // scanInto(mat, set, { small, renderer, normal, arm, scale }) → Promise: the
 //   set's colour, normal and arm maps on mat (the arm map's roughness, and its
 //   metal where mat is metal)
@@ -22,7 +23,7 @@ import { loadTexture, variant } from '../../../lib/three/textures';
 
 const TEX = '/dickansh/tex';
 
-export function tiledBox(w, h, d, tile = 1, [u0, v0] = [0, 0]) {
+export function tiledBox(w, h, d, tile = 1, [u0, v0] = [0, 0], turn = false) {
   const g = new THREE.BoxGeometry(w, h, d);
   const uv = g.attributes.uv;
   // (BoxGeometry's faces in order: +x, −x, +y, −y, +z, −z, four vertices each)
@@ -34,7 +35,13 @@ export function tiledBox(w, h, d, tile = 1, [u0, v0] = [0, 0]) {
     [w, h],
     [w, h],
   ];
-  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) uv.setXY(f * 4 + v, u0 + (uv.getX(f * 4 + v) * size[f][0]) / tile, v0 + (uv.getY(f * 4 + v) * size[f][1]) / tile);
+  for (let f = 0; f < 6; f++)
+    for (let v = 0; v < 4; v++) {
+      const [a, b] = [uv.getX(f * 4 + v), uv.getY(f * 4 + v)];
+      // (turned: the top's and the bottom's u along their depth, v along their width)
+      if (turn && (f === 2 || f === 3)) uv.setXY(f * 4 + v, u0 + (b * size[f][1]) / tile, v0 + (a * size[f][0]) / tile);
+      else uv.setXY(f * 4 + v, u0 + (a * size[f][0]) / tile, v0 + (b * size[f][1]) / tile);
+    }
   return g;
 }
 

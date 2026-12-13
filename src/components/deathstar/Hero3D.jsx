@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { useFrameLoop, useInView } from '../../lib/hooks';
+import { useInView } from '../../lib/hooks';
 import { settle } from '../../lib/settle';
+import { whenUp } from './module';
 import '../../styles/lazy/deathstar.css';
 
 // The Death Star page's hero in WebGL, over the SVG it replaces. It loads
 // Three.js and the scene only when it mounts, follows the page's state, and
 // reports 'on' once it has drawn, or 'lost' / 'failed', so the page can show
-// the SVG again.
+// the SVG again. It draws on the page's world (./module.js, mounted by the
+// page): a view of the runtime's canvas, a tick of its loop while on screen.
 export default function Hero3D({ onState, svgRef, ...state }) {
   const canvas = useRef(null);
   const api = useRef(null);
@@ -18,6 +20,7 @@ export default function Hero3D({ onState, svgRef, ...state }) {
   report.current = onState;
   const first = useRef(true);
   const fitRef = useRef(null);
+  const tick = useRef(null);
 
   useEffect(() => {
     report.current?.(status);
@@ -26,6 +29,8 @@ export default function Hero3D({ onState, svgRef, ...state }) {
   useEffect(() => {
     let dead = false;
     const fail = (why) => {
+      tick.current?.dispose();
+      tick.current = null;
       api.current?.dispose();
       api.current = null;
       if (!dead) setStatus(why);
@@ -46,12 +51,30 @@ export default function Hero3D({ onState, svgRef, ...state }) {
       api.current.resize(Math.round(r.width), Math.round(r.height), frame);
     };
     fitRef.current = fit;
-    import('./DeathStar3D')
-      .then(({ createDeathStar3D }) => {
+    Promise.all([whenUp(), import('./DeathStar3D')])
+      .then(([world, { createDeathStar3D }]) => {
         if (dead || !canvas.current) return;
         try {
-          const a = createDeathStar3D(canvas.current, { onLost: () => fail('lost') });
+          const a = createDeathStar3D(canvas.current, { world, onLost: () => fail('lost') });
           api.current = a;
+          // each frame, on the world's loop: false stops it (a failure)
+          tick.current = world.tick(
+            (ms) => {
+              if (!api.current || api.current !== a || a.lost) return false;
+              try {
+                a.render(ms);
+              } catch {
+                fail('failed');
+                return false;
+              }
+              if (first.current) {
+                first.current = false;
+                setStatus('on'); // drawn once: now the SVG can step aside
+              }
+              return true;
+            },
+            { el: canvas.current },
+          );
           a.update(latest.current);
           fit();
           // its shaders link in the background: the first frame waits for them
@@ -74,6 +97,8 @@ export default function Hero3D({ onState, svgRef, ...state }) {
       dead = true;
       ro?.disconnect();
       window.removeEventListener('resize', fit);
+      tick.current?.dispose();
+      tick.current = null;
       api.current?.dispose();
       api.current = null;
     };
@@ -88,21 +113,12 @@ export default function Hero3D({ onState, svgRef, ...state }) {
     fitRef.current?.();
   }, [vbKey]);
 
-  useFrameLoop((ms) => {
-    const a = api.current;
-    if (!a || a.lost) return;
-    try {
-      a.render(ms);
-      if (first.current) {
-        first.current = false;
-        setStatus('on'); // drawn once: now the SVG can step aside
-      }
-    } catch {
-      a.dispose();
-      api.current = null;
-      setStatus('failed');
-    }
-  }, inView && (status === 'ready' || status === 'on'));
+  // drawn while on screen and ready, as its frame loop was
+  const drawing = inView && (status === 'ready' || status === 'on');
+  useEffect(() => {
+    if (drawing) tick.current?.start();
+    else tick.current?.stop();
+  }, [drawing]);
 
   return (
     <div ref={ref} className="ds-gl" aria-hidden="true">

@@ -14,6 +14,7 @@ import { speakerOf } from './voicelines';
 import { LEVEL, LEVELS, TrenchCard, TrenchControls, TrenchTouch } from './TrenchHud';
 import { readPad } from '../games/pad';
 import { createTrenchPad } from './trenchPad';
+import { whenUp } from './module';
 import '../../styles/lazy/deathstar.css';
 
 const sfx = () => import('../../lib/sfx');
@@ -194,6 +195,11 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
   const glRef = useRef(null);
   const resizeRef = useRef(null);
   const glDrop = useRef(null);
+  // the 3D trench's frames come on the page's world's loop (./module.js), a
+  // tick in its view; the 2D trench keeps its own
+  const glTick = useRef(null);
+  const frameRef = useRef(null);
+  const onScreen = useRef(true);
   const [glState, setGlState] = useState('off'); // off | loading | on | failed | lost
   const glStateRef = useRef('off');
   glStateRef.current = glState;
@@ -206,6 +212,8 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     }
     let dead = false;
     const drop = (why) => {
+      glTick.current?.dispose();
+      glTick.current = null;
       glRef.current?.dispose();
       glRef.current = null;
       if (!dead) setGlState(why);
@@ -214,18 +222,26 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     let panel = null;
     setGlState('loading');
     const start = () =>
-      import('./Trench3D')
-        .then(({ createTrench3D }) => {
+      Promise.all([whenUp(), import('./Trench3D')])
+        .then(([world, { createTrench3D }]) => {
           if (dead || !glCanvas.current) return;
           try {
             // 3D stays 3D: frames that can't keep up lower its resolution and
             // effects; only a lost or failed context falls back to 2D.
-            const t3 = createTrench3D(glCanvas.current, { onLost: () => drop('lost') });
+            const t3 = createTrench3D(glCanvas.current, { world, onLost: () => drop('lost') });
             // its shaders link in the background (the dark of space meanwhile),
             // so its first frame doesn't stop the page
             settle(t3.ready).then(() => {
               if (dead || t3.lost) return t3.dispose();
               glRef.current = t3;
+              glTick.current = world.tick(
+                (ms, now) => {
+                  frameRef.current?.(now);
+                  return true;
+                },
+                { el: glCanvas.current },
+              );
+              if (onScreen.current) glTick.current.start();
               // ?debug: the feel's numbers and the hit law's
               if (debugOn()) panel = debugPanel({ title: 'the trench', groups: [...t3.tune(), ...impactGroups(hurtLaw)], id: 'trench' });
               resizeRef.current?.();
@@ -257,6 +273,8 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
       dead = true;
       near?.disconnect();
       panel?.dispose();
+      glTick.current?.dispose();
+      glTick.current = null;
       glRef.current?.dispose();
       glRef.current = null;
     };
@@ -1000,8 +1018,7 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     }
 
     let idleLast = 0;
-    const loop = (now) => {
-      raf.current = requestAnimationFrame(loop);
+    const frame = (now) => {
       const g = game.current;
       if (!g) {
         draw(idleLast ? now - idleLast : 16);
@@ -1036,6 +1053,14 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
       }
       draw(ms);
     };
+    frameRef.current = frame;
+    // (its own loop draws the 2D trench; while the 3D one's tick runs on the
+    // world's loop, it leaves the frame to that)
+    const loop = (now) => {
+      raf.current = requestAnimationFrame(loop);
+      if (glTick.current?.on) return;
+      frame(now);
+    };
 
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(cv);
@@ -1044,10 +1069,13 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     const io =
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(([e]) => {
+            onScreen.current = e.isIntersecting;
             if (e.isIntersecting && !raf.current) raf.current = requestAnimationFrame(loop);
+            if (e.isIntersecting) glTick.current?.start();
             if (!e.isIntersecting) {
               cancelAnimationFrame(raf.current);
               raf.current = 0;
+              glTick.current?.stop();
               if (game.current) game.current.last = 0;
             }
           })
