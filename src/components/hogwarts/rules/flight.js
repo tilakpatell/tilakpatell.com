@@ -3,8 +3,11 @@
 // (gone with that world, 2026-12-07) but slower and gentler: a broom is a stick with a charm on it,
 // not a Viltrumite. W leans you forward and you go, S brakes to a hover,
 // A and D bank you round (the turn is the bank’s: tighter slow than fast),
-// Space climbs, C sinks, Shift is flat out at 90 km/h, and a dive gathers
-// speed that a climb gives back. There is a ceiling (well over the
+// Space climbs, C sinks (straight down: with W too it is a dive, which
+// gathers speed that a climb gives back; with Shift a plunge), Shift is
+// flat out at 90 km/h. Near the floor the charm cushions a sink, so it
+// comes down to `soft` at the touch however it was asked, and a sink with W
+// let go flares off its way, so C alone sets you down. There is a ceiling (well over the
 // Astronomy Tower’s spire) that the air thins toward, and a floor that
 // lands you if you come down onto it slowly where it is flat enough to
 // stand on: the ground, or the flat top of something that stands (a wall
@@ -35,6 +38,8 @@
 //       the match’s Seekers were tuned without it, rules/quidditch.js)
 //   hit(rider, dir) → a rider sent tumbling (a Bludger, a wall)
 //   settle(rider, gap) → the input that brings a rider gently down from `gap` metres up
+//   cushionOf(gap) → the most a sink may be, m/s, `gap` metres over the floor
+//   sinkFor(vert, boost, gap) → the up or down speed the keys ask for (proofs/Proofs/Broom.lean)
 //   edgeOf([x, z], edge) → 0…1, how far into the edge’s wind
 //   velocity(rider) → [x, y, z], forwardOf(yaw)
 
@@ -46,7 +51,7 @@ export const BROOM = {
   boostAccel: 9, // and toward flat out
   brake: 14, // S held
   drag: 2.2, // nothing held: slowing to a hover
-  climb: 6, // m/s up (Space) or down (C)
+  climb: 6, // m/s up (Space)
   vAccel: 9,
   bank: 0.8, // radians at full A or D
   bankRate: 4, // how quickly the bank follows the key (per second)
@@ -66,6 +71,12 @@ export const BROOM = {
   tumble: 2, // seconds of a Bludger’s tumble
   knock: 7, // m/s down it sends you
   r: 0.6, // the rider’s width from the middle, for walls
+  sink: 8, // m/s down (C): quicker than the climb, coming down is the easy way
+  plunge: 14, // m/s down with Shift: a plunge
+  soft: 1.4, // m/s: the sink at the touch, however it was asked (under `slam`, and slow enough to stand)
+  cushion: 0.6, // and this much quicker for each metre over the floor (cushion·plunge under vAccel, so it is kept to)
+  flare: 6, // m/s² of the broom’s way lost sinking low with W let go: it comes down to land, not skim
+  flareGap: 5, // metres over the floor under which a sink flares
 };
 const G = 9.81;
 const STEP = 1 / 120;
@@ -76,7 +87,22 @@ const toward = (v, target, rate, dt) => (v < target ? Math.min(target, v + rate 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function mount({ x, y = 0, z, yaw = 0 }) {
-  return { p: [x, y + BROOM.hop, z], yaw, spd: 0, vy: 0, bank: 0, lean: 0, mode: 'air', tumble: 0, roll: 0, ev: ['mount'] };
+  return { p: [x, y + BROOM.hop, z], yaw, spd: 0, vy: 0, bank: 0, lean: 0, mode: 'air', tumble: 0, roll: 0, gap: BROOM.hop, ev: ['mount'] };
+}
+
+// The charm’s cushion: the most a sink may be `gap` metres over the floor,
+// `soft` at the clearance and growing a metre at a time, so a sink held all
+// the way down touches at `soft`. It falls `cushion` m/s for each metre
+// sunk, so at a plunge it asks `cushion · plunge` m/s² of the broom, which
+// its vAccel gives: the cushion is kept to, never overrun (Broom.lean).
+export const cushionOf = (gap) => BROOM.soft + BROOM.cushion * Math.max(0, gap - BROOM.clear);
+
+// What the keys ask of the broom’s up and down: Space climbs, C sinks, C
+// with Shift plunges, the sink no more than the cushion allows
+export function sinkFor(vert, boost, gap) {
+  if (vert > 0) return vert * BROOM.climb;
+  if (vert < 0) return Math.max(vert * (boost ? BROOM.plunge : BROOM.sink), -cushionOf(gap));
+  return 0;
 }
 
 export function hit(h, dir = null) {
@@ -151,14 +177,18 @@ function slice(h, input, dt, { floorAt, solids, steep, edge, glide }) {
   }
   const lean = h.lean + ((fwd > 0 ? (i.boost ? 1 : 0.6) : fwd < 0 ? -0.4 : 0) * BROOM.lean - h.lean) * Math.min(1, 3 * dt);
 
-  // up and down, the air thinning toward the ceiling
-  let want = vert * BROOM.climb;
+  // a sink low with W let go flares off the broom’s way, so it lands
+  const gap = h.gap ?? Infinity;
+  if (!tumbling && vert < 0 && fwd <= 0 && gap < BROOM.flareGap) spd = toward(spd, 0, BROOM.flare, dt);
+
+  // up and down, the air thinning toward the ceiling, a sink cushioned near the floor
+  let want = sinkFor(vert, i.boost, gap);
   const under = BROOM.ceiling - h.p[1];
   if (want > 0) want *= clamp(under / BROOM.thin, 0, 1);
   if (under < 0) want = Math.min(want, under);
   let vy = tumbling ? h.vy - G * 0.35 * dt : toward(h.vy, want, BROOM.vAccel, dt);
-  // gliding, a dive gathers speed (up to flat out) and a climb past a cruise gives it back
-  if (glide && !tumbling && vy < -0.5 && spd > 2) spd = Math.min(Math.max(spd, BROOM.top), spd + -vy * BROOM.dive * dt);
+  // gliding, a dive (W held as you sink) gathers speed (up to flat out) and a climb past a cruise gives it back
+  if (glide && !tumbling && vy < -0.5 && spd > 2 && fwd > 0) spd = Math.min(Math.max(spd, BROOM.top), spd + -vy * BROOM.dive * dt);
   else if (glide && !tumbling && vy > 0.5 && spd > BROOM.cruise) spd = Math.max(BROOM.cruise, spd - vy * BROOM.climbCost * dt);
 
   const p = [h.p[0] + Math.sin(yaw) * spd * dt, h.p[1] + vy * dt, h.p[2] + Math.cos(yaw) * spd * dt];
@@ -184,15 +214,16 @@ function slice(h, input, dt, { floorAt, solids, steep, edge, glide }) {
     // (straight down hard, or steeply at speed: a dive into the ground)
     if (!tumbling && (vy < -BROOM.slam || (vy < -4.5 && spd > 12 && -vy > spd * 0.3))) {
       p[1] = floor + BROOM.clear;
-      return { ...hit({ ...h, p, yaw, spd, vy: 0, bank, lean, roll, wind, ev }), vy: 2.5, ev: [...ev, 'crash'] };
+      return { ...hit({ ...h, p, yaw, spd, vy: 0, bank, lean, roll, wind, ev }), vy: 2.5, gap: BROOM.clear, ev: [...ev, 'crash'] };
     }
     if (vy <= 0 && spd < BROOM.land && !tumbling && flat) {
-      return { ...h, p: [p[0], floor, p[2]], yaw, spd: 0, vy: 0, bank: 0, lean: 0, mode: 'ground', tumble: 0, roll: 0, wind, ev: [...ev, 'land'] };
+      return { ...h, p: [p[0], floor, p[2]], yaw, spd: 0, vy: 0, bank: 0, lean: 0, mode: 'ground', tumble: 0, roll: 0, wind, gap: 0, ev: [...ev, 'land'] };
     }
     if (vy < -3) ev.push('scrape');
     p[1] = floor + BROOM.clear;
     vy = Math.max(0, vy);
   }
+  const above = p[1] - floor;
 
   // walls, towers, stands, posts: pushed out sideways, the speed into them
   // lost (and past `crash`, tumbling back off them)
@@ -214,7 +245,7 @@ function slice(h, input, dt, { floorAt, solids, steep, edge, glide }) {
   if (crashed) {
     // (off the wall the way it faces, the heading turned back from it)
     const away = Math.atan2(crashed[0], crashed[2]);
-    const r = hit({ ...h, p, yaw, spd: spd + 6, vy, bank, lean, roll, wind, ev: [...ev, 'crash'] });
+    const r = hit({ ...h, p, yaw, spd: spd + 6, vy, bank, lean, roll, wind, gap: above, ev: [...ev, 'crash'] });
     return { ...r, yaw: wrap(away + (wrap(yaw - away) > 0 ? 0.5 : -0.5)), vy: Math.min(vy, 0) - 1 };
   }
 
@@ -223,7 +254,7 @@ function slice(h, input, dt, { floorAt, solids, steep, edge, glide }) {
     p[0] = clamp(p[0], -edge.hard, edge.hard);
     p[2] = clamp(p[2], -edge.hard, edge.hard);
   }
-  return { ...h, p, yaw, spd, vy, bank, lean, tumble, roll, wind, ev };
+  return { ...h, p, yaw, spd, vy, bank, lean, tumble, roll, wind, gap: above, ev };
 }
 
 // a solid is a cylinder { x, z, r }, a box { x0, x1, z0, z1 } or a turned

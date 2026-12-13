@@ -60,3 +60,4 @@ public import Proofs.Ladder
 public import Proofs.PartyLight
 public import Proofs.Pace
 public import Proofs.PhotoFit
+public import Proofs.Broom

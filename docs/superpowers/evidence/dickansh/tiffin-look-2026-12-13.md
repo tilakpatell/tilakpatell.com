@@ -54,6 +54,29 @@ Found by the smooth lane (`scripts/dickansh-smooth.mjs --tiers low --parts stead
 
 `createTiffin` builds in one task (about 430 ms in software GL, the smooth lane’s measure). It is synchronous and made by `herostage.js` (the smooth lane’s file), so slicing it would change that file’s hand-over; it is left.
 
+## The second pass: the hall dressed, the cupboards panelled
+
+The orchestrator’s review of the first pass (pull request #2009) found the hall still an empty room, the kitchen’s cupboards flat blocks through the pass, a glowing bar at the worktop’s edge by the bins and the worktop’s steel reading as streaks running away from the cook. Pull request #2040:
+
+- **The wall by the pass** (`tiffin/hall.js`, new): the water purifier with its tap and a tumbler on its drip tray, the deity’s picture in a gilt frame under a marigold garland with a brass lamp lit on its shelf, a steel shelf of plates in two stacks and tumblers in rows, the rice merchant’s calendar (an invented shop) and the switchboard with its fan regulator; on the cash counter the bills’ spike. All are on a wall or the counter, so the walk (`plan.js` `tiffinSolids`) is as it was.
+- **The tube lights** are fittings: a white enamel batten, the tube round and lit under it, a holder at each end.
+- **The chairs** are red moulded plastic: the Poly Haven chair’s maps kept, its white made red, with a thin clearcoat and sheen (`props.js`). The house’s own comments always meant them red.
+- **The cupboards**: each door and drawer front panelled, a frame with eased edges round a field sunk 6 mm, the `enamel` scan on each at its own patch; the knobs and pulls handled brass (roughness 0.5), the drawer’s a round bar.
+- **The glowing bar** was the drawer’s pull, polished brass (roughness 0.25, metal 1) right under the bins’ lamp, blooming. It was not the station’s meter, which is hidden until a day starts.
+- **The back worktop’s grain** runs along it (`scans.js` `tiledBox`’s `turn`): the steel scan’s grain runs along u, and across the worktop’s depth it read as streaks running away from the cook.
+- **Contact shades** under the kitchen’s floor props: the shelves, the gas cylinders, the crates and the sacks (`props.js`, one instanced draw).
+
+`main` at `d20ca675` (the first pass merged; `cost-tiffin-surfaces-after.json`) against the branch (`cost-tiffin-dress-after.json`):
+
+| place | draws | triangles | textures |
+| --- | --- | --- | --- |
+| hall, low | 238 → 243 | 475k → 487k | 245 → 251 |
+| tawa, low | 89 → 90 | 101k → 114k | 282 → 288 |
+| hall, mid | 312 → 324 | 1,017k → 1,040k | 329 → 327 |
+| tawa, mid | 117 → 120 | 176k → 189k | 366 → 364 |
+
+The draws on `mid` are the dressing’s materials (the purifier’s white and blue, the frame’s gilt, the three painted faces, the batten’s enamel, the garland’s string, the bills); on `low` the plain ones go into the kit’s few draws. The triangles: the panelled doors and drawers about 11k on `mid` (one bevel step and one segment a corner; at three and two they were 48k at the tawa) and 5k on `low`, the plates and tumblers turned at sixteen sides about 5k, the drawers’ round pulls about 2k. Nothing more is downloaded: the dressing is painted and turned in code, the chairs’ new plastic wears the model’s own maps.
+
 ## Left
 
-Read only in software GL. See the room on a real chip and a supported tablet, above all the brushed worktops and the granite under the tube lights and the room’s reflections (`run.js` `ROOM_LIGHT`, 0.75), and whether the party seen through the open front is too bright while you’re inside (the environment’s strength is the scene’s, so the court through the doors takes it too). `scripts/dickansh-frames.mjs` has no Tiffin House places, so how sharp the scans draw is not measured. The station’s meter (`stationmeter.js`) is unlit and untoned and still blooms into a bright bar beside the bins; it is the game’s, left as it was. The cooks, the guests and the props loaded by `props.js` have no contact shade of their own. The `paint` scan’s normal map is almost flat for its 118 kB; a 512 copy would do. The kitchen’s hood, its spice shelf and its rail are still the kit’s plain steel and colours.
+Read only in software GL. See the room on a real chip and a supported tablet, above all the brushed worktops and the granite under the tube lights and the room’s reflections (`run.js` `ROOM_LIGHT`, 0.75), and whether the party seen through the open front is too bright while you’re inside (the environment’s strength is the scene’s, so the court through the doors takes it too). `scripts/dickansh-frames.mjs` has no Tiffin House places, so how sharp the scans draw is not measured; the smooth lane is asked to add `tiffin-hall` and `tiffin-station`. The cooks and the guests (`staff.js`, the people lane’s) have no contact shade of their own. The ceiling fans cast no moving shade: the hall’s lamp casts no shadow, and a cube shadow for it would be the hall’s dearest draw; a shade turning on the floor under each fan would be a painted light, which the decision of 2026-12-12 rules out. The hall’s other walls (the north’s posters are a rank’s decor) and its tables (eight, by `plan.js`) are as they were. The chairs are the one Poly Haven model; a second chair (blue, or a steel one) would vary them. The `paint` scan’s normal map is almost flat for its 118 kB; a 512 copy would do. The kitchen’s hood, its spice shelf and its rail are still the kit’s plain steel and colours.
