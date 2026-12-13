@@ -3,11 +3,13 @@
 // The films’ light: soft blue-white glow, no outlines.
 //
 // In (uHome 0), the gate on the universe map to a galaxy far, far away:
-//   the pull    the gate’s mouth swells past the corners, its edge on fire
-//               (the map’s gate, galaxy/gateway.js: arcs crawling round
-//               it, a corona torn off it), the page round it dimming and
-//               its light drawn into the eye in long thin lines, the other
-//               way from hyperspace’s
+//   the pull    the gate’s mouth swells past the corners in the map’s
+//               gate’s own ring (galaxy/gateRing.js: grey hull in armoured
+//               sections, a trench, four pylons on the diagonals, emitter
+//               nodes with blue-white crackle run between them and red and
+//               white running lights blinking round it), the page round it
+//               dimming and its light drawn into the eye in long thin
+//               lines, the other way from hyperspace’s
 //   inside      through the mouth, not a tunnel but the dark between the
 //               galaxies, and ahead the galaxy itself, the map’s miniature
 //               grown real (a barred spiral, two bright arms and two faint,
@@ -17,7 +19,7 @@
 //               flares, and the system opens out of the light from the middle
 //
 // Home (uHome 1), the gate home in Home’s gold, out to the map:
-//   the pull    the same mouth in gold
+//   the pull    the same ring, its crackle in gold
 //   inside      the galaxy you’re leaving is below, its disc in perspective,
 //               falling away and sliding back under you; the dark between
 //               galaxies above, and in the middle of it the map’s gate, a
@@ -151,8 +153,7 @@ void main() {
   float a = atan(p.y, p.x);
   float corner = length(vec2(uView.x / uView.y, 1.0));
   float s = max(uIn, 0.0);
-  vec3 fire = mix(vec3(0.62, 0.8, 1.0), vec3(1.0, 0.76, 0.34), uHome);
-  vec3 hot = mix(vec3(0.9, 0.96, 1.0), vec3(1.0, 0.95, 0.8), uHome);
+  vec3 fire = mix(vec3(0.62, 0.8, 1.0), vec3(1.0, 0.76, 0.34), uHome); // (the field's light, drawn in round it)
 
   // the far side, seen through the mouth (and all round, once you're through)
   // (only where the mouth shows it: while the mouth is small, most of the screen is outside it,
@@ -172,30 +173,80 @@ void main() {
   float h = sw_hash(vec2(cell, 3.0) + uSeed);
   float seg = fract(log(r) * 2.2 + uTime * (1.4 + 3.0 * pull) + h * 9.0);
   float line = smoothstep(0.22, 0.0, abs(fract(ang) - 0.5)) * smoothstep(0.0, 0.08, seg) * smoothstep(0.55, 0.12, seg) * step(0.5, h);
-  line *= pull * smoothstep(uMouth, uMouth * 1.15 + 0.05, r) * exp(-max(r - uMouth, 0.0) * 0.6);
-  col.a += outside * pull * 0.6 * smoothstep(uMouth, uMouth + 0.7, r);
+  line *= pull * smoothstep(uMouth * 1.42, uMouth * 1.6 + 0.05, r) * exp(-max(r - uMouth, 0.0) * 0.6);
+  col.a += outside * pull * 0.6 * smoothstep(uMouth * 1.42, uMouth * 1.42 + 0.7, r);
   col.rgb += outside * fire * line * 0.9;
 
-  // the mouth's edge on fire, arcs crawling round it, a corona torn off it
-  // (the arcs' noise and the flames' sum made only where the ring or the flames have any light:
-  // past four widths of the ring and seven of the flames' reach they are under a thousandth)
-  float w = 0.01 + 0.022 * uMouth;
-  vec2 round = vec2(cos(a), sin(a));
-  float arcs = 0.0;
-  float ring = 0.0;
-  if (abs(r - uMouth) < 4.0 * w) {
-    arcs = pow(sw_noise(round * 3.2 + vec2(uTime * 1.6, uTime * 3.1 + uSeed)), 4.0);
-    ring = exp(-pow((r - uMouth) / w, 2.0)) * (0.55 + 2.2 * arcs);
+  // the gate’s ring round the mouth (galaxy/gateRing.js's, in the mouth’s radii: its inner
+  // rim at the mouth’s edge): grey hull in sixteen armoured sections, the trench round its
+  // face, four pylons out on the diagonals, emitter nodes round the inner rim and red and
+  // white running lights round the outer, blinking in sequence, and blue-white crackle run
+  // between the nodes (the gate home’s pale gold). Worked out only where it is: from just
+  // inside the mouth’s edge out to the pylons' ends.
+  float q = r / max(uMouth, 1e-4);
+  if (q > 0.86 && q < 1.9) {
+    const float SECTIONS = 16.0;
+    float f = fract(a / (2.0 * PI) + 0.5 / SECTIONS) * SECTIONS; // (a section’s middle, and its node, at angle sec / SECTIONS of a turn)
+    float sec = floor(f);
+    float u = f - sec; // (0 … 1 across a section; its node at 0.5)
+    float px = 1.0 / (uMouth * uView.y * 0.5); // (a pixel, in mouth radii)
+    vec3 arcHue = mix(vec3(0.8, 0.92, 1.6), vec3(1.6, 1.15, 0.6), uHome);
+    // the crackle: an arc bowed in over the field from each node to the next, a new one each strike
+    float g = fract(f + 0.5);
+    float seg = floor(f + 0.5);
+    float slot = floor(uTime / 0.09);
+    float on = step(0.68, sw_hash(vec2(seg, slot) + uSeed));
+    float bow = sin(PI * g);
+    float at = 0.97 - bow * (0.035 + 0.05 * sw_hash(vec2(seg * 3.1, slot))) + (sw_noise(vec2(g * 7.0, seg * 13.0 + slot * 7.0)) - 0.5) * 0.07 * bow;
+    float aw = max(0.0045, px * 1.2);
+    float arc = on * (exp(-pow((q - at) / aw, 2.0)) + 0.22 * exp(-abs(q - at) * 40.0)) * step(q, 1.0);
+    // the nodes’ glare, at each section’s middle on the inner rim
+    float na = sec / SECTIONS * 2.0 * PI;
+    float nd = length(p / uMouth - vec2(cos(na), sin(na)) * 0.97);
+    float node = exp(-nd * nd * 900.0) * 1.4 + exp(-nd * 30.0) * 0.25;
+    // and the emitters at the pylons’ heads, on the diagonals over the inner rim
+    float ta = (floor(a / (0.5 * PI)) + 0.5) * 0.5 * PI;
+    float td = length(p / uMouth - vec2(cos(ta), sin(ta)) * 1.05);
+    float tip = exp(-td * td * 500.0) * 1.8 + exp(-td * 22.0) * 0.3;
+    col.rgb += arcHue * (arc * 1.6 + node) * (1.0 - smoothstep(1.0, 1.1, q));
+    col.a = min(1.0, col.a + (arc + node) * 0.5 * (1.0 - inMouth));
+
+    // the hull: the ring, and the pylons on the diagonals
+    float diag = abs(fract(a / (0.5 * PI)) - 0.5) * 0.5 * PI; // (radians off the nearest diagonal)
+    float pylon = step(diag * q, 0.1) * step(1.0, q) * step(q, 1.84);
+    float ringed = step(1.0, q) * step(q, 1.42);
+    float hull = max(ringed, pylon) * smoothstep(1.0 - px, 1.0, q);
+    if (hull > 0.0) {
+      // lit from up and to the left, as a key light would: the rims’ bevels catch it, the joints and the trench are dark
+      vec2 out_ = p / max(r, 1e-5);
+      float key = dot(out_, normalize(vec2(-0.55, 0.8)));
+      float shade = 0.82 + 0.06 * sw_hash(vec2(sec, 1.0));
+      shade *= 1.0 - 0.55 * smoothstep(1.17 - px, 1.17, q) * smoothstep(1.235 + px, 1.235, q) * ringed; // (the trench)
+      shade *= 1.0 - 0.6 * smoothstep(0.012 + px * 1.5, 0.012, min(u, 1.0 - u) * 2.0 * PI / SECTIONS * q) * ringed * (1.0 - pylon); // (the joints)
+      // greebles: panels and boxes on the plates, a cell each
+      vec2 cell = vec2(f * 4.0, q * 22.0);
+      float box = step(0.62, sw_hash(floor(cell) + 3.0)) * step(0.18, fract(cell.x)) * step(0.22, fract(cell.y));
+      shade *= 1.0 + (sw_hash(floor(cell) + 9.0) - 0.45) * 0.35 * box;
+      shade *= 0.9 + 0.35 * key * (smoothstep(1.39, 1.42, q) * ringed + smoothstep(1.02, 1.0, q)); // (the rims’ bevels)
+      shade = mix(shade, 0.95 + 0.25 * key, pylon * (1.0 - ringed)); // (the pylons, standing proud)
+      vec3 grey = vec3(0.27, 0.3, 0.35) * shade;
+      // and the field’s light on it, the more as the mouth swells
+      grey += mix(vec3(0.04, 0.07, 0.16), vec3(0.16, 0.08, 0.02), uHome) * smoothstep(1.3, 1.0, q) * (0.6 + pull);
+      // the running lights on its outer rim, two a section, red and white by turns, lit in sequence round it
+      float rl = fract(a / (2.0 * PI)) * SECTIONS * 2.0;
+      float ri = floor(rl);
+      float ra = (ri + 0.5) / (SECTIONS * 2.0) * 2.0 * PI;
+      float rd = length(p / uMouth - vec2(cos(ra), sin(ra)) * 1.39);
+      float since = fract(uTime / 2.4 - ri / (SECTIONS * 2.0));
+      float blink = 0.12 + 0.88 * (since < 0.14 ? pow(1.0 - since / 0.14, 2.0) : 0.0);
+      vec3 lamp = mod(ri, 2.0) < 0.5 ? vec3(2.6, 0.16, 0.1) : vec3(2.3, 2.3, 2.4);
+      grey += lamp * blink * exp(-rd * rd / max(0.00012, px * px * 2.0)) * ringed;
+      col.rgb = mix(col.rgb, grey, hull);
+      col.a = mix(col.a, 1.0, hull);
+    }
+    col.rgb += arcHue * tip * (1.0 + 2.0 * pull);
+    col.a = min(1.0, col.a + tip * 0.5);
   }
-  // (the fire's light spills a little way inside the mouth, the gate's own blue on the dark beyond)
-  float spill = exp(-max(uMouth - r, 0.0) / (0.04 + 0.08 * uMouth)) * step(r, uMouth) * (1.0 - smoothstep(1.4, 2.4, uMouth));
-  float reach = 0.05 + 0.05 * uMouth;
-  float flame = 0.0;
-  if (r >= uMouth && r - uMouth < 7.0 * reach) flame = smoothstep(0.5, 0.85, sw_fbm(round * (3.0 + (r - uMouth) * 5.0) - vec2(uTime * 2.3) + uSeed)) * exp(-(r - uMouth) / reach);
-  float corona = exp(-max(r - uMouth, 0.0) / 0.3) * 0.3 * step(uMouth, r);
-  vec3 glow = fire * (ring * 1.2 + flame * 0.9 + corona + spill * 0.35) + hot * ring * arcs;
-  col.rgb += glow;
-  col.a = min(1.0, col.a + (ring + flame) * 0.7 + corona * 0.5);
 
   // the way out
   if (uOut > 0.0) {
