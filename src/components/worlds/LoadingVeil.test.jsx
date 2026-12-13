@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import LoadingVeil from './LoadingVeil';
-import { STEP_WORDS, stageAt, stageFills, waitingLine } from './loadingSteps';
+import { HELD_WORDS, STEP_WORDS, stageAt, stageFills, waitingLine } from './loadingSteps';
+import { GateAsk } from './gateAsk';
 
 describe('the loading veil', () => {
   it('says what the world is doing and how far along it is', () => {
@@ -20,6 +21,25 @@ describe('the loading veil', () => {
     expect(html).toMatch(/class="loading-veil-card is-full"/);
     expect(html).toMatch(/<div class="loading-veil-pastime"><button type="button">Blow a ring<\/button><\/div>/);
     expect(html).not.toMatch(/aria-hidden="true"><button/);
+  });
+  it('over a held world says it waits for the visitor, and carries the gate’s ask: no figure, no held step, no way in anyway', () => {
+    const gate = { body: <button type="button">Install · 48 MB</button>, up: () => {} };
+    const html = renderToStaticMarkup(
+      <GateAsk.Provider value={gate}>
+        <LoadingVeil shown progress={0} step="load" title="Hogwarts" waiting="Still fetching the world" onSkip={() => {}} stages={[{ id: 'a', label: 'Charts', at: 0 }]} />
+      </GateAsk.Provider>,
+    );
+    expect(html).toContain(HELD_WORDS);
+    expect(html).toContain('<div class="loading-veil-ask"><button type="button">Install · 48 MB</button></div>');
+    for (const gone of [STEP_WORDS.load, '0%', 'Still fetching the world', 'Go in anyway', 'is-waiting', 'loading-veil-stages']) expect(html, gone).not.toContain(gone);
+    // (a world not held, or a gate with nothing to ask, is the veil as it was)
+    const free = renderToStaticMarkup(
+      <GateAsk.Provider value={{ body: null, up: () => {} }}>
+        <LoadingVeil shown progress={0} step="load" title="Hogwarts" onSkip={() => {}} />
+      </GateAsk.Provider>,
+    );
+    expect(free).toContain(STEP_WORDS.load);
+    expect(free).toContain('class="btn btn-ghost loading-veil-skip"');
   });
   it('shows nothing when it was never shown', () => {
     expect(renderToStaticMarkup(<LoadingVeil shown={false} />)).toBe('');

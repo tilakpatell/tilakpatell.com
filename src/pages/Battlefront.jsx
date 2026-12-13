@@ -6,6 +6,11 @@ import { useInWorld } from '../components/universe/online/useOnline';
 import { engineOnly } from '../components/battlefront/engine.js';
 import { advice, engineSupport, probeAdapter, probeBrowser } from '../lib/bf2web/engineSupport.js';
 import play from '../data/bf2web/play.json';
+import { IconChip } from '../components/icons';
+import { wayOut } from '../components/worlds/worlds';
+import { classicPathFor, universePathFor } from '../lib/view';
+import { WORDS } from '../lib/words';
+import '../components/worlds/worldgate.css';
 
 // Battlefront is bf2-web's engine and game only (the owner, 2026-10-29): `/battlefront` and `/battlefront/<level>[/<mode>]`
 // all open the engine's own page, which has the game's front end, levels and modes (docs/decisions/2026-10-28-hoth-on-
@@ -14,7 +19,7 @@ import play from '../data/bf2web/play.json';
 // round lead back there.
 export default function Battlefront() {
   const { level } = useParams();
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   const back = wayBack(search);
   useDocumentTitle(level ? `Battlefront · ${level[0].toUpperCase()}${level.slice(1)}` : 'Battlefront');
   useInWorld(); // (a full-screen game: no page pointers over it)
@@ -33,18 +38,38 @@ export default function Battlefront() {
   useEffect(() => {
     if (engine.go) window.location.assign(engine.go);
   }, [engine.go]);
-  if (engine.unavailable)
+  if (engine.unavailable) {
+    // (the unfit card's drawing, components/worlds/UnfitCard.jsx: one card, centred, with both ways out; the engine's
+    // own list of what is missing is there for whoever wants it, folded)
+    const out = wayOut(pathname);
+    const other = out.label === WORDS.classicSite ? { label: WORDS.universeMap, to: universePathFor(pathname) } : { label: WORDS.classicSite, to: classicPathFor(pathname) };
     return (
-      <main className="bf-page">
-        <h1>Star Wars Battlefront II</h1>
-        <p>This browser can’t run the game’s engine:</p>
-        <ul>
-          {engine.unavailable.map((why) => (
-            <li key={why}>{why}</li>
-          ))}
-        </ul>
-        <p>{advice(probeBrowser(window).os)}</p>
-      </main>
+      <section className="world-unfit dark-scope bf-page">
+        <div className="world-unfit-sky ds-stars" aria-hidden="true" />
+        <div className="notice world-unfit-card" role="alert">
+          <h1 className="dialog-title world-unfit-title">
+            <IconChip aria-hidden="true" /> Battlefront needs WebGPU
+          </h1>
+          <p className="world-unfit-text">This browser can’t run the game’s engine. {advice(probeBrowser(window).os)}</p>
+          <details className="world-unfit-more">
+            <summary>What this browser is missing</summary>
+            <ul>
+              {engine.unavailable.map((why) => (
+                <li key={why}>{why}</li>
+              ))}
+            </ul>
+          </details>
+          <div className="world-unfit-actions">
+            <a className="btn btn-primary" href={`#${out.to}`}>
+              {out.label}
+            </a>
+            <a className="btn btn-ghost" href={`#${other.to}`}>
+              {other.label}
+            </a>
+          </div>
+        </div>
+      </section>
     );
-  return <main className="bf-page" aria-busy="true" />;
+  }
+  return <div className="bf-page" aria-busy="true" />;
 }

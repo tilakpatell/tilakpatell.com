@@ -1,5 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useView } from '../../ViewSwitch';
 import { openPalette, shortcutLabel } from '../../../lib/palette';
 import { restartSite } from '../../../lib/restart';
 import { WORDS } from '../../../lib/words';
@@ -8,7 +8,8 @@ import { byId } from '../universes';
 
 // The flight menu's Site tab: the site's pages, which the nav bar has
 // everywhere else (it's put away while a ship flies), the résumé, the
-// classic site, search, the credits, and starting over. `where` names the
+// search, the credits, and starting over (asked twice: it forgets the
+// visit). The classic site is the menu's foot's, on every tab. `where` names the
 // map for its models' credits (ModelCredits), or the world and the models
 // on it (`only`: a galaxy world's own, GroundMenu.jsx).
 
@@ -18,18 +19,27 @@ const PAGES = [
   ['/home', 'Home', sign('home')],
   ['/experience', 'Experience', sign('experience')],
   ['/projects', 'Projects', sign('projects')],
-  ['/travel', 'Travel', null],
+  ['/travel', 'Travel', 'Places and photographs'],
   ['/contact', 'Contact', sign('contact')],
-  ['/music', 'Music', null],
+  ['/music', 'Music', byId('music')?.label ?? null],
   ['/terminal', 'Terminal', sign('terminal')],
 ];
 
 export default function SiteTab({ where = 'universe', only = null, onLeave }) {
-  const { switchTo } = useView();
   const leave = (fn) => () => {
     onLeave?.();
     fn();
   };
+  // (starting over forgets the ship, the place and the visit, and reloads: a second press, with a way to keep it)
+  const [asking, setAsking] = useState(false);
+  const keep = useRef(null);
+  const start = useRef(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asking) keep.current?.focus();
+    else if (asked.current) start.current?.focus();
+    asked.current = asking;
+  }, [asking]);
   return (
     <div className="fm-site">
       <nav className="fm-pages" aria-label="The site’s pages">
@@ -44,15 +54,26 @@ export default function SiteTab({ where = 'universe', only = null, onLeave }) {
         <Link to="/resume" className="fm-btn fm-primary" onClick={() => onLeave?.()}>
           Résumé{sign('resume') ? <span className="fm-muted"> · {sign('resume')}</span> : null}
         </Link>
-        <button type="button" className="fm-btn" onClick={leave(() => switchTo('classic'))}>
-          {WORDS.classicSite}
-        </button>
         <button type="button" className="fm-btn" onClick={leave(openPalette)}>
           <kbd className="hud-cap">{shortcutLabel()}</kbd> Search
         </button>
-        <button type="button" className="fm-btn" onClick={leave(restartSite)} title="The welcome, the crawl and the cockpit again">
-          {WORDS.startOver}
-        </button>
+        {asking ? (
+          <div className="fm-confirm" role="group" aria-label={WORDS.startOver}>
+            <p className="fm-confirm-text" role="status">
+              Forget this visit? Your ship and place go.
+            </p>
+            <button type="button" className="fm-btn fm-danger" onClick={leave(restartSite)}>
+              {WORDS.startOver}
+            </button>
+            <button type="button" ref={keep} className="fm-btn" onClick={() => setAsking(false)}>
+              Keep it
+            </button>
+          </div>
+        ) : (
+          <button type="button" ref={start} className="fm-btn" onClick={() => setAsking(true)} title="The welcome, the crawl and the cockpit again">
+            {WORDS.startOver}
+          </button>
+        )}
       </div>
       <details className="fm-credits">
         <summary>Credits</summary>

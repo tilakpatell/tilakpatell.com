@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { PROPS } from './portalSpillProps';
-import { THINGS } from './portalSpillPlan';
+import { ALL_THINGS as THINGS } from './portalSpillPlan';
 
 describe('the things that come out of the portal, built', () => {
   it('has one for every kind the spill throws', () => {
@@ -36,8 +36,8 @@ describe('the things that come out of the portal, built', () => {
       return { most, dark };
     };
     for (const kind of THINGS) expect(brightest(kind).dark, kind).toBeGreaterThan(30);
-    for (const kind of ['telly', 'flask', 'box']) expect(brightest(kind).most, kind).toBeGreaterThan(1.7);
-    for (const kind of ['couch', 'pickle', 'mailbox']) expect(brightest(kind).most, kind).toBeLessThanOrEqual(1);
+    for (const kind of ['telly', 'flask', 'box', 'portalgun']) expect(brightest(kind).most, kind).toBeGreaterThan(1.7);
+    for (const kind of ['couch', 'pickle', 'mailbox', 'plumbus', 'wafers']) expect(brightest(kind).most, kind).toBeLessThanOrEqual(1);
   });
 
   it('builds the same thing every time, each a geometry of its own', () => {
