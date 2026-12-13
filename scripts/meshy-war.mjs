@@ -28,7 +28,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // (the sharp glTF-Transform's ndarray-pixels loads: two libvips in one
-// process fail on Windows, as scripts/meshy-rm-local.mjs found)
+// process fail on Windows, as scripts/meshy.mjs found)
 const require = createRequire(import.meta.url);
 const sharp = createRequire(require.resolve('ndarray-pixels'))('sharp');
 

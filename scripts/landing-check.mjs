@@ -27,8 +27,9 @@ const ship = flag('--ship', 'falcon');
 const spot = flag('--spot', null);
 const tag = flag('--name', spot ? spot.replace(',', '_') : null);
 const look = flag('--look', null);
-// how long the crew get to walk out (WALK_MS: software GL in a container wants several minutes)
-const WALK_MS = Number(process.env.WALK_MS ?? 120000);
+// how long the crew get to walk out (WALK_MS): it runs in software GL (swiftshader, below), where 120 s
+// ran out before the crew were out in a container, so five minutes unless told
+const WALK_MS = Number(process.env.WALK_MS ?? 300000);
 const tablet = args.includes('--tablet') ? (args.splice(args.indexOf('--tablet'), 1), true) : false;
 const out = process.env.OUT ?? '.';
 const planets = args.length ? args : ['middleearth', 'breakingbad', 'rickmorty'];

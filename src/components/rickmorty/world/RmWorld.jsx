@@ -39,6 +39,7 @@ import { DIAL, DUEL_PLACES, PICKS, destinationById, isWayHome, linkTarget, porta
 import { useAdventure } from '../adventure/useAdventure';
 import { usePurse } from '../adventure/purse';
 import { perksOf } from '../adventure/perks';
+import { flickPellet } from './pellet';
 import { EPISODES } from '../adventure/episodes';
 import { dialItems, dialLead, leaveHold, markedTask, newsOf, objectiveLine, showNews } from '../adventure/hud';
 import { arriveAt } from '../adventure/ways';
@@ -880,9 +881,12 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
   // (the place says where), else along his facing; the arena's walls stop
-  // it, and landDuel hears what it did if it gets to him
+  // it, and landDuel hears what it did if it gets to him. Outside one, the Pause Pellet (./pellet.js)
+  const pelletUsed = useRef(false);
   const fire = useCallback(() => {
     const s = sim.current;
+    const p = flickPellet(s, { perks: perksOf(owns), used: pelletUsed.current, act: (...a) => api.current?.act(...a) });
+    if (p) (pelletUsed.current = true), sound('zap'), say({ kind: 'note', text: p.text });
     if (!s?.duel || s.fading || !shots.current) return;
     // (too soon after the last: it fires as the gap ends, ./presses.js)
     if (!canFire(s)) {
@@ -896,7 +900,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
     sound('zap');
     const r = api.current?.act(s.area, 'fire', { x: s.m.x, z: s.m.z, face: s.m.face });
     shots.current.shots.duel({ m: s.m, at: r?.at ?? null });
-  }, [api, shots]);
+  }, [api, shots, owns, say]);
   const landDuel = useCallback(
     (r) => {
       const s = sim.current;
