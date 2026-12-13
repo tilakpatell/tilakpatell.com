@@ -5,7 +5,7 @@
 // same person is met again and must say the line that remembers the first
 // meeting. Each world is a recipe in scripts/cast-world/<world>.mjs:
 //
-//   { route, ready: () => boolean (run in the page), meet(page) → met,
+//   { route, before?: () => void (run in the page before its code), ready: () => boolean (run in the page), meet(page) → met,
 //     again(page, met) → { said: [text], expect: [text] } }
 //
 // Passes when what was said the second time holds one of `expect`, the save
@@ -50,6 +50,8 @@ for (const world of worlds) {
       /* about:blank has no storage */
     }
   });
+  // a recipe's own setup, run before the page's code (about:blank's storage refuses: let it)
+  if (recipe.before) await ctx.addInitScript(`try { (${recipe.before.toString()})(); } catch { /* about:blank */ }`);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
