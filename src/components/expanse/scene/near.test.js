@@ -419,4 +419,30 @@ describe('the nearest systems, built whole', () => {
     expect(near.solids().some((s) => s.id === A.id)).toBe(false);
     expect(body.suns[0].color.r).toBeLessThan(lit * 0.2);
   });
+
+  it('takes a gone star’s companions with it: none drawn, none a solid, and back with it', async () => {
+    // (a seed that draws it two: gen/companions.js)
+    const [C] = addBodies({ id: 'E:5,0', systems: [{ id: 'C', seed: 10n, at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [planet('C:0', 'rock', [390900, 0, 0], { orbit: 900 })] }] }).systems;
+    const group = new THREE.Group();
+    const { build } = fakeBuild();
+    const look = { heat: 0, gone: false };
+    const disturb = { place: () => 0, star: () => look };
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
+    const cam = [C.at[0] - 200, 0, 0];
+    near.update([C], cam, 0, null);
+    await Promise.resolve();
+    near.update([C], cam, 0, null);
+    const balls = named(group, 'companion:');
+    const hot = () => near.solids().filter((s) => s.hot);
+    expect(balls).toHaveLength(2);
+    expect(hot()).toHaveLength(2);
+    look.gone = true;
+    near.update([C], cam, 1, null);
+    expect(balls.every((b) => !b.visible)).toBe(true);
+    expect(hot()).toHaveLength(0);
+    look.gone = false;
+    near.update([C], cam, 2, null);
+    expect(balls.every((b) => b.visible)).toBe(true);
+    expect(hot()).toHaveLength(2);
+  });
 });

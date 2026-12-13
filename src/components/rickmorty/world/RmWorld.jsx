@@ -61,6 +61,7 @@ import { useTravellers } from '../../middleearth/towns/useTravellers';
 import { createEmoteWheel, emotePacket, keepEmote, readEmote } from '../../../lib/emote';
 import { pressGroups } from '../../../lib/press';
 import { lineHold } from './living';
+import { useC137Cast } from './useC137Cast';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { useGroundArrival, useGroundFrame } from '../arrivalContext';
 import { rmWorldModule } from './module';
@@ -75,7 +76,6 @@ import { POSTERS_READ, saved } from './saved';
 import { padActs, padFiring, sampleRmPad, stickCurve } from './padActs';
 import { dialPad } from './dimensions/dialKey';
 import { madeIt } from './escape';
-import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
 import { arrive, BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
@@ -332,6 +332,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   const map = useRef(null);
   const brand = useRef(null); // (the title and what to do: Total Rickall's memory card keeps off it)
   const sim = useRef(null);
+  const cast = useC137Cast(); // the living cast: who in the places remembers Morty (./remember.js)
   // (home through a portal, from the Citadel or a planet: by the garage's portal)
   const home = arriveAt(useLocation().state);
   const navigate = useNavigate();
@@ -790,7 +791,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   const npc = useCallback(
     (name, e) => {
       const s = sim.current;
-      if (!newsHeard(name, s, e)) return; // (a win's heard through a fade: ./news.js)
+      if (!(e = cast.hear(name, e, s))) return; // (a win's heard through a fade, ./news.js; the cast's line for it, noted)
       if (name === 'caught') {
         const d = destinationById(e.area);
         if (!d) return;
@@ -876,7 +877,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
         } else api.current?.play('hit', { layer: 'auto' });
       }
     },
-    [api, say, reading, complete, unlock, later, loadShots, won, conversation],
+    [api, say, reading, complete, unlock, later, loadShots, won, conversation, cast],
   );
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
@@ -908,7 +909,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
       s.duel = { ...s.duel, hp: r.hp, max: r.max };
       setDuel({ ...s.duel });
       if (r.down) {
-        sound('splat');
+        cast.won(s.area, r.who), sound('splat');
         earn('duel');
         // (his line first, the thing done waiting behind it till it's read)
         if (r.won) say({ kind: 'say', ...r.won });
@@ -919,7 +920,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
         }, 2500);
       }
     },
-    [complete, say, later, earn],
+    [complete, say, later, earn, cast],
   );
   // V, or its chip: out of Morty's eyes (from the cruiser's seat) and back
   // (lib/viewMode; the scene blends the camera and stops drawing him). A

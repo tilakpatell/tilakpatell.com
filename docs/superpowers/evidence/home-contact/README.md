@@ -36,6 +36,22 @@ No credit was spent. The session could not put the owner’s key in its `.env.lo
 - **The tube heads as boxes.** Two flat boxes each; now round, on a plinth, banded in brass, the hatch ringed.
 - **“The The Office embassy”.** A booth’s card is titled with its world’s name alone.
 
+## Part two, the night watch (2026-12-13)
+
+The same command and views, the station lit by its own lamps and grades (`home/contact.js`’s `lights` and `grade`, on `places/homeLights.js`). No frame over, no page error.
+
+| level | frames | the most in any frame | half the row |
+| --- | --- | --- | --- |
+| low | 4 | 132 calls (view-2), 264,010 triangles (view-2) | 175 calls, 400,000 triangles |
+| mid | 26 | 137 calls (row-south), 333,644 triangles (row-north) | 250 calls, 750,000 triangles |
+| high | 26 | 147 calls (row-south), 337,561 triangles (row-north) | 350 calls, 1,500,000 triangles |
+
+Fixed by looking: the first grades left your lead and the row’s far booths black at mid (the pool gives three spots there); the base’s key, fill and ambient, the row’s key and the listening post’s ambient were lifted. Pictures 12 to 17 are the lit station: the consoles in the sun’s shafts, the dish (high), embassy row (high), the post room (high), the listening post, the observation deck (high).
+
+## Six CC0 pieces (2026-12-13)
+
+`scripts/home-contact-models.mjs` fetched six Poly Haven models (CC0) and made three cuts each (3.9 MB the lot, 1.38 MB of it at mid). Shot at mid from six views in the post room, the listening post and the deck: at most 73 calls and 96,928 triangles (the post room), half the row 250 and 750,000; no page error. Picture 18 is the listening post’s desk (mid), its radio, lamp and postcards; 19 the post room at high, a parcel under each drone. The binoculars on the deck’s rail are 25 cm long and read as a small dark shape from a few metres: true to size, not a showpiece. Seen again while looking: in the listening post and the lounge (5 m roofs) the camera stands above the roof or through a wall from some places, which is the spine’s camera (the hand-off has it).
+
 ## The pictures
 
 `0-before-the-comms-room.jpg` is the hall before. Then, at mid unless named: the aisle to the screen, the consoles and the glass, the great dish (high), the array on its dais, embassy row, a booth, the post room, the lounge (high), the listening post, the observation deck, and embassy row on low.

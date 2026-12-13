@@ -1,0 +1,275 @@
+{
+  "radio": {
+    "src": "vintage_radio_transceiver",
+    "hq": {
+      "bytes": 564432,
+      "tris": 8991
+    },
+    "size": [
+      0.574,
+      0.332,
+      0.41
+    ],
+    "from": 42350,
+    "mid": {
+      "bytes": 262176,
+      "tris": 8991
+    },
+    "lo": {
+      "bytes": 199724,
+      "tris": 8499
+    }
+  },
+  "binder": {
+    "src": "binder_notebook",
+    "hq": {
+      "bytes": 122064,
+      "tris": 2467
+    },
+    "size": [
+      0.583,
+      0.024,
+      0.2
+    ],
+    "from": 18077,
+    "mid": {
+      "bytes": 63992,
+      "tris": 2467
+    },
+    "lo": {
+      "bytes": 39524,
+      "tris": 1493
+    }
+  },
+  "desk": {
+    "src": "metal_office_desk",
+    "hq": {
+      "bytes": 118492,
+      "tris": 5000
+    },
+    "size": [
+      2,
+      0.788,
+      0.947
+    ],
+    "from": 6898,
+    "mid": {
+      "bytes": 72016,
+      "tris": 5000
+    },
+    "lo": {
+      "bytes": 50276,
+      "tris": 2999
+    }
+  },
+  "medbox": {
+    "src": "medical_box",
+    "hq": {
+      "bytes": 181844,
+      "tris": 3000
+    },
+    "size": [
+      0.525,
+      0.098,
+      0.35
+    ],
+    "from": 3718,
+    "mid": {
+      "bytes": 81764,
+      "tris": 3000
+    },
+    "lo": {
+      "bytes": 49588,
+      "tris": 1799
+    }
+  },
+  "ecg": {
+    "src": "sketchfab:47e72cd57f45414aa82e41342b299b5b",
+    "hq": {
+      "bytes": 139632,
+      "tris": 9000
+    },
+    "size": [
+      1.7,
+      1.52,
+      0.735
+    ],
+    "from": 14520,
+    "mid": {
+      "bytes": 115516,
+      "tris": 9000
+    },
+    "lo": {
+      "bytes": 83428,
+      "tris": 5400
+    }
+  },
+  "spectrometer": {
+    "src": "sketchfab:1cb673f9f1044907a6261e4bb8a63464",
+    "hq": {
+      "bytes": 273288,
+      "tris": 8998
+    },
+    "size": [
+      20.171,
+      33.406,
+      45.367
+    ],
+    "from": 12094,
+    "mid": {
+      "bytes": 168044,
+      "tris": 8998
+    },
+    "lo": {
+      "bytes": 113556,
+      "tris": 5398
+    }
+  },
+  "scope": {
+    "src": "sketchfab:ad4ed966c87e43c0b2358577d2ba9f73",
+    "hq": {
+      "bytes": 167328,
+      "tris": 3997
+    },
+    "size": [
+      2.275,
+      4.121,
+      1.732
+    ],
+    "from": 3997,
+    "mid": {
+      "bytes": 93000,
+      "tris": 3997
+    },
+    "lo": {
+      "bytes": 54696,
+      "tris": 2400
+    }
+  },
+  "microscope": {
+    "src": "industrial_microscope",
+    "hq": {
+      "bytes": 237948,
+      "tris": 8000
+    },
+    "size": [
+      0.215,
+      0.462,
+      0.498
+    ],
+    "from": 16598,
+    "mid": {
+      "bytes": 150896,
+      "tris": 8000
+    },
+    "lo": {
+      "bytes": 102984,
+      "tris": 4799
+    }
+  },
+  "headphones": {
+    "src": "sketchfab:db92168ca39541939d0110e64a37f92e",
+    "hq": {
+      "bytes": 291060,
+      "tris": 9996
+    },
+    "size": [
+      23.338,
+      19.962,
+      8.4
+    ],
+    "from": 58208,
+    "mid": {
+      "bytes": 168092,
+      "tris": 9996
+    },
+    "lo": {
+      "bytes": 120572,
+      "tris": 5995
+    }
+  },
+  "boombox": {
+    "src": "boombox",
+    "hq": {
+      "bytes": 347240,
+      "tris": 8030
+    },
+    "size": [
+      0.724,
+      0.47,
+      0.186
+    ],
+    "from": 10168,
+    "mid": {
+      "bytes": 177952,
+      "tris": 8030
+    },
+    "lo": {
+      "bytes": 100960,
+      "tris": 4916
+    }
+  },
+  "engine": {
+    "src": "sketchfab:8a417cb6d9244451921e973fa469b43f",
+    "hq": {
+      "bytes": 749208,
+      "tris": 13997
+    },
+    "size": [
+      2623.555,
+      4054.334,
+      6299.991
+    ],
+    "from": 119845,
+    "mid": {
+      "bytes": 378884,
+      "tris": 13997
+    },
+    "lo": {
+      "bytes": 237284,
+      "tris": 8854
+    }
+  },
+  "instrument": {
+    "src": "vintage_spacecraft_instrument",
+    "hq": {
+      "bytes": 241452,
+      "tris": 6998
+    },
+    "size": [
+      0.409,
+      0.269,
+      0.204
+    ],
+    "from": 13279,
+    "mid": {
+      "bytes": 140868,
+      "tris": 6998
+    },
+    "lo": {
+      "bytes": 92220,
+      "tris": 4198
+    }
+  },
+  "toolchest": {
+    "src": "metal_tool_chest",
+    "hq": {
+      "bytes": 173184,
+      "tris": 6000
+    },
+    "size": [
+      0.685,
+      0.652,
+      0.407
+    ],
+    "from": 13360,
+    "mid": {
+      "bytes": 102232,
+      "tris": 6000
+    },
+    "lo": {
+      "bytes": 70912,
+      "tris": 3645
+    }
+  }
+}

@@ -4,8 +4,16 @@
 // planet's; a rogue world, alone between the stars, has none, and neither
 // has anything the fifty's roster flies.
 //
-//   starOf(spec) → { color: '#rrggbb', size (map units), class } | null
+// A binary's or trinary's companions (../gen/companions.js) come with it: each
+// where it stands off its star as seen from the planet, at the shared clock's
+// start (the ground's hour does not move, ./skyLook.js).
+//
+//   starOf(spec) → { color: '#rrggbb', size (map units), class, companions } | null
+//   companions: [{ color, class, angle (radians off its star in the planet's sky), side (±1: which
+//     way along the planet's year, seen from its north), k (its disc's size against its star's) }]
 
+import { companionAt, companionsOf } from '../gen/companions.js';
+import { orbitAt } from '../gen/orbits.js';
 import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
@@ -17,6 +25,29 @@ export function starOf(spec) {
   if (!a || a.system === undefined) return null;
   // (a moon's id is its planet's and one part more)
   const planet = a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':'));
-  const star = placeOf(UNIVERSE, planet)?.sector?.systems?.[a.system]?.star;
-  return star ? { color: star.color, size: star.size, class: star.class } : null;
+  const place = placeOf(UNIVERSE, planet);
+  const system = place?.sector?.systems?.[a.system];
+  const star = system?.star;
+  if (!star) return null;
+  return { color: star.color, size: star.size, class: star.class, companions: companionsSeen(system, place.row) };
+}
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len = (v) => Math.hypot(v[0], v[1], v[2]);
+
+// each companion as the planet sees it at the clock's start: how far off its star, which way, how big
+function companionsSeen(system, planet) {
+  const cs = companionsOf(system);
+  if (!cs.length || !planet) return [];
+  const at = planet.centre ? orbitAt(planet, 0) : planet.at;
+  const toStar = sub(system.at, at);
+  const dStar = len(toStar);
+  return cs.map((c) => {
+    const toC = sub(companionAt(c, system, 0), at);
+    const dC = len(toC);
+    const angle = Math.acos(Math.max(-1, Math.min(1, (toStar[0] * toC[0] + toStar[1] * toC[1] + toStar[2] * toC[2]) / (dStar * dC))));
+    // (the turn from its star to it about the map's up: the way the planets go round, anticlockwise from above)
+    const side = toStar[2] * toC[0] - toStar[0] * toC[2] >= 0 ? 1 : -1;
+    return { color: c.color, class: c.class, angle, side, k: (c.size / dC) / (system.star.size / dStar) };
+  });
 }

@@ -23,6 +23,7 @@
 //     full one on mid (1,024) and its light one on low (512, fewer triangles)
 //   createHomeDress(id, { tier, accent, load, forget, scenes }) → {
 //     root, ready (the models, the pictures and the station’s own scene in hand, or given up), shows(fn),
+//     folk (who is in it: homeFolk.js’s, or null for nobody),
 //     update(dt, me),
 //     screen: { mesh, at: { x, y, z, w, h } }, toTop(), dispose() }
 //     toTop(): the page on the screen rolled back up to its top, briskly (as you go through it: the
@@ -37,6 +38,7 @@ import { homeInteriorOf, homeThingsOf } from './homePlan';
 import { HALLS, crtLines, homeCards } from './homeWords';
 import { packPanels, paintCrt, paintPanel } from './homeDraw';
 import { partsOf } from './insideDress';
+import { createHomeFolk } from './homeFolk';
 import { screenUrl } from './homeBays';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
@@ -331,7 +333,10 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
       return mine?.ready;
     })
     .catch(() => null);
-  const ready = Promise.all([modelsIn, pictures, sceneIn]).then(() => undefined);
+  // ── who is in it (lane F1: homeCast.js says who and where, homeFolk.js draws them) ──
+  const folk = createHomeFolk({ id, tier, plan: homeInteriorOf(id), things, load: (url) => (urls.add(url), load(url)), shows: (room) => showsFn(room) });
+  if (folk) root.add(folk.root);
+  const ready = Promise.all([modelsIn, pictures, sceneIn, folk?.ready]).then(() => undefined);
 
   let clock = 0;
   let typedAt = -1;
@@ -339,6 +344,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
   return {
     root,
     ready,
+    folk,
     screen: { mesh: screen, at: { x: sp.x, y: sp.y, z: sp.z, w: sp.w, h: sp.h } },
     shows(fn) {
       showsFn = fn ?? (() => true);
@@ -355,6 +361,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
         for (const o of list) o.visible = on;
       }
       mine?.update?.(dt, me);
+      folk?.update(dt, me);
       for (const o of root.children) if (o.userData.turns && o.visible) o.rotation.y = clock * 0.35;
       if (page && top) page.texture.offset.y += (1 - page.view - page.texture.offset.y) * Math.min(1, dt * 5);
       else if (page && showsFn('screen')) {
@@ -387,6 +394,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     dispose() {
       gone = true;
       mine?.dispose?.();
+      folk?.dispose();
       root.removeFromParent();
       for (const x of own) x.dispose?.();
       leds?.mesh.dispose();

@@ -53,6 +53,7 @@ import { useTravellers } from '../../middleearth/towns/useTravellers';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { useGroundArrival, useGroundFrame } from '../arrivalContext';
 import citadelModule from './module';
+import { useCitadelCast } from './useCitadelCast';
 
 // The Citadel of Ricks, the world: walk in through the portal as Rick
 // C-137 and play the five scenes there (Morty Day Care, Simple Rick's,
@@ -247,6 +248,8 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
     api.current?.setLooks?.(looks);
   }, [looks]);
   const lines = useRef({});
+  const cast = useCitadelCast(); // the living cast: who remembers Rick from an earlier visit
+
   const bubbleRef = useRef(null);
   const say = useCallback((text, bad = false) => setToast(typeof text === 'string' ? { text, bad, at: Date.now() } : { text: text.say, who: text.who, bad, at: Date.now() }), []); // a string, or a SHOUTS line (said in its Rick's voice)
   useSaid(toast?.who, toast?.text); // the Citadel's people, in Rick's voice where it's been made (lib/voiced.js)
@@ -954,11 +957,13 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
       for (const e of ev) {
         if (e.type === 'seen') {
           a.fx('seen');
-          say([SHOUTS.copSeen, SHOUTS.copFreeze, SHOUTS.copGot][e.id % 3], true);
+          say(cast.cop(e.id), true);
+          cast.seen(e.id);
           s.cues.push({ type: 'seen', id: e.id });
         } else if (e.type === 'caught') {
           a.fx('caught');
           say(SHOUTS.copGrab, true);
+          cast.caught(e.id);
           s.cues.push({ type: 'caught', id: e.id });
           s.h = newWalker(ESCAPE_START);
           s.yaw = behindYaw(s.h.face);
@@ -1034,12 +1039,11 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
             sounds().then(x => x.blip());
           }
         } else if (!reply && written) {
-          const n = lines.current[person] ?? 0;
-          lines.current[person] = n + 1;
-          line = written.lines[n % written.lines.length];
+          line = cast.talk(written, () => (lines.current[person] = (lines.current[person] ?? -1) + 1)); // (the round's next turn)
         } else if (!reply && c.loco) line = locoLine(s.hunt.locos.find(l => l.id === c.id));
         else if (!reply && c.trader) enter(c.id);
         setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
+        cast.said(person, line);
         s.saying = { id: person, line };
       } else {
         setBubble(null);
