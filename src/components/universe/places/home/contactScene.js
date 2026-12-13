@@ -12,6 +12,10 @@
 //     mail drones on their rounds under the ceiling with a parcel each, an owl on the pigeonholes
 //   the listening post: a wall of scopes, a trace a world, drawn a few times a second on one canvas
 //   the observation deck: the telescope, tracking
+//   its things to do (contact.js’s `todo`): E at a tube head picks its channel for the sheet the word is
+//     sent from (contactSheets.jsx’s Send); each word sent leaves as a probe, a bright capsule shot up that
+//     tube and out through the hull, its hatch flashing (contactPost.js’s outbox, taken as the room comes
+//     back); a world tuned at the dial is locked on its scope
 //
 // Everything is stepped only while its room is drawn. createScene’s shape is homeDress.js’s.
 
@@ -20,6 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
 import { BOOTH, boothsOf, listenDesk, tubesOf } from './contact';
+import { outbox } from './contactPost';
 
 // something of each world’s for its booth: [the model, metres along its longest side]
 const EMBLEMS = Object.freeze({
@@ -49,7 +54,7 @@ const boxOf = (plan, id) => {
   return { x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2, h: r.h };
 };
 
-export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, inRoom, keep, load, shows }) {
+export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, inRoom, keep, load, shows, doing = null }) {
   const low = tier === 'low';
   const B = Object.fromEntries(plan.rooms.map((r) => [r.id, boxOf(plan, r.id)]));
   const H = B.hall;
@@ -435,6 +440,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
   // ── the post room ──
   const P = B.post;
   const postReady = [];
+  const probe = { send: () => {} }; // (set below: a word sent goes up its tube)
   {
     const heads = tubesOf(P);
     const cabinets = [];
@@ -442,6 +448,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     const pipes = [];
     const trims = [];
     const runs = [];
+    const ways = {}; // a channel → its tube’s path and its hatch
     heads.forEach((h, i) => {
       const hue = CHANNELS[h.slot] ?? accent;
       // (its cabinet, the hatch you post at, the lamp over it)
@@ -457,6 +464,43 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
       inRoom('post', lamp);
       const hatch = new THREE.Mesh(keep(new THREE.CircleGeometry(0.22, 24).translate(h.x, 1.62, hz + 0.445)), glow(hue, 0.9));
       inRoom('post', hatch);
+      ways[h.slot] = { curve, hatch, hue, flash: 0 };
+    });
+    // (a word sent: a probe shot up its tube, faster than the post, and out through the hull; its hatch flashing)
+    const flying = [];
+    const bright = keep(new THREE.CapsuleGeometry(0.13, 0.4, 4, 12));
+    probe.send = (slot) => {
+      const way = ways[slot];
+      if (!way) return;
+      const mesh = new THREE.Mesh(bright, glow(way.hue, 3));
+      mesh.name = 'contact-probe';
+      mesh.frustumCulled = false;
+      inRoom('post', mesh);
+      flying.push({ mesh, way, u: 0 });
+      way.flash = 1;
+    };
+    const base = new THREE.Color();
+    steps.push((dt) => {
+      for (const way of Object.values(ways)) {
+        if (way.flash <= 0) continue;
+        way.flash = Math.max(0, way.flash - dt * 0.8);
+        way.hatch.material.color.copy(base.set(way.hue)).multiplyScalar(0.9 + way.flash * 3);
+      }
+      for (let i = flying.length - 1; i >= 0; i--) {
+        const f = flying[i];
+        // (eased off the hatch, then fast)
+        f.u += dt * (0.15 + f.u * 0.9);
+        if (f.u >= 1) {
+          f.mesh.removeFromParent();
+          f.mesh.material.dispose();
+          flying.splice(i, 1);
+          continue;
+        }
+        f.way.curve.getPointAt(f.u, p);
+        f.way.curve.getTangentAt(f.u, tan);
+        f.mesh.position.copy(p);
+        f.mesh.quaternion.setFromUnitVectors(UP, tan);
+      }
     });
     inRoom('post', one(cabinets, hull, 'contact-tube-heads'));
     inRoom('post', one(bases, dark, 'contact-tube-bases'));
@@ -603,6 +647,13 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
           ctx.stroke();
           ctx.fillStyle = hue;
           ctx.fillText(b ? names[i] : 'All channels', ox + 12, oy + 11, cw - 24);
+          // (a world tuned at the dial: locked, its trace steady)
+          const held = b && doing?.seen?.('use', `tune-${b.id}`);
+          if (held) {
+            ctx.textAlign = 'right';
+            ctx.fillText('● LOCKED', ox + cw - 12, oy + ch - 11 - ch * 0.085);
+            ctx.textAlign = 'left';
+          }
           // (each world its own carrier, beat and drift; the last scope their sum)
           ctx.strokeStyle = hue;
           ctx.lineWidth = 2;
@@ -610,7 +661,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
           const f = 2 + ((i * 7) % 5);
           for (let px = 6; px <= cw - 6; px += 3) {
             const u = px / cw;
-            const env = Math.sin(u * Math.PI) * (0.55 + 0.45 * Math.sin(t * (0.6 + (i % 4) * 0.21) + i));
+            const env = Math.sin(u * Math.PI) * (held ? 0.9 : 0.55 + 0.45 * Math.sin(t * (0.6 + (i % 4) * 0.21) + i));
             const yv = b ? Math.sin(u * f * TAU + t * (2 + (i % 3))) * 0.6 + Math.sin(u * (f * 2.7 + 1) * TAU - t * 3.1 + i) * 0.3 : Math.sin(u * 3 * TAU + t * 2) * 0.4 + Math.sin(u * 7 * TAU - t * 3) * 0.3 + Math.sin(u * 13 * TAU + t * 5) * 0.2;
             const py = oy + ch * 0.56 + yv * env * ch * 0.3;
             if (px === 6) ctx.moveTo(ox + px, py);
@@ -658,7 +709,14 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     ready: Promise.all([...rowReady, ...postReady]).then(() => undefined),
     update(dt) {
       clock += dt;
+      // (the words sent while the sheet was up go once the post room is in sight again)
+      if (shows('post')) for (const slot of outbox.take()) probe.send(slot);
       for (const step of steps) step(dt, clock);
+    },
+    // E at a tube head: its channel is the one the sheet opens on (the sheet is the spot’s, homeDo.js)
+    use(spot) {
+      if (spot?.use?.startsWith('tube-')) outbox.pick(spot.use.slice(5));
+      return undefined;
     },
   };
 }

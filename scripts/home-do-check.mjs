@@ -16,6 +16,10 @@
 //   node scripts/home-do-check.mjs [--station terminal] [--quality mid] [--out lab/home-do] [--ship falcon]
 //     [--port 5297] [--type about] [--at "x,z,yaw[;x,z,yaw…]"] [--no-budget]
 //
+// A sheet a row is done in by playing it (a dial turned, a channel picked) is played by the station’s own
+// moves, where it has them: scripts/home-do-plays/<station>.mjs exports PLAYS, a sheet’s name → async
+// (page) → void, run in place of typing once the sheet is open.
+//
 // --at adds views of your own (metres, the station’s; yaw 0 looks north), shot before anything is done and
 // again after everything is.
 //
@@ -86,6 +90,7 @@ const frame = (page) =>
 
 async function visit(id) {
   const ctx = await browser.newContext({ viewport: screen, screen });
+  const plays = (await import(`./home-do-plays/${id}.mjs`).catch(() => null))?.PLAYS ?? {};
   ctx.setDefaultNavigationTimeout(300000);
   await ctx.addInitScript((ship) => {
     const set = (k, v) => window.localStorage.setItem(k, v);
@@ -178,7 +183,8 @@ async function visit(id) {
       } else if (s.sheet) {
         if (!(await until(() => Boolean(document.querySelector('.home-use [role="log"], .home-use-body > *')), null, 30000))) fail(`${id}: ${s.id} opened no sheet`);
         const field = page.locator('.home-use input').first();
-        if (await field.count()) {
+        if (plays[s.sheet]) await plays[s.sheet](page);
+        else if (await field.count()) {
           await field.fill(typed);
           await field.press('Enter');
           await page.waitForTimeout(500);
