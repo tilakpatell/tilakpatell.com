@@ -19,8 +19,10 @@
 //   chartCellOf(lat, lon, radius) → { key: 'i,j', lat, lon }: the cell a spot is in, and its middle
 //   windowPoint(lat, lon) → [x, z]: a spot on a plane planet's orbit map, in the flight's metres
 //   landingOf(spec, spot) → { spec, start: [x, z], yaw, chart } | null (none to start from: no spec,
-//     no spot, or a cloud deck); `spec` is the one to fly, charted round the cell, and `chart`
-//     its cell's key (null on a plane)
+//     no spot, or a cloud deck); `spec` is the one to fly, charted round the cell, its
+//     `round.noon` the spot under the sun as the ship dove when the spot names one (a unit
+//     vector on its sphere: ../../../components/expanse/flight/skyLook.js's noonOf), and
+//     `chart` its cell's key (null on a plane)
 //   arrivalShip({ start, yaw }, groundAt) → the ship, low over the start, nose a little down
 //   readSpot, spotQuery: ./spot.js's, so the page reads the spot and the chart from here
 
@@ -49,13 +51,17 @@ export const windowPoint = (lat, lon) => [((lon + 180) / 360 - 0.5) * PLANE_WIND
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 
+// (the sun where the dive saw it, so the ground's hour is the one seen from orbit)
+const withNoon = (spec, noon) =>
+  finite(noon?.lat) && finite(noon?.lon) ? { ...spec, round: { ...spec.round, noon: dirOfLatLon(noon.lat, noon.lon) } } : spec;
+
 export function landingOf(spec, spot) {
   if (!spec || spec.soft || !spot || !finite(spot.lat) || !finite(spot.lon)) return null;
   const b = ((finite(spot.bearing) ? spot.bearing : 0) * Math.PI) / 180;
   if (!spec.round) return { spec, start: windowPoint(spot.lat, spot.lon), yaw: -b + 0, chart: null };
   const { radius } = spec.round;
   const c = chartCellOf(spot.lat, spot.lon, radius);
-  const charted = chartedAt(spec, dirOfLatLon(c.lat, c.lon));
+  const charted = withNoon(chartedAt(spec, dirOfLatLon(c.lat, c.lon)), spot.noon);
   const chart = chartOf(charted.round.at, radius);
   const d = dirOfLatLon(spot.lat, spot.lon);
   const start = chart.toChart(d);
