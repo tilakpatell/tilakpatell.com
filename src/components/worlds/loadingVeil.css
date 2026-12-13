@@ -153,8 +153,8 @@
 .loading-veil.has-backdrop .loading-veil-card {
   padding: 1rem 1.2rem;
   border-radius: var(--r-card);
-  background: rgb(2 3 8 / 0.55);
-  backdrop-filter: blur(6px);
+  /* glass a line of text reads on, and no blur: the film behind it is redrawn every frame */
+  background: rgb(2 3 8 / 0.82);
 }
 .loading-veil-line {
   font-size: var(--fs-sm);
@@ -167,3 +167,17 @@
   justify-self: center;
   min-height: 44px;
 }
+
+/* over a world held until the visitor says (WorldGate.jsx): the gate's ask,
+   in this card (InstallCard.jsx's GateBody; its drawing is worldgate.css's).
+   Its words and its second button take the card's own ink, whatever a
+   world's sheet has made the card (Hogwarts' is parchment, most are dark). */
+.loading-veil-ask { display: grid; justify-items: center; gap: 0.25rem; margin-top: 0.25rem; }
+.loading-veil-ask .world-gate-text { margin-top: 0; max-width: 34rem; color: inherit; opacity: 0.86; }
+.loading-veil-ask .world-gate-actions { justify-content: center; }
+.loading-veil-ask .btn { min-height: 44px; }
+.loading-veil-ask .btn-ghost { border-color: currentColor; background: transparent; color: inherit; }
+.loading-veil-ask .world-gate-always { color: inherit; opacity: 0.86; }
+.loading-veil-ask .world-gate-always:hover { color: inherit; opacity: 1; }
+.loading-veil-ask .install-bar-wrap { width: 100%; }
+.loading-veil-ask .install-bar-text { color: inherit; }

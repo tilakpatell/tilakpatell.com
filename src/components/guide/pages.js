@@ -532,6 +532,7 @@ export const PAGES = {
           ['E', 'Do what the card asks (hold it when it says hold)'],
           ['A, D', 'In turn, when the card asks for a rhythm'],
           ['T', 'A word with whoever walks beside you'],
+          ['H', 'Online: raise your staff to the others riding this stage'],
           ['Enter', 'Next (with reduced motion), or carry on'],
           ['1 … 9, 0', 'The first ten stages'],
           ['L', 'The last lore card again'],
@@ -539,12 +540,13 @@ export const PAGES = {
         ],
       },
     ],
-    touch: [{ label: 'On the Road', rows: [['Walk', 'Hold to walk on'], ['Run', 'Hold to run'], ['Drag', 'Look about'], ['A dot', 'Go to that stage']] }],
+    touch: [{ label: 'On the Road', rows: [['Walk', 'Hold to walk on'], ['Run', 'Hold to run'], ['Hail', 'Online: raise your staff to the others riding'], ['Drag', 'Look about'], ['A dot', 'Go to that stage']] }],
     tips: [
       ['The road walks itself', 'Leave the keys and it walks on, stopping where something happens. Space turns it off and on.'],
       ['Your part', 'At some moments the road stops and a card asks you to act: press, hold, keep a rhythm or choose a word. Leave it, and the company does it after a while.'],
       ['The stages', 'Each dot along the foot is a stage: press one to go there. A long press or a right click on one you’ve passed opens its lore.'],
       ['Coming back', 'It keeps your place. Come back and it offers to carry on from where you were.'],
+      ['Riding together', 'Go online from the Menu and the others on your stage walk the verge beside you, pale, their names over them. Keep within a few paces and the Road says who you ride with; H raises your staff to them, and they see each deed you do.'],
     ],
   },
   '/middle-earth/place': {

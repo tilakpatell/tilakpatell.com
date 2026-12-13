@@ -13,10 +13,11 @@
 // { s, stage, local } four times a second, 'resume' { id, name } when a
 // save past the first stage is there to carry on from (the ride waits for
 // the answer), 'menu' {} and 'lore' {} on their keys, 'end' { ridden } at the Havens,
-// 'line' { who, text, at } as one of the cast says something (ambience.js).
+// 'line' { who, text, at } as one of the cast says something (ambience.js),
+// and the riders' (company.js): 'hail' { to }, 'hailed' { name }, 'company' { text }.
 // prepare(onProgress, { alive }): the boot behind the page's veil (./boot.js).
 // The world adds: goTo(stageId), setAuto(on), next() (reduced motion's Next, by touch or click), press(name, down) (the touch
-// buttons), carryOn() (from a few metres before a moment the ride was left
+// buttons), hail() (H: your staff raised to the others riding), carryOn() (from a few metres before a moment the ride was left
 // inside: ./carry.js), restart(), skipToEnd(); and set(s), `s`, `scene` for the checks.
 // In development, window.__ROAD__ = { set(s), info(), world, weather, ambience, vision(on), fast(k), grid(), group(), land(), floor(x, z) }.
 
@@ -52,7 +53,7 @@ import { createPadRest } from '../../../lib/padRest';
 import { createConversation } from '../../../lib/ai/conversation';
 import { createClear, tooNear } from './clear';
 import { createRiders } from './riders';
-import { stepOf } from './riders.rules';
+import { createCompany } from './company';
 import { LINES } from './voicelines';
 import { ease as easePose } from './director';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
@@ -90,6 +91,7 @@ export const KEYS = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
   talk: ['KeyT'],
+  hail: ['KeyH'], // (to the others riding: company.js)
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, i) => [`stage${i + 1}`, [`Digit${n}`]])),
 };
 
@@ -265,7 +267,6 @@ export default {
     // on its land or on what its scene carries the walkers over it on
     let others = null;
     let stageNow = 0;
-    let rode = 0; // (their clock)
     const riders = createRiders({
       height: (x, z) => {
         const ground = lands.heightAt(x, z);
@@ -274,6 +275,7 @@ export default {
       },
     });
     scene.add(riders.group);
+    const together = createCompany({ riders, tell });
     const look = { yaw: 0, pitch: 0 };
     // who walks with you: made as they join, gone as they leave
     const cast = new Map(); // id → walker
@@ -526,7 +528,9 @@ export default {
     // the boot's two parts, for prepare below
     const boot = async (onProgress, alive) => {
       const here = lineAt(STAGES, clock.s).index;
-      const parts = [() => scenes.built(here), ...[...cast.values()].map((w) => settled(w.ready))];
+      // (and what grows on it, in before the veil lifts: its trees and bushes came seconds after, popping
+      // into the picture one model at a time, each building its shader in a frame the warm draw never saw)
+      const parts = [() => scenes.built(here), ...[...cast.values()].map((w) => settled(w.ready)), settled(nextFrame().then(() => scatter.ready))];
       const t0 = Date.now();
       for (;;) {
         const got = parts.filter((f) => f()).length;
@@ -605,7 +609,11 @@ export default {
         clock = stepClock(clock, dt, keys, { total: TOTAL, holdAt, nextBeat: nextMark, gate: doing.gate, holdAfter: doing.holdAfter, pace: PACE[modeAt(stageById(at.stage), at.local)] ?? 1, elapsed });
         // (the deed on the mark, if the walk waits on one; under reduced motion Enter does it too)
         const deedKeys = { act: pressed('act') || (!social.owned && taps.a) || (clock.reduced && keys.next), acting: KEYS.act.some((c) => input?.keys?.has?.(c)) || (!social.owned && pad?.a), left: pressed('left') || taps.left, right: pressed('right') || taps.right, pick };
+        const waited = doing.active();
         doing.step(dt, deedKeys, { s: clock.s, stage: at.stage, since: lastSince, present, auto: clock.auto });
+        // (a deed done, for the others riding to see; H hails them)
+        if (waited && !doing.active() && clock.s === was) together.cheer();
+        if (pressed('hail')) together.hail();
         if (pressed('talk')) doing.talk(at.stage, present);
         // (Next under reduced motion is how that ride is walked, so it counts)
         walked += Math.max(0, clock.s - was);
@@ -623,9 +631,7 @@ export default {
         report(here, dt);
         // (where you are, to the others on the Road, and they here)
         stageNow = here.index;
-        const room = others?.() ?? null;
-        room?.pose(...stepOf(here, clock.speed));
-        riders.update(room?.list() ?? [], here.local, (rode += dt), dt);
+        together.step(others?.() ?? null, here, clock.speed, dt);
         lands.step();
         vision = stepVision(vision, dt, { on: visionOn || fxVision });
         road.uVision.value = vision.amount;
@@ -693,6 +699,7 @@ export default {
       pick(i) {
         doing.pick(i);
       },
+      hail: () => together.hail(),
       // (a word with the company, by the Talk button)
       talk() {
         doing.talk(lineAt(STAGES, clock.s).stage, present);

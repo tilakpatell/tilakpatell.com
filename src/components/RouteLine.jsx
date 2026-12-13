@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../lib/hooks';
+import { usePageActive } from '../lib/page';
 
 // The scroll-drawn connector that runs down every page. Each [data-waypoint]
 // inside the container is a stop; the line routes between stops with rounded
@@ -307,12 +308,31 @@ export default memo(function RouteLine({ containerRef }) {
 
   // With scroll timelines the browser draws the line; the script only lights
   // the stops as you pass them (a frame late is invisible there), and redoes
-  // the animations when the window's height changes (a phone's toolbar).
+  // the animations when the window's height changes (a phone's toolbar). That
+  // is every show and hide of a phone's address bar, in the middle of a
+  // touch scroll, and the feed has up to six lines mounted: so only the
+  // line of the page on the address is redone, and once the scroll has
+  // come to rest; another page's is redone when it becomes the current one.
+  const current = usePageActive();
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const settle = useRef(() => {});
   useEffect(() => {
     let frame = 0;
     let rebuild = 0;
+    let waiting = false;
     let height = window.innerHeight;
+    const later = () => {
+      waiting = true;
+      clearTimeout(rebuild);
+      rebuild = setTimeout(() => {
+        waiting = false;
+        if (currentRef.current) animateAll();
+      }, 250);
+    };
+    settle.current = later;
     const onScroll = () => {
+      if (waiting) later();
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -322,18 +342,21 @@ export default memo(function RouteLine({ containerRef }) {
     const onResize = () => {
       if (!timeline || window.innerHeight === height) return;
       height = window.innerHeight;
-      clearTimeout(rebuild);
-      rebuild = setTimeout(animateAll, 150);
+      if (currentRef.current) later();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(rebuild);
+      settle.current = () => {};
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
   }, [update, timeline, animateAll]);
+  useEffect(() => {
+    if (timeline && current && built.current.g && built.current.vh !== window.innerHeight) settle.current();
+  }, [current, timeline]);
 
   if (!geo) return null;
 
