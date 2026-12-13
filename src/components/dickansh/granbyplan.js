@@ -552,11 +552,20 @@ export function groundAt(x, z, y = 0, walk = WALK) {
 export function blocked(x, z, y = 0, r = BODY, walk = WALK) {
   const b = walk.bounds;
   if (x - r < b.x0 || x + r > b.x1 || z - r < b.z0 || z + r > b.z1) return true;
-  for (const s of walk.solids) {
+  // (an indexed loop and a square for Math.hypot: run on every stride's slice against hundreds
+  // of solids, the two made garbage each frame, a stutter's worth)
+  const { solids } = walk;
+  for (let i = 0; i < solids.length; i++) {
+    const s = solids[i];
     if ((s.y0 ?? 0) >= y + HEIGHT || (s.y1 ?? 3) <= y + KNEE) continue;
     if (s.box) {
       if (x + r > s.box[0] && x - r < s.box[1] && z + r > s.box[2] && z - r < s.box[3]) return true;
-    } else if (Math.hypot(x - s.round[0], z - s.round[1]) < s.round[2] + r) return true;
+    } else {
+      const dx = x - s.round[0];
+      const dz = z - s.round[1];
+      const reach = s.round[2] + r;
+      if (dx * dx + dz * dz < reach * reach) return true;
+    }
   }
   return false;
 }
