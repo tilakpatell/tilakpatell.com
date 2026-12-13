@@ -21,7 +21,7 @@
   overscroll-behavior: contain;
   border-bottom: 0;
   border-radius: min(var(--r-card), 18px) min(var(--r-card), 18px) 0 0;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-dialog);
   animation: big-screen-up 0.32s var(--ease-out);
 }
 /* (a small tablet or a phone on its side: a card in the middle) */
@@ -55,7 +55,7 @@
 }
 .big-screen-planet {
   position: absolute;
-  right: 14%;
+  right: 24%; /* (out from under the ×) */
   top: 18px;
   width: 92px;
   height: 92px;
@@ -81,7 +81,7 @@
 .big-screen-planet::after { clip-path: inset(50% 0 0 0); }
 .big-screen-moon {
   position: absolute;
-  right: calc(14% + 128px);
+  right: calc(24% + 128px);
   top: 52px;
   width: 14px;
   height: 14px;
@@ -107,7 +107,7 @@
 .big-screen-x:hover { color: #fff; background: rgb(255 255 255 / 0.2); }
 
 .big-screen-body { padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
-.big-screen-title { margin-top: 0.35rem; font-size: 1.3rem; }
+.big-screen-title { margin-top: 0.35rem; } /* (the house .dialog-title's size) */
 .big-screen-text { margin-top: 0.5rem; font-size: var(--fs-md); line-height: 1.55; color: var(--text-body); }
 .big-screen-devices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
 .big-screen-devices .chip { min-height: 32px; font-size: var(--fs-xs); color: var(--text); }
