@@ -3,10 +3,10 @@
 // nearest band of controls past this one's edge), and in it to the one
 // nearest across, one overlapping first; left or right takes one in the same
 // row before any off it, by its distance along plus twice its distance
-// across. Left or right goes along the row and round it at its end, to the
-// row's far end; one alone in its row goes to the nearest wholly past its
-// edge within 45° of that way (a column beside it), else stays (a tab far up and over isn't right of
-// a list's row); up or down with nothing that way stays (−1).
+// across. At a row's end, left or right goes to the nearest control wholly
+// past its edge within 45° that way (a column beside it), else round the row
+// to its far end, else it stays (a tab far up and over isn't right of a
+// list's row); up or down with nothing that way stays (−1).
 const overlaps = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.5;
 const LINED = 1e6; // (one in the same row before any off it)
 const BAND = 8; // px: a row's controls a little out of line are still the row
@@ -64,7 +64,9 @@ export function nextFocus(boxes, current, direction) {
   });
   if (!horizontal) return nextRow(boxes, current, sign);
   if (best >= 0 && distance < LINED) return best;
-  // (past the row's end: round to the one in it furthest the other way)
+  // (at the row's end: a control wholly past its edge within 45° that way first, a column beside it)
+  if (cone >= 0) return cone;
+  // (else round to the one in the row furthest the other way)
   let far = -1;
   let farAt = 1;
   boxes.forEach((box, i) => {
@@ -72,7 +74,7 @@ export function nextFocus(boxes, current, direction) {
     const back = sign * (a.x - center(box).x);
     if (back > farAt) { farAt = back; far = i; }
   });
-  return far >= 0 ? far : cone;
+  return far;
 }
 
 // A bumper on a tabbed dialog: the tab `by` along from the selected one

@@ -41,6 +41,12 @@ describe('controller focus in a menu: rows, grids and tabs', () => {
     expect(nextFocus(rows, 1, 'down')).toBe(2);
     expect(nextFocus(rows, 2, 'up')).toBe(1);
   });
+  it('goes from a row’s end to a column wholly beside it before going round the row', () => {
+    const page = [r(0, 0), r(90, 0), r(180, 0), r(400, 40)];
+    expect(nextFocus(page, 2, 'right')).toBe(3);
+    expect(nextFocus(page, 3, 'left')).toBe(2);
+    expect(nextFocus(page, 0, 'left')).toBe(2);
+  });
   it('goes across a row to the chip beside it, never off the row to one nearer, and round to its first', () => {
     expect(nextFocus(all, 5, 'right')).toBe(6);
     expect(nextFocus(all, 6, 'right')).toBe(5);

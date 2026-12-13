@@ -1,8 +1,8 @@
 /* global window, document, getComputedStyle */
 // A browser check of a controller inside the flight menu (games/PadNavigation.jsx,
 // the page's controller focus, which takes the pad while a dialog is up): one
-// visitor at a desktop's size and at a tablet's held on its side (touch,
-// 1180 × 820 and 1024 × 768), offline, docked at home so its exchange's order is known, a
+// visitor at a desktop's size and at a tablet's (touch: 1180 × 820 and
+// 1024 × 768 on its side, 744 × 1133 upright), offline, docked at home so its exchange's order is known, a
 // standard pad put in navigator.getGamepads.
 //   Start opens the menu; RB and LB change its tab (round the ends)
 //   on Cargo, the D-pad walks down past the fold to the order's Take, in view,
@@ -12,7 +12,10 @@
 //     longer shuts it under the page's way back)
 //   on Settings, the D-pad lands on a slider and right (or left, at its top) turns it a step
 //   keys still work after: Escape shuts it, and no page errors
-// Pictures of the focus ring on a tab, a chip and a slider at both sizes (OUT).
+// Pictures of the focus ring on a tab, a chip and a slider at each size (OUT).
+// And on a Classic page, a column beside a grid (the projects page's foot,
+//   1440 × 900): right from the end of the grid's row reaches the column, and
+//   left comes back into the grid
 // With the dev server up (npx vite --port 5173):
 //   node scripts/menu-pad-check.mjs
 // PORT=5175 for a dev server on another port; OUT=dir for the pictures.
@@ -165,11 +168,57 @@ async function run(v) {
   ok(v.errors.length === 0, `${name}: no page errors (${v.errors.slice(0, 3).join(' | ') || 'none'})`);
 }
 
+// A Classic page with a column beside a grid (the projects page's foot: its links in a grid, and Email, GitHub
+// and LinkedIn in a column to its right, a little lower): the page's own controller focus, which the nearest
+// control serves too. Right from the end of the grid's row reaches the column beside it (the cone before going
+// round the row), and left comes back into the grid
+async function classic() {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await ctx.addInitScript(() => {
+    window.localStorage.setItem('tp-intro', '1');
+    window.localStorage.setItem('tp-start', '"classic"');
+    window.localStorage.setItem('tp-tour', '"skipped"');
+    const pad = { connected: true, mapping: 'standard', id: 'probe pad', index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad];
+  });
+  const page = await ctx.newPage();
+  await page.goto(`http://localhost:${PORT}/#/projects`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(5000);
+  const at = () => page.evaluate(() => {
+    const r = document.activeElement?.getBoundingClientRect();
+    return r ? { left: Math.round(r.left), right: Math.round(r.right), text: (document.activeElement.textContent || document.activeElement.getAttribute('aria-label') || '').trim().slice(0, 24) } : null;
+  });
+  // (the foot's grid: its Résumé, the end of its middle row; the grid's right edge)
+  const grid = await page.evaluate(() => {
+    const foot = [...document.querySelectorAll('footer a[href], footer button')].filter((e) => e.getClientRects().length);
+    const end = foot.find((e) => e.textContent.trim() === 'Résumé');
+    const row = foot.filter((e) => Math.abs(e.getBoundingClientRect().top - end.getBoundingClientRect().top) < 8);
+    end.scrollIntoView({ block: 'center' });
+    end.focus();
+    return { right: Math.round(Math.max(...row.map((e) => e.getBoundingClientRect().right))), n: row.length };
+  });
+  const from = await at();
+  await pressTill(page, BTN.right, (t) => (document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label') || '').trim().slice(0, 24) !== t, from.text);
+  const over = await at();
+  await pressTill(page, BTN.left, (t) => (document.activeElement?.textContent || document.activeElement?.getAttribute('aria-label') || '').trim().slice(0, 24) !== t, over.text);
+  const back = await at();
+  ok(grid.n >= 2 && over.left >= grid.right - 1 && back.right <= grid.right + 1, `classic: on the projects page’s foot, right from the end of its grid’s row (${from.text}, the row to x ${grid.right}) reaches the column beside it (${over.text} at x ${over.left}), and left comes back into the grid (${back.text})`);
+  await ctx.close();
+}
+
 try {
+  try {
+    await classic();
+  } catch (e) {
+    failed++;
+    console.log('FAIL classic', e.message);
+  }
   for (const [name, viewport, touch] of [
     ['desktop', { width: 960, height: 600 }, false],
     ['tablet', { width: 1180, height: 820 }, true],
     ['tablet-1024', { width: 1024, height: 768 }, true],
+    ['tablet-portrait', { width: 744, height: 1133 }, true],
   ]) {
     const v = await visitor(name, viewport, touch);
     try {

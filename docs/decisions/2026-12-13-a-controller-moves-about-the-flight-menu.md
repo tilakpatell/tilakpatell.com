@@ -7,7 +7,7 @@ A controller flew the whole ship, but the flight menu’s tabs and buttons were 
 ## Decision
 
 The flight and ground menus are walked by the page’s controller focus, made better for every dialog:
-- **The nearest control** (`padFocusNavigation.js`’s `nextFocus`) takes one in the same row, or column up and down, before any off it, and goes round a row at its end. One alone in its row goes left or right only to a control wholly past its edge within 45° (a column beside it), else stays.
+- **The nearest control** (`padFocusNavigation.js`’s `nextFocus`): up and down go to the next row that way and its control nearest across; left and right go along the row, and at its end to a control wholly past its edge within 45° (a column beside it), else round the row, else nowhere.
 - **The bumpers** step a dialog’s first tablist (`tabStep`): the menu’s tabs, not a tab’s own pages.
 - **B** presses the dialog’s innermost way back marked `data-pad-back` (`backOf`: a record’s Back, the Hangar’s Overview from one of its pages), else sends Escape to it as before.
 - **Focus fallen out** of a dialog comes back at its tab panel’s first control (`restartAt`).
@@ -23,7 +23,7 @@ The universe and galaxy scenes’ pad poll no longer shuts the menu on B, and ke
 - A slider is turned with right.
 - Escape works after.
 
-The shell’s classic pages keep their two-column moves: the 45° rule takes a sidebar beside a line.
+The shell’s classic pages keep their two-column moves: at a row’s end the 45° rule takes a column beside it before going round the row (the projects page’s foot, measured), and the shell’s own pad checks (the Invincible page’s, the Minecraft tribute’s) pass as they are.
 
 ## Revisit when
 
