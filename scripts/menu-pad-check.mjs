@@ -12,6 +12,10 @@
 //     longer shuts it under the page's way back)
 //   on Settings, the D-pad lands on a slider and right (or left, at its top) turns it a step
 //   keys still work after: Escape shuts it, and no page errors
+//   docked, Trade here first in Cargo: the D-pad reaches the iron's Sell and A
+//     sells one; with no money every Buy is disabled and never in focus; on touch
+//     its presses are 44 px or taller; B shuts it; I opens it by the keys and the
+//     side panel's Market is as it was
 // Pictures of the focus ring on a tab, a chip and a slider at each size (OUT).
 // And on a Classic page, a column beside a grid (the projects page's foot,
 //   1440 × 900): right from the end of the grid's row reaches the column, and
@@ -56,15 +60,25 @@ async function visitor(name, viewport, touch) {
 }
 
 // a press held till the page shows it was heard (`seen`), at most `most` ms: software GL's long frames can fall
-// across a short press between the page's polls
+// across a short press between the page's polls. It gives how many presses it took (0: never heard), and a step
+// heard only on the second press is said on a `note` line and counted for its size (`seconds`), so a swallowed
+// first press stays seen, not passed quietly.
+const BUTTON = Object.fromEntries(Object.entries(BTN).map(([k, n]) => [n, k.toUpperCase()]));
+const seconds = {};
+let at = 'classic';
 const pressTill = async (page, button, seen, arg = null, most = 2500) => {
-  let heard = false;
+  let heard = 0;
   // (once more if it wasn't heard: a press can fall wholly inside one long frame of software GL)
-  for (let tries = 0; tries < 2 && !heard; tries++) {
+  for (let tries = 1; tries <= 2 && !heard; tries++) {
     await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-    heard = await page.waitForFunction(seen, arg, { timeout: most, polling: 50 }).then(() => true, () => false);
+    if (await page.waitForFunction(seen, arg, { timeout: most, polling: 50 }).then(() => true, () => false)) heard = tries;
     await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
     await page.waitForTimeout(250);
+  }
+  if (heard === 2) {
+    seconds[at] = (seconds[at] ?? 0) + 1;
+    const s = await state(page).catch(() => ({}));
+    console.log(`note ${at}: ${BUTTON[button]} heard only on the second press (then tab ${s.tab ?? '-'}, focus “${s.focus ?? ''}”)`);
   }
   return heard;
 };
@@ -232,9 +246,79 @@ async function classic() {
   await ctx.close();
 }
 
+// Docked at home with iron aboard: the menu's Cargo tab opens on Trade here, the station's Market (the side
+// panel's own, where a controller walks it); the D-pad reaches the iron's Sell and A sells one; with no money every
+// Buy is disabled (the Market's own no: MarketTab.jsx's canBuy) and the walk never lands on one; on touch its presses
+// are a finger's (44 px); then B shuts it, I opens Cargo by the keys on the same Trade here, and the side panel's
+// Market is there as it was
+async function market(v) {
+  const { name, page } = v;
+  await page.evaluate(() => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).add('iron', 3));
+  const held = () => page.evaluate(() => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).goods().find((g) => g.id === 'iron')?.n ?? 0);
+  const iron0 = await held();
+  ok(await pressTill(page, BTN.start, () => Boolean(document.querySelector('.hud-pause[role="dialog"]')), null, 8000), `${name}: Start opens the menu, docked`);
+  for (let i = 0; i < 8 && !(await page.evaluate(() => Boolean(document.querySelector('.hud-pause .fm-trade')))); i++) await pressTill(page, BTN.rb, (t) => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent !== t, await page.evaluate(() => document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.textContent));
+  const first = await page.evaluate(() => {
+    const cargo = document.querySelector('.fm-cargo');
+    const kids = cargo ? [...cargo.children].filter((el) => el.getClientRects().length) : [];
+    const top = kids.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+    return top?.classList.contains('fm-trade') ?? false;
+  });
+  ok(first, `${name}: the Cargo tab opens on Trade here, first, docked at a station with a market`);
+  // (down the section to the iron's Sell, past the fold where it's long; a disabled Buy never in focus)
+  let s = await state(page);
+  let landedDisabled = false;
+  const path = [];
+  const sellAt = () => page.evaluate(() => {
+    const el = document.activeElement;
+    return Boolean(el?.closest('.fm-trade li[data-good="iron"]') && /^Sell/.test(el.textContent.trim()));
+  });
+  const toSell = await walkTo(page, '.fm-trade li[data-good="iron"] .universe-market-acts button', 80);
+  path.push(...toSell.path);
+  landedDisabled = toSell.disabled;
+  s = await state(page);
+  ok((await sellAt()) && s.inView, `${name}: the D-pad walks Trade here to the iron’s Sell, in view (${s.focus})`);
+  if (!(await sellAt())) console.log(`--   ${name}: the walk: ${path.join(' › ')}; the iron's row: ${JSON.stringify(await page.evaluate(() => [...(document.querySelector('.fm-trade li[data-good="iron"]')?.querySelectorAll('button') ?? [])].map((b) => [b.textContent.trim().slice(0, 12), Math.round(b.getBoundingClientRect().left), Math.round(b.getBoundingClientRect().top), b.disabled])))}`);
+  await shot('market');
+  // (before the sale, with nothing to pay with: every Buy the Market's own no, disabled, and never in focus on the walk)
+  const buys = await page.evaluate(() => [...document.querySelectorAll('.fm-trade .universe-market-rows button')].filter((b) => /^Buy/.test(b.textContent.trim())).map((b) => b.disabled));
+  ok(buys.length > 0 && buys.every(Boolean) && !landedDisabled, `${name}: with no money every Buy is disabled, the Market’s own no (${buys.length} of them), and the walk never lands on one`);
+  await pressTill(page, BTN.a, (n) => (window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).goods().find((g) => g.id === 'iron')?.n ?? 0) < n, iron0);
+  const iron1 = await held();
+  ok(iron1 === iron0 - 1, `${name}: A sells one (iron ${iron0} → ${iron1})`);
+  if (v.touch) {
+    const small = await page.evaluate(() => [...document.querySelectorAll('.fm-trade button')].filter((b) => b.getClientRects().length).map((b) => Math.round(b.getBoundingClientRect().height)).filter((h) => h < 44));
+    const clip = await page.evaluate(() => {
+      const t = document.querySelector('.fm-trade')?.getBoundingClientRect();
+      const body = document.querySelector('.hud-pause-body')?.getBoundingClientRect();
+      return t && body ? t.left >= body.left - 1 && t.right <= body.right + 1 : false;
+    });
+    if (!clip) console.log(`--   ${name}: clip: ${JSON.stringify(await page.evaluate(() => [document.querySelector('.fm-trade')?.getBoundingClientRect(), document.querySelector('.hud-pause-body')?.getBoundingClientRect()]))}`);
+    ok(small.length === 0 && clip, `${name}: Trade here’s presses are a finger’s, 44 px or taller (${small.length ? `under: ${small.join(', ')}` : 'all'}), and nothing of it is clipped across the tab`);
+  }
+  ok(await pressTill(page, BTN.b, () => !document.querySelector('.hud-pause[role="dialog"]')), `${name}: B shuts the menu`);
+  await page.keyboard.press('i');
+  await page.waitForTimeout(1200);
+  const keys = await page.evaluate(() => ({ trade: Boolean(document.querySelector('.hud-pause .fm-trade')), panel: Boolean(document.querySelector('.universe-panel .universe-market')) }));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  // (on a touch screen the side panel is tucked behind its chip: shown first, as a finger shows it)
+  const show = page.getByRole('button', { name: /Show the panel/ });
+  if (await show.isVisible().catch(() => false)) await show.click().catch(() => {});
+  await page.waitForTimeout(800);
+  const panel = await page.evaluate(() => Boolean(document.querySelector('.universe-panel .universe-market, .universe-market')));
+  ok(keys.trade && panel, `${name}: by the keys, I opens Cargo on the same Trade here, and the side panel’s Market is there as it was (${panel})`);
+  async function shot(what) {
+    if (out) await page.screenshot({ path: `${out}/menu-pad-${name}-${what}.png` });
+  }
+}
+
 try {
   try {
-    if (!process.env.ONLY || process.env.ONLY.split(',').includes('classic')) await classic();
+    if (!process.env.ONLY || process.env.ONLY.split(',').includes('classic')) {
+      seconds.classic = 0;
+      await classic();
+    }
   } catch (e) {
     failed++;
     console.log('FAIL classic', e.message);
@@ -246,9 +330,12 @@ try {
     ['tablet-portrait', { width: 744, height: 1133 }, true],
   ]) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // (ONLY=desktop,tablet-portrait: those sizes alone)
+    at = name;
+    seconds[name] = 0;
     const v = await visitor(name, viewport, touch);
     try {
       await run(v);
+      await market({ ...v, touch });
     } catch (e) {
       failed++;
       console.log('FAIL', name, e.message);
@@ -258,4 +345,5 @@ try {
 } finally {
   await browser.close();
 }
+console.log(`presses heard only on the second: ${Object.entries(seconds).map(([k, n]) => `${k} ${n}`).join(', ') || 'none run'}`);
 process.exit(failed);
