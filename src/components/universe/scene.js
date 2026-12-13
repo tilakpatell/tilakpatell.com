@@ -1174,7 +1174,7 @@ export async function create(canvas, ctx) {
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const { engines, exhaust } = createPlumes({ parent: map, small }); // (the cutscene’s ship wears the same: ./shipDress.js)
-  const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
+  const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls, wells: (x, y, z) => wellAt(x, y, z) }); // (black holes' pulls on it too: wellAt, declared further down, wellFall.js)
   const pops = createCrash(map, { tier });
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
   // shakes still says its k (state.shake, the most of them), and the feel
