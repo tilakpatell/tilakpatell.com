@@ -79,7 +79,8 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     patch++;
     const outer = roundRect(W - 2 * ease, H - 2 * ease, 0.01);
     outer.holes.push(roundRect(W - 2 * rail, H - 2 * rail, 0.006, new THREE.Path()));
-    const bev = (d) => ({ depth: d, bevelEnabled: ease > 0, bevelThickness: ease, bevelSize: ease, bevelSegments: 2, curveSegments: low ? 1 : 3 });
+    // (one bevel step and one segment a corner: at two metres they read as eased; three and two were 48k triangles more at the tawa)
+    const bev = (d) => ({ depth: d, bevelEnabled: ease > 0, bevelThickness: ease, bevelSize: ease, bevelSegments: 1, curveSegments: 1 });
     const parts = [new THREE.ExtrudeGeometry(outer, bev(0.012)), new THREE.ExtrudeGeometry(roundRect(W - 2 * rail - 2 * ease + 0.002, H - 2 * rail - 2 * ease + 0.002, 0.004), bev(0.006))];
     for (const g of parts) {
       const uv = g.attributes.uv;
@@ -114,12 +115,11 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
       const mu = (u0 + u1) / 2;
       panel(u1 - u0, 0.59, 0.06, at(mu, F + 0.415), turn);
       panel(u1 - u0, 0.138, 0.032, at(mu, F + 0.791), turn);
-      // (a knob by the door's free edge, the doors handed in pairs; a bar on the drawer, on its two posts)
+      // (a knob by the door's free edge, the doors handed in pairs; a round bar on the drawer)
       const ku = i % 2 ? u0 + 0.06 : u1 - 0.06;
       const kn = front + out * 0.042;
       k.add('sphere', pull, { p: alongX ? [ku, F + 0.6, kn] : [kn, F + 0.6, ku], s: 0.034 });
       k.add('cyl', pull, { p: alongX ? [mu, F + 0.79, front + out * 0.05] : [front + out * 0.05, F + 0.79, mu], r: alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], s: [0.014, 0.15, 0.014] });
-      for (const e of [-0.065, 0.065]) k.add('cyl', pull, { p: alongX ? [mu + e, F + 0.79, front + out * 0.037] : [front + out * 0.037, F + 0.79, mu + e], r: alongX ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], s: [0.01, 0.026, 0.01] });
     }
     // (the floor in the plinth's shadow)
     if (alongX) k.shade((a + b) / 2, front + out * 0.05, b - a + 0.2, 0.5, 0, F + 0.004);

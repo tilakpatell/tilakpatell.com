@@ -141,7 +141,7 @@ function switches(g, w, h) {
 
 export function dressHall(k, { F, MID, t, steel, low = false }) {
   const own = [];
-  const face = MID - t - 0.01; // (the hall's face of the wall between, its tiles' lining)
+  const face = MID - t - 0.02; // (the hall's face of the wall between: its tiles' and its paint's lining, 2 cm proud of the plaster)
   const at = (x, y, z) => [face - x, F + y, z];
   // a painted face on the wall, w × h, its picture drawn by `draw`, standing `off` out from it
   const painted = (name, draw, px, [w, h], y, z, off = 0.012) => {
@@ -158,7 +158,7 @@ export function dressHall(k, { F, MID, t, steel, low = false }) {
   const black = k.mat('tf-hall-black', { color: 0x1c1c1e, roughness: 0.5 });
   const gilt = k.mat('tf-hall-gilt', { color: 0xc9952e, metalness: 1, roughness: 0.4 });
   const box = (m, x0, x1, y0, y1, z0, z1) => k.add('box', m, { p: at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), s: [x1 - x0, y1 - y0, z1 - z0] });
-  const seg = low ? 14 : 24;
+  const seg = low ? 12 : 16; // (small and seen from across the hall: sixteen sides round)
   const lathe = (pts) => {
     const g = new THREE.LatheGeometry(
       pts.map(([r, y]) => new THREE.Vector2(r, y)),
