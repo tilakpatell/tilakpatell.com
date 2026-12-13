@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { STEPS, createPace } from '../lib/three/pace';
+import { RUNTIME_STEPS, RUNTIME_WAIT, STEPS, createPace } from '../lib/three/pace';
 import { mipBias, setMipBias, setMipState } from '../lib/three/mipBias';
 import { STEPS as DYNRES_STEPS } from './dynres';
 import { RESOLUTION_STEPS, UHD, createQuality, headroomAt, stepsAt } from './quality';
@@ -410,6 +410,25 @@ describe('tune (a module’s own pace)', () => {
     expect(pace.tune).toHaveBeenLastCalledWith({ target: 1000 / 60 });
     q.tune();
     expect(pace.tune).toHaveBeenLastCalledWith(null);
+  });
+
+  it('on the runtime’s pace, is never softer than 0.67 and climbs back to the sharpest once frames come on time', () => {
+    const q = createQuality({ tier: 'high', dpr: 2, pace: createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), floorAfter: 1000 });
+    let t = 1000;
+    const feed = (count, ms) => {
+      for (let i = 0; i < count; i++) q.frame((t += ms));
+    };
+    feed(121, 16.7);
+    feed(600, 60); // (36 s at 16 a second: as soft as it goes, and floored)
+    expect(q.scale).toBe(0.67);
+    expect(q.ratio).toBeCloseTo(2 * 0.67);
+    q.reset();
+    feed(121, 16.7);
+    feed(40, 60); // (a hitch as a world streams in)
+    expect(q.level).toBeGreaterThan(0);
+    feed(60 * 40, 16.7);
+    expect(q.level).toBe(0);
+    expect(q.scale).toBe(1);
   });
 
   it('climbs back with a tuned pace that may, from a pace made never to', () => {
