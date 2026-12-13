@@ -26,6 +26,8 @@ export const linkOf = (id) => {
   return l ? `${HQ_HOME}/${l.slug}` : null;
 };
 export const placeOf = (slug) => LINKS.find((l) => l.slug === slug)?.id ?? null;
+// The building an address opens: its third part, /avengers/compound/<slug>; null for none.
+export const placeAt = (pathname) => (inHq(pathname) ? placeOf(String(pathname).split('/')[3]?.toLowerCase()) : null);
 export const gameOf = (id) => byId(id)?.game ?? null;
 
 // How the command palette names the compound and each building's game;

@@ -10,6 +10,8 @@ import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
+import { attr, meter, style } from '../gauges';
+import { useGauges } from '../useGauges';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
@@ -136,6 +138,26 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): holding out, the stair and the Balrog, the plank
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      if (s.mode === 'troll') meter(g.hold, Math.floor(s.trollT), Math.min(1, s.trollT / TROLL.hold));
+      const f = s.flight;
+      if (f) {
+        meter(g.far, Math.round(f.s), Math.min(1, f.s / FLIGHT.end));
+        meter(g.balrog, Math.round(f.behind), Math.max(0, Math.min(1, 1 - f.behind / (FLY.behind * 1.4))));
+      }
+      const pl = s.plank;
+      if (pl) {
+        attr(g.lean, 'aria-valuenow', Math.round(pl.lean * 100) / 100);
+        style(g.needle, 'left', `${50 + Math.max(-1, Math.min(1, pl.lean)) * 50}%`);
+        const along = pl.back ? 1 + (PLANK.half - pl.at) / PLANK.half : pl.at / PLANK.half;
+        meter(g.along, Math.round(along * 50) / 100, along / 2);
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
@@ -184,7 +206,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         if (dead || !canvas.current) return null;
         return createMoriaWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -193,6 +215,9 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__MORIA__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before Moria is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: () => !dead });
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -784,11 +809,15 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
 
     const f = s.flight;
     const tm = s.tumble;
-    const key = [s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, s.dash?.grabs, tm ? tm.caught.length + tm.falling : '', s.mode === 'troll' ? Math.floor(s.trollT) : '', s.troll?.list?.[0]?.mode, f ? Math.round(f.s / 2) : '', f ? Math.round(f.behind) : '', f?.air > 0, p.done.length, s.plank ? `${s.plank.state}.${s.plank.back}.${Math.round(s.plank.lean * 24)}.${Math.round(s.plank.at * 8)}` : ''].join('|');
+    // (the broken stair, coming up)
+    const gapAhead = Boolean(f) && f.s > FLIGHT.gap[0] - 8 && f.s < FLIGHT.gap[0];
+    const key = [s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, s.dash?.grabs, tm ? tm.caught.length + tm.falling : '', s.troll?.list?.[0]?.mode, gapAhead, f?.air > 0, p.done.length, s.plank ? `${s.plank.state}.${s.plank.back}` : ''].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, grabs: s.dash?.grabs ?? 0, tumble: tm ? { caught: tm.caught.length, falling: tm.falling } : null, troll: s.mode === 'troll' ? { t: s.trollT, hunting: ['alert', 'chase'].includes(s.troll?.list?.[0]?.mode) } : null, flight: f ? { s: f.s, behind: f.behind, air: f.air > 0 } : null, plank: s.plank ? { state: s.plank.state, back: s.plank.back, lean: s.plank.lean, at: s.plank.at } : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, grabs: s.dash?.grabs ?? 0, tumble: tm ? { caught: tm.caught.length, falling: tm.falling } : null, troll: s.mode === 'troll' ? { hunting: ['alert', 'chase'].includes(s.troll?.list?.[0]?.mode) } : null, flight: f ? { gapAhead, air: f.air > 0 } : null, plank: s.plank ? { state: s.plank.state, back: s.plank.back } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${s.mode === 'troll' ? Math.floor(s.trollT) : ''}|${f ? `${Math.round(f.s / 2)}.${Math.round(f.behind)}` : ''}|${s.plank ? `${Math.round(s.plank.lean * 24)}.${Math.round(s.plank.at * 8)}` : ''}`);
     if (s.person && bubbleRef.current) {
       const at = a.screenOf('cast', s.person);
       if (at) {
@@ -936,10 +965,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'troll' && hud.troll && (
         <div className="shire-panel moria-game" role="group" aria-label="The cave troll" data-hunting={hud.troll.hunting || undefined}>
           <p className="shire-panel-title">{hud.troll.hunting ? 'It’s seen you!' : 'They have a cave troll'}</p>
-          <div className="shire-meter" role="meter" aria-label="Holding out" aria-valuemin={0} aria-valuemax={TROLL.hold} aria-valuenow={Math.floor(hud.troll.t)}>
+          <div className="shire-meter" role="meter" data-g="hold" aria-label="Holding out" aria-valuemin={0} aria-valuemax={TROLL.hold}>
             <span className="shire-meter-label">Hold out</span>
             <span className="shire-meter-bar moria-meter-hold">
-              <span style={{ transform: `scaleX(${Math.min(1, hud.troll.t / TROLL.hold)})` }} />
+              <span />
             </span>
           </div>
         </div>
@@ -947,19 +976,19 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'flight' && F && (
         <div className="shire-panel moria-game" role="group" aria-label="The Bridge of Khazad-dûm">
           <p className="shire-panel-title">To the bridge!</p>
-          <div className="shire-meter" role="meter" aria-label="To the far side" aria-valuemin={0} aria-valuemax={FLIGHT.end} aria-valuenow={Math.round(F.s)}>
+          <div className="shire-meter" role="meter" data-g="far" aria-label="To the far side" aria-valuemin={0} aria-valuemax={FLIGHT.end}>
             <span className="shire-meter-label">The bridge</span>
             <span className="shire-meter-bar moria-meter-run">
-              <span style={{ transform: `scaleX(${Math.min(1, F.s / FLIGHT.end)})` }} />
+              <span />
             </span>
           </div>
-          <div className="shire-meter" role="meter" aria-label="The Balrog behind" aria-valuemin={0} aria-valuemax={FLY.behind} aria-valuenow={Math.round(F.behind)}>
+          <div className="shire-meter" role="meter" data-g="balrog" aria-label="The Balrog behind" aria-valuemin={0} aria-valuemax={FLY.behind}>
             <span className="shire-meter-label">The Balrog</span>
             <span className="shire-meter-bar moria-meter-fire">
-              <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, 1 - F.behind / (FLY.behind * 1.4)))})` }} />
+              <span />
             </span>
           </div>
-          {F.s > FLIGHT.gap[0] - 8 && F.s < FLIGHT.gap[0] && <p className="shire-panel-help moria-warn">The stair is broken ahead: leap!</p>}
+          {F.gapAhead && <p className="shire-panel-help moria-warn">The stair is broken ahead: leap!</p>}
           {touch ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-ghost btn-sm" aria-label="Steer left" {...hold('steer', -1)}>
@@ -981,14 +1010,14 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       {mode === 'plank' && hud.plank && (
         <div className="shire-panel moria-game moria-plank" role="group" aria-label="Mind the well" data-fell={hud.plank.state === 'fell' || undefined}>
           <p className="shire-panel-title">{hud.plank.state === 'fell' ? 'Fool of a Baggins!' : hud.plank.back ? 'Back, slowly' : 'Out to the pipe'}</p>
-          <div className="moria-balance" role="meter" aria-label="Your balance" aria-valuemin={-1} aria-valuemax={1} aria-valuenow={Math.round(hud.plank.lean * 100) / 100}>
+          <div className="moria-balance" role="meter" data-g="lean" aria-label="Your balance" aria-valuemin={-1} aria-valuemax={1}>
             <span className="moria-balance-safe" style={{ left: `${50 - PLANK.wobble * 50}%`, right: `${50 - PLANK.wobble * 50}%` }} />
-            <span className="moria-balance-needle" style={{ left: `${50 + Math.max(-1, Math.min(1, hud.plank.lean)) * 50}%` }} />
+            <span className="moria-balance-needle" data-g="needle" />
           </div>
-          <div className="shire-meter" role="meter" aria-label="Along the plank" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round((hud.plank.back ? 1 + (PLANK.half - hud.plank.at) / PLANK.half : hud.plank.at / PLANK.half) * 50) / 100}>
+          <div className="shire-meter" role="meter" data-g="along" aria-label="Along the plank" aria-valuemin={0} aria-valuemax={1}>
             <span className="shire-meter-label">{hud.plank.back ? 'Back' : 'Out'}</span>
             <span className="shire-meter-bar">
-              <span style={{ transform: `scaleX(${(hud.plank.back ? 1 + (PLANK.half - hud.plank.at) / PLANK.half : hud.plank.at / PLANK.half) / 2})` }} />
+              <span />
             </span>
           </div>
           {hud.plank.state === 'fell' ? (

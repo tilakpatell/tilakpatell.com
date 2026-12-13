@@ -15,10 +15,10 @@ export default function CurveHud({ touch, near, toast, picking, places, onPick, 
       brand={<span className="curve-brand">The Central Finite Curve</span>}
       tools={
         <div className="curve-tools">
-          <button type="button" className="btn btn-sm curve-gun" onClick={onPick} aria-expanded={picking}>
+          <button type="button" className="hud-btn curve-gun" onClick={onPick} aria-expanded={picking}>
             <kbd className="hud-cap">J</kbd> Portal to…
           </button>
-          <button type="button" className="btn btn-sm curve-gun" onClick={onHome}>
+          <button type="button" className="hud-btn curve-gun" onClick={onHome}>
             <kbd className="hud-cap">U</kbd> Home
           </button>
         </div>
