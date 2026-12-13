@@ -9,7 +9,8 @@
 //
 //   createHoloDriver({ post, small, reduced, invalidate }) → { frame(ms, now, link, size) → null | busy, dispose }
 //     frame's answer: null while the flight's to be drawn (the map's shut, or the holotable's still loading), else
-//     whether it wants another frame
+//     whether it wants another frame. A still map is drawn at its rest's 30 a second (./rest.js), the frames between
+//     left as they are.
 
 export function createHoloDriver({ post, small = false, reduced = false, invalidate = () => {} }) {
   let holo = null;
@@ -33,7 +34,12 @@ export function createHoloDriver({ post, small = false, reduced = false, invalid
       // (the flight's sharpness put back after, so its own frames draw as its pace has them)
       const sharp = post.sharpness;
       post.sharpness = 1;
-      const busy = holo.frame(ms / 1000, now, link, size, post.ratio);
+      const { busy, draw } = holo.frame(ms / 1000, now, link, size, post.ratio);
+      // (a still map between its rest's frames: the last one drawn stays on the screen, and the flight still waits)
+      if (!draw && viewing) {
+        post.sharpness = sharp;
+        return busy;
+      }
       post.overlay(null);
       post.view(holo.scene, holo.camera);
       viewing = true;

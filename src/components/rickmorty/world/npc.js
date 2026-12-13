@@ -132,6 +132,33 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     for (const e of social.step(people, t, 0, { you })) crowd.says.set(e.who, e);
   };
 
+  // The others about a walker, written into lists kept for the place and
+  // read at once (separate and settle keep nothing): each walker made two
+  // fresh lists of fresh points of the whole cast every frame, some 450
+  // objects a frame at fifteen figures. Read where they stand now, as each
+  // walker moves in turn, as the fresh lists were.
+  const about = { out: [], pool: [] };
+  const apart = { out: [], pool: [] };
+  const put = (list, k, x, z, r) => {
+    const e = (list.pool[k] ??= { x: 0, z: 0, r: 0 });
+    e.x = x;
+    e.z = z;
+    e.r = r;
+    list.out[k] = e;
+    return k + 1;
+  };
+  // (everyone in sight but `n`, the fallen too: what a walker keeps apart from)
+  const othersOf = (n) => {
+    const out = apart.out;
+    let k = 0;
+    for (const o of npcs) {
+      if (o === n || !o.c.group.visible) continue;
+      k = put(apart, k, o.c.group.position.x, o.c.group.position.z, PERSON_R);
+    }
+    out.length = k;
+    return out;
+  };
+
   // a step towards `to` for `n`, round the solids, the others, whoever
   // stands about and (unless it's after him) Morty (context steering,
   // lib/ai/steer.js): where it's heading, or null if it's stuck. A hunter
@@ -150,12 +177,7 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     for (const b of blocks) if (!(b.id != null && n.own?.has(b.id)) && (round || Math.hypot(b.at.x - from.x, b.at.z - from.z) - b.r < toT)) avoid(ctx, from, vel, b, 0.45, 2.5);
     for (const b of crowd.posts) avoid(ctx, from, vel, b, 0.35, 1.5);
     if (round && crowd.morty) avoid(ctx, from, vel, crowd.morty, 0.35, 1.5);
-    separate(
-      ctx,
-      from,
-      npcs.filter((o) => o !== n && o.c.group.visible).map((o) => ({ x: o.c.group.position.x, z: o.c.group.position.z })),
-      1.3,
-    );
+    separate(ctx, from, othersOf(n), 1.3);
     const { dir, strength } = resolve(ctx, { blend: 0.25 });
     if (strength < 1e-4) return null;
     const l = Math.hypot(dir.x, dir.z) || 1;
@@ -186,14 +208,16 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
   // who's about a walker this frame: Morty (on foot), whoever stands about,
   // and everyone else in the place
   const peopleAbout = (n) => {
-    const out = [];
-    if (crowd.morty) out.push({ x: crowd.morty.at.x, z: crowd.morty.at.z, r: crowd.morty.r });
-    for (const b of crowd.posts) out.push({ x: b.at.x, z: b.at.z, r: b.r });
+    const out = about.out;
+    let k = 0;
+    if (crowd.morty) k = put(about, k, crowd.morty.at.x, crowd.morty.at.z, crowd.morty.r);
+    for (const b of crowd.posts) k = put(about, k, b.at.x, b.at.z, b.r);
     for (const o of npcs) {
       if (o === n || o.dead || !o.c.group.visible) continue;
       const p = o.c.group.position;
-      out.push({ x: p.x, z: p.z, r: PERSON_R });
+      k = put(about, k, p.x, p.z, PERSON_R);
     }
+    out.length = k;
     return out;
   };
 
