@@ -226,3 +226,10 @@
 /* the reticle in a game's own crosshair shape (Reticle's `shape`): centred, the ink's colour, the hit's */
 :where(.hud-reticle-shape svg):not(hud-none):not(hud-nil) { position: absolute; left: calc(-1 * var(--reticle-size, 28px) / 2); top: calc(-1 * var(--reticle-size, 28px) / 2); width: var(--reticle-size, 28px); height: var(--reticle-size, 28px); color: var(--hud-ink, #f6f3ea); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6)); transform: scale(calc(1 - 0.25 * var(--tight, 0))); transition: transform var(--t-fast, 120ms) ease; }
 :where(.hud-reticle-shape[data-hit] svg):not(hud-none):not(hud-nil) { color: var(--hud-bad, #ff7a5a); }
+
+/* by touch, a thumb's 44px on everything of the kit that is pressed: its
+   buttons and chips (31px as drawn) and the Menu's rows (26 to 33) */
+@media (pointer: coarse) {
+  :where(.hud-btn, .hud-chip, .hud-menu-list > :is(button, a, .hud-menu-item)):not(hud-none):not(hud-nil) { min-height: 44px; }
+  :where(.hud-menu-list > :is(button, a, .hud-menu-item)):not(hud-none):not(hud-nil) { display: flex; align-items: center; }
+}

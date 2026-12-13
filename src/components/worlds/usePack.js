@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { installer } from '../../runtime/install';
+import { detailLevel } from '../../lib/detail';
+import { packBytes } from '../../lib/packLevels';
+import { features } from '../../lib/wasm/features.js';
 
 // A world's pack as the gate and /worlds see it: its size, whether it's on
 // this device, and an install with its progress. The words for its size and
@@ -7,6 +10,10 @@ import { installer } from '../../runtime/install';
 
 export const SMALL = 8 * 1048576; // bytes: a desktop opens a world this light at once
 const RATE = 1.5 * 1048576; // bytes a second, a fair connection
+
+// what an install fetches on this device: its level's cuts and its
+// browser's Rapier build (lib/packLevels; runtime/install takes the same)
+export const bytesHere = (pack) => packBytes(pack, { level: detailLevel(), simd: features().simd });
 
 export const sizeText = (bytes) => {
   const mb = bytes / 1048576;
