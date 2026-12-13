@@ -21,6 +21,8 @@ class ShadowNode {
 vi.mock('three/webgpu', () => ({
   NodeMaterialObserver,
   ShadowNode,
+  // (no model node: three/tsl's shared ones are webgpu.three.test.js's)
+  ModelNode: undefined,
   WebGPURenderer: class {
     constructor(options) {
       this.options = options;

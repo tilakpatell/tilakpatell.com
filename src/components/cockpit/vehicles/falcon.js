@@ -47,6 +47,7 @@ const SUNS = [
 ];
 
 // the launch: the stars stretch until SNAP (ms), then the tunnel
+const SUN_HALO = 0.1; // the halo round the brighter sun, at its fullest
 const SNAP = 2150;
 // how far ahead of the seats the hyperdrive levers' pedestal stands (in reach
 // of the game's Han leaning in), and your yoke's handles (in his hands sat
@@ -399,12 +400,13 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // (faded with the suns as the jump takes them, not gone in a frame)
   const dimWorld = dimmer(world.group);
   const suns = SUNS.map((d, i) => {
-    const s = glowSprite(i ? '#ffd9a8' : '#fff4dc', i ? 150 : 210, 1);
+    const s = glowSprite(i ? '#ffd9a8' : '#fff4dc', i ? 120 : 170, 1);
     s.position.set(...d).normalize().multiplyScalar(1500);
     outside.add(s);
     return s;
   });
-  const sunHalo = glowSprite('#ffcf8f', 900, 0.22);
+  // (the light round the brighter sun: a lens's, so small and faint; it was 900 across at 0.22, a haze over the glass)
+  const sunHalo = glowSprite('#ffcf8f', 520, SUN_HALO);
   sunHalo.position.copy(suns[0].position);
   outside.add(sunHalo);
   const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300) });
@@ -501,7 +503,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       if (launching) dimWorld(pre);
       world.group.visible = pre > 0.01;
       for (const s of suns) s.material.opacity = pre;
-      sunHalo.material.opacity = 0.22 * pre;
+      sunHalo.material.opacity = SUN_HALO * pre;
       glare.k = pre;
       const k = hyper.light(jumpColor, { throttle: launching ? throttle : 0, tunnel });
       jump.color.copy(jumpColor);
