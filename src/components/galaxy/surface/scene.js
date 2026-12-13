@@ -310,6 +310,9 @@ export async function create(canvas, ctx) {
   // site says: the fog is the surface's, so they go on it)
   skyFog.look({ halo: siteLook.halo, below: typeof site.look?.fogBelow === 'number' ? siteLook.fogBelow : null });
   scene.add(sky.mesh);
+  // (and whatever is put in the world from here on, noted as it is added and fogged before the frame that first
+  // draws it: draw's flush. Every frame used to go over the whole scene, bones included, to find it)
+  skyFog.watch(scene);
   const sunDir = sky.sunDirs[0] ?? new V(0.3, 0.8, 0.4).normalize();
   const sun = new THREE.DirectionalLight(site.sky.suns?.[0]?.color ?? '#ffffff', site.light.sun ?? 3);
   // (a site lit from within, `light.shadow: false`: no sun to cast one, and
@@ -3939,6 +3942,8 @@ export async function create(canvas, ctx) {
     if ((state.sweep = (state.sweep ?? 0) + dt) > 2) {
       state.sweep = 0;
       house.adopt(scene);
+      // (and the fog, for a material put on something already here, which no one is told of: nodes/skyfog.js)
+      skyFog.scene(scene);
     }
     online(dt);
     sounds.update(dt, { riding: state.phase === 'ride' ? Math.abs(state.riding.state.speed) + 1 : 0 });
@@ -4012,8 +4017,8 @@ export async function create(canvas, ctx) {
     sun.position.copy(snapped).addScaledVector(sunDir, 300);
     sun.target.position.copy(snapped);
     sky.update(camera, t, flash.k);
-    // (whatever's come into the world since, fogged in the sky's colour before it's drawn)
-    skyFog.scene(scene);
+    // (whatever's come into the world since, fogged in the sky's colour before it's drawn: those things alone)
+    skyFog.flush();
     water?.update(t, camera);
     for (const f of floaters) {
       if (Math.hypot(camera.position.x - f.x, camera.position.z - f.z) > 400) continue;
@@ -4629,6 +4634,7 @@ export async function create(canvas, ctx) {
       lit?.dispose();
       gameLit?.dispose();
       stack?.dispose();
+      skyFog.dispose();
       // (the site's engine after the body that stood in it)
       floorSlabs?.dispose();
       sitePhys?.cells.dispose();

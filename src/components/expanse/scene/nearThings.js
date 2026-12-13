@@ -23,6 +23,7 @@
 //   within `reach` of the camera; sectorAt(sx, sy, sz) → a loaded sector or null;
 //   visit(sector, i, dist) for each, i its index in the sector's ThingSet
 // MESH_NEAR (sizes), THING_DISC (units)
+// drawnScale(kind) → how big its mesh is drawn, in its sizes (a rock's and an ice shard's is the catalogue's body: its solid)
 // pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) → [{ id, kind, at, size, look, row, d }]
 //   (a middle-layer wonder's entry has no row: `legacy`, and the wonder itself as `wonder`):
 //   things and wonders within MESH_NEAR × their size, list rows within THING_NEAR × theirs, the
@@ -166,6 +167,10 @@ export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
   return out;
 }
 
+// how big a kind's mesh is drawn, in its sizes: a lone rock and an ice shard as big as their solid (the
+// catalogue's body, so the ship meets the skin it sees), a derelict at its size, the rest at twice it
+export const drawnScale = (kind) => (kind === 'rock' || kind === 'ice' ? KINDS[kind].body : kind === 'derelict' ? 1 : 2);
+
 // a kind's shape: rocks and ice lumpy, a derelict a broken hull, a rogue world a ball, a pulsar a bright one
 const shapeOf = (kind) => {
   // (a lone rock or ice shard is flown up to and mined, and fills the view: stone()'s finer silhouette and grain)
@@ -245,7 +250,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
             const f = h - Math.floor(h);
             e.set(f * 6.283, f * 17.3 + t * 0.02 * (f - 0.5), f * 3.1);
             q.setFromEuler(e);
-            s.setScalar(r.size * (kind === 'derelict' ? 1 : 2));
+            s.setScalar(r.size * drawnScale(kind));
             m.setMatrixAt(i, m4.compose(p.set(r.at[0], r.at[1], r.at[2]), q, s));
             if (kind === 'rock') m.setColorAt(i, colour.set(r.look.color).offsetHSL(0, 0, (f - 0.5) * 0.12));
           });

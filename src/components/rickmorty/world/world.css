@@ -151,6 +151,9 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-btn-ghost:hover { background: rgba(255, 255, 255, 0.18); }
 
 .rm-hint { position: absolute; left: 50%; bottom: clamp(4.6rem, 11%, 6rem); z-index: 3; max-width: calc(100% - 2rem); margin: 0; padding: 0.5rem 0.85rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-glass); color: #fff; font: 600 0.82rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); }
+/* (by touch the hint stands over the thumbs, clear of the jump button it ran under; and it steps aside while the list or the dial is open, which covered it) */
+@media (pointer: coarse) and (min-width: 640px) { .rm-hint { bottom: calc(138px + var(--rm-pad-b)); } }
+.rm-world-stage:has(.rm-list, .rm-dial-box) .rm-hint { display: none; }
 .rm-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.9rem; width: max-content; }
 .rm-keys span { white-space: nowrap; }
 .rm-keys kbd { margin: 0 0.15rem 0 0; }
@@ -200,7 +203,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 @keyframes rm-ending-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } }
 
 /* the list of things to do (M) */
-.rm-list { position: absolute; top: var(--rm-pad); right: var(--rm-pad-r); z-index: 5; display: flex; flex-direction: column; width: min(23rem, calc(100% - var(--rm-pad) * 2)); max-height: calc(100% - var(--rm-pad) - 80px); padding: 0.8rem; border: 2px solid var(--rm-ink); border-radius: 14px; background: rgba(27, 20, 36, 0.95); color: #fff; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.5); animation: rm-drop 0.18s ease-out both; } /* short of the guide button */
+.rm-list { position: absolute; top: var(--rm-pad); right: var(--rm-pad-r); z-index: 5; display: flex; flex-direction: column; width: min(23rem, calc(100% - var(--rm-pad) * 2)); max-height: calc(100% - var(--rm-pad) - var(--guide-clear)); padding: 0.8rem; border: 2px solid var(--rm-ink); border-radius: 14px; background: rgba(27, 20, 36, 0.95); color: #fff; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.5); animation: rm-drop 0.18s ease-out both; } /* short of the guide button */
 @keyframes rm-drop { from { opacity: 0; transform: translateY(-6px); } }
 .rm-list-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.55rem; }
 .rm-list-head p { margin: 0; font: 400 1.2rem/1 'Luckiest Guy', var(--font-sans); letter-spacing: 0.03em; }
@@ -374,11 +377,12 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
   max-height: 78%;
   display: flex;
   flex-direction: column;
-  background: rgba(14, 22, 16, 0.94);
-  border: 2px solid #7dff5a;
+  /* (the list's chrome: one HUD in one world, its glass, its ink line, its lime) */
+  background: rgba(27, 20, 36, 0.95);
+  border: 2px solid var(--rm-ink);
   border-radius: 14px;
-  box-shadow: 0 0 28px rgba(125, 255, 90, 0.35);
-  color: #eaffe0;
+  box-shadow: 0 8px 0 rgba(27, 20, 36, 0.35);
+  color: #fff;
   z-index: 30;
 }
 .rm-dial-head {
@@ -388,7 +392,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
   padding: 10px 14px;
   font-family: 'Luckiest Guy', sans-serif;
   font-size: 1.25rem;
-  color: #a8ff7a;
+  color: var(--rm-lime);
   letter-spacing: 0.03em;
 }
 .rm-dial-lead {
@@ -397,13 +401,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
   font-size: 0.92rem;
   line-height: 1.4;
 }
-.rm-dial-x {
-  background: none;
-  border: 0;
-  color: #eaffe0;
-  font-size: 1.5rem;
-  cursor: pointer;
-}
+/* (its close is the list's, .rm-icon-btn) */
 .rm-dial-list {
   list-style: none;
   margin: 0;

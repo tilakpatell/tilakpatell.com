@@ -1,5 +1,5 @@
 /* global window, document */
-// A browser check of Avengers HQ’s addresses (components/avengers/compound/world/links.js):
+// A browser check of Avengers HQ’s addresses (components/avengers/world/links.js):
 // each opens its building’s game, cold, and every way back (the button, Esc,
 // the browser) closes it without leaving the page. Spec 2026-10-18 §4 and §12;
 // every Avengers HQ PR from the links on runs it. With the dev server up
@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { noisy } from './lib/noise.mjs';
-import { HQ_HOME, LINKS, linkOf } from '../src/components/avengers/compound/world/links.js';
+import { HQ_HOME, LINKS, linkOf } from '../src/components/avengers/world/links.js';
 
 const BASE = 'http://localhost:5173/?quality=low#';
 const OUT = process.env.OUT ?? '.';
