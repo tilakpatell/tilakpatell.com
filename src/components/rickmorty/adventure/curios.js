@@ -2,7 +2,7 @@
 // invention, hidden through C-137, the places through its portal and the
 // Citadel, and kept on Rick's bench in the garage once found. Each is a
 // Meshy model of its own design (public/models/c137/rm/curio<id>.glb, made by
-// scripts/meshy-rm-local.mjs's curios), with a name and a line of its own.
+// scripts/meshy.mjs's phase15), with a name and a line of its own.
 //
 // What's found is kept under `tp-rm-curios` (version 1, on the runtime's
 // saves): their ids, in the order found. Pure: no React, no three.

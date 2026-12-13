@@ -22,7 +22,6 @@ What has landed here is recorded in [`landed/c137.md`](landed/c137.md), an entry
 - The Rift of the day is played in the places; the Encore tab (R5’s) shows it from `riftOf(dayKey())` and `readRift()`.
 - The place games’ perks: the Pause Pellet (`stun`) holds no place’s hunter yet.
 - The places’ records (`dimensions/records.js`): the pars of the unclocked games (`PAR`: Bird World, Fantasy World, Needful Things, Pluto, the vat) are first guesses from the places’ distances, to be tuned by play; the places run on an escape or a collect (RmWorld’s) keep no record yet (the hold kind gives the one-spot places a game); a won freeze runs again on the next visit, not at once (his first step would start it at the vat).
-- Fold `scripts/meshy-rm-local.mjs` into `scripts/meshy.mjs` (port `stiffenAnkles` and `greenShin`), then delete the runner. Done: one pipeline, every task id still honoured.
 - The map’s Birdperson and Phoenixperson are still code-built (`src/components/universe/trafficModels.js`); the Meshy figures need a flying pose.
 - The dial’s sounds are `src/components/games/gameAudio.js`’s synthesised ones; no samples yet.
 - The NX-5 is not carried online: other pilots do not see yours. `remover.js` keeps damage per pilot, ready for a protocol action.
