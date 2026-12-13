@@ -249,6 +249,27 @@ describe('a family’s sale quoted ahead', () => {
     expect(priceMoved(undefined, 40)).toBe(false);
   });
 
+  it('shows the Buy figure as the station’s own price, not a hauled lot’s, so the button says what a press pays', () => {
+    // (one contraband held from 5 sectors off, in the same pocket: it sells for more for the haul, but is bought at
+    // this station's own price, buyGood's; the button read 91 and a press paid 68 before)
+    const far = stationFor({ id: 'E:-6,-6:w10000', cube: [-6, 0, -6] });
+    const s = setup(1000);
+    s.market.hold('rv', 16).add('contraband', 1, { sector: [-1, 0, -6], pocket: null });
+    const row = boardOf({ ...s, station: far }).find((x) => x.id === 'contraband');
+    expect(row?.buy).toBeTruthy(); // (the station sells it)
+    expect(row.sell).toBeGreaterThan(priceAt(s.market, far, 'contraband', { sector: far.sector, pocket: null }, s.t).sell); // (the haul's premium on selling)
+    const paid = buyGood({ ...s, station: far, good: 'contraband', n: 1 }).paid;
+    expect(row.buy).toBe(paid);
+    expect(priceMoved(row.buy, paid)).toBe(false);
+    // (and canBuy follows the true figure: credits enough for it, though not for the hauled lot's)
+    const tight = setup(paid);
+    tight.market.hold('rv', 16).add('contraband', 1, { sector: [-1, 0, -6], pocket: null });
+    expect(boardOf({ ...tight, station: far }).find((x) => x.id === 'contraband').canBuy).toBe(true);
+    const short = setup(paid - 1);
+    short.market.hold('rv', 16).add('contraband', 1, { sector: [-1, 0, -6], pocket: null });
+    expect(boardOf({ ...short, station: far }).find((x) => x.id === 'contraband').canBuy).toBe(false);
+  });
+
   it('buys at the press’s price too, and says the price moved where it’s drifted since the button was drawn', () => {
     // (the row drawn at a station whose prices drift, the press an hour and a half later)
     const drawn = setup(1000);

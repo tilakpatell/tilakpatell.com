@@ -70,11 +70,12 @@ export function boardOf({ market, economy, station, crew, room, t, deals = null 
     const next = hold.lots.find((l) => l.good === id);
     const p = priceAt(market, station, id, next?.from ?? where(station), t);
     const sold = sells.includes(id);
-    // (the board's prices for a stall's vendor: buying, its own here, as buyGood's; selling, the held lot's, as a sale's)
+    // (the board's prices: buying, the station's own here, as buyGood charges, a stall's vendor's or not; selling, the
+    // held lot's, as a sale's. A good hauled in from afar sells for more, but is bought at the price it has here)
     const here = next ? priceAt(market, station, id, where(station), t) : p;
     const quote = { buy: sold ? { buy: here.buy, sell: here.sell, base: GOODS[id].base } : null, sell: { sell: p.sell, buy: p.buy } };
     const deal = deals?.(id) ?? null;
-    const buy = sold ? (deal ? stallBuy(quote.buy, deal) : p.buy) : null;
+    const buy = sold ? (deal ? stallBuy(quote.buy, deal) : here.buy) : null;
     const sell = deal ? stallSell(quote.sell, deal) : p.sell;
     return { id, name: GOODS[id].name, have, sell, buy, quote, canSell: Boolean(economy) && have > 0, canBuy: Boolean(economy) && sold && hold.free > 0 && economy.credits >= buy };
   });
