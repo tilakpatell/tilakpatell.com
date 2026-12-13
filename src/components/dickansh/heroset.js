@@ -489,7 +489,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   // strobe's, whichever wants it most this frame, ./fxlight.js; none on low,
   // where they glow and light nothing)
   const wants = createWants();
-  const fxLight = new THREE.PointLight(0xffffff, 0, 40, 1.4);
+  const fxLight = new THREE.PointLight(0xffffff, 0, 40, 2);
   if (!low) scene.add(fxLight);
   await slice();
   const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), light: wants.want, time: beamTime });
@@ -528,7 +528,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
   fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
   fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
-  const flash = { intensity: 0, hex: 0xffa040, at: [0, 3, 0], distance: 40, decay: 1.4 };
+  const flash = { intensity: 0, hex: 0xffa040, at: [0, 3, 0], distance: 40, decay: 2 };
   const shock = new THREE.Mesh(kit.keep(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
   scene.add(shock);
   // the photographers’ flashes
@@ -755,7 +755,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     }
     // the boom’s fireball, its light and the ring along the ground
     const since = t - (shock.userData.at ?? -99);
-    flash.intensity = since < 1.2 ? (calm ? 70 : 260) * Math.max(0, 1 - since / 1.2) : 0;
+    flash.intensity = since < 1.2 ? (calm ? 245 : 900) * Math.max(0, 1 - since / 1.2) : 0;
     wants.want('boom', flash);
     const loud = wants.loudest();
     fxLight.intensity = loud ? loud.intensity : 0;

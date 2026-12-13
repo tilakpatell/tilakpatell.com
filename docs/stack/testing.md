@@ -51,5 +51,6 @@ For `playwright-core`, match the Chromium it expects: CI installs the browser fo
 ## Gotchas
 
 - **A slow test is in the wrong run.** A fuzz or scenario test named `*.fuzz.test.js` or `*.scenario.test.js` goes to `npm run test:ai`; `vite.config.js` leaves it out of `npm test`.
+- **A busy machine is not a slow test.** `npm test` waits 15 s for a test (`vite.config.js`’s `testTimeout`), not vitest’s 5 s: with every worker busy, tests that take well under a second alone went past 5 s and failed the run (2026-12-12: `src/lib/physics/engine.test.js`, `scripts/conflict-markers.test.mjs`, `src/components/galaxy/models.test.js`), then passed when run alone. A test is still held to under a second on its own; one that needs more belongs in `npm run test:ai`.
 - **Fixtures are not tests.** `scripts/health/fixtures/` is excluded from the test run and from lint, so a fixture may hold what a test must never contain.
 - **Software WebGL is slow and honest.** SwiftShader draws what a graphics chip would, slowly; a check’s timings say nothing about a visitor’s frame rate (`scripts/perf-probe.mjs` is for that).

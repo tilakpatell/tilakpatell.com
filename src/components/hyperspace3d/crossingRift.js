@@ -14,18 +14,20 @@
 //               realities (curve/bubbles.js’s palettes: Cronenberg pink,
 //               pizza, mustard, blue and the void) going by on the walls;
 //               the flume bends as it goes, the Curve being a curve
-//   out         a portal opens in the far end and spits you out: its lip of
-//               goo goes out past the corners, inked, and blobs of goo fly
-//               past the lens
+//   out         the portal at the flume’s far end (riftExit.js has where)
+//               rushes up and you fly through it: a ring of goo with
+//               thickness, inked and cel-shaded, turned as the flume bends,
+//               the map’s own face swirling down a funnel inside it and the
+//               Curve glimpsed through its eye; its lip goes out past the
+//               corners and blobs of goo fly past the lens
 //
 // Home (uHome 1), Rick’s portal home, out of the Curve to the map:
 //   the pull    the same portal, the same goo
-//   inside      out through the Curve’s wall: its bubbles rush past you and
-//               thin out into the plain black of the universe, crisp stars
-//               in it, and in the middle Rick’s portal on the map, small,
-//               coming on
-//   out         splat: the portal stretches, snaps and you’re through, its
-//               lip and its drips going past the edges onto the map
+//   inside      the same flume, its realities thinning out as you leave
+//               the Curve behind
+//   out         the same exit portal, plain starry space through its eye:
+//               it rushes up, and splat, you’re through, its lip and its
+//               drips going past the edges onto the map
 //
 // Uniforms as crossingGate.js’s: uView, uTime, uMouth, uJoin, uIn, uOut,
 // uHome, uSeed; and uSee (crossing.js’s seeAt): how much of the page’s own
@@ -34,6 +36,7 @@
 // Premultiplied colour over a clear canvas.
 
 import { RICK_PORTAL_GLSL, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
+import { EXIT_GLSL } from './riftExit';
 
 import { BUBBLE_PALETTES } from '../curve/palettes';
 
@@ -63,6 +66,7 @@ uniform float uFaceSeed;
 uniform float uFaceSpin;
 uniform vec4 uFaceEffect;
 ${RICK_PORTAL_GLSL}
+${EXIT_GLSL}
 const float PI = 3.14159265;
 const vec3 INK = vec3(0.02, 0.035, 0.02);
 const vec3 DEEP = vec3(0.06, 0.23, 0.07);
@@ -104,24 +108,34 @@ vec3 gooBands(float n, float inkW) {
   return mix(c, INK, line);
 }
 
-// the flume through the Curve, looked down
-vec3 flume(vec2 d) {
+// the flume through the Curve, looked down; the exit portal De down it (riftExit.js):
+// nothing past it is drawn, and its light lifts the walls' tones the nearer they are to it
+vec3 flume(vec2 d, float De, float s) {
   float r = length(d) + 1e-4;
   float a = atan(d.y, d.x);
-  float depth = 0.42 / r;
+  float depth = FLUME_LENS / r;
   float z = depth + uTime * 3.0;
   float wind = a + depth * 0.32 + uTime * 0.55;
   vec2 round = vec2(cos(wind), sin(wind));
   float n = rf_fbm(round * 1.6 + vec2(0.0, z * 0.45) + uSeed);
-  vec3 c = gooBands(n, 0.012 + 0.01 * r);
+  float lit = depth / De;
+  vec3 c = gooBands(n + 0.16 * smoothstep(0.62, 1.05, lit), 0.012 + 0.01 * r);
+  // going home, the universe's black shows through the goo's darkest bands, its stars streaming by
+  if (uHome > 0.5 && n < 0.39) {
+    vec2 sg = vec2((a / (2.0 * PI) + 0.5) * 90.0, z * 6.0);
+    vec2 sid = floor(sg);
+    float star = step(0.9, rf_hash(sid + 7.0)) * step(length(fract(sg) - 0.5), 0.2);
+    vec3 dark = vec3(0.01, 0.012, 0.022) + vec3(1.0, 0.98, 0.9) * star;
+    c = mix(c, dark, 1.0 - exp(-s / 1.2));
+  }
   // hoops of lime rushing at you, inked: each at its own depth, drawn a
   // width on the screen (a width down the flume grew to fill the view as one went by)
   float flow = uTime * 3.0;
   float k0 = floor((z - 0.5 / 0.22) * 0.22);
   for (int j = 0; j < 2; j++) {
     float hz = (k0 + float(j) + 0.5) / 0.22 - flow;
-    if (hz > 0.05) {
-      float hr = 0.42 / hz;
+    if (hz > 0.05 && hz < De) {
+      float hr = FLUME_LENS / hz;
       float w = 0.01 + 0.025 * min(hr, 1.5);
       float dist = abs(r - hr);
       c = mix(c, LIME, step(dist, w));
@@ -138,12 +152,13 @@ vec3 flume(vec2 d) {
       vec2 id = cellId + vec2(float(i), float(j));
       vec2 idw = vec2(mod(id.x, K), id.y);
       float h = rf_hash(idw + uSeed * 1.7);
-      if (h <= 0.42) continue;
+      // (going home, fewer and fewer: the Curve left behind)
+      if (h <= 0.42 + uHome * (0.2 + 0.32 * (1.0 - exp(-s / 1.5)))) continue;
       vec2 jit = (vec2(rf_hash(idw + 2.3), rf_hash(idw + 5.9)) - 0.5) * 0.5;
       float ca = ((id.x + 0.5 + jit.x) / K - 0.5) * 2.0 * PI - depth * 0.0;
       float cz = (id.y + 0.5 + jit.y) / 0.7 - flow;
-      if (cz < 0.12) continue;
-      float cr = 0.42 / cz;
+      if (cz < 0.12 || cz > De * 0.92) continue;
+      float cr = FLUME_LENS / cz;
       vec2 cp = vec2(cos(ca), sin(ca)) * cr;
       float size = 0.3 * min(cr, 1.6) * (0.75 + 0.5 * rf_hash(idw + 8.1));
       vec2 o = (d - cp) / size;
@@ -165,37 +180,6 @@ vec3 space(vec2 p, float s) {
   return c + vec3(1.0, 0.98, 0.9) * star;
 }
 
-// out through the Curve's wall: its realities rushing past, thinning out
-// into the plain black (three layers at their own depths, each coming on and
-// gone past the lens, its bubbles scattered, fewer the further out you are)
-vec4 wallPast(vec2 p, float s) {
-  vec4 col = vec4(0.0);
-  float thin = exp(-s / 1.4);
-  for (int L = 0; L < 3; L++) {
-    float l = float(L);
-    float k = fract(s * 0.42 + l / 3.0);
-    float round = floor(s * 0.42 + l / 3.0);
-    float zoom = exp(k * 2.8) * 0.4;
-    vec2 q = p / zoom * 2.0 + vec2(l * 3.7, l * 1.9);
-    vec2 cellId = floor(q);
-    float fade = smoothstep(0.0, 0.2, k) * smoothstep(1.0, 0.8, k);
-    for (int j = -1; j <= 1; j++) {
-      for (int i = -1; i <= 1; i++) {
-        vec2 id = cellId + vec2(float(i), float(j));
-        float h = rf_hash(id + l * 17.0 + round * 3.1);
-        if (h > 0.5 * thin + 0.06) continue;
-        vec2 at = id + 0.5 + (vec2(rf_hash(id + 1.3 + round), rf_hash(id + 4.1 + round)) - 0.5) * 0.8;
-        float size = 0.18 + 0.22 * rf_hash(id + 6.7 + l);
-        vec2 o = (q - at) / size;
-        if (dot(o, o) > 1.0) continue;
-        vec4 b = reality(o, floor(fract(h * 13.7) * 4.999), h * 11.0) * fade;
-        col = col * (1.0 - b.a) + b;
-      }
-    }
-  }
-  return col;
-}
-
 // a splat of goo on the lens: a lumpy blob, inked, a highlight on it; i its number
 vec4 splat(vec2 p, vec2 at, float size, float i) {
   vec2 o = (p - at) / size;
@@ -206,6 +190,103 @@ vec4 splat(vec2 p, vec2 at, float size, float i) {
   c = mix(c, PALE, step(length(o - vec2(-0.32, 0.32)), 0.2));
   c = mix(c, INK, step(0.88, d));
   return vec4(c, 1.0) * step(d, 1.0);
+}
+
+// the Curve as its page draws it, glimpsed through the exit going in: flat
+// violet space, a band of its aurora, pin stars and a reality or two
+vec3 curveSpace(vec2 p) {
+  float wave = p.y + 0.18 * sin(p.x * 2.3 + uTime * 0.4) + 0.05;
+  vec3 c = mix(vec3(0.07, 0.04, 0.16), vec3(0.15, 0.09, 0.3), step(wave, 0.0));
+  float band = step(abs(wave + 0.1), 0.045);
+  c = mix(c, vec3(0.22, 0.66, 0.58), band) + (space(p, 0.0) - vec3(0.01, 0.012, 0.022)) * (1.0 - band);
+  vec2 g = p * 2.2;
+  vec2 id = floor(g);
+  float h = rf_hash(id + 3.7);
+  vec2 o = (fract(g) - 0.5 - (vec2(rf_hash(id + 1.1), rf_hash(id + 2.2)) - 0.5) * 0.3) / 0.28;
+  if (h > 0.55 && dot(o, o) < 1.0) {
+    vec4 b = reality(o, floor(fract(h * 9.3) * 4.999), h * 7.0);
+    c = c * (1.0 - b.a) + b.rgb;
+  }
+  return c;
+}
+
+// The way out at the flume's far end, d from its vanishing point: a ring
+// of goo De down the flume (riftExit.js), its lip R half-heights on the
+// screen, turned as the flume bends (bendNow: its axis recedes that way).
+// In the lip's own frame: its front a band of goo, cel-shaded in three tones
+// and inked; the ring's far side showing past it (its outer side on the way
+// it's turned, its inner side the other way); inside, the map's own face
+// going down a funnel; in the face's eye, where it's going. Returns the
+// colour and how much is cleared for the page under it (its eye, as you go
+// through). Outside the lip, the flume.
+vec4 exitView(vec2 d, vec2 bendNow, float De, float R, float s) {
+  float g = clamp(length(bendNow) / 0.226, 0.0, 1.0);
+  vec2 bu = g > 0.001 ? normalize(bendNow) : vec2(1.0, 0.0);
+  vec2 bv = vec2(-bu.y, bu.x);
+  vec2 q = d / R;
+  vec2 qe = vec2(dot(q, bu) / (1.0 - 0.35 * g), dot(q, bv));
+  float qa = atan(qe.y, qe.x);
+  float wob = 0.03 * sin(qa * 5.0 + uTime * 1.3) + 0.018 * sin(qa * 11.0 - uTime * 2.1);
+  float rho = length(qe) / (1.0 + wob);
+  vec2 rd = qe / max(length(qe), 1e-4);
+  vec2 back = vec2(0.07 + 0.36 * g, 0.0);
+  float px = 2.0 / (uView.y * R); // (a pixel, in lip radii)
+  float ink = min(4.5 * px, 0.09);
+  // (the lip's goo thinner on its far side, the way it's turned)
+  float lip = EXIT_LIP * (1.0 - 0.32 * g * rd.x);
+  float hole = 1.0 - EXIT_LIP;
+
+  // outside the lip: the flume, and the ring's outer side where it's turned
+  if (rho > 1.0 + lip) {
+    vec3 c = flume(d, De, s);
+    float rb = length(qe - back) / ((1.0 + wob) * 0.95);
+    float side = step(rb, 1.0 + EXIT_LIP);
+    vec3 sc = mix(BODY, DEEP, step(1.0 + EXIT_LIP - 0.07, rb));
+    sc = mix(sc, INK, step(1.0 + EXIT_LIP - ink * 1.3, rb));
+    return vec4(mix(c, sc, side), 0.0);
+  }
+
+  // the lip's front: a tube of goo, lit from inside and from up left, in flat tones
+  if (rho > 1.0 - lip) {
+    float x = (rho - 1.0) / lip;
+    vec3 nrm = vec3((bu * rd.x + bv * rd.y) * x, sqrt(max(1.0 - x * x, 0.0)));
+    float lit = dot(nrm, normalize(vec3(-0.6, 0.65, 0.42))) + 0.25 * max(-x, 0.0);
+    vec3 c = lit < 0.12 ? DEEP : lit < 0.5 ? BODY : lit < 0.86 ? LIME : PALE;
+    c = mix(c, vec3(0.97, 1.0, 0.8), step(0.99, lit + 0.06 * sin(qa * 3.0 + uTime)));
+    c = mix(c, INK, step(1.0 - ink / lip, abs(x)));
+    return vec4(c, 0.0);
+  }
+
+  // inside: the ring's inner side, then the face over it
+  float rb = length(qe - back) / ((1.0 + wob) * 0.8);
+  vec3 c = mix(DEEP, BODY, step(rho, 1.0 - lip - 0.07));
+  c = mix(c, LIME, step(rb, hole * 1.08));
+  // the face, its eye set deeper the way the ring's turned: a funnel
+  vec2 o = (qe - back) / (0.8 * hole);
+  vec2 e = back * 1.4;
+  vec2 exitUV = o - e * (1.0 - clamp(length(o), 0.0, 1.0));
+  vec4 face = rickPortalDisplay(rickPortal(exitUV, uFaceTime));
+  c = c * (1.0 - face.a) + face.rgb;
+  // rings of its throat going down into it, smaller and thinner the deeper
+  float fr = length(exitUV);
+  float fpx = px / (0.8 * hole);
+  for (int k = 0; k < 3; k++) {
+    float ph = fract(uTime * 0.5 + float(k) / 3.0);
+    float rk = 0.92 * exp(-ph * 2.6);
+    float lw = 0.012 * rk + fpx;
+    float on = smoothstep(0.0, 0.12, ph) * (1.0 - ph) * face.a;
+    c = mix(c, vec3(0.03, 0.17, 0.06), step(abs(fr - rk), lw) * on * 0.7);
+  }
+  // where it's going, in its eye; opening up, then all of it, as you go through
+  float open = 0.16 + 0.1 * (1.0 - exp(-s / 2.0));
+  open = mix(open, 2.4, smoothstep(0.06, 0.7, uOut));
+  float ea = atan(exitUV.y, exitUV.x);
+  float de = fr / (open * (1.0 + 0.07 * sin(ea * 5.0 - uTime * 2.0)));
+  vec3 dest = uHome < 0.5 ? curveSpace(d * 0.7 + 0.3) : space(d * 0.7, 0.0);
+  float inEye = step(de, 1.0);
+  c = mix(c, dest, inEye);
+  c = mix(c, INK, step(abs(de - 1.0), 2.2 * fpx / open) * step(0.0, 1.0 - uOut * 1.6));
+  return vec4(c, inEye * smoothstep(0.12, 0.36, uOut));
 }
 
 void main() {
@@ -230,24 +311,19 @@ void main() {
 
   // inside it, once you're in: the goo gulps open from the eye
   float gulp = uIn < 0.0 ? 0.0 : corner * 1.4 * smoothstep(0.0, 0.45, uIn);
-  // Follow the flume's vanishing point. The exit is the same painted face
-  // in the Curve and in space; its middle opens as we fly through it.
+  // Follow the flume's vanishing point, there and home: it bends as it
+  // goes, and straightens as you fly out through the exit at its end
   vec2 bend = 0.16 * vec2(sin(uTime * 0.5 + uSeed), cos(uTime * 0.37 + uSeed));
-  vec2 farP = p - bend * (1.0 - uOut) * (1.0 - uHome);
-  float eye = 0.07 + 0.05 * (1.0 - exp(-s / 2.5));
-  float m = eye * pow((corner * 1.9) / eye, pow(uOut, 1.3));
-  vec2 exitUV = farP / (m * vec2(0.86, 1.0));
+  vec2 bendNow = bend * (1.0 - uOut);
+  vec2 farP = p - bendNow;
+  float De = exitDepth(s, uOut, corner);
+  float R = FLUME_LENS * EXIT_RING / De;
   vec3 far = vec3(0.0);
+  float clear = 0.0;
   if (uIn >= 0.0) {
-    far = uHome < 0.5 ? flume(farP) : space(p, s);
-    if (uHome > 0.5) {
-      vec4 w = wallPast(p, s);
-      far = far * (1.0 - w.a) + w.rgb;
-    }
-    if (dot(exitUV, exitUV) < ${RICK_PORTAL_REACH} * ${RICK_PORTAL_REACH}) {
-      vec4 face = rickPortalDisplay(rickPortal(exitUV, uFaceTime));
-      far = far * (1.0 - face.a) + face.rgb;
-    }
+    vec4 ex = exitView(farP, bendNow, De, R, s);
+    far = ex.rgb;
+    clear = ex.a;
   }
   float hole = smoothstep(gulp - 0.02, gulp, r);
   // the gulp's own edge: a lumpy lip of goo, inked
@@ -281,7 +357,6 @@ void main() {
 
   // the way out
   if (uOut > 0.0) {
-    float clear = (1.0 - smoothstep(0.76, 0.84, length(exitUV))) * smoothstep(0.0, 0.22, uOut);
     col *= 1.0 - clear;
     if (uHome < 0.5) {
       // the blobs flung out past the lens
@@ -304,7 +379,7 @@ void main() {
         float k = uOut - 0.25 - 0.04 * fi;
         if (k < 0.0) continue;
         float ba = (fi + 0.5 * rf_hash(vec2(fi, 7.0) + uSeed)) * 2.0 * PI / 7.0;
-        vec2 at = vec2(cos(ba), sin(ba)) * (min(m, corner) * 0.9 + corner * 1.4 * k);
+        vec2 at = vec2(cos(ba), sin(ba)) * (min(R, corner) * 0.9 + corner * 1.4 * k);
         float size = (0.06 + 0.05 * rf_hash(vec2(fi, 9.0))) * (1.0 + 4.0 * k) * smoothstep(0.0, 0.06, k);
         vec4 sp = splat(p, at, max(size, 1e-3), fi) * (1.0 - smoothstep(0.7, 0.95, uOut));
         col = col * (1.0 - sp.a) + sp;

@@ -2,7 +2,8 @@
 // a great portal’s crossing (crossingBolts.js fires, crossingFire.js
 // decides): a line low over the overlay while a bolt is on its way (“Space or
 // click to deflect”, “Tap to deflect” on a touch screen), a word as each
-// lands (“Deflected!”, “Shields holding”) and the count turned.
+// lands (“Deflected!”, “Deflected! ×3” for three in a row, “Shields
+// holding”) and the count turned.
 //
 // A press is Space, or a click or a tap anywhere, while the line shows; Space
 // is the crossing’s alone then (the page under it, held for the overlay’s
@@ -22,6 +23,7 @@ export function deflectInput({ look, press, doc = typeof document === 'undefined
   let open = false;
   let said = -1;
   let shown = '';
+  let streak = 0; // (bolts turned in a row, as last said)
   const coarse = Boolean(win.matchMedia?.('(pointer: coarse)')?.matches);
 
   const make = () => {
@@ -52,7 +54,7 @@ export function deflectInput({ look, press, doc = typeof document === 'undefined
     shown = what;
     el.dataset.state = what;
     if (what === 'ready') ask();
-    else line.textContent = what === 'turned' ? 'Deflected!' : 'Shields holding';
+    else line.textContent = what === 'turned' ? (streak > 1 ? `Deflected! ×${streak}` : 'Deflected!') : 'Shields holding';
   };
 
   const onKey = (e) => {
@@ -80,6 +82,11 @@ export function deflectInput({ look, press, doc = typeof document === 'undefined
       }
       if (!el) make();
       delete el.dataset.gone;
+      // (bolts turned in a row: a new one says it again)
+      if ((state.streak ?? 0) !== streak && what === 'turned') {
+        streak = state.streak ?? 0;
+        shown = '';
+      }
       say(what);
       const n = state.turned ?? 0;
       const text = n ? `${n} turned` : '';

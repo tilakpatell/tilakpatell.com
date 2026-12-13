@@ -296,6 +296,10 @@ const levelShips = () =>
 // And a meteor storm's rocks grew by ROCK_SCALE later that day (meteors.js), the band ahead its lane is
 // laid in deepening with them (lanes.js's METEORS): every ship's meteor lane but the sixth's, whose stream
 // came out where it was, and those alone, were taken again then.
+// And the stations' ring moved out of the sun's glow on 2026-12-12 (layout.js's RING_OUT, 1.87 of the sun's
+// radius to 2.6): the lanes laid about a station (the first, second and eleventh ships' local, departing and
+// docking lanes, the twelfth's docking) and every lane of the three ships parked by the ring (the fifth, sixth
+// and seventh), and those alone, were taken again that day; every other lane came out as it was.
 const ADDED = new Set(['lodestar']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));
