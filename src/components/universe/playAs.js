@@ -30,12 +30,15 @@ export const PLAY_AS = Object.freeze({
 
 // the worlds whose page is drawn flat: Invincible's is a comic's page
 export const PAGES = Object.freeze(['invincible']);
+// the worlds a crash brings down onto a flat page of their own (universes.js's `crashTo`),
+// though a landing comes down into the world: Marvel's, onto the Doomsday page
+export const CRASH_PAGES = Object.freeze(['marvel']);
 
-// The way into a place's page: { how: 'page' | 'world', was (the crew's names, or null),
+// The way into a place's page (`crash`: flown in too fast, on to its `crashTo`): { how: 'page' | 'world', was (the crew's names, or null),
 // as (who you become, or null), world (the place's name) }, or null for nowhere.
-export function arrivalOf(u, { crew = null } = {}) {
+export function arrivalOf(u, { crew = null, crash = false } = {}) {
   if (!u) return null;
-  const page = u.kind === 'core' || PAGES.includes(u.id);
+  const page = u.kind === 'core' || PAGES.includes(u.id) || (crash && CRASH_PAGES.includes(u.id) && Boolean(u.crashTo));
   return {
     how: page ? 'page' : 'world',
     was: crew?.label ?? null,

@@ -3,7 +3,7 @@ import { hqModule } from '../hq/module';
 
 export default hqModule({
   id: 'avengers-titan',
-  route: '/avengers',
+  route: '/avengers/compound',
   load: () => import('./scene').then((m) => m.create),
   // (its first frame drawn as it comes up, the page's stones set)
   first: (view, props) => {
