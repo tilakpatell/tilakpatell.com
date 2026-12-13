@@ -7650,5 +7650,203 @@
       "Ulan Cabanilla"
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "gen3d/mv-shelf": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-3ebc-7592-95c4-164e401394aa",
+    "name": "a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-stair-run": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-464e-76de-9043-86d2e0f00382",
+    "name": "a broad monumental staircase of twelve very wide, shallow steps filling the whole width between two long, low, sloping stone side walls that run down beside the steps from the top to the bottom, a gold line along each wall’s top, on rough rock, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-stair-landing": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-4fc1-751d-9768-17994ea582ad",
+    "name": "a square stone platform with a low solid wall raised along its left and right edges, a squat stone block at each corner standing above the walls, a thin gold line inlaid as a square border in its floor, on rough rock, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-crown-centre": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-57da-73dd-8dde-993c24ba461f",
+    "name": "a massive block of jet-black cliff rock, as deep as it is wide, with a Gothic cathedral front cut deep into its face like a rock-cut temple: a towering open pointed-arch doorway, dark inside, rising through two thirds of its height, buttresses and tracery carved round it, raw rock above and at the sides, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-crown-west": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-5f44-77bd-b486-0316d1738903",
+    "name": "a jagged ridge of jet-black cliff with a broken skyline, highest at its right end, a row of five tall narrow Gothic lancet windows with deep buttresses between them cut into its face, the carving fading into raw cliff toward its left end, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-crown-east": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-67e3-726c-aacd-a8e3811d0117",
+    "name": "a jagged ridge of jet-black cliff with a broken skyline, highest at its left end, a row of five tall narrow Gothic lancet windows with deep buttresses between them cut into its face, the carving fading into raw cliff toward its right end, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-crown-tower": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-6e24-77d4-b795-06f1891d1c54",
+    "name": "a needle-thin spire of black cliff rock tapering to a sharp point, the rock rising unbroken into a Gothic tower carved from the same stone, pinnacles and narrow pointed windows cut into it, every window dark, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rock-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-7590-7546-b26e-5ceb5d8f1fad",
+    "name": "a tall narrow pinnacle of black rock like a sea stack, much taller than it is wide, its sides long unbroken vertical faces and its top jagged and broken, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rock-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-7bbd-76c9-8b69-2e1e97584135",
+    "name": "a wide low ledge of black basalt with stepped broken edges, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rock-c": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-82c4-74b0-aca8-c466650bc6bf",
+    "name": "an overhanging crag of black basalt, a heavy rock jutting out over empty space, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rock-d": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-8a7f-74c1-b691-c2192b0dd69f",
+    "name": "a cluster of tall hexagonal basalt columns of different heights, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rock-e": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-90b3-7017-b369-8e5de2ef17e2",
+    "name": "a tilted outcrop of broken black basalt slabs leaning against one another, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rock-f": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-9656-7721-bd08-4d0ee88a3123",
+    "name": "a weathered rounded mass of black basalt, cracked and pitted, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-sentinel-left": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-9d86-76e9-a54e-5e374a58b29f",
+    "name": "a colossal faceless robed statue on a square plinth, a deep hood with only darkness inside, the robe in heavy vertical folds, its sleeves meeting at the chest round the lower half of a gold and glass hourglass, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-sentinel-right": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-a7b5-70ec-9f26-28f33ce71b0e",
+    "name": "a colossal faceless robed statue on a square plinth, a deep hood with only darkness inside, the robe in heavy vertical folds, its sleeves meeting at the chest round the upper half of a gold and glass hourglass, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-sentinel-fallen": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e2-ad74-768d-befb-c61baffcc887",
+    "name": "a toppled faceless robed statue broken into three large pieces lying close together on its side, the empty hood turned away, a broken half hourglass beside it, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-door-left": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e3-18ba-764f-8e03-d4c3720713ed",
+    "name": "a single colossal stone door slab, tall and thick, its straight right edge the taller, its top rising toward that edge as half of a pointed arch, deep Gothic panels carved in it with a branching gold vein through them, no handle, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-door-right": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e3-1d91-7150-a01d-9575f3736f68",
+    "name": "a single colossal stone door slab, tall and thick, its straight left edge the taller, its top rising toward that edge as half of a pointed arch, deep Gothic panels carved in it with a branching gold vein through them, no handle, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-hall-bay": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e3-272e-7772-b38f-fe2186eb9b17",
+    "name": "a freestanding Gothic archway: two massive faceted stone columns joined overhead by a ribbed pointed arch, gold veins up the columns and along the ribs, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-hall-column": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e3-2fec-750a-911c-ee5afa3f7453",
+    "name": "a single tall stone column whose shaft is many narrow faceted faces, each turned a little from the last, on a stepped base under a flared Gothic capital, with gold veins up the facets, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-dial": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e3-364b-71e6-9010-3d95e4907abc",
+    "name": "a great round clock face inlaid in a low stone disc: concentric rings, twelve long gold radial lines as the hours, no numerals, worn and dusty, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-pendulum": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270e3-3e09-77a9-a644-ab9aebc28f41",
+    "name": "a heavy pendulum: a long slender dark bronze rod with a pivot bracket at its top and a large lens-shaped stone bob banded in gold at its foot, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }
