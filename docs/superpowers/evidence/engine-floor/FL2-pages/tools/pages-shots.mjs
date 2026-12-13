@@ -13,7 +13,7 @@
 // with 3D turned on and on Auto (where a handheld keeps the scene on its own
 // renderer, usePageScene’s `onRuntimeHere`, and Auto has no 3D at all).
 // The shots: each scene’s box, `--scenes` (the paper plane on /contact so
-// far). Lossless PNGs; `--compare` counts every pixel that differs at all.
+// far, and the cartridges on /projects). Lossless PNGs; `--compare` counts every pixel that differs at all.
 //
 //   node pages-shots.mjs --ref origin/main --out <dir> [--runs low,high,low-still,phone-on,phone-auto] [--frames 40]
 //   node pages-shots.mjs --out <dir> ...                 (this checkout)
@@ -30,7 +30,7 @@ const CLOCK = new Date('2026-12-06T12:00:00Z');
 const SYNC = 600000; // ms of the page's time the first shot's frames start at; each after, a minute on
 const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 // a scene: its page, its box, and what says it has drawn (useScene's data-gl)
-const SCENES = { plane: { route: '/contact', box: '.paper-plane' } };
+const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' } };
 
 const argv = process.argv.slice(2);
 const args = {};
