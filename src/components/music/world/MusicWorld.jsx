@@ -423,7 +423,7 @@ export default function MusicWorld({ panel }) {
             </button>
             {gl === 'on' && !open && (
               <button type="button" className="mw-chip" onClick={() => menu.openMenu()} aria-haspopup="dialog" aria-keyshortcuts="Escape">
-                Menu {!touch && <kbd>Esc</kbd>}
+                Menu {!touch && <kbd className="hud-cap">Esc</kbd>}
               </button>
             )}
           </div>
@@ -433,7 +433,7 @@ export default function MusicWorld({ panel }) {
           <div className="mw-hud mw-hud-bottom">
             {/* key first, as in every world's prompt; on touch the pill itself is the button, so no key */}
             <button type="button" className="mw-prompt" onClick={() => openPanel(near)}>
-              {!touch && <kbd>E</kbd>}
+              {!touch && <kbd className="hud-cap">E</kbd>}
               {verbFor(near)}
             </button>
           </div>

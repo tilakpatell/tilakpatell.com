@@ -12,7 +12,7 @@
 // openings are two (stone, dark); so the doors cost three draws in all.
 //
 //   createDoors({ materials, ground, doors, hasRoom }) → {
-//     group, step(dt, { at: [x, y, z], act }) → { prompt, enter, toast },
+//     group, step(dt, { at: [x, y, z], act }) → { prompt, enter, toast, to: the room the prompt’s door goes into, if it has one },
 //     state(id) → 0…1 open, colliders() → the shut gates’ boxes, dispose() }
 //   REACH: m from a door’s middle its prompt shows within
 //   promptFor(door, { open, hasRoom }) → { key, verb, name } (pure)
@@ -177,7 +177,7 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
         }
       }
       if (moved) place();
-      const out = { prompt: null, enter: null, toast: null };
+      const out = { prompt: null, enter: null, toast: null, to: null };
       // through a door that has swung open
       if (pending && open.get(pending.door.id) >= 0.95) {
         out.enter = { room: pending.door.room, from: pending.door.id };
@@ -188,6 +188,8 @@ export function createDoors({ materials, ground, doors = DOORS, hasRoom = regist
       const d = nearestDoor(doors, at[0], at[2], at[1]);
       if (!d) return out;
       out.prompt = promptFor(d, { open: open.get(d.id), hasRoom });
+      // (the room that prompt goes into, for the module to fetch its code ahead of the key)
+      if (d.kind === 'room' && hasRoom(d.room)) out.to = d.room;
       if (!act) return out;
       if (d.kind === 'room') {
         if (hasRoom(d.room)) {
