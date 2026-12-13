@@ -4,7 +4,7 @@ export const PACK = {
   id: '/avengers/compound',
   pages: ['src/pages/AvengersCompound.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/components/avengers', 'src/pages/AvengersCompound.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
-  skip: ['src/components/avengers/incursion', 'src/components/avengers/page/pack.js'], // the Doomsday page's masthead and the page's own list: ./page/pack.js's pack
+  skip: ['src/components/avengers/incursion', 'src/components/avengers/page/pack.js', 'src/components/avengers/citadel'], // the Doomsday page's masthead and the page's own list: ./page/pack.js's pack; the Citadel: ./citadel/pack.js's
   urls: [
     '/models/marvel/spiderman.glb',
     '/audio/clips/hulk-smash.mp3',

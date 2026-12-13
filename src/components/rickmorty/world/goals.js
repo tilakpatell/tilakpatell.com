@@ -39,6 +39,7 @@ export const AREA_NAME = {
   diner: 'Shoney’s',
   wong: 'Dr. Wong’s office',
   szechuan: 'Szechuan Palace',
+  herpson: 'The Herpson',
   ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.name])),
 };
 // what talking to someone does, beyond what they say: a thing to do, done
@@ -54,8 +55,8 @@ export const FREEZE_SPOTS = new Set(DESTINATIONS.filter((d) => d.freeze).map((d)
 export const ESCAPES = Object.fromEntries(DESTINATIONS.filter((d) => d.escape).map((d) => [d.escape.spot, { ...d.escape, area: d.id }]));
 // and what using a hotspot tells its place's builder
 // (and the town's own: the Meeseeks at the park's gate starts the Mega Seed rush, ./town/seeds.js;
-// Szechuan Palace's guard, the sauce rush, ./town/sauce.js)
-export const ACTS = Object.assign({ seedrush: ['street', 'seeds'], 'sz-guard': ['szechuan', 'sauce'], courier1: ['street', 'courier1'], courier2: ['street', 'courier2'], courier3: ['street', 'courier3'] }, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
+// Szechuan Palace's guard, the sauce rush, ./town/sauce.js; The Herpson's seat, its reel, ./town/herpson.js)
+export const ACTS = Object.assign({ seedrush: ['street', 'seeds'], 'sz-guard': ['szechuan', 'sauce'], 'hp-seat': ['herpson', 'reel'], courier1: ['street', 'courier1'], courier2: ['street', 'courier2'], courier3: ['street', 'courier3'] }, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
 // and the things done by using every one of a set of hotspots (the simulation's slips), by each hotspot
 export const COLLECT = Object.assign({}, ...DESTINATIONS.filter((d) => d.collect).map((d) => Object.fromEntries(d.collect.spots.map((spot) => [spot, { ...d.collect, area: d.id }]))));
 
@@ -76,13 +77,13 @@ export const GOAL = { cable: ['house', 'spot:cable'], butter: ['house', 'spot:bu
 export const DIALLED = new Set(DIAL.map((d) => d.id));
 export const toDest = (via) => Object.fromEntries(DESTINATIONS.filter((d) => !isPlanet(d.id) || DIALLED.has(d.id)).map((d) => [d.id, via]));
 export const WAY = {
-  street: { house: 'house-door', upstairs: 'house-door', garage: 'garage-door', basement: 'garage-door', mindblowers: 'garage-door', oval: 'garage-door', school: 'school-door', diner: 'diner-door', wong: 'wong-door', szechuan: 'szechuan-door', annex: 'garage-door', arcade: 'garage-door', ...toDest('garage-door') },
-  house: { street: 'front', upstairs: 'stairs-up', garage: 'kitchen-garage', basement: 'kitchen-garage', mindblowers: 'kitchen-garage', oval: 'kitchen-garage', school: 'front', diner: 'front', wong: 'front', szechuan: 'front', annex: 'kitchen-garage', arcade: 'kitchen-garage', ...toDest('kitchen-garage') },
-  garage: { street: 'garage-exit', house: 'garage-kitchen', upstairs: 'garage-kitchen', basement: 'garage-hatch', mindblowers: 'garage-hatch', oval: 'garage-oval', school: 'garage-exit', diner: 'garage-exit', wong: 'garage-exit', szechuan: 'garage-exit', annex: 'garage-portal', arcade: 'garage-portal', ...toDest('garage-portal') },
+  street: { house: 'house-door', upstairs: 'house-door', garage: 'garage-door', basement: 'garage-door', mindblowers: 'garage-door', oval: 'garage-door', school: 'school-door', diner: 'diner-door', wong: 'wong-door', szechuan: 'szechuan-door', herpson: 'herpson-door', annex: 'garage-door', arcade: 'garage-door', ...toDest('garage-door') },
+  house: { street: 'front', upstairs: 'stairs-up', garage: 'kitchen-garage', basement: 'kitchen-garage', mindblowers: 'kitchen-garage', oval: 'kitchen-garage', school: 'front', diner: 'front', wong: 'front', szechuan: 'front', herpson: 'front', annex: 'kitchen-garage', arcade: 'kitchen-garage', ...toDest('kitchen-garage') },
+  garage: { street: 'garage-exit', house: 'garage-kitchen', upstairs: 'garage-kitchen', basement: 'garage-hatch', mindblowers: 'garage-hatch', oval: 'garage-oval', school: 'garage-exit', diner: 'garage-exit', wong: 'garage-exit', szechuan: 'garage-exit', herpson: 'garage-exit', annex: 'garage-portal', arcade: 'garage-portal', ...toDest('garage-portal') },
   basement: { mindblowers: 'basement-mind' },
   annex: { arcade: 'arcade-door' },
 };
-export const OUT = { upstairs: 'stairs-down', school: 'school-exit', annex: 'annex-portal', arcade: 'arcade-exit', basement: 'basement-ladder', mindblowers: 'mind-door', oval: 'oval-portal', diner: 'diner-exit', wong: 'wong-exit', szechuan: 'szechuan-exit', ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, `${d.id}-portal`])) };
+export const OUT = { upstairs: 'stairs-down', school: 'school-exit', annex: 'annex-portal', arcade: 'arcade-exit', basement: 'basement-ladder', mindblowers: 'mind-door', oval: 'oval-portal', diner: 'diner-exit', wong: 'wong-exit', szechuan: 'szechuan-exit', herpson: 'herpson-exit', ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, `${d.id}-portal`])) };
 // (`act`: the world's api.act, for where a place's game has got to, `done`
 // the tasks done: ./dimensions/gameGoal.js; `dialled` where the gun's set)
 export function goalOf(next, s, planet = null, act = null, done = [], dialled = null) {

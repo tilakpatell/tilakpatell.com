@@ -1,0 +1,38 @@
+{
+  "home-terminal-housing": {
+    "image": "01a270ff-90a0-7073-a393-07ee55d2eb12",
+    "model": "01a27100-0ea3-751c-8ec6-c03fd8d9bdf0"
+  },
+  "home-terminal-desk": {
+    "image": "01a270ff-91f4-73f1-ba9c-3b821c1a274d",
+    "model": "01a27100-1599-742a-9c36-81e801cc3518"
+  },
+  "home-terminal-chiller": {
+    "image": "01a270ff-9371-76af-bce5-1668566336de",
+    "model": "01a27100-1d50-72c7-a66a-5a5d0ae95697"
+  },
+  "home-terminal-housinglo": {
+    "image": "01a270ff-90a0-7073-a393-07ee55d2eb12",
+    "model": "01a27100-0ea3-751c-8ec6-c03fd8d9bdf0"
+  },
+  "home-terminal-housinghq": {
+    "image": "01a270ff-90a0-7073-a393-07ee55d2eb12",
+    "model": "01a27100-0ea3-751c-8ec6-c03fd8d9bdf0"
+  },
+  "home-terminal-desklo": {
+    "image": "01a270ff-91f4-73f1-ba9c-3b821c1a274d",
+    "model": "01a27100-1599-742a-9c36-81e801cc3518"
+  },
+  "home-terminal-deskhq": {
+    "image": "01a270ff-91f4-73f1-ba9c-3b821c1a274d",
+    "model": "01a27100-1599-742a-9c36-81e801cc3518"
+  },
+  "home-terminal-chillerlo": {
+    "image": "01a270ff-9371-76af-bce5-1668566336de",
+    "model": "01a27100-1d50-72c7-a66a-5a5d0ae95697"
+  },
+  "home-terminal-chillerhq": {
+    "image": "01a270ff-9371-76af-bce5-1668566336de",
+    "model": "01a27100-1d50-72c7-a66a-5a5d0ae95697"
+  }
+}

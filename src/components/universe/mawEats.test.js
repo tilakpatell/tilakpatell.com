@@ -109,6 +109,38 @@ describe('the Maw eats what it passes over (mawEats.js)', () => {
     expect(m.wrap({ eaten: (p) => p === far }).eaten(far)).toBe(true);
   });
 
+  it('tells what its tear reached and its wake left since last asked, not what was torn before you came', () => {
+    let t = T;
+    const m = createMawEats({ now: () => t });
+    const here = mawAt(T);
+    const far = [MAW_LAID[0] + 1e6, 0, 0];
+    const d = m.wrap(null);
+    const sys = { at: far };
+    const w = { id: 'w', radius: 12 };
+    // (first seen torn: it was torn before, and says nothing)
+    d.place({ id: 'old', radius: 5 }, null, sys, [...here], t);
+    d.place(w, null, sys, [...far], t);
+    expect(m.tears()).toEqual([]);
+    // (the tear reaches it: once)
+    d.place(w, null, sys, [...here], t);
+    d.place(w, null, sys, [...here], t);
+    expect(m.tears()).toEqual([{ id: 'w', at: here, r: 12, torn: true }]);
+    expect(m.tears()).toEqual([]);
+    // (the wake leaves it whole again)
+    d.place(w, null, sys, [...far], t);
+    expect(m.tears()).toEqual([{ id: 'w', at: far, r: 12, torn: false }]);
+    // (gone by the planet powers: the Maw's tear is not what took it)
+    const blown = m.wrap({ place: () => GONE });
+    blown.place({ id: 'b', radius: 3 }, null, sys, [...far], t);
+    blown.place({ id: 'b', radius: 3 }, null, sys, [...here], t);
+    expect(m.tears()).toEqual([]);
+    // (a world unseen a minute is forgotten: seen again, it's a first sight)
+    t = T + 120;
+    d.place({ id: 'x', radius: 1 }, null, sys, [...far], t);
+    d.place(w, null, sys, [...mawAt(t)], t);
+    expect(m.tears()).toEqual([]);
+  });
+
   it('eats nothing while the worlds stand where they were laid (a pose’s time, 0)', () => {
     const m = createMawEats({ now: () => 0 });
     // (at 0 it has spent the last day on its path up to where it was laid; a point well off it is whole)
