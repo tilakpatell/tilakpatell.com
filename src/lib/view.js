@@ -12,12 +12,13 @@ export const START_KEY = 'tp-start';
 
 export const isMapPath = (pathname) => pathname === '/' || pathname === '/universe' || pathname.startsWith('/universe/');
 
-const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal)(\/|$)/;
+const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal|changes|worlds)(\/|$)/;
 
-// The view a page is in: 'universe' (the map), 'classic' (the pages), or
-// 'world' for a world and any other page (/worlds, /changes, /music): a place
-// reached from either view, which belongs to neither, whatever the visitor
-// picked. (Callers still pass the pick; it has no say here, homeView has.)
+// The view a page is in: 'universe' (the map), 'classic' for the pages,
+// /changes and /worlds among them (they wear the classic bar and footer), and
+// 'world' for a world and any other address: a place reached from either
+// view, which belongs to neither, whatever the visitor picked. (Callers
+// still pass the pick; it has no say here, homeView has.)
 export function viewOf(pathname) {
   if (isMapPath(pathname)) return 'universe';
   if (CLASSIC.test(pathname)) return 'classic';

@@ -35,9 +35,9 @@
 .inv-flash { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #fff; opacity: 0; animation: inv-flash 0.22s ease-out; }
 @keyframes inv-flash { from { opacity: 0.28; } to { opacity: 0; } }
 /* Mark, crossing the sky every so often, behind the title */
+/* the figures carry their own ink line (scripts/inv-figures.mjs), so none is drawn round them here */
 .inv-flyby {
   position: absolute; z-index: -1; left: 0; top: 9%; width: clamp(14rem, 9rem + 16vw, 26rem); height: auto; pointer-events: none;
-  filter: drop-shadow(2px 0 0 var(--inv-ink)) drop-shadow(-2px 0 0 var(--inv-ink)) drop-shadow(0 2px 0 var(--inv-ink)) drop-shadow(0 -2px 0 var(--inv-ink));
   transform: translate(-110%, 0); animation: inv-flyby 12s cubic-bezier(0.45, 0, 0.55, 1) 1.4s infinite;
 }
 @keyframes inv-flyby {
@@ -140,7 +140,7 @@
 .inv-panel-art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgb(10 13 26 / 0.45) 1.3px, transparent 1.7px) 0 0 / 9px 9px; mix-blend-mode: multiply; pointer-events: none; }
 .inv-panel-fig {
   position: absolute; z-index: 1; bottom: -4%; left: 62%; height: 112%; width: auto; max-width: none; translate: -50% 0;
-  filter: drop-shadow(2px 0 0 var(--inv-ink)) drop-shadow(-2px 0 0 var(--inv-ink)) drop-shadow(0 2px 0 var(--inv-ink)) drop-shadow(0 -2px 0 var(--inv-ink)) drop-shadow(8px 6px 0 rgb(10 13 26 / 0.35));
+  filter: drop-shadow(8px 6px 0 rgb(10 13 26 / 0.35));
 }
 .inv-panel[data-wide] .inv-panel-fig { left: 74%; }
 .inv-panel[data-wide] .inv-panel-fig[data-k='1'] { left: 30%; scale: -1 1; }
@@ -177,7 +177,6 @@
 .inv-file-mark { position: absolute; right: 0.6rem; top: 0.2rem; font-size: 5.5rem; line-height: 1; color: rgb(255 255 255 / 0.85); -webkit-text-stroke: 2px var(--inv-ink); text-shadow: 4px 4px 0 var(--inv-ink); }
 .inv-file-fig {
   position: absolute; left: 50%; bottom: 0; height: 118%; width: auto; max-width: none; translate: -50% 0; transform-origin: 50% 100%; transition: transform var(--t-base) cubic-bezier(0.2, 1.5, 0.4, 1);
-  filter: drop-shadow(2px 0 0 var(--inv-ink)) drop-shadow(-2px 0 0 var(--inv-ink)) drop-shadow(0 2px 0 var(--inv-ink)) drop-shadow(0 -2px 0 var(--inv-ink));
 }
 .inv-file:hover .inv-file-fig, .inv-file[data-corner] .inv-file-fig { transform: scale(1.07) rotate(-2deg); }
 .inv-file-no { font: 600 var(--fs-xs) var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
@@ -209,12 +208,11 @@
 .inv-corner[data-won] { transform: scale(1.04); outline: 3px solid var(--inv-yellow); outline-offset: 2px; }
 .inv-corner-fig {
   position: absolute; left: 50%; bottom: 0.4rem; height: 92%; width: auto; max-width: none; translate: -50% 0;
-  filter: drop-shadow(2px 0 0 var(--inv-ink)) drop-shadow(-2px 0 0 var(--inv-ink)) drop-shadow(0 2px 0 var(--inv-ink)) drop-shadow(0 -2px 0 var(--inv-ink));
   animation: inv-fig-in 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 .inv-corner[data-side='b'] .inv-corner-fig { scale: -1 1; }
-.inv-corner-fig[data-pose='win'] { height: 100%; bottom: 0; filter: drop-shadow(2px 0 0 var(--inv-ink)) drop-shadow(-2px 0 0 var(--inv-ink)) drop-shadow(0 2px 0 var(--inv-ink)) drop-shadow(0 -2px 0 var(--inv-ink)) drop-shadow(0 0 14px var(--inv-yellow)); }
-.inv-corner-fig[data-pose='lose'] { opacity: 0.85; filter: saturate(0.55) drop-shadow(2px 0 0 var(--inv-ink)) drop-shadow(-2px 0 0 var(--inv-ink)); }
+.inv-corner-fig[data-pose='win'] { height: 100%; bottom: 0; filter: drop-shadow(0 0 14px var(--inv-yellow)); }
+.inv-corner-fig[data-pose='lose'] { opacity: 0.85; filter: saturate(0.55); }
 .inv-corner-fig[data-flinch] { animation: inv-flinch 0.4s ease; }
 @keyframes inv-fig-in { from { transform: scale(0.85); opacity: 0.4; } }
 @keyframes inv-flinch { 20% { transform: translateX(-9%) rotate(-7deg); } 45% { transform: translateX(6%) rotate(4deg); } 70% { transform: translateX(-3%); } }
@@ -277,7 +275,7 @@
 .inv-moment[data-ahead] .inv-moment-fig { opacity: 0.5; }
 .inv-moment[data-ahead] .inv-moment-text { color: var(--muted); }
 .inv-moment[data-on] { transform: translateY(-3px) rotate(-0.5deg); border-color: var(--file, var(--inv-yellow)); box-shadow: 5px 5px 0 var(--file, var(--inv-yellow)); }
-.inv-moment-fig { grid-row: 1 / -1; align-self: end; width: 100%; height: auto; margin-bottom: -0.75rem; filter: drop-shadow(1px 0 0 var(--inv-ink)) drop-shadow(-1px 0 0 var(--inv-ink)) drop-shadow(0 1px 0 var(--inv-ink)); }
+.inv-moment-fig { grid-row: 1 / -1; align-self: end; width: 100%; height: auto; margin-bottom: -0.75rem; }
 .inv-moment-n { justify-self: start; padding: 0.05rem 0.45rem; border: 2px solid var(--text); border-radius: var(--r-chip); background: var(--inv-yellow); font: 700 var(--fs-sm) var(--font-mono); color: var(--inv-ink); cursor: pointer; }
 .inv-moment-text { margin: 0.4rem 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-body); }
 .inv-moment-none { display: block; padding: 1rem; font-size: var(--fs-sm); color: var(--muted); }
