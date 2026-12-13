@@ -26,7 +26,7 @@ import { createFx } from '../../nodes/shire/fx';
 import { bake, farTree } from '../bake';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { makeTerrain, makeTufts } from '../../nodes/towns/ground';
-import { FIGURE, groundTown } from '../grounded';
+import { FIGURE, groundTown, townStage } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createRivendellKit } from './props';
 import { BRIDGE, CAST, COLLIDERS, COLONNADE, COMPANIONS, COURT, FALLS, GATE, GORGE, HOUSE, INSIDE, LAMPS, PAVILION, SEATS, SPOTS, TREES, WORLD, boxDist, height, padY, pathAmount, riverX } from './layout';
@@ -109,7 +109,7 @@ const growable = (x, z) => pathAmount(x, z) < 0.05 && steep(x, z) < 0.6 && Math.
 export function createRivendellWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 50, near: 0.1, far: 620, bloom: BLOOMS.rivendell, onLost });
+  const stage = createStage(canvas, { ...townStage(), fov: 50, near: 0.1, far: 620, bloom: BLOOMS.rivendell, onLost });
   stage.grade({ contrast: 0.08, saturation: 1.02, vignette: 0.24, grain: 0.012, shadow: [0.02, 0.01, 0.02], high: [0.04, 0.025, 0.0] });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
@@ -700,7 +700,7 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
     sky.dome.position.copy(camera.position);
     sun.position.copy(camera.position).addScaledVector(sunDir, 90);
     sun.target.position.copy(camera.position);
-    ground.update();
+    ground.update(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -737,7 +737,7 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked when the town is first drawn ──
-  const ground = groundTown({ renderer, scene, terrain, outdoors: valley, sun, height: under, people: movers, skip: [sky.dome, ghosts.group], tier, radius: WORLD.radius + 10, shade: 0x3a2a1c, matcap: farWoods });
+  const ground = groundTown({ renderer, scene, terrain, outdoors: valley, sun, height: under, people: movers, skip: [sky.dome, ghosts.group], tier, radius: WORLD.radius + 10, shade: 0x3a2a1c, matcap: farWoods, stage, sky, hemi });
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 

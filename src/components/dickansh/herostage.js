@@ -29,7 +29,8 @@
 //   calm(on) (no flashing: reduced motion's, or the party menu's switch), aim(yaw)
 //   (the party's orbit held there, for the frame measures),
 //   tiffin (the Tiffin House at work, or null), dispose }
-// `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
+// `pace` is the frame's own seconds (to a second: ./pacing.js), which the
+// walk and the camera's follows keep to.
 // The party keeps one clock (./beatclock.js): the song playing's beats from
 // ./beats.json, the synth loop's where there are none, or with nothing
 // playing the synth loop on the party's own time; everything that moves on
@@ -47,6 +48,7 @@ import { precompile } from '../../lib/three/renderer';
 import { nextFrame } from '../../lib/three/gpuWork';
 import { binLamp } from './tiffin/lamp';
 import { clockAt, readMap, synthMap } from './beatclock';
+import { share } from './pacing';
 import BEATS from './beats.json';
 
 export const AWAY = 30000;
@@ -180,7 +182,13 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       .then((m) => {
         if (gone || venue !== v) return;
         loading('build');
+        const had = new Set(v.scene.children);
         tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, target, earn: (id) => tell({ type: 'earn', id }) });
+        // what it brought in (its people, their plates) compiled in the background against the
+        // party's buffer while you're still outside: walking in compiled them on first sight, a
+        // stall of 2.4 s at the door in software GL (docs/superpowers/evidence/dickansh/smooth-2026-12-13.md)
+        const brought = [v.tiffin.group, ...v.scene.children.filter((o) => !had.has(o))];
+        return Promise.all(brought.map((o) => precompile(renderer, o, camera, v.scene, target())));
       })
       .catch(() => {
         tiffinLoading = null;
@@ -328,12 +336,12 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         if (cue.phase === 'boom') bloom += (1 - cue.u) * 3;
       } else if (tiffin?.holds) {
         // sat at a table or at a station in the Tiffin House: it has the camera
-        tiffin.view(camera, dt);
+        tiffin.view(camera, pace); // (its eases on the clock's own pace, as the walk's)
       } else if (walker?.on) {
         // on foot: the walker has the camera, through the person's own lens
         // (on the clock's own pace: a slow frame is walked whole, in partywalk's slices, not dropped)
         walker.update(pace, partyT);
-        const k = 1 - Math.exp(-dt * 4);
+        const k = share(4, pace);
         if (Math.abs(camera.fov - FOOT_FOV) > 0.01) {
           camera.fov += (FOOT_FOV - camera.fov) * k;
           camera.updateProjectionMatrix();
@@ -342,11 +350,12 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         const at = walker.state();
         if (Math.hypot(at.x - venue.portalAt.x, at.z - venue.portalAt.z) < SWIRL) stage.through();
       } else {
-        idle += dt;
-        if (idle > 5 && !reduced && !aimed) goal.yaw += dt * 0.05;
+        // (the orbit's follow on the clock's own pace too: a slow frame eases as far as its time)
+        idle += pace;
+        if (idle > 5 && !reduced && !aimed) goal.yaw += pace * 0.05;
         goal.pitch = Math.max(0.04, Math.min(1.3, goal.pitch));
         goal.dist = Math.max(4, Math.min(95, goal.dist));
-        const k = 1 - Math.exp(-dt * 2.8);
+        const k = share(2.8, pace);
         cam.yaw += (goal.yaw - cam.yaw) * k;
         cam.pitch += (goal.pitch - cam.pitch) * k;
         cam.dist += (goal.dist - cam.dist) * k;
@@ -381,6 +390,9 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     // the party's orbit held at this yaw (radians), its idle turn stopped till a drag: the same view before and after a change
     aim(yaw) {
       goal.yaw = cam.yaw = yaw;
+      // (and the rest of the orbit where it's going: the same view, from wherever it was)
+      Object.assign(cam, { pitch: goal.pitch, dist: goal.dist });
+      cam.target.copy(goal.target);
       idle = 0;
       aimed = true;
     },

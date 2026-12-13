@@ -6,7 +6,8 @@ import { nextWorld } from '../universe/layout';
 import '../../styles/lazy/worlds.css';
 
 // A way between the hidden worlds, on each of them: back to this world's
-// place on the universe map, on to the next world, or straight to any.
+// place on the universe map, on to the next world, the installed ones, or
+// straight to any, under “All worlds”.
 // (On a planet of the Rick and Morty sector, /c-137/<moon>, C-137's link
 // isn't lit: the planet's a world of its own. The Citadel's still C-137's.)
 export default function WorldSwitcher({ className = '' }) {
@@ -24,12 +25,17 @@ export default function WorldSwitcher({ className = '' }) {
       <Link to="/worlds" className="world-link">
         Installed
       </Link>
-      <span className="world-switcher-label">Worlds</span>
-      {WORLDS.map((w) => (
-        <NavLink key={w.to} to={w.to} end={onMoon} className={({ isActive }) => `world-link${isActive ? ' is-active' : ''}`} title={w.from}>
-          {w.label}
-        </NavLink>
-      ))}
+      {/* (twenty-odd worlds wrapped to five rows under a page's lead: folded, one press away) */}
+      <details className="world-switcher-all basis-full">
+        <summary className="world-link inline-flex cursor-pointer">All worlds</summary>
+        <div className="mt-2 flex flex-wrap items-center gap-[0.4rem]">
+          {WORLDS.map((w) => (
+            <NavLink key={w.to} to={w.to} end={onMoon} className={({ isActive }) => `world-link${isActive ? ' is-active' : ''}`} title={w.from}>
+              {w.label}
+            </NavLink>
+          ))}
+        </div>
+      </details>
     </nav>
   );
 }
