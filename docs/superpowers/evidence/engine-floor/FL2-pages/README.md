@@ -57,9 +57,9 @@ On the dev server (`tools/probe.mjs` without `--built`) both draw 60 a second.
 
 ## The second group: the projects’ cartridges
 
-Pull request #2329, 2026-12-13, against `main` at `b924262c`. `src/components/projects/Cartridges.jsx` draws through `usePageScene`, and `cartridges/scene.js` calls `ctx.createRenderer`, with its neutral tone passed as an option. Before this, the scene set the tone on the renderer it was given.
+Pull request #2329, 2026-12-13, against `main` at `b924262c`. `src/components/projects/Cartridges.jsx` draws through `usePageScene`, and `cartridges/scene.js` calls `ctx.createRenderer`, with its neutral tone passed as an option where it had set it on the renderer it was given.
 
-That renderer is the world’s, shared by every view. So `viewRenderer` (`src/runtime/pageWorld.js`) now keeps each view’s tone its own: its tone mapping, exposure and output colour space. They are put on the world’s renderer whenever that view draws, into its view or into a target. Without that, the cartridges’ neutral tone would have reached every view drawn after them on the canvas. `pageWorld.test.js` pins it, and fails on `main`.
+The renderer is the world’s, shared by every view, and what the scene sets on it stays its own. `views.js` keeps each view’s state: its tone mapping, exposure, colour space and shadow map (`STATE`, `readState` and `putState`). `add` enters the new view, so what its maker sets next is its own. The pages’ world enters a view before each of its ticks, and `draw` enters it again. `views.test.js` pins it (“gives each view its own renderer state”). A first version of this change kept the tone a second time in `viewRenderer`, and was taken out before merging: it was the same thing again.
 
 ### The pictures
 

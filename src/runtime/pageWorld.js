@@ -141,17 +141,10 @@ export function viewRenderer(world, el, { alpha = true, ratio = 2, toneMapping =
   const real = world.renderer;
   let want = maxRatio(ratio);
   const view = world.views.add(el, { ratio: want, opaque: !alpha });
-  // (the view's, from here: what createRenderer set on its own. The tone is
-  // the view's own, kept here and put on the world's renderer whenever this
-  // view draws, so a scene that sets its own (the cartridges' neutral) sets
-  // it for itself and not for every view on the canvas after it)
-  const tone = { outputColorSpace: THREE.SRGBColorSpace, toneMapping, toneMappingExposure: exposure };
-  const toned = () => {
-    real.outputColorSpace = tone.outputColorSpace;
-    real.toneMapping = tone.toneMapping;
-    real.toneMappingExposure = tone.toneMappingExposure;
-  };
-  toned();
+  // (the view's, from here: what createRenderer set on its own)
+  real.outputColorSpace = THREE.SRGBColorSpace;
+  real.toneMapping = toneMapping;
+  real.toneMappingExposure = exposure;
   real.setClearColor(0x000000, alpha ? 0 : 1);
   const g = guardOf(real); // (the runtime's, if it has one)
   const size = { w: 1, h: 1 };
@@ -163,10 +156,7 @@ export function viewRenderer(world, el, { alpha = true, ratio = 2, toneMapping =
   let stale = false;
 
   const render = (scene, camera) => {
-    if (real.getRenderTarget() !== null) {
-      toned();
-      return real.render(scene, camera);
-    }
+    if (real.getRenderTarget() !== null) return real.render(scene, camera);
     screen.push([scene, camera, real.autoClear]);
     return undefined;
   };
@@ -179,19 +169,16 @@ export function viewRenderer(world, el, { alpha = true, ratio = 2, toneMapping =
       if (k === 'getPixelRatio') return () => view.ratio;
       if (k === 'getSize') return (target) => target.set(view.size.w, view.size.h);
       if (k === 'setSize' || k === 'setPixelRatio' || k === 'setDrawingBufferSize') return () => {};
-      if (Object.hasOwn(tone, k)) return tone[k];
       const v = t[k];
       return typeof v === 'function' ? v.bind(t) : v;
     },
     set(t, k, v) {
-      if (Object.hasOwn(tone, k)) tone[k] = v;
       t[k] = v;
       return true;
     },
   });
 
   const replay = (calls) => () => {
-    toned();
     const was = real.autoClear;
     for (const [scene, camera, autoClear] of calls) {
       real.autoClear = autoClear;
