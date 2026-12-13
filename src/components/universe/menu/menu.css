@@ -46,7 +46,9 @@ body:has(.hud-pause) .fm-look { display: none; }
 /* Below the flight menu and the standalone chart, above the live HUD. */
 .flight-backdrop { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; }
 .flight-backdrop > .world-snapshot { background: #030509; }
-.hud-pause.fm, .navmap:not([data-embedded]) {
+/* (the standalone chart alone: the menu's scrim is dark enough without a
+   blur, which the kit forbids over a canvas redrawn every frame) */
+.navmap:not([data-embedded]) {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -110,7 +112,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-btn:hover { border-color: var(--pause-accent); }
 .fm-btn[aria-pressed='true'] { border-color: var(--pause-accent); color: var(--pause-accent); }
 .fm-primary { border-color: var(--pause-accent); background: var(--pause-accent); color: var(--pause-accent-ink); }
-.fm-primary .fm-muted { color: color-mix(in srgb, var(--pause-accent-ink) 70%, transparent); }
+.fm-primary .fm-muted { color: var(--pause-accent-ink); font-weight: 500; }
 .fm-chip { min-height: 36px; padding: 0.3rem 0.8rem; border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: transparent; color: var(--pause-ink); font: 600 0.82rem/1 var(--pause-body); cursor: pointer; }
 .fm-chip:hover { border-color: var(--pause-accent); }
 :is(.fm-btn, .fm-chip, .fm-slot, .fm-page, .fm-q > summary, .fm-credits > summary):focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 2px; }
@@ -328,6 +330,14 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-page .fm-title { font-size: 1.15rem; }
 .fm-page .fm-muted { font-size: 0.84rem; }
 .fm-site-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
+/* starting over forgets the visit: asked twice, the second in the danger ink (SiteTab.jsx) */
+.fm-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0; }
+.fm-confirm-text { margin: 0; color: var(--pause-ink); font-size: 0.92rem; }
+/* (the dark's danger ink: the panel is dark in every mode) */
+.fm-danger { --danger: #ff8a8a; border-color: var(--danger); color: var(--danger); }
+.fm-danger:hover { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+/* (a tab still on its way: one line where its body will be) */
+.fm-wait { margin: 0; color: var(--pause-muted); font-size: 0.92rem; }
 .fm-credits { margin-top: 1.4rem; color: var(--pause-muted); font-size: 0.86rem; }
 .fm-credits > summary { cursor: pointer; font-weight: 600; }
 

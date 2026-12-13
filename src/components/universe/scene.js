@@ -572,7 +572,8 @@ export async function create(canvas, ctx) {
   // (its far stars are the Expanse's own systems, asked of its worker pool once there is one: sky/starField.js)
   let skyLead = null;
   const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
-  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk });
+  let disturbed = null; // (what has the generated worlds and stars: the physics and the Maw, set further down)
+  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
   const { sky, followDrawn } = mapSky;
   // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
   const reflectAt = reflectTier({ small, level: device().detail });
@@ -731,8 +732,9 @@ export async function create(canvas, ctx) {
   // can be blown (a blue giant's supernova flashed across the sky as the map's own far ones are) (cataclysm/play.js; state and wall are declared further down)
   const planetPlay = createPlanetPlay({ parent: map, universe, tier, reduced, bodies: () => expanse.bodies(), stars: () => expanse.stars(), supernova: (at, o) => novae.explode(at, o), emit: (e) => emit(e), note: (text, s = 3) => (state.note = { text, until: wall() + s }), shake: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); } });
   const mawEats = createMawEats(); // (the Maw, roaming, tears up the generated worlds it passes over, on the worlds' clock: mawEats.js)
+  disturbed = mawEats.wrap(planetPlay.cosmos);
   const expanse = createExpanse(map, {
-    disturb: mawEats.wrap(planetPlay.cosmos),
+    disturb: disturbed,
     drawers: thingDrawers.drawers,
     universe,
     tier,
@@ -1450,8 +1452,8 @@ export async function create(canvas, ctx) {
   const SPOTTED_EVERY = 60; // seconds between the law's patrols reporting you (traffic.js's spotted)
   let spottedAt = -1e9;
   const pieces = createSetPieces(map, { small, fleet, solids: () => solidsNow, hulls: hitHulls, engines });
-  // the odd things near the two great gates (oddityScene.js): what spills out of the Curve Rift's portal, and what the crew say of it and of the fleet at the hyperspace gate
-  const oddities = createOddityScene(map, { small, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: () => sectorPortals.burp('rmportal'), portals: (points) => pieces.portals(points) });
+  // the odd things near the two great gates (oddityScene.js): what spills out of the Curve Rift's portal and the way home's, and what the crew say of it and of the fleet at the hyperspace gate
+  const oddities = createOddityScene(map, { small, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: (id) => sectorPortals.burp(id), portals: (points) => pieces.portals(points) });
   // the Federation's NX-5 Planet Remover, Rick's universe's (remover.js has
   // the rules, removerView.js draws it): one at a time, and the planets it's
   // removed (planet id → the clock it's back at)

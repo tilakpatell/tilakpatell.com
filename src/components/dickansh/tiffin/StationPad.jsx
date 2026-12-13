@@ -46,6 +46,7 @@ export default function StationPad({ party }) {
       else if (type === 'ticket' && tickets[selected.current]) party.tiffin.act(view.job?.station?.plating ? 'plate' : 'main', tickets[selected.current].n);
       else if (type === 'bell' && view.job?.station?.plating) party.tiffin.act('bell');
       else if (type === 'leave') party.tiffin.act('leave');
+      else if (type === 'scrap') party.tiffin.act('scrap');
     }
     const ticket = tickets[selected.current]?.n ?? null;
     const label = active ? `${ticket ?? ''}:${Boolean(view.job?.station?.plating)}` : null;
@@ -62,7 +63,7 @@ export default function StationPad({ party }) {
     <>
       <span ref={cursor} className="tf-pad-cursor" aria-hidden="true" />
       <p className="tf-pad-help" role="status">
-        Stick: aim · A/Cross: hold and move · B/Circle: leave<br />
+        Stick: aim · A/Cross: hold and move · B/Circle: leave · View/Share: start again<br />
         LB/RB: ticket {ticket || '—'} · X/Square: {plating === 'true' ? 'plate' : 'select'}{plating === 'true' ? ' · Y/Triangle: serve' : ''}
       </p>
     </>

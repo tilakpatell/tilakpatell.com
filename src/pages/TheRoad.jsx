@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { WorldHost, useWorld } from '../runtime';
-import { Hud, Letterbox, Menu, MenuItem, Prompt, TouchButton, letterbox } from '../runtime/hud';
+import { Hud, Letterbox, Menu, MenuItem, Prompt, Toast, TouchButton, letterbox } from '../runtime/hud';
 import { wayOut } from '../components/worlds/worlds';
 import { useAchievements } from '../components/Achievements';
 import roadModule from '../components/middleearth/road/module';
@@ -33,14 +33,16 @@ import { WorldMenu, WorldMenuItem, useWorldMenu } from '../components/universe/s
 const TITLE_FOR = 7000; // ms a stage’s card stays (its tale to read)
 const FIRST_FOR = 10000; // the Road’s own card, which says how to walk it
 // (the Menu's players line, in the Road's words)
-const RIDERS_LORE = { off: 'Go online, and see the others riding the Road: each a pale traveller on the verge, their name over them', on: 'Everyone else on this stage of the Road: open your party to invite them, chat or say a quick line' };
+const RIDERS_LORE = { off: 'Go online, and see the others riding the Road: each a pale traveller on the verge, their name over them', on: 'Everyone else on this stage of the Road: H raises your staff to them, and they see each deed you do. Open your party to invite them, chat or say a quick line' };
 
 // The Road through Middle-earth (/middle-earth/road, ?at=moria): one ride
 // from Bag End to the Grey Havens on the world runtime, and the HUD over
 // it from the kit: the prompt, the ribbon of stages, the title and lore
 // cards, the Menu, the resume card and the letterbox; and the Road's own:
 // what it waits for you to do (the deed card), what the company says (the
-// subtitles, one line at a time) and a word with them (T, or Talk).
+// subtitles, one line at a time) and a word with them (T, or Talk); and,
+// online, the others riding: who rides with you (under the stage's name),
+// a hail to them (H, or Hail) and theirs to you (the toast).
 export default function TheRoad() {
   useDocumentTitle('The Road · Middle-earth');
   const [params] = useSearchParams();
@@ -63,6 +65,8 @@ export default function TheRoad() {
   const [talk, setTalk] = useState(null);
   const [companyControls, setCompanyControls] = useState('');
   const [said, setSaid] = useState(null);
+  const [riding, setRiding] = useState(''); // who rides with you now (road/company.js's line)
+  const [toast, setToast] = useState(null); // a hail, yours or theirs
   const lines = useRef([]); // the lines waiting their turn
   const saying = useRef(null); // the one shown
   const mark = useRef(null);
@@ -90,6 +94,9 @@ export default function TheRoad() {
     else if (e.type === 'deed') setDeed(e.label ? e : null);
     else if (e.type === 'talk') setTalk(e.who ? e : null);
     else if (e.type === 'company-controls') setCompanyControls(e.text);
+    else if (e.type === 'company') setRiding(e.text);
+    else if (e.type === 'hailed') setToast({ key: Date.now(), text: `${e.name} hails you` });
+    else if (e.type === 'hail') setToast({ key: Date.now(), text: e.to === 1 ? 'You raise your staff to the rider here' : `You raise your staff to the ${e.to} riders here` });
     else if (e.type === 'line' && e.text) {
       // (queued: a beat's three voices are read one after another)
       const line = { who: e.who, text: e.text, key: `${e.who}-${Date.now()}-${lines.current.length}` };
@@ -143,10 +150,13 @@ export default function TheRoad() {
   const prompt = reduced ? { k: 'Enter', verb: 'Next' } : clock.auto ? { k: 'Shift', verb: 'Run' } : { k: 'W', verb: 'Walk on' };
   const talkPrompt = talk && !deed ? <Prompt k="T" verb="Talk" thing={talk.name} touch={touch} onClick={() => api()?.talk()} /> : null;
   const walkAlt = !reduced && !clock.auto ? <Prompt k="Space" verb="Let the road walk" touch={touch} onClick={() => api()?.setAuto(true)} /> : null;
-  const alt = walkAlt || talkPrompt ? (
+  // (only with someone in the stage to see it)
+  const hailPrompt = trav.count > 0 && !deed ? <Prompt k="H" verb="Hail" thing={trav.count === 1 ? 'the rider here' : 'the riders here'} touch={touch} onClick={() => api()?.hail()} /> : null;
+  const alt = walkAlt || talkPrompt || hailPrompt ? (
     <>
       {walkAlt}
       {talkPrompt}
+      {hailPrompt}
     </>
   ) : null;
 
@@ -173,6 +183,7 @@ export default function TheRoad() {
             <p className="road-brand">
               <span className="road-brand-eyebrow">The Road</span>
               <span className="road-brand-name">{stage.name}</span>
+              {riding && trav.on && <span className="road-brand-with">{riding}</span>}
               {companyControls && <span className="road-brand-eyebrow">{companyControls}</span>}
             </p>
           }
@@ -207,6 +218,11 @@ export default function TheRoad() {
           }
           thumbs={
             <div className="road-thumbs">
+              {trav.count > 0 && !deed && (
+                <TouchButton size={52} onPress={() => api()?.hail()} aria-label="Hail the riders here">
+                  Hail
+                </TouchButton>
+              )}
               {talk && !deed && (
                 <TouchButton size={52} onPress={() => api()?.talk()} aria-label={`Talk to ${talk.name}`}>
                   Talk
@@ -233,6 +249,7 @@ export default function TheRoad() {
           {!offer && <DeedCard deed={deed} touch={touch} api={api} />}
           {!offer && !title && said && <Said key={said.key} line={{ name: nameOf(said.who, stage.id), text: said.text }} />}
           {lore && <LoreCard card={lore} />}
+          {!offer && <Toast toast={toast} />}
           {offer && (
             <ResumeCard
               stage={offer.name}

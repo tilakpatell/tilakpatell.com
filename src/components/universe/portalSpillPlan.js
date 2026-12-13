@@ -2,22 +2,32 @@
 // draws it; tested in Node). The portal is every dimension's back door, and
 // it leaks: a steady trickle of somebody's things (a couch, a telly still
 // on, a flask, a pickle, a box with a button on it, a mailbox), and now and
-// then a ship that has taken a wrong turn.
+// then a ship that has taken a wrong turn. The way home by the Citadel leaks
+// too, slower and its own: the Citadel's things (a plumbus, a box of Simple
+// Rick's wafers, a dropped portal gun, a flask, a box) and its own traffic.
 //
 // Everything is in the portal's own radii, in the frame its face is drawn
 // in: +x across, +y up, +z out of the face toward whoever is looking.
 //
-// THINGS, SHIPS: the kinds (a thing is one of portalSpillProps.js's; a ship
-//   is one of the fleet's built kinds, trafficModels.js)
+// THINGS, SHIPS: the rift's kinds (a thing is one of portalSpillProps.js's;
+//   a ship is one of the fleet's built kinds, trafficModels.js); HOME_THINGS,
+//   HOME_SHIPS the way home's; ALL_THINGS, ALL_SHIPS every kind there is
 // SPILL: how often each comes, how long it lasts, how many at once
-// thingsAt(t, most) → what each of the pool's `most` places holds now:
-//   { slot, kind, age } (age 0 … 1) or null
-// shipAt(t) → { slot, kind, age } or null
+// TRICKLES: { rift, home }, each { things, ships, thing, ship }: a portal's
+//   own kinds, and seconds between one of its things and the next, and
+//   between its ships
+// thingsAt(t, most, trickle = rift) → what each of the pool's `most` places
+//   holds now: { slot, kind, age } (age 0 … 1) or null
+// shipAt(t, trickle = rift) → { slot, kind, age } or null
 // thingPath(seed, age), shipPath(seed, age) → where one is, how grown, how
 //   much of the portal's goo is still on it
 
 export const THINGS = Object.freeze(['couch', 'telly', 'flask', 'pickle', 'box', 'mailbox']);
 export const SHIPS = Object.freeze(['meeseeks', 'gromflomite', 'zigerion', 'squanchship', 'saucer', 'mortyfighter']);
+export const HOME_THINGS = Object.freeze(['plumbus', 'wafers', 'portalgun', 'flask', 'box']);
+export const HOME_SHIPS = Object.freeze(['mortyfighter', 'saucer', 'meeseeks']);
+export const ALL_THINGS = Object.freeze([...new Set([...THINGS, ...HOME_THINGS])]);
+export const ALL_SHIPS = Object.freeze([...new Set([...SHIPS, ...HOME_SHIPS])]);
 
 // how far across the face a thing is ever flung, in radii (the test holds it short of the Rick and Morty planet)
 export const REACH = 3.4;
@@ -26,6 +36,12 @@ export const SPILL = Object.freeze({
   see: 9000, // how near the camera has to be for any of it to be drawn (map units)
   thing: Object.freeze({ every: 2.8, life: 16, most: 6, mostSmall: 3, size: Object.freeze([0.4, 0.72]) }),
   ship: Object.freeze({ every: 17, life: 12, size: Object.freeze([0.6, 0.9]) }),
+});
+
+export const TRICKLES = Object.freeze({
+  rift: Object.freeze({ things: THINGS, ships: SHIPS, thing: SPILL.thing.every, ship: SPILL.ship.every }),
+  // the way home: calmer, as its show is (portalShow.js's SHOWS.back)
+  home: Object.freeze({ things: HOME_THINGS, ships: HOME_SHIPS, thing: 4.6, ship: 31 }),
 });
 
 const TAU = Math.PI * 2;
@@ -45,25 +61,26 @@ const smooth = (a, b, x) => {
   return k * k * (3 - 2 * k);
 };
 
-export function thingsAt(t, most = SPILL.thing.most) {
+export function thingsAt(t, most = SPILL.thing.most, trickle = TRICKLES.rift) {
   const { life } = SPILL.thing;
   // (a smaller pool is fed slower, so no place is asked for two at once)
-  const every = Math.max(SPILL.thing.every, life / most);
+  const every = Math.max(trickle.thing, life / most);
   const now = Math.floor(t / every);
   const out = [];
   for (let j = 0; j < most; j++) {
     const slot = now - ((((now - j) % most) + most) % most);
     const age = (t - slot * every) / life;
-    out.push(slot >= 0 && age >= 0 && age < 1 ? { slot, kind: pick(THINGS, slot, 7), age } : null);
+    out.push(slot >= 0 && age >= 0 && age < 1 ? { slot, kind: pick(trickle.things, slot, 7), age } : null);
   }
   return out;
 }
 
-export function shipAt(t) {
-  const { every, life } = SPILL.ship;
+export function shipAt(t, trickle = TRICKLES.rift) {
+  const { life } = SPILL.ship;
+  const every = trickle.ship;
   const slot = Math.floor(t / every);
   const age = (t - slot * every) / life;
-  return slot >= 0 && age < 1 ? { slot, kind: pick(SHIPS, slot, 9), age } : null;
+  return slot >= 0 && age < 1 ? { slot, kind: pick(trickle.ships, slot, 9), age } : null;
 }
 
 // A thing: squeezed out near the middle of the face with a pop, flung out
