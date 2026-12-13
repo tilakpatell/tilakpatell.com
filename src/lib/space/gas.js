@@ -24,6 +24,7 @@
 import { SECTOR } from './address.js';
 import { REGION_SIZE, generatedRegion, regionRand } from './regions.js';
 import { noise2 } from '../noise.js';
+import { linearOf } from '../colour.js';
 
 export const KIND_COLOURS = Object.freeze({ deep: '#8a93b8', ice: '#bfe6ff', reef: '#c08cff', grave: '#b8a98a', cradle: '#ffd38a', haven: '#ff8a7a', forge: '#ffb45a' });
 // how much a kind lights its space: the Quiet all but nothing, a reef and a nursery the most
@@ -53,9 +54,7 @@ const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const linearOf = (hex) => rgbOf(hex).map(toLinear);
 function hslOf([r, g, b]) {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
