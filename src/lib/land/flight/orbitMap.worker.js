@@ -1,6 +1,6 @@
-// A planet's orbit map (./orbitMap.js) made off the main thread: a 512 × 256
-// bake is a second and more of noise. One job at a time (runtime/workers.js
-// gives a worker one), so a cancel never reaches a job here but the one being
+// A planet's orbit map (./orbitMap.js) made off the main thread: a 1,024 × 512
+// bake is seconds of noise (its first, 512 × 256, a quarter of that). One
+// job at a time (runtime/workers.js gives a worker one), so a cancel never reaches a job here but the one being
 // made, whose answer the pool then ignores; the cancel itself is ignored.
 // Its buffers go back transferred, without a copy.
 //

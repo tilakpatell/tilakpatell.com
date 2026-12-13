@@ -36,7 +36,7 @@
 //
 // Pure: runs in Node and in a worker.
 //
-//   ORBIT_MAP_SIZE, orbitMapSize: ./orbitMapSize.js's, re-exported
+//   ORBIT_MAP_SIZE, ORBIT_MAP_FIRST, hasFirstMap, orbitMapSize: ./orbitMapSize.js's, re-exported
 //   PLANE_WINDOW → metres across u of a plane planet's window (half that across v)
 //   RELIEF_GAIN → the relief's gain: a slope of 1 / RELIEF_GAIN is a full tilt
 //   groundColour(spec, { h, slope, tint? }) → { rgb: [r, g, b] (0…255 sRGB), water: boolean }
@@ -53,7 +53,7 @@ import { SLOPE_STEP, sphereField } from './sphereField.js';
 import { WATER_LOOKS } from './planetTables.js';
 import { seeded } from '../../seeded.js';
 
-export { ORBIT_MAP_SIZE, orbitMapSize } from './orbitMapSize.js';
+export { ORBIT_MAP_FIRST, ORBIT_MAP_SIZE, hasFirstMap, orbitMapSize } from './orbitMapSize.js';
 export const PLANE_WINDOW = 40000;
 export const RELIEF_GAIN = 6;
 
