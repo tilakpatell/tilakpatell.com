@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { nebulaBudget } from './budget';
+import { nebulaBudget } from '../budget';
 import { createFog } from './fog';
 import { fogLayers } from './rules';
 
