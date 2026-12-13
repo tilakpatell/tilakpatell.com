@@ -104,7 +104,7 @@ export const ROWS = Object.freeze(
     s('Daredevil: Born Again, season two', '2026-03-24', 6),
     x('The Punisher: One Last Kill', '2026-05-12', 6),
     f('Spider-Man: Brand New Day', '2026-07-31', 6),
-    s('VisionQuest', '2026-10-14', 6),
+    s('VisionQuest', '2026-10-13', 6),
     f('Avengers: Doomsday', '2026-12-18', 6),
   ].map(Object.freeze),
 );
