@@ -123,4 +123,25 @@ describe('the planet powers played', () => {
     const { p } = play('falcon', { ship: { x: 0, y: 0, z: 1200 } });
     expect(p.debug.target()).toBe(null);
   });
+
+  it('breaks a world the Maw tears up near the ship, and says so; not far off, not as it re-forms, not with motion reduced', () => {
+    const notes = [];
+    const shakes = [];
+    const make = (reduced) => {
+      const world = { kind: 'planet', row, planet: null, system, solid: { at: orbitAt(row, T) }, body: { group: null }, ready: true, gone: false, swatch: '#887766' };
+      const p = createPlanetPlay({ parent: null, universe: 'test', reduced, bodies: () => [world], storage: memory(), note: (text) => notes.push(text), shake: (k) => shakes.push(k) });
+      p.step(0, T, { x: 1500, y: 0, z: 300 }, NOSE);
+      return p;
+    };
+    const p = make(false);
+    p.tear({ id: row.id, at: [1500, 0, 0], r: 40, torn: true });
+    expect(notes).toEqual(['Testworld was torn up by the Maw']);
+    expect(shakes.length).toBe(1);
+    expect(shakes[0]).toBeGreaterThan(0);
+    p.tear({ id: row.id, at: [1500, 0, 0], r: 40, torn: false });
+    p.tear({ id: row.id, at: [1e6, 0, 0], r: 40, torn: true });
+    make(true).tear({ id: row.id, at: [1500, 0, 0], r: 40, torn: true });
+    expect(notes.length).toBe(1);
+    expect(shakes.length).toBe(1);
+  });
 });

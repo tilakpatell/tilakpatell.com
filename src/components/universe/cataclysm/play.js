@@ -26,13 +26,14 @@
 // locked on to what the nose is on, and the next uses the power on that.
 //
 // createPlanetPlay({ parent, universe, tier, reduced, bodies, stars, supernova, emit, note, shake, storage })
-//   → { cosmos, setCrew(kind), press() → { ok, id, open? } | { ok: false, why }, step(dt, t, ship, nose, held),
+//   → { cosmos, setCrew(kind), press() → { ok, id, open? } | { ok: false, why }, step(dt, t, ship, nose, held), tear(e),
 //       draw(dt, camera, root, on, sightRoot) → busy, cancel(), close() → whether it was open, sighting(),
 //       view(), debug, dispose() }
 //   bodies(): the expanse's built bodies (near.js's); stars(): its stars (near.js's, each with its system);
 //   supernova(at, { size, color }): the map's far supernova (universe/supernova.js), for a blue giant blown;
 //   emit(e): the comms' { type: 'cataclysm', what, why, crew }; note(text, secs); shake(k);
-//   ship: { x, y, z }; nose: [x, y, z] (unit); root: the power bar; sightRoot: AttackSight's element
+//   ship: { x, y, z }; nose: [x, y, z] (unit); root: the power bar; sightRoot: AttackSight's element;
+//   tear(e): universe/mawEats.js's tears() one: a world it tore up near the ship shattered (none with motion reduced)
 
 import * as THREE from 'three';
 import { PLANET_KEPT, PLANET_POWERS, armsView, clockWords, createArms, endArms, planetPowerOf, pressArms, readArmsKept, tickArms, writeArmsKept } from './arms';
@@ -512,6 +513,18 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
         dirty = false;
       }
       return Boolean(act) || sightOpen || busyRays || busyBursts || busyNovae || moving;
+    },
+    // a world the Maw's tear reached as you watched (universe/mawEats.js's tears): it breaks as a world
+    // shattered does, heard and felt by how near, with no crew's word (theirs was not the blow)
+    tear(e) {
+      if (!e.torn || reduced || !last.ship) return;
+      const d = len(sub(e.at, shipAt(last.ship)));
+      if (d > FAR) return;
+      bursts.shatter({ centre: e.at, r: e.r, colour: colourOf(e.id) });
+      const f = feel(d, e.r, true);
+      sounds.shatter({ k: f.k });
+      shake(f.shake);
+      if (e.r > 5) note(`${nameOf(e.id)} was torn up by the Maw`, 3);
     },
     // a power in progress stopped: a held world let go on the path it has, the beam off, a payload dropped
     cancel() {
