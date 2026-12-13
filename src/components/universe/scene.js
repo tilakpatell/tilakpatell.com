@@ -4517,7 +4517,7 @@ export async function create(canvas, ctx) {
       thingPlay.update(state, dt, state.spaceT);
       // loose cargo drifting, drawn in by the tractor flown slowly (by hand or the autopilot), taken aboard
       const aboard = flying() && !onFoot() && !state.crash && !state.jump;
-      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null });
+      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null, spaceT: state.spaceT });
       if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));

@@ -423,3 +423,27 @@ Measured: a second’s approach, the field’s 7 s jump, the work 16 s × presse
 **A pulse’s time.** Walking every lone rock and shard of the sector and grading them all cost 2.3 ms a pulse in Node (worst 4.2), and in the browser the walk over every loaded sector took 8.6 ms at Mk I’s reach. The walk now goes by the lattice’s cells, shell by shell out from the ship’s, and stops once the next shell can’t hold one nearer than the 64th (`scan.test.js` holds it to the full walk at five points, either reach). In the browser, a pulse’s own time, the whole sweep: 0.8 ms at Mk I’s reach, 1.0 ms at the whole sector’s (worst 2.0).
 
 The check’s new step, `--only lone-scan`, at Mk I beside a rich lone rock, at 1280 × 800 and by touch at 1024 × 768 and 744 × 1133: the readout “Ore: Linphaemi · rich, Misae · rich, Buri · ice, Mussera”, its course, the mark “Linphaemi · rich” gold and named on the map (44 × 44 to a finger), and the course parked 221.4 off its middle, inside E’s reach. Pictures in `lone-scan/`: `lone-scan-*.jpg` (the readout), `lone-map-*.jpg` (the map after the scan, before the course: parked at it, its name gives way to the ship’s own, as every place’s does) and `lone-arrived-*.jpg` (taken once the jump’s overlay has cleared: the first pictures caught its tunnel fading out, read at that moment as no crash, the ship at rest 4.0 off the skin, the hull’s radius 0.15, the camera 4.93 off it, E’s prompt up; the step now waits for it and asserts all of that).
+
+## The band’s dust in its ring
+
+Inside a mined-out moon’s band, its dust was a box of motes round the ship wherever the ship was in the band, 1.2 to 2.2 of the moon’s radii out, whether or not the ring of tailings was anywhere near. The dust is now the ring’s. Every mote is laid in the ring’s own width, thickness and arc round the ship’s bearing, turning with the moon by the clock and spin the ring is drawn by (`cargo/rigs.js`’s `ringFrame`). It is shown only while the ship is within the dust’s reach of the ring (half the box, `inRing` with that pad). Each mote keeps its place in the ring as the ship goes round it: the arc’s period is the ring’s round cut to a whole number of boxes. A band with no ring frame still gets the old box. It is the same one draw of 700 motes, with nothing new drawn.
+
+**Held in tests.** `rigs.test.js`: every tailings piece where the mesh’s own transform draws it is in the ring (`inRing`), at two times; the moon’s middle, a point past the ring and one over it are not. `draw.test.js`: every lit mote is inside the ring and within the box of the ship, none inside the inner edge, more than 80% keep their place after a unit flown round, and with no ring the old box is laid.
+
+**In the browser** (`node scripts/cargo-check.mjs --only ring`, 1280×800, mid, software GL). The step takes the largest mined-out moon loaded, E:0,0:26:5:0 (radius 31; its ring 40.4 to 45.9 out, 1.65 thick each side). It pins the page’s clock to 2026-12-13 12:00 UTC (`Date.now`, which the scene’s `spaceTime` reads), so the moon, its ring and the ship’s pose are the same moment on main (`--before`) and here. It puts the ship in the ring at its middle radius, then 31 over it, still in the band. With the clock pinned the ship stays in the ring: 0 off its middle.
+
+| | this branch | main |
+| --- | --- | --- |
+| in the ring: motes lit | 665, every one inside it | the box round the ship |
+| in the ring: lit motes on the screen | 11 | 8 |
+| of those, plain at their own place (a step of 24 or more in 255 with the dust on and off, where nothing else changed) | 8; the step 141 on the median, 195 at most | 7; 108 on the median, 152 at most |
+| in the ring: draws, triangles | 37, 32,960 | 37, 33,034 |
+| 31 over the ring | no dust; 38 draws, 34,396 triangles | the box of dust; 39 draws, 34,468 triangles |
+
+In three earlier runs without the clock pinned, the draws were 36 in the ring and 40 to 41 over it, against main’s 37 to 40 and 41. The dust is points, so it adds no triangles.
+
+**Can a player see it?** Not as dust, at mid in this pose, on main or here. The lit motes on the screen are few: the ring’s dust is a sheet as thin as the ring, and the chase camera sits just above it, so most of the motes lie to the side or behind. Those that are on the screen are tiny points, and the camera is too far from them for them to read as dust. They step their own pixels plainly, and brighter than main’s box did, but beside the starfield they read as stars: a player would not tell them from it. The marked pictures circle each one. Making it seen is a look of its own: brighter, slightly larger points near the ship in the same one draw. That is proposed, not done here.
+
+- `ring/in.jpg` and `ring/in-before.jpg`: in the ring at the pinned moment, looking round it, a little out and down across it; this branch, then main.
+- `ring/in-marked.jpg` and `ring/in-before-marked.jpg`: the same two, each lit mote on the screen circled from its own projected place.
+- `ring/over.jpg` and `ring/over-before.jpg`: 31 over the ring, looking down and in toward the moon. Here there is no dust round the ship; on main, the box.
