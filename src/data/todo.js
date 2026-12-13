@@ -423,9 +423,9 @@ export const THINGS_TO_DO = [
     done: { achievement: 'gcwSworn' },
   },
   {
-    id: 'tatooine-surface',
-    title: 'Walk the sands of Tatooine',
-    to: '/galaxy/tatooine/surface',
+    id: 'galaxy-surface',
+    title: 'Walk the jungle of Yavin 4',
+    to: '/galaxy/yavin/surface',
     area: '/galaxy/surface',
     kind: 'section',
     audience: 'both',
@@ -445,18 +445,6 @@ export const THINGS_TO_DO = [
     phone: false,
     blurb: 'The 2017 game’s engine, ported to the web by bf2-web and running on your graphics chip: its own front end, then a round on Hoth.',
     done: { visited: '/battlefront/hoth' },
-  },
-  {
-    id: 'greedo',
-    title: 'Don’t let Greedo shoot first',
-    to: '/galaxy/tatooine/surface',
-    area: '/galaxy/surface',
-    kind: 'mission',
-    audience: 'player',
-    seconds: 300,
-    phone: true,
-    blurb: 'In the Mos Eisley cantina. Then Docking Bay 94, Jabba’s rancor and a bounty from Boba Fett.',
-    done: { achievement: 'shotfirst' },
   },
 
   // the Death Star
