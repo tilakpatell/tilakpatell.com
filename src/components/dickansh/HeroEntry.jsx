@@ -11,6 +11,7 @@ import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
 import TiffinHud from './tiffin/TiffinHud';
+import MelaGames from './melagames/MelaGames';
 import { OURS, SPEECH, embedOurs, songOf } from './partymusic';
 import { nameOf } from './names';
 import PartyHud from './PartyHud';
@@ -46,12 +47,15 @@ import './party.css';
 // off the finale under FULL MASS. Where you are at the party is kept here,
 // so the menu and the rail agree on it, and the party's achievements are
 // earned here: the entry watched through, on foot, every place been to, the
-// meter filled, the mela found.
+// meter filled, the mela found. The mela's games (./melagames/MelaGames.jsx:
+// offered at their stands on foot, all five listed from More and the menu)
+// are a card of their own over the party, first in the Esc chain after the
+// finder; what's earned at them is told here too.
 //
 // <HeroEntry ref view mode cue walking exhibits onEarn onMenu menu /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
 // ref.current.open(what, arg) opens something of the party's from the
-// world's menu: 'tiffin' (on foot at its door), 'walk' (on foot) or 'go' (arg: one of ./ways.js's
+// world's menu: 'tiffin' (on foot at its door), 'walk' (on foot), 'games' (the mela's games, listed) or 'go' (arg: one of ./ways.js's
 // PARTY_PLACES); `walking`: on foot round the party (the scene's
 // 'partywalk'); `exhibits`: the museum as opened, which names the party's
 // room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open;
@@ -121,6 +125,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true, or 'station' at one of its stations): the party's plate steps aside, and at a station its rail
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
+  const [gaming, setGaming] = useState(null); // the mela's games: null, 'list' or a game's id (./melagames/MelaGames.jsx)
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
   const [tries, setTries] = useState({}); // which of PLAYERS each source is asked of (the next, once one says it can't)
   const failed = useRef(new Set()); // what wouldn't play, either player
@@ -166,11 +171,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const open = (what, arg) => {
     if (what === 'tiffin') view.current?.party.walk(true, TIFFIN_DOOR);
     else if (what === 'walk') walkTo(true);
-    else if (what === 'go') go(arg);
+    else if (what === 'games') {
+      if (!walking) go('mela');
+      setGaming('list');
+    } else if (what === 'go') go(arg);
   };
   useImperativeHandle(ref, () => ({ start, open }));
   useEffect(() => {
-    if (mode !== 'party') { setHere('party'); setPadDock(false); }
+    if (mode !== 'party') { setHere('party'); setPadDock(false); setGaming(null); }
   }, [mode]);
   useEffect(() => {
     if (walking) onEarn?.('afoot');
@@ -546,6 +554,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
             else if (what === 'interval') setIntervalOn(true);
             // (on foot at its door on the court, facing in)
             else if (what === 'tiffin') view.current?.party.walk(true, TIFFIN_DOOR);
+            else if (what === 'games') open('games');
             else if (what === 'watch') openVideo();
             else if (what === 'play') chooseMusic('ours');
             else if (what === 'find') setFinding(true);
@@ -593,6 +602,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       )}
 
       {mode === 'party' && <TiffinHud party={view.current?.party} onBusy={setCooking} />}
+
+      {mode === 'party' && <MelaGames view={view} walking={walking && !cooking} open={gaming} onOpen={setGaming} onEarn={(id) => earned.current?.(id)} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">
