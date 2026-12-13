@@ -1,11 +1,11 @@
 /* The tour's offer on a first arrival, and the note offering to carry one on
-   (TourHost.jsx): the house .notice, bottom left, clear of the guide's button
-   and the universe panel (right). On a phone's map it's at the top, clear of
-   the panel's sheet and the buttons along the bottom; on a phone's classic
-   pages it stays at the foot, beside the guide's button, as a strip a third
-   the card's height (its words and its one way round on a line), so the
-   page's own buttons are read and pressed first and not the offer over
-   them. It keeps clear of a notch (the safe area on its left), goes while
+   (TourHost.jsx): the house .notice. On the map it's bottom left, clear of
+   the guide's button and the universe panel (right); on the classic pages it's
+   bottom right, beside the guide's button (below). On a phone's map it's at the top, clear of
+   the panel's sheet and the buttons along the bottom; on the classic pages,
+   at every width, it's a strip (its words and its ways round on a line),
+   so the page's own buttons are read and pressed first and not the offer
+   over them. It keeps clear of a notch (the safe area on its left), goes while
    the guide is open where the two would cross, and gives way to the page's
    foot (TourHost.jsx's [data-foot]). On a wide map it's at the top only when the window is too short
    for it over the corner buttons (up top on the map it covers the crew's
@@ -88,23 +88,41 @@ body:has(.universe-page) .tour-offer { bottom: calc(128px + env(safe-area-inset-
 @media (max-width: 767px) {
   body:has(.universe-page) .tour-offer { top: calc(var(--nav-h) + 8px); bottom: auto; }
 }
-/* A phone's classic pages, upright or on its side: a strip. The sentence
-   under the title goes, and with one way round offered (a phone's) the
-   title, the way and the × share a line. (The guide's button: 44px and its
-   16px from the edge, and a gap.) */
+/* The classic pages, at every width: in the corner beside the guide's ?
+   (its 16px from the edge, its 44px and a gap: 68px), never over the page's
+   own buttons on the left. The offer is a strip, one row where it fits: the
+   title, the ways round (each its name and its minutes on a line) and the
+   ×; the sentence under the title goes. Where the row is too narrow (a
+   phone, a small window with three ways) the ways wrap under the title. */
+body:not(:has(.universe-page)) .tour-offer {
+  left: auto;
+  right: calc(68px + env(safe-area-inset-right));
+  bottom: calc(var(--edge-y) + env(safe-area-inset-bottom));
+  width: auto;
+  max-width: min(640px, calc(100vw - 68px - max(16px, env(safe-area-inset-left)) - env(safe-area-inset-right)));
+}
+body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.5rem 0.5rem 0.875rem; }
+body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks) .tour-offer-head { display: contents; }
+body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks) .tour-offer-icon,
+body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks) .tour-offer-text { display: none; }
+body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks) .tour-offer-title { flex: 1 1 0; min-width: 6rem; font-size: var(--fs-sm); }
+body:not(:has(.universe-page)) .tour-offer-picks { order: 1; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+body:not(:has(.universe-page)) .tour-offer-pick { min-height: 36px; padding: 0.35rem 0.75rem; }
+body:not(:has(.universe-page)) .tour-offer-x { order: 2; margin: 0; }
+@media (pointer: coarse) { body:not(:has(.universe-page)) .tour-offer-pick { min-height: 44px; } }
+/* (with room, a way's minutes beside its name; the strip no wider than half
+   the window, so the hero's buttons on the left stay clear: it wraps first) */
+@media (min-width: 640px) { body:not(:has(.universe-page)) .tour-offer-pick { display: inline-flex; align-items: baseline; gap: 0.4rem; } }
+@media (min-width: 768px) { body:not(:has(.universe-page)) .tour-offer { max-width: min(640px, 50vw); } }
+/* (the carry-on note: a corner card there, its row under its title) */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
-  body:not(:has(.universe-page)) .tour-offer { width: min(360px, calc(100vw - 32px - 56px - env(safe-area-inset-left) - env(safe-area-inset-right))); padding: 0.5rem 0.5rem 0.5rem 0.875rem; }
-  body:not(:has(.universe-page)) .tour-offer-head + .tour-offer-text { display: none; }
+  body:not(:has(.universe-page)) .tour-offer:not(:has(.tour-offer-picks)) { padding: 0.5rem 0.5rem 0.5rem 0.875rem; }
   body:not(:has(.universe-page)) .tour-offer-icon { display: none; }
   body:not(:has(.universe-page)) .tour-offer-title { font-size: var(--fs-sm); }
-  body:not(:has(.universe-page)) .tour-offer-picks { margin-top: 0.5rem; }
   body:not(:has(.universe-page)) .tour-offer-row { margin-top: 0.25rem; padding-left: 0; }
-  body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks > :only-child) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; }
-  body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks > :only-child) .tour-offer-head { display: contents; }
-  body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks > :only-child) .tour-offer-picks { order: 1; display: block; margin: 0; }
-  body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks > :only-child) .tour-offer-x { order: 2; margin: 0; }
-  body:not(:has(.universe-page)) .tour-offer:has(.tour-offer-picks > :only-child) .tour-offer-pick { padding: 0.35rem 0.75rem; }
 }
+/* (the guide's panel opens over that corner on the classic pages) */
+body:not(:has(.universe-page)):has(#guide-panel) .tour-offer { visibility: hidden; }
 /* (where the guide's panel, opened, would cross it: a phone, a tablet upright) */
 @media (max-width: 899px), (pointer: coarse) and (max-height: 500px) {
   body:has(#guide-panel) .tour-offer { visibility: hidden; }
