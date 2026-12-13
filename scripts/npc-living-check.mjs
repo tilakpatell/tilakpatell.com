@@ -306,6 +306,46 @@ async function castCheck(page) {
   return { first, hurt, again, downer, third };
 }
 
+// The ground war's leaders: a squad's leader near you is somebody; hurt
+// badly, left, the page reloaded, the same leader at the same post remembers
+// you, scarred, named, carrying its counter, with its line once it looks for you.
+async function warCheck(page) {
+  const war = () => page.evaluate(() => window.__surfaceScene.cast.war());
+  const reload = async () => {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+    const loaded = await routeReady(page);
+    if (!loaded.ready) throw new Error('the route did not come back after the reload');
+  };
+  const leader = async () => {
+    const ok = await page.waitForFunction(() => window.__surfaceScene.cast.war().length > 0, null, { timeout: 90000 }).then(() => true).catch(() => false);
+    return ok ? (await war())[0] : null;
+  };
+  await page.evaluate(() => window.localStorage.removeItem('tp-cast-v1'));
+  const first = await leader();
+  const soldiers = await page.evaluate(() => window.__surfaceScene.groundWar?.debug?.().length ?? 0);
+  record('war: a squad’s leader is somebody, a caller met for the first time', first && !first.remembered, { first, soldiers });
+  if (!first) return { first, soldiers };
+  // (hit from 16 m: picked off from range, story.js's `range`, so it comes back armoured)
+  await page.evaluate(() => window.__surfaceScene.cast.warNear(16));
+  await waitSimulation(page, 0.5);
+  await page.evaluate(() => window.__surfaceScene.cast.warHit(2));
+  const hurt = (await war()).find((v) => v.id === first.id);
+  await page.screenshot({ path: resolve(out, 'war-first-meeting.png') });
+  await reload();
+  const back = await leader();
+  const again = (await war()).find((v) => v.id === first.id) ?? back;
+  await page.evaluate(() => window.__surfaceScene.cast.warNear(10));
+  await page.evaluate(() => window.__surfaceScene.cast.warProvoke());
+  await page.waitForFunction((id) => window.__surfaceScene.cast.war().find((v) => v.id === id)?.line, first.id, { timeout: 45000 }).catch(() => {});
+  await waitSimulation(page, 0.5);
+  const met = (await war()).find((v) => v.id === first.id);
+  record('war: after a reload the same leader holds the same post, remembered', met?.remembered && met.met >= 1, { first, hurt, again, met });
+  record('war: it bears its mark and its name, and brings its counter', met?.marks.includes('scar') && met.scarred && met.plate && / the [A-Z]/.test(met.label) && met.counter?.hpMax > first.hp, met);
+  record('war: its line refers to last time', Boolean(met?.line), met?.line);
+  await page.screenshot({ path: resolve(out, 'war-met-again.png') });
+  return { first, hurt, again, met };
+}
+
 async function seedContext(context) {
   await context.addInitScript(() => {
     for (const [key, value] of Object.entries({ 'tp-intro': '1', 'tp-start': '"home"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-tour': '"skipped"', 'tp-galaxy-panel': '"tucked"' })) window.localStorage.setItem(key, value);
@@ -374,6 +414,7 @@ try {
       result.loaded = await routeReady(page);
       record('real route advances its simulation clock', result.loaded.ready, result.loaded);
       if (result.loaded.ready) result.cast = await castCheck(page);
+      if (result.loaded.ready && !process.argv.includes('--no-war')) result.war = await warCheck(page);
     } catch (e) {
       result.routeFailure = String(e.stack);
       record('cast scenario completed', false, e.message);

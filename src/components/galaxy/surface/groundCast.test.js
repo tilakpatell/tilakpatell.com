@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLedger } from '../../../lib/npc/ledger';
-import { AUTHORED, FOLK, againLine, castLines, castOf, counterPatch, downLine, howOf, labelOf, matters, partingOf, scarsOf, slotOf, GROUND_RULES } from './groundCast';
+import { AUTHORED, FOLK, againLine, castLines, castOf, counterPatch, downLine, howOf, labelOf, leaderOf, matters, partingOf, scarsOf, slotOf, soldierCounter, warSlot, GROUND_RULES } from './groundCast';
 
 const disk = (initial = null) => {
   let value = initial;
@@ -170,5 +170,39 @@ describe('a line that refers to last time', () => {
   it('every rule is the site’s own words, curly quotes and no straight ones', () => {
     for (const r of GROUND_RULES) for (const [, text] of r.say) expect(text).not.toMatch(/['"]/);
     expect(now()).toBe(1000);
+  });
+});
+
+describe('the ground war’s leaders', () => {
+  it('a squad’s first is its leader: a post’s and a beat’s first, a fill pair’s first', () => {
+    expect(leaderOf({ id: 'mos:p2:0' })).toBe(true);
+    expect(leaderOf({ id: 'mos:p2:1' })).toBe(false);
+    expect(leaderOf({ id: 'mos:b0:0' })).toBe(true);
+    expect(leaderOf({ id: 'mos:b0:2' })).toBe(false);
+    expect(leaderOf({ id: 'f:3,4:0' })).toBe(true);
+    expect(leaderOf({ id: 'f:3,4:1' })).toBe(false);
+    expect(leaderOf({ id: 'f:3,4:2' })).toBe(true);
+    expect(leaderOf({ id: 'raid:1' })).toBe(false);
+  });
+
+  it('a leader’s slot is its place in the war and its side: a turf that changes hands is someone else', () => {
+    expect(warSlot('nevarro', { id: 'mos:p2:0', side: 'empire' })).toBe(warSlot('nevarro', { id: 'mos:p2:0', side: 'empire' }));
+    expect(warSlot('nevarro', { id: 'mos:p2:0', side: 'empire' })).not.toBe(warSlot('nevarro', { id: 'mos:p2:0', side: 'rebel' }));
+  });
+
+  it('a leader is a caller, and every side’s soldier kind is somebody', () => {
+    const l = createLedger({ storage: disk(), universe: 'tilakverse' });
+    for (const kind of ['stormtrooper', 'rebel', 'clone', 'battledroid', 'mercenary']) {
+      expect(matters({ kind, hostile: true }), kind).toBe(true);
+      expect(castOf({ kind }, 's', { ledger: l, role: 'caller' }).persona.role, kind).toBe('caller');
+    }
+  });
+
+  it('a soldier’s counter is its gun or its armour, never what it already carries', () => {
+    const rec = (how) => ({ events: [{ type: 'downed', t: 1, weight: 6, data: { how } }] });
+    expect(soldierCounter(rec('close'), { strengths: [] }, { weapon: 'rifle', hpMax: 100 })).toEqual({ weapon: 'ee3' });
+    expect(soldierCounter(rec('range'), { strengths: [] }, { weapon: 'rifle', hpMax: 100 })).toEqual({ hpMax: 140 });
+    expect(soldierCounter(rec('tail'), { strengths: [] }, { weapon: 'a280', hpMax: 100 })).toEqual(null);
+    expect(soldierCounter({ events: [] }, { strengths: [] }, { weapon: 'rifle', hpMax: 100 })).toEqual(null);
   });
 });

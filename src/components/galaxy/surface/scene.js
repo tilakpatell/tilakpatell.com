@@ -692,7 +692,7 @@ export async function create(canvas, ctx) {
   // (a battle fills the air with bolts: room for them)
   const blaster = createBlaster({ parent: scene, world, pool: BATTLES.has(mission?.kind) ? 72 : undefined });
   // the ground war: who holds which turf, and its soldiers, made round you as you go (ground/)
-  const groundWar = createGround({ parent: scene, world, site, effects: mission ? null : ctx.effects, tier, kit, warm, blaster, sparks: (at, c) => fx.sparks(new V(...at), UP, c, 8), standable: (p) => standable(site, p), seesThrough: (a, b) => lineClear(world.solids, a, b) });
+  const groundWar = createGround({ parent: scene, world, site, effects: mission ? null : ctx.effects, tier, kit, warm, blaster, sparks: (at, c) => fx.sparks(new V(...at), UP, c, 8), standable: (p) => standable(site, p), seesThrough: (a, b) => lineClear(world.solids, a, b), cast: activity.people });
   const boltPlay = createBoltPlay({ blaster, ground: groundWar });
   // what a shot does round the gun and where it lands (universe/gunfx.js),
   // and a light that flares with each muzzle flash: in the scene from the
@@ -3813,7 +3813,10 @@ export async function create(canvas, ctx) {
       else questEvent(ev);
     }
     const groundShots = groundWar.update(dt, state.phase === 'walk' || state.phase === 'ride' ? me().st : null, state.t, { mate: other().st, camera });
-    for (const e of groundWar.news()) if (e.text) emit({ type: 'war', what: e.type, side: e.side, text: e.text }); // (the ground war's news, for the HUD's toast)
+    for (const e of groundWar.news()) {
+      if (e.type === 'cast') say(e.lines); // (one of its leaders, who remembers you, seeing you again)
+      else if (e.text) emit({ type: 'war', what: e.type, side: e.side, text: e.text }); // (the ground war's news, for the HUD's toast)
+    }
     if (state.phase === 'walk' || state.phase === 'ride')
       for (const s of [...activity.shooters(dt, me().st, state.t), ...groundShots]) {
         // a duellist's Force: you're shoved away from it, off your feet
@@ -4107,6 +4110,27 @@ export async function create(canvas, ctx) {
           return Boolean(t);
         },
         view: () => activity.cast(),
+        // (the ground war's leaders who are somebody; put you near the first, and land your shots on it)
+        war: () => activity.people.view().filter((v) => v.war),
+        warNear(ahead = 10) {
+          const t = groundWar.targets.find((x) => x.cast);
+          if (!t) return false;
+          const s = t.soldier.b;
+          if (state.phase === 'landing' || state.phase === 'out') state.phase = 'walk';
+          putAt(me().st, s.x + Math.sin(s.yaw) * ahead, s.z + Math.cos(s.yaw) * ahead); // (in front of it, where it looks)
+          return true;
+        },
+        // (a shot of yours going by it: its squad's grudge, so it looks for you)
+        warProvoke() {
+          const t = groundWar.targets.find((x) => x.cast);
+          if (t) groundWar.near(t);
+          return Boolean(t);
+        },
+        warHit(n = 1) {
+          const t = groundWar.targets.find((x) => x.cast);
+          if (t) struck({ target: t, at: null }, n);
+          return Boolean(t);
+        },
         leave: () => activity.show(null, null),
       },
       physics: () => gameLevel?.stats().physics ?? (sitePhys ? { site: true, ...sitePhys.cells.stats() } : null),
