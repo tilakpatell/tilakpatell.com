@@ -1,0 +1,346 @@
+{
+  "quality": "high",
+  "half": {
+    "tris": 1500000,
+    "calls": 350
+  },
+  "rows": [
+    {
+      "station": "terminal",
+      "name": "bay-arrival",
+      "calls": 59,
+      "triangles": 64187,
+      "ms": 39.9,
+      "textures": 391,
+      "geometries": 737,
+      "shot": "terminal-bay-arrival.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "bay-north",
+      "calls": 58,
+      "triangles": 67895,
+      "ms": 39.5,
+      "textures": 395,
+      "geometries": 737,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "terminal-bay-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "bay-south",
+      "calls": 60,
+      "triangles": 106820,
+      "ms": 34,
+      "textures": 395,
+      "geometries": 737,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "terminal-bay-south.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "lobby-north",
+      "calls": 60,
+      "triangles": 21517,
+      "ms": 36.8,
+      "textures": 397,
+      "geometries": 737,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "terminal-lobby-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "hall-north",
+      "calls": 79,
+      "triangles": 545942,
+      "ms": 226,
+      "textures": 399,
+      "geometries": 737,
+      "room": "hall",
+      "kind": "servers",
+      "shot": "terminal-hall-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "hall-south",
+      "calls": 78,
+      "triangles": 545374,
+      "ms": 250.1,
+      "textures": 399,
+      "geometries": 737,
+      "room": "hall",
+      "kind": "servers",
+      "shot": "terminal-hall-south.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "screen-north",
+      "calls": 53,
+      "triangles": 26296,
+      "ms": 188.8,
+      "textures": 399,
+      "geometries": 737,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "terminal-screen-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "screen-south",
+      "calls": 54,
+      "triangles": 26310,
+      "ms": 287.7,
+      "textures": 401,
+      "geometries": 737,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "terminal-screen-south.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "core-north",
+      "calls": 72,
+      "triangles": 336168,
+      "ms": 199.7,
+      "textures": 401,
+      "geometries": 739,
+      "room": "core",
+      "kind": "core",
+      "shot": "terminal-core-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "core-south",
+      "calls": 73,
+      "triangles": 335910,
+      "ms": 199.2,
+      "textures": 401,
+      "geometries": 739,
+      "room": "core",
+      "kind": "core",
+      "shot": "terminal-core-south.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "den-north",
+      "calls": 71,
+      "triangles": 184475,
+      "ms": 190.4,
+      "textures": 401,
+      "geometries": 739,
+      "room": "den",
+      "kind": "den",
+      "shot": "terminal-den-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "den-south",
+      "calls": 74,
+      "triangles": 185781,
+      "ms": 189.2,
+      "textures": 404,
+      "geometries": 739,
+      "room": "den",
+      "kind": "den",
+      "shot": "terminal-den-south.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "plant-north",
+      "calls": 94,
+      "triangles": 169554,
+      "ms": 290.2,
+      "textures": 404,
+      "geometries": 739,
+      "room": "plant",
+      "kind": "plant",
+      "shot": "terminal-plant-north.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "plant-south",
+      "calls": 93,
+      "triangles": 168987,
+      "ms": 216.6,
+      "textures": 404,
+      "geometries": 739,
+      "room": "plant",
+      "kind": "plant",
+      "shot": "terminal-plant-south.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-1",
+      "calls": 72,
+      "triangles": 336402,
+      "ms": 197.6,
+      "textures": 404,
+      "geometries": 739,
+      "at": [
+        -21,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-1.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-2",
+      "calls": 95,
+      "triangles": 338516,
+      "ms": 219.5,
+      "textures": 404,
+      "geometries": 739,
+      "at": [
+        -29.5,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-2.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-3",
+      "calls": 87,
+      "triangles": 709342,
+      "ms": 188.7,
+      "textures": 404,
+      "geometries": 739,
+      "at": [
+        20,
+        -26,
+        -1.5708
+      ],
+      "shot": "terminal-view-3.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 4
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-4",
+      "calls": 91,
+      "triangles": 689220,
+      "ms": 275.6,
+      "textures": 404,
+      "geometries": 739,
+      "at": [
+        20,
+        -14,
+        -1.5708
+      ],
+      "shot": "terminal-view-4.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 3
+      },
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-5",
+      "calls": 59,
+      "triangles": 166488,
+      "ms": 147.7,
+      "textures": 404,
+      "geometries": 739,
+      "at": [
+        22,
+        -20,
+        -1.5708
+      ],
+      "shot": "terminal-view-5.jpg",
+      "folk": {
+        "people": 10,
+        "alive": 2
+      },
+      "over": false
+    }
+  ],
+  "errors": []
+}

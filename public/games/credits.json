@@ -6631,6 +6631,48 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/terminal/housing": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27100-0ea3-751c-8ec6-c03fd8d9bdf0",
+    "files": [
+      "public/models/universe/home/terminal/housinghq.glb",
+      "public/models/universe/home/terminal/housing.glb",
+      "public/models/universe/home/terminal/housinglo.glb"
+    ],
+    "name": "The data core’s housing on its platform, in the Terminal station’s core chamber (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-terminal.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/terminal/desk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27100-1599-742a-9c36-81e801cc3518",
+    "files": [
+      "public/models/universe/home/terminal/deskhq.glb",
+      "public/models/universe/home/terminal/desk.glb",
+      "public/models/universe/home/terminal/desklo.glb"
+    ],
+    "name": "An operator’s desk, in the Terminal station’s den (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-terminal.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/terminal/chiller": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27100-1d50-72c7-a66a-5a5d0ae95697",
+    "files": [
+      "public/models/universe/home/terminal/chillerhq.glb",
+      "public/models/universe/home/terminal/chiller.glb",
+      "public/models/universe/home/terminal/chillerlo.glb"
+    ],
+    "name": "A chiller, in the Terminal station’s cooling plant (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-terminal.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/home/resume/bookcase": {
     "source": "https://www.meshy.ai",
     "id": "01a26f0a-dff9-737c-abd8-24454b233bd1",
