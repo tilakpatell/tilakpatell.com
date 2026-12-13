@@ -15,8 +15,9 @@
 // station’s download): what moves or is built in code there beyond the
 // models and panels the plan places. It exports
 //   createScene({ id, tier, accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
-//     → it, load, shows(room) }) → { ready?, update?(dt, me), dispose?() } | null
+//     → it, load, url(piece), shows(room) }) → { ready?, update?(dt, me), dispose?() } | null
 // inRoom: the object drawn only while its room is (as the panels are); keep: disposed with the station;
+// url: a home piece’s file at this quality level (homeUrl), for a model the scene moves itself;
 // me: who walks, { x, z, yaw, room } (dockScene.js’s), or null.
 //
 //   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
@@ -329,7 +330,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
   const sceneIn = Promise.resolve(scenes[`./home/${id}Scene.js`]?.())
     .then((m) => {
       if (gone || !m?.createScene) return null;
-      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), shows: (room) => showsFn(room) }) ?? null;
+      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), url: (piece) => homeUrl(piece, tier), shows: (room) => showsFn(room) }) ?? null;
       return mine?.ready;
     })
     .catch(() => null);

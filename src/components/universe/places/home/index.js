@@ -6,8 +6,9 @@
 //
 // A station’s file exports one frozen object:
 //   id:     its station’s id (universes.js’s core ids)
-//   hall:   { kind, w, d, h }   its hall on the spine: its kind (a HOME_KINDS, or one of its own `kinds`),
-//           its size in even metres and its height
+//   hall:   { kind, w, d, h, floors? }   its hall on the spine: its kind (a HOME_KINDS, or one of its own
+//           `kinds`), its size in even metres and its height; `floors`, where it is more than one deck (the
+//           rooms library’s: [{ x, z, w, d, y }] about its middle, the ground among them)
 //   kinds?: [kind]              room kinds of its own, beyond homePlan.js’s HOME_KINDS, for its wings
 //   wings?({ room, door, at, GRID })   more rooms of its own, off the spine: room(id, kind, name, x0, z0,
 //           w, d, h, more?) and door(id, a, b, x, z, { axis = 'x', w, h, kind }) add to the plan (the rooms
