@@ -21,7 +21,7 @@ import { disposeTree } from '../../../lib/three/renderer';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { loadTexture, warm } from '../../../lib/three/textures';
 import { earthMap } from '../../../lib/three/earthMaps';
-import { AIR, CLOUDS_UP, airMaterial, cloudMaterial, earthUniforms, globeMaterial, ringMaterial, skyMaterial } from './nodes';
+import { AIR, CLOUDS_UP, airMaterial, cloudMaterial, earthUniforms, globeMaterial, contactMaterial, ringMaterial, skyMaterial } from './nodes';
 import { ROCKS, centresApart, effects, tierPlan } from './rules';
 import { LOOK } from './look';
 import { createPlume } from './plume';
@@ -36,6 +36,7 @@ const AXIS = new THREE.Vector3(-1, 0.6, -1.05).normalize();
 // (nearly on the line: the far one stays in the shadow at every distance the clock sets)
 const SUN = AXIS.clone().negate().add(new THREE.Vector3(0.0, 0.035, 0.03)).normalize();
 const FOV = 30;
+const ORIGIN = new THREE.Vector3(); // the midpoint between the two: the contact ring's centre
 // the comics' maroon-magenta on the far Earth's disc, as the mood comes
 const FAR_TINT = new THREE.Color(1.0, 0.42, 0.62);
 
@@ -109,8 +110,9 @@ async function rockOf(url) {
 export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
   const plan = tierPlan(tier);
   const useSmall = small ?? plan.small;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // filmic: the contact's white-hot core clips to white while the planets keep their colour (./look.js)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 1);
 
@@ -171,10 +173,28 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
   // the debris disc's dust, in the plane between the two
   const ring = ringMaterial();
   // effect: a volume of light, the dust thrown into the plane between them
-  const disc = new THREE.Mesh(new THREE.RingGeometry(0.7, 2.0, 256, 6), ring.material);
+  // (inner edge 0.3 of the outer: the scene scales it so the inner edge is the contact ring)
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0.3, 1, 256, 8), ring.material);
+  ring.u.uInner.value = 0.3;
   disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), AXIS);
   disc.renderOrder = 4;
   scene.add(disc);
+
+  // the contact ring, rebuilt to the circle the two spheres meet on as it widens
+  const contact = contactMaterial();
+  // effect: a volume of light, the white-hot line where the two meet
+  const hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.02, 16, 256), contact.material);
+  hoop.quaternion.copy(disc.quaternion);
+  hoop.renderOrder = 7;
+  hoop.visible = false;
+  scene.add(hoop);
+  let hoopAt = { r: -1, tube: -1 };
+  const shapeHoop = (r, tube) => {
+    if (Math.abs(r - hoopAt.r) < 0.004 && Math.abs(tube - hoopAt.tube) < 0.002) return;
+    hoopAt = { r, tube };
+    hoop.geometry.dispose();
+    hoop.geometry = new THREE.TorusGeometry(r, tube, 16, 256);
+  };
 
   const plume = createPlume(plan.puffs);
   const trails = createTrails(plan.shots);
@@ -191,14 +211,14 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
   const basisB = AXIS.clone().cross(basisA).normalize();
   const n = plan.rocks;
   const rocks = Array.from({ length: n }, (_, i) => {
-    const big = rand(i, 9) < 0.08;
+    const big = rand(i, 9) < 0.15;
     return {
       big,
       at: rand(i, 1), // when it shows: under the ejecta's share
       th: rand(i, 2) * Math.PI * 2,
-      rho: 0.9 + rand(i, 3) ** 0.7 * 1.7,
+      rho: 0.04 + rand(i, 3) ** 1.4 * 1.8, // out from the contact ring, most of them near it
       off: (rand(i, 4) - 0.5) * 0.12,
-      size: big ? 0.07 + rand(i, 5) * 0.07 : 0.014 + rand(i, 5) ** 2 * 0.045,
+      size: big ? 0.07 + rand(i, 5) * 0.1 : 0.022 + rand(i, 5) ** 2 * 0.045,
       axis: new THREE.Vector3(rand(i, 6) - 0.5, rand(i, 7) - 0.5, rand(i, 8) - 0.5).normalize(),
       turn: (rand(i, 10) - 0.5) * 1.6,
       fly: 0.6 + rand(i, 11) * 2.6,
@@ -220,7 +240,7 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
         mat.copy(src);
         mat.color = new THREE.Color(2.8, 2.55, 2.35);
         mat.metalness = 0;
-        mat.emissiveNode = vec3(1.6, 0.5, 0.08).mul(instancedBufferAttribute(heat).pow(2)).mul(3);
+        mat.emissiveNode = vec3(1.6, 0.45, 0.07).mul(instancedBufferAttribute(heat).pow(2)).mul(1.6);
         const mesh = new THREE.InstancedMesh(r.geometry, mat, Math.max(1, list.length));
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
@@ -295,17 +315,27 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
     });
 
     // the far Earth's face burning, and the shots across the gap
-    plume.update({ centre: centre[1], axis: v.copy(AXIS).negate(), fire: fx.fire, t, camera });
+    plume.update({ centre: centre[1], axis: v.copy(AXIS).negate(), fire: fx.fire, t, camera, meet: gap < 0 ? Math.sqrt(Math.max(0, 1 - half * half)) : 0, mid: ORIGIN });
     trails.update({ near: centre[0], far: centre[1], axis: AXIS, on: fx.trails, t });
     sky.u.uMood.value = fx.mood;
     sky.u.uMid.value.copy(camera.position).negate().normalize();
 
     // the dust, the melt's light
-    ring.u.uOn.value = fx.ejecta * 0.55 * (1 - 0.6 * white);
+    // the circle the two meet on, and the heat it gives
+    const meet = Math.sqrt(Math.max(0, 1 - half * half));
+    const pressed = Math.min(1, Math.max(0, -gap / 0.04));
+    hoop.visible = pressed > 0.01 && white < 0.99;
+    if (hoop.visible) shapeHoop(Math.max(0.05, meet * 1.02), 0.012 + 0.03 * Math.min(1, meet));
+    contact.u.uOn.value = pressed * (1 + burst);
+    contact.u.uTime.value = t;
+    for (const e of earths) e.u.uRing.value = pressed;
+    sky.u.uHot.value = pressed + burst;
+    // (only once the ring has width to throw it from: at the first touch it would be a flat band)
+    ring.u.uOn.value = fx.ejecta * THREE.MathUtils.smoothstep(meet, 0.3, 0.6) * (1 - 0.5 * burst) * (1 - 0.6 * white);
     ring.u.uTime.value = t;
     ring.u.uBurst.value = burst;
     disc.visible = fx.ejecta > 0.001;
-    disc.scale.setScalar(1 + burst * 0.8);
+    disc.scale.setScalar((Math.max(0.12, meet) / 0.3) * (1 + burst * 0.25));
     melt.intensity = (fx.molten * 6 + burst * 18) * (1 - white);
 
     // the rock: shown as the ejecta rises, wound round the line between them, thrown out at the break-up
@@ -315,7 +345,7 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
       for (const r of list) {
         const grow = Math.min(1, Math.max(0, (fx.ejecta - r.at) * 6));
         if (grow <= 0) continue;
-        const out = r.rho * (0.75 + 0.25 * grow) * (1 + burst * r.fly);
+        const out = (Math.max(0.12, meet) + r.rho * (0.35 + 0.65 * fx.ejecta) * grow) * (1 + burst * r.fly * 0.6);
         const th = r.th + (t * 0.16) / out ** 1.5;
         const along = r.off * out + burst * r.lift;
         v.copy(basisA).multiplyScalar(Math.cos(th) * out).addScaledVector(basisB, Math.sin(th) * out).addScaledVector(AXIS, along);
@@ -324,7 +354,7 @@ export function createIncursion(renderer, { post, tier = 'low', small } = {}) {
         s3.set(s, s * 0.8, s * 0.9);
         m4.compose(v, q, s3);
         mesh.setMatrixAt(k, m4);
-        heat.array[k] = Math.min(1, Math.max(0, (1.6 - out) / 0.9) * Math.max(fx.molten, 0.25) + burst * 0.45);
+        heat.array[k] = Math.min(0.85, Math.exp(-(out - meet) * 3) * (0.35 + 0.65 * pressed) + burst * 0.25);
         k += 1;
       }
       mesh.count = k;

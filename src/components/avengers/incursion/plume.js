@@ -19,27 +19,31 @@ const rand = (i, k) => {
   return x - Math.floor(x);
 };
 
-function plumeMaterial(heat, fade, seed, uTime) {
+function plumeMaterial(heat, fade, seed, uTime, uSource) {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   // billows: the sphere pushed out by noise that turns over slowly
   material.positionNode = Fn(() => {
     const n = normalize(positionLocal);
-    const lump = mx_fractal_noise_float(n.mul(1.4).add(vec3(seed.mul(13.1), uTime.mul(0.05), seed.mul(5.3))), 3).mul(0.32);
+    const lump = mx_fractal_noise_float(n.mul(1.1).add(vec3(seed.mul(13.1), uTime.mul(0.04), seed.mul(5.3))), 3).mul(0.16);
     return n.mul(lump.add(1));
   })();
   material.colorNode = Fn(() => {
     const V = normalize(cameraPosition.sub(positionWorld));
     const facing = max(dot(normalWorld, V), 0).toVar();
-    const grain = mx_fractal_noise_float(normalLocal.mul(5).add(vec3(seed.mul(7.7), uTime.mul(0.11), 0)), 3).mul(0.5).add(0.5).toVar();
-    // soft at its edge, denser in the middle
-    const body = pow(facing, 1.6).mul(grain.mul(0.7).add(0.4));
-    // the fire: white-yellow at the heart, orange, dull red at its edge
-    const heart = pow(facing, 2.5).mul(heat);
-    const flame = mix(mix(vec3(0.7, 0.08, 0.01), vec3(2.6, 0.9, 0.12), smoothstep(0.15, 0.6, heart.add(grain.mul(0.3)))), vec3(4.5, 3.2, 1.6), smoothstep(0.55, 0.95, heart));
-    // the smoke: near black, lit a little from under by the fire it came out of
-    const smoke = vec3(0.012, 0.011, 0.011).add(vec3(0.6, 0.18, 0.03).mul(heat.mul(1.4).add(0.02)).mul(grain.oneMinus()));
-    const col = mix(smoke, flame, smoothstep(0.35, 0.8, heat));
-    const a = body.mul(fade).mul(mix(float(0.85), float(0.7), heat));
+    const grain = mx_fractal_noise_float(normalLocal.mul(4).add(vec3(seed.mul(7.7), uTime.mul(0.08), 0)), 4).mul(0.5).add(0.5).toVar();
+    // a billow: soft at its edge, dense in its middle, lumpy
+    const body = smoothstep(0.0, 0.5, facing).mul(grain.mul(0.9).add(0.35));
+    // lit from the contact: its side toward the fire bright, its far side in its own shadow
+    const toFire = normalize(uSource.sub(positionWorld));
+    const lit = max(dot(normalWorld, toFire), 0).mul(0.8).add(0.2).toVar();
+    // the fire: incandescent vapour, white-yellow at the heart, orange, dull red at its edge
+    const heart = pow(facing, 2).mul(heat).mul(lit.add(0.3));
+    const flame = mix(mix(vec3(0.8, 0.1, 0.01), vec3(2.8, 1.0, 0.15), smoothstep(0.1, 0.5, heart.add(grain.mul(0.25)))), vec3(5, 3.6, 2), smoothstep(0.5, 0.9, heart));
+    // the smoke: black at its core, its fire-facing side lit warm
+    const core = smoothstep(0.35, 0.95, facing).mul(grain);
+    const smoke = vec3(0.01, 0.009, 0.009).add(vec3(0.9, 0.3, 0.06).mul(lit.mul(lit)).mul(heat.mul(1.2).add(0.06)).mul(core.oneMinus()));
+    const col = mix(smoke, flame, smoothstep(0.3, 0.75, heat));
+    const a = body.mul(fade).mul(mix(float(0.92), float(0.8), heat));
     return vec4(col, a);
   })();
   return material;
@@ -51,7 +55,8 @@ export function createPlume(count) {
   const seeds = new THREE.InstancedBufferAttribute(Float32Array.from({ length: count }, (_, i) => rand(i, 1)), 1);
   for (const a of [heat, fade]) a.setUsage(THREE.DynamicDrawUsage);
   const uTime = uniform(0);
-  const material = plumeMaterial(instancedBufferAttribute(heat), instancedBufferAttribute(fade), instancedBufferAttribute(seeds), uTime);
+  const uSource = uniform(new THREE.Vector3());
+  const material = plumeMaterial(instancedBufferAttribute(heat), instancedBufferAttribute(fade), instancedBufferAttribute(seeds), uTime, uSource);
   // effect: a puff of fire or smoke, a volume (round, so it billows rather than facets)
   const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 18), material, count);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -66,7 +71,7 @@ export function createPlume(count) {
     ring: rand(i, 5) * Math.PI * 2, // round the contact
     from: 0.45 + rand(i, 6) * 0.4, // how far round from the touch (radians on the sphere)
     rise: 0.3 + rand(i, 7) * 0.7,
-    size: 0.06 + rand(i, 8) ** 1.5 * 0.16,
+    size: 0.08 + rand(i, 8) ** 1.5 * 0.18,
   }));
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -83,8 +88,10 @@ export function createPlume(count) {
   // on the side toward the near one (its limb first, the touch once they
   // meet), and billows out past it against the sky: first on the upper limb
   // alone, then all round.
-  const update = ({ centre, axis, fire, t, camera }) => {
+  // `meet`: the contact ring's radius (0 apart); `mid`: its centre
+  const update = ({ centre, axis, fire, t, camera, meet = 0, mid = null }) => {
     uTime.value = t;
+    if (mid) uSource.value.copy(mid);
     mesh.visible = fire > 0.002;
     if (!mesh.visible) return;
     view.copy(camera.position).sub(centre).normalize();
@@ -101,17 +108,26 @@ export function createPlume(count) {
       const u = age / pf.life;
       const ring = (pf.ring - Math.PI) * Math.min(1, 0.22 + fire * 0.85);
       out.copy(a1).multiplyScalar(Math.cos(ring)).addScaledVector(a2, Math.sin(ring));
-      // that way laid flat to the camera: the far Earth's edge as it is seen
-      out.addScaledVector(view, -out.dot(view)).normalize();
+      // before the touch, that way laid flat to the camera: the far Earth's edge as it is seen;
+      // after it, kept in the plane between the two, so a puff never goes back into either crust
+      if (!(meet > 0.05 && mid)) out.addScaledVector(view, -out.dot(view)).normalize();
       // from the limb (90° round from the touch) in toward the touch as the fire grows
-      const round = Math.PI / 2 - (0.35 + pf.from * 0.5) * fire;
-      d.copy(axis).multiplyScalar(Math.cos(round)).addScaledVector(out, Math.sin(round)).normalize();
-      p.copy(centre).addScaledVector(d, 1.0);
+      // (compact at the first touch, a fireball as the ring widens)
+      const size = pf.size * (0.5 + 1.8 * Math.sqrt(u)) * (0.45 + 0.85 * fire) * on * (meet > 0.05 ? 0.5 + 0.5 * Math.min(1, meet / 0.6) : 1);
+      if (meet > 0.05 && mid) {
+        // born at the contact ring, where the two meet, clear of both crusts: a puff half buried
+        // in the ground shows only a crescent hugging the limb
+        d.copy(out);
+        p.copy(mid).addScaledVector(out, meet + size * 0.9 + 0.04);
+      } else {
+        const round = Math.PI / 2 - (0.35 + pf.from * 0.5) * fire;
+        d.copy(axis).multiplyScalar(Math.cos(round)).addScaledVector(out, Math.sin(round)).normalize();
+        p.copy(centre).addScaledVector(d, 1.0 + size * 0.7);
+      }
       // billowing out past the edge, toward the camera a little, back from the other
       p.addScaledVector(out, u * pf.rise * (0.4 + 0.9 * fire));
       p.addScaledVector(view, u * 0.15);
-      p.addScaledVector(axis, -u * 0.1);
-      const size = pf.size * (0.5 + 1.8 * Math.sqrt(u)) * (0.45 + 0.85 * fire) * on;
+      if (!(meet > 0.05 && mid)) p.addScaledVector(axis, -u * 0.1);
       q.setFromAxisAngle(d, pf.ring + u);
       s.set(size, size * 0.85, size);
       m.compose(p, q, s);

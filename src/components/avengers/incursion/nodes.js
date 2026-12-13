@@ -29,7 +29,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Discard, Fn, If, PI, asin, atan, clamp, dot, equirectUV, exp, float, length, max, min, mix, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, mx_worley_noise_vec2, normalize, positionLocal, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, PI, cameraPosition, normalWorld, positionWorld, asin, atan, clamp, dot, equirectUV, exp, float, length, max, min, mix, mx_fractal_noise_float, mx_fractal_noise_vec3, mx_noise_float, mx_worley_noise_vec2, normalize, positionLocal, pow, select, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 
 export const CLOUDS_UP = 0.012; // the cloud shell over the ground
 export const AIR = 1.065; // the top of the air
@@ -69,6 +69,7 @@ export function earthUniforms(blank, flat) {
     uSeed: uniform(0),
     uMood: uniform(0), // 0 the film's cold, 1 the comics' crimson
     uFire: uniform(0), // how much of the near face burns
+    uRing: uniform(0), // how hard the two are pressed together: the contact ring's heat
     uTint: uniform(new THREE.Color(1, 1, 1)), // the comics' sky on the far Earth's disc, at the mood
   };
 }
@@ -100,8 +101,15 @@ function shaped(u, n, r, { squash = true, plates = false } = {}) {
     const cell = mx_worley_noise_vec2(n.add(mx_fractal_noise_vec3(n.mul(2.4).add(u.uSeed), 3).mul(0.16)).mul(4.2).add(u.uSeed));
     const rift = smoothstep(0.1, 0.0, cell.y.sub(cell.x));
     const lift = mx_noise_float(n.mul(2.3).add(u.uSeed.mul(1.7))).mul(0.5).add(0.5);
-    const reach = smoothstep(-0.2, 0.75, x);
-    p.addAssign(n.mul(u.uBurst.mul(reach).mul(lift.mul(0.05).sub(rift.mul(0.045)))));
+    const reach = smoothstep(-0.6, 0.6, x);
+    p.addAssign(n.mul(u.uBurst.mul(reach).mul(lift.mul(0.09).sub(rift.mul(0.06)))));
+  }
+  if (squash) {
+    // crushed toward the touch: the crust buckles in folds that grow as they press harder
+    const toPlane = u.uHalf.sub(dot(p, a));
+    const crush = smoothstep(0.45, 0.0, toPlane).mul(u.uRing);
+    const fold = mx_fractal_noise_float(n.mul(7).add(u.uSeed), 3);
+    p.addAssign(n.mul(fold.mul(0.035).sub(0.02).mul(crush).mul(r)));
   }
   const excess = float(0).toVar();
   if (squash) {
@@ -109,9 +117,9 @@ function shaped(u, n, r, { squash = true, plates = false } = {}) {
     p.subAssign(a.mul(excess));
     // what was pushed back goes out round the contact: the ridge
     const side = p.sub(a.mul(dot(p, a)));
-    p.addAssign(normalize(side.add(vec3(1e-5, 0, 0))).mul(excess.mul(0.42)));
+    p.addAssign(normalize(side.add(vec3(1e-5, 0, 0))).mul(excess.mul(0.85)));
   }
-  return { p, excess };
+  return { p, excess, plane: u.uHalf.sub(dot(p, a)) };
 }
 
 // the fractures: a cell pattern's edges, the cells warped so no two are
@@ -129,11 +137,13 @@ export function globeMaterial(u) {
   const material = new MeshBasicNodeMaterial();
   const vN = varying(vec3(0), 'vN');
   const vX = varying(float(0), 'vSquash');
+  const vD = varying(float(1), 'vPlane');
   material.positionNode = Fn(() => {
     const n = normalize(positionLocal).toVar();
     vN.assign(n);
     const s = shaped(u, n, 1, { plates: true });
     vX.assign(s.excess);
+    vD.assign(s.plane);
     return s.p;
   })();
   material.colorNode = Fn(() => {
@@ -161,9 +171,11 @@ export function globeMaterial(u) {
     // the sun on the sea
     const V = normalize(u.uCam.sub(N)).toVar();
     const H = normalize(u.uSun.add(V));
-    const nh = max(dot(N, H), 0);
-    const glint = pow(nh, 900).mul(1.4).add(pow(nh, 60).mul(0.05));
-    col.addAssign(vec3(1, 0.9, 0.72).mul(glint).mul(water).mul(smoothstep(-0.02, 0.15, sunUp)).mul(shade.mul(0.8).oneMinus()));
+    // (a lobe on the water alone, roughened by the swell and broken by cloud and coast, not a lamp)
+    const swell = mx_noise_float(N.mul(260)).mul(0.004);
+    const nh = max(dot(N, H).add(swell), 0);
+    const glint = pow(nh, 700).mul(0.16).add(pow(nh, 60).mul(0.02));
+    col.addAssign(vec3(1, 0.9, 0.75).mul(glint).mul(smoothstep(0.6, 1, water)).mul(smoothstep(-0.02, 0.15, sunUp)).mul(shade.oneMinus()));
 
     // the lights at night, going out from the near face back as the dark spreads, flickering at its edge
     const night = smoothstep(0.06, -0.2, sunUp).toVar();
@@ -174,6 +186,16 @@ export function globeMaterial(u) {
     col.addAssign(lights.mul(lights).mul(vec3(1.6, 1.15, 0.7)).mul(2.6).mul(night).mul(u.uHasNight).mul(shade.mul(0.6).oneMinus()).mul(out.oneMinus()));
     // and the night side navy, the land still faintly there (the film's dark Earth with its cities)
     col.addAssign(day.mul(vec3(0.05, 0.075, 0.14)).add(vec3(0.004, 0.008, 0.02)).mul(night));
+    // the fire on the night side: points and fronts of light spreading out from the touch, under the cloud
+    const fireFront = u.uFire.mul(0.9).oneMinus();
+    const fireReach = smoothstep(fireFront, fireFront.add(0.35), x).mul(smoothstep(0, 0.02, u.uFire)).toVar();
+    const spread = mx_fractal_noise_float(N.mul(11).add(u.uSeed.mul(0.3)), 4).mul(0.5).add(0.5).toVar();
+    // fronts as lines of fire advancing, the ground behind them charred, not filled patches
+    const fronts = smoothstep(0.62, 0.66, spread).mul(smoothstep(0.71, 0.66, spread));
+    col.mulAssign(smoothstep(0.66, 0.8, spread).mul(fireReach).mul(0.6).oneMinus());
+    // (the points gather where the fronts are, not everywhere)
+    const spots = smoothstep(0.13, 0.0, mx_worley_noise_vec2(N.mul(30).add(u.uSeed)).x).mul(smoothstep(0.5, 0.66, spread));
+    col.addAssign(meltOf(fireReach.mul(0.7)).mul(max(spots.mul(0.6), fronts)).mul(fireReach).mul(shade.mul(0.65).oneMinus()).mul(1.2));
     // the comics' sky on the far Earth's disc as they close
     col.assign(mix(col, col.mul(u.uTint).add(u.uTint.mul(0.012)), u.uMood));
 
@@ -182,7 +204,7 @@ export function globeMaterial(u) {
     col.mulAssign(near.mul(max(u.uMolten, u.uFire.mul(0.6))).mul(0.75).oneMinus());
 
     // the fractures, out from the touch as the crust gives, molten in them
-    const front = u.uCrack.mul(1.05).oneMinus();
+    const front = max(u.uCrack.mul(1.05), u.uBurst.mul(1.7)).oneMinus();
     const reach = smoothstep(front.sub(0.04), front.add(0.3), x).mul(smoothstep(0, 0.03, u.uCrack)).toVar();
     const heat = reach.mul(smoothstep(front, 1, x).mul(0.7).add(0.3)).toVar();
     const lines = fractures(N, u.uSeed, smoothstep(0.5, 0.9, heat)).toVar();
@@ -192,19 +214,26 @@ export function globeMaterial(u) {
 
     // where the crust is pushed flat against the other, and the ridge round it: all melt
     const squash = smoothstep(0.0, 0.02, vX);
-    col.assign(mix(col, meltOf(float(1)).mul(1.4), squash));
-    col.addAssign(meltOf(near).mul(near.mul(near)).mul(u.uMolten).mul(0.9));
+    col.assign(mix(col, meltOf(float(1)).mul(2.2), squash));
+    // the heat out from the contact ring: white at the ring, falling off over the surface, the seas
+    // nearest flashing to steam, fractures out from it thinning as they go
+    const ring = exp(max(vD, 0).mul(-7)).mul(u.uRing).toVar();
+    col.assign(mix(col, vec3(0.85, 0.8, 0.78), water.mul(smoothstep(0.25, 0.6, ring)).mul(0.6)));
+    const rays = fractures(N.mul(1.3), u.uSeed.add(3.1), ring);
+    col.addAssign(meltOf(ring).mul(rays).mul(smoothstep(0.08, 0.5, ring)).mul(2));
+    col.addAssign(meltOf(ring).mul(ring.mul(ring)).mul(2.4));
+    col.addAssign(meltOf(near).mul(near.mul(near)).mul(u.uMolten).mul(0.6));
 
     // the break-up: the rifts between the plates open on fire, the whole near side glowing
     const cell = mx_worley_noise_vec2(N.add(mx_fractal_noise_vec3(N.mul(2.4).add(u.uSeed), 3).mul(0.16)).mul(4.2).add(u.uSeed));
     const rift = smoothstep(0.1, 0.0, cell.y.sub(cell.x));
-    const burstReach = smoothstep(-0.2, 0.75, x);
+    const burstReach = smoothstep(-0.6, 0.6, x);
     col.addAssign(meltOf(burstReach).mul(rift).mul(u.uBurst).mul(burstReach).mul(2.2));
     col.addAssign(vec3(1.0, 0.3, 0.05).mul(u.uBurst).mul(burstReach.mul(burstReach)).mul(0.3));
 
     // the air seen against the ground: thicker at the rim, lit by day
     const rim = pow(max(dot(N, V), 0).oneMinus(), 3);
-    col.assign(mix(col, u.uAirTint.mul(0.9).mul(smoothstep(-0.25, 0.35, sunUp)), rim.mul(0.55)));
+    col.assign(mix(col, u.uAirTint.mul(0.9).mul(smoothstep(0.0, 0.4, sunUp)), rim.mul(0.55).mul(smoothstep(-0.15, 0.2, sunUp))));
     return vec4(col, 1);
   })();
   return material;
@@ -244,7 +273,7 @@ export function cloudMaterial(u) {
     k.mulAssign(torn.oneMinus());
     k.mulAssign(smoothstep(0.0, 0.01, vX).oneMinus());
     // lit from under by the melt near the touch, and by the burst
-    const under = smoothstep(0.35, 1, x).mul(max(max(u.uMolten, u.uBurst), u.uFire.mul(0.5)));
+    const under = smoothstep(0.75, 1, x).mul(max(u.uRing, u.uBurst));
     col.addAssign(vec3(1.3, 0.42, 0.08).mul(under).mul(0.8));
     const V = normalize(u.uCam.sub(N));
     k.mulAssign(mix(1, 0.7, pow(max(dot(N, V), 0).oneMinus(), 3)));
@@ -283,7 +312,7 @@ export function airMaterial(u) {
     const dayK = smoothstep(-0.28, 0.2, up).toVar();
     const dusk = smoothstep(-0.3, 0, up).mul(smoothstep(0.3, 0, up));
     const tint = mix(u.uAirTint, u.uTint.mul(vec3(0.9, 0.35, 0.6)), u.uMood.mul(0.7));
-    const col = mix(tint, vec3(1, 0.5, 0.25), dusk.mul(0.75)).mul(thick).mul(dayK.mul(1.1).add(dusk.mul(0.4)).add(0.04)).toVar();
+    const col = mix(tint, vec3(1, 0.5, 0.25), dusk.mul(0.75)).mul(thick).mul(dayK.mul(1.1).add(dusk.mul(0.12)).add(0.02)).toVar();
     // (where the other Earth's shadow falls, only the limb's bent light: a thin cyan line)
     col.mulAssign(sunPast(u, normalize(m)).mul(0.8).add(0.2));
     If(col.length().lessThan(0.0005), () => {
@@ -297,41 +326,61 @@ export function airMaterial(u) {
 // The stars (the universe map's Milky Way), as the inside of a sphere kept
 // round the camera, tinted by the incursion's sky; drawn as Earth's are.
 export function skyMaterial(sky) {
-  const u = { tSky: texture(sky), uIntensity: uniform(0.3), uMood: uniform(0), uMid: uniform(new THREE.Vector3(0, 0, -1)) };
+  const u = { tSky: texture(sky), uIntensity: uniform(0.3), uMood: uniform(0), uMid: uniform(new THREE.Vector3(0, 0, -1)), uHot: uniform(0) };
   const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
   material.colorNode = Fn(() => {
     const n = normalize(positionLocal).toVar();
-    // the stars fade as the sky fills: the film's sky has none, the comics' is all colour
-    const stars = u.tSky.sample(equirectUV(n)).rgb.mul(u.uIntensity).mul(u.uMood.mul(0.75).oneMinus());
+    // the stars at every mood: deep space stays deep space
+    const stars = u.tSky.sample(equirectUV(n)).rgb.mul(u.uIntensity);
     const toward = max(dot(n, u.uMid), 0).toVar();
     const cold = vec3(0.0, 0.006, 0.008).mul(pow(toward, 2).mul(0.8).add(0.35));
-    // deep, near black at the edges, the colour gathering in the light between the two
-    const crimson = vec3(0.05, 0.002, 0.018).mul(pow(toward, 3).mul(1.5).add(0.12)).add(vec3(0.07, 0.003, 0.025).mul(pow(toward, 12)));
-    return vec4(stars.add(mix(cold, crimson, u.uMood)), 1);
+    // the comics' crimson as light, not a backdrop: a haze glowing out of the wound, broken by
+    // noise so it has depth, falling to near black toward the frame's edges, maroon in its shadows
+    const cloud = mx_fractal_noise_float(n.mul(3.2), 5).mul(0.5).add(0.5).toVar();
+    const wisps = smoothstep(0.35, 0.85, cloud);
+    const near = pow(toward, 9).toVar();
+    const haze = vec3(0.12, 0.006, 0.042).mul(near).mul(wisps.mul(0.8).add(0.35)).add(vec3(0.03, 0.0, 0.012).mul(pow(toward, 3)).mul(wisps));
+    const hot = vec3(0.5, 0.12, 0.03).mul(pow(toward, 40)).mul(u.uHot);
+    return vec4(stars.add(mix(cold, haze, u.uMood)).add(hot), 1);
   })();
   return { material, u };
 }
 
-// The debris disc's dust: a flat ring in the plane between the two, its
-// light wound round by the collision. effect: a volume of light, not a thing.
+// The ejecta curtain: a thin sheet thrown out in the plane between the two
+// from the contact ring, glowing vapour hottest at the ring and cooling to
+// dark dust as it spreads, the rock in it instanced by the scene.
+// effect: a volume of light, not a thing.
 export function ringMaterial() {
-  const u = { uOn: uniform(0), uTime: uniform(0), uBurst: uniform(0) };
+  const u = { uOn: uniform(0), uTime: uniform(0), uBurst: uniform(0), uInner: uniform(0.3) };
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   material.colorNode = Fn(() => {
     const p = uv().sub(0.5).mul(2).toVar();
     const r = length(p).toVar();
+    // 0 at the ring, 1 at the sheet's edge
+    const k = clamp(r.sub(u.uInner).div(u.uInner.oneMinus()), 0, 1).toVar();
     const ang = atan(p.y, p.x);
-    // wound: the inner dust round faster than the outer
-    const swirl = ang.add(u.uTime.mul(0.25).div(max(r, 0.2)));
-    const q = vec3(p.x.mul(3).add(swirl.mul(0.4)), p.y.mul(3), r.mul(2).add(u.uTime.mul(0.02)));
-    const dust = mx_fractal_noise_float(q, 5).mul(0.5).add(0.5);
-    const lanes = smoothstep(0.5, 0.95, dust);
-    const inner = 0.34;
-    const band = smoothstep(float(inner), float(inner + 0.12), r).mul(smoothstep(1, mix(0.6, 0.85, u.uBurst), r));
-    const hot = smoothstep(0.9, inner, r);
-    const col = mix(vec3(0.5, 0.36, 0.28), meltOf(hot), hot.mul(0.8).add(u.uBurst.mul(0.2)));
-    const a = lanes.mul(band).mul(u.uOn);
-    return vec4(col.mul(a).mul(0.9), a);
+    const streak = mx_fractal_noise_float(vec3(ang.mul(9), k.mul(3).sub(u.uTime.mul(0.05)), u.uTime.mul(0.02)), 4).mul(0.5).add(0.5);
+    const rays = smoothstep(0.4, 0.95, streak);
+    const heat = exp(k.mul(-5)).toVar();
+    const col = meltOf(heat).mul(heat.mul(2.2).add(0.15));
+    const a = rays.mul(smoothstep(0.0, 0.03, k)).mul(smoothstep(1, 0.4, k)).mul(u.uOn);
+    return vec4(col.mul(a), a);
+  })();
+  return { material, u };
+}
+
+// The contact ring: where the two spheres meet, white-hot at its core,
+// through orange to deep red at its edge. effect: a volume of light.
+export function contactMaterial() {
+  const u = { uOn: uniform(0), uTime: uniform(0) };
+  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  material.colorNode = Fn(() => {
+    // across the tube as seen: 1 at its core, where it faces the camera
+    const across = max(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))), 0);
+    const flicker = mx_noise_float(vec3(uv().x.mul(60), u.uTime.mul(0.8), 0)).mul(0.25).add(0.85);
+    const core = pow(across, 3);
+    const col = mix(vec3(1.2, 0.12, 0.02), vec3(3, 1.3, 0.35), smoothstep(0.2, 0.7, core)).add(vec3(6, 5, 4).mul(pow(core, 6)));
+    return vec4(col.mul(flicker).mul(u.uOn), 1);
   })();
   return { material, u };
 }
