@@ -50,7 +50,7 @@ describe('the tuft field', () => {
     }
   });
 
-  it('asks its chunks behind everything, two at a time, nearest first, and lets go of those left behind', async () => {
+  it('asks its chunks behind everything, one at a time, nearest first, and lets go of those left behind', async () => {
     expect(TUFT_PRIORITY).toBeGreaterThan(MAP_PRIORITY);
     expect(TUFT_PRIORITY).toBeGreaterThan(MAX_DEPTH);
     const { workers, field } = make();
@@ -63,6 +63,7 @@ describe('the tuft field', () => {
     await tick();
     field.update({ x: 15, z: 15 });
     expect(workers.asked).toHaveLength(TUFT_FLYING);
+    expect(field.stats().flying).toBe(1);
     // (far off: every chunk dropped, the flying ones cancelled)
     field.update({ x: 5000, z: 5000 });
     expect(workers.cancelled.length).toBe(TUFT_FLYING);
@@ -70,23 +71,52 @@ describe('the tuft field', () => {
     for (const c of near) expect(Math.hypot(c.ix * TUFT.chunk - 5000, c.iz * TUFT.chunk - 5000)).toBeLessThan(200);
   });
 
-  it('never keeps a ground leaf waiting: the pool sends a leaf before any tuft queued ahead of it', async () => {
+  it('shows a chunk only over the finest ground, and hides it the frame that ground goes', async () => {
+    let depth = MAX_DEPTH;
+    const { workers, field } = make({ depthUnder: () => depth });
+    const rows = new Float32Array([10, 1, 5, 0, 1, 90]);
+    for (let i = 0; i < 6; i++) {
+      field.update({ x: 0, z: 5 });
+      for (const a of workers.asked.splice(0)) a.resolve({ key: a.msg.key, tufts: a.msg.chunk.ix === 0 && a.msg.chunk.iz === 0 ? rows : new Float32Array(0) });
+      await tick(8);
+    }
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([1, 0]);
+    // (a stale parent or a cover under it: none, though the eye hasn't moved)
+    depth = MAX_DEPTH - 1;
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([0, 0]);
+    depth = -1;
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([0, 0]);
+    depth = MAX_DEPTH;
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([1, 0]);
+    // (gone with its chunk the frame the eye leaves it a chunk behind)
+    field.update({ x: 400, z: 5 });
+    expect(field.stats().drawn).toEqual([0, 0]);
+  });
+
+  it('never keeps a ground leaf waiting more than one tuft job: the pool sends a leaf asked while a tuft runs next', async () => {
     const sent = [];
     const pool = createWorkerPool();
     const worker = { onmessage: null, postMessage: (msg) => sent.push(msg), terminate() {} };
     pool.define(WORKER, () => worker, { size: 1 });
-    pool.request(WORKER, { key: 'busy', priority: 0 });
+    // (a tuft job running, the one in flight, and another queued behind it)
     pool.request(WORKER, { key: 'tuft:0:0', type: 'tufts', priority: TUFT_PRIORITY });
     pool.request(WORKER, { key: 'tuft:1:0', type: 'tufts', priority: TUFT_PRIORITY });
+    expect(sent.map((m) => m.key)).toEqual(['tuft:0:0']);
+    // (the ground asks its leaves while it runs: the ship's own first, then a finer one)
     pool.request(WORKER, { key: '6:0:0', priority: MAX_DEPTH });
     pool.request(WORKER, { key: '5:0:0', priority: -2 });
-    worker.onmessage({ data: { key: 'busy' } });
+    worker.onmessage({ data: { key: 'tuft:0:0' } });
     await tick();
-    worker.onmessage({ data: { key: sent.at(-1).key } });
+    expect(sent.map((m) => m.key)).toEqual(['tuft:0:0', '5:0:0']);
+    worker.onmessage({ data: { key: '5:0:0' } });
     await tick();
-    worker.onmessage({ data: { key: sent.at(-1).key } });
+    worker.onmessage({ data: { key: '6:0:0' } });
     await tick();
-    expect(sent.map((m) => m.key)).toEqual(['busy', '5:0:0', '6:0:0', 'tuft:0:0']);
+    expect(sent.map((m) => m.key)).toEqual(['tuft:0:0', '5:0:0', '6:0:0', 'tuft:1:0']);
   });
 
   it('draws a tuft at its level, scaled in before its appear, never past it; takes shadows, casts none', async () => {
@@ -98,9 +128,12 @@ describe('the tuft field', () => {
       70, 3, 5, 0.5, 1, 74,
       80, 3, 5, 0, 1, 60,
     ]);
-    field.update({ x: 0, z: 5 });
-    for (const a of workers.asked.splice(0)) a.resolve({ key: a.msg.key, tufts: a.msg.chunk.ix === 0 && a.msg.chunk.iz === 0 ? rows : new Float32Array(0) });
-    await tick(8);
+    // (asked one at a time: answered till the eye's own chunk is in)
+    for (let i = 0; i < 6; i++) {
+      field.update({ x: 0, z: 5 });
+      for (const a of workers.asked.splice(0)) a.resolve({ key: a.msg.key, tufts: a.msg.chunk.ix === 0 && a.msg.chunk.iz === 0 ? rows : new Float32Array(0) });
+      await tick(8);
+    }
     field.update({ x: 0, z: 5 });
     const meshes = root.children[0].children;
     expect(meshes).toHaveLength(2);

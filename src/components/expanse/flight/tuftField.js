@@ -3,39 +3,44 @@
 // a tuft a 3 m cell within 60 m on Mid and a touch screen and 90 m on High
 // and Ultra, thinning toward the edge, none on Low. Made a 30 m chunk at a
 // time by the terrain worker under groundCore's WORKER, asked behind every
-// leaf, cover and map raster (TUFT_PRIORITY, two at a time), so a tuft never
-// keeps the ground waiting; a chunk the eye leaves is dropped, its ask
-// cancelled. Drawn in two instanced levels: the full model within
+// leaf, cover and map raster (TUFT_PRIORITY), one at a time: the pool never
+// stops a job it has started, so a leaf asked waits one short tuft job at
+// most, whatever else is queued. A chunk the eye leaves a chunk behind is
+// dropped, its ask cancelled, its tufts gone the same frame. A chunk is
+// shown only over the finest ground (`depthUnder` MAX_DEPTH at its corners):
+// never on a stale parent or one of the stream's covers, which stand off it. Drawn in two instanced levels: the full model within
 // TUFT.full, its LOD1 beyond, each tuft scaled in over the last metres
 // before its own `appear` (none blinks into place). They take the ground's
 // shadows and cast none, and are no solids: nothing stands on them.
 //
 // Under the ground's root, in world metres, as the kit's clutter is.
 //
-//   createTuftField(root, { workers, spec, tier, touch, n, kitOf }) → {
+//   createTuftField(root, { workers, spec, tier, touch, n, kitOf, depthUnder }) → {
 //     update(ship), stats() → { chunks, flying, waiting (chunks wanted and not yet in), drawn: [full, lod1], tris },
 //     dispose() }
 //   kitOf(pack) → the kit ./kitClutter.js loaded (null: none, no tufts)
+//   depthUnder(x, z) → the drawn leaf's depth there (./groundCore.js's)
 
 import * as THREE from 'three';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 import { TUFT, fadeOf, tuftBase, tuftRadius } from '../../../lib/land/flight/tufts';
 import { WORKER } from './groundCore';
+import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 
 // behind the ground's leaves (their depth, 0…6), its covers and the map's rasters (20)
 export const TUFT_PRIORITY = 30;
-export const TUFT_FLYING = 2;
+export const TUFT_FLYING = 1;
 const MOVE = 0.5; // metres the eye moves before the tufts are written again
 const CAP = 512; // a level's instances to start (it grows by half again)
 
 const keyOf = (ix, iz) => `tuft:${ix}:${iz}`;
 
-export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null } = {}) {
+export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null, depthUnder = () => MAX_DEPTH } = {}) {
   const radius = tuftRadius(tier, touch);
   const base = tuftBase(spec, tier, touch);
   const row = base > 0 ? clutterKitOf(spec)?.debris : null;
   const kit = row ? kitOf(row.kit) : null;
-  const chunks = new Map(); // key → { ix, iz, rows: Float32Array | null }
+  const chunks = new Map(); // key → { ix, iz, rows: Float32Array | null, fine: on the finest ground }
   const flying = new Set();
   const levels = [null, null]; // [{ parts, meshes, tris }], once the model is in
   const last = { x: Infinity, z: Infinity };
@@ -119,8 +124,20 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
     for (const c of want) {
       if (flying.size >= TUFT_FLYING) break;
       const key = keyOf(c.ix, c.iz);
-      chunks.set(key, { ix: c.ix, iz: c.iz, rows: null });
+      chunks.set(key, { ix: c.ix, iz: c.iz, rows: null, fine: false });
       ask(c, key);
+    }
+  }
+
+  // (a chunk over the finest ground at its four corners, a hair inside: its tufts stand on that leaf)
+  const C = TUFT.chunk;
+  function fineness() {
+    for (const c of chunks.values()) {
+      if (!c.rows) continue;
+      const x0 = c.ix * C + 0.01, z0 = c.iz * C + 0.01, x1 = x0 + C - 0.02, z1 = z0 + C - 0.02;
+      const fine = depthUnder(x0, z0) === MAX_DEPTH && depthUnder(x1, z0) === MAX_DEPTH && depthUnder(x0, z1) === MAX_DEPTH && depthUnder(x1, z1) === MAX_DEPTH;
+      if (fine !== c.fine) dirty = true;
+      c.fine = fine;
     }
   }
 
@@ -145,7 +162,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
     const list = [[], []];
     for (const c of chunks.values()) {
       const r = c.rows;
-      if (!r) continue;
+      if (!r || !c.fine) continue;
       for (let i = 0; i < r.length; i += 6) {
         const d = Math.hypot(r[i] - x, r[i + 2] - z);
         const f = fadeOf(d, r[i + 5]);
@@ -183,6 +200,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
     update(ship) {
       if (gone || !kit || !ship) return;
       stream(ship.x, ship.z);
+      fineness();
       if (!dirty && Math.hypot(ship.x - last.x, ship.z - last.z) < MOVE) return;
       last.x = ship.x;
       last.z = ship.z;

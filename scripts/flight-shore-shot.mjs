@@ -10,6 +10,7 @@
 //                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought;
 //                             low over the spot, looking ahead along the ground: what grows on it; the nearest
 //                             plant of the ground cover, close by the ship's side; eye: there, out of the cockpit at a walker's 1.7 m)
+//   CRUISE=<m/s> …           (the frames timed flown east, 4 m over the ground, at that speed: the cost of streaming)
 //   POSE=x,z,ground …         (the plant and eye views' place, fixed: the same before and after)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
@@ -164,11 +165,19 @@ for (const arg of process.argv.slice(2)) {
       if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
-      const frame = await page.evaluate((n) => new Promise((done) => {
+      const frame = await page.evaluate(([n, cruise]) => new Promise((done) => {
         const gaps = [];
         let last = 0;
         const tick = (t) => {
           if (last) gaps.push(t - last);
+          // (CRUISE: flown east 4 m over the ground at that speed through the frames timed, the ground and tufts streaming)
+          if (cruise && last) {
+            const f = window.__FLIGHT__, s = f.ship;
+            const x = s.x + (cruise * (t - last)) / 1000;
+            f.ship = { ...s, x, yaw: -Math.PI / 2, pitch: -0.05, speed: cruise };
+            const g = f.groundUnder();
+            if (Number.isFinite(g)) f.ship = { ...f.ship, y: g + 4 };
+          }
           last = t;
           if (gaps.length < n) return requestAnimationFrame(tick);
           const i = window.__RUNTIME__?.gfx?.renderer?.info?.render;
@@ -177,7 +186,7 @@ for (const arg of process.argv.slice(2)) {
           done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[Math.floor(n / 2)]), p95: Math.round(gaps[Math.min(n - 1, Math.floor(n * 0.95))]), worst: Math.round(gaps[n - 1]), tufts: window.__FLIGHT__.stats().tufts ?? null });
         };
         requestAnimationFrame(tick);
-      }), frames);
+      }), [frames, Number(process.env.CRUISE ?? 0)]);
       if (plan.cockpit) await page.keyboard.press('v');
       console.log(file, JSON.stringify(plan), JSON.stringify(frame));
     }

@@ -432,7 +432,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
-  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf });
+  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z) });
   return {
     root: sink.root,
     materials: sink.materials,
