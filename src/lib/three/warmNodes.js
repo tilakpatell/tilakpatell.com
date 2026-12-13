@@ -13,6 +13,12 @@
 // Hogwarts warm the same way, each from its world's `prepare`, behind the
 // page's veil.
 //
+// warmFirst({ ready, renderer, draw, roots, reveal, guard, quiet, wait, frame, now, between })
+//   → prepare(onProgress, { alive }) → Promise<{ draws, most, settled }>: a world's `prepare`, the Road's
+//   shape for any world (the design's lane C, 2026-12-13): waits for `ready` (a promise, or a function that
+//   makes one: the models in, a first compile), then warms until quiet, so the first frame shown builds no
+//   shader. `renderer` and `roots` may be functions, read once ready. The bar hears (0, 'load') and then
+//   (share, 'shaders'), 0 to 1. A `ready` that fails is warmed after all (what did arrive is drawn).
 // warmOnce({ renderer, draw, roots, reveal, guard }) → the draws held back or still linking (0 with no guard)
 // warmUntilQuiet({ renderer, draw, roots, reveal, guard, quiet, wait, frame, now, alive, between, onLeft })
 //   → { draws, most, settled }: how many warm draws, the most left at once, whether it went quiet in time
@@ -72,4 +78,26 @@ export async function warmUntilQuiet({ renderer, draw, roots = [], reveal = true
     await frame();
   }
   return { draws, most, settled: calm >= quiet };
+}
+
+const late = (v) => (typeof v === 'function' ? v() : v);
+
+export function warmFirst({ ready = null, renderer, draw, roots = [], ...rest } = {}) {
+  return async (onProgress = null, { alive = yes } = {}) => {
+    onProgress?.(0, 'load');
+    if (ready) await Promise.resolve(late(ready)).catch(() => {});
+    if (!alive()) return { draws: 0, most: 0, settled: false };
+    const r = late(renderer);
+    const out = await warmUntilQuiet({
+      ...rest,
+      ...(rest.guard === undefined ? { guard: guardOf(r) } : {}),
+      renderer: r,
+      draw,
+      roots: late(roots) ?? [],
+      alive,
+      onLeft: (left, most) => onProgress?.(most > 0 ? 1 - left / most : 1, 'shaders'),
+    });
+    if (out.settled) onProgress?.(1, 'shaders');
+    return out;
+  };
 }

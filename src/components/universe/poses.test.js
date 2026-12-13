@@ -19,7 +19,7 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 describe('the fixed poses', () => {
   it('knows every pose the spec names', () => {
-    expect(POSE_NAMES).toEqual(['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim', 'in-nebula', 'veil-side']);
+    expect(POSE_NAMES).toEqual(['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim', 'in-nebula', 'veil-side', 'belt-sun']);
     for (const name of POSE_NAMES) expect(poseFor(name)).toBeTruthy();
     expect(poseFor('nowhere')).toBeNull();
   });
@@ -68,6 +68,14 @@ describe('the fixed poses', () => {
     expect(dot(toMaw, view)).toBeGreaterThan(Math.cos(0.5));
   });
 
+  it('puts the sun behind the ship at belt-sun too, out in the belt and low over it', () => {
+    const p = poseFor('belt-sun');
+    expect(dot(norm(sub(p.at, p.eye)), norm(sub(SUN.at, p.eye)))).toBeGreaterThan(0.97);
+    const out = Math.hypot(p.at[0] - SUN.at[0], p.at[2] - SUN.at[2]);
+    expect(out).toBeGreaterThan(BELT.inner);
+    expect(out).toBeLessThan(BELT.outer);
+    expect(Math.abs(p.at[1])).toBeLessThan(BELT.height * 2);
+  });
   it('puts the sun behind the ship at falcon-sun, the eye a few lengths off', () => {
     const p = poseFor('falcon-sun');
     expect(p.look).toEqual(p.at);

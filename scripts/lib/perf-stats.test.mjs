@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DROP_MS, F, frameStdev, late, mdRow, median, playOf, summarise, worstShare } from './perf-stats.mjs';
+import { DROP_MS, F, frameStdev, joinTakes, late, mdRow, median, playOf, summarise, worstShare } from './perf-stats.mjs';
 
 describe('the spread of frame-to-frame times', () => {
   it('is 0 for an even pace', () => {
@@ -175,5 +175,34 @@ describe('a markdown row for the evidence table', () => {
 
   it('marks a journey with no play as stopped', () => {
     expect(mdRow('avengers', { route: '/avengers', machine: 'x', drawnOn: null, quality: '', readyS: null, late: null, play: null, failed: 'timeout' })).toBe('| /avengers | x | - | - | - | stopped: timeout | | | | | | | |');
+  });
+});
+
+describe('takes from a journey’s documents, joined', () => {
+  const frame = (t, links = 0) => {
+    const f = Array(16).fill(0);
+    f[F.t] = t;
+    f[F.links] = links;
+    return f;
+  };
+  it('puts the second document’s frames on the first’s clock, in order', () => {
+    const a = { origin: 1000, frames: [frame(10), frame(20, 2)], loaf: [{ t: 15, ms: 60 }], kinds: ['webgl2'], heap: 1, stacks: [['a', 5]] };
+    const b = { origin: 6000, frames: [frame(10, 3)], loaf: [{ t: 12, ms: 80 }], kinds: ['webgl2', 'webgpu'], heap: 2, stacks: [['a', 1], ['b', 9]] };
+    const j = joinTakes([a, b]);
+    expect(j.origin).toBe(1000);
+    expect(j.frames.map((f) => f[F.t])).toEqual([10, 20, 5010]);
+    expect(j.frames.map((f) => f[F.links])).toEqual([0, 2, 3]);
+    expect(j.loaf.map((l) => l.t)).toEqual([15, 5012]);
+    expect(j.kinds).toEqual(['webgl2', 'webgpu']);
+    expect(j.heap).toBe(2);
+    expect(j.stacks).toEqual([['b', 9], ['a', 6]]);
+    // (the takes themselves untouched)
+    expect(b.frames[0][F.t]).toBe(10);
+  });
+  it('is the one take, or null, when there is nothing to join', () => {
+    const a = { origin: 1, frames: [] };
+    expect(joinTakes([a])).toBe(a);
+    expect(joinTakes([null, a])).toBe(a);
+    expect(joinTakes([])).toBeNull();
   });
 });
