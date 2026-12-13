@@ -7081,6 +7081,137 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   },
+  "home-experience/radio": {
+    "source": "https://polyhaven.com/a/vintage_radio_transceiver",
+    "id": "vintage_radio_transceiver",
+    "name": "Poly Haven’s vintage_radio_transceiver, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Mateusz Sadek"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "the receiver in the radar alcove"
+  },
+  "home-experience/binder": {
+    "source": "https://polyhaven.com/a/binder_notebook",
+    "id": "binder_notebook",
+    "name": "Poly Haven’s binder_notebook, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "DaDrood"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "a binder of radar documents"
+  },
+  "home-experience/desk": {
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "id": "metal_office_desk",
+    "name": "Poly Haven’s metal_office_desk, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "the analyst’s desk"
+  },
+  "home-experience/medbox": {
+    "source": "https://polyhaven.com/a/medical_box",
+    "id": "medical_box",
+    "name": "Poly Haven’s medical_box, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "a medical device’s case"
+  },
+  "home-experience/ecg": {
+    "source": "https://sketchfab.com/3d-models/ecg-monitor-47e72cd57f45414aa82e41342b299b5b",
+    "id": "47e72cd57f45414aa82e41342b299b5b",
+    "name": "ECG Monitor, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "demagdev"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the patient monitor under review"
+  },
+  "home-experience/spectrometer": {
+    "source": "https://sketchfab.com/3d-models/an-optical-spectrometer-1cb673f9f1044907a6261e4bb8a63464",
+    "id": "1cb673f9f1044907a6261e4bb8a63464",
+    "name": "An optical spectrometer, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Virtual Museums of Małopolska"
+    ],
+    "license": "CC0 1.0 (public domain), http://creativecommons.org/publicdomain/zero/1.0/",
+    "as": "the spectrometer on the optical bench"
+  },
+  "home-experience/scope": {
+    "source": "https://sketchfab.com/3d-models/oscilloscope-u1602b-ad4ed966c87e43c0b2358577d2ba9f73",
+    "id": "ad4ed966c87e43c0b2358577d2ba9f73",
+    "name": "Oscilloscope U1602B, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Tatyana Volkova"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the oscilloscope on the optical bench"
+  },
+  "home-experience/microscope": {
+    "source": "https://polyhaven.com/a/industrial_microscope",
+    "id": "industrial_microscope",
+    "name": "Poly Haven’s industrial_microscope, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Lukas Walzer"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "the inspection microscope"
+  },
+  "home-experience/headphones": {
+    "source": "https://sketchfab.com/3d-models/headphones-free-model-by-oscar-creative-db92168ca39541939d0110e64a37f92e",
+    "id": "db92168ca39541939d0110e64a37f92e",
+    "name": "Headphones Free Model by Oscar Creative, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "OSCAR CREATIVO"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the headphones on the listening stand"
+  },
+  "home-experience/boombox": {
+    "source": "https://polyhaven.com/a/boombox",
+    "id": "boombox",
+    "name": "Poly Haven’s boombox, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Thomas Paul Mouilleron"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "the speaker under test"
+  },
+  "home-experience/engine": {
+    "source": "https://sketchfab.com/3d-models/turbo-schaft-engine-ivchenko-al-20-8a417cb6d9244451921e973fa469b43f",
+    "id": "8a417cb6d9244451921e973fa469b43f",
+    "name": "Turbo schaft engine Ivchenko AL-20, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "3dhdscan"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the turbine engine on its stand"
+  },
+  "home-experience/instrument": {
+    "source": "https://polyhaven.com/a/vintage_spacecraft_instrument",
+    "id": "vintage_spacecraft_instrument",
+    "name": "Poly Haven’s vintage_spacecraft_instrument, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Michał Wiśniewski"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "a flight instrument in the instrument room"
+  },
+  "home-experience/toolchest": {
+    "source": "https://polyhaven.com/a/metal_tool_chest",
+    "id": "metal_tool_chest",
+    "name": "Poly Haven’s metal_tool_chest, at 1K, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
+    "authors": [
+      "Yann Kervran",
+      "John Hutcheson"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
+    "as": "the tool chest in the instrument room"
+  },
   "quaternius/peoples/biped": {
     "source": "https://quaternius.com/packs/ultimatespacekit.html",
     "id": "Enemy_Large",

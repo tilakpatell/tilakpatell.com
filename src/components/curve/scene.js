@@ -458,7 +458,8 @@ export function create(canvas, ctx) {
     press(key, on) {
       held.set(key, on);
     },
-    where: () => ({ ...state.ship, near: state.near?.id ?? null, portal: state.portal ? { ...state.portal } : null }),
+    // (with the way its nose points and the Gazorpians on it, for the console's chart: CurveChart.jsx)
+    where: () => ({ ...state.ship, near: state.near?.id ?? null, portal: state.portal ? { ...state.portal } : null, nose: noseOf(state.ship), hunt: hunt.state.ships.map((s) => s.at) }),
   };
   if (import.meta.env?.DEV) {
     window.__CURVE__ = {
