@@ -59,6 +59,8 @@
 .resume-entry[data-dim] { --text: var(--muted); --text-body: var(--muted); color: var(--muted); }
 .resume-entry[data-lit]::before { content: ''; position: absolute; left: -0.9rem; top: 0.15rem; bottom: 0.15rem; width: 3px; border-radius: 2px; background: var(--accent); }
 .resume-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+/* on a phone a company and its place, a role and its dates, stack instead of wrapping ragged */
+@media (max-width: 479px) { .resume-row { flex-direction: column; } }
 .resume-row strong,
 .resume-title { font-weight: 700; color: var(--text); }
 .resume-title:hover { text-decoration: underline; text-underline-offset: 3px; }
