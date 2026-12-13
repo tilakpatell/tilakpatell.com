@@ -3,7 +3,7 @@
 // moon's workings struck, and the spot both the grades' and the map's steps start from. Out of the check
 // itself to keep it under the size a file may be; every helper they use is the check's own, handed in.
 //
-// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page), loneRock(), loneScan() }
+// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page), loneRock(), loneScan(), ringDust(page, { before }) }
 
 import { join } from 'node:path';
 
@@ -534,6 +534,97 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
   };
 
   // a spot whose nearest graded fields in the scan's reach take in a rich one and a lean one
+  // the band's dust in the ring's volume (cargo/rigs.js's ringFrame and inRing, cargo/draw.js's dust): the ship
+  // in the ring of the nearest mined-out moon, every lit mote inside it; then over it, out of the ring's dust
+  // reach but still in the band, none; the draws and triangles at both. On main (--before) the same two poses,
+  // laid by hand from the moon's spin (no ringFrame there), for the draws and triangles before.
+  const ringDust = async (page, { before = false } = {}) => {
+    const pose = async (over) =>
+      debug(
+        page,
+        async ({ over }) => {
+          const d = window.__universeDebug;
+          const { moonAt, workingsOf } = await import('/src/components/expanse/shared/gen.js');
+          const { spinAngle, spinOf, spinQuat } = await import('/src/lib/space/spin.js');
+          const h = d.market().hold('rv', d.state.core.hold);
+          for (const g of h.goods()) h.remove(g.id, g.n);
+          let best = null;
+          for (const sec of d.expanse.sectors().values())
+            for (const sys of sec.systems ?? [])
+              for (const p of sys.planets ?? [])
+                for (const m of p.moonList ?? []) {
+                  if (!m.mined) continue;
+                  if (!best || m.radius > best.m.radius) best = { m, p }; // (the largest loaded: its ring wider than the dust's reach)
+                }
+          if (!best) return null;
+          const { m, p } = best;
+          // (the ring's frame, as the scene turns it: the axis and one way in its plane, by the moon's spin)
+          const t = d.state.spaceT + 0.2; // (where it will be as the teleport is drawn: the moon goes on round its planet, so it's looked at at once)
+          const spin = spinOf(m.id, { kind: 'moon' });
+          const q = spinQuat(spin, spinAngle(spin, t), [0, 1, 0]);
+          const turn = (v) => {
+            const [x, y, z, w] = q;
+            const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+            return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+          };
+          const w = workingsOf(m);
+          const n0 = w.ring.axis;
+          const c = Math.abs(n0[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+          const raw = [c[1] * n0[2] - c[2] * n0[1], c[2] * n0[0] - c[0] * n0[2], c[0] * n0[1] - c[1] * n0[0]];
+          const l = Math.hypot(...raw);
+          const u = turn(raw.map((v) => v / l));
+          const n = turn(n0);
+          const at = moonAt(m, p, t);
+          window.__ringPose = { t, at, reach: Math.min(56, Math.max(6, m.radius * 1.2)) / 2 };
+          const rho = ((w.ring.inner + w.ring.outer) / 2) * m.radius;
+          // (over the ring: past its thickness and the dust's reach of it, cargo/draw.js's box, by 10; in the band still)
+          const reach = Math.min(56, Math.max(6, m.radius * 1.2)) / 2;
+          const up = over ? Math.min(Math.sqrt((2.1 * m.radius) ** 2 - rho * rho), 0.054 * m.radius + reach + 10) : 0;
+          const ship = [0, 1, 2].map((k) => at[k] + u[k] * rho + n[k] * up);
+          // (in it, looking round it, a little out and down across it, the dust's thin sheet against the dark; over it, down and in toward the moon)
+          const along = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+          const raw2 = [0, 1, 2].map((k) => (over ? along[k] * 0.8 - u[k] * 0.6 - n[k] * 0.5 : along[k] * 0.85 + u[k] * 0.2 - n[k] * 0.5));
+          const ll = Math.hypot(...raw2);
+          const look = raw2.map((v) => v / ll);
+          d.teleport(ship[0], ship[1], ship[2], Math.atan2(-look[0], -look[2]), Math.asin(look[1]));
+          return { id: m.id, r: Math.round(m.radius), up: Math.round(up) };
+        },
+        { over },
+      );
+    const shot = async (name) => {
+      const f = await frames(page);
+      await page.screenshot({ path: join(OUT, `ring-${name}${before ? '-before' : ''}.jpg`), type: 'jpeg', quality: 82 });
+      return f;
+    };
+    const look = () =>
+      debug(page, async () => {
+        const d = window.__universeDebug;
+        const { inRing, ringCoords } = await import('/src/components/universe/cargo/rigs.js');
+        const s = d.state.ship;
+        const dust = d.cargo.debug.dust?.() ?? null;
+        const ring = dust?.ring;
+        return { band: d.thingPlay.band()?.id ?? null, shown: dust?.shown ?? null, lit: dust?.lit.length ?? null, out: ring ? dust.lit.filter((p) => !inRing(ring, p, 1e-3)).length : null, ship: ring ? inRing(ring, [s.x, s.y, s.z], window.__ringPose.reach) : null, reach: +window.__ringPose.reach.toFixed(1), at: ring ? Object.fromEntries(Object.entries(ringCoords(ring, [s.x, s.y, s.z])).map(([k, v]) => [k, +v.toFixed(1)])) : null, onScreen: dust ? dust.lit.map((p) => new d.THREE.Vector3(...p).applyMatrix4(d.scene.getObjectByName('cargo-dust').matrixWorld).project(d.camera)).filter((v) => v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1).length : null, dt: +(d.state.spaceT - window.__ringPose.t).toFixed(2), moved: +Math.hypot(...ring.centre.map((v, k) => v - window.__ringPose.at[k])).toFixed(1), ringIs: ring && { inner: +ring.inner.toFixed(1), outer: +ring.outer.toFixed(1), half: +ring.half.toFixed(2) } };
+      });
+    const moon = await pose(false);
+    if (!moon) {
+      console.log('skip no mined-out moon loaded round the ship');
+      return;
+    }
+    await page.waitForTimeout(250);
+    const seenIn = before ? null : await look();
+    const inside = await shot('in');
+    const high = await pose(true);
+    await page.waitForTimeout(250);
+    const seenOver = before ? null : await look();
+    const over = await shot('over');
+    numbers[before ? 'ringBefore' : 'ring'] = { moon, up: high.up, inside, over, seenIn, seenOver };
+    if (before) return console.log(`ok   on main, in ${moon.id}'s ring: ${inside.calls} draws, ${inside.triangles} triangles; over it: ${over.calls}, ${over.triangles}`);
+        if (seenIn.band && seenIn.ship && seenIn.shown && seenIn.lit > 50 && seenIn.out === 0) pass(`in ${moon.id}'s ring (radius ${moon.r}; the ship ${Math.abs(seenIn.at.h)} off its middle, ${seenIn.dt} s on, as the moon moved ${seenIn.moved}; the dust's reach ${seenIn.reach}): ${seenIn.lit} motes lit, every one inside the ring, ${seenIn.onScreen} on the screen; ${inside.calls} draws, ${inside.triangles} triangles`);
+    else fail(`the dust in the ring: ${JSON.stringify(seenIn)}`);
+    if (seenOver.band && !seenOver.shown) pass(`${high.up} over the ring, in the band still: no dust; ${over.calls} draws, ${over.triangles} triangles`);
+    else fail(`the dust over the ring: ${JSON.stringify(seenOver)}`);
+  };
+
   const gradedSpot = (page) =>
     debug(page, async () => {
       const d = window.__universeDebug;
@@ -564,5 +655,5 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       return { fields: fields.length, graded: graded.length };
     });
 
-  return { gradedSpot, navmap, workings, loneRock, loneScan };
+  return { gradedSpot, navmap, workings, loneRock, loneScan, ringDust };
 }

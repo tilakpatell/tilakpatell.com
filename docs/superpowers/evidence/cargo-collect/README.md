@@ -423,3 +423,23 @@ Measured: a second’s approach, the field’s 7 s jump, the work 16 s × presse
 **A pulse’s time.** Walking every lone rock and shard of the sector and grading them all cost 2.3 ms a pulse in Node (worst 4.2), and in the browser the walk over every loaded sector took 8.6 ms at Mk I’s reach. The walk now goes by the lattice’s cells, shell by shell out from the ship’s, and stops once the next shell can’t hold one nearer than the 64th (`scan.test.js` holds it to the full walk at five points, either reach). In the browser, a pulse’s own time, the whole sweep: 0.8 ms at Mk I’s reach, 1.0 ms at the whole sector’s (worst 2.0).
 
 The check’s new step, `--only lone-scan`, at Mk I beside a rich lone rock, at 1280 × 800 and by touch at 1024 × 768 and 744 × 1133: the readout “Ore: Linphaemi · rich, Misae · rich, Buri · ice, Mussera”, its course, the mark “Linphaemi · rich” gold and named on the map (44 × 44 to a finger), and the course parked 221.4 off its middle, inside E’s reach. Pictures in `lone-scan/`: `lone-scan-*.jpg` (the readout), `lone-map-*.jpg` (the map after the scan, before the course: parked at it, its name gives way to the ship’s own, as every place’s does) and `lone-arrived-*.jpg` (taken once the jump’s overlay has cleared: the first pictures caught its tunnel fading out, read at that moment as no crash, the ship at rest 4.0 off the skin, the hull’s radius 0.15, the camera 4.93 off it, E’s prompt up; the step now waits for it and asserts all of that).
+
+## The band’s dust in its ring
+
+Inside a mined-out moon’s band, its dust was a box of motes round the ship wherever the ship was in the band, 1.2 to 2.2 of the moon’s radii out, whether or not the ring of tailings was anywhere near. The dust is now the ring’s. Every mote is laid in the ring’s own width, thickness and arc round the ship’s bearing, turning with the moon by the clock and spin the ring is drawn by (`cargo/rigs.js`’s `ringFrame`). It is shown only while the ship is within the dust’s reach of the ring (half the box, `inRing` with that pad). Each mote keeps its place in the ring as the ship goes round it: the arc’s period is the ring’s round cut to a whole number of boxes. A band with no ring frame still gets the old box. It is the same one draw of 700 motes, with nothing new drawn.
+
+**Held in tests.** `rigs.test.js`: every tailings piece where the mesh’s own transform draws it is in the ring (`inRing`), at two times; the moon’s middle, a point past the ring and one over it are not. `draw.test.js`: every lit mote is inside the ring and within the box of the ship, none inside the inner edge, more than 80% keep their place after a unit flown round, and with no ring the old box is laid.
+
+**In the browser** (`node scripts/cargo-check.mjs --only ring`, 1280×800, mid, software GL). The step takes the largest mined-out moon loaded, E:0,0:26:5:0 (radius 31; its ring 40.4 to 45.9 out, 1.65 thick each side). It puts the ship in the ring at its middle radius, then 31 over it, still in the band. Software GL takes about 4 s over a frame, and in that time the moon moves 1.6 to 2.7 units. The step reads the ship where it is when looked at: 2.3 to 3.5 off the ring’s middle plane, inside the dust’s reach of 18.3.
+
+| run | in the ring: lit (all inside it), on screen | in: draws, triangles | over: dust | over: draws, triangles |
+| --- | --- | --- | --- | --- |
+| 1 | 660, 50 | 36, 26,944 | none | 41, 51,294 |
+| 2 | 659, 81 | 36, 26,978 | none | 40, 51,062 |
+| 3 | 657, 105 | 36, 26,942 | none | 40, 49,756 |
+
+On `main` (`--before`, the same two poses, laid by hand from the moon’s spin), the draws and triangles were 37, 40 and 39 draws in the ring (27,502, 63,392 and 63,398 triangles). Over it, all three runs gave 41 draws (51,060, 51,038 and 50,022 triangles). The dust is points, so it adds no triangles. The draws swing by a few between runs with what else is in the scene. Over the ring, main still draws its box of dust and the branch draws none.
+
+- `ring/in.jpg`: in the ring, looking round it, a little out and down across it. The motes are the ring’s thin sheet round the ship.
+- `ring/over.jpg`: 31 over the ring, looking down and in toward the moon. The tailings are below and there is no dust round the ship.
+- `ring/in-before.jpg`, `ring/over-before.jpg`: the same poses on `main`, with the box of dust round the ship in both.
