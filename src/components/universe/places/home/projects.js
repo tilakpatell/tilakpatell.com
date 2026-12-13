@@ -219,7 +219,7 @@ export default Object.freeze({
   // line true of the place it stands in, from src/data/ through what the walls say ──
   cast: Object.freeze([
     { who: 'ratchet', at: [19.4, Z0 + 7.4], yaw: -Math.PI / 2, core: true, line: ['Two arms weld the rover on the turntable. I check every seam.', 'Each bench along the walls is a project. The console beside a featured one runs its demo.'] },
-    { who: 'bumblebee', at: [-18.6, -12.6], yaw: Math.PI / 4, line: ['The range is the Game Boy emulator’s test suite. Through the door to the west.', 'All eleven of Blargg’s cpu_instrs groups pass. I watched.'] },
+    { who: 'rae', at: [-18.6, -12.6], yaw: Math.PI / 4, line: ['The range is the Game Boy emulator’s test suite. Through the door to the west.', 'All eleven of Blargg’s cpu_instrs groups pass. I watched.'] },
     { who: 'ugnaught', does: 'work', core: true, line: ['The belt jams at the chute now and then. Its panel is at the east end: clear it, reset the drive, start it.', 'Every prototype on the belt is a handheld. The arcade’s console is the big one.'] },
     { who: 'tikk', does: 'walk', to: ['hall', 'fab', 'hall', 'range'], line: 'The fabricator prints keepsakes. Stand at the printer’s front and ask.' },
     { who: 'gearhead', room: 'arcade', core: true, line: ['The console in the middle is the Game Boy emulator: all 500-odd LR35902 opcodes.', 'The cabinet on the north wall plays its game. Press E there.'] },
