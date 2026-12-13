@@ -148,7 +148,8 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
     <div className="fm-shiptab">
       <div className="fm-pages-strip" role="tablist" aria-label="The ship and the Hangar">
         {PAGES.map((p) => (
-          <button key={p} type="button" role="tab" className="fm-chip fm-page-tab" aria-selected={p === page} onClick={() => toPage(p)}>
+          // (on a Hangar page, the Overview's is a controller's B: back to it, before B shuts the menu, games/PadNavigation.jsx)
+          <button key={p} type="button" role="tab" className="fm-chip fm-page-tab" aria-selected={p === page} onClick={() => toPage(p)} data-pad-back={p === 'overview' && page !== 'overview' ? '' : undefined}>
             {PAGE_LABEL[p]}
           </button>
         ))}
