@@ -1,10 +1,10 @@
 # React
 
-**Version** `react@^19.3.0`, `react-dom@^19.3.0`, `react-router-dom@^7.18.4`, `react-icons@^5.7.0`, `@types/react@^19.3.0`, `@types/react-dom@^19.3.0` · **Page owner** `src/pages/` and `src/components/` · **Decision** none recorded
+**Version** `react@^19.3.0`, `react-dom@^19.3.0`, `react-router-dom@^7.18.4`, `react-icons@^5.7.0` · **Page owner** `src/pages/` and `src/components/` · **Decision** none recorded
 
 ## What it is, and why it is here
 
-React draws every page, the shell and every HUD over the 3D; React Router maps the address to a page; `react-icons` supplies the icons. `@types/react` and `@types/react-dom` are type declarations only: the site is JavaScript with no TypeScript config, so they serve an editor’s hints and nothing in the build reads them. The 3D itself is not React: a scene is a plain module that `useScene` or the world runtime mounts on a canvas.
+React draws every page, the shell and every HUD over the 3D; React Router maps the address to a page; `react-icons` supplies the icons. The 3D itself is not React: a scene is a plain module that `useScene` or the world runtime mounts on a canvas.
 
 ## Where it is used
 
@@ -47,7 +47,7 @@ npm run build
 node scripts/autopilot-check.mjs --only smoke
 ```
 
-Keep `react` and `react-dom` on the same version, with `@types/react` and `@types/react-dom` beside them. `vite.config.js` names React’s packages for the `vendor` chunk; a new package React depends on goes into that list. Last upgrade: not recorded; record the next one here, with what it broke.
+Keep `react` and `react-dom` on the same version. The site is JavaScript with no TypeScript or `jsconfig.json`, so it carries no type declarations: `@types/react` and `@types/react-dom` were dropped on 2026-12-13, as nothing in the build, the tests or the scripts read them. `vite.config.js` names React’s packages for the `vendor` chunk; a new package React depends on goes into that list. Last upgrade: not recorded; record the next one here, with what it broke.
 
 ## Gotchas
 
