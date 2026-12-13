@@ -19,33 +19,39 @@ import './tiffin.css';
 // counter-service cooking game guides a cook, in the Tiffin Room's painted
 // style (./tiffin.css): pictures, marks and gauges, a word where a word is
 // needed and no sentences (./cues.js says what each mark means).
-// - on foot, what's within reach and its key (F);
-// - sat at a table (./hud/Seat.jsx): the menu, the order on its way, the
-//   plate going down, the bill;
-// - on the job (./hud/Job.jsx), each thing only where it's wanted: its name
-//   as the day opens (for a few seconds); the day's card at the top left and
-//   the tips jar at the order window (and by the manager), the jar popping
-//   up a moment wherever you are as a tip lands; the order of the guest at
-//   the window in a bubble, once they're stood there; the tickets (./hud/Tickets.jsx):
-//   the line of them across the top (first on it, a guest stood at the
-//   window to order), one down as the main ticket (cooked from, read in
-//   full at a station), dragged into the plating table's slot to plate it, and
-//   the slip of what went out; the shelf the tips buy from (./hud/Shop.jsx),
-//   at the manager with no day on and on the day's end. The stations have no buttons: each is a sign
-//   in 3D (./stationsigns.js), lit with the dish it wants, walked to; at a
-//   station everything is done by hand in 3D (./worksets.js), and here only
-//   a small card (./hud/Station.jsx): its name, what's under the pointer,
-//   your tray, and at the plating table the slot and the bell; the day's
-//   end (./hud/Summary.jsx).
-// Keys: F (what's in reach, or a bite), 1–9 (a ticket off the line: the
-// main one, or at the plating table into its slot), Enter at the plating
-// table (the bell), Backspace at a station (start it again). Esc is the party's (../HeroEntry.jsx): up from the
+// Each thing keeps a region of its own (./tiffin.css, “the regions”), so
+// nothing overlaps at any supported size:
+// - on foot, what's within reach and its key (F), at the foot;
+// - sat at a table (./hud/Seat.jsx): the order's way and the plate going
+//   down at the foot; the menu and the bill as cards in the middle;
+// - on the job: the day's card at the top left whenever you're on foot
+//   (./hud/Job.jsx), the line of tickets across the top past it
+//   (./hud/Tickets.jsx: first on it a guest stood at the window to order; one
+//   down as the main ticket, read in full at a station in the column down the
+//   right; dragged into the plating table's slot to plate it), the notes at
+//   the top of the middle (the Tiffin Room's sign as a day opens, the order
+//   of the guest at the window in a bubble, a word, the slip of what went
+//   out; at a station they stand on the work strip), the tips jar at the
+//   window and the manager (popping up a moment on foot as a tip lands);
+// - by the manager, his card down the right (./hud/Manager.jsx: start, start
+//   as the Owner, the shelf the tips buy from; the apron with a day on);
+// - at a station: the work strip low in the middle (./hud/Station.jsx), what's
+//   under the pointer beside it, and the station's view fitted to the part
+//   of the screen all this leaves free (.tf-free-area, measured and told to
+//   the house: ./framing.js); everything else is done by hand in 3D
+//   (./worksets.js), each station's sign and gauge in 3D (./stationsigns.js,
+//   ./stationmeter.js);
+// - the day's end (./hud/Summary.jsx), a card in the middle.
+// Keys: F (what's in reach, or a bite), Y by the manager (start as the
+// Owner, or hang up the apron), 1–9 (a ticket off the line: the main one, or
+// at the plating table into its slot), Enter at the plating table (the
+// bell), Backspace at a station (start it again). Esc is the party's (../HeroEntry.jsx): up from the
 // table, out of the station.
 //
 // <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
 // peek, act, back and thumb); `onBusy(on)`: whether the house has you (on
-// the job, sat, at a station): false, true, or 'station' at a station, where
-// the party's own rail steps aside too.
+// the job, sat, at a station, by the manager): false, true on foot, or
+// 'station', 'seat' or 'card' where it holds you still (the party's stick and jump step aside too).
 
 const SIGN_MS = 4500; // (how long the Tiffin Room's sign stays up as a day opens)
 const JAR_MS = 3500; // (how long the tips jar pops up as a tip lands, away from the window)
@@ -103,7 +109,9 @@ export default function TiffinHud({ party, onBusy }) {
   }, Boolean(party));
 
   // (the house has you on the job, sat, at a station, or stood by the manager with his card up)
-  const busy = Boolean(p && (p.job || p.mode !== 'walk' || p.near?.id === 'manager')) && (p.mode === 'station' ? 'station' : true);
+  // ('station' or 'seat' when it holds the camera too, 'card' while the day's end is up: the party's
+  // stick and jump step aside then, there being nowhere to walk; true on foot)
+  const busy = Boolean(p && (p.job || p.mode !== 'walk' || p.near?.id === 'manager')) && (p.mode === 'station' || p.mode === 'seat' ? p.mode : p.job?.summary ? 'card' : true);
 
   // the free part of the screen, measured as it changes and told to the house (./framing.js)
   const freeRef = useRef(null);

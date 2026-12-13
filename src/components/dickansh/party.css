@@ -75,6 +75,7 @@
 .px-hud[data-quiet] .px-where { transform: translateX(-24px); }
 .px-hud[data-quiet] .px-dock { transform: translateX(24px); }
 .px-hud[data-quiet] .px-hint, :is(.px-music, .px-speech):has(~ .tf-hud[data-busy]) { transform: translateY(24px); }
+.px-hud:is([data-quiet='station'], [data-quiet='seat'], [data-quiet='card']) > :is(.px-stick, .px-jump) { display: none; } /* (the house holds you still: nowhere to walk) */
 .px-hud:has(~ .tf-hud .tf-prompt) .px-hint { display: none; } /* (the Tiffin House's prompt, F to talk or to work, stands where the walking keys are) */
 .px-where .px-where-who { justify-self: start; margin-top: 0.35rem; pointer-events: auto; }
 /* the mass meter: the page writes its fill into --mass (0 to 1) as it goes */

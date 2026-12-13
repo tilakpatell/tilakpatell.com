@@ -16,6 +16,7 @@
 //   or null. `fov` in degrees; `x`, `y` the view offset's shift in pixels
 //   (setViewOffset(w, h, x, y, w, h)). With nothing measured, the plain view.
 // place(framing, { w, h }, u, v) → [x, y], where a point lands (for the tests).
+// The fit and the centring are proved: proofs/Proofs/TiffinFrame.lean.
 
 export const REF_FOV = 48; // (a station's view as it was laid out, at 16:9 with the whole screen)
 const ZOOM_CAP = 1.6; // (a small station is never drawn more than this much bigger than at REF_FOV)
