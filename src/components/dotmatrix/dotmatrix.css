@@ -14,12 +14,14 @@
   --dm-text: 0.75rem;
   position: relative;
   z-index: 10;
-  padding-top: calc(var(--nav-h, 64px) + 12px);
+  /* (the view switch's row where the world has one: --nav-h is 0 over a canvas,
+     and the switch then straddled the bezel's corner) */
+  padding-top: calc(var(--world-row, var(--nav-h, 64px)) + 12px);
 }
 
 .dm-stage {
   position: relative;
-  height: clamp(28rem, calc(100svh - var(--nav-h, 64px) - 4.5rem), 52rem);
+  height: clamp(28rem, calc(100svh - var(--world-row, var(--nav-h, 64px)) - 4.5rem), 52rem);
   margin-inline: auto;
   overflow: hidden;
   background: var(--dm-3);
@@ -102,6 +104,8 @@
 .dm-chip:hover, .dm-chip:focus-visible, .dm-menu .hud-btn:hover, .dm-menu .hud-btn:focus-visible { background: var(--dm-2); border-color: var(--dm-0); outline: none; }
 .dm-chip:active, .dm-menu .hud-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--dm-1); }
 .dm-chip kbd { font: inherit; opacity: 0.65; }
+/* by touch a chip takes a whole finger */
+@media (pointer: coarse) { .dm-chip, .dm-menu .hud-btn { min-height: 44px; } }
 .dm-turn { display: inline-flex; gap: 0.4rem; }
 .dm-turn .dm-chip { font-size: 0.8rem; padding: 0.35rem 0.5rem; }
 

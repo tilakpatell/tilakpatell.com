@@ -421,6 +421,7 @@
 /* (the free kitchen's station card: its name, what's under the pointer, your tray, and at the plating table the slot and the bell) */
 .tf-free { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.5rem 0.45rem 0.7rem; }
 .tf-free .tf-close { position: static; }
+.tf-free .tf-scrap { color: var(--tf-chilli); }
 .tf-guide { position: absolute; bottom: calc(100% + 0.55rem); left: 50%; display: flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.9rem 0.35rem 0.4rem; transform: translateX(-50%); border: 3px solid var(--tf-outline); border-radius: 1.4rem; background: var(--tf-cream, #fff8e7); box-shadow: 0 4px 0 var(--tf-outline); color: var(--tf-ink); white-space: nowrap; pointer-events: none; }
 .tf-guide-n { display: grid; min-width: 2.4rem; height: 2rem; place-items: center; border: 2px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); font: 400 0.95rem / 1 var(--tf-display); }
 .tf-guide-say { display: grid; gap: 0.15rem; }
@@ -583,8 +584,45 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-slip-stars { display: flex; color: #d8c7a8; }
 .tf-slip-stars [data-on] { color: var(--tf-gold); }
 
+/* The pass (./pass.js, ./regulars.js): a regular's heart, a dish's tag (a
+   heart for their usual, a star for the day's special) pinned to its
+   picture's corner, the streak's flame at the end of the line. */
+.tf-regular { flex: none; color: var(--tf-chilli); }
+:is(.tf-chip-dish, .tf-ask, .tf-special) { position: relative; }
+.tf-tag { position: absolute; top: -3px; right: -4px; display: grid; width: 18px; height: 18px; place-items: center; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; font-size: 0.7rem; font-style: normal; }
+.tf-tag[data-tag='usual'] { color: var(--tf-chilli); }
+.tf-tag[data-tag='special'] { background: var(--tf-sun); color: var(--tf-ink); }
+.tf-item > .tf-tag { top: 0; right: auto; left: 40px; }
+.tf-ask .tf-tag { top: -2px; right: -2px; width: 24px; height: 24px; font-size: 0.9rem; }
+.tf-special { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: auto; }
+.tf-special .tf-tag { top: -4px; right: auto; left: 22px; }
+.tf-special small { color: var(--tf-gold); font: 800 0.72rem / 1 var(--font-sans, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; }
+.tf-streak { display: inline-flex; flex: none; align-self: center; align-items: center; gap: 0.2rem; padding: 0.35rem 0.65rem; border: 3px solid var(--tf-outline); border-radius: 14px; background: linear-gradient(180deg, #ffe066, #ff9a1c); box-shadow: 0 3px 0 var(--tf-outline); color: var(--tf-ink); font: 400 1.2rem / 1 var(--tf-display); animation: tf-hang 340ms cubic-bezier(0.2, 1.5, 0.4, 1); }
+.tf-streak svg { color: var(--tf-chilli); }
+.tf-pass { margin-top: 0.35rem; }
+.tf-event { color: var(--tf-chilli); white-space: nowrap; }
+.tf-event svg { vertical-align: -0.12em; }
+
+/* The shelf the tips buy from (./shop.js, ./hud/Shop.jsx): at the manager in the foot's column, over
+   the prompt; on the day's end, laid in the card itself. */
+.tf-shop { display: grid; gap: 0.4rem; width: min(340px, calc(100vw - 2 * var(--hud-pad-r, 12px))); padding: 0.6rem 0.7rem; pointer-events: auto; }
+.tf-summary .tf-shop { position: static; width: auto; margin-top: 0.6rem; padding: 0.5rem 0 0; border: 0; border-top: 2px dashed var(--tf-outline); border-radius: 0; background: none; box-shadow: none; text-align: left; }
+.tf-shop-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0; }
+.tf-shop-wallet { color: var(--tf-ink); font: 400 1.3rem / 1 var(--tf-display); }
+.tf-shop-next { display: flex; align-items: center; gap: 0.3rem; margin: 0; color: var(--tf-chilli); font-weight: 800; font-size: 0.85rem; }
+.tf-shop-list { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.tf-shop-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; }
+.tf-shop-ic { display: grid; width: 34px; height: 34px; place-items: center; border: 2px solid var(--tf-outline); border-radius: 50%; background: var(--tf-sun); color: var(--tf-ink); font-size: 1.1rem; }
+.tf-shop-say { display: grid; min-width: 0; color: var(--tf-ink); font-size: 0.8rem; line-height: 1.2; }
+.tf-shop-say small { color: var(--tf-body); font-size: 0.72rem; }
+.tf-shop-buy { min-width: 4.4rem; min-height: 36px; font: 400 1rem / 1 var(--tf-display); }
+.tf-shop-buy:disabled { color: var(--tf-muted); cursor: not-allowed; }
+.tf-shop-had { display: grid; width: 34px; height: 34px; place-items: center; justify-self: end; border-radius: 50%; background: var(--tf-leaf); color: #fff; }
+@media (pointer: coarse) { .tf-shop-buy { min-height: 44px; } }
+.tf-pass li[data-pass='streak'] svg, .tf-pass li[data-pass='usual'] svg { color: var(--tf-chilli); }
+
 @media (prefers-reduced-motion: reduce) {
-  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
+  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-streak, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }
 
 /* Controller cursor follows the canvas and never intercepts touch or mouse. */

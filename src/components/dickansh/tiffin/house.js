@@ -33,6 +33,8 @@ import { nameOf, upper } from '../names';
 import { paintSign } from '../signs';
 import { CEILING, FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
 import { dressKitchen } from './kitchen';
+import { dressHall } from './hall';
+import { hangPhotos } from './photos';
 import { paintOver, splashGeo, splashMaterial } from './splash';
 import { scanInto, tiledBox } from './scans';
 
@@ -322,6 +324,15 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     k.beads(along, [0xff3fa4, 0xffd34a, 0x3fd0ff, 0x7aff6a], 0.05, 3);
   }
 
+  // a tube light's fitting, as they're hung in every such room: a white enamel batten screwed to the
+  // ceiling, the tube under it round and lit, its two holders at the ends (it was a lit box on a steel bar)
+  const enamel = k.mat('tf-batten', { color: 0xf3f1ea, roughness: 0.35 });
+  const tubeLight = (x, z) => {
+    boxAt(enamel, [x - 0.04, x + 0.04, z - 0.64, z + 0.64], C - 0.035, C, 1);
+    k.add('cyl', tube, { p: [x, C - 0.05, z], r: [Math.PI / 2, 0, 0], s: [0.026, 1.2, 0.026] });
+    for (const e of [-0.61, 0.61]) boxAt(enamel, [x - 0.025, x + 0.025, z + e - 0.02, z + e + 0.02], C - 0.07, C - 0.035, 1);
+  };
+
   // ---- the hall ----
   // the tube lights along the ceiling, the fans' places
   const fans = [];
@@ -331,8 +342,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     [27.3, 83.7],
     [30.6, 83.7],
   ]) {
-    boxAt(tube, [x - 0.03, x + 0.03, z - 0.6, z + 0.6], C - 0.08, C - 0.04, 1);
-    boxAt(steel, [x - 0.05, x + 0.05, z - 0.65, z + 0.65], C - 0.04, C, 1);
+    tubeLight(x, z);
     const f = new THREE.Object3D();
     f.position.set(x + 0.9, C, z);
     group.add(f);
@@ -480,10 +490,16 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     k.add('cyl', steel, { p: [28.2, F + 0.62, Z0 + 0.88], r: [Math.PI / 2, 0, 0], s: [0.03, 0.12, 0.03] });
   }
 
+  // the hall's walls by the pass and the cash counter, dressed for service (./hall.js)
+  for (const tex of dressHall(k, { F, MID, t, steel, low })) keep(tex);
+  for (const x of hangPhotos(k, { F, MID, t })) keep(x); // (his photos: ./photos.js)
+
   // ---- the kitchen ----
   // the back wall's worktop: steel over its cupboards (./kitchen.js), the burners in it
   const back = X1 - t;
-  boxAt(counter, [back - 1.12, back, Z0 + t, 83.0], F + 0.88, F + 0.92, 0.6);
+  // (its top's grain along its length, as a worktop's steel is brushed: the scan's runs across u, and
+  // across this one's depth it read as streaks running away from the cook)
+  k.addGeo(tiledBox(1.12, 0.04, 83.0 - Z0 - t, 0.6, [0, 0], true), counter, { p: [back - 0.56, F + 0.9, (Z0 + t + 83.0) / 2] });
   // the painted backsplash over the worktops (./splash.js): along the back wall, behind the steamer and the coffee
   const splash = splashMaterial();
   if (splash) {
@@ -566,11 +582,11 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // the rest of a working kitchen: the cupboards, the hood, the utensil rail, the spice shelf, the masala dabba, the mats… (./kitchen.js)
   const kitchenScans = [];
   const scan = (mat, set, o = {}) => kitchenScans.push(lay(mat, set, { normal: !low, ...o }));
-  dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE, scan });
+  dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE, scan, low });
   // the ticket rail over the pass (the kitchen's side), the orders' clips
   boxAt(steel, [MID + 0.15, MID + 0.2, TIFFIN.pass[0], TIFFIN.pass[1]], F + 2.0, F + 2.04, 1);
   // the kitchen's tube lights
-  for (const z of [72.5, 77.8, 83.1]) boxAt(tube, [35.6 - 0.03, 35.6 + 0.03, z - 0.6, z + 0.6], C - 0.08, C - 0.04, 1);
+  for (const z of [72.5, 77.8, 83.1]) tubeLight(35.6, z);
   // a brass lamp lit on the coffee counter's end (every kitchen's own little puja)
   lamp(k, STATIONS.coffee.box[0] + 0.15, STATIONS.coffee.box[3] - 0.15, 0.12, F + 0.92);
 

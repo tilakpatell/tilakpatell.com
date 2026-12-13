@@ -1,7 +1,8 @@
 // The things that come out of the Curve Rift's portal, built (portalSpill.js
 // throws them about; portalSpillPlan.js says which and where): somebody's
 // couch, a telly still on, a flask of something green, a pickle, a blue box
-// with a red button on it, a mailbox. Each is the site's own, put together
+// with a red button on it, a mailbox; and those out of the way home by the
+// Citadel: a plumbus, a box of Simple Rick's wafers, a dropped portal gun. Each is the site's own, put together
 // from plain shapes, drawn as the portal is: flat colour in two or three
 // tones, inked round its outline (the outline is the same shape again, a
 // little bigger and inside out, in the one geometry: one draw a thing).
@@ -146,5 +147,34 @@ export const PROPS = {
       piece(rod(0.2, 0.2, 0.74, 10), '#c9ccd4', { at: [0, 0.59, 0], turn: [Math.PI / 2, 0, 0] }),
       piece(box(0.03, 0.26, 0.08), '#ff4a3a', { at: [0.22, 0.62, 0.2], line: 0 }),
       piece(box(0.03, 0.08, 0.2), '#ff4a3a', { at: [0.22, 0.75, 0.14], line: 0 }),
+    ]),
+  // a plumbus: everyone has one. Pink, its fleeb on top, its grumbo below
+  plumbus: () =>
+    thing([
+      piece(new THREE.SphereGeometry(0.34, 11, 8), '#f39ab6', { scale: [1, 0.78, 0.86] }),
+      piece(new THREE.SphereGeometry(0.15, 8, 6), '#ffc4d6', { at: [0, 0.32, 0] }),
+      piece(rod(0.05, 0.05, 0.16, 8), '#e27da0', { at: [0, 0.48, 0], line: 0.02 }),
+      piece(new THREE.SphereGeometry(0.07, 8, 6), '#ffe0ea', { at: [0, 0.58, 0], line: 0 }),
+      piece(rod(0.07, 0.1, 0.62, 10), '#d96f95', { at: [0, -0.5, 0] }),
+      piece(new THREE.TorusGeometry(0.12, 0.035, 6, 14), '#c75a83', { at: [0, -0.3, 0], turn: [Math.PI / 2, 0, 0], line: 0 }),
+      ...[-1, 1].map((s) => piece(new THREE.SphereGeometry(0.09, 6, 4), '#e98aab', { at: [s * 0.36, -0.02, 0.04], line: 0.02 })),
+    ]),
+  // a box of Simple Rick's wafers: its blue wrapper, its yellow label, a wafer showing at the torn end
+  wafers: () =>
+    thing([
+      piece(box(1, 0.2, 0.44), '#2f6fd6'),
+      piece(box(0.46, 0.21, 0.3), '#ffd84a', { at: [-0.08, 0.005, 0], line: 0 }),
+      piece(box(0.18, 0.12, 0.36), '#e3b46e', { at: [0.56, 0, 0], line: 0.02 }),
+      ...[-0.04, 0.04].map((y) => piece(box(0.18, 0.012, 0.37), '#a8763c', { at: [0.56, y, 0], line: 0 })),
+    ]),
+  // a portal gun somebody dropped: its body, its grip, and the green glass on top lit
+  portalgun: () =>
+    thing([
+      piece(box(0.62, 0.22, 0.24), '#d9dde3'),
+      piece(box(0.16, 0.36, 0.2), '#b8bec8', { at: [-0.14, -0.26, 0], turn: [0, 0, 0.22] }),
+      piece(rod(0.09, 0.11, 0.18, 12), '#8e96a3', { at: [0.38, 0, 0], turn: [0, 0, Math.PI / 2] }),
+      piece(rod(0.06, 0.06, 0.04, 12), '#9dff8a', { at: [0.48, 0, 0], turn: [0, 0, Math.PI / 2], glow: 2.6, line: 0 }),
+      piece(new THREE.CapsuleGeometry(0.07, 0.3, 3, 10), '#7dff9a', { at: [0.02, 0.2, 0], turn: [0, 0, Math.PI / 2], glow: 2.4 }),
+      ...[-0.12, 0.16].map((x) => piece(box(0.05, 0.12, 0.17), '#9aa2ae', { at: [x, 0.2, 0], line: 0 })),
     ]),
 };

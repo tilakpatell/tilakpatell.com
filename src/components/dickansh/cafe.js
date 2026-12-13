@@ -11,10 +11,13 @@
 //   plywood, iron, plaster and plastic go on the bench `b` (./craft.js)
 
 import * as THREE from 'three';
+import { budget } from '../../lib/device';
 import { box, cyl, lathe, rbox, rod, stood, tint, tube, turned, weld } from './craft';
 import { HAND, SANS, cards, write } from './cards';
 import { WORDS } from './signs';
 import { NET, partitions } from './stations';
+import { standModel } from './terrace';
+import { stickOn } from './sticker';
 import { rng } from './textures';
 
 const BEIGE = 0xc9bfa6;
@@ -357,8 +360,17 @@ function slipper(b, x, z, turn, hex) {
   });
 }
 
+// the CC0 models that stand in for shapes built here, above the low tier
+// (scripts/dickansh-terrace-models.mjs; the chair is the Tiffin House's)
+const CHAIR = '/models/dickansh/tiffin/chair.glb';
+const STOOL = '/models/dickansh/terrace/stool.glb';
+const COOLER = '/models/dickansh/terrace/cooler.glb';
+
 export function buildCafe({ b, keep }) {
   const group = new THREE.Group();
+  const real = budget().tier !== 'low';
+  const models = [];
+  const stand = (url, opts) => models.push(standModel(url, { keep, ...opts }).then((o) => o && group.add(o)));
   const r = rng(97);
   const sheet = netCards(keep);
   const quads = [];
@@ -388,6 +400,7 @@ export function buildCafe({ b, keep }) {
   const main = crt(b, { x: -0.35, top: DESK, front: -0.268 - 0.007, wide: 1.2 });
   leds.push([...main.led, 0x40ff60]);
   leds.push(...tower(b, { x: 1.25, y: DESK, z: -0.85 }));
+  keep(stickOn(group, { at: [1.34, DESK + 0.43, -0.255] })); // (his face as a sticker on its front, once it's opened: ./sticker.js)
   keyboard(b, { x: -0.35, y: DESK, z: 0.0 });
   mouse(b, { x: 0.62, y: DESK, z: 0.02, to: [1.05, DESK + 0.02, -0.6] });
   // (a webcam on its clip, and the speakers nobody may turn up)
@@ -431,7 +444,10 @@ export function buildCafe({ b, keep }) {
   }
 
   // the chair pulled up to it: moulded red plastic, slats in its back, arms
-  stood(b, { x: NET.chair.x, z: NET.chair.z }, () => {
+  // (a monobloc's scan above the low tier, its plastic dyed the same red;
+  // its seat faces the desk)
+  if (real) stand(CHAIR, { height: 0.9, at: [NET.chair.x, 0, NET.chair.z - 0.04], turn: Math.PI, tint: 0xd02030 });
+  else stood(b, { x: NET.chair.x, z: NET.chair.z }, () => {
     const RED = 0xc81e2c;
     b.add('paint', RED, rbox(0.92, 0.07, 0.86, 0, 0.92, -0.04, 0.03, 1));
     for (let k = 0; k < 5; k++) b.add('paint', RED, turned(rbox(0.1, 0.78, 0.045, 0, 0.39, 0, 0.02, 1), { rx: 0.14, at: [(k - 2) * 0.17, 0.98, 0.36] }));
@@ -441,9 +457,14 @@ export function buildCafe({ b, keep }) {
       b.add('paint', RED, rbox(0.07, 0.04, 0.7, sx * 0.47, 1.24, 0.02, 0.018, 1), rod([sx * 0.46, 0.92, -0.3], [sx * 0.47, 1.23, -0.3], 0.026, 6));
     }
   });
-  // a stool at each of the others
+  // a stool at each of the others (painted wood above the low tier, its
+  // paint the colour each cabin's had)
   NET.stools.forEach((s, i) => {
     const hex = i ? 0x1f7a4a : 0x2a5fb0;
+    if (real) {
+      stand(STOOL, { height: 0.7, at: [s.x, 0, s.z], turn: i ? 0.4 : -0.3, tint: i ? 0x7fd0a0 : 0x8fb4ff });
+      return;
+    }
     b.add('paint', hex, cyl(0.24, 0.22, 0.05, s.x, 0.67, s.z, 16));
     for (let k = 0; k < 4; k++) b.add('paint', hex, rod([s.x + Math.cos(k * 1.571 + 0.78) * 0.26, 0, s.z + Math.sin(k * 1.571 + 0.78) * 0.26], [s.x + Math.cos(k * 1.571 + 0.78) * 0.17, 0.68, s.z + Math.sin(k * 1.571 + 0.78) * 0.17], 0.028, 6));
     b.add('paint', hex, new THREE.TorusGeometry(0.21, 0.014, 5, 16).rotateX(Math.PI / 2).translate(s.x, 0.28, s.z));
@@ -488,16 +509,21 @@ export function buildCafe({ b, keep }) {
     card('ledger', 0.56, at(-0.2, C.top + 0.04, 0.02), { turn: C.turn + 0.12, tilt: -Math.PI / 2 });
   }
   // the stool behind it
-  b.add('wood', 0x6a4424, cyl(0.19, 0.19, 0.04, NET.clerk.x, 0.66, NET.clerk.z, 14));
-  for (let k = 0; k < 3; k++) b.add('wood', 0x4a2e16, rod([NET.clerk.x + Math.cos(k * 2.09) * 0.18, 0, NET.clerk.z + Math.sin(k * 2.09) * 0.18], [NET.clerk.x + Math.cos(k * 2.09) * 0.1, 0.66, NET.clerk.z + Math.sin(k * 2.09) * 0.1], 0.022, 6));
+  if (real) stand(STOOL, { height: 0.68, at: [NET.clerk.x, 0, NET.clerk.z], turn: 0.9 });
+  else b.add('wood', 0x6a4424, cyl(0.19, 0.19, 0.04, NET.clerk.x, 0.66, NET.clerk.z, 14));
+  if (!real) for (let k = 0; k < 3; k++) b.add('wood', 0x4a2e16, rod([NET.clerk.x + Math.cos(k * 2.09) * 0.18, 0, NET.clerk.z + Math.sin(k * 2.09) * 0.18], [NET.clerk.x + Math.cos(k * 2.09) * 0.1, 0.66, NET.clerk.z + Math.sin(k * 2.09) * 0.1], 0.022, 6));
 
   // the water cooler: a blue can upside down on its stand, two taps, a tray,
   // and the tumblers on the crate beside it
+  // (above the low tier, a scan of one, CC Attribution: scripts/dickansh-terrace-models.mjs)
   const W = NET.cooler;
-  b.add('paint', 0xf1ece0, rbox(0.42, 1.05, 0.42, W.x, 0.525, W.z, 0.04, 1));
-  b.add('paint', 0x3a7fd0, lathe([[0.06, 0], [0.07, 0.08], [0.2, 0.16], [0.21, 0.5], [0.2, 0.56], [0.0, 0.57]], W.x, 1.05, W.z, 16));
-  b.add('paint', 0xd0d4d8, box(0.3, 0.02, 0.12, W.x, 0.62, W.z + 0.26));
-  for (const [dx, hex] of [[-0.08, 0x2a5fb0], [0.08, 0xc81e2c]]) b.add('paint', hex, box(0.05, 0.07, 0.07, W.x + dx, 0.82, W.z + 0.24));
+  if (real) stand(COOLER, { height: 1.6, at: [W.x, 0, W.z], turn: 0 });
+  else {
+    b.add('paint', 0xf1ece0, rbox(0.42, 1.05, 0.42, W.x, 0.525, W.z, 0.04, 1));
+    b.add('paint', 0x3a7fd0, lathe([[0.06, 0], [0.07, 0.08], [0.2, 0.16], [0.21, 0.5], [0.2, 0.56], [0.0, 0.57]], W.x, 1.05, W.z, 16));
+    b.add('paint', 0xd0d4d8, box(0.3, 0.02, 0.12, W.x, 0.62, W.z + 0.26));
+    for (const [dx, hex] of [[-0.08, 0x2a5fb0], [0.08, 0xc81e2c]]) b.add('paint', hex, box(0.05, 0.07, 0.07, W.x + dx, 0.82, W.z + 0.24));
+  }
   b.add('paint', 0x2a5fb0, rbox(0.4, 0.34, 0.4, W.x + 0.56, 0.17, W.z + 0.05, 0.03, 1));
   for (let k = 0; k < 3; k++) b.add('iron', 0xcfd3d6, cyl(0.045, 0.036, 0.1, W.x + 0.46 + k * 0.11, 0.34, W.z + 0.02 + (k % 2) * 0.1, 10));
 
@@ -530,7 +556,7 @@ export function buildCafe({ b, keep }) {
 
   return {
     group,
-    ready: sheet.ready,
+    ready: Promise.all([sheet.ready, ...models]),
     bulb: BULB,
     glass: glassMat,
     update(dt) {

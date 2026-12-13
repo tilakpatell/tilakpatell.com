@@ -41,6 +41,9 @@ export const SCANS = {
     maps: ["color", "normal", "arm"],
   },
   carpet: { metres: 0.6, mean: null, maps: ["normal", "arm"] },
+  // (the museum's velvet, ./materials.js's, its nap only: the stage's curtains)
+  velvet: { metres: 0.28, mean: null, maps: ['normal', 'arm'] },
+  cement: { metres: 2.5, mean: [0.2, 0.17, 0.116], maps: ['color', 'normal', 'arm'] },
   sand: {
     metres: 3,
     mean: [0.217, 0.102, 0.06],

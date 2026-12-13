@@ -584,6 +584,38 @@ describe('createRuntime', () => {
     expect(rt.current).toBe(null);
   });
 
+  it('unmount lets go of the page the world was in: its box, the canvas out of a box no longer shown, and the renderer’s draws noted', async () => {
+    const { rt } = make();
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.gfx.leave = vi.fn();
+    expect(rt.host).not.toBe(null);
+    rt.unmount();
+    expect(rt.host).toBe(null);
+    expect(rt.gfx.canvas.remove).toHaveBeenCalled();
+    expect(rt.gfx.leave).toHaveBeenCalled();
+  });
+
+  it('a canvas whose box is still on the page stays in it at unmount', async () => {
+    const { rt } = make();
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.gfx.canvas.isConnected = true;
+    rt.unmount();
+    expect(rt.gfx.canvas.remove).not.toHaveBeenCalled();
+  });
+
+  it('the next world’s first frame lets go of the last one’s draws (gfx.sweep)', async () => {
+    const { rt, loop } = make();
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.unmount();
+    rt.gfx.sweep = vi.fn();
+    await rt.mount({ id: 'b', create: () => fakeWorld() }, {}, fakeHost());
+    expect(rt.gfx.sweep).not.toHaveBeenCalled();
+    loop.tick(16);
+    expect(rt.gfx.sweep).toHaveBeenCalledTimes(1);
+    loop.tick(32);
+    expect(rt.gfx.sweep).toHaveBeenCalledTimes(1);
+  });
+
   it('a lost context sets lost, and a later mount makes a new backend', async () => {
     const { rt, makeBackend } = make();
     const world = fakeWorld();
@@ -1276,6 +1308,69 @@ describe('the picture’s source and cadence (lane N2)', () => {
     q.hold.mockClear();
     loop.tick(140);
     expect(q.hold).not.toHaveBeenCalled();
+  });
+
+  it('draws a world under a cover that hides the page whole at every fourth beat, its step at every one (coverBeat)', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const step = vi.fn();
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    await rt.mount({ id: 'u', create: () => fakeWorld({ step, draw, wants: () => true }) }, {}, fakeHost());
+    loop.tick(100); // (its first frame)
+    step.mockClear();
+    draw.mockClear();
+    const film = {};
+    setScreenOpaque(film, true);
+    try {
+      for (let i = 1; i <= 8; i++) loop.tick(100 + 16 * i);
+      expect(step).toHaveBeenCalledTimes(8);
+      expect(draw).toHaveBeenCalledTimes(2);
+      // (a draw is given the time since the last one drawn: four beats)
+      expect(draw.mock.calls[1][0].dt).toBeCloseTo(0.064);
+    } finally {
+      setScreenOpaque(film, false);
+    }
+    draw.mockClear();
+    // (the cover lifting: drawn at once, and at every beat after)
+    loop.tick(100 + 16 * 9);
+    loop.tick(100 + 16 * 10);
+    expect(draw).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws a world with no step of its own at every beat under a whole cover: its draw is its simulation', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    await rt.mount({ id: 'u', create: () => fakeWorld({ draw, wants: () => true }) }, {}, fakeHost());
+    loop.tick(100);
+    draw.mockClear();
+    const veil = {};
+    setScreenOpaque(veil, true);
+    try {
+      for (let i = 1; i <= 8; i++) loop.tick(100 + 16 * i);
+      expect(draw).toHaveBeenCalledTimes(8);
+    } finally {
+      setScreenOpaque(veil, false);
+    }
+  });
+
+  it('draws a world’s first frame under a whole cover all the same', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    const jump = {};
+    setScreenOpaque(jump, true);
+    try {
+      const shown = rt.mount({ id: 'u', create: () => fakeWorld({ step: vi.fn(), draw, wants: () => true }) }, {}, fakeHost());
+      await flush();
+      loop.tick(16);
+      loop.tick(32); // (counted from here: the first beat under the cover is drawn too)
+      await shown;
+      expect(draw).toHaveBeenCalledTimes(2);
+      expect(rt.status).toBe('on');
+    } finally {
+      setScreenOpaque(jump, false);
+    }
   });
 
   it('never tunes the pace to a frame time for a visitor who pins 30', async () => {

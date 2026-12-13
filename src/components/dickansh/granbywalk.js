@@ -25,14 +25,15 @@
 // who, look }), face nought along +x as the site's rooms say it.
 
 import { typing } from '../games/pad';
-import { CAM, FOOT, METRE, chaseView, createJump, easeView } from '../universe/shared/foot';
+import { CAM, FOOT, METRE, chaseView, createJump } from '../universe/shared/foot';
 import { WHO_KEY, YOU, createCrew, nextWho } from './crew';
 import { local } from '../../lib/hooks';
 import { createPeople, nameTag } from './people';
 import { blocked, groundAt } from './granbyplan';
 import { forwardOf } from './hall';
 import { KEYS, pose, stand } from './hallwalk';
-import { indoors, placeOf, strideOn } from './partywalk';
+import { MAX_DT, STEP_DT, indoors, placeOf, strideOn } from './partywalk';
+import { chasePose, follow, share, walked } from './pacing';
 
 const EASE = 12; // a second: the camera's follow
 const UP = [0, 1, 0];
@@ -75,6 +76,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
   // the others, as the universe's figures: id → { key, s (stood, once loaded), to, x, z, y, face, speed }
   const people = createPeople();
   people.group.visible = false;
+  people.group.userData.friend = true;
   scene.add(people.group);
   const others = new Map();
   let rows = [];
@@ -158,11 +160,8 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       letGo();
       stickAt.x = stickAt.y = 0;
       if (me) me.holder.visible = false;
-      // (off foot, the others go too: the room's left by then, ./useWalkOnline.js)
-      for (const id of [...others.keys()]) drop(id);
-      rows = [];
-      plainly();
-      people.group.visible = false;
+      // (the others stay, stepped by keep(): sat at a table or at a station in the Tiffin House
+      // you still see them, and they you; off foot altogether, ./useWalkOnline.js clears them)
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', letGo);
@@ -239,7 +238,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
               .then(({ fig, spec }) => {
                 if (them.gone || gone) return fig.dispose?.();
                 them.s = stand(fig, spec);
-                them.s.holder.visible = on;
+                them.s.holder.userData.friend = true; // (kept drawn at a station: ./herostage.js)
                 them.tag = nameTag(them.to.name, spec.tall ?? 1.8);
                 them.s.holder.add(them.tag.group);
                 scene.add(them.s.holder);
@@ -255,7 +254,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       plainly();
     },
     update(dt, t = 0) {
-      if (!on) return;
+      if (!on) return api.keep(dt, t);
       jump.hold(held.jump === 1 || touchJump);
       const input = {
         move: Math.max(-1, Math.min(1, held.up - held.down + stickAt.y)),
@@ -264,32 +263,46 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
         run: held.run === 1 || Math.abs(stickAt.y) > 0.92,
         press: jump.press,
       };
-      h = strideOn(walk, h, input, dt);
+      // the walk and the camera's follow stepped together, a slice at a time: eased once a frame
+      // after a stride of many slices, the camera fell behind on a long frame and caught up
+      // after it, a lurch; so the follow is exact in time against a walker that moves
+      // (./pacing.js). The camera: the universe's own on foot, in metres, eased, and kept out
+      // of the walls
+      const tall = me?.spec.tall ?? 1.8;
+      let close = false;
+      h = walked(h, Math.min(dt, MAX_DT), STEP_DT, (was, slice) => {
+        const next = strideOn(walk, was, input, slice);
+        const head = [next.x, next.y + tall * 0.92, next.z];
+        const want = chaseView({ head, n: UP, f: forwardOf(next.yaw), pitch: cam.pitch, first: cam.first, metre: 1 });
+        if (!cam.first) {
+          const reach = Math.hypot(want.pos[0] - head[0], want.pos[1] - head[1], want.pos[2] - head[2]);
+          const k = Math.max(NEAR / reach, clearTo(head, want.pos, walk));
+          for (let i = 0; i < 3; i++) want.pos[i] = head[i] + (want.pos[i] - head[i]) * k;
+          close = k * reach <= 1.1;
+        }
+        want.pos[1] = Math.max(next.y + 0.3, want.pos[1]);
+        cam.prev = cam.first ? want : chasePose(cam.prev, cam.want, want, slice, EASE, reduced);
+        cam.want = want;
+        return next;
+      });
       const f = forwardOf(h.yaw);
       if (me) {
         // (in the air: how far over what's under you, for the animator's jump)
         const air = Math.max(0, h.y - groundAt(h.x, h.z, h.y, walk));
         pose(me, dt, h, f, { n: UP, f, speed: h.speed, side: h.side, h: air * METRE });
-        me.holder.visible = !cam.first;
-      }
-      // the camera: the universe's own on foot, in metres, eased, and kept out of the walls
-      const tall = me?.spec.tall ?? 1.8;
-      const head = [h.x, h.y + tall * 0.92, h.z];
-      const want = chaseView({ head, n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
-      if (!cam.first) {
-        const reach = Math.hypot(want.pos[0] - head[0], want.pos[1] - head[1], want.pos[2] - head[2]);
-        const k = Math.max(NEAR / reach, clearTo(head, want.pos, walk));
-        for (let i = 0; i < 3; i++) want.pos[i] = head[i] + (want.pos[i] - head[i]) * k;
         // (and close in, you're hidden: out of your own eyes until it can stand back)
-        if (me) me.holder.visible = k * reach > 1.1;
+        me.holder.visible = !cam.first && !close;
       }
-      want.pos[1] = Math.max(h.y + 0.3, want.pos[1]);
-      cam.prev = cam.first ? want : easeView(cam.prev, want, dt, EASE, reduced);
       camera.position.fromArray(cam.prev.pos);
       camera.up.set(0, 1, 0);
       camera.lookAt(cam.prev.look[0], cam.prev.look[1], cam.prev.look[2]);
+      api.keep(dt, t);
+    },
+    // the others alone, stepped: each frame on foot, and while you're stood still at a table or a
+    // station (./herostage.js steps it then)
+    keep(dt, t = 0) {
       // the others: eased to where the room says they are, moved at the pace they came at
-      const k = 1 - Math.exp(-dt * 9);
+      const k = share(9, dt);
       for (const o of others.values()) {
         if (!o.s) continue;
         const { to } = o;
@@ -304,7 +317,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
         }
         o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
         const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
-        o.speed += (pace - o.speed) * Math.min(1, dt * 8);
+        o.speed = follow(o.speed, pace, 8, dt);
         const of = [Math.cos(o.face), 0, -Math.sin(o.face)];
         pose(o.s, dt, { x: o.x, y: o.y, z: o.z }, of, { n: UP, f: of, speed: o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 });
         // (no one walks through the inside of a friend)

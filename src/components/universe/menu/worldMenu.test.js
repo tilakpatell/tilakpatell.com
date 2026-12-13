@@ -31,7 +31,7 @@ describe('the menu on foot in every world', () => {
   it('lists the world’s own ways out, then the universe map’s, and drops a way that goes nowhere', () => {
     const run = () => {};
     const ways = waysOut({ ways: [{ label: 'Back to the map', run }, { label: 'Nowhere' }, { label: '', to: '/x' }, { label: 'The Road', to: '/middle-earth/road' }], universe: '/universe/middleearth' });
-    expect(ways.map((w) => w.label)).toEqual(['Back to the map', 'The Road', 'Back to the universe']);
+    expect(ways.map((w) => w.label)).toEqual(['Back to the map', 'The Road', 'Universe map']);
     expect(ways.at(-1).to).toBe('/universe/middleearth');
     expect(waysOut({ universe: null })).toEqual([]);
     expect(waysOut({ universe: 'https://example.com' })).toEqual([]);

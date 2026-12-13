@@ -938,7 +938,7 @@ describe('autopilot', () => {
       const g = GOALS[w.id];
       const d = Math.hypot(s.x - g.at[0], s.z - g.at[2]);
       expect(d, w.id).toBeGreaterThan(g.reach); // parked off it, not in it
-      expect(d, w.id).toBeLessThan(g.reach + 24);
+      expect(d, w.id).toBeLessThan((g.park ?? g.reach + 16) + 8); // (the Vault says how far off it is parked at itself: deep.js's VAULT_PARK)
       expect(Math.abs(s.y - g.at[1]), w.id).toBeLessThan(0.5); // level with it
     }
     // and home again from the furthest, at the home system's speeds by the end

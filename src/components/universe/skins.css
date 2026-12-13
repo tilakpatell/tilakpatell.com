@@ -5,7 +5,8 @@
    the prompts, the look's prompt), the menu's chip and the view switch, the
    places' labels and, for a world's skin, the Esc menu and the nav map in it
    (the kit's --pause-* tokens; a ship's own dress keeps its detail in
-   menu/dresses.css). The house look (no ship, nowhere) sets nothing.
+   menu/dresses.css). The house look (no ship, nowhere) sets nothing. The
+   shift from one skin to the next is shift.css's.
    decisions/2026-12-07-the-universe-wears-a-character.md */
 
 /* ── the ships' (their dresses' colours and faces: menu/dresses.css) ── */
@@ -116,52 +117,3 @@
    its distance won't fit a row) */
 .fm[data-dress='arcade'] { --pause-display: var(--font-mono); }
 .fm[data-dress='arcade'] :is(.hud-pause-tab, .fm-title) { font-family: var(--skin-title); font-size: 0.72rem; letter-spacing: 0; }
-
-/* ── the shift (HudShift.jsx; its timing and parts hudSkin.js's SHIFT and
-   PARTS): as the skin changes, the HUD's parts ease down to a glimmer through
-   a fall of code (data-hud-glitch='out'), take the new skin once faint, and
-   come back up in it ('in'), its colours easing over. A dissolve, not a cut
-   (the owner: “smooth not abrupt”). The parts' fades are the component's
-   own animations (filter: opacity(), never opacity, which multiplies with a
-   part's own: a prompt that is hidden stays hidden through it). Nothing
-   moves its box, so nothing under a finger shifts. With reduced motion
-   there's no shift: the new skin goes straight on. ── */
-/* (the new skin's colours ease in as the parts come back up: a colour, a fill, a line; the same parts as PARTS) */
-:root[data-hud-glitch] :is(.hud, .universe-toprow, .universe-labels, .universe-cluster, .universe-cargo, .universe-comms, .universe-prompt, .universe-hint, .universe-earn, .hud-pause-tabs, .hud-pause-panel, .navmap:not([data-embedded])) :is(*, *::before, *::after) { transition: color 0.5s ease, background-color 0.5s ease, border-color 0.5s ease, fill 0.5s ease, stroke 0.5s ease; }
-
-/* the rain: columns of code falling soft over the screen for the shift, in
-   as the HUD goes down and out as it comes back, the new skin's accent at
-   each head. Over the 3D and the HUD, under the guide and anything the page
-   puts over them; never in the way of a click. */
-.hud-rain {
-  position: fixed;
-  z-index: calc(var(--z-float) + 1);
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  display: flex;
-  justify-content: space-between;
-  padding-inline: 1vw;
-  font: 600 15px/1.05 var(--font-mono);
-  color: rgb(70 255 140 / 0.5);
-  text-shadow: 0 0 8px rgb(70 255 140 / 0.45);
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-  animation: hud-rain-in var(--hud-out-ms, 560ms) ease-out both;
-}
-:root[data-hud-glitch='in'] .hud-rain { animation: hud-rain-out var(--hud-in-ms, 760ms) ease-in both; }
-.hud-rain > span {
-  display: block;
-  width: 1ch;
-  white-space: pre;
-  word-break: break-all;
-  translate: 0 -110%;
-  animation: hud-rain-fall calc((var(--hud-out-ms, 560ms) + var(--hud-in-ms, 760ms)) * var(--fall, 1)) cubic-bezier(0.3, 0, 0.7, 1) var(--delay, 0ms) both;
-}
-.hud-rain > span::after { content: attr(data-head); display: block; color: var(--skin-accent, #e9fff0); text-shadow: 0 0 10px var(--skin-accent, #fff); transition: color 0.5s ease, text-shadow 0.5s ease; }
-@keyframes hud-rain-fall { to { translate: 0 110vh; } }
-@keyframes hud-rain-in { from { opacity: 0; } }
-@keyframes hud-rain-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .hud-rain { display: none; }
-}

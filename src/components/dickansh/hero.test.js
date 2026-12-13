@@ -247,4 +247,15 @@ describe('the garlands on the carpet’s arches', () => {
     // stood 1.4 m short of the first arch (the walk's start), eyes at 1.7 m: above a 56° lens's top edge
     expect(Math.atan2(lowest - 1.7, 1.4)).toBeGreaterThan((56 / 2) * (Math.PI / 180));
   });
+  it('poses into a kept pose exactly as into a new one, every dance, its arrays kept', () => {
+    const kept = {};
+    for (const kind of DANCES)
+      for (const t of [0, 0.37, 1.9, 7.25])
+        for (const seed of [0, 3.4]) {
+          const was = { fwd: kept.fwd, out: kept.out };
+          expect(poseOf(kind, t, seed, kept)).toEqual(poseOf(kind, t, seed));
+          if (was.fwd) expect(kept.fwd).toBe(was.fwd);
+          if (was.out) expect(kept.out).toBe(was.out);
+        }
+  });
 });

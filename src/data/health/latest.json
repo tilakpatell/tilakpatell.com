@@ -1,27 +1,27 @@
 {
-  "date": "2026-12-09",
-  "sha": "c507a327e",
+  "date": "2026-12-13",
+  "sha": "a8ce9675",
   "metrics": {
     "big-files": {
-      "value": 21,
+      "value": 22,
       "unit": "files",
       "label": "source files over 1500 lines",
       "detail": [
         {
           "file": "src/components/universe/scene.js",
-          "n": 7302
+          "n": 7961
         },
         {
           "file": "src/components/galaxy/surface/scene.js",
-          "n": 4498
+          "n": 4636
         },
         {
           "file": "src/components/universe/footScene.js",
-          "n": 3539
+          "n": 3548
         },
         {
           "file": "src/components/galaxy/scene.js",
-          "n": 3376
+          "n": 3423
         },
         {
           "file": "src/components/middleearth/shire/build.js",
@@ -29,7 +29,7 @@
         },
         {
           "file": "src/components/middleearth/towns/cirithungol/props.js",
-          "n": 3183
+          "n": 3171
         },
         {
           "file": "src/components/rickmorty/world/roy/scene.js",
@@ -41,11 +41,11 @@
         },
         {
           "file": "src/components/middleearth/towns/edoras/props.js",
-          "n": 3032
+          "n": 3060
         },
         {
           "file": "src/components/cockpit/vehicles/rv.js",
-          "n": 3029
+          "n": 3028
         },
         {
           "file": "src/components/middleearth/towns/minastirith/props.js",
@@ -53,15 +53,15 @@
         },
         {
           "file": "src/components/middleearth/towns/doom/props.js",
-          "n": 2800
+          "n": 2785
         },
         {
           "file": "src/components/middleearth/towns/marshes/props.js",
-          "n": 2349
+          "n": 2336
         },
         {
           "file": "src/components/galaxy/surface/props/forest.js",
-          "n": 2095
+          "n": 2096
         },
         {
           "file": "src/lib/sfx.js",
@@ -84,33 +84,33 @@
           "n": 1589
         },
         {
-          "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
-          "n": 1557
-        },
-        {
           "file": "src/components/universe/stations.js",
-          "n": 1550
+          "n": 1563
         },
         {
-          "file": "src/components/rickmorty/portal/Portal3D.js",
-          "n": 1500
+          "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
+          "n": 1547
         },
         {
           "file": "src/components/universe/planets.js",
-          "n": 1499
+          "n": 1545
         },
         {
           "file": "src/components/albuquerque/world/scene.js",
-          "n": 1492
+          "n": 1500
         },
         {
-          "file": "src/components/galaxy/systems.js",
-          "n": 1492
+          "file": "src/components/rickmorty/world/RmWorld.jsx",
+          "n": 1500
+        },
+        {
+          "file": "src/components/rickmorty/citadel/CitadelWorld.jsx",
+          "n": 1496
         }
       ]
     },
     "boundary-breaks": {
-      "value": 476,
+      "value": 467,
       "unit": "imports",
       "label": "imports across a line docs/health/RULES.md draws",
       "detail": [
@@ -382,7 +382,7 @@
       "detail": []
     },
     "kbd-styles": {
-      "value": 66,
+      "value": 65,
       "unit": "rules",
       "label": "Key-cap rules outside the house .kbd",
       "detail": [
@@ -399,10 +399,6 @@
           "n": 4
         },
         {
-          "file": "src/styles/extras.css",
-          "n": 4
-        },
-        {
           "file": "src/components/albuquerque/world/world.css",
           "n": 3
         },
@@ -416,6 +412,10 @@
         },
         {
           "file": "src/components/universe/hud.css",
+          "n": 3
+        },
+        {
+          "file": "src/styles/extras.css",
           "n": 3
         },
         {
@@ -501,7 +501,7 @@
       "detail": []
     },
     "glsl-sites": {
-      "value": 516,
+      "value": 551,
       "unit": "sites",
       "label": "GLSL sites a WebGPU port removes",
       "detail": [
@@ -514,11 +514,15 @@
           "n": 14
         },
         {
-          "file": "src/components/universe/post.js",
+          "file": "src/components/universe/planetShading.js",
           "n": 13
         },
         {
           "file": "src/components/albuquerque/world/scene.js",
+          "n": 12
+        },
+        {
+          "file": "src/components/universe/post.js",
           "n": 12
         },
         {
@@ -539,10 +543,6 @@
         },
         {
           "file": "src/components/dickansh/scene.js",
-          "n": 9
-        },
-        {
-          "file": "src/components/universe/planetShading.js",
           "n": 9
         },
         {
@@ -574,14 +574,6 @@
           "n": 5
         },
         {
-          "file": "src/components/cockpit/vehicles/cruiser.js",
-          "n": 5
-        },
-        {
-          "file": "src/components/dickansh/gateway.js",
-          "n": 5
-        },
-        {
           "file": "src/components/galaxy/sky.js",
           "n": 5
         },
@@ -604,11 +596,19 @@
         {
           "file": "src/components/avengers/smash/models.js",
           "n": 4
+        },
+        {
+          "file": "src/components/dickansh/gateway.js",
+          "n": 4
+        },
+        {
+          "file": "src/components/hyperspace3d/shipCopy.js",
+          "n": 4
         }
       ]
     },
     "renderers": {
-      "value": 12,
+      "value": 11,
       "unit": "sites",
       "label": "renderer constructors outside the runtime",
       "detail": [
@@ -637,10 +637,6 @@
           "n": 1
         },
         {
-          "file": "src/components/rickmorty/GalaxyBackdrop.jsx",
-          "n": 1
-        },
-        {
           "file": "src/components/rickmorty/cruiser3d.js",
           "n": 1
         },
@@ -663,7 +659,7 @@
       ]
     },
     "loops": {
-      "value": 57,
+      "value": 55,
       "unit": "files",
       "label": "frame loops outside the runtime",
       "detail": [
@@ -748,10 +744,6 @@
           "n": 1
         },
         {
-          "file": "src/components/handheld/BigScreen.jsx",
-          "n": 1
-        },
-        {
           "file": "src/components/hogwarts/rooms/host.js",
           "n": 1
         },
@@ -765,6 +757,10 @@
         },
         {
           "file": "src/components/middleearth/Doors.jsx",
+          "n": 1
+        },
+        {
+          "file": "src/components/middleearth/MapBackdrop.jsx",
           "n": 1
         }
       ]
@@ -862,7 +858,7 @@
           "file": "src/components/rickmorty",
           "n": 1,
           "scan": "src/components/galaxy/surface/kit.js",
-          "ramp": "src/components/rickmorty/cruiser3d.js"
+          "ramp": "src/components/rickmorty/adventure/CurioViewer.jsx"
         }
       ]
     },

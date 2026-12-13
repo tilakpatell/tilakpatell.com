@@ -558,7 +558,7 @@ export default function Universe({ ask = false }) {
     setLeaving(leave);
     const to = page ?? u.crashTo ?? u.lands ?? u.to;
     const dress = map.current.shipDress?.();
-    const arrival = page ? null : arrivalOf(u, { crew });
+    const arrival = page ? null : arrivalOf(u, { crew, crash: true }); // (onto a page of its own where it has one: Marvel's, playAs.js's CRASH_PAGES)
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;
@@ -972,7 +972,7 @@ export default function Universe({ ask = false }) {
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
       {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
-      {!leaving && <HudShift skin={look.skin} corners={look.corners} />}
+      {!leaving && <HudShift skin={look.skin} corners={look.corners} dress={look.dress} />}
       {quiet && !leaving && (
         <FlightMenu
           skin={look.skin}

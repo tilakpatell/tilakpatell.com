@@ -22,7 +22,8 @@ describe('the regions (regions.js)', () => {
   });
 
   it('puts every planet and wonder of the main sector in exactly one, and the stations in the home system', () => {
-    for (const p of main) expect(REGIONS.filter((r) => r.members.includes(p.id)).length, p.id).toBe(1);
+    // (but the Vault, a sealed pocket, which is in none: it has no beacon and is in the void)
+    for (const p of main) expect(REGIONS.filter((r) => r.members.includes(p.id)).length, p.id).toBe(p.kind === 'vault' ? 0 : 1);
     for (const id of ORDER.filter((x) => byId(x).kind === 'core')) expect(REGIONS[0].members, id).toContain(id);
     // (nothing from the Rick and Morty sector: it's through the portal)
     for (const r of REGIONS) for (const id of r.members) expect(sectorOf(...PLACES.find((p) => p.id === id).at), id).toBe('main');

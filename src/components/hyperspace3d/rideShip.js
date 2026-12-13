@@ -2,6 +2,9 @@
 // of the one the page flies (lib/jumpShip.js; shipCopy.js copies it into this
 // renderer’s own), banking gently, its engines alight. As the way out opens
 // it flies on into the opening and is gone before the place beyond shows.
+// Its engines burn: a glow at each nozzle and a plume out of it
+// (rideFlames.js), longer as it weaves or flies on into the light, cut as it
+// brakes out of hyperspace.
 //
 // Through hyperspace’s tunnel it rides ahead of the camera, low and to the
 // left, lit by the tunnel round it, its materials their classic twins.
@@ -14,7 +17,10 @@
 // through a camera of its own with the chase view’s lens (crossing.js’s
 // chasePlace), in a scene of its own drawn over the portal’s. Caught up with
 // from a spark in the eye where the map’s shot left it (chaseAt), or there
-// already where the page’s chase view had it, and on into the way out.
+// already where the page’s chase view had it, and on into the way out; or,
+// into the galaxy, held there through the drop out of hyperspace, jolted as
+// it brakes, and faded onto the page’s own ship in the same place
+// (reversion.js, through crossingScene.js’s shipAt).
 //
 // rideShip(ship, look, { crossing }) → { holder, lights, scene?, camera?,
 //   prepare(renderer)?, screen()?, pictures(), update(t, clock, amount), dispose() } | null
@@ -27,9 +33,10 @@
 
 import * as THREE from 'three';
 import { T, clamp, ease } from './timeline';
-import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, outAt, shipFrom } from './crossing';
+import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
+import { engineFlames } from './rideFlames';
 
 export { copyShip, ownMaterial } from './shipCopy';
 
@@ -49,6 +56,10 @@ const GONE_BY = 0.6;
 // the engines’ glow, across, as a share of the ship’s length
 const GLOW = 0.12;
 const BANK = 0.08; // rad, the gentle roll either way
+// the jolt as it drops out of hyperspace (reversion.js’s lurch, at its height): thrown this
+// share of its distance nearer the camera, which brakes after it, this far down the screen
+// (half-heights) and its nose this far down (rad), back at rest as it hands over
+const LURCH = Object.freeze({ near: 0.09, dip: 0.035, nose: 0.07 });
 
 // The engines’ glow: a soft round light, white, tinted by its sprite’s colour.
 function glowPicture() {
@@ -159,6 +170,7 @@ function tunnelShip(ship, look) {
     o.renderOrder = o.isGroup ? 0 : 1.5 + o.renderOrder; // (its glass after the rest: shipCopy.js’s GLASS)
   });
   const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
+  const flames = engineFlames(root, ship.engines, look.engine, length);
 
   const holder = new THREE.Object3D(); // (not a group: its order is its parts’)
   holder.add(root);
@@ -169,7 +181,7 @@ function tunnelShip(ship, look) {
   // catches the light it’s flying into. Never switched off (a light more or
   // less is another shader): it fades by its materials instead.
   const { lights, rim, strength } = tunnelLights(look, holder);
-  const fade = fader([...copy.materials, [glowMat, 1]], holder);
+  const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
 
   return {
     holder,
@@ -187,6 +199,8 @@ function tunnelShip(ship, look) {
       holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
       rim.intensity = strength * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
       fade(amount * (1 - ease(clamp(out / GONE_BY))));
+      // (a cruise through the tunnel, opened up as it flies on into the way out)
+      flames.update(clock, 0.25 + 0.75 * on);
     },
     dispose() {
       holder.removeFromParent();
@@ -197,6 +211,7 @@ function tunnelShip(ship, look) {
       copy.dispose();
       glowMat.map.dispose();
       glowMat.dispose();
+      flames.dispose();
     },
   };
 }
@@ -218,6 +233,7 @@ function crossShip(ship, look, crossing) {
   // as big as the page flies it, turned about its pivot as the page turns it
   root.scale.setScalar(ship.object.getWorldScale(new THREE.Vector3()).x || 1);
   const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
+  const flames = engineFlames(root, ship.engines, look.engine, length);
   const holder = new THREE.Object3D();
   holder.add(root);
 
@@ -227,7 +243,7 @@ function crossShip(ship, look, crossing) {
   const camera = new THREE.PerspectiveCamera(place.fov, 1, 0.01, 400);
   const tan = Math.tan(THREE.MathUtils.degToRad(place.fov / 2));
   const unit = place.depth / SHIP_NEAR; // (the page’s units to a ride unit)
-  const fade = fader([...copy.materials, [glowMat, 1]], holder);
+  const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
   const bank = new THREE.Quaternion();
   const turn = new THREE.Euler();
   let pose = null;
@@ -256,9 +272,9 @@ function crossShip(ship, look, crossing) {
     // where it is on the screen now ({ x, y } from the middle, `half` its half size across and up,
     // half-heights), and how much of it shows
     screen: () => seen,
-    // the ship held where the chase view has it while another part of the
-    // crossing flies the world round it (crossingFlyover.js): fn(t) → { roll,
-    // fade } while it does, null when it gives the ship back
+    // the ship held where the chase view has it, not flown on into the way out, while the crossing
+    // drops out of hyperspace onto the page’s own (reversion.js): fn(t) → { fade, lurch } as it
+    // does, null till then (it rides as ever, but stays)
     fly(fn) {
       pose = typeof fn === 'function' ? fn : null;
     },
@@ -294,32 +310,35 @@ function crossShip(ship, look, crossing) {
       spring('r', 'vr', 9);
       evading += (evadeTo - evading) * Math.min(1, step * 1.5);
       const held = pose?.(t) ?? null;
-      // (on into the light as the hold ends where the page plays the way out, gone as it opens; through
-      // the way out where the flyover will hold it)
-      const out = held ? 0 : pose ? outAt(t) : leaveAt(t);
+      // (on into the light as the hold ends where the page plays the way out, gone as it opens; kept where
+      // the crossing holds it through its drop out of hyperspace)
+      const out = pose ? 0 : leaveAt(t);
       const on = ease(out);
+      const jolt = held?.lurch ?? 0;
       // (the weave: an S either way, banked into as a ship turning is, its roll the way it slides)
       const wx = evading * 0.075 * Math.sin(clock * 1.15);
       const wy = evading * 0.03 * Math.sin(clock * 1.9 + 0.6);
       const wroll = -evading * 0.075 * 1.15 * Math.cos(clock * 1.15) * 3.2;
-      const roll = held ? held.roll : BANK * Math.sin(clock * 0.7) + wroll + kick.r;
+      const roll = BANK * Math.sin(clock * 0.7) + wroll + kick.r;
       // caught up with: its place on the screen, as far off as it is (crossing.js)
       const { side, depth } = chaseAt(t, crossing.from, crossing.name);
       const [ex, ey] = shipFrom(t, crossing.name, crossing.aspect?.(), crossing.from);
       // (where on the screen, half-heights: from the eye to the chase view’s own place)
-      const sx = ex * (1 - side) + (held ? -0.18 * roll : -0.18 * BANK * Math.sin(clock * 0.7) + wx + kick.x) * side;
-      const sy = ey * (1 - side) + (place.eye + 0.01 * Math.sin(clock * 1.3) + (held ? 0 : wy + kick.y)) * side;
+      const sx = ex * (1 - side) + (-0.18 * BANK * Math.sin(clock * 0.7) + wx + kick.x) * side;
+      const sy = ey * (1 - side) + (place.eye + 0.01 * Math.sin(clock * 1.3) + wy + kick.y - LURCH.dip * jolt) * side;
       // and on into the way out, ahead down its view to the light it’s flying into
-      const d = depth * unit * (1 + 6 * on);
+      const d = depth * unit * (1 + 6 * on) * (1 - LURCH.near * jolt);
       holder.position.set(sx * (1 - on) * tan * d, sy * (1 - on) * tan * d, -d);
       const across = span / (d * tan);
       seen.x = sx * (1 - on);
       seen.y = sy * (1 - on);
       seen.half = [across, across * 0.42];
-      bank.setFromEuler(turn.set(0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll));
+      bank.setFromEuler(turn.set(0.01 * Math.sin(clock * 1.3 + 1) - LURCH.nose * jolt, 0.35 * roll, roll));
       holder.quaternion.copy(frame).multiply(bank);
-      seen.shown = amount * (held ? held.fade : 1 - ease(pose ? clamp(out / GONE_BY) : out));
+      seen.shown = amount * (held ? held.fade : 1 - ease(out));
       fade(seen.shown);
+      // (a cruise; harder as it weaves under fire and as it flies on into the light; cut as it brakes)
+      flames.update(clock, (0.2 + 0.45 * evading + 0.8 * on) * (1 - jolt));
     },
     dispose() {
       holder.removeFromParent();
@@ -327,6 +346,7 @@ function crossShip(ship, look, crossing) {
       copy.dispose();
       glowMat.map.dispose();
       glowMat.dispose();
+      flames.dispose();
     },
   };
 }
