@@ -300,6 +300,22 @@ export default function HogwartsWorld() {
   useEffect(() => {
     if (status === 'on') api()?.online?.(() => travRef.current);
   }, [status, api, travRef]);
+  // the menu every world has, up with nobody else here: the world holds still under it (the module’s still():
+  // the frame on screen stands and no more are drawn, on the arrival’s ride too; its wind and water sound on, and
+  // nothing new is played).
+  // Online it goes on, the other students with it. Let go, the runtime is asked for a frame and the world
+  // steps on from where it stood
+  const stilled = status === 'on' && worldMenu.open && !trav.on;
+  useEffect(() => {
+    if (status !== 'on') return undefined;
+    const world = api();
+    world?.still?.(stilled);
+    if (!stilled) return undefined;
+    return () => {
+      world?.still?.(false);
+      rt?.invalidate?.();
+    };
+  }, [status, api, rt, stilled]);
   // the spellbook as the save has it, and the wand dressed in what the achievements have opened
   useEffect(() => {
     if (status !== 'on') return;
