@@ -70,6 +70,11 @@ describe('C-137: a planet played on its own', () => {
     for (const id of PLANETS) {
       const d = destinationById(id);
       expect(planetPage(id), id).toEqual({ id, name: d.name, note: d.note, space: `/universe/${id}` });
+      for (const [origin, to] of [['curve', `/curve?at=${id}`], ['universe', `/universe/${id}`]]) {
+        const page = planetPage(id, origin);
+        expect(page.space).toBe(to);
+        expect(backLink(planetOf(id), page.space)).toEqual({ to, label: WAY_HOME, replace: true });
+      }
     }
     // (the Citadel's a page of its own, Fantasy World's through the garage portal)
     for (const id of ['citadel', 'fantasy', 'nope', '', null, undefined]) expect(planetPage(id), String(id)).toBeNull();
