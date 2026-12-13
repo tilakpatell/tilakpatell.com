@@ -15,10 +15,10 @@
 // shows a painted stand-in (../housekit.js's scenes) until his photos open,
 // and wherever none of the kind it takes is sealed.
 //
-// hangPhotos(k, { F, MID, t, group }) → [things to let go of] — on the house's kit; the frames
-//   in the hall's other walls and outside are one mesh of their own in `group`, PHOTOS_AWAY: its
-//   bounds span the hall, and as one draw with the pass's two it was drawn at every station,
-//   which sees none of them (./run.js puts it out of sight there)
+// hangPhotos(k, { F, MID, t, group }) → [things to let go of] — the gilt frames on the house's
+//   kit; the photos in them one mesh of their own in `group`, PHOTOS_AWAY: its bounds span the
+//   hall, and merged in the kit it was drawn at every station, which sees none of them (each
+//   looks down at its worktop): ./run.js puts it out of sight there
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -48,6 +48,9 @@ export function hangPhotos(k, { F, MID, t, group }) {
   const mat = k.mat('tf-his-photos', { map: wall.texture, roughness: 0.55, emissive: 0xffffff, emissiveMap: wall.texture, emissiveIntensity: 0.18 });
   const gilt = k.mat('tf-hall-gilt', { color: 0xc9952e, metalness: 1, roughness: 0.4 });
   const own = [wall];
+  const away = [];
+  const m4 = new THREE.Matrix4();
+  const lay = (plane, p, yaw) => away.push(plane.clone().applyMatrix4(m4.compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(1, 1, 1))));
   const hang = (f, side) => {
     // side −1: the hall's face of the wall between, facing the hall; +1: the kitchen's
     const face = MID + side * (t + 0.02);
@@ -56,13 +59,11 @@ export function hangPhotos(k, { F, MID, t, group }) {
     k.add('box', gilt, { p: [face + side * 0.015, yc, f.z], s: [0.03, f.h + 0.08, f.w + 0.08] });
     const plane = cellOf(new THREE.PlaneGeometry(f.w, f.h), wall.cell(f.w, f.h, f.use));
     own.push(plane);
-    k.addGeo(plane, mat, { p: [face + side * 0.032, yc, f.z], r: [0, yaw, 0] });
+    lay(plane, [face + side * 0.032, yc, f.z], yaw);
   };
   hang(FRAMES.hall, -1);
   hang(FRAMES.kitchen, 1);
   // (the south wall's face looks down +z, the front's inside down +x, its outside down −x)
-  const away = [];
-  const m4 = new THREE.Matrix4();
   for (const f of WALL_FRAMES) {
     const yc = F + f.y + f.h / 2;
     const south = f.wall === 'south';
@@ -73,7 +74,7 @@ export function hangPhotos(k, { F, MID, t, group }) {
     k.add('box', gilt, { p: at(deep / 2), s: south ? [f.w + 0.08, f.h + 0.08, deep] : [deep, f.h + 0.08, f.w + 0.08] });
     const plane = cellOf(new THREE.PlaneGeometry(f.w, f.h), wall.cell(f.w, f.h, f.use));
     own.push(plane);
-    away.push(plane.clone().applyMatrix4(m4.compose(new THREE.Vector3(...at(deep + 0.002)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, south ? 0 : out * (Math.PI / 2), 0)), new THREE.Vector3(1, 1, 1))));
+    lay(plane, at(deep + 0.002), south ? 0 : out * (Math.PI / 2));
   }
   const geo = mergeGeometries(away, false);
   for (const g of away) g.dispose();
