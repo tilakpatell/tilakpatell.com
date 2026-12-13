@@ -19,10 +19,12 @@
 
 import * as THREE from 'three';
 import { createKit } from './herokit';
+import { BEAM_NEAR, HAZE, LAMP } from './partylight';
 
-// how thick the night's air is to a beam: the share of its light lost a metre between it and the
-// eye (from the lawn's overview, 60 m off, a beam keeps about three fifths)
-export const HAZE = 0.009;
+// how thick the night's air is to a beam, its lamp's hot spot and where it fades out near the eye:
+// ./partylight.js's, where the curves are stated and tested (from the lawn's overview, 60 m off,
+// a beam keeps between a half and three fifths of its light: proofs/Proofs/PartyLight.lean)
+export { HAZE } from './partylight';
 
 // (a rig's beams are one instanced mesh: each its own place and colour)
 const BEAM_VS = /* glsl */ `
@@ -51,6 +53,9 @@ void main() {
 }`;
 const BEAM_FS = /* glsl */ `
 #define HAZE ${HAZE.toFixed(4)}
+#define LAMP ${LAMP.toFixed(3)}
+#define NEAR_A ${BEAM_NEAR[0].toFixed(1)}
+#define NEAR_B ${BEAM_NEAR[1].toFixed(1)}
 uniform vec3 color;
 uniform float strength;
 uniform float len;
@@ -67,10 +72,10 @@ void main() {
   // more night lies between: a beam across the lawn is a glow, not a line drawn over it)
   float fall = 1.0 - smoothstep(0.0, len, vAlong);
   fall *= fall;
-  float lamp = 1.0 + 0.8 * exp(-vAlong * 0.35);
+  float lamp = 1.0 + LAMP * exp(-vAlong * 0.35);
   float haze = exp(-vDepth * HAZE);
   float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
-  float near = smoothstep(4.0, 24.0, vDepth); // (gone as the eye comes into it: a beam beside you is air, not a white wall)
+  float near = smoothstep(NEAR_A, NEAR_B, vDepth); // (gone as the eye comes into it: a beam beside you is air, not a white wall)
   gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near * haze, 1.0);
 }`;
 
