@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
 import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP, LONG_JUMPS, THROTTLES } from './controls';
 import { DIFFICULTY } from './difficulty';
+import { settingWords } from './flightWords';
+import { useMediaQuery } from '../../lib/hooks';
 
 // The flying settings (controls.js), from the button in the map's corner
 // (or O): how quickly the ship turns, pitches and rolls, how gently the
@@ -17,8 +19,6 @@ const DRAG_LABEL = { auto: 'Auto', pitch: 'Nose', speed: 'Throttle' };
 const DRAG_HINT = { auto: 'Mouse tips the nose, touch works the throttle', pitch: 'Up and down tips the nose', speed: 'Up and down works the throttle' };
 const AD_LABEL = { roll: 'Roll', turn: 'Turn', strafe: 'Strafe' };
 const THROTTLE_LABEL = { hold: 'Hold W', set: 'Set it' };
-const THROTTLE_HINT = { hold: 'Hold W to go, let go to coast to a stop', set: 'Tap W and S to set a speed the ship holds; hold S at nothing to back off. A controller’s left stick nudges it' };
-const AD_HINT = { roll: 'As in Battlefront: roll over, then pull the nose round', turn: 'Swing the nose left and right, like the arrows', strafe: 'Slide sideways, the nose held where it is' };
 const pct = (k, v) => ((k === 'flightAssist' || k === 'assist' || k === 'track' || k === 'level' || k === 'ease') && v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
 
 export default function FlightSettings({ controls, onChange, open, onOpen, longJumps = false }) {
@@ -97,6 +97,8 @@ export default function FlightSettings({ controls, onChange, open, onOpen, longJ
 // Settings tab (universe/menu): every change live, as the popover's always were.
 export function FlightControls({ controls, onChange, longJumps = false }) {
   const id = useId();
+  // (a touch screen's thumbs: A and D is the slide rocker, the throttle the stick's: flightWords.js)
+  const words = settingWords(useMediaQuery('(pointer: coarse)'), controls);
   const set = (patch) => onChange({ ...controls, ...patch });
   return (
     <>
@@ -156,7 +158,7 @@ export function FlightControls({ controls, onChange, longJumps = false }) {
       <input type="checkbox" role="switch" checked={controls.invert} onChange={(e) => set({ invert: e.target.checked })} />
     </label>
     <fieldset className="universe-setting">
-      <legend className="universe-setting-name">A and D</legend>
+      <legend className="universe-setting-name">{words.adLegend}</legend>
       <span className="universe-seg">
         {AD.map((m) => (
           <button key={m} type="button" aria-pressed={controls.ad === m} onClick={() => set({ ad: m })}>
@@ -164,7 +166,7 @@ export function FlightControls({ controls, onChange, longJumps = false }) {
           </button>
         ))}
       </span>
-      <span className="universe-setting-hint">{AD_HINT[controls.ad]}</span>
+      <span className="universe-setting-hint">{words.adHint}</span>
     </fieldset>
     <fieldset className="universe-setting">
       <legend className="universe-setting-name">Throttle</legend>
@@ -175,7 +177,7 @@ export function FlightControls({ controls, onChange, longJumps = false }) {
           </button>
         ))}
       </span>
-      <span className="universe-setting-hint">{THROTTLE_HINT[controls.throttle]}</span>
+      <span className="universe-setting-hint">{words.throttleHint}</span>
     </fieldset>
     <fieldset className="universe-setting">
       <legend className="universe-setting-name">Drag up and down</legend>

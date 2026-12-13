@@ -28,7 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const ASKS = 'docs/gen3d/marvel/asks.md';
 export const REPO = 'tilakpatell/tilakpatell.com';
 
-// asks.md → { looks: { rock, stone, study }, asks: { name: { look, what, prompt } } }
+// asks.md → { looks: { rock, stone, study }, asks: { name: { look, what, prompt, faces? } } }
 export function parseAsks(md) {
   const looks = {};
   const direction = md.split(/^## The art direction$/m)[1] ?? '';
@@ -43,7 +43,7 @@ export function parseAsks(md) {
     const name = head.trim();
     const ask = {};
     for (const line of lines) {
-      const m = line.match(/^- (look|what|prompt): (.+)$/);
+      const m = line.match(/^- (look|what|prompt|faces): (.+)$/);
       if (m) ask[m[1]] = m[2].trim();
     }
     asks[name] = ask;
@@ -56,7 +56,10 @@ export function inputsOf(model, ask, looks) {
   if (!ask) throw new Error(`${model.name} has no ask in ${ASKS}`);
   const look = looks[ask.look];
   if (!look) throw new Error(`${model.name}: no look called “${ask.look}”`);
-  return { name: model.name, what: ask.what, prompt: `${ask.prompt}, ${look}`, faces: String(model.faces), tex: model.hero ? undefined : String(texOf(model)) };
+  // an ask may cut its faces below the design's (a light cut that came out over its budget), never above
+  const faces = ask.faces ? Number(ask.faces) : model.faces;
+  if (!(faces > 0 && faces <= model.faces)) throw new Error(`${model.name}: faces ${ask.faces} is not above 0 and at most the design’s ${model.faces}`);
+  return { name: model.name, what: ask.what, prompt: `${ask.prompt}, ${look}`, faces: String(faces), tex: model.hero ? undefined : String(texOf(model)) };
 }
 
 export const noteOf = (model, n = 1) =>

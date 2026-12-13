@@ -243,12 +243,17 @@ export function padAxes(pad, c) {
 // with the boost always was. `keys`: keyAxes's throttle (W − S); `pad`:
 // games/pad.js's reading while it's in use, or null. Returns −1 … 1.
 export const THROTTLE_SET = { step: 0.25, after: 0.35, ramp: 0.8, pad: 0.6 };
-export const throttleMem = () => ({ set: 0, dir: 0, held: 0, zero: 0, back: false, pull: 0 });
-export function setThrottle(mem, keys, pad, boost, dt) {
+// A touch screen's stick (`stick`: stickInput's throttle, its up, -1 to 1) nudges it as a controller's left
+// stick does, at its rate, and the two add, held to all of it; `nudging` says the stick is moving it this
+// frame, for the HUD's readout of the speed set (SET), never the keys'.
+export const throttleMem = () => ({ set: 0, dir: 0, held: 0, zero: 0, back: false, pull: 0, nudging: false });
+export function setThrottle(mem, keys, pad, boost, dt, stick = 0) {
   const S = THROTTLE_SET;
   const t = Number.isFinite(dt) && dt > 0 ? dt : 0;
   if (!Number.isFinite(mem.set)) mem.set = 0;
-  const y = pad ? clamp(0 - (pad.ly || 0), -1, 1) : 0;
+  const touch = Number.isFinite(stick) ? stick : 0;
+  const y = clamp((pad ? 0 - (pad.ly || 0) : 0) + touch, -1, 1);
+  mem.nudging = touch !== 0;
   const brake = Boolean(pad && (pad.ltv > 0.15 || pad.lt));
   const k = brake || keys < 0 ? -1 : keys > 0 ? 1 : 0;
   if (k !== mem.dir) {
@@ -281,14 +286,14 @@ export const throttleOff = (mem) => Object.assign(mem, throttleMem());
 // The stick the pilot's hands make this frame, every map's alike (the
 // universe map's, the galaxy's, the Curve's: universe/flightRig.js): the keys
 // eased in (easeKeys), what a mouse drag has left to turn (pointInput, an
-// arrow key having its way back at once), the touch screen's climb button,
+// arrow key having its way back at once), the touch screen's climb button and slide rocker,
 // the throttle set if the settings say (setThrottle), a controller's sticks
 // (padAxes' reading, `pad`, while it's in use; `padRaw` its buttons) and a
 // drag on the touch stick (stickInput), each held to its throw, and a
 // power's hand on the turns (`mods`: { turn, agility }).
-// steerInput({ keys, ease, point, pointOut, ship, climb, pad, padRaw, throttle, boost, stick, mods, c, dt }) → input
+// steerInput({ keys, ease, point, pointOut, ship, climb, strafe, pad, padRaw, throttle, boost, stick, mods, c, dt }) → input
 const NO_MODS = { turn: 1, agility: 1 };
-export function steerInput({ keys, ease, point = null, pointOut, ship = null, climb: climbBtn = 0, pad = null, padRaw = null, throttle: throttleSet, boost = false, stick = null, mods = NO_MODS, c, dt }) {
+export function steerInput({ keys, ease, point = null, pointOut, ship = null, climb: climbBtn = 0, strafe: strafeBtn = 0, pad = null, padRaw = null, throttle: throttleSet, boost = false, stick = null, mods = NO_MODS, c, dt }) {
   let { throttle, turn, climb, roll, strafe } = easeKeys(ease, keyAxes(keys, c), dt, c);
   if (point) {
     if (turn) point.yaw = 0;
@@ -298,8 +303,10 @@ export function steerInput({ keys, ease, point = null, pointOut, ship = null, cl
     climb += p.climb;
   }
   climb += climbBtn;
-  // (W and S, and the left stick's up and back, set a speed it holds, if the settings say)
-  if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && padRaw, boost, dt);
+  strafe += strafeBtn; // (the touch screen's slide rocker, there while A and D is Strafe)
+  const drag = stick?.on ? stickInput(stick.dx, stick.dy, c, stick.pointer) : null;
+  // (W and S, the left stick's up and back and the touch stick's, set a speed it holds, if the settings say)
+  if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && padRaw, boost, dt, drag?.throttle ?? 0);
   else if (throttleSet.set) throttleOff(throttleSet);
   if (pad) {
     if (c.throttle !== 'set') throttle += pad.throttle;
@@ -308,12 +315,11 @@ export function steerInput({ keys, ease, point = null, pointOut, ship = null, cl
     roll += pad.roll;
     strafe += pad.strafe;
   }
-  if (stick?.on) {
-    const d = stickInput(stick.dx, stick.dy, c, stick.pointer);
-    throttle += d.throttle;
-    turn += d.turn;
-    climb += d.climb;
-    roll += d.roll;
+  if (drag) {
+    if (c.throttle !== 'set') throttle += drag.throttle; // (at Set it the stick's up went to the set, as the pad's)
+    turn += drag.turn;
+    climb += drag.climb;
+    roll += drag.roll;
   }
   return {
     throttle: clamp(throttle, -1, 1),

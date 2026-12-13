@@ -12,6 +12,7 @@ import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape } from '../townMenu';
 import { meter } from '../gauges';
 import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
@@ -181,7 +182,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (import.meta.env.DEV) window.__CIRITHUNGOL__ = { api: a, sim: sim.current, complete };
         fit();
         // everything on the graphics chip before the pass is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: () => !dead });
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
         if (dead) return;
         setGl('on');
       })

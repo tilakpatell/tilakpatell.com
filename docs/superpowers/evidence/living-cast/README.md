@@ -142,3 +142,26 @@ node scripts/peoples-check.mjs --plan biped --clip own:Walk
 node scripts/peoples-check.mjs --plan floater --clip own:Flying_Idle
 node scripts/peoples-check.mjs --plan swarm --clip own:Flying_Idle
 ```
+
+## On foot (lane E)
+
+`bench/foot.mjs` runs the galaxy surface’s own rules: its bolts at you (`galaxy/surface/boltPlay.js`’s `enemy`, on `lib/combat/accuracy.js` and `lib/combat/bolt.js`), the shared assist’s cones (`lib/combat/aim.js`) and the lock-on’s turn (`galaxy/surface/surfaceLockOn.js`). Three troopers 15 m off each fire about every 1.5 s at a person who stands still, walks one way, jinks (turns back every 0.6 s) or sprints, for 120 s or till they are down (100 health, 8 a hit, 12 a second back after 4 s). Forty seeds a row. The raw output is `out/out-foot-before.txt` and `out/out-foot-after.txt`.
+
+```
+B=docs/superpowers/evidence/living-cast/bench
+npx vite-node $B/foot.mjs                       # cones, lock and the fight under the scatter, as before lane E
+FOOT_PRESSURE=1 npx vite-node $B/foot.mjs fight # the fight under the hit budget (FOOT_SCALE=… to try another ground scale)
+```
+
+| on Normal | before: the scatter | after: the hit budget |
+| --- | --- | --- |
+| standing still: hits a minute, median s to down | 44.4 ± 7.2, 18.1 | 42.1 ± 4.7, 18.8 |
+| walking one way | 29.5 ± 4.8, 38.4 | 28.2 ± 4.0, 30.4 |
+| jinking | 42.5 ± 5.8, 19.0 | **26.3 ± 4.1, 42.9** |
+| sprinting: hits a minute, downed in 120 s | 30.9 ± 5.2, 40 of 40 | **15.1 ± 2.5, 4 of 40** |
+| a touch player, no hand on the screen, a hostile 10 m off at 40°: the camera turned | 40° (the lock-on came on by itself and turned it) | **0°**, and 40° while firing |
+
+What the hit budget changed: under the scatter, jinking was worth nothing (it is as easy to hit as standing still, since a jink keeps you in one place and the troopers lead you), and only running one way helped. Now whether a shot is true is `src/lib/npc/pressure.js`’s, read off how you move (`galaxy/surface/footPressure.js`): standing still or keeping one way halves the wait, a jink or a sprint doubles it, close in halves it. The ground’s base wait is the level’s times `FOOT.scale`, 4.4 (a person meets two or three bolts a second, a ship many more), picked so that standing still is hit about as often as before: at 3 it is 47.1 a minute and downed in 16.8 s, at 6 it is 36.0 and 22.6 s.
+
+The assist on foot keeps to the rule (it helps a hand that is aiming and does not aim for one that is not), so its cones were measured and left as they are. It bends only a shot you fire, never the crosshair: a mouse at most 0.57° and only within 2.86° (a body’s half-width at 10 m is 2.29°), a pad 1.72° out to 8°, touch 2.86° out to 12°, and a tap of touch’s fire button all the way within 12°. The one thing that aimed for an idle hand was the lock-on: on a touch screen it comes on by itself within 14 m of a hostile and turned the camera onto it each frame. Now one that came on by itself turns the camera only while you fire, aim down the sights or have just fired; one chosen by hand turns as asked. On the page, on a 744 × 1133 touch tablet (`node scripts/npc-living-check.mjs --foot`, Nevarro): with the camera turned 0.5 rad off a trooper 8 m away, the lock-on came on by itself and the camera turned 0 rad in two seconds with no hand on the screen, then the whole 0.5 rad back onto the trooper for a hand that kept firing.
+

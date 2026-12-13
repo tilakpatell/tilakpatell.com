@@ -30,6 +30,8 @@
 //   labelOf(cast) → its name, and its epithet once earned
 //   howOf({ d, behind }) → 'range' | 'close' | 'tail' | null: how it lost
 //   partingOf({ hp, hpMax, fought, downedYou }) → what leaving it writes
+//   leaderOf(spec), warSlot(site, spec) → the ground war's leaders and their slots
+//   soldierCounter(record, persona, soldier) → { weapon } | { hpMax } | null
 //   counterPatch(record, persona, hostile) → its hostile with what it brings
 //     because of how it lost (hostiles.js's own traits), or hostile itself
 //   scarsOf(record) → its marks as scars on a body (castKits' biped table)
@@ -59,6 +61,10 @@ export const FOLK = Object.freeze({
   ugnaught: F('ashkin', 'fodder'),
   wingguard: F('warden', 'caller'),
   wookiee: F('rime', 'heavy'),
+  // (the ground war's sides: ground/troops.js's KINDS_OF_SIDE, and the sites' uniforms)
+  sandtrooper: F('warden', 'fodder', 'TK'),
+  rebel: F('lumen', 'harasser'),
+  hothtrooper: F('lumen', 'harasser'),
 });
 export const AUTHORED = new Set(['vader', 'jango', 'greedo', 'maul', 'dooku', 'grievous', 'shin', 'inquisitor', 'luke']);
 // the kinds that speak as a machine
@@ -82,7 +88,8 @@ function earned(ledger, record) {
 
 // a person for a slot: its first, or the one after if the first is dead
 // (looked up to four deep), or the first back once from the dead
-export function castOf(spec, slot, { ledger, universe = ledger?.universe ?? '', rand = null } = {}) {
+// (role: in place of the kind's, a leader's 'caller')
+export function castOf(spec, slot, { ledger, universe = ledger?.universe ?? '', rand = null, role = null } = {}) {
   const kind = spec?.kind ?? '';
   if (AUTHORED.has(kind)) {
     const id = `ground:${kind}`;
@@ -90,7 +97,8 @@ export function castOf(spec, slot, { ledger, universe = ledger?.universe ?? '', 
     const record = ledger?.get(id) ?? null;
     return { id, kind, persona, who: { seed: id, authored: true, role: persona.role }, record, back: false };
   }
-  const f = FOLK[kind] ?? F('ashkin', 'fodder');
+  const own = FOLK[kind] ?? F('ashkin', 'fodder');
+  const f = role ? { ...own, role } : own;
   for (let gen = 0; gen < 4; gen++) {
     const seed = gen ? `${slot}#${gen}` : slot;
     const persona = personaOf(seed, { people: f.people, role: f.role, universe });
@@ -109,6 +117,30 @@ export function castOf(spec, slot, { ledger, universe = ledger?.universe ?? '', 
   // (four dead in one place: the fifth is nobody you've met)
   const persona = personaOf(`${slot}#4`, { people: f.people, role: f.role, universe });
   return { id: persona.id, kind, persona, who: { seed: `${slot}#4`, people: persona.people, role: persona.role }, record: null, back: false };
+}
+
+// The ground war's leaders (ground/population.js's rosters): a squad's first
+// is its leader, a post's and a beat's `:0`, each fill pair's even one. Its
+// slot is its place in the war and its side, so a turf that changes hands
+// has someone else at the post.
+export function leaderOf(spec) {
+  const id = String(spec?.id ?? '');
+  if (/:[pb]\d+:0$/.test(id)) return true;
+  const fill = /^f:[^:]+:(\d+)$/.exec(id);
+  return Boolean(fill) && Number(fill[1]) % 2 === 0;
+}
+export const warSlot = (site, spec) => `ground:${site}:war:${spec?.side ?? ''}:${spec?.id ?? ''}`;
+
+// story.js's counters as a soldier's (the ground war fights on fight.js's
+// head, so a counter is what it carries): kept at range, a long-reach rifle;
+// beaten close, a scoped carbine; outrun, a repeater; picked off from range
+// or rammed, it comes armoured
+const SOLDIER_COUNTERS = Object.freeze({ holdoff: { weapon: 'a280' }, sniper: { weapon: 'ee3' }, missile: { weapon: 'dlt19' }, flicker: { armour: 1.4 }, bomber: { armour: 1.4 } });
+export function soldierCounter(record, persona, soldier) {
+  const c = SOLDIER_COUNTERS[counterOf(record, persona)];
+  if (!c) return null;
+  if (c.weapon) return c.weapon === soldier?.weapon ? null : { weapon: c.weapon };
+  return { hpMax: Math.round((soldier?.hpMax ?? 100) * c.armour) };
 }
 
 // a designation is the kind's prefix and digits from the person's own id

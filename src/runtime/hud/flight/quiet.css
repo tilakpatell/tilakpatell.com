@@ -124,6 +124,15 @@
       'out weapon climb'
       '.   fire   boost';
   }
+  /* (with the slide rocker, while A and D is Strafe: a row of its own beside the nose's, over Fire, Boost still in the corner) */
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet]:has(> .universe-strafes) {
+    grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
+    grid-template-areas:
+      'p2     p1     .'
+      'out    weapon climb'
+      'strafe strafe climb'
+      '.      fire   boost';
+  }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb:first-child { border-radius: 16px 16px 0 0; border-bottom-color: rgb(255 255 255 / 0.14); }
