@@ -35,9 +35,18 @@ The six home stations round the sun (Home, Experience, Projects, Résumé, Conta
 
 `home/resume.js`. Today an archive 16 by 20 m, 7 m tall: four cabinets, the résumé on a lectern and its four sections as papers on the walls. To come: H4.
 
-## Contact: the comms room
+## Contact: the comms array
 
-`home/contact.js`. Today a comms room 16 by 16 m, 7 m tall, its east and west walls windows to space: the console, the dish and a panel a channel (email, GitHub, LinkedIn, this site). To come: H5.
+`home/contact.js` (pure, tested beside it), `home/contactScene.js`. An embassy and a post office ([the decision](../decisions/2026-12-13-the-comms-array-has-one-great-window.md)). Part two (the envoys and couriers, the things to do, the night watch’s light) is [the hand-off](../superpowers/HANDOFF-home-insides.md)’s, H5.
+
+- **The control room** (the hall): 40 by 16 m under a 10 m roof, as deep as the comms room was, so the walk to the screen is no longer; its aisle is kept clear. Its east wall is the station’s one window, on the great dish: five consoles face it, the middle one’s card the way to say hello. West of the aisle the array’s model on its dais, a mote a world going round over it; a panel a channel (email, GitHub, LinkedIn, this site) by the doors.
+- **Embassy row**, west, 12 by 40 m: a booth a world, thirteen along both walls in the map’s order (`boothsOf`), each a counter in its world’s tint, its sign, banners, something of that world’s turning over it (a model from the repository by its URL, `EMBLEMS`; a cut crystal for the three worlds with nothing small), and a drop from the mail tube under the ceiling. E at a booth opens its card: the world, and the way to its page.
+- **The post room**, east of the lobby (a door from the hall and one from the lobby), 24 by 8 m: a tube a channel up the north wall and out through the east (`tubesOf`), capsules rising in each; pigeonholes, the sorting bench; mail drones on their rounds with a parcel each (the galaxy’s probe droid), an owl on the pigeonholes (Hogwarts’).
+- **The envoys’ lounge**, west of the lobby, 14 by 8 m: two sofas round a table, a shelf.
+- **The listening post**, west of the screen room, 12 by 12 m: a wall of scopes, a trace a world and one for them all, drawn on one canvas a few times a second while the room is; a console under it.
+- **The observation deck**, east of the screen room, 12 by 12 m, glass north and east: a seat, the telescope tracking.
+
+The scene steps a room’s things only while that room is drawn; the dish is tied to the hall and shown while the hall, the deck or the post room is. What it builds in code where a model is owed (the tube heads, the telescope, the dish, the crystals) is listed, with the words each is to be made from, in `scripts/meshy-home-contact.mjs` (its task ids in `scripts/meshy-home-contact-tasks.json`, its models to come in a `contact` folder beside the stations’ own under `public/models/universe/home/`). The words are `places/homeWords.js`’s, a slot a room and `embassy-<world>` a booth, from `src/data/` and the map’s own list of worlds. Checked by `npx vitest run src/components/universe/places/home/contact.test.js` (the hall’s size and depth, the clear aisle, glass on the east alone, a booth a world clear of its neighbours and the door, a tube a channel) and `node scripts/home-inside-check.mjs --station contact`; the numbers and pictures are in [the evidence](../superpowers/evidence/home-contact/README.md).
 
 ## The Terminal: the server room
 

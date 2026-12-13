@@ -258,6 +258,114 @@ describe('the flight module', () => {
   });
 });
 
+describe('the flight under its menu', () => {
+  const frame = (world, rt) => {
+    world.step(1 / 30, snap({ throttle: 1 }));
+    world.draw({});
+    return rt.renderer.drawn;
+  };
+
+  it('holds still: one more frame drawn, then none asked for and nothing flown', async () => {
+    const rt = fakeRt();
+    rt.invalidate = vi.fn();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    expect(frame(world, rt)).toBe(1);
+    expect(world.wants()).toBe(true);
+    world.setStill(true);
+    expect(rt.invalidate).toHaveBeenCalledTimes(1);
+    const at = { ...world.ship };
+    // (the frame it owes: the picture under the sheet is the present one)
+    expect(world.wants()).toBe(true);
+    expect(frame(world, rt)).toBe(2);
+    expect(world.wants()).toBe(false);
+    expect(frame(world, rt)).toBe(2);
+    expect(world.ship).toEqual(at);
+    world.dispose();
+  });
+
+  it('flies on from where it was as the menu shuts, the frame on closing the present one', async () => {
+    const rt = fakeRt();
+    rt.invalidate = vi.fn();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    frame(world, rt);
+    world.setStill(true);
+    frame(world, rt);
+    const z = world.ship.z;
+    world.setStill(false);
+    expect(rt.invalidate).toHaveBeenCalledTimes(2);
+    expect(world.wants()).toBe(true);
+    expect(frame(world, rt)).toBe(3);
+    expect(world.ship.z).toBeLessThan(z);
+    // (asked for again what it was already: no frame kicked for nothing)
+    world.setStill(false);
+    expect(rt.invalidate).toHaveBeenCalledTimes(2);
+    world.dispose();
+  });
+
+  it('draws once more when its box changes size under the menu: a resized canvas is a cleared one', async () => {
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    frame(world, rt);
+    world.setStill(true);
+    frame(world, rt);
+    expect(world.wants()).toBe(false);
+    world.resize(800, 500);
+    expect(world.wants()).toBe(true);
+    expect(frame(world, rt)).toBe(3);
+    expect(world.wants()).toBe(false);
+    world.dispose();
+  });
+
+  it('still hears a controller: Start and Back reach the page, and its frames go on, drawing nothing', async () => {
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    const heard = [];
+    rt.events.onAny((type) => heard.push(type));
+    frame(world, rt);
+    world.setStill(true);
+    frame(world, rt);
+    const at = { ...world.ship };
+    world.step(1 / 30, { ...snap({ throttle: 1 }), pad: { lx: 0, ly: -1 }, tapped: { start: true } });
+    world.draw({});
+    expect(heard).toContain('pad-menu');
+    expect(world.wants()).toBe(true);
+    expect(rt.renderer.drawn).toBe(2);
+    expect(world.ship).toEqual(at);
+    world.step(1 / 30, { ...snap(), pad: { lx: 0, ly: 0 }, tapped: { back: true } });
+    expect(heard).toContain('pad-map');
+    // (the controller gone: no frame asked for again)
+    world.step(1 / 30, snap());
+    expect(world.wants()).toBe(false);
+    world.dispose();
+  });
+});
+
+describe('the flight, readied before its first frame', () => {
+  it('asks for the ground and waits for the first of it, then draws once, before any step', async () => {
+    const rt = fakeRt({ answer: true });
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    const said = [];
+    expect(rt.asked.length).toBe(0);
+    await world.prepare((value, step) => said.push(step), { alive: () => true });
+    expect(rt.asked.length).toBeGreaterThan(0);
+    expect(world.stats().leaves).toBeGreaterThan(0);
+    expect(rt.renderer.drawn).toBe(1);
+    expect(said).toEqual(['load', 'first draw', 'first draw']);
+    world.dispose();
+  });
+
+  it('stops when the world is let go meanwhile, drawing nothing', async () => {
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    let alive = true;
+    const ready = world.prepare(null, { alive: () => alive });
+    alive = false;
+    await ready;
+    expect(rt.renderer.drawn).toBe(0);
+    world.dispose();
+  });
+});
+
 describe('a flight sent to a spot', () => {
   const ID = 'e:9,4:120:0';
 

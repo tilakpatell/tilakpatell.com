@@ -12,10 +12,14 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
+// --only map: the nav map's step alone (a rich field marked after a scan, a lean one never, its list row's
+// course; at 1280 × 800, 1024 × 768 and 744 × 1133)
+// --only workings: a mined-out moon's workings alone (where a press's pieces break loose, their speed, the draws
+// and triangles before and after: it runs on main's checkout too, with --url)
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
 import { spawn } from 'node:child_process';
@@ -25,6 +29,7 @@ import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { createSteps } from './cargo-check-steps.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -228,17 +233,29 @@ async function tiers() {
       .slice(0, 3)
       .map((row) => ({ id: row.id, rock: fieldRocks(row, 48).map((k) => ({ at: [row.at[0] + k.x, row.at[1] + k.y, row.at[2] + k.z], r: (k.r * row.size) / 60 })).sort((a, b) => b.r - a.r)[3] }));
   });
+  // (goods aboard first, so the gauge shows a count: a dust press leaves its count and its line as they were)
+  await debug(tab.page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).add('iron', 3));
+  await until(tab.page, () => document.querySelector('.universe-cargo')?.hasAttribute('data-goods'), null, 30000);
+  const gauge = () => tab.page.evaluate(() => ({ count: document.querySelector('.universe-cargo-count')?.textContent.trim() ?? '', line: document.querySelector('.universe-cargo-line')?.textContent.trim() ?? '', shown: !document.querySelector('.universe-cargo')?.hidden }));
   let line = null;
+  let pre = null;
+  let post = null;
   for (const f of rocks) {
     if (line) break;
     await debug(tab.page, (f) => window.__universeDebug.teleport(f.rock.at[0], f.rock.at[1] + 2, f.rock.at[2] + f.rock.r + 16, 0, 0), f);
     await until(tab.page, (id) => window.__universeDebug.thingPlay.near()?.id === id, f.id, 60000);
     for (let i = 0; i < 5 && !line; i++) {
+      // (the last press's pieces drawn in and its “took” line gone: the gauge at rest before this one)
+      await until(tab.page, () => window.__universeDebug.cargo.loose() === 0, null, 30000);
+      await tab.page.waitForTimeout(3000);
+      const was = await gauge();
       await tab.page.keyboard.press('e');
       await tab.page.waitForTimeout(500);
       const shown = await tab.page.locator('.universe-prompt').innerText().catch(() => '');
       if (/dust/i.test(shown)) {
         line = shown.replace(/\s+/g, ' ').trim();
+        pre = was;
+        post = await gauge();
         // (the line is up its 3.5 s, but software GL takes seconds over a picture: held up for it, and only for it)
         await debug(tab.page, () => (window.__universeDebug.state.note.until += 10));
         await tab.page.screenshot({ path: join(OUT, 'tier-mk1-dust-tablet.png') });
@@ -246,34 +263,20 @@ async function tiers() {
     }
   }
   numbers.tiers.tabletDust = line;
-  // (nothing came aboard: the hold's gauge says no “+0”, its line as it was)
-  const gaugeLine = await tab.page.locator('.universe-cargo-line').innerText().catch(() => '');
-  if (!/\+\s*0\b/.test(gaugeLine)) pass(`and the hold's gauge says no “+0” for it (its line “${gaugeLine.trim()}”)`);
-  else fail(`the gauge after a dust press: “${gaugeLine}”`);
+  numbers.tiers.tabletGauge = { before: pre, after: post };
+  // (nothing came aboard: with goods already aboard, the hold's gauge the same before and after the press, no “+0”)
+  if (pre && post && pre.shown && /^\d+\/\d+$/.test(pre.count) && Number(pre.count.split('/')[0]) > 0 && JSON.stringify(pre) === JSON.stringify(post) && !/\+\s*0\b/.test(post.line)) pass(`and with ${pre.count} aboard the hold's gauge is the same before and after it: count ${post.count}, line “${post.line}”, no “+0”`);
+  else fail(`the gauge round a dust press: ${JSON.stringify({ pre, post })}`);
   if (line) pass(`on a Mk I tablet, a press that broke off nothing said so on screen: “${line}”`);
   else fail('on a Mk I tablet, no press broke off nothing in fifteen');
   await tab.ctx.close();
 }
 
+const { gradedSpot, navmap, workings } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+
 async function grades() {
   const { ctx, page } = await open({ width: 1280, height: 800 });
-  // a spot whose nearest graded fields in the scan's reach take in a rich one and a lean one
-  const pick = await debug(page, async () => {
-    const d = window.__universeDebug;
-    const { gradeOf } = await import('/src/components/universe/market/yields.js');
-    const { ORE_SHOWN } = await import('/src/components/universe/explore/scan.js');
-    const reach = d.state.core?.scanReach ?? 10000;
-    const fields = [...d.expanse.sectors().values()].flatMap((sec) => sec.extras?.field ?? []).filter((r) => r.kind === 'field').map((r) => ({ id: r.id, name: r.name, at: r.at, size: r.size, grade: gradeOf('field', r.id) }));
-    const graded = fields.filter((f) => f.grade !== 'common');
-    const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    for (const f of graded) {
-      const seen = graded.filter((g) => far(g.at, f.at) <= reach).sort((a, b) => far(a.at, f.at) - far(b.at, f.at)).slice(0, ORE_SHOWN);
-      const rich = seen.find((g) => g.grade === 'rich');
-      const lean = seen.find((g) => g.grade === 'lean');
-      if (rich && lean) return { at: f.at, size: f.size, rich, lean, fields: fields.length };
-    }
-    return { fields: fields.length, graded: graded.length };
-  });
+  const pick = await gradedSpot(page);
   if (!pick.rich) {
     fail(`no spot with a rich and a lean field in a scan's reach: ${JSON.stringify(pick)}`);
     await ctx.close();
@@ -646,51 +649,8 @@ try {
     const view1 = await debug(page, () => ({ used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, dumps: window.__universeDebug.cargo.debug.cues().dump ?? 0 }));
     if (view1.dumps === view0.dumps + 1 && view1.used < view0.used) pass(`a pad's View jettisoned once: hold ${view0.used} → ${view1.used}`);
     else fail(`the pad's View: ${JSON.stringify({ view0, view1 })}`);
-    // a mined-out moon's workings, salvaged from inside the band round it
-    const moon = await debug(page, async () => {
-      const d = window.__universeDebug;
-      const { moonAt } = await import('/src/components/expanse/shared/gen.js');
-      const h = d.market().hold('rv', d.state.core.hold);
-      h.remove('scrap', h.used);
-      const s = d.state.ship;
-      let best = null;
-      for (const sec of d.expanse.sectors().values())
-        for (const sys of sec.systems ?? [])
-          for (const p of sys.planets ?? [])
-            for (const m of p.moonList ?? []) {
-              if (!m.mined) continue;
-              const at = moonAt(m, p, d.state.spaceT);
-              const dd = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
-              if (!best || dd < best.dd) best = { dd, m, p, at };
-            }
-      if (!best) return null;
-      const { m, p, at } = best;
-      // (on its sunlit side, in the band, looking past its lit limb along the band)
-      const c = p.centre ?? [0, 0, 0];
-      const sun = [c[0] - at[0], c[1] - at[1], c[2] - at[2]];
-      const sl = Math.hypot(...sun) || 1;
-      const u = sun.map((v) => v / sl);
-      const side = [u[2], 0, -u[0]];
-      const sd = Math.hypot(...side) || 1;
-      const w = side.map((v) => v / sd);
-      const ship = [0, 1, 2].map((a) => at[a] + (u[a] * 0.75 + w[a] * 0.66) * m.radius * 1.7);
-      const look = [0, 1, 2].map((a) => at[a] - w[a] * m.radius * 0.9 - ship[a]);
-      d.teleport(ship[0], ship[1], ship[2], Math.atan2(-look[0], -look[2]), 0);
-      return { id: m.id, r: m.radius };
-    });
-    if (moon) {
-      const got = await until(page, () => window.__universeDebug.thingPlay.near()?.kind === 'workings', null, 60000);
-      const mn = await debug(page, () => window.__universeDebug.thingPlay.near());
-      const m0 = await debug(page, () => window.__universeDebug.cargo.loose());
-      await page.waitForTimeout(2000);
-      await page.screenshot({ path: join(OUT, 'band.png') });
-      await page.keyboard.press('e');
-      await page.waitForTimeout(1500);
-      const m1 = await debug(page, () => window.__universeDebug.cargo.loose());
-      await page.screenshot({ path: join(OUT, 'workings.png') });
-      if (got && m1 > m0) pass(`a mined-out moon (${moon.id}): “${mn.verb} · ${mn.name}”, ${m1 - m0} broke loose`);
-      else fail(`the mined-out moon ${moon.id}: near ${JSON.stringify(mn)}, loose ${m0} → ${m1}`);
-    } else console.log('skip no mined-out moon loaded round the ship');
+    // a mined-out moon's workings, salvaged from inside the band round it: cargo-check-steps.mjs
+    await workings(page);
     numbers.after = await frames(page);
   }
   await ctx.close();
@@ -699,12 +659,20 @@ try {
   // ore grades (market/yields.js's gradeOf): a scan names the rich and lean fields in reach; parked at a
   // rich one and a lean one, E's prompt says so, and five presses' haul at each is counted by its good
   if (!BEFORE && (!ONLY || ONLY === 'grade')) await grades();
+  // a mined-out moon's workings alone (its draws and triangles, and where its pieces break loose: run on main too)
+  if (ONLY === 'workings') {
+    const w = await open({ width: 1280, height: 800 });
+    await workings(w.page);
+    await w.ctx.close();
+  }
+  // the nav map's rich fields: marked after a scan, never a lean one, and a course from the list
+  if (!BEFORE && (!ONLY || ONLY === 'map')) await navmap();
   // mining by the ship's tier (market/yields.js's YIELD_TIER): at Mk I and at Mk III, fifteen presses on three
   // fresh fields each, the units each broke loose counted (a Mk I press now and then breaks off nothing)
   if (!BEFORE && (!ONLY || ONLY === 'tiers')) await tiers();
 
   // a touch screen (a tablet's: a phone is sent to the classic site): the prompt tapped mines, and the gauge sits clear of the stick
-  if (!BEFORE && ONLY !== 'grade' && ONLY !== 'tiers') {
+  if (!BEFORE && (!ONLY || ONLY === 'touch')) {
     const phone = await open({ width: 1024, height: 768 }, true);
     await parkByRock(phone.page, 14);
     await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);
