@@ -6,9 +6,12 @@
 //   node scripts/meshy-peoples-fetch.mjs --try <plan> <in.glb> <out.glb> [--ship] [--piece name=<piece.glb> …]
 //
 // The cut, a body or a ship:
+//   - a pack's skinned model: fitted by a node over its roots (fitRoot),
+//     `height` tall or `length` long, its own clips kept
 //   - not rigged: its vertices turned (`turn`, degrees about y), centred
 //     and scaled so its longest side is `length` (the serpent laid along z)
-//   - its three main colours (castMask over its colour map) written in each
+//   - its three main colours (castMask over its colour map, where its UVs
+//     fall) written in each
 //     material's extras as `castMask`, which lib/three/castLookNodes reads
 //     (three puts extras in material.userData) to tint each texel by the
 //     one it's nearest: the tint mask, at the texture's own detail, in no
@@ -24,8 +27,8 @@
 
 import { dequantize, mergeDocuments } from '@gltf-transform/functions';
 import { existsSync } from 'node:fs';
-import { readFile, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { io as webIo, webReady } from './gen3d/web.mjs';
@@ -92,16 +95,33 @@ async function normalise(doc, { length = 1, turn = 0, along } = {}) {
   return size.map((x) => +(x * k).toFixed(3));
 }
 
-// each material's three main colours, from its colour map, in its extras
+// each material's three main colours, from its colour map where the model's own UVs fall (a
+// pack's models share one atlas of many colours: the whole map's would be the atlas's, not
+// the model's), in its extras
 async function maskOf(doc, castMask) {
   const { default: sharp } = await import('sharp');
+  const SIDE = 96;
   const out = [];
   for (const mat of doc.getRoot().listMaterials()) {
     const tex = mat.getBaseColorTexture();
     if (!tex) continue;
-    const { data } = await sharp(Buffer.from(tex.getImage())).resize(96, 96, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data } = await sharp(Buffer.from(tex.getImage())).resize(SIDE, SIDE, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const at = (u, v) => {
+      const x = Math.min(SIDE - 1, Math.max(0, Math.floor((((u % 1) + 1) % 1) * SIDE)));
+      const y = Math.min(SIDE - 1, Math.max(0, Math.floor((((v % 1) + 1) % 1) * SIDE)));
+      const i = (y * SIDE + x) * 3;
+      return [data[i], data[i + 1], data[i + 2]];
+    };
     const texels = [];
-    for (let i = 0; i < data.length; i += 3) texels.push([data[i], data[i + 1], data[i + 2]]);
+    for (const mesh of doc.getRoot().listMeshes())
+      for (const prim of mesh.listPrimitives()) {
+        const uv = prim.getMaterial() === mat && prim.getAttribute('TEXCOORD_0');
+        if (!uv) continue;
+        const e = [];
+        // (a vertex a texel: enough to weigh the colours by how much of the body wears them)
+        for (let i = 0; i < uv.getCount(); i++) texels.push(at(...uv.getElement(i, e)));
+      }
+    if (!texels.length) for (let i = 0; i < data.length; i += 3) texels.push([data[i], data[i + 1], data[i + 2]]);
     const centres = castMask(texels, { seed: 1 });
     mat.setExtras({ ...mat.getExtras(), castMask: centres });
     out.push(centres);
@@ -216,6 +236,50 @@ async function hang(doc, pieceDoc, { name, bone, bones, pad, mirror }, fitPiece)
   for (const b of rest) b.dispose();
 }
 
+// a skinned model (a pack's, its clips its own) fitted by a node over its roots, not by its
+// vertices, which its bind matrices hold: `height` tall with its feet at 0, or `length` along
+// its longest side and centred; its own clips kept
+function fitRoot(doc, { height, length }) {
+  const scene = sceneOf(doc);
+  const b = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const skin = node.getSkin();
+    const ibm = skin?.getInverseBindMatrices();
+    const rest = skin?.listJoints().map((j, i) => new THREE.Matrix4().fromArray(j.getWorldMatrix()).multiply(new THREE.Matrix4().fromArray(ibm.getElement(i, []))));
+    const world = new THREE.Matrix4().fromArray(node.getWorldMatrix());
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      const js = prim.getAttribute('JOINTS_0');
+      const ws = prim.getAttribute('WEIGHTS_0');
+      const p = [];
+      const j = [];
+      const w = [];
+      for (let i = 0; i < pos.getCount(); i++) {
+        v.fromArray(pos.getElement(i, p));
+        if (skin && js) {
+          js.getElement(i, j);
+          ws.getElement(i, w);
+          v.applyMatrix4(rest[j[w.indexOf(Math.max(...w))]]);
+        } else v.applyMatrix4(world);
+        b.expandByPoint(v);
+      }
+    }
+  }
+  const size = b.getSize(new THREE.Vector3());
+  const k = height ? height / size.y : (length ?? 1) / Math.max(size.x, size.y, size.z);
+  const c = b.getCenter(new THREE.Vector3());
+  const fit = doc.createNode('fit').setScale([k, k, k]).setTranslation([-c.x * k, height ? -b.min.y * k : -c.y * k, -c.z * k]);
+  for (const child of scene.listChildren()) {
+    scene.removeChild(child);
+    fit.addChild(child);
+  }
+  scene.addChild(fit);
+  return size.toArray().map((x) => +(x * k).toFixed(3));
+}
+
 const trianglesOf = (doc) => doc.getRoot().listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0), 0);
 
 // one model through the cut: `a` its table entry ({ rig, tris, tex, length, turn, bones, pieces }), `pieces` { name: piece GLB path }
@@ -224,9 +288,11 @@ export async function cut(raw, out, a, { ship = false, pieces = {}, maxBytes, ct
   const doc = await io.read(raw);
   // (a quantised file's positions are whole numbers: baked as they are, a turn or a scale would be lost)
   await doc.transform(dequantize());
-  for (const anim of doc.getRoot().listAnimations()) anim.dispose();
+  // (a pack's model keeps its own clips; Meshy's come in files of their own)
+  if (!a.pack) for (const anim of doc.getRoot().listAnimations()) anim.dispose();
   const rigged = !ship && (a.rig === 'biped' || a.rig === 'quadruped');
-  const size = rigged ? null : await normalise(doc, { length: a.length ?? 1, turn: a.turn ?? 0, along: !ship && a.rig === 'chain' ? 'z' : undefined });
+  const skinned = doc.getRoot().listSkins().length > 0;
+  const size = a.pack && skinned ? fitRoot(doc, a) : rigged ? null : await normalise(doc, { length: a.length ?? 1, turn: a.turn ?? 0, along: !ship && a.rig === 'chain' ? 'z' : undefined });
   const mask = await maskOf(doc, ctx.castMask);
   if (!ship && a.rig === 'chain') chain(doc, a.bones, ctx.chainWeights);
   if (!ship)
@@ -236,6 +302,7 @@ export async function cut(raw, out, a, { ship = false, pieces = {}, maxBytes, ct
       await hang(doc, await io.read(from), { name, ...p }, ctx.fitPiece);
     }
   await webReady(doc, { tris: a.tris + (Object.keys(pieces).length ? 4 * 2500 : 0), tex: a.tex });
+  await mkdir(dirname(out), { recursive: true });
   await io.write(out, doc);
   const bytes = (await stat(out)).size;
   if (bytes > maxBytes) throw new Error(`${out}: ${(bytes / 1048576).toFixed(2)} MB, over ${(maxBytes / 1048576).toFixed(1)} MB`);
