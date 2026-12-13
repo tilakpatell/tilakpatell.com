@@ -12,6 +12,8 @@ import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape } from '../townMenu';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { newTalk, talkNode, talkOn } from '../talk';
+import { meter, style } from '../gauges';
+import { useGauges } from '../useGauges';
 import { useTravellers } from '../useTravellers';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { HALL_COLLIDERS, HALL_IN, HALL_WALLS, LEAF, LECTERN, LIB, MOTH_AT, PALANTIR, PIN, PIN_IN, SARUMAN_AT, STAIR_LEN, WINDOWS, WINDOW_SIGHTS, validAt } from './layout';
@@ -104,6 +106,25 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: sim.current.mode, near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the stone, the stair, the moth and the hand under it
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      const st = s.gaze;
+      if (st) {
+        meter(g.seen, Math.round(st.seen * 100), st.seen);
+        meter(g.notice, Math.round(st.notice * 100), st.notice);
+      }
+      if (s.climb) meter(g.up, Math.round(s.climb.s), s.climb.s / STAIR_LEN);
+      const m = s.moth;
+      if (m) {
+        style(g.hand, 'left', `${((m.hand + 1) / 2) * 100}%`);
+        style(g.moth, 'left', `${((m.x + 1) / 2) * 100}%`);
+        meter(g.settle, Math.round(m.settle * 100), m.settle);
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
@@ -150,7 +171,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
         if (dead || !canvas.current) return null;
         return createOrthancWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -159,6 +180,9 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
         api.current = a;
         if (import.meta.env.DEV) window.__ORTHANC__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before Isengard is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: () => !dead });
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -679,11 +703,13 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       s.snap = canvas.current?.toDataURL('image/jpeg', 0.86) ?? null;
     }
 
-    const key = [s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, g ? Math.round(g.seen * 30) : '', g ? Math.round(g.notice * 30) : '', g?.phase, g?.looking, du?.phase, du?.will, du?.pushes, du ? blockable(du) : '', c ? Math.round(c.s) : '', m ? Math.round(m.x * 40) : '', m ? Math.round(m.hand * 40) : '', m ? Math.round(m.settle * 20) : '', m?.warned, l?.under, l?.warned, p.done.length, s.h.x > LIB.x0].join('|');
+    const key = [s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, g?.phase, g?.looking, du?.phase, du?.will, du?.pushes, du ? blockable(du) : '', Boolean(c), m ? m.settle > 0.45 : '', m?.warned, l?.under, l?.warned, p.done.length, s.h.x > LIB.x0].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, inLibrary: s.zone === 'hall' && s.h.x > LIB.x0, gaze: g ? { seen: g.seen, notice: g.notice, phase: g.phase, looking: g.looking } : null, duel: du ? { phase: du.phase, will: du.will, pushes: du.pushes, blockable: blockable(du) } : null, climb: c ? { s: c.s } : null, moth: m ? { x: m.x, hand: m.hand, settle: m.settle, rising: m.warned } : null, leap: l ? { under: l.under, coming: l.warned } : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, inLibrary: s.zone === 'hall' && s.h.x > LIB.x0, gaze: g ? { phase: g.phase, looking: g.looking } : null, duel: du ? { phase: du.phase, will: du.will, pushes: du.pushes, blockable: blockable(du) } : null, climb: Boolean(c), moth: m ? { settling: m.settle > 0.45, rising: m.warned } : null, leap: l ? { under: l.under, coming: l.warned } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${g ? `${Math.round(g.seen * 30)}.${Math.round(g.notice * 30)}` : ''}|${c ? Math.round(c.s) : ''}|${m ? `${Math.round(m.x * 40)}.${Math.round(m.hand * 40)}.${Math.round(m.settle * 20)}` : ''}`);
     if (++s.frame % 120 === 0 && s.mode === 'walk' && (s.zone === 'hall' || s.zone === 'top')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
@@ -794,16 +820,16 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       {mode === 'gaze' && G && (
         <div className="shire-panel orthanc-game" role="group" aria-label="The palantír" data-turn={(G.phase === 'turn' && G.looking) || undefined} data-stir={G.phase === 'stir' || undefined}>
           <p className="shire-panel-title">{G.phase === 'turn' ? (G.looking ? 'The Eye turns! Look away!' : 'The Eye is searching… wait') : G.phase === 'stir' ? 'Something stirs in the stone…' : G.looking ? 'Looking into the stone' : 'Look into the stone'}</p>
-          <div className="shire-meter" role="meter" aria-label="The vision" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(G.seen * 100)}>
+          <div className="shire-meter" role="meter" data-g="seen" aria-label="The vision" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Seen</span>
             <span className="shire-meter-bar orthanc-meter-seen">
-              <span style={{ transform: `scaleX(${G.seen})` }} />
+              <span />
             </span>
           </div>
-          <div className="shire-meter" role="meter" aria-label="The Eye’s notice" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(G.notice * 100)}>
+          <div className="shire-meter" role="meter" data-g="notice" aria-label="The Eye’s notice" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">The Eye</span>
             <span className="shire-meter-bar shire-meter-eye">
-              <span style={{ transform: `scaleX(${G.notice})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -841,10 +867,10 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       {mode === 'climb' && Cl && (
         <div className="shire-panel orthanc-game" role="group" aria-label="The long stair">
           <p className="shire-panel-title">Up the long stair, Saruman behind you</p>
-          <div className="shire-meter" role="meter" aria-label="How far up" aria-valuemin={0} aria-valuemax={Math.round(STAIR_LEN)} aria-valuenow={Math.round(Cl.s)}>
+          <div className="shire-meter" role="meter" data-g="up" aria-label="How far up" aria-valuemin={0} aria-valuemax={Math.round(STAIR_LEN)}>
             <span className="shire-meter-label">Up</span>
             <span className="shire-meter-bar orthanc-meter-up">
-              <span style={{ transform: `scaleX(${Cl.s / STAIR_LEN})` }} />
+              <span />
             </span>
           </div>
           {touch ? (
@@ -860,15 +886,15 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
       )}
       {mode === 'moth' && Mo && (
         <div className="shire-panel orthanc-game" role="group" aria-label="The moth" data-rising={Mo.rising || undefined}>
-          <p className="shire-panel-title">{Mo.rising ? 'The wind is rising…' : Mo.settle > 0.45 ? 'It’s settling… hold steady' : 'Keep your hand under the moth'}</p>
+          <p className="shire-panel-title">{Mo.rising ? 'The wind is rising…' : Mo.settling ? 'It’s settling… hold steady' : 'Keep your hand under the moth'}</p>
           <div className="orthanc-line" aria-hidden="true">
-            <span className="orthanc-line-hand" style={{ left: `${((Mo.hand + 1) / 2) * 100}%` }} />
-            <span className="orthanc-line-moth" style={{ left: `${((Mo.x + 1) / 2) * 100}%` }} />
+            <span className="orthanc-line-hand" data-g="hand" />
+            <span className="orthanc-line-moth" data-g="moth" />
           </div>
-          <div className="shire-meter" role="meter" aria-label="Settling" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Mo.settle * 100)}>
+          <div className="shire-meter" role="meter" data-g="settle" aria-label="Settling" aria-valuemin={0} aria-valuemax={100}>
             <span className="shire-meter-label">Settling</span>
             <span className="shire-meter-bar orthanc-meter-settle">
-              <span style={{ transform: `scaleX(${Mo.settle})` }} />
+              <span />
             </span>
           </div>
           {touch ? (

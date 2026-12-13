@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PARTY_SOLIDS } from './partywalk';
-import { ARCH_SWAG, BOOM, CLIP, CLIP_AT, COUNT, DANCES, ENTRY, MUSIC, PARTY_VIEW, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, musicAfter, poseOf, titleAt } from './hero';
+import { ARCH_SWAG, BOOM, CLIP, COUNT, DANCES, ENTRY, MUSIC, PARTY_VIEW, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, musicAfter, poseOf, titleAt } from './hero';
 
 describe('the hero entry’s timeline', () => {
   it('counts down from five, a whole second each', () => {
@@ -199,14 +199,10 @@ describe('playlists through the player', () => {
 });
 
 describe('the real entry', () => {
-  it('holds the clock just into the slow motion while the clip plays, and lets it go after', () => {
+  it('holds nothing for the clip: the slow motion runs its own course under it', () => {
     let clock = COUNT + BOOM;
-    for (let i = 0; i < 100; i++) clock = advance(clock, 0.1, true, true);
-    expect(clock).toBe(CLIP_AT);
-    expect(cueAt(clock).phase).toBe('slowmo');
-    expect(advance(clock, 0.1, true, false)).toBeCloseTo(CLIP_AT + 0.1);
-    // (a hold asked for after the clip's place is passed holds nothing)
-    expect(advance(CLIP_AT + 1, 0.1, true, true)).toBeCloseTo(CLIP_AT + 1.1);
+    for (let i = 0; i < 100; i++) clock = advance(clock, 0.1, true);
+    expect(clock).toBeCloseTo(COUNT + BOOM + 10);
   });
   it('plays the birthday video from 2:30 to 3:55, out loud', () => {
     expect(CLIP).toEqual({ id: VIDEOS.birthday, start: 150, end: 235 });
@@ -214,6 +210,9 @@ describe('the real entry', () => {
     expect(url.searchParams.get('start')).toBe('150');
     expect(url.searchParams.get('end')).toBe('235');
     expect(url.searchParams.get('mute')).toBeNull();
+    // (cued behind the count and told to play at the boom: not playing by itself)
+    expect(new URL(embedFor(CLIP.id, { origin: 'https://x.test', start: CLIP.start, end: CLIP.end, autoplay: false })).searchParams.get('autoplay')).toBe('0');
+    expect(url.searchParams.get('autoplay')).toBe('1');
   });
 });
 

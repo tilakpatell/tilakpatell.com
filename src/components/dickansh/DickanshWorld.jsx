@@ -93,6 +93,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
   // (./DickanshLoading.jsx); the party's and the Tiffin House's first builds apart
   const [boot, setBoot] = useState(null);
   const [partyLoad, setPartyLoad] = useState(null);
+  const partyValue = useRef(0); // (how far the party's stage has got: ./DickanshLoading.jsx PartyLoading reads it)
   const touch = useMediaQuery('(pointer: coarse)');
   const [world, seen] = useInView({ rootMargin: '0px', threshold: 0.5 });
   const exhibits = museum.exhibits;
@@ -132,11 +133,16 @@ export default function DickanshWorld({ museum, photos = [] }) {
       } else if (e.type === 'seat') {
         setSeat({ offer: e.offer, sat: e.sat });
         if (e.sat) mark('seat');
-      } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
+      } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
       else if (e.type === 'earn') mark(e.id);
       else if (e.type === 'load') {
-        if (e.of) setPartyLoad((was) => (e.step === 'done' ? (was ? { ...was, done: true } : null) : { of: e.of, step: e.step, value: e.value, done: false }));
+        // (the party's bar moves in PartyLoading's own state, read from partyValue: a word of how
+        // far it's got is a commit of the card, not of the whole world, as the count goes down)
+        if (e.of) {
+          partyValue.current = e.value ?? 0;
+          setPartyLoad((was) => (e.step === 'done' ? (was ? { ...was, done: true } : null) : was && was.of === e.of && was.step === e.step && !was.done ? was : { of: e.of, step: e.step, done: false }));
+        }
         else setBoot({ step: e.step, value: e.value });
       }
       else if (e.type === 'hover')
@@ -432,7 +438,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
         </div>
       )}
       {meant && door && <DickanshLoading status={status} boot={boot} progress={progress} touch={touch} reduced={reduced} onGone={() => setDoor(false)} />}
-      {live && partyLoad && <PartyLoading of={partyLoad.of} pill={partyLoad.of === 'tiffin' || mode === 'hero'} step={partyLoad.step} value={partyLoad.value} done={partyLoad.done} reduced={reduced} onGone={() => setPartyLoad(null)} />}
+      {live && partyLoad && <PartyLoading of={partyLoad.of} pill={partyLoad.of === 'tiffin' || mode === 'hero'} step={partyLoad.step} value={partyValue} done={partyLoad.done} reduced={reduced} onGone={() => setPartyLoad(null)} />}
       {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} under={under} />}
       {/* (at the party only its toast: what's earned there is said as it's earned) */}
       {live && partying && (
