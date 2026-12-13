@@ -18,6 +18,7 @@ import { lamp, panes, shell } from './village/shell';
 import { BOTTLES, createStock, fill } from './village/stock';
 import { LINES, streetSide } from './village/plan';
 import { figure } from '../cast/figures';
+import { createCastBudget } from '../cast/budget';
 
 const W = 9;
 const D = 8;
@@ -109,6 +110,7 @@ function build(rt, ctx = {}) {
 
   // the barman behind his bar, a glass in his hand
   const barman = figure('aberforth', { rt, speaker: { id: 'aberforth' }, seed: 13 });
+  const budget = createCastBudget({ tier });
   barman.group.position.set(ASK[0] + 0.3, 0, BAR.z - 0.8);
   barman.set({ base: null, speed: 0 });
   group.add(barman.group);
@@ -160,10 +162,12 @@ function build(rt, ctx = {}) {
         barman.look?.(group.localToWorld(new THREE.Vector3(ASK[0], 1.5, ASK[1])));
       } else if (id === 'leg') ctx.say?.(LINES.goatless);
     },
-    step(dt) {
+    step(dt, c = {}) {
       t += dt;
       fire.step(dt);
-      barman.tick(dt);
+      // (the barman posed only on screen: cast/budget.js)
+      budget.frame(c.camera);
+      barman.tick(dt, budget);
       // (the glass turned in the cloth, round and round)
       glass.rotation.y = t * 1.4;
       glass.position.y = BAR.top + 0.05 + Math.sin(t * 1.4) * 0.01;
