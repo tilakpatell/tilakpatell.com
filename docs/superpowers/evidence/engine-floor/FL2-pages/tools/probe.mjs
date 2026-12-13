@@ -1,0 +1,81 @@
+/* global window, document, performance, requestAnimationFrame */
+// How the page scenes draw, before and after (lane FL2, the page scenes):
+// the contact page's paper plane at each tier, from its first frame on for
+// `--seconds`, in a real browser (software GL in the container). For each:
+// the time to the plane's first frame, the frames' gaps (p50, p95, worst,
+// frames a second) and the WebGL contexts the page made (getContext
+// counted: before, the plane's own; after, the runtime's).
+//
+//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built]
+// (`--built`: the checkout's built site, its dist/, served as the deploy serves it)
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../../../../../', import.meta.url));
+const argv = process.argv.slice(2);
+const arg = (k, d) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : d);
+const root = resolve(arg('root', ROOT));
+const tiers = String(arg('tiers', 'low,high')).split(',');
+const seconds = Number(arg('seconds', 10));
+const built = argv.includes('--built');
+
+const vite = await import('vite');
+const server = built
+  ? await vite.preview({ root, configFile: join(root, 'vite.config.js'), preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+  : await vite.createServer({ root, configFile: join(root, 'vite.config.js'), cacheDir: join(root, 'node_modules/.vite-probe'), server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { allow: [root, join(ROOT, 'node_modules')] } }, logLevel: 'error' });
+if (!built) await server.listen();
+const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+const { chromium } = await import('playwright-core');
+const { findChromium, angleFor, launchArgs } = await import(join(ROOT, 'scripts/lib/chromium.mjs'));
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false }) });
+const q = (xs, p) => xs[Math.min(xs.length - 1, Math.floor(p * xs.length))];
+const rows = [];
+try {
+  for (const tier of tiers) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.addInitScript((t) => {
+      for (const [k, v] of [['tp-intro', '1'], ['tp-start', '"classic"'], ['tp-sound', 'off'], ['tp-tour', 'skipped'], ['tp-3d', 'on'], ['tp-quality', t]]) window.localStorage.setItem(k, v);
+      window.__contexts = 0;
+      const get = window.HTMLCanvasElement.prototype.getContext;
+      window.HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+        const c = get.call(this, kind, ...rest);
+        if (/webgl/.test(kind) && c && !this.__counted) {
+          this.__counted = true;
+          window.__contexts++;
+        }
+        return c;
+      };
+    }, tier);
+    const t0 = Date.now();
+    await page.goto(`${base}/?quality=${tier}&calibrate=off#/contact`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.waitForFunction(() => document.querySelector('.paper-plane')?.dataset.gl === 'on', null, { timeout: 180000, polling: 100 });
+    const ready = Date.now() - t0;
+    const gaps = await page.evaluate(
+      (ms) =>
+        new Promise((done) => {
+          const out = [];
+          let last = 0;
+          const end = performance.now() + ms;
+          const beat = (now) => {
+            if (last) out.push(now - last);
+            last = now;
+            if (now < end) requestAnimationFrame(beat);
+            else done(out);
+          };
+          requestAnimationFrame(beat);
+        }),
+      seconds * 1000,
+    );
+    const contexts = await page.evaluate(() => window.__contexts);
+    const s = [...gaps].sort((a, b) => a - b);
+    rows.push({ tier, ready, frames: gaps.length, fps: +(gaps.length / seconds).toFixed(1), p50: +q(s, 0.5).toFixed(1), p95: +q(s, 0.95).toFixed(1), worst: +s[s.length - 1].toFixed(1), contexts });
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await (server.close?.() ?? server.httpServer.close());
+}
+console.log('| tier | first frame (ms) | frames | a second | p50 (ms) | p95 (ms) | worst (ms) | WebGL contexts |');
+console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
+for (const r of rows) console.log(`| ${r.tier} | ${r.ready} | ${r.frames} | ${r.fps} | ${r.p50} | ${r.p95} | ${r.worst} | ${r.contexts} |`);
+process.exit(0);

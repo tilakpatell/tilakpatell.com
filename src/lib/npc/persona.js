@@ -27,10 +27,11 @@ export const SPACE_STRENGTHS = Object.freeze(['bomber', 'holdoff', 'quietUntilFi
 export const STRENGTHS = Object.freeze([...SPACE_STRENGTHS, 'burst', 'strafe', 'shield', 'blade']);
 // `runsFrom` is written `runsFrom:<people>`, and only of a people it fears
 export const WEAKNESSES = Object.freeze(['breaksLeft', 'breaksRight', 'flinches', 'noNebula', 'chasesBait', 'runsFrom']);
-export const BUILDS = Object.freeze(['lean', 'mid', 'broad']);
+// lib/three/castLook.js's names, so the look it draws reads the build a persona has
+export const BUILDS = Object.freeze(['lean', 'standard', 'heavy']);
 
 // a role's temper as [lo, hi] for each trait, its strengths as [fewest, most]
-// from a pool, the voice it speaks in, and a lean toward a broad build
+// from a pool, the voice it speaks in, and a lean toward a heavy build
 const R = (nerve, pride, patience, count, pool, voice, broad = 0) => Object.freeze({ nerve, pride, patience, count, pool: Object.freeze(pool), voice, broad });
 const COMBAT = ['bomber', 'holdoff', 'flicker', 'missile', 'ion', 'rammer', 'sniper', 'burst', 'strafe', 'shield', 'blade'];
 export const ROLE_RULES = Object.freeze({
@@ -83,7 +84,7 @@ export function personaOf(seed, { people, role, universe = '' } = {}) {
   const weakness = w === 'runsFrom' ? `runsFrom:${pick(rand, feared)}` : w;
   const name = nameOf(rand, who.id);
   const b = rand();
-  const build = b < rule.broad ? 'broad' : pick(rand, BUILDS);
+  const build = b < rule.broad ? 'heavy' : pick(rand, BUILDS);
   const look = { palette: Math.floor(rand() * who.palettes) % who.palettes, build, marks: [], kit: some(rand, who.kit, Math.floor(rand() * 3)) };
   return { id: `${who.id}:${key.toString(36)}`, name, epithet: null, people: who.id, role: as, temper, strengths, weakness, look, voice: `${who.voice}-${rule.voice}` };
 }
@@ -101,7 +102,7 @@ export function authoredPersona(id, row = {}) {
     temper: { nerve: 1, pride: 1, patience: 0.5 },
     strengths: [],
     weakness: null,
-    look: { palette: 0, build: 'mid', marks: [], kit: [] },
+    look: { palette: 0, build: 'standard', marks: [], kit: [] },
     voice: null,
     authored: true,
   };
