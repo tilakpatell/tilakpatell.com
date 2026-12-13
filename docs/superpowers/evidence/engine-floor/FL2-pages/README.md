@@ -55,6 +55,49 @@ The first build was 0.42 s later (about 1,040 ms). Marks across the chain found 
 
 On the dev server (`tools/probe.mjs` without `--built`) both draw 60 a second.
 
+## The second group: the projects’ cartridges
+
+Pull request #PRNUM, 2026-12-13, against `main` at `b924262c`. `src/components/projects/Cartridges.jsx` draws through `usePageScene`, and `cartridges/scene.js` calls `ctx.createRenderer`, with its neutral tone passed as an option. Before this, the scene set the tone on the renderer it was given.
+
+That renderer is the world’s, shared by every view. So `viewRenderer` (`src/runtime/pageWorld.js`) now keeps each view’s tone its own: its tone mapping, exposure and output colour space. They are put on the world’s renderer whenever that view draws, into its view or into a target. Without that, the cartridges’ neutral tone would have reached every view drawn after them on the canvas. `pageWorld.test.js` pins it, and fails on `main`.
+
+### The pictures
+
+`tools/pages-shots.mjs --scenes cartridges`:
+
+| shot | pixels | differing | most off (0–255) |
+| --- | --- | --- | --- |
+| low-cartridges | 177792 | 0 | 0 |
+| low-still-cartridges | 177792 | 0 | 0 |
+| high-cartridges | 177792 | 28319 | 211 |
+| high-still-cartridges | 177792 | 25234 | 199 |
+| phone-on-cartridges | 92730 | 0 | 0 |
+| phone-auto-cartridges | 329160 | 0 | 0 |
+
+High differs only along the edges, of the cards and of the labels’ letters, and the reason is `main`’s own rounding:
+
+- At High the cartridges draw at 1.25 pixels a CSS pixel into a box 462.4 CSS pixels wide.
+- `lib/three/renderer.js` rounds the box to 462 and sizes the buffer to 577 (462 × 1.25 = 577.5, floored). three then rounds the same 577.5 the other way for the viewport, 578.
+- So `main` draws the scene a pixel wider than its buffer and loses the last column. The view’s viewport is its buffer’s width, 577.
+- At Low the ratio is 1, and both come to 462.
+
+With `main`’s 578 put on the view for a run (`views.js`’s viewport from the rounded box times the ratio), both High shots were 0 pixels off. The branch keeps the buffer’s width. The phone keeps its own renderer, as on `main`.
+
+### Pointing, the handover and the probe
+
+**Pointing.** On `/projects` at High, the pointer swept along the fan names a cartridge (“DEVSPACE · HACKATHON”), and the click opens `/projects/devspace`. It is the same on `main` and the branch, with no page error. The world’s canvas takes no pointer events while it leads, so the wrap gets them as before.
+
+**The handover.** `tools/handover.mjs --scene cartridges`: Projects, the Death Star, Projects, twice over. Every stop drew (2.0, 3.0, 2.8, 2.6 and 2.7 s), with 2 canvases in the box on Projects and no page error.
+
+**The probe.** `tools/probe.mjs --built --scene cartridges`, three runs each, `main` and the branch interleaved:
+
+| | first frame, Low (ms) | first frame, High (ms) | frames a second | p50 (ms) | p95 (ms) | worst gap (ms) | WebGL contexts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| main | 1720, 1789, 1787 | 2419, 1965, 2105 | 56.7–59.2 | 16.7 | 16.7–16.8 | 133–283 | 3 |
+| branch | 1818, 1769, 1830 | 2204, 2157, 2163 | 56.5–59.2 | 16.7 | 16.7–16.8 | 83–167 | 3 |
+
+The pace is the same. The first frame is within the runs’ spread: Low 1765 ms against 1806 averaged, High 2163 against 2175.
+
 ## Left
 
-The rest of the page scenes, a pull request a group: the projects’ cartridges, the experience motifs, the travel scenes (the mist, the globe, the lamplight, Akshardham), the ambience last. Each opts in with `usePageScene` and `ctx.createRenderer`. Phones are the owner’s ruling.
+The rest of the page scenes, a pull request a group: the experience motifs, the travel scenes (the mist, the globe, the lamplight, Akshardham), the ambience last. Each opts in with `usePageScene` and `ctx.createRenderer`. Phones are the owner’s ruling.
