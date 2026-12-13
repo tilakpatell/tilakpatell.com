@@ -111,6 +111,9 @@
 :where(.hud-list):not(hud-none):not(hud-nil) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(25rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; pointer-events: auto; padding: 0.75rem; border: var(--hud-border); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-glass-hi); color: var(--hud-ink); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
 :where(.hud-list-head):not(hud-none):not(hud-nil) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 var(--hud-title-face); }
 :where(.hud-list-head p):not(hud-none):not(hud-nil), :where(.hud-list-flavour):not(hud-none):not(hud-nil) { margin: 0; }
+/* its buttons (Close, Go there): the kit's button, drawn in the list's own ink where a world hangs the list outside the HUD's frame and the skin's variables are not set (the towns) */
+:where(.hud-list .hud-btn):not(hud-none):not(hud-nil) { flex: none; border: var(--hud-border, 1px solid color-mix(in srgb, currentColor 35%, transparent)); background: var(--hud-glass, color-mix(in srgb, currentColor 6%, transparent)); box-shadow: none; color: inherit; font: 600 var(--hud-fs-value, 0.8125rem)/1.2 var(--hud-face, var(--font-sans)); }
+:where(.hud-list .hud-btn:hover, .hud-list .hud-btn:focus-visible):not(hud-none):not(hud-nil) { border-color: var(--hud-accent, currentColor); }
 :where(.hud-list-flavour):not(hud-none):not(hud-nil) { margin: -0.2rem 0 0.6rem; color: var(--hud-muted); font-size: var(--hud-fs-value); }
 :where(.hud-list ul):not(hud-none):not(hud-nil) { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 /* (each row a wash of the world’s ink, so it shows on a light skin’s glass too; white where a list sits in no skin) */

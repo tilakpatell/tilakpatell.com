@@ -376,14 +376,14 @@ export default function Thwip({ fallback }) {
                 <StartNote />
                 <ul className="hq-keys">
                   <li>
-                    Hold <kbd>Space</kbd> or the mouse: swing
+                    Hold <kbd className="hud-cap">Space</kbd> or the mouse: swing
                   </li>
                   <li>
-                    <kbd>A</kbd>
-                    <kbd>D</kbd> steer
+                    <kbd className="hud-cap">A</kbd>
+                    <kbd className="hud-cap">D</kbd> steer
                   </li>
                   <li>
-                    <kbd>W</kbd> reel in
+                    <kbd className="hud-cap">W</kbd> reel in
                   </li>
                 </ul>
                 <TouchHelp game="thwip" />
