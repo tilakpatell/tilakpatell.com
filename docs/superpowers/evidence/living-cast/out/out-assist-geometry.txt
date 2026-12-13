@@ -1,0 +1,13 @@
+AIM.assist 0.14 rad (8.0°), assistEdge 0.36 rad (20.6°), vertical x1.3
+hit radius 0.39 at 6 u (target is ±3.7° wide)  off→on  ±2°: 100%→100%  ±5°: 55%→100%  ±8°: 22%→100%  ±12°: 10%→100%  ±16°: 5%→67%  ±20°: 3%→43%
+hit radius 0.39 at 12 u (target is ±1.9° wide)  off→on  ±2°: 86%→100%  ±5°: 14%→100%  ±8°: 5%→100%  ±12°: 2%→88%  ±16°: 1%→52%  ±20°: 1%→33%
+hit radius 0.39 at 20 u (target is ±1.1° wide)  off→on  ±2°: 31%→100%  ±5°: 5%→100%  ±8°: 2%→100%  ±12°: 1%→79%  ±16°: 0%→44%  ±20°: 0%→28%
+hit radius 0.39 at 40 u (target is ±0.6° wide)  off→on  ±2°: 8%→100%  ±5°: 1%→100%  ±8°: 0%→100%  ±12°: 0%→69%  ±16°: 0%→38%  ±20°: 0%→25%
+hit radius 0.29 at 6 u (target is ±2.8° wide)  off→on  ±2°: 100%→100%  ±5°: 31%→100%  ±8°: 12%→100%  ±12°: 5%→96%  ±16°: 3%→59%  ±20°: 2%→38%
+hit radius 0.29 at 12 u (target is ±1.4° wide)  off→on  ±2°: 48%→100%  ±5°: 8%→100%  ±8°: 3%→100%  ±12°: 1%→83%  ±16°: 1%→47%  ±20°: 0%→30%
+hit radius 0.29 at 20 u (target is ±0.8° wide)  off→on  ±2°: 17%→100%  ±5°: 3%→100%  ±8°: 1%→100%  ±12°: 0%→74%  ±16°: 0%→41%  ±20°: 0%→26%
+hit radius 0.29 at 40 u (target is ±0.4° wide)  off→on  ±2°: 5%→100%  ±5°: 1%→100%  ±8°: 0%→100%  ±12°: 0%→66%  ±16°: 0%→37%  ±20°: 0%→24%
+at 6 u: full-bend cone is 6x the area of a TIE's hit disc
+at 12 u: full-bend cone is 24x the area of a TIE's hit disc
+at 20 u: full-bend cone is 67x the area of a TIE's hit disc
+at 40 u: full-bend cone is 268x the area of a TIE's hit disc

@@ -14,15 +14,13 @@
 //   the globe is b (0 … 1)
 // splitOf(image, doc) → the picture's two colours and b's share, or null
 
+import { luma, toLinear } from '../../lib/colour';
+
 const W = 64; // (the copy read: enough texels that a map's seas and lands both count)
 const H = 32;
 const ROUNDS = 8;
 
-const linear = (v) => {
-  const c = v / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const linear = (v) => toLinear(v / 255);
 const far2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
 
 export function splitOf(image, doc = globalThis.document) {
