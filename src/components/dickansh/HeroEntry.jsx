@@ -122,7 +122,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
   const [padDock, setPadDock] = useState(false);
-  const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true, or 'station' at one of its stations): the party's plate steps aside, and at a station its rail
+  const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true on foot, or 'station', 'seat' or 'card' where it holds you still): the party's own things step aside (./PartyHud.jsx quiet)
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [gaming, setGaming] = useState(null); // the mela's games: null, 'list' or a game's id (./melagames/MelaGames.jsx)

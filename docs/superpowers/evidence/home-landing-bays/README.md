@@ -97,3 +97,32 @@ The timings, read off `dockStates.js`: the seal 4.3 s (doors 0.3 to 1.5 s, air 1
 - The skid’s marks on the pad once you walk: they are on the lift’s deck only, the pad’s own model being over the painted deck.
 - Sound: the klaxon and the doors were not heard, as before.
 
+## Round four (2026-12-13): up the lift, and the crash from the deck
+
+The owner flew round three and asked for a failed seal not to pop the ship back up, for the lift to go up and not down from the hangar, and for the crash landing’s cutscenes and camera to be fixed and to look a lot better ([the decision](../../../decisions/2026-12-13-a-home-bays-lift-goes-up-into-its-station.md)). A crash landing at 12 at Experience was filmed first as it stood, then after each change, four times in all, 1280 × 720 at mid, in software, with the same probe; a gentle landing at the Terminal and a fast one at Experience after the last.
+
+Before:
+
+26. [The crash from afar](26-before-the-crash-from-afar.jpg): the one shot of the hit, the ship a ninth of the picture’s width through a long lens, a far station’s sign beside it.
+27. [A lamp over the wreck](27-before-a-lamp-over-the-wreck.jpg): the doors shutting, a floor lamp bloomed larger than the ship behind it, the flight panel over the picture’s foot.
+28. [Down a well to go up](28-before-down-a-well-to-go-up.jpg): “Lift down”, the ship gone into the floor of a bay that hangs under its station.
+
+After, the same landing:
+
+29. [The hit from the deck](29-the-hit-from-the-deck.jpg): a wide lens low on the deck, the ship coming in over the mouth and past it.
+30. [The slide](30-the-slide.jpg): the cut to the camera it slides up to, sparks under it, the bay’s mouth behind.
+31. [The doors behind it](31-the-doors-behind-it.jpg): a cut, not a swim: the wreck lying askew, the doors coming down behind it, no panel over it.
+32. [Up off the floor](32-up-off-the-floor.jpg): “Lift up”, the deck’s plate off the floor with the ship on it, between the rails of light, the camera going up with it.
+33. [Going up](33-going-up.jpg): the lift’s shaft from low on its deck, the wreck listing, “Going up · Experience”.
+34. [Going down](34-going-down.jpg): from the hangar, seen from over the ship, “Going down”.
+35. [Lowered to launch](35-lowered-to-launch.jpg): the plate bringing the ship back down onto the bay’s floor, nose out, before the air goes.
+
+The timings, read off `dockStates.js` and `bayEntry.js`: the seal 4.7 s (the deck up 3.3 to 4.7 s), the vent 3.9 s (the deck down 0 to 1.4 s, air 0.7 to 2.3 s, doors 2.4 to 3.6 s); a fast landing’s stop 1.3 s at the least and a crash’s 2 s, then 0.5 s and 0.9 s lying still before the doors start. The lenses: 64° for the hit, 11° to 46° for the slide, closing to 40° on a ship lying still.
+
+### Not seen here
+
+- A seal that fails. It happens when a station’s things cannot be built, which the probe cannot bring about; `dockSeal.test.js` steps the dock through one with the deck half way up and allows no jump in the ship’s place or heading.
+- Any of it timed on a real chip, as before. The two cuts of a hard landing come within a second of each other.
+- The first version of the lift’s light, a whole column of it, was a flat orange slab across the picture; and a camera left on the floor looked up at the plate’s underside with the ship hidden over it. Both were seen in the second film and are why the light is four thin rails and the camera rides up.
+- The moons’ name plates and a far station’s sign are still seen through the open mouth in the hit’s first frames.
+- The fast landing’s film had the mouth facing the sun: its glint off the deck was a white ball over the ship behind shut doors, gone in the next film once the key came round to the roof as they shut, and still there, beside the ship, while they are open.

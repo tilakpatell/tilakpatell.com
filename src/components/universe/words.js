@@ -138,9 +138,12 @@ export const DOCK_WORDS = {
   dock: (station) => `Dock · ${station}`,
   docking: (station) => `Docking · ${station}`,
   wait: 'The berth is opening',
+  // (a lift's ride in and back out, by which way it goes: dockStates.js's liftGoes)
   down: (station) => `Going down · ${station}`,
+  upTo: (station) => `Going up · ${station}`,
   ready: 'Making the station ready',
   up: 'Going up',
+  downOut: 'Going down',
   failed: 'The berth closed: back out you go',
   leave: 'Leave the station',
   // (walking it: a stall's or the exchange's, places/spots.js's sign)
@@ -166,8 +169,8 @@ export const HOME_WORDS = {
   into: (page) => `Into the ${page} page`,
   // its bay's doors and air, as the ship comes in and goes out (places/BayFilm.jsx, dockStates.js's bayAt)
   bay: (station) => `${station} · Landing bay`,
-  // (its last step in is the deck lift taking the ship below, seen from the bay: bayFx.js's well)
-  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Lift down', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
+  // (its last step in is the deck lift taking the ship up into the station, seen from the bay: bayFx.js's hoist)
+  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Lift up', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
   steps: { in: ['Doors', 'Air', 'Lift'], out: ['Air', 'Doors', 'Clear'] },
   // (how it came in, past the cruise: bayEntry.js's fast and hot; and out between doors still opening, its burst)
   rough: { fast: 'Hard landing · Retros on the deck', hot: 'Crash landing · Hull on the deck', burst: 'Through the doors · Full burn' },
@@ -305,6 +308,7 @@ export const THINGS = {
   // a field's ore grade (market/yields.js's gradeOf), after its name in the prompt and the scan's readout; nothing for common
   grade: { lean: 'lean', rich: 'rich' },
   graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
+  richField: 'Rich asteroid field', // (a scanned rich field's kind on the nav map, its mark and its card: cargo/richFields.js)
   did: ({ verb, pay, lore, leads, trap, name }) => {
     if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
     if (verb === 'salvage') return !pay ? `Nothing left worth taking from ${name}.` : trap ? `Salvaged ${name}. Something on it has woken up.` : `Salvaged ${name}.`;
@@ -428,11 +432,12 @@ export const MARKET = {
   yoursDown: (pct, minutes) => `Down ${pct}% from your selling here · back to full in ~${minutes} min`,
   // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
   sellKind: (family, n, got) => `Sell all ${family.toLowerCase()} · ${n} · ${credits(got)}`,
-  soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
+  // (sold at the press's price: where that's not what the button quoted, the line says the price moved, trade.js's priceMoved)
+  soldKind: (n, got, kept, moved = false) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}${moved ? '; the price moved' : ''}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
   kinds: 'All at once',
   dump: 'Dump one',
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
-  sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
+  sold: (n, name, got, moved = false) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}${moved ? '; the price moved' : ''}.`,
   dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
   // a trader's hail (market/events.js's dealAt): the station it points you to pays well for one good a while
   deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
@@ -546,6 +551,10 @@ export const CARGO_TAB = {
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
   // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
   // else the areas by name; and the kinds of station that need it), or null where nowhere does
+  // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
+  wantedAt: (label, d) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  wantedNone: 'Nearest you know: not charted yet',
+  wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {
     const parts = [];
     if (near && areas.length) parts.push(`${areas[0].mul}× in ${near.name}${near.d === 0 ? ', this sector' : `, ${near.d} sector${near.d === 1 ? '' : 's'} off`}`);
