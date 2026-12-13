@@ -1,15 +1,21 @@
 // hogwarts-creatures-meshy.mjs: the account, the stand, the hood painted out, the credit.
 import { describe, expect, it } from 'vitest';
 import { ACCOUNTS } from './hogwarts-cast-meshy.mjs';
-import { COST, CREATURES, accountFor, creditFor, fit, marks, paint } from './hogwarts-creatures-meshy.mjs';
+import { COST, CREATURES, accountFor, creditFor, fit, marks, modelBody, paint } from './hogwarts-creatures-meshy.mjs';
 
 describe('a creature made with Meshy', () => {
-  const need = COST.preview + COST.refine;
+  const need = COST.model;
 
-  it('starts on the first account that can pay for both its tasks, and keeps to it', () => {
+  it('starts on the first account that can pay for it, and keeps to it', () => {
     expect(accountFor(undefined, { [ACCOUNTS[0]]: 1, [ACCOUNTS[1]]: 3, [ACCOUNTS[2]]: need })).toBe(ACCOUNTS[2]);
     expect(accountFor(undefined, { [ACCOUNTS[0]]: need - 1 })).toBe(null);
     expect(accountFor({ acc: ACCOUNTS[1] }, { [ACCOUNTS[0]]: 900 })).toBe(ACCOUNTS[1]);
+  });
+
+  it.each(Object.keys(CREATURES))('%s is asked for shape and texture in one call, with no `mode` (gone on 15 March 2027)', (name) => {
+    const b = modelBody(name);
+    expect(b).not.toHaveProperty('mode');
+    expect(b).toMatchObject({ should_texture: true, texture_model: 'meshy-7', texture_prompt: CREATURES[name].texture });
   });
 
   it('is stood on its base at y 0, centred, at its height', () => {
