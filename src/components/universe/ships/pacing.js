@@ -13,7 +13,11 @@
 //   fight's aids spent (held under the best of trade and exploring); minutesTo(credits, fromTier, toTier, ship) → minutes;
 //   targets(ship) → { mk2, allMk3, firstMk5 } in minutes; ordersGain() → credits a minute a station's
 //   orders add over selling the same goods there (their premium, an order every PLAY.ordersEvery minutes,
-//   the dearest good a station orders and the most units: an upper bound)
+//   the dearest good a station orders and the most units: an upper bound); shortageGain(tier, ship) →
+//   credits a minute a far fight's shortage adds (market/shortage.js): the trade's own takings, every
+//   sale of them a war good at a short station, raised by the shortage's multiplier for the share of the
+//   time a station whose system fights is short (SHORT_DUTY, measured over a day of the clock: an upper
+//   bound, a pilot camped where a system fights, every sale a war good)
 
 import { EARN } from '../economy';
 import { DROP_WORTH } from '../cargo/work';
@@ -26,6 +30,7 @@ import { feeOf, makerOf } from '../market/works';
 import { yieldTier } from '../market/yields';
 import { ORDER, ORDERED } from '../market/contracts';
 import { STATION_TYPES } from '../market/stations';
+import { SHORTAGE } from '../market/shortage';
 
 // (assumed: what a steady player manages in a minute of each kind of play at
 // each tier, Mk I to Mk V, and how far out they work)
@@ -142,3 +147,6 @@ export function ordersGain() {
   return ((ORDER.premium - 1) * ORDER.n[1] * dearest * PRICE.need) / PLAY.ordersEvery;
 }
 
+// the share of the day a station whose system fights is short, as measured (market/shortage.js, its test)
+export const SHORT_DUTY = 0.217;
+export const shortageGain = (tier, ship = 'neutral') => perMinute(tier, ship).trade * (SHORTAGE.mul - 1) * SHORT_DUTY;

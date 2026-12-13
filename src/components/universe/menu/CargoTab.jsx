@@ -1,8 +1,9 @@
 import { useEconomy } from '../EconomyProvider';
 import { GOODS, goodName } from '../market/goods';
 import { WORKS } from '../market/works';
-import { placeMarkets } from '../market/trade';
+import { placeMarkets, shortAt } from '../market/trade';
 import { bestKnown } from '../market/wanted';
+import { minutesLeft } from '../market/shortage';
 import { useState } from 'react';
 import { AIDS, MARKET, CARGO_TAB as CARGO } from '../words';
 import { AIDS as AID } from '../market/aids';
@@ -132,7 +133,7 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
                   </p>
                   {g.makes?.length > 0 && <p className="fm-good-makes">{CARGO.makes(g.makes)}</p>}
                   {g.wanted && CARGO.wanted(g.wanted, near?.[g.id] ?? null) && <p className="fm-good-wanted">{CARGO.wanted(g.wanted, near?.[g.id] ?? null)}</p>}
-                  {g.wanted && CARGO.wanted(g.wanted) && <WayThere way={bestKnown(g.id, known, from)} onFly={onFly} />}
+                  {g.wanted && CARGO.wanted(g.wanted) && <WayThere way={bestKnown(g.id, known, from, { liveOf: (st) => shortAt(market, st, g.id, now) })} onFly={onFly} now={now} />}
                   {g.use === 'patch' && (
                     <button type="button" className="fm-chip fm-good-use" disabled={!onUse || !(wear > 0)} onClick={() => onUse?.(g.id)}>
                       {wear > 0 ? CARGO.patch(Math.round(wear * 100), Math.round(Math.min(wear, WORKS.mends) * 100)) : CARGO.sound}
@@ -182,10 +183,10 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
 }
 
 // (the wanted line's way there: the nearest station you know that pays more, with Fly there where the page can fly)
-export function WayThere({ way, onFly }) {
+export function WayThere({ way, onFly, now = Date.now() }) {
   return (
     <p className="fm-good-way" data-to={way?.station.stationId ?? undefined}>
-      <span>{way ? CARGO.wantedAt(way.station.label, way.d) : CARGO.wantedNone}</span>
+      <span>{way ? CARGO.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, now) } : null) : CARGO.wantedNone}</span>
       {way && onFly && (
         <button type="button" className="fm-chip fm-good-go" onClick={() => onFly(way.station.stationId)}>
           {CARGO.wantedGo}

@@ -33,6 +33,7 @@ import { chromium } from 'playwright-core';
 import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
 import { checkPadAids } from './materials-pad-aids.mjs';
 import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
+import { checkShortage } from './materials-shortage.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -517,6 +518,8 @@ try {
         const seenComp = await clear(page, '.universe-market-rows li[data-good="components"] .universe-market-wanted');
         check(seenComp.ok, `${size.name}: the components’ line is in view, on top, clear of the gauge and the exits (${seenComp.why})`);
         await page.screenshot({ path: join(OUT, `wanted-market-${size.name}.png`) });
+        // (a far fight's shortage on a war good's row: materials-shortage.mjs)
+        await checkShortage({ page, market, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
         // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
         // the same with a delivery taken on for some of it, which stays aboard)
         await page.evaluate(() => {
