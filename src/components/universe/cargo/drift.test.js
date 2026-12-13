@@ -32,6 +32,18 @@ describe('loose cargo', () => {
     expect(a.pieces.map((p) => p.v)).toEqual(b.pieces.map((p) => p.v));
   });
 
+  it('carries the speed of what it broke off, on top of its throw', () => {
+    const a = createDrift();
+    const b = createDrift();
+    const goods = [{ good: 'scrap', n: 4 }];
+    a.spill({ at: [0, 0, 0], goods, seed: 's', toward: [0, 1, 0] });
+    b.spill({ at: [0, 0, 0], goods, seed: 's', toward: [0, 1, 0], carry: [3, 0, -2] });
+    a.pieces.forEach((p, i) => expect(b.pieces[i].v).toEqual([p.v[0] + 3, p.v[1], p.v[2] - 2]));
+    const c = createDrift();
+    c.spill({ at: [0, 0, 0], goods, seed: 's', toward: [0, 1, 0], carry: [NaN, 0, 0] });
+    expect(c.pieces.map((p) => p.v)).toEqual(a.pieces.map((p) => p.v));
+  });
+
   it('throws them round the way it’s told', () => {
     const d = createDrift();
     d.spill({ at: [0, 0, 0], goods: [{ good: 'scrap', n: 12 }], toward: [1, 0, 0], seed: 3 });
