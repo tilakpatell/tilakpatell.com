@@ -45,6 +45,7 @@
 .shire-side { display: grid; justify-items: end; gap: 0.5rem; }
 .shire-map { width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32); }
 .shire-chip { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 600 0.82rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+@media (pointer: coarse) { .shire-chip { min-height: 44px; } }
 .shire-chip:hover, .shire-chip:focus-visible { background: var(--shire-glass-hi); border-color: var(--shire-gold); }
 .shire-chip b { color: var(--shire-gold); font-variant-numeric: tabular-nums; }
 .shire-ring-btn { border-color: rgba(240, 192, 64, 0.65); }
@@ -132,15 +133,15 @@
 /* the list of things to do */
 /* (under the map and the chips, measured by the kit's list however many
    chips a town has, and clear of the site's "?" at the foot) */
-.shire-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)); z-index: 4; width: min(25rem, calc(100% - 1.4rem)); max-height: calc(100% - var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)) - var(--guide-clear)); overflow-y: auto; padding: 0.75rem; border: 1px solid var(--shire-line); border-radius: var(--r-card); background: rgba(24, 30, 18, 0.95); color: var(--shire-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); }
-.shire-list-head, .shire-list .hud-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 'Cinzel', Georgia, serif; }
+.shire-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)); z-index: 4; width: min(25rem, calc(100% - 1.4rem)); max-height: calc(100% - var(--hud-under, calc(var(--shire-bar-clear) + 150px + 3.4rem)) - var(--guide-clear)); overflow-y: auto; padding: 0.75rem; border: 1px solid var(--shire-line); border-radius: var(--r-card); background: var(--shire-glass-hi); color: var(--shire-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); }
+.shire-list-head, .shire-list .hud-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 var(--shire-head-face, 'Cinzel', Georgia, serif); } /* (a world borrowing the towns' HUD names its own head face: the Office's typewriter) */
 .shire-list-head p, .shire-list .hud-list-head p { margin: 0; }
 .shire-list ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .shire-list li { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: var(--r-row); background: rgba(255, 255, 255, 0.05); }
 .shire-list li[data-next] { box-shadow: inset 0 0 0 1px var(--shire-gold); }
 .shire-list li:not([data-open]) { opacity: 0.6; color: inherit; }
 .shire-list li > div { flex: 1; min-width: 0; }
-.shire-seal, .shire-list .hud-seal { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 2px dashed rgba(240, 216, 150, 0.45); border-radius: 50%; color: #fff4dc; font: 700 0.85rem/1 var(--font-sans); }
+.shire-seal, .shire-list .hud-seal { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 2px dashed color-mix(in srgb, var(--shire-gold) 45%, transparent); border-radius: 50%; color: #fff4dc; font: 700 0.85rem/1 var(--font-sans); }
 .shire-list li[data-done] :is(.shire-seal, .hud-seal) { border: 0; background: radial-gradient(circle at 35% 35%, #c8453a, #8a1e18); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
 .shire-list-name, .shire-list .hud-list-name { margin: 0; font-weight: 700; }
 .shire-list-sub, .shire-list .hud-list-sub { margin: 0.15rem 0 0; color: #cfc6ad; font-size: 0.82rem; line-height: 1.35; }

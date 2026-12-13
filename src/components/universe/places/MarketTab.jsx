@@ -43,8 +43,8 @@ import './market.css';
 // a chip a bulk family held (raw, salvage, refined, trade goods) sells all of
 // it in one press (trade.js's sellKind: the same total as a press a unit),
 // keeping aboard what a delivery taken on needs, and says what it pays
-// (quoteKind, at the render's moment; every press sells at its own, and where
-// the price has moved since, its line says so: trade.js's priceMoved). A held good
+// (quoteKind, at the render's moment; every press buys or sells at its own, and
+// where the price has moved since, its line says so: trade.js's priceMoved). A held good
 // this station doesn't pay more for says where it's paid more (market/wanted.js:
 // the nearest area that wants it, worked out at idle, the kinds of station that
 // need it, and the nearest station you know that does, or “not charted yet”).
@@ -134,9 +134,10 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   };
   // (what's bought or sold face to face is carried between the stall and the ship: StallDialog.jsx's onTrade, the
   // dock's loaders, places/haul.js)
+  // (a press buys at its own moment, as a sale does: a price that's moved since the button was drawn, said)
   const buy = (r) => {
-    const b = buyGood({ ...args, good: r.id, n: 1, deal: dealOf(r.id) });
-    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why], ...rowAt(r));
+    const b = buyGood({ ...args, t: Date.now(), good: r.id, n: 1, deal: dealOf(r.id) });
+    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid, priceMoved(r.buy, b.paid)) : MARKET.why[b.why], ...rowAt(r));
     if (b.ok) onTrade?.({ good: r.id, n: b.n ?? 1, way: 'load' });
   };
   // (a press sells at its own moment, not the render's: a price that's drifted since, said; one unit's quote is the button's)
