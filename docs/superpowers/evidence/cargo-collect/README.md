@@ -456,12 +456,23 @@ The chips where ore broke off a rock stayed for the whole visit, even once the r
 
 `draw.test.js`: `heal` clears only that rock’s chips, and the draw goes with the last of them. `work.test.js`: a press’s spill carries its rock’s id.
 
-**In the browser** (`node scripts/cargo-check.mjs --only heal`, 1280×800, mid, Mk III, software GL; three runs). The step finds the nearest big lone rock with ore left, E:1,0:w3844 (Alosiselia), and parks 4 off its drawn skin, nose on. It mines the rock out in 2 presses (`LONE_CAP`): the rock is resting and its chips are on its face. It then ends the rest through the debug hook (the press that mined it out set back past `EMPTY_FOR`, `market().empty(id, now − EMPTY_FOR − 1 s)`). The chips cleared 19.1, 21.6 and 22.3 s later by the wall clock (3 s of the game’s, slowed in software GL). The rock is mined again: the prompt reads “Mine · Alosiselia”, and the ship is still 4 off its skin.
+**In the browser** (`node scripts/cargo-check.mjs --only heal`, 1280×800, mid, Mk III, software GL). The step finds the nearest big lone rock with ore left, E:1,0:w3844 (Alosiselia), and parks 18 off its drawn skin, nose on, with the rock square in the picture (inside E’s reach). It mines the rock out in 2 presses (`LONE_CAP`): the rock is resting and its chips are on its face. It waits for a look made while the rock rests, `HEAL_EVERY` of the game’s clock (`state.clock`; in play a rest is two hours, so one is always made). Without that wait, one run of five ended the rest before any look had seen it, and its chips stayed: the step’s timing, not the game’s. It then ends the rest through the debug hook (the press that mined it out set back past `EMPTY_FOR`, `market().empty(id, now − EMPTY_FOR − 1 s)`). The chips cleared 17.4 to 22.3 s later by the wall clock (3 s of the game’s, slowed in software GL), and the rock is mined again: the prompt reads “Mine · Alosiselia”.
 
-- `heal/fresh.jpg`: parked at the rock with ore left, its face clean.
-- `heal/rest.jpg`: mined out, its chips (the pale rubble) on its face and the press’s burst still going.
+- `heal/fresh.jpg`: 18 off the rock with ore left. It fills the frame, its edge on the right.
+- `heal/rest.jpg`: mined out, with its chips (the pale rubble) and the press’s burst against its face.
 - `heal/healed.jpg`: its rest ended, its face clean again.
 
-Found, not fixed: in two of the three runs the rock itself was missing from the picture, though it was drawn (the same triangles as at rest) and the ship sat 4 off it. Without this change, in the same pose, it showed; in the third run with it, it showed too. It looks like software GL. The pictures here are from the run where it showed.
+**A rock drawn but not seen, from 4 off.** At first the step parked 4 off the skin, and in some pictures the rock wasn’t there: the sky showed where it stood. The step now reads, in each picture’s frame:
+- every mesh whose bounds hold the rock’s middle, and whether it and its parents are shown;
+- the frustum test, the material’s opacity and the camera’s near plane;
+- where the rock’s middle falls on the screen;
+- where its surface is along the line from its middle to the camera and to the ship (a raycast of its geometry).
+
+| off the skin | pictures | the rock seen |
+| --- | --- | --- |
+| 18 | 9, in 3 runs | 9 |
+| 4 | 15, in 5 runs | 11; in 4 the sky shows where it stands |
+
+In every one of those frames the rock is drawn the same way: one mesh, `things:rock`, shown, never culled (`frustumCulled` off), opaque, its middle on the screen (0, 0.61), the camera 4.9 off the skin with its near plane at 0.06. Its surface toward the camera is 6 to 11.6 inside the skin, so the camera is not inside it. Nothing read here tells a frame where it shows from one where it doesn’t. What’s left to look at is what the GPU draws, as against the geometry: the depth at the middle of the screen in a missing frame, and anything that moves the rock’s corners in its shader (`stone()`’s material, `grained()`). The parking distance a player sees, `ship.js`’s `PARK_GAP.near` (`places/park.js` parks a lone rock there), is 4 off a lone rock’s skin, the same as the missing frames, so this is worth a lane of its own. Not fixed here.
 
 **The presses come back with the rock.** A rock’s presses are counted for the visit (`work.js`’s `worked`), and the count never reset when its rest ended: a rock healed within the visit gave one press before resting again (a lone rock 1 of its 2, a field 1 of its 5). `stow` now starts a rock’s count again once it has reached the cap and the rock no longer rests. `work.test.js` holds it: a lone rock and a field mined out give no press while they rest, then their full 2 and 5 again; the test fails without the line. Mining per minute doesn’t move (`ships/pacing.js`’s `mining` counts a field’s presses and the jump to the next, never a visit’s count). `pacing.test.js` passes; the worst mining against three times the least other play is still a rich field for the RV at Mk III, 0.986.
