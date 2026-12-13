@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { THING_KINDS, UNIVERSE, fullSector, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
+import { THING_KINDS, UNIVERSE, fullSector, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
 import { HOLD, THINGS } from '../words';
 import { createThingPlay } from './index';
-import { moonAt, orbitAt } from '../../expanse/gen/orbits';
 import { struckAt } from '../cargo/rigs';
 
 const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });

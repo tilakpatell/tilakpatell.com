@@ -14,7 +14,7 @@
 // SPIN_UP: the axis a moon's spin leans from (near.js's UP for a moon)
 
 import { SPIN_CYCLE, spinAngle, spinAxis, spinOf, spinQuat } from '../../../lib/space/spin';
-import { workingsOf } from '../../expanse/gen/workings';
+import { workingsOf } from '../../expanse/shared/gen';
 import { faceOf } from './rocks';
 
 export const SPIN_UP = Object.freeze([0, 1, 0]);

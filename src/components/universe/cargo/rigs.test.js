@@ -1,15 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { PRINTED } from '../../expanse/gen/fixtures/fingerprint';
-import { UNIVERSE } from '../../expanse/gen/seed';
-import { makeSector } from '../../expanse/gen/sector';
-import { addBodies } from '../../expanse/gen/systems';
-import { workingsOf } from '../../expanse/gen/workings';
+import { UNIVERSE, fullSector, workingsOf } from '../../expanse/shared/gen';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
 import { SPIN_UP, struckAt } from './rigs';
 
-const [sx, sz] = PRINTED[0];
-const moons = addBodies(makeSector(UNIVERSE, sx, sz)).systems.flatMap((s) => s.planets.flatMap((p) => p.moonList));
+const moons = fullSector(UNIVERSE, 1, 0, 0, { lattice: false }).systems.flatMap((s) => (s.planets ?? []).flatMap((p) => p.moonList ?? []));
 const moon = moons.find((m) => m.mined && workingsOf(m).hulks.length > 0);
 const plain = moons.find((m) => !m.mined);
 const centre = [1000, -40, 2500];
