@@ -8,7 +8,9 @@ describe('the budget table', () => {
   it('holds the numbers the lanes read', () => {
     expect(BUDGET.low).toMatchObject({ systemsBuilt: 1, discs: 400, workers: 1, traffic: 2, events: 1, nebula: { res: 0.25, steps: 16 }, gargantuan: 'low', planetMap: [256, 128] });
     expect(BUDGET.mid).toMatchObject({ systemsBuilt: 1, discs: 1200, thingsNear: 32, workers: 2, expanseMs: 1.5, nebula: { res: 0.5, steps: 32 } });
-    expect(BUDGET.high).toMatchObject({ systemsBuilt: 2, discs: 2500, beyondRings: 2, planetMap: [512, 256] });
+    expect(BUDGET.high).toMatchObject({ systemsBuilt: 2, discs: 2500, beyondRings: 2, planetMap: [1024, 512] });
+    expect(BUDGET.ultra.planetMap).toEqual([1024, 512]);
+    expect(BUDGET.mid.planetMap).toEqual([256, 128]);
     expect(BUDGET.ultra).toMatchObject({ systemsBuilt: 3, discs: 4000, thingsNear: 96, traffic: 8, nebula: { res: 1, steps: 64 } });
   });
 
@@ -38,7 +40,7 @@ describe('universeBudget', () => {
     r.planetMap[0] = 1;
     r.thingKinds.rock = 9;
     expect(BUDGET.high.nebula.steps).toBe(48);
-    expect(BUDGET.high.planetMap[0]).toBe(512);
+    expect(BUDGET.high.planetMap[0]).toBe(1024);
     // (replaces `toEqual({})`: lane 4a fills the row)
     expect(BUDGET.high.thingKinds).toEqual({ rocks: 160, pieces: 56, bodies: 12, panels: 1800 });
   });
