@@ -32,8 +32,8 @@
 :where(.hud-pause-chip):not(hud-none):not(hud-nil) {
   position: fixed;
   z-index: var(--z-float);
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--world-edge, 16px)); /* (beside the view switch, at the row's edge: styles/extras.css) */
+  left: calc(env(safe-area-inset-left, 0px) + var(--world-edge, 16px));
   display: inline-flex;
   align-items: center;
   justify-content: center;
