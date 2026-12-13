@@ -257,7 +257,7 @@ export default {
     const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), replyTo: who => respond(who, 'talk', padTime), clip: (id) => ambience.clip(id), reduced });
     doing.jumped(clock.s);
     const desktopSocial = createDesktopSocial();
-    const detachSocial = desktopSocial.attach(window);
+    const detachSocial = typeof window !== 'undefined' ? desktopSocial.attach(window) : null;
     const roadPad = createRoadPad(respond, desktopSocial);
     const ownPad = createPadRest();
     let padHint = '';
@@ -743,7 +743,7 @@ export default {
         others = typeof get === 'function' ? get : null;
       },
       dispose() {
-        detachSocial();
+        detachSocial?.();
         save();
         rt.input?.unbind?.();
         lands.dispose();

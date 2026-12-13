@@ -1,4 +1,4 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { residentPad } from './residentFocus';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';

@@ -7,7 +7,7 @@ import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { edges, readPad, typing } from '../../games/pad';
 import { activePadModal } from '../../games/padModal';
 import { createPadRest } from '../../../lib/padRest';
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { roadsideLine, streetName } from './streetConversation';
 import { fitCanvas } from '../../../runtime/hud';
 import { SEAT_WORDS, VIEW_CODE } from '../../../lib/viewMode';

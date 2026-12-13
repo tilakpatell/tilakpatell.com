@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { useTownMenu } from './townMenu';
 
 // During free walking, a resident may share the current chapter objective.

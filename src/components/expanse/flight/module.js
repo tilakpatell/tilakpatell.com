@@ -324,7 +324,7 @@ export default {
     let padOverlay = false;
     const gatePad = createFlightPadGate();
     const socialFocus = createFlightSocial();
-    const detachSocial = socialFocus.attach(window);
+    const detachSocial = typeof window !== 'undefined' ? socialFocus.attach(window) : null;
     let contactHint = null;
     let contactId = null;
     let nearby = null;
@@ -377,7 +377,7 @@ export default {
         if (ui) tell(ui, {});
         const modal = typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
         snap = gatePad(snap, Boolean(ui || padOverlay || modal));
-        const available = !ui && !padOverlay && !modal && !document.hidden && document.hasFocus();
+        const available = !ui && !padOverlay && !modal && (typeof document === 'undefined' || (!document.hidden && document.hasFocus()));
         const walkerAt = landing.phase === 'walk' && available ? landing.at() : null;
         checkIn -= dt;
         if (!walkerAt) nearby = null;
@@ -520,7 +520,7 @@ export default {
         },
       ],
       dispose() {
-        detachSocial();
+        detachSocial?.();
         gone = true;
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;
         unOrigin();

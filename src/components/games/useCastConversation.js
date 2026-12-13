@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { pageHasPad } from '../components/games/pad';
-import { createSocialFocus, socialHint } from '../lib/ai/socialFocus';
-import { createDesktopSocial, desktopSocialHint } from '../lib/ai/desktopSocial';
-import { createConversation } from '../lib/ai/conversation';
+import { pageHasPad } from './pad';
+import { createSocialFocus, socialHint } from '../../lib/ai/socialFocus';
+import { createDesktopSocial, desktopSocialHint } from '../../lib/ai/desktopSocial';
+import { createConversation } from '../../lib/ai/conversation';
 
 // Called in the world's own frame loop, before gameplay reads the same pad.
 export function useCastConversation(enabled) {

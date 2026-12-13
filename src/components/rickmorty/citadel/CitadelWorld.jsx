@@ -1,4 +1,4 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { nearbyResident, LOCO_NAMES, locoLine } from './residents';
 import { readWalkPad, walkPad } from './walkPad';
 import { useCallback, useEffect, useRef, useState } from 'react';

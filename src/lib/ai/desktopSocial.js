@@ -48,6 +48,8 @@ export function createDesktopSocial() {
       return choice.owns ? choice : IDLE;
     },
     attach(win, candidateAtPress) {
+      // Outside a browser (a test’s bare window) there is nothing to listen to.
+      if (typeof win?.addEventListener !== 'function' || !win.document) return reset;
       const doc = win.document;
       const removers = [];
       const listen = (node, type, handler) => {
