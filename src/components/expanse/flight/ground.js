@@ -6,12 +6,13 @@
 // (lib/three/groundLook.js), the planet's palette by height and slope, its
 // photo-scanned surface (sand, snow, needles, ash…) close up and seen from
 // the air out to a couple of kilometres, layered on the strong tiers
-// (splat), so the ground round a landing site looks as it does on foot. The clutter is three pools, one draw a
+// (splat), so the ground round a landing site looks as it does on foot; a generated sea's
+// shore wears foam along its waterline (./shore.js). The clutter is three pools, one draw a
 // kind (lib/three/pool.js), its slots taken as a leaf shows and freed as it
 // hides.
 //
 //   createGround(scene, { rt, spec, tier, palette, warn }) → { update(ship),
-//     heightUnder(x, z), depthUnder(x, z), stats() (groundCore's, and `geometries`: made and
+//     heightUnder(x, z), depthUnder(x, z), setTime(t, at), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
 import * as THREE from 'three';
@@ -22,6 +23,7 @@ import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 import { WORKER, createGroundCore } from './groundCore';
 import { createKitClutter } from './kitClutter';
+import { shoreBand } from './shore';
 
 // slots a kind, at most (halved on low)
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
@@ -42,10 +44,12 @@ export function siteOf(spec) {
 
 // (a generated planet's round ground leans toward its biomes' tints, each
 // leaf's vertices carrying them: lib/land/flight/biomeTint.js)
-function groundMaterial(spec, tier) {
+// (and a generated sea's shore, foam along the ground's own waterline: ./shore.js)
+function groundMaterial(spec, tier, touch) {
   const { material } = shadeGround(siteOf(spec), { small: tier === 'low', splat: tier === 'high' || tier === 'ultra', biome: Boolean(spec.round) });
   material.name = 'flight-ground';
-  return material;
+  const shore = shoreBand(material, spec, { tier, ...(touch === undefined ? {} : { touch }) });
+  return { material, shore };
 }
 
 // the clutter's shapes, code-built (a row's scale is 0.7…1.3 of each, times
@@ -281,11 +285,11 @@ function counted(p) {
   return p;
 }
 
-function three(scene, spec, tier, palette, kitsOf) {
+function three(scene, spec, tier, palette, kitsOf, touch) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
-  const material = groundMaterial(spec, tier);
+  const { material, shore } = groundMaterial(spec, tier, touch);
   const biome = Boolean(spec.round);
   // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
   // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
@@ -316,6 +320,7 @@ function three(scene, spec, tier, palette, kitsOf) {
   let live = 0; // geometries made and not yet disposed
   return {
     root,
+    shore,
     live: () => live,
     materials: [material, ...new Set(pools.filter(Boolean).map((p) => p.mesh.material))],
     // the film-made tower's geometry and material (heroOf's): from now on the
@@ -408,9 +413,9 @@ function three(scene, spec, tier, palette, kitsOf) {
 // (the kits' maps are read on a canvas: with no page, in Node, the clutter stays code-built)
 const pageKits = (root, opts) => (typeof document === 'undefined' ? null : createKitClutter(root, opts));
 
-export function createGround(scene, { rt, spec, tier = 'mid', palette, warn, kits = pageKits }) {
+export function createGround(scene, { rt, spec, tier = 'mid', palette, warn, kits = pageKits, touch }) {
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
-  const sink = three(scene, spec, tier, palette, kits);
+  const sink = three(scene, spec, tier, palette, kits, touch);
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, warn });
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   return {
@@ -423,6 +428,8 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, warn, kit
     heightUnder: (x, z) => core.heightUnder(x, z),
     depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
+    // the scene's time and the origin, once a frame, for the shore's foam (none: nothing to do)
+    setTime: (t, at) => sink.shore?.set(t, at),
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
     stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),

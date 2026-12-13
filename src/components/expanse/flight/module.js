@@ -455,6 +455,7 @@ export default {
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at, clock);
+        ground.setTime(clock, at);
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;
