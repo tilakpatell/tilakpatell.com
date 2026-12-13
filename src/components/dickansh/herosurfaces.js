@@ -1,0 +1,124 @@
+// What the party's ground and its gold are made of, close up: the lawn and
+// the turf beside the carpet wear the house's grass scan over their own
+// colour (the lawn keeps its mown stripes, ./herogrounds.js's picture, and
+// takes the blades' grain and relief, so the coloured lights catch it), the
+// drive under the carpet the house's sandstone, the carpet the museum's
+// velvet nap (public/dickansh/tex/velvet, Poly Haven's, ../../lib/three/core
+// wear()'s way: laid over the world, not the box's stretched UVs) so it reads
+// as a pile and not a red sheet (its tufts a picture made here), and the gold of the posts, the ropes' heads
+// and the arches handling marks from the house's metal plate, with the
+// night's reflections turned up so it reads as metal.
+//
+// No file is added for the lawn, the turf, the drive or the gold: they are the
+// house kit's scans (public/cc0/galaxy), the sandstone already loaded for the
+// mansion's stone; the grass (740 KB) and the metal plate (250 KB) are new to
+// the party's download unless the island's stations had them already. The
+// velvet's relief is 512 a side, 9 KB. None of it on low: there
+// the ground stays its flat colours, as it was (the cheap path).
+//
+// dressGround(kit, { detail }) → Promise (settles when the scans are in); the
+//   materials are worn at once on stand-ins, so no shader is made again when
+//   the pictures arrive (../../lib/three/core dress's `keep`)
+// dressProps(kit, { detail }) → Promise: the same for what's seen close on
+//   foot, by the names the party's builders gave their materials (PROPS),
+//   called once they're all made and before the kit is baked: the stalls'
+//   timber its grain, the trusses', the scaffold's and the brass's metal
+//   handling marks, the white plinths' and the pool deck's stone
+
+import * as THREE from 'three';
+import { dress, wear } from '../../lib/three/core';
+import { anisoFor } from './filtering';
+
+const VELVET = '/dickansh/tex/velvet/normal.webp';
+const NAP_METRES = 0.45; // (a repeat of the nap: the scan is a hand's breadth of cloth, drawn a little larger for a carpet's coarser pile)
+
+// the carpet's pile, seen from above: a mid grey speckled with tufts a little lighter and darker,
+// each a short stroke the way the pile lies, so the red reads as cloth and not a painted sheet
+// (made here, 256 a side; it tiles, every tuft drawn again across the edge it crosses)
+const PILE = 256;
+function pileTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = PILE;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgb(128,128,128)';
+  g.fillRect(0, 0, PILE, PILE);
+  let r = 7;
+  const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  for (let k = 0; k < PILE * PILE * 0.45; k++) {
+    const [x, y, l] = [rand() * PILE, rand() * PILE, 1.5 + rand() * 2.5];
+    const v = rand() < 0.5 ? 255 : 0;
+    g.fillStyle = `rgba(${v},${v},${v},${0.05 + rand() * 0.12})`;
+    for (const oy of [-PILE, 0, PILE]) g.fillRect(x, y + oy, 1, l);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = anisoFor('ground');
+  return t;
+}
+
+// (a picture at one brightness: a flat relief until the velvet's is here)
+function flat(v) {
+  const t = new THREE.DataTexture(Uint8Array.from([v, v, v, 255]), 1, 1);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+
+export function dressGround(kit, { detail = 'high' } = {}) {
+  if (detail === 'low') return Promise.resolve();
+  const lawn = kit.mat('lawn');
+  const turf = kit.mat('turf');
+  const paving = kit.mat('paving');
+  const carpet = kit.mat('carpet');
+  const gold = kit.mat('gold');
+  // (grass is never quite dull: wet at night, a light sweeping over it leaves a sheen)
+  lawn.roughness = 0.78;
+  turf.roughness = 0.84;
+  carpet.roughness = 0.82;
+  // (the room the world lights its metal with is a dim one at the party: the gold wants more of it)
+  gold.envMapIntensity = 3;
+  gold.roughness = 0.3;
+  const jobs = [
+    // (the blades' grain full strength: the lawn is dark at night, and a weaker grain was lost in it)
+    dress({ lawn, turf }, { lawn: 'grass', turf: 'grass' }, { keep: true, strength: 1, normal: 1.3 }),
+    dress({ paving }, { paving: 'stone' }, { keep: true, strength: 0.6, normal: 0.8 }),
+    dress({ gold }, { gold: 'metal' }, { keep: true, strength: 0.25, normal: 0.35 }),
+  ];
+  // the carpet's nap: its pile now, on a flat relief, the velvet's relief put in when it's here
+  const standIn = { map: kit.keep(pileTexture()), normalMap: kit.keep(flat(0)) };
+  standIn.normalMap.image.data.set([128, 128, 255, 255]);
+  wear(carpet, standIn, { metres: NAP_METRES, strength: 0.8, normal: 1, mean: 128 / 255 });
+  jobs.push(
+    new THREE.TextureLoader()
+      .loadAsync(VELVET)
+      .then((t) => {
+        kit.keep(t);
+        t.colorSpace = THREE.NoColorSpace;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = anisoFor('ground');
+        const u = carpet.userData.core;
+        if (u) u.uCoreNormal.value = t;
+      })
+      .catch(() => {}),
+  );
+  return Promise.all(jobs).catch(() => {});
+}
+
+// a prop's material by its name in the kit → [the house kit's scan, how much of its colour, its relief]
+export const PROPS = {
+  stallWood: ['wood', 0.7, 0.9],
+  truss: ['metal', 0.35, 0.5],
+  raveTruss: ['metal', 0.35, 0.5],
+  scaffold: ['metal', 0.4, 0.5],
+  steel: ['metal', 0.25, 0.4],
+  brass: ['metal', 0.22, 0.35],
+  plinthWhite: ['concrete', 0.35, 0.5],
+  deck: ['stone', 0.45, 0.6],
+};
+
+export function dressProps(kit, { detail = 'high' } = {}) {
+  if (detail === 'low') return Promise.resolve();
+  const jobs = Object.entries(PROPS).map(([name, [role, strength, normal]]) => dress({ [name]: kit.mat(name) }, { [name]: role }, { keep: true, strength, normal }));
+  return Promise.all(jobs).catch(() => {});
+}

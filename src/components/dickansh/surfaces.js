@@ -2,7 +2,7 @@
 // cement wear the house's own CC0 scans (public/cc0/galaxy: Poly Haven's
 // weathered planks, metal plate and concrete wall, as lib/three/core loads
 // them once for the page), laid by each part's UVs in metres and coloured
-// corner by corner; their cloth, carpet and mosaic are painted here on
+// corner by corner; their cloth and carpet are painted here on
 // canvases, a tile each, with the relief worked out from the same picture.
 //
 // surfaces({ keep }) → { wood, iron, cement, paint, more(role, opts), sizes, ready }: a
@@ -10,7 +10,6 @@
 //   each covers (for ./craft.js's bench), and a promise of the scans
 // weaveNormal() → a woven cloth's relief, a tile of it
 // carpet() → { map, normalMap, metres }: a cinema's carpet
-// mosaic() → { map, normalMap, metres }: a mosaic floor, chips of marble in cement
 // marble() → { map, metres }: white marble, veined
 // fringe() → threads with gaps between (the alpha cuts them out)
 // reliefOf(canvas, depth) → a normal map from a picture's brightness
@@ -173,66 +172,6 @@ export function carpet() {
     height[1].fillRect(x, y, 1, l);
   }
   return { map: tile(c), normalMap: low() ? null : reliefOf(height[0], 1.2), metres: CARPET_M };
-}
-
-// the net centre's floor: a mosaic (chips of marble set in grey cement and
-// ground flat), laid in squares between strips of glass. Two squares a side
-// of its tile.
-const MOSAIC_M = 1.5;
-export function mosaic() {
-  const N = low() ? 256 : 512;
-  const [c, g] = canvas(N);
-  const [hc, hg] = canvas(N);
-  const r = rng(29);
-  const half = N / 2;
-  const GROUNDS = ['#c9c0aa', '#8f9a8c'];
-  const CHIPS = ['#f1ece0', '#e7dcc4', '#2c2a28', '#7b4a34', '#c9a86a', '#5d6b5a', '#d7d2c8', '#9a3d2e'];
-  hg.fillStyle = '#909090';
-  hg.fillRect(0, 0, N, N);
-  for (let j = 0; j < 2; j++)
-    for (let i = 0; i < 2; i++) {
-      g.fillStyle = GROUNDS[(i + j) % 2];
-      g.fillRect(i * half, j * half, half, half);
-    }
-  // the chips: small, many, each a few-sided stone at its own turn
-  const chips = Math.round((N * N) / 150);
-  for (let k = 0; k < chips; k++) {
-    const [x, y, s] = [r() * N, r() * N, (2.2 + r() * r() * 7.5) * (N / 512)];
-    const sides = 3 + Math.floor(r() * 3);
-    const turn = r() * 6.28;
-    g.fillStyle = CHIPS[Math.floor(r() * r() * CHIPS.length)];
-    // (drawn again across each edge it crosses: the tile joins)
-    for (const ox of [-N, 0, N])
-      for (const oy of [-N, 0, N]) {
-        if (x + ox < -8 || x + ox > N + 8 || y + oy < -8 || y + oy > N + 8) continue;
-        g.beginPath();
-        for (let v = 0; v < sides; v++) {
-          const a = turn + (v / sides) * Math.PI * 2;
-          const rad = s * (0.7 + 0.3 * Math.sin(v * 2.3 + k));
-          g[v ? 'lineTo' : 'moveTo'](x + ox + Math.cos(a) * rad, y + oy + Math.sin(a) * rad);
-        }
-        g.fill();
-      }
-  }
-  // years of feet and a mop: a dull film, darker toward each square's edges
-  for (let j = 0; j < 2; j++)
-    for (let i = 0; i < 2; i++) {
-      const grd = g.createRadialGradient((i + 0.5) * half, (j + 0.5) * half, half * 0.2, (i + 0.5) * half, (j + 0.5) * half, half * 0.75);
-      grd.addColorStop(0, 'rgba(40,30,20,0)');
-      grd.addColorStop(1, 'rgba(40,30,20,0.22)');
-      g.fillStyle = grd;
-      g.fillRect(i * half, j * half, half, half);
-    }
-  // the strips between the squares, a hair lower than the stone
-  const strip = Math.max(3, N / 86);
-  for (const [ctx, colour] of [[g, '#2c3a34'], [hg, '#303030']]) {
-    ctx.fillStyle = colour;
-    for (let k = 0; k <= 2; k++) {
-      ctx.fillRect(k * half - strip / 2, 0, strip, N);
-      ctx.fillRect(0, k * half - strip / 2, N, strip);
-    }
-  }
-  return { map: tile(c), normalMap: low() ? null : reliefOf(hc, 1.5), metres: MOSAIC_M };
 }
 
 // the stairs' marble: warm white, grey veins wandering across it, a few of

@@ -85,7 +85,8 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(w.rt.gfx.upload).toHaveBeenCalledWith(s.scene);
     expect(w.rt.gfx.compile).not.toHaveBeenCalled();
     expect(w.renderer.setRenderTarget).not.toHaveBeenCalled();
-    expect(w.drawn).toEqual(['drawNow']);
+    // (the warm draw, then the first)
+    expect(w.drawn).toEqual(['drawNow', 'drawNow']);
   });
 
   it('compiles WebGL for the scene pass target and restores the previous target, including on a failure', async () => {
@@ -131,8 +132,42 @@ describe('a Middle-earth stage on the node renderer', () => {
     await s.prepare((f, step) => steps.push(step));
     expect(w.rt.gfx.upload).toHaveBeenCalledWith(s.scene);
     expect(w.rt.gfx.compile).toHaveBeenCalled();
-    expect(w.drawn).toEqual(['drawNow']);
+    expect(w.drawn).toEqual(['drawNow', 'drawNow']);
     expect(steps.at(-1)).toBe('first draw');
+  });
+
+  it('warms the whole scene after the compile, its hidden sets shown, into one pixel, before the first draw', async () => {
+    const THREE = await import('three');
+    const w = (world.current = fakeWorld());
+    const order = [];
+    w.rt.gfx.compile = vi.fn(() => (order.push('compile'), Promise.resolve()));
+    w.renderer.setScissor = vi.fn((...a) => order.push(`scissor ${a.join(',')}`));
+    w.renderer.setScissorTest = vi.fn();
+    const s = createStage({}, { soft: false });
+    // (an inn, hidden until it is walked into)
+    const inn = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    inn.visible = false;
+    s.scene.add(inn);
+    w.built[0].render = vi.fn(() => order.push(`frame ${inn.visible ? 'inn shown' : 'inn hidden'}`));
+    const steps = [];
+    await s.prepare((k, step) => steps.push(step));
+    // (the pixel set again inside the view's draw, which clears the whole canvas first)
+    expect(order.filter((o) => o !== 'compile')).toEqual(['scissor 0,0,1,1', 'scissor 0,0,1,1', 'frame inn shown', 'frame inn hidden']);
+    expect(order.indexOf('compile')).toBeLessThan(order.indexOf('frame inn shown'));
+    expect(inn.visible).toBe(false);
+    expect(w.renderer.setScissorTest.mock.calls.at(-1)).toEqual([false]);
+    expect(steps).toContain('shaders');
+    // (nothing of the stage's own drawn while it warms)
+    expect(w.drawn).toEqual(['drawNow', 'drawNow']);
+  });
+
+  it('warms nothing for a stage let go during its compile', async () => {
+    const w = (world.current = fakeWorld());
+    const s = createStage({}, { soft: false });
+    let live = true;
+    w.rt.gfx.compile = vi.fn(() => ((live = false), Promise.resolve()));
+    await s.prepare(null, { alive: () => live });
+    expect(w.drawn).toEqual([]);
   });
 
   function presentation(backend = 'webgpu') {
