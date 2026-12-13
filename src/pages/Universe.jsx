@@ -892,6 +892,14 @@ export default function Universe({ ask = false }) {
       </Suspense>
     );
   };
+  // the station's market the ship's parked at, for the menu's Cargo tab as the side panel has it (a hand-made
+  // place's, market/trade.js's placeMarket; a generated station's card, docked at): a controller trades there
+  const dockMarketOf = () => {
+    const made = at && placeMarket(at);
+    if (made) return { station: made, name: made.label };
+    const card = docked ? (wonderDest ?? cardRow(place, found, mapState)) : null;
+    return card && card.id === docked && card.kind === 'station' ? { dest: card, name: card.name } : null;
+  };
   // the side panel (UniversePanel.jsx), beside the map: with no ship, or docked
   const panelOf = () => {
     return (
@@ -1037,6 +1045,7 @@ export default function Universe({ ask = false }) {
           onSell={sellPart}
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
+          dockMarket={dockMarketOf()}
           onAid={(good) => map.current.useAid?.(good) ?? null}
           leave={inStation ? { label: 'Leave the station', back: 'Back to the station', run: () => map.current?.leave?.() } : null}
           here={() => map.current.where?.()?.ship ?? null}
