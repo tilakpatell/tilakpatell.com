@@ -43,6 +43,7 @@
 //   the star that lights it
 // litBy(point, { stars }) → the light that weighs most at a point (a LIGHTS row), or null
 //   past every reach
+// hueOf(id, { stars }) → that light's colour, linear [r, g, b] at a luminance of 1, or null
 // WORLD_LIGHT = { most, least }: the share of the key a hand-made world takes at the nearest
 //   and the farthest (the least is the key's own floor: a far world is dim, never lost);
 //   worldShare(point, star) → that share for a world at `point` lit by `star` (a glow's is
@@ -59,6 +60,7 @@ import { DEEP_SOLIDS, WONDERS } from './deep';
 import { SPREAD } from './scale';
 import { NEIGHBOURHOODS, offsetFrom } from './neighbourhoods';
 import { STARLIGHT, lightShare } from '../../lib/space/starlight';
+import { linearOf, luma } from '../../lib/colour';
 
 const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 
@@ -123,14 +125,6 @@ const unit = (a) => {
   const l = len(a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
-// '#rrggbb' → linear [r, g, b]
-const linear = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
-    const v = c / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-};
 
 export function weightOf(star, point) {
   const d = len(sub(point, star.at));
@@ -176,16 +170,16 @@ export function lightAt(point, { stars = LIGHTS, nova = null, space = null } = {
   const key = {
     id: first.s.id,
     dir: unit(sub(point, first.s.at)),
-    colour: linear(first.s.colour),
+    colour: linearOf(first.s.colour),
     strength: first.uncut ? FLOOR : Math.max(FLOOR, KEY * shareOf(first.s, point)),
   };
   const fill =
     second && !second.uncut && second.w > first.w * 0.1
-      ? { id: second.s.id, dir: unit(sub(point, second.s.at)), colour: linear(second.s.colour), strength: Math.min(1.2, Math.max(FILL.strength, KEY * shareOf(second.s, point) * 0.5)) }
+      ? { id: second.s.id, dir: unit(sub(point, second.s.at)), colour: linearOf(second.s.colour), strength: Math.min(1.2, Math.max(FILL.strength, KEY * shareOf(second.s, point) * 0.5)) }
       : // (else the map's cool fill: from the far side of the key, and from below)
-        { id: null, dir: unit([-key.dir[0], 0.6 - key.dir[1] * 0.5, -key.dir[2]]), colour: linear(FILL.colour), strength: FILL.strength };
+        { id: null, dir: unit([-key.dir[0], 0.6 - key.dir[1] * 0.5, -key.dir[2]]), colour: linearOf(FILL.colour), strength: FILL.strength };
   // the ambient, a quarter of the way toward the colour of a nebula you're in
-  let ambient = linear(AMBIENT.colour).map((c) => c * AMBIENT.strength);
+  let ambient = linearOf(AMBIENT.colour).map((c) => c * AMBIENT.strength);
   // (space's own light under it: the ambient toward its colour and a little up, the cool fill toward it)
   const k = space && space.k > 0 ? Math.min(1, space.k) : 0;
   if (k > 0) {
@@ -194,7 +188,7 @@ export function lightAt(point, { stars = LIGHTS, nova = null, space = null } = {
   }
   const neb = NEBULAE.find((w) => len(sub(point, w.at)) < (w.cloud ?? w.r)); // (in its gas: deep.js's cloud)
   if (neb) {
-    const tint = linear(neb.colors[0]);
+    const tint = linearOf(neb.colors[0]);
     ambient = ambient.map((c, i) => c * 0.75 + tint[i] * AMBIENT.strength * 0.25);
   }
   return { key, fill, ambient };
@@ -204,6 +198,16 @@ export function sunFor(id, { positions = POSITIONS, stars = LIGHTS } = {}) {
   const p = positions[id];
   const [first] = ranked(p, stars);
   return unit(sub(first.s.at, p));
+}
+
+// the colour of the light `id` (a star's, a glow's or a black hole's, LIGHTS), linear and
+// its luminance 1: what a hand-made world is lit in (lib/three/bodyLight.js's `hue`), or null
+export function hueOf(id, { stars = LIGHTS } = {}) {
+  const s = stars.find((o) => o.id === id);
+  if (!s) return null;
+  const c = linearOf(s.colour);
+  const y = Math.max(1e-4, luma(c));
+  return c.map((v) => v / y);
 }
 
 export function litBy(point, { stars = LIGHTS } = {}) {

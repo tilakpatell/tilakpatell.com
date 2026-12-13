@@ -1,0 +1,137 @@
+/* global window, document, requestAnimationFrame */
+// Pictures of a planet's shore from its flight (/fly/<planet>), low, for
+// judging the sea's edge by eye and timing it: the ship comes down at
+// <planet>@lat,lon, finds the nearest shore round it (a point at the sea's
+// level with water 60 m one way and land the other, by the flight's dev hook
+// __FLIGHT__), and hovers there. Through the dev server (npx vite --port 5188).
+//
+//   OUT=lab/shore node scripts/flight-shore-shot.mjs <planet>@lat,lon[@name] …
+//   VIEWS=out,along,in …      (from the land looking out; low over the water along the shore; from the sea looking in)
+//   QUALITY=low|mid|high …    (the device tier; mid by default)
+//   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
+//   LABEL=<word> …            (in the file's name: before, after)
+//   FREEZE=<ms> …             (the page's clock pinned there: the flight's events go by the wall clock, so every run meets the same weather)
+//
+// Each shot prints where it hovered, then the frame's draw calls and
+// triangles, and the mean, the median and the worst of 180 frames after it.
+// (Software GL's frames come in 16.7 ms steps: the mean is the finer measure.)
+
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+const out = process.env.OUT ?? 'lab/shore';
+const base = process.env.BASE ?? 'http://127.0.0.1:5188';
+const quality = process.env.QUALITY ?? 'mid';
+const label = process.env.LABEL ? `-${process.env.LABEL}` : '';
+const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 720) };
+const views = (process.env.VIEWS ?? 'out,along').split(',');
+mkdirSync(out, { recursive: true });
+let failed = 0;
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const arg of process.argv.slice(2)) {
+  const [id, spot, name = ''] = arg.split('@');
+  const ctx = await browser.newContext({ viewport: size, ...(process.env.TOUCH ? { hasTouch: true, isMobile: false } : {}) });
+  await ctx.addInitScript((q) => {
+    const set = (k, v) => window.localStorage.setItem(k, v);
+    set('tp-intro', '1');
+    set('tp-quality', q);
+    set('tp-sound', 'off');
+    set('tp-tour', 'skipped');
+    set('tp-worlds', JSON.stringify('load'));
+  }, quality);
+  // (the page's clock pinned: the flight's events are by the wall clock, so every run meets the same weather)
+  if (process.env.FREEZE) {
+    await ctx.addInitScript((t0) => {
+      const p0 = window.performance.now();
+      Date.now = () => t0 + (window.performance.now() - p0);
+    }, Number(process.env.FREEZE));
+  }
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+  try {
+    await page.goto(`${base}/?quality=${quality}#/fly/${id}?at=${spot},0`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.waitForFunction(() => window.__FLIGHT__ && window.__RUNTIME__?.status === 'on' && Number.isFinite(window.__FLIGHT__.groundUnder()), null, { timeout: 600000 });
+    await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
+    await page.waitForFunction(() => !document.body.innerText.includes('Coming down over'), null, { timeout: 180000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+    for (const v of views) {
+      const plan = await page.evaluate(([v]) => {
+        const f = window.__FLIGHT__;
+        const s = f.ship;
+        const sx = s.x;
+        const sz = s.z;
+        const level = f.scene.getObjectByName('flight-water')?.position.y ?? 0;
+        // (the ground drawn under a point: the dev hook reads it under the ship, so the ship is put there a moment)
+        const H = (x, z) => {
+          f.ship = { x, z };
+          return f.groundUnder();
+        };
+        // the nearest shore point: at the level, with water 60 m one way and land the other
+        let pick = null;
+        for (let r = 0; r <= 2500 && !pick; r += 40) {
+          const n = Math.max(1, Math.round((2 * Math.PI * r) / 40));
+          for (let k = 0; k < n && !pick; k++) {
+            const x = sx + Math.cos((k / n) * 2 * Math.PI) * r;
+            const z = sz + Math.sin((k / n) * 2 * Math.PI) * r;
+            const h = H(x, z);
+            if (!Number.isFinite(h) || Math.abs(h - level) > 1.5) continue;
+            let lo = null;
+            let hi = null;
+            for (let a = 0; a < 16; a++) {
+              const t = (a / 16) * Math.PI * 2;
+              const q = H(x + Math.cos(t) * 60, z + Math.sin(t) * 60);
+              if (!Number.isFinite(q)) continue;
+              if (!lo || q < lo.h) lo = { h: q, t };
+              if (!hi || q > hi.h) hi = { h: q, t };
+            }
+            if (lo && hi && lo.h < level - 2 && hi.h > level + 2) pick = { x, z, t: lo.t, hi: hi.h - level, lo: lo.h - level };
+          }
+        }
+        f.ship = { x: sx, z: sz };
+        if (!pick) return null;
+        // (toward the water)
+        const dx = Math.cos(pick.t);
+        const dz = Math.sin(pick.t);
+        if (v === 'out') return { ...pick, x: pick.x - dx * 120, z: pick.z - dz * 120, y: level + Math.max(40, pick.hi + 30), yaw: Math.atan2(-dx, -dz), pitch: -0.25 };
+        // in: out over the sea, looking back at the land
+        if (v === 'in') return { ...pick, x: pick.x + dx * 170, z: pick.z + dz * 170, y: level + 28, yaw: Math.atan2(dx, dz), pitch: -0.1 };
+        // along: out over the water, looking along the shore with the land to one side
+        return { ...pick, x: pick.x + dx * 45, z: pick.z + dz * 45, y: level + 12, yaw: Math.atan2(dz, -dx), pitch: -0.06 };
+      }, [v]);
+      if (!plan) {
+        failed++;
+        console.log(`FAIL ${arg}: no shore within 2.5 km`);
+        continue;
+      }
+      // (held there while the chase camera catches up)
+      for (let i = 0; i < 12; i++) {
+        await page.evaluate((p) => (window.__FLIGHT__.ship = { x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch, roll: 0, speed: 0 }), plan);
+        await page.waitForTimeout(400);
+      }
+      const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
+      await page.screenshot({ path: file, timeout: 180000 });
+      const frame = await page.evaluate(() => new Promise((done) => {
+        const gaps = [];
+        let last = 0;
+        const tick = (t) => {
+          if (last) gaps.push(t - last);
+          last = t;
+          if (gaps.length < 180) return requestAnimationFrame(tick);
+          const i = window.__RUNTIME__?.gfx?.renderer?.info?.render;
+          const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+          gaps.sort((a, b) => a - b);
+          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[90]), worst: Math.round(gaps[179]) });
+        };
+        requestAnimationFrame(tick);
+      }));
+      console.log(file, JSON.stringify(plan), JSON.stringify(frame));
+    }
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${arg}: ${String(e.message ?? e).split('\n')[0]}`);
+  }
+  if (errors.length) console.log('errors:', errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+await browser.close();
+process.exit(failed);

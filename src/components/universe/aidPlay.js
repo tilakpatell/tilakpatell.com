@@ -12,6 +12,7 @@
 //   spend(good) → aids.js's { ok, why, … } (the Cargo tab's, through the map's useAid),
 //   key(key, repeat) → true when the key was an aid's (used where it works, said),
 //   pads(now, before): the stick clicks pressed since `before`, each used and said,
+//   press(good): one aid's press from a page's own pad table (galaxy/pad.js's), used and said where aids work,
 //   place(el): the touch chips written into el (UniverseMap.jsx's), only when they change }
 //   hold() → the crew's hold or null; arms() → the armory; live() → whether aids work now; onFoot();
 //   hunting() → whether hunters are after you;
@@ -59,6 +60,9 @@ export function createAidPlay({ state, hold, arms, live, onFoot, hunting, docked
     pads(now, before) {
       if (!live()) return;
       for (const good of aidPads(now, before)) say(good);
+    },
+    press(good) {
+      if (live()) say(good);
     },
     place(el) {
       if (!el) return;

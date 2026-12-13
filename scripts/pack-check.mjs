@@ -74,6 +74,22 @@ export function undeclared(src, pack) {
 // which a checkout never has: present all the same)
 // (`all`: publicFiles(publicDir, published), when the caller checks many packs and has it already)
 export const publicFiles = (publicDir, published = []) => [...new Set([...filesIn(publicDir).map((f) => `/${relative(publicDir, f).split('\\').join('/')}`), ...published])];
+// What a pack lists under public/ (its urls, and every file its globs take),
+// and their bytes on disk: what its install holds at most, every level's cut
+// together. A pack that declares `mb` (its install, in MB) is held to it by
+// pack-size.test.mjs, so a folder glob that takes in another world's files,
+// or a declared size left behind as the list grows, fails.
+// listedBytes(pack, publicDir, all?) → bytes
+export function listedBytes(pack, publicDir, all = publicFiles(publicDir)) {
+  const listed = new Set([...(pack.urls ?? []), ...all.filter((f) => (pack.globs ?? []).some((g) => globRe(g).test(f)))]);
+  let bytes = 0;
+  for (const f of listed) {
+    const path = join(publicDir, f);
+    if (existsSync(path)) bytes += statSync(path).size;
+  }
+  return bytes;
+}
+
 export function missing(pack, publicDir, published = [], all = publicFiles(publicDir, published)) {
   const listed = [...(pack.urls ?? []), ...all.filter((f) => (pack.globs ?? []).some((g) => globRe(g).test(f)))];
   const under = (dir) => (dir.endsWith('/') ? dir : `${dir}/`);

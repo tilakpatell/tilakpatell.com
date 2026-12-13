@@ -713,6 +713,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     setView(px) {
       fxPool.setView(px);
       lights.setView(px);
+      kit.setView(px); // (the lit beads' least size: ./herokit.js)
     },
     dispose() {
       unlend();

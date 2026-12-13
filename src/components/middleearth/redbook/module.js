@@ -4,7 +4,13 @@
 // pure files beside this one (book, popup, ring, stone, keep, routes, rig,
 // room, valar, score); this file draws them, plays them and hears the page.
 //
-// Props: { page: a page’s id (?page=), reduced, music (on, unless false) }.
+// Props: { page: a page’s id (?page=), reduced, music (on, unless false),
+// host }. With `host` ({ scene, camera, origin, shut }) the study is built
+// into a scene that is not its own (Bag End in Hobbiton: ../shire/bagend/),
+// its room at `origin`, and drives that scene's camera; the host draws, so
+// there is no post chain and no veil, and the events go out at once. `shut`
+// keeps the book shut on the desk till `sit(true)`; `sit(false)` stands the
+// reader up again, back in the chair.
 //
 // The views: over the book; back in the chair to look round the study
 // (‘look’); at the round window looking out (‘window’); in the Palantír
@@ -19,7 +25,7 @@
 // (a thing in the study touched); 'outside' { kind, id, name, title, say,
 // clip } (Gandalf, Eru or one of the Valar); 'view' { view }; 'go' { to };
 // 'sauron' { text, loud, n, last } (the Eye speaks, held too long);
-// 'speak' {}; 'opened' {}; 'menu' {}; 'cover' {}.
+// 'speak' {}; 'opened' {}; 'menu' {}; 'cover' {}; 'seated' { on } (a host's).
 // The world adds: turn(±1), goTo(id | index), tap(nx, ny), hover(nx, ny),
 // drag(dx, dy) (pixels), wearRing(on?), holdRing(on?), ringToFire(),
 // holdStone(on?), setView(view), say(word), setMusic(on), keep, and set
@@ -77,11 +83,20 @@ export default {
     const fit = budget();
     const tier = fit.tier ?? 'high';
     const size = SIZE[tier] ?? 1;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x07080c);
-    scene.fog = new THREE.Fog(0x0a0807, 2.6, 5.5);
+    const host = props.host ?? null;
+    const scene = host?.scene ?? new THREE.Scene();
+    if (!host) {
+      scene.background = new THREE.Color(0x07080c);
+      scene.fog = new THREE.Fog(0x0a0807, 2.6, 5.5);
+    }
     // (far enough for the land outside the window and the sky over it)
-    const camera = new THREE.PerspectiveCamera(38, 1.6, 0.02, 320);
+    const camera = host?.camera ?? new THREE.PerspectiveCamera(38, 1.6, 0.02, 320);
+    // everything of the room under one group, at its place in the scene (a host's `origin`)
+    const root = new THREE.Group();
+    if (host?.origin) root.position.copy(host.origin);
+    scene.add(root);
+    root.updateMatrixWorld(true);
+    const hearth = root.localToWorld(HEARTH.clone());
 
     const mats = createMats();
     const env = canvasMap(envArt(Math.round(512 * Math.max(0.5, size))));
@@ -91,7 +106,7 @@ export default {
     stoneArt.group.position.set(...STONE_AT);
     const ringArt = createRing({ mats, env });
     ringArt.group.position.set(...RING_AT);
-    scene.add(study.group, stoneArt.group, ringArt.group);
+    root.add(study.group, stoneArt.group, ringArt.group);
     let focal = 600;
     // the music, every call to it guarded: a sound that fails is let go, and
     // the picture goes on (a world whose step throws is taken down)
@@ -100,7 +115,7 @@ export default {
     // the post chain on the tiers that bloom: the candles, the fire, the Eye
     let post = null;
     let postReady = false;
-    if (fit.bloom >= 1 && rt.gfx?.post) {
+    if (!host && fit.bloom >= 1 && rt.gfx?.post) {
       try {
         post = rt.gfx.post([{ kind: 'render', scene, camera }, { kind: 'bloom', strength: LOOK.bloom.strength, radius: LOOK.bloom.radius, threshold: LOOK.bloom.threshold }, { kind: 'output' }]);
         Promise.resolve(post.ready).then(
@@ -120,7 +135,7 @@ export default {
     let keep = readKeep(rt.saves?.get?.(KEEP.key, null) ?? null);
     const save = () => rt.saves?.set?.(KEEP.key, keep);
 
-    let held = [];
+    let held = host ? null : [];
     const tell = (type, data = {}) => {
       if (held) held.push([type, data]);
       else rt.events?.emit?.(type, data);
@@ -144,7 +159,9 @@ export default {
       reduced,
       page: props.page,
     });
-    scene.add(reader.group);
+    root.add(reader.group);
+    if (host?.shut) reader.hold(true);
+    let seated = !host?.shut; // (the reader at the book, or back in the chair: a host's)
     let ring = newRing();
     let stone = newStone();
     let wantStone = false;
@@ -319,13 +336,13 @@ export default {
         reader.step(dt, { vision: ring.vision, camera, focal, quiet: view === 'window' });
         study.tick(dt, { dread: ring.dread, vision: ring.vision, camera, view });
         stoneArt.tick(dt, { held: stone.held, eye: stone.eye, seen: stone.seen, look: eyeLook, camera, reduced });
-        const carry = ringHeld ? camera.localToWorld(inHand.set(0.06, 0.02, -0.17)) : ringFire > 0 ? HEARTH : null;
+        const carry = ringHeld ? camera.localToWorld(inHand.set(0.06, 0.02, -0.17)) : ringFire > 0 ? hearth : null;
         ringArt.tick(dt, { hover: ringHover, worn: ring.worn, held: ringHeld, heat: ringFire > 0 ? 1 : ringHeld ? 0.35 : ringHover ? 0.08 : 0, camera, at: carry });
         music.update(dt, { vision: ring.vision, dread: ring.dread, stone: stone.held ? 1 : 0, eye: stone.eye * (0.6 + 0.4 * stone.seen) });
 
         // the camera: the room, the book, round the room, the window, or the stone
         const bk = reader.state;
-        const mode = stone.held || wantStone ? 'stone' : view !== 'book' ? view : bk.cover < 1 && bk.rest > 0 ? 'room' : 'book';
+        const mode = stone.held || wantStone ? 'stone' : view !== 'book' ? view : !seated || (bk.cover < 1 && bk.rest > 0) ? 'room' : 'book';
         const want = poseFor(mode, aspect, { stone: [STONE_AT[0], STONE_AT[1] + 0.075 + RADIUS, STONE_AT[2]], window: [WINDOW.x, WINDOW.y, WINDOW.z] });
         // (in the stone, the head goes nearer as the Eye fixes on it, toward the Eye up over the tower)
         if (mode === 'stone') {
@@ -352,17 +369,18 @@ export default {
         }
         camera.position.set(...pose.at);
         camera.position.x += look.pan;
+        camera.position.add(root.position);
         if (mode === 'stone' && stone.seen > 0 && !reduced) {
           const k = stone.seen * 0.0025;
           camera.position.x += Math.sin(performance.now() * 0.031) * k;
           camera.position.y += Math.sin(performance.now() * 0.027 + 1) * k;
         }
-        camera.lookAt(pose.look[0] + look.pan, pose.look[1], pose.look[2]);
+        camera.lookAt(pose.look[0] + look.pan + root.position.x, pose.look[1] + root.position.y, pose.look[2] + root.position.z);
         camera.rotateY(look.yaw);
         camera.rotateX(look.pitch);
         if (pinned) {
-          camera.position.set(...pinned.at);
-          camera.lookAt(...pinned.look);
+          camera.position.set(...pinned.at).add(root.position);
+          camera.lookAt(pinned.look[0] + root.position.x, pinned.look[1] + root.position.y, pinned.look[2] + root.position.z);
           pose.fov = pinned.fov ?? pose.fov;
         }
         if (Math.abs(camera.fov - pose.fov) > 0.01) {
@@ -539,6 +557,24 @@ export default {
         tell('opened');
         return true;
       },
+      // a host's: sit at the book (it opens itself the first time), or stand back to the chair
+      sit(on = true) {
+        seated = Boolean(on);
+        if (seated) {
+          reader.hold(false);
+          music.setOn(props.music !== false);
+          music.wake();
+        } else {
+          if (wantStone) holdStone(false);
+          if (ringHeld) world.holdRing(false);
+          if (view !== 'book') setView('book');
+          music.setOn(false);
+        }
+        tell('seated', { on: seated });
+      },
+      get seated() {
+        return seated;
+      },
       setMusic(on) {
         music.setOn(on);
       },
@@ -585,11 +621,12 @@ export default {
         mats.dispose();
         env.dispose();
         post?.dispose?.();
+        scene.remove(root);
         if (typeof window !== 'undefined' && window.__REDBOOK__?.world === world) delete window.__REDBOOK__;
       },
     };
     reader.lay();
-    if (import.meta.env?.DEV && typeof window !== 'undefined') {
+    if (!host && import.meta.env?.DEV && typeof window !== 'undefined') {
       const info = () => {
         const r = rt.gfx?.renderer?.info?.render ?? {};
         return { calls: r.drawCalls ?? r.calls ?? 0, triangles: r.triangles ?? 0, page: reader.page, spreads: reader.spreads.size, vision: ring.vision, dread: ring.dread, view, tier, music: music.stats() };
