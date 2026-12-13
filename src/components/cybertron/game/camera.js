@@ -95,7 +95,7 @@ export function createCamera({ camera, feel, knocks, heroLight, root }) {
     if (heroLight) {
       heroLight.position.copy(cam.pos).lerp(root.position, 0.55);
       heroLight.position.y += 5;
-      heroLight.intensity = sim.area.look?.hero ?? 260;
+      heroLight.intensity = sim.area.look?.hero ?? 840;
     }
     // (a jolt: hits taken, rams, Decepticons going up close by)
     knocks.update(dt);

@@ -109,7 +109,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
   ];
   for (const [x, , z] of flameAt) kit.add('cyl', kit.mat('flameJet', { color: 0x30302e, metalness: 0.8, roughness: 0.3 }), { p: [x, 0.25, z], s: [0.36, 0.5, 0.36] });
   const flames = fx({ count: n(flameAt.length * 70), kind: 'fountain', shape: 'glow', size: 1.1, from: (i) => flameAt[i % flameAt.length], color: (i) => (i % 3 ? 0xff5a12 : 0xffc23a), additive: true, life: 0.75, rate: 9, glow: 0, seed: 70 });
-  const flameLight = { intensity: 0, hex: 0xff7a20, at: [0, 2.5, 17], distance: 30, decay: 1.5 };
+  const flameLight = { intensity: 0, hex: 0xff7a20, at: [0, 2.5, 17], distance: 30, decay: 2 };
 
   // chakri: spinning wheels of sparks at the floor's corners, through a drop
   const chakriAt = [
@@ -121,7 +121,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
   const chakri = fx({ count: n(4 * 90), kind: 'fountain', shape: 'sparkle', size: 0.22, from: (i) => chakriAt[i % 4], color: (i) => (i % 2 ? 0xffe27a : 0xff9a2a), additive: true, life: 0.5, rate: 4, glow: 0, seed: 71 });
 
   // the strobe, and the light of the drop
-  const strobe = { intensity: 0, hex: 0xffffff, at: [0, 9, 8], distance: 45, decay: 1.2 };
+  const strobe = { intensity: 0, hex: 0xffffff, at: [0, 9, 8], distance: 45, decay: 2 };
 
   let lastBeat = -1;
   let lastBar = -1;
@@ -198,16 +198,16 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
       // flames on the first and third beats of a drop's bars, a whoosh as the beat lands
       const onFlame = section === 'drop' && (beatN % 2 === 0) && beat.phase < 0.35;
       flames.uniforms.glow.value = onFlame ? 2.6 : 0;
-      flameLight.intensity = onFlame ? 160 * (1 - beat.phase / 0.35) : 0;
+      flameLight.intensity = onFlame ? 390 * (1 - beat.phase / 0.35) : 0;
       light('flame', flameLight);
       chakri.uniforms.glow.value = section === 'drop' ? 2.2 : 0;
 
       // the strobe: sixteenths through the build's last bar, a white hit on the drop
       const lastBarOfBuild = section === 'build' && u > 1 - 1 / 8 + 1e-6;
       if (calm) strobe.intensity = 0;
-      else if (lastBarOfBuild) strobe.intensity = Math.floor(beat.beat * 4) % 2 ? 900 : 0;
-      else if (beat.drop && beat.phase < 0.15 && beatN % 4 === 0) strobe.intensity = 1400;
-      else strobe.intensity = Math.max(0, strobe.intensity - dt * 9000);
+      else if (lastBarOfBuild) strobe.intensity = Math.floor(beat.beat * 4) % 2 ? 5700 : 0;
+      else if (beat.drop && beat.phase < 0.15 && beatN % 4 === 0) strobe.intensity = 8800;
+      else strobe.intensity = Math.max(0, strobe.intensity - dt * 57000);
       if (newBeat && section === 'drop') strobe.hex = colourFor(beat, beatN);
       else if (lastBarOfBuild) strobe.hex = 0xffffff;
       light('strobe', strobe);
