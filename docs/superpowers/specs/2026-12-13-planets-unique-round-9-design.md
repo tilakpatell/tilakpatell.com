@@ -18,9 +18,9 @@ A generated sea on the ground was one flat plane: its own colour, roughness and 
   - **Waves:** `normalScale` is 0.08 + 0.9 × chop, so glassy is nearly flat and choppy is rough.
   - **Tiling:** one tile is 40 m, so the sheet’s 1 km snap is 25 whole tiles and its jump never shows.
   - **Drift:** the tile drifts by the scene’s time alone, wrapped (`place(ship, at, t)`; `module.js` hands it its clock).
-  - **Whitecaps:** past a chop of 0.5, whitecaps on the crests (`onBeforeCompile`). The chop is a uniform and the program key a constant (`flight-water-foam`), so every foaming sea shares one program.
+  - **Whitecaps:** past a chop of 0.5, whitecaps on the crests (`onBeforeCompile`). A second reading of the crests, larger and turned, moves the threshold, so they gather in clumps rather than the tile’s rows, and they fade out from 1.5 to 4 km. The chop is a uniform and the program key a constant (`flight-water-foam`), so every foaming sea shares one program.
 - **What doesn’t change:**
-  - **Low tier:** no waves.
+  - **Low tier and touch screens:** no waves. On an emulated tablet a choppy sea’s worst frame rose more than the 5 % the plan allowed.
   - **The fifty and the sites:** no `chop`, so exactly today’s material.
   - **The ocean from space:** untouched.
   - **Draws and geometry:** no new draw, mesh or geometry.
