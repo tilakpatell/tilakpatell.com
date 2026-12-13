@@ -14,7 +14,11 @@ async function duel(page, toTheEnd) {
   await page.evaluate(() => window.__HOGWARTS__.lesson('duel'));
   await page.waitForFunction(() => window.__HOGWARTS__.lessons()?.id === 'duel', null, { timeout: 60000 });
   await page.waitForTimeout(1500);
-  if (!toTheEnd) return page.evaluate(() => window.__HOGWARTS__.lessons().said);
+  // (his first line comes with the duel's first step)
+  if (!toTheEnd) {
+    await page.waitForFunction(() => window.__HOGWARTS__.lessons()?.said?.length > 0, null, { timeout: 60000 });
+    return page.evaluate(() => window.__HOGWARTS__.lessons().said);
+  }
   // a spell a beat, Stupefy and Expelliarmus in turn, until someone has two rounds
   for (let i = 0; i < 400; i++) {
     const s = await page.evaluate(() => window.__HOGWARTS__.lessons());
