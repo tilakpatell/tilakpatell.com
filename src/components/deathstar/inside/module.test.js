@@ -18,7 +18,7 @@ const PATH = '/deathstar/inside';
 const { made } = vi.hoisted(() => ({ made: [] }));
 vi.mock('./scene/index.js', () => ({
   createScene: vi.fn((renderer, opts) => {
-    const s = { renderer, opts, scene: { name: 'station' }, camera: { name: 'eye' }, ready: Promise.resolve(), sync: vi.fn(), hear: vi.fn(), resize: vi.fn(), render: vi.fn(), dispose: vi.fn() };
+    const s = { renderer, opts, scene: { name: 'station' }, camera: { name: 'eye' }, ready: Promise.resolve(), sync: vi.fn(), hear: vi.fn(), warm: vi.fn(() => Promise.resolve()), prepare: vi.fn(() => Promise.resolve()), resize: vi.fn(), render: vi.fn(), dispose: vi.fn() };
     made.push(s);
     return s;
   }),
@@ -32,7 +32,7 @@ function fakeRt({ tier = 'high', post = true, stored } = {}) {
   const emitted = [];
   const store = new Map(stored ? [[SAVE, stored]] : []);
   const renderer = fakeRenderer();
-  const chain = { render: vi.fn(), setSize: vi.fn(), dispose: vi.fn(), composer: { setPixelRatio: vi.fn() } };
+  const chain = { render: vi.fn(), setSize: vi.fn(), dispose: vi.fn(), composer: { setPixelRatio: vi.fn(), readBuffer: { name: 'the chain’s buffer' } } };
   return {
     emitted,
     store,
@@ -114,6 +114,46 @@ describe('aboard the Death Star, the world module', () => {
   it('answers every call the page makes', async () => {
     const { world } = await make();
     for (const name of ['start', 'pause', 'set', 'quit', 'map', 'choose', 'look', 'stick', 'press']) expect(world[name], name).toBeTypeOf('function');
+  });
+});
+
+describe('aboard the Death Star, the first frame with its shaders', () => {
+  it('has the scene made ready before it is shown, for the bloom chain’s buffer, drawn through the chain', async () => {
+    const { rt, world, scene } = await make({ side: 'rebel' });
+    const said = vi.fn();
+    const alive = vi.fn(() => true);
+    await world.prepare(said, { alive });
+    expect(scene.prepare).toHaveBeenCalledTimes(1);
+    const [g, look, opts] = scene.prepare.mock.calls[0];
+    expect(g).toBe(world.game);
+    expect(look).toMatchObject({ yaw: expect.any(Number), pitch: 0, aim: false, travellers: [] });
+    expect(opts.target).toBe(rt.chain.composer.readBuffer);
+    expect(opts.onProgress).toBe(said);
+    expect(opts.alive()).toBe(true);
+    opts.render();
+    expect(rt.chain.render).toHaveBeenCalledTimes(1);
+    expect(rt.renderer.render).not.toHaveBeenCalled();
+  });
+
+  it('readies it for the canvas where there is no bloom, and stops with the world', async () => {
+    const { rt, world, scene } = await make({ side: 'rebel' }, { tier: 'low' });
+    await world.prepare();
+    const [, , opts] = scene.prepare.mock.calls[0];
+    expect(opts.target).toBeNull();
+    opts.render();
+    expect(rt.renderer.render).toHaveBeenCalledWith(scene.scene, scene.camera);
+    expect(opts.alive()).toBe(true);
+    world.dispose();
+    expect(opts.alive()).toBe(false);
+  });
+
+  it('compiles the fight’s effects behind the frames for a station gone to later', async () => {
+    const { rt, world, scene } = await make({ side: 'rebel', station: 'ds1' });
+    expect(scene.warm).not.toHaveBeenCalled();
+    world.start({ station: 'ds2', side: 'rebel', mode: 'roam' });
+    const next = made.at(-1);
+    expect(next).not.toBe(scene);
+    expect(next.warm).toHaveBeenCalledWith(rt.chain.composer.readBuffer);
   });
 });
 
