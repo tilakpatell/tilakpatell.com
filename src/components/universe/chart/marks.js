@@ -17,7 +17,8 @@
 //   y, z }), traffic[] ({ id, kind, x, y, z }), events[] ({ id, kind, name,
 //   x, y, z, big }) and cameFrom ({ id, name, at, key }), in that order, then
 //   the planets of where()'s generated[], then its rich fields, ore[] ({ id, name, type, at }):
-//   each a pickable wonder, its name with “· rich” as the scene made it, an ore's gold
+//   each a pickable wonder, its name with “· rich” as the scene made it, an ore's gold, `named`: named
+//   on the chart as a place of the core's is, not given way like the rest of the generated (NavChart.jsx)
 // isLive(mark) → whether it's one of what moves or passes among liveMarks()'s
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
 //   core's and no generated place
@@ -125,7 +126,7 @@ export function liveMarks(now) {
 const ORE = Object.freeze({ priority: 22, color: '#e8b04a', levels: Object.freeze(['system', 'neighbourhood']) });
 function oreMarks(list, fresh) {
   const ok = (f) => canonicalPlace(f?.id) !== null && Array.isArray(f.at) && f.at.length >= 3 && f.at.slice(0, 3).every(Number.isFinite);
-  return (Array.isArray(list) ? list : []).filter((f) => ok(f) && fresh(canonicalPlace(f.id))).map((f) => ({ id: canonicalPlace(f.id), kind: 'wonder', name: f.name ?? '', type: f.type, at: [f.at[0], f.at[1], f.at[2]], priority: ORE.priority, color: ORE.color, levels: ORE.levels, shape: 'dot', pickable: true, generated: true }));
+  return (Array.isArray(list) ? list : []).filter((f) => ok(f) && fresh(canonicalPlace(f.id))).map((f) => ({ id: canonicalPlace(f.id), kind: 'wonder', name: f.name ?? '', type: f.type, at: [f.at[0], f.at[1], f.at[2]], priority: ORE.priority, color: ORE.color, levels: ORE.levels, shape: 'dot', pickable: true, generated: true, named: true }));
 }
 
 const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came']);

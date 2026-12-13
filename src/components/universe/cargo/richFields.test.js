@@ -28,7 +28,7 @@ describe('the rich fields the nav map marks', () => {
   it('are the known, scanned, rich fields with ore left, named “· rich”', () => {
     const sectors = sectorOf([row(rich, 500), row(lean, 300), row(common, 400)]);
     const out = richFields(sectors, { record: scanned(rich, lean, common), ship });
-    expect(out).toEqual([{ id: rich, name: `Field ${rich.slice(-3)} · rich`, type: 'Asteroid field', at: [o[0] + 500, 0, o[2]] }]);
+    expect(out).toEqual([{ id: rich, name: `Field ${rich.slice(-3)} · rich`, type: 'Rich asteroid field', at: [o[0] + 500, 0, o[2]] }]);
   });
 
   it('leaves out a lean field, and never says “· lean”', () => {

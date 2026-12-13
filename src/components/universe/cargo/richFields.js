@@ -7,14 +7,15 @@
 // record and the market come in.
 //
 // RICH_SHOWN: how many at most, the nearest
-// richFields(sectors, { record, left, ship, t, rowAt }) → [{ id, name, type, at }]: the nearest first
+// richFields(sectors, { record, left, ship, t, rowAt }) → [{ id, name, type, at }]: the nearest first, type
+//   “Rich asteroid field” (THINGS.richField: the card's kind line says the grade too)
 //   sectors: the expanse's loaded sectors (each { id, extras: { kind: rows } }); record: explore/
 //   record.js's (none: no scans, so none); left(id): true while a field has ore; ship: the
 //   scene's ({ x, y, z }); rowAt(row, t): where a row is at the clock t
 
 import { parseSectorKey } from '../../../lib/space/address.js';
 import { gradeOf } from '../market/yields';
-import { PLACE, THINGS } from '../words';
+import { THINGS } from '../words';
 
 export const RICH_SHOWN = 12;
 
@@ -30,7 +31,7 @@ export function richFields(sectors, { record = null, left = () => true, ship = n
       const p = rowAt(r, t);
       if (!Array.isArray(p)) continue;
       const d = (p[0] - at[0]) ** 2 + (p[1] - at[1]) ** 2 + (p[2] - at[2]) ** 2;
-      found.push({ id: r.id, name: `${r.name ?? r.id}${THINGS.graded('rich')}`, type: PLACE.thing.field, at: [p[0], p[1], p[2]], d });
+      found.push({ id: r.id, name: `${r.name ?? r.id}${THINGS.graded('rich')}`, type: THINGS.richField, at: [p[0], p[1], p[2]], d });
     }
   }
   return found

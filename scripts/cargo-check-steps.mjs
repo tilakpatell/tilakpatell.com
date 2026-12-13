@@ -240,12 +240,17 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
           const btn = li(ids.rich)?.querySelector('.navmap-place');
           const before = btn && getComputedStyle(btn, '::before');
           const box = btn?.getBoundingClientRect();
+          // (named: its name drawn, not left a light till it's hovered, and inside the chart's frame)
+          const chart = document.querySelector('.navmap-chart')?.getBoundingClientRect();
+          const name = li(ids.rich)?.querySelector('.navmap-name')?.getBoundingClientRect();
+          const inView = Boolean(chart && name && name.width > 0 && name.left >= chart.left && name.right <= chart.right && name.top >= chart.top && name.bottom <= chart.bottom);
           return {
             rich: li(ids.rich)
               ? {
                   text: li(ids.rich).textContent.trim(),
                   kind: li(ids.rich).dataset.kind,
                   label: btn?.getAttribute('aria-label') ?? null,
+                  named: li(ids.rich).dataset.quiet !== 'true' && li(ids.rich).getAttribute('aria-hidden') !== 'true' && inView,
                   box: box && [Math.round(box.width), Math.round(box.height)],
                   finger: before && before.content !== 'none' ? [parseFloat(before.width), parseFloat(before.height)] : null,
                 }
@@ -261,6 +266,7 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
           await (touch ? mark.tap({ force: true }) : mark.click({ force: true })).catch(() => {});
           out.picked = await until(page, (id) => document.querySelector(`li[data-id="${id}"]`)?.dataset.pick === 'true', ids.rich, 10000);
           await page.waitForTimeout(1500);
+          out.card = await page.evaluate(() => ({ kind: document.querySelector('.navmap-pick .navmap-kicker')?.textContent.trim() ?? null, title: document.querySelector('.navmap-pick .navmap-place-name')?.textContent.trim() ?? null }));
           await page.screenshot({ path: join(OUT, `navmap-picked-${tag}.png`) });
         }
         return out;
@@ -283,10 +289,10 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
         after,
       };
       const named = `${pick.rich.name} · rich`;
-      const marked = after.rich && after.rich.text.includes(named) && after.rich.kind === 'wonder';
+      const marked = after.rich && after.rich.text.includes(named) && after.rich.kind === 'wonder' && after.rich.named && after.card?.kind === 'Rich asteroid field';
       const fit = (!touch || (after.rich?.finger && after.rich.finger[0] >= 44 && after.rich.finger[1] >= 44)) && after.picked;
       if (!before.rich?.text.includes('· rich') && marked && !after.lean?.includes('· lean') && !after.leanAnywhere && fit)
-        pass(`${tag}: before the scan no “· rich” on the map; after it ${pick.rich.name} marked “${after.rich.text}”, ${pick.lean.name} (lean) ${after.lean ? `“${after.lean}”, no grade` : 'unmarked'}, no “· lean” anywhere, its mark ${touch ? `${after.rich.finger.join('×')} to a finger, tapped` : 'clicked'} and picked`);
+        pass(`${tag}: before the scan no “· rich” on the map; after it ${pick.rich.name} marked “${after.rich.text}”, ${pick.lean.name} (lean) ${after.lean ? `“${after.lean}”, no grade` : 'unmarked'}, no “· lean” anywhere; before any pick its name in view on the chart; its mark ${touch ? `${after.rich.finger.join('×')} to a finger, tapped` : 'clicked'} and picked, its card “${after.card.kind}” · “${after.card.title}”`);
       else fail(`${tag}: the nav map's rich field: ${JSON.stringify(numbers.navmap[tag])}`);
       if (!touch) {
         // the list row: searched for, picked, and Go: under way to the field, as the readout's course takes it

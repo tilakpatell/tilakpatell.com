@@ -164,7 +164,7 @@ describe('what moves, in 3D', () => {
     const marks = mergeMarks(HAND_MARKS, liveMarks({ ship, ore }), generatedMarks([row]));
     const ost = marks.filter((m) => m.id === 'E:2,0,1:w12');
     expect(ost).toHaveLength(1);
-    expect(ost[0]).toMatchObject({ kind: 'wonder', name: 'Ost Belt · rich', type: 'Asteroid field', color: '#e8b04a', levels: ['system', 'neighbourhood'], pickable: true, generated: true });
+    expect(ost[0]).toMatchObject({ kind: 'wonder', name: 'Ost Belt · rich', type: 'Asteroid field', color: '#e8b04a', levels: ['system', 'neighbourhood'], pickable: true, generated: true, named: true });
     expect(ost.filter(isLive)).toEqual([]);
     for (const bad of [{ id: 'nowhere', at: [1, 2, 3] }, { id: 'E:2,0,1:w13', at: [1, NaN, 3] }, null]) expect(liveMarks({ ship, ore: [bad] })).toEqual([]);
     expect(liveMarks({ ship, ore: 'x' })).toEqual([]);
