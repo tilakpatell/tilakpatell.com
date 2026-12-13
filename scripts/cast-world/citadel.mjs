@@ -18,8 +18,8 @@ async function bigMorty(page) {
     const s = window.__CITADEL__.sim;
     s.h = { ...s.h, x: b.x + Math.sin(b.face) * 1.4, z: b.z + Math.cos(b.face) * 1.4, face: b.face + Math.PI, vx: 0, vz: 0, speed: 0 };
   });
-  await page.waitForFunction(() => (window.__CITADEL_SAID__ ?? []).some((l) => l.id === 'bigmorty'), null, { timeout: 120000, polling: 250 });
-  return page.evaluate(() => window.__CITADEL_SAID__.filter((l) => l.id === 'bigmorty').map((l) => l.line));
+  await page.waitForFunction(() => (window.__CITADEL_SAID__ ?? []).some((l) => String(l.id).endsWith('bigmorty')), null, { timeout: 120000, polling: 250 });
+  return page.evaluate(() => window.__CITADEL_SAID__.filter((l) => String(l.id).endsWith('bigmorty')).map((l) => l.line));
 }
 
 export async function meet(page) {
