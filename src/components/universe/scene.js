@@ -172,6 +172,7 @@ import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { ION, shipVelocity } from './hunterRules';
 import { difficultyOf } from './difficulty';
+import { createSliver } from './director';
 import { AHEAD_OF, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
 import { FOOT_FOV, TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
@@ -259,7 +260,7 @@ import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, readLoadout, statsOf
 import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { addVisitor, npcStation } from './npcs/portWatch';
-import { tells } from './npcRules';
+import { downedYou, tells } from './npcRules';
 import { createStanding } from './standing';
 import { vendorAt } from './market/haggle';
 import { createWanted } from './wanted';
@@ -270,14 +271,14 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
-import { AIM, nose } from './targeting';
+import { AIM, aimHand, nose } from './targeting';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
 import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
 import { createPilotRadio } from './npcs/radio';
-import { setPadInUse } from '../../lib/padInUse';
+import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
@@ -1403,7 +1404,7 @@ export async function create(canvas, ctx) {
         place: placeNow,
         difficulty: diff,
         bounty: (tier, ship) => {
-          events.happen('bounty', ship, { force: true, hold: true }); // (past the zone and the calm; after the arrival's minute, a big one and a full budget)
+          events.happen('bounty', ship, { force: true, hold: true }); // (past the zone; after the arrival's minute, a big one and a full budget)
           if (tier >= 2) hunters.pack(pickFaction(lawAt(state.kind, holderNow) ?? sideFor(state.kind), 'bounty'), ship, { size: 1, ace: false });
         },
         say: lawSaid,
@@ -2823,7 +2824,7 @@ export async function create(canvas, ctx) {
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
   const foeBuf = [];
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
@@ -3686,6 +3687,9 @@ export async function create(canvas, ctx) {
     events.clear();
     wingmen?.clear();
     skirmishes?.clear();
+    // (a character whose bolt was the last to hit you, just now, downed you: it remembers, and comes back surer)
+    if (state.hitByNpc && state.clock - state.hitByNpc.at < 1) downedYou(npcMemory, state.hitByNpc.id);
+    state.hitByNpc = null;
     npcs?.clear();
     engine?.set({ speed: 0, boost: false, on: false });
     if (by) net?.down(by, rammed); // everyone hears who got you
@@ -3718,12 +3722,14 @@ export async function create(canvas, ctx) {
       /* (no canvas to draw the mark on: the flash stands alone) */
     }
   };
+  const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
   const hurt = (damage, by = null, rammed = false) => {
     if (state.crash || !state.ship) return;
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
     const before = state.shield;
-    state.shield = Math.max(0, state.shield - damage * state.stats.armor * (by ? 1 : state.stats.armorGame)); // (less, with plating fitted; and the skill tree's against the game's own)
+    const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
+    state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
     wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
@@ -4246,6 +4252,7 @@ export async function create(canvas, ctx) {
     wingTargets.length = 0;
     if (live) for (const o of hunters.targets) if (!o.prey) wingTargets.push(o);
     const fighting = Boolean(live && hunters.active);
+    sliver.update(dt, fighting || Boolean(npcs?.targets.length)); // (a fight over, its sliver back)
     state.huntFor = fighting ? state.huntFor + dt : 0;
     if (!fighting) state.wingAsked = false; // (a wing still flying off from the last fight comes back of itself if another starts)
     if (fighting && !state.wingAsked && !wingmen.active && (state.huntFor > WING_CALL.after || (state.shield < WING_CALL.low && state.huntFor > WING_CALL.lowAfter))) {
@@ -4294,6 +4301,8 @@ export async function create(canvas, ctx) {
     npcWorld.hunters = live ? hunters.targets : [];
     npcWorld.heat = state.heat;
     npcWorld.shield = state.shield;
+    npcWorld.damage = diff().damage; // (the level's, for a character's bolts as for the hunters')
+    npcWorld.pressure = diff().pressure;
     npcWorld.wanted = law ? law.known : standing.wanted; // (an inspector's scan finds a bounty that's known here, not what you've shot down)
     npcWorld.feared = standing.feared;
     npcWorld.friend = standing.friend;
@@ -4310,14 +4319,15 @@ export async function create(canvas, ctx) {
       else if (e.type === 'tip') {
         emit({ type: 'npc', id, key: 'tip', sub: e.next?.id ?? null });
         if (npcs.live.find((m) => m.n === e.n)?.npc.brain === 'trickster') deed('paidToll'); // (you held still for a pirate)
-      } else if (e.type === 'shot' && e.hit) {
-        if (e.at === 'you') hurt(e.damage);
-        else {
-          const got = hunters.damage(e.at, e.damage);
-          if (got?.down) {
-            pops.hit({ point: got.at, normal: popDir.set(0, 1, 0), radius: got.size * 1.8 });
-            burn(got.at, got.size);
-          }
+      } else if (e.type === 'laser') {
+        state.hitByNpc = { id, at: state.clock }; // (first: if this is the one that downs you, it remembers, startDestroyed)
+        hurt(e.damage); // (a character's bolt that met you: npcRules.js, the level's damage in it)
+      }
+      else if (e.type === 'shot' && e.hit && e.at !== 'you') {
+        const got = hunters.damage(e.at, e.damage);
+        if (got?.down) {
+          pops.hit({ point: got.at, normal: popDir.set(0, 1, 0), radius: got.size * 1.8 });
+          burn(got.at, got.size);
         }
       } else if (e.type === 'delegate' && live) {
         // (the wing or the hunt flies this one: Birdperson, Fett)
