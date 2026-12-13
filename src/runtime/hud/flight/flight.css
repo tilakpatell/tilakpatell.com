@@ -140,6 +140,19 @@
   from { scale: 1.9; opacity: 0; }
 }
 :where(.universe-hud) .universe-lock[data-hot] > i { border-color: #fff; border-width: 2px; }
+/* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring round the bracket filling clockwise as it
+   acquires, the rest of it faint; whole and white once locked. The fill comes in quarters with motion reduced
+   (frame.js), and no fill drawn off the screen (an arrow there) */
+:where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile])::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.16) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+:where(.universe-hud) .universe-lock[data-missile]::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
+.universe-hud > span.universe-lock[data-off]::after { content: none; }
 /* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend round (the corners bent into
    a ring, never hot: no help onto it); a neutral a dashed square, its corners put away */
 :where(.universe-hud) .universe-lock[data-friend] { color: var(--hud-friend); }
