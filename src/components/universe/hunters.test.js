@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createHunters } from './hunters';
+import { HUNTER_KINDS } from './hunterRules';
 
 // a fleet as glbFleet.js is one, its models only groups: built ones until
 // `arrive(kind)`, then copies of the model (model: true)
@@ -134,7 +135,7 @@ describe('the hunters, as bodies for ship contact', () => {
     const hunters = createHunters(new THREE.Group(), { fleet: fakeFleet() });
     hunters.pack('empire', ship, { size: 2, ace: false, kinds: ['tie', 'tieadvanced'] });
     const [tie, vader] = ['tie', 'tieadvanced'].map((k) => hunters.bodies.find((b) => b.kind === k));
-    const down = tie.hit(1);
+    const down = tie.hit(HUNTER_KINDS.tie.hp); // (a TIE's whole hull: sides.js's PLATING)
     expect(down).toMatchObject({ id: tie.id, kind: 'tie', down: true, faction: 'empire' });
     expect(down.at).toBeInstanceOf(THREE.Vector3);
     expect(vader.hit(1)).toMatchObject({ kind: 'tieadvanced', down: false });

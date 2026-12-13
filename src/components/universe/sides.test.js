@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AHEAD_OF, SECTOR_SIDES, SIDES, allKinds, crewAt, factionsOf, kindsOf, lawAt, namesOf, pick, sideAt, sideFor, sideOf, squadKinds, wingOf, escortOf } from './sides';
+import { AHEAD_OF, PLATING, SECTOR_SIDES, SIDES, plated, allKinds, crewAt, factionsOf, kindsOf, lawAt, namesOf, pick, sideAt, sideFor, sideOf, squadKinds, wingOf, escortOf } from './sides';
 import { SECTORS } from './layout';
 import { CREWS } from './crews';
 import { TROOPS } from './foot';
@@ -223,5 +223,22 @@ describe('sides with a holder', () => {
         else expect(law, `${crew} ${holder.id}`).toBe(sideFor(crew));
       }
     }
+  });
+});
+
+describe('a hunter’s hull against the guns’ rate', () => {
+  it('plates every kind: PLATING.per of its tuned hits, never under PLATING.floor, so no fighter is a single bolt', () => {
+    expect(PLATING.per).toBeGreaterThan(1);
+    expect(plated({ hp: 1 }).hp).toBe(Math.max(PLATING.floor, PLATING.per));
+    expect(plated({ hp: 7 }).hp).toBe(7 * PLATING.per);
+    expect(plated({}).hp).toBe(PLATING.floor);
+    for (const [k, type] of Object.entries(kindsOf(null))) {
+      expect(type.hp, k).toBeGreaterThanOrEqual(PLATING.floor);
+      expect(Number.isInteger(type.hp), k).toBe(true);
+    }
+    // (the order of toughness is kept: an ace over a fighter, a heavy over a fighter)
+    const k = kindsOf('starwars');
+    expect(k.tieadvanced.hp).toBeGreaterThan(k.tiebomber.hp);
+    expect(k.tiebomber.hp).toBeGreaterThan(k.tie.hp);
   });
 });

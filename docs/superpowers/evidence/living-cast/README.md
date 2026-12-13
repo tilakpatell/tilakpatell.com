@@ -52,3 +52,19 @@ Two pilots are flown: a *lazy* one (the trigger held, the stick never touched, t
 - Secondary weapons, powers, wingmen, capital ships, the law and all fighting on foot were read, not run. On foot the aim’s magnetism is already by device (`lib/combat/aim.js`: a mouse 0.02 to 0.05 radians, a pad 0.05 to 0.14, touch 0.09 to 0.21 with a snap), troops have two or three hits, and health comes back at 12 a second after 4 s.
 - The live page: headless WebGL ran the game’s clock at about an eighth of real time, so no flown fight was recorded. Lane B checks its changes in a browser by hand and by `scripts/universe-npc-check.mjs`.
 - How often an event comes is a model with an upper bound (a hostile event every 38 ± 23 s at a place on Normal, if only an 8 s fight held the director).
+
+## After lane B
+
+Lane B ([the hand-off](../../HANDOFF-living-cast.md)) changes the fight a cause or two a pull request, in the order above, and the sims are now a test: `scripts/ai-e2e/fight-bench.test.mjs`, in `npm run test:ai`, holds each figure below (forty seeds a row, as before). `player-lethality.mjs` gained a third pilot, `pursuit-jink`: the pursuit broken every 2.4 s by 0.6 s of a hard jink. A row is added as a pull request lands; a figure the test holds is in bold.
+
+| measure, on Normal | before | reach and plating (1, 2) |
+| --- | --- | --- |
+| the lazy pilot: won, shot down | 40, 0 | **37, 3** |
+| … length of the fight (s), shield lost | 8.4, 25 | **12.8, 38** |
+| the pursuit pilot: length (s), shield lost | 4.2, 3 | **6.6, 19** |
+| the pursuit pilot who jinks: won, length (s), shield lost | not flown | 38, 9.9, 31 |
+| a ship that does nothing (still): shot down in 120 s | not flown | 28 of 40 |
+| … flying straight at cruise | 23 of 40 | 23 of 40 |
+| three TIEs against a ship flying straight: shot down | 0 of 40 | 0 of 40 |
+
+What moved, and what did not: a pack now comes in past its own guns (`hunterRules.js`’s `ENTRY`: 36 behind, 46 ahead, 22 out of portals, where it was 26, 38 and 9) and fires from 30 (`FIGHT.range`, was 16) as it comes, and a fighter takes four times the hits it did (`sides.js`’s `PLATING`), so a fight lasts long enough for both sides to shoot. The assist still aims for the lazy pilot (cause 3), the scatter is still the only accuracy rule, so jinking costs aim and buys nothing and three TIEs still cannot kill (cause 5), and 36 fights of 40 still end with the pack leaving (cause 4). On the other levels: Story’s lazy pilot wins 40 of 40 for 13 shield; Hard’s 25 of 40, Outlaw’s 7 of 40. Measured with `VITEST=1 npx vite-node` on a script importing `fight` and `table`, at the pull request that made the change.

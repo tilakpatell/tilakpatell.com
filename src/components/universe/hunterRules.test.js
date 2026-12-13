@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { boxOf, hullOf } from '../../lib/combat/hulls';
 import { shotRadius } from '../../lib/combat/contact';
-import { BOMB, FACTIONS, FIGHT, HOLDOFF, HUNTER_KINDS, HUNTER_SENSES, LOSE, NAMES, SHIP_R, TRAITS, blocked, clearOf, createHunt, entryPoint, fightSpeed, hitRadius, packPlan, shipVelocity, slotsFor, turnRate, turnRateAt, turnToward } from './hunterRules';
+import { BOMB, ENTRY, FACTIONS, FIGHT, HOLDOFF, HUNTER_KINDS, HUNTER_SENSES, LOSE, NAMES, SHIP_R, TRAITS, blocked, clearOf, createHunt, entryPoint, fightSpeed, hitRadius, packPlan, shipVelocity, slotsFor, turnRate, turnRateAt, turnToward } from './hunterRules';
 import { KINDS as GALAXY_KINDS, FACTIONS as GALAXY_FACTIONS } from '../galaxy/hunted';
 import { PACE, SHIP } from './ship';
 import { nose, sweptHit } from './targeting';
@@ -113,6 +113,36 @@ describe('a bounty hunter', () => {
 });
 
 describe('where they come in', () => {
+  it('comes in past their guns’ reach every way but a hangar, so the first shot is the pilot’s to choose and theirs comes after the flash', () => {
+    const ship = start();
+    for (const mode of [{}, { ahead: true }, { portal: true }]) {
+      for (let i = 0; i < 4; i++) {
+        const p = entryPoint(ship, i, 4, { ...mode, rand: seeded(i + 1) });
+        expect(Math.hypot(p.x, p.y, p.z), JSON.stringify(mode)).toBeGreaterThan(FIGHT.range * 0.7);
+      }
+    }
+    expect(ENTRY.behind).toBeGreaterThan(FIGHT.range);
+    expect(ENTRY.ahead).toBeGreaterThan(FIGHT.range);
+  });
+
+  it('opens fire as it comes: one swinging out with you in its sights fires before its first run', () => {
+    let early = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const hunt = createHunt({ rand: seeded(seed) });
+      let s = start({ heading: Math.PI }); // (turned to face them as they come up from behind)
+      hunt.pack('empire', s, { size: 3, ace: false, kinds: ['tie', 'tie', 'tie'] });
+      for (let t = 0; t < 6; t += DT) {
+        s = move({ ...s, speed: 0 });
+        const fired = hunt.update(DT, s).filter((e) => e.type === 'shot');
+        if (fired.some((e) => hunt.live.find((h) => h.id === e.id)?.mode === 'set')) {
+          early += 1;
+          break;
+        }
+      }
+    }
+    expect(early).toBeGreaterThan(3);
+  });
+
   const moon = { id: 'moon', at: [0, 0, 30], r: 9 };
   it('comes in behind you, ahead of you or out of portals, and never inside anything solid', () => {
     const ship = start();
@@ -278,15 +308,17 @@ describe('the pace of a fight', () => {
   it('gets out ahead of you to turn in: a run starts in front of you, even while you turn', () => {
     let runs = 0;
     let ahead = 0;
-    for (const seed of [3, 9, 20]) {
+    for (let seed = 1; seed <= 16; seed++) {
       const mode = new Map();
+      const came = new Set(); // (its first run is its arrival, from ENTRY.behind: counted from its second)
       fight({
         seed,
         seconds: 60,
         fly: (s) => ({ ...s, speed: SHIP.cruise, heading: s.heading + 0.3 * DT }),
         each: (hunt, s) => {
           for (const h of hunt.live) {
-            if (mode.get(h.id) === 'set' && h.mode === 'run') {
+            if (mode.get(h.id) === 'set' && h.mode === 'run' && !came.has(h.id)) came.add(h.id);
+            else if (mode.get(h.id) === 'set' && h.mode === 'run') {
               runs += 1;
               if ((h.pos.x - s.x) * -Math.sin(s.heading) + (h.pos.z - s.z) * -Math.cos(s.heading) > 0) ahead += 1;
             }
@@ -520,7 +552,7 @@ describe('a fight', () => {
     expect(hunt.lasers.some((l) => l.on && l.at === 'prey') || hunt.count === 2).toBe(true);
     // a shot of yours into one: they turn on you
     const h = hunt.live[0];
-    const got = hunt.hit({ x: h.pos.x, y: h.pos.y, z: h.pos.z - 1 }, h.pos, 1);
+    const got = hunt.hit({ x: h.pos.x, y: h.pos.y, z: h.pos.z - 1 }, h.pos, h.type.hp);
     expect(got).toMatchObject({ kind: 'gromflomite', down: true });
     expect(hunt.active).toBe(true);
     flown(30);
@@ -564,7 +596,7 @@ describe('shooting them', () => {
     const [h] = hunt.pack('empire', start(), { size: 1, ace: false });
     const r = hitRadius(h.type);
     expect(r).toBeGreaterThan(h.type.size);
-    const past = (off) => hunt.hit({ x: h.pos.x - 3, y: h.pos.y + off, z: h.pos.z }, { x: h.pos.x + 3, y: h.pos.y + off, z: h.pos.z }, 1);
+    const past = (off) => hunt.hit({ x: h.pos.x - 3, y: h.pos.y + off, z: h.pos.z }, { x: h.pos.x + 3, y: h.pos.y + off, z: h.pos.z }, h.type.hp);
     expect(past(r + 0.02)).toBeNull();
     expect(past(r - 0.02)).toMatchObject({ down: true });
   });
@@ -646,10 +678,17 @@ describe('traits: how some kinds fight their own way', () => {
     const top = HUNTER_KINDS.tie.speed;
     let fastest = 0;
     let bombs = 0;
+    // (from its second run: its first is its arrival, closing flat out from ENTRY.behind, and slowing into it)
+    const runs = new Map();
+    const was = new Map();
     const seen = traitFight('bomber', {
       seconds: 90,
       each: (hunt) => {
-        for (const h of hunt.live) if (h.mode === 'run') fastest = Math.max(fastest, Math.hypot(h.vel.x, h.vel.y, h.vel.z));
+        for (const h of hunt.live) {
+          if (h.mode === 'run' && was.get(h.id) !== 'run') runs.set(h.id, (runs.get(h.id) ?? 0) + 1);
+          was.set(h.id, h.mode);
+          if (h.mode === 'run' && runs.get(h.id) > 1) fastest = Math.max(fastest, Math.hypot(h.vel.x, h.vel.y, h.vel.z));
+        }
         for (const m of hunt.lasers) if (m.on && m.bomb) bombs += 1;
       },
     });
@@ -1126,7 +1165,7 @@ describe('what the crews’ ship powers do to them', () => {
     const s = start({ speed: 6 });
     hunt.pack('empire', s, { size: 3, ace: false });
     hunt.update(DT, s);
-    expect(hunt.pull(ahead(s, 6), 40, 16, 4, 1)).toBe(3);
+    expect(hunt.pull(ahead(s, 6), 50, 16, 4, 1)).toBe(3); // (they come in ENTRY.behind back)
     hunt.update(DT, null);
     expect(hunt.live.every((h) => !(h.held > 0))).toBe(true);
   });
