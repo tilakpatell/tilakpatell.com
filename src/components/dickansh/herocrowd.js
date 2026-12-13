@@ -87,7 +87,7 @@ const HOLD = {
     { prop: 'lens', bone: 'Head', at: [0, 0.06, 0.24] },
   ],
   mic: [{ prop: 'mic', bone: 'RightHand', at: [0, 0.04, 0.05], turn: [1.2, 0, 0] }],
-  towel: [{ prop: 'towel', bone: 'Spine02', at: [-0.17, 0.16, 0] }],
+  towel: [{ prop: 'towel', bone: 'Spine02', at: [-0.12, 0.3, -0.01] }],
 };
 
 const hash = (n) => {
@@ -126,6 +126,30 @@ export function handOver(rows) {
   return out;
 }
 
+// a towel over the shoulder: a strip a hand wide hung down the chest, over
+// the top of the shoulder and down the back, as a cook's has it (its middle
+// on the shoulder, +z the front)
+export function drapedTowel({ width = 0.13, front = 0.3, back = 0.36, r = 0.12, steps = 18 } = {}) {
+  const arc = Math.PI * r;
+  const total = front + arc + back;
+  const g = new THREE.PlaneGeometry(width, total, 1, steps);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    // (along the strip, from the front hem to the back hem)
+    const s = total / 2 - p.getY(i);
+    let y;
+    let z;
+    if (s < front) [y, z] = [-(front - s), r];
+    else if (s < front + arc) {
+      const a = (s - front) / r;
+      [y, z] = [Math.sin(a) * r * 0.6, Math.cos(a) * r];
+    } else [y, z] = [-(s - front - arc), -r];
+    p.setXYZ(i, p.getX(i), y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 // the things in their hands, each one draw for everyone holding one
 function makeProps() {
   const rope = ropeMap();
@@ -135,7 +159,7 @@ function makeProps() {
   const dark = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.4, metalness: 0.4 });
   const shiny = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.08, metalness: 0.6 });
   const cloth = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.85, side: THREE.DoubleSide });
-  const towel = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.95 });
+  const towel = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.95, side: THREE.DoubleSide });
   const props = {
     dhol: { geometry: new THREE.CylinderGeometry(0.19, 0.19, 0.5, 16).rotateZ(Math.PI / 2), material: [wood, head, head] },
     pole: { geometry: new THREE.CylinderGeometry(0.014, 0.014, 2.4, 6).translate(0, 1.1, 0), material: dark },
@@ -143,7 +167,7 @@ function makeProps() {
     camera: { geometry: new THREE.BoxGeometry(0.16, 0.11, 0.1), material: dark },
     lens: { geometry: new THREE.CylinderGeometry(0.035, 0.04, 0.08, 10).rotateX(Math.PI / 2), material: dark },
     mic: { geometry: new THREE.CylinderGeometry(0.025, 0.015, 0.2, 8), material: shiny },
-    towel: { geometry: new THREE.BoxGeometry(0.12, 0.5, 0.3).translate(0, -0.18, 0), material: towel },
+    towel: { geometry: drapedTowel(), material: towel },
   };
   const dispose = () => {
     for (const p of Object.values(props)) p.geometry.dispose();

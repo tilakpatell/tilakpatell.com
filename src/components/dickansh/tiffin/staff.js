@@ -85,8 +85,10 @@ export function createStaff(scene, { detail = 'high' } = {}) {
       moving.get(id)?.resolve(false);
       moving.delete(id);
       if (sit) {
-        // (on the chair, 0.12 behind the seat's spot, facing the table)
-        put(id, { x: sit.x + Math.sin(sit.face) * 0.12, z: sit.z + Math.cos(sit.face) * 0.12, y: FLOOR, face: faceOf(sit.face), kind: kind === 'eat' ? 'eat' : 'sit', walkT: undefined });
+        // (on the chair, facing the table: the chair stands 0.12 m behind the
+        // seat's spot (./house.js), and the library's sit puts the hips that
+        // far behind the body's feet, so the body stands on the spot itself)
+        put(id, { x: sit.x, z: sit.z, y: FLOOR, face: faceOf(sit.face), kind: kind === 'eat' ? 'eat' : 'sit', walkT: undefined });
         goals.set(id, faceOf(sit.face));
         return;
       }

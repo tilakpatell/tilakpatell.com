@@ -465,7 +465,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const handed = handOver(rows);
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
-  const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 16 });
+  const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 10 }); // (past 10 m the far cut, 3,000 triangles, a body about 130 px tall on an 800 px view)
   scene.add(crowdOf.group);
   const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
   await slice();
