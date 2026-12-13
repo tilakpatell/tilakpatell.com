@@ -246,6 +246,10 @@ async function tiers() {
     }
   }
   numbers.tiers.tabletDust = line;
+  // (nothing came aboard: the hold's gauge says no “+0”, its line as it was)
+  const gaugeLine = await tab.page.locator('.universe-cargo-line').innerText().catch(() => '');
+  if (!/\+\s*0\b/.test(gaugeLine)) pass(`and the hold's gauge says no “+0” for it (its line “${gaugeLine.trim()}”)`);
+  else fail(`the gauge after a dust press: “${gaugeLine}”`);
   if (line) pass(`on a Mk I tablet, a press that broke off nothing said so on screen: “${line}”`);
   else fail('on a Mk I tablet, no press broke off nothing in fifteen');
   await tab.ctx.close();

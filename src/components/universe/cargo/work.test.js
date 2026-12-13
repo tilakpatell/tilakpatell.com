@@ -10,8 +10,9 @@ const setup = (room = 12, mk = 3) => {
   let t = 1000;
   const market = createMarket({ now: () => t });
   const spilled = [];
-  const work = createWork({ market: () => market, crew: () => 'rv', room: () => room, areaOf: () => AREA, mk: () => mk, spill: (s) => spilled.push(s) });
-  return { market, work, spilled, later: (ms) => (t += ms) };
+  const puffs = [];
+  const work = createWork({ market: () => market, crew: () => 'rv', room: () => room, areaOf: () => AREA, mk: () => mk, spill: (s) => spilled.push(s), puff: (...p) => puffs.push(p) });
+  return { market, work, spilled, puffs, later: (ms) => (t += ms) };
 };
 const at = [10, 0, 0];
 
@@ -105,9 +106,10 @@ describe('what broke loose, said', () => {
     // (a field whose first press at Mk I breaks off nothing, found by its own rolls)
     const id = Array.from({ length: 500 }, (_, i) => `dust${i}`).find((f) => yieldOf({ kind: 'field', id: f, press: 0, area: AREA, d: 0, tier: 1 }).every((g) => g.n === 0));
     expect(id).toBeTruthy();
-    const { market, work, spilled } = setup(12, 1);
-    expect(work.stow({ kind: 'field', id, worked: true, at })).toBe(CARGO.dust);
+    const { market, work, spilled, puffs } = setup(12, 1);
+    expect(work.stow({ kind: 'field', id, worked: true, at, toward: [0, 0, 1] })).toBe(CARGO.dust);
     expect(spilled).toHaveLength(0);
+    expect(puffs).toEqual([[at, [0, 0, 1]]]); // (the press seen: a puff at the face, nothing spilt)
     for (let i = 1; i < MINED_OUT; i++) work.stow({ kind: 'field', id, worked: true, at });
     expect(market.isEmpty(id)).toBe(true);
     expect(work.stow({ kind: 'field', id, worked: true, at })).toBe(HOLD.minedOut);

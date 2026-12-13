@@ -310,3 +310,5 @@ Neither line was loosened. Each states what the HUD now shows, and the rich tag,
 - `tiers/mk1-dust-tablet.jpg`: the same on a 1024×768 tablet, where the line stands over the Jump button and the thumbs.
 
 `yields.test.js`’s titanium test held only `units > 0`. It now pins the default tier’s mean, 0.825 a press (Mk I: 1.5 × 0.55), within 0.01.
+
+**A dust press, felt.** The line was a dust press’s only sign: nothing spilt, so no puff, no chip and no cue. On a touch screen, where the thumbs are over the screen, that left little to see. A dust press now puffs at the rock’s face, the same burst a press that breaks something loose gives (`cargo/work.js`’s new `puff`, the scene’s `burst`, held in `work.test.js`). It makes no sound, since none of the cargo cues is for nothing breaking loose. The hold’s gauge is unchanged by it: nothing came aboard, so its line says no “+0”, which the tablet step checks.
