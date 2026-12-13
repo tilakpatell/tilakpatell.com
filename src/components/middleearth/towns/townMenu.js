@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 
 // The menu every world has on foot (universe/menu/WorldMenu.jsx: your crew,
 // your cargo, the ways on), handed down by the Middle-earth page to whichever
@@ -11,13 +11,52 @@ import { createContext, useCallback, useContext } from 'react';
 //
 //   <WorldMenuContext.Provider value={useWorldMenu()'s}>
 //   useTownMenu() → the menu, or null; useTownEscape() → (e) => boolean, never null
+//   useTownList(onClose): a town's list is open while the caller is mounted
 
 export const WorldMenuContext = createContext(null);
 
 const NONE = () => false;
 
+// The town's open list (TownHud.jsx's QuestList says so while it is up): Esc
+// with a list open closes the list, and only the Esc after it opens the menu.
+//   listSlot() → { open(close) → undo, close() → whether one was open }
+export function listSlot() {
+  let up = null;
+  return {
+    open(close) {
+      up = close;
+      return () => {
+        if (up === close) up = null;
+      };
+    },
+    close() {
+      if (!up) return false;
+      up();
+      return true;
+    },
+  };
+}
+const lists = listSlot();
+export function useTownList(onClose) {
+  const latest = useRef(onClose);
+  useEffect(() => {
+    latest.current = onClose;
+  }, [onClose]);
+  useEffect(() => lists.open(() => latest.current?.()), []);
+}
+
 export const useTownMenu = () => useContext(WorldMenuContext);
 export function useTownEscape() {
   const escape = useContext(WorldMenuContext)?.escape ?? NONE;
-  return useCallback((e) => !document.documentElement.classList.contains('ring-worn') && escape(e), [escape]);
+  return useCallback(
+    (e) => {
+      if (document.documentElement.classList.contains('ring-worn')) return false;
+      if (lists.close()) {
+        e?.preventDefault?.();
+        return true;
+      }
+      return escape(e);
+    },
+    [escape],
+  );
 }
