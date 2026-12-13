@@ -49,13 +49,22 @@ export const STRETCH = Object.freeze([
 // Meshy's picture model reads longer words well, so where the desktop's
 // words were cut down to keep its picture model from drawing a whole
 // building, the subject can be said whole here. A name not in this list
-// uses its ask's prompt. MIRROR makes a model from another's concept picture
+// uses its ask's prompt (WHOLE, below, for words that drop the look). MIRROR makes a model from another's concept picture
 // turned left to right, so a pair (the doors' two leaves) is one design.
 export const MESHY = {
   // ("a rounded mass" drew a ball)
   'mv-rock-f': 'a broad, low, irregular mass of weathered rock, twice as wide as it is tall, lumpy and asymmetric with deep cracks, pits and a few sharp broken edges, flattish on top',
   // ("faceted faces" drew a twisted classical column)
   'mv-hall-column': 'a single tall Gothic column, its shaft built of many narrow flat faceted faces like a cut crystal, each ring of facets turned a little from the ring below so the shaft seems to twist, a broad stepped octagonal base, a flared Gothic capital of pointed leaf carving, thin gold lines inlaid along the edges of the facets',
+};
+// WHOLE: words that stand alone, with no look after them, where the look's
+// "made of black stone, gold and aged brass" drew over what the thing is (a
+// globe came back black with gold tracery, the loose pages a stone book).
+export const WHOLE = {
+  'mv-curio-e': 'a neat stack of old loose sheets of paper, yellowed and soft at their worn edges, tied crosswise with a dark brown ribbon in a bow, faint ruled lines and no writing on them, paper only and not a book, no cover',
+  'mv-clock-globe-here': 'a small glossy sphere painted as the planet Earth seen from space, deep blue oceans, green and brown continents, swirls of white cloud, the sphere alone with nothing fixed to it, no stand, no ring, no gold',
+  'mv-clock-globe-other': 'a small glossy sphere painted as an Earth-like planet that is not Earth, its continents in unfamiliar shapes, deep teal oceans, golden-brown land, faint wisps of white cloud, the sphere alone with nothing fixed to it, no stand, no ring',
+  'mv-clock-arm-a': 'a long gently curved arm of polished gilded brass filigree, a round hub ring at one end and at the other end an empty open cup of brass petals, nothing in the cup, spotless and polished, fine Gothic Revival detail',
 };
 export const MIRROR = { 'mv-door-left': 'mv-door-right' };
 
@@ -72,10 +81,11 @@ export function inputsFor(name, md = readFileSync(join(ROOT, ASKS), 'utf8')) {
   const look = looks[ask.look];
   if (!look) throw new Error(`${name}: no look called “${ask.look}”`);
   const subject = MESHY[name] ?? ask.prompt;
+  const prompt = WHOLE[name] ? `${WHOLE[name]}. ${SHOT}` : `${subject}, ${look}. ${SHOT}`;
   return {
     name,
     what: ask.what ?? model.what,
-    prompt: `${subject}, ${look}. ${SHOT}`,
+    prompt,
     faces: model.faces,
     texture: model.hero ? '4k' : '2k',
     top: { faces: model.faces, tex: model.hero ? 4096 : 2048 },

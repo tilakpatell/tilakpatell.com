@@ -8,7 +8,12 @@
 // radii off it on the heading it went in on (so it flies on away from it),
 // level, at half the speed (no more than the boost: it comes out flying,
 // not on the pulse drive). One beside the Rick and Morty planet goes to the
-// Rick and Morty sector, by the Citadel; the one there comes home.
+// Rick and Morty sector, by the Citadel; the one there comes home. That one,
+// the Curve Rift, opens on the Central Finite Curve (its `leadsTo.curve`), its
+// own universe now at /curve: flown, the ship isn't put in the map's old
+// pocket, it's held at the Rift's mouth while the page goes (curveHold;
+// pages/Universe.jsx, curve/wayIn.js). transit still says where the far end
+// was, for the trips the map times through it (nav.js).
 //
 // PORTALS → the portal wonders
 // portalById(id) → one, or null
@@ -16,6 +21,8 @@
 // exitSpot(id, heading) → { x, y, z, heading }: where a ship comes out of
 //   portal `id`'s far end, clear of anything solid
 // transit(ship, id) → { ship, sector, exit }: the ship through portal `id`
+// curveHold(ship, id) → { ship, curve: true } for a portal onto the Curve: the
+//   ship held still at its mouth, on the side it came in from; else null
 
 import { WONDERS } from './deep';
 import { SHIP, SOLIDS, forward } from './ship';
@@ -77,5 +84,19 @@ export function transit(ship, id) {
     ship: { ...ship, ...at, speed: Math.min(Math.abs(ship.speed) * 0.5, SHIP.boost), vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, edge: false },
     sector: mapSectorOf(at.x, at.y, at.z), // (the Curve's or the main map's, out in the Expanse too)
     exit: p.leadsTo.exit,
+  };
+}
+
+// (held still at a Curve portal's mouth, on the side it came in from, out
+// past where it takes a ship through, so it isn't taken again)
+export function curveHold(ship, id) {
+  const p = portalById(id);
+  if (!p?.leadsTo?.curve) return null;
+  const heading = ship.heading ?? 0;
+  const [fx, fz] = forward(heading);
+  const back = (p.take ?? p.r) + p.r;
+  return {
+    ship: { ...ship, x: p.at[0] - fx * back, y: p.at[1], z: p.at[2] - fz * back, heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, edge: false },
+    curve: true,
   };
 }

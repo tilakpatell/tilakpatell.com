@@ -230,3 +230,36 @@ In Node: `targeting.test.js` (what’s on you: the nearest after you even behind
 **Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, the main thread’s ms a frame. Each pair was run on one fresh dev server, its checkout switched between this branch and `main` at `d6cf69c0`: universe 24.4, 30.1 and 27.1 here against 26.8, 27.4 and 34.0 on `main`, within the runs’ spread. The galaxy has no clean figure. On a fresh server its journey seldom reached the system: 20 or so draws and 0.1 to 0.2 ms, alike on both sides (79 or 80 programs each). On two long-running servers the branch’s drew more (55 draws against 30, 84 programs against 79), so its 4.2 and 4.3 against 2.8 and 3.4 compare different scenes. The same branch on `main`’s server drew 80 programs: the gap is the server, not the code. The change a frame is one `holdTap` call and a button in the grid.
 
 The pictures: the fight with the Target button at [1024](touch-target-1024.jpg), [744 upright](touch-target-744.jpg) and [in the galaxy](touch-target-galaxy-1024.jpg).
+
+## A missile lock, and dumb-fire without one (2026-12-13)
+
+Lane 2’s slice 5 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). The heavy line homes only on its own lock, gathered on the guns’ target while it sits within about 11° of the nose (`ORDNANCE.cone`) over the weapon’s acquire time, held 0.6 s off the cone, broken past it. Without a full lock a round flies straight (`ORDNANCE.dumb`), where it used to home at once on whatever the guns held.
+
+**Acquire times** (`lib/arms/ship.js`’s `acquire`, [on a capital’s part, on a fighter]), within the ranges the coordinator set (missiles 0.6 to 1.0 s, torpedoes 1.2 to 1.5):
+
+| round | class | capital’s part | fighter |
+| --- | --- | --- | --- |
+| `heavy`, every ship’s stock rack | torpedo | 1.2 s | 1.4 s |
+| `missiles` | missile | 0.6 s | 0.8 s |
+| `mk2` | torpedo | 1.2 s | 1.5 s |
+| `crystal`, the Blue sky cluster | missile | 0.6 s | 0.9 s |
+| `seismic` | dropped, never homes | none | none |
+
+The stock rack goes by its numbers, not its name: the Falcon calls it Concussion missiles, and it takes a torpedo’s time like everyone’s.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs missile` and `galaxy-missile`, software GL), all seven lines on both maps. The heavy line is in hand, a TIE held still on the nose, the ship at rest:
+
+- the ring fills as the lock gathers, frame by frame, never back (19 frames on the map, 39 in the galaxy, at this machine’s frame rate);
+- then locked, the ring whole and white;
+- a torpedo fired on the full lock homes on the TIE (its round’s target is the TIE’s id) and takes it;
+- a second TIE locked, then put about 29° off the nose (inside the guns’ hold, outside the launcher’s cone): the lock breaks, the guns still on it;
+- a round fired then flies straight;
+- no page errors.
+
+In Node: `ordnance.test.js` (acquire, the cone narrower than the guns’, starting over on slipping out, the grace and the break, re-lock, a dead target, a new target, nothing for a friend or a round that doesn’t home, dumb-fire, the acquire times’ ranges, the tone rising and held), `K/frame.test.js` (the ring’s fill, whole once locked, in quarters with motion reduced, nothing for another target), `K/flightHud.test.js` (the ring written and cleared).
+
+**Pacing** (`ships/pacing.js`, the 3× rule): the model’s combat a minute is its assumed kill rate times the pay (`PLAY`, `EARN`); it reads no weapon, homing or ordnance, so this slice moves none of its numbers, and its test is unchanged and green. A heavy round fired without a lock now flies straight, which asks a little more aim of the heavy line in play; the model’s kill rates were guesses to check against real play before this, and still are.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Each pair was run on one dev server, its checkout switched between this branch and `main` at `a7259fb7`, each measured run after a warm one: 30.8, 29.5 and 25.7 here against 28.6, 28.6 and 27.5 on `main`, within the runs’ spread. The change a frame is one lock stepped (a dot product and an arc-cosine), with no allocation. The galaxy has no figure: its journey seldom reaches the system on a fresh server here (slice 4’s section above).
+
+The pictures: on the universe map, [acquiring](missile-acquiring.jpg), [locked](missile-locked.jpg) and [broken](missile-broken.jpg); in the galaxy, [acquiring](galaxy-missile-acquiring.jpg), [locked](galaxy-missile-locked.jpg) and [broken](galaxy-missile-broken.jpg).

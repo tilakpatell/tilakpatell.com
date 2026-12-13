@@ -33,7 +33,8 @@
 //   folkUrl(spec, tier) → the file for a quality level (its light cut on low, its high one on high and ultra)
 //   LIVE[tier]: how many are alive at once (a skeleton and a mixer each); the rest are still copies
 //   castOf(station, plan, things, { tier }) → [person]   everyone placed:
-//     { id, who, name, spec, room, x, z, yaw, does, lines, mate?, seat?, stops? }
+//     { id, who, name, spec, room, x, y, z, yaw, does, lines, mate?, seat?, stops? }
+//     (y: the floor they stand on, the highest of their room’s there: a gallery, a wing a deck up; a walker keeps it)
 //     (stops: a walker’s round, [{ x, z, room }]; mate: who a stander talks with; seat: sat)
 //   pickLive(people, me, n, held, shows) → Set<id>   the n alive, in rooms that are drawn: whoever walks first
 //     (a round is walked whether or not you stand by it), then the nearest; someone alive already stays so
@@ -200,6 +201,8 @@ function hash(text) {
 }
 
 const boxOf = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
+// the floor under x, z in a room: its own height, or the highest of its floors there (the rooms library’s floors, about its middle)
+const floorOf = (r, x, z) => (r.floors ?? []).reduce((y, f) => (Math.abs(x - r.x - f.x) <= f.w / 2 && Math.abs(z - r.z - f.z) <= f.d / 2 ? Math.max(y, (r.y ?? 0) + f.y) : y), r.floors?.length ? -Infinity : (r.y ?? 0));
 const inBox = (b, x, z, grow = 0) => x > b.x0 - grow && x < b.x1 + grow && z > b.z0 - grow && z < b.z1 + grow;
 
 // the rows a station says, read: unknown people and doings dropped, each row whole
@@ -316,6 +319,7 @@ export function castOf(station, plan, things = { props: [], panels: [], spots: [
     } else if (r.at) p.fixed = true;
     p.x = at.x;
     p.z = at.z;
+    p.y = Math.max(0, floorOf(rooms[p.room], p.x, p.z));
     p.yaw = wrap(yaw ?? toMiddle(r.room, at.x, at.z));
     if (p.does === 'walk') {
       // (its round: where it starts, then a clear place in each room it names, or each point)

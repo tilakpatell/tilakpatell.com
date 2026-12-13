@@ -1,0 +1,74 @@
+{
+  "sha": "297b950f08",
+  "ref": "HEAD",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "shots": {
+        "cartridges": {
+          "box": ".cartridges-stage",
+          "drawn": true,
+          "tookMs": 23507,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "high": {
+      "shots": {
+        "cartridges": {
+          "box": ".cartridges-stage",
+          "drawn": true,
+          "tookMs": 4721,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "low-still": {
+      "shots": {
+        "cartridges": {
+          "box": ".cartridges-stage",
+          "drawn": true,
+          "tookMs": 2729,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "high-still": {
+      "shots": {
+        "cartridges": {
+          "box": ".cartridges-stage",
+          "drawn": true,
+          "tookMs": 3299,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "phone-on": {
+      "shots": {
+        "cartridges": {
+          "box": ".cartridges-stage",
+          "drawn": true,
+          "tookMs": 2462,
+          "canvases": 1
+        }
+      },
+      "errors": []
+    },
+    "phone-auto": {
+      "shots": {
+        "cartridges": {
+          "box": ".cartridges-stage",
+          "drawn": false,
+          "tookMs": 2096,
+          "canvases": 0
+        }
+      },
+      "errors": []
+    }
+  }
+}

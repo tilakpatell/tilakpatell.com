@@ -22,7 +22,8 @@
 // row says how many are in the station and how many alive (`folk`);
 // --use stands you at each of the station’s use spots named (homePlan.js’s `usable` ids), facing it,
 // shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
-// `@<spot id>` among them stands you at that spot and shoots it, E not pressed;
+// `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
+// you there and walks you on (W held) that long, and says the room you end in (to try a door);
 // --no-budget reports the counts without failing on them.
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
@@ -196,8 +197,27 @@ async function visit(id) {
       }
     }
     if (args.use) {
+      let walks = 0;
       // (stood at a use spot, facing what it uses: its prompt, then E, and what is done after)
       for (const uid of String(args.use).split(',')) {
+        // (`>x:z:yaw:secs`: a walk, W held that long from there, to try a door)
+        if (uid.startsWith('>')) {
+          const [x, z, yaw, secs] = uid.slice(1).split(':').map(Number);
+          if (!(await put(x, z, yaw))) {
+            fail(`${id}: no standing at ${uid}`);
+            continue;
+          }
+          await page.keyboard.down('KeyW');
+          await page.waitForTimeout(secs * 1000);
+          await page.keyboard.up('KeyW');
+          await page.waitForTimeout(800);
+          const end = await page.evaluate(() => {
+            const m = window.__universeDebug.dock.now().me;
+            return m ? { room: m.room, x: Math.round(m.x * 10) / 10, z: Math.round(m.z * 10) / 10 } : null;
+          });
+          await shot(`walk-${x}-${z}-${++walks}`, { walk: [x, z, yaw, secs], ...end });
+          continue;
+        }
         // (`@<spot id>`: stood at any spot, facing it, and shot, E not pressed: to walk somewhere a use spot sent you)
         const to = uid.startsWith('@') ? uid.slice(1) : null;
         const s = await page.evaluate(([u, t]) => window.__universeDebug.dock.now().me?.spots?.find((x) => (t ? x.id === t : x.kind === 'use' && x.use === u)) ?? null, [uid, to]);

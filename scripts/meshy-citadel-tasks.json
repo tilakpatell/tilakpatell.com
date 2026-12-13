@@ -85,5 +85,117 @@
   },
   "mv-door-left": {
     "model": "01a270e3-18ba-764f-8e03-d4c3720713ed"
+  },
+  "mv-lift-car": {
+    "image": "01a27150-dd51-7734-9d6e-2d6dd006ffa5",
+    "model": "01a27152-c9e2-72e6-91fa-f7dbc13ee2c3"
+  },
+  "mv-lift-gate": {
+    "image": "01a27150-deb7-737d-8dc8-1d448e29cd77",
+    "model": "01a27152-d02e-772d-8512-ca5d28927387"
+  },
+  "mv-study": {
+    "image": "01a27150-e02c-70bb-aa21-9673d008c639",
+    "model": "01a27152-d798-74bf-b23b-8cc39c927572"
+  },
+  "mv-fireplace": {
+    "image": "01a27150-e172-7136-b2c6-2133d23f8c26",
+    "model": "01a27152-e1b5-7621-821d-6700eac69a68"
+  },
+  "mv-desk": {
+    "image": "01a27150-e28d-71c3-8488-d6eaec4e9e95",
+    "model": "01a27152-e7ac-7060-8ce0-371a579f0fc7"
+  },
+  "mv-chair": {
+    "image": "01a27150-e3fa-7393-9f43-e88d1f6c3808",
+    "model": "01a27152-ee55-73d7-bd65-825bfedff1b6"
+  },
+  "mv-curio-a": {
+    "image": "01a27150-e518-71ce-b22a-c46cf72bf4da",
+    "model": "01a27152-f435-75b0-93f6-670110c3d67a"
+  },
+  "mv-curio-b": {
+    "image": "01a27150-e669-7691-bdc1-9393a4e62dcc",
+    "model": "01a27152-fc32-7432-8f80-a6d84596f649"
+  },
+  "mv-curio-c": {
+    "image": "01a27150-e813-707c-8300-7d9b73832ce7",
+    "model": "01a27153-0437-7179-a6a5-3b2430aa784b"
+  },
+  "mv-curio-d": {
+    "image": "01a27150-e97f-7524-bd47-0ac23fca9093",
+    "model": "01a27153-0aae-7695-88fb-a352887a6044"
+  },
+  "mv-curio-f": {
+    "image": "01a27150-ebfc-77cb-a724-c01efec1fd5e",
+    "model": "01a27153-1918-75ee-bac5-4d89aa3e42f5"
+  },
+  "mv-clock-base": {
+    "image": "01a27150-ed3d-70c8-a5ea-57e9096bc82a",
+    "model": "01a27153-206a-7061-a602-9357fea54f6f"
+  },
+  "mv-clock-dial": {
+    "image": "01a27150-ef35-75c2-bc15-9c401bad9f21",
+    "model": "01a27153-278c-7651-a814-1a48070cb3ee"
+  },
+  "mv-clock-hand": {
+    "image": "01a27150-f092-73b9-b685-880bb2179b9c",
+    "model": "01a27153-2fd3-701c-a28a-8e57d510fd9a"
+  },
+  "mv-clock-arm-b": {
+    "image": "01a27150-f306-7086-a028-0b0251da619b",
+    "model": "01a27153-3d7a-7175-b938-73aacd6d44f6"
+  },
+  "mv-ruin-wall-a": {
+    "image": "01a27150-f6bb-73bf-aad1-550fd826a71b",
+    "model": "01a27153-51cf-70b4-90dd-2e179c666b3e"
+  },
+  "mv-ruin-wall-b": {
+    "image": "01a27150-f801-7231-9a20-68193a3d6e44",
+    "model": "01a27153-59f0-7618-8ff7-a07c52bbd2f1"
+  },
+  "mv-ruin-wall-c": {
+    "image": "01a27150-f900-734b-89f7-618bc84e1371",
+    "model": "01a27153-612a-72ed-9665-765ea0959cfb"
+  },
+  "mv-ruin-stair": {
+    "image": "01a27150-fa50-7261-84a6-f5f8230f8af3",
+    "model": "01a27153-68cc-75b2-89f4-fb69e562462b"
+  },
+  "mv-throne": {
+    "image": "01a27150-fbc2-75a2-8317-d7deab0d4d09",
+    "model": "01a27153-71ca-77f7-9d1f-1da4732aa40c"
+  },
+  "mv-rubble-a": {
+    "image": "01a27150-fd06-7590-9654-a879e740b1ff",
+    "model": "01a27153-78fa-706a-86dd-64477d9c1e79"
+  },
+  "mv-rubble-b": {
+    "image": "01a27150-ff4b-771c-b845-93043e8b17c2",
+    "model": "01a27153-804b-746e-a0a2-695071772e53"
+  },
+  "mv-rubble-c": {
+    "image": "01a27151-009b-7060-8603-a51677cdecb7",
+    "model": "01a27153-872b-723d-83a4-5e64754c4f61"
+  },
+  "mv-rubble-d": {
+    "image": "01a27151-04b5-761a-9ded-c6a7fd97dfe4",
+    "model": "01a27153-8ed7-74af-9f54-4eeddfa98f0c"
+  },
+  "mv-curio-e": {
+    "image": "01a27152-5e62-76d1-982d-330411f9f2e4",
+    "model": "01a27153-116a-7229-84f9-571298d8a2ee"
+  },
+  "mv-clock-globe-here": {
+    "image": "01a27152-5fb8-719c-8b0e-9009de2910cc",
+    "model": "01a27153-4431-777c-8d78-9ad23dbc1f1d"
+  },
+  "mv-clock-globe-other": {
+    "image": "01a27152-6137-709f-83d8-9567a9ef1738",
+    "model": "01a27153-4bca-72bc-8faa-b57121d448e9"
+  },
+  "mv-clock-arm-a": {
+    "image": "01a27152-629c-7466-ba0f-f0eb177b8a2f",
+    "model": "01a27153-36e5-744c-9550-80b2e84bc2df"
   }
 }
