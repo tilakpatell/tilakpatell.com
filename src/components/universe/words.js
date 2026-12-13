@@ -166,8 +166,9 @@ export const HOME_WORDS = {
   into: (page) => `Into the ${page} page`,
   // its bay's doors and air, as the ship comes in and goes out (places/BayFilm.jsx, dockStates.js's bayAt)
   bay: (station) => `${station} · Landing bay`,
-  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Docked', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
-  steps: { in: ['Doors', 'Air', 'Docked'], out: ['Air', 'Doors', 'Clear'] },
+  // (its last step in is the deck lift taking the ship below, seen from the bay: bayFx.js's well)
+  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Lift down', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
+  steps: { in: ['Doors', 'Air', 'Lift'], out: ['Air', 'Doors', 'Clear'] },
   // (how it came in, past the cruise: bayEntry.js's fast and hot; and out between doors still opening, its burst)
   rough: { fast: 'Hard landing · Retros on the deck', hot: 'Crash landing · Hull on the deck', burst: 'Through the doors · Full burn' },
   air: 'Bay pressure',
@@ -530,6 +531,7 @@ export const AIDS = {
     full: 'Already full.',
     noheavy: 'No heavy weapon fitted to load.',
     map: 'Only out in space on the universe map.',
+    none: 'None aboard.',
   },
 };
 

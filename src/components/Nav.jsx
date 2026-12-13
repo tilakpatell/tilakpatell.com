@@ -253,9 +253,10 @@ export default function Nav({ world = false }) {
         Skip to content
       </a>
       <div className="nav-shell">
+      {/* rounded as the colour is: a pill where its buttons are, square where they square (the UX audit, question 3) */}
       <nav
         ref={bar}
-        className="nav-bar flex h-[var(--bar-h)] items-center justify-between gap-2 rounded-full pl-5 pr-2 md:pl-6 lg:gap-3"
+        className="nav-bar flex h-[var(--bar-h)] items-center justify-between gap-2 rounded-[max(var(--r-card),var(--r-btn))] pl-5 pr-2 md:pl-6 lg:gap-3"
         aria-label="Main"
         data-fit={fit ? DROPS.slice(0, fit).join(' ') : undefined}
       >

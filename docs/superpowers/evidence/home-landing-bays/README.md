@@ -67,3 +67,33 @@ The timings, read off the dock’s clock in the probe: the seal 3.4 s (doors 0.3
 - The seal and the vent on a real chip, timed; the klaxon and the doors heard.
 - The Falcon’s and the X-wing’s crew as their own figures inside: their files are on the asset bucket only, so this dev server walked the built figure (the cruiser’s Rick walked as himself).
 - Shaders compiled on the lift’s first frame (about 180 ms) and the inside’s (about 630 ms) despite `prepare`, as before this round.
+
+## Round three (2026-12-13): the landing down the lift
+
+The owner asked for the angles, the lighting and the animations of the ship going in and out of the hangar, and why the lift showed a ship that had crashed as if it had not ([the decision](../../../decisions/2026-12-13-a-landing-is-carried-down-the-lift.md)). The three landings were filmed first as they stood, then after, each 1280 × 720 at mid, in software, the Falcon at Experience and the Terminal, from a probe against the dev server that flies the ship at the mouth at 2, 6 and 12 units a second and takes a frame at every step.
+
+Before, a crash landing at 12:
+
+16. [A burst for a skid](16-before-a-burst-for-a-skid.jpg): a hit’s explosion every few frames, larger than the ship, the camera over the floor and the floor’s light glaring.
+17. [The lift forgets](17-before-the-lift-forgets.jpg): the same ship a moment later, square and whole on the deck’s middle.
+18. [No ship in the shot](18-before-no-ship-in-the-shot.jpg): the doors opening on the way out, “Crash landing” still said, a far star’s name on the door.
+
+After, the same landing:
+
+19. [In through a long lens](19-in-through-a-long-lens.jpg): the deck’s camera, the ship a fifth of the picture’s height from the mouth on.
+20. [The skid](20-the-skid.jpg): sparks the ship’s own size, thrown along the way it goes.
+21. [The deck ringed](21-the-deck-ringed.jpg): the doors shut behind it, the lift’s deck lit round it in the station’s colour, the ship lying where it slewed to.
+22. [Down the well](22-down-the-well.jpg): the deck gone from under it, the ship going down.
+23. [The wreck on the lift](23-the-wreck-on-the-lift.jpg): listing, off the middle, its hull on the deck, smoke off it.
+24. [Up out of the well](24-up-out-of-the-well.jpg): squared on the way up, nose out, the air going.
+25. [Out after it](25-out-after-it.jpg): the camera leaving the bay behind the ship.
+
+The timings, read off `dockStates.js`: the seal 4.3 s (doors 0.3 to 1.5 s, air 1.1 to 3.1 s, the deck down 3.3 to 4.2 s), the vent 3.4 s (the deck up 0.1 to 1.0 s, air 0.2 to 1.8 s, doors 1.9 to 3.1 s). The lens: 11° at its longest on a far ship, 46° in the bay, to 56° for the doors over a ship set down near the mouth. Draws added, by how they are built and not counted on a chip: two while a bay is shut on a ship (the well’s disc and ring), one while sparks fly, one while a wreck smokes, one for the marks on the lift’s deck. Each of the three landings ran from the mouth to the launch’s end with no error on the page’s console.
+
+### Not seen here
+
+- Any of it timed, or counted, on a real chip: every frame here was late. The cut to the deck’s camera and the long lens’s first frame are where a hitch would show.
+- A fast or a gentle landing’s frames are not kept here: both were filmed and looked at (the fast one’s skid marks and slight list on the lift, the gentle one square on it).
+- The skid’s marks on the pad once you walk: they are on the lift’s deck only, the pad’s own model being over the painted deck.
+- Sound: the klaxon and the doors were not heard, as before.
+
