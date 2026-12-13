@@ -1,0 +1,102 @@
+// The Maw eats what it passes over (the owner, 2026-12-08: black holes moving
+// and eating worlds, "the Maw roams too"). It roams out over the generated
+// universe (deep.js's mawAt), and a generated star, planet or moon it has
+// passed within EAT.tear of in the last EAT.wake seconds is torn up: gone,
+// not drawn and not solid, as a world the planet powers have destroyed is
+// (expanse/scene/near.js's and discs.js's `disturb`). Nothing is deleted:
+// the generator still makes every row, and links still hold them
+// (expanse/shared/links.test.js); once the Maw has gone on by EAT.wake, what
+// it tore up is there again, re-formed. It is the same for every pilot, on
+// the worlds' clock (worldsNow.js), as where it is drawn.
+//
+// Pure (no three.js), tested in Node.
+//
+// EAT = { tear, wake, step }: how near its path a body is torn up (its disk,
+//   twelve shadows), for how long after it passes (a day), and how often
+//   along the path it is sampled (each sample at most a few hundred units on)
+// createMawEats({ at = mawAt, now = worldsTime }) → {
+//   eaten([x, y, z]) → whether a body there is torn up now
+//   wrap(disturb) → a `disturb` for the expanse: `disturb`'s answer, and GONE (2) besides for a world
+//     the Maw has torn up, or whose star it has; star(system) `{ heat: 0, gone: true }` for a star it has.
+//     Every other member of `disturb` is passed through (null: the Maw alone)
+// }
+
+import { mawAt as roamAt } from './deep';
+import { worldsTime } from './worldsNow';
+
+export const EAT = Object.freeze({ tear: 2160, wake: 86400, step: 600 });
+const GONE = 2;
+
+export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
+  let key = null;
+  const pts = []; // ([x, y, z], oldest first, ending where it is now)
+  const here = [0, 0, 0];
+  let reach = 0; // (how far from where it is now the path ever goes, plus its tear)
+  const sample = (t) => {
+    const k = Math.floor(t / EAT.step);
+    const fresh = key !== k;
+    at(t, here);
+    if (fresh) {
+      key = k;
+      pts.length = 0;
+      for (let s = Math.floor((t - EAT.wake) / EAT.step) + 1; s <= k; s++) pts.push(at(s * EAT.step, [0, 0, 0]));
+      pts.push([0, 0, 0]);
+    }
+    const last = pts[pts.length - 1];
+    last[0] = here[0];
+    last[1] = here[1];
+    last[2] = here[2];
+    reach = 0;
+    for (const p of pts) reach = Math.max(reach, Math.hypot(p[0] - here[0], p[1] - here[1], p[2] - here[2]));
+    reach += EAT.tear;
+  };
+  let sampledAt = NaN;
+  const ready = () => {
+    const t = now();
+    if (t !== sampledAt) sample(t), (sampledAt = t);
+    return t;
+  };
+  // (how far `p` is from the segment a … b, squared)
+  const segment2 = (p, a, b) => {
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = p[0] - a[0];
+    const vy = p[1] - a[1];
+    const vz = p[2] - a[2];
+    const uu = ux * ux + uy * uy + uz * uz;
+    const k = uu > 0 ? Math.max(0, Math.min(1, (vx * ux + vy * uy + vz * uz) / uu)) : 0;
+    const dx = vx - ux * k;
+    const dy = vy - uy * k;
+    const dz = vz - uz * k;
+    return dx * dx + dy * dy + dz * dz;
+  };
+  const eaten = (p) => {
+    if (!p) return false;
+    ready();
+    const dx = p[0] - here[0];
+    const dy = p[1] - here[1];
+    const dz = p[2] - here[2];
+    if (dx * dx + dy * dy + dz * dz > reach * reach) return false;
+    const r2 = EAT.tear * EAT.tear;
+    if (pts.length === 1) return segment2(p, pts[0], pts[0]) <= r2;
+    for (let i = 1; i < pts.length; i++) if (segment2(p, pts[i - 1], pts[i]) <= r2) return true;
+    return false;
+  };
+  const starOf = (system) => system?.at ?? null;
+  const wrap = (disturb = null) => {
+    const out = Object.create(disturb ?? null);
+    out.place = (row, planet, system, pos, t) => {
+      const was = disturb?.place ? disturb.place(row, planet, system, pos, t) : 0;
+      if (was === GONE) return was;
+      return eaten(pos) || eaten(starOf(system)) ? GONE : was;
+    };
+    out.star = (system) => {
+      const was = disturb?.star ? disturb.star(system) : null;
+      if (was?.gone) return was;
+      return eaten(starOf(system)) ? { heat: 0, gone: true } : was;
+    };
+    return out;
+  };
+  return { eaten, wrap };
+}

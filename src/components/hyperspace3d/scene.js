@@ -24,7 +24,10 @@
 // home from it) is no tunnel: the portal sucks the ship in and the camera
 // after it, and its own picture plays, with ships coming out of it the
 // other way (crossingScene.js). Same timeline, same hold and the same
-// callbacks; its way out is longer (crossing.js’s END).
+// callbacks; its way out is longer (crossing.js’s END). Into the galaxy its
+// tunnel ends as the films drop out of lightspeed instead of opening: the
+// streaks snapped back to points with a lurch and a quick blue-white flash,
+// onto the galaxy’s page (reversion.js).
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
@@ -38,7 +41,7 @@ import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
 import { createPace, shows } from './pace';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -357,15 +360,15 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   // the page this crossing opens on plays its end, the ship out of its
   // portal, once the overlay’s way out has begun (lib/emerge.js): told now,
   // before the page changes, and given its word however the overlay ends
-  const rift = crossing === 'rift' || crossing === 'rifthome';
-  let lastRiftFrame = null;
-  const unexpect = cross ? expectEmerge(crossing, { lastFrame: rift ? () => lastRiftFrame : undefined }) : () => {};
+  let lastFrame = null;
+  // (its word given anyway 30 s after its last drawn frame: a slow machine’s gate, with its TIE wave, runs past 30 s from its start)
+  const unexpect = cross ? expectEmerge(crossing, { lastFrame: () => lastFrame }) : () => {};
   // the ship that rides it (none, if the map has none to give or it won’t
   // copy: it rides without), added now so its shaders link with the rest
   // before the first frame
   const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from, name: crossing, aspect: () => camera.aspect } : null) : null;
   // (a crossing’s in a scene of its own, through the chase view’s lens, drawn over the rest;
-  // held where that view has it while the galaxy is flown over round it)
+  // held where that view has it as the gate’s crossing drops out of hyperspace onto the page’s own)
   if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
   if (ship?.fly && cross) ship.fly(cross.shipAt);
   // (the fire through a crossing aims where the ride has the ship: crossingScene.js)
@@ -423,6 +426,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   let swirl = 0;
   let travel = 0;
   let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
+  let flashedAt = null; // (the tunnel's own time as the flash went over: the streaks give way to the tunnel after it)
   let peaked = false;
   let exited = false;
   let done = false;
@@ -479,33 +483,39 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
       fit(); // (the screen passes read the drawing buffer’s size)
     }
 
-    const v = speedAt(t) * PACE;
+    // (into the galaxy, the drop out of hyperspace once the way out begins: reversion.js)
+    const rev = cross?.reversion(t) ?? null;
+    const v = (rev ? speedAt(T.tunnel - 1) * rev.len : speedAt(t)) * PACE;
     travel += v * dt;
     swirl = swirlOn(swirl, t, dt); // (not while held: timeline.js)
     const join = joinFade(t, entry ? 0 : from); // (joined part way: up from clear)
     const dark = darkAt(t) * join;
     starU.uTravel.value = travel % DEPTH;
-    starU.uLen.value = Math.min(MAX_LEN, v * exposureAt(t));
+    // (snapped back to points: the tunnel’s length, all of it, to none)
+    starU.uLen.value = rev ? MAX_LEN * rev.len : Math.min(MAX_LEN, v * exposureAt(t));
     starU.uSwirl.value = swirl * look.swirl;
     // blue-white from the flash (which hides the change) until the exit
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
-    starU.uFade.value = t > T.tunnel ? dark : join;
+    starU.uFade.value = rev ? rev.points : t > T.tunnel ? dark : join;
+    if (flashedAt === null && t >= T.flash) flashedAt = clock;
+    if (!rev && flashedAt !== null) starU.uFade.value *= streaksIn(clock - flashedAt); // (in the tunnel, its walls go by, not lines: timeline.js)
     glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
-    flashU.uFlash.value = Math.max(flashAt(t), cross ? cross.whiteAt(t) : 0); // (and the galaxy’s white, as it’s flown into)
+    if (rev) glowU.uGlow.value = join * rev.cover;
+    flashU.uFlash.value = Math.max(flashAt(t), rev?.flash ?? 0); // (and the flash as it drops out of hyperspace)
     // the tunnel, in under the flash; and out of it through its far end,
     // which opens to past the view's corners (so the dark under it goes at
     // once there: the tunnel is what's still covering the page)
     clock += dt;
     const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
     tunnelU.uTime.value = clock;
-    tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140);
+    tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140) * (rev ? rev.cover : 1);
     // (inside a Star Wars gate: the streaks and the glow only once its mouth has the view)
     if (cross?.hyper) {
       const h = cross.hyperAt(t);
       starU.uFade.value *= h;
       glowU.uGlow.value *= h;
     }
-    tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
+    tunnelU.uHole.value = !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
     // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
     // in their place keeps them hidden throughout; linked before the first frame all the same)
     if (!cross || cross.hyper) {
@@ -524,11 +534,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     ship?.camera?.position.set(shook * 0.012 * Math.sin(clock * 79 + 2), shook * 0.01 * Math.sin(clock * 67), 0);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
     renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
-    // (what the tunnel’s far end opens onto first, the galaxy flown over; the ship last, over all)
-    const below = cross?.below(t);
-    if (below) renderer.render(below.scene, below.camera);
-    renderer.autoClear = !below;
-    if (below) renderer.clearDepth();
+    // (the ship last, over all)
     renderer.render(scene, camera);
     if (ship?.scene) {
       renderer.autoClear = false;
@@ -536,7 +542,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
       renderer.render(ship.scene, ship.camera);
     }
     renderer.autoClear = true;
-    if (rift) lastRiftFrame = now; // (keep the destination’s arrival for the reveal on a slow but still drawing ride)
+    lastFrame = now; // (keep the destination’s arrival for the reveal on a slow but still drawing ride)
     setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;
@@ -546,9 +552,8 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     if (t >= T.tunnel && !exited) {
       exited = true;
       onExit?.();
-      if (!cross?.emergesLate) emerge();
+      emerge();
     }
-    if (cross?.emergesLate && cross.emerged(t)) emerge();
 
     if (t < (cross ? cross.end : T.end)) raf = requestAnimationFrame(frame);
     else {
@@ -563,20 +568,19 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   const pictures = [...(ship?.pictures() ?? []), ...(cross?.pictures() ?? [])];
   const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
   const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => precompile(renderer, ship.scene, ship.camera)) : null;
-  const apart = (cross?.scenes ?? []).map((b) => precompile(renderer, b.scene, b.camera));
   // and then everything drawn once, out of sight, a picture a frame (lib/three/gpuWork’s warmDraw):
   // a shader linked is not yet one the chip has drawn with, and the first draw of each (its state
   // made, its geometry sent) stopped the crossing a fifth of a second in software GL as the gate’s
-  // traffic came on, as hyperspace’s tunnel came in and as the galaxy opened under it. Here it is
+  // traffic came on and as hyperspace’s tunnel came in. Here it is
   // paid while the map’s shot still holds, before the overlay’s clock has started
   const warmed = async () => {
-    const draws = [[scene, camera], ...(ship?.scene ? [[ship.scene, ship.camera]] : []), ...(cross?.scenes ?? []).map((b) => [b.scene, b.camera])];
+    const draws = [[scene, camera], ...(ship?.scene ? [[ship.scene, ship.camera]] : [])];
     for (const [s, c] of draws) {
       if (failed || done) return;
       await warmDraw(renderer, () => renderer.render(s, c), [s]);
     }
   };
-  Promise.all([precompile(renderer, scene, camera), shipReady, ...apart, sent])
+  Promise.all([precompile(renderer, scene, camera), shipReady, sent])
     .then(() => (crossing ? warmed() : null))
     .catch(() => {})
     .then(() => {
