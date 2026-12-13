@@ -106,6 +106,14 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     c.far = 320;
     c.updateProjectionMatrix();
   }
+  // (the pass, 96 calls and about 290,000 triangles, drawn every other
+  // frame, and at once whenever its snapped square moves: a frame between
+  // reads the last map through the last matrix, which three moves only as it
+  // draws, so nothing swims; what moves on the spot is a frame late at most)
+  if (sunPass) {
+    sun.shadow.autoUpdate = false;
+    sun.shadow.needsUpdate = true;
+  }
 
   const { grain, flats, grass, waterN } = await buildGround({ scene, engine, small, env });
   let ground = null; // (the floor light, made once the compound stands: below)
@@ -848,6 +856,8 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   const look = new THREE.Vector3();
   const head = new THREE.Vector3();
   const shadowAt = new THREE.Vector3();
+  const shadowDrawn = new THREE.Vector3(NaN, NaN, NaN); // (where the map was last drawn round)
+  let shadowFrame = 0;
   let clock = 0;
 
   // ── off the ground: swinging, flying, climbing, landing ──
@@ -1336,6 +1346,10 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     sun.target.position.copy(shadowAt);
     sun.position.copy(shadowAt).addScaledVector(sunDir, 160);
     sun.target.updateMatrixWorld();
+    if (sunPass && ((shadowFrame++ & 1) === 0 || !shadowAt.equals(shadowDrawn))) {
+      sun.shadow.needsUpdate = true;
+      shadowDrawn.copy(shadowAt);
+    }
 
     vfx.update(dt, camera, engine.size.h);
     ground?.update();
