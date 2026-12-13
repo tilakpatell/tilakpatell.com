@@ -1,3 +1,4 @@
+/* global window, document */
 // The Contact station’s sheets played by scripts/home-do-check.mjs, through their own controls (home/
 // contactSheets.jsx): at the dial, three worlds each picked and the fine knob turned (the arrow keys on the
 // dial) till its signal locks; at the post room, the channel sent by its link, the link’s own going held
