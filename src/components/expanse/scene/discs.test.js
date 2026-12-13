@@ -4,6 +4,7 @@ import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
 import { THING_KINDS } from '../gen/things';
 import { orbitAt } from '../gen/orbits';
+import { companionsOf } from '../gen/companions';
 import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
 import { createDiscs, pickDiscs } from './discs';
 import { STARLIGHT, fullOf, lightShare } from '../../../lib/space/starlight';
@@ -96,6 +97,22 @@ describe('the discs fed', () => {
     const plain = writer();
     createDiscs(plain, { budget: { discs: 100 } }).feed([HAND], cam, 0);
     expect(plain.got.some((d) => d.r === s.star.size)).toBe(true);
+  });
+
+  it('draws no disc for a blown star’s companions, gone with it', () => {
+    // (a seed that draws it two: gen/companions.js)
+    const sector = addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [{ id: 'E:5,0:2', seed: 10n, at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [{ ...planet('E:5,0:2:0', 'rock', [390900, 0, 0]), orbit: 900 }] }], wonders: [] });
+    const s = sector.systems[0];
+    const sizes = companionsOf(s).map((c) => c.size);
+    const cam = [390000, 0, -2000];
+    const drawn = (disturb) => {
+      const w = writer();
+      createDiscs(w, { budget: { discs: 100 }, disturb }).feed([sector], cam, 0);
+      return w.got.filter((d) => sizes.includes(d.r)).length;
+    };
+    expect(sizes).toHaveLength(2);
+    expect(drawn(undefined)).toBe(2);
+    expect(drawn({ star: () => ({ heat: 0, gone: true }), place: () => 2 })).toBe(0);
   });
 
   it('fades a system out over the far plane’s last fifth', () => {
