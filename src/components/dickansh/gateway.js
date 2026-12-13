@@ -31,6 +31,7 @@ import { WORDS, paintSign } from './signs';
 import { temple } from './temple';
 import { contactShade } from './terrace';
 import { glowTexture, rng } from './textures';
+import { markTrail } from './trailmarks';
 
 export const ARCH = { halfWidth: 2.1, lintel: 3.5, notchHalf: 1.3, top: 4.6 }; // the doorway, in metres
 const MODELS = {
@@ -312,6 +313,7 @@ export function build({ renderer, still }) {
   portalLight.position.set(0, 2.2, 1.6);
   scene.add(portalLight);
   const portalCenter = new THREE.Vector3(0, 2.1, 0);
+  keep(markTrail(scene, [['gate', [0, ph * 0.62, 2.4]]], { size: 0.6 })); // (his trail's first pin, before the portal: ./trailmarks.js)
 
   // the diyas: two rows up the path, one along the foot of the steps
   const diyaSpots = [];
