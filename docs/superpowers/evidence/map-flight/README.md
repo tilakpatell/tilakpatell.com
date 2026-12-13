@@ -148,7 +148,7 @@ Drawn into the real HUD in the browser, on the touch screen’s quiet grid, with
 
 ## Flying by touch, built (2026-12-13)
 
-A tablet’s thumbs fly level with the keys ([the decision](../../../decisions/2026-12-13-flying-by-touch-is-level-with-the-keys.md)): a slide rocker beside the nose’s while A and D is Strafe, and at the Throttle’s Set it the stick’s up nudging the speed set, held once the thumb lifts. `scripts/touch-flight-check.mjs`, with real touch events at 1024 × 768 and 744 × 1133 upright and in the galaxy at 1024, passed 57 of 57. It checks that:
+A tablet’s thumbs fly level with the keys ([the decision](../../../decisions/2026-12-13-flying-by-touch-is-level-with-the-keys.md)): a slide rocker beside the nose’s while A and D is Strafe, and at the Throttle’s Set it the stick’s up nudging the speed set, held once the thumb lifts. `scripts/touch-flight-check.mjs`, with real touch events at 1024 × 768 and 744 × 1133 upright and in the galaxy at 1024, passed 57 of 57 (and 42 of 42 at the two sizes again after the rocker took the corner role, `--r-btn`). It checks that:
 - at Roll there is no rocker, and the quiet grid keeps its three rows and its `--thumbs-h` (196 px at both sizes, the same as on `main` at `3a33a5eb`);
 - at Strafe the rocker’s halves are 56 × 52 px, in a row of its own the grid grows by (256 px), over nothing, with the jump button and the prompt line clear of the grid;
 - at Set it the readout says the speed set while the thumb moves it (SET and the figure, 12 px, in the shields’ number’s place, so the box keeps its height and runs into nothing), the bar and its mark 8 px, all inside the box; once the thumb lifts the readout goes and the speed holds (2.49 → 2.49 over three seconds at 1024);

@@ -75,8 +75,8 @@
   }
   :root .universe-map .universe-thumbs > .universe-strafes { grid-area: strafe; display: flex; justify-self: end; }
   :root .universe-map .universe-thumbs .universe-strafe { width: calc(var(--touch-secondary) + 4px); height: var(--touch-secondary); }
-  :root .universe-map .universe-thumbs .universe-strafe:first-child { border-radius: 16px 0 0 16px; border-right-color: rgb(255 255 255 / 0.14); }
-  :root .universe-map .universe-thumbs .universe-strafe:last-child { border-radius: 0 16px 16px 0; border-left: 0; }
+  :root .universe-map .universe-thumbs .universe-strafe:first-child { border-radius: var(--r-btn) 0 0 var(--r-btn); border-right-color: rgb(255 255 255 / 0.14); }
+  :root .universe-map .universe-thumbs .universe-strafe:last-child { border-radius: 0 var(--r-btn) var(--r-btn) 0; border-left: 0; }
   /* the powers (the kit's Powers): a round button each in the grid, the
      seconds or the charge a badge on its shoulder; shown only while the
      scene says so (their row has no box here, so each button fades itself) */
@@ -296,8 +296,8 @@
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block > .hud-line { flex-direction: row; justify-content: center; gap: 5px; }
   /* (with the Throttle at Set it, the speed's bar under the shields', 8 px by touch, and SET over it while the thumb moves the set:
-     the block grows down from its row to hold them, runtime/hud/flight/flight.css) */
-  :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block:has(.fc-speed[data-set]) { height: auto; min-height: 44px; }
+     the block grows down from its row to hold them, runtime/hud/flight/flight.css; only the speed's bar is ever data-set) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block:has(> .hud-bar[data-set]) { height: auto; min-height: 44px; }
   /* (quiet, in a short viewport: the nav's height is nothing there, so this row starts at the screen's top, where the
      flight menu's chip is, 112 px wide at 14 px in: the shields go beside the chip, on its line, not under it) */
   @media (max-height: 500px) {
