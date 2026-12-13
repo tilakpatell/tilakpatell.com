@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDNANCE } from './ordnance';
-import { SEEKER, WARN_TONE, nearestOf, seekerStep, warnStep } from './incoming';
+import { SEEKER, WARN_TONE, incomingOf, nearestOf, seekerStep, warnStep } from './incoming';
 
 const steps = (m, sees, s, dt = 1 / 60) => {
   const out = [];
@@ -32,6 +32,19 @@ describe('an enemy missile’s seeker', () => {
 });
 
 describe('the missiles after you', () => {
+  it('of the hunters’ shots, only the missiles whose seekers are still on you', () => {
+    const shots = [
+      { on: true, missile: true, seek: 3, at: 'you' },
+      { on: true, missile: true, seek: 0, at: 'you' }, // (shaken off)
+      { on: true, missile: true, seek: 3, at: 'prey' }, // (after someone else)
+      { on: false, missile: true, seek: 3, at: 'you' }, // (spent)
+      { on: true, missile: false, seek: 0, at: 'you' }, // (a laser)
+    ];
+    const out = ['left over'];
+    expect(incomingOf(shots, out)).toBe(out);
+    expect(out).toEqual([shots[0]]);
+  });
+
   it('the nearest, and how far', () => {
     const s = { x: 0, y: 0, z: 0 };
     const list = [{ x: 10, y: 0, z: 0 }, { x: 0, y: 3, z: 4 }, { x: -20, y: 0, z: 0 }];

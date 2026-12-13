@@ -7,6 +7,8 @@
 //   seekerStep(m, sees, dt) → 'sees' | 'blind' | 'shaken' | 'lost'   a missile's seeker, a step: `sees`, you are
 //                                  inside its sight this step. Blind past the grace, it lets go for good (m.seek = 0,
 //                                  it flies on straight): 'shaken' the step it does, 'lost' every step after
+//   incomingOf(shots, out) → out   of a scene's hunters' shots, the missiles still after you (on, a missile, its
+//                                  seeker on you, at you, not someone else), into `out` (kept, written over)
 //   nearestOf(list, s) → { at, dist } | null   the nearest of the missiles after you (`list`: { x, y, z }, the
 //                                  hunters' `incoming`), from the ship `s`
 //   WARN_TONE, warnStep(mem, dist, dt) → Hz | 0   the warning's beat: a beep now and then, quicker as it closes
@@ -31,6 +33,12 @@ export function seekerStep(m, sees, dt) {
   if (m.lost <= SEEKER.grace) return 'blind';
   m.seek = 0;
   return 'shaken';
+}
+
+export function incomingOf(shots, out) {
+  out.length = 0;
+  for (const m of shots) if (m.on && m.missile && m.seek && m.at === 'you') out.push(m);
+  return out;
 }
 
 const near = { at: null, dist: 0 };

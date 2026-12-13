@@ -64,7 +64,7 @@
 //   damage(id, n) → hit or null, shape(hunter) → { hull, pose } or null,
 //   pull(at, r, speed, secs, daze) → how many,
 //   breakOff() → how many, swallow(at, r) → how many, clear(), live,
-//   lasers, targets, count, active, packs, wire() }
+//   lasers, targets, incoming (the missiles still after you), count, active, packs, wire() }
 // A hunter is { id, kind, type, pack, pos, vel, prev, hp, mode, bank, grow,
 // alive, view (the drawing's to use) }; pos, vel and prev are { x, y, z }.
 // `solids` is ship.js's ([{ at: [x, y, z], r }]) or a function giving them.
@@ -78,7 +78,7 @@
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
 
 import { intercept, nose, sweptHit } from './targeting';
-import { seekerStep } from '../../lib/combat/flight/incoming';
+import { incomingOf, seekerStep } from '../../lib/combat/flight/incoming';
 import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
 import { grazeRadius, knock, shotRadius, touchAt } from '../../lib/combat/contact';
@@ -127,10 +127,7 @@ export const BOMB = { speed: 14, life: 2.4, damage: 30, burst: 1.2, slow: 0.6 };
 //   (event 'spotlit': the scene scrambles the HUD a moment; Hank's SUV)
 // - 'missile': now and then a homing missile as well as its lasers (MISSILE):
 //   it comes round after you, but it only sees ahead of itself, so a hard
-//   break close in throws some (out of its sight past its grace, it has lost
-//   you for good: event 'shaken'), and it burns out if you run far enough:
-//   boosting away as it comes outruns nearly all (what the HUD's warning
-//   says to do: lib/combat/flight/incoming.js)
+//   break close in throws some (event 'shaken'), and it burns out if you run far enough (incoming.js)
 // - 'ion': its bolts hardly hurt, but one that lands holds your boost and
 //   your pulse drive down a while (ION.slow seconds: the scene's to do)
 // - 'rammer': no guns; flat out straight at you, and it bursts on you (RAM)
@@ -1250,8 +1247,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         aim.x = m.x;
         aim.y = m.y;
         aim.z = m.z;
-        // a missile comes round after you, while it can still see you; blind to you longer than its grace (yours,
-        // lib/combat/flight/incoming.js's seekerStep: a hard turn across it) it has lost you, and flies on straight
+        // a missile comes round after you while it sees you; blind past its grace (incoming.js), it flies on straight
         if (m.seek && ship && m.at === 'you') {
           const sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy + m.vz * m.vz) || 1;
           mDir[0] = m.vx / sp;
@@ -1264,9 +1260,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           mTo[0] = tx / tl;
           mTo[1] = ty / tl;
           mTo[2] = tz / tl;
-          const seen = seekerStep(m, mDir[0] * mTo[0] + mDir[1] * mTo[1] + mDir[2] * mTo[2] > MISSILE.sees, dt);
-          if (seen === 'shaken') events.push({ type: 'shaken', by: m.by });
-          if (seen === 'sees') {
+          if (seekerStep(m, mDir[0] * mTo[0] + mDir[1] * mTo[1] + mDir[2] * mTo[2] > MISSILE.sees, dt) === 'shaken') events.push({ type: 'shaken', by: m.by });
+          if (!m.lost) {
             turnToward(mDir, mTo, m.seek * dt);
             m.vx = mDir[0] * sp;
             m.vy = mDir[1] * sp;
@@ -1467,11 +1462,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // ones flying off), where they are and the way they're going (the same
     // objects frame to frame, kept up to date, and one list); threat is 1
     // for one on a run at you, or on your tail
-    // the missiles still after you (their seekers on you: not shaken, not at someone else), as they are: { x, y, z, … }
     get incoming() {
-      incoming.length = 0;
-      for (const m of lasers) if (m.on && m.missile && m.seek && m.at === 'you') incoming.push(m);
-      return incoming;
+      return incomingOf(lasers, incoming);
     },
     get targets() {
       targets.length = 0;
