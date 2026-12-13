@@ -1,10 +1,11 @@
 /* a fight's aids on touch (aidPlay.js): a chip an aid aboard, in a fight, on the powers row of the thumbs (thumbs.css's
    grid), its right edge 8px left of the crew's power, which is the grid's first column; absolutely placed, so the
-   grid's columns don't move; the touch kit's small size (runtime/hud/hud.css's --touch-secondary) */
+   grid's columns don't move; the touch kit's small size (runtime/hud/hud.css's --touch-secondary). They read Cell then
+   Pack, as 4 and 5 do, so Pack is the one nearest the power; solid, so no label under one reads through it */
 @media (pointer: coarse) {
-  :root .universe-map .universe-thumbs > .universe-aids { position: absolute; top: 0; right: calc(100% + 8px); display: flex; flex-direction: row-reverse; gap: 8px; height: var(--touch-secondary); pointer-events: none; }
+  :root .universe-map .universe-thumbs > .universe-aids { position: absolute; top: 0; right: calc(100% + 8px); display: flex; gap: 8px; height: var(--touch-secondary); pointer-events: none; }
   :root .universe-map .universe-thumbs > .universe-aids[hidden] { display: none; }
-  .universe-aid { display: grid; place-content: center; gap: 1px; width: 60px; height: 100%; padding: 0; border: 1px solid color-mix(in srgb, #7ad8ff 60%, transparent); border-radius: 14px; background: rgba(8, 12, 22, 0.78); color: #e8f4ff; font: 600 0.72rem/1.1 inherit; pointer-events: auto; touch-action: manipulation; }
+  .universe-aid { display: grid; place-content: center; gap: 1px; width: 60px; height: 100%; padding: 0; border: 1px solid color-mix(in srgb, #7ad8ff 60%, transparent); border-radius: 14px; background: #080c16; color: #e8f4ff; font: 600 0.72rem/1.1 inherit; pointer-events: auto; touch-action: manipulation; }
   .universe-aid[data-aid='ammo'] { border-color: color-mix(in srgb, #ffb870 60%, transparent); }
   .universe-aid span { color: #b8c8d8; font-weight: 400; }
 }

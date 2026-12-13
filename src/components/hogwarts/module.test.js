@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 // same face answers for them: a flat lawn, the castle’s one wall, one door)
 const DOOR_AT = [10, 0];
 let doorAct = null;
+let doorTo = null; // (the room the stand-in's door goes into)
+let gates = []; // (the shut gates' boxes)
 let reflected = 0;
 vi.mock('./world/grounds', () => ({
   createGrounds: async (rt, { scene, after }) => {
@@ -16,7 +18,7 @@ vi.mock('./world/grounds', () => ({
     return {
       passes: [],
       castle: { colliders: [{ id: 'wall', kind: 'box', at: [0, -20], w: 40, d: 2, turn: 0 }] },
-      doors: { colliders: () => [] },
+      doors: { colliders: () => gates },
       get hour() {
         return hour;
       },
@@ -32,7 +34,7 @@ vi.mock('./world/grounds', () => ({
       step(dt, { at, act }) {
         const by = at && Math.hypot(at[0] - DOOR_AT[0], at[2] - DOOR_AT[1]) < 3;
         if (by && act) doorAct?.();
-        return { prompt: by ? { key: 'E', verb: 'Go in', name: 'The Great Hall' } : null, enter: null, toast: by && act ? 'Locked. Not today.' : null };
+        return { prompt: by ? { key: 'E', verb: 'Go in', name: 'The Great Hall' } : null, to: by ? doorTo : null, enter: null, toast: by && act ? 'Locked. Not today.' : null };
       },
       stats: () => ({ week }),
       dispose: vi.fn(),
@@ -144,6 +146,85 @@ describe('Hogwarts, the world module', () => {
     world.walker.place([60, 60], 0);
     world.step(1 / 60, snap());
     expect(rt.emitted.filter((e) => e.type === 'near').at(-1)).toMatchObject({ door: null });
+    world.dispose();
+  });
+
+  it('fetches a room’s code as its door’s prompt shows, once, ahead of the key', async () => {
+    const rt = fakeRt();
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    const load = vi.fn(async () => ({ default: { build: () => null } }));
+    registerRoom('test-ahead', { name: 'A room fetched ahead', load });
+    doorTo = 'test-ahead';
+    world.walker.place([60, 60], 0);
+    world.step(1 / 60, snap());
+    expect(load).not.toHaveBeenCalled();
+    // (into reach: the prompt shows, and the loader is asked in that frame, no key pressed)
+    world.walker.place(DOOR_AT, 0);
+    world.step(1 / 60, snap());
+    expect(rt.emitted.filter((e) => e.type === 'near').at(-1)).toMatchObject({ door: { label: 'The Great Hall' } });
+    expect(load).toHaveBeenCalledTimes(1);
+    // (stood there, gone and come back: not asked again)
+    for (let i = 0; i < 5; i++) world.step(1 / 60, snap());
+    world.walker.place([60, 60], 0);
+    world.step(1 / 60, snap());
+    world.walker.place(DOOR_AT, 0);
+    world.step(1 / 60, snap());
+    expect(load).toHaveBeenCalledTimes(1);
+    // (a door with no room, and a loader that fails: quiet)
+    doorTo = null;
+    world.walker.place([60, 60], 0);
+    world.step(1 / 60, snap());
+    registerRoom('test-gone', { name: 'A room that is not there', load: () => Promise.reject(new Error('gone')) });
+    doorTo = 'test-gone';
+    world.walker.place(DOOR_AT, 0);
+    expect(() => world.step(1 / 60, snap())).not.toThrow();
+    doorTo = null;
+    delete ROOMS['test-ahead'];
+    delete ROOMS['test-gone'];
+    world.dispose();
+  });
+
+  it('walks into a shut gate, and through it the frame it opens, the walls near it kept between', async () => {
+    const rt = fakeRt();
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    // (a gate across the way north of you, well clear of the castle's wall)
+    gates = [{ id: 'test-gate', kind: 'box', at: [100, 96], w: 8, d: 0.6, turn: 0 }];
+    world.walker.place([100, 100], 0);
+    for (let i = 0; i < 240; i++) world.step(1 / 60, snap(['forward']));
+    expect(world.walker.state.z).toBeGreaterThan(96);
+    // (opened: the same frames carry you through, with no step in between to look again but the gate's own)
+    gates = [];
+    for (let i = 0; i < 240; i++) world.step(1 / 60, snap(['forward']));
+    expect(world.walker.state.z).toBeLessThan(94);
+    gates = [];
+    world.dispose();
+  });
+
+  it('holds still under the page’s menu: no frame asked for, the ride’s boats waiting too, and frames again once let go', async () => {
+    const rt = fakeRt();
+    const world = await hogwarts.create(rt, {});
+    world.attached();
+    world.step(1 / 60, snap());
+    expect(world.wants()).toBe(true);
+    world.still(true);
+    expect(world.wants()).toBe(false);
+    // (a frame the runtime draws all the same, a resize's: the world is as it was after it, still held)
+    world.step(1 / 60, snap());
+    world.draw({ renderer: rt.gfx.renderer });
+    expect(world.wants()).toBe(false);
+    world.still(false);
+    expect(world.wants()).toBe(true);
+    // (the ride waits under it too, and goes on from where it stood: the time under the menu is not made up)
+    world.arrive('station');
+    world.step(0.1, snap(), 1000);
+    const t = world.arrival.info().t;
+    world.still(true);
+    expect(world.wants()).toBe(false);
+    world.still(false);
+    world.step(1 / 60, snap(), 61000);
+    expect(world.arrival.info().t - t).toBeCloseTo(1 / 60, 3);
     world.dispose();
   });
 
