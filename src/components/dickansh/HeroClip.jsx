@@ -1,16 +1,20 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { RiCloseLine, RiVolumeMuteLine, RiVolumeUpLine, RiZoomInLine, RiZoomOutLine } from 'react-icons/ri';
+import { RiCloseLine, RiImageLine, RiMusic2Line, RiPictureInPicture2Line, RiSkipForwardLine, RiVolumeMuteLine, RiVolumeUpLine, RiZoomInLine } from 'react-icons/ri';
 import { CLIP, embedFor } from './hero';
 import { PLAYERS, newsOf, onYouTube } from './watch';
-import { LONG, clipAfter, clipStart, cornerOf } from './clipplay';
+import { LONG, clipAfter, clipStart, cornerOf, nextView } from './clipplay';
 import { nameOf } from './names';
 import { useMediaQuery } from '../../lib/hooks';
 
-// The real entry in a corner: the birthday video's 2:30 to 3:55, in YouTube's
-// own player, small and in sight while the 3D entry goes on at full size
-// under it, its sound the entry's sound. It's made at the press that starts
-// the entry (behind the count, so its page is up by the boom), cued at 2:30
-// and paused, and told to play at the boom (`playing`); a browser that won't
+// The real entry: the birthday video's 2:30 to 3:55, in YouTube's own player,
+// in sight, one player shown three ways (`view`, the entry's to say, changed
+// while it plays without a second player): 'large' in the middle (the clip
+// first, before the 3D entry, which waits for it), 'side' small in a corner
+// while the 3D entry goes on at full size under it, its sound the entry's, or
+// 'bar', folded to a small picture and its strip that stays on the screen,
+// heard rather than watched (./clipplay.js: how the visitor has it, kept). It's
+// made at the press that starts the entry, cued at 2:30 and paused, and told
+// to play (`playing`) at the press for the clip first, else at the boom; a browser that won't
 // start it with sound has it muted with "Tap for sound" over it, one that
 // won't start it at all the words and the link to YouTube. Its rules are
 // ./clipplay.js's (tested with a stand-in for the player). In the entry it
@@ -19,13 +23,16 @@ import { useMediaQuery } from '../../lib/hooks';
 // party till the clip ends or it's closed; the party's music waits for it
 // (./HeroEntry.jsx's `reel`). Its place is a transform on its own layer,
 // set on a resize, a move or a size, never a frame; its time is drawn through
-// refs, never React's state. M is its sound, B its size, the controller's
-// cross its sound, size and close (./pad.js clipPadAction).
+// refs, never React's state. M is its sound, B turns its view round (side,
+// large, the bar), the controller's cross its sound, view and close (./pad.js
+// clipPadAction).
 //
-// <HeroClip ref origin sound playing at walking onGone /> — ref.current:
-// { sound(), big(), close(), small() → whether it was big (Esc's first
-// step) }; `sound` false (the site's sound off) starts it muted; `at` 'entry'
-// or 'party'; onGone(): over, closed or won't play.
+// <HeroClip ref origin sound playing view onView held at walking onGone /> —
+// ref.current: { sound(), turn() (the next view), close(), small() → whether
+// it was large (Esc's first step: to the side) }; `sound` false (the site's
+// sound off) starts it muted; `held`: the entry waits for it (its close is a
+// skip on to the entry); `at` 'entry' or 'party'; onView(view): a view
+// asked for from its strip; onGone(): over, closed or won't play.
 
 const SAYS = {
   gone: 'The birthday video is gone from YouTube.',
@@ -36,7 +43,7 @@ const ON_YOUTUBE = `${onYouTube(CLIP.id)}&t=${CLIP.start}s`;
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const now = () => performance.now() / 1000;
 
-export default function HeroClip({ ref, origin, sound: loud = true, playing = false, at = 'entry', walking = false, onGone }) {
+export default function HeroClip({ ref, origin, sound: loud = true, playing = false, view = 'side', onView, held = false, at = 'entry', walking = false, onGone }) {
   const touch = useMediaQuery('(pointer: coarse)');
   const frame = useRef(null);
   const box = useRef(null);
@@ -48,7 +55,6 @@ export default function HeroClip({ ref, origin, sound: loud = true, playing = fa
   const ended = useRef(false);
   // (what's drawn of the state: changed only when it does, a handful of times in all)
   const [shown, setShown] = useState({ turn: 0, muted: !loud, quiet: false, fault: null, stuck: false });
-  const [big, setBig] = useState(false);
 
   const post = (func) => {
     const w = frame.current?.contentWindow;
@@ -111,31 +117,31 @@ export default function HeroClip({ ref, origin, sound: loud = true, playing = fa
       const host = el.offsetParent ?? document.documentElement;
       const w = host.clientWidth;
       const h = host.clientHeight;
-      const c = cornerOf({ w, h, at, big, touch, walking, nav });
+      const c = cornerOf({ w, h, at, view, touch, walking, nav });
       el.style.width = `${c.width}px`;
       el.style.transform = `translate3d(${w - c.right - c.width}px, ${c.top}px, 0)`;
     };
     lay();
     window.addEventListener('resize', lay);
     return () => window.removeEventListener('resize', lay);
-  }, [at, big, touch, walking]);
+  }, [at, view, touch, walking]);
 
   const sound = () => step({ type: 'sound' });
   const close = () => step({ type: 'close' });
   useImperativeHandle(ref, () => ({
     sound,
     close,
-    big: () => setBig((b) => !b),
+    turn: () => onView?.(nextView(view)),
     small: () => {
-      if (!big) return false;
-      setBig(false);
+      if (view !== 'large') return false;
+      onView?.('side');
       return true;
     },
   }));
 
   const { turn, muted, quiet, fault, stuck } = shown;
   return (
-    <aside ref={box} className="hx-clip" data-at={at} data-big={big || undefined} aria-label="The real entry: the birthday video, 2:30 to 3:55">
+    <aside ref={box} className="hx-clip" data-at={at} data-view={view} aria-label="The real entry: the birthday video, 2:30 to 3:55">
       <div className="hx-clip-screen">
         <iframe
           key={turn}
@@ -165,18 +171,35 @@ export default function HeroClip({ ref, origin, sound: loud = true, playing = fa
         <span className="hx-clip-line" aria-hidden="true">
           <span ref={bar} />
         </span>
-        <span className="hx-clip-name">The real entry</span>
+        {view === 'bar' && (fault || stuck) ? (
+          <a className="hx-clip-name hx-clip-yt" href={ON_YOUTUBE} target="_blank" rel="noreferrer">
+            {fault ? 'Won’t play here: on YouTube' : 'Not playing? On YouTube'}
+          </a>
+        ) : (
+          <span className="hx-clip-name">{view === 'large' && held ? 'The real entry · then the 3D entry' : 'The real entry'}</span>
+        )}
         <span ref={time} className="hx-clip-time" aria-hidden="true">
           {clock(CLIP.start)}
         </span>
         <button type="button" className="hx-clip-btn" aria-pressed={!muted} aria-label={muted ? 'Sound on (M)' : 'Sound off (M)'} title={muted ? 'Sound on (M)' : 'Sound off (M)'} onClick={sound}>
           {muted ? <RiVolumeMuteLine aria-hidden="true" /> : <RiVolumeUpLine aria-hidden="true" />}
         </button>
-        <button type="button" className="hx-clip-btn" aria-pressed={big} aria-label={big ? 'Make it small (B)' : 'Make it bigger (B)'} title={big ? 'Make it small (B)' : 'Make it bigger (B)'} onClick={() => setBig((b) => !b)}>
-          {big ? <RiZoomOutLine aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
-        </button>
-        <button type="button" className="hx-clip-btn" aria-label="Close the clip" title="Close the clip" onClick={close}>
-          <RiCloseLine aria-hidden="true" />
+        {view === 'bar' ? (
+          <button type="button" className="hx-clip-btn" aria-label="Bring the picture back (B)" title="Bring the picture back (B)" onClick={() => onView?.('side')}>
+            <RiImageLine aria-hidden="true" />
+          </button>
+        ) : (
+          <>
+            <button type="button" className="hx-clip-btn" aria-pressed={view === 'large'} aria-label={view === 'large' ? 'To the side, the entry under it' : 'Large'} title={view === 'large' ? 'To the side, the entry under it' : 'Large'} onClick={() => onView?.(view === 'large' ? 'side' : 'large')}>
+              {view === 'large' ? <RiPictureInPicture2Line aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
+            </button>
+            <button type="button" className="hx-clip-btn" aria-label="Just the sound" title="Just the sound" onClick={() => onView?.('bar')}>
+              <RiMusic2Line aria-hidden="true" />
+            </button>
+          </>
+        )}
+        <button type="button" className="hx-clip-btn" aria-label={held ? 'Skip it: on to the entry' : 'Close the clip'} title={held ? 'Skip it: on to the entry' : 'Close the clip'} onClick={close}>
+          {held ? <RiSkipForwardLine aria-hidden="true" /> : <RiCloseLine aria-hidden="true" />}
         </button>
       </div>
     </aside>

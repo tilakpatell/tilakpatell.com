@@ -127,3 +127,30 @@ describe('the party drawn once before the boom', () => {
     stage.dispose();
   });
 });
+
+describe('the entry held for the clip first', () => {
+  beforeEach(() => {
+    made.length = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('waits at its very start while held, and counts down once let go', async () => {
+    const told = [];
+    const stage = createHeroStage({ renderer: {}, camera: new THREE.PerspectiveCamera(), env: null, detail: 'high', tell: (e) => e.type === 'cue' && told.push(e.n) });
+    stage.start({ skip: false });
+    stage.hold(true);
+    for (let i = 0; i < 40; i++) stage.frame(0.05, 0.05);
+    expect(new Set(told)).toEqual(new Set([5]));
+    stage.hold(false);
+    for (let i = 0; i < 40; i++) stage.frame(0.05, 0.05);
+    expect(told).toContain(4);
+    // (a new entry starts unheld)
+    stage.hold(true);
+    stage.start({ skip: false });
+    told.length = 0;
+    for (let i = 0; i < 30; i++) stage.frame(0.05, 0.05);
+    expect(told).toContain(4);
+    stage.dispose();
+  });
+});

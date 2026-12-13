@@ -12,6 +12,7 @@ import { stepGaze } from '../../shire/rules';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { attr, meter, style } from '../gauges';
@@ -192,7 +193,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         if (import.meta.env.DEV) window.__BREE__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
         // everything on the graphics chip before Bree's shown, the inn too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: () => !dead });
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
         if (dead) return;
         cancelPresentation = a.whenPresented(
           () => !dead && setPicture('on'),

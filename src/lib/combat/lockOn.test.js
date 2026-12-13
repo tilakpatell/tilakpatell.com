@@ -47,4 +47,13 @@ describe('turning onto the lock', () => {
     const e = yawToward({ x: 0, z: 0 }, { x: 5, z: 0 }, (yaw) => [-Math.sin(yaw), -Math.cos(yaw)]);
     expect(e).toBeCloseTo(-Math.PI / 2, 9);
   });
+
+  it('says whether a hand chose it', () => {
+    const l = createLockOn({ coarse: true });
+    l.step({ near: 5 });
+    expect(l.on).toBe(true);
+    expect(l.byHand).toBe(false);
+    l.toggle();
+    expect(l.byHand).toBe(true);
+  });
 });
