@@ -195,7 +195,15 @@ async function tiers() {
           return { n: fresh + (d.market().hold('rv', d.state.core.hold).used - was.held), note: d.state.note?.text ?? '' };
         }, before);
         per.push(after.n);
-        if (after.n === 0 && /dust/i.test(after.note)) dust++;
+        if (after.n === 0 && /dust/i.test(after.note)) {
+          // (the first press that broke off nothing, its line on screen: the prompt's note, waited for)
+          if (!dust) {
+            await until(page, () => /dust/i.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, 3000);
+            await debug(page, () => (window.__universeDebug.state.note.until += 10)); // (held up for the slow picture, as on the tablet)
+            await page.screenshot({ path: join(OUT, `tier-mk${mk}-dust.png`) });
+          }
+          dust++;
+        }
       }
     }
     await page.screenshot({ path: join(OUT, `tier-mk${mk}.png`) });
@@ -207,6 +215,44 @@ async function tiers() {
     else fail(`the presses at Mk ${mk}: ${JSON.stringify(numbers.tiers[`mk${mk}`])}`);
     await ctx.close();
   }
+  // a Mk I tablet (1024 × 768): presses till one breaks off nothing, its line on screen
+  const tab = await open({ width: 1024, height: 768 }, true, { mk: 1 });
+  const rocks = await debug(tab.page, async () => {
+    const d = window.__universeDebug;
+    const s = d.state.ship;
+    const { fieldRocks } = await import('/src/components/universe/things/layout.js');
+    return [...d.expanse.sectors().values()]
+      .flatMap((sec) => sec.extras?.field ?? [])
+      .filter((r) => r.kind === 'field')
+      .sort((a, b) => Math.hypot(a.at[0] - s.x, a.at[2] - s.z) - Math.hypot(b.at[0] - s.x, b.at[2] - s.z))
+      .slice(0, 3)
+      .map((row) => ({ id: row.id, rock: fieldRocks(row, 48).map((k) => ({ at: [row.at[0] + k.x, row.at[1] + k.y, row.at[2] + k.z], r: (k.r * row.size) / 60 })).sort((a, b) => b.r - a.r)[3] }));
+  });
+  let line = null;
+  for (const f of rocks) {
+    if (line) break;
+    await debug(tab.page, (f) => window.__universeDebug.teleport(f.rock.at[0], f.rock.at[1] + 2, f.rock.at[2] + f.rock.r + 16, 0, 0), f);
+    await until(tab.page, (id) => window.__universeDebug.thingPlay.near()?.id === id, f.id, 60000);
+    for (let i = 0; i < 5 && !line; i++) {
+      await tab.page.keyboard.press('e');
+      await tab.page.waitForTimeout(500);
+      const shown = await tab.page.locator('.universe-prompt').innerText().catch(() => '');
+      if (/dust/i.test(shown)) {
+        line = shown.replace(/\s+/g, ' ').trim();
+        // (the line is up its 3.5 s, but software GL takes seconds over a picture: held up for it, and only for it)
+        await debug(tab.page, () => (window.__universeDebug.state.note.until += 10));
+        await tab.page.screenshot({ path: join(OUT, 'tier-mk1-dust-tablet.png') });
+      }
+    }
+  }
+  numbers.tiers.tabletDust = line;
+  // (nothing came aboard: the hold's gauge says no “+0”, its line as it was)
+  const gaugeLine = await tab.page.locator('.universe-cargo-line').innerText().catch(() => '');
+  if (!/\+\s*0\b/.test(gaugeLine)) pass(`and the hold's gauge says no “+0” for it (its line “${gaugeLine.trim()}”)`);
+  else fail(`the gauge after a dust press: “${gaugeLine}”`);
+  if (line) pass(`on a Mk I tablet, a press that broke off nothing said so on screen: “${line}”`);
+  else fail('on a Mk I tablet, no press broke off nothing in fifteen');
+  await tab.ctx.close();
 }
 
 async function grades() {
@@ -316,19 +362,25 @@ async function grades() {
     if (there && near?.grade === f.grade && prompt.includes(`${f.name} · ${f.grade}`) && Object.values(haul).reduce((a, n) => a + n, 0) >= 5) pass(`parked at a ${f.grade} field: “${prompt}”, five presses broke loose ${JSON.stringify(haul)}`);
     else fail(`the ${f.grade} field ${f.id}: near ${JSON.stringify(near)}, prompt “${prompt}”, haul ${JSON.stringify(haul)}`);
   }
-  // from a distance, nose on each: the scanned rich field's tag says so, the lean one's is its name alone
+  // from a distance, nose on each. The HUD names one place at a time (89c74777: while the aim is on a star, nothing
+  // else is named for being near the nose), so the rich field, the trip's goal, is named “· rich”; the lean one may go
+  // unnamed, and where it is named its tag is its name alone: no tag ever says “· lean”
   for (const f of [pick.rich, pick.lean]) {
     await debug(page, (f) => {
       const d = window.__universeDebug;
       d.teleport(f.at[0], f.at[1] + f.size * 0.6, f.at[2] + f.size * 6, 0, -0.1);
     }, f);
-    const shown = await until(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].some((b) => b.textContent.startsWith(name)), f.name, 60000);
-    const tag = await debug(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].map((b) => b.textContent).find((t) => t.startsWith(name)) ?? null, f.name);
+    const shown = await until(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].some((b) => b.textContent.startsWith(name)), f.name, f.grade === 'rich' ? 60000 : 8000);
+    const tags = await debug(page, () => [...document.querySelectorAll('.universe-place-tag b')].map((b) => b.textContent));
+    const tag = tags.find((t) => t.startsWith(f.name)) ?? null;
     if (f.grade === 'rich') await page.screenshot({ path: join(OUT, 'tag-rich.png') });
     numbers.grades[`tag-${f.grade}`] = tag;
-    const want = f.grade === 'rich' ? `${f.name} · rich` : f.name;
-    if (shown && tag === want) pass(`its tag from ${Math.round(f.size * 6)} off: “${tag}”`);
-    else fail(`the ${f.grade} field's tag: “${tag}”, wanted “${want}”`);
+    const lean = tags.filter((t) => t.includes('· lean'));
+    if (f.grade === 'rich') {
+      if (shown && tag === `${f.name} · rich`) pass(`its tag from ${Math.round(f.size * 6)} off: “${tag}”`);
+      else fail(`the rich field's tag: “${tag}”, wanted “${f.name} · rich”`);
+    } else if (!lean.length && (tag === null || tag === f.name)) pass(`the lean field from ${Math.round(f.size * 6)} off: ${tag ? `its tag “${tag}”, its name alone` : 'not named while the aim is on a star (the HUD names one place)'}, and no tag says “· lean”`);
+    else fail(`the lean field's tags: ${JSON.stringify({ tag, lean })}`);
   }
   // J at a field: off as it ships (state.jumpToFields, pacing's call), the nose on one 3,000 off; then on, the
   // aim takes it, J's line names it rich, and J jumps out at its edge
@@ -343,8 +395,20 @@ async function grades() {
   await page.screenshot({ path: join(OUT, 'j-off.png') });
   if (offAim !== pick.rich.id) pass(`J's aim with the switch off, as it ships: not the field (${offAim ?? 'nothing'})`);
   else fail(`J's aim took ${pick.rich.id} with the switch off`);
+  // (on: the aim takes the field where the nose is truer on it than on any star in the cone, as aim.js weighs a
+  // system as near, places/scenePlaces.js's fieldTargets: so round it, 3,000 off, till a side has no star truer)
   await debug(page, () => (window.__universeDebug.state.jumpToFields = true));
-  const aimed = await until(page, (id) => window.__universeDebug.state.aim === id, pick.rich.id, 30000);
+  let aimed = false;
+  let side = null;
+  for (let k = 0; k < 8 && !aimed; k++) {
+    await debug(page, ({ f, k }) => {
+      const a = (k / 8) * 2 * Math.PI;
+      const d = window.__universeDebug;
+      d.teleport(f.at[0] + Math.sin(a) * 3000, f.at[1], f.at[2] + Math.cos(a) * 3000, a, 0);
+    }, { f: pick.rich, k });
+    aimed = await until(page, (id) => window.__universeDebug.state.aim === id, pick.rich.id, 6000);
+    if (aimed) side = k;
+  }
   await until(page, (name) => document.querySelector('.universe-prompt')?.textContent.includes(`Jump · ${name}`), pick.rich.name, 15000);
   const jLine = await page.locator('.universe-prompt').innerText().then((t) => t.replace(/\s+/g, ' ')).catch(() => '');
   await page.screenshot({ path: join(OUT, 'j-aim.png') });
@@ -354,8 +418,8 @@ async function grades() {
   const jSeconds = +((Date.now() - j0) / 1000).toFixed(1);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(OUT, 'j-arrived.png') });
-  numbers.grades.j = { from: jFrom, aimed, line: jLine, jumped, seconds: jSeconds };
-  if (aimed && jLine.includes(`Jump · ${pick.rich.name} · rich`) && jumped) pass(`J with the switch on: the aim took ${pick.rich.name} from ${jFrom} off, “${jLine}”, and the jump came out at its edge in ${jSeconds} s`);
+  numbers.grades.j = { from: jFrom, side, aimed, line: jLine, jumped, seconds: jSeconds };
+  if (aimed && jLine.includes(`Jump · ${pick.rich.name} · rich`) && jumped) pass(`J with the switch on: the aim took ${pick.rich.name} from ${jFrom} off (side ${side} of 8), “${jLine}”, and the jump came out at its edge in ${jSeconds} s`);
   else fail(`J at ${pick.rich.id}: ${JSON.stringify(numbers.grades.j)}`);
   await debug(page, () => (window.__universeDebug.state.jumpToFields = false));
   await ctx.close();
