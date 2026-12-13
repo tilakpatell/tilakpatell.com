@@ -14,7 +14,7 @@
 
 .tr-gauges { position: absolute; top: 12px; right: 16px; display: grid; justify-items: end; gap: 0.4rem; }
 .tr-fuel { display: flex; align-items: center; gap: 8px; }
-.tr-fuel-label { font-size: 0.66rem; font-weight: 800; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
+.tr-fuel-label { font-size: var(--hud-min); font-weight: 800; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
 .tr-fuel-bar { width: 150px; height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(108, 200, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(108, 200, 255, 0.35); }
 .tr-fuel-bar span { display: block; height: 100%; background: linear-gradient(90deg, #2f86d6, #9fe0ff); transition: width 0.12s linear; }
 .tr-fuel-n { min-width: 3ch; font-size: 0.8rem; font-weight: 800; text-align: right; }
@@ -50,7 +50,7 @@
 
 .tr-score { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; width: min(100%, 26rem); margin: 0.35rem 0 0.1rem; }
 .tr-score div { display: grid; gap: 1px; padding: 0.25rem 0.2rem; border-radius: var(--r-row); background: rgba(255, 255, 255, 0.06); }
-.tr-score dt { font-size: 0.62rem; font-weight: 700; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+.tr-score dt { font-size: var(--hud-min); font-weight: 700; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
 .tr-score dd { margin: 0; font-size: 0.95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tr-overlay .btn-ghost { background: rgba(255, 255, 255, 0.06); color: #fff; border-color: rgba(255, 255, 255, 0.4); }
 .tr-overlay .btn-ghost:hover { background: rgba(255, 255, 255, 0.14); }

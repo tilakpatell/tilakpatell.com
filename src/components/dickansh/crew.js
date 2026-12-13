@@ -6,8 +6,11 @@
 // loaded lazily: it's heavy). A friend is drawn as who they say they are, in
 // the look they sent.
 //
-// createCrew({ load }) → { mine() → Promise<{ party, index, id, look }>,
+// createCrew({ load, person }) → { mine() → Promise<{ party, index, id, look }>,
 //   make(id, look) → Promise<{ fig, spec }> }
+// (person(look) → a fig of yourself, or null: the site's own people; one of
+// them also stands in for a crew whose model won't load, before the
+// universe's built stand-in, which only Artoo is by design)
 // `look` is the wardrobe's, for the four it dresses (Rick, Morty, Walt,
 // Jesse): mine() reads the one kept here, make() draws the one it's given.
 // A fig is the universe's: { model (in the map's units, facing +z), bones,
@@ -62,7 +65,7 @@ export const lookOffWire = (look) => {
   }
 };
 
-export function createCrew({ load = () => import('../universe/shared/cast') } = {}) {
+export function createCrew({ load = () => import('../universe/shared/cast'), person = personFigure } = {}) {
   let ready = null;
   let cast = null;
   const face = () => (ready ??= load());
@@ -86,7 +89,7 @@ export function createCrew({ load = () => import('../universe/shared/cast') } = 
     async make(id, look = null) {
       if (id === YOU.id) {
         const wear = readLook(look) ?? FIRST_LOOK;
-        const fig = await personFigure(wear).catch(() => null);
+        const fig = await person(wear).catch(() => null);
         if (fig) return { fig, spec: { id: YOU.id, name: YOU.name, tall: FOLK[wear.body].h } };
         // (and if the person won't load, the universe's Han, as for anyone it doesn't know)
       }
@@ -104,6 +107,14 @@ export function createCrew({ load = () => import('../universe/shared/cast') } = 
         fig = await f.loadCrewFigure(spec, cast, { [wearer(spec)]: look });
       } catch {
         fig = null;
+      }
+      if (!fig?.model && spec.src?.built !== 'artoo') {
+        // (one whose model won't load, here or on the way (the game's people are
+        // the bucket's alone): one of the site's own people in your look, as
+        // the party's crowd is drawn, rather than the universe's blocky stand-in)
+        const wear = readLook(look) ?? myLook();
+        const own = await person(wear).catch(() => null);
+        if (own) return { fig: own, spec: { ...spec, tall: FOLK[wear.body].h } };
       }
       if (!fig?.model) fig = f.builtFigure({ ...spec, src: { built: spec.id === 'artoo' ? 'artoo' : 'han' } });
       return { fig, spec };

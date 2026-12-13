@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCompass3Line, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiRocket2Line, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCompass3Line, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGamepadLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiRocket2Line, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
 import { PARTY_PLACES as PLACES } from './ways';
 import { PlayersChip, Stick, TouchButton } from '../../runtime/hud';
 import WalkAs from './WalkAs';
@@ -25,7 +25,7 @@ import WalkAs from './WalkAs';
 // yourself, and your look as yourself (./WalkAs.jsx).
 //
 // <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm quiet players /> —
-// `onAct`: 'glitter', 'hype', 'interval', 'tiffin', 'watch', 'play', 'find',
+// `onAct`: 'glitter', 'hype', 'interval', 'tiffin', 'games', 'watch', 'play', 'find',
 // 'walk', 'calm' (the No flashing switch; `calm`, whether it's on), 'menu',
 // 'fired' (arg: what was set off, for the meter); the rest go straight to
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
@@ -244,6 +244,11 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
                 <li>
                   <button type="button" onClick={then(() => onAct('tiffin'))}>
                     <RiRestaurantLine aria-hidden="true" /> The Tiffin Room: eat, or cook a day
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={then(() => onAct('games'))}>
+                    <RiGamepadLine aria-hidden="true" /> The mela’s games
                   </button>
                 </li>
                 <li>

@@ -45,6 +45,19 @@ describe('the mela at the end of the street', () => {
     MELA.stalls.forEach((a, i) => MELA.stalls.slice(i + 1).forEach((b) => expect(overlap(solidBox({ box: [a.x - a.d / 2, a.x + a.d / 2, a.z - a.w / 2, a.z + a.w / 2] }), [b.x - b.d / 2, b.x + b.d / 2, b.z - b.w / 2, b.z + b.w / 2])).toBe(false)));
   });
 
+  it('stands every game clear of the stalls and the rides, with room to walk up to it', () => {
+    expect(MELA.games.map((g) => g.id).sort()).toEqual(['auto', 'coffee', 'guntalu', 'josyam', 'utti']);
+    for (const g of MELA.games) {
+      expect(blocked(g.x, g.z, 0, BODY, walk), g.id).toBe(true);
+      // (from the street's side of it, a stride off, there's ground to stand on)
+      const s = g.face === '+x' ? 1 : -1;
+      expect(blocked(g.x + s * (g.r + 1), g.z, 0, BODY, walk), g.id).toBe(false);
+      for (const st of MELA.stalls) expect(Math.hypot(g.x - st.x, g.z - st.z), g.id).toBeGreaterThan(g.r + 3);
+      expect(Math.hypot(g.x - MELA.wheel.x, g.z - MELA.wheel.z)).toBeGreaterThan(MELA.wheel.r + 4);
+      expect(Math.hypot(g.x - MELA.round.x, g.z - MELA.round.z)).toBeGreaterThan(MELA.round.r + 4);
+    }
+  });
+
   it('names where you are', () => {
     expect(placeOf(0, 200)).toBe('The mela');
     expect(placeOf(MELA.wheel.x + 5, MELA.wheel.z)).toBe('The giant wheel');

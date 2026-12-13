@@ -19,8 +19,9 @@
 // strideOn(walk, h, input, dt) → the walker's next h:
 //   h: { x, z, yaw, y, vy, speed, side }; input: hall.js's stride's. A long
 //   frame is walked in slices of at most STEP_DT, so a slow device walks at
-//   the same pace as a fast one; a frame past MAX_DT (a tab come back to)
-//   walks MAX_DT
+//   the same pace as a fast one, down to a frame a second; a frame past
+//   MAX_DT walks MAX_DT (the scene reads a longer gap as a pause:
+//   ./pacing.js's frameTime)
 // placeOf(x, z, y) → the name of where that is, for the page to say (the
 //   mela's too, at the end of the street: ./melaplan.js)
 // indoors(x, z) → whether that's inside the house's walls
@@ -32,6 +33,7 @@ import { footprint, herd } from './elephantplan';
 import { planGrounds } from './herogrounds';
 import { PALMS } from './mansion';
 import { MELA, MELA_SOLIDS, inMela } from './melaplan';
+import { CAP } from './pacing';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round = (x, z, r, y1 = 3) => ({ round: [x, z, r], y0: 0, y1 });
@@ -158,7 +160,7 @@ export function placeOf(x, z, y = 0) {
 }
 
 export const STEP_DT = 0.05; // seconds: the longest slice a stride is taken in
-export const MAX_DT = 0.25; // and the most of a frame that's walked
+export const MAX_DT = CAP; // and the most of a frame that's walked (it was 0.25: below 4 frames a second the walk fell behind the clock)
 
 export function strideOn(walk, h, input, dt) {
   let left = clamp(dt, 0, MAX_DT);

@@ -1,5 +1,6 @@
 // The flight's terrain worker: a leaf's mesh, normals, heights and clutter
-// (lib/land/flight/leafMesh.js) made off the main thread, every buffer handed
+// (lib/land/flight/leafMesh.js), and on High and Ultra its own shade from
+// the sun (./horizon.js), made off the main thread, every buffer handed
 // back without a copy. One job at a time (runtime/workers.js gives a worker
 // one), so a cancel for a queued leaf never reaches here; one for the leaf
 // being made comes after its answer, which the pool then ignores. A job of
@@ -9,6 +10,7 @@
 import { makeLeaf } from '../../../lib/land/flight/leafMesh.js';
 import { fieldKey, planetField } from '../../../lib/land/flight/field.js';
 import { rasterFor } from '../../../lib/land/flight/mapRaster.js';
+import { leafLight } from './horizon.js';
 
 // one field a planet (a round one's, a spot): its noises are built once, not once a leaf
 const fields = new Map();
@@ -16,7 +18,7 @@ const fields = new Map();
 self.onmessage = (e) => {
   const msg = e.data;
   if (!msg || msg.type === 'cancel') return;
-  const { key, spec, leaf, n, tier } = msg;
+  const { key, spec, leaf, n, tier, sun = null } = msg;
   const k = fieldKey(spec);
   let field = fields.get(k);
   if (!field) fields.set(k, (field = planetField(spec)));
@@ -26,8 +28,11 @@ self.onmessage = (e) => {
     return;
   }
   const out = makeLeaf(spec, leaf, { n, field, tier });
+  // (asked with the sun, High's and Ultra's: the ground's own shade, ./horizon.js)
+  const light = sun ? leafLight({ leaf, n, heights: out.heights, heightAt: field.heightAt, sun }) : null;
   // (a round planet's leaf carries its biomes' tints too)
   const handed = [out.positions.buffer, out.normals.buffer, out.indices.buffer, out.heights.buffer, out.clutter.buffer];
   if (out.tints) handed.push(out.tints.buffer);
-  self.postMessage({ ...out, key }, handed);
+  if (light) handed.push(light.buffer);
+  self.postMessage({ ...out, light, key }, handed);
 };

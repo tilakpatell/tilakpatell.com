@@ -14,10 +14,33 @@ import './styles/feel.css';
 import App from './App.jsx';
 import { cleanHref } from './lib/stale';
 import { registerWorker } from './lib/sw';
+import { categoryAt } from './components/feed/feed';
+import { holdThemes } from './theme/themeSheets';
 
 // (back from a reload for the new build: the address as it was)
 const clean = cleanHref(window.location.href);
 if (clean) window.history.replaceState(window.history.state, '', clean);
+
+// The first page's code, asked for now, before React starts: the feed's page
+// is two lazy imports deep (the feed, then its page), each else waiting on
+// the one before to run. These are the same files App.jsx's route and
+// Feed.jsx's loaders ask for, so nothing comes twice.
+const FIRST = {
+  home: () => import('./pages/Home'),
+  experience: () => import('./pages/Experience'),
+  projects: () => import('./pages/Projects'),
+  resume: () => import('./pages/Resume'),
+  travel: () => import('./pages/Travel'),
+  contact: () => import('./pages/Contact'),
+};
+const first = categoryAt(window.location.hash.replace(/^#/, '').split('?')[0]);
+if (first) {
+  import('./components/feed/Feed.jsx').catch(() => {});
+  FIRST[first.id]?.().catch(() => {});
+}
+
+// (a fan theme waits on its sheet before it's worn: theme/themeSheets.js)
+holdThemes();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

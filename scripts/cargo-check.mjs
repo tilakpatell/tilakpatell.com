@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -80,7 +80,9 @@ const pass = (what) => console.log(`ok   ${what}`);
 const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms, polling: 250 }).then(() => true, () => false);
 
 // the map, flying the RV out past the Core, sectors loaded round it
-async function open(viewport, touch = false) {
+// (mk: the RV's tier, every system, granted in the wallet (economy.grant, the page's tiers, so nothing resets
+// it): Mk III unless said, where a press always breaks off a unit or more (market/yields.js's YIELD_TIER))
+async function open(viewport, touch = false, { mk = 3 } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
   await ctx.addInitScript((q) => {
     localStorage.setItem('tp-intro', '1');
@@ -103,6 +105,14 @@ async function open(viewport, touch = false) {
   await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
   await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
   if (!(await until(page, () => [...window.__universeDebug.expanse.sectors().values()].some((s) => s.extras?.field?.length), null, 300000))) throw new Error('no field loaded');
+  if (mk > 1) {
+    await until(page, () => Boolean(window.__universeDebug.economy?.grant), null, 60000);
+    await page.evaluate((mk) => {
+      const systems = ['engines', 'pulse', 'hyperdrive', 'shields', 'scanner', 'hold', 'reactor'];
+      window.__universeDebug.economy.grant(systems.flatMap((s) => Array.from({ length: mk - 1 }, (_, i) => `tier:rv:${s}:${i + 2}`)));
+    }, mk);
+    if (!(await until(page, (mk) => (window.__universeDebug.core().tiers.engines ?? 1) === mk, mk, 60000))) throw new Error(`the RV not at Mk ${mk}`);
+  }
   await page.waitForTimeout(3000);
   return { ctx, page };
 }
@@ -146,6 +156,58 @@ const frames = (page, n = 40) =>
   );
 const debug = (page, fn, arg) => page.evaluate(fn, arg);
 const hold = (page) => debug(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used);
+
+async function tiers() {
+  numbers.tiers = {};
+  for (const [mk, skip] of [[1, 0], [3, 3]]) {
+    const { ctx, page } = await open({ width: 1280, height: 800 }, false, { mk });
+    const picks = (await debug(page, async () => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      const { fieldRocks } = await import('/src/components/universe/things/layout.js');
+      return [...d.expanse.sectors().values()]
+        .flatMap((sec) => sec.extras?.field ?? [])
+        .filter((r) => r.kind === 'field')
+        .sort((a, b) => Math.hypot(a.at[0] - s.x, a.at[2] - s.z) - Math.hypot(b.at[0] - s.x, b.at[2] - s.z))
+        .slice(0, 6)
+        .map((row) => {
+          const q = fieldRocks(row, 48).map((k) => ({ at: [row.at[0] + k.x, row.at[1] + k.y, row.at[2] + k.z], r: (k.r * row.size) / 60 })).sort((a, b) => b.r - a.r)[3];
+          return { id: row.id, name: row.name, rock: q };
+        });
+    })).slice(skip, skip + 3);
+    const per = [];
+    let dust = 0;
+    for (const f of picks) {
+      await debug(page, (f) => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        for (const g of h.goods()) h.remove(g.id, g.n);
+        d.teleport(f.rock.at[0], f.rock.at[1] + 2, f.rock.at[2] + f.rock.r + 16, 0, 0);
+      }, f);
+      await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === id, f.id, 60000);
+      for (let i = 0; i < 5; i++) {
+        const before = await debug(page, () => ({ ids: window.__universeDebug.cargo.debug.drift.pieces.map((p) => p.id), held: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used }));
+        await page.keyboard.press('e');
+        await page.waitForTimeout(900);
+        const after = await debug(page, (was) => {
+          const d = window.__universeDebug;
+          const fresh = d.cargo.debug.drift.pieces.filter((p) => !was.ids.includes(p.id) && /iron|titanium/.test(p.good)).length;
+          return { n: fresh + (d.market().hold('rv', d.state.core.hold).used - was.held), note: d.state.note?.text ?? '' };
+        }, before);
+        per.push(after.n);
+        if (after.n === 0 && /dust/i.test(after.note)) dust++;
+      }
+    }
+    await page.screenshot({ path: join(OUT, `tier-mk${mk}.png`) });
+    const mean = +(per.reduce((a, n) => a + n, 0) / per.length).toFixed(2);
+    const tierNow = await debug(page, () => window.__universeDebug.core().tiers.engines ?? 1);
+    numbers.tiers[`mk${mk}`] = { tier: tierNow, presses: per.length, units: per, mean, dust };
+    const fits = tierNow === mk && (mk === 1 ? per.every((n) => n <= 2) && mean < 1.5 : per.every((n) => n >= 1) && mean > 1.5);
+    if (fits) pass(`at Mk ${mk === 1 ? 'I' : 'III'}, fifteen presses broke loose ${JSON.stringify(per)}: ${mean} a press (the yields' mean ${mk === 1 ? '0.825' : '1.725'})${dust ? `, ${dust} only dust, said so` : ''}`);
+    else fail(`the presses at Mk ${mk}: ${JSON.stringify(numbers.tiers[`mk${mk}`])}`);
+    await ctx.close();
+  }
+}
 
 async function grades() {
   const { ctx, page } = await open({ width: 1280, height: 800 });
@@ -573,9 +635,12 @@ try {
   // ore grades (market/yields.js's gradeOf): a scan names the rich and lean fields in reach; parked at a
   // rich one and a lean one, E's prompt says so, and five presses' haul at each is counted by its good
   if (!BEFORE && (!ONLY || ONLY === 'grade')) await grades();
+  // mining by the ship's tier (market/yields.js's YIELD_TIER): at Mk I and at Mk III, fifteen presses on three
+  // fresh fields each, the units each broke loose counted (a Mk I press now and then breaks off nothing)
+  if (!BEFORE && (!ONLY || ONLY === 'tiers')) await tiers();
 
   // a touch screen (a tablet's: a phone is sent to the classic site): the prompt tapped mines, and the gauge sits clear of the stick
-  if (!BEFORE && ONLY !== 'grade') {
+  if (!BEFORE && ONLY !== 'grade' && ONLY !== 'tiers') {
     const phone = await open({ width: 1024, height: 768 }, true);
     await parkByRock(phone.page, 14);
     await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);

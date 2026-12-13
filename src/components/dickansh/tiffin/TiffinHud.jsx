@@ -8,6 +8,7 @@ import Seat from './hud/Seat';
 import Station from './hud/Station';
 import StationPad from './StationPad';
 import Summary from './hud/Summary';
+import Shop from './hud/Shop';
 import { StationIcon } from './hud/icons';
 import { LAST_RANK } from './menu';
 import '../../../lib/faces/luckiest-guy.css';
@@ -29,7 +30,8 @@ import './tiffin.css';
 //   the line of them across the top (first on it, a guest stood at the
 //   window to order), one down as the main ticket (cooked from, read in
 //   full at a station), dragged into the plating table's slot to plate it, and
-//   the slip of what went out. The stations have no buttons: each is a sign
+//   the slip of what went out; the shelf the tips buy from (./hud/Shop.jsx),
+//   at the manager with no day on and on the day's end. The stations have no buttons: each is a sign
 //   in 3D (./stationsigns.js), lit with the dish it wants, walked to; at a
 //   station everything is done by hand in 3D (./worksets.js), and here only
 //   a small card (./hud/Station.jsx): its name, what's under the pointer,
@@ -37,7 +39,7 @@ import './tiffin.css';
 //   end (./hud/Summary.jsx).
 // Keys: F (what's in reach, or a bite), 1–9 (a ticket off the line: the
 // main one, or at the plating table into its slot), Enter at the plating
-// table (the bell). Esc is the party's (../HeroEntry.jsx): up from the
+// table (the bell), Backspace at a station (start it again). Esc is the party's (../HeroEntry.jsx): up from the
 // table, out of the station.
 //
 // <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
@@ -139,6 +141,7 @@ export default function TiffinHud({ party, onBusy }) {
         else if (v.guest?.phase === 'eating') act('bite');
         else return;
       } else if (e.code === 'Enter' && !e.repeat && st?.plating && !e.target?.closest?.('button')) act('bell');
+      else if (e.code === 'Backspace' && !e.repeat && st?.scrap) act('scrap');
       else if (/^Digit[1-9]$/.test(e.code) && v.job && !v.job.summary) {
         // (a ticket off the line by its number: the main one, or into the plating table's slot)
         const t = v.job.tickets[Number(e.code.slice(5)) - 1];
@@ -174,13 +177,13 @@ export default function TiffinHud({ party, onBusy }) {
           {day && (
             <div className="tf-side">
               {sign && <Logo />}
-              <DayBar j={j} act={act} />
+              <DayBar j={j} act={act} pic={pic} />
             </div>
           )}
           <Line j={j} act={act} pic={pic} at={p.mode === 'station' && j.station?.plating ? 'plating' : null} waiting={nearKind === 'window' && p.mode === 'walk' ? null : j.counter} />
           <Slip slip={j.slip} pic={pic} />
           {(at === 'window' || jar) && <TipsJar tips={j.tips} />}
-          {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} />}
+          {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} usual={j.usual} />}
         </>
       )}
 
@@ -189,6 +192,8 @@ export default function TiffinHud({ party, onBusy }) {
 
       {/* (the foot, one column: what's in reach over the dock, or the seat's or the station's panel) */}
       <div className="tf-foot">
+        {/* (at the manager with no day on, the shelf the tips buy from, over the prompt) */}
+        {p.mode === 'walk' && p.near?.id === 'manager' && !j && <Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />}
         {r && (
           <div className="tf-reach">
             <button type="button" className="tf-prompt" data-wait={r.wait || undefined} aria-disabled={r.wait || undefined} onClick={() => !r.wait && act('near')}>
@@ -210,7 +215,7 @@ export default function TiffinHud({ party, onBusy }) {
         {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
         {p.mode === 'station' && j?.station && <Station j={j} hover={p.hover ?? null} act={act} />}
       </div>
-      {j?.summary && <Summary s={j.summary} act={act} pic={pic} />}
+      {j?.summary && <Summary s={j.summary} act={act} pic={pic} shelf={<Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />} />}
     </div>
   );
 }

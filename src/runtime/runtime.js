@@ -51,7 +51,8 @@
 import { createLoop } from '../lib/three/loop';
 import { guardOf as pipelinesOf } from '../lib/three/pipelineGuard';
 import { createCadence } from './cadence';
-import { screenCovered } from '../lib/screenCover';
+import { screenCovered, screenOpaque } from '../lib/screenCover';
+import { createCoverBeat } from './coverBeat';
 import { settle } from '../lib/settle';
 import { pickBackend } from './backend';
 import { createHandover } from './handover';
@@ -128,9 +129,13 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   const told = { interval: 0, cpuMs: 0, gpuMs: null, floored: false, beatMs: undefined };
   const clockNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   // (one function, given its frame's values: a closure a frame would be garbage too)
+  // (under a cover that hides the page whole, the draw at every fourth beat:
+  // ./coverBeat.js; null, this beat's draw goes by; else the time since the last)
+  const beat = createCoverBeat();
+  let drawDt = null;
   const stepAndDraw = (world, dt, snapshot, t) => {
     world.step?.(dt, snapshot, t);
-    world.draw({ dt, now: t, renderer: gfx.renderer, quality });
+    if (drawDt !== null) world.draw({ dt: drawDt, now: t, renderer: gfx.renderer, quality });
   };
   let tiering = null; // its one asking, shared by every mount meanwhile
   const listeners = new Set();
@@ -201,6 +206,10 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         if (shift) events.emit('origin', { shift });
       }
       const snapshot = input.sample(t);
+      // (drawn all the same: a world's first frame, a frame a snapshot or a copy
+      // is taken of, and a world with no step of its own, whose draw is its
+      // simulation too: fromScene's, which would fall behind)
+      drawDt = beat.draw(Boolean(world.step) && screenOpaque() && status !== 'ready' && !takeSnap && !frameCopies.size, dt);
       const began = clockNow();
       // (in the node renderer's frame guard's scope: on its WebGL 2 backend
       // only a frame's draws are held back for their shaders, as the next
@@ -216,8 +225,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       return false;
     }
     // 60 or an even 30 (createCadence); not while the next world is made
-    // behind this one, whose making these frames carry
-    if (pacer && !rt.loading) {
+    // behind this one, whose making these frames carry, nor on a beat whose
+    // draw went by under a cover
+    if (pacer && !rt.loading && drawDt !== null) {
       const clock = gfx.renderer ? clocks.get(gfx.renderer) : null;
       told.interval = interval;
       told.cpuMs = cpuMs;
@@ -241,6 +251,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     }
     if (status === 'ready') {
       unmark(); // (drawn: the canvas fades in from here)
+      gfx.sweep?.(); // (the last world's draws let go, now this one's have their own: unmount)
       failure = null;
       setStatus('on');
     }
@@ -870,6 +881,17 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       letGo(was);
       loop.stop();
       last = 0;
+      // Let go of the page the world was in. The kept canvas, still a child
+      // of its box, and rt.host each held that page, its DOM and its
+      // listeners, until the next mount (two pages, at times: the Shire left
+      // about 800 nodes a visit). The canvas comes out of a box no longer on
+      // the page (useWorld unmounts after its page has gone; one still shown
+      // keeps it); the next mount puts it back (place). What the node renderer
+      // keeps of that world is let go at the next world's first frame:
+      // gfx.leave, gfx.sweep (./webgpu.js's leftBehind).
+      rt.host = null;
+      if (gfx && gfx.canvas && !gfx.canvas.isConnected) gfx.canvas.remove?.();
+      gfx?.leave?.();
       setStatus('idle');
     },
     dispose() {

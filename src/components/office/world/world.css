@@ -9,10 +9,15 @@
   --shire-gold: #8fb6ff;
   --shire-green: #1f4e8c;
   --shire-line: rgba(143, 182, 255, 0.36);
+  /* the kit's parts (the stick's knob, a list's marks) in the office's blue, not the kit's gold */
+  --hud-accent: var(--shire-gold);
+  --hud-accent-ink: #14243f;
 }
 .dm-world .btn-primary { background: #f4f2ec; color: #14243f; }
 /* (66rem: a 1080p laptop's screen under the bar, filled: at 56 a band of the page showed under the world) */
 .dm-stage { height: clamp(30rem, calc(100svh - var(--nav-h, 64px)), 66rem); background: radial-gradient(120% 80% at 50% 20%, #e6e1d4 0%, #b9b4a8 60%, #8b877d 100%); }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) { .dm-stage { height: max(30rem, calc(100svh - var(--nav-h, 64px))); } }
 .dm-loading { color: #2b2f37; font-family: 'Courier Prime', ui-monospace, monospace; font-weight: 700; font-size: 1.05rem; }
 .dm-stage .shire-title,
 .dm-stage .shire-door-name,
@@ -30,6 +35,7 @@
 .dm-stage[data-fire] { --shire-gold: #ff7a64; --shire-line: rgba(255, 122, 100, 0.45); }
 .dm-stage[data-mode='talk'] .shire-canvas { cursor: default; touch-action: none; }
 .dm-stage { --shire-bar-clear: var(--hud-pad); } /* (no chapter bar over the office) */
+.dm-stage .shire-stick span { background: var(--hud-accent); } /* (the stick's knob in the office's blue: the towns' sheet draws it gold) */
 
 /* the paper toss and the fact check, over the office */
 .dm-place { position: fixed; inset: 0; z-index: 80; overflow: auto; background: color-mix(in srgb, var(--bg) 97%, transparent); color: var(--text-body); outline: none; }
@@ -53,3 +59,6 @@
 .dm-meter-swish { position: absolute; top: 0; bottom: 0; background: #6ee07a; }
 .dm-meter-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); }
 @media (max-width: 639px) { .dm-hoops { left: 0.7rem; transform: none; width: calc(100% - 5.4rem); } }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

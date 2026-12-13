@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAY_AS, PAGES, arrivalOf } from './playAs';
+import { CRASH_PAGES, PLAY_AS, PAGES, arrivalOf } from './playAs';
 import { UNIVERSES, byId } from './universes';
 import { crewById } from './crews';
 
@@ -29,6 +29,17 @@ describe('who you play as a place’s page opens', () => {
 
   it('flies into a world whose page is drawn flat (Invincible’s comic)', () => {
     expect(arrivalOf(byId('invincible')).how).toBe('page');
+  });
+
+  it('comes down gently into the Marvel world as a world, and crashes onto its flat page', () => {
+    const marvel = byId('marvel');
+    expect(marvel.crashTo).toBe('/avengers');
+    expect(marvel.to).toBe('/avengers/compound');
+    expect(arrivalOf(marvel, { crew: crewById('falcon') }).how).toBe('world');
+    expect(arrivalOf(marvel, { crew: crewById('falcon'), crash: true }).how).toBe('page');
+    // (a crash changes nothing for a world with no page of its own to crash on)
+    expect(arrivalOf(byId('office'), { crash: true }).how).toBe('world');
+    for (const id of CRASH_PAGES) expect(byId(id)?.crashTo, id).toMatch(/^\//);
   });
 
   it('has no crew to change from when none is aboard', () => {

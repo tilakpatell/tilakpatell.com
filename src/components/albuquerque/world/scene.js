@@ -44,6 +44,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { HouseBloomPass } from '../../../lib/three/bloomPass';
+import { boundFigure } from '../../../lib/three/figureBounds';
+import { scatterOver } from './cells';
 import { creased, grain, lumpy } from '../../../lib/three/grain';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -228,6 +230,10 @@ function paintIcon(g, open, glyph) {
 }
 const GLYPH = { home: 'W', rv: 'Me', saul: 'Sa', pollos: 'Po', superlab: 'Bl', casa: 'Ti' };
 
+// the desert's scatter in squares this many metres a side (./cells.js): the
+// sun's map is 192 m across, and a view over town sees a share of the desert
+export const CELL = 140;
+
 // The glow on bright things (the house's, lib/three/bloomPass): its strength
 // by day (times the device's fit), how much of it goes after dark, its
 // radius, the threshold and how soft the edge round it is (its knee), the
@@ -275,11 +281,9 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     antialias: !(fit.bloom > 0),
     maxRatio: 1.5,
     slowMs: 30,
-    // frames running long: the stage has already dropped sharpness or shadows; the glow goes next
-    onSlow: (step) => {
-      if (step >= 2 && post) post.bloom.enabled = false;
-      onSlow?.(step);
-    },
+    // (frames running long: the stage's ladder sheds the glow first, then
+    // sharpness, then shadows, and climbs back: office/stage3d)
+    onSlow,
   });
   const { renderer, scene, camera } = stage;
   // the house look (lib/three/house): one shadow colour on everything, from
@@ -337,6 +341,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
       bloom.setSize(Math.round(w / 2), Math.round(h / 2));
       grade.uniforms.uAspect.value = w / h;
     };
+    // (the glow the first thing shed when frames run long: office/stage3d's ladder)
+    // (no ambient occlusion here: its second draw of the town is 90 to 310
+    // more calls, over High's 700 down Central; office/stage3d takes one
+    // where a scene's counts leave room)
+    stage.usePasses({ bloom });
   }
 
   // ── light: the sun or the moon (whichever's up), the sky, the warm ground ──
@@ -413,30 +422,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     for (const p of PLACES) if (Math.hypot(x - p.door.x, z - p.door.z) < p.radius + 2) return false;
     return true;
   };
-  const scatter = (geo, mat, n, { pad = 2, rMin = 0, rMax = 420, scale = [0.7, 1.4], tint }) => {
-    const inst = new THREE.InstancedMesh(geo, mat, n);
-    const o = new THREE.Object3D();
-    const c = new THREE.Color();
-    let k = 0;
-    for (let tries = 0; k < n && tries < n * 30; tries++) {
-      const a = rand() * Math.PI * 2;
-      const r = rMin + Math.sqrt(rand()) * (rMax - rMin);
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (!clear(x, z, pad)) continue;
-      const s = scale[0] + rand() * (scale[1] - scale[0]);
-      o.position.set(x, groundHeight(x, z), z);
-      o.rotation.set(0, rand() * Math.PI * 2, 0);
-      o.scale.setScalar(s);
-      o.updateMatrix();
-      inst.setMatrixAt(k, o.matrix);
-      if (tint) inst.setColorAt(k, c.copy(tint[0]).lerp(tint[1], rand()));
-      k++;
+  // n of a thing over the desert, clear of the town (./cells.js: by the
+  // hundred, a draw a square of `cell` metres)
+  const scatter = (geo, mat, n, opts) => {
+    for (const inst of scatterOver(geo, mat, n, { rand, clear, height: groundHeight, ...opts })) {
+      bounceAll(inst);
+      scene.add(inst);
     }
-    inst.count = k;
-    bounceAll(inst);
-    scene.add(inst);
-    return inst;
   };
   {
     // creosote: a cluster of soft lumps (by the hundred, so a light one each, lighter on a tablet)
@@ -449,7 +441,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     const shrub = own(mergeGeometries(parts));
     for (const p of parts) p.dispose();
     const shrubMat = own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'leaf', { repeat: 2, tier: dev.tier }));
-    scatter(shrub, shrubMat, mobile ? 260 : 520, { pad: 1.5, tint: [new THREE.Color(0x6a7440), new THREE.Color(0x8f8a52)] });
+    scatter(shrub, shrubMat, mobile ? 260 : 520, { pad: 1.5, cell: CELL, tint: [new THREE.Color(0x6a7440), new THREE.Color(0x8f8a52)] });
     // yucca: a spray of blades
     const blades = [];
     for (let i = 0; i < 9; i++) {
@@ -476,7 +468,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     scatter(cholla, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 'leaf', { repeat: [2, 1], tier: dev.tier })), mobile ? 40 : 90, { pad: 2, scale: [0.8, 1.5], tint: [new THREE.Color(0x7d8f55), new THREE.Color(0x9aa46a)] });
     // rocks: a weathered lump, low and broad
     const rock = own(lumpy(0.8, { detail: 2, seed: 48, amount: 0.28, squash: [1.15, 0.6, 1.1] }));
-    scatter(rock, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'stone', { repeat: 2, tier: dev.tier })), mobile ? 120 : 240, { pad: 1, scale: [0.5, 2.2], tint: [new THREE.Color(0x9a7a5a), new THREE.Color(0xc0a07a)] });
+    scatter(rock, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'stone', { repeat: 2, tier: dev.tier })), mobile ? 120 : 240, { pad: 1, cell: CELL, scale: [0.5, 2.2], tint: [new THREE.Color(0x9a7a5a), new THREE.Color(0xc0a07a)] });
   }
 
   // (the street lamps are the city's)
@@ -851,7 +843,11 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
           const errand = createErrand({ ring: ringOf(b.kerb), stops: c.stops, seed: 31 + i, pace: c.pace });
           cast.push({ id: c.id, p, clock: budgetClock(cast.length + 1), errand, phone: Boolean(c.phone), doing: null, talk: false });
         });
-        for (const f of cast) sunlight.cast(finishModel(f.p.group, 'person', { tier: fit.tier }));
+        // (each drawn only where it's in view, the camera's and the sun's map's: lib/three/figureBounds)
+        for (const f of cast) {
+          sunlight.cast(finishModel(f.p.group, 'person', { tier: fit.tier }));
+          boundFigure(f.p.group, { centre: [0, 0.9, 0], radius: 1.6 });
+        }
       })
       .catch(() => {});
   }

@@ -986,7 +986,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   position: absolute;
   z-index: 1;
   top: calc(var(--nav-h) + 12px);
-  left: 16px;
+  left: var(--hud-edge, 16px); /* (16 px, or the 1920 px frame's edge on an ultrawide: hud.css) */
   right: calc(var(--panel-w) + 40px);
   display: flex;
   justify-content: flex-start;
@@ -1268,18 +1268,20 @@ body:has(.universe-panel) .guide-btn { display: none; }
   animation: start-in var(--t-slow) var(--ease-out) both;
 }
 /* (from the width the panel stops being the phone's sheet: beside it, never on it) */
-@media (min-width: 768px) { .start-choice { padding-right: calc(var(--panel-w) + 36px); } }
+@media (min-width: 768px) { .start-choice { padding-right: calc(var(--panel-w) + 16px); } }
+/* (it is asking: the Esc menu's chip behind it is put away, so nothing behind a modal card can be reached) */
+body:has(.start-choice) .hud-pause-chip { display: none; }
 .start-card {
   width: min(600px, 100%);
   margin: auto;
-  padding: clamp(1.25rem, 3.5vh, 2rem);
+  padding: clamp(1.25rem, 3.5svh, 2rem);
   border: 1px solid color-mix(in srgb, var(--saber) 22%, var(--border));
   border-radius: var(--r-card);
   background: var(--glass);
   box-shadow: var(--shadow-dialog);
 }
-.start-title { color: var(--text); font-size: clamp(1.35rem, min(2.6vw, 4.6vh), 1.8rem); font-stretch: 112%; font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; }
-.start-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: clamp(1rem, 3vh, 1.5rem); }
+.start-title { color: var(--text); font-size: clamp(1.35rem, min(2.6vw, 4.6svh), 1.8rem); font-stretch: 112%; font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; }
+.start-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: clamp(1rem, 3svh, 1.5rem); }
 .start-option {
   display: grid;
   align-content: start;
