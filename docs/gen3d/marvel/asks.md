@@ -16,7 +16,7 @@ Each ask is a prompt, not a picture: the desktop draws the concept picture from 
 Every prompt is its subject, a comma, and one of these three, so the fifty read as one place:
 
 ```
-rock: dark charcoal-black basalt rock, matte, dry and rough with a dusty surface and sharp fractured faces, crossed by one thin vein of bright polished gold, uncarved, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos
+rock: dark charcoal-black basalt rock, matte, dry and rough with a dusty surface and sharp fractured faces, one even colour all over with no veins and no glow, uncarved, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos
 stone: carved from dark charcoal-grey basalt stone, matte, dry, rough and weathered with a fine layer of dust, massive chunky forms and deep bold carving in the Gothic Revival manner, thin lines of bright polished gold inlaid in the stone, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
 study: spotless and polished, made of black stone, gold and aged brass, fine Gothic Revival detail, no dust, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
 ```
@@ -33,13 +33,15 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 **The first answer to the new words** (the tower, #2143, made from the rewritten words before it ran; the runner’s 5/10): matte stone at last, rising out of rock, and the light cut kept its shape. Still not at the bar: stubby (two and a half times as tall as wide), eight windows lit instead of one, a plain masonry shaft above the rock. The materials’ fix worked; its shape words are firmer in its try 2 (five times taller than wide, tapering to a point, every window dark but one).
 
+**The rock’s first answer** (#2144, made from the rewritten words; 5/10): matte rock with good fractured faces, but its gold vein glowed like lava and it stood squat, not tall. The vein is the scene’s own material, a mask that lifts gold out of every rock (the design, §4.4), so the rock look now asks for one even colour with no vein, and the rocks give their proportions.
+
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
 
 ### mv-shelf
 - look: rock
-- what: a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide, crossed by a thin gold vein
+- what: a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide
 - prompt: a floating island of rock shaped like an upside-down cone, its top a flat, level, walkable oval platform of worn rock, its underside tapering down to a single jagged point far below, deeper than it is wide, broken into sharp hanging crags
 
 ### mv-stair-run
@@ -74,8 +76,8 @@ Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot st
 
 ### mv-rock-a
 - look: rock
-- what: a tall jagged cliff outcrop of black basalt with columnar fractures and a gold vein running diagonally through it
-- prompt: a tall jagged cliff outcrop with columnar fractures and sharp broken faces, the vein of gold running diagonally across it
+- what: a tall cliff of black basalt three times taller than it is wide, built of tall hexagonal columns with sharp broken tops
+- prompt: a tall cliff outcrop three times taller than it is wide, built of tall hexagonal basalt columns pressed together, their tops broken off at different heights, sharp fractured faces
 
 ## Batch 2: the doors and the hall
 
@@ -123,28 +125,28 @@ Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot st
 
 ### mv-rock-b
 - look: rock
-- what: a wide low ledge of black basalt with stepped broken edges and a gold vein along it
-- prompt: a wide low ledge of rock with stepped, broken edges and a flat-ish top, the vein of gold running along its length
+- what: a wide low ledge of black basalt with stepped broken edges
+- prompt: a wide low ledge of rock with stepped, broken edges and a flat-ish top
 
 ### mv-rock-c
 - look: rock
-- what: an overhanging crag of black basalt, a heavy rock jutting out over empty space with a gold vein across its underside
-- prompt: an overhanging crag, a heavy mass of rock jutting out sideways over empty space, the vein of gold crossing its underside
+- what: an overhanging crag of black basalt, a heavy rock jutting out over empty space
+- prompt: an overhanging crag, a heavy mass of rock jutting out sideways over empty space
 
 ### mv-rock-d
 - look: rock
-- what: a cluster of tall hexagonal basalt columns of different heights, one cracked by a gold vein
-- prompt: a cluster of tall hexagonal basalt columns of different heights standing together, one of them split by the vein of gold
+- what: a cluster of tall hexagonal basalt columns of different heights
+- prompt: a cluster of tall hexagonal basalt columns of different heights standing together
 
 ### mv-rock-e
 - look: rock
-- what: a tilted outcrop of broken black basalt slabs leaning against one another, a gold vein in the largest
-- prompt: a tilted outcrop of broken angular slabs leaning against one another, the vein of gold running through the largest
+- what: a tilted outcrop of broken black basalt slabs leaning against one another
+- prompt: a tilted outcrop of broken angular slabs leaning against one another
 
 ### mv-rock-f
 - look: rock
-- what: a weathered rounded mass of black basalt, cracked and pitted, with a thin gold vein
-- prompt: a weathered rounded mass of rock, cracked and pitted, the vein of gold winding across it
+- what: a weathered rounded mass of black basalt, cracked and pitted
+- prompt: a weathered rounded mass of rock, cracked and pitted
 
 ### mv-sentinel-left
 - look: stone

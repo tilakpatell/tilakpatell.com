@@ -40,7 +40,7 @@ export const MODELS = Object.freeze([
   row('mv-crown-west', 'the carved front’s west part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2214, try: 2, earlier: [2141], pr: 2205 } }),
   row('mv-crown-east', 'the carved front’s east part', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2215, try: 2, earlier: [2142], pr: 2209 } }),
   row('mv-crown-tower', 'the tower with the one lit window', 120000, { hero: true, group: 'boot', batch: 1, ask: { issue: 2219, try: 2, earlier: [2143], pr: 2218 } }),
-  row('mv-rock-a', 'a cliff of the asteroid’s body', 20000, { group: 'boot', batch: 1, ask: { issue: 2144 } }),
+  row('mv-rock-a', 'a cliff of the asteroid’s body', 20000, { group: 'boot', batch: 1, ask: { issue: 2235, try: 2, earlier: [2144], pr: 2227 } }),
 
   // batch 2: the doors and the hall
   row('mv-door-left', 'the doors’ left leaf', 40000, { hero: true, group: 'boot', batch: 2, ask: { issue: 2145, held: true } }),

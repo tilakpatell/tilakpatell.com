@@ -27,9 +27,13 @@ describe('the Citadel’s asks', () => {
     expect(Object.keys(looks).sort()).toEqual(['rock', 'stone', 'study']);
     for (const look of Object.values(looks)) {
       for (const words of ['three-quarter view', 'plain white background', 'the whole object in frame', 'no people', 'no text', 'no logos']) expect(look).toContain(words);
-      expect(look).toMatch(/gold/);
       expect(look).toMatch(/black|charcoal/);
     }
+    // the carved stone and the study carry their gold; the rock’s vein is the scene’s material (the design, §4.4), so its look asks for none
+    expect(looks.stone).toMatch(/gold/);
+    expect(looks.study).toMatch(/gold/);
+    expect(looks.rock).toMatch(/no veins/);
+    for (const m of MODELS.filter((x) => asks[x.name].look === 'rock')) expect(`${asks[m.name].what} ${asks[m.name].prompt}`, m.name).not.toMatch(/gold|vein/);
     expect(looks.study).toMatch(/brass/);
     expect(looks.stone).toMatch(/dust/);
     // the first tries’ lessons (asks.md, “The tries”): matte stone, not lacquer, and chunky forms the bake keeps
