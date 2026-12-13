@@ -1,8 +1,9 @@
 import { Suspense, lazy } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
+import { wayOut } from '../components/worlds/worlds';
 
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
@@ -10,6 +11,7 @@ const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 // of its own on the runtime (../components/deathstar/inside/). Reached from
 // the Death Star, the galaxy, the command palette, or this address.
 export default function DeathStarInsidePage() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Aboard the Death Star');
   const navigate = useNavigate();
   const three = use3D();
@@ -43,8 +45,8 @@ export default function DeathStarInsidePage() {
           <Link to="/deathstar" className="btn btn-primary">
             Back to the Death Star
           </Link>
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
         <WorldSwitcher className="mt-8" />
