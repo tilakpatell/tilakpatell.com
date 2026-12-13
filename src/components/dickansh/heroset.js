@@ -32,7 +32,7 @@ import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
 import { lawnTexture, plantGrounds } from './herogrounds';
-import { dressGround } from './herosurfaces';
+import { dressGround, dressProps } from './herosurfaces';
 import { buildHorizon } from './granbyhorizon';
 import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
@@ -559,9 +559,10 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   await slice();
   fxPool.build(scene);
   await slice();
+  const propsWorn = dressProps(kit, { detail }); // (what's seen close on foot: ./herosurfaces.js)
   kit.build(scene);
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
-  const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn]).catch(() => {});
+  const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn, propsWorn]).catch(() => {});
 
   progress?.(1);
 

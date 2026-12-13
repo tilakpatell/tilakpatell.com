@@ -70,7 +70,7 @@ void main() {
   float lamp = 1.0 + 0.8 * exp(-vAlong * 0.35);
   float haze = exp(-vDepth * HAZE);
   float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
-  float near = smoothstep(3.0, 16.0, vDepth);
+  float near = smoothstep(4.0, 24.0, vDepth); // (gone as the eye comes into it: a beam beside you is air, not a white wall)
   gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near * haze, 1.0);
 }`;
 
