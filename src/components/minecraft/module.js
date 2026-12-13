@@ -23,6 +23,7 @@
 // link | null) (the others online in your world: rules/online.js), and `game`,
 // `scene`, `debug` for the checks; in development, view(name) and settled()
 // for the parity check (VIEWS). The sim's events are heard (./sounds.js).
+// Its prepare warms the scene's shaders behind the page's veil.
 
 import * as THREE from 'three';
 import { BLOCKS, byName } from './rules/blocks.js';
@@ -40,7 +41,8 @@ import { holdWorld, keepWorld, openWorld, randomSeed } from './worlds.js';
 import { createSounds } from './sounds.js';
 import { stepOf } from './rules/online.js';
 import { VIEW_CODE, isFirst, otherView } from '../../lib/viewMode';
-import { createGameplayPadGate, hotbarAfter, hotbarStep, padPressed } from './pad';
+import { createCoverClock, createGameplayPadGate, hotbarAfter, hotbarStep, padPressed } from './pad';
+import { warmUntilQuiet } from '../../lib/three/warmNodes';
 
 export { SAVE, SAVE_VERSION };
 
@@ -66,6 +68,7 @@ const SENSITIVITY = 0.0022; // radians a pixel, about the game's default
 const DOUBLE_TAP = 7; // ticks between two presses of forward that sprint
 const USE_REPEAT = 4; // ticks between uses while the button's held, as the game repeats
 const SAVE_EVERY = 5; // seconds
+const FIRST_COLUMN = 3000; // ms the warm waits for a column, so the blocks' shaders are made with it
 
 // How many ticks a frame's time makes: at most four (a hidden tab coming
 // back doesn't run the world on for seconds), the rest dropped.
@@ -93,8 +96,9 @@ export const VIEWS = {
   night: { seed: 1, play: true, time: 18000, ticks: 2400, yaw: 2.2, pitch: 0.9 },
 };
 
-// every chunk the place wants is in, and nothing is in flight or being meshed again
-export const settledOf = ({ wanted, has, flying, remeshing }) => flying === 0 && remeshing === 0 && wanted.every(has);
+// every chunk the place wants is in, nothing is in flight or being meshed
+// again, and no column waits to be built (a frame builds a few: scene/chunks.js)
+export const settledOf = ({ wanted, has, flying, remeshing, dirty = 0 }) => flying === 0 && remeshing === 0 && dirty === 0 && wanted.every(has);
 
 // the modes with a screen open over the world
 const SCREENS = new Set(['inventory', 'table', 'chest', 'furnace']);
@@ -203,6 +207,9 @@ export default {
 
     // ── input ──
     const padGate = createGameplayPadGate();
+    // whether a menu is over the world, looked for on its own clock (pad.js)
+    const coverClock = createCoverClock();
+    let covered = false;
     const pressed = (snap, name) => (KEYS[name] ?? []).some((code) => snap.pressed.has(code)) || touch.pressed.has(name) || padPressed(snap, name);
     function inputOf(snap) {
       const held = (name) => snap.action(name) || touch.held.has(name);
@@ -417,7 +424,11 @@ export default {
         const playing = mode === 'play';
         const screenOpen = SCREENS.has(mode);
         const dead = mode === 'dead';
-        const covered = playing && snap.pad && typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')].some((el) => el.getClientRects().length);
+        if (!playing || !snap.pad || typeof document === 'undefined') {
+          covered = false;
+          coverClock.reset();
+        } else if (coverClock.look(dt, Object.values(snap.tapped ?? {}).some(Boolean)))
+          covered = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')].some((el) => el.getClientRects().length);
         snap = padGate(snap, !playing || covered, Boolean(covered));
         if (playing) {
           if (pressed(snap, 'pause')) mode = 'pause';
@@ -490,6 +501,22 @@ export default {
         scene.render(renderer);
       },
       wants: () => true,
+      // Before it's shown, behind the page's veil: the chunks round the
+      // spawn asked for, and everything in the scene drawn out of sight
+      // (lib/three/warmNodes), its columns as they land too, until no shader
+      // is left to build, so the first frame and the first chunks don't stop
+      // for one. The blocks' three passes are made on the first column in;
+      // a world with no column in by FIRST_COLUMN is warmed as it is.
+      async prepare(onProgress, { alive = () => true } = {}) {
+        const t0 = Date.now();
+        while (alive() && !scene.chunks?.stats().sections && Date.now() - t0 < FIRST_COLUMN) {
+          load();
+          await new Promise((r) => setTimeout(r, 16));
+        }
+        if (!alive()) return;
+        onProgress?.(0.5, 'shaders');
+        await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene.scene], alive, between: load, onLeft: (left, most) => onProgress?.(0.5 + 0.45 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+      },
       lowerQuality(level) {
         const d = distanceFor(tier, level);
         if (d === distance) return;
@@ -597,7 +624,7 @@ export default {
         held = true;
         report(0, true); // (the page told the mode: the step that would is held)
       };
-      world.settled = () => Boolean(g) && settledOf({ wanted: wanted(), has: (k) => g.world.chunks.has(k), ...stream.stats() });
+      world.settled = () => Boolean(g) && settledOf({ wanted: wanted(), has: (k) => g.world.chunks.has(k), ...stream.stats(), dirty: scene.chunks?.stats().dirty ?? 0 });
     }
     rt.input.bind(KEYS);
     return world;
