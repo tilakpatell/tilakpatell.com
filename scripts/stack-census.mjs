@@ -19,14 +19,14 @@ const START = '<!-- census:start -->';
 const END = '<!-- census:end -->';
 
 // the page each package belongs to, grouped where a package is only ever used
-// with another (the spec's table, with yaml on testing's page and React's
-// types on React's, where the code that uses them is); stack-census.test.mjs fails on a package
-// of package.json missing here
+// with another (the spec's table, with yaml on testing's page, where the code
+// that uses it is); stack-census.test.mjs fails on a package of package.json
+// missing here
 const group = (page, names) => Object.fromEntries(names.map((n) => [n, page]));
 export const PAGES = {
   ...group('three.md', ['three']),
   ...group('physics-rapier.md', ['@dimforge/rapier3d', '@dimforge/rapier3d-simd']),
-  ...group('react.md', ['react', 'react-dom', 'react-router-dom', 'react-icons', '@types/react', '@types/react-dom']),
+  ...group('react.md', ['react', 'react-dom', 'react-router-dom', 'react-icons']),
   ...group('multiplayer-nostr.md', ['@noble/secp256k1']),
   ...group('fastnoise-lite.md', ['fastnoise-lite']), // planet flight (scripts/flight-island.mjs removes this row)
   ...group('supabase.md', ['@supabase/supabase-js']),
