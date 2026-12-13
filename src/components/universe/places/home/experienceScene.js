@@ -15,7 +15,7 @@
 
 import * as THREE from 'three';
 import { MUSEUM, museumOf } from './experience';
-import { bag, labels, looksOf, stood, WARM } from './experience/kit';
+import { bag, labels, lifted, looksOf, stood, WARM } from './experience/kit';
 import { buildNave } from './experience/nave';
 import { buildDioramas } from './experience/dioramas';
 import { buildInstruments, buildRotunda } from './experience/wings';
@@ -36,11 +36,13 @@ export function createScene({ tier, accent, plan, words, inRoom, keep, load, sho
   const light = (colour, k = 1) =>
     made(`l${colour}${k}`, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(k), toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
   // a model stood at a size: the station’s own pieces (`dish`) or this hall’s (`experience/radio`), its level’s cut
-  const model = (path, size) => {
+  // (lift: lit a little by its own colours, as the nave’s are under their lamps: the nave is dark, and those lamps
+  // are drawn, not lights)
+  const model = (path, size, lift = 0.5) => {
     const wait = load(`/models/universe/home/${path}${CUTS[tier] ?? ''}.glb`)
       .then((gltf) => {
         const m = stood(gltf, size);
-        if (m) for (const part of m.parts) (keep(part.geometry), keep(part.material));
+        if (m) for (const part of m.parts) (keep(part.geometry), keep(lift ? lifted(part.material, lift) : part.material));
         return m;
       })
       .catch(() => null);

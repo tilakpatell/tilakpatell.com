@@ -9,9 +9,9 @@
 // the instrument room, a wall of each role’s tools. Its words are
 // homeWords.js’s, by slot. Pure: the shape is home/index.js’s, the tools are
 // homePlan.js’s. Its light is still the light’s lane’s first showing (F3,
-// places/homeLights.js says the rows’ shape): the nave dark, a warm spot on
-// each role’s case, the timeline’s glow along the floor; part two makes it
-// the museum’s own.
+// places/homeLights.js says the rows’ shape, places/homeLamps.test.js holds
+// them): the nave dark, a warm spot on each role’s case, the timeline’s glow
+// along the floor; part two makes it the museum’s own.
 //
 //   MUSEUM: the nave’s measures, metres (the colonnade’s line out from the spine, an alcove’s length
 //     along the nave, the crossing’s depth, a partition’s thickness and height, the dais)

@@ -170,7 +170,7 @@ export function buildInstruments(ctx, bags) {
     bags.lit.add(drum(0.68, 0.06, 32), BRONZE, { at: [pl.x, 0.9, pl.z] });
     bags.glow.add(hoop(0.6, 0.016, 48), ctx.accent, { at: [pl.x, 0.972, pl.z], k: 1.5 });
     spot(local, pl.x, pl.z, B.h - 0.45, 0.96, 0.75);
-    ctx.model(`experience/${pl.piece}`, SIZE[pl.piece]).then((m) => {
+    ctx.model(`experience/${pl.piece}`, SIZE[pl.piece], 0).then((m) => {
       if (!m) return;
       m.group.position.set(pl.x, 0.96, pl.z);
       m.group.rotation.y = Math.PI / 2 - 0.3;

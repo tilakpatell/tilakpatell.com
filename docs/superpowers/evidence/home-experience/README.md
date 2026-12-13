@@ -18,24 +18,22 @@ One whole frame’s draw calls and triangles, every pass. Half the quality level
 
 `node scripts/home-inside-check.mjs --station experience --quality mid --rooms bay,lobby,hall,screen --at "0,-10,0;0,-33,3.14159;-6.6,-12,1.5708;6.6,-12,-1.5708;-6.6,-20,1.5708;6.6,-20,-1.5708;-6.6,-28,1.5708;6.6,-28,-1.5708;0,-36,-1.5708;18,-36,-1.5708;30,-36,1.5708;-19,-36,1.5708;-28,-36,-1.5708"`
 
-| where you stand, and which way you look | mid: calls | mid: triangles | high: calls | high: triangles |
-| --- | --- | --- | --- | --- |
-| the bay, the lobby, the screen room (unchanged) | 45 to 51 | 15,000 to 64,000 | 50 | 18,000 |
-| the nave from its south end, looking north | 84 | 196,720 | 86 | 196,722 |
-| the nave from the crossing, looking south (the lobby and the bay beyond its doors) | 175 | 473,506 | 174 | 473,508 |
-| SRC’s alcove, from its mouth | 75 | 159,941 | 77 | 159,943 |
-| Empowerreg’s | 82 | 171,454 | | |
-| Pendar’s (the nave’s south end behind it) | 137 | 367,362 | | |
-| Bose’s | 77 | 163,458 | 78 | 163,448 |
-| RTX’s | 79 | 179,270 | 81 | 179,272 |
-| AWS’s | 72 | 158,021 | | |
-| the crossing, looking east to the rotunda’s door | 68 | 127,072 | | |
-| the rotunda, from its door | 75 | 175,454 | 74 | 171,979 |
-| the rotunda, from its far side looking back into the nave | 190 | 578,560 | 191 | 578,538 |
-| the instrument room, from its door | 55 | 53,770 | 57 | 53,772 |
-| the instrument room, looking back | 43 | 36,621 | | |
+| where you stand, and which way you look | mid: calls | mid: triangles |
+| --- | --- | --- |
+| the bay, the lobby, the screen room (unchanged) | 45 to 51 | 15,000 to 64,000 |
+| the nave from its south end, looking north | 88 | 198,500 |
+| the nave from the crossing, looking south (the lobby and the bay beyond its doors) | 178 | 475,754 |
+| SRC’s alcove, from its mouth | 79 | 161,721 |
+| Empowerreg’s | 86 | 173,234 |
+| Pendar’s (the nave’s south end behind it) | 141 | 341,640 |
+| Bose’s | 81 | 165,238 |
+| RTX’s | 82 | 180,690 |
+| AWS’s | 76 | 159,453 |
+| the rotunda, from its door | 76 | 175,470 |
+| the rotunda, from its far side looking back into the nave | 194 | 580,756 |
+| the instrument room, from its door | 55 | 53,770 |
 
-The most on mid is 190 calls (76% of the half row) and 578,560 triangles (77% of it), with the rotunda and the whole nave in one frame. The chip held 391 textures and 711 geometries with the station in (320 and 625 before). Part two’s visitors and lamps have about 60 calls and 170,000 triangles of the half row left from the worst view on mid.
+These are with the light’s lane’s lamps in the nave (F3 landed while this was open: six spots on the cases and the timeline’s strips, four calls and about 2,000 triangles more than without them). The most on mid is 194 calls (78% of the half row) and 580,756 triangles (77% of it), with the rotunda and the whole nave in one frame. On high, measured before the light landed, the same views were within four calls of mid’s (191 calls and 578,538 triangles at most, against 350 and 1,500,000). The chip held 391 textures and 711 geometries with the station in (320 and 625 before). Part two’s visitors have about 55 calls and 170,000 triangles of the half row left from the worst view on mid.
 
 ## The download
 
@@ -43,7 +41,7 @@ The thirteen models fetched for the hall are 1.88 MB on mid (3.44 MB on high, 1.
 
 ## The pictures
 
-Mid, 1280 × 800, software drawn.
+Mid, 1280 × 800, software drawn, under the light’s lane’s grade for the nave (dark, a spot on each case); the models on the daises are lifted in their own colours by the scene, since the lamp over a dais is drawn and is no light yet.
 
 | | |
 | --- | --- |

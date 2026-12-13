@@ -12,6 +12,8 @@
 //     fade: [k at its foot, k at its top], the colour run along its height (a light’s cone)
 //   stood(gltf, { h, w, tier }) → { group, size } | null: a model’s meshes under one group, its foot’s middle at
 //     the origin, scaled so its height is h (or its width w)
+//   lifted(material, k) → it, glowing a little in its own colours: a model under a lamp the scene only draws
+//     (the nave is dark, and the lamp over a dais is no light of the scene’s)
 //   labels(keep, rows, { size }) → { texture, quad(i, w, h) }: a sheet of short lines of words, a quad of each
 
 import * as THREE from 'three';
@@ -112,6 +114,17 @@ export function stood(gltf, { h = null, w = null } = {}) {
   const group = new THREE.Group();
   group.add(inner);
   return { group, inner, parts: got.parts, size: got.size.map((v) => v * k) };
+}
+
+export function lifted(material, k = 0.5) {
+  if (!material.emissive) return material;
+  if (material.map) {
+    material.emissiveMap = material.map;
+    material.emissive.set(WARM);
+  } else material.emissive.copy(material.color);
+  material.emissiveIntensity = k;
+  material.needsUpdate = true;
+  return material;
 }
 
 // a sheet of short lines (a role’s name over its alcove, a year on the timeline’s medallion), a row each

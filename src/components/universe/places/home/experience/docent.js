@@ -7,7 +7,7 @@
 //   buildDocent(ctx) → update(t, dt, me)   ctx the scene’s ({ M, keep, inRoom, load, solid, light })
 
 import * as THREE from 'three';
-import { WARM, ball, cone, stood } from './kit';
+import { WARM, ball, cone, lifted, stood } from './kit';
 import { startTour, stepTour, tourOf } from './tour';
 
 const URL = '/models/galaxy/surface/r2d2.glb';
@@ -24,7 +24,7 @@ export function buildDocent(ctx) {
     .then((gltf) => {
       const m = stood(gltf, { h: TALL });
       if (!m) return;
-      for (const part of m.parts) (ctx.keep(part.geometry), ctx.keep(part.material));
+      for (const part of m.parts) (ctx.keep(part.geometry), ctx.keep(lifted(part.material, 0.4)));
       body.add(m.group);
     })
     .catch(() => null);
