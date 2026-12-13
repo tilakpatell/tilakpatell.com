@@ -111,7 +111,7 @@ Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was f
 
 ### Middle-earth
 
-- The Red Book in Bag End (`docs/superpowers/specs/2026-12-13-the-red-book-in-bag-end-design.md`): lanes 2 (Bag End’s rooms), 3 (reading at the desk) and 4 (the routes) are next, in order.
+- The Red Book in Bag End (`docs/superpowers/specs/2026-12-13-the-red-book-in-bag-end-design.md`): lanes 3 (reading at the desk in Bag End’s study, `src/components/middleearth/shire/bagend/`) and 4 (the routes) are next, in order. Bag End’s parlour fire is sprites; the Shire’s particle fire (`src/components/middleearth/nodes/shire/fx.js`) drew a livelier one before the room had a scene of its own, and could be lent to the room.
 - Shots of every walkable world now the side games are in, then dress what looks bare.
 - The Road’s veil (`styles/lazy/road.css`’s `.road-veil`) and the Red Book’s (`middleearth/veil.css`’s `.me-veil`) are two dresses of one candlelit look: the Road could take `.me-veil` and drop its own.
 - What the warm-up before the first frame costs on a real GPU is not measured (the record: “Middle-earth and Hogwarts open drawn”). In software GL it puts the Red Book on at 11.6 s where it was 5.8, and Hogwarts at 12.8 where it was 5.3, for nothing held back after; on the owner’s desktop the runtime’s `'prepare'` events time each step, and if the shaders’ share is long the stages could warm in pieces.

@@ -25,6 +25,11 @@
 //   classic renderer's.
 // - No frame guard: the node renderer compiles asynchronously and draws
 //   what's ready.
+// - A room drawn in place of the scene (`show(room)`): a house's rooms are a
+//   scene of their own, with their own lights, so the candles and the fire
+//   indoors cost nothing outdoors and nothing outdoors is drawn indoors. The
+//   room gets a chain of its own the first time it is shown, kept until
+//   the stage goes; `show(null)` goes back out.
 
 import * as THREE from 'three';
 import { budget } from '../../../lib/device';
@@ -122,12 +127,13 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   let useBloom = !soft;
   let level = soft ? LADDER.indexOf('bloom') : 0;
   let post = null;
-  const build = () => {
-    post?.dispose();
-    post = soft
+  const rooms = new Map(); // a room shown in place of the scene → its chain
+  let shown = scene;
+  const chain = (what) =>
+    soft
       ? null
       : gfx.post([
-          { kind: 'render', scene, camera },
+          { kind: 'render', scene: what, camera },
           {
             kind: 'bloom',
             strength: bloomPass.strength * UNREAL,
@@ -138,6 +144,19 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
           { kind: 'grade', node: gradeNode(u) },
           { kind: 'output' },
         ]);
+  const build = () => {
+    post?.dispose();
+    post = chain(scene);
+    for (const [room, c] of rooms) {
+      c?.dispose();
+      rooms.set(room, chain(room));
+    }
+  };
+  const chainOf = (what) => (what === scene ? post : rooms.get(what));
+  const show = (room = null) => {
+    const next = room ?? scene;
+    if (next !== scene && !rooms.has(next)) rooms.set(next, chain(next));
+    shown = next;
   };
   build();
   const grade = (o = {}) => {
@@ -195,8 +214,9 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   let presentation = null;
   // (what the view draws: the canvas's corner, its renderer state on)
   const frame = () => {
-    if (post) post.render();
-    else renderer.render(scene, camera);
+    const c = chainOf(shown);
+    if (c) c.render();
+    else renderer.render(shown, camera);
   };
   const whenPresented = (onPresented, onFailed) => {
     const watch = { started: null, nextSample: 0, onPresented, onFailed, ctx: null };
@@ -273,6 +293,9 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (scene.environment?.isTexture) scene.environment.dispose();
     if (scene.background?.isTexture) scene.background.dispose();
     post?.dispose();
+    // (a room's things are its owner's to let go; its chain is the stage's)
+    for (const c of rooms.values()) c?.dispose();
+    rooms.clear();
   };
 
   // the shaders and the chain, compiled by the runtime's renderer
@@ -286,8 +309,12 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     // for its target's kind, and the canvas's isn't the pass's half-float
     // one, so compiled for the canvas each was made again on its first
     // frame, seconds a town in software after it said it was ready)
-    const target = post?.parts?.scenePass?.renderTarget ?? null;
-    await Promise.all([compileView(gfx, root, camera, scene, target), post?.compile?.()]);
+    // (a room is compiled for its own lights, through its own chain)
+    const lit = root?.isScene && root !== scene ? root : scene;
+    if (lit !== scene && !rooms.has(lit)) rooms.set(lit, chain(lit));
+    const c = chainOf(lit);
+    const target = c?.parts?.scenePass?.renderTarget ?? null;
+    await Promise.all([compileView(gfx, root, camera, lit, target), c?.compile?.()]);
   };
   const precompile = (root = scene) => {
     if (lost || disposed) return Promise.resolve();
@@ -340,6 +367,10 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     camera,
     get composer() {
       return post;
+    },
+    show,
+    get shown() {
+      return shown;
     },
     view,
     prepare,

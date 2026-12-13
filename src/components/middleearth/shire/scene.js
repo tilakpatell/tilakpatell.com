@@ -42,7 +42,7 @@ import { SHIRE_CORE } from './dress';
 import { shireTuning } from './tune';
 import { createFx } from '../nodes/shire/fx';
 import { calm, dance, makePerson, sit } from './people';
-import { INSIDE, buildInside } from './inside';
+import { INSIDE, buildBagEnd } from './bagend/index';
 import { landing as LANDING } from './landing';
 import {
   BAG_END,
@@ -488,8 +488,8 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
   const fx = createFx(scene, { scale: many });
   fx.placeFlies([...HOLES.map((h) => ({ x: h.x, y: height(h.x, h.z + h.r), z: h.z + h.r + 1.5, r: 4 })), { x: POND.x, y: 0, z: POND.z - POND.rz - 1, r: 8 }, { x: PARTY_TREE.x, y: 0.6, z: PARTY_TREE.z + 4, r: 7 }]);
   fx.placeButterflies([...HOLES.slice(0, 3).map((h) => ({ x: h.x, y: height(h.x, h.z + h.r + 1), z: h.z + h.r + 1.5 })), { x: BAG_END.x, y: height(BAG_END.x, BAG_END.z + 8), z: BAG_END.z + 8 }, { x: -2, y: 0.5, z: 4 }]);
-  const inside = buildInside(renderer, { fx });
-  scene.add(inside.group, inside.lights);
+  // Bag End, inside: a scene of its own, drawn in place of this one while you are in (./bagend/)
+  const inside = buildBagEnd({ tier, size: tier === 'high' ? 1 : tier === 'mid' ? 0.75 : 0.5 });
 
   // the sky the fireworks burst in, seen from the Party Field
   // the camera low on the field looking up, the great tree to one side and
@@ -799,17 +799,17 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
     let camLook;
     let follow = false;
     outdoors.visible = s.mode !== 'inside';
-    inside.group.visible = s.mode === 'inside';
-    if (s.mode !== 'inside') inside.dark();
+    stage.show(s.mode === 'inside' ? inside.scene : null);
+    let roomFov = null;
+    let roomCut = false;
+    if (s.mode !== 'inside') inside.leave();
     if (s.mode === 'inside') {
-      lampA.intensity = lampB.intensity = innLamp.intensity = doorLamp.intensity = 0;
+      inside.watch(camera);
       const c = inside.update(s.ringStep ?? 'envelope', t, dt);
       camAt = c.at;
       camLook = c.look;
-      sun.intensity *= 0.1;
-      hemi.intensity *= 0.25;
-      // (full light in Bag End is the fire's, a couple of metres off)
-      house.uniforms.uLookRef.value.setRGB(1.0, 0.72, 0.45);
+      roomFov = c.fov;
+      roomCut = c.cut;
     } else if (s.mode === 'rings') {
       // out in front of the bench, looking back at the two of them, with the
       // rings coming towards you
@@ -853,13 +853,13 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
       camLook = look.set(...s.debugCam.look);
     }
     // (the landing ends on the walk's own frame: no cut into it; and it is its own camera, unsmoothed)
-    const jump = (A.mode !== s.mode && A.mode !== 'landing') || Boolean(s.cut);
+    const jump = (A.mode !== s.mode && A.mode !== 'landing') || Boolean(s.cut) || roomCut;
     A.mode = s.mode;
     const ease = jump || s.mode === 'landing' ? 1 : byFrame(s.mode === 'walk' ? 8 : 2.5, dt);
     A.cam.at.lerp(camAt, ease);
     A.cam.look.lerp(camLook, ease);
     camera.position.copy(A.cam.at);
-    const fov = camera.fov + ((s.mode === 'landing' ? A.landFov : follow ? lens.walk : lens.wide) - camera.fov) * ease;
+    const fov = camera.fov + ((roomFov ?? (s.mode === 'landing' ? A.landFov : follow ? lens.walk : lens.wide)) - camera.fov) * ease;
     if (Math.abs(fov - camera.fov) > 1e-3) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -886,7 +886,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
     sun.position.copy(focus).addScaledVector(sunDir, 70);
     ground.update();
     // the people on the cast (../cast3d.js), drawn for this frame
-    tickCast(scene, camera, dt);
+    tickCast(s.mode === 'inside' ? inside.scene : scene, camera, dt);
     renderer.info.reset();
     stage.render(ms);
   };
@@ -1012,6 +1012,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
       groundMap.dispose();
       ghosts.dispose();
       landed?.dispose();
+      inside.dispose();
       stage.dispose();
     },
   };
