@@ -289,38 +289,37 @@ try {
       });
       if (lamp) await page.evaluate(() => window.__HOGWARTS__.world.out?.());
     } else if (s === 'broom-side') {
-      // you on your broom as play/you.js sits you (the broom's group the seat, the figure SEAT_DROP under it), side on
+      // you on your broom as play/you.js sits you (play/ride.js: the hips on the seat, the hands on the handle, the
+      // feet in the stirrups), side on; then a moment into getting off, the feet coming down
       await page.evaluate(async () => {
         const H = window.__HOGWARTS__;
         H.time(11);
         const { figure } = await import('/src/components/hogwarts/cast/figures.js');
-        const { seatDrop } = await import('/src/components/hogwarts/play/you.js');
+        const { makeProp, BROOM_FORM } = await import('/src/components/hogwarts/play/props.js');
+        const { createGroundsHouse } = await import('/src/components/hogwarts/world/hooks.js');
+        const { baseFor, seatOn } = await import('/src/components/hogwarts/play/ride.js');
         const g = (x, z) => H.world.grounds.groundAt(x, z);
         const y = g(190, -20) + 1.2;
-        // (the world's own broom, the one you ride, cloned: play/broom.js's)
-        const broom = H.world.scene.getObjectByName('hogwarts-broom').clone(true);
-        broom.visible = true;
-        broom.position.set(0, 0, 0.3);
-        broom.rotation.set(0, 0, 0);
+        // (a broom of the world's own making, its seat at the group's origin as play/broom.js has it)
+        const broom = makeProp('broom', { house: createGroundsHouse({ edge: [0.1, 0.55] }).house, rt: window.__RUNTIME__ });
+        broom.position.z = -BROOM_FORM.seat;
         // (a group as the broom's own is, so the script needs no three of its own)
-        const rideGroup = new broom.constructor();
-        rideGroup.add(broom);
-        rideGroup.position.set(190, y, -20);
-        rideGroup.rotation.y = Math.PI / 2;
-        H.world.scene.add(rideGroup);
+        const seat = new broom.constructor();
+        seat.add(broom);
+        seat.position.set(190, y, -20);
+        seat.rotation.y = Math.PI / 2;
+        H.world.scene.add(seat);
         const f = figure('firstyear', { rt: window.__RUNTIME__, seed: 3, house: 'slytherin' });
         await f.ready;
-        rideGroup.add(f.group);
-        f.set({ base: 'sit.idle', speed: 0, side: 0 });
+        seat.add(f.group);
         let last = performance.now();
-        let drop = null;
         const tick = () => {
           const now = performance.now();
           const dt = Math.min(0.1, (now - last) / 1000);
-          // (as play/you.js sits you; FIXED_DROP: the drop main had, for the before)
-          drop = window.__FIXED_DROP ?? seatDrop(drop, f.hipsHeight?.() ?? null, dt);
-          f.group.position.y = -drop;
+          const ride = window.__RIDE ?? null;
+          f.set({ base: baseFor(ride), speed: 0, side: 0 });
           f.tick(dt);
+          seatOn(f, { broom, ride });
           last = now;
           window.requestAnimationFrame(tick);
         };
@@ -329,9 +328,9 @@ try {
       });
       await page.waitForTimeout(6000);
       await strip(page, 'broom-side');
-      await page.evaluate(() => (window.__FIXED_DROP = 0.5));
+      await page.evaluate(() => (window.__RIDE = { phase: 'dismount', parts: { held: 1, under: 1, astride: 1, lift: 0.4, crouch: 0, left: 1, right: 1 }, ground: 1.2 }));
       await page.waitForTimeout(1500);
-      await strip(page, 'broom-side-fixed-drop');
+      await strip(page, 'broom-side-getting-off');
     } else if (s === 'houses') {
       // the player's own figure in each house's trim, side by side, facing the eye from two and a half metres
       await page.evaluate(async () => {
