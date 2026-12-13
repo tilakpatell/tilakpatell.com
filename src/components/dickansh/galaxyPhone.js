@@ -1,5 +1,5 @@
 // The phone in the universe: a Google Pixel (the camera bar across its back)
-// in a clear case gone yellow with age, SAMSUNG gAlaxy printed on it anyway,
+// in a clear case gone yellow with age, the site’s own mark printed on it (GRANBY pArsec),
 // its lock screen swirling like a portal. It's the way into the Dickansh and
 // Deekbeggers Universe (src/pages/Dickansh.jsx): the universe shows it, and
 // clicking it asks for the password.
@@ -45,25 +45,26 @@ function roundedRect(w, h, r, cy = 0, Kind = THREE.Shape) {
   return s;
 }
 
-// SAMSUNG, and under it gAlaxy, the capital A standing up on top of the rest
+// GRANBY, and under it pArsec, the capital A standing up on top of the rest:
+// an invented mark, no real maker’s name or letterforms (PhoneLock.jsx’s Mark)
 function drawBrand(g, cx, y, scale, color) {
   g.fillStyle = color;
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
   g.font = `800 ${28 * scale}px system-ui, sans-serif`;
-  const sam = 'S A M S U N G';
-  g.fillText(sam, cx, y);
+  const maker = 'G R A N B Y';
+  g.fillText(maker, cx, y);
   const base = y + 70 * scale;
   g.font = `600 ${64 * scale}px system-ui, sans-serif`;
-  const gw = g.measureText('g').width;
-  const lw = g.measureText('laxy').width;
+  const gw = g.measureText('p').width;
+  const lw = g.measureText('rsec').width;
   g.font = `800 ${96 * scale}px system-ui, sans-serif`;
   const aw = g.measureText('A').width;
   const total = gw + aw + lw;
   let x = cx - total / 2;
   g.textAlign = 'left';
   g.font = `600 ${64 * scale}px system-ui, sans-serif`;
-  g.fillText('g', x, base);
+  g.fillText('p', x, base);
   x += gw;
   g.font = `800 ${96 * scale}px system-ui, sans-serif`;
   g.save();
@@ -75,7 +76,7 @@ function drawBrand(g, cx, y, scale, color) {
   x += aw;
   g.fillStyle = color;
   g.font = `600 ${64 * scale}px system-ui, sans-serif`;
-  g.fillText('laxy', x, base);
+  g.fillText('rsec', x, base);
 }
 
 function lockScreen() {
