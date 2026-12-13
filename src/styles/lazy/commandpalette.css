@@ -31,3 +31,5 @@
 .palette-close { position: relative; }
 .palette-close::after { content: ''; position: absolute; inset: -7px -2px; }
 @media (pointer: coarse) { .palette-close::after { inset: -11px -8px; } }
+/* over the map: the map's dark glass, solid, in either mode (as the tour's card) */
+.palette[data-map] { border-color: var(--border-strong); background: var(--glass-solid); }

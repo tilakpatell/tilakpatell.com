@@ -18,7 +18,7 @@
 //   named, label }) → {   (label(row) → the name a tag shows: its own, unless the
 //   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
-//   arrived, held, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
+//   arrived, held, quiet, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
 //   docked(), berth(id) → { station, mouth } | null, resolve(id), fetch(id), find(id), missing(id), park(id, from),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
@@ -41,7 +41,8 @@
 // the aim (that one, or the aimed place with no light),
 // then those near the nose within 45,000 ship-lengths (pick.js's tagsFor) while
 // the nose is on none,
-// none while held or not flying. frame() is the scene's { w, h }; onPick(id)
+// none while held or not flying, nor while `quiet` (a shot that isn't the pilot's: a home bay's landing filmed,
+// the far places' names were laid over its walls and doors). frame() is the scene's { w, h }; onPick(id)
 // is a tag's click. named(ids), if given, hears the ids newly among the names
 // shown (those not shown the time before), once a change and never none: the
 // scene's chart knows a place by name once you've seen it (charted/sceneChart.js).
@@ -292,7 +293,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     get budget() {
       return budget;
     },
-    update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, aim = null, picked = null, also = NONE, ringed = null }) {
+    update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, quiet = false, aim = null, picked = null, also = NONE, ringed = null }) {
       sectorsMemo = null;
       if (!started) {
         started = true;
@@ -332,7 +333,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       }
       placeStations();
       flyingNow = Boolean(flying && ship);
-      if (!flyingNow || held) showTags(null);
+      if (!flyingNow || held || quiet) showTags(null);
       if (!flyingNow) return;
 
       // a trip's end: preferred where it ended, and a dock there may open the hangar
@@ -377,7 +378,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         }
       }
       frames = carryFrames(frames, frameOf(rows, { here, going }), dt);
-      if (!held) showTags(ship, nose, [going, aim, picked], also, ringed);
+      if (!held && !quiet) showTags(ship, nose, [going, aim, picked], also, ringed);
     },
     // a click on the flight: the place under it, where it shows (a far thing as much as a near one)
     pick: (px, py, opts) => (flyingNow && toScreen ? pickPlace(rows, toScreen, px, py, opts) : null),
