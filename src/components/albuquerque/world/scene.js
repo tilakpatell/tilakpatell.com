@@ -394,7 +394,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   // ── the streets, the sidewalks and the blocks, and the city on them ──
   const streets = own(createStreets({ ground: ground.material, aniso, small: mobile }));
   scene.add(streets.object);
-  const city = own(createCity({ noise: sky.noise }));
+  const city = own(createCity({ noise: sky.noise, kitTrees: fit.tier === 'high' }));
   scene.add(city.object);
   bounceAll(city.object, GRID.kerb);
 
@@ -1371,8 +1371,8 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   // (everything built so far in the house look, before the shaders are)
   // cones, bins and crates along Central, for the Aztek to send flying (./roadside.js)
   const roadside = await createStreetProps({ parent: scene, dev, impacts: knocks }).catch(() => null);
-  // what stands casts the sun's shadow; the floors only take it
-  sunlight.cast(scene);
+  await city.trees; // (the kit's trees, on High and Ultra: ./trees.js)
+  sunlight.cast(scene); // what stands casts the sun's shadow; the floors only take it
   for (const f of [ground, streets.object, mountains.group]) sunlight.receive(f);
   house.adopt(scene);
   {
