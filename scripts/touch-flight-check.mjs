@@ -1,4 +1,4 @@
-/* global window, document, getComputedStyle */
+/* global window, document, getComputedStyle, innerWidth, innerHeight */
 // A browser check of flying by touch on a tablet (universe/controls.js's
 // steerInput: the touch stick feeding the Throttle's Set it, the slide rocker's
 // strafe; the HUD kit's FlightHud drawing the rocker, its row in the grid,
@@ -132,6 +132,14 @@ const readout = (page) =>
       nudge: Boolean(bar?.hasAttribute('data-nudge')),
       bar: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
       mark: mark && mark.content !== 'none' ? parseFloat(mark.height) : 0,
+      // (the deflectors' box clear of the hold's card over it: the box keeps its height while it says SET)
+      clear: (() => {
+        const box = n?.closest('.fc-ship')?.getBoundingClientRect();
+        const card = [...document.querySelectorAll('.universe-map *')].filter((e) => /^Hold\b/.test(e.textContent.trim()) && !e.contains(n) && e.getBoundingClientRect().height > 20 && e.getBoundingClientRect().height < 90).sort((x, y) => y.getBoundingClientRect().width - x.getBoundingClientRect().width)[0];
+        if (!box || !card) return true;
+        const c = card.getBoundingClientRect();
+        return !(box.left < c.right && c.left < box.right && box.top < c.bottom && c.top < box.bottom);
+      })(),
       // (the figure and the bar inside the deflectors' box, not cut off at its edges nor spilling out of it)
       inside: Boolean(
         n &&
@@ -206,6 +214,7 @@ async function run(name, viewport, route = 'universe') {
   ok(Boolean(during), `${name}: at Set it, the readout says the speed set while the thumb moves it (${during?.text ?? 'never SET'})`);
   ok(during && during.px >= 0.7 * during.rem, `${name}: in the readout’s type, at least 0.7 rem (${during?.px} px)`);
   ok(during && during.inside && shown, `${name}: its two figures and the bar inside the deflectors’ box, not cut off (${during?.text}, inside: ${during?.inside})`);
+  ok(during && during.clear, `${name}: the deflectors’ box runs into nothing over it while it says SET (the hold’s card: ${during?.clear ? 'clear' : 'overlapped'})`);
   ok(during && during.bar >= 8 && during.mark >= 8, `${name}: the bar and its mark 8 px or taller by touch (${during?.bar}, ${during?.mark})`);
   await page.waitForTimeout(500);
   const after = await readout(page);
