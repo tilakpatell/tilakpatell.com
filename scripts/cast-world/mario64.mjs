@@ -6,6 +6,10 @@
 // KING_CALLBACKS) instead of his first taunt.
 export const route = '#/dot-matrix/64';
 export const before = () => window.localStorage.setItem('tp-intro', '1');
+// (the route opens on the giant N64's own page: the tribute is a button away)
+export const enter = async (page) => {
+  await page.getByRole('button', { name: /play the fan tribute/i }).first().click({ timeout: 120000 });
+};
 const W = () => (window.__RUNTIME__?.current?.module?.id === 'mario64' ? window.__RUNTIME__.current.world : null);
 export const ready = new Function(`const w = (${W.toString()})(); return Boolean(w) && window.__RUNTIME__?.status === 'on';`);
 

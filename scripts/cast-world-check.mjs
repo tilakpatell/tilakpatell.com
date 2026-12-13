@@ -57,6 +57,8 @@ for (const world of worlds) {
   const open = async () => {
     await page.goto('about:blank');
     await page.goto(`${BASE}/${recipe.route}`, { waitUntil: 'domcontentloaded' });
+    // (a world behind a page of its own: the recipe's way in)
+    if (recipe.enter) await recipe.enter(page);
     await page.waitForFunction(recipe.ready, null, { timeout: 600000, polling: 500 });
   };
   try {
