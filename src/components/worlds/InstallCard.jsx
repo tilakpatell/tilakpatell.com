@@ -1,9 +1,16 @@
 import { RiCloseLine, RiDownloadCloud2Line, RiCheckLine } from 'react-icons/ri';
 import { leftText, sizeText, timeText } from './usePack';
+import { detailLevel } from '../../lib/detail';
+import { packBytes } from '../../lib/packLevels';
+import { features } from '../../lib/wasm/features.js';
+
+// what an install fetches on this device: its level's cuts and its
+// browser's Rapier build (lib/packLevels; runtime/install takes the same)
+const bytesHere = (pack) => packBytes(pack, { level: detailLevel(), simd: features().simd });
 
 // The bar of an install in progress, in bytes, with the time left.
 export function InstallBar({ progress, pack, label }) {
-  const total = progress?.total ?? pack?.bytes ?? 0;
+  const total = progress?.total ?? (pack ? bytesHere(pack) : 0);
   const done = progress?.done ?? 0;
   const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
@@ -23,8 +30,9 @@ export function InstallBar({ progress, pack, label }) {
 // Install, and once it's on this device, Open. Opening without installing
 // and keeping the light version stay, as the old gate had them.
 export function InstallCard({ name, why, state, pack, progress, error, onInstall, onOpen, onLight, onAlways }) {
-  const size = sizeText(pack.bytes);
-  const time = timeText(pack.bytes);
+  const bytes = bytesHere(pack);
+  const size = sizeText(bytes);
+  const time = timeText(bytes);
   return (
     <aside className="world-gate dialog" role="dialog" aria-modal="false" aria-labelledby="world-gate-title">
       <button type="button" className="world-gate-x" aria-label="Keep it light" onClick={onLight}>
@@ -78,7 +86,8 @@ export function InstallCard({ name, why, state, pack, progress, error, onInstall
 // install a heavy one for next time: a pill, out of the way.
 export function InstallPill({ state, pack, progress, onInstall, onClose }) {
   if (state === 'installing') {
-    const pct = pack.bytes ? Math.round(((progress?.done ?? 0) / pack.bytes) * 100) : 0;
+    const total = progress?.total ?? bytesHere(pack);
+    const pct = total ? Math.round(((progress?.done ?? 0) / total) * 100) : 0;
     return (
       <div className="world-gate-pill world-gate-pill-busy" role="progressbar" aria-label="Installing this world" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <RiDownloadCloud2Line aria-hidden="true" /> Installing · {pct}%
@@ -88,7 +97,7 @@ export function InstallPill({ state, pack, progress, onInstall, onClose }) {
   return (
     <div className="world-gate-pill-row">
       <button type="button" className="world-gate-pill" onClick={onInstall} title="Install it, and it opens from this device next time">
-        <RiDownloadCloud2Line aria-hidden="true" /> {state === 'failed' ? 'Install stopped · Try again' : `Install · ${sizeText(pack.bytes)}`}
+        <RiDownloadCloud2Line aria-hidden="true" /> {state === 'failed' ? 'Install stopped · Try again' : `Install · ${sizeText(bytesHere(pack))}`}
       </button>
       <button type="button" className="world-gate-pill-x" aria-label="Not now" onClick={onClose}>
         <RiCloseLine aria-hidden="true" />
