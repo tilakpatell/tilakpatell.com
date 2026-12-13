@@ -6,7 +6,9 @@
 // motion it's where it's going at once.
 //
 // exposureFor({ sunShare, darkShare, last, dt, reduced }) → the next exposure
-//   (a multiplier on the scene before the tone map, 0.85…1.25): sunShare,
+//   (a multiplier on the scene before the tone map, 0.7…1.25: half a stop
+//   down for a sun that fills the frame, so its disc keeps its face and the
+//   glow round it stays a glow; 0.85 left it blown out): sunShare,
 //   how much of the frame a sun and its glare cover; darkShare, how much is
 //   dark sky; last, this frame's; dt, seconds since
 // sunShareOf({ ndc, size }) → that share for a sun at `ndc` on the canvas
@@ -16,7 +18,7 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function exposureFor({ sunShare = 0, darkShare = 0.5, last = 1, dt = 1 / 60, reduced = false } = {}) {
-  const target = clamp(1 + 0.25 * darkShare - 0.6 * sunShare, 0.85, 1.25);
+  const target = clamp(1 + 0.25 * darkShare - 0.6 * sunShare, 0.7, 1.25);
   if (reduced) return target;
   const step = (target > last ? 0.6 : 2) * Math.max(0, dt);
   return target > last ? Math.min(target, last + step) : Math.max(target, last - step);

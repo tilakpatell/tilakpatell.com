@@ -21,10 +21,10 @@ import { gen3dUrlChecked } from '../../lib/three/gen3d';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
-import { precompile, precompilePasses, quiet } from '../../lib/three/renderer';
+import { precompile, precompilePasses } from '../../lib/three/renderer';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
 import { device, pixelRatio } from '../../lib/device';
-import { houseOn } from '../../lib/three/house';
+import { createHouse, houseOn } from '../../lib/three/house';
 import { loadGltfFile } from '../../lib/three/gltf';
 import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
@@ -360,15 +360,28 @@ function mountTie(t, model) {
   t.add(model);
 }
 
-export function createTrench3D(canvas, { onLost, onSlow } = {}) {
-  const renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // (the tone is the house’s: houseOn, below, maps it Neutral and lifts this
-  // exposure by its 1.4, as bright as ACES had it; ./look.js)
-  renderer.toneMappingExposure = 1.05;
+// It draws on the runtime's renderer, a view of its canvas (the page's
+// world, ./module.js; runtime/views.js), with the look its own renderer had.
+// (`world`: the page's world, up)
+export function createTrench3D(canvas, { world, onLost } = {}) {
+  const renderer = world.renderer;
   const maxRatio = pixelRatio(1.75); // lib/device: lower on a phone or a weak device
   let ratio = maxRatio;
-  renderer.setPixelRatio(ratio);
+  // (the tone is the house’s, as houseOn, below, gave its own renderer: Neutral,
+  // this 1.05 lifted by the house's 1.4, as bright as ACES had it; ./look.js)
+  const tone = createHouse({ fog: false });
+  const view = world.views.add(canvas, {
+    ratio,
+    opaque: true,
+    state: {
+      toneMapping: tone.toneMapping,
+      toneMappingExposure: 1.05 * tone.exposure,
+      outputColorSpace: THREE.SRGBColorSpace,
+      shadows: { enabled: false, type: THREE.PCFShadowMap },
+      clear: { color: new THREE.Color(0x000000), alpha: 1 },
+      infoReset: true,
+    },
+  });
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x04050a);
@@ -804,55 +817,40 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   let useBloom = true;
 
   let size = { w: 1, h: 1 };
+  let drawnAt = 0; // (the view's ratio the composer was last sized at)
   const resize = (w, h) => {
     size = { w: Math.max(1, w), h: Math.max(1, h) };
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(size.w, size.h, false);
-    composer.setPixelRatio(ratio);
+    view.setRatio(ratio);
+    view.resize(size.w, size.h);
+    // (drawn at the view's own ratio: what fits of the one it asked for)
+    drawnAt = view.ratio;
+    composer.setPixelRatio(drawnAt);
     composer.setSize(size.w, size.h);
     bloom.resolution.set(size.w / 2, size.h / 2);
     camera.aspect = size.w / size.h;
     camera.updateProjectionMatrix();
   };
 
-  // the GPU can go away (a driver reset, too many tabs): tell the page
+  // the GPU can go away (a driver reset, too many tabs): the world tells it, and it tells the page
   let lost = false;
-  const onContextLost = (e) => {
-    e.preventDefault();
-    lost = true;
-    onLost?.();
-  };
-  canvas.addEventListener('webglcontextlost', onContextLost);
 
-  // Frames that really can't keep up: drop the pixel ratio, then bloom, then
-  // tell the page. Judged on real time every few seconds, and only below
-  // about 25 fps: a laptop saving battery caps animation at 30 fps (33 ms a
-  // frame), and that is not a machine struggling.
-  const perf = { acc: 0, n: 0, last: performance.now(), told: false };
-  const watch = () => {
-    const t = performance.now();
-    const gap = t - perf.last;
-    perf.last = t;
-    if (gap > 500) {
-      perf.acc = perf.n = 0; // back from a pause, or off screen
-      return;
-    }
-    perf.acc += gap;
-    perf.n += 1;
-    if (perf.acc < 3000) return;
-    const avg = perf.acc / perf.n;
-    perf.acc = perf.n = 0;
-    // (36 ms: over a battery saver's even 30, under the site's floor of 30 fps)
-    if (avg < 36) return;
-    if (ratio > 1) {
-      ratio = 1;
+  // Frames that really can't keep up (the runtime's governor, ./module.js's
+  // lowerQuality): the pixel ratio first, then bloom, as its own watchdog had it
+  const setLevel = (level) => {
+    const r = level >= 1 ? Math.min(1, maxRatio) : maxRatio;
+    useBloom = level < 2;
+    if (r !== ratio) {
+      ratio = r;
       resize(size.w, size.h);
-    } else if (useBloom) useBloom = false;
-    else if (avg > 60 && !perf.told) {
-      perf.told = true;
-      onSlow?.();
     }
   };
+  const off = world.stage({
+    setLevel,
+    lose: () => {
+      lost = true;
+      onLost?.();
+    },
+  });
 
   const tmp = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -1080,9 +1078,13 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
       blast.distance = 6;
     }
 
-    if (useBloom) composer.render();
-    else renderer.render(scene, camera);
-    watch();
+    // (the view's ratio moves when the runtime's buffer grows to fit it, after
+    // the picture was sized: drawn at the ratio it has now)
+    if (view.ratio !== drawnAt) resize(size.w, size.h);
+    view.draw(() => {
+      if (useBloom) composer.render();
+      else renderer.render(scene, camera);
+    });
   }
 
   // every shader (the scene's, into the composer's buffer, and the passes')
@@ -1090,7 +1092,9 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   // the house look (lib/three/house): the shade one colour from the light
   // out here, under the house tone mapper (its exposure lifted from ACES;
   // the fog left as it is), on everything, before the shaders are linked
-  house = houseOn({ renderer, scene, sun, hemi: trHemi, ambient: trAmbient, look: { fog: false } });
+  house = houseOn({ renderer, scene, sun, hemi: trHemi, ambient: trAmbient, toneMap: false, look: { fog: false } });
+  // (linked under the view's look: its tone map)
+  world.views.enter(canvas);
   const ready = Promise.all([precompile(renderer, scene, camera, scene, composer.readBuffer), precompilePasses(renderer, composer, camera)]);
 
   // where a point in the world is on screen, in CSS pixels
@@ -1101,7 +1105,8 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
 
   const dispose = () => {
     disposed = true;
-    canvas.removeEventListener('webglcontextlost', onContextLost);
+    off();
+    view.dispose();
     clearCourse();
     scene.traverse((o) => {
       o.geometry?.dispose?.();
@@ -1113,7 +1118,6 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
     });
     composer.dispose?.();
     envMap.dispose();
-    renderer.dispose();
   };
 
   // tune(): the ?debug panel's groups (the feel's numbers)
