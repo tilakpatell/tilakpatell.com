@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
+import { ROCK_FILL } from '../../lib/three/rock';
 import { CHUNK_PROPS } from './crashFlavour';
 import { PROPS, WARM, clearProps, fitted, fromScene, propReady, propUrl, upgrade, upgradePart, warmProps } from './meshyProps';
 
@@ -76,6 +77,42 @@ describe('the universe’s props', () => {
     expect(a.material.emissiveIntensity).toBe(PROPS.crystal.look.emissive);
     expect(a.material).not.toBe(b.material); // (each mesh's own, to dispose)
     expect(a.userData.prop).toBe('crystal');
+  });
+
+  it('brings Meshy’s rock up to the belt’s stone: its albedo raised, no metal, lit in its shade as rock', async () => {
+    for (const name of ['asteroid', 'asteroidlo']) {
+      clearGLTFCache();
+      clearProps();
+      const { scene } = model();
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+      expect(await upgrade(mesh, name, { loader: loaderOf({ scene }) })).toBe(true);
+      expect(mesh.material.color.r).toBeCloseTo(PROPS[name].look.albedo, 5);
+      expect(mesh.material.metalness).toBe(0);
+      expect(mesh.material.userData.fill).toBe(ROCK_FILL);
+    }
+    // (its map's mean is 0.05 linear, the belt's stone's 0.18: the gain takes it most of the way)
+    expect(PROPS.asteroid.look.albedo * 0.05).toBeGreaterThan(0.12);
+    expect(PROPS.asteroid.look.albedo * 0.05).toBeLessThan(0.2);
+  });
+
+  it('raises no texel of Meshy’s rock past an albedo of one', async () => {
+    const { readFileSync } = await import('node:fs');
+    const sharp = (await import('sharp')).default;
+    const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    for (const name of ['asteroid', 'asteroidlo']) {
+      // (the GLB's base colour map, read from its binary chunk)
+      const glb = readFileSync(new URL(`../../../public/models/universe/props/${name}.glb`, import.meta.url));
+      const jsonLength = glb.readUInt32LE(12);
+      const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
+      const bin = glb.subarray(20 + jsonLength + 8);
+      const tex = json.textures[json.materials[0].pbrMetallicRoughness.baseColorTexture.index];
+      const view = json.bufferViews[json.images[tex.source ?? Object.values(tex.extensions ?? {})[0].source].bufferView];
+      const start = view.byteOffset ?? 0;
+      const { data, info } = await sharp(bin.subarray(start, start + view.byteLength)).raw().toBuffer({ resolveWithObject: true });
+      let most = 0;
+      for (let i = 0; i < data.length; i += info.channels) most = Math.max(most, lin(data[i]), lin(data[i + 1]), lin(data[i + 2]));
+      expect(most * PROPS[name].look.albedo).toBeLessThanOrEqual(1);
+    }
   });
 
   it('lays the maps on a material the map still drives, the same one, where told to adopt', async () => {

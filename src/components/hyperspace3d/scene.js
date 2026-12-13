@@ -28,7 +28,7 @@
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
-import { uploadSlices } from '../../lib/three/gpuWork';
+import { uploadSlices, warmDraw } from '../../lib/three/gpuWork';
 import { setScreenCover } from '../../lib/screenCover';
 import { jumpShip } from '../../lib/jumpShip';
 import { emerge, expectEmerge } from '../../lib/emerge';
@@ -38,7 +38,7 @@ import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
 import { createPace, shows } from './pace';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, speedAt, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, progressShown, ride as rideClock, speedAt, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -369,7 +369,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
   if (ship?.fly && cross) ship.fly(cross.shipAt);
   // (the fire through a crossing aims where the ride has the ship: crossingScene.js)
-  if (ship?.screen && cross) cross.aim(ship.screen);
+  if (ship?.screen && cross) cross.aim(ship.screen, ship); // (and the ship answers it: rideShip.js’s react)
 
   const fit = () => {
     const w = window.innerWidth;
@@ -419,6 +419,7 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   let raf = 0;
   let start = 0;
   let last = 0;
+  let hitch = null; // (the clock riding through a hitch: timeline.js’s ride)
   let swirl = 0;
   let travel = 0;
   let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
@@ -459,7 +460,15 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
     }
     // (and a stall moves it on 50 ms only: starved, it waits where it was, timeline.js)
     else start = clampStart(start, last, now);
-    start = holdStart(now, start, cross?.holding); // (the page loads behind the ride; a Rift volley finishes on its own clock)
+    // (a hitch under that is eased through, the time it took paid back over the frames after: timeline.js’s ride)
+    if (last) {
+      const lag = hitch?.lag ?? 0;
+      hitch = rideClock(hitch, now - last);
+      start += hitch.lag - lag;
+    }
+    const held = holdStart(now, start, cross?.holding); // (the page loads behind the ride; a Rift volley finishes on its own clock)
+    if (held !== start) hitch = { ...hitch, lag: 0 }; // (held, the time behind is the hold’s)
+    start = held;
     const t = now - start;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
@@ -555,9 +564,24 @@ export function run(canvas, { entry = false, from = 0, ride = null, onPeak, onEx
   const sent = pictures.length ? uploadSlices(renderer, pictures, { alive: () => !failed }).catch(() => {}) : null; // (one that won’t go up goes on its first frame)
   const shipReady = ship?.prepare ? ship.prepare(renderer).then(() => precompile(renderer, ship.scene, ship.camera)) : null;
   const apart = (cross?.scenes ?? []).map((b) => precompile(renderer, b.scene, b.camera));
-  Promise.all([precompile(renderer, scene, camera), shipReady, ...apart, sent]).then(() => {
-    if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
-  });
+  // and then everything drawn once, out of sight, a picture a frame (lib/three/gpuWork’s warmDraw):
+  // a shader linked is not yet one the chip has drawn with, and the first draw of each (its state
+  // made, its geometry sent) stopped the crossing a fifth of a second in software GL as the gate’s
+  // traffic came on, as hyperspace’s tunnel came in and as the galaxy opened under it. Here it is
+  // paid while the map’s shot still holds, before the overlay’s clock has started
+  const warmed = async () => {
+    const draws = [[scene, camera], ...(ship?.scene ? [[ship.scene, ship.camera]] : []), ...(cross?.scenes ?? []).map((b) => [b.scene, b.camera])];
+    for (const [s, c] of draws) {
+      if (failed || done) return;
+      await warmDraw(renderer, () => renderer.render(s, c), [s]);
+    }
+  };
+  Promise.all([precompile(renderer, scene, camera), shipReady, ...apart, sent])
+    .then(() => (crossing ? warmed() : null))
+    .catch(() => {})
+    .then(() => {
+      if (!failed && !done && !raf) raf = requestAnimationFrame(frame);
+    });
 
   function stop() {
     cancelAnimationFrame(raf);

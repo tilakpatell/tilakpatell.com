@@ -23,6 +23,10 @@
 // rockHook(material, { tier, scale }) → the material: the same pits
 //   on a rock material of your own, after any hook already on it (deep
 //   space's tumbling streams)
+// ROCK_FILL: how strongly a rock's far side is lit by what's round it (the space light's fill,
+//   lib/three/light/finish.js, `userData.fill`). Every rock is stone, on every tier: no metal in it
+//   (metalness 0) and this fill in its shade, so its unlit side reads as dark rock with its shape,
+//   not a black hole in the sky (the house look's shade alone gave a belt rock 0.05 of its albedo)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across;
 //   with `craters`, a boulder: rounder, smooth, eight craters pressed in
 // stone(seed, { detail, ice, smooth }) (stone.js's, re-exported here and by rockNodes.js) → a rock to be flown up to (a field's, a lone rock of the lattice, an ice
@@ -145,15 +149,19 @@ float rockPits(vec3 p) {
 }`;
 
 export const ROCK_RELIEF = { value: 1 };
+export const ROCK_FILL = 1.2;
 
 export function rockMaterial({ tier = 'high', scale = 1, stone = false, still = false } = {}) {
   // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone, still });
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone, still });
 }
 
 // (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
 
 export function rockHook(mat, { tier = 'high', scale = 1, stone = false, still = false } = {}) {
+  // (stone, whatever the tier: a dielectric, lit in its shade by the sky and the worlds round it)
+  mat.metalness = 0;
+  mat.userData.fill = ROCK_FILL;
   if (tier === 'low') return mat;
   // (the pits shade it: its faces needn't be flat to read as rock)
   mat.flatShading = false;

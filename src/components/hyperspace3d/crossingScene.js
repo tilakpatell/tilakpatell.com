@@ -16,11 +16,14 @@
 // the Star Destroyer’s turbolasers through the gates, Gromflomites through
 // the Rift, at the ship where the ride has it (`aim`), each bolt deflected
 // with a timed press (deflect.js), till the hold lets the ship go on; one
-// let through shakes the view (`shake`).
+// let through shakes the view (`shake`). The ride ship answers it (`aim`’s
+// `ship`, rideShip.js’s react and evade): weaving while the fire’s on,
+// flicking its roll toward a bolt as the deflector goes up, knocked aside
+// by one let through.
 //
 // crossingScene(look, { from, view, aspect }) → { objects, look, hyper, end,
 //   pictures(), shipAmount(t), covered(t), hyperAt(t), below(t), whiteAt(t),
-//   emergesLate, emerged(t), shipAt(t), aim(fn), shake(), update(t, clock), dispose() }
+//   emergesLate, emerged(t), shipAt(t), aim(fn, ship), shake(), update(t, clock), dispose() }
 //   `look` the ride ship’s (its engines’ colour), `view` the drawing
 //   buffer’s size (scene.js keeps it), `aspect()` the camera’s now.
 
@@ -128,7 +131,17 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       if (import.meta.env.DEV) console.warn('[hyperspace] the fire would not build', err);
     }
   }
-  const say = fire ? deflectInput({ look, press: () => fire.press() }) : null;
+  let rider = null; // (the ride ship, to answer the fire: rideShip.js’s react and evade)
+  const say = fire
+    ? deflectInput({
+        look,
+        press: () => {
+          const up = fire.press();
+          if (up) rider?.react?.('raise', fire.incoming());
+          return up;
+        },
+      })
+    : null;
   let aimed = null; // () → the ride ship on the screen (rideShip.js’s screen), or null
   // (the ship on the screen, half-heights, as the crossing’s camera has it SHIP_NEAR ahead: ride units)
   const targetOf = (seen) => {
@@ -149,9 +162,10 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       return fire?.holding ?? false;
     },
     pictures: () => [...(traffic?.pictures() ?? []), ...(fire?.pictures() ?? [])],
-    // where the ship riding it is on the screen, for the fire at it
-    aim(fn) {
+    // where the ship riding it is on the screen, for the fire at it; and the ship, to answer the fire
+    aim(fn, ship = null) {
       aimed = typeof fn === 'function' ? fn : null;
+      rider = ship;
     },
     // how hard the view shakes, 0 … 1: a bolt let through to the shields
     shake: () => fire?.shake ?? 0,
@@ -199,6 +213,8 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
         const held = t <= HOLD_AT + 1; // (held, t is HOLD_AT give or take a rounding: scene.js)
         fire.update(s, { target: held ? targetOf(aimed?.()) : null, firing: held });
         say?.set(fire.state);
+        for (const e of fire.takeEvents()) rider?.react?.(e.how, e.dir);
+        rider?.evade?.(held && s >= 0 && fire.holding ? 1 : 0);
       }
       flyover?.update(t);
     },

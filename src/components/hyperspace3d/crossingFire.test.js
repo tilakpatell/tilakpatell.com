@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACK, FIRE, FOES, GUARD, boltAt, createGuard, firesIn, foePlace, foesOf, promptAt, shooterAt, shootersOf, shotsBy } from './crossingFire';
+import { BACK, FIRE, FOES, GUARD, TIES, boltAt, createGuard, firesIn, foeBank, foeKindOf, foePlace, foesOf, promptAt, shooterAt, shootersOf, shotsBy, strayAt, straysBy } from './crossingFire';
 import { SHIP_NEAR, TRAFFIC, placeOf } from './crossing';
 
 // a seeded random, so a crossing’s chance is the same each run
@@ -76,7 +76,7 @@ describe('the Gromflomites in the Rift', () => {
     }
     const seen = new Set(runs.map((f) => f.map((x) => `${x.at.toFixed(2)}${Math.sign(x.x)}`).join()));
     expect(seen.size).toBe(runs.length);
-    expect(foesOf('gate', seeded(1))).toEqual([]);
+    expect(foesOf('hyper', seeded(1))).toEqual([]);
   });
 
   it('come one after another across their time, apart, each with a shot or two along its pass', () => {
@@ -207,6 +207,106 @@ describe('a bolt turned back', () => {
         expect(back).not.toBeNull();
         expect(back.z).toBeLessThan(-2);
       }
+    }
+  });
+});
+
+describe('the TIEs through the Star Wars gates', () => {
+  it('come through both gates, in pairs, a leader and its wingman off its outer side and just behind', () => {
+    expect(foeKindOf('gate')).toBe('tie');
+    expect(foeKindOf('gatehome')).toBe('tie');
+    expect(foeKindOf('rift')).toBe('gromflomite');
+    for (let seed = 1; seed < 40; seed++) {
+      const ties = foesOf('gate', seeded(seed));
+      expect(ties.length % 2).toBe(0);
+      expect(ties.length / 2).toBeGreaterThanOrEqual(TIES.leaders[0]);
+      expect(ties.length / 2).toBeLessThanOrEqual(TIES.leaders[1]);
+      for (let i = 0; i < ties.length; i += 2) {
+        const [lead, wing] = [ties[i], ties[i + 1]];
+        expect(lead.kind).toBe('tie');
+        expect(wing.wing).toBe(true);
+        expect(wing.at - lead.at).toBeCloseTo(TIES.wing[2], 9);
+        expect(Math.abs(wing.x)).toBeGreaterThan(Math.abs(lead.x)); // (off its outer side)
+        expect(lead.at).toBeGreaterThanOrEqual(TIES.at[0]);
+        expect(wing.at).toBeLessThanOrEqual(TIES.at[1]);
+      }
+    }
+  });
+
+  it('keep clear of the ship, hang ahead while they fire, and peel off outward past the camera', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      for (const f of foesOf('gatehome', seeded(seed))) {
+        for (let u = 0; u <= 1; u += 0.05) {
+          const p = foePlace(f, u);
+          expect(Math.hypot(p.x - SHIP[0], p.y - SHIP[1])).toBeGreaterThan(1.1);
+        }
+        expect(foePlace(f, 0).z).toBeCloseTo(-TIES.far, 9);
+        expect(foePlace(f, 1).z).toBeGreaterThan(0);
+        expect(Math.abs(foePlace(f, 1).x)).toBeGreaterThan(Math.abs(f.x) + TIES.peel * 0.8); // (peeled off)
+        expect(Math.abs(foeBank(f, 0.95))).toBeGreaterThan(0.1); // (banking into the peel)
+      }
+    }
+  });
+
+  it('fire their twin cannons, two shots a breath apart from either wing, from where each hangs', () => {
+    const rand = seeded(11);
+    const ties = foesOf('gate', rand);
+    const shooters = shootersOf('gate', ties, rand);
+    expect(shooters[0].ship.kind).toBe('destroyer'); // (the Star Destroyer first, as ever)
+    const fromTies = shotsBy('gate', shooters, 12).filter((sh) => shooters[sh.by].foe);
+    expect(fromTies.length).toBeGreaterThanOrEqual(2 * ties.length);
+    const byShooter = new Map();
+    for (const sh of fromTies) byShooter.set(sh.id.split(':').slice(0, 2).join(':'), [...(byShooter.get(sh.id.split(':').slice(0, 2).join(':')) ?? []), sh]);
+    for (const list of byShooter.values()) {
+      const [a, b] = list;
+      expect(b.launch - a.launch).toBeCloseTo(TIES.twin, 6);
+      expect(Math.sign(a.from[0] - b.from[0])).not.toBe(0); // (either wing)
+      const tie = shooters[a.by].ship;
+      const u = (a.launch - a.round * shooters[a.by].every - tie.at) / tie.pass;
+      const p = foePlace(tie, u);
+      expect(p.z).toBeGreaterThanOrEqual(TIES.hold[0] - 1e-9);
+      expect(p.z).toBeLessThanOrEqual(TIES.hold[1] + 1e-9);
+    }
+    // every shot its own id, every shooter its own place in the list
+    const all = shotsBy('gate', shooters, 12);
+    expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
+    shooters.forEach((sh, i) => expect(sh.by).toBe(i));
+  });
+
+  it('come after the Star Destroyer has opened up, and find a TIE that fired a bolt turned back still ahead', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const rand = seeded(seed);
+      const shooters = shootersOf('gate', foesOf('gate', rand), rand);
+      const first = shotsBy('gate', shooters, 20)[0];
+      expect(shooters[first.by].foe).toBe(false);
+      for (const sh of shotsBy('gate', shooters, 12).filter((x) => shooters[x.by].foe)) {
+        const back = shooterAt(shooters[sh.by], sh.arrive + BACK);
+        expect(back).not.toBeNull();
+        expect(back.z).toBeLessThan(-2);
+      }
+    }
+  });
+});
+
+describe('the strays', () => {
+  it('go wide of the ship, on past it and the camera, and are no shot to parry', () => {
+    for (const look of ['gate', 'rift']) {
+      for (let seed = 1; seed < 20; seed++) {
+        const rand = seeded(seed);
+        const shooters = shootersOf(look, foesOf(look, rand), rand);
+        const strays = straysBy(look, shooters, 14);
+        const shots = shotsBy(look, shooters, 14);
+        for (const st of strays) {
+          expect(Math.hypot(...st.off)).toBeGreaterThan(0.8);
+          expect(shots.some((sh) => sh.id === st.id)).toBe(false);
+          expect(st.launch).toBeGreaterThanOrEqual(FIRE[look].from);
+          const past = strayAt(st, st.arrive + 0.6 * (st.arrive - st.launch), SHIP);
+          expect(past.at[2]).toBeGreaterThan(SHIP[2]); // (on past the ship, toward the camera and beyond)
+          expect(strayAt(st, st.launch + 2.01 * (st.arrive - st.launch), SHIP)).toBeNull();
+        }
+      }
+      const rand = seeded(3);
+      expect(straysBy(look, shootersOf(look, foesOf(look, rand), rand), 14).length).toBeGreaterThan(0);
     }
   });
 });
