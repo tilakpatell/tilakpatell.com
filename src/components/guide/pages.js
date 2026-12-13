@@ -24,7 +24,7 @@ const ARMS = [
   ['R / 1 2 3', 'Weapons: blaster, secondary, heavy ordnance (Shift+R back)'],
   ['G', 'Your crew’s power: Force Focus, Never tell me the odds, the portal gun or Magnets'],
   ['X', 'The big one, once your kills have charged it: a torpedo salvo, Chewie on the guns, the death ray or Say my name'],
-  ['4 / 5', 'A fight’s aids from the hold: a shield cell (+40 shields) / an ammo pack (the heavy rack full), made at a station’s works; on touch, a chip for each on the powers row in a fight (the universe map)'],
+  ['4 / 5', 'A fight’s aids from the hold: a shield cell (+40 shields) / an ammo pack (the heavy rack full), made at a station’s works; on touch, a chip for each on the powers row in a fight, Cell then Pack, as 4 and 5'],
 ];
 const fly = () => [
   ['W S', 'Throttle (or tap to set a speed it holds: flight settings)'],
@@ -187,6 +187,7 @@ export const PAGES = {
           [PAD_CAPS.seat, 'Cockpit or chase camera'],
           [PAD_CAPS.map, 'The galaxy map'],
           [PAD_CAPS.menu, 'The menu, open and shut'],
+          [`${PAD_CAPS.cell} / ${PAD_CAPS.pack}`, 'A shield cell / an ammo pack from the hold, in a fight (press the left or the right stick)'],
           ['Either stick', 'Takes a trip off the autopilot'],
         ],
       },

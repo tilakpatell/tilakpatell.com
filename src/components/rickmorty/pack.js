@@ -1,6 +1,10 @@
 // What Dimension C-137 fetches (models, textures, skies, sound): the install's list (scripts/packs.mjs, src/runtime/install.js); scripts/pack-check.mjs fails when its source names an asset this misses.
 export const PACK = {
   id: '/c-137',
+  // the install, in MB: every file below on disk, every level's cut together (an install takes its level's:
+  // 171 at low and mid, 194 at high and ultra, src/lib/packLevels.js). Not worlds.js's WORLD_MB['/c-137'],
+  // which is what a first visit fetches. scripts/pack-size.test.mjs holds the list to it, within a tenth.
+  mb: 265,
   pages: ['src/pages/RickMorty.jsx', 'src/pages/RmPlanet.jsx', 'src/pages/Citadel.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/components/rickmorty', 'src/pages/RickMorty.jsx', 'src/pages/Citadel.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
