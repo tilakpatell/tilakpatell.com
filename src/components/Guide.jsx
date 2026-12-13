@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { IconGuide } from './icons';
 import { guideMeta } from './guide/routes';
+import { covered } from '../lib/useDialog';
 
 // A guide to the site, and to whatever the page you're on lets you play. The
 // "?" button in the corner (or the ? key, or a page's own Controls button,
@@ -50,6 +51,9 @@ export default function Guide() {
       // says "press ?" lets it through, and ends itself as it does)
       const touring = document.documentElement.dataset.touring;
       if (typing(e.target) || (touring != null && touring !== 'release')) return;
+      // (a modal dialog or the phone menu up: ? opens nothing over it, and
+      // Escape is the dialog's, the topmost: lib/useDialog)
+      if (covered()) return;
       if (e.key === '?') {
         e.preventDefault();
         setOpen((o) => !o);

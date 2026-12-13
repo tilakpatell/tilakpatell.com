@@ -26,6 +26,7 @@ import { guard } from './three/frameGuard';
 import { prepareScene, warmDraw } from './three/gpuWork';
 import { precompile as compileFor, precompilePasses, quiet, releaseContext } from './three/renderer';
 import { canvasTexture, hot } from './three/canvasTexture';
+import { outlivers } from './three/outlivers';
 
 // (written in ./three/canvasTexture.js, free of this file's post chain, so a
 // node world may paint a canvas too; here for the scenes that import them from here)
@@ -243,6 +244,9 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const full = stageRatio({ soft, tier: level });
   renderer.setPixelRatio(full);
+  // what would keep the renderer and its page after it's gone: three's DFG
+  // lookup table, noted after a frame and let go of at the end (lib/three/outlivers)
+  const outliving = outlivers(renderer);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fov, 16 / 9, near, far);
@@ -364,6 +368,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (soft) renderer.render(scene, camera);
     else composer.render();
     drawn = true;
+    outliving.note(scene);
   };
   const render = (ms = 16) => {
     if (lost || disposed || warming) return;
@@ -399,6 +404,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     gradePass.dispose?.();
     dither?.dispose();
     renderer.dispose();
+    outliving.release();
     // the canvas is the game's own and goes with it: give the context back
     // (lib/three/renderer: once nothing is compiling, so the wait for it lands nowhere)
     releaseContext(renderer);
