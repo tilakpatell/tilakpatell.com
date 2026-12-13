@@ -260,4 +260,6 @@ In Node: `ordnance.test.js` (acquire, the cone narrower than the guns’, starti
 
 **Pacing** (`ships/pacing.js`, the 3× rule): the model’s combat a minute is its assumed kill rate times the pay (`PLAY`, `EARN`); it reads no weapon, homing or ordnance, so this slice moves none of its numbers, and its test is unchanged and green. A heavy round fired without a lock now flies straight, which asks a little more aim of the heavy line in play; the model’s kill rates were guesses to check against real play before this, and still are.
 
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Each pair was run on one dev server, its checkout switched between this branch and `main` at `a7259fb7`, each measured run after a warm one: 30.8, 29.5 and 25.7 here against 28.6, 28.6 and 27.5 on `main`, within the runs’ spread. The change a frame is one lock stepped (a dot product and an arc-cosine), with no allocation. The galaxy has no figure: its journey seldom reaches the system on a fresh server here (slice 4’s section above).
+
 The pictures: on the universe map, [acquiring](missile-acquiring.jpg), [locked](missile-locked.jpg) and [broken](missile-broken.jpg); in the galaxy, [acquiring](galaxy-missile-acquiring.jpg), [locked](galaxy-missile-locked.jpg) and [broken](galaxy-missile-broken.jpg).
