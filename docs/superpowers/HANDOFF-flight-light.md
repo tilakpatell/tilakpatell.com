@@ -20,11 +20,12 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 - **The clutter in the shadow pass.** An instanced pool draws every instance into the map, near the ship or not. If the pass is dear on a chip, give the pools a near copy for the shadow (the slots within the map’s square), or leave the trees out.
 - **The meter’s key** (0.62, `METER`) was set by eye in software GL; look at it on the owner’s screen over Hoth, Pluto and a generated ice or salt world.
 - **A sun that moves.** If a flight’s hour ever turns, the horizon is owed again as it moves (a leaf baked for one sun is wrong for another).
+- **The environment’s cap** (`GAIN.max`, 2): Mustafar’s dome is near black, so its sky light keeps most of the ambient and the dome adds a red tint. If a dark world reads too grey, raise the cap a little, not to the 8 that flooded Mustafar red.
 - **Bloom**, only if a planet gets something truly brighter than white: then the flight goes on the runtime’s chain (`look.js` says why it is off).
 
 ## Checks
 
-- `npx vitest run src/components/expanse/flight/` (the rules: `horizon.test.js`, `lightRules.test.js`; the ground’s answers with the light, `groundCore.test.js`).
+- `npx vitest run src/components/expanse/flight/` (the rules: `horizon.test.js`, `lightRules.test.js`; the leaves asked with the sun, `groundCore.test.js`; an answer with its shade whole, `ground.test.js`).
 - `cd proofs && lake build Proofs.FlightLight`: the meter never raises the exposure, holds lit ground at the key, keeps a dark world’s, and never brightens for brighter ground; the sky seen lies in [0, 1].
 - In a browser at `tp-quality` high, `/fly/hoth` and `/fly/mustafar`: `window.__FLIGHT__.light()` says whether the shadows are drawn, the sky baked, its gain, the casters and the exposure.
 
