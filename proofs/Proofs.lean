@@ -44,6 +44,7 @@ public import Proofs.Draw
 public import Proofs.Disposition
 public import Proofs.Encounters
 public import Proofs.SpaceLight
+public import Proofs.WornEnv
 public import Proofs.MipBias
 public import Proofs.Shadow
 public import Proofs.CrashSmoke
