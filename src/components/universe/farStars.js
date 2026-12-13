@@ -42,7 +42,8 @@
 // `at` is in the parent's space (the map's), and the points are added to it.
 //
 // The endless space's far layer rides in the same draw (expanse/scene):
-// - `slots` sectors' specks, `slotSize` each: setSlot(i, { centre, at, color, r, count })
+// - `slots` sectors' specks, `slotSize` each: setSlot(i, { centre, at, color, r, count }); setSpeck(i, j, on)
+//   puts the j-th speck of slot i out or back (a gone star: expanse.js), till the slot is set again
 //   uploads one sector's stars (at: Float32Array xyz from its centre, color: Uint8Array
 //   rgb, r: Float32Array radii) into its range alone, hidden; showSlots(list) and
 //   hideSlots(list) flip slots in one call, so a swap lands in one frame, and
@@ -516,6 +517,16 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
     A.aK.array.fill(0, o + m, o + slotSize);
     for (const a of [A.position, A.aColor, A.aR, A.aK]) range(a, o, slotSize);
   };
+  // (one speck of a slot on or off: a star gone, blown or torn up, expanse.js's; set again whole by setSlot)
+  const setSpeck = (i, j, on) => {
+    const s = slot[i];
+    if (!s || !(j >= 0 && j < s.count)) return;
+    const o = slotBase + i * slotSize + j;
+    const v = on ? 1 : 0;
+    if (A.aK.array[o] === v) return;
+    A.aK.array[o] = v;
+    range(A.aK, o, 1);
+  };
   const flip = (list, want) => {
     for (const i of list) {
       const s = slot[i];
@@ -668,6 +679,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
     slots: nSlots,
     slotSize,
     setSlot,
+    setSpeck,
     showSlots: (list) => flip(list, 1),
     hideSlots: (list) => flip(list, 0),
     fadeSlot(i, seconds) {

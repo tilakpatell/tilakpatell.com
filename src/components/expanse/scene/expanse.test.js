@@ -74,12 +74,12 @@ const fakePool = ({ things: lattice = () => null } = {}) => {
   };
 };
 
-const setup = (budget = { ...universeBudget({ detail: 'high' }), expanseMs: 1e9 }, made = {}) => {
+const setup = (budget = { ...universeBudget({ detail: 'high' }), expanseMs: 1e9 }, made = {}, disturb = null) => {
   const map = new THREE.Group();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 45000);
   const far = createFarStars(map, { places: [], skyFar: 24000, slots: 64, slotSize: 400, discs: 500 });
   const pool = fakePool(made);
-  const ex = createExpanse(map, { workers: pool, far, budget, drawNebula: null, stars: STARS });
+  const ex = createExpanse(map, { workers: pool, far, budget, drawNebula: null, stars: STARS, disturb });
   const frame = (x, y = 0, z = 0) => {
     camera.position.set(x, y, z);
     camera.updateMatrixWorld();
@@ -221,6 +221,28 @@ describe('the endless space round the camera', () => {
     const asked = pool.asked.filter((k) => k.startsWith('expanse:'));
     expect(asked.length).toBe(n);
     expect(new Set(asked).size).toBe(asked.length);
+  });
+
+  it('puts out the far speck of a star gone (blown, or torn up by the Maw), and lights it again when it is back', async () => {
+    const gone = new Set();
+    const disturb = { place: () => 0, star: (s) => (gone.has(s.id) ? { heat: 0, gone: true } : null) };
+    const { far, ex, frame, settle } = setup(undefined, {}, disturb);
+    await settle(0, 0, 0);
+    const spy = vi.spyOn(far, 'setSpeck');
+    for (let i = 0; i < 40; i++) frame(0, 0, 0);
+    expect(spy).not.toHaveBeenCalled(); // (none gone: every speck stays as its slot set it)
+    const sector = [...ex.sectors().values()].find((x) => x.systems.length > 0);
+    const j = 0;
+    gone.add(sector.systems[j].id);
+    for (let i = 0; i < 40; i++) frame(0, 0, 0);
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [slot, at, on] = spy.mock.calls[0];
+    expect([at, on]).toEqual([j, false]);
+    gone.clear();
+    for (let i = 0; i < 40; i++) frame(0, 0, 0);
+    expect(spy).toHaveBeenLastCalledWith(slot, j, true);
+    expect(spy).toHaveBeenCalledTimes(2);
+    ex.dispose();
   });
 
   it('lets go of everything on dispose', async () => {

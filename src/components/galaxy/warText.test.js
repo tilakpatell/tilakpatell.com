@@ -246,6 +246,11 @@ describe('the battle you’re in, in words (WarHud, BattleEnd)', () => {
   it('a stage line: which stage of how many, and your side’s part in it', () => {
     expect(stageLine(fight())).toBe('Stage 1 of 3 · Destroy: Shield generator ×2');
     expect(stageLine(fight({ team: 0, side: 'rebel' }))).toBe('Stage 1 of 3 · Defend: Shield generator ×2');
+    // (some of a name: its plural, a consonant and y to ies)
+    const some = (name) => fight({ stage: { index: 0, count: 3, open: true, opensIn: 0, need: 3 }, objectives: [0, 1, 2, 3].map((i) => ({ id: `o${i}`, name, type: 'group', hp: 10, hpMax: 10, down: false })) });
+    expect(stageLine(some('Escort battery'))).toBe('Stage 1 of 3 · Destroy: 3 of 4 Escort batteries');
+    expect(stageLine(some('Relay'))).toBe('Stage 1 of 3 · Destroy: 3 of 4 Relays');
+    expect(stageLine(some('Shield generator'))).toBe('Stage 1 of 3 · Destroy: 3 of 4 Shield generators');
     // (a stage with the game's own words: a Starfighter Assault's, named so)
     expect(battleLine({ kind: 'starfighter', battle: { ...fight().on, attacker: 'empire', defender: 'rebel', fighting: true } }, NOW, 'empire')).toBe('Starfighter Assault: attack · 2:05 left');
     expect(stageLine(fight({ stage: { index: 0, count: 5, open: true, opensIn: 0, need: 2, title: 'Destroy the corvettes' } }))).toBe('Stage 1 of 5 · Destroy the corvettes · 1 of 2 left');
