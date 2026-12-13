@@ -350,6 +350,7 @@ async function warCheck(page) {
   return { first, hurt, again, met };
 }
 
+// planet flight: begin
 // The planet flight: a predator, a patrol or a hostile streamed in round the
 // ship is somebody; the ship hovers low beside it (a close pass, a meeting),
 // the page reloads, and the same one, remembered, says or is told of its line
@@ -413,6 +414,7 @@ async function flightCheck(page, base) {
   await page.screenshot({ path: resolve(out, 'flight-pocket-again.png') });
   return { first, again, inPocket, pocketAgain, words };
 }
+// planet flight: end
 
 async function seedContext(context) {
   await context.addInitScript(() => {
@@ -476,6 +478,8 @@ try {
   const page = await context.newPage();
   attachDiagnostics(page, 'desktop');
   const url = `${base}?quality=low${webgl ? '&gpu=webgl' : ''}#/galaxy/${route}/surface`;
+  // planet flight: begin
+  // (the flight's half: /fly/<planet>, read through window.__FLIGHT_LIFE__)
   if (flightOnly) {
     try {
       result.flight = await flightCheck(page, base);
@@ -483,6 +487,10 @@ try {
       result.routeFailure = String(e.stack);
       record('flight scenario completed', false, e.message);
     }
+  }
+  // planet flight: end
+  if (flightOnly) {
+    // (the flight's half ran above)
   } else if (castOnly) {
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
