@@ -35,6 +35,8 @@
 // shield (0…100), boost (0…1), hit (seconds since the last hit, or null),
 // jump (0…1: into the tunnel), t, dt }
 
+import { luma } from '../../lib/colour';
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => {
   const k = clamp((x - a) / (b - a), 0, 1);
@@ -128,8 +130,6 @@ export function adapt(least, most, rate, want, was, dt) {
   const step = Math.max(0, rate * dt);
   return clamp(was + clamp(want - was, -step, step), least, most);
 }
-
-const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 export function exposureWant(seen, look = PLAIN) {
   const e = look.exposure ?? PLAIN.exposure;

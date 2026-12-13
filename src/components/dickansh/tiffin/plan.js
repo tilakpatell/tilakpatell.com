@@ -162,6 +162,18 @@ export const STATIONS = {
   plating: station('plating', [35.4, 36.4, 76.4, 79.6], [34.75, 78.0], -Math.PI / 2),
   coffee: station('coffee', [34.4, 36.8, 85.5, Z1 - WALL], [35.6, 84.6], Math.PI),
 };
+// what each station's view must show, the work, its bins and its tools, as a box in the view's
+// tan space from its eye (u across, v down: ./framing.js), measured on its view as laid out at
+// 16:9; the view is fitted to the part of the screen the HUD leaves free (./TiffinHud.jsx)
+const FRAMES = {
+  tawa: { u: [-0.82, 0.47], v: [-0.4, 0.23] },
+  stove: { u: [-0.81, 0.5], v: [-0.33, 0.25] },
+  fryer: { u: [-0.34, 0.58], v: [-0.39, 0.25] },
+  steamer: { u: [-0.25, 0.31], v: [-0.31, 0.17] },
+  plating: { u: [-0.84, 0.46], v: [-0.45, 0.26] },
+  coffee: { u: [-0.16, 0.53], v: [-0.26, 0.18] },
+};
+for (const [kind, frame] of Object.entries(FRAMES)) STATIONS[kind].frame = frame;
 TIFFIN.stations = STATIONS;
 export const STATION_NAMES = { tawa: 'the tawa', stove: 'the stove', fryer: 'the fryer', steamer: 'the idli steamer', plating: 'the plating table', coffee: 'the coffee counter' };
 

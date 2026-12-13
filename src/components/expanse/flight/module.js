@@ -35,6 +35,12 @@
 // and gives the page (and the checks) the world's `ship`, `stats()`,
 // `throttle(v)` (the touch buttons') and `landing` (the HUD's buttons and
 // the checks'); ?debug shows the ground's numbers.
+//
+// Its `prepare` waits for the first ground and draws the whole scene once
+// out of sight, so the first frame shown makes no shader (./firstGround.js).
+// `setStill(on)` is the page's while its menu is up and you are offline: one
+// more frame is drawn, then none is asked for and nothing flies until it
+// shuts (./still.js); a controller's Start and Back still reach the page.
 
 import * as THREE from 'three';
 import { houseOn } from '../../../lib/three/house';
@@ -68,6 +74,9 @@ import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { createFlownShip } from './flownShip';
 import { canonicalId } from '../../../lib/space/planetIds';
 import { SHIP_NAMES } from '../../universe/shared/foot';
+import { createStill } from './still';
+import { firstGround } from './firstGround';
+import { nextFrame, warmDraw } from '../../../lib/three/gpuWork';
 
 // (the ship's keys and the snapshot read into its axes: ./keys.js's, pure, handed out here as ever)
 export { KEYS, AXES, inputOf } from './keys';
@@ -329,6 +338,9 @@ export default {
     let contactId = null;
     let nearby = null;
     let checkIn = 0;
+    // held still under the page's menu, offline (./still.js): one frame owed, then none asked for
+    const still = createStill();
+    let padOn = false; // a controller in the last snapshot: its Start shuts the menu through the step
     const world = {
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
@@ -370,11 +382,34 @@ export default {
       occurrences: () => view.occurrences.markers(),
       resize(w, h) {
         view.resize(w, h);
+        // (a canvas resized is a canvas cleared: held still, it is drawn once more)
+        still.stale();
+      },
+      // the first frame with its ground and its shaders (the 3D side's design, lane E, 2026-12-13):
+      // the ground is asked for now, not by the first frame's step, and its first leaf waited for
+      // (./firstGround.js); then the whole scene is drawn once into one pixel, the clutter's empty
+      // pools and whatever is hidden too (lib/three/gpuWork's warmDraw), so the frame guard holds
+      // nothing of the first frames back
+      async prepare(onProgress, { alive = () => true } = {}) {
+        const on = () => !gone && alive();
+        onProgress?.(0, 'load');
+        await firstGround({ ask: () => ground.update(ship), leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
+        if (!on()) return;
+        onProgress?.(0.7, 'first draw');
+        await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
+        onProgress?.(1, 'first draw');
+      },
+      // the page's, while its menu is up and you are offline (./still.js's holdsStill)
+      setStill(on) {
+        if (still.set(on)) rt.invalidate?.();
       },
       step(dt, snap) {
         sync();
         const ui = snap?.tapped?.start ? 'pad-menu' : snap?.tapped?.back ? 'pad-map' : null;
         if (ui) tell(ui, {});
+        // (held still: nothing flies, walks or streams; the controller's two buttons above still reach the page)
+        padOn = Boolean(snap?.pad);
+        if (still.on) return;
         const modal = typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
         snap = gatePad(snap, Boolean(ui || padOverlay || modal));
         const available = !ui && !padOverlay && !modal && (typeof document === 'undefined' || (!document.hidden && document.hasFocus()));
@@ -478,6 +513,7 @@ export default {
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at, clock);
+        ground.setTime(clock, at);
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;
@@ -493,11 +529,15 @@ export default {
         }
       },
       draw(frame) {
+        // (held still and drawn already: the canvas keeps the frame it has)
+        if (!still.draws()) return;
         renderer = frame?.renderer ?? rt.gfx.renderer;
         shared.draw(rt.origin?.at ?? [0, 0, 0]);
         renderer.render(view.scene, view.camera);
+        still.drawn();
       },
-      wants: () => true,
+      // (every frame; held still, the one it owes and no more, but for a controller's sake: ./still.js)
+      wants: () => still.wants({ pad: padOn }),
       lowerQuality(level) {
         ground.setTier(tierAt(tier, level));
         light.level(level);

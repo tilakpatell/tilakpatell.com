@@ -4,7 +4,7 @@ import { AREAS, areaOf } from './areas';
 import { GOODS } from './goods';
 import { PRICE } from './prices';
 import { STATION_TYPES } from './stations';
-import { WANTED, keptWants, nearestWant, nearestWants, wantedOf, wantsKey, wantsNear } from './wanted';
+import { WANTED, bestKnown, keptWants, nearestWant, nearestWants, paysMore, wantedOf, wantsKey, wantsNear } from './wanted';
 
 describe('where a good is wanted', () => {
   it('says every area that wants it at PRICE.want, and every kind of station that needs it at PRICE.need', () => {
@@ -67,5 +67,61 @@ describe('where a good is wanted', () => {
     const a = wantsNear(from);
     expect(keptWants(from)).toBe(a);
     expect(wantsNear({ sector: [7.2, 0, -3.8] })).toBe(a);
+  });
+});
+
+describe('the nearest station you know that pays more', () => {
+  // (from the rules: a kind that needs iron, one that neither needs nor makes it, one that makes it; an area
+  // that wants it, one that neither wants it nor is its home)
+  const kind = (f) => Object.keys(STATION_TYPES).find((t) => f(STATION_TYPES[t]));
+  const area = (f) => Object.keys(AREAS).find((a) => f(AREAS[a]));
+  const needs = kind((t) => t.needs.includes('iron'));
+  const plain = kind((t) => !t.needs.includes('iron') && !t.makes.includes('iron'));
+  const makes = kind((t) => t.makes.includes('iron'));
+  const wants = area((a) => a.wants.includes('iron'));
+  const still = area((a) => !a.wants.includes('iron') && !a.specialties.includes('iron'));
+  const at = (stationId, type, areaId, sector, pocket = null) => ({ stationId, label: stationId, type, area: { id: areaId }, sector, pocket });
+  const from = { sector: [0, 0, 0], pocket: null };
+
+  it('pays more by the kind’s need times the area’s want, as prices.js does, and never more where it’s made or at home', () => {
+    expect(paysMore('iron', at('a', needs, still, [0, 0, 0]))).toBe(PRICE.need);
+    expect(paysMore('iron', at('a', plain, wants, [0, 0, 0]))).toBe(PRICE.want);
+    expect(paysMore('iron', at('a', needs, wants, [0, 0, 0]))).toBeCloseTo(PRICE.need * PRICE.want);
+    expect(paysMore('iron', at('a', plain, still, [0, 0, 0]))).toBe(1);
+    if (makes) expect(paysMore('iron', at('a', makes, still, [0, 0, 0]))).toBe(PRICE.make);
+    expect(paysMore('nothing', at('a', needs, wants, [0, 0, 0]))).toBe(1);
+    expect(paysMore('iron', null)).toBe(1);
+  });
+
+  it('picks the nearest that pays more, skipping one that pays no more, however near', () => {
+    const list = [at('near-plain', plain, still, [1, 0, 0]), at('far', needs, still, [6, 0, 2]), at('mid', plain, wants, [3, 0, -1])];
+    expect(bestKnown('iron', list, from)).toMatchObject({ station: { stationId: 'mid' }, mul: PRICE.want, d: 3 });
+    expect(bestKnown('iron', [list[0]], from)).toBe(null);
+    expect(bestKnown('iron', [], from)).toBe(null);
+  });
+
+  it('breaks a tie of distance by the better price, then by id, the same whichever order they’re known in', () => {
+    const better = at('z-both', needs, wants, [2, 0, 0]);
+    const worse = at('a-need', needs, still, [0, 0, 2]);
+    expect(bestKnown('iron', [worse, better], from).station.stationId).toBe('z-both');
+    expect(bestKnown('iron', [better, worse], from).station.stationId).toBe('z-both');
+    const one = at('b-need', needs, still, [2, 0, 0]);
+    const two = at('a-need', needs, still, [0, 0, -2]);
+    expect(bestKnown('iron', [one, two], from).station.stationId).toBe('a-need');
+    expect(bestKnown('iron', [two, one], from).station.stationId).toBe('a-need');
+  });
+
+  it('puts a station in another pocket, or any with no ship’s place, after every one in reach', () => {
+    const pocket = at('pocket', needs, wants, [0, 0, 0], 'curve');
+    const here = at('here', plain, wants, [9, 0, 9]);
+    expect(bestKnown('iron', [pocket, here], from).station.stationId).toBe('here');
+    expect(bestKnown('iron', [pocket], from)).toMatchObject({ station: { stationId: 'pocket' }, d: Infinity });
+    // (with no place of the ship's, all are as far: the better price, then the id)
+    expect(bestKnown('iron', [here, pocket], null).station.stationId).toBe('pocket');
+  });
+
+  it('counts a station known twice once', () => {
+    const s = at('dup', needs, still, [1, 0, 0]);
+    expect(bestKnown('iron', [s, { ...s, sector: [0, 0, 0] }], from)).toMatchObject({ d: 1 });
   });
 });

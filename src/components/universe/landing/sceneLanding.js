@@ -469,9 +469,9 @@ export function createSceneLanding(deps = {}) {
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
   };
 
-  // behind the cloud: the route to the planet flight's page, said once, with the spot and the
-  // way it was heading there in the body's own frame (so a body turned on its axis names the
-  // ground under the spot); or a fandom planet's world, gone into the page's own way (it won't:
+  // behind the cloud: the route to the planet flight's page, said once, with the spot, the
+  // way it was heading there and the way to its star in the body's own frame (so a body turned
+  // on its axis names the ground under the spot, and the ground's sun stands where it stood); or a fandom planet's world, gone into the page's own way (it won't:
   // the ship back over the air). The page has its DIVE.giveUp seconds from the hand-off itself,
   // so one that comes late (the tab hidden mid-dive, no frames meanwhile) still gives it them
   // all. A plunge has no hand-off: its end is its crash
@@ -491,7 +491,9 @@ export function createSceneLanding(deps = {}) {
     else bodyQ.identity();
     const dir = step.set(...d.spot.n).applyQuaternion(bodyQ).toArray();
     const track = step.set(...d.spot.f).applyQuaternion(bodyQ).toArray();
-    const route = link?.route(d.of, { dir, track }) ?? null;
+    const star = d.of?.system?.at;
+    const sun = Array.isArray(star) && d.at ? step.set(star[0] - d.at[0], star[1] - d.at[1], star[2] - d.at[2]).applyQuaternion(bodyQ).toArray() : null;
+    const route = link?.route(d.of, { dir, track, sun }) ?? null;
     if (!route) return cancel();
     to = route.to;
     emit({ type: 'land', what: 'hand', id: d.id, colour: link.cover(d.of) ?? null, ...route });

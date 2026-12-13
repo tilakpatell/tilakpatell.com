@@ -11,8 +11,12 @@ import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape } from '../townMenu';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { newTalk, talkNode, talkOn } from '../talk';
+import { style } from '../gauges';
+import { useGauges } from '../useGauges';
 import { useTravellers } from '../useTravellers';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
+import { ATHELAS, BELL, DRESS_COLLIDERS, LAMP_POSTS } from './courtLayout';
+import { CLUMPS, LAMPS, light, nearest, newErrands, nextHour, pick, saved as errandsSaved } from './errands';
 import { ARAGORN, BEREGOND, COURT_COLLIDERS, COURT_IN, CROWN_COLLIDERS, DENETHOR, GATES, HALL_COLLIDERS, HALL_DOOR, HALL_EXIT, HALL_IN, HALL_WALLS, OVERLOOK, PILE, ROAD_LEN, SLOTS, TOMATOES, onCourt, validAt } from './layout';
 import { CONVOS, FOUND, QUESTS, SEAL, SIDE, SPEAKERS, minasProgress, sideBest } from './story';
 import { BeaconsPanel } from './BeaconsPanel';
@@ -36,12 +40,13 @@ const DONE = 'tp-minastirith-done';
 const AT = 'tp-minastirith-at';
 const TOMATO = 'tp-minastirith-tomato';
 const SIDE_KEY = 'tp-minastirith-side';
+const ERRANDS = 'tp-minastirith-errands'; // the hour, the lamplighter's best round, the kingsfoil picked (./errands.js)
 const CHAIN_T = 15;
 const GATE_NAMES = ['the Great Gate', 'the second gate', 'the third gate', 'the fourth gate', 'the fifth gate', 'the sixth gate', 'the seventh gate'];
 const sounds = () => import('./sounds');
 const walkers = {
-  court: makeWalker({ radius: 400, colliders: COURT_COLLIDERS, blocked: (x, z) => !onCourt(x, z) }),
-  crown: makeWalker({ radius: 400, colliders: CROWN_COLLIDERS, blocked: (x, z) => !onCourt(x, z) }),
+  court: makeWalker({ radius: 400, colliders: [...COURT_COLLIDERS, ...DRESS_COLLIDERS], blocked: (x, z) => !onCourt(x, z) }),
+  crown: makeWalker({ radius: 400, colliders: [...CROWN_COLLIDERS, ...DRESS_COLLIDERS], blocked: (x, z) => !onCourt(x, z) }),
   hall: makeWalker({ radius: 60, colliders: HALL_COLLIDERS, walls: HALL_WALLS }),
 };
 const PROMPT = {
@@ -52,6 +57,9 @@ const PROMPT = {
   tomato: { name: 'The Steward’s supper', act: 'Look' },
   view: { name: 'The point of the prow', act: 'Look out' },
   aragorn: { name: 'The King', act: 'Go to him' },
+  lamp: { name: 'A lamp post of the Citadel', act: 'Light it' },
+  athelas: { name: 'Kingsfoil, growing wild', act: 'Pick it' },
+  bell: { name: 'The bell of the Citadel', act: 'Ring the hour' },
 };
 const ZONE_AIR = { ride: 'ride', court: 'court', hall: 'hall', beacon: 'beacon', walls: 'walls' };
 
@@ -135,6 +143,23 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
   progRef.current = prog;
   const [hud, setHud] = useState({ mode: sim.current.mode, near: null, moved: false, zone: sim.current.zone });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): Pippin on the ledge, the engine's range and the towers on it
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      const n = s.sneak;
+      if (n) {
+        style(g.you, 'left', `${(Math.min(n.s, PILE.s) / 26) * 100}%`);
+        style(g.you, 'bottom', `${n.climb * 70}%`);
+      }
+      const si = s.siege;
+      if (si) {
+        style(g.aim, 'left', `${((rangeOf(si.aim) - SIEGE.near) / (SIEGE.far - SIEGE.near)) * 100}%`);
+        for (const w of si.towers) if (w.state === 'on') style(g[`tower${w.i}`], 'left', `${((w.d - SIEGE.near) / (SIEGE.far - SIEGE.near)) * 100}%`);
+      }
+    },
+  );
   const [toast, setToast] = useState(null);
   const [list, setList] = useState(false);
   // the beacons' names, on the side: while it's open the walk waits (its own mode)
@@ -152,6 +177,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
     setBeacons(0);
   }, []);
   const say = useCallback((text, bad = false) => setToast({ text, bad, at: Date.now() }), []);
+  // the Citadel's errands once the tale is told: the hour, the lamplighter's round, the kingsfoil (./errands.js)
+  const errRef = useRef(null);
+  if (!errRef.current) errRef.current = newErrands(local.get(ERRANDS, null));
+  const keepErrands = useCallback((e) => {
+    errRef.current = e;
+    local.set(ERRANDS, errandsSaved(e));
+  }, []);
   const timers = useRef(new Set());
   const later = useCallback((fn, ms) => {
     const id = setTimeout(() => {
@@ -190,7 +222,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         if (dead || !canvas.current) return null;
         return createMinasWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -198,9 +230,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         }
         api.current = a;
         if (import.meta.env.DEV) window.__MINAS__ = { api: a, sim: sim.current, complete };
-        // (a beacon already lit stays lit)
+        // (a beacon already lit stays lit; the kingsfoil picked stays picked)
         if (progRef.current.done.includes('beacon')) a.fx('lit');
+        for (const id of errRef.current.athelas) a.court?.pick(id);
         fit();
+        // everything on the graphics chip before Minas Tirith is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: () => !dead });
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {
@@ -331,9 +367,27 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       else if (id === 'tomato') startTalk('tomato');
       else if (id === 'view') startTalk('view');
       else if (id === 'aragorn') startTalk('crown');
+      else if (id === 'bell') {
+        const e = nextHour(errRef.current);
+        keepErrands(e);
+        api.current?.court?.ring();
+        if (e.hour === 'day') for (let i = 0; i < LAMPS; i++) api.current?.court?.light(i, false);
+        say(e.hour === 'dusk' ? 'The bell rings for dusk. The lamplighter’s round: every lamp in the court and on the prow.' : e.hour === 'night' ? 'The bell rings for the night watch. The city sleeps below the walls.' : 'The bell rings for the morning, and the lamps are put out.');
+      } else if (id === 'lamp' && s.nearLamp >= 0) {
+        const r = light(errRef.current, s.nearLamp, performance.now() / 1000);
+        keepErrands(r.errands);
+        api.current?.court?.light(s.nearLamp, true);
+        say(r.done ? `Every lamp in the Citadel is lit, in ${Math.round(r.time)} s${r.errands.best === r.time ? ', your quickest round' : `; your quickest is ${Math.round(r.errands.best)} s`}.` : `${r.errands.lit.length} of ${LAMPS} lamps lit.`);
+      } else if (id === 'athelas' && s.nearClump >= 0) {
+        const c = ATHELAS[s.nearClump];
+        const e = pick(errRef.current, c.id);
+        keepErrands(e);
+        api.current?.court?.pick(c.id);
+        say(e.athelas.length >= CLUMPS ? 'All six clumps of kingsfoil: they will be wanted in the Houses of Healing.' : `Kingsfoil, ${e.athelas.length} of ${CLUMPS}. Crushed, it smells of summer.`);
+      }
       s.near = null;
     },
-    [startTalk, toCourt, toHall],
+    [startTalk, toCourt, toHall, keepErrands, say],
   );
 
   const talkOnward = useCallback(
@@ -637,7 +691,8 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       }
     }
 
-    // what's here
+    // what's here (and the hour the court keeps, once the tale is told)
+    s.hour = p.day ? errRef.current.hour : null;
     s.near = null;
     if (s.mode === 'walk' && s.zone === 'court') {
       const d = (o) => Math.hypot(s.h.x - o.x, s.h.z - o.z);
@@ -645,6 +700,15 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       else if (p.next === 'crown' && d(ARAGORN) < ARAGORN.r) s.near = 'aragorn';
       else if (d(HALL_DOOR) < HALL_DOOR.r) s.near = 'door';
       else if (d(OVERLOOK) < OVERLOOK.r) s.near = 'view';
+      // (and, the tale told, the bell, the lamps from dusk, and the kingsfoil)
+      else if (p.day) {
+        const e = errRef.current;
+        s.nearLamp = e.hour === 'day' ? -1 : nearest(LAMP_POSTS, s.h.x, s.h.z, { skip: (_, i) => e.lit.includes(i) });
+        s.nearClump = nearest(ATHELAS, s.h.x, s.h.z, { skip: (c) => e.athelas.includes(c.id) });
+        if (d(BELL) < BELL.r) s.near = 'bell';
+        else if (s.nearLamp >= 0) s.near = 'lamp';
+        else if (s.nearClump >= 0) s.near = 'athelas';
+      }
     } else if (s.mode === 'walk' && s.zone === 'hall') {
       const d = (o) => Math.hypot(s.h.x - o.x, s.h.z - o.z);
       if (p.next === 'steward' && d(DENETHOR) < DENETHOR.r) s.near = 'denethor';
@@ -666,6 +730,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
           next: p.next,
           done: p.done,
           day: p.day,
+          hour: s.hour,
           livery: p.livery,
           pippin: s.h,
           travellers: tv ? tv.list() : null,
@@ -696,11 +761,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
       s.snap = canvas.current?.toDataURL('image/jpeg', 0.86) ?? null;
     }
 
-    const key = [s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, r ? r.gate : '', r ? r.knocks : '', r ? Math.round(r.s / 6) : '', n ? Math.round(n.s * 2) : '', n ? Math.round(n.climb * 20) : '', n?.phase, n?.covered, n?.state, g ? Math.round(g.aim * 60) : '', g?.loaded, g?.felled, g ? g.towers.map((w) => `${w.state}${Math.round(w.d / 4)}`).join(',') : '', g ? g.dread > 0 : '', p.done.length].join('|');
+    const key = [s.zone, s.mode, s.near, s.moved, s.talking, s.talk?.at, r ? r.gate : '', r ? r.knocks : '', n ? n.s >= PILE.s : '', n?.phase, n?.covered, n?.state, g?.loaded, g?.felled, g ? g.towers.map((w) => w.state).join(',') : '', g ? g.dread > 0 : '', p.done.length].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, ride: r ? { gate: r.gate, knocks: r.knocks, s: r.s } : null, sneak: n ? { s: n.s, climb: n.climb, phase: n.phase, covered: n.covered, state: n.state } : null, siege: g ? { aim: g.aim, loaded: g.loaded, felled: g.felled, dread: g.dread > 0, towers: g.towers.filter((w) => w.state === 'on').map((w) => ({ i: w.i, d: w.d })) } : null });
+      setHud({ zone: s.zone, mode: s.mode, near: s.near, moved: s.moved, talking: s.talking, line: s.talk?.at ?? null, ride: r ? { gate: r.gate, knocks: r.knocks } : null, sneak: n ? { atPile: n.s >= PILE.s, phase: n.phase, covered: n.covered, state: n.state } : null, siege: g ? { loaded: g.loaded, felled: g.felled, dread: g.dread > 0, towers: g.towers.filter((w) => w.state === 'on').map((w) => w.i) } : null });
     }
+    // (the gauges, when one moves a step: ../gauges.js)
+    gauge(`${n ? `${Math.round(n.s * 2)}.${Math.round(n.climb * 20)}` : ''}|${g ? `${Math.round(g.aim * 60)}.${g.towers.map((w) => Math.round(w.d / 4)).join(',')}` : ''}`);
     if (++s.frame % 120 === 0 && s.mode === 'walk' && (s.zone === 'court' || s.zone === 'hall')) local.set(AT, { zone: s.zone, x: s.h.x, z: s.h.z, face: s.h.face });
   }, live, { canvas });
 
@@ -844,7 +911,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
             ))}
             <span className="minas-ledge-pile" style={{ left: `${(PILE.s / 26) * 100}%` }} />
             <span className="minas-ledge-guard" data-look={Sn.phase === 'look' || undefined} />
-            <span className="minas-ledge-you" style={{ left: `${(Math.min(Sn.s, PILE.s) / 26) * 100}%`, bottom: `${Sn.climb * 70}%` }} />
+            <span className="minas-ledge-you" data-g="you" />
           </div>
           {touch ? (
             <div className="shire-panel-row">
@@ -852,7 +919,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
                 Back
               </button>
               <button type="button" className="btn btn-primary btn-sm minas-big" {...hold('fwd', 1)}>
-                {Sn.s >= PILE.s ? 'Climb' : 'Creep'}
+                {Sn.atPile ? 'Climb' : 'Creep'}
               </button>
               <button type="button" className="btn btn-primary btn-sm minas-big" data-next={Sn.state === 'ready' || undefined} onPointerDown={(e) => (e.preventDefault(), doLight())}>
                 Light
@@ -867,10 +934,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         <div className="shire-panel minas-game" role="group" aria-label="The siege" data-dread={Si.dread || undefined}>
           <p className="shire-panel-title">{Si.dread ? 'A fell beast! The range shakes…' : Si.loaded ? 'Loose when the range is on a tower' : 'Winding the engine…'}</p>
           <div className="minas-range" aria-hidden="true">
-            {Si.towers.map((w) => (
-              <span key={w.i} className="minas-range-tower" style={{ left: `${((w.d - SIEGE.near) / (SIEGE.far - SIEGE.near)) * 100}%` }} />
+            {Si.towers.map((i) => (
+              <span key={i} className="minas-range-tower" data-g={`tower${i}`} />
             ))}
-            <span className="minas-range-aim" data-loaded={Si.loaded || undefined} style={{ left: `${((rangeOf(Si.aim) - SIEGE.near) / (SIEGE.far - SIEGE.near)) * 100}%` }} />
+            <span className="minas-range-aim" data-g="aim" data-loaded={Si.loaded || undefined} />
             <span className="minas-range-wall">Wall</span>
           </div>
           <p className="shire-panel-stats">
