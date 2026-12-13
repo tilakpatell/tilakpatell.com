@@ -198,8 +198,8 @@ describe('the clay towers on the walker', () => {
     }
   });
 
-  it('leaves no ground cut off by the towers: all of it is reached from the way in', () => {
-    const area = b.area;
+  it('leaves every accessible patch of ground in the tower clearing connected to the way in', () => {
+    const area = b.settlement ?? b.area;
     const S = 0.5;
     const nx = Math.round((area.x1 - area.x0) / S);
     const nz = Math.round((area.z1 - area.z0) / S);

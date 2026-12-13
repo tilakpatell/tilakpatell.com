@@ -70,6 +70,32 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(w.drawn).toEqual(['draw']);
   });
 
+  it('draws a room in place of its own scene, through a chain of the room’s own, kept for the next time', () => {
+    const w = (world.current = fakeWorld());
+    const s = createStage({}, { soft: false });
+    const room = { isScene: true, name: 'room' };
+    s.show(room);
+    expect(w.built[1].passes[0].scene).toBe(room);
+    s.render(16);
+    expect(w.built[1].render).toHaveBeenCalledOnce();
+    expect(w.built[0].render).not.toHaveBeenCalled();
+    expect(s.shown).toBe(room);
+    s.show(null);
+    s.render(16);
+    expect(w.built[0].render).toHaveBeenCalledOnce();
+    s.show(room);
+    expect(w.built).toHaveLength(2);
+    // (the bloom's rung builds both again; letting the stage go lets both go)
+    s.setLevel('bloom');
+    expect(w.built).toHaveLength(4);
+    expect(w.built[1].dispose).toHaveBeenCalledOnce();
+    s.render(16);
+    expect(w.built[3].render).toHaveBeenCalledOnce();
+    s.dispose();
+    expect(w.built[2].dispose).toHaveBeenCalledOnce();
+    expect(w.built[3].dispose).toHaveBeenCalledOnce();
+  });
+
   it('glows as UnrealBloomPass did: its strength three times over, the panel’s writes reaching the chain', () => {
     const w = (world.current = fakeWorld());
     const s = createStage({}, { soft: false, bloom: { strength: 0.25, radius: 0.4, threshold: 1 } });

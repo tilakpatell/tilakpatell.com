@@ -13,6 +13,13 @@ export default {
       fontSize: {
         xs: ['var(--fs-xs)', { lineHeight: '1.125rem' }],
       },
+      // a card's padding, three steps: a card (24px), a row of links (20px) and
+      // a feature tile (32px), the owner's third (the UX audit, question 7)
+      padding: {
+        card: '1.5rem',
+        'card-row': '1.25rem',
+        'card-feature': '2rem',
+      },
       borderRadius: {
         card: 'var(--r-card)',
         panel: 'var(--r-panel)',
