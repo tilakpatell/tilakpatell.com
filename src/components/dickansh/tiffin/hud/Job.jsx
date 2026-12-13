@@ -5,9 +5,10 @@ import Thumb from './Thumb';
 
 // The day on the job, kept in view as a counter-service cooking game keeps
 // it, in the Tiffin Room's painted style (../tiffin.css): its name on a
-// sign at the top left over the day's card (its guests as dots, the
-// points, the apron to hang up); the tips jar filling in the corner; and
-// the guest at the window's order in a bubble. The tickets are
+// sign at the top of the middle as a day opens; the day's card at the top
+// left (its guests as dots, the points, the apron to hang up); the tips jar
+// filling in the corner; and the guest at the window's order in a bubble
+// (../TiffinHud.jsx places each in its region). The tickets are
 // ./Tickets.jsx's; the stations are signs over them in 3D
 // (../stationsigns.js), walked to.
 

@@ -8,6 +8,7 @@
 //   QUALITY=low|mid|high …   (the device tier; high by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name, after the planet: day, night)
+//   FREEZE=<ms> …             (the page's clock pinned there: the flight's events go by the wall clock, so every run meets the same weather)
 //   WIDTH=390 HEIGHT=844 …    (a narrow desktop window)
 //
 // <planet>@lat,lon comes down at that spot (degrees), as a dive from orbit
@@ -52,6 +53,12 @@ for (const arg of argv) {
     set('tp-tour', 'skipped');
     set('tp-worlds', JSON.stringify('load'));
   }, quality);
+  if (process.env.FREEZE) {
+    await ctx.addInitScript((t0) => {
+      const p0 = window.performance.now();
+      Date.now = () => t0 + (window.performance.now() - p0);
+    }, Number(process.env.FREEZE));
+  }
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
