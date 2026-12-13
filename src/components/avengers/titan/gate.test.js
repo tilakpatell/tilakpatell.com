@@ -4,7 +4,7 @@ import { linkOf } from '../world/links';
 
 describe('the snap’s gate', () => {
   it('is locked with no stones: six left, the workshop next', () => {
-    expect(snapGate([])).toEqual({ ready: false, left: 6, label: '6 stones left', next: { id: 'stark', name: 'Tony Stark’s workshop', to: '/avengers/workshop' } });
+    expect(snapGate([])).toEqual({ ready: false, left: 6, label: '6 stones left', next: { id: 'stark', name: 'Tony Stark’s workshop', to: '/avengers/compound/workshop' } });
     expect(snapGate([]).next.to).toBe(linkOf('stark'));
   });
   it('counts a half of the Soul Stone as no stone, and sends you to the other half', () => {

@@ -76,6 +76,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
   // the others, as the universe's figures: id → { key, s (stood, once loaded), to, x, z, y, face, speed }
   const people = createPeople();
   people.group.visible = false;
+  people.group.userData.friend = true;
   scene.add(people.group);
   const others = new Map();
   let rows = [];
@@ -159,11 +160,8 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       letGo();
       stickAt.x = stickAt.y = 0;
       if (me) me.holder.visible = false;
-      // (off foot, the others go too: the room's left by then, ./useWalkOnline.js)
-      for (const id of [...others.keys()]) drop(id);
-      rows = [];
-      plainly();
-      people.group.visible = false;
+      // (the others stay, stepped by keep(): sat at a table or at a station in the Tiffin House
+      // you still see them, and they you; off foot altogether, ./useWalkOnline.js clears them)
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', letGo);
@@ -240,7 +238,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
               .then(({ fig, spec }) => {
                 if (them.gone || gone) return fig.dispose?.();
                 them.s = stand(fig, spec);
-                them.s.holder.visible = on;
+                them.s.holder.userData.friend = true; // (kept drawn at a station: ./herostage.js)
                 them.tag = nameTag(them.to.name, spec.tall ?? 1.8);
                 them.s.holder.add(them.tag.group);
                 scene.add(them.s.holder);
@@ -256,7 +254,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       plainly();
     },
     update(dt, t = 0) {
-      if (!on) return;
+      if (!on) return api.keep(dt, t);
       jump.hold(held.jump === 1 || touchJump);
       const input = {
         move: Math.max(-1, Math.min(1, held.up - held.down + stickAt.y)),
@@ -298,6 +296,11 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       camera.position.fromArray(cam.prev.pos);
       camera.up.set(0, 1, 0);
       camera.lookAt(cam.prev.look[0], cam.prev.look[1], cam.prev.look[2]);
+      api.keep(dt, t);
+    },
+    // the others alone, stepped: each frame on foot, and while you're stood still at a table or a
+    // station (./herostage.js steps it then)
+    keep(dt, t = 0) {
       // the others: eased to where the room says they are, moved at the pace they came at
       const k = share(9, dt);
       for (const o of others.values()) {

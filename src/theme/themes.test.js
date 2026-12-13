@@ -28,7 +28,7 @@ describe('routeTheme', () => {
   });
 
   it('keeps Avengers HQ’s colours under every building’s address', () => {
-    for (const p of ['/avengers', '/avengers/gate', '/avengers/hangar', '/avengers/nowhere']) expect(routeTheme(p), p).toBe('stark');
+    for (const p of ['/avengers', '/avengers/compound', '/avengers/compound/gate', '/avengers/compound/hangar', '/avengers/nowhere']) expect(routeTheme(p), p).toBe('stark');
     expect(routeTheme('/avengersx')).toBeUndefined();
   });
 });
