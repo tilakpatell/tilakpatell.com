@@ -150,8 +150,8 @@ import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
-import { DEAL, cacheYield, dealAt } from './market/events';
-import { minutesLeft, shortNews, stationSystems } from './market/shortage';
+import { DEAL, EVENT_SHOCKS, cacheYield, dealAt, eventShock } from './market/events';
+import { minutesLeft, nearStation, shortNews, stationSystems } from './market/shortage';
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
@@ -785,9 +785,22 @@ export async function create(canvas, ctx) {
   // a far fight's shortage at the nearest system's station, said once a fight on the note line (market/shortage.js)
   let shortT = 0;
   let shortSaid = null;
+  // and an event's shock at it (market/events.js's eventShock), said once the event's own line has gone
+  let shockSaid = null;
+  const shockHere = (id) => {
+    if (!Object.hasOwn(EVENT_SHOCKS, id) || !props.market || !state.ship) return;
+    const st = nearStation(expanse.nearestSystem([state.ship.x, state.ship.y, state.ship.z]));
+    const s = st && eventShock({ market: props.market, id, stationId: st.id, t: Date.now() });
+    if (s) shockSaid = { ...s, label: st.label };
+  };
   const shortTick = (dt) => {
     if ((shortT += dt) < 2 || !props.market || !flying() || onFoot() || !state.ship) return;
     shortT = 0;
+    if (shockSaid && !(state.note?.until > wall())) {
+      if (shockSaid.until > Date.now()) state.note = { text: MARKET.shockNews(shockSaid.what, shockSaid.label, shockSaid.mul, minutesLeft(shockSaid.until, Date.now())), until: wall() + 4 };
+      shockSaid = null;
+      return;
+    }
     const n = shortNews(expanse.nearestSystem([state.ship.x, state.ship.y, state.ship.z]), Date.now());
     if (!n || n.key === shortSaid) return;
     shortSaid = n.key;
@@ -2182,6 +2195,7 @@ export async function create(canvas, ctx) {
     }
     first.heard(e);
     if (e.type === 'kill') feel.hitstop(HITSTOP.kill); // (yours: a hunter, a pilot, a ship of the traffic)
+    if (e.type === 'event') shockHere(e.id); // (a battle, an escort lost, a storm front, meteors: the nearest station's prices)
     props.onEvent?.(e);
   };
 

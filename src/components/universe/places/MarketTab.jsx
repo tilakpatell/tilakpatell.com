@@ -200,7 +200,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   };
   // (where your own selling has a good's price here down a twentieth or more: by how much, and when it's back, prices.js)
   const downs = Object.fromEntries(rows.map((r) => [r.id, yoursDown(market.yours(station.stationId, r.id, args.t))]).filter(([, d]) => d && d.down >= 0.05));
-  // (a war good short here while this station's system fights, market/shortage.js: its row says by how much and how long)
+  // (a good short here, the far fight's shortage or an event's shock, trade.js's shortAt: its row says by how much and how long)
   const shorts = Object.fromEntries(rows.map((r) => [r.id, shortAt(market, station, r.id, args.t)]).filter(([, v]) => v));
   // (a held good this station already pays more for, by its kind or its area: no word of elsewhere on its row)
   const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);

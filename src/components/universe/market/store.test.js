@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { EMPTY_FOR, KNOWN_KEEP, MARKET_KEY, SHIPS_KEY, createMarket } from './store';
+import { EMPTY_FOR, KNOWN_KEEP, MARKET_KEY, SHIPS_KEY, SHOCKS_KEEP, createMarket } from './store';
 
 const memory = (init = {}) => {
   const m = new Map(Object.entries(init).map(([k, v]) => [k, JSON.stringify(v)]));
@@ -48,6 +48,53 @@ describe('the market’s saves', () => {
     m.shock('s1', 'medicine', 2, 5000);
     expect(m.shockOf('s1', 'medicine', 4999)).toBe(2);
     expect(m.shockOf('s1', 'medicine', 5000)).toBe(1);
+  });
+
+  it('keeps a shock across a reload till it ends, and lets go of it once it has', () => {
+    const local = memory();
+    const a = open(local, 1000);
+    a.shock('s1', 'cells', 1.4, 61000);
+    a.shock('s2', 'iron', 1.3, 1500);
+    const b = open(local, 2000);
+    expect(b.shockOf('s1', 'cells', 2000)).toBe(1.4);
+    expect(b.shockOf('s2', 'iron', 2000)).toBe(1);
+    expect(JSON.parse(local.m.get(MARKET_KEY)).data.shocks).toEqual([['s1|cells', 1.4, 61000], ['s2|iron', 1.3, 1500]]);
+    b.changed();
+    expect(JSON.parse(local.m.get(MARKET_KEY)).data.shocks).toEqual([['s1|cells', 1.4, 61000]]);
+    const c = open(local, 70000);
+    expect(c.shockOf('s1', 'cells', 70000)).toBe(1);
+    c.changed();
+    expect(JSON.parse(local.m.get(MARKET_KEY)).data.shocks).toBeUndefined();
+  });
+
+  it('loads a save from before shocks were kept, and one with a broken shock', () => {
+    const old = memory({ [MARKET_KEY]: { yours: {}, emptied: {}, salvaged: [], pod: null, known: {}, jobs: [] } });
+    expect(open(old).shockOf('s1', 'cells', 1000)).toBe(1);
+    const odd = memory({ [MARKET_KEY]: { shocks: [['s1|cells', 'x', 5000], 'junk', ['s2|iron', 1.2, 9000], ['s3|ice', -1, 9000]] } });
+    const m = open(odd);
+    expect(m.shockOf('s1', 'cells', 1000)).toBe(1);
+    expect(m.shockOf('s2', 'iron', 1000)).toBe(1.2);
+    expect(m.shockOf('s3', 'ice', 1000)).toBe(1);
+  });
+
+  it('extends a shock still on with a fresh one, the larger and the later, never stacking', () => {
+    const m = open(memory(), 1000);
+    m.shock('s1', 'cells', 1.4, 5000);
+    m.shock('s1', 'cells', 1.3, 9000);
+    expect(m.shockOf('s1', 'cells', 4000)).toBe(1.4);
+    expect(m.shockOf('s1', 'cells', 8000)).toBe(1.4);
+    expect(m.shockOf('s1', 'cells', 9000)).toBe(1);
+  });
+
+  it('keeps no more than SHOCKS_KEEP shocks, the soonest to end let go first', () => {
+    const local = memory();
+    const m = open(local, 1000);
+    for (let i = 0; i < SHOCKS_KEEP + 8; i++) m.shock(`s${i}`, 'cells', 1.3, 10000 + i);
+    m.changed();
+    const kept = JSON.parse(local.m.get(MARKET_KEY)).data.shocks;
+    expect(kept.length).toBe(SHOCKS_KEEP);
+    expect(m.shockOf('s0', 'cells', 2000)).toBe(1);
+    expect(m.shockOf(`s${SHOCKS_KEEP + 7}`, 'cells', 2000)).toBe(1.3);
   });
 
   it('keeps the stations docked at, newest first, the oldest dropped past the most', () => {
@@ -131,5 +178,13 @@ describe('the cargo pod', () => {
     expect(open(local).pod()).toMatchObject({ crew: 'rv', at: [1, 2, 3], lots: [{ good: 'iron', n: 4 }] });
     open(local).setPod({ crew: 'rv', at: [1, 2, 3], lots: [] });
     expect(open(local).pod()).toBe(null);
+  });
+
+  it('says the shock on now and its end, or none', () => {
+    const m = createMarket({ now: () => 1000 });
+    m.shock('s1', 'cells', 1.3, 61000);
+    expect(m.shockAt('s1', 'cells', 1000)).toEqual({ mul: 1.3, until: 61000 });
+    expect(m.shockAt('s1', 'cells', 61000)).toBeNull();
+    expect(m.shockAt('s1', 'iron', 1000)).toBeNull();
   });
 });

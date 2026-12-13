@@ -429,6 +429,9 @@ export const SIGNS = {
 // (a sum in the money of the ship you fly: lib/money.js)
 const credits = (n) => priced(n);
 const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
+// (an event's shock, MARKET.shockNews: the goods it's short of, and why)
+const SHOCK_GOODS = { war: 'war goods', trade: 'trade goods', electronics: 'electronics', raw: 'ore and ice' };
+const SHOCK_WHY = { war: 'after the battle', trade: 'with the convoy lost', electronics: 'with the storm front through', raw: 'with the meteors about' };
 export const MARKET = {
   title: 'Market',
   opening: 'The market’s opening…',
@@ -459,6 +462,8 @@ export const MARKET = {
   wanted: 'Wanted here',
   // (a far fight's shortage on a war good here, market/shortage.js: by how much and how long it has left)
   shortHere: (mul, min) => `Short here · ×${mul} · ${min} min`,
+  // (an event's shock at the nearest station, market/events.js's EVENT_SHOCKS: its goods by their words' key)
+  shockNews: (what, label, mul, min) => `${label ?? 'A station near'} is short of ${SHOCK_GOODS[what] ?? 'goods'} ${SHOCK_WHY[what] ?? 'after that'}: paid ×${mul} for ${min} min`,
   shortNews: (label, mul, min) => `${label ?? 'A station near'} is short of war goods while its fight burns: paid ×${mul} for ${min} min`,
   order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
   orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,

@@ -21,7 +21,8 @@
 // stationSystems(expanse) → (stationId) → a generated station's system while its sector's loaded, else
 //   null (expanse: the scene's, its loaded() ids and sectors(); the map of them made again only when the
 //   loaded sectors change): what the scene hands market.setSystems
-// SHORT_NEAR (how near the system must be for its shortage to be news)
+// SHORT_NEAR (how near the system must be for its shortage to be news, or an event to shock its station)
+// nearStation(near) → { id, label } | null: the nearest system's station, within SHORT_NEAR (near: as below)
 // shortNews(near, t) → { key, label, mul, until } | null: the nearest system's station short now, said
 //   once a fight (key: the station and the fight's end); near: expanse.nearestSystem's { system, sector,
 //   dist }; its stations worked out once a sector
@@ -77,11 +78,14 @@ export function stationSystems(expanse) {
 
 export const SHORT_NEAR = 60000;
 const stationsIn = new WeakMap();
-export function shortNews(near, t) {
+export function nearStation(near) {
   if (!near?.system || !near.sector || !(near.dist <= SHORT_NEAR)) return null;
-  const s = shortOf(near.system, t);
-  if (!s) return null;
   if (!stationsIn.has(near.sector)) stationsIn.set(near.sector, stationsOf(near.sector) ?? []);
   const st = stationsIn.get(near.sector).find((x) => x.system === near.system.id);
-  return st ? { key: `${st.id}|${s.until}`, label: st.name, mul: s.mul, until: s.until } : null;
+  return st ? { id: st.id, label: st.name } : null;
+}
+export function shortNews(near, t) {
+  const s = near?.system ? shortOf(near.system, t) : null;
+  const st = s ? nearStation(near) : null;
+  return st ? { key: `${st.id}|${s.until}`, label: st.label, mul: s.mul, until: s.until } : null;
 }
