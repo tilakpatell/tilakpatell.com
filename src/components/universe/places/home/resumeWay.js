@@ -6,16 +6,18 @@
 // that answers; walk it to its end and the trail goes out and the thing is
 // done. Each seal turns over what it was left on, a deck up, until it is
 // taken; its socket on the vault’s floor is dark until then, and lit after,
-// and with all four in, the vault’s ring of sockets glows. The press is a
+// and with all four in, the vault’s ring of sockets glows and its door, locked
+// till then, opens. The press is a
 // sheet’s (home/resumeSheets.jsx), not this.
 //
-//   createWay({ plan, things, inRoom, keep, doing }) → { offers(spot), use(spot, me), update(dt, me, t) }
-//     offers: a seal’s spot only while it is there to take; use: what E did (HomeDo.jsx’s shape)
+//   createWay({ plan, things, inRoom, keep, doing }) → { offers(spot), use(spot, me), update(dt, me, t), flags(), whole() }
+//     offers: a seal’s spot only while it is there to take; use: what E did (HomeDo.jsx’s shape); flags: the
+//     vault’s flag (resume.js’s VAULT_FLAG) once all four seals are in, which opens its door; whole: whether they are
 
 import * as THREE from 'three';
 import { buildLayout } from '../../../../lib/rooms/layout';
 import { createNav, route } from '../../../../lib/rooms/nav';
-import { ARCHIVE, ASKS, SEALED, sealsOf, trailOf } from './resume';
+import { ARCHIVE, ASKS, SEALED, VAULT_FLAG, sealsOf, trailOf } from './resume';
 
 const GOLD = new THREE.Color(1.0, 0.78, 0.38);
 const MARKS = 72; // the most marks a room of the trail shows
@@ -96,7 +98,11 @@ export function createWay({ plan, things, inRoom, keep, doing }) {
   let asked = 0;
   let goal = null; // the spot the trail leads to
 
+  const NONE = new Set();
+  const OPEN = new Set([VAULT_FLAG]);
   return {
+    flags: () => (whole() ? OPEN : NONE),
+    whole,
     offers(spot) {
       const s = shown.find((x) => x.seal.id === spot.use);
       return s ? !seen(s.seal.id) : true;

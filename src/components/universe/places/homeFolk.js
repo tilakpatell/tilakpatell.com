@@ -19,7 +19,7 @@
 //
 //   createHomeFolk({ id, tier, plan, things, load, shows, station? }) → {
 //     root, ready, count, update(dt, me), near(me), bodies(), solids(), dispose() } | null (nobody there)
-//     me: who walks, { x, z, yaw, room } (dockScene.js’s), or null
+//     me: who walks, { x, y, z, yaw, room } (dockScene.js’s), or null
 //     near(me) → who you are at and facing, as a spot for E (homePlan.js’s shape, kind 'talk'):
 //       { kind: 'talk', id, name, room, x, z, px, pz, say() → { name, line } } or null; say() gives their
 //       next line and has them talk
@@ -125,10 +125,10 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     root.add(o);
     return o;
   };
-  // where a figure’s root goes for someone at (x, z) facing yaw: its feet on the floor, at its height
-  const matrixOf = (t, x, z, yaw, out = m4) => {
+  // where a figure’s root goes for someone at (x, z) facing yaw: its feet on the floor (y, its deck’s), at its height
+  const matrixOf = (t, x, z, yaw, out = m4, y = 0) => {
     q.setFromAxisAngle(UP, yaw);
-    out.compose(v.set(x, 0, z), q, s3.setScalar(t.k));
+    out.compose(v.set(x, y, z), q, s3.setScalar(t.k));
     return out.multiply(lift.makeTranslation(0, -t.ground, 0));
   };
 
@@ -180,8 +180,8 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
           const place = (x, z, yaw) => {
             if (parts.k) {
               q.setFromAxisAngle(UP, yaw);
-              mesh.setMatrixAt(i, m4.compose(v.set(x, 0, z), q, s3.setScalar(parts.k)));
-            } else mesh.setMatrixAt(i, matrixOf(t, x, z, yaw));
+              mesh.setMatrixAt(i, m4.compose(v.set(x, st.p.y ?? 0, z), q, s3.setScalar(parts.k)));
+            } else mesh.setMatrixAt(i, matrixOf(t, x, z, yaw, m4, st.p.y ?? 0));
             mesh.instanceMatrix.needsUpdate = true;
           };
           (st.slots ??= []).push({ mesh, i, place });
@@ -205,7 +205,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       mesh.frustumCulled = false;
       list.forEach((st, i) => {
         st.blob = (x, z) => {
-          mesh.setMatrixAt(i, m4.compose(v.set(x, 0.02, z), q.identity(), s3.setScalar(st.p.spec.tall * 0.62)));
+          mesh.setMatrixAt(i, m4.compose(v.set(x, (st.p.y ?? 0) + 0.02, z), q.identity(), s3.setScalar(st.p.spec.tall * 0.62)));
           mesh.instanceMatrix.needsUpdate = true;
         };
         st.blob(st.p.x, st.p.z);
@@ -243,7 +243,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     }
     root.add(holder);
     (rooms.get(p.room) ?? rooms.set(p.room, []).get(p.room)).push(holder);
-    holder.position.set(p.x, 0, p.z);
+    holder.position.set(p.x, p.y ?? 0, p.z);
     holder.rotation.y = st.yaw;
     if (!still) st.alive = true;
   }
@@ -295,7 +295,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       budget.frame();
       camera.position.x = me.x;
       camera.position.z = me.z;
-      eye.set(me.x, EYES, me.z);
+      eye.set(me.x, (me.y ?? 0) + EYES, me.z);
       for (const st of state.values()) {
         const { p, rig } = st;
         if (!rig) continue;
@@ -326,7 +326,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
           if (speed <= 0.08) st.walk.yaw = st.yaw;
           st.blob?.(p.x, p.z);
         } else if (!p.seat) st.yaw = easeYaw(st.yaw, g.turn ? Math.atan2(me.x - p.x, me.z - p.z) : p.yaw, dt * (g.turn ? 4 : 2));
-        rig.holder.position.set(p.x, 0, p.z);
+        rig.holder.position.set(p.x, p.y ?? 0, p.z);
         rig.holder.rotation.y = st.yaw;
         here.x = p.x;
         here.z = p.z;
@@ -378,7 +378,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       };
     },
     bodies: () => [...state.values()].filter((st) => st.walk && st.alive).map((st) => ({ x: st.p.x, z: st.p.z, r: BODY_R })),
-    solids: () => [...state.values()].filter((st) => !st.walk).map((st) => ({ room: st.p.room, circle: { x: st.p.x, z: st.p.z, r: BODY_R, y0: 0, y1: st.p.spec.tall } })),
+    solids: () => [...state.values()].filter((st) => !st.walk).map((st) => ({ room: st.p.room, circle: { x: st.p.x, z: st.p.z, r: BODY_R, y0: st.p.y ?? 0, y1: (st.p.y ?? 0) + st.p.spec.tall } })),
     debug: () => ({ live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive })) }),
     dispose() {
       gone = true;
