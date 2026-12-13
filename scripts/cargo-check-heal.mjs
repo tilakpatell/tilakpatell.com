@@ -9,9 +9,10 @@
 import { join } from 'node:path';
 
 export function createHealStep({ open, debug, until, pass, fail, numbers, OUT }) {
+  const OFF = 18; // (off the rock's drawn skin, nose on: the rock square in the picture, inside E's reach)
   return async function chipsHeal() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
-    // (the nearest big lone rock with ore left, the ship 4 off its drawn skin, nose on: the picture's pose)
+    // (the nearest big lone rock with ore left, the ship OFF its drawn skin, nose on: the picture's pose)
     const rock = await debug(page, async () => {
       const d = window.__universeDebug;
       const { KINDS, THING_KINDS, thingRow } = await import('/src/components/expanse/shared/gen.js');
@@ -30,7 +31,7 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
           if (!best || dd < best.dd) best = { id, at, skin: th.size[i] * KINDS.rock.body, dd };
         }
       }
-      if (best) d.teleport(best.at[0], best.at[1], best.at[2] + best.skin + 4, 0, 0);
+      if (best) d.teleport(best.at[0], best.at[1], best.at[2] + best.skin + OFF, 0, 0);
       return best;
     });
     if (!rock) {
@@ -39,6 +40,38 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
       return;
     }
     const prompt = () => debug(page, () => (document.querySelector('.universe-prompt')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+    // (what draws the rock in this frame: each mesh whose bounds hold the rock's middle, whether it and its parents
+    // are shown, whether the camera's frustum takes its bounds, its material's opacity, and where the rock is on
+    // the screen: a rock drawn but not seen beside the ship is worth knowing about in itself)
+    const drawn = () => debug(page, (r) => {
+      const d = window.__universeDebug;
+      const T = d.THREE;
+      const c = new T.Vector3(...r.at);
+      const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(d.camera.projectionMatrix, d.camera.matrixWorldInverse));
+      const root = d.scene.getObjectByName('cargo-chips').parent;
+      const w = root.localToWorld(c.clone());
+      const out = [];
+      d.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        let hit = -1;
+        const n = o.isInstancedMesh ? o.count : 1;
+        const m4 = new T.Matrix4();
+        for (let i = 0; i < n && hit < 0; i++) {
+          const s = o.geometry.boundingSphere.clone();
+          if (o.isInstancedMesh) o.getMatrixAt(i, m4), s.applyMatrix4(m4);
+          s.applyMatrix4(o.matrixWorld);
+          if (s.containsPoint(w) && s.radius > r.skin * 0.5 && s.radius < r.skin * 4) hit = i;
+        }
+        if (hit < 0) return;
+        let shown = true;
+        for (let p = o; p; p = p.parent) shown &&= p.visible;
+        const mats = [o.material].flat();
+        out.push({ name: o.name || o.parent?.name || o.type, instance: o.isInstancedMesh ? hit : null, shown, frustum: o.frustumCulled ? frustum.intersectsSphere((o.boundingSphere ?? o.geometry.boundingSphere).clone().applyMatrix4(o.matrixWorld)) : 'not culled', opacity: mats.map((m) => +m.opacity.toFixed(2)), transparent: mats.map((m) => m.transparent), layer: o.layers.mask });
+      });
+      const v = w.clone().project(d.camera);
+      return { meshes: out, screen: [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3)], camOff: +(d.camera.getWorldPosition(new T.Vector3()).distanceTo(w) - r.skin).toFixed(1) };
+    }, rock);
     const state = () => debug(page, (r) => { const d = window.__universeDebug; const s = d.state.ship; return { chips: d.cargo.debug.chips(), resting: d.market().isEmpty(r.id), draws: d.cargo.debug.draws(), off: +(Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin).toFixed(2), heading: +s.heading.toFixed(2) }; }, rock);
     const mine = async () => {
       if (!(await until(page, () => /Mine/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, 30000))) return false;
@@ -48,13 +81,13 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
     };
     await until(page, () => /Mine/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, 30000);
     await page.waitForTimeout(2000);
-    const fresh = await state();
+    const fresh = { ...(await state()), drawn: await drawn() };
     await page.screenshot({ path: join(OUT, 'chips-fresh.jpg'), type: 'jpeg', quality: 82 });
     // (mined out: LONE_CAP presses, things/rules.js; each that breaks something loose chips the rock's face)
     let pressed = 0;
     for (let i = 0; i < 4 && !(await state()).resting; i++) if (await mine()) pressed++;
     await page.waitForTimeout(1500);
-    const rested = await state();
+    const rested = { ...(await state()), drawn: await drawn() };
     rested.prompt = await prompt();
     await page.screenshot({ path: join(OUT, 'chips-rest.jpg'), type: 'jpeg', quality: 82 });
     // (its rest ended: the press that mined it out set back past EMPTY_FOR; the chips clear at the next look)
@@ -66,10 +99,11 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
     const cleared = await until(page, (id) => !window.__universeDebug.cargo.debug.chips().includes(id), rock.id, 180000);
     const secs = +((Date.now() - t0) / 1000).toFixed(1);
     await page.waitForTimeout(1500);
-    const healed = await state();
+    const healed = { ...(await state()), drawn: await drawn() };
     healed.prompt = await prompt();
     await page.screenshot({ path: join(OUT, 'chips-healed.jpg'), type: 'jpeg', quality: 82 });
     numbers.heal = { id: rock.id, pressed, fresh, rested, healed, secs };
+    console.log(`note ${JSON.stringify(numbers.heal)}`);
     if (rested.resting && rested.chips.includes(rock.id)) pass(`${rock.id} mined out in ${pressed} presses: resting, its chips on its face, the ship ${rested.off} off its skin (${rested.draws} cargo draws, the pieces loose with them), the prompt “${rested.prompt}”`);
     else fail(`the rock mined out: ${JSON.stringify(numbers.heal)}`);
     if (cleared && !healed.resting && !healed.chips.includes(rock.id) && /Mine/.test(healed.prompt)) pass(`its rest ended: its chips cleared ${secs} s on, wall time (HEAL_EVERY 3 s of the game's clock, slow in software GL; ${healed.draws} cargo draws), and it’s mined again: “${healed.prompt}”`);

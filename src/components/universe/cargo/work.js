@@ -79,6 +79,8 @@ export function createWork({ market, crew, room, areaOf, spill, mk = () => 1, pu
     if (!(hold.free > 0)) return HOLD.full;
     const cube = [sector?.sx ?? 0, sector?.sy ?? 0, sector?.sz ?? 0];
     const area = areaOf(cube);
+    // (a rock whose rest has ended starts its presses again: the count is the visit's, the rest the store's)
+    if ((worked.get(id) ?? 0) >= capOf(kind)) worked.delete(id);
     const press = worked.get(id) ?? 0;
     const got = yieldOf({ kind: as, id, press, area, d: area.d, tier: mk() }).filter((g) => g.n > 0);
     if (!got.length && !field) return HOLD.full;

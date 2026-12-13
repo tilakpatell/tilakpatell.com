@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMarket } from '../market/store';
+import { EMPTY_FOR, createMarket } from '../market/store';
 import { MINED_OUT, yieldOf } from '../market/yields';
 import { CARGO, HOLD } from '../words';
 import { LONE_CAP } from '../things/rules';
@@ -27,6 +27,25 @@ describe('mining and salvage, worked loose', () => {
     expect(market.hold('rv', 12).used).toBe(0);
     // (the next press says only what broke loose)
     expect(work.stow({ kind: 'field', id: 'f1', sector: null, worked: true, at })).toMatch(/^Ore: /);
+  });
+
+  it('gives a rock its full presses again once its rest has ended, and none while it rests', () => {
+    for (const [kind, id, cap] of [['rock', 'E:1,0:w70', LONE_CAP], ['field', 'f9', MINED_OUT]]) {
+      const { market, work, spilled, later } = setup();
+      for (let i = 0; i < cap; i++) work.stow({ kind, id, worked: true, at });
+      expect(market.isEmpty(id)).toBe(true);
+      expect(work.stow({ kind, id, worked: true, at })).toBe(HOLD.minedOut);
+      expect(spilled).toHaveLength(cap);
+      later(EMPTY_FOR + 1000);
+      expect(market.isEmpty(id)).toBe(false);
+      for (let i = 0; i < cap - 1; i++) {
+        work.stow({ kind, id, worked: true, at });
+        expect(market.isEmpty(id)).toBe(false);
+      }
+      work.stow({ kind, id, worked: true, at });
+      expect(market.isEmpty(id)).toBe(true);
+      expect(spilled).toHaveLength(2 * cap);
+    }
   });
 
   it('gives a field MINED_OUT presses, then rests it', () => {
