@@ -118,6 +118,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { budget } from '../../lib/device';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
+import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
@@ -386,6 +387,10 @@ const FINAL = {
     tLut: { value: null },
     uLutSize: { value: 2 },
     uLutMix: { value: 0 },
+    // the key star's light in the dust (lib/three/light/shafts.js's picture,
+    // times this colour): nothing, and not read, unless a scene asks (`shafts`)
+    tShafts: { value: null },
+    uShaft: { value: new THREE.Vector3() },
   },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
@@ -400,6 +405,8 @@ const FINAL = {
     uniform float uDefocus;
     uniform highp sampler3D tLut;
     uniform float uLutSize, uLutMix;
+    uniform sampler2D tShafts;
+    uniform vec3 uShaft;
     varying vec2 vUv;
     // the blue noise at this pixel, moved by shift texels (0…1)
     float noise(vec2 shift) { return texture2D(tNoise, (gl_FragCoord.xy + shift) / uNoiseSize).r; }
@@ -468,6 +475,8 @@ const FINAL = {
       }
       // the Edge rush (./rush.js): the edges poured back toward where the ship is going
       if (uRush > 0.001) lin = rushed(uv, lin);
+      // the star's light in the dust, over the scene and its glow: light added, under the exposure
+      if (uShaft.r + uShaft.g + uShaft.b > 0.0) lin += uShaft * texture2D(tShafts, vUv).r;
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -550,7 +559,7 @@ class OverPass extends Pass {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain) } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -578,6 +587,11 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   composer.addPass(covered);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
+  // the key star's light in the dust (lib/three/light/shafts.js), for a scene that asks: marched small off
+  // the scene's own depth, straight after it is drawn (the hole's trace and the cockpit each leave a depth of
+  // their own behind), into a picture of its own the last pass adds; off, and no draw, until it is aimed
+  const shaftsPass = shafts ? new ShaftsPass() : null;
+  if (shaftsPass) composer.addPass(shaftsPass);
   // the black hole traced round (holeLens.js): over the scene, under the cockpit and the bloom. The universe
   // map's, with its chain; and a scene with black holes of its own and the house's bloom asks for it (`hole`:
   // the galaxy's, galaxy/holeDraw.js)
@@ -922,6 +936,24 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       if (!o || !on || viewing) return aimHole(holePass, null);
       return aimHole(holePass, { ...o, steps: (o.steps ?? 120) * (TRACE_PACE[Math.min(level, TRACE_PACE.length - 1)] ?? 1) });
     },
+    // The key star's light in the dust (lib/three/light/shafts.js), or null for none: { ndc, size, dist,
+    // radius } the star on the frame and in the scene, `detail` the level of detail its reads go by (fewer at
+    // the pace's first step, none from its second), `colour` ([r, g, b], linear) the dust's light at the
+    // star's limb. True if it's drawn: a scene that asked for it, the post on, its own scene in view.
+    shafts(o) {
+      if (!shaftsPass) return false;
+      const u = grade.uniforms;
+      const taps = o && on && !viewing ? tapsAt(o.detail, level) : 0;
+      const lit = taps > 0 && o.colour[0] + o.colour[1] + o.colour[2] > 0;
+      if (!lit || !shaftsPass.aim({ camera: main.camera, ndc: o.ndc, size: o.size, dist: o.dist, radius: o.radius, taps })) {
+        shaftsPass.aim(null);
+        u.uShaft.value.set(0, 0, 0);
+        return false;
+      }
+      u.tShafts.value = shaftsPass.texture;
+      u.uShaft.value.set(o.colour[0], o.colour[1], o.colour[2]);
+      return true;
+    },
     off() {
       if (!on) return;
       on = false;
@@ -972,6 +1004,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       const stage = new THREE.Scene();
       stage.add(new THREE.Mesh(quad, grade.material), new THREE.Mesh(quad, grade.easu));
       if (holePass) stage.add(new THREE.Mesh(quad, holePass.material)); // (the black hole's trace too, off till one's near: a long shader to make mid-flight)
+      if (shaftsPass) stage.add(new THREE.Mesh(quad, shaftsPass.material)); // (and the shafts' march, off till a star's on the frame)
       return Promise.resolve(precompile(renderer, stage, cam, stage, composer.readBuffer)).finally(() => quad.dispose());
     },
     // (for a check: whether the last frame was brought up, and its samples)
@@ -982,6 +1015,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       composer.dispose();
       cover.dispose();
       holePass?.dispose();
+      shaftsPass?.dispose();
       smaaPass?.dispose();
       bloom.dispose();
       grade.material.dispose();
