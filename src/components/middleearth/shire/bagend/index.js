@@ -18,7 +18,7 @@
 //   buildBagEnd({ tier, size, reduced, onRead }) → { scene, mats, study, reader, read, BOOK,
 //     watch(camera), update(step, t, dt) → { at, look, fov, cut } (the camera; `cut` when it
 //     changes rooms, or comes in), leave(), dispose() }
-//   read: { start(), stop(), turn(±1), goTo(index), tap(nx, ny) → what was touched, hover(nx, ny), on, page, state }
+//   read: { open(page id | index), start(), stop(), turn(±1), goTo(index), tap(nx, ny) → what was touched, hover(nx, ny), on, page, state }
 //   onRead(type, data): the reader's events ('page', 'cover', 'toy', 'met', 'found'), and 'read' { on }
 
 import * as THREE from 'three';
@@ -27,6 +27,7 @@ import { createStudy } from '../../redbook/study';
 import { createReader } from '../../redbook/reader';
 import { createMusic, guarded } from '../../redbook/music';
 import { KEEP, readKeep } from '../../redbook/keep';
+import { pageFromAddress } from '../../redbook/book';
 import { engineNow } from '../../module';
 import { envArt } from '../../redbook/palantir';
 import { poseFor } from '../../redbook/rig';
@@ -103,6 +104,11 @@ export function buildBagEnd({ tier = 'high', size = 1, reduced = false, onRead =
     // (the checks': the book's own state, ../../redbook/book.js)
     get state() {
       return reader.state;
+    },
+    // open at a page at once (an address's ?read=), before sitting down to it
+    open(id) {
+      const i = typeof id === 'number' ? id : pageFromAddress(id);
+      if (i != null) reader.set({ page: i });
     },
     start() {
       if (reading) return;
