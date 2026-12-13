@@ -13,7 +13,7 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
   return async function chipsHeal() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     // (the nearest big lone rock with ore left, the ship OFF its drawn skin, nose on: the picture's pose)
-    const rock = await debug(page, async () => {
+    const rock = await debug(page, async (OFF) => {
       const d = window.__universeDebug;
       const { KINDS, THING_KINDS, thingRow } = await import('/src/components/expanse/shared/gen.js');
       const h = d.market().hold('rv', d.state.core.hold);
@@ -33,7 +33,7 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
       }
       if (best) d.teleport(best.at[0], best.at[1], best.at[2] + best.skin + OFF, 0, 0);
       return best;
-    });
+    }, OFF);
     if (!rock) {
       fail('no lone rock with ore left loaded round the start');
       await ctx.close();
