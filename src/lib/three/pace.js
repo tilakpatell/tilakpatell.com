@@ -29,10 +29,15 @@
 // is the screen's, and having told `onFloor`, which is the machine's, are
 // kept.
 //
-// `climb: false` never goes back up a step: for a renderer whose sharpness
+// `climb: false` never goes back up a step. The world runtime's sharpness
 // is its canvas's size, where every change reallocates the drawing buffer
-// and waits for the graphics chip (most of a second when it's busy), so a
-// see-saw costs far more than it saves (the world runtime's).
+// and waits for the graphics chip, so it used to be made so: but then one
+// hitch while a world streamed in held it soft, to half its pixels a side,
+// for the rest of the visit. It climbs now, on its own steps (RUNTIME_STEPS:
+// a floor of 0.67, where a half was a picture visibly smeared) after a
+// longer first wait (RUNTIME_WAIT), and a climb the late frames follow
+// straight back doubles the wait, as for any pace, so it settles rather
+// than see-saws.
 //
 // `target` (ms, 0 for none): a frame time to hold, for a scene that can soften
 // and sharpen again without a cost of its own (a world that draws softer
@@ -51,7 +56,7 @@
 // a mean a little over the target is no reason to shed a scene's effects.
 //
 // createPace({ steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
-//   { frame(now) → the new scale when it changes, else null, scale, level, stuck, reset(), set(level), tune(opts) }
+//   { frame(now) → the new scale when it changes, else null, scale, level, steps, stuck, reset(), set(level), tune(opts) }
 // `tune(opts)` sets `target`, `trim`, `strikes`, `over`, `room`, `climb`, `window` and `missed` for the scene
 // that follows (the runtime's, as it starts each world, from the module's `pace`); `tune(null)` puts back the
 // ones it was made with.
@@ -66,6 +71,12 @@
 import { strained } from '../detail';
 
 export const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
+// the world runtime's: as many steps (a calibration and a module's onSlow
+// count them), the softest 0.67
+export const RUNTIME_STEPS = [1, 0.85, 0.78, 0.72, 0.67];
+// ms of clean frames before the runtime's pace first tries a step sharper
+// (a resize of the canvas each time: a few seconds' proof first)
+export const RUNTIME_WAIT = 8000;
 
 export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
   const made = { window, missed, climb, target, trim, strikes, over, room };
@@ -111,6 +122,9 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
     },
     get level() {
       return level;
+    },
+    get steps() {
+      return steps;
     },
     get stuck() {
       return stuck;

@@ -17,10 +17,16 @@
 // place(group, { angle, out, y, flip, face }) → the group set on the circle
 //   round the island, its front (+z) along the circle (or turned to `face`)
 // worldPose(group, target, camera) → a camera stop, from the group's own space
+// contactShade(spots, keep, y?) → an InstancedMesh, one draw: the floor
+//   darkened softly under and round what stands on it (`spots`: [x, z,
+//   across, along, turn, how dark], in the place's own space)
+// solidShade(solids, k) → those spots for a walk's solids (./walk.js's box
+//   and round): what a walker goes round is what stands on the floor
 // nearOnly(far) → a Group for a place's small things: drawn while the camera
 //   is within `far` metres of the place's middle, left out beyond
 
 import * as THREE from 'three';
+import { discTexture } from './textures';
 
 export function tint(geo, hex) {
   const c = new THREE.Color(hex);
@@ -109,13 +115,22 @@ export function bulbFrame({ w, h, y, z, count, radius = 0.09, keep }) {
     mesh.setMatrixAt(i, m4.makeTranslation(px, y + py, z));
     mesh.setColorAt(i, col.set(0xffc060));
   }
+  let last = null;
   return {
     mesh,
+    // (run every frame on the island: the bulbs only change as the count
+    // steps, a few times a second, and then go straight into the colours'
+    // array, so a frame between makes nothing for the collector)
     chase(t, rate, lit) {
       const n = Math.floor(t * rate);
+      if (n === last) return;
+      last = n;
+      const a = mesh.instanceColor.array;
       for (let i = 0; i < count; i++) {
         const on = lit(i + n);
-        mesh.setColorAt(i, col.setRGB(on ? 2.6 : 0.48, on ? 1.7 : 0.21, on ? 0.6 : 0.05));
+        a[i * 3] = on ? 2.6 : 0.48;
+        a[i * 3 + 1] = on ? 1.7 : 0.21;
+        a[i * 3 + 2] = on ? 0.6 : 0.05;
       }
       mesh.instanceColor.needsUpdate = true;
     },
@@ -169,4 +184,37 @@ export function nearOnly(far = 42) {
   lod.addLevel(new THREE.Object3D(), far);
   near.holder = lod; // (add `holder` to the place, things to the group)
   return near;
+}
+
+// the light the sky and the lamps can't get in under a desk, a stool or a
+// stall (the low tier draws no shadow map, and the others' maps are too
+// coarse for a chair's foot): without it all of it stands on the floor as
+// if pasted there. A soft disc each, black, its darkness the instance's grey
+// read as alpha (./gateway.js's courtyard was the first to have it)
+export function contactShade(spots, keep, y = 0.012) {
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const blob = new THREE.InstancedMesh(
+    keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+    keep(new THREE.MeshBasicMaterial({ color: 0xffffff, map: keep(discTexture()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })),
+    spots.length,
+  );
+  const shade = new THREE.Color();
+  spots.forEach(([x, z, w, d, turn, k], i) => {
+    blob.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn), new THREE.Vector3(w, 1, d)));
+    blob.setColorAt(i, shade.setScalar(k));
+  });
+  blob.material.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n#ifdef USE_INSTANCING_COLOR\ndiffuseColor.a = diffuseColor.a * diffuseColor.a * vColor.r;\n#endif\ndiffuseColor.rgb = vec3(0.0);');
+  };
+  blob.material.customProgramCacheKey = () => 'dk-contact';
+  blob.computeBoundingSphere();
+  blob.renderOrder = 1;
+  return blob;
+}
+
+// (a disc fades to nothing at its rim, so it's drawn a little wider than the
+// foot it stands under: the darkest of it under the thing, a soft edge round)
+export function solidShade(solids, k = 0.5) {
+  return solids.map((s) => (s.r !== undefined ? [s.x, s.z, s.r * 2.7 + 0.3, s.r * 2.7 + 0.3, 0, k] : [s.x, s.z, s.hw * 2.7 + 0.3, s.hd * 2.7 + 0.3, Math.atan2(s.s, s.c), k]));
 }
