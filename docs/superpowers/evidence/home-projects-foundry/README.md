@@ -42,7 +42,7 @@ No credit spent. The session could not store the owner’s key (the write was re
 
 ## Fixed by looking
 
-- **A room a blur from its far end.** Stood 3 m from the range’s south wall, looking north, the picture was a grey blur: the walk’s camera stopped 8 hundredths of its line short of the wall’s slab, which is inside the kit’s wall units (0.6 to 0.82 m out). The halls never showed it because the check stands you before their door. The camera stops a metre short now (`places/dockScene.js`, `WALL_KIT`).
+- **A room a blur from its far end.** Stood 3 m from the range’s south wall, looking north, the picture was a grey blur: the walk’s camera stopped 8 hundredths of its line short of the wall’s slab, which is inside the kit’s wall units (0.6 to 0.82 m out). The halls never showed it because the check stands you before their door. The camera keeps 1.1 m off now (`places/dockScene.js`, `WALL_CLEAR`).
 - **The lamp’s cone a white wedge.** The crane’s cone was drawn at one strength down its length and its pool a flat disc; the cone is a third as strong and the pools fade from their middle to nothing at their rim.
 - **Grain like wood on the press.** The metal grain at three repeats and 0.6 drew waves on a 2 m box; it is at four and 0.22.
 - **Small things on big desks.** The benches’ models were cut at about 1 m; they are 1.1 to 1.5 m, drawn bigger than life so each reads from the lane.
