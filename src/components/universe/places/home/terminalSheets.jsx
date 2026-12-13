@@ -3,6 +3,7 @@ import { roles } from '../../../../data/roles';
 import { BLANK, L, PROMPT, runShell, siteCommands } from '../../../../lib/shell';
 import { BREAKERS, roleLog } from './terminal';
 import { GLYPHS, cellAt } from './terminalRain';
+import { shownLoop } from '../../../../lib/shownLoop';
 
 // The Terminal's sheets (places/HomeUse.jsx opens them, by name): `shell`,
 // the site's own shell on the old terminal in the server room. The commands
@@ -79,7 +80,6 @@ function useRain(canvas, up) {
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ink = up ? '93,255,160' : '255,74,58';
     const head = up ? '#eafff0' : '#ffd6cf';
-    let raf = 0;
     let odd = false;
     let flow = 0;
     let last = performance.now();
@@ -104,14 +104,16 @@ function useRain(canvas, up) {
           ctx.fillText(GLYPHS[c.glyph], i * RAIN_CELL + RAIN_CELL / 2, r * RAIN_CELL + RAIN_CELL / 2);
         }
     };
-    const tick = (now) => {
+    // (the site’s own loop: it runs only while the sheet is on screen and the tab showing)
+    if (still) {
+      draw((last = performance.now()) + 2000);
+      return undefined;
+    }
+    const loop = shownLoop(el, (now) => {
       odd = !odd;
       if (odd) draw(now);
-      raf = requestAnimationFrame(tick);
-    };
-    if (still) draw((last = performance.now()) + 2000);
-    else raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    });
+    return () => loop.stop();
   }, [canvas, up]);
 }
 
