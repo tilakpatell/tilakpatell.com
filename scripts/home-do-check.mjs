@@ -177,7 +177,8 @@ async function visit(id) {
       await page.keyboard.press('e');
       await page.waitForTimeout(1200);
       if (s.use === 'board') {
-        if (!(await page.locator('.home-do-list').count())) fail(`${id}: the board opened no list`);
+        // (a busy station drawn in software takes a while to answer: up to ten seconds)
+        if (!(await page.locator('.home-do-list').waitFor({ state: 'attached', timeout: 10000 }).then(() => true, () => false))) fail(`${id}: the board opened no list`);
         if (!again) await shot('board-list', { spot: s.id });
         await page.keyboard.press('Escape');
       } else if (s.sheet) {
