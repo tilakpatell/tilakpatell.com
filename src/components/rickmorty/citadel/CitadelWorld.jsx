@@ -53,8 +53,7 @@ import { useTravellers } from '../../middleearth/towns/useTravellers';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { useGroundArrival, useGroundFrame } from '../arrivalContext';
 import citadelModule from './module';
-import { createWorldCast } from '../../../lib/npc/world';
-import { WORLD as CAST_WORLD, copId, copLine, greetLine, idOf as castId, notesOf, talkLine } from './remember';
+import { useCitadelCast } from './useCitadelCast';
 
 // The Citadel of Ricks, the world: walk in through the portal as Rick
 // C-137 and play the five scenes there (Morty Day Care, Simple Rick's,
@@ -249,22 +248,8 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
     api.current?.setLooks?.(looks);
   }, [looks]);
   const lines = useRef({});
-  // The living cast: the Citadel's people remember Rick C-137 from earlier visits
-  // (./remember.js), each greeting once a visit, written as the page goes
-  const cast = useRef(null);
-  const castMemory = useRef({});
-  if (!cast.current) cast.current = createWorldCast({ world: CAST_WORLD });
-  useEffect(() => {
-    const over = () => cast.current?.flush();
-    window.addEventListener('pagehide', over);
-    return () => {
-      window.removeEventListener('pagehide', over);
-      over();
-    };
-  }, []);
-  const remember = (e) => {
-    for (const [id, note] of notesOf(e)) cast.current?.note(id, { authored: true }, note);
-  };
+  const cast = useCitadelCast(); // the living cast: who remembers Rick from an earlier visit
+
   const bubbleRef = useRef(null);
   const say = useCallback((text, bad = false) => setToast(typeof text === 'string' ? { text, bad, at: Date.now() } : { text: text.say, who: text.who, bad, at: Date.now() }), []); // a string, or a SHOUTS line (said in its Rick's voice)
   useSaid(toast?.who, toast?.text); // the Citadel's people, in Rick's voice where it's been made (lib/voiced.js)
@@ -972,14 +957,13 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
       for (const e of ev) {
         if (e.type === 'seen') {
           a.fx('seen');
-          // (the three shouts by the same pick, through the cast: a cop who grabbed you before says so)
-          say(copLine(e.id, cast.current?.recall(copId(e.id)) ?? {}, castMemory.current), true);
-          remember({ type: 'seen', cop: e.id });
+          say(cast.cop(e.id), true);
+          cast.seen(e.id);
           s.cues.push({ type: 'seen', id: e.id });
         } else if (e.type === 'caught') {
           a.fx('caught');
           say(SHOUTS.copGrab, true);
-          remember({ type: 'caught', cop: e.id });
+          cast.caught(e.id);
           s.cues.push({ type: 'caught', id: e.id });
           s.h = newWalker(ESCAPE_START);
           s.yaw = behindYaw(s.h.face);
@@ -1055,19 +1039,11 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
             sounds().then(x => x.blip());
           }
         } else if (!reply && written) {
-          // someone met before greets him first, a beat of its own; then the round, through the cast
-          const again = greetLine(written, cast.current?.recall(castId(written.id)) ?? {}, castMemory.current);
-          if (again) line = again;
-          else {
-            const n = lines.current[person] ?? 0;
-            lines.current[person] = n + 1;
-            line = talkLine(written, n);
-          }
-          remember({ type: 'talk', id: written.id });
+          line = cast.talk(written, () => (lines.current[person] = (lines.current[person] ?? -1) + 1)); // (the round's next turn)
         } else if (!reply && c.loco) line = locoLine(s.hunt.locos.find(l => l.id === c.id));
         else if (!reply && c.trader) enter(c.id);
         setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
-        if (import.meta.env.DEV) (window.__CITADEL_SAID__ ??= []).push({ id: person, line }); // (for the browser checks)
+        cast.said(person, line);
         s.saying = { id: person, line };
       } else {
         setBubble(null);
