@@ -143,7 +143,9 @@ export async function partyCheck({ a, b, base, check, waitFor, chipText, start, 
     await Promise.all([start(a), start(b)]);
     const t = await chipText(b);
     return t && /ally|allies/i.test(t) ? t : null;
-  }, 150000, `${w}: Bravo’s chip counts Alpha on their side`);
+    // (a town warms its whole scene before it shows, nodes/stage.js's prepare: in software that is its 20 s
+    // wait in each of two browsers on a runner's two cores, so the town is given five minutes, not two and a half)
+  }, 300000, `${w}: Bravo’s chip counts Alpha on their side`);
   check(/your ally$|1 ally$/.test(chip), `${w}: Bravo’s chip ${JSON.stringify(chip)}`);
   const said = await a.evaluate(() => window.dispatchEvent(new CustomEvent('tp:party', { detail: { tab: 'quick' } })));
   await a.locator('.party-dialog').waitFor({ timeout: 60000 });
