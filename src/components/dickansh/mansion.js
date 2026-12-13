@@ -27,7 +27,7 @@ export { banana, garland, lamp, toran }; // (./heroset.js and ./heroprops.js dre
 export const POOL = { x0: -10, x1: 10, z0: -20, z1: -6 };
 export const GAZEBO = new THREE.Vector3(30, 0, -8);
 export const GATE_Z = 46;
-// the coconut palms round the lawn (./herogrounds.js plants between them)
+// where the coconut palms stand round the lawn (./herogrounds.js plants them, and the rest between them)
 export const PALMS = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;
   const r = 52 + (i % 3) * 4;
@@ -83,32 +83,6 @@ void main() {
   col = mix(col, vec3(1.0, 0.85, 0.4) * 3.0, rim);
   gl_FragColor = vec4(col, 1.0);
 }`;
-
-// a coconut palm: a leaning trunk in rings, fronds hanging from the top
-function palm(kit, x, z, h, lean, turn) {
-  const bark = kit.mat('bark', { color: 0x7a5a3a, roughness: 0.95 });
-  const frond = kit.mat('frond', { color: 0x2f6b2a, roughness: 0.8, side: THREE.DoubleSide });
-  const nut = kit.mat('coconut', { color: 0x5a3b1c, roughness: 0.7 });
-  const rings = 9;
-  let px = x;
-  let pz = z;
-  let y = 0;
-  const dx = Math.sin(turn) * lean;
-  const dz = Math.cos(turn) * lean;
-  for (let i = 0; i < rings; i++) {
-    const seg = h / rings;
-    const k = (i / rings) ** 1.6;
-    kit.add('cyl', bark, { p: [px + dx * k, y + seg / 2, pz + dz * k], s: [0.42 - i * 0.012, seg * 1.04, 0.42 - i * 0.012] });
-    y += seg;
-  }
-  px += dx;
-  pz += dz;
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    kit.add('box', frond, { p: [px + Math.cos(a) * 1.5, y - 0.35, pz + Math.sin(a) * 1.5], r: [0, -a, 0.55], s: [3.2, 0.04, 0.7], order: 'YZX' });
-  }
-  for (let i = 0; i < 4; i++) kit.add('sphere', nut, { p: [px + Math.cos(i * 1.6) * 0.3, y - 0.45, pz + Math.sin(i * 1.6) * 0.3], s: 0.32 });
-}
 
 export function buildMansion(kit, scene, { detail = 'high' } = {}) {
   const low = detail === 'low';
@@ -389,8 +363,6 @@ export function buildMansion(kit, scene, { detail = 'high' } = {}) {
     }
   });
 
-  // coconut palms round the lawn, the house’s back to them
-  for (const { x, z, h, lean, a } of PALMS) palm(kit, x, z, h, lean, a);
   // a hedge round it all
   const hedge = kit.mat('hedge', { color: 0x1f4a22, roughness: 0.95 });
   for (let i = 0; i < 48; i++) {

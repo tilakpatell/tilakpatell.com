@@ -735,6 +735,14 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor, captions = null
         g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
         g.lineWidth = 0.8;
         g.stroke();
+        // (a scanned rich field, marks.js's `named` ore mark: a ring of its gold round it, so it reads among the stars)
+        if (mark.named) {
+          g.strokeStyle = mark.color;
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.arc(x, y, r + 3, 0, TAU);
+          g.stroke();
+        }
         g.lineWidth = 1;
         if (near > 0) {
           g.globalAlpha = alpha * near;

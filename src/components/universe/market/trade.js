@@ -192,6 +192,10 @@ export function sellKind({ market, economy, station, crew, room, family, t }) {
   return { ok: true, why: null, n, got: sold.reduce((k, g) => k + g.got, 0), sold, kept };
 }
 
+// whether a press sold at another price than its button quoted (the Market tab sells at the press's moment, so a
+// price that drifted since the render, or your own selling elsewhere, shows here): never for a figure not quoted
+export const priceMoved = (quoted, got) => Number.isFinite(quoted) && Number.isFinite(got) && got !== quoted;
+
 export function quoteKind({ market, station, crew, room, family, t }) {
   if (!market || !station) return { n: 0, got: 0, kept: 0 };
   const plan = kindSale({ market, crew, room, family });
@@ -244,3 +248,5 @@ export function placeMarket(id) {
   const sector = id === 'home' || !at ? [0, 0, 0] : sectorAt(at[0], at[1] ?? 0, at[2]);
   return { stationId: id, label: m.label, sector, pocket: m.pocket, area: { ...areaOf(sector), id: m.area, kind: m.area === 'core' ? 'core' : m.pocket ? 'pocket' : 'portal' }, type: m.type };
 }
+// every hand-made market as a station you know (the Cargo tab's orders and its wanted line's way there)
+export const placeMarkets = () => Object.keys(PLACE_MARKETS).map(placeMarket).filter(Boolean);
