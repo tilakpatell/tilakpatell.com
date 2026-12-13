@@ -1471,5 +1471,9 @@
   "suburb-split": {
     "image": "01a2659f-6b74-742d-88ad-acc474e797fa",
     "model": "01a2659f-f91a-723d-bc34-ff058d643fc0"
+  },
+  "gazorp-ship": {
+    "image": "01a26fb2-ca27-7247-ae05-6fdc6d5e3e3d",
+    "model": "01a26fb3-30b5-7098-b1a6-ba8ba6f27cef"
   }
 }

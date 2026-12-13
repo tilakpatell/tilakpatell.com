@@ -18,7 +18,7 @@
 //   (people and role so the persona can be derived again; seen for eviction)
 //
 // createLedger({ storage?, universe, now? }) → {
-//   universe, get(id), has(id), people(), notice(id, who, event), update(id, patch),
+//   universe, get(id), has(id), people(), notice(id, who, event), update(id, patch), forget(id),
 //   news(), tell(item), clock(), setClock(t), flush() → boolean }
 
 import { weightOf } from './story';
@@ -166,7 +166,14 @@ export function createLedger({ storage = local(), universe, now = () => Date.now
     universe: here,
     get: (id) => copy(mine.people.get(id)),
     has: (id) => mine.people.has(id),
+    // people in the order they were last touched, the most recent last
     people: () => [...mine.people.values()].map(copy),
+    // let one record go, as the caps do (a world trimming its own share)
+    forget(id) {
+      if (!mine.people.delete(id)) return false;
+      dirty = true;
+      return true;
+    },
 
     // something happened between you and this one person: promote it, count it
     notice(id, who, event) {

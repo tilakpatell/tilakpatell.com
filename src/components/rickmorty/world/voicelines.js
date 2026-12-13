@@ -15,6 +15,7 @@ import { DESTINATIONS } from './dimensions/destinations';
 import { PEOPLE } from './rules';
 import { ROOMS_SAY, SAY } from './say';
 import { SHIP_LINES, SHIP_VOICE } from './ship';
+import { VOICED as REMEMBERED } from './remember';
 
 // Each speaker's voice (lib/voiced.js), by the hotspot Morty talks to them at,
 // the id they stand as, or the kind of figure in a crowd. Rick's and Morty's
@@ -236,4 +237,5 @@ export const lineSaid = (text) => {
   return l ? { who: l.who, text: l.said } : null;
 };
 
-export const VOICELINES = [...PEOPLES.map(({ who, said }) => ({ who, text: said })), ...Object.values(SHIP_LINES).flatMap((ls) => ls.map((text) => ({ who: SHIP_VOICE, text })))];
+// (and the duellists' barks remembering the last duel: the living cast, ./remember.js)
+export const VOICELINES = [...PEOPLES.map(({ who, said }) => ({ who, text: said })), ...Object.values(SHIP_LINES).flatMap((ls) => ls.map((text) => ({ who: SHIP_VOICE, text }))), ...REMEMBERED];

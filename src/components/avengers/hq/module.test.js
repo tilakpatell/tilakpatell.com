@@ -189,11 +189,12 @@ describe('an HQ game as a world module', () => {
   });
 });
 
-// every HQ game's module here: the compound, its games and Titan
+// every HQ game's module here: the compound, its games and Titan (the
+// Doomsday page's masthead, ../incursion/, is the page's world, not the compound's)
 const MODULES = import.meta.glob('../*/module.js', { eager: true });
 describe('the HQ games’ modules', () => {
   const mods = Object.entries(MODULES)
-    .filter(([, m]) => m.default)
+    .filter(([path, m]) => m.default && path !== '../incursion/module.js')
     .map(([path, m]) => [path, m.default]);
   it('are all ten, one a game, each its own id', () => {
     expect(mods.length).toBe(10);

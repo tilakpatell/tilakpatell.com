@@ -144,6 +144,7 @@ import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
+const WALL_CLEAR = 1.1; // metres the walk's camera keeps off a wall it is pulled in to (the slab and the kit's units on it)
 const PITCH = 0.18; // the look's rest, a little down
 const BOARD = 13; // metres from the pad's middle: by the ship (where you step out, and a little more)
 const STEP_OUT = 11; // where you step out, metres from the pad's middle, beside the ship
@@ -654,8 +655,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (lineClear(built.layout, open, a, { x: a.x + (b.x - a.x) * m, y: a.y + (b.y - a.y) * m, z: a.z + (b.z - a.z) * m })) lo = m;
         else hi = m;
       }
-      // (short of the wall by what stands on it: the kit’s units are 0.8 m deep, and a camera in one sees its inside)
-      const k = Math.max(0, lo - Math.max(0.08, 0.95 / Math.max(1e-6, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z))));
+      // (short of the wall by what stands out from it, the kit’s units: a camera at the wall’s line is inside them)
+      const k = Math.max(0, lo - Math.max(0.08, WALL_CLEAR / (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1)));
       want.pos = [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k];
     }
     const top = built.layout.rooms.get(room);

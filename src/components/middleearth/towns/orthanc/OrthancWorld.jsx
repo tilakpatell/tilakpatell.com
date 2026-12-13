@@ -14,6 +14,7 @@ import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { meter, style } from '../gauges';
 import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { HALL_COLLIDERS, HALL_IN, HALL_WALLS, LEAF, LECTERN, LIB, MOTH_AT, PALANTIR, PIN, PIN_IN, SARUMAN_AT, STAIR_LEN, WINDOWS, WINDOW_SIGHTS, validAt } from './layout';
@@ -181,7 +182,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
         if (import.meta.env.DEV) window.__ORTHANC__ = { api: a, sim: sim.current, complete };
         fit();
         // everything on the graphics chip before Isengard is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: () => !dead });
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
         if (dead) return;
         setGl('on');
       })

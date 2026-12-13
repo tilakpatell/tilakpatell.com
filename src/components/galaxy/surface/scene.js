@@ -140,6 +140,7 @@ import { WALK, createSolids, groundAt, leftAt, lineClear, pushOut, putDown, rese
 import { aimDir, lookFriction } from './aimShot';
 import { camRoom } from './camRoom';
 import { createSurfaceLockOn } from './surfaceLockOn';
+import { createFootPressure } from './footPressure';
 import { surfaceLook } from './surfaceLook';
 import { coneFor } from '../../../lib/combat/aim';
 import { rng } from './noise';
@@ -688,12 +689,13 @@ export async function create(canvas, ctx) {
     } else gadgetSound(how, ev);
   };
   // (a walker or droideka falling goes up in lane F's blast: gameFx, made just below, by then)
-  const activity = createActivity({ parent: scene, world, warm, kit, color: site.accent, onShow: showSound, blast: (at, cls) => gameFx.explode(at, cls), tier });
+  const activity = createActivity({ parent: scene, world, warm, kit, color: site.accent, onShow: showSound, blast: (at, cls) => gameFx.explode(at, cls), tier, site: site.id });
   // (a battle fills the air with bolts: room for them)
   const blaster = createBlaster({ parent: scene, world, pool: BATTLES.has(mission?.kind) ? 72 : undefined });
   // the ground war: who holds which turf, and its soldiers, made round you as you go (ground/)
-  const groundWar = createGround({ parent: scene, world, site, effects: mission ? null : ctx.effects, tier, kit, warm, blaster, sparks: (at, c) => fx.sparks(new V(...at), UP, c, 8), standable: (p) => standable(site, p), seesThrough: (a, b) => lineClear(world.solids, a, b) });
-  const boltPlay = createBoltPlay({ blaster, ground: groundWar });
+  const groundWar = createGround({ parent: scene, world, site, effects: mission ? null : ctx.effects, tier, kit, warm, blaster, sparks: (at, c) => fx.sparks(new V(...at), UP, c, 8), standable: (p) => standable(site, p), seesThrough: (a, b) => lineClear(world.solids, a, b), cast: activity.people });
+  // (whether a bolt at you is true is the living cast's hit budget, read off how you move: footPressure.js)
+  const boltPlay = createBoltPlay({ blaster, ground: groundWar, pressure: createFootPressure('normal') });
   // what a shot does round the gun and where it lands (universe/gunfx.js),
   // and a light that flares with each muzzle flash: in the scene from the
   // start and dark between shots, so the count of lights never changes and
@@ -2078,7 +2080,7 @@ export async function create(canvas, ctx) {
     else {
       const t = hit.target;
       const was = t.hp;
-      on(t).hit(t, dealt(damage), { breaks, how, push, at: hit.at }); // (`at`: where it landed, the head or the chest, for its flinch)
+      on(t).hit(t, dealt(damage), { breaks, how, push, at: hit.at, you: true }); // (`at`: where it landed, the head or the chest, for its flinch)
       const killed = was > 0 && t.hp <= 0;
       emit({ type: 'hit', kill: killed });
       sounds.combat?.(killed ? 'kill' : 'hit');
@@ -2780,6 +2782,7 @@ export async function create(canvas, ctx) {
     const p = me();
     boltPlay.step(dt, {
       you: up && !state.safe ? p.st : null,
+      boosting: state.t < state.sprint || Boolean(state.dodge), // (the hit budget's: a sprint or a dodge is hard to read)
       mate: state.phase === 'walk' && mateFight.down === 0 ? other().st : null,
       allies: ctx.effects?.side ? [ctx.effects.side] : [],
       targets: assaultOn() ? assault.targets : activity.targets,
@@ -2797,7 +2800,7 @@ export async function create(canvas, ctx) {
       },
       // (theirs turned home by your blade: what it was fired with, theirs to take)
       home: (e) => struck({ target: e.body.ref, at: new V(...e.at) }, e.damage, { how: 'deflect', push: new V(...e.bolt.dir) }),
-      hurt: (n, from) => hurt(n, from),
+      hurt: (n, from, who) => hurt(n, from, who),
       mate: (n, from) => mateHit(n, from),
       // (theirs into a friend of yours; a battle counts its own)
       other(e) {
@@ -2852,7 +2855,8 @@ export async function create(canvas, ctx) {
   }
   // `from`: where it came from ({ x, z }), for the way you flinch and fall
   // (else the last shot's at you)
-  function hurt(n, from = null) {
+  // `who`: whoever it was, for the living cast (activity.js's hitYou, downedYou)
+  function hurt(n, from = null, who = null) {
     // (dodging: the evading share of it; in a rage: its shield takes it first, the rest by the game's multiplier)
     n = evader().taken(n, state.t);
     if (state.rage) n = powers.soaked(n);
@@ -2865,7 +2869,12 @@ export async function create(canvas, ctx) {
     // cut by what you do next; an emote's over)
     if (state.emote) endEmote();
     if (state.health > 0 && !state.dodge) reactYou('hit', { where: Math.random() < 0.3 ? 'head' : 'chest' });
+    if (who) activity.hitYou(who);
     if (state.health > 0) return;
+    // (downed by someone who is somebody: remembered, and it has its line)
+    const said = who ? activity.downedYou(who) : null;
+    if (said) say([said]);
+    boltPlay.fresh(state.t); // (back on your feet: the first shots at you go wide again)
     // in a battle: down where you fell, and the HUD asks where to deploy
     if (assaultOn() && !state.off) {
       state.off = 'down';
@@ -3739,7 +3748,8 @@ export async function create(canvas, ctx) {
       state.lock = null;
       emit({ type: 'lock', name: null });
     }
-    lockOn.step(state, me().st, dt);
+    // (a hand that's aiming: firing, down the sights, or just fired; the lock-on that came on by itself turns only for it)
+    lockOn.step(state, me().st, dt, { aiming: Boolean(state.keys.fire || state.buttons.fire || state.pad.fire || state.ads || state.t - state.firedAt < 0.6) });
     stepLockRing(dt);
     stepHud();
     // the chase: on with it, and a shove when you ride into one
@@ -3803,9 +3813,15 @@ export async function create(canvas, ctx) {
       questEvent({ type: 'tick', dt });
       questEvent({ type: 'at', x: p.x, z: p.z, riding: state.riding?.kind ?? null });
     }
-    for (const ev of activity.update(dt, state.phase === 'walk' || state.phase === 'ride' ? me().st : null, state.t, { actors: actorAt, door: doorFor, swinging: swingingOf(me().saber, state.t, me().st.yaw), mine: me().saber?.sim ?? null, eye: camera.position })) questEvent(ev);
+    for (const ev of activity.update(dt, state.phase === 'walk' || state.phase === 'ride' ? me().st : null, state.t, { actors: actorAt, door: doorFor, swinging: swingingOf(me().saber, state.t, me().st.yaw), mine: me().saber?.sim ?? null, eye: camera.position })) {
+      if (ev.type === 'cast') say(ev.lines); // (someone who remembers you, seeing you again)
+      else questEvent(ev);
+    }
     const groundShots = groundWar.update(dt, state.phase === 'walk' || state.phase === 'ride' ? me().st : null, state.t, { mate: other().st, camera });
-    for (const e of groundWar.news()) if (e.text) emit({ type: 'war', what: e.type, side: e.side, text: e.text }); // (the ground war's news, for the HUD's toast)
+    for (const e of groundWar.news()) {
+      if (e.type === 'cast') say(e.lines); // (one of its leaders, who remembers you, seeing you again)
+      else if (e.text) emit({ type: 'war', what: e.type, side: e.side, text: e.text }); // (the ground war's news, for the HUD's toast)
+    }
     if (state.phase === 'walk' || state.phase === 'ride')
       for (const s of [...activity.shooters(dt, me().st, state.t), ...groundShots]) {
         // a duellist's Force: you're shoved away from it, off your feet
@@ -3860,7 +3876,7 @@ export async function create(canvas, ctx) {
           state.shake = s.blade ? 0.6 : 1;
           if (s.blade) fx.sparks(spot, UP, '#ff8a5a', 12);
           else sounds.roar?.();
-          hurt(s.blade ? onYou(s.game ?? 0) : s.damage, { x: s.from[0], z: s.from[2] });
+          hurt(s.blade ? onYou(s.game ?? 0) : s.damage, { x: s.from[0], z: s.from[2] }, s.who ?? null);
           if (!s.blade) swiped(s); // (and your mate, if it's in reach of it too: a blade cuts only what it swept)
         } else {
           // (at what it believes: a guess goes wide; none through a wall; a raised blade turns it: boltPlay)
@@ -4077,6 +4093,59 @@ export async function create(canvas, ctx) {
     });
   if (import.meta.env.DEV)
     window.__surfaceScene = {
+      // (dev: the living cast's browser check, scripts/npc-living-check.mjs
+      // --cast: a hostile `ahead` metres off, the same quest slot every time,
+      // so a reload meets the same person; `hit` lands your shots on it, `down`
+      // has it down you; `view` is activity.js's cast())
+      cast: {
+        spawn(kind = 'stormtrooper', { ahead = 9, hp = 4 } = {}) {
+          const p = me().st;
+          const spawn = { kind, at: [p.x + Math.sin(p.yaw) * ahead, p.z + Math.cos(p.yaw) * ahead], face: p.yaw + Math.PI, hp, roam: 1, leash: 20, tag: 'devcast', hostile: { range: 22, every: 2, spread: 0.06, damage: 4, delay: 2 } };
+          activity.show({ id: 'dev-cast', steps: [{ type: 'shoot', tag: 'devcast', n: 1, text: 'Cast', spawn }] }, { id: 'dev-cast', step: 0 });
+          ctx.invalidate();
+        },
+        hit(n = 1) {
+          const t = activity.targets.find((x) => x.cast);
+          if (t) struck({ target: t, at: null }, n);
+          return Boolean(t);
+        },
+        down() {
+          const t = activity.targets.find((x) => x.cast);
+          if (t) hurt(1000, { x: t.b.x, z: t.b.z }, t);
+          return Boolean(t);
+        },
+        view: () => activity.cast(),
+        // (the ground war's leaders who are somebody; put you near the first, and land your shots on it)
+        war: () => activity.people.view().filter((v) => v.war),
+        warNear(ahead = 10) {
+          const t = groundWar.targets.find((x) => x.cast);
+          if (!t) return false;
+          const s = t.soldier.b;
+          if (state.phase === 'landing' || state.phase === 'out') state.phase = 'walk';
+          putAt(me().st, s.x + Math.sin(s.yaw) * ahead, s.z + Math.cos(s.yaw) * ahead); // (in front of it, where it looks)
+          return true;
+        },
+        // (a shot of yours going by it: its squad's grudge, so it looks for you)
+        warProvoke() {
+          const t = groundWar.targets.find((x) => x.cast);
+          if (t) groundWar.near(t);
+          return Boolean(t);
+        },
+        // (the lock-on's check on a touch tablet: the camera's heading, turned by hand, whether the lock-on is on, an aiming hand)
+        cam: () => ({ yaw: state.cam.yaw, lockOn: lockOn.on, lock: state.lock?.spec?.kind ?? null }),
+        turn(rad) {
+          state.cam.yaw += rad;
+        },
+        aim() {
+          state.firedAt = state.t;
+        },
+        warHit(n = 1) {
+          const t = groundWar.targets.find((x) => x.cast);
+          if (t) struck({ target: t, at: null }, n);
+          return Boolean(t);
+        },
+        leave: () => activity.show(null, null),
+      },
       physics: () => gameLevel?.stats().physics ?? (sitePhys ? { site: true, ...sitePhys.cells.stats() } : null),
       engine: () => gameLevel?.physics() ?? null, // (the level's Rapier world: the QA scripts' rays)
       scene,

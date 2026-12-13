@@ -83,8 +83,11 @@ import { hunterPose } from '../../lib/combat/pose';
 import { grazeRadius, knock, shotRadius, touchAt } from '../../lib/combat/contact';
 import { zoneHit } from '../../lib/combat/zones';
 import { factionsOf, kindsOf, namesOf } from './sides';
-import { PACE } from './ship';
-import { alongNose, noseFrame } from './lanes';
+import { PACE, SHIP } from './ship';
+import { createPressure } from '../../lib/npc/pressure';
+import { createMotion } from './fightMotion';
+import { noseFrame } from './lanes';
+import { clearOf, entryPoint } from './hunterEntry';
 import { wellStep } from './wellFall';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
@@ -135,8 +138,8 @@ export const BOMB = { speed: 14, life: 2.4, damage: 30, burst: 1.2, slow: 0.6 };
 export const TRAITS = ['bomber', 'holdoff', 'quietUntilFired', 'flicker', 'spotlight', 'missile', 'ion', 'rammer', 'medic', 'sniper'];
 export const traitsOf = (type) => (type.traits ? (type.trait && !type.traits.includes(type.trait) ? [...type.traits, type.trait] : type.traits) : type.trait ? [type.trait] : []);
 export const hasTrait = (type, t) => type.trait === t || Boolean(type.traits?.includes(t));
-export const HOLDOFF = { near: 8.75, reach: 1.4 }; // map units it keeps off; of FIGHT.range it fires from
-export const SNIPER = { near: 15, reach: 2.2, sights: 0.97, lead: 1, spread: 0.25, damage: 20 };
+export const HOLDOFF = { near: 8.75, reach: 1.2 }; // map units it keeps off; of FIGHT.range it fires from
+export const SNIPER = { near: 15, reach: 1.6, life: 1.5, sights: 0.97, lead: 1, spread: 0.25, damage: 20 };
 // (a missile's speed at the ship's pace: a little over your boost, so it closes, slowly)
 export const MISSILE = { speed: 22 * PACE, life: 4.5 / PACE, seek: 3, sees: 0.26, damage: 24, burst: 0.5, range: 26, sights: 0.75, every: [4.5, 7.5] }; // sees: the cosine it still sees you inside (about 75°)
 export const ION = { damage: 5, slow: 2.5 };
@@ -144,9 +147,13 @@ export const RAM = { damage: 28, reach: 0.6 };
 const MEDIC = { every: 2.5, reach: 20 };
 export const FLICKER = 2;
 export const LOSE = { far: 48, after: 5 }; // they give up once you're this far away for this long
+// One that gives up or breaks flies for home (its pack's `to`, else `home` out from you), at its own top
+// speed, still a target: so far from you, or there, or this many seconds on, and it has got away (event 'fled')
+export const LEAVE = { far: 220, home: 400, at: 6, for: 90 };
 export const SHIP_R = 0.2; // how close a laser must pass you to hit
+export const MISS = [0.7, 1.5]; // map units a refused shot goes by you at (lib/npc/pressure.js)
 export const FIGHT = {
-  range: 16, // map units: they fire inside this
+  range: 30, // map units: they fire inside this (as far as a bolt's flight stays dodgeable: under a second)
   near: 3.5, // and not from closer than this (HOLDOFF.near is 2.5 of it)
   sights: 0.93, // how near its nose must be to you to fire (the cosine: about 21°)
   station: 3.5, // how near its station before it turns in
@@ -282,75 +289,8 @@ export function packPlan(f, { size, ace, heat = 0, first = false, rand = Math.ra
   return kinds;
 }
 
-// a point moved out of anything solid it's inside (or too near): to `gap`
-// past the surface, the way it already is from the middle
-export function clearOf(p, solids, gap = 2) {
-  // (out of one may be into its neighbour: round again, a few times at most)
-  for (let pass = 0, moved = true; moved && pass < 4; pass++) {
-    moved = false;
-    for (const o of solids) {
-      const dx = p.x - o.at[0];
-      const dy = p.y - o.at[1];
-      const dz = p.z - o.at[2];
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const r = o.r + gap;
-      if (d >= r - 1e-9) continue;
-      moved = true;
-      if (d < 1e-6) {
-        p.y = o.at[1] + r;
-        continue;
-      }
-      const k = r / d;
-      p.x = o.at[0] + dx * k;
-      p.y = o.at[1] + dy * k;
-      p.z = o.at[2] + dz * k;
-    }
-  }
-  return p;
-}
-
-// Where the `i`th of `n` comes in: behind you, spread out, a little above
-// and below; `ahead` of you (an ambush, across your way, where you see them
-// coming: `lead` further along, where you'll be by the time they have the
-// pulse drive down, ship.js's holdReach); out of `portal`s opening ahead of
-// you; one after another out of a hangar (`from`: { x, y, z }); or waiting
-// round a point (`at`: { x, y, z }, the node you're coming off a lane at,
-// or where you've stopped: never in the lane itself). Never inside anything
-// solid. Behind, ahead and the portals are along the nose of a ship that's
-// climbing or diving: a level ship's places, laid along it (lanes.js).
-export function entryPoint(ship, i, n, { portal = false, from = null, ahead = false, lead = 0, at = null, rand = Math.random, solids = [] } = {}) {
-  if (ship.pitch && !at && !from) {
-    const [p] = alongNose(ship, [], (level) => {
-      const q = entryPoint(level, i, n, { portal, ahead, lead, rand });
-      return [[q.x, q.y, q.z]];
-    });
-    return clearOf({ x: p[0], y: p[1], z: p[2] }, solids);
-  }
-  const fx = -Math.sin(ship.heading);
-  const fz = -Math.cos(ship.heading);
-  let p;
-  if (at) {
-    // (round it, evenly, a little above and below)
-    const a = (i / Math.max(1, n)) * Math.PI * 2 + rand() * 0.4;
-    const d = 14 + rand() * 8;
-    p = { x: at.x + Math.cos(a) * d, y: at.y + (rand() - 0.5) * 6, z: at.z + Math.sin(a) * d };
-  } else if (from) p = { x: from.x + (rand() - 0.5) * 3, y: from.y - i * 0.6, z: from.z + (rand() - 0.5) * 3 };
-  else if (ahead) {
-    const d = 38 + i * 4 + lead;
-    const side = (i - (n - 1) / 2) * 5;
-    p = { x: ship.x + fx * d - fz * side, y: ship.y + (rand() - 0.5) * 6, z: ship.z + fz * d + fx * side };
-  } else if (portal) {
-    const a = ship.heading + (i - (n - 1) / 2) * 0.32;
-    const d = 9 + i * 1.5;
-    p = { x: ship.x - Math.sin(a) * d, y: ship.y + 0.6 + (i % 2 ? 1 : -0.4), z: ship.z - Math.cos(a) * d };
-  } else {
-    const back = 26 + i * 2.5;
-    const side = (i - (n - 1) / 2) * 2.2;
-    p = { x: ship.x - fx * back - fz * side, y: ship.y + (rand() - 0.5) * 3, z: ship.z - fz * back + fx * side };
-  }
-  // (a hangar's mouth is the big ship's own business: it isn't a solid here)
-  return from ? p : clearOf(p, solids);
-}
+// where they come in, and out of anything solid: hunterEntry.js (here too, for the callers that always found them here)
+export { ENTRY, clearOf, entryPoint } from './hunterEntry';
 
 // A unit direction `d` turned toward the unit direction `w` by at most
 // `max` radians, in place (the short way round; straight back, it goes
@@ -419,7 +359,12 @@ export function blocked(a, b, solids) {
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
 // (`nerve: false` for a hunt whose quarry isn't you: a skirmish's, fought to the end)
-export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false, zones = false, wells = null } = {}) {
+export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KINDS = HUNTER_KINDS, solids = [], lasers: laserCount = 28, firstId = 1, nerve = true, hulls = null, graze = false, zones = false, wells = null, pressure = {} } = {}) {
+  // when a shot at you may land (lib/npc/pressure.js: the hit budget; `pressure` its options, difficulty's; false: the scatter alone, as before)
+  let budget = pressure ? createPressure(pressure) : null;
+  let tuned = pressure ? JSON.stringify(pressure) : null;
+  const motion = createMotion(); // (what you're doing: straight, jinking, boosting, as the budget reads it)
+  let clock = 0;
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   // a hunter's hull for your shots (the galaxy's hulls design: galaxy/hulls.js's
   // get(kind), null until it has loaded): the model it's drawn as (its kind's
@@ -448,6 +393,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   let nextId = firstId; // each hunter's own number, for the lock to follow (another hunt, a skirmish's, numbers its own from elsewhere)
   const lasers = Array.from({ length: laserCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, at: null, faction: null, bomb: false, r: null, damage: null, by: null, seek: 0, missile: false, ion: false }));
   const yourVelObj = { x: 0, y: 0, z: 0 }; // (for the senses)
+  const youNow = { straightFor: 0, jinking: false, boosting: false, distance: Infinity }; // (you as the budget reads you, a shot)
   const estVel = [0, 0, 0];
   const events = [];
   const later = []; // what happened between frames (an ace hurt into its next stage), told on the next
@@ -483,7 +429,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     h.role = role;
     // (one that holds off takes its station further out: its run is all
     // range; a flanker's is behind you, to the side; a blocker's well ahead)
-    const out = role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.4 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
+    const out = role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.8 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
     const wide = (role === 'flank' ? 6 + rand() * 4 : role === 'block' ? 1 + rand() * 2 : 3 + rand() * 5) * h.side;
     const high = (rand() - 0.5) * 3;
     // level, across the way it's pointing (anything pointing straight up has no across: x will do)
@@ -509,6 +455,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   };
   const remove = (h) => {
     release(h);
+    budget?.drop(h.id);
     h.alive = false;
     const i = live.indexOf(h);
     if (i >= 0) live.splice(i, 1);
@@ -693,17 +640,38 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // where a laser fired now would meet it, most of the way allowed for
     // (the better the pilot, the more of it; a missile finds its own way)
     const meet = intercept(pos, speed, target, targetVel);
-    const lead = missile ? 0 : Math.min(1, (sniper ? SNIPER.lead : (type.lead ?? FIGHT.lead)) * (skill?.lead ?? 1));
+    // a laser at you lands only when the budget says (true, then: the whole lead and no scatter); one it
+    // refuses is a miss, aimed to go by where you'll see it (MISS), and can't hurt you
+    const budgeted = budget && !toPrey && !missile && !bomb;
+    // (a better shot, and a sniper's, waits less: its `k`)
+    const you = budgeted ? Object.assign(youNow, motion.state, { distance: Math.sqrt((target.x - pos.x) ** 2 + (target.y - pos.y) ** 2 + (target.z - pos.z) ** 2) }) : null;
+    const lands = budgeted && budget.want(h.id, clock) && budget.shot(h.id, clock, you, (skill?.spread ?? 1) * (sniper ? SNIPER.spread * 2 : 1)) === 'hit';
+    const lead = missile ? 0 : budgeted ? 1 : Math.min(1, (sniper ? SNIPER.lead : (type.lead ?? FIGHT.lead)) * (skill?.lead ?? 1));
     const t = (meet ? meet.t : 0) * lead;
     let ax = target.x + targetVel[0] * t - pos.x;
     let ay = target.y + targetVel[1] * t - pos.y;
     let az = target.z + targetVel[2] * t - pos.z;
     let l = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
     // and not quite true
-    const wide = missile ? 0 : FIGHT.spread * (sniper ? SNIPER.spread : (type.spread ?? 1)) * (skill?.spread ?? 1) * (h.mode === 'tail' ? FIGHT.tailSpread : 1) * 2;
+    const wide = missile || budgeted ? 0 : FIGHT.spread * (sniper ? SNIPER.spread : (type.spread ?? 1)) * (skill?.spread ?? 1) * (h.mode === 'tail' ? FIGHT.tailSpread : 1) * 2;
     ax = ax / l + (rand() - 0.5) * wide;
     ay = ay / l + (rand() - 0.5) * wide * 0.78;
     az = az / l + (rand() - 0.5) * wide;
+    if (budgeted && !lands) {
+      // (off the line by MISS at the meeting point, any way round it: past your canopy, not into it)
+      const by = (MISS[0] + rand() * (MISS[1] - MISS[0])) / l;
+      const ux = rand() - 0.5;
+      const uy = (rand() - 0.5) * 0.6;
+      const uz = rand() - 0.5;
+      const along = (ux * ax + uy * ay + uz * az) / (ax * ax + ay * ay + az * az || 1);
+      const ox = ux - ax * along;
+      const oy = uy - ay * along;
+      const oz = uz - az * along;
+      const ol = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1;
+      ax += (ox / ol) * by;
+      ay += (oy / ol) * by;
+      az += (oz / ol) * by;
+    }
     l = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
     ax /= l;
     ay /= l;
@@ -716,7 +684,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.vx = ax * speed;
     m.vy = ay * speed;
     m.vz = az * speed;
-    m.life = missile ? MISSILE.life : bomb ? BOMB.life : LASER.life;
+    m.life = missile ? MISSILE.life : bomb ? BOMB.life : LASER.life * (sniper ? SNIPER.life : 1); // (a sniper's carries to its reach)
     m.at = toPrey ? 'prey' : 'you';
     m.faction = h.pack.faction;
     m.bomb = bomb;
@@ -726,12 +694,20 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.r = missile ? MISSILE.burst : bomb ? BOMB.burst : null;
     m.damage = missile ? MISSILE.damage : bomb ? BOMB.damage : ion ? ION.damage : (type.damage ?? (sniper ? SNIPER.damage : null));
     m.by = h.id;
+    m.miss = Boolean(budgeted && !lands);
     if (!toPrey) events.push({ type: missile ? 'missile' : 'shot', faction: h.pack.faction, kind: h.kind, id: h.id });
   };
 
   return {
     live,
     lasers,
+
+    // the hit budget's numbers (difficulty.js's `pressure`), from here on
+    tune(p) {
+      // (a new level: a budget of its numbers; the same, kept as it is)
+      const k = p ? JSON.stringify(p) : null;
+      if (budget && p && k !== tuned) (budget = createPressure(p)), (tuned = k);
+    },
 
     // a pack of hunters after you (or after `prey`: { at: { x, y, z }, dir(out),
     // alive() }, something else, e.g. a freighter in distress). Returns the
@@ -740,7 +716,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // have), their ace (or a bounty hunter) a tier better and never under a
     // veteran; `kinds`: exactly who comes, in place of the faction's pick;
     // `more`: that many more of them (packPlan)
-    pack(faction, ship, { prey = null, size, ace, from = null, ahead = false, lead = 0, at = null, interdict = false, heat = 0, first = false, skill = null, kinds: given = null, more = 0 } = {}) {
+    pack(faction, ship, { prey = null, size, ace, from = null, ahead = false, lead = 0, at = null, interdict = false, heat = 0, first = false, skill = null, kinds: given = null, more = 0, to = null } = {}) {
       const f = factions[faction];
       if (!f || !ship) return [];
       const kinds = packPlan(f, { size, ace, heat, first, rand, kinds: given?.filter((k) => KINDS[k]), more });
@@ -752,7 +728,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         return SKILLS[TIER_ORDER[Math.min(TIER_ORDER.length - 1, best)]];
       };
       const runs = slotsFor(n) + (tier >= 0 ? SKILLS[skill].slots : 0);
-      const pack = { faction, skill: tier >= 0 ? skill : null, members: [], lost: 0, fade: 0, prey, wasPrey: Boolean(prey), kinds, interdict, attacking: 0, slots: runs, tokens: createTokens({ pools: { run: runs, tail: 1 }, timeout: 30 }), n0: n, nerve: 'neutral', nerveAt: 0, gone: false, angry: false, said: false, provoked: false };
+      const pack = { faction, skill: tier >= 0 ? skill : null, members: [], lost: 0, fade: 0, prey, wasPrey: Boolean(prey), kinds, interdict, attacking: 0, slots: runs, tokens: createTokens({ pools: { run: runs, tail: 1 }, timeout: 30 }), n0: n, nerve: 'neutral', nerveAt: 0, gone: false, flees: false, angry: false, said: false, provoked: false, to, fled: 0 };
       const around = allSolids();
       const fx = -Math.sin(ship.heading);
       const fz = -Math.cos(ship.heading);
@@ -813,6 +789,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         live.push(h);
       });
       packs.push(pack);
+      if (!prey) budget?.fresh(clock); // (a fresh pack's aim settles before anything lands)
       return pack.members;
     },
 
@@ -843,6 +820,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         yourVelObj.z = yourVel[2];
       }
       const yourSpeed = Math.sqrt(yourVel[0] * yourVel[0] + yourVel[1] * yourVel[1] + yourVel[2] * yourVel[2]);
+      clock += dt;
+      if (ship) motion.observe(dt, yourVel, yourSpeed > SHIP.cruise * 1.2); // (what you're doing: straight, jinking, boosting)
 
       for (let i = packs.length - 1; i >= 0; i--) {
         const pack = packs[i];
@@ -861,7 +840,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           nearest = Math.min(nearest, Math.sqrt(dx * dx + dy * dy + dz * dz));
         }
         if (!alive) {
-          if (!pack.gone) events.push({ type: 'cleared', faction: pack.faction, rescued: pack.wasPrey });
+          // (every one of a pack that broke shot down as it fled: chased down, none got away)
+          if (!pack.gone || (pack.flees && !pack.fled)) events.push({ type: 'cleared', faction: pack.faction, rescued: pack.wasPrey && !pack.gone, ...(pack.gone ? { chased: true } : {}) });
           packs.splice(i, 1);
           continue;
         }
@@ -885,8 +865,14 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         if ((pack.lost > LOSE.after || !ship || broke || (pack.prey === null && pack.wasPrey && !pack.angry)) && !pack.gone) {
           pack.gone = true;
           pack.fade = 0;
-          for (const h of pack.members) release(h);
-          if (ship && !pack.wasPrey) events.push({ type: 'escaped', faction: pack.faction, why: broke ? 'broke' : 'lost' });
+          for (const h of pack.members) {
+            release(h);
+            // (home: the pack's `to`, else out from you the way it is from you)
+            const ax = h.pos.x - you.x, ay = h.pos.y - you.y, az = h.pos.z - you.z, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+            h.home = pack.to ?? { x: you.x + (ax / al) * LEAVE.home, y: you.y + (ay / al) * LEAVE.home * 0.3, z: you.z + (az / al) * LEAVE.home };
+          }
+          pack.flees = Boolean(ship) && !pack.wasPrey; // (it broke, or lost you: fleeing you, and still to be had)
+          if (pack.flees) events.push({ type: 'escaped', faction: pack.faction, why: broke ? 'broke' : 'lost' });
         }
         pack.tokens.audit(dt, (id) => pack.members.some((h) => h.id === id && h.alive));
         pack.attacking = pack.tokens.count('run');
@@ -1126,11 +1112,13 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             }
           }
         } else {
-          // leaving: on the way it's going, faster, climbing away
-          speed = type.speed * 1.2;
-          want[0] = dir[0] * speed;
-          want[1] = (dir[1] + 0.16) * speed;
-          want[2] = dir[2] * speed;
+          // leaving: for home at its top speed, as fast as it can and no faster (a TIE can be run down at the boost)
+          speed = type.speed;
+          const hx = h.home ? h.home.x - pos.x : dir[0], hy = h.home ? h.home.y - pos.y : dir[1], hz = h.home ? h.home.z - pos.z : dir[2];
+          const hl = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1;
+          want[0] = (hx / hl) * speed;
+          want[1] = (hy / hl) * speed;
+          want[2] = (hz / hl) * speed;
         }
         steerClear(h, speed);
         // the way it wants to go, and how fast: its nose comes round at its
@@ -1170,7 +1158,15 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           const dx = pos.x - you.x;
           const dy = pos.y - you.y;
           const dz = pos.z - you.z;
-          if (!ship || (pack.fade > 2 && dx * dx + dy * dy + dz * dz > 110 * 110) || pack.fade > 30) remove(h);
+          const home = h.home && (pos.x - h.home.x) ** 2 + (pos.y - h.home.y) ** 2 + (pos.z - h.home.z) ** 2 < LEAVE.at * LEAVE.at;
+          if (!ship || (pack.fade > 2 && dx * dx + dy * dy + dz * dz > LEAVE.far * LEAVE.far) || home || pack.fade > LEAVE.for) {
+            // (got away, with what it had left: lane C's record of it)
+            if (ship) {
+              pack.fled = (pack.fled ?? 0) + 1;
+              events.push({ type: 'fled', id: h.id, kind: h.kind, faction: pack.faction, hp: h.hp, of: type.hp, at: { x: pos.x, y: pos.y, z: pos.z } });
+            }
+            remove(h);
+          }
           continue;
         }
         // a rammer that reaches you bursts on you (the whole way each of
@@ -1179,6 +1175,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           events.push({ type: 'laser', damage: type.ram ?? RAM.damage, from: { x: pos.x, y: pos.y, z: pos.z }, bomb: false, ram: true, by: h.id });
           events.push({ type: 'rammed', id: h.id, kind: h.kind, faction: pack.faction, at: { x: pos.x, y: pos.y, z: pos.z }, size: type.size });
           remove(h); // (and it fires nothing, below: it has no guns)
+          pack.n0 = Math.max(1, pack.n0 - 1); // (it meant to: its pack's nerve doesn't count it lost)
         }
         // a medic patches up the worst hurt of its pack near it, a hit at a time
         if (has('medic') && (h.patchCool -= dt) <= 0) {
@@ -1214,7 +1211,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             }
           }
         }
-        if (c && !ram && h.cool <= 0 && !quiet && (onPrey || h.mode !== 'set' || sniper)) {
+        // (swinging out too: one that comes round with you in its sights opens fire as it comes; a bomber keeps its bomb for its run)
+        if (c && !ram && h.cool <= 0 && !quiet && (h.mode !== 'set' || !has('bomber'))) {
           // (from where it is now, having moved: the same at any frame rate)
           const ax = c.x - pos.x;
           const ay = c.y - pos.y;
@@ -1273,7 +1271,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           continue;
         }
         // (a ghost isn't there to hit: the laser flies on past)
-        const struck = ship && !ship.ghost && m.at === 'you' ? sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) : null;
+        const struck = ship && !ship.ghost && m.at === 'you' && !m.miss ? sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) : null;
         if (struck !== null) {
           m.on = false;
           // (where it first met you: its frame's end is mostly past your middle at a bolt's
@@ -1299,7 +1297,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       let on = null; // (the hull's word on it, where its hull decided)
       let first = Infinity;
       for (const o of live) {
-        if (!o.alive || o.pack.gone || o.hidden > 0) continue;
+        if (!o.alive || (o.pack.gone && !o.pack.flees) || o.hidden > 0) continue; // (one fleeing you can be shot down too)
         // (its sphere as the broad phase, then its hull where it has one: a
         // shot over its back misses, one into its wing hits)
         const hull = hullOf(o);
@@ -1354,7 +1352,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // online/client.js has checked it could be): the same answer as hit's
     damage(id, n = 1) {
       const h = live.find((o) => o.id === id);
-      if (!h || !h.alive || h.pack.gone || h.hidden > 0) return null;
+      if (!h || !h.alive || (h.pack.gone && !h.pack.flees) || h.hidden > 0) return null;
       return wound(h, n);
     },
 
@@ -1462,8 +1460,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     get targets() {
       targets.length = 0;
       for (const h of live) {
-        if (!h.alive || h.pack.gone || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours)
+        if (!h.alive || (h.pack.gone && !h.pack.flees) || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours; one sent off, or off after its prey's gone, isn't yours either)
         h.target.prey = Boolean(h.pack.prey && !h.pack.angry); // (after someone else, not you)
+        h.target.fleeing = h.pack.gone; // (broken off and flying home: still to be had)
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;
         targets.push(h.target);
@@ -1483,7 +1482,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // writePack rounds them)
     wire() {
       const out = [];
-      for (const h of live) if (h.alive && !h.pack.gone && !(h.hidden > 0)) out.push([h.id, h.kind, h.pos.x, h.pos.y, h.pos.z, h.vel.x, h.vel.y, h.vel.z, h.hp]);
+      for (const h of live) if (h.alive && !(h.pack.gone && !h.pack.flees) && !(h.hidden > 0)) out.push([h.id, h.kind, h.pos.x, h.pos.y, h.pos.z, h.vel.x, h.vel.y, h.vel.z, h.hp]);
       return out;
     },
   };

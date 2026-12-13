@@ -12,6 +12,7 @@ import { stepGaze } from '../../shire/rules';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
 import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { flag, meter, style, text } from '../gauges';
@@ -251,7 +252,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         if (import.meta.env.DEV) window.__WEATHERTOP__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
         // everything on the graphics chip before Weathertop is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: () => !dead });
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
         if (dead) return;
         setGl('on');
       })

@@ -181,7 +181,8 @@ export function createNpcs(parent, { fleet = createFleet(), rand = Math.random, 
         m.userData.from.set(e.from.x, e.from.y, e.from.z);
         m.userData.to.set(e.to.x, e.to.y, e.to.z);
         // (one that misses goes on past, a little wide)
-        if (!e.hit) m.userData.to.add(look.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(2.5));
+        // (one at you is aimed where its bolt goes already: npcRules.js)
+        if (!e.hit && e.at !== 'you') m.userData.to.add(look.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(2.5));
         m.userData.len = Math.max(0.5, m.userData.from.distanceTo(m.userData.to));
         m.userData.t = 0;
         m.visible = true;

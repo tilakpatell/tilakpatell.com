@@ -27,7 +27,8 @@
 //   space(at) → { colour, k } | null: the light of space at a point (the universe map's sky/place.js),
 //   which a world with no star shows by (rogues.js; none: the plain night sky's)
 //   disturb: where a world something has disturbed is, near.js's and discs.js's (universe/cataclysm/cosmos.js, and the
-//   Maw's tearing, universe/mawEats.js; null, none); a star it calls gone has its far speck put out too (far.setSpeck)
+//   Maw's tearing, universe/mawEats.js; null, none); a star it calls gone has its far speck put out too (far.setSpeck);
+//   a near thing, rogue or gargantuan where its optional eaten(at) says so is not drawn, solid or handed to things()
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
 //       nearestSystem(at), things(), stars(), solids(), bodies(), rings(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   bodies() → near.js's: the built planets and moons, each with its body, row and system
@@ -170,6 +171,12 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
   const nearSectors = [];
   const nearSystems = [];
   const giants = []; // (the gargantuans of the 3 × 3 × 3)
+  // (the near things but those something has eaten, in place: universe/mawEats.js's `eaten`)
+  const uneaten = (rows) => {
+    let k = 0;
+    for (const r of rows) if (!disturb.eaten(r.at)) rows[k++] = r;
+    rows.length = k;
+  };
   let nearRows = []; // (the near things drawn, lent: things())
   const clouds = []; // ({ row, rec, n }: lane 4a's clouds, n their drawing while near)
   const sectorAt = (sx, sy, sz) => loaded.get(keyOf(sx, sy, sz))?.sector ?? null;
@@ -385,6 +392,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
       }
       near.update(hidden ? [] : nearSystems, cam, orbitT, camera, dt, surfaceTime);
       nearRows = hidden ? [] : pickNear(sectorAt, nearSectors, cam, { max: Math.max(1, budget.thingsNear), t: orbitT, giants });
+      if (disturb?.eaten) uneaten(nearRows);
       things.update(nearRows, camera, orbitT, surfaceTime);
       if (discs) {
         if (hidden) {
