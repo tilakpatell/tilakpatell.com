@@ -218,6 +218,9 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       else fail(`${tag}: the nav map's rich field: ${JSON.stringify(numbers.navmap[tag])}`);
       if (!touch) {
         // the list row: searched for, picked, and Go: under way to the field, as the readout's course takes it
+        // (the mark picked above has the panel on its card: back to every place first)
+        const back = page.locator('.navmap button', { hasText: 'All places' }).first();
+        if (await back.isVisible().catch(() => false)) await back.click();
         await page.locator('.navmap-search input').fill(pick.rich.name);
         const row = page.locator('.navmap-list button', { hasText: named }).first();
         const listed = await row.waitFor({ timeout: 15000 }).then(
