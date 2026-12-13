@@ -568,7 +568,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   const geo = new THREE.SphereGeometry(r, ws, hs);
   // (unlit, its own light worked out in its colour; neither fogged nor tone mapped, as the GLSL)
   const mat = new MeshBasicNodeMaterial({ fog: false, toneMapped: false });
-  mat.colorNode = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), uniforms, defines });
+  mat.colorNode = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), hd: Boolean(orbit) && (tier === 'high' || tier === 'ultra'), uniforms, defines });
   mat.uniforms = uniforms;
   mat.defines = defines;
   const surface = new THREE.Mesh(geo, mat);

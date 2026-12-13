@@ -328,7 +328,7 @@ const MAX_OCT = { small: 5, big: 9, ultra: 11 };
 const NEAR_PX = 300;
 const NEAR_OCT = 2;
 // An orbit map's finer copy (High and Ultra's 1,024 × 512, four times the
-// bake of the 512 × 256 they wear first: lib/land/flight/orbitMapSize.js) is
+// bake of the 512 × 256 they wear first: the planet flight's table of sizes) is
 // asked for once the world is FINE_PX tall: a 512-wide map's texel is about
 // a pixel across a disc 256 pixels tall, so it is asked a little before the
 // first map goes soft, while the ship is still closing
@@ -574,7 +574,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
 
   // (three's sphere to the byte, made in typed arrays: lib/three/sphere.js, a tenth of the time as a system comes into view)
   const geo = sphereGeometry(r, ws, hs);
-  const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit) });
+  const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), hd: Boolean(orbit) && (tier === 'high' || tier === 'ultra') });
   const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);
   // (where its middle is as it's drawn, which a map drawn round the camera

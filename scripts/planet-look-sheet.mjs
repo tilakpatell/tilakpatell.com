@@ -42,7 +42,7 @@ const NEAR = Number(arg('near', 0));
 const ORBIT = Number(arg('orbit', 0));
 const CANON = ['endor', 'kashyyyk', 'dagobah', 'tatooine', 'moon-grey'];
 const CANON_GAS = ['endor-giant', 'yavin', 'bespin'];
-const PORT = 5197;
+const PORT = Number(process.env.PORT ?? 5197); // (PORT=…: two sheets at once)
 const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
 const COLS = arg('moons', '') ? 9 : 8;
 const DISC = Number(arg('disc', 200));
@@ -53,7 +53,7 @@ const NAMES = arg('names', '') ? new Set(arg('names', '').split(',')) : null;
 const CAPTION = 34;
 
 const { createServer } = await import('vite');
-const vite = await createServer({ root: ROOT, server: { port: PORT, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
+const vite = await createServer({ root: ROOT, server: { port: PORT, strictPort: true, host: '127.0.0.1', watch: null }, logLevel: 'error' }); // (no watcher: nothing changes under a sheet, and proofs/.lake alone would spend every one)
 await vite.listen();
 let browser;
 try {

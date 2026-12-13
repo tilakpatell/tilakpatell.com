@@ -21,7 +21,7 @@
 //   gargantuan    the detail a gargantuan is built at ('low' | 'mid' | 'high'),
 //                 one level down from step 2, 'low' at the floor
 //   planetMap     a generated planet's orbit map, [width, height] (High and
-//                 Ultra wear the 512 × 256 one first: lib/land/flight/orbitMapSize.js)
+//                 Ultra wear the 512 × 256 one first: the flight's own table)
 //   tags          the generated places' names shown at once (lane 3's)
 //
 // universeBudget({ tier, detail }, step = 0, floor = false) → a row, fresh
