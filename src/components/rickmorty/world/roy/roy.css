@@ -73,7 +73,7 @@
 }
 
 .roy-age { display: grid; justify-items: start; gap: 0.1rem; min-width: 0; }
-.roy-age-label { position: relative; z-index: 1; font: 800 0.66rem/1 var(--font-sans, sans-serif); letter-spacing: 0.1em; text-transform: uppercase; color: var(--roy-lime); text-shadow: 0 1px 0 var(--roy-ink), 0 0 8px rgba(0, 0, 0, 0.6); }
+.roy-age-label { position: relative; z-index: 1; font: 800 var(--hud-min)/1 var(--font-sans, sans-serif); letter-spacing: 0.1em; text-transform: uppercase; color: var(--roy-lime); text-shadow: 0 1px 0 var(--roy-ink), 0 0 8px rgba(0, 0, 0, 0.6); }
 .roy-age-n {
   min-width: 2ch;
   margin-top: 0.14em;
@@ -92,7 +92,7 @@
 .roy-life { position: relative; width: min(230px, 100%); height: 12px; margin: 0.35rem 0 1.2rem; border: 2px solid var(--roy-ink); border-radius: 4px; background: rgba(255, 255, 255, 0.16); box-shadow: 0 2px 0 var(--roy-ink); }
 .roy-life-fill { position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(90deg, var(--roy-green), var(--roy-lime)); transform-origin: left; transform: scaleX(var(--k, 0)); transition: transform 0.3s ease; }
 .roy-mark { position: absolute; top: -5px; bottom: -5px; left: calc(var(--k) * 100%); width: 3px; margin-left: -1.5px; background: var(--roy-cyan); box-shadow: 0 0 0 1px var(--roy-ink); }
-.roy-mark span { position: absolute; top: calc(100% + 2px); left: 50%; translate: -50% 0; white-space: nowrap; font: 800 0.6rem/1 var(--font-sans, sans-serif); letter-spacing: 0.04em; color: var(--roy-cyan); text-shadow: 0 1px 0 var(--roy-ink), 0 0 6px rgba(0, 0, 0, 0.8); }
+.roy-mark span { position: absolute; top: calc(100% + 2px); left: 50%; translate: -50% 0; white-space: nowrap; font: 800 var(--hud-min)/1 var(--font-sans, sans-serif); letter-spacing: 0.04em; color: var(--roy-cyan); text-shadow: 0 1px 0 var(--roy-ink), 0 0 6px rgba(0, 0, 0, 0.8); }
 .roy-mark[data-kind='best'] { background: var(--roy-gold); }
 .roy-mark[data-kind='best'] span { top: auto; bottom: calc(100% + 2px); color: var(--roy-gold); }
 
@@ -115,12 +115,12 @@
 .roy-tool:focus-visible { outline: 2px solid var(--roy-lime); outline-offset: 2px; }
 
 .roy-grit { display: flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.5rem; border: 2px solid var(--roy-ink); border-radius: 8px; background: rgba(8, 14, 11, 0.72); box-shadow: 0 3px 0 var(--roy-ink); }
-.roy-grit span { margin-right: 0.15rem; font: 800 0.66rem/1 var(--font-sans, sans-serif); letter-spacing: 0.1em; text-transform: uppercase; color: var(--roy-gold); }
+.roy-grit span { margin-right: 0.15rem; font: 800 var(--hud-min)/1 var(--font-sans, sans-serif); letter-spacing: 0.1em; text-transform: uppercase; color: var(--roy-gold); }
 .roy-grit i { width: 15px; height: 15px; border: 2px solid var(--roy-ink); border-radius: 4px; background: rgba(255, 255, 255, 0.14); transform: rotate(45deg) scale(0.85); transition: background 0.2s ease, transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
 .roy-grit i[data-on] { background: radial-gradient(circle at 35% 35%, #fff6c4, var(--roy-gold) 55%, #b07d16); box-shadow: 0 0 10px rgba(255, 210, 58, 0.7); transform: rotate(45deg) scale(1); }
 
 .roy-meter { display: grid; gap: 0.35rem; width: min(190px, 100%); padding: 0.45rem 0.55rem; border: 2px solid var(--roy-ink); border-radius: 8px; background: rgba(8, 14, 11, 0.72); box-shadow: 0 3px 0 var(--roy-ink); }
-.roy-meter-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font: 800 0.66rem/1 var(--font-sans, sans-serif); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
+.roy-meter-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font: 800 var(--hud-min)/1 var(--font-sans, sans-serif); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
 .roy-meter-row span { white-space: nowrap; }
 .roy-meter-row b { font: 900 1rem/1 var(--font-sans, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: 0; color: #fff; }
 .roy-past { color: var(--roy-lime); }

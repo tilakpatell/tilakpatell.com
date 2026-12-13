@@ -17,6 +17,7 @@
 //   setRatio(r), setPlace([x, y, z], centre = the same) (where the ship is; `centre`, where its stars are asked
 //   for: a jump's far end, while its tunnel plays), setTime(t, live = true), focus(id | null),
 //   targets(point, opts) (the book's), tintOf(id) → its tint ([r, g, b], linear) | null, settled(),
+//   setOut(test), stepOut(dt) (a star `test({ id, at })` calls gone has its light put out, looked at each second),
 //   version() (a number that changes when stars arrive), dispose() }
 //   ask(msg) → Promise<answer | null> | null (null: no pool yet, asked again next frame); ask.chunk, how many
 //   sectors an ask (fewer where there is no worker and the asking is done here)
@@ -30,6 +31,7 @@ import { STAR_SKY, createStarBook, starReach } from './stars';
 
 const SKY_R = 5200 * 0.98; // (just inside the band's sphere: galaxy/sky.js's stars' own)
 const CHUNK = 512;
+const OUT_EVERY = 1; // (seconds between looks for a gone star)
 
 export const starCount = ({ small = false, level = null } = {}) => (2 * starReach({ small, level }) + 1) ** 3 * LEAD;
 
@@ -94,6 +96,61 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     version++;
     refocus();
   };
+  // A star gone (blown by the planet powers, torn up by the Maw) shines no more here either: `out(system)` (the
+  // scene's: the expanse's own disturb) is asked of every lit star every OUT_EVERY seconds, with { id, at } (at in
+  // the map's units), and its light is kept to give back when it is there again. A sector written again lights its
+  // stars afresh, and the next look puts a gone one out again.
+  let outTest = null;
+  let outIn = 0;
+  const outs = new Map(); // v → [id, its light]
+  const sys = { id: null, at: [0, 0, 0] };
+  const look = book.look;
+  const placed = (v) => {
+    for (let j = 0; j < 3; j++) sys.at[j] = (book.cell[v * 3 + j] + book.at[v * 3 + j]) * SECTOR;
+    return sys;
+  };
+  const marked = (v) => attrs.aLook.addUpdateRange(v * 4, 4);
+  // (every star put out lit again: the test changed, and the next look puts out what it calls gone)
+  const giveBack = () => {
+    if (!outs.size) return;
+    for (const [v, [id, w]] of outs) {
+      if (look[v * 4 + 3] !== 0 || !book.holds(v, id)) continue;
+      look[v * 4 + 3] = w;
+      marked(v);
+    }
+    outs.clear();
+    attrs.aLook.needsUpdate = true;
+    version++;
+  };
+  const sweepOut = () => {
+    let changed = false;
+    for (const [v, [id, w]] of outs) {
+      // (another star there now, or its sector written again: let go)
+      if (look[v * 4 + 3] !== 0 || !book.holds(v, id)) {
+        outs.delete(v);
+        continue;
+      }
+      sys.id = id;
+      if (outTest(placed(v))) continue;
+      look[v * 4 + 3] = w;
+      outs.delete(v);
+      marked(v);
+      changed = true;
+    }
+    for (let v = 0; v < book.verts; v++) {
+      const w = look[v * 4 + 3];
+      if (!(w > 0)) continue;
+      sys.id = book.idOf(v);
+      if (!outTest(placed(v))) continue;
+      outs.set(v, [sys.id, w]);
+      look[v * 4 + 3] = 0;
+      marked(v);
+      changed = true;
+    }
+    if (!changed) return;
+    attrs.aLook.needsUpdate = true;
+    version++;
+  };
   // one ask at a time: the next goes when this one is in, for wherever the ship is by then
   const pump = () => {
     if (gone || flying || !ask) return;
@@ -133,6 +190,19 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     setTime(t, live = true) {
       u.uTime.value = t;
       u.uLive.value = live ? 1 : 0;
+    },
+    // (a gone star's light out: `test` the scene's, null none; then looked at every OUT_EVERY seconds of `dt`)
+    setOut(test) {
+      outTest = typeof test === 'function' ? test : null;
+      outIn = 0;
+      giveBack();
+    },
+    stepOut(dt = 0) {
+      if (gone || !outTest) return;
+      outIn -= dt;
+      if (outIn > 0) return;
+      outIn = OUT_EVERY;
+      sweepOut();
     },
     focus(id) {
       if (id === focused) return;

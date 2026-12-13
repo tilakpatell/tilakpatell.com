@@ -31,7 +31,7 @@ import { waysOut } from './worldMenu';
 //   <WorldMenuItem menu /> in a world's own HUD Menu (the runtime kit's, top right): the way in on a touch screen,
 //   which has no Esc, where the chip isn't drawn (WorldMenuItem.jsx)
 
-// the universe a world's page belongs to, its sub-pages too ('/avengers/lab' → marvel)
+// the universe a world's page belongs to, its sub-pages too ('/avengers/compound/lab' → marvel)
 const universeOf = (path) => byPath(path) ?? UNIVERSES.find((u) => u.kind !== 'core' && u.to && u.to !== '/' && path.startsWith(`${u.to}/`)) ?? null;
 
 export default function WorldMenu({ menu, title = '', sub = '', where, only = null, ways = [], stats = [], chip = true, className = '' }) {

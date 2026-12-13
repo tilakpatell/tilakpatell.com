@@ -10,8 +10,14 @@
 //   the one before grades, 0.30. An ice field has none: its finer ore, cometwater, is only an ice
 //   area's, so elsewhere a grade would change nothing
 // gradeOf(kind, id) → 'lean' | 'common' | 'rich' for a field (a lone rock's is its field's kind), else null
-// yieldOf({ kind, id, press, area, d }) → [{ good, n }] (empty for a kind
-//   that gives none; a field's units the same on every grade, only its finer share moves)
+// YIELD_TIER: a mining press's units by the ship's tier, Mk I to Mk V, as a multiple of the
+//   1–2 (1.5 on the mean) a press broke off before tiers: mining paced like the other kinds of
+//   play, within 3× combat at each tier (ships/pacing.js's mine, the decision of 2026-12-13)
+// yieldTier(tier) → that multiple at a tier (1…5, a fraction between two read off the line)
+// yieldOf({ kind, id, press, area, d, tier }) → [{ good, n }] (empty for a kind
+//   that gives none; a field's units the same on every grade, only its finer share moves; a
+//   field's or an ice field's units × yieldTier(tier), rounded by the press's own roll so the
+//   mean is exact: at Mk I a press now and then breaks off nothing, n 0)
 // PLANET_CAP: harvests a planet gives before it's worked out (for EMPTY_FOR,
 //   store.js's); yieldOfPlanet(traits, { id, press, d }) → [{ good, n }]: a
 //   generated planet's harvest from its traits (lib/space/traits.js's
@@ -37,14 +43,24 @@ const titaniumOf = (id) => FINE.field * GRADES[gradeOf('field', id)].fine;
 const RARE_CHANCE = { field: 0.12, icefield: 0.08, derelict: 0.3, outpost: 0.25, debris: 0.1 };
 
 // a number in [0, 1) for this press and this draw, from the id
+export const YIELD_TIER = Object.freeze([0.55, 0.95, 1.15, 1.35, 1.55]);
+export function yieldTier(tier = 1) {
+  const t = Math.min(5, Math.max(1, Number.isFinite(tier) ? tier : 1)) - 1;
+  const lo = Math.floor(t);
+  const hi = Math.min(4, lo + 1);
+  return YIELD_TIER[lo] + (YIELD_TIER[hi] - YIELD_TIER[lo]) * (t - lo);
+}
+// (n × k, rounded up or down by a roll of its own: the mean is n × k exactly)
+const scaled = (n, k, u) => Math.floor(n * k) + (u < n * k - Math.floor(n * k) ? 1 : 0);
 const roll = (id, press, k) => Number(hash64('yield', String(id), press, k) % 100000n) / 100000;
 
-export function yieldOf({ kind, id, press = 0, area = null, d = 0 }) {
+export function yieldOf({ kind, id, press = 0, area = null, d = 0, tier = 1 }) {
   if (!WORKS.includes(kind)) return [];
   const r = (k) => roll(id, press, k);
   const out = [];
-  if (kind === 'field') out.push({ good: r(0) < titaniumOf(id) ? 'titanium' : 'iron', n: 1 + Math.floor(r(1) * 2) });
-  if (kind === 'icefield') out.push({ good: area?.id === 'ice' && r(0) < 0.4 ? 'cometwater' : 'ice', n: 1 + Math.floor(r(1) * 2) });
+  const k = yieldTier(tier);
+  if (kind === 'field') out.push({ good: r(0) < titaniumOf(id) ? 'titanium' : 'iron', n: scaled(1 + Math.floor(r(1) * 2), k, r(11)) });
+  if (kind === 'icefield') out.push({ good: area?.id === 'ice' && r(0) < 0.4 ? 'cometwater' : 'ice', n: scaled(1 + Math.floor(r(1) * 2), k, r(11)) });
   if (kind === 'derelict' || kind === 'outpost') {
     out.push({ good: 'scrap', n: 2 + Math.floor(r(0) * 2) }, { good: 'components', n: 1 + Math.floor(r(1) * 2) });
     if (r(2) < 0.5) out.push({ good: 'datacores', n: 1 });
