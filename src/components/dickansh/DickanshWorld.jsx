@@ -492,7 +492,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
             {outside && <WalkAs className="dk-walkas-top" get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />}
           </header>
           <Toast toast={toast} />
-          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
+          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} museum={museum} photos={photos} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
           {sheet === 'pc' && <Computer onClose={() => setSheet(null)} onHall={toHall} onEarn={mark} />}
           {focus === 'friends' && museum.tribute && !sheet && (
             <aside ref={panel} className="dk-panel dk-panel-friends" aria-live="polite">

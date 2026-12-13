@@ -141,7 +141,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   // you're up again, not drawn for nothing behind the kitchen's walls. The lights stay (a light
   // gone and back would have every material built again), and the house and its staff
   let indoors = null; // what was put away: [Object3D]
-  const keepIndoors = (o) => o.isLight || o.name.startsWith('tiffin') || o.isCamera;
+  const keepIndoors = (o) => o.isLight || o.name.startsWith('tiffin') || o.isCamera || o.userData.friend === true; // (friends online at the next station: ./granbywalk.js)
   const toIndoors = (inside) => {
     if (inside === Boolean(indoors) || !venue) return;
     if (inside) {
@@ -329,6 +329,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       } else if (tiffin?.holds) {
         // sat at a table or at a station in the Tiffin House: it has the camera
         tiffin.view(camera, dt);
+        walker?.update(dt, partyT); // (stood still: only the friends online move, ./granbywalk.js keep)
       } else if (walker?.on) {
         // on foot: the walker has the camera, through the person's own lens
         // (on the clock's own pace: a slow frame is walked whole, in partywalk's slices, not dropped)

@@ -616,9 +616,10 @@ export async function create(canvas, ctx) {
       jump: (down) => stage.walker?.jump(down),
       look: (dx, dy) => stage.drag(dx, dy),
       first: () => stage.walker?.first() ?? false,
-      where: () => (stage.walking ? stage.walker.state() : null),
+      // (sat at a table or at a station in the Tiffin House, still there for the others: where you stood, still)
+      where: () => (stage.walking ? stage.walker.state() : stage.tiffin?.holds && stage.walker ? { ...stage.walker.state(), moving: false, speed: 0 } : null),
       // (online: who you walk as, and everyone else on foot at the party, ./useWalkOnline.js)
-      who: () => (stage.walking ? (stage.walker.who?.() ?? null) : null),
+      who: () => (stage.walking || stage.tiffin?.holds ? (stage.walker?.who?.() ?? null) : null),
       swap: () => (stage.walking ? stage.walker.swap?.() : null),
       rewear: () => (stage.walking ? stage.walker.rewear?.() : null),
       others: (list) => stage.walker?.others?.(list),

@@ -8,6 +8,7 @@ import { joinParty } from './party';
 import { DRIFT, FAULTS, PLAYERS, embedOf, faultOf, jumped, onYouTube, quadCss, showOf, videoOf, whereAt } from './watch';
 
 import WalkAs from './WalkAs';
+import QuizCard from './QuizCard';
 import './picturehall.css';
 
 // The picture hall's own controls, while you're at it: who else is in (the
@@ -27,14 +28,15 @@ import './picturehall.css';
 //
 // `queued`: a video picked somewhere else (the net centre's computer) to be
 // put on here; `sat`: you're in a seat; onParty(): a video's on while you're
-// sat, which is the watch party.
+// sat, which is the watch party. `museum` and `photos` (the sealed value and
+// the wall's photos, opened) are the quiz's (./QuizCard.jsx).
 
 const W = 1280; // the frame, before it's laid on the screen
 const H = 720;
 const SETTLE = 2500; // ms a player is left alone after it's told something
 const say = (frame, body, to) => frame?.contentWindow?.postMessage(JSON.stringify(body), to);
 
-export default function HallHud({ view, exhibits, walking, sat = false, under = null, queued = null, onQueued = () => {}, onParty = () => {} }) {
+export default function HallHud({ view, exhibits, museum = null, photos = [], walking, sat = false, under = null, queued = null, onQueued = () => {}, onParty = () => {} }) {
   const online = useOnline();
   const name = online?.name ?? null;
   const [room, setRoom] = useState(null);
@@ -54,6 +56,7 @@ export default function HallHud({ view, exhibits, walking, sat = false, under = 
   const [title, setTitle] = useState('');
   // (folded away on a small screen, where it would lie over the hall's own)
   const [open, setOpen] = useState(() => window.innerWidth >= 900);
+  const [quiz, setQuiz] = useState(false);
   const party = useRef(null);
   const frame = useRef(null);
   const reel = useRef(null);
@@ -422,6 +425,11 @@ export default function HallHud({ view, exhibits, walking, sat = false, under = 
             {open ? 'Hide' : vid ? 'Voice and video · on' : 'Voice and video'}
           </button>
         </div>
+        <div className="dk-hall-row">
+          <button type="button" className="dk-chip" aria-haspopup="dialog" onClick={() => setQuiz(true)}>
+            Quiz: who knows him best?
+          </button>
+        </div>
         {walking && (
           <div className="dk-hall-row">
             <WalkAs get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />
@@ -510,6 +518,7 @@ export default function HallHud({ view, exhibits, walking, sat = false, under = 
           </div>
         )}
       </aside>
+      {quiz && <QuizCard museum={museum ?? { exhibits }} photos={photos} room={room} online={online} onClose={() => setQuiz(false)} />}
     </>
   );
 }
