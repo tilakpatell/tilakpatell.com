@@ -180,7 +180,7 @@ const steps = {
       const raw = join(REVIEW, 'raw', `${n}.glb`);
       if (!existsSync(raw)) await download(t.model_urls.glb, raw);
       const a = inputsFor(n);
-      const credit = { source: 'https://www.meshy.ai', id, name: `${a.what}, generated for this site with Meshy AI`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' };
+      const credit = { source: 'https://www.meshy.ai', id, name: `${a.what}, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' };
       // (a cut its seams hold over budget is cut again across them: only a
       // cut that came out over is changed, and the light one is the one seen far off)
       const r = await publish(raw, n, { what: a.what, top: a.top, credit }).catch((e) => {
