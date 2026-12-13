@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, DIP, GUTTER, LEAST, gutter, hinge, split, through } from './binding';
+import { BLOCK, DIP, GUTTER, LEAST, gutter, rise, split, through } from './binding';
 
 describe('the binding', () => {
   it('shares one block between the halves, whatever page is open', () => {
@@ -43,11 +43,15 @@ describe('the binding', () => {
     expect((gutter(GUTTER - e) - gutter(GUTTER)) / e).toBeLessThan(1e-3);
   });
 
-  it('turns the left half on the right face when shut and on its own when open', () => {
-    const [l, r] = split(0);
-    expect(hinge(0, l, r, 0.004)).toBeCloseTo(0.004 + r, 12);
-    expect(hinge(1, l, r, 0.004)).toBeCloseTo(0.004 + l, 12);
-    expect(hinge(0.5, l, r, 0.004)).toBeCloseTo(0.004 + (l + r) / 2, 12);
+  it('meets both pages level in the gutter, the halves rising and falling equally to their fore edges', () => {
+    for (const f of [0, 0.3, 0.5, 1]) {
+      const [l, r] = split(f);
+      expect(rise(l) + rise(r)).toBeCloseTo(0, 12);
+      // (the gutter's height, half the block, and the rise: the half's own thickness at its fore edge)
+      expect(BLOCK / 2 + rise(l)).toBeCloseTo(l, 12);
+    }
+    expect(rise(BLOCK / 2)).toBe(0);
+    expect(rise(split(0)[1])).toBeGreaterThan(0);
   });
 
   it('says how far through the book a place is', () => {

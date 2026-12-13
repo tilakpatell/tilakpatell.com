@@ -22,6 +22,7 @@ Phones use the Classic site in both orientations. For any Universe change, read 
 | how a part works, found by its folder | `docs/architecture.md`, then the part it names under `docs/architecture/`; or `grep -rn '<path>' docs/architecture/` |
 | what is open in an area, its checks, the owner’s rules | its hand-off, `docs/superpowers/HANDOFF-<area>.md` |
 | whether something was done, and what it measured | the area’s record, `docs/superpowers/landed/<area>.md`: search it, it is not read whole |
+| who the universe’s people are: an enemy, a creature, a talking character, a spawn, a line of dialogue, in any world | the living cast’s hand-off, `docs/superpowers/HANDOFF-living-cast.md` |
 | why it is so | `docs/decisions/README.md`, oldest first |
 | a library | its page, `docs/stack/<library>.md` |
 | anything else under `docs/` | `docs/README.md` |

@@ -17,6 +17,8 @@
 //   rotateY(sh, angle)                the light turned about +y (the map's yaw), exactly
 //   levelTo(sh, mean)                 scaled per channel so its mean irradiance is `mean`
 
+import { toLinear } from '../../colour';
+
 export const SH_C = [0.282095, 0.488603, 1.092548, 0.315392, 0.546274];
 // (three's irradiance constants: the cosine lobe's convolution, π·A_l·Y_l folded in)
 const IRR = [0.886227, 1.023328, 0.858086, 0.743125, 0.247708, 0.429043];
@@ -62,8 +64,7 @@ export function shIrradiance(sh, x, y, z) {
 // 0.743125 / 3 is 0.247708: only the DC is left)
 export const shMean = (sh) => [sh[0][0] * IRR[0], sh[0][1] * IRR[0], sh[0][2] * IRR[0]];
 
-const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-const LIN = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255));
+const LIN = Float32Array.from({ length: 256 }, (_, i) => toLinear(i / 255));
 
 // A sky picture, as a sphere wears it (three's SphereGeometry: u round from
 // −x toward +z, v from the top), each texel by the solid angle it covers.

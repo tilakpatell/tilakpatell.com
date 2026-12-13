@@ -22,12 +22,13 @@
 //
 // Pure: no three.js.
 
+import { luma } from '../../../lib/colour';
+
 export const DAYLIGHT = {
   // how far toward the sky's colours each light turns, in full day
   share: 0.85,
 };
 
-const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const toRgb = (c, out) => {
   out[0] = Array.isArray(c) ? c[0] : c.r;

@@ -29,13 +29,13 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `superpowers/specs/` | designs, one per feature or lane, dated | you start on a feature and need the why and the shape |
 | `research/` | dated notes on techniques, other sites and audits | a design cites one, or you are about to research the same thing |
 | `superpowers/evidence/` | the numbers behind a lane’s claims, a folder a lane, each with a README; data and text only, the screenshots are remade by the scripts | you want the numbers behind a hand-off’s claims |
-| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`, `black-holes`, `great-portals`, `entry-cutscenes`, `flight-light`, `c137`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
+| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`, `black-holes`, `great-portals`, `entry-cutscenes`, `flight-light`, `c137`, `living-cast`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
 
 ## What is open: the work in hand
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and twenty for lanes (`black-holes`, `c137`, `crewed-ships`, `dickansh`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `flight-light`, `great-portals`, `hogwarts-grounds`, `home-insides`, `home-worlds`, `invincible-world`, `middle-earth-towns`, `planet-powers`, `sounds`, `space-light`, `the-road`, `worlds-hd`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and twenty-one for lanes (`black-holes`, `c137`, `crewed-ships`, `dickansh`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `flight-light`, `great-portals`, `hogwarts-grounds`, `home-insides`, `home-worlds`, `invincible-world`, `living-cast`, `middle-earth-towns`, `planet-powers`, `sounds`, `space-light`, `the-road`, `worlds-hd`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 
 ## Pictures, nothing to read
@@ -62,6 +62,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 - **A library?** `stack/`: its page says how the site holds it, and `stack/README.md` lists every package.
 - **Why is it like this?** `decisions/`, then the spec the entry links.
 - **A feature?** Its spec in `superpowers/specs/`, then the area’s hand-off.
+- **An enemy, a creature, a talking character, a spawn or a line of dialogue, in any world?** `superpowers/HANDOFF-living-cast.md` first: who the universe’s people are, what they remember and what they say is one system, the living cast.
 - **What is left in an area?** The “Left” section of its hand-off.
 - **Was it done already?** Search the area’s record: `grep -n '<a file or a name>' docs/superpowers/landed/*.md`.
 - **What may import what?** `health/RULES.md`; `node scripts/health.mjs` measures it.

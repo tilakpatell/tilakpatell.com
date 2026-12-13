@@ -4,6 +4,8 @@
 //
 //   solidsOf(colliders) → [{ at: [x, z], r }]: a box as its outline's circles, a circle as itself
 //   near(list, x, z, reach) → those of the list within reach of x, z
+//   keptNear() → kept(x, z, key, all) → near's answer, kept while you stay within KEEP metres of where it was
+//     looked at and `key` (what stands: the shut gates, a ship come down) is the same; kept.runs counts the looks
 
 const REACH = 26; // m round you the walls are looked at for the walk
 const STEP_AROUND = 0.7; // m between the stones a wall is walked round as
@@ -30,3 +32,26 @@ export function solidsOf(colliders) {
   return colliders.flatMap((c) => (c.kind === 'box' ? outline(c) : [{ at: c.at, r: c.r }]));
 }
 export const near = (list, x, z, reach = REACH) => list.filter((s) => Math.abs(s.at[0] - x) < reach + s.r && Math.abs(s.at[1] - z) < reach + s.r);
+
+// The walls near you, looked at once every few metres and not every frame: the castle is some 3,000 circles,
+// and a walk moves a few centimetres a frame. The look reaches KEEP metres further than the walk needs, so
+// while you are within KEEP metres of where it was made it still holds every circle within `reach` of you
+// (proofs/Proofs/WallsNear.lean), and the walk meets the same walls; `all()` is asked only when it looks.
+export const KEEP = 4;
+export function keptNear({ reach = REACH, keep = KEEP } = {}) {
+  let list = null;
+  let x0 = 0;
+  let z0 = 0;
+  let key0 = null;
+  const kept = (x, z, key, all) => {
+    if (list && key === key0 && Math.hypot(x - x0, z - z0) <= keep) return list;
+    list = near(all(), x, z, reach + keep);
+    x0 = x;
+    z0 = z;
+    key0 = key;
+    kept.runs += 1;
+    return list;
+  };
+  kept.runs = 0;
+  return kept;
+}

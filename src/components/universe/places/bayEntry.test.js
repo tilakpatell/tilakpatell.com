@@ -46,6 +46,25 @@ describe('the way in, by how fast', () => {
     });
   }
 
+  it('crosses the mouth at the speed it came at, however long the stop is given to be seen in', () => {
+    for (const kind of ['slow', 'fast', 'hot'])
+      for (const v of [0.5, 2, 6, 12, 16]) {
+        const st = settleOf(kind, v, mouth, 1);
+        expect(st.T).toBeGreaterThanOrEqual(SETTLE[kind].least);
+        expect(st.n).toBeGreaterThanOrEqual(1);
+        expect(settleAt(st, 0).v).toBeCloseTo(v, 9); // (no jump in its speed at the mouth)
+        expect(settleAt(st, st.T).s).toBeCloseTo(st.D, 9); // (and it stops where it was to, when it was to)
+        // (a stop given no longer than braking evenly takes is braked evenly)
+        if ((2 * st.D) / v >= SETTLE[kind].least) expect(st.n).toBeCloseTo(1, 9);
+      }
+    // (a crash at the boost is given seconds it would not take: most of its speed gone in the first of them, the
+    // rest a long slide)
+    const hot = settleOf('hot', 12, mouth, 1);
+    expect(hot.n).toBeGreaterThan(2);
+    expect(settleAt(hot, hot.T * 0.25).v).toBeLessThan(12 * 0.5);
+    expect(settleAt(hot, hot.T * 0.25).s).toBeGreaterThan(hot.D * 0.5);
+  });
+
   it('slow: sets down gently, no skid, no shake, its nose level as it touches', () => {
     const st = settleOf('slow', 2, mouth, 1);
     for (let t = 0; t <= st.T; t += 0.02) {
