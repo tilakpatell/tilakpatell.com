@@ -94,8 +94,9 @@ describe('the ground and the edge', () => {
     const hard = fly({ ...at([0, 3, 0]), vy: -12 }, { ...still, down: 1 }, 4, { floorAt: () => 0 });
     expect(hard.ev).toContain('crash');
     expect(hard.h.p[1]).toBeGreaterThanOrEqual(0);
-    // (and steeply down at speed is a dive into the ground too)
-    const dive = fly({ ...at([0, 2, 0], 0, 15), vy: -6 }, { ...still, fwd: 1, down: 1 }, 1, { floorAt: () => 0 });
+    // (and steeply down at speed is a dive into the ground too: the charm’s cushion slows a sink the
+    // keys ask for well before the floor, so only one already falling fast close to it goes in)
+    const dive = fly({ ...at([0, 1.2, 0], 0, 15), vy: -7 }, { ...still, fwd: 1, down: 1 }, 1, { floorAt: () => 0 });
     expect(dive.ev).toContain('crash');
   });
   it('lands nowhere steep or wet: it hovers there instead', () => {
