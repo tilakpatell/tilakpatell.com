@@ -132,7 +132,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
       } else if (e.type === 'seat') {
         setSeat({ offer: e.offer, sat: e.sat });
         if (e.sat) mark('seat');
-      } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
+      } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
       else if (e.type === 'earn') mark(e.id);
       else if (e.type === 'load') {

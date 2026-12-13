@@ -11,13 +11,16 @@
 // buildVenue({ detail, reduced, progress }) → { scene, screen, spots, portal, tiffin (./tiffin/house.js),
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
 //   cue, beat), fire(what), setPower(p), setView(px), setCalm(on) (no
-//   strobe, the flashes dimmed), ready, dispose }
+//   strobe, the flashes dimmed), ready, models (ready, and his model, the elephants' and the
+//   bulls' in), dispose }
 // `beat`: the music's clock (./beatclock.js clockAt): the floor, the crowd,
 // the hero, the beams and the rave (./herorave.js) all move on it
 // `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob',
 //   'rockets' (bursts high over the lawn, and over the mela: ./granbymela.js)
 
 import * as THREE from 'three';
+import { loadGltf } from '../../lib/three/gltf';
+import { gen3dUrl } from '../../lib/three/gen3d';
 import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
@@ -460,6 +463,9 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const unlend = lendEnvironment(scene, kit, { detail }); // (the night's room for the lawn and the gold: ./herosurfaces.js)
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn, propsWorn, roofsWorn]).catch(() => {});
+  // (and the models still coming, for the stage to wait on a moment before the boom: his, the
+  // elephants', the bulls'; ./herogen.js's loads are the same downloads, parsed once)
+  const models = Promise.all([ready, figure.ready, loadGltf(gen3dUrl('party-elephant', detail)), loadGltf(gen3dUrl('party-bull', detail))]).catch(() => {});
 
   progress?.(1);
 
@@ -693,6 +699,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
     standing: rows.filter((r, i) => i !== HERO && !baraat.includes(i) && !(r.y > 0.3)).map((r) => [r.x, r.z]),
     setPower: mansion.setPower,
     ready,
+    models,
     shot,
     fire,
     update,
