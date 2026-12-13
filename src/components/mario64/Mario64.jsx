@@ -111,7 +111,7 @@ export default function Mario64({ mode = 'page', onExit = null }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.code === 'Escape' && ui.mode === 'title' && onExit) onExit();
-      if (ui.mode === 'title' && (e.code === 'Enter' || e.code === 'Space')) api()?.start();
+      if (ui.mode === 'title' && !e.repeat && !e.target?.closest?.('button, a, input, [role="button"]') && (e.code === 'Enter' || e.code === 'Space')) api()?.start();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
