@@ -48,13 +48,16 @@ function hub() {
 }
 
 const ANSWERS = Array.from({ length: QUESTIONS }, (_, i) => i % 4);
-const make = (room, name, more = {}) => createQuizLink({ join: room ? (o, r) => room.join(o, r) : null, room: 'r', name, answers: () => ANSWERS, ...more });
+// (a stand-in for the room's key and its sealing: lib/voice/mesh.js's own is tested there)
+const KEY = { k: 'room key' };
+const seal = async (key, value) => (key === KEY ? `sealed:${btoa(JSON.stringify(value))}` : null);
+const open = async (key, text) => (key === KEY && text.startsWith('sealed:') ? JSON.parse(atob(text.slice(7))) : null);
+const make = (room, name, more = {}) => createQuizLink({ join: room ? (o, r) => room.join(o, r) : null, key: KEY, seal, open, room: 'r', name, answers: () => ANSWERS, ...more });
 const run = async (ms) => {
   for (let t = 0; t < ms; t += BEAT_MS) {
     vi.advanceTimersByTime(BEAT_MS);
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    // (a word is sealed, sent, delivered and opened in a few promise steps: all of them drained each beat)
+    for (let k = 0; k < 12; k++) await Promise.resolve();
   }
 };
 
@@ -261,13 +264,10 @@ describe('a table of your own', () => {
 describe('sealed', () => {
   it('seals every word it sends and opens only what the key opens', async () => {
     // (the room's sealing is lib/voice/mesh.js's, tested there: here, that every word goes through it)
-    const KEY = { k: 'room key' };
-    const seal = async (key, value) => (key === KEY ? `sealed:${btoa(JSON.stringify(value))}` : null);
-    const open = async (key, text) => (key === KEY && text.startsWith('sealed:') ? JSON.parse(atob(text.slice(7))) : null);
     const room = hub();
-    const a = make(room, 'Asha', { key: KEY, seal, open });
+    const a = make(room, 'Asha');
     await run(JOIN_MS + 200);
-    const b = make(room, 'Bo', { key: KEY, seal, open });
+    const b = make(room, 'Bo');
     await run(1500);
     expect(b.view().s.host).toBe(a.self);
     expect(Object.keys(a.view().s.players)).toHaveLength(2);
@@ -278,5 +278,19 @@ describe('sealed', () => {
     evil.makeAction('q').send(JSON.stringify({ k: 'hi', n: 'Eve' }));
     await run(300);
     expect(Object.keys(a.view().s.players)).toHaveLength(2);
+  });
+
+  it('given a room but no key, joins no room and sends nothing: a table of its own', async () => {
+    const room = hub();
+    const joined = [];
+    const lone = createQuizLink({ join: (o, r) => (joined.push(r), room.join(o, r)), key: null, room: 'r', name: 'Asha', answers: () => ANSWERS });
+    await run(BEAT_MS * 2);
+    expect(joined).toEqual([]);
+    expect(lone.view().host).toBe(true);
+    lone.start();
+    lone.say(0);
+    await run(COUNT_MS + 200);
+    expect(room.log).toEqual([]);
+    expect(lone.stats().sent).toBe(0);
   });
 });

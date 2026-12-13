@@ -26,7 +26,8 @@
 //   ready (yours) }, ready(on), answer(pick), start(), again(), say(i),
 //   leave(), stats() → { sent, bytes, heard, took } }
 // `join(opts, roomId)` the site's way into a room (universe/shared/room.js),
-// or null for a table of your own; `key` the room's AES-GCM key; `answers()`
+// or null for a table of your own; `key` the room's AES-GCM key (without one,
+// no room is joined: a table of your own, nothing sent); `answers()`
 // each question's right choice (./quiz.js questionsOf, for the host's
 // scoring); onChange() whenever view() would say something new; onSay(id, i)
 // a friend's set word (./quiztable.js SAYS). `seal`, `open`, `now`, `every`,
@@ -62,7 +63,8 @@ export function createQuizLink({
   id = () => hex(8),
   seed = seed32,
 }) {
-  const link = join ? join({ appId: APP }, `${room}-quiz`) : null;
+  // (no key, no room: every word at a table is sealed, and with nothing to seal them with it's a table of one's own)
+  const link = join && key ? join({ appId: APP }, `${room}-quiz`) : null;
   const action = link?.makeAction('q');
   const self = link?.selfId ?? 'f'.repeat(16);
   const heard = new Map(); // id → ms, the last word from each
@@ -85,7 +87,7 @@ export function createQuizLink({
   const send = (msg) => {
     if (!action || left) return;
     chain = chain
-      .then(() => (key ? seal(key, msg) : JSON.stringify(msg)))
+      .then(() => seal(key, msg))
       .then((text) => {
         if (left || typeof text !== 'string') return;
         stats.sent += 1;
@@ -171,7 +173,7 @@ export function createQuizLink({
   if (action) {
     action.onMessage = (data, { peerId }) => {
       if (left || typeof data !== 'string' || peerId === self) return;
-      new Promise((done) => done(key ? open(key, data) : JSON.parse(data)))
+      new Promise((done) => done(open(key, data)))
         .then((plain) => {
           const msg = readMsg(plain);
           if (msg && !left) take(msg, peerId);
