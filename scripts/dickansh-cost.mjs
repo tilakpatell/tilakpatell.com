@@ -24,7 +24,7 @@
 // long) is held off: software GL would trip it part way, at a different
 // place each run, and the counts would wander with it.
 //
-// --places tiffin-hall,tiffin-station measures the Tiffin House: on foot in its
+// --places tiffin-front,tiffin-hall,tiffin-station measures the Tiffin House: from across the court, on foot in its
 // hall, and at the tawa's close-up on a day as the Owner.
 // --tablet measures a tablet instead: 744×1133, touch and
 // 3D turned on (lib/gpu's 'tp-3d'), at the low tier unless --tiers says.
@@ -341,7 +341,7 @@ async function measureTier(browser, tier) {
   for (const st of ['towels', 'talkies', 'net']) await afoot(`${st}-foot`, `on foot in the ${st} station`, st);
   await d(() => window.__dickansh.walk(false));
 
-  if (only && !['hero', 'party', 'party-foot', 'tiffin-hall', 'tiffin-station', 'island-after'].some(want)) {
+  if (only && !['hero', 'party', 'party-foot', 'tiffin-front', 'tiffin-hall', 'tiffin-station', 'island-after'].some(want)) {
     await ctx.close();
     return { tier, places, errors, files: Object.fromEntries([...files].sort((a, b) => b[1] - a[1])) };
   }
@@ -373,6 +373,14 @@ async function measureTier(browser, tier) {
   }
   // the Tiffin House: on foot in its hall, its life fetched as you come near (./tiffin/run.js), then
   // a day as the Owner and the tawa's close-up, the station a cook's first job is at
+  // (and first from across the court, as a visitor meets it: its front, the forecourt, its glass)
+  if (want('tiffin-front')) {
+    await d(() => window.__dickansh.party.walk(true, { x: 10, z: 77, yaw: -Math.PI / 2 }));
+    await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'walk', null, { timeout: 180000 }).catch(() => {});
+    await page.waitForTimeout(4000);
+    await frames(6);
+    await record('tiffin-front', 'the Tiffin House from across the court');
+  }
   if (want('tiffin-hall') || want('tiffin-station')) {
     await d(() => window.__dickansh.party.walk(true, { x: 28.5, z: 76.5, yaw: -Math.PI / 2 }));
     await page.waitForFunction(() => window.__dickansh.party.tiffin.peek()?.mode === 'walk', null, { timeout: 180000 }).catch(() => {});
