@@ -39,7 +39,9 @@ export default function InstalledList({ rows, onInstall, onRemove }) {
             ))}
           </ul>
         ) : (
-          <p className="installed-empty">No world is installed yet. Install one below, or from its own page, and it opens from here after, without the wait.</p>
+          <p className="notice installed-empty">
+            <strong>No worlds yet</strong> Install one below, or from its own page, and it opens from here after, without the wait.
+          </p>
         )}
       </section>
       {off.length > 0 && (

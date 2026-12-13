@@ -11,6 +11,7 @@ import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
+import { setHeldProgress } from '../components/hyperspace3d/timeline';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { useControls } from '../components/universe/useControls';
 import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
@@ -115,6 +116,12 @@ export default function Curve() {
 
   // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page)
   useEffect(() => () => markCurveReady(false), []);
+  // (and how far the Curve has got, for the held ride's thin line, as the galaxy hands on its own:
+  // a load past 4 s reads as one that's moving, not the vortex alone; hyperspace3d/timeline.js)
+  useEffect(() => {
+    setHeldProgress(status === 'on' ? 1 : progress.value);
+  }, [status, progress.value]);
+  useEffect(() => () => setHeldProgress(null), []);
 
   // the HUD wears Rick and Morty's skin (the map's, universe/skins.css), as the Curve's pocket did:
   // their world's, which is the cruiser's (hudSkin.js's WORLD_SKIN; Curve.skin.test.js holds it so)
