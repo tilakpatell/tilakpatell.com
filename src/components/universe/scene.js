@@ -572,7 +572,8 @@ export async function create(canvas, ctx) {
   // (its far stars are the Expanse's own systems, asked of its worker pool once there is one: sky/starField.js)
   let skyLead = null;
   const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
-  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk });
+  let disturbed = null; // (what has the generated worlds and stars: the physics and the Maw, set further down)
+  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
   const { sky, followDrawn } = mapSky;
   // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
   const reflectAt = reflectTier({ small, level: device().detail });
@@ -628,8 +629,8 @@ export async function create(canvas, ctx) {
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
-  // and a phone outside the home system that nothing mentions (phone.js)
-  const phone = createPhone();
+  // and the Vault far out in the Core, a phone hung inside it as its lock (phone.js)
+  const phone = createPhone({ small, reduced });
   map.add(phone.group);
   // the supernovas, when the director sets one off
   const novae = createSupernovae({ small });
@@ -731,8 +732,9 @@ export async function create(canvas, ctx) {
   // can be blown (a blue giant's supernova flashed across the sky as the map's own far ones are) (cataclysm/play.js; state and wall are declared further down)
   const planetPlay = createPlanetPlay({ parent: map, universe, tier, reduced, bodies: () => expanse.bodies(), stars: () => expanse.stars(), supernova: (at, o) => novae.explode(at, o), emit: (e) => emit(e), note: (text, s = 3) => (state.note = { text, until: wall() + s }), shake: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); } });
   const mawEats = createMawEats(); // (the Maw, roaming, tears up the generated worlds it passes over, on the worlds' clock: mawEats.js)
+  disturbed = mawEats.wrap(planetPlay.cosmos);
   const expanse = createExpanse(map, {
-    disturb: mawEats.wrap(planetPlay.cosmos),
+    disturb: disturbed,
     drawers: thingDrawers.drawers,
     universe,
     tier,
@@ -1625,7 +1627,7 @@ export async function create(canvas, ctx) {
     // once each: down is only our guess, and a ghost of one can come back
     // and go down again
     helped: createPayLedger(),
-    phoneNear: false, // at the phone outside the home system (phone.js)
+    phoneNear: false, // at the phone in the Vault (phone.js)
     phoneIn: false, // flown right into it (it asks once, until you back off)
     deepSaid: false,
     trench: 0, // seconds down in the Death Star's trench
@@ -2120,7 +2122,8 @@ export async function create(canvas, ctx) {
     for (const s of wscreen) if (s.z > 0.3 && Math.hypot(px - s.x, py - s.y) <= Math.max(Math.min(s.r, 160), 24) && (!best || s.z < best.z)) best = s;
     return best?.id ?? null;
   };
-  const pickPhone = (px, py) => !onFoot() && phone.pick(px, py, size, camera);
+  // (from beside it alone: from further off a click on the Vault is a click on a wonder, and flies there)
+  const pickPhone = (px, py) => !onFoot() && state.phoneNear && phone.pick(px, py, size, camera);
   // (a tap's projection, kept: the picks below; a target under the point, or
   // near it, is the sight's pickAt)
   const tapped = { x: 0, y: 0, z: 0 };
@@ -2881,7 +2884,7 @@ export async function create(canvas, ctx) {
   const charge = (hh) => powers.gain(chargeFor(hh, { ace: FACTIONS_ALL[hh.faction]?.ace === hh.kind }), `hunters:${hh.id}`);
   // G or X: on, if a power may be played now (in flight only), and whether it went
   const power = (slot) => {
-    if (!canPower({ flying: flying(), onFoot: onFoot(), crash: state.crash, dive: state.dive, jump: state.jump, frozen: props.frozen, view: state.view, phoneNear: state.phoneNear && !state.landable && !state.at })) return false;
+    if (!canPower({ flying: flying(), onFoot: onFoot(), crash: state.crash, dive: state.dive, jump: state.jump, frozen: props.frozen, view: state.view, phoneNear: state.phoneNear && !state.landable && (!state.at || state.at === PHONE.id) })) return false;
     const r = powers.press(slot);
     if (r.ok) takeover();
     return r.ok;
@@ -4485,8 +4488,8 @@ export async function create(canvas, ctx) {
         state.saw.add(w.id);
         emit({ type: 'wonder', id: w.id });
       }
-      // the phone: at it, the prompt says so (and G or E asks for its
-      // password); flown right into it, it asks by itself, once
+      // the phone in the Vault: at it, the prompt says so (and G or E asks for
+      // its password); flown right up to the skin, it asks by itself, once
       const toPhone = apart(live.x, live.y, live.z, PHONE.at[0], PHONE.at[1], PHONE.at[2]);
       const nearPhone = toPhone < PHONE.reach * (state.phoneNear ? 1.3 : 1);
       if (nearPhone !== state.phoneNear) {
@@ -4495,6 +4498,8 @@ export async function create(canvas, ctx) {
       }
       if (toPhone < PHONE.touch && !state.phoneIn && !state.auto && !state.jump) {
         state.phoneIn = true;
+        // (brought to rest as it asks: the Vault's skin is solid, and a ship left coasting under the dialog met it at a crash's speed)
+        state.ship = { ...state.ship, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
         emit({ type: 'phone', what: 'open' });
       } else if (toPhone > PHONE.reach * 0.6) state.phoneIn = false;
       // down in the Death Star's trench a moment: the trench run (with Luke
@@ -6684,8 +6689,8 @@ export async function create(canvas, ctx) {
     // control took them itself (preventDefault: the planet labels, the
     // guide's tabs); taken here, Space's keydown is prevented, so no click
     const onControl = el instanceof HTMLElement && el !== document.body && el.closest('button, a, [role="button"], [tabindex]:not([tabindex="-1"])');
-    if ((key === 'g' || key === 'e' || (key === 'enter' && !onControl)) && state.phoneNear && !onFoot() && !state.landable && !state.at) {
-      // at the phone: it asks for its password
+    if ((key === 'g' || key === 'e' || (key === 'enter' && !onControl)) && state.phoneNear && !onFoot() && !state.landable && (!state.at || state.at === PHONE.id)) {
+      // at the phone (parked at the Vault, or flown up to it): it asks for its password
       e.preventDefault();
       emit({ type: 'phone', what: 'open' });
       return;

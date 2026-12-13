@@ -32,7 +32,7 @@ describe('the ops board', () => {
   });
   it('links Play to every building, and offers Go there only when the compound is in 3D', () => {
     const go = render({ prog: progress([]), can3D: true, onGo: () => {} });
-    for (const to of ['/avengers/workshop', '/avengers/lawn', '/avengers/training', '/avengers/range', '/avengers/operations', '/avengers/lab', '/avengers/gate', '/avengers/hangar']) expect(go).toContain(`href="${to}"`);
+    for (const to of ['/avengers/compound/workshop', '/avengers/compound/lawn', '/avengers/compound/training', '/avengers/compound/range', '/avengers/compound/operations', '/avengers/compound/lab', '/avengers/compound/gate', '/avengers/compound/hangar']) expect(go).toContain(`href="${to}"`);
     expect(count(go, '>Go there<')).toBe(8);
     expect(count(render({ prog: progress([]), can3D: false, onGo: () => {} }), '>Go there<')).toBe(0);
     expect(count(render({ prog: progress([]), can3D: true }), '>Go there<')).toBe(0);
@@ -63,7 +63,7 @@ describe('the ops board', () => {
     const card = boardCards(progress([]), { get: from({}), can3D: false }).find((c) => c.id === 'thor');
     const els = walk(BoardCard({ card, onGo: go, onTry3D: try3D }));
     const link = els.find((e) => e.type === Link);
-    expect(link.props.to).toBe('/avengers/lawn');
+    expect(link.props.to).toBe('/avengers/compound/lawn');
     expect(link.props.state).toBe(hqState);
     expect(link.props.replace).toBeUndefined();
     els.find((e) => e.type === 'button' && words(e) === 'Try 3D').props.onClick();
