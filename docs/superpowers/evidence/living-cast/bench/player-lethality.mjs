@@ -40,7 +40,8 @@ const PILOTS = {
 };
 export { PILOTS };
 
-export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CADENCE.xwing, faction = 'empire', kinds, size, seconds = SECONDS, lag = 0.2, hull = 1 }) {
+// device: the hand that aims ('mouse', 'pad', 'touch': targeting.js's ASSIST_BY, lane B); none, AIM's own cones as before
+export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CADENCE.xwing, faction = 'empire', kinds, size, seconds = SECONDS, lag = 0.2, hull = 1, device = null }) {
   const d = DIFFICULTY[level];
   const rand = seeded(seed);
   // (`hull` < 1: every kind's size scaled, so the hit ball is nearer what the drawn hull + graze gives in the real scene)
@@ -54,7 +55,7 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
   const sh = createShield({ regen: d.regen });
   const state = { lock: null, cycle: 0 };
   const sight = sightjs.createSight(state);
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => ({ assist, track }), tracks: () => true, foes: [] };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => ({ assist, track }), tracks: () => true, foes: [], ...(device ? { device: () => device } : {}) };
   const guns = gunsjs.createGuns({ count: 40, point: () => ({ x: 0, y: 0, z: 0 }) });
   const out = { n0, hp0, skill, shots: 0, hits: 0, kills: 0, killAt: [], full: 0, part: 0, none: 0, locked: 0, frames: 0, escapedAt: null, clearedAt: null, dead: null, lockOff: [], firstLockAt: null };
   const hitSrc = [(from, to, b) => { const r = hunt.hit(from, to, b.punch); if (r) { out.hits += 1; if (r.down) { out.kills += 1; out.killAt.push(out.t); } } return r; }];
@@ -118,7 +119,7 @@ export function table(o) {
   const gaps = [];
   for (const r of runs) { let prev = r.firstLockAt ?? 0; for (const k of r.killAt) { gaps.push(k - prev); prev = k; } }
   return {
-    level: o.level, pilot: o.pilot, assist: o.assist ?? 1, track: o.track ?? 1, label: o.label ?? '',
+    level: o.level, pilot: o.pilot, device: o.device ?? 'any (the old cones)', assist: o.assist ?? 1, track: o.track ?? 1, label: o.label ?? '',
     pack: mean(runs.map((r) => r.n0)).toFixed(1),
     'pack hp': mean(runs.map((r) => r.hp0)).toFixed(1),
     'won (cleared or they fled)': `${won.length}/${runs.length}`,

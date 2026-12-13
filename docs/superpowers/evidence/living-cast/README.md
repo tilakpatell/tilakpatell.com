@@ -68,3 +68,16 @@ Lane B ([the hand-off](../../HANDOFF-living-cast.md)) changes the fight a cause 
 | three TIEs against a ship flying straight: shot down | 0 of 40 | 0 of 40 |
 
 What moved, and what did not: a pack now comes in past its own guns (`hunterRules.js`’s `ENTRY`: 36 behind, 46 ahead, 22 out of portals, where it was 26, 38 and 9) and fires from 30 (`FIGHT.range`, was 16) as it comes, and a fighter takes four times the hits it did (`sides.js`’s `PLATING`), so a fight lasts long enough for both sides to shoot. The assist still aims for the lazy pilot (cause 3), the scatter is still the only accuracy rule, so jinking costs aim and buys nothing and three TIEs still cannot kill (cause 5), and 36 fights of 40 still end with the pack leaving (cause 4). On the other levels: Story’s lazy pilot wins 40 of 40 for 13 shield; Hard’s 25 of 40, Outlaw’s 7 of 40. Measured with `VITEST=1 npx vite-node` on a script importing `fight` and `table`, at the pull request that made the change.
+
+### The help by the hand (cause 3)
+
+The guns’ bend and the nose’s nudge are now the aiming hand’s (`lib/combat/flight/targeting.js`’s `ASSIST_BY`, named by each scene through `aimHand`): a mouse full to 0.7° and none by 1.5° with no nudge, a pad full to 3° and none by 6.6°, touch full to 5° and none by 10°, a pad’s and touch’s nudge only amplifying a stick already pushing toward the lead, all of it fading from 34 to 50 units and none on a slipping lock. `player-lethality.mjs`’s `fight` takes a `device`; without one it flies the old cones, as the rows above did. The test now flies each hand, so the bold figures above are no longer held; these are.
+
+| on Normal | mouse | pad | touch |
+| --- | --- | --- | --- |
+| the lazy pilot: won, shot down | **23, 17** | **25, 15** | **25, 15** |
+| … length of the fight (s), shield lost | **23.2, 84** | **22.9, 79** | **21.7, 78** |
+| the pursuit pilot: won, length (s), shield lost | 29, 13.0, 55 | **37, 9.7, 32** | **38, 8.5, 25** |
+| the pursuit pilot who jinks: won, length (s), shield lost | 24, 18.9, 72 | 35, 12.8, 46 | 36, 11.5, 36 |
+
+Every one of the lazy pilot’s wins is a pack that left (cause 4, next): it no longer kills anything itself to speak of, landing 5.5 to 8% of its shots. The pursuit pilot here is a stick with a fifth of a second’s lag; a mouse points the nose itself (`controls.js`’s fine aim), which this pilot does not fly, so the mouse’s pursuit row is a floor, not a measure of a person with a mouse. Jinking still costs aim and buys nothing (cause 5). With a pad on the other levels: Story’s lazy pilot won 33 of 40 for 45 shield, its pursuit pilot 40 for 7; Hard’s lazy 9 of 40, pursuit 25; Outlaw’s lazy none, pursuit 16. `scripts/fight-aim-check.mjs` saw the cones by mouse, pad and touch at 1180 × 820 in a browser.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, nose } from './targeting';
+import { AIM, ASSIST_BY, REACH, nose } from './targeting';
 import { TRACK_AFTER_SHOT, createSight } from './sight';
 import { DT, T, feed, fight, fresh, ship } from './fixtures/fight';
 
@@ -67,5 +67,58 @@ describe('the sight', () => {
     }
     expect(() => sight.update(ship, [], 0.05, o)).not.toThrow();
     expect([st.lock, st.hot, st.trackable, sight.find('a')]).toEqual([null, false, false, null]);
+  });
+});
+
+describe('the sight with the aiming hand named (the living cast’s lane B)', () => {
+  const by = (device, more = {}) => feed({ device: () => device, ...more });
+  const near = (deg, d) => T('a', Math.sin((deg * Math.PI) / 180) * d, 0, -Math.cos((deg * Math.PI) / 180) * d);
+
+  it('never steers for a mouse, and for a pad or touch only with the stick already pushing toward the lead', () => {
+    for (const device of ['mouse', 'pad', 'touch']) {
+      const st = fresh();
+      const sight = createSight(st);
+      sight.update(ship, [near(10, 20)], DT, by(device));
+      expect(st.trackable, device).toBe(true);
+      expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1), device).toEqual(device === 'mouse' ? null : { turn: 0, climb: 0 });
+      const pushed = sight.nudge(ship, { turn: 0.5, climb: 0 }, 1);
+      if (device === 'mouse') expect(pushed).toBeNull();
+      else expect(pushed.turn, device).toBeGreaterThan(0);
+    }
+  });
+
+  it('bends a shot by the hand’s own cone, never by the old 8°', () => {
+    const bent = (device, deg) => {
+      const st = fresh();
+      const sight = createSight(st);
+      sight.update(ship, [near(deg, 20)], DT, device ? by(device) : feed());
+      const dir = nose(ship);
+      const out = sight.aim(dir, ship, 1);
+      return [Math.abs(out[0] - dir[0]) + Math.abs(out[1] - dir[1]) + Math.abs(out[2] - dir[2]) > 1e-12, st.hot];
+    };
+    expect(bent('mouse', 0.5)).toEqual([true, true]);
+    expect(bent('mouse', 3)).toEqual([false, false]);
+    expect(bent('pad', 2.5)).toEqual([true, true]);
+    expect(bent('pad', 7)).toEqual([false, false]);
+    expect(bent('touch', 4.5)).toEqual([true, true]);
+    expect(bent('touch', 7)[1]).toBe(false);
+    expect(bent(undefined, 7)).toEqual([true, true]); // (no hand named: AIM’s own cones, as they were)
+  });
+
+  it('gives no help on a slipping lock, and fades past the guns’ effective reach', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    const o = by('touch');
+    sight.update(ship, [near(2, 20)], DT, o);
+    expect(st.hot).toBe(true);
+    sight.update(ship, [near(80, 20)], DT, o); // (out of the hold: the lock slips, its grace running)
+    expect(st.lock.out).toBeGreaterThan(0);
+    const dir = nose(ship);
+    expect([sight.aim(dir, ship, 1), sight.nudge(ship, { turn: 1, climb: 0 }, 1), st.hot]).toEqual([dir, null, false]); // (dir itself: unbent)
+    const far = fresh();
+    const s2 = createSight(far);
+    s2.update(ship, [near(2, REACH.none + 1)], DT, by('touch'));
+    expect([s2.aim(dir, ship, 1), far.hot]).toEqual([dir, false]);
+    expect(ASSIST_BY.touch.assist).toBeGreaterThan((2 * Math.PI) / 180);
   });
 });

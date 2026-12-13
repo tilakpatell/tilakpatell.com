@@ -58,7 +58,33 @@ export const AIM = {
   vertical: 1.3, // how much more forgiving the help is up and down
   bolt: 60, // a bolt's own speed, over the ship's (scene.js adds the ship's)
   life: 0.85, // seconds a bolt flies
+  gateFull: 0.4, // of full stick: a push toward the lead this hard gets all of a gated nudge, a lighter one less
 };
+
+// The help by the hand that aims (the living cast's lane B, 2026-12-13; the
+// design's table). The cones above bent a shot fully inside 8° and steered
+// the nose with no hand on the stick, the same for a mouse as for a thumb,
+// so a pilot who held the trigger and never steered won every fight. Here a
+// mouse, which points the nose as finely as the eye, gets a bend no wider
+// than a fighter looks at the fight's range (`assist`, fading by `edge`) and
+// no nudge; a pad more, and a nudge only while the stick already pushes
+// toward the lead (trackNudge's `gate`); touch more again, with its
+// tap-to-pick. All of it fades past the guns' effective reach (REACH), and
+// none of it works on a lock that is slipping (its target out of the hold).
+// The flight menu's setting scales each as before: these are what 1 means.
+export const ASSIST_BY = {
+  mouse: { assist: 0.012, edge: 0.026, nudge: false },
+  pad: { assist: 0.052, edge: 0.115, nudge: true },
+  touch: { assist: 0.087, edge: 0.175, nudge: true },
+};
+// which of them is aiming: a controller while one flies the ship (lib/padInUse.js), else touch
+// where the screen's main pointer is a finger, else a mouse (a trackpad and the keys fly as one)
+export const aimHand = ({ pad = false, coarse = false } = {}) => (pad ? 'pad' : coarse ? 'touch' : 'mouse');
+// map units: all the help inside `full`, none past `none` (the blaster's bolt reaches about 54)
+export const REACH = { full: 34, none: 50 };
+export function helpAt(dist) {
+  return clamp((REACH.none - dist) / (REACH.none - REACH.full), 0, 1);
+}
 
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
 const Y = (p) => (Array.isArray(p) ? p[1] : p.y);
@@ -256,22 +282,23 @@ export function intercept(from, speed, at, vel) {
 // How much of the bend onto `want` (the way to the lead point) a shot along
 // `dir` gets: 1 inside AIM.assist, 0 past AIM.assistEdge, fading between;
 // the cones a little taller than they are wide (AIM.vertical), and both
-// scaled by `strength` (the visitor's setting: 0 is no help at all).
-export function assistAmount(dir, want, strength = 1) {
+// scaled by `strength` (the visitor's setting: 0 is no help at all). `cone`,
+// one of ASSIST_BY's, in place of AIM's own.
+export function assistAmount(dir, want, strength = 1, cone = null) {
   if (!(strength > 0)) return 0;
   const a = aimAngles(dir);
   const b = aimAngles(want);
   const yaw = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading)) * Math.cos((a.pitch + b.pitch) / 2);
   const dp = (b.pitch - a.pitch) / AIM.vertical;
   const off = Math.sqrt(yaw * yaw + dp * dp);
-  const full = AIM.assist * strength;
-  const edge = AIM.assistEdge * strength;
+  const full = (cone ? cone.assist : AIM.assist) * strength;
+  const edge = (cone ? cone.edge : AIM.assistEdge) * strength;
   return off <= full ? 1 : off >= edge ? 0 : 1 - (off - full) / (edge - full);
 }
 
 // A shot's direction, helped onto `want` that much.
-export function assist(dir, want, strength = 1) {
-  const k = assistAmount(dir, want, strength);
+export function assist(dir, want, strength = 1, cone = null) {
+  const k = assistAmount(dir, want, strength, cone);
   if (k >= 1) return [...want];
   if (k <= 0) return [...dir];
   return unit([dir[0] + (want[0] - dir[0]) * k, dir[1] + (want[1] - dir[1]) * k, dir[2] + (want[2] - dir[2]) * k]);
@@ -283,8 +310,11 @@ export function assist(dir, want, strength = 1) {
 // with the angle off (AIM.trackGain) and fading to nothing at AIM.trackCone;
 // `strength` is the visitor's setting (0: none). `stick` is what the pilot
 // is asking for already ({ turn, climb }): on an axis where they push the
-// other way, the nudge lets go.
-export function trackNudge(s, lead, strength = 1, stick = null) {
+// other way, the nudge lets go. With `gate` (a pad's, touch's: ASSIST_BY),
+// it amplifies the pilot's own hand and never aims for one: on an axis the
+// stick isn't already pushing toward the lead it gives nothing, and it
+// grows with the push up to AIM.gateFull of full stick.
+export function trackNudge(s, lead, strength = 1, stick = null, gate = false) {
   const none = { turn: 0, climb: 0 };
   if (!(strength > 0) || !lead) return none;
   const d = dirTo(s, lead);
@@ -304,6 +334,11 @@ export function trackNudge(s, lead, strength = 1, stick = null) {
     const against = (n, v) => (n * (v || 0) < 0 && Math.abs(v) > AIM.trackDead ? 0 : n);
     turn = against(turn, stick.turn);
     climb = against(climb, stick.climb);
+  }
+  if (gate) {
+    const toward = (n, v) => (n * (v || 0) > 0 && Math.abs(v) > AIM.trackDead ? n * Math.min(1, Math.abs(v) / AIM.gateFull) : 0);
+    turn = toward(turn, stick?.turn);
+    climb = toward(climb, stick?.climb);
   }
   if (Math.abs(turn) < 1e-12) turn = 0;
   if (Math.abs(climb) < 1e-12) climb = 0;
