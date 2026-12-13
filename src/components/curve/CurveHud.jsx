@@ -1,12 +1,13 @@
 import { Hud, Prompt, Stick, Toast, TouchButton } from '../../runtime/hud';
+import CurveChart from './CurveChart';
 
 // The Curve's HUD, from the kit (runtime/hud), in Rick and Morty's skin: the
 // Curve's name and the portal gun's two keys (J the places, U home) on the
 // top row, the landing's prompt at the foot ("E Land on · Bird World"), the
-// one toast for Rick's and Morty's lines, the list of places a portal can
-// open on while it's asked for, and on touch the stick, the throttle and
-// the boost.
-export default function CurveHud({ touch, near, toast, picking, places, onPick, onJump, onHome, onLand, onStick, onPress }) {
+// one toast for Rick's and Morty's lines, the Citadel's console while J has
+// it open (CurveChart.jsx: the Curve's chart and the places a portal can open
+// on; `where` the scene's), and on touch the stick, the throttle and the boost.
+export default function CurveHud({ touch, near, toast, picking, places, here, where, onPick, onJump, onHome, onLand, onStick, onPress }) {
   const held = (key) => ({ onPress: () => onPress(key, true), onRelease: () => onPress(key, false) });
   return (
     <Hud
@@ -41,28 +42,7 @@ export default function CurveHud({ touch, near, toast, picking, places, onPick, 
       }
     >
       {!picking && <Toast toast={toast} className="curve-toast" />}
-      {picking && (
-        <div className="curve-picker" role="dialog" aria-label="Where the portal opens" data-pad-menu>
-          <h2 className="curve-picker-title">Open a portal</h2>
-          <section aria-label="Space routes">
-            <h3>Space routes</h3>
-            <ul>
-              <li><button className="curve-place" onClick={onHome}>Universe map</button></li>
-              {places.filter((p) => p.id === 'citadel').map((p) => (
-                <li key={p.id}><button className="curve-place" onClick={() => onJump(p.id)}>{p.label} <small>Space station</small></button></li>
-              ))}
-            </ul>
-          </section>
-          <section aria-label="World surfaces">
-            <h3>World surfaces</h3>
-            <ul>
-              {places.filter((p) => p.id !== 'citadel').map((p) => (
-                <li key={p.id}><button className="curve-place" onClick={() => onJump(p.id)}>{p.label}</button></li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      )}
+      {picking && <CurveChart places={places} here={here} where={where} onJump={onJump} onHome={onHome} />}
     </Hud>
   );
 }
