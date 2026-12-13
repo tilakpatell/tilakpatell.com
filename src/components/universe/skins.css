@@ -52,12 +52,14 @@
   --hud-line: var(--skin-line);
   --hud-accent: var(--skin-accent);
   --hud-accent-ink: var(--skin-accent-ink);
-  --hud-border: 1px solid var(--skin-line);
+  /* (the skin's colour on a part's edge, mixed down to a hairline: the
+     character stays, the box goes; its full line is for an accent's edge) */
+  --hud-border: 1px solid color-mix(in srgb, var(--skin-line) 45%, transparent);
   --hud-face: var(--skin-face);
   --hud-title-face: var(--skin-title);
   --hud-num-face: var(--skin-num);
   --hud-cluster-glass: var(--skin-glass);
-  --hud-cluster-line: var(--skin-line);
+  --hud-cluster-line: color-mix(in srgb, var(--skin-line) 45%, transparent);
   --hud-cluster-ink: var(--skin-ink);
   --hud-cluster-label: var(--skin-muted);
   --hud-vitals-fill: linear-gradient(90deg, var(--skin-accent), color-mix(in srgb, var(--skin-accent) 55%, #fff));
