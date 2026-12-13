@@ -7143,5 +7143,13 @@
       "Quaternius"
     ],
     "license": "CC0 1.0"
+  },
+  "gen3d/mv-crown-centre": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a tall block of black cliff rock with a Gothic cathedral front carved into its face in deep relief, like a rock-cut temple: a towering open pointed-arch doorway at the centre, tracery windows and buttresses around it, raw rock framing it at the sides and above, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
