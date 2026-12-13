@@ -4484,8 +4484,8 @@ export async function create(canvas, ctx) {
         state.saw.add(w.id);
         emit({ type: 'wonder', id: w.id });
       }
-      // the phone: at it, the prompt says so (and G or E asks for its
-      // password); flown right into it, it asks by itself, once
+      // the phone in the Vault: at it, the prompt says so (and G or E asks for
+      // its password); flown right up to the skin, it asks by itself, once
       const toPhone = apart(live.x, live.y, live.z, PHONE.at[0], PHONE.at[1], PHONE.at[2]);
       const nearPhone = toPhone < PHONE.reach * (state.phoneNear ? 1.3 : 1);
       if (nearPhone !== state.phoneNear) {
@@ -4494,6 +4494,8 @@ export async function create(canvas, ctx) {
       }
       if (toPhone < PHONE.touch && !state.phoneIn && !state.auto && !state.jump) {
         state.phoneIn = true;
+        // (brought to rest as it asks: the Vault's skin is solid, and a ship left coasting under the dialog met it at a crash's speed)
+        state.ship = { ...state.ship, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
         emit({ type: 'phone', what: 'open' });
       } else if (toPhone > PHONE.reach * 0.6) state.phoneIn = false;
       // down in the Death Star's trench a moment: the trench run (with Luke
