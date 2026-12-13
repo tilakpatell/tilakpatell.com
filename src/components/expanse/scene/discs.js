@@ -161,11 +161,13 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
         for (const s of sector.systems) {
           if (built?.has(s.id)) continue;
           if (!near(s.at, cam, far + (s.reach ?? s.star.size))) continue;
-          // (a star something has blown has no disc: cosmos.js's star; its worlds answer gone to place)
-          if (!disturb?.star?.(s)?.gone) add(s.at[0], s.at[1], s.at[2], s.star.size, 'star', s, null);
-          for (const c of companionsOf(s)) {
-            const a = companionAt(c, s, t);
-            add(a[0], a[1], a[2], c.size, 'companion', c, s);
+          // (a star something has blown has no disc, nor have its companions, gone with it: cosmos.js's star; its worlds answer gone to place)
+          if (!disturb?.star?.(s)?.gone) {
+            add(s.at[0], s.at[1], s.at[2], s.star.size, 'star', s, null);
+            for (const c of companionsOf(s)) {
+              const a = companionAt(c, s, t);
+              add(a[0], a[1], a[2], c.size, 'companion', c, s);
+            }
           }
           // (its planets only near it: from further, the system is its star alone, levels.js)
           const seen = planetShown(Math.hypot(s.at[0] - cam[0], s.at[1] - cam[1], s.at[2] - cam[2]), s.reach ?? s.star.size * 3);

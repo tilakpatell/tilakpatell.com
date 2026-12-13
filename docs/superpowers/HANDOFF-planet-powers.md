@@ -18,7 +18,6 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 - **Online.** Another pilot sees the shared clock: a world you moved or broke is so for you alone. Sharing a disturbed world needs the online layer to carry `cosmos.js`’s records (`save()` is already a plain, small object).
 - **A landing on a moved world.** A world knocked loose is drawn and solid where the physics has it, and the landing dives into it there; its surface page is the world’s own, as if it were still on its orbit. A world gone has no landing.
 - **The far discs of a moved world** follow `disturb.place` (`discs.js`); a world’s orbit line on the nav map does not yet show a loose world’s path.
-- **A binary’s companions** are untouched by its primary’s nova and stay drawn and lit; the blast could take them as it does a world.
 - **A blast mid-run is not kept.** A reload during a blast keeps the star gone (`suns.save()`) and its worlds where they were last saved; the blast’s front, and the worlds it had yet to reach, are not.
 
 ## Checks
