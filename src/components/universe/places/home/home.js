@@ -190,6 +190,45 @@ export default Object.freeze({
     // ── the furniture (the scene draws it): what the walker goes round ──
     for (const f of furnitureOf(B)) if (f.solid) solids.push({ room: f.room, circle: { x: f.x, z: f.z, r: f.solid, y0: 0, y1: 1.6 } });
   },
+  // ── its light (places/homeLights.js gives the shape): warm amber from the dome, lamps at the bar, a cool
+  // rim from the windows ──
+  lights({ B, H, things }) {
+    const rows = [];
+    const hz = (H.z0 + H.z1) / 2;
+    const AMBER = '#ffc98a';
+    // the dome’s sun, down through its mouth onto the floor under the orrery; the orrery’s own sun
+    rows.push({ kind: 'spot', room: 'hall', at: [0, ATRIUM.soffit + ATRIUM.dome.rise - 0.4, hz], to: [0, 0, hz], colour: AMBER, strength: 900, reach: 16, angle: 0.62, soft: 0.9, cone: 0.7, fitting: false });
+    rows.push({ kind: 'point', room: 'hall', at: [0, ORRERY.y, hz], colour: '#ffb45e', strength: 60, reach: 12, glow: 0, pool: 0 });
+    // a spot on the portrait, and one over each lounge
+    const portrait = things.panels.find((p) => p.id === 'hall-portrait');
+    if (portrait) rows.push({ kind: 'spot', room: 'hall', at: [portrait.x, ATRIUM.soffit - 0.4, portrait.z + 3.4], to: [portrait.x, portrait.y, portrait.z], colour: '#ffe2bd', strength: 220, reach: 11, angle: 0.36, cone: 0.6 });
+    for (const x of [-11, 11]) rows.push({ kind: 'spot', room: 'hall', at: [x, ATRIUM.soffit - 0.4, hz], to: [x, 0.6, hz], colour: AMBER, strength: 380, reach: 12, angle: 0.4, soft: 0.8, cone: 0.8 });
+    // the cantina: every hung lamp, and a line of light along the foot of the bar
+    const furniture = furnitureOf(B);
+    for (const f of furniture.filter((x) => x.piece === 'lamp')) rows.push({ kind: 'point', room: 'cantina', at: [f.x, f.y + 0.16, f.z], colour: '#ffae5c', strength: 16, reach: 7, glow: 0.11, pool: 0.9 });
+    const bar = barOf(B);
+    rows.push({ kind: 'strip', room: 'cantina', from: [bar.x + BAR.d / 2 + 0.06, bar.z - BAR.w / 2 + 0.2], to: [bar.x + BAR.d / 2 + 0.06, bar.z + BAR.w / 2 - 0.2], colour: '#ff9a3c', strength: 4, reach: 6, spill: 1.4 });
+    // the garden: a grow lamp over each bed, and a spot on the bronze
+    const G = B.garden;
+    for (const b of bedsOf(B)) rows.push({ kind: 'spot', room: 'garden', at: [b.x, G.h - 0.6, b.z], to: [b.x, BED.h, b.z], colour: '#f0ffd8', strength: 420, reach: 12, angle: 0.36, soft: 0.8, cone: 0.9, fitting: false });
+    const [gx, gz] = [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2];
+    rows.push({ kind: 'spot', room: 'garden', at: [gx + 2.4, G.h - 0.6, gz + 2.4], to: [gx + POOL.x, 2, gz + POOL.z], colour: '#fff1d6', strength: 380, reach: 13, angle: 0.3, cone: 0.6 });
+    // the gallery: a cool strip under its windows, the globe’s own light
+    const O = B.gallery;
+    rows.push({ kind: 'strip', room: 'gallery', from: [O.x0 + 1.5, O.z0 + 1.25], to: [O.x1 - 1.5, O.z0 + 1.25], colour: '#7fb2ff', strength: 4, reach: 7, spill: 1.6 });
+    rows.push({ kind: 'strip', room: 'gallery', from: [O.x1 - 1.25, O.z0 + 1.5], to: [O.x1 - 1.25, O.z1 - 1.5], colour: '#7fb2ff', strength: 4, reach: 7, spill: 1.6 });
+    rows.push({ kind: 'point', room: 'gallery', at: [(O.x0 + O.x1) / 2, GLOBE.y, O.z1 - GLOBE.z], colour: '#9fd0ff', strength: 22, reach: 9, glow: 0, pool: 0.8 });
+    return rows;
+  },
+  grade: Object.freeze({
+    rooms: Object.freeze({
+      hall: Object.freeze({ key: 1.5, keyColour: '#ffdcae', fill: 0.42, ambient: 0.24, ambientColour: '#c7a682', haze: 0.5, hazeColour: '#ffd9a8', strips: 0.3, reflections: 0.5 }),
+      cantina: Object.freeze({ key: 0.42, keyColour: '#ffc98a', fill: 0.2, ambient: 0.11, ambientColour: '#a67c54', haze: 0.6, hazeColour: '#ffc07a', exposure: 0.95, strips: 0.06, reflections: 0.22 }),
+      garden: Object.freeze({ key: 1.3, keyColour: '#f3ffe2', fill: 0.4, ambient: 0.3, ambientColour: '#a9c49a', haze: 0.55, hazeColour: '#e6ffd0', strips: 0.25, reflections: 0.4 }),
+      gallery: Object.freeze({ key: 0.4, keyColour: '#c2d6ff', fill: 0.5, fillColour: '#7fa8ff', ambient: 0.14, ambientColour: '#8fa4c8', haze: 0.35, hazeColour: '#bcd4ff', strips: 0.08, reflections: 0.35 }),
+    }),
+    reflect: Object.freeze({ walls: '#12100c', deck: '#0c0a08', strips: '#ffe6c4' }),
+  }),
   // who is in it (places/homeCast.js says the shape): a dozen regulars from several worlds and the
   // universe’s own, placed by the seed, to show the visitors working; Home’s own lane makes them its own
   cast: Object.freeze([

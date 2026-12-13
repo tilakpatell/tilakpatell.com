@@ -18,6 +18,7 @@
 //   route(nav, from: { x, z, room }, to: { x, z, room }, { canPass, solidsOf, off }) → [point] | null
 //     canPass(doorId, door) → bool   whether this walker may go through a door (absent: every door)
 //     solidsOf(roomId) → [{ box: { x0, x1, z0, z1 } } | { circle: { x, z, r } }]   what stands on its floor
+//       (one that gives y0 and y1 too turns a way only on the deck it stands on: the floor at its middle)
 //     off: Set<tag>   the floors drawn back now (layout.offTags): a way never crosses where they were
 //     point: { x, z, room, door?, lift? }, from first and to last; each point’s room is the one the
 //       leg to it is walked in, so a door’s point names the room before it. A leg along a door's own
@@ -77,6 +78,17 @@ export function createNav(layout) {
 
 const nearest = (stops, p) => stops.reduce((best, s) => Math.min(best, apart(p, s)), Infinity);
 
+// whether a solid stands in the way of who walks the floor at its place: one that says its height (y0, y1)
+// and lies wholly under that floor or wholly over a head on it stands on another deck of the room (a wall’s
+// units under a gallery, a balustrade over the ground), and turns nobody here
+const HEAD = 1.8;
+function onDeck(layout, room, solid, off) {
+  const b = solid.box ?? (solid.circle && { x0: solid.circle.x, x1: solid.circle.x, z0: solid.circle.z, z1: solid.circle.z, y0: solid.circle.y0, y1: solid.circle.y1 });
+  if (!b || b.y0 === undefined || b.y1 === undefined) return true;
+  const y = layout.floorAt(room, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, off);
+  return y === null || (b.y1 > y + 1e-6 && b.y0 < y + HEAD);
+}
+
 export function route(nav, from, to, { canPass = () => true, solidsOf = () => [], off = null } = {}) {
   const { layout, byRoom, stops, kids } = nav;
   if (!byRoom.has(from?.room) || !byRoom.has(to?.room)) return null;
@@ -100,7 +112,7 @@ export function route(nav, from, to, { canPass = () => true, solidsOf = () => []
   // asked once a room, however many legs cross it
   const solids = new Map();
   const solidsIn = (room) => {
-    if (!solids.has(room)) solids.set(room, [...(solidsOf(room) ?? []), ...kids.get(room)]);
+    if (!solids.has(room)) solids.set(room, [...(solidsOf(room) ?? []).filter((x) => onDeck(layout, room, x, off)), ...kids.get(room)]);
     return solids.get(room);
   };
 

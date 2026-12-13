@@ -5,7 +5,7 @@ import { MAW } from '../maw';
 import { parkFor } from '../nav';
 import { byId } from '../universes';
 import { ringAt } from '../systems';
-import { WHERE, clearToResume, farFromHome, goesRound, inTheWay, readSaved, readWhere, shipNow, shipOfWhere, whereOf, writeSaved } from './where';
+import { WHERE, clearToResume, farFromHome, forgetSaved, goesRound, inTheWay, readSaved, readWhere, shipNow, shipOfWhere, whereOf, writeSaved } from './where';
 import { DEEP_MOVERS, deepAt } from '../deep';
 
 // a stand-in for localStorage, over a Map
@@ -60,6 +60,9 @@ describe('where you were', () => {
     expect(readSaved(createSaves({ local: broken }))).toBeNull();
     expect(() => writeSaved(createSaves({ local: broken }), w)).not.toThrow();
     expect(writeSaved(createSaves({ local }), null)).toBe(false);
+    forgetSaved(createSaves({ local }));
+    expect(readSaved(createSaves({ local }))).toBeNull();
+    expect(() => forgetSaved(createSaves({ local: broken }))).not.toThrow();
   });
   it('takes no wrapper with nothing in it, writes nothing it couldn’t read back, and turns the heading the short way', () => {
     const local = store();

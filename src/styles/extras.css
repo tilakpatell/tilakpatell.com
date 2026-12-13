@@ -346,6 +346,40 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
 .view-switch[data-away] > button + button { box-shadow: -1px 0 0 var(--border-strong); }
 .view-switch[data-away] > button[data-lead] { color: var(--text); font-weight: 700; }
 .view-switch[data-away] > button:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Where a face will put you (ViewSwitch.jsx's caption, lib/view's switchSays): a small card under the face as the
+   pointer rests on it or the focus comes to it, with the switch's own key. On the house tokens, so a square theme
+   squares it and dark mode darkens it; on the HUD it is in the switch's own dark scope. Not by touch (no hover to
+   bring it; the veil says the same as the press is taken). It eases in after a rest, at once for the keyboard. */
+.view-switch-where {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: var(--z-float);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-row);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity var(--t-fast) ease, transform var(--t-fast) var(--ease-out), visibility 0s linear var(--t-fast);
+}
+.view-switch > button:hover > .view-switch-where,
+.view-switch > button:focus-visible > .view-switch-where { opacity: 1; visibility: visible; transform: none; transition-delay: 0.35s, 0.35s, 0.35s; }
+.view-switch > button:focus-visible > .view-switch-where { transition-delay: 0s; }
+.view-switch[data-size='hud'] .view-switch-where { border-color: rgb(255 255 255 / 0.18); background: rgb(8 12 20 / 0.94); } /* (the chip's glass, whole: words over the 3D) */
+@media (hover: none) { .view-switch-where { display: none; } }
+@media (prefers-reduced-motion: reduce) { .view-switch-where { transform: none; transition: none; } }
 /* The switch's HUD face (size 'hud', a .dark-scope of its own): the house
    .switch on the Esc chip's glass, never bare over the 3D, as faint as the
    chip till it's wanted, and as tall. On the map beside the chip, and in
@@ -647,10 +681,20 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 @keyframes view-veil-in { from { opacity: 0; } }
 @keyframes view-veil-out { from { opacity: 1; } to { opacity: 0; } }
 /* (0.7 s: past a ready page's whole way, so it is seen only when there is a wait) */
-.view-veil-note { margin: 0; font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0.02em; opacity: 0; animation: view-veil-note var(--t-slow) ease 0.7s forwards; }
-.view-veil[data-view='universe'] .view-veil-note { color: rgb(233 237 242 / 0.78); } /* (the worlds' loading card's ink, loadingVeil.css, which the map's card is) */
+/* (its card: where the press puts you and, while the map is made under it, how far along: a hairline bar and the
+   step's words, the worlds' loading card's in small. All of it comes at 0.7 s, so a kept map or a ready page shows none) */
+.view-veil-card { display: grid; justify-items: center; gap: 12px; width: min(20rem, 100%); opacity: 0; animation: view-veil-note var(--t-slow) ease 0.7s forwards; }
+.view-veil-note { margin: 0; font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0.02em; }
+.view-veil-bar { position: relative; width: 100%; height: 2px; border-radius: 1px; overflow: hidden; background: rgb(233 237 242 / 0.16); } /* (2 px and its 1 px ends: a hairline, not a surface) */
+.view-veil-bar > i { position: absolute; inset: 0; background: var(--accent, #ffa94d); transform-origin: left center; transition: transform var(--t-base) var(--ease-smooth); }
+.view-veil-bar[data-waiting] > i { width: 40%; inset: 0 auto 0 0; animation: view-veil-wait 1.4s var(--ease-smooth) infinite; }
+.view-veil-step { margin: 0; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.view-veil[data-view='universe'] .view-veil-note { color: rgb(233 237 242 / 0.86); } /* (the worlds' loading card's ink, loadingVeil.css, which the map's card is) */
+.view-veil[data-view='universe'] .view-veil-step { color: rgb(233 237 242 / 0.62); }
 .view-veil[data-view='classic'] .view-veil-note { color: var(--muted); }
 @keyframes view-veil-note { to { opacity: 1; } }
+@keyframes view-veil-wait { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .view-veil-bar > i { transition: none; } .view-veil-bar[data-waiting] > i { width: 100%; animation: none; opacity: 0.5; } }
 
 /* ─── Music: the tanpura strings and the listen button ───────────────────── */
 .listen-btn { position: relative; overflow: hidden; }
