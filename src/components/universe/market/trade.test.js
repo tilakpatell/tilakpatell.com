@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
 import { createMarket } from './store';
 import { MARKET } from '../words';
-import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, placeMarkets, priceAt, priceMoved, quoteKind, sellGood, sellKind, stationFor } from './trade';
+import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, placeMarkets, priceAt, priceMoved, quoteKind, sellGood, sellKind, shortAt, stationFor } from './trade';
+import { SHORTAGE, shortOf } from './shortage';
+import { bestKnown } from './wanted';
 import { GOODS } from './goods';
 
 const setup = (credits = 1000) => {
@@ -344,5 +346,59 @@ describe('at a stall, haggled (haggle.js)', () => {
             }
           }
         }
+  });
+});
+
+describe('a far fight’s shortage in the price', () => {
+  // (a system that fights, and a moment its station is short: found by the rules, not chosen)
+  const fighter = (() => {
+    for (let i = 0; i < 400; i++) {
+      const sys = { id: `trade-short-${i}`, hazard: 'pirates' };
+      for (let t = 0; t < 900 * 4 * 1000; t += 15000) if (shortOf(sys, 1.7e12 + t)) return { sys, t: 1.7e12 + t };
+    }
+    return null;
+  })();
+
+  it('sells and buys a war good at the shortage’s multiplier while it’s short, and nothing else', () => {
+    expect(fighter).toBeTruthy();
+    const plain = createMarket();
+    const short = createMarket();
+    short.setSystems((id) => (id === station.stationId ? fighter.sys : null));
+    const at = (m, good) => priceAt(m, station, good, { sector: station.sector, pocket: null }, fighter.t);
+    const base = at(plain, 'cells');
+    const got = at(short, 'cells');
+    expect(got.sell).toBeGreaterThan(base.sell);
+    expect(got.sell / base.sell).toBeCloseTo(SHORTAGE.mul, 1);
+    expect(at(short, 'iron')).toEqual(at(plain, 'iron'));
+    expect(shortAt(short, station, 'cells', fighter.t)).toMatchObject({ mul: SHORTAGE.mul });
+    expect(shortAt(short, station, 'iron', fighter.t)).toBe(null);
+    expect(shortAt(plain, station, 'cells', fighter.t)).toBe(null);
+  });
+
+  it('ends as the fight goes out: short a moment before, and neither the price nor the nearest you know counts it after', () => {
+    const m = createMarket();
+    m.setSystems(() => fighter.sys);
+    const { until } = shortOf(fighter.sys, fighter.t);
+    expect(shortAt(m, station, 'cells', until - 1)).toMatchObject({ mul: SHORTAGE.mul, until });
+    expect(shortAt(m, station, 'cells', until)).toBe(null);
+    const known = [{ ...station, label: 'Short one' }];
+    const live = (t) => (st) => shortAt(m, st, 'cells', t);
+    expect(bestKnown('cells', known, { sector: station.sector, pocket: null }, { liveOf: live(until - 1) })?.short).toMatchObject({ until });
+    const after = bestKnown('cells', known, { sector: station.sector, pocket: null }, { liveOf: live(until) });
+    expect(after?.short).toBeUndefined();
+  });
+
+  it('takes the larger of a hail’s shock and the shortage, never their product', () => {
+    const m = createMarket();
+    m.setSystems(() => fighter.sys);
+    const at = () => priceAt(m, station, 'cells', { sector: station.sector, pocket: null }, fighter.t).sell;
+    const short = at();
+    m.shock(station.stationId, 'cells', 1.1, fighter.t + 600000);
+    expect(at()).toBe(short); // (the smaller shock: the shortage holds)
+    m.shock(station.stationId, 'cells', 1.6, fighter.t + 600000);
+    const shocked = at();
+    const plain = createMarket();
+    plain.shock(station.stationId, 'cells', 1.6, fighter.t + 600000);
+    expect(shocked).toBe(priceAt(plain, station, 'cells', { sector: station.sector, pocket: null }, fighter.t).sell);
   });
 });
