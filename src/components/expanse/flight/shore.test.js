@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { REACH, shoreBand } from './shore';
-import { TILE } from './water';
+import { LACE, REACH, RUN, UNDER, runOf, shoreAt, shoreBand } from './shore';
+import { DRIFT, TILE, createWater } from './water';
 import { waveMap } from './waveMap';
 import { createGround, siteOf } from './ground';
 import { teachShade } from './flightShade';
@@ -97,6 +97,79 @@ describe('a generated sea’s shore', () => {
     expect(wild.uniforms.uShore.value.y).toBe(0.9);
   });
 
+  it('reads the waves where the sea does: at (x, −z) over the tile, drifting with it', () => {
+    // (the sea's sheet: a plane turned −90° about x, 60 km across, 1500 tiles, centred on the snap)
+    const scene = new THREE.Scene();
+    const water = createWater(scene, rough, { tier: 'mid', touch: false });
+    const band = shoreBand(looked(rough), rough, { touch: false });
+    const t = 123.4;
+    const at = [50_000, 0, -100_000];
+    const ship = { x: 51_234, z: -98_765 };
+    water.place(ship, at, t);
+    water.mesh.updateMatrixWorld();
+    band.set(t, at);
+    const tex = waveMap();
+    const sheet = new THREE.Matrix4().copy(water.mesh.matrixWorld).invert();
+    for (const world of [[51_300.5, -98_700.25], [50_987.1, -99_012.9]]) {
+      // the sea's texel: its uv on the plane, by three's transform
+      const local = new THREE.Vector3(world[0] - at[0], 0, world[1] - at[2]).applyMatrix4(sheet);
+      const uv = [(local.x / 60000 + 0.5) * tex.repeat.x + tex.offset.x, (local.y / 60000 + 0.5) * tex.repeat.y + tex.offset.y];
+      // the shore's, as its shader reads it
+      const rx = world[0] - at[0], rz = world[1] - at[2];
+      const sp = [rx / TILE + band.uniforms.uShoreAt.value.x, -rz / TILE + band.uniforms.uShoreAt.value.y];
+      for (let i = 0; i < 2; i++) {
+        const d = uv[i] - sp[i];
+        expect(Math.abs(d - Math.round(d)), `${world} ${i}`).toBeLessThan(1e-6);
+      }
+    }
+    water.dispose();
+  });
+
+  it('moves its lace by whole tiles at a rebase and at the drift’s wrap, never a fraction', () => {
+    const whole = (x) => Math.abs(x - Math.round(x)) < 1e-6;
+    // the shader's two readings for a render position, by the uniform for (t, at)
+    const reads = (world, t, at) => {
+      const [u, v] = shoreAt(t, at);
+      const sp = [(world[0] - at[0]) / TILE + u, -(world[1] - at[2]) / TILE + v];
+      return [sp, [(0.8 * sp[0] + 0.6 * sp[1]) * LACE, (-0.6 * sp[0] + 0.8 * sp[1]) * LACE]];
+    };
+    const world = [12_345.6, -7_890.1];
+    for (const [t0, at0, t1, at1] of [
+      [5, [0, 0, 0], 5, [1000, 0, 0]],
+      [5, [0, 0, 0], 5, [0, 0, -1000]],
+      [5, [49_000, 0, 0], 5, [50_000, 0, 50_000]],
+      // (either side of each drift's wrap at 25 tiles)
+      [25 / DRIFT[0] - 1e-4, [0, 0, 0], 25 / DRIFT[0] + 1e-4, [0, 0, 0]],
+      [25 / DRIFT[1] - 1e-4, [0, 0, 0], 25 / DRIFT[1] + 1e-4, [0, 0, 0]],
+    ]) {
+      const [a, la] = reads(world, t0, at0);
+      const [b, lb] = reads(world, t1, at1);
+      const drift = [(t1 - t0) * DRIFT[0], (t1 - t0) * DRIFT[1]];
+      for (let i = 0; i < 2; i++) {
+        expect(whole(b[i] - a[i] - drift[i]), `crest ${t0} ${at1}`).toBe(true);
+        const dl = (i === 0 ? 0.8 * drift[0] + 0.6 * drift[1] : -0.6 * drift[0] + 0.8 * drift[1]) * LACE;
+        expect(whole(lb[i] - la[i] - dl), `lace ${t0} ${at1}`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps no foam on a flat seabed a hand under the surface, far from any shore, as on a flat plain over it', () => {
+    const chop = 0.72;
+    // a beach's slope (1 in 20) keeps its band either side of the waterline
+    expect(runOf(0.5, 0.05, chop)).toBe(1);
+    expect(runOf(-0.2, 0.05, chop)).toBe(1);
+    // flat ground: none over the level, none under it
+    for (const above of [0.4, -0.15, -0.5, -0.9]) expect(runOf(above, 0.002, chop), String(above)).toBe(0);
+    // under the water the band runs a third as far out as it runs up the land
+    const up = RUN.calm + RUN.chop * chop;
+    expect(runOf(0.6 * up * 0.05, 0.05, chop)).toBeCloseTo(1);
+    expect(runOf((-up * 0.05) / UNDER, 0.05, chop)).toBeCloseTo(0);
+    // (and the shader cuts by the same rule)
+    const m = looked(rough);
+    shoreBand(m, rough, { touch: false });
+    expect(compiled(m).fragmentShader).toContain(`(above > 0.0 ? above : -above * ${UNDER.toFixed(1)})`);
+  });
+
   it('sits at the sea’s level in render space, its lace fixed to the world across a rebase', () => {
     const band = shoreBand(looked(sea), sea, { touch: false });
     const u = band.uniforms;
@@ -104,7 +177,7 @@ describe('a generated sea’s shore', () => {
     const read = (world, at) => {
       band.set(12.5, at);
       const x = world[0] - at[0], z = world[2] - at[2];
-      return [((x / TILE + u.uShoreAt.value.x) % 1 + 1) % 1, ((z / TILE + u.uShoreAt.value.y) % 1 + 1) % 1];
+      return [((x / TILE + u.uShoreAt.value.x) % 1 + 1) % 1, ((-z / TILE + u.uShoreAt.value.y) % 1 + 1) % 1];
     };
     const world = [123_456.7, 0, -98_765.4];
     const here = read(world, [0, 0, 0]);
