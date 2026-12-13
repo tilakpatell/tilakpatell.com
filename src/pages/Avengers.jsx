@@ -4,7 +4,9 @@ import Archive from '../components/avengers/page/Archive';
 import Ledger from '../components/avengers/page/Ledger';
 import Masthead from '../components/avengers/page/Masthead';
 import Premise from '../components/avengers/page/Premise';
+import Saga from '../components/avengers/page/Saga';
 import Stones from '../components/avengers/page/Stones';
+import Wreck from '../components/avengers/page/Wreck';
 import { reading, stoneDeeds } from '../components/avengers/clock/rules';
 import { useStones } from '../components/avengers/hq/stones';
 import { HQ_HOME, LINKS } from '../components/avengers/world/links';
@@ -21,6 +23,8 @@ import '../styles/lazy/doomsday.css';
 // archive. No 3D here and no one's likeness: the page is drawn in HTML, SVG
 // and one 2D canvas, in the site's own words
 // (docs/superpowers/specs/2026-12-13-marvel-citadel-design.md, §4.3).
+const COMPOUND_STILL = '/avengers/compound.webp';
+
 export default function Avengers() {
   useDocumentTitle('Avengers: Doomsday');
   const reduced = useReducedMotion();
@@ -36,6 +40,7 @@ export default function Avengers() {
   return (
     <div className="dd-page">
       <Masthead state={state} reduced={reduced} />
+      <Wreck reduced={reduced} />
 
       <section id="dd-ways" className="shell scroll-mt-24 py-14 md:py-20" aria-labelledby="dd-ways-title">
         <p className="eyebrow">Ways in</p>
@@ -44,21 +49,16 @@ export default function Avengers() {
         </h2>
         <div className="dd-ways">
           <article className="dd-way">
-            <div className="dd-way-plan" aria-hidden="true">
-              {LINKS.map((l, i) => (
-                <span key={l.slug} style={{ '--i': i }}>
-                  {l.slug}
-                </span>
-              ))}
-            </div>
+            <figure className="dd-way-still">
+              {/* a frame of the compound as the site draws it (scripts/hq-world-check.mjs's shot from above), never a film's */}
+              <img src={COMPOUND_STILL} alt="The compound from the air at dusk: the main building’s long roofs and glass, the lawn and the river beside it, in the site’s own 3D." width="1600" height="900" loading="lazy" decoding="async" />
+            </figure>
             <div className="dd-way-text">
-              <p className="dd-way-kind">In 3D · on foot</p>
+              <p className="dd-way-kind">In 3D · on foot · {LINKS.length} doors</p>
               <h3 className="dd-way-name">The compound</h3>
-              <p className="dd-way-what">
-                Avengers HQ, upstate: {LINKS.length} doors and a game behind each. Six stones are in there to be won back, and each one held is a front.
-              </p>
+              <p className="dd-way-what">Avengers HQ, upstate. Swing it as Spider-Man; behind each door is a game, and the six stones are won back among them. Each stone held is a front held, and the clock above moves for it.</p>
               <p className="dd-way-held">
-                {earned.length} of {state.total} held
+                <span>{earned.length}</span> of {state.total} held
               </p>
               <Link to={HQ_HOME} className="btn btn-primary">
                 Open the compound
@@ -69,6 +69,7 @@ export default function Avengers() {
       </section>
 
       <Premise />
+      <Saga />
       <Ledger />
       <Stones earned={earned} />
       <Archive />
