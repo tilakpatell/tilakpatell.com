@@ -227,17 +227,17 @@ export default function RicochetFlat({ paused = false, onLive = null }) {
           <StartNote />
           <ul className="hq-keys">
             <li>
-              <kbd>←</kbd>
-              <kbd>→</kbd> aim
+              <kbd className="hud-cap">←</kbd>
+              <kbd className="hud-cap">→</kbd> aim
             </li>
             <li>
-              <kbd>Shift</kbd> fine aim
+              <kbd className="hud-cap">Shift</kbd> fine aim
             </li>
             <li>
-              <kbd>Space</kbd> throw
+              <kbd className="hud-cap">Space</kbd> throw
             </li>
             <li>
-              <kbd>R</kbd> restart
+              <kbd className="hud-cap">R</kbd> restart
             </li>
             <li>or drag and let go</li>
           </ul>
