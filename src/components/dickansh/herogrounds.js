@@ -1,21 +1,25 @@
-// The grounds at Granby Ct, planted: shade trees round the lawn between
-// ./mansion.js's coconut palms (cherry blossoms by the house, where the
-// detail allows), a flowering border inside the hedge and along the
+// The grounds at Granby Ct, planted: the coconut palms round the lawn (at
+// ./mansion.js's PALMS: the Stylized Nature Pack's palms, public/kit/nature/,
+// CC0), shade trees between them (cherry blossoms by the house, where the
+// detail allows), out in the court a neem on the turning circle's island
+// and one at the back of each house's yard with its tulsi (./granbyplan.js
+// says where), a flowering border inside the hedge and along the
 // house's front, flowers at the pool's corners, and the lawn itself in
 // clumps of grass and little flowers. All of it is Quaternius's Stylized
 // Nature MegaKit (public/kit/naturemega/, CC0) through the site's kit loader
 // (lib/three/kit): each part of each model is one instanced draw, and all of
-// it sways in one wind. The camera submits only visible plants and uses
+// it sways in one wind (the palms the same, from their own kit). The camera submits only visible plants and uses
 // the kit's lighter meshes for plants that occupy little of the screen.
 // Nothing is planted where the party stands (CLEAR:
 // where ./heroset.js puts things), and the scatter is seeded, so it's the
 // same garden every visit.
 //
 // lawnTexture(r) → the lawn's picture, mown in stripes, for a disc r metres round
-// planGrounds(detail) → { [model]: [{ x, z, yaw, scale }] } (pure)
+// planGrounds(detail) → { [model]: [{ x, z, yaw, scale, y? }] } (pure; y: what it stands on, 0 if not said)
 // light(detail, model) → whether it's drawn at its LOD1, a third of the
 //   triangles from the same file: all of it on low; the trees round the edge
 //   and the lawn's grass and flowers on mid. Other plants switch by view size.
+// kitOf(model) → the kit a model is from: 'nature' for the palms, else 'naturemega'
 // clear(x, z, pad) → whether nothing of the party's is within `pad` of there
 // plantGrounds(scene, { detail }) → { group, ready: Promise<boolean>,
 //   update(dt), dispose }
@@ -24,6 +28,7 @@ import * as THREE from 'three';
 import { seeded } from '../../lib/seeded';
 import { loadKit } from '../../lib/three/kit';
 import { paint } from './herokit';
+import { COURT, lotOf } from './granbyplan';
 import { PALMS } from './mansion';
 
 const MOW = 3.2; // metres: the width of a stripe the mower left
@@ -103,13 +108,13 @@ export function clear(x, z, pad = 0) {
   return true;
 }
 
-// how much is planted, by detail: trees, cherry blossoms, the border's
+// how much is planted, by detail: the palms' kinds, trees, cherry blossoms, the border's
 // spacing in metres, clumps of grass, little flowers in the lawn
 const LEVELS = {
-  low: { trees: 10, blossoms: 0, border: 7, clumps: 70, daisies: 50 },
-  mid: { trees: 16, blossoms: 2, border: 4.6, clumps: 160, daisies: 120 },
-  high: { trees: 22, blossoms: 4, border: 3.4, clumps: 280, daisies: 220 },
-  ultra: { trees: 28, blossoms: 4, border: 2.8, clumps: 420, daisies: 320 },
+  low: { palms: 1, trees: 10, blossoms: 0, border: 7, clumps: 70, daisies: 50 },
+  mid: { palms: 2, trees: 16, blossoms: 2, border: 4.6, clumps: 160, daisies: 120 },
+  high: { palms: 3, trees: 22, blossoms: 4, border: 3.4, clumps: 280, daisies: 220 },
+  ultra: { palms: 5, trees: 28, blossoms: 4, border: 2.8, clumps: 420, daisies: 320 },
 };
 const TREES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5'];
 const BORDER = ['Bush_Common_Flowers', 'Bush_Common', 'Bush_Common_Flowers', 'Bush_Long_1'];
@@ -124,6 +129,10 @@ const BLOSSOM_SPOTS = [
 ];
 
 const LAWN = /^(Grass_|Flower_6)/;
+export const PALM_KINDS = ['PalmTree_1', 'PalmTree_2', 'PalmTree_3', 'PalmTree_4', 'PalmTree_5'];
+const PALM_HEIGHT = 5.11; // (the pack's palms stand about this high, in metres, at scale 1)
+export const kitOf = (model) => (model.startsWith('PalmTree_') ? 'nature' : 'naturemega');
+
 export function light(detail, model) {
   if (detail === 'low') return true;
   return detail === 'mid' && (TREES.includes(model) || LAWN.test(model));
@@ -133,8 +142,21 @@ export function planGrounds(detail = 'high') {
   const L = LEVELS[detail] ?? LEVELS.high;
   const rand = seeded(4021);
   const plan = {};
-  const put = (name, x, z, scale, yaw = rand() * Math.PI * 2) => (plan[name] ??= []).push({ x, z, yaw, scale });
+  const put = (name, x, z, scale, yaw = rand() * Math.PI * 2, y = 0) => (plan[name] ??= []).push(y ? { x, z, yaw, scale, y } : { x, z, yaw, scale });
   const pick = (list) => list[Math.floor(rand() * list.length)];
+
+  // the coconut palms where ./mansion.js stands them, each its height (and no two the same kind side by side)
+  // (one kind on low, more above: each kind is two draws, or four where its lighter cut shows too)
+  const kinds = PALM_KINDS.slice(0, L.palms);
+  PALMS.forEach(({ x, z, h, a }, i) => put(kinds[i % kinds.length], x, z, h / PALM_HEIGHT, a));
+
+  // the court's neems (the common tree's round crown): on the island, and at the back of each yard, its tulsi on its stand by the door
+  put('CommonTree_2', COURT.circle.x, COURT.circle.z, 1.15, 0.6, 0.4);
+  COURT.houses.forEach((h, i) => {
+    const lot = lotOf(h);
+    put(i % 2 ? 'CommonTree_1' : 'CommonTree_2', lot.tree[0], lot.tree[1], 0.9 + (i % 3) * 0.06, i * 1.7);
+    put('Bush_Common', lot.tulsi[0], lot.tulsi[1], 0.38, i * 2.3, 0.9);
+  });
 
   // the cherry blossoms by the house, then the shade trees round the lawn
   const trees = [];
@@ -218,8 +240,8 @@ function plantBatch(group, name, items, full, distant) {
   const scale = new THREE.Vector3();
   const start = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const plants = items.map(({ x, z, yaw, scale: size }) => {
-    const matrix = new THREE.Matrix4().compose(start.set(x, 0, z), turn.setFromAxisAngle(up, yaw), scale.setScalar(size));
+  const plants = items.map(({ x, z, yaw, scale: size, y = 0 }) => {
+    const matrix = new THREE.Matrix4().compose(start.set(x, y, z), turn.setFromAxisAngle(up, yaw), scale.setScalar(size));
     return { matrix, bound: sphere.clone().applyMatrix4(matrix), light: false };
   });
 
@@ -283,7 +305,7 @@ export function plantGrounds(scene, { detail = 'high' } = {}) {
   group.name = 'grounds';
   scene.add(group);
   const time = { value: 0 };
-  const kit = loadKit('naturemega', { wind: { time } });
+  const kits = { naturemega: loadKit('naturemega', { wind: { time } }), nature: loadKit('nature', { wind: { time } }) };
   const plants = [];
   let gone = false;
   let dirty = true;
@@ -310,20 +332,21 @@ export function plantGrounds(scene, { detail = 'high' } = {}) {
   }
   scene.onBeforeRender = prepare;
 
-  const full = (name) => kit.model(name).then((it) => it.parts);
   const plant = async (name, items) => {
+    const kit = kits[kitOf(name)];
+    const full = () => kit.model(name).then((it) => it.parts);
     // LOD1 is in the same GLB as the full mesh. Stay with the full mesh if
     // that model has no lower level, and build only one batch on low.
     const lod = kit.lod1(name).catch(() => null);
     const lightOnly = light(detail, name);
     const [near, far] = lightOnly
-      ? [await lod ?? await full(name), null]
-      : await Promise.all([full(name), lod]);
+      ? [await lod ?? await full(), null]
+      : await Promise.all([full(), lod]);
     if (gone) return;
     plants.push(plantBatch(group, name, items, near, far));
     dirty = true;
   };
-  const ready = kit.manifest
+  const ready = Promise.all([kits.naturemega.manifest, kits.nature.manifest])
     .then(() => Promise.all(Object.entries(planGrounds(detail)).map(([name, items]) => plant(name, items))))
     .then(() => !gone)
     .catch(() => false);
@@ -339,7 +362,7 @@ export function plantGrounds(scene, { detail = 'high' } = {}) {
       if (scene.onBeforeRender === prepare) scene.onBeforeRender = before;
       for (const batch of plants) batch.dispose();
       group.removeFromParent();
-      kit.dispose();
+      for (const kit of Object.values(kits)) kit.dispose();
     },
   };
 }

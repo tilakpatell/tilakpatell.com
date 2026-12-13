@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RiCheckLine, RiCloseLine, RiCupLine, RiFileList3Line, RiFireLine, RiRestaurantLine, RiWalkLine } from 'react-icons/ri';
 import { nameOf } from '../../names';
 import { DISHES } from '../menu';
 import Thumb from './Thumb';
+import { useCardFocus } from './focus';
 
 // Sat at a table: the menu as pictures in a grid, a tray of three dishes
 // and a cup to fill (the tray says the limit, so no sentence does), the
 // order's way to the table as four marks, the plate going down as you
-// eat, and the bill with its tip as a choice and one button to pay.
+// eat, and the bill with its tip as a choice and one button to pay. The
+// menu and the bill take the focus as they open (./focus.js: the first dish,
+// Pay) and give it back; Esc, or B on a controller, gets up from the table.
 
 const MAX_ITEMS = 3;
 const GROUPS = [
@@ -19,6 +22,8 @@ const MENU = Object.entries(DISHES).map(([id, d]) => ({ id, ...d }));
 const rupees = (n) => `₹${n}`;
 
 function MenuCard({ act, pic }) {
+  const card = useRef(null);
+  useCardFocus(card);
   const [group, setGroup] = useState('tiffin');
   const [items, setItems] = useState([]);
   const [drink, setDrink] = useState(null);
@@ -30,12 +35,12 @@ function MenuCard({ act, pic }) {
   const drop = (k) => setItems((l) => l.filter((_, i) => i !== k));
   const full = items.length >= MAX_ITEMS;
   return (
-    <div className="tf-card tf-menu" role="dialog" aria-labelledby="tf-menu-title" data-pad-menu>
+    <div ref={card} className="tf-card tf-menu" role="dialog" aria-labelledby="tf-menu-title" data-pad-menu>
       <header className="tf-menu-top">
         <h2 id="tf-menu-title" className="tf-title">
           Menu <span lang="te">{nameOf('houseTe')} టిఫిన్ రూమ్</span>
         </h2>
-        <button type="button" className="tf-icon" aria-label="Get up from the table" onClick={() => act('stand')}>
+        <button type="button" className="tf-icon" aria-label="Get up from the table (Esc)" data-pad-back onClick={() => act('stand')}>
           <RiCloseLine aria-hidden="true" />
         </button>
       </header>
@@ -47,10 +52,10 @@ function MenuCard({ act, pic }) {
         ))}
       </div>
       <div className="tf-grid" role="tabpanel">
-        {MENU.filter((d) => d.kind === group).map((d) => {
+        {MENU.filter((d) => d.kind === group).map((d, k) => {
           const n = d.kind === 'drink' ? (drink === d.id ? 1 : 0) : items.filter((x) => x === d.id).length;
           return (
-            <button key={d.id} type="button" className="tf-dish" title={d.te} aria-pressed={n > 0 || undefined} disabled={d.kind !== 'drink' && full && !n} onClick={() => add(d)}>
+            <button key={d.id} type="button" className="tf-dish" data-first={k === 0 || undefined} title={d.te} aria-pressed={n > 0 || undefined} disabled={d.kind !== 'drink' && full && !n} onClick={() => add(d)}>
               <Thumb id={d.id} pic={pic} size={72} label />
               <span className="tf-dish-name">{d.name}</span>
               <b>{rupees(d.price)}</b>
@@ -101,10 +106,12 @@ const WAY = [
 ];
 
 function Bill({ g, act, pic, lines }) {
+  const card = useRef(null);
+  useCardFocus(card);
   const tips = [0, 10, 20, Math.round(g.bill * 0.1)].filter((t, i, a) => a.indexOf(t) === i);
   const [tip, setTip] = useState(tips[2] ?? 0);
   return (
-    <div className="tf-card tf-bill" role="dialog" aria-labelledby="tf-bill-title" data-pad-menu>
+    <div ref={card} className="tf-card tf-bill" role="dialog" aria-labelledby="tf-bill-title" data-pad-menu>
       <h2 id="tf-bill-title" className="tf-title">
         Bill
       </h2>
@@ -124,7 +131,7 @@ function Bill({ g, act, pic, lines }) {
           </button>
         ))}
       </div>
-      <button type="button" className="tf-btn tf-next tf-wide" onClick={() => act('pay', tip)}>
+      <button type="button" className="tf-btn tf-next tf-wide" data-first onClick={() => act('pay', tip)}>
         Pay {rupees(g.bill + tip)}
       </button>
     </div>
