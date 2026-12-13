@@ -187,7 +187,7 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
             </li>
           )}
           <li>
-            <Link to="/avengers" onClick={onNavigate}>
+            <Link to="/avengers/compound" onClick={onNavigate}>
               The compound’s settings
             </Link>
             <span>in the Avengers compound, press <kbd className="kbd" data-size="sm">O</kbd></span>

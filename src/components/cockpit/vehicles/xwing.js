@@ -37,6 +37,7 @@ import { loadGLTF } from '../../../lib/three/gltfCache';
 const EYE = [0, 1.02, 0.18];
 const PILOT = 'rebelpilot'; // (lib/cast/bodies.js: the game's X-wing pilot, in the orange flight suit Luke flies in at Yavin)
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const SUN_HALO = 0.08; // the halo round the sun, at its fullest
 const SNAP = 1950; // ms into the launch: the stars stretched, the tunnel
 
 export function prefetch() {
@@ -601,7 +602,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // than the light's own way, which is past where the view turns)
   const sunDisc = glowSprite('#fff6ea', 170, 1);
   sunDisc.position.set(3, 1.8, -2.4).normalize().multiplyScalar(1500);
-  const sunHalo = glowSprite('#ffe6c4', 760, 0.16);
+  const sunHalo = glowSprite('#ffe6c4', 440, SUN_HALO); // (was 760 at 0.16: a lens's light, small and faint)
   sunHalo.position.copy(sunDisc.position);
   outside.add(sunDisc, sunHalo);
   const glare = { at: sunDisc.position, color: '#fff6ea', k: 1, size: 0.012 };
@@ -728,7 +729,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       if (launching) dimWorld(pre);
       yavin.group.visible = moon.group.visible = ds.visible = pre > 0.01;
       sunDisc.material.opacity = glare.k = pre;
-      sunHalo.material.opacity = 0.16 * pre;
+      sunHalo.material.opacity = SUN_HALO * pre;
       const k = hyper.light(jumpColor, { throttle: launching ? thr : 0, tunnel });
       jump.color.copy(jumpColor);
       jump.intensity = (k > 0 ? 1.1 : 0) + snap * 3.5;

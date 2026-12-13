@@ -183,7 +183,7 @@ describe('the pace, whatever the frame rate', () => {
 
   it('walks as far in long frames as in short ones', () => {
     const fast = run(at(0, 30), { move: 1 }, 3, 1 / 60);
-    for (const dt of [1 / 15, 1 / 8, 0.25]) {
+    for (const dt of [1 / 15, 1 / 8, 0.25, 0.6]) {
       const slow = run(at(0, 30), { move: 1 }, 3, dt);
       expect(slow.z, `${dt}`).toBeCloseTo(fast.z, 1);
     }

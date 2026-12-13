@@ -53,7 +53,7 @@ export default function InstalledPacks({ inst = installer() }) {
 
   if (phone && !rows?.length) return null;
   return (
-    <section className="mt-16" aria-labelledby="packs-title">
+    <section aria-labelledby="packs-title">
       <h2 id="packs-title" className="title">
         Installed worlds
       </h2>

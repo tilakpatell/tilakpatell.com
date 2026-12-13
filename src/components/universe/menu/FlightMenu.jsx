@@ -67,6 +67,12 @@ import { useMoney } from '../../../lib/useMoney';
 
 const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
+// (a tab whose code is still on its way: a line where its body will be, not a blank panel)
+const WAIT = (
+  <p className="fm-wait" role="status">
+    One moment…
+  </p>
+);
 const TABS = withIcons(MENU_TABS); // (a phone's tab bar draws each tab's picture)
 const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
@@ -170,13 +176,13 @@ export default function FlightMenu({ skin = null, onAid = null, here = null, lea
     cargo: <CargoTab crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
     online: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <OnlineTab online={online} ship={crew ? ship : null} onLeave={away} />
       </Suspense>
     ),
     // (the flight settings and what the thumbs gave up are a ship's: with none, the tab says so)
     settings: (
-      <Suspense fallback={null}>
+      <Suspense fallback={WAIT}>
         <SettingsTab {...settings} longJumps={where === 'universe'} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
       </Suspense>
     ),

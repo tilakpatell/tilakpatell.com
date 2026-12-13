@@ -24,6 +24,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { BLOOM } from '../lib/three/bloom';
 import { HouseBloomPass } from '../lib/three/bloomPass';
 import { blueNoiseTexture } from '../lib/three/noise';
+import { occludes } from '../lib/three/stageOcclusion';
 import { createRenderer, fitRatio, maxSide, precompile, precompilePasses, uploadTextures } from '../lib/three/renderer';
 import { chainLook, checkChain } from './chain';
 import { makeGfx } from './gfx';
@@ -135,10 +136,36 @@ export function buildComposer(renderer, passes, size, { row = () => null, level 
 
 // GTAO at half the drawn size: the composer sizes every pass at its own,
 // and the occlusion is soft enough to be worked out at a quarter of the
-// pixels (the blend reads it back filtered)
+// pixels (the blend reads it back filtered). Only what blocks light is
+// drawn into its normals (lib/three/stageOcclusion's `occludes`, the
+// stage's own rule): three's pass draws every mesh with one normal
+// material, so a cut-out leaf card or a fence was a solid square shading
+// the ground in squares, and grass or water moved by a shader of its own
+// shaded where it isn't. The sky isn't drawn there either: its depth stays
+// far, where the pass finds no shade.
 class HalfGTAOPass extends GTAOPass {
   setSize(w, h) {
     super.setSize(Math.max(1, Math.ceil(w / 2)), Math.max(1, Math.ceil(h / 2)));
+  }
+
+  _overrideVisibility() {
+    const cache = this._visibilityCache;
+    this.scene.traverse((o) => {
+      if (o.visible && (o.isMesh || o.isPoints || o.isLine || o.isLine2 || o.isSprite) && !occludes(o)) {
+        o.visible = false;
+        cache.push(o);
+      }
+    });
+  }
+
+  _renderOverride(renderer, material, target, clearColor, clearAlpha) {
+    const { background } = this.scene;
+    this.scene.background = null;
+    try {
+      super._renderOverride(renderer, material, target, clearColor, clearAlpha);
+    } finally {
+      this.scene.background = background;
+    }
   }
 }
 

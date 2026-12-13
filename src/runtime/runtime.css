@@ -1,8 +1,9 @@
 /* The world runtime's box, its canvas and the snapshot that fades out at a handover. */
-.world-host {
-  position: relative;
-  overflow: hidden;
-}
+/* (its place weighs nothing, so a world's stage that fills its page keeps
+   its own: `.mc-stage { position: absolute; inset: 0 }`, whichever sheet
+   loads first) */
+:where(.world-host) { position: relative; }
+.world-host { overflow: hidden; }
 .world-canvas {
   display: block;
   width: 100%;

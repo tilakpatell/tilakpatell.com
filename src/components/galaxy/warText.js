@@ -200,7 +200,8 @@ export function partLine(record) {
   return `You moved ${nameOf(moved[0].id)} ${pctOf(moved[0].moved)} this campaign${all}`;
 }
 // ── the battle you're in ──
-const plural = (name) => (/s$/.test(name) ? name : `${name}s`);
+// (a consonant and y to ies: “batteries”, never “batterys”)
+const plural = (name) => (/s$/.test(name) ? name : /[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`);
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const counted = (n, word) => `${NUMBERS[n] ?? n} ${n === 1 ? word : plural(word)}`;
 const RUNNERS = { transport: 'transport', corvette: 'corvette', gozanti: 'Gozanti', nubian: 'Nubian', shuttle: 'shuttle' };

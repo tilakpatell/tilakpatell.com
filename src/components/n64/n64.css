@@ -83,6 +83,10 @@
   border-radius: 18px;
   background: rgba(16, 18, 26, 0.92);
   box-shadow: 0 30px 60px -30px #000;
+  /* never taller than the room under the view switch’s row, less the 1.25rem round it: the card scrolls, not the page */
+  max-height: calc(100svh - var(--world-row, 0px) - 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .n64-kicker {
   margin: 0;
@@ -138,6 +142,12 @@
   margin-top: 0.6rem !important;
   font-size: 0.85rem;
   opacity: 0.6;
+}
+/* (nothing is dropped by touch) */
+@media (hover: none) and (pointer: coarse) {
+  .n64-drop {
+    display: none;
+  }
 }
 .n64-note {
   margin-top: 0.9rem !important;
