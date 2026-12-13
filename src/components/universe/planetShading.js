@@ -9,6 +9,11 @@
 //   (its cloud layer, its roughness, whether its detail comes up close), and
 //   groundHooks(mat, style) adds it: the clouds' shadows, the detail, a sea's
 //   glint;
+// - the clouds: cloudShade(mat, sun), a cloud layer's own shade toward the
+//   terminator;
+// - the dusk: duskLight(mat, air, sun), its sun's light reddened by the air
+//   it comes through toward the terminator (lib/three/scatter.js's curve,
+//   the one its scattering air is drawn by);
 // - the styles: celShade (C-137 as the show draws it) and ditherShade (Dot
 //   Matrix in four greens);
 // - variants(planets): the program variants all that makes, for the warm-up.
@@ -18,6 +23,7 @@ import { tileFbm } from '../../lib/texture';
 import { NIGHT, NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { AIR } from './entry';
 import { KEY } from './lighting';
+import { scatterOf, sunThrough } from '../../lib/three/scatter';
 
 export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the scene's old fixed key: a planet's sun when it isn't given one
 
@@ -28,6 +34,11 @@ export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the sce
 // the halo's reach, as a share of the planet's radius: the air's top, which
 // the ship flies down into to land (entry.js), so what glows is what it goes into
 const HALO = AIR;
+// (low's air, and the pace's last steps: turned down from the tinted rim it
+// was, 3 → 4.5 in its fall and 0.7 of its light, so it reads as a thin haze
+// beside the scattering shell the other levels draw)
+const HALO_FALL = 4.5;
+const HALO_GAIN = 0.7;
 const HALO_VERT = `
 uniform vec3 uLight;
 varying vec3 vN;
@@ -58,7 +69,7 @@ void main() {
   // (and with its sun behind it, the air lit through from behind: a ring
   // round the dark disc, brightest on the side the sun is)
   lit += ${NIGHT.rim.toFixed(2)} * backlitOf(dot(-normalize(vV), vL)) * (0.4 + 0.6 * smoothstep(-0.6, 0.6, dot(n, vL)));
-  gl_FragColor = vec4(uColor * pow(1.0 - x, 3.0) * uStrength * lit, 1.0);
+  gl_FragColor = vec4(uColor * pow(1.0 - x, ${HALO_FALL.toFixed(1)}) * uStrength * ${HALO_GAIN.toFixed(2)} * lit, 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -127,6 +138,53 @@ export function airGlow(mat, color, { night = null, sun = LIGHT, lift = !mat.use
   return mat;
 }
 
+// The dusk on a planet's ground: its sun's direct light reddened by the air
+// it comes through, as its scattering shell reddens the sun in the air above
+// (scatter.js's sunThrough), against noon's, so the day side keeps its
+// brightness and only the terminator warms. Faded out past the terminator,
+// where the only direct light is the scene's fill. For a world with real air
+// on mid and up, not one drawn in flat colour (its bands would smear).
+export function duskLight(mat, air, sun = LIGHT) {
+  const s = scatterOf(air);
+  const noon = sunThrough(s, 1);
+  const u = {
+    uDuskExt: { value: new THREE.Vector3(...s.extinction.map((e) => e * s.H)) },
+    uDuskMie: { value: 1.1 * s.mie * (s.H / 3) },
+    uDuskG: { value: new THREE.Vector2(s.g, s.gM) },
+    uDuskNoon: { value: new THREE.Vector3(...noon) },
+    uDuskSun: { value: sun },
+  };
+  mat.userData.dusk = u;
+  const prev = mat.onBeforeCompile;
+  const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev?.call(mat, shader, renderer);
+    Object.assign(shader.uniforms, u);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform vec3 uDuskExt;\nuniform float uDuskMie;\nuniform vec2 uDuskG;\nuniform vec3 uDuskNoon;\nuniform vec3 uDuskSun;\nfloat duskAirmass(float mu, float g) { return 2.0 / (mu + sqrt(mu * mu + 4.0 * g * g)); }`)
+      .replace(
+        '#include <aomap_fragment>',
+        `{
+          float mu = dot(nonPerturbedNormal, normalize((viewMatrix * vec4(uDuskSun, 0.0)).xyz));
+          vec3 through = exp(-(uDuskExt * duskAirmass(mu, uDuskG.x) + uDuskMie * duskAirmass(mu, uDuskG.y))) / uDuskNoon;
+          vec3 dusk = mix(vec3(1.0), min(through, vec3(1.0)), smoothstep(-0.3, 0.0, mu));
+          reflectedLight.directDiffuse *= dusk;
+          reflectedLight.directSpecular *= dusk;
+        }
+        #include <aomap_fragment>`,
+      );
+  };
+  mat.customProgramCacheKey = () => `dusk${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  return u;
+}
+// (its curve, as numbers: what the shader multiplies the sun by at `mu`)
+export const duskOf = (air, mu) => {
+  const s = scatterOf(air);
+  const noon = sunThrough(s, 1);
+  const w = Math.min(1, Math.max(0, (mu + 0.3) / 0.3));
+  const k = w * w * (3 - 2 * w);
+  return sunThrough(s, mu).map((t, i) => 1 + (Math.min(1, t / noon[i]) - 1) * k);
+};
 // What a planet's ground is given beyond its own maps (groundHooks): its
 // cloud layer's texture, and whether that's an alpha map (read from its
 // green) or a picture (read from its alpha); its roughness map; and whether
@@ -135,6 +193,35 @@ const CLOUDS = { middleearth: ['middleearth-clouds', false], breakingbad: ['brea
 const ROUGH = { travel: 'earth-rough' };
 // (drawn in flat colour, cel or dithered: a mottle would undo it)
 const FLAT = new Set(['rickmorty', 'gaming', 'marvel']);
+// A cloud layer's own shade: thick cloud darkens toward the terminator, the
+// sun coming through more of it on the slant (a third at most, by its own
+// alpha, from the sun's height 0.5 down), so a deck of cloud has a lit top
+// and a grey edge on the night side of it rather than lying on the world as
+// white paint. With duskLight on it too, it warms there as its ground does.
+export const CLOUD_SHADE = 0.35;
+export function cloudShade(mat, sun = LIGHT) {
+  const u = { uCloudSun: { value: sun } };
+  mat.userData.cloudShade = u;
+  const prev = mat.onBeforeCompile;
+  const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev?.call(mat, shader, renderer);
+    Object.assign(shader.uniforms, u);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCloudSun;').replace(
+      '#include <aomap_fragment>',
+      `{
+          float mu = dot(nonPerturbedNormal, normalize((viewMatrix * vec4(uCloudSun, 0.0)).xyz));
+          reflectedLight.directDiffuse *= 1.0 - ${CLOUD_SHADE.toFixed(2)} * diffuseColor.a * (1.0 - smoothstep(0.0, 0.5, mu));
+        }
+        #include <aomap_fragment>`,
+    );
+  };
+  mat.customProgramCacheKey = () => `cloud-shade${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  return u;
+}
+
+// whether a world's ground takes the dusk (duskLight): real air, not drawn in flat colour
+export const takesDusk = (u) => Boolean(u.air && !u.air.flat && !FLAT.has(u.id));
 export function styleFor(u, T = {}, { tier = 'high' } = {}) {
   const [name, alpha] = CLOUDS[u.id] ?? [null, false];
   return { clouds: (name && tier !== 'low' && T[name]) || null, alpha, rough: T[ROUGH[u.id] ?? `${u.id}-rough`] ?? null, detail: u.kind !== 'core' && !u.portal && !FLAT.has(u.id) && tier !== 'low' };
@@ -162,8 +249,16 @@ function detailTile() {
 // the ground by up to 0.55 under them, their texture read where they've
 // turned to over it, so it wraps: planetMaps.js's wrapRound), the ground's
 // own detail fading in from three radii to 1.3 (so it mottles rather than
-// blurs as you come in), and a floor on how glossy it can be (0.22: a sea's
-// glint, not a white disc).
+// blurs as you come in), in its colour and as relief (the same tile as a
+// height, bumped by its screen-space slope: DETAIL_BUMP, so the relief the
+// maps run out of carries on in the light, where the normal maps were pushed
+// past 1 to fake it), and a floor on how glossy it can be (GLOSS_FLOOR: a
+// sea's glint, small and bright, not a white disc; the baked roughness first
+// raised to GLOSS_POW, so the seas the bakers left at 0.23 come down to it).
+export const DETAIL_BUMP = 1.6;
+export const GLOSS_FLOOR = 0.16;
+// (the baked roughness raised to this: a sea at 0.23 goes to the floor, its glint small and bright; land at 0.9 stays 0.85)
+export const GLOSS_POW = 1.5;
 export function groundHooks(mat, { clouds, alpha, detail, rough }) {
   if (!clouds && !detail && !rough) return null;
   const u = {
@@ -191,7 +286,28 @@ export function groundHooks(mat, { clouds, alpha, detail, rough }) {
         ${detail ? '{ float k = smoothstep(3.0, 1.3, uCamDist); diffuseColor.rgb *= mix(1.0, 0.82 + 0.36 * texture2D(uDetail, vMapUv * vec2(96.0, 48.0)).r, k); }' : ''}
         #endif`,
       )
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough ? 'roughnessFactor = max(roughnessFactor, 0.22);' : ''}`);
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough ? `roughnessFactor = max(pow(roughnessFactor, ${GLOSS_POW.toFixed(2)}), ${GLOSS_FLOOR.toFixed(2)});` : ''}`)
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        ${
+          detail
+            ? `#ifdef USE_MAP
+        {
+          float k = smoothstep(3.0, 1.3, uCamDist);
+          float hd = texture2D(uDetail, vMapUv * vec2(96.0, 48.0)).r;
+          vec2 dH = vec2(dFdx(hd), dFdy(hd)) * ${DETAIL_BUMP.toFixed(2)} * k;
+          vec3 sx = dFdx(-vViewPosition);
+          vec3 sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal);
+          vec3 r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
+        }
+        #endif`
+            : ''
+        }`,
+      );
   };
   const parts = [clouds && 'clouds', detail && 'detail', rough && 'rough'].filter(Boolean).join('-');
   mat.customProgramCacheKey = () => `${parts}${prevKey ? `-${prevKey.call(mat)}` : ''}`;

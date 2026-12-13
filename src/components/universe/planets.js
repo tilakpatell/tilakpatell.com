@@ -44,8 +44,8 @@ import { ringGeometry } from '../middleearth/ringShape';
 import { bossMug, elementTile, shardCluster } from './props';
 import { bodyLight } from '../../lib/three/bodyLight';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
-import { mapSwapper, mapsOf, nearSet } from './planetMaps';
-import { LIGHT, NIGHT_LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
+import { fadeStep, mapFade, mapSwapper, mapsOf, nearSet } from './planetMaps';
+import { LIGHT, NIGHT_LIGHT, RIM, airGlow, celShade, cloudShade, ditherShade, duskLight, groundHooks, halo, styleFor, takesDusk } from './planetShading';
 import { systemOf } from './systems';
 import { hueOf } from './lighting';
 import { potter } from './planetSkins';
@@ -66,48 +66,74 @@ export { MAP_NAMES, loadTextures, mapFile, mapsOf, nearSet } from './planetMaps'
 // ── Shared pieces ──
 
 // A station's big sign: its name in its colour and a line under it, on a
-// dark glass panel with a lit edge, always facing you. A click on it opens
-// the page (the scene does the picking).
+// dark glass panel with a thin lit edge, always facing you. A click on it
+// opens the page (the scene does the picking). In the house's face
+// (Archivo, the pages' own: painted again once it's in, the first paint may
+// be in the fallback), at 1024 across: a sign parked by is drawn 300 to 600
+// pixels wide, so the texture is about twice what's seen and its mipmaps
+// (kit.js's paint) carry it further off. No glow: the edge is a line of the
+// station's colour with the light catching its top, and the glass is lit by
+// the scene (its reflection the sky's), the letters and the edge its own
+// light, so it reads as a thing in the world, not a card over it.
+export const SIGN_FACE = '"Archivo Variable", Archivo, ui-sans-serif, system-ui, sans-serif';
+export const SIGN_SIZE = [1024, 288];
+function paintSign(g, w, h, [title, line], swatch) {
+  g.clearRect(0, 0, w, h);
+  const pad = 10;
+  rounded(g, pad, pad, w - pad * 2, h - pad * 2, 30);
+  const glass = g.createLinearGradient(0, pad, 0, h - pad);
+  glass.addColorStop(0, 'rgba(22, 28, 42, 0.92)');
+  glass.addColorStop(1, 'rgba(6, 9, 16, 0.92)');
+  g.fillStyle = glass;
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = swatch;
+  g.stroke();
+  // (the light catching the edge's top)
+  const lip = g.createLinearGradient(pad, 0, w - pad, 0);
+  lip.addColorStop(0, 'rgba(255,255,255,0)');
+  lip.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+  lip.addColorStop(1, 'rgba(255,255,255,0)');
+  g.beginPath();
+  g.moveTo(pad + 40, pad + 4);
+  g.lineTo(w - pad - 40, pad + 4);
+  g.lineWidth = 1.5;
+  g.strokeStyle = lip;
+  g.stroke();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = swatch;
+  // (as big as the panel allows, the title's width fitted inside it)
+  let px = 124;
+  g.font = `700 ${px}px ${SIGN_FACE}`;
+  if ('letterSpacing' in g) g.letterSpacing = '4px';
+  const room = w - pad * 2 - 80;
+  const wide = g.measureText(title).width;
+  if (wide > room) g.font = `700 ${(px = Math.floor((px * room) / wide))}px ${SIGN_FACE}`;
+  g.fillText(title, w / 2, h * 0.42);
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  g.fillStyle = 'rgba(255,255,255,0.84)';
+  g.font = `500 40px ${SIGN_FACE}`;
+  g.fillText(`${line}  →`, w / 2, h * 0.77);
+}
 function bigSign(u) {
-  const [title, line] = u.sign;
-  const W2 = 768;
-  const H2 = 216;
-  const tex = paint(
-    (g, w, h) => {
-      g.clearRect(0, 0, w, h);
-      rounded(g, 14, 14, w - 28, h - 28, 26);
-      g.fillStyle = 'rgba(6, 10, 20, 0.84)';
-      g.fill();
-      g.shadowColor = u.swatch;
-      g.shadowBlur = 22;
-      g.lineWidth = 5;
-      g.strokeStyle = u.swatch;
-      g.stroke();
-      g.shadowBlur = 0;
-      rounded(g, 26, 26, w - 52, h - 52, 18);
-      g.lineWidth = 1.5;
-      g.strokeStyle = 'rgba(255,255,255,0.18)';
-      g.stroke();
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = u.swatch;
-      g.shadowColor = u.swatch;
-      g.shadowBlur = 18;
-      g.font = '800 92px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-      if ('letterSpacing' in g) g.letterSpacing = '6px';
-      g.fillText(title, w / 2, h * 0.43);
-      g.shadowBlur = 0;
-      if ('letterSpacing' in g) g.letterSpacing = '0px';
-      g.fillStyle = 'rgba(255,255,255,0.86)';
-      g.font = '500 30px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-      g.fillText(`${line}  →`, w / 2, h * 0.76);
-    },
-    W2,
-    H2,
-  );
+  const [W2, H2] = SIGN_SIZE;
+  const tex = paint((g, w, h) => paintSign(g, w, h, u.sign, u.swatch), W2, H2);
+  const face = `700 124px ${SIGN_FACE}`;
+  if (typeof document !== 'undefined' && document.fonts?.load && !document.fonts.check?.(face)) {
+    document.fonts
+      .load(face)
+      .catch(() => null)
+      .then(() => {
+        const g = tex.image?.getContext?.('2d');
+        if (!g) return;
+        paintSign(g, W2, H2, u.sign, u.swatch);
+        tex.needsUpdate = true;
+      });
+  }
   const w = u.size * 2.9;
   const h = (w * H2) / W2;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.85, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   mesh.position.y = u.size * 1.45 + h / 2;
   mesh.renderOrder = 5;
@@ -287,7 +313,8 @@ const BUILDERS = {
 
   music(p, { u, T }) {
     const r = u.size;
-    p.body.material = new THREE.MeshStandardMaterial({ map: T.music ?? null, color: T.music ? '#ffffff' : u.palette.base, roughness: 1 });
+    // (matte bands, its gold threads a satin sheen: scripts/planets/rough.mjs)
+    p.body.material = new THREE.MeshStandardMaterial({ map: T.music ?? null, color: T.music ? '#ffffff' : u.palette.base, roughnessMap: T['music-rough'] ?? null, roughness: 1 });
     // the rings are a sitar's strings: thin brass lines, plucked when it's
     // picked, over a banded disc of saffron and brass dust (its texture runs
     // out from the planet: the ring geometry's own uvs are remapped to radius)
@@ -399,8 +426,10 @@ const BUILDERS = {
       map: T.transformers ?? null,
       color: T.transformers ? '#ffffff' : u.palette.base,
       normalMap: T['transformers-normal'] ?? null,
-      normalScale: new THREE.Vector2(1.1, 1.1),
-      roughness: 0.55,
+      normalScale: new THREE.Vector2(1, 1),
+      // (the plating polished where it's bright, the Sea of Rust rough: scripts/planets/rough.mjs)
+      roughnessMap: T['transformers-rough'] ?? null,
+      roughness: T['transformers-rough'] ? 1 : 0.55,
       metalness: 0.45,
     });
     p.body.material = mat;
@@ -475,7 +504,7 @@ const BUILDERS = {
       map: T.breakingbad ?? null,
       color: T.breakingbad ? '#ffffff' : u.palette.base,
       normalMap: T['breakingbad-normal'] ?? null,
-      normalScale: new THREE.Vector2(1.3, 1.3),
+      normalScale: new THREE.Vector2(1, 1),
       roughnessMap: T['breakingbad-rough'] ?? null,
       roughness: 1,
       metalness: 0,
@@ -558,7 +587,7 @@ const BUILDERS = {
       map: T.office ?? null,
       color: T.office ? '#ffffff' : u.palette.base,
       normalMap: T['office-normal'] ?? null,
-      normalScale: new THREE.Vector2(1.2, 1.2),
+      normalScale: new THREE.Vector2(1, 1),
       // (the sea and the lakes glossy, the woods matte)
       roughnessMap: T['office-rough'] ?? null,
       roughness: T['office-rough'] ? 1 : 0.9,
@@ -780,7 +809,7 @@ const BUILDERS = {
       p.body.material = new THREE.MeshStandardMaterial({
         map: T.caribbean,
         normalMap: T['caribbean-normal'] ?? null,
-        normalScale: new THREE.Vector2(1.2, 1.2),
+        normalScale: new THREE.Vector2(1, 1),
         roughnessMap: T['caribbean-rough'] ?? null,
         roughness: 1,
         metalness: 0,
@@ -853,7 +882,7 @@ const BUILDERS = {
       const mat = new THREE.MeshStandardMaterial({
         map: T.invincible,
         normalMap: T['invincible-normal'] ?? null,
-        normalScale: new THREE.Vector2(1.35, 1.35),
+        normalScale: new THREE.Vector2(1, 1),
         emissive: '#ffffff',
         emissiveMap: T['invincible-glow'] ?? null,
         emissiveIntensity: T['invincible-glow'] ? 1.6 : 0,
@@ -1197,13 +1226,13 @@ export { orbitSolids } from './heldSolids';
 // `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
 // pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
 // one as it always did. `key` ({ value: Vector3 }, the scene's key light's way, each frame):
-// with one, the world and its clouds are lit by their own star alone, in its colour, through
-// their air (lib/three/bodyLight.js), and the air is the physical one, in that star's light;
+// with one, the world and its clouds are lit by their own star alone, in its colour
+// (lib/three/bodyLight.js), and its air scatters that star's light at the world's share;
 // without (the Curve's, the tests') as before. `share` ({ value }): how much of the key light it
 // takes, written by the scene from how far it is from its own star (lighting.js's
 // worldShare); `fix` ({ value: THREE.Color }, shared): what the key lost to a world's shadow at
 // the ship, given back to a world still in its own star's light (universe/keyShade.js).
-// (its air's sun against the key's, as the shell was always lit at a share of 1)
+// (its air's sun by luminance: the shell's own white sun, atmosphere.js's, at a share of 1)
 const AIR_SUN = 1.2;
 export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null, fix = null } = {}) {
   const core = u.kind === 'core';
@@ -1233,7 +1262,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const airSun = new THREE.Color(...(hue ?? [1, 1, 1])).multiplyScalar(AIR_SUN * (sys ? sys.share : 1));
   const shell =
     haloMesh && u.air && tier !== 'low'
-      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), physical: Boolean(sys), uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] }, ...(sys ? { uSunCol: { value: [airSun, new THREE.Color(0, 0, 0)] } } : {}) } })
+      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), scatter: true, uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] }, ...(sys ? { uSunCol: { value: [airSun, new THREE.Color(0, 0, 0)] } } : {}) } })
       : null;
   if (shell) shell.mesh.renderOrder = 2;
   let air = shell ? shell.mesh : haloMesh;
@@ -1254,11 +1283,18 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // (lit by its own star, bodyLight below: the sky's light on its night side is in that, not a glow)
   const lit = Boolean(key) && !core && p.body.material?.isMeshStandardMaterial;
   if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW, ...(lit ? { lift: false } : {}) });
+  // (and where its air scatters, its sun reddened toward the terminator as the air above it reddens it)
+  if (shell && takesDusk(u) && p.body.material?.isMeshStandardMaterial) duskLight(p.body.material, u.air, sunW);
   // the clouds' shadows, the ground's detail and a sea's glint (groundHooks),
   // the cloud layer found by its texture, wherever its builder put it
   const style = styleFor(u, T, { tier });
   let cloudMesh = null;
   if (style.clouds) group.traverse((o) => (cloudMesh ??= o.isMesh && (o.material?.map === style.clouds || o.material?.alphaMap === style.clouds) ? o : null));
+  // (its clouds shaded toward the terminator, and warmed there as its ground is)
+  if (shell && takesDusk(u) && cloudMesh?.material?.isMeshStandardMaterial) {
+    cloudShade(cloudMesh.material, sunW);
+    duskLight(cloudMesh.material, u.air, sunW);
+  }
   // its sphere, and its cloud layer's, finer near: the limb a curve, not
   // chords (at ultra, 320 × 200: a limb as smooth as the 8192 maps on it; a builder that made its own shape keeps it; each finer one
   // made once, the first time it's near)
@@ -1283,7 +1319,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
-  // lit by its own star alone, it and its clouds, through its air (last of their hooks: it rewrites three's light loop)
+  // lit by its own star alone, it and its clouds (last of their hooks: it rewrites three's light loop)
   if (lit) {
     const light = { key, sun: sunW, share, fix, hue, air: u.air ?? null };
     // (Dot Matrix's night is its darkest green: ditherShade's)
@@ -1300,7 +1336,20 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     p.tick.push(facing(sign));
   }
   // its near maps (nearMaps.js) in place of its own (planetMaps.js)
-  const swapMaps = mapSwapper(group, T, mapsOf(u.id));
+  const swap = mapSwapper(group, T, mapsOf(u.id));
+  // (the ground's colour cross-faded to its near map as it goes on: planetMaps.js's mapFade, hooked last)
+  const fade = !core && p.body.material?.isMeshStandardMaterial ? mapFade(p.body.material) : null;
+  let fadeAt = 0;
+  const swapMaps = (T2) => {
+    const old = p.body.material.map;
+    swap(T2);
+    if (!fade) return;
+    const on = Boolean(T2) && old && p.body.material.map !== old;
+    fade.uFadeMap.value = on ? old : p.body.material.map;
+    fade.uFadeMix.value = on ? 0 : 1;
+    fadeAt = performance.now() / 1000;
+  };
+  if (fade) p.tick.push(() => fade.uFadeMix.value < 1 && (fade.uFadeMix.value = fadeStep(fadeAt, performance.now() / 1000)));
   const spin = core ? 0 : 0.05 + rng(`${u.id}-spin`)() * 0.05;
   // how far it has turned by now: by its day on the shared clock, or as it did by the scene's
   const turned = (t, clock) => (core ? 0 : turns ? spinAngle(turns, clock) : t * spin);

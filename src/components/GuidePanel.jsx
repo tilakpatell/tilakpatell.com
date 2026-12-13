@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RiKeyboardLine, RiPlayCircleLine, RiRefreshLine, RiSmartphoneLine } from 'react-icons/ri';
+import { RiKeyboardLine, RiRefreshLine, RiSmartphoneLine } from 'react-icons/ri';
 import { IconTour } from './icons';
 import { CloseButton } from './ui';
 import { SHORTCUTS, SITE, guideFor } from './guide/pages';
@@ -10,7 +10,6 @@ import { local } from '../lib/hooks';
 import { AUDIENCES, TOUR_KEY, TOUR_NAMES, TOUR_TIMES, openTour, readProgress, tourFor, unfinished } from '../lib/tour';
 import * as steps from './tour/steps';
 import { planOf } from './tour/plan';
-import { briefKeyFor, openBrief } from './tour/brief';
 import './guide/tours.css';
 
 // (its own chunk: the catalogue is the biggest thing the guide shows)
@@ -39,7 +38,7 @@ function Tips({ tips }) {
 
 // the page's controls and tips; keyboard or touch, whichever this device is,
 // with a switch when the page has both
-function PageGuide({ page, basics }) {
+function PageGuide({ page }) {
   const both = Boolean(page.keys && page.touch);
   const [input, setInput] = useState(() => (page.touch && (coarse() || !page.keys) ? 'touch' : 'keys'));
   const groups = input === 'touch' ? page.touch : page.keys;
@@ -47,11 +46,6 @@ function PageGuide({ page, basics }) {
     <>
       <h2 className="dialog-title">{page.title}</h2>
       {page.about && <p className="guide-about">{page.about}</p>}
-      {basics && (
-        <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={basics}>
-          <RiPlayCircleLine className="h-4 w-4" aria-hidden="true" /> Show me the basics
-        </button>
-      )}
       {groups && (
         <section className="mt-5" aria-label="Controls">
           <div className="flex items-center justify-between gap-3">
@@ -209,14 +203,7 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
           <Suspense fallback={null}>
             <TodoList pathname={pathname} onGo={onLeave} />
           </Suspense>
-        ) : tab === 'page' && page ? <PageGuide page={page} basics={
-              briefKeyFor(pathname)
-                ? () => {
-                    onLeave();
-                    openBrief();
-                  }
-                : null
-            } /> : <SiteGuide pathname={pathname} onGo={onLeave} />}
+        ) : tab === 'page' && page ? <PageGuide page={page} /> : <SiteGuide pathname={pathname} onGo={onLeave} />}
       </div>
       <p className="guide-foot">
         <Keys keys="?" /> opens and closes the guide · <Keys keys="Esc" /> closes it

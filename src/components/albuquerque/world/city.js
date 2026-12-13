@@ -17,7 +17,9 @@
 // shelters on Central, fire hydrants, fountains, and the power line out
 // along Route 66.
 //
-// createCity({ noise }) → { object, lamps, update(t, night, sky), dispose }
+// createCity({ noise, kitTrees }) → { object, lamps, trees (resolves when the
+// trees are as they'll stay), update(t, night, sky), dispose }. `kitTrees`
+// (High and Ultra): the kit's trees take the lumps' place once in (./trees.js).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -26,6 +28,7 @@ import { FRONT, KIND, SIGNS } from './plan';
 import { CITY, EDGES, GRID, NODES, ROADS, groundHeight, signalAt } from './rules';
 import { sharpen } from '../../../lib/three/textures';
 import { creased, grain, lumpy } from '../../../lib/three/grain';
+import { createKitTrees } from './trees';
 
 const K = GRID.kerb;
 
@@ -454,7 +457,7 @@ function many(geo, mat, list) {
 
 const tint = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 
-export function createCity({ noise } = {}) {
+export function createCity({ noise, kitTrees = false } = {}) {
   const root = new THREE.Group();
   const owned = [];
   const own = (x) => (owned.push(x), x);
@@ -462,6 +465,7 @@ export function createCity({ noise } = {}) {
   const range = (a, b) => a + r() * (b - a);
   const B = CITY.buildings;
   const lit = []; // materials that glow more after dark: { m, base, k }
+  let trees = Promise.resolve();
 
   // ── the buildings ──
   const uniforms = {
@@ -691,9 +695,21 @@ export function createCity({ noise } = {}) {
     const tall = CITY.trees.filter((t) => t.kind === 1);
     const GREENS = [0x5a7a32, 0x6b8a3a, 0x4f6e2e, 0x7a8f42, 0x627f3c];
     const DARKS = [0x3d5a2e, 0x34502a, 0x46633a];
-    root.add(many(trunk, bark, CITY.trees.map((t) => ({ x: t.x, y: K, z: t.z, sx: t.s, sy: t.kind ? t.s * 0.9 : t.s, sz: t.s }))));
-    root.add(many(canopy(false), leaf, broad.map((t, i) => ({ x: t.x, y: K, z: t.z, yaw: i * 2.4, sx: t.s, sy: t.s, sz: t.s, color: GREENS[i % GREENS.length] }))));
-    root.add(many(canopy(true), leaf, tall.map((t, i) => ({ x: t.x, y: K, z: t.z, yaw: i * 1.7, sx: t.s, sy: t.s, sz: t.s, color: DARKS[i % DARKS.length] }))));
+    const lumps = [
+      many(trunk, bark, CITY.trees.map((t) => ({ x: t.x, y: K, z: t.z, sx: t.s, sy: t.kind ? t.s * 0.9 : t.s, sz: t.s }))),
+      many(canopy(false), leaf, broad.map((t, i) => ({ x: t.x, y: K, z: t.z, yaw: i * 2.4, sx: t.s, sy: t.s, sz: t.s, color: GREENS[i % GREENS.length] }))),
+      many(canopy(true), leaf, tall.map((t, i) => ({ x: t.x, y: K, z: t.z, yaw: i * 1.7, sx: t.s, sy: t.s, sz: t.s, color: DARKS[i % DARKS.length] }))),
+    ];
+    root.add(...lumps);
+    // (the kit's trees in their place once they're in: ./trees.js)
+    if (kitTrees) {
+      const kit = own(createKitTrees({ trees: CITY.trees, y: K }));
+      trees = kit.ready.then((ok) => {
+        if (!ok) return;
+        root.remove(...lumps);
+        root.add(kit.group);
+      });
+    }
   }
 
   // ── along the streets ──
@@ -980,6 +996,7 @@ export function createCity({ noise } = {}) {
   return {
     object: root,
     lamps: lampHeads,
+    trees,
     // t: the lights' clock; night 0..1; sky: { top, low, ground } colours for the glass to take in
     update(t, night, sky) {
       uniforms.uNight.value = night;

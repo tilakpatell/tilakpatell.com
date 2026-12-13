@@ -13,7 +13,8 @@ import Online from '../components/universe/online/Online';
 import { useOnline } from '../components/universe/online/useOnline';
 import { eraOf, parseSystem, systemById } from '../components/galaxy/systems';
 import { galaxyCrew } from '../components/galaxy/lines';
-import { LANDABLE, siteOf, withDistrict } from '../components/galaxy/surface/sites';
+import { SURFACES, siteOf, withDistrict } from '../components/galaxy/surface/sites';
+import { surfaceTo } from '../components/galaxy/gameLevels';
 import { surfaceUrl } from '../components/galaxy/surface/catalog';
 import { CREW, filesOf } from '../components/galaxy/surface/crewList';
 import { surfaceCrew } from '../components/galaxy/surface/lines';
@@ -103,7 +104,16 @@ const readBests = () => {
 // to the system, /galaxy/tatooine). What's over the 3D: where you are and
 // how much of the world you've found, the compass with what's left to find
 // on it, what E does, who's talking, what you've just found and what it is.
+// A world with no surface of its own goes before any of this runs: one
+// bf2-web's engine plays on into the engine, one built on a level the engine
+// doesn't play yet back to its system (an old link, a bookmark: the decision,
+// docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md)
 export default function GalaxySurface() {
+  const to = surfaceTo(parseSystem(useParams().system));
+  return to ? <Navigate to={to} replace /> : <SurfacePage />;
+}
+
+function SurfacePage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // come down from space, flown (the galaxy's page handed its world over to
@@ -400,7 +410,7 @@ export default function GalaxySurface() {
           const worlds = new Set([...(Array.isArray(local.get(LANDED_KEY)) ? local.get(LANDED_KEY) : []), id]);
           local.set(LANDED_KEY, [...worlds]);
           unlock('groundside');
-          if (LANDABLE.every((w) => worlds.has(w))) unlock('wanderer');
+          if (SURFACES.every((w) => worlds.has(w))) unlock('wanderer');
         }
         if (e.phase === 'leaving') {
           comms.current?.handle({ type: 'event', id: 'surface:leave' });

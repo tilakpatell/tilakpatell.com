@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RCAS_NEAR, RCAS_STOPS, SOFTEST, drawnRatio, rcasStops, samplesAt, upscaling } from './finish';
+import { RCAS_NEAR, RCAS_STOPS, SOFTEST, drawnRatio, edgesAt, rcasStops, samplesAt, upscaling } from './finish';
 
 describe('the finish’s numbers', () => {
   it('draws at a share of the most it may, never under the softest, never over the most', () => {
@@ -20,6 +20,22 @@ describe('the finish’s numbers', () => {
     expect(samplesAt(0.75, { small: true })).toBe(2);
     expect(samplesAt(0.75, { cap: 2 })).toBe(2);
     expect(samplesAt(1.5, { cap: 0 })).toBe(0);
+  });
+
+  it('gives a scene too sharp to multisample SMAA instead, and nothing where the visitor or the row asked for no anti-aliasing', () => {
+    // (a retina screen: no samples, its edges SMAA’s)
+    expect(edgesAt(2)).toEqual({ samples: 0, smaa: true });
+    expect(edgesAt(1.75, { cap: 8 })).toEqual({ samples: 0, smaa: true });
+    // (under 1.75, samples as samplesAt has them, and no SMAA over them)
+    expect(edgesAt(1.5, { cap: 4 })).toEqual({ samples: 2, smaa: false });
+    expect(edgesAt(1, { cap: 4 })).toEqual({ samples: 4, smaa: false });
+    expect(edgesAt(1, { cap: 2 })).toEqual({ samples: 2, smaa: false });
+    // (Low’s row, or the visitor’s anti-aliasing off: as it was, none)
+    expect(edgesAt(2, { cap: 0 })).toEqual({ samples: 0, smaa: false });
+    expect(edgesAt(1, { cap: 0 })).toEqual({ samples: 0, smaa: false });
+    // (a chain that may not afford it: the samples alone)
+    expect(edgesAt(2, { smaa: false })).toEqual({ samples: 0, smaa: false });
+    expect(edgesAt(1.2, { smaa: false, cap: 4 })).toEqual({ samples: 4, smaa: false });
   });
 
   it('brings a scene up only when it is drawn softer than the canvas', () => {

@@ -129,3 +129,36 @@ describe('a rigged model drawn in fewer pieces', () => {
     where(r.root).forEach((p, i) => p.forEach((c, k) => expect(c).toBeCloseTo(want[i][k], 3)));
   });
 });
+
+describe('a collapsed model culled', () => {
+  it('drawn wherever it is by default; with `cull`, each merged mesh takes a sphere that holds its posed vertices, so it is culled only once wholly out of sight', async () => {
+    const { cullWide } = await import('../bots');
+    const plain = rig();
+    collapse(plain.root);
+    plain.root.traverse((o) => o.isSkinnedMesh && o.layers.test(new THREE.Layers()) && expect(o.frustumCulled).toBe(false));
+    const r = rig();
+    collapse(r.root, { cull: cullWide });
+    let merged = null;
+    r.root.traverse((o) => o.isSkinnedMesh && o.layers.test(new THREE.Layers()) && (merged = o));
+    expect(merged.frustumCulled).toBe(true);
+    // (every vertex, posed, inside the sphere it is culled by)
+    pose(r, 1);
+    r.root.updateMatrixWorld(true);
+    merged.skeleton.update();
+    const s = merged.boundingSphere.clone().applyMatrix4(merged.matrixWorld);
+    const v = new THREE.Vector3();
+    const p = merged.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) expect(s.containsPoint(merged.getVertexPosition(i, v).applyMatrix4(merged.matrixWorld))).toBe(true);
+    // (and a camera turned away from it does not draw it)
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.position.set(0, 2, 30);
+    camera.lookAt(0, 2, 60);
+    camera.updateMatrixWorld(true);
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    expect(frustum.intersectsObject(merged)).toBe(false);
+    camera.lookAt(0, 2, 0);
+    camera.updateMatrixWorld(true);
+    frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    expect(frustum.intersectsObject(merged)).toBe(true);
+  });
+});

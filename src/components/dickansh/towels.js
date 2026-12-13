@@ -18,9 +18,9 @@ import { budget } from '../../lib/device';
 import { bench, box, cyl, tube } from './craft';
 import { WORDS, catenary, paintSign } from './signs';
 import { buildStall } from './stall';
-import { STALL } from './stations';
+import { STALL, stallSolids } from './stations';
 import { surfaces, weaveNormal } from './surfaces';
-import { buildTerrace, bulbFrame, edgeRail, worldPose } from './terrace';
+import { buildTerrace, bulbFrame, contactShade, edgeRail, solidShade, worldPose } from './terrace';
 import { plaqueTexture, rng } from './textures';
 
 const RADIUS = 8.6;
@@ -28,6 +28,7 @@ const THREADS = 30; // the weave's repeats across a towel
 const DESIGNS = 8; // across the sheet below
 const HERO = 7; // the last of them: the hero's
 const BULBS = 30;
+const everyThird = (n) => n % 3 === 0; // (the sign's bulbs: kept, not made a frame)
 
 // the towels' cloth, eight side by side: the bath towels and shoulder cloths
 // of a South Indian washing line (white with a woven border, the red check,
@@ -181,6 +182,8 @@ export function build({ kit, doors = [] }) {
   // a cement floor, as a stall by the road stands on
   const cement = mats.more('concrete', { roughness: 0.92 });
   const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: cement, metres: mats.sizes.cement, shade: wornCement() } });
+  // (the stall, the basket, the stand and the posts, each darkening the cement under it)
+  group.add(contactShade(solidShade(stallSolids(), 0.5), keep));
   const time = { value: 0 };
   // the stall: its bamboo, the bench under its tarpaulin, the tailor's corner, the lamp (./stall.js)
   const stall = buildStall({ b, weave, keep });
@@ -372,7 +375,7 @@ export function build({ kit, doors = [] }) {
     update(dt, t) {
       time.value = t;
       // the bulbs: a run of light going round, every third one lit
-      bulbs.chase(t, 6, (n) => n % 3 === 0);
+      bulbs.chase(t, 6, everyThird);
     },
     dispose() {
       for (const d of disposables) d.dispose?.();

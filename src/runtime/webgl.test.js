@@ -18,6 +18,11 @@ vi.mock('../lib/three/renderer', () => ({
 
 const { buildComposer, createWebGL } = await import('./webgl');
 
+// (SMAA's two lookup pictures are images: enough of one for Node)
+globalThis.Image ??= class {
+  src = '';
+};
+
 // enough of a renderer for an EffectComposer to be made on it
 const stub = () => ({ getSize: (v) => v.set(64, 64), getPixelRatio: () => 1, setRenderTarget() {}, render() {} });
 
@@ -40,12 +45,68 @@ describe('the WebGL backend’s defaults', () => {
 });
 
 describe('the game light’s passes', () => {
-  it('are refused by name: they need the node renderer', () => {
+  it('are refused by name where the classic chain has none: they need the node renderer', () => {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera();
-    for (const kind of ['ssgi', 'ao', 'ssr', 'godrays', 'lensflare', 'lut', 'traa', 'smaa', 'denoise']) {
+    for (const kind of ['ssgi', 'ssr', 'godrays', 'lensflare', 'lut', 'traa', 'denoise']) {
       expect(() => buildComposer(stub(), [{ kind: 'render', scene, camera }, { kind }], { w: 64, h: 64 })).toThrow(`a ${kind} pass needs the node renderer`);
     }
     expect(() => buildComposer(stub(), [{ kind: 'vignette' }], { w: 64, h: 64 })).toThrow('unknown pass vignette');
+  });
+});
+
+describe('the classic chain’s edges, occlusion and dither', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  const chain = (extra = []) => [{ kind: 'render', scene, camera }, ...extra, { kind: 'bloom' }, { kind: 'output' }];
+  const at = (ratio) => ({ ...stub(), getPixelRatio: () => ratio });
+  const high = { tier: 'high', samples: 4 };
+
+  it('multisamples its target on High under a sharp screen: bloom no longer costs the edges', () => {
+    const post = buildComposer(at(1.25), chain(), { w: 64, h: 64 }, { row: () => high });
+    expect(post.composer.renderTarget1.samples).toBe(2);
+    expect(post.composer.renderTarget1.texture.type).toBe(THREE.HalfFloatType);
+    expect(post.state).toMatchObject({ samples: 2, smaa: false, dither: true });
+  });
+
+  it('puts SMAA last on a retina screen, where the samples are none', () => {
+    const post = buildComposer(at(2), chain(), { w: 64, h: 64 }, { row: () => high });
+    expect(post.composer.renderTarget1.samples).toBe(0);
+    const last = post.composer.passes.at(-1);
+    expect(last.constructor.name).toBe('SMAAPass');
+    expect(last.enabled).toBe(true);
+  });
+
+  it('draws as it did with no row: no samples, SMAA off, the dither off', () => {
+    const post = buildComposer(at(2), chain(), { w: 64, h: 64 });
+    expect(post.state).toEqual({ samples: 0, smaa: false, ao: false, dither: false });
+    expect(post.composer.passes.map((p) => p.constructor.name)).not.toContain('SMAAPass');
+  });
+
+  it('builds occlusion where asked, and sheds it at the pace’s first step', () => {
+    let level = 0;
+    const post = buildComposer(at(2), chain([{ kind: 'ao', scene, camera, radius: 2 }]), { w: 64, h: 64 }, { row: () => high, level: () => level });
+    const ao = post.passes[1];
+    expect(ao.constructor.name).toBe('HalfGTAOPass');
+    expect(ao.enabled).toBe(true);
+    level = 1;
+    post.setSize(64, 64);
+    expect(ao.enabled).toBe(false);
+  });
+
+  it('makes a named SMAA where it stands, once wanted, and keeps the passes’ indices', () => {
+    const grade = new THREE.ShaderMaterial();
+    const post = buildComposer(at(1), [...chain(), { kind: 'smaa' }, { kind: 'shader', material: grade }], { w: 64, h: 64 }, { row: () => high });
+    expect(post.passes[3]).toBe(null);
+    post.composer.setPixelRatio(2);
+    post.setSize(64, 64);
+    expect(post.passes[3].constructor.name).toBe('SMAAPass');
+    expect(post.composer.passes.map((p) => p.constructor.name)).toEqual(['RenderPass', 'HouseBloomPass', 'DitheredOutputPass', 'SMAAPass', 'ShaderPass']);
+  });
+
+  it('works occlusion out at half the size it is given', () => {
+    const post = buildComposer(at(1), chain([{ kind: 'ao', scene, camera }]), { w: 64, h: 64 }, { row: () => high });
+    post.passes[1].setSize(200, 100);
+    expect([post.passes[1].width, post.passes[1].height]).toEqual([100, 50]);
   });
 });

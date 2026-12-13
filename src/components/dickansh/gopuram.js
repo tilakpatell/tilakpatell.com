@@ -144,11 +144,32 @@ export function gopuram(b, { at, scale = 1 }) {
   for (const s of [-1, 1]) {
     for (let k = 0; k < 44; k++) {
       const x = X + s * (base.w / 2 + 0.5 + k * 1.1 + 0.55);
-      b.add('stucco', k % 2 ? 0xf1e7d6 : 0xb3262e, box(1.1, H, 0.9, x, H / 2, Z + 2));
+      b.add('stucco', 0xffffff, weathered(box(1.1, H, 0.9, x, H / 2, Z + 2, [1, 5, 1]), k % 2 ? 0xf1e7d6 : 0xb3262e, H, k));
     }
     b.add('stucco', 0xf1e7d6, box(44 * 1.1, 0.3, 1.2, X + s * (base.w / 2 + 0.5 + 22 * 1.1), H + 0.15, Z + 2));
   }
   b.move(mark, placing({ at, scale }));
+}
+
+// a stripe of the wall as years of monsoons leave limewash: the red earth
+// splashed up its foot, darker where the rain runs off the coping, and each
+// stripe a shade of its own (washed again in its own year), corner by corner
+// up its height; the plaster's grain is the stucco's scan
+function weathered(geo, hex, H, k) {
+  const base = new THREE.Color(hex);
+  const splash = new THREE.Color(0x7a3a24);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  const own = 0.94 + 0.08 * Math.sin(k * 2.7) * Math.sin(k * 1.3 + 0.4);
+  for (let i = 0; i < pos.count; i++) {
+    const h = pos.getY(i) / H;
+    c.copy(base).multiplyScalar(own * (1 - 0.16 * Math.exp(-(1 - h) / 0.12))); // (under the coping)
+    c.lerp(splash, 0.42 * Math.exp(-h / 0.1)); // (the foot)
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
 }
 
 const placing = ({ at, scale }) => new THREE.Matrix4().compose(new THREE.Vector3(at[0], 0, at[1]), new THREE.Quaternion(), new THREE.Vector3(scale, scale, scale));
