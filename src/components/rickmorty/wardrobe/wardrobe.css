@@ -37,6 +37,7 @@
 
 /* the turntable */
 .rm-wardrobe-stage { position: relative; min-height: 0; background: radial-gradient(circle at 50% 42%, #e9ffb0 0%, #9fdc6a 30%, #2c6f3a 70%, #102a1a 100%); border-right: 3px solid var(--wd-ink); }
+.rm-wardrobe-canvas-box { display: contents; } /* (the page's kept canvas is put in it: preview.js's keptPreview) */
 .rm-wardrobe-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .rm-wardrobe-canvas:active { cursor: grabbing; }
 .rm-wardrobe-who { position: absolute; left: 50%; bottom: 0.9rem; transform: translateX(-50%); margin: 0; padding: 0.35rem 0.85rem; border: 2px solid var(--wd-ink); border-radius: 999px; background: var(--wd-paper); color: var(--wd-ink); font: 700 0.9rem/1.2 var(--font-sans); white-space: nowrap; box-shadow: 0 3px 0 var(--wd-ink); }
