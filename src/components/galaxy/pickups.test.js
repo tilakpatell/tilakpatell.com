@@ -30,7 +30,7 @@ describe('pickups', () => {
     for (let i = 0; i < 9; i++) p.drop({ x: 100 + i, y: 0, z: 0 }, { ace: true, shield: 100 });
     expect(p.list.length).toBe(PICKUP_RULES.max);
   });
-  it('weights repairs up when the deflectors are low', () => {
+  it('weights repairs up when the shields are low', () => {
     const count = (shield) => {
       const p = createPickups({ rand: seeded(11) });
       let r = 0;
@@ -56,7 +56,7 @@ describe('pickups', () => {
     expect(got.length).toBe(1);
     expect(p.list.length).toBe(0);
   });
-  it('says what a take gives: deflectors, a charge, or nothing more for a timed one', () => {
+  it('says what a take gives: shields, a charge, or nothing more for a timed one', () => {
     const p = createPickups({ rand: () => 0 });
     p.drop({ x: 1, y: 0, z: 0 }, { ace: true, kind: 'repair' });
     p.drop({ x: 1, y: 0, z: 1 }, { ace: true, kind: 'charge' });
@@ -199,5 +199,13 @@ describe('rapid fire under the quickest the guns may go', () => {
     expect(gunsUnder(0.06, 0.2, FASTEST, out)).toBe(out);
     expect(out.punch).toBe(RAPID_PUNCH_CAP);
     expect(out.gap).toBe(FASTEST);
+  });
+});
+
+// (the HUD calls them Shields, since the flight core's one HUD: a pickup's line says what the HUD says)
+describe('a pickup’s words', () => {
+  it('says shields, as the HUD does, never deflectors', () => {
+    for (const [id, p] of Object.entries(PICKUPS)) expect(`${p.name} ${p.line}`, id).not.toMatch(/deflector/i);
+    expect(PICKUPS.repair.line).toBe('+40 shields');
   });
 });
