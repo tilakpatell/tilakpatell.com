@@ -157,8 +157,9 @@ export default function WorldGate({ pathname, children }) {
   // a loading veil up over the held world: it carries the ask (gateAsk.js)
   const [veils, setVeils] = useState(0);
   const up = useCallback((on) => setVeils((n) => Math.max(0, n + (on ? 1 : -1))), []);
-  const ask = { name, why: WHY[check.why] ?? WHY.phone, state, pack: p.pack, mb, progress: p.progress, error: p.error, onInstall: p.install, onOpen: load };
-  const gate = useMemo(() => ({ body: held ? <GateBody {...ask} veil /> : null, up }), [held, up, name, check.why, state, p.pack, mb, p.progress, p.error, p.install, load]); // eslint-disable-line react-hooks/exhaustive-deps -- (`ask` is these)
+  const why = WHY[check.why] ?? WHY.phone;
+  const ask = useMemo(() => ({ name, why, state, pack: p.pack, mb, progress: p.progress, error: p.error, onInstall: p.install, onOpen: load }), [name, why, state, p.pack, mb, p.progress, p.error, p.install, load]);
+  const gate = useMemo(() => ({ body: held ? <GateBody {...ask} veil /> : null, up }), [held, up, ask]);
 
   // outside <main>, so it sits over the page's own fixed buttons
   let prompt = null;
