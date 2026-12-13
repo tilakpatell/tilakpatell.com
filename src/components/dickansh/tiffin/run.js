@@ -53,6 +53,7 @@ import { readBook } from './regulars';
 import { buy, readShop, walletOf, UPGRADES } from './shop';
 import { EVENTS, eventOf } from './events';
 import { createWalled } from './walled';
+import { PHOTOS_AWAY } from './photos';
 import { frameStation } from './framing';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
@@ -352,6 +353,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
   let warm = false;
   // (on foot or sat in here with no door or window in view, the party outside isn't drawn: ./walled.js)
   const walls = createWalled({ scene, keep: (o) => o.name.startsWith('tiffin') });
+  const photosAway = house.group.getObjectByName(PHOTOS_AWAY);
   const getUp = (at) => {
     mode = 'walk';
     hovered = null;
@@ -361,6 +363,9 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
 
   // ── the job ──
   const cooksAt = { cookA: 'tawa', cookB: 'stove' };
+  // (the cooks' way to their break and back: out of every station's close-up where a way keeps out,
+  // and always out of the one you're at, ./plan.js route)
+  const unseen = () => ({ avoid: STATION_KINDS, must: mode === 'station' && atKind ? [atKind] : [] });
   const breakSeats = [];
   const job = createJob({
     staff,
@@ -383,14 +388,14 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
         for (const id of ['cookA', 'cookB']) {
           const seat = seats.take();
           breakSeats.push(seat);
-          staff.go(id, route(cooksAt[id], `seat:${seat}`) ?? []).then((there) => there && job.on && staff.place(id, { sit: SEATS[seat], kind: 'sit' }));
+          staff.go(id, route(cooksAt[id], `seat:${seat}`, unseen()) ?? []).then((there) => there && job.on && staff.place(id, { sit: SEATS[seat], kind: 'sit' }));
         }
         return;
       }
       for (const id of ['cookA', 'cookB']) {
         const seat = breakSeats.shift();
         const s = STATIONS[cooksAt[id]];
-        staff.go(id, seat != null ? (route(`seat:${seat}`, cooksAt[id]) ?? []) : [s.stand], { then: id === 'cookA' ? 'cook' : 'stir', face: s.face });
+        staff.go(id, seat != null ? (route(`seat:${seat}`, cooksAt[id], unseen()) ?? []) : [s.stand], { then: id === 'cookA' ? 'cook' : 'stir', face: s.face });
         seats.free(seat);
       }
       if (!ambient.length) [4, 9].forEach((seat, i) => seatGuest(seat, AMBIENT[i]));
@@ -581,6 +586,8 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       const walledIn = walls.update(camera, mode !== 'station');
       // (the front's things out on the court, out of sight from in here: not drawn)
       house.front.group.visible = !walledIn && mode !== 'station';
+      // (and his photos in the hall and outside: no station sees them, ../photos.js PHOTOS_AWAY)
+      if (photosAway) photosAway.visible = mode !== 'station';
       // the doors, to whoever's near them
       comers.length = 0;
       const you = walker?.on ? walker.state() : null;
@@ -766,6 +773,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       if (shift.on) camera.clearViewOffset();
       scene.environmentIntensity = night;
       house.front.group.visible = true;
+      if (photosAway) photosAway.visible = true;
       house.lit(0);
       walls.dispose();
       job.dispose();

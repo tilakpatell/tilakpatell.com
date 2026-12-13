@@ -499,7 +499,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
 
   // the hall's walls by the pass and the cash counter, dressed for service (./hall.js)
   for (const tex of dressHall(k, { F, MID, t, steel, low })) keep(tex);
-  for (const x of hangPhotos(k, { F, MID, t })) keep(x); // (his photos: ./photos.js)
+  for (const x of hangPhotos(k, { F, MID, t, group })) keep(x); // (his photos: ./photos.js)
 
   // ---- the kitchen ----
   // the back wall's worktop: steel over its cupboards (./kitchen.js), the burners in it
