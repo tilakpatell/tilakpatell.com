@@ -53,10 +53,10 @@ export function Dish({ doing }) {
   }, []);
   // (locked on: counted once, and the next world not yet tuned is offered)
   useEffect(() => {
-    if (!on || tuned(world)) return;
+    if (!on || doing.seen('use', `tune-${world}`)) return;
     doing.happen({ by: 'use', id: `tune-${world}` });
     bump((n) => n + 1);
-  }, [on, world]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, world, doing]);
   const done = WORLDS.filter((w) => tuned(w.id)).length;
   const move = (n) => setDial((d) => turn(d, n));
   const accent = WORLDS.find((w) => w.id === world)?.accent;
