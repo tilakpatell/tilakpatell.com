@@ -263,9 +263,11 @@ export function diveHeldFx(t) {
 }
 
 // The fandom planets whose world brings a ship come in too fast down itself, a crash inside the world
-// (Hogwarts’ world/landing.js): flown into hot, the dive goes on all the same (landing/sceneLanding.js),
-// out of hand (roughFx), and hands on into the world to crash there, not into the planet’s ball
-export const LIVE_CRASH = new Set(['potter']);
+// (Hogwarts’ world/landing.js, Hobbiton’s shire/landing.js, Dot Matrix’s beach, dotmatrix/landing.js;
+// cutscene/wayIn.js’s LIVE, its test keeping the two the same): flown into hot, the dive goes on all
+// the same (landing/sceneLanding.js), out of hand (roughFx), and hands on into the world to crash
+// there, not into the planet’s ball
+export const LIVE_CRASH = new Set(['potter', 'middleearth', 'gaming']);
 
 // The show come in too fast: diveHeldFx’s, its fire hotter and on longer, the air shaking it hard
 export function roughFx(t) {
