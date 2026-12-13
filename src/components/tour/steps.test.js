@@ -120,7 +120,7 @@ describe('the marks in the pages', () => {
   });
 
   it('has no mark a stop doesn’t use', () => {
-    // (a world's basics light its own marks: briefs.js)
+    // (the map's flying cards light their own marks: briefs.js)
     const used = new Set([...VIEWS.flatMap((v) => TOURS[v]), ...AUDIENCES.flatMap((a) => allStops(TOURS[a])), ...Object.values(BRIEFS).flat()].map((s) => s.at));
     for (const n of marked()) expect(used.has(n), `data-tour="${n}" is lit by no stop`).toBe(true);
   });

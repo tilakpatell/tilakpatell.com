@@ -147,7 +147,7 @@ export default function Hud({ ui, hud, say, hurt = null, hit = 0, touch, playing
       {wantTips && tipsUp && !ui.talk && !ui.map?.open && <Tips touch={touch} story={ui.play === 'story'} onDone={() => onSet?.({ tips: false })} />}
       <div className="ds-top">
         <div className="ds-top-left">
-          <section className="ds-panel ds-objective" data-tour="ds-objective" aria-label="Objective">
+          <section className="ds-panel ds-objective" aria-label="Objective">
             <p className="ds-kicker">
               Objective
               {aboard && <span className="ds-tag">{ui.play === 'roam' ? 'Free roam' : 'Story'}</span>}
