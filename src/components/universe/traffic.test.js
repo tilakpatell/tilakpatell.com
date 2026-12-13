@@ -596,10 +596,13 @@ describe('its big ships as solids', () => {
 // home planet, what's flying every ten seconds; written once from the code before
 // (TRAFFIC_WRITE=1, the file missing) and never rewritten, so with no system
 // round you (`here` null, or not given) it flies exactly as it did (-0 kept
-// as '-0': JSON drops its sign, and toEqual tells it from 0). Taken again once,
+// as '-0': JSON drops its sign, and toEqual tells it from 0). Taken again
 // 2026-12-09, when the home system grew about its bigger sun (scale.js's
 // SUN_SCALE): the same ships drawn in the same order, flying lanes laid across
-// a system half again as wide, so further out and slower along them
+// a system half again as wide, so further out and slower along them; and
+// 2026-12-12, when the stations' ring moved out of the sun's glow and the
+// system's edge with it (layout.js's HOME_OUT, 1.39): the same first ships,
+// further out again, the later ones drawn as the longer lanes free them
 const CORE = new URL('./fixtures/traffic-core.json', import.meta.url);
 const CORE_SEEDS = [11, 23, 37];
 const home = PLACES.find((p) => p.id === 'home');

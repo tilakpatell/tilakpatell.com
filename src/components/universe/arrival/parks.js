@@ -41,8 +41,8 @@
 // turned round the sun-to-giant line by up to `turn` and moved `near` nearer
 // or further, so pilots arriving together seldom share a spot.
 //
-// ARRIVAL_VIEW = { fill, low, open, turn, near: [lo, hi], lane }: the sun's share of the open part's height,
-//   where its middle sits down it, the least share of the canvas's height a park is made for, the jitter
+// ARRIVAL_VIEW = { fill, narrow, low, open, turn, near: [lo, hi], lane }: the sun's share of the open part's
+//   height (less by its width over `narrow` of its height, where narrower), where its middle sits down it, the least share of the canvas's height a park is made for, the jitter
 //   round the sun-to-giant line (radians) and of the distance; `lane` is the crossing's (traffic's column
 //   in front of the home system: { at, span, lift, speed })
 // ARRIVAL_FRAME = { w, h, rect }: a desktop at 1280 × 720 under the site's 76 px bar, for a park made
@@ -83,6 +83,7 @@ import { byId } from '../universes';
 
 export const ARRIVAL_VIEW = Object.freeze({
   fill: 0.3, // (the sun's disc across 0.3 of the open part's height: about 1,350 off on a desktop, 2,230 on a phone held upright; 920 and 1,520 under the old sun)
+  narrow: 0.9, // (an open part narrower than this across its height takes the sun smaller by as much)
   low: 0.66,
   open: 0.5, // (a phone held upright with its sheet up leaves 0.54)
   turn: 0.3491, // (20°)
@@ -129,7 +130,10 @@ export function arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME } = {}) {
   // the open part's share of the canvas's height: centred on the camera's axis (cover's lens shift), it
   // spans k of the half-height either way
   const k = Math.min(1, Math.max(ARRIVAL_VIEW.open, v.rect.h / v.h));
-  const dist = (near * SUN.r) / Math.sin(Math.atan(ARRIVAL_VIEW.fill * k * TAN));
+  // (an open part narrower than `narrow` across its height, a phone held upright, takes the sun that much smaller,
+  // so the ring of stations round it, 2.6 of its radius out since 2026-12-12, is whole across it)
+  const fill = ARRIVAL_VIEW.fill * Math.min(1, v.rect.w / v.rect.h / ARRIVAL_VIEW.narrow);
+  const dist = (near * SUN.r) / Math.sin(Math.atan(fill * k * TAN));
   // from the giant's height over the axis, which no park changes, down to where the sun's middle goes
   const sep = Math.asin(G[1]) + CHASE.tilt - Math.atan(k * (1 - 2 * ARRIVAL_VIEW.low) * TAN);
   const toWorld = turnRound(turnRound(G, SIDE, -sep), G, turn);

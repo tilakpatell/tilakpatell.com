@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, If, abs, clamp, cos, dot, exp, float, floor, fwidth, max, min, mix, normalView, normalize, positionLocal, positionView, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { SUN } from './layout';
+import { CORONA, SUN } from './layout';
 import { fitCorona, solarSurface } from './solarLimb';
 
 // ── the noise ──
@@ -155,7 +155,7 @@ function coronaMaterial(u) {
   return material;
 }
 
-const REACH = 4; // the corona's reach, in the sun's radii
+const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 // (what the surface samples when there's no map: never shown, uHasMap is 0)
 const blank = () => new THREE.DataTexture(new Uint8Array([255, 140, 38, 255]), 1, 1);
