@@ -35,6 +35,14 @@
 // ctx is { el, colors, reduced, invalidate, onLost, onSlow, ...props }
 // (colours as seen inside `el`, so a scene in a .dark-scope gets dark ones):
 // `el` is the scene's box (for pointer events), `invalidate()` asks for frames.
+//
+// What draws it is its `drive`: by default a loop of the scene's own, the
+// scene making its own renderer (`ownLoop`); runtime/usePageScene's draws it
+// on a tick of the pages' world. drive.open({ frame, can, canvas }) →
+// { ctx: Promise<extra ctx>, kick(), stop(), before?(view), after?(),
+// dispose?() }: `frame(now)` draws one (true for another); `ctx` is waited
+// for with the module and spread into its ctx (refused: the scene fails);
+// before and after go round each render. A page's drive never changes.
 
 import { useEffect, useRef, useState } from 'react';
 import { use3D } from '../gpu';
@@ -66,7 +74,17 @@ const whenIdle = (fn) => {
 // a prepare's next step: the next frame, or while covered the next idle moment
 const prepFrame = () => (covered() ? new Promise((resolve) => whenIdle(() => resolve())) : nextFrame());
 
-export function useScene(load, { enabled = true, props, id = 'scene', near: nearMargin = '100% 0px 100% 0px', keep = false } = {}) {
+// a loop of its own: the scene makes its renderer (lib/three/renderer)
+export const ownLoop = {
+  open({ frame, can }) {
+    // one chain of frames: a kick from inside a frame (a shot fired with the
+    // trigger held) is folded into it, not a second chain drawing beside it
+    const chain = createLoop(frame, { can });
+    return { ctx: Promise.resolve(null), kick: () => chain.kick(), stop: () => chain.stop() };
+  },
+};
+
+export function useScene(load, { enabled = true, props, id = 'scene', near: nearMargin = '100% 0px 100% 0px', keep = false, drive = ownLoop } = {}) {
   const wrap = useRef(null);
   const view = useRef(null);
   const three = use3D();
@@ -131,7 +149,7 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
     let dead = false;
     let shown = false;
     const L = loop.current;
-    const stop = () => chain.stop();
+    const stop = () => link.stop();
     // a fresh canvas for every scene: a context that has been let go can't
     // be had again from the same element
     const canvas = document.createElement('canvas');
@@ -154,7 +172,9 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
       L.last = now;
       let more = false;
       try {
+        link.before?.(v);
         more = v.render(ms, now);
+        link.after?.();
       } catch (err) {
         if (import.meta.env.DEV) console.error(`[${id}] 3D frame failed`, err);
         drop('failed');
@@ -167,18 +187,15 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
       if (!more) L.last = 0;
       return more;
     };
-    // one chain of frames: a kick from inside a frame (a shot fired with the
-    // trigger held) is folded into it, not a second chain drawing beside it
-    const chain = createLoop(frame, { can: () => Boolean(view.current && visible.current && !document.hidden && !covered()) });
-    L.kick = () => chain.kick();
+    const link = drive.open({ frame, can: () => Boolean(view.current && visible.current && !document.hidden && !covered()), canvas });
+    L.kick = () => link.kick();
     const onVis = () => (document.hidden ? stop() : L.kick());
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('tp:uncover', onVis);
 
     setStatus('loading');
-    Promise.resolve()
-      .then(() => loadRef.current())
-      .then(async (mod) => {
+    Promise.all([link.ctx, loadRef.current()])
+      .then(async ([extra, mod]) => {
         if (dead || !wrap.current) return;
         try {
           wrap.current.prepend(canvas);
@@ -191,6 +208,7 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
             onLost: () => drop('lost'),
             // at its lowest sharpness and still slow: the scene may simplify
             onSlow: () => view.current?.lowerQuality?.(),
+            ...extra,
           });
           if (dead) {
             v.dispose();
@@ -253,6 +271,7 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
         }
       })
       .catch((err) => {
+        if (dead) return; // (let go before it came: nothing failed)
         if (import.meta.env.DEV) console.error(`[${id}] 3D module failed to load`, err);
         drop('failed');
       });
@@ -264,9 +283,10 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
       window.removeEventListener('tp:uncover', onVis);
       L.kick = () => {};
       release();
+      link.dispose?.();
     };
     // `reduced` is read at creation; a change mid-visit re-creates the scene
-  }, [on, near, id, reduced, attempt]);
+  }, [on, near, id, reduced, attempt, drive]);
 
   // its size, its colours and the page's props, without re-rendering anything
   useEffect(() => {

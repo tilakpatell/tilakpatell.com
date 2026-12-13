@@ -11,8 +11,10 @@ import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
 import { useTownEscape, useTownMenu } from '../townMenu';
+import { useGauges } from '../useGauges';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
+import { attr, meter, style } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
 import { newTalk, talkNode, talkOn } from '../talk';
@@ -116,6 +118,21 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
   doneRef.current = done;
   const [hud, setHud] = useState({ mode: 'walk', near: null, moved: false });
   const hudKey = useRef('');
+  // the gauges, written to their elements (../gauges.js): the pint, the Eye, the room
+  const gauge = useGauges(
+    () => canvas.current?.parentElement,
+    (g) => {
+      const s = sim.current;
+      const eye = Math.round(s.gaze * 100) / 100;
+      meter(g.eye, eye, s.gaze);
+      meter(g.eyeIn, eye, s.gaze);
+      style(g.ale, 'transform', `scaleY(${s.pour.level})`);
+      style(g.head, 'bottom', `${s.pour.level * 100}%`);
+      style(g.head, 'height', `${s.pour.head * 100}%`);
+      attr(g.tap, 'aria-label', `The tap: ${Math.round(Math.min(1, s.pour.level + s.pour.head) * 100)} percent full`);
+      if (s.song) meter(g.room, Math.round(s.song.cheer * 100) / 100, s.song.cheer);
+    },
+  );
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
@@ -165,7 +182,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         if (dead || !canvas.current) return null;
         return createBreeWorld(canvas.current, { onLost: () => !dead && onFailure('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -174,6 +191,9 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         api.current = a;
         if (import.meta.env.DEV) window.__BREE__ = { api: a, sim: sim.current, complete }; // for the QA scripts
         fit();
+        // everything on the graphics chip before Bree's shown, the inn too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: () => !dead });
+        if (dead) return;
         cancelPresentation = a.whenPresented(
           () => !dead && setPicture('on'),
           () => !dead && onFailure('failed'),
@@ -754,12 +774,13 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       return;
     }
 
-    // the HUD, when what it shows changes
-    const key = [s.mode, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.pour.state, s.pour.good, s.pour.tries, s.pour.pouring, Math.round(s.pour.level * 60), s.wearing, Math.round(s.gaze * 20), s.chased, s.song?.state, s.song?.line, s.song && Math.round(s.song.cheer * 20)].join('|');
+    // the HUD, when what it's made of changes; its gauges, when one moves a step
+    const key = [s.mode, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.pour.state, s.pour.good, s.pour.tries, s.pour.pouring, s.wearing, s.chased, s.song?.state, s.song?.line].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ mode: s.mode, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, pour: { ...s.pour }, wearing: s.wearing, gaze: s.gaze, chased: s.chased, song: s.song && { state: s.song.state, line: s.song.line, cheer: s.song.cheer } });
+      setHud({ mode: s.mode, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, pour: { state: s.pour.state, good: s.pour.good, tries: s.pour.tries, pouring: s.pour.pouring }, wearing: s.wearing, chased: s.chased, song: s.song && { state: s.song.state, line: s.song.line } });
     }
+    gauge(`${Math.round(s.pour.level * 60)}|${Math.round(s.gaze * 20)}|${s.song ? Math.round(s.song.cheer * 20) : ''}`);
     if (s.person && bubbleRef.current) {
       const at = a.screenOf('cast', s.person);
       if (at) {
@@ -813,7 +834,6 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
   const convo = hud.talking ? CONVOS[hud.talking] : null;
   const node = convo && hud.line ? convo.nodes[hud.line] : convo ? convo.nodes[convo.start] : null;
   const objective = prog.sky === 'night' && hud.chased ? 'Run! Get out of its sight: round a corner, behind a house.' : prog.objective;
-  const pourK = hud.pour ? Math.min(1, hud.pour.level + hud.pour.head) : 0;
   return (
     <div ref={box} className="shire-stage bree-stage" data-touch={touch || undefined} data-mode={mode} data-beat={inside ? hud.beat : undefined} data-wearing={hud.wearing || undefined} data-sky={prog.sky}>
       <canvas ref={canvas} className="shire-canvas" data-on={shown || undefined} aria-label="Bree in 3D: the West Gate in the rain, tall houses down the high street, the Prancing Pony, and Frodo in the mud" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} />
@@ -840,10 +860,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
               {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
             </button>
             {hud.wearing && (
-              <div className="shire-meter" role="meter" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.gaze * 100) / 100}>
+              <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Eye</span>
                 <span className="shire-meter-bar shire-meter-eye">
-                  <span style={{ transform: `scaleX(${hud.gaze})` }} />
+                  <span />
                 </span>
               </div>
             )}
@@ -905,8 +925,8 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
         <div className="shire-panel bree-pints">
           <p className="shire-panel-title">It comes in pints?</p>
           <div className="bree-glass" aria-hidden="true">
-            <span className="bree-glass-ale" style={{ transform: `scaleY(${hud.pour.level})` }} />
-            <span className="bree-glass-head" style={{ bottom: `${hud.pour.level * 100}%`, height: `${hud.pour.head * 100}%` }} />
+            <span className="bree-glass-ale" data-g="ale" />
+            <span className="bree-glass-head" data-g="head" />
             <span className="bree-glass-line" style={{ bottom: `${POUR.lo * 100}%` }} />
             <span className="bree-glass-line" style={{ bottom: `${POUR.hi * 100}%` }} />
           </div>
@@ -934,7 +954,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
               onPointerCancel={() => pour(false)}
               onLostPointerCapture={() => sim.current.pour.pouring && pour(false)}
               onContextMenu={(e) => e.preventDefault()}
-              aria-label={`The tap: ${Math.round(pourK * 100)} percent full`}
+              data-g="tap"
             >
               {hud.pour.pouring ? 'Pouring…' : 'Hold the tap'}
             </button>
@@ -952,10 +972,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
             {hud.song.line < 0 ? 'The fiddler plays the tune through once…' : VERSE[hud.song.line].words}
           </p>
           <canvas ref={lanes} className="bree-lanes" width="320" height="130" aria-hidden="true" />
-          <div className="shire-meter" role="meter" aria-label="The room" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.song.cheer * 100) / 100}>
+          <div className="shire-meter" role="meter" data-g="room" aria-label="The room" aria-valuemin={0} aria-valuemax={1}>
             <span className="shire-meter-label">The room</span>
             <span className="shire-meter-bar">
-              <span style={{ transform: `scaleX(${hud.song.cheer})` }} />
+              <span />
             </span>
           </div>
           <div className="shire-panel-row bree-song-keys">
@@ -987,10 +1007,10 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           <p className="shire-panel-say">{hud.wearing ? 'It’s on your finger, and the Eye is coming. Take it off!' : 'You jump up to stop Pippin, and your foot goes from under you…'}</p>
           {hud.wearing && (
             <>
-              <div className="shire-meter" role="meter" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(hud.gaze * 100) / 100}>
+              <div className="shire-meter" role="meter" data-g="eyeIn" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
                 <span className="shire-meter-label">The Eye</span>
                 <span className="shire-meter-bar shire-meter-eye">
-                  <span style={{ transform: `scaleX(${hud.gaze})` }} />
+                  <span />
                 </span>
               </div>
               <button type="button" className="btn btn-primary btn-sm" onClick={() => putRing(false)}>

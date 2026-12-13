@@ -31,8 +31,9 @@ export const STAGES = [
 // the party at Granby Ct, the first time it's wanted (./herostage.js)
 export const PARTY_STAGES = [
   { id: 'fetch', at: 0, words: 'Sending for the band' },
-  { id: 'build', at: 0.3, words: 'Stringing the lights at Granby Ct' },
-  { id: 'shaders', at: 0.55, words: 'Lighting the lamps' },
+  { id: 'build', at: 0.25, words: 'Stringing the lights at Granby Ct' },
+  { id: 'models', at: 0.5, words: 'Walking in the elephants' },
+  { id: 'shaders', at: 0.6, words: 'Lighting the lamps' },
 ];
 
 // the Tiffin House's life, the first time you walk up to it

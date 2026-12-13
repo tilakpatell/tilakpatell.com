@@ -99,6 +99,8 @@ describe('watching together', () => {
     expect(newsOf(JSON.stringify({ event: 'infoDelivery', info: { playerState: 3, currentTime: 150.4 } }))).toEqual({ state: 3, time: 150.4, error: null });
     expect(newsOf(JSON.stringify({ event: 'initialDelivery', info: { currentTime: 0 } }))).toEqual({ state: null, time: 0, error: null });
     expect(newsOf(JSON.stringify({ event: 'infoDelivery', info: { currentTime: 3, videoData: { video_id: ID }, playlistIndex: 4 } }))).toEqual({ state: null, time: 3, error: null, video: ID, index: 4 });
+    // (whether its sound is off, where it says)
+    expect(newsOf(JSON.stringify({ event: 'infoDelivery', info: { muted: true, volume: 100 } }))).toEqual({ state: null, time: null, error: null, muted: true });
     expect(newsOf('not json')).toBe(null);
     expect(newsOf(null)).toBe(null);
     expect(newsOf(7)).toBe(null);
