@@ -170,12 +170,15 @@
 .dd-strip-phases li { position: absolute; top: 0; bottom: 0; left: calc(var(--from) * 100%); width: calc((var(--to) - var(--from)) * 100%); border-left: 1px solid rgb(241 234 216 / 0.22); }
 .dd-strip-phases a { display: flex; flex-direction: column; justify-content: center; min-width: 44px; height: 100%; padding: 0 0.5rem; color: var(--dd-pale); text-decoration: none; border-radius: var(--r-row); }
 .dd-strip-phases a:hover .dd-strip-n { color: #fff; }
+/* (the last phase is the narrowest: its words grow back from the strip's end) */
+.dd-strip-phases li:last-child a { position: absolute; top: 0; right: 0; align-items: flex-end; padding-right: 0; }
 .dd-strip-phases a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .dd-strip-n { font-family: 'Bebas Neue', var(--font-sans); font-size: 1.9rem; line-height: 0.9; color: var(--dd-gold); /* Bebas runs small: a numeral beside the mono */ }
 .dd-strip-years { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.06em; color: var(--muted); white-space: nowrap; }
 .dd-strip-ends { position: relative; display: flex; justify-content: space-between; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.dd-strip-ends span:nth-child(2) { position: absolute; left: calc(var(--branch) * 100%); top: 0.75rem; color: var(--dd-green); }
-.dd-strip-ends span:nth-child(2)::before { content: ''; position: absolute; left: 0; top: -0.75rem; height: 0.5rem; border-left: 1px solid var(--dd-green); }
+/* (the branch's label ends at its tick, so it keeps clear of the last date at any width) */
+.dd-strip-ends span:nth-child(2) { position: absolute; left: calc(var(--branch) * 100%); top: 0.75rem; translate: -100% 0; white-space: nowrap; color: var(--dd-green); }
+.dd-strip-ends span:nth-child(2)::before { content: ''; position: absolute; right: 0; top: -0.75rem; height: 0.5rem; border-right: 1px solid var(--dd-green); }
 .dd-strip-ends span:last-child { color: var(--accent-text); }
 
 .dd-saga-key { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 1.25rem; padding: 0; list-style: none; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
@@ -205,10 +208,10 @@
 .dd-saga-head .dd-h3 { font-size: clamp(2rem, 1.4rem + 2vw, 3.2rem); line-height: 0.95; }
 .dd-saga-head p, .dd-phase-head p { margin-top: 0.4rem; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .dd-phase-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; padding-top: 1.75rem; padding-bottom: 0.75rem; }
-.dd-phase-head h4 { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text); }
+.dd-phase-head h4 { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dd-gold); }
 .dd-phase-head p { margin-top: 0; }
 /* (a phase's mark on the line: a cut square, as a stop on a line) */
-.dd-phase-head::after { content: ''; position: absolute; left: calc(var(--gut) / 2); top: 2.35rem; width: 0.7rem; height: 0.7rem; translate: -50% -50%; rotate: 45deg; background: var(--accent-text); box-shadow: 0 0 0 3px var(--bg); }
+.dd-phase-head::after { content: ''; position: absolute; left: calc(var(--gut) / 2); top: 2.35rem; width: 0.7rem; height: 0.7rem; translate: -50% -50%; rotate: 45deg; background: var(--dd-gold); box-shadow: 0 0 0 3px var(--bg); }
 
 .dd-year { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.5rem 1.5rem; padding-top: 1.5rem; padding-bottom: 1.75rem; }
 .dd-year::after { content: ''; position: absolute; left: calc(var(--gut) / 2); top: 2.2rem; width: 0.7rem; height: 0.7rem; translate: -50% -50%; border: 2px solid var(--dd-gold); border-radius: 50%; background: var(--bg); /* a stop: round by nature */ }
@@ -297,6 +300,7 @@
   .dd-line [data-line] { padding-left: calc(var(--gut) + 1rem); }
   .dd-year { grid-template-columns: minmax(0, 1fr); }
   .dd-strip { padding-inline: 1rem; }
+  .dd-strip-years { display: none; /* the line below has the years; the strip keeps its numbers */ }
   .dd-strip-end { right: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

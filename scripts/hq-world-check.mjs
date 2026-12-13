@@ -15,7 +15,7 @@
 // BEAM=1 (ONLY=i, PROBE=x,y;…) puts the camera beside each door's beam;
 // UNITS=1 lists each shader's texture units. EMPTY=1 hides every skinned figure
 // (him and the people) before each shot: the Doomsday page's picture of the
-// compound is `EMPTY=1 W=1600 H=900 Q=high … page`, the place with no one in it.
+// compound is `EMPTY=1 W=1600 H=900 Q=high … high`, cropped, the place with no one in it.
 import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
@@ -62,7 +62,6 @@ const SHOTS = {
   river: { x: 80, z: 30, face: 0, pitch: 0.1 },
   roof: { x: 80, y: 32, z: 50, mode: 'air', face: Math.PI * 1.2, pitch: 0.35 },
   high: { x: 100, y: 60, z: 170, mode: 'air', face: Math.PI, pitch: 0.55 },
-  page: { x: 150, y: 42, z: 205, mode: 'air', face: Math.PI * 1.15, pitch: 0.32 },
 };
 const want = process.argv.slice(2);
 await page.waitForTimeout(3000);

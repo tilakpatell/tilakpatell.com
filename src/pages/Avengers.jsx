@@ -50,8 +50,8 @@ export default function Avengers() {
         <div className="dd-ways">
           <article className="dd-way">
             <figure className="dd-way-still">
-              {/* a frame of the compound as the site draws it (scripts/hq-world-check.mjs's shot from above), never a film's */}
-              <img src={COMPOUND_STILL} alt="The compound from the air at dusk: the main building’s long roofs and glass, the lawn and the river beside it, in the site’s own 3D." width="1600" height="900" loading="lazy" decoding="async" />
+              {/* a frame of the compound as the site draws it (scripts/hq-world-check.mjs's high shot with EMPTY=1, no figure in it), never a film's */}
+              <img src={COMPOUND_STILL} alt="The compound from the air, as the site draws it in 3D: the gatehouse in red, white and blue, two jets on the landing pad, flags by the path and the hangar beyond, woods all round." width="1080" height="608" loading="lazy" decoding="async" />
             </figure>
             <div className="dd-way-text">
               <p className="dd-way-kind">In 3D · on foot · {LINKS.length} doors</p>
@@ -78,7 +78,7 @@ export default function Avengers() {
         <p className="eyebrow">Elsewhere</p>
         <WorldSwitcher className="mt-6" />
         <p className="dd-credits mt-10">
-          The sky, the clock and the strands are drawn in code, and the words are the site’s own. The Avengers and everything of theirs are Marvel’s, and on screen Marvel Studios’; this is a fan’s tribute, not affiliated with either.
+          The sky, the clock, the strands and the saga’s line are drawn in code, and the words are the site’s own. The compound’s picture is a frame of the site’s own 3D compound, with no one in it; the makers of its models are credited on the compound’s page. The release dates are the first in the United States. The Avengers and everything of theirs are Marvel’s, and on screen Marvel Studios’; this is a fan’s tribute, not affiliated with either.
         </p>
       </section>
     </div>
