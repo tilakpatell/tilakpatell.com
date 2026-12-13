@@ -8,14 +8,15 @@ import { UPGRADES } from '../shop';
 // apron goes on.
 //
 // <Shop shop next day act /> — `shop`: { wallet, owned }; `next`: the next
-//   day's event ({ name, say }) or null; `day`: the next day's number.
+//   day's event ({ name, say }) or null; `day`: the next day's number; `bare`: laid inside
+//   another card (the manager's, ./Manager.jsx, or the day's end), not a card of its own.
 
 const ICONS = { ladle: RiCupLine, tray: RiInboxLine, bench: RiSofaLine, bell: RiNotification3Line };
 
-export default function Shop({ shop, next = null, day, act }) {
+export default function Shop({ shop, next = null, day, act, bare = false }) {
   if (!shop) return null;
   return (
-    <div className="tf-card tf-shop" role="group" aria-label={`The shelf: ₹${shop.wallet} to spend`} data-pad-menu>
+    <div className={bare ? 'tf-shop' : 'tf-card tf-shop'} role="group" aria-label={`The shelf: ₹${shop.wallet} to spend`} data-pad-menu={bare ? undefined : true}>
       <p className="tf-shop-head">
         <span className="tf-kicker">The shelf</span>
         <b className="tf-shop-wallet">₹{shop.wallet}</b>

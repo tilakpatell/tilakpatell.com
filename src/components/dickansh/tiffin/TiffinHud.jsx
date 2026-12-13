@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiVipCrownFill } from 'react-icons/ri';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
 import { Asks, DayBar, Logo, TipsJar } from './hud/Job';
@@ -9,6 +8,7 @@ import Station from './hud/Station';
 import StationPad from './StationPad';
 import Summary from './hud/Summary';
 import Shop from './hud/Shop';
+import Manager from './hud/Manager';
 import { StationIcon } from './hud/icons';
 import { LAST_RANK } from './menu';
 import '../../../lib/faces/luckiest-guy.css';
@@ -19,33 +19,39 @@ import './tiffin.css';
 // counter-service cooking game guides a cook, in the Tiffin Room's painted
 // style (./tiffin.css): pictures, marks and gauges, a word where a word is
 // needed and no sentences (./cues.js says what each mark means).
-// - on foot, what's within reach and its key (F);
-// - sat at a table (./hud/Seat.jsx): the menu, the order on its way, the
-//   plate going down, the bill;
-// - on the job (./hud/Job.jsx), each thing only where it's wanted: its name
-//   as the day opens (for a few seconds); the day's card at the top left and
-//   the tips jar at the order window (and by the manager), the jar popping
-//   up a moment wherever you are as a tip lands; the order of the guest at
-//   the window in a bubble, once they're stood there; the tickets (./hud/Tickets.jsx):
-//   the line of them across the top (first on it, a guest stood at the
-//   window to order), one down as the main ticket (cooked from, read in
-//   full at a station), dragged into the plating table's slot to plate it, and
-//   the slip of what went out; the shelf the tips buy from (./hud/Shop.jsx),
-//   at the manager with no day on and on the day's end. The stations have no buttons: each is a sign
-//   in 3D (./stationsigns.js), lit with the dish it wants, walked to; at a
-//   station everything is done by hand in 3D (./worksets.js), and here only
-//   a small card (./hud/Station.jsx): its name, what's under the pointer,
-//   your tray, and at the plating table the slot and the bell; the day's
-//   end (./hud/Summary.jsx).
-// Keys: F (what's in reach, or a bite), 1–9 (a ticket off the line: the
-// main one, or at the plating table into its slot), Enter at the plating
-// table (the bell), Backspace at a station (start it again). Esc is the party's (../HeroEntry.jsx): up from the
+// Each thing keeps a region of its own (./tiffin.css, “the regions”), so
+// nothing overlaps at any supported size:
+// - on foot, what's within reach and its key (F), at the foot;
+// - sat at a table (./hud/Seat.jsx): the order's way and the plate going
+//   down at the foot; the menu and the bill as cards in the middle;
+// - on the job: the day's card at the top left whenever you're on foot
+//   (./hud/Job.jsx), the line of tickets across the top past it
+//   (./hud/Tickets.jsx: first on it a guest stood at the window to order; one
+//   down as the main ticket, read in full at a station in the column down the
+//   right; dragged into the plating table's slot to plate it), the notes at
+//   the top of the middle (the Tiffin Room's sign as a day opens, the order
+//   of the guest at the window in a bubble, a word, the slip of what went
+//   out; at a station they stand on the work strip), the tips jar at the
+//   window and the manager (popping up a moment on foot as a tip lands);
+// - by the manager, his card down the right (./hud/Manager.jsx: start, start
+//   as the Owner, the shelf the tips buy from; the apron with a day on);
+// - at a station: the work strip low in the middle (./hud/Station.jsx), what's
+//   under the pointer beside it, and the station's view fitted to the part
+//   of the screen all this leaves free (.tf-free-area, measured and told to
+//   the house: ./framing.js); everything else is done by hand in 3D
+//   (./worksets.js), each station's sign and gauge in 3D (./stationsigns.js,
+//   ./stationmeter.js);
+// - the day's end (./hud/Summary.jsx), a card in the middle.
+// Keys: F (what's in reach, or a bite), Y by the manager (start as the
+// Owner, or hang up the apron), 1–9 (a ticket off the line: the main one, or
+// at the plating table into its slot), Enter at the plating table (the
+// bell), Backspace at a station (start it again). Esc is the party's (../HeroEntry.jsx): up from the
 // table, out of the station.
 //
 // <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
 // peek, act, back and thumb); `onBusy(on)`: whether the house has you (on
-// the job, sat, at a station): false, true, or 'station' at a station, where
-// the party's own rail steps aside too.
+// the job, sat, at a station, by the manager): false, true on foot, or
+// 'station', 'seat' or 'card' where it holds you still (the party's stick and jump step aside too).
 
 const SIGN_MS = 4500; // (how long the Tiffin Room's sign stays up as a day opens)
 const JAR_MS = 3500; // (how long the tips jar pops up as a tip lands, away from the window)
@@ -102,7 +108,44 @@ export default function TiffinHud({ party, onBusy }) {
     }
   }, Boolean(party));
 
-  const busy = Boolean(p && (p.job || p.mode !== 'walk')) && (p.mode === 'station' ? 'station' : true);
+  // (the house has you on the job, sat, at a station, or stood by the manager with his card up)
+  // ('station' or 'seat' when it holds the camera too, 'card' while the day's end is up: the party's
+  // stick and jump step aside then, there being nowhere to walk; true on foot)
+  const busy = Boolean(p && (p.job || p.mode !== 'walk' || p.near?.id === 'manager')) && (p.mode === 'station' || p.mode === 'seat' ? p.mode : p.job?.summary ? 'card' : true);
+
+  // the free part of the screen, measured as it changes and told to the house (./framing.js)
+  const freeRef = useRef(null);
+  useEffect(() => {
+    const el = freeRef.current;
+    const tiffin = party?.tiffin;
+    if (!el || !tiffin?.frame || typeof ResizeObserver === 'undefined') return undefined;
+    const tell = () => {
+      const hud = el.parentElement.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      if (!hud.width || !hud.height) return;
+      tiffin.frame({ l: (b.left - hud.left) / hud.width, t: (b.top - hud.top) / hud.height, r: (b.right - hud.left) / hud.width, b: (b.bottom - hud.top) / hud.height });
+    };
+    const ro = new ResizeObserver(tell);
+    ro.observe(el);
+    ro.observe(el.parentElement);
+    tell();
+    return () => {
+      ro.disconnect();
+      tiffin.frame(null);
+    };
+  }, [party, p?.mode, p?.job?.station?.kind]);
+
+  // what's under the pointer at a station, named beside it (written through its ref, not React state)
+  const tagRef = useRef(null);
+  useEffect(() => {
+    const move = (e) => {
+      const el = tagRef.current;
+      if (!el || e.pointerType === 'touch') return;
+      el.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 14}px)`;
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => window.removeEventListener('pointermove', move);
+  }, []);
 
   // the Tiffin Room's sign: up as a day opens, gone after a few seconds
   const dayOn = p?.job && !p.job.summary ? p.job.day : null;
@@ -140,6 +183,11 @@ export default function TiffinHud({ party, onBusy }) {
         if (v.mode === 'walk' && v.near) act('near');
         else if (v.guest?.phase === 'eating') act('bite');
         else return;
+      } else if (e.code === 'KeyY' && !e.repeat && v.mode === 'walk' && v.near?.id === 'manager') {
+        // (by the manager: as the Owner with no day on, the apron hung up with one)
+        if (v.job && !v.job.summary) act('quit');
+        else if (!v.job && v.save.rank < LAST_RANK) act('owner');
+        else return;
       } else if (e.code === 'Enter' && !e.repeat && st?.plating && !e.target?.closest?.('button')) act('bell');
       else if (e.code === 'Backspace' && !e.repeat && st?.scrap) act('scrap');
       else if (/^Digit[1-9]$/.test(e.code) && v.job && !v.job.summary) {
@@ -157,65 +205,78 @@ export default function TiffinHud({ party, onBusy }) {
 
   if (!p) return null;
   const j = p.job;
+  const day0 = j && !j.summary ? j : null;
   const r = p.mode === 'walk' && p.near ? reach(p.near, p) : null;
   const modal = p.mode === 'seat' && (p.guest?.phase === 'menu' || p.guest?.phase === 'bill');
   const nearKind = p.near?.id === 'window' ? 'window' : p.near?.id?.startsWith('station:') ? p.near.id.slice(8) : null;
+  const byManager = p.mode === 'walk' && p.near?.id === 'manager' && !j?.summary;
   // (where you are, for what's shown: the order window and the manager have
-  // the day's card and the tips jar; a station has only its work and the tickets)
+  // the tips jar; a station has only its work and the tickets)
   const at = p.mode === 'station' ? 'station' : p.mode === 'walk' && (nearKind === 'window' || p.near?.id === 'manager') ? 'window' : p.mode;
-  const day = sign || at === 'window';
+  // (the day's card stands at the top left whenever you're on foot on the job, so the line beside it never moves)
+  const day = Boolean(day0) && p.mode === 'walk';
   return (
-    <div className="tf-hud hud" data-busy={busy || undefined} data-at={at} data-day={(j && !j.summary && day) || undefined} data-job={(j && !j.summary) || undefined} data-sign={(sign && j && !j.summary) || undefined}>
-      {p.toast && (
-        <p key={p.toast} className="tf-toast" role="status" aria-live="polite">
-          {p.toast}
-        </p>
+    <div className="tf-hud hud" data-busy={busy || undefined} data-at={at} data-day={day || undefined} data-job={Boolean(day0) || undefined} data-side={byManager || undefined}>
+      {/* (the part of the screen the HUD leaves free: measured, and a station's view fitted into it, ./framing.js) */}
+      <div ref={freeRef} className="tf-free-area" aria-hidden="true" />
+
+      {day && (
+        <div className="tf-side">
+          <DayBar j={day0} act={act} pic={pic} />
+        </div>
+      )}
+      {day0 && <Line j={day0} act={act} pic={pic} at={p.mode === 'station' && day0.station?.plating ? 'plating' : null} waiting={nearKind === 'window' && p.mode === 'walk' ? null : day0.counter} />}
+
+      {/* (the notes, top middle of the free part: the sign as a day opens, the guest's order at the window, a word, what went out) */}
+      <div className="tf-notes">
+        {sign && day0 && <Logo />}
+        {day0 && nearKind === 'window' && p.mode === 'walk' && <Asks ids={day0.asks} pic={pic} usual={day0.usual} />}
+        {p.toast && (
+          <p key={p.toast} className="tf-toast" role="status" aria-live="polite">
+            {p.toast}
+          </p>
+        )}
+        {day0 && <Slip slip={day0.slip} pic={pic} />}
+      </div>
+      {day0 && p.mode === 'walk' && (at === 'window' || jar) && <TipsJar tips={day0.tips} />}
+
+      {/* (down the right by the manager, where the main ticket goes at a station) */}
+      {byManager && <Manager p={p} act={act} owner={p.save.rank < LAST_RANK} />}
+
+      {modal && (
+        <div className="tf-centre">
+          <Seat g={p.guest} act={act} pic={pic} />
+        </div>
       )}
 
-      {j && !j.summary && (
-        <>
-          {day && (
-            <div className="tf-side">
-              {sign && <Logo />}
-              <DayBar j={j} act={act} pic={pic} />
-            </div>
-          )}
-          <Line j={j} act={act} pic={pic} at={p.mode === 'station' && j.station?.plating ? 'plating' : null} waiting={nearKind === 'window' && p.mode === 'walk' ? null : j.counter} />
-          <Slip slip={j.slip} pic={pic} />
-          {(at === 'window' || jar) && <TipsJar tips={j.tips} />}
-          {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} usual={j.usual} />}
-        </>
+      {/* (at a station: the work strip, low in the middle of the free part) */}
+      {p.mode === 'station' && day0?.station && (
+        <div className="tf-strip">
+          <Station j={day0} act={act} />
+          <StationPad party={party} />
+        </div>
       )}
+      {p.mode === 'station' && <span ref={tagRef} className="tf-hovertag" aria-hidden="true" data-on={p.hover ? true : undefined}>{p.hover ?? ''}</span>}
 
-      {modal && <Seat g={p.guest} act={act} pic={pic} />}
-      <StationPad party={party} />
-
-      {/* (the foot, one column: what's in reach over the dock, or the seat's or the station's panel) */}
-      <div className="tf-foot">
-        {/* (at the manager with no day on, the shelf the tips buy from, over the prompt) */}
-        {p.mode === 'walk' && p.near?.id === 'manager' && !j && <Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />}
-        {r && (
-          <div className="tf-reach">
+      {/* (the foot, one column: what's in reach, or the seat's panel) */}
+      {!j?.summary && (
+        <div className="tf-foot">
+          {r && !byManager && (
             <button type="button" className="tf-prompt" data-wait={r.wait || undefined} aria-disabled={r.wait || undefined} onClick={() => !r.wait && act('near')}>
               {!r.wait && <kbd>F</kbd>}
               {r.icon && <StationIcon kind={r.icon} />}
               <span>{r.verb}</span>
               {r.thing && <span className="tf-prompt-thing">{r.thing}</span>}
             </button>
-            {/* (at the manager: or straight in as the Owner, everything open) */}
-            {p.near.id === 'manager' && !j && p.save.rank < LAST_RANK && (
-              <button type="button" className="tf-prompt tf-owner" onClick={() => act('owner')} title="Work a day as the Owner: every dish and every piece of decor open">
-                <RiVipCrownFill aria-hidden="true" />
-                <span>Start as Owner <small>Y/Triangle</small></span>
-              </button>
-            )}
-            {p.near.id === 'manager' && j && !j.summary && <span className="tf-pad-quit">Y/Triangle: hang up apron</span>}
-          </div>
-        )}
-        {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
-        {p.mode === 'station' && j?.station && <Station j={j} hover={p.hover ?? null} act={act} />}
-      </div>
-      {j?.summary && <Summary s={j.summary} act={act} pic={pic} shelf={<Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />} />}
+          )}
+          {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
+        </div>
+      )}
+      {j?.summary && (
+        <div className="tf-centre">
+          <Summary s={j.summary} act={act} pic={pic} shelf={<Shop shop={p.shop} next={p.next} day={p.save.day} act={act} bare />} />
+        </div>
+      )}
     </div>
   );
 }

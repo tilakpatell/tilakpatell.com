@@ -29,6 +29,7 @@
 //   MARK_PULL, paintOf(spec, w, rock, sed) → [r, g, b, k]: the tint with the character's marks over it,
 //     what a leaf's vertex and an orbit texel wear; paintAt(spec, dir, grain = 0) → the same, at a direction, as a sampler `grain` metres coarse sees it
 
+import { LINEAR, byteOf } from '../../colour.js';
 import { leanColour } from './biomeSets.js';
 import { weightsAt } from './biomes.js';
 import { sphereField } from './sphereField.js';
@@ -49,11 +50,7 @@ export const BIOME_TINT = {
 
 const NONE = [0, 0, 0, 0];
 
-// ── sRGB bytes and linear light ──
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
-const LINEAR = Array.from({ length: 256 }, (_, b) => toLinear(b / 255));
-const byteOf = (v) => Math.round(Math.min(1, Math.max(0, toSrgb(Math.min(1, Math.max(0, v))))) * 255);
+// ── sRGB bytes and linear light (lib/colour.js's LINEAR and byteOf) ──
 const hexBytes = (hex) => (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
 
 // each slot as the ground shader fills it when the palette lacks it (groundLook.js's uniforms)

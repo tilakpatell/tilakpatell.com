@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
+import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
 import { HOME_RADIUS, POSITIONS, SUN } from './layout';
 
 const FLOOR = 0.9; // (the key's least: lighting.js's)
@@ -276,5 +276,22 @@ describe('a black hole’s light', () => {
     expect(lit(0).key.id).not.toBe(`glow:${h.id}`);
     expect(lit(0).key.strength).toBe(FLOOR);
     expect(lightAt(at(12)).key.strength).toBe(FLOOR); // (and so it was, before)
+  });
+});
+
+describe('the colour a world is lit in', () => {
+  it('is its light’s own colour, at a luminance of 1, for any star, glow or black hole', () => {
+    for (const l of LIGHTS) {
+      const h = hueOf(l.id);
+      expect(0.2126 * h[0] + 0.7152 * h[1] + 0.0722 * h[2]).toBeCloseTo(1, 9);
+      // (the same colour: its channels in the same ratio as the light's linear colour)
+      const c = lightAt(l.at, { stars: [l] }).key.colour;
+      expect(h[0] * c[1]).toBeCloseTo(h[1] * c[0], 9);
+      expect(h[2] * c[1]).toBeCloseTo(h[1] * c[2], 9);
+    }
+  });
+  it('is none for a light that isn’t there', () => {
+    expect(hueOf('nowhere')).toBeNull();
+    expect(hueOf(null)).toBeNull();
   });
 });
