@@ -83,6 +83,7 @@ import SmokeRings from '../SmokeRings';
 import { throttled } from '../../worlds/loadingSteps';
 import { LOOK } from './landing';
 import Reading from './Reading';
+import { deskKey } from './deskKeys';
 
 // this world's address: the universe map's way into Middle-earth, which brings the ship you came in on
 // down here (cutscene/wayIn.js's landsLive)
@@ -156,15 +157,28 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
   const [params] = useSearchParams();
   const book = useRef(onBook); // (the Red Book's page, where the world can't read it in place)
   book.current = onBook;
-  // the Red Book read at Bilbo's desk (./bagend/, ./Reading.jsx): the page open and the line a toy said
+  // the Red Book read at Bilbo's desk (./bagend/, ./Reading.jsx): the page open, the last line said
+  // (a toy, a thing in the room, the night outside, the Eye), the Ring, the stone and the view
   const [reading, setReading] = useState(null);
+  const goOut = useRef(null); // (the study's green door: out into Hobbiton)
   const heard = useCallback((type, d = {}) => {
-    if (type === 'read') setReading(d.on ? { page: { index: api.current?.read?.page ?? 0 }, say: null } : null);
-    else if (type === 'page') setReading((r) => r && { page: d, say: null });
-    else if (type === 'toy' || type === 'found') setReading((r) => r && { ...r, say: d.say ?? `Found: ${d.name}.` });
+    const set = (f) => setReading((r) => r && { ...r, ...f(r) });
+    if (type === 'seated') setReading(d.on ? { page: { index: api.current?.read?.page ?? 0 }, say: null, ring: {}, stone: false, view: 'book' } : null);
+    else if (type === 'page') set(() => ({ page: d, say: null }));
+    else if ((type === 'toy' || type === 'room' || type === 'outside') && d.say) set(() => ({ say: d.say }));
+    else if (type === 'found') set(() => ({ say: `Found, under the Ring: ${d.name}.` }));
+    else if (type === 'sauron') set(() => ({ say: d.text }));
+    else if (type === 'torn') set(() => ({ say: 'The Ring will not stay: it slips off, and the room comes back.' }));
+    else if (type === 'dropped') set(() => ({ say: 'The stone falls from your hands. The Eye has seen you.' }));
+    else if (type === 'ring') set(() => ({ ring: d }));
+    else if (type === 'stone') set(() => ({ stone: d.held }));
+    else if (type === 'view') set(() => ({ view: d.view }));
+    else if (type === 'go' && d.to === '/middle-earth/road') goOut.current?.();
   }, []);
   const hear = useRef(heard);
   hear.current = heard;
+  const readingRef = useRef(reading);
+  readingRef.current = reading;
   const [landing] = useState(() => {
     const way = (cutscene()?.to === ROUTE ? cutscene().landing : null) ?? params.get('landing');
     return LANDINGS.includes(way) && !prefersReducedMotion() ? way : null;
@@ -393,6 +407,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
     s.rings = null;
     s.show = null;
   }, []);
+  goOut.current = leave;
 
   const putRing = useCallback(
     (on) => {
@@ -443,7 +458,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
           const r = api.current?.read;
           if (!r) return book.current?.();
           if (!r.on) return r.start();
-          if (nx != null) r.tap(nx, ny);
+          if (nx != null) r.desk.tap(nx, ny);
           return;
         }
         if (s.ringStep === 'safe') return;
@@ -500,12 +515,9 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
         return;
       }
       const r = s.mode === 'inside' ? api.current?.read : null;
-      if (r?.on) {
-        const turn = k === 'ArrowLeft' || k === 'PageUp' ? -1 : k === 'ArrowRight' || k === 'PageDown' ? 1 : 0;
-        if (turn || k === 'Escape') e.preventDefault();
-        if (turn) r.turn(turn);
-        if (k === 'Escape') r.stop();
-        if (turn || k === 'Escape') return;
+      if (r?.on && deskKey(r.desk, k, readingRef.current, () => r.stop())) {
+        e.preventDefault();
+        return;
       }
       if (k === 'Escape' && (s.mode !== 'inside' || s.ringStep === 'book')) {
         e.preventDefault();
@@ -899,11 +911,28 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
         return;
       }
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      // (at Bilbo's desk a drag turns the head, and a press that did not move is a touch)
+      if (api.current?.read?.on) {
+        drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, desk: true, moved: 0 };
+        return;
+      }
       const [nx, ny] = ndc(e);
       act(nx, ny);
       return;
     }
+    const desk = api.current?.read?.on ? api.current.read.desk : null;
     if (e.type === 'pointermove') {
+      const dd = drag.current;
+      if (desk && dd?.desk && dd.id === e.pointerId) {
+        const dx = e.clientX - dd.x;
+        const dy = e.clientY - dd.y;
+        dd.moved += Math.abs(dx) + Math.abs(dy);
+        if (dd.moved > 6) desk.drag(dx, dy);
+        dd.x = e.clientX;
+        dd.y = e.clientY;
+        return;
+      }
+      if (desk && e.pointerType === 'mouse') desk.hover(...ndc(e));
       if (s.mode === 'rings' && e.pointerType === 'mouse') {
         const [nx, ny] = ndc(e);
         const aim = api.current?.aim('rings', nx, ny);
@@ -918,7 +947,9 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
       s.dragAt = s.t;
       return;
     }
+    const was = drag.current;
     drag.current = null;
+    if (e.type === 'pointerup' && was?.desk && was.moved <= 6 && desk) act(...ndc(e));
   };
 
   // the touch stick: drag from where you put your thumb
@@ -1091,7 +1122,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
       )}
 
       {mode === 'inside' && reading && (
-        <Reading page={reading.page} say={reading.say} touch={touch} onTurn={(d) => api.current?.read?.turn(d)} onStand={() => api.current?.read?.stop()} />
+        <Reading reading={reading} touch={touch} desk={api.current?.read?.desk} onStand={() => api.current?.read?.stop()} />
       )}
       {mode === 'inside' && !reading && (
         <div className="shire-panel shire-panel-inside">
