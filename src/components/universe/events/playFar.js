@@ -72,6 +72,7 @@ import { FAR, fightLabel, pickFightNode } from '../farFights';
 import { destinationById } from '../nav';
 import { regionAt } from '../regions';
 import { escortOf } from '../sides';
+import { fightSteps } from '../handling';
 import { SOLIDS } from '../ship';
 import { placeAt } from '../skirmish';
 import { createSkirmishes } from '../skirmishes';
@@ -179,10 +180,17 @@ export function createFarPlay(deps) {
   };
   // a fight's own frame (the skirmish's, or a battle's second: `which`): its
   // ships going down, the freighter away, how it ended
+  // (on the ship's clock, as the hunters round it are: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
   const fightOn = (fight, which, dt, t, live) => {
     const st = state();
     const family = which === 'two' ? battle?.a.id : st.skirmishFamily; // (whose the freighter is)
-    for (const e of fight.update(dt, t, live)) {
+    fightSteps(dt, st.catchUp ?? 1, steps);
+    for (let i = 0; i < steps.n; i++) fightEvents(fight, which, family, steps.each, t, live, st, i === steps.n - 1); // (drawn on the last)
+    if (!skirmishes.active) at = null;
+  };
+  const steps = { n: 1, each: 0 };
+  const fightEvents = (fight, which, family, dt, t, live, st, draw) => {
+    for (const e of fight.update(dt, t, live, draw)) {
       if (e.type === 'down') {
         const p = new THREE.Vector3(e.at.x, e.at.y, e.at.z);
         pops.hit({ point: p, normal: popDir.set(0, 1, 0), radius: e.side === 'freighter' ? 2.4 : 0.6 });
@@ -199,7 +207,6 @@ export function createFarPlay(deps) {
         } else if (e.winner === 'enemy' && yours) emit({ type: 'event', id: 'skirmishLost' });
       }
     }
-    if (!skirmishes.active) at = null;
   };
 
   // ── a battle you can join ──
