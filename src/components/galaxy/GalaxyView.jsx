@@ -216,6 +216,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     fire: (x) => view.current?.fire?.(x),
     boost: (x) => view.current?.boost?.(x),
     climb: (x) => view.current?.climb?.(x),
+    strafe: controls?.ad === 'strafe' ? (x) => view.current?.strafe?.(x) : null, // (the slide rocker, while A and D is Strafe, as the universe map's)
     view: () => view.current?.seat?.(),
     weapon: () => view.current?.weapon?.(), // (the next line of the armoury, as the universe map's: a keyboard has R and 1 2 3)
   };

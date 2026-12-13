@@ -65,6 +65,18 @@
     gap: 8px;
   }
   :root .universe-map .universe-thumbs .universe-climb { width: var(--touch-action); height: var(--touch-secondary); }
+  /* the slide rocker (FlightHud's, while A and D is Strafe): ◀ and ▶ as one rocker, as the nose's is in the quiet grid, in the
+     bottom row's two free cells here; the grid takes it only while it's there, so at Roll it is as it was */
+  :root .universe-map .universe-thumbs:has(> .universe-strafes) {
+    grid-template-areas:
+      'p2     p1     .      climb'
+      'out    view   weapon climb'
+      'strafe strafe fire   boost';
+  }
+  :root .universe-map .universe-thumbs > .universe-strafes { grid-area: strafe; display: flex; justify-self: end; }
+  :root .universe-map .universe-thumbs .universe-strafe { width: calc(var(--touch-secondary) + 4px); height: var(--touch-secondary); }
+  :root .universe-map .universe-thumbs .universe-strafe:first-child { border-radius: var(--r-btn) 0 0 var(--r-btn); border-right-color: rgb(255 255 255 / 0.14); }
+  :root .universe-map .universe-thumbs .universe-strafe:last-child { border-radius: 0 var(--r-btn) var(--r-btn) 0; border-left: 0; }
   /* the powers (the kit's Powers): a round button each in the grid, the
      seconds or the charge a badge on its shoulder; shown only while the
      scene says so (their row has no box here, so each button fades itself) */
@@ -196,6 +208,16 @@
       '.   weapon climb'
       '.   fire   boost';
   }
+  /* (with the slide rocker: a row of its own over Fire) */
+  :root .universe-map .universe-thumbs:has(> .universe-strafes) {
+    grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
+    grid-template-areas:
+      'p2     p1     .'
+      'out    view   climb'
+      '.      weapon climb'
+      'strafe strafe .'
+      '.      fire   boost';
+  }
   /* (the sheet up is for reading: the map over it is too short for the grid
      and the row along the top both, so the grid waits till it's put away,
      which the first drag does: Universe.jsx) */
@@ -273,6 +295,9 @@
     align-content: center;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block > .hud-line { flex-direction: row; justify-content: center; gap: 5px; }
+  /* (with the Throttle at Set it, the speed's bar under the shields', 8 px by touch, and SET over it while the thumb moves the set:
+     the block grows down from its row to hold them, runtime/hud/flight/flight.css; only the speed's bar is ever data-set) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block:has(> .hud-bar[data-set]) { height: auto; min-height: 44px; }
   /* (quiet, in a short viewport: the nav's height is nothing there, so this row starts at the screen's top, where the
      flight menu's chip is, 112 px wide at 14 px in: the shields go beside the chip, on its line, not under it) */
   @media (max-height: 500px) {
