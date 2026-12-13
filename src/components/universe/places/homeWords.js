@@ -16,13 +16,14 @@ import { education, focusAreas, profile, skills } from '../../../data/profile';
 import { fmtRange, roleLink, roles } from '../../../data/roles';
 import { featuredProjects, otherProjects } from '../../../data/projects';
 import { resume } from '../../../data/resume';
+import { UNIVERSES } from '../universes';
 
 export const HALLS = Object.freeze({
   home: { name: 'The atrium', screen: 'The Home screen', way: 'The atrium · the Home screen' },
   experience: { name: 'The hall of roles', screen: 'The Experience screen', way: 'Six roles · the Experience screen' },
   projects: { name: 'The workshop', screen: 'The Projects screen', way: 'The workshop · the Projects screen' },
   resume: { name: 'The archive', screen: 'The Résumé screen', way: 'The archive · the Résumé screen' },
-  contact: { name: 'The comms room', screen: 'The Contact screen', way: 'The comms room · the Contact screen' },
+  contact: { name: 'The control room', screen: 'The Contact screen', way: 'The control room · the Contact screen' },
   terminal: { name: 'The server room', screen: 'The Terminal screen', way: 'The server room · the Terminal screen' },
 });
 
@@ -120,6 +121,7 @@ function resumeHall() {
 }
 
 function contact() {
+  const worlds = UNIVERSES.filter((u) => u.kind === 'fandom');
   const channel = (title, link, line) => ({ panel: { title, sub: link.label, lines: [line] }, card: { title, sub: link.label, lines: [line], links: [link] } });
   return {
     console: { panel: { title: 'Say hello', lines: ['Open to roles, projects and a chat'] }, card: { title: 'Say hello', sub: profile.identity, lines: ['The quickest way is email. The Contact page has a form too.'], links: [mail, { label: 'The Contact page', href: '/contact', page: true }] } },
@@ -127,6 +129,22 @@ function contact() {
     github: channel('GitHub', github, 'The code behind this site and more'),
     linkedin: channel('LinkedIn', linkedin, 'Roles, posts and people'),
     site: channel('This site', { label: 'tilakpatell.com', href: '/home', page: true }, 'You are in it'),
+    // (the embassy and the post office: the same three channels, said where each room uses them)
+    array: { panel: { title: 'The array', sub: 'One dish, three channels' }, card: { title: 'The array', sub: 'One dish, three channels', lines: ['Email, GitHub and LinkedIn all reach the same person.', 'The quickest way is email.'], links: [mail, github, linkedin] } },
+    post: { panel: { title: 'The post room', lines: ['Word goes out by tube: email, GitHub or LinkedIn'] }, card: { title: 'The post room', sub: 'A tube a channel', lines: ['Pick a channel and your word is on its way.'], links: [mail, github, linkedin] } },
+    lounge: { panel: { title: 'Always open', lines: ['Open to roles, projects and a chat'] }, card: { title: 'The envoys’ lounge', sub: 'Always open', lines: ['Open to roles, projects and a chat.', 'Email is read every day.'], links: [mail, { label: 'The Contact page', href: '/contact', page: true }] } },
+    listen: {
+      panel: { title: 'The listening post', lines: [`A scope a world: ${worlds.length} signals`] },
+      card: { title: 'The listening post', sub: `${worlds.length} worlds on the map`, lines: worlds.map((w) => `• ${w.label}: ${w.world}`), links: [] },
+    },
+    view: { panel: { title: 'The observation deck', lines: ['The dish, the sun and the worlds beyond'] }, card: { title: 'The observation deck', sub: profile.identity, lines: ['The dish out of the east glass carries every channel on this station.'], links: [mail, { label: 'The Contact page', href: '/contact', page: true }] } },
+    rowsign: { panel: { title: 'Embassy row', sub: 'A booth a world' }, card: null },
+    ...Object.fromEntries(
+      worlds.map((w) => [
+        `embassy-${w.id}`,
+        { panel: { title: w.label, sub: w.world }, card: { title: w.label, sub: `Embassy row · ${w.world}`, lines: ['Its booth on embassy row. Its mail goes by the tube over the counter.'], links: [{ label: w.world, href: w.to, page: true }] } },
+      ]),
+    ),
   };
 }
 
