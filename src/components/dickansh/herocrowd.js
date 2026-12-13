@@ -49,6 +49,8 @@ export const CLIP = {
   wave: 'wave',
   paparazzi: 'idle.calm',
   stand: 'idle.calm',
+  counter: 'counter.idle', // (stood at a counter, hands on it: the Tiffin House's manager at his)
+  wait: 'talk', // (stood waiting, hands together before him, a little alive: the server at the pass)
   walk: 'walk.ual',
   dhol: 'walk.ual',
   carry: 'walk.ual|drive', // (the walk's legs under the hands held before the chest: a plate carried, lib/three/crowd.js LAYER)

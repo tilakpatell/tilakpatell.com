@@ -17,7 +17,7 @@
 //   slow motion (CLIP_AT) while the real entry plays (CLIP: the birthday
 //   video’s 2:30 to 3:55, the night he came in)
 // titleAt(t) → the title card that’s up ({ id, u }), or null
-// poseOf(kind, t, seed) → a dancer’s pose: the body’s bob (metres), sway,
+// poseOf(kind, t, seed, into?) → a dancer’s pose (written into `into`, kept by the caller, if given): the body’s bob (metres), sway,
 //   twist, lean and nod, and each arm’s and leg’s angles, [left, right], in
 //   radians: fwd lifts an arm forward, out lifts it out to the side, elbow
 //   bends it; hip lifts a thigh forward, knee bends it back
@@ -105,19 +105,40 @@ const STATUES = [
   { sway: 0.05, twist: 0.55, lean: 0.3, fwd: [0.8, -1.1], out: [0.3, 0.7], elbow: [0.4, 0.1], hip: [0.5, -0.2], knee: [0.7, 0.3] }, // the throw
   { sway: 0, twist: -0.1, lean: 0, fwd: [0, 0], out: [1.45, 1.45], elbow: [2.1, 2.1], hip: [0.05, 0.05], knee: [0.15, 0.15] }, // the flex
 ];
-const blend = (a, b, k) => {
+// (a pose's two-sided parts written in place, and a pose reset in place: a
+// dancer posed every frame makes no garbage when its caller keeps the pose)
+const two = (arr, a, b) => {
+  arr[0] = a;
+  arr[1] = b;
+  return arr;
+};
+const restInto = (o) => {
+  o.bob = o.sway = o.twist = o.lean = o.nod = 0;
+  two((o.fwd ??= [0, 0]), 0.05, 0.05);
+  two((o.out ??= [0, 0]), 0.12, 0.12);
+  two((o.elbow ??= [0, 0]), 0.15, 0.15);
+  two((o.hip ??= [0, 0]), 0, 0);
+  two((o.knee ??= [0, 0]), 0, 0);
+  return o;
+};
+const SIDES = ['fwd', 'out', 'elbow', 'hip', 'knee'];
+const blend = (a, b, k, out) => {
   const mix = (x, y) => x + (y - x) * k;
-  const out = rest();
-  for (const key of ['sway', 'twist', 'lean']) out[key] = mix(a[key], b[key]);
-  for (const key of ['fwd', 'out', 'elbow', 'hip', 'knee']) out[key] = [mix(a[key][0], b[key][0]), mix(a[key][1], b[key][1])];
+  out.sway = mix(a.sway, b.sway);
+  out.twist = mix(a.twist, b.twist);
+  out.lean = mix(a.lean, b.lean);
+  for (let n = 0; n < SIDES.length; n++) {
+    const key = SIDES[n];
+    two(out[key], mix(a[key][0], b[key][0]), mix(a[key][1], b[key][1]));
+  }
   return out;
 };
 
-export function poseOf(kind, t, seed = 0) {
+export function poseOf(kind, t, seed = 0, into = null) {
   const off = ((seed * 0.6180339) % 1) * 2; // each dancer a little off the others’ beat
   const tempo = 1 + (((seed * 0.377) % 1) - 0.5) * 0.06;
   const b = (t * BPM * tempo) / 60 + off;
-  const p = rest();
+  const p = into ? restInto(into) : rest();
   const s1 = Math.sin(b * Math.PI); // once every two beats
   const s2 = Math.sin(b * TAU); // once a beat
   const hit = pulse(b);
@@ -125,25 +146,25 @@ export function poseOf(kind, t, seed = 0) {
     case 'disco': {
       // the finger to the sky and down across: Saturday night, the uncle way
       const up = (s1 + 1) / 2;
-      p.out = [0.55, -0.4 + up * 2.9];
-      p.fwd = [0.15, 0.5];
-      p.elbow = [1.7, 0.1];
+      two(p.out, 0.55, -0.4 + up * 2.9);
+      two(p.fwd, 0.15, 0.5);
+      two(p.elbow, 1.7, 0.1);
       p.sway = s1 * 0.12;
       p.twist = s1 * 0.25;
-      p.knee = [0.15 + hit * 0.25, 0.15 + (1 - hit) * 0.25];
+      two(p.knee, 0.15 + hit * 0.25, 0.15 + (1 - hit) * 0.25);
       p.bob = -hit * 0.05;
       p.nod = hit * 0.12;
       break;
     }
     case 'bolly': {
       // arms out at the shoulder, the wrists turning, the shoulders shimmying, a step to each side
-      p.out = [1.35 + s2 * 0.15, 1.35 - s2 * 0.15];
-      p.fwd = [0.4 + s1 * 0.3, 0.4 - s1 * 0.3];
-      p.elbow = [0.35 + Math.abs(s2) * 0.6, 0.35 + Math.abs(Math.cos(b * TAU)) * 0.6];
+      two(p.out, 1.35 + s2 * 0.15, 1.35 - s2 * 0.15);
+      two(p.fwd, 0.4 + s1 * 0.3, 0.4 - s1 * 0.3);
+      two(p.elbow, 0.35 + Math.abs(s2) * 0.6, 0.35 + Math.abs(Math.cos(b * TAU)) * 0.6);
       p.twist = Math.sin(b * TAU * 2) * 0.14;
       p.sway = s1 * 0.08;
-      p.hip = [Math.max(0, s1) * 0.35, Math.max(0, -s1) * 0.35];
-      p.knee = [Math.max(0, s1) * 0.5, Math.max(0, -s1) * 0.5];
+      two(p.hip, Math.max(0, s1) * 0.35, Math.max(0, -s1) * 0.35);
+      two(p.knee, Math.max(0, s1) * 0.5, Math.max(0, -s1) * 0.5);
       p.bob = -hit * 0.04;
       break;
     }
@@ -151,21 +172,21 @@ export function poseOf(kind, t, seed = 0) {
       // the hip thrown out on the beat, a hand on the hip, the other arm up
       const throw_ = Math.sign(s1) * Math.pow(Math.abs(s1), 0.4);
       p.sway = throw_ * 0.17;
-      p.out = [0.6, 2.4 + hit * 0.2];
-      p.fwd = [-0.1, 0.25];
-      p.elbow = [1.8, 0.45];
-      p.knee = [throw_ > 0 ? 0.35 : 0.05, throw_ > 0 ? 0.05 : 0.35];
+      two(p.out, 0.6, 2.4 + hit * 0.2);
+      two(p.fwd, -0.1, 0.25);
+      two(p.elbow, 1.8, 0.45);
+      two(p.knee, throw_ > 0 ? 0.35 : 0.05, throw_ > 0 ? 0.05 : 0.35);
       p.twist = throw_ * 0.12;
       p.nod = hit * 0.1;
       break;
     }
     case 'bhangra': {
       // both arms high, the shoulders bouncing, a knee up on every other beat
-      p.out = [2.45 + hit * 0.15, 2.45 + hit * 0.15];
-      p.fwd = [0.35, 0.35];
-      p.elbow = [0.2 + hit * 0.35, 0.2 + hit * 0.35];
-      p.hip = [Math.max(0, s1) * 1.0, Math.max(0, -s1) * 1.0];
-      p.knee = [Math.max(0, s1) * 1.2, Math.max(0, -s1) * 1.2];
+      two(p.out, 2.45 + hit * 0.15, 2.45 + hit * 0.15);
+      two(p.fwd, 0.35, 0.35);
+      two(p.elbow, 0.2 + hit * 0.35, 0.2 + hit * 0.35);
+      two(p.hip, Math.max(0, s1) * 1.0, Math.max(0, -s1) * 1.0);
+      two(p.knee, Math.max(0, s1) * 1.2, Math.max(0, -s1) * 1.2);
       p.bob = hit * 0.08;
       p.lean = -0.06;
       break;
@@ -173,26 +194,26 @@ export function poseOf(kind, t, seed = 0) {
     case 'pushpa': {
       // the back of the hand under the chin, swept across, one shoulder up: never coming down
       const swipe = smooth((Math.sin((b / 4) * TAU) + 1) / 2);
-      p.fwd = [0.05, 1.55 + swipe * 0.12];
-      p.out = [0.1, -0.2 + swipe * 0.28];
-      p.elbow = [0.2, 2.15 + swipe * 0.1];
+      two(p.fwd, 0.05, 1.55 + swipe * 0.12);
+      two(p.out, 0.1, -0.2 + swipe * 0.28);
+      two(p.elbow, 0.2, 2.15 + swipe * 0.1);
       p.sway = -0.12;
       p.twist = -0.15 + swipe * 0.2;
       p.nod = -0.12 - swipe * 0.08;
       p.lean = 0.04;
-      p.knee = [0.08, 0.2];
+      two(p.knee, 0.08, 0.2);
       break;
     }
     case 'uncle': {
       // arms up, screwing in two light bulbs, the knees well bent, a beat behind everyone
       const late = b - 0.37;
-      p.out = [2.55 + Math.sin(late * TAU * 2) * 0.2, 2.55 + Math.cos(late * TAU * 2) * 0.2];
-      p.fwd = [0.5, 0.5];
-      p.elbow = [0.5 + Math.abs(Math.sin(late * TAU)) * 0.4, 0.5 + Math.abs(Math.cos(late * TAU)) * 0.4];
+      two(p.out, 2.55 + Math.sin(late * TAU * 2) * 0.2, 2.55 + Math.cos(late * TAU * 2) * 0.2);
+      two(p.fwd, 0.5, 0.5);
+      two(p.elbow, 0.5 + Math.abs(Math.sin(late * TAU)) * 0.4, 0.5 + Math.abs(Math.cos(late * TAU)) * 0.4);
       p.twist = Math.sin(late * Math.PI) * 0.35;
       p.sway = Math.sin(late * Math.PI * 0.5) * 0.1;
-      p.knee = [0.55 + pulse(late) * 0.2, 0.55 + pulse(late) * 0.2];
-      p.hip = [0.3, 0.3];
+      two(p.knee, 0.55 + pulse(late) * 0.2, 0.55 + pulse(late) * 0.2);
+      two(p.hip, 0.3, 0.3);
       p.bob = -0.12 - pulse(late) * 0.06;
       p.lean = -0.1;
       break;
@@ -202,59 +223,59 @@ export function poseOf(kind, t, seed = 0) {
       const at = t / 4 + seed;
       const i = Math.floor(at);
       const k = smooth((at - i - 0.75) * 4);
-      Object.assign(p, blend(STATUES[i % STATUES.length], STATUES[(i + 1) % STATUES.length], k));
+      blend(STATUES[i % STATUES.length], STATUES[(i + 1) % STATUES.length], k, p);
       p.bob = 0;
       break;
     }
     case 'slow': {
       // arms round someone, swaying, slowly turning
       const w = t * 0.9 + off;
-      p.fwd = [1.0, 1.0];
-      p.out = [0.35, 0.35];
-      p.elbow = [0.9, 0.9];
+      two(p.fwd, 1.0, 1.0);
+      two(p.out, 0.35, 0.35);
+      two(p.elbow, 0.9, 0.9);
       p.sway = Math.sin(w) * 0.07;
-      p.hip = [Math.max(0, Math.sin(w)) * 0.12, Math.max(0, -Math.sin(w)) * 0.12];
+      two(p.hip, Math.max(0, Math.sin(w)) * 0.12, Math.max(0, -Math.sin(w)) * 0.12);
       p.nod = 0.15;
       break;
     }
     case 'paparazzi': {
       // the camera at the eye, leaning in, crouching now and then for the angle
       const crouch = smooth((Math.sin(t * 0.7 + off * 3) - 0.3) * 2);
-      p.fwd = [1.3, 1.5];
-      p.out = [0.15, -0.15];
-      p.elbow = [1.9, 1.75];
+      two(p.fwd, 1.3, 1.5);
+      two(p.out, 0.15, -0.15);
+      two(p.elbow, 1.9, 1.75);
       p.lean = 0.18 + crouch * 0.15;
-      p.knee = [crouch * 1.1, crouch * 1.1];
-      p.hip = [crouch * 0.9, crouch * 0.9];
+      two(p.knee, crouch * 1.1, crouch * 1.1);
+      two(p.hip, crouch * 0.9, crouch * 0.9);
       p.bob = -crouch * 0.32;
       p.twist = Math.sin(t * 1.3 + off) * 0.3;
       break;
     }
     case 'dj': {
       // a hand on the decks, the other fist pumping, the head nodding on every beat
-      p.fwd = [0.85, 0.2];
-      p.out = [0.2, 2.1 + hit * 0.45];
-      p.elbow = [0.7, 0.5 - hit * 0.3];
+      two(p.fwd, 0.85, 0.2);
+      two(p.out, 0.2, 2.1 + hit * 0.45);
+      two(p.elbow, 0.7, 0.5 - hit * 0.3);
       p.nod = hit * 0.3;
       p.bob = -hit * 0.04;
-      p.knee = [hit * 0.15, hit * 0.15];
+      two(p.knee, hit * 0.15, hit * 0.15);
       break;
     }
     case 'walk':
     case 'dhol': {
       // a walk; the drummer beats as he walks
       const w = t * 4.4 + off;
-      p.hip = [Math.sin(w) * 0.42, -Math.sin(w) * 0.42];
-      p.knee = [Math.max(0, -Math.cos(w)) * 0.7, Math.max(0, Math.cos(w)) * 0.7];
+      two(p.hip, Math.sin(w) * 0.42, -Math.sin(w) * 0.42);
+      two(p.knee, Math.max(0, -Math.cos(w)) * 0.7, Math.max(0, Math.cos(w)) * 0.7);
       p.bob = Math.abs(Math.cos(w)) * 0.035 - 0.035;
       p.sway = Math.sin(w) * 0.03;
       if (kind === 'walk') {
-        p.fwd = [-Math.sin(w) * 0.32, Math.sin(w) * 0.32];
-        p.elbow = [0.25, 0.25];
+        two(p.fwd, -Math.sin(w) * 0.32, Math.sin(w) * 0.32);
+        two(p.elbow, 0.25, 0.25);
       } else {
-        p.fwd = [0.95, 0.95];
-        p.out = [0.25, 0.25];
-        p.elbow = [0.8 + Math.max(0, s2) * 0.7, 0.8 + Math.max(0, -s2) * 0.7];
+        two(p.fwd, 0.95, 0.95);
+        two(p.out, 0.25, 0.25);
+        two(p.elbow, 0.8 + Math.max(0, s2) * 0.7, 0.8 + Math.max(0, -s2) * 0.7);
         p.nod = hit * 0.12;
       }
       break;
@@ -263,25 +284,25 @@ export function poseOf(kind, t, seed = 0) {
       // waiting about: a breath, the weight shifting
       p.sway = Math.sin(t * 0.7 + off) * 0.025;
       p.nod = Math.sin(t * 0.4 + off * 2) * 0.05;
-      p.out = [0.1, 0.1];
-      p.elbow = [0.25, 0.25];
+      two(p.out, 0.1, 0.1);
+      two(p.elbow, 0.25, 0.25);
       break;
     case 'sit':
     case 'eat': {
       // on a chair (the pelvis down to its seat: ./tiffin/staff.js stands the chair under it), forearms on the table
       p.bob = -0.47;
-      p.hip = [1.5, 1.5];
-      p.knee = [1.45, 1.45];
+      two(p.hip, 1.5, 1.5);
+      two(p.knee, 1.45, 1.45);
       p.lean = 0.12;
-      p.fwd = [0.75, 0.75];
-      p.out = [0.12, 0.12];
-      p.elbow = [0.85, 0.85];
+      two(p.fwd, 0.75, 0.75);
+      two(p.out, 0.12, 0.12);
+      two(p.elbow, 0.85, 0.85);
       p.nod = 0.12 + Math.sin(t * 0.5 + off) * 0.05;
       if (kind === 'eat') {
         // the right hand from the plate to the mouth and back, the head down to meet it
         const bite = Math.max(0, Math.sin(t * 1.9 + off * 3));
-        p.fwd = [0.75, 0.6 + bite * 0.45];
-        p.elbow = [0.85, 0.9 + bite * 1.35];
+        two(p.fwd, 0.75, 0.6 + bite * 0.45);
+        two(p.elbow, 0.85, 0.9 + bite * 1.35);
         p.nod = 0.2 + bite * 0.12;
       }
       break;
@@ -289,20 +310,20 @@ export function poseOf(kind, t, seed = 0) {
     case 'carry': {
       // walking with a plate held out in both hands (./tiffin/staff.js puts the plate in them)
       const w = t * 4.4 + off;
-      p.hip = [Math.sin(w) * 0.36, -Math.sin(w) * 0.36];
-      p.knee = [Math.max(0, -Math.cos(w)) * 0.6, Math.max(0, Math.cos(w)) * 0.6];
+      two(p.hip, Math.sin(w) * 0.36, -Math.sin(w) * 0.36);
+      two(p.knee, Math.max(0, -Math.cos(w)) * 0.6, Math.max(0, Math.cos(w)) * 0.6);
       p.bob = Math.abs(Math.cos(w)) * 0.03 - 0.03;
-      p.fwd = [0.85, 0.85];
-      p.out = [0.18, 0.18];
-      p.elbow = [0.75, 0.75];
+      two(p.fwd, 0.85, 0.85);
+      two(p.out, 0.18, 0.18);
+      two(p.elbow, 0.75, 0.75);
       break;
     }
     case 'stir': {
       // a ladle round the pot: the right hand round and round, the left on the pot's handle
       const w = t * 2.6 + off;
-      p.fwd = [0.7, 0.85 + Math.sin(w) * 0.2];
-      p.out = [0.25, 0.15 + Math.cos(w) * 0.2];
-      p.elbow = [1.0, 0.9 + Math.sin(w) * 0.15];
+      two(p.fwd, 0.7, 0.85 + Math.sin(w) * 0.2);
+      two(p.out, 0.25, 0.15 + Math.cos(w) * 0.2);
+      two(p.elbow, 1.0, 0.9 + Math.sin(w) * 0.15);
       p.lean = 0.15;
       p.nod = 0.3;
       break;
@@ -310,9 +331,9 @@ export function poseOf(kind, t, seed = 0) {
     case 'cook': {
       // spreading the batter round the tawa, the other hand steadying the pan
       const w = t * 3 + off;
-      p.fwd = [0.6, 0.95 + Math.cos(w) * 0.15];
-      p.out = [0.2, 0.2 + Math.sin(w) * 0.25];
-      p.elbow = [1.1, 0.65];
+      two(p.fwd, 0.6, 0.95 + Math.cos(w) * 0.15);
+      two(p.out, 0.2, 0.2 + Math.sin(w) * 0.25);
+      two(p.elbow, 1.1, 0.65);
       p.lean = 0.2;
       p.nod = 0.25;
       break;
@@ -321,34 +342,34 @@ export function poseOf(kind, t, seed = 0) {
       // the drop: everyone off the ground between beats, landing on them, both arms up (all at once, whatever the seed)
       const up = Math.max(0, Math.sin((((t * BPM) / 60) % 1) * Math.PI));
       p.bob = up * 0.38;
-      p.out = [2.5 + up * 0.3, 2.5 + up * 0.3];
-      p.fwd = [0.2, 0.2];
-      p.elbow = [0.2, 0.2];
-      p.knee = [0.5 * (1 - up), 0.5 * (1 - up)];
-      p.hip = [0.25 * (1 - up), 0.25 * (1 - up)];
+      two(p.out, 2.5 + up * 0.3, 2.5 + up * 0.3);
+      two(p.fwd, 0.2, 0.2);
+      two(p.elbow, 0.2, 0.2);
+      two(p.knee, 0.5 * (1 - up), 0.5 * (1 - up));
+      two(p.hip, 0.25 * (1 - up), 0.25 * (1 - up));
       p.nod = -up * 0.15;
       break;
     }
     case 'handsup': {
       // the build: hands up and waving side to side, bouncing on the knees
-      p.out = [2.4 + s1 * 0.2, 2.4 - s1 * 0.2];
-      p.fwd = [0.15, 0.15];
-      p.elbow = [0.25, 0.25];
+      two(p.out, 2.4 + s1 * 0.2, 2.4 - s1 * 0.2);
+      two(p.fwd, 0.15, 0.15);
+      two(p.elbow, 0.25, 0.25);
       p.sway = s1 * 0.12;
-      p.knee = [0.12 + hit * 0.2, 0.12 + hit * 0.2];
+      two(p.knee, 0.12 + hit * 0.2, 0.12 + hit * 0.2);
       p.bob = -hit * 0.06;
       break;
     }
     case 'tiger': {
       // puli vesham: the painted tigers, crouched low, claws up at the face,
       // swiping one paw then the other on the beat, prowling side to side, the head snapping round
-      p.knee = [0.8, 0.8];
-      p.hip = [0.6, 0.6];
+      two(p.knee, 0.8, 0.8);
+      two(p.hip, 0.6, 0.6);
       p.bob = -0.22 + hit * 0.04;
       p.lean = 0.35;
-      p.fwd = [1.15 + hit * 0.45, 1.15 + (1 - hit) * 0.45];
-      p.out = [0.45 + s1 * 0.15, 0.45 - s1 * 0.15];
-      p.elbow = [1.7 - hit * 0.6, 1.1 + hit * 0.6];
+      two(p.fwd, 1.15 + hit * 0.45, 1.15 + (1 - hit) * 0.45);
+      two(p.out, 0.45 + s1 * 0.15, 0.45 - s1 * 0.15);
+      two(p.elbow, 1.7 - hit * 0.6, 1.1 + hit * 0.6);
       p.sway = s1 * 0.18;
       p.twist = s1 * 0.35;
       p.nod = -0.2 + hit * 0.25;
@@ -359,11 +380,11 @@ export function poseOf(kind, t, seed = 0) {
       // the other side each beat, the chest out, hopping
       const l = Math.max(0, s2);
       const r = Math.max(0, -s2);
-      p.out = [1.2 + hit * 1.4, 1.2 + (1 - hit) * 1.4];
-      p.fwd = [0.4, 0.4];
-      p.elbow = [0.6, 0.6];
-      p.hip = [l * 0.9, r * 0.9];
-      p.knee = [l * 1.2, r * 1.2];
+      two(p.out, 1.2 + hit * 1.4, 1.2 + (1 - hit) * 1.4);
+      two(p.fwd, 0.4, 0.4);
+      two(p.elbow, 0.6, 0.6);
+      two(p.hip, l * 0.9, r * 0.9);
+      two(p.knee, l * 1.2, r * 1.2);
       p.bob = Math.abs(s2) * 0.08;
       p.lean = -0.12;
       p.twist = s1 * 0.3;
@@ -371,9 +392,9 @@ export function poseOf(kind, t, seed = 0) {
       break;
     }
     case 'wave': {
-      p.out = [0.15, 2.6];
-      p.fwd = [0.05, 0.2];
-      p.elbow = [0.15, 0.3 + (s2 + 1) * 0.35];
+      two(p.out, 0.15, 2.6);
+      two(p.fwd, 0.05, 0.2);
+      two(p.elbow, 0.15, 0.3 + (s2 + 1) * 0.35);
       p.sway = s1 * 0.05;
       break;
     }

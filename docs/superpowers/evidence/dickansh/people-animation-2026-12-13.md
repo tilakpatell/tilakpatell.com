@@ -21,6 +21,7 @@ Counts from `node scripts/dickansh-cost.mjs --tiers low,mid --places party,party
 - `lib/three/crowd.js`: a copy given a new clip mixes its old pose out over 0.35 s (`fadeAt`, smoothstep; both poses skinned in the shader only while it fades); a change of rate keeps its place in the clip; a walk given its pace plays at its pace over its stride’s (`strideRate`, the stride measured from the clip’s own travel), so the feet keep to the ground; layered clips (`<legs>|<arms>`); `boneOf` for a copy’s hand. Proved: `proofs/Proofs/CrowdFade.lean`.
 - `herocrowd.js`: a walking row is paced from how far it went (`paceOf`); the cooks work at a worktop (`counter.idle`), a seated guest eats with hands over the table (`sit.talk`), the server walks carrying (`walk.ual|drive`: the walk’s legs, the hands held before the chest); the towel is draped over the shoulder, down the chest and the back (`drapedTowel`).
 - `tiffin/staff.js`: every clip the house’s people are put in is baked up front (`STAFF_CLIPS`); they turn eased the short way (`tiffin/staffmove.js`, proved in `proofs/Proofs/StaffTurn.lean`); the plate rides on the server’s hands (`boneOf`); a seated guest’s body stands on the seat’s spot, so the hips land on the chair.
+- The manager and the server no longer stand at rest at their posts: the manager leans on his cash counter (`counter.idle`), the server waits at the pass facing the hall, hands together before him (`talk`; `tiffin/staff.js` `restingKind`). The library’s calm idle hangs the arms straight down, which read as a rest pose across the hall.
 - `crew.js`: a crew whose model won’t load is one of the site’s own people in your look; only Artoo is the built stand-in.
 - `heroset.js` (party-look’s file, one number): the party crowd’s `near` from 16 to 10 m.
 
@@ -48,6 +49,19 @@ Draws and triangles a frame, `main` (`e05941a9`) → this branch, 1280 × 800; t
 - On foot, the walker here is one draw of 12,000 triangles (`folk-man`) where the built stand-in was about two dozen draws of a few thousand: 23 draws fewer at the party and 20 to 21 in the Tiffin House, 8k to 20k triangles more. Where the bucket serves the game’s Han, he is the game’s model as before.
 - Bytes: the same files (the walker is `public/models/people/man.glb`, already the crowd’s); 10 to 65 KB more of code at the first place measured. `WORLD_MB` is unchanged.
 - The layered carry adds one clip to the house’s bake (its bones a few hundred kilobytes of half floats at most); the fade adds two attributes a copy and, only while a copy fades, a second skinning.
+
+## Garbage a frame
+
+The smooth lane measured the crowd’s `update` as the party’s biggest maker of garbage (about 54 KB a step). Measured here with Chrome’s sampling heap profiler (`HeapProfiler.startSampling`, every 64 bytes, counting what minor and major collections free), over 300 steps of a page of its own: 60 of the crowd (four bodies, four clips, walkers paced and half switched every two seconds, a dhol or a mic in some hands), and 40 of the hand-made people (`herofolk.js`, dances, statues, flags, cameras, dhols, towels, sarees).
+
+| what | `main` | this branch, first | this branch |
+| --- | --- | --- | --- |
+| the crowd’s `update`, a step | 36.4 KB | 57.8 KB | 9.0 KB |
+| the hand-made people’s `update`, a step | 43.6 KB | 43.6 KB | 11.5 KB |
+
+What made it: fresh arrays for each copy’s clip and clothes each frame, spread into the attributes; a string key built to compare a copy’s clothes; `frameAt`’s triple; `Object.values` and array iterators in the loops; in `herofolk.js`, a string key per prop per person and an array per limb loop; and in `hero.js`, a new pose (and five pairs of arrays) for each person each frame. Each copy now keeps its arrays for its life and writes them in place (`crowd.js`), `frameAt` takes an `out`, `poseOf` writes into a pose its caller keeps (`hero.js`, tested equal to a new one for every dance), and `ik.js`’s `rotateWorld` no longer clones a quaternion a call. What is left (about 150 bytes a copy) is three’s vectors boxing their numbers as they are written.
+
+`herofolk.js` also drew every prop it builds with `tmp.copy(k).multiply(at(…))` (shoes, belts, a camera, a mic, a dhol, a towel, a necklace) at the world’s origin, under the ground: `at` and `rot` wrote into the same `tmp`, so the prop’s matrix became the step squared. They have their own matrix now, and the hand-made figures (the marble dancers, his stand-in while he loads) wear their shoes again.
 
 ## Left
 

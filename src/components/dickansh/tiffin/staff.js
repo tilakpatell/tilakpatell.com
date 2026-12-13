@@ -28,9 +28,19 @@ const LEGS = [0x1c2233, 0x3a2f28, 0x2b3a2e, 0x4a4f5c, 0x101010, 0xf2ede2];
 // every clip anyone here is put into, baked up front: a body bakes only the
 // clips it's given, and a guest who starts stood would otherwise walk, sit
 // and eat in its first (stood, gliding)
-export const KINDS = ['stand', 'walk', 'carry', 'cook', 'stir', 'sit', 'eat'];
+export const KINDS = ['stand', 'counter', 'wait', 'walk', 'carry', 'cook', 'stir', 'sit', 'eat'];
 export const STAFF_CLIPS = [...new Set(KINDS.map((k) => CLIP[k]))];
 const HANDS = ['RightHand', 'LeftHand'];
+// where the manager and the server stand when they've nothing in hand, and
+// how: the manager leans on his cash counter (`counter`), the server waits
+// at the pass facing the hall, hands together (`wait`), rather than either
+// standing at rest; anywhere else, stood is stood
+const POSTS = { manager: [NODES.manager, 'counter'], server: [NODES.pass, 'wait'] };
+const NEAR_POST = 0.35;
+export const restingKind = (id, kind, x, z) => {
+  const [at, rest] = POSTS[id] ?? [];
+  return kind === 'stand' && at && Math.hypot(x - at[0], z - at[1]) < NEAR_POST ? rest : kind;
+};
 const BOTH = 0.45; // (metres between the hands within which a plate is on both)
 const PALM = 0.04; // (a plate's rest over the hand's bone)
 // the walk's yaw (forward −sin, −cos) as the crowd's face (forward sin, cos)
@@ -39,8 +49,8 @@ const faceOf = (yaw) => yaw + Math.PI;
 export function createStaff(scene, { detail = 'high' } = {}) {
   const yawAt = (s) => STATIONS[s].face;
   const rows = [
-    { id: 'manager', x: NODES.manager[0], z: NODES.manager[1], face: faceOf(Math.PI), kind: 'stand', shirt: 0xf2ede2, legs: 0x1c2233, belly: true, seed: 2 },
-    { id: 'server', x: NODES.pass[0], z: NODES.pass[1], face: faceOf(Math.PI / 2), kind: 'stand', shirt: 0xfbf8f2, legs: 0x101010, seed: 5 },
+    { id: 'manager', x: NODES.manager[0], z: NODES.manager[1], face: faceOf(Math.PI), kind: 'counter', shirt: 0xf2ede2, legs: 0x1c2233, belly: true, seed: 2 },
+    { id: 'server', x: NODES.pass[0], z: NODES.pass[1], face: faceOf(Math.PI / 2), kind: 'wait', shirt: 0xfbf8f2, legs: 0x101010, seed: 5 },
     { id: 'cookA', x: STATIONS.tawa.stand[0], z: STATIONS.tawa.stand[1], face: faceOf(yawAt('tawa')), kind: 'cook', shirt: 0xf6f1e6, legs: 0x3a2f28, towel: true, seed: 7 },
     { id: 'cookB', x: STATIONS.stove.stand[0], z: STATIONS.stove.stand[1], face: faceOf(yawAt('stove')), kind: 'stir', shirt: 0xf6f1e6, legs: 0x2b3a2e, towel: true, seed: 9 },
     ...Array.from({ length: GUESTS }, (_, i) => ({ id: `guest${i}`, x: 0, z: 0, y: AWAY, face: 0, kind: 'stand', shirt: SHIRTS[i % SHIRTS.length], legs: LEGS[(i * 5) % LEGS.length], seed: 11 + i * 1.7, belly: i % 5 === 3 })),
@@ -92,7 +102,7 @@ export function createStaff(scene, { detail = 'high' } = {}) {
         goals.set(id, faceOf(sit.face));
         return;
       }
-      put(id, { x, z, y: FLOOR, ...(face != null && { face: faceOf(face) }), kind, walkT: undefined });
+      put(id, { x, z, y: FLOOR, ...(face != null && { face: faceOf(face) }), kind: restingKind(id, kind, x, z), walkT: undefined });
       if (face != null) goals.set(id, faceOf(face));
     },
     hide(id) {
@@ -137,7 +147,7 @@ export function createStaff(scene, { detail = 'high' } = {}) {
         put(id, { walkT: (p.walkT ?? 0) + dt });
         if (m.i >= m.way.length) {
           moving.delete(id);
-          put(id, { kind: m.then, walkT: undefined });
+          put(id, { kind: restingKind(id, m.then, p.x, p.z), walkT: undefined });
           if (m.face != null) goals.set(id, faceOf(m.face));
           m.resolve(true);
         }
