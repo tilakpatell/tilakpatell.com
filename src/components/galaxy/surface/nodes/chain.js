@@ -23,7 +23,11 @@
 //     the scene is drawn plain); `ready` settles when it is built
 //   chainPasses(tier, entry, backend, refs, { bloom, grade }) → the passes (pure but for the node maker)
 //   stepOf(sharpness) → the pace's step for a sharpness (pure)
+//   warmedIn(next, { replacing, warm, stale }) → whether `next` is the chain
+//     to draw through now: drawn aside first when it takes another's place
+//     (pure but for what it is handed)
 
+import { RenderTarget } from 'three';
 import { finalGrade, finalUniforms, finite } from './final';
 import { HOUSE_BLOOM, UNREAL } from './post';
 import { STEPS } from '../../../../lib/three/pace';
@@ -46,6 +50,33 @@ export const stepOf = (k) => {
   for (let i = 1; i < STEPS.length; i++) if (Math.abs(STEPS[i] - k) < Math.abs(STEPS[best] - k)) best = i;
   return best;
 };
+
+// A chain built for a pace's step takes the place of the one on screen: its
+// passes' shaders are made the first time it is drawn, and swapped in as it
+// was built that was inside the next frame, one the pace had just called
+// late. So it is drawn once aside first (`warm`), the old chain still the
+// one on screen, and only then taken. The first chain has nothing to wait
+// behind: it is drawn under the veil (../looks/nodes.js's prepareGpu). One
+// overtaken (`stale`: a newer step, the post turned off or let go) is let go
+// here, undrawn if it can be; one that cannot be drawn aside is taken as
+// before. True: the caller lets the old one go and draws through `next`.
+export async function warmedIn(next, { replacing = false, warm = null, stale = () => false } = {}) {
+  if (stale()) {
+    next.dispose();
+    return false;
+  }
+  if (!replacing || !warm) return true;
+  try {
+    await warm(next);
+  } catch {
+    /* taken cold, as it always was */
+  }
+  if (stale()) {
+    next.dispose();
+    return false;
+  }
+  return true;
+}
 
 // The tier's chain with the surface's bloom and its FINAL as the grade
 export function chainPasses(tier, entry, backend, refs, { bloom = HOUSE_BLOOM, grade = null, softwareRaster = false } = {}) {
@@ -91,6 +122,21 @@ export function createChainPost(renderer, scene, camera, { small = false, tier =
     b.radius.value = bloomNow.radius;
   };
 
+  // a chain drawn once out of sight, whole: into 64 × 64 (its own passes
+  // are the drawing buffer's size, as they will be on screen), between two
+  // frames, the renderer's target as it was after
+  let aside = null;
+  const drawAside = async (next) => {
+    aside ??= new RenderTarget(64, 64, { depthBuffer: false });
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(aside);
+    try {
+      next.pipeline.render();
+    } finally {
+      renderer.setRenderTarget(was);
+    }
+  };
+
   // the chain for the pace's step: built again only when what it draws changes
   const build = () => {
     if (!refs || disposed || !on) return building;
@@ -105,10 +151,7 @@ export function createChainPost(renderer, scene, camera, { small = false, tier =
       await was?.catch(() => {});
       const { buildChain } = await import('../../../../lib/three/light/passes.js');
       const next = await buildChain(renderer, passes);
-      if (disposed || builtFor !== key) {
-        next.dispose();
-        return;
-      }
+      if (!(await warmedIn(next, { replacing: Boolean(chain), warm: drawAside, stale: () => disposed || !on || builtFor !== key }))) return;
       chain?.dispose();
       chain = next;
       setBloom();
@@ -263,6 +306,8 @@ export function createChainPost(renderer, scene, camera, { small = false, tier =
       disposed = true;
       chain?.dispose();
       chain = null;
+      aside?.dispose();
+      aside = null;
       tNoise.dispose();
       resolveReady();
     },
