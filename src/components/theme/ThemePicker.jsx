@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDialog } from '../../lib/useDialog';
 import { useTheme } from '../../theme/ThemeProvider';
 import { THEMES } from '../../theme/themes';
 import ThemeOptions from './ThemeOptions';
@@ -9,16 +10,17 @@ export default function ThemePicker({ nameless = false }) {
   const { active, pinned } = useTheme();
   const [open, setOpen] = useState(false);
   const wrap = useRef(null);
+  const panel = useRef(null);
+  const shut = useCallback(() => setOpen(false), []);
+  // a popover, not modal: focus goes into it, Escape or a Tab out of it
+  // closes it, and focus comes back to the dot (the shell's one dialog
+  // behaviour); a press anywhere else closes it too
+  useDialog({ open, onClose: shut, modal: false, ref: wrap, focus: panel });
   useEffect(() => {
     if (!open) return undefined;
     const down = (e) => !wrap.current?.contains(e.target) && setOpen(false);
-    const key = (e) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('pointerdown', down);
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('pointerdown', down);
-      document.removeEventListener('keydown', key);
-    };
+    return () => document.removeEventListener('pointerdown', down);
   }, [open]);
   const t = THEMES[active];
   return (
@@ -38,8 +40,17 @@ export default function ThemePicker({ nameless = false }) {
         </span>
       </button>
       {open && (
-        <div id="theme-panel" className="card dialog absolute right-0 top-[calc(100%+10px)] z-50 max-h-[calc(100dvh-110px)] w-[19rem] overflow-y-auto p-2" style={{ background: 'var(--surface)' }}>
-          <p className="px-2.5 pb-2 pt-1.5 text-xs leading-relaxed text-muted">
+        <div
+          ref={panel}
+          id="theme-panel"
+          role="dialog"
+          aria-label="Site colours"
+          className="card dialog absolute right-0 top-[calc(100%+10px)] z-[var(--z-float)] max-h-[calc(100dvh-110px)] w-[19rem] overflow-y-auto p-2"
+          // (a panel over the page wears the dialog's shadow, which the dark keeps,
+          // through the card's own token, so a colour's dressing of it stays)
+          style={{ background: 'var(--surface)', '--shadow-card': 'var(--shadow-dialog)' }}
+        >
+          <p className="px-2.5 pb-2 pt-1.5 text-[length:var(--fs-xs)] leading-relaxed text-muted">
             The companies I’ve worked at, your own colour and the ones you find along the way. <span className="font-semibold text-ink">Auto</span> follows the page you’re on.
           </p>
           <ThemeOptions onPick={() => setOpen(false)} />

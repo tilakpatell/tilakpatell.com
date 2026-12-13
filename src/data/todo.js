@@ -27,7 +27,7 @@ export const THINGS_TO_DO = [
     audience: 'both',
     seconds: 5,
     phone: true,
-    blurb: 'The same site twice, from one set of data: a universe to fly, or plain pages. The switch at the top lands on the same place.',
+    blurb: 'The same site twice, from one set of data: a universe to fly, or the classic site. The switch at the top lands on the same place.',
     done: { visited: ['/home', '/universe'] },
   },
   {
