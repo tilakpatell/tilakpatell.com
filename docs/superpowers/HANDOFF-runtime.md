@@ -20,7 +20,7 @@ What has landed here is recorded in [`landed/runtime.md`](landed/runtime.md), an
 
 ## Left
 
-**The classic stage’s depth and ladder** (`src/lib/stage3d.js`, landed 2026-12-13): owed, frame times on a real chip (`scripts/perf-probe.mjs`) for the ladder’s windows (24 ms down, 18 ms clean) and for the occlusion’s cost at half size on High and Ultra; then `occlusion: true` world by world (C-137’s three stages, the Caribbean’s tide, Roll out), each photographed before and after, its radius set to its scale.
+**The classic stage’s depth and ladder** (`src/lib/stage3d.js`, landed 2026-12-13): owed, frame times on a real chip (`scripts/perf-probe.mjs`) for the ladder’s windows (24 ms down, 18 ms clean) and for the occlusion’s cost at half size on High and Ultra; then `occlusion: true` world by world (C-137’s three stages, the Caribbean’s tide, Roll out), each photographed before and after, its radius set to its scale. The music room was tried and left off (its opening view under the evening light barely changes); try it on a brighter hour of its sky, or from nearer the chhatri.
 
 **A world with others online, on the node renderer:** its ghosts come from `middleearth/shared/ghostsOf.js` with `ghostNodes.js`’s `ghostNodeMaterial` as `paint`, never `ghosts.js`, whose GLSL rim the node renderer passes over (and `shading.test.js` fails the closure that reaches it). The twin is the same ghost, from the same numbers (`towns/ghostLook.js`, `ghostLook.test.js`): Minecraft and Earth wear it; the Mario 64 tribute, the Death Star’s inside and Middle-earth’s towns switch to it in their ports.
 
