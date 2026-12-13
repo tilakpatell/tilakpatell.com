@@ -31,11 +31,16 @@
 //     panels: [{ id, style, room, x, y, z, yaw, w, h, slot }]  what’s drawn on a wall or over a prop
 //             (homeDress.js), its words homeWords.js’s homeCards(id)[slot].panel; style: 'plaque',
 //             'portrait', 'sign', 'way', 'paper', 'crt', 'holo', 'badge', 'screen', 'floor'
-//     spots:  [{ id, kind: 'read' | 'page', room, x, z, px, pz, reach, slot, sign }]  where E opens a
-//             card (read) or the page (page); x, z where you stand, px, pz what you face
+//     spots:  [{ id, kind: 'read' | 'page' | 'use', room, x, z, px, pz, reach, slot, sign }]  where E opens a
+//             card (read) or the page (page), or is the station’s own to answer (use: homeDo.js; its
+//             `use` id, the prompt’s `verb` and `sign`, a `sheet` it opens); x, z where you stand, px, pz
+//             what you face
+//     todo:   the station’s things to do, its rows (homeDo.js says their shape and counts them)
+//     board:  { room, x, y, z, yaw, w, h } | null  the board of them in the bay (homeBoard.js draws it)
 //     solids: the walker’s (src/lib/rooms/walker.js: { room, box }) for the props
 //     guide:  [{ x0, z0, x1, z1 }] the light along the floor from the pad to the lobby’s door
-//   homeSpotNear(spots, { x, z, yaw }) → the spot you’re at and facing, or null
+//   homeSpotNear(spots, { x, z, yaw }) → the spot you’re at and facing, or null (a thing to use before
+//     a thing to read, where both are at hand)
 
 import { GRID } from './interior';
 import { WALL } from './insideBuild';
@@ -55,6 +60,9 @@ const RIB_OUT = WALL + PILLAR.d + 0.06;
 const outOf = (b) => (b.h > TALL ? RIB_OUT : OUT);
 const propOutOf = (b) => (b.h > TALL ? RIB_OUT + 0.08 : PROP_OUT);
 const STAND = 2.3; // metres out from a panel where you stand to read it
+// the board of things to do, standing free in the bay beside the way to the lobby: its middle, metres
+// (z out from the bay’s north wall), and its size
+const BOARD = Object.freeze({ x: 5.2, y: 1.75, z: 3.4, w: 2.6, h: 1.9 });
 const READ = 1.9; // how far from there it opens
 
 const BAY = Object.freeze({ w: 40, d: 28, h: 14 });
@@ -135,7 +143,7 @@ function onWall(b, side, t, out) {
 const facing = (yaw) => [Math.sin(yaw), Math.cos(yaw)];
 
 export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(id)) {
-  if (!station || !plan) return { props: [], panels: [], spots: [], solids: [], guide: [] };
+  if (!station || !plan) return { props: [], panels: [], spots: [], solids: [], guide: [], todo: [], board: null };
   const props = [];
   const panels = [];
   const spots = [];
@@ -183,7 +191,21 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
   guide.push({ x0: -0.25, z0: B.lobby.z0 + 0.6, x1: 0.25, z1: B.lobby.z1 - 0.6 });
 
   // ── the hall, the station’s own ──
-  station.things({ H, B, panel, prop, panels, props, solids, spots, onWall, YAW, propOut: propOutOf, wallOut: outOf });
+  // (a thing to use, homeDo.js: where you stand, what you face, what the prompt says E does there)
+  const use = (uid, rid, [x, z], [px, pz], { verb = 'Use', sign = uid, sheet = null, reach = READ } = {}) => {
+    const spot = { id: `${rid}-use-${uid}`, kind: 'use', room: rid, x, z, px, pz, reach, slot: null, use: uid, verb, sign, sheet };
+    spots.push(spot);
+    return spot;
+  };
+  const tools = { H, B, panel, prop, use, panels, props, solids, spots, onWall, YAW, propOut: propOutOf, wallOut: outOf };
+  station.things(tools);
+  // ── its things to do (homeDo.js), and their board in the bay, by the lobby’s door ──
+  const todo = station.todo?.(tools) ?? [];
+  const board = todo.length ? { room: 'bay', x: BOARD.x, y: BOARD.y, z: B.bay.z0 + BOARD.z, yaw: 0, w: BOARD.w, h: BOARD.h } : null;
+  if (board) {
+    solids.push({ room: 'bay', box: { x0: board.x - board.w / 2, x1: board.x + board.w / 2, z0: board.z - 0.2, z1: board.z + 0.2, y0: 0, y1: board.y + board.h / 2 } });
+    use('board', 'bay', [board.x, board.z + STAND], [board.x, board.z], { verb: 'Read', sign: 'Things to do' });
+  }
 
   // ── the screen room: the page on its north wall, two seats before it ──
   const S = B.screen;
@@ -192,7 +214,7 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
   panels.push({ id: 'screen-floor', style: 'floor', room: 'screen', x: 0, y: 0.02, z: sz + SCREEN.stand, yaw: 0, w: 2.6, h: 2.6, slot: 'screen' });
   spots.push({ id: 'screen', kind: 'page', room: 'screen', x: 0, z: sz + SCREEN.stand, px: 0, pz: sz, reach: SCREEN.reach, slot: 'screen' });
   for (const side of [-1, 1]) prop('sofa', 'screen', [side * 4.6, S.z1 - 2.6], Math.PI, 3.2, [3.2, 1.6], { free: true, h: 1 });
-  return { props, panels, spots, solids, guide };
+  return { props, panels, spots, solids, guide, todo, board };
 }
 
 export function homeSpotNear(spots, { x, z, yaw }) {
@@ -202,7 +224,11 @@ export function homeSpotNear(spots, { x, z, yaw }) {
   let bestD = Infinity;
   for (const s of spots ?? []) {
     const d = Math.hypot(s.x - x, s.z - z);
-    if (d > s.reach || d >= bestD) continue;
+    if (d > s.reach) continue;
+    // (a thing to use is taken before a thing to read: a console with a card and a shell opens its shell)
+    const rank = s.kind === 'use' ? 0 : 1;
+    const had = best ? (best.kind === 'use' ? 0 : 1) : 2;
+    if (rank > had || (rank === had && d >= bestD)) continue;
     const px = s.px - x;
     const pz = s.pz - z;
     const l = Math.hypot(px, pz) || 1;

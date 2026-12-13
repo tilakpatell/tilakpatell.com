@@ -17,9 +17,11 @@
 //           it otherwise: home/index.test.js)
 //   things(tools)               what stands in its rooms: homePlan.js’s tools ({ H, B, panel, prop, panels,
 //           props, solids, spots, onWall, YAW, propOut, wallOut })
-//   cast?, todo?, lights?, grade?   who is in it, what there is to do and how it is lit: each the shape its
-//           own system gives it, said at the head of that system’s pure half once it has landed
-//           (places/homeCast.js, places/homeDo.js, places/homeLights.js), not here
+//   todo?(tools) → [row]        its things to do, the last property: the same tools, with `use` to stand a
+//           spot where E is the station’s own to answer; the rows’ shape is places/homeDo.js’s, at its head
+//   cast?, lights?, grade?      who is in it and how it is lit: each the shape its own system gives it, said
+//           at the head of that system’s pure half once it has landed (places/homeCast.js,
+//           places/homeLights.js), not here
 // What is drawn of a station’s own beyond its models and panels (a set piece that moves, a light, a
 // figure) is its scene’s, home/<id>Scene.js, which homeDress.js finds by its name.
 
