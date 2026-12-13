@@ -1,0 +1,114 @@
+// A ship you flew in on, landed into a world live (./landing.js, which draws it), on the classic
+// renderer: its puffs and its furrow in three’s own GLSL (Dot Matrix). The same smoke, earth and cloud,
+// the same furrow, as ./landingNodes.js’s TSL for a world on the node renderer (Hogwarts, the Shire),
+// kept apart from it so a node world reaches no ShaderMaterial (runtime/shading.test.js).
+//
+//   drawLanding({ scene, renderer, landing, outcome, ground, url, tier }) → ./landing.js’s drawLandingWith in CLASSIC
+//   CLASSIC: { puffs(tile), furrow(tile) }, the look; its puffs’ `edge` uniform (0, over 0 solid where
+//     thicker than that) is the world’s to set
+//   FALCON_URL: the ship’s model
+
+import * as THREE from 'three';
+import { drawLandingWith } from './landing';
+
+export { FALCON_URL } from './landing';
+
+const PUFF_VERT = /* glsl */ `
+attribute vec4 aAt;
+attribute vec4 aLook;
+varying vec2 vUv;
+varying vec4 vLook;
+#include <fog_pars_vertex>
+void main() {
+  vUv = uv;
+  vLook = aLook;
+  float c = cos(aLook.y);
+  float s = sin(aLook.y);
+  vec2 turned = vec2(position.x * c - position.y * s, position.x * s + position.y * c);
+  vec4 mvPosition = modelViewMatrix * vec4(aAt.xyz, 1.0);
+  mvPosition.xy += turned * aAt.w;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+
+const PUFF_FRAG = /* glsl */ `
+uniform sampler2D tile;
+uniform float edge;
+varying vec2 vUv;
+varying vec4 vLook;
+#include <fog_pars_fragment>
+void main() {
+  vec2 q = (vUv - 0.5) * 2.0;
+  float cloud = texture2D(tile, q * 0.4 + vec2(vLook.w * 7.31, vLook.w * 3.17)).r;
+  float body = 1.0 - smoothstep(0.2, 1.0, length(q) + cloud * 0.5);
+  float top = q.y * 0.5 + 0.5;
+  vec3 smoke = mix(vec3(0.08, 0.08, 0.085), vec3(0.34, 0.34, 0.36), top);
+  vec3 dust = mix(vec3(0.3, 0.24, 0.17), vec3(0.62, 0.53, 0.4), top);
+  vec3 white = mix(vec3(0.7, 0.73, 0.78), vec3(1.0), top);
+  vec3 colour = mix(mix(smoke, dust, min(vLook.z, 1.0)), white, max(vLook.z - 1.0, 0.0)) * (cloud * 0.4 + 0.8);
+  float a = body * vLook.x;
+  if (edge > 0.0) {
+    if (a < edge) discard;
+    a = 1.0;
+  }
+  gl_FragColor = vec4(colour, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+// the noise tile read where a shader would read it (repeating, between its texels)
+function noiseAt(data, n, u, v) {
+  const x = (((u % 1) + 1) % 1) * n - 0.5;
+  const y = (((v % 1) + 1) % 1) * n - 0.5;
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const fx = x - x0;
+  const fy = y - y0;
+  const at = (i, j) => data[(((j % n) + n) % n) * n + (((i % n) + n) % n)] / 255;
+  return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+}
+
+const smoothstep = (a, b, x) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+
+export const CLASSIC = {
+  // (`edge` over 0: a puff solid where it’s thicker than that and gone where it isn’t, a sprite that
+  // thins by shrinking, for a world that draws in flat shades; the world’s to set)
+  puffs(tile) {
+    const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { edge: { value: 0 } }]);
+    uniforms.tile = { value: tile }; // (after the merge, which would copy the texture)
+    return new THREE.ShaderMaterial({ uniforms, vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG, transparent: true, depthWrite: false, fog: true });
+  },
+  // the furrow’s earth baked once into a map, seven of its scales long and across it (the same two
+  // reads of the noise as the node look’s, the finer one four times along the coarse one), lit as the
+  // world’s ground is
+  furrow(tile) {
+    const { data, width: n } = tile.image;
+    const LONG = 128;
+    const ACROSS = 32;
+    const px = new Uint8Array(LONG * ACROSS * 4);
+    for (let j = 0; j < ACROSS; j++) {
+      const v = (j + 0.5) / ACROSS;
+      for (let i = 0; i < LONG; i++) {
+        const u = (i + 0.5) / LONG;
+        const grain = noiseAt(data, n, u, v * 0.9);
+        const fine = noiseAt(data, n, u * 4 + 0.37, v * 2.3 + 0.61);
+        const k = grain * 0.6 + fine * 0.4;
+        const edge = 1 - smoothstep(0.5, 1, Math.abs(v * 2 - 1) + (grain - 0.5) * 0.6 + (fine - 0.5) * 0.3);
+        px.set([0.07 + 0.13 * k, 0.045 + 0.095 * k, 0.028 + 0.057 * k, edge].map((c) => Math.round(c * 255)), (j * LONG + i) * 4);
+      }
+    }
+    const map = new THREE.DataTexture(px, LONG, ACROSS, THREE.RGBAFormat, THREE.UnsignedByteType);
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.ClampToEdgeWrapping;
+    map.magFilter = map.minFilter = THREE.LinearFilter;
+    map.repeat.set(1 / 7, 1);
+    map.needsUpdate = true;
+    return new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  },
+};
+
+export const drawLanding = (o) => drawLandingWith(CLASSIC, o);

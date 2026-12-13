@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import script from './worlds/hogwarts/script';
 import { cutsceneWay, landsLive, readyWays, wayReady } from './wayIn';
 import { cutscene, endCutscene } from './store';
+import { LIVE_CRASH } from '../universe/entry';
+import { UNIVERSES } from '../universe/universes';
 
 const ok = { reduced: false, ask: false, can: true, script, dress: { kind: 'xwing' } };
 
@@ -53,6 +55,12 @@ describe('a world that brings the ship down itself', () => {
     expect(landsLive('/hogwarts', null)).toBe(false);
     expect(landsLive('/middle-earth', falcon)).toBe(false);
     expect(landsLive('/middle-earth/shire', falcon)).toBe(true); // (Middle-earth's own way down: Hobbiton)
+    expect(landsLive('/dot-matrix', falcon)).toBe(true); // (onto the island's beach)
+    expect(landsLive('/dot-matrix', { kind: 'xwing' })).toBe(false);
+  });
+
+  it('takes a ship flown in too fast on into every world that brings it down, to crash there (universe/entry.js’s LIVE_CRASH)', () => {
+    for (const u of UNIVERSES) expect([u.id, LIVE_CRASH.has(u.id)]).toEqual([u.id, landsLive(u.lands ?? u.to, { kind: 'falcon' })]);
   });
 
   it('holds the cloud over the page with the landing to bring down, a crash or a set-down', () => {

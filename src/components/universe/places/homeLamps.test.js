@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { createHomeLamps } from './homeLamps';
+import { GRADE, POOL, gradeOf, lampsOf } from './homeLights';
+import { homeInteriorOf } from './homePlan';
+
+const plan = homeInteriorOf('experience');
+const hall = plan.rooms.find((r) => r.id === 'hall');
+const lightsIn = (o) => {
+  const out = [];
+  o.traverse((x) => x.isLight && out.push(x));
+  return out;
+};
+const scene3 = () => ({ key: new THREE.DirectionalLight('#ffffff', 1), fill: new THREE.DirectionalLight('#ffffff', 1), ambient: new THREE.AmbientLight('#ffffff', 1) });
+
+describe('a home station’s lamps, drawn', () => {
+  for (const tier of ['low', 'mid', 'high', 'ultra'])
+    it(`${tier}: the pool is its level’s row at most, every light dark till it is handed out`, () => {
+      const lamps = createHomeLamps('experience', { tier });
+      const lights = lightsIn(lamps.pool);
+      // (Experience has six spots and two strips: no more lights than its rows can use)
+      expect(lights.filter((l) => l.isSpotLight)).toHaveLength(Math.min(6, POOL[tier].spots));
+      expect(lights.filter((l) => l.isPointLight)).toHaveLength(Math.min(2, POOL[tier].points));
+      for (const l of lights) expect(l.intensity).toBe(0);
+      expect(lights.filter((l) => l.castShadow)).toHaveLength(POOL[tier].shadow ? 1 : 0);
+      expect(lamps.pool.visible).toBe(false);
+      expect(lightsIn(lamps.root)).toHaveLength(0); // (what stands under the rooms lights nothing)
+      lamps.dispose();
+    });
+
+  it('never adds or takes a light as you walk, and whether one casts never changes', () => {
+    const lamps = createHomeLamps('experience', { tier: 'high' });
+    const sig = () => lightsIn(lamps.pool).map((l) => `${l.id}:${l.castShadow}`).join();
+    const was = sig();
+    for (let z = hall.z - 15; z <= hall.z + 15; z += 1.5) {
+      lamps.update(0.016, { x: 2, z, room: 'hall' });
+      expect(sig()).toBe(was);
+    }
+    lamps.update(0.016, null);
+    expect(sig()).toBe(was);
+    for (const l of lightsIn(lamps.pool)) expect(l.intensity).toBe(0);
+    lamps.dispose();
+  });
+
+  it('hands the pool to the lamps nearest you', () => {
+    const lamps = createHomeLamps('experience', { tier: 'mid' });
+    const spot = lampsOf('experience').find((l) => l.kind === 'spot');
+    lamps.update(0.016, { x: spot.to[0] * 0.7, z: spot.to[2], room: 'hall' });
+    const lit = lightsIn(lamps.pool).filter((l) => l.isSpotLight && l.intensity > 0);
+    expect(lit.length).toBeGreaterThan(0);
+    expect(lit.some((l) => l.position.z === spot.at[2] && l.intensity === spot.strength)).toBe(true);
+    // (the timeline’s strips: a point where the strip is beside you)
+    const point = lightsIn(lamps.pool).find((l) => l.isPointLight && l.intensity > 0);
+    expect(point.position.z).toBeCloseTo(spot.to[2]);
+    lamps.dispose();
+  });
+
+  it('draws a lit room’s lamps in four meshes, and none of a room out of sight', () => {
+    const lamps = createHomeLamps('experience', { tier: 'high' });
+    expect(lamps.root.children.map((m) => m.name).sort()).toEqual(['home-lamp-cones-hall', 'home-lamp-fittings-hall', 'home-lamp-glows-hall', 'home-lamp-pools-hall']);
+    lamps.update(0, { x: 0, z: 5, room: 'bay' }, (room) => room === 'bay');
+    for (const m of lamps.root.children) expect(m.visible).toBe(false);
+    lamps.update(0, { x: 0, z: hall.z, room: 'hall' }, () => true);
+    for (const m of lamps.root.children) expect(m.visible).toBe(true);
+    lamps.dispose();
+  });
+
+  it('sets the three lights to the room’s grade, and gives the exposure', () => {
+    const lamps = createHomeLamps('experience', { tier: 'mid' });
+    const { key, fill, ambient } = scene3();
+    lamps.grade(key, fill, ambient, { x: 0, z: hall.z, room: 'hall' });
+    const g = gradeOf('experience', 'hall');
+    expect(key.intensity).toBe(g.key);
+    expect(fill.intensity).toBe(g.fill);
+    expect(ambient.intensity).toBe(g.ambient);
+    expect(lamps.exposure()).toBe(g.exposure);
+    lamps.grade(key, fill, ambient, { x: 0, z: 14, room: 'bay' });
+    expect(key.intensity).toBe(GRADE.key);
+    lamps.dispose();
+  });
+
+  it('turns the reflections and the walls’ strips down to the room’s, and gives both back', () => {
+    const lamps = createHomeLamps('experience', { tier: 'mid' });
+    const { key, fill, ambient } = scene3();
+    const metal = new THREE.MeshStandardMaterial({ envMapIntensity: 0.8 });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) }));
+    strip.name = 'inside-lamps';
+    const rooms = new THREE.Group();
+    rooms.add(strip);
+    lamps.adopt([rooms]);
+    lamps.show(true);
+    expect(lamps.pool.visible).toBe(true);
+    lamps.grade(key, fill, ambient, { x: 0, z: hall.z, room: 'hall' }, new Map([[metal, null]]));
+    const g = gradeOf('experience', 'hall');
+    expect(metal.envMapIntensity).toBeCloseTo(0.8 * g.reflections);
+    expect(strip.material.color.r).toBeCloseTo(g.strips);
+    lamps.grade(key, fill, ambient, { x: 0, z: hall.z, room: 'hall' }, new Map([[metal, null]]));
+    expect(metal.envMapIntensity).toBeCloseTo(0.8 * g.reflections); // (not turned down twice)
+    lamps.show(false);
+    expect(metal.envMapIntensity).toBe(0.8);
+    lamps.dispose();
+    expect(strip.material.color.r).toBe(1);
+  });
+
+  it('on high your lead casts and the rooms take shadows; on mid neither', () => {
+    const make = () => {
+      const rooms = new THREE.Group();
+      rooms.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+      const lead = new THREE.Group();
+      lead.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+      return { rooms, lead };
+    };
+    for (const [tier, on] of [['mid', false], ['high', true]]) {
+      const lamps = createHomeLamps('experience', { tier });
+      const { rooms, lead } = make();
+      lamps.adopt([rooms], lead);
+      expect(rooms.children[0].receiveShadow).toBe(on);
+      expect(lead.children[0].castShadow).toBe(on);
+      lamps.dispose();
+    }
+  });
+
+  it('a station with no rows has no pool to pay for and nothing to draw, its grade and shadow still its own', () => {
+    const lamps = createHomeLamps('unlit', { tier: 'high', plan });
+    expect(lightsIn(lamps.pool)).toHaveLength(0);
+    expect(lamps.root.children).toHaveLength(0);
+    expect(lamps.count.shadow).toBe(true);
+    const { key, fill, ambient } = scene3();
+    lamps.grade(key, fill, ambient, { x: 0, z: 5, room: 'bay' });
+    expect(key.intensity).toBe(GRADE.key);
+    lamps.update(0.016, { x: 0, z: 5, room: 'bay' });
+    lamps.dispose();
+  });
+});

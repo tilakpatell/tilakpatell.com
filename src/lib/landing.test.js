@@ -5,8 +5,9 @@ import { FALCON, headingOf, makeLanding } from './landing';
 const flat = () => 2;
 const stand = (rest) => ({ walker: { at: [rest[0] - 30, rest[2]], yaw: 0 }, end: { at: [rest[0] - 30, 4, rest[2] + 8], look: [rest[0] - 30, 3, rest[2]], fov: 40 } });
 const camera = ({ impact, rest }) => ({ back: () => 20, up: () => 8, side: () => 0, w: () => 4, watch: { at: impact, spot: [rest[0] - 40, 12, rest[2] + 40], w: 0.8 }, fov: 50 });
-const worldAt = (scale) =>
+const worldAt = (scale, more = {}) =>
   makeLanding({
+    ...more,
     ground: flat,
     scale,
     stand,
@@ -77,6 +78,16 @@ describe('the landing engine', () => {
     const p2 = half.landingPlan('crash');
     const size = (L, p) => Math.max(...L.smokeAt(p, p.still + 2).map((q) => q.size));
     expect(size(half, p2)).toBeLessThan(size(one, p1) * 0.7);
+  });
+
+  it('keeps a small ship’s smoke as big as the world asks', () => {
+    const smoky = worldAt(0.5, { smoke: 1 });
+    const size = (L) => {
+      const p = L.landingPlan('crash');
+      return Math.max(...L.smokeAt(p, p.still + 2).map((q) => q.size));
+    };
+    expect(size(smoky)).toBeCloseTo(size(one), 6);
+    expect(smoky.solidsOf(smoky.landingPlan('crash'))[0].r).toBeCloseTo(half.solidsOf(half.landingPlan('crash'))[0].r, 6);
   });
 
   it('answers no plan for a way down the world has none of', () => {
