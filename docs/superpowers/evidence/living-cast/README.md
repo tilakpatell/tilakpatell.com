@@ -168,7 +168,7 @@ The assist on foot keeps to the rule (it helps a hand that is aiming and does no
 
 ## Lane C: one that got away comes back
 
-`node scripts/universe-cast-check.mjs` (software WebGL, 1280 × 800, an X-wing): a TIE interceptor met, hit from behind and let fly home; a reload; the next Imperial pack. 21 checks of 21 on 2026-12-13, at home and in the pocket `bright sea`, each its own person in its own ledger.
+`node scripts/universe-cast-check.mjs` (software WebGL, 1280 × 800, an X-wing): a TIE interceptor met, hit from behind and let fly home; a reload; the next Imperial pack. 20 checks of 20 on 2026-12-13, at home and in the pocket `bright sea`, each its own person in its own ledger.
 
 - `lane-c-back-home.jpg`: “Cinder 10 the Patched is back”, and its line, “You sat on my tail and cut me up. I keep my distance now.”
 - `lane-c-back-pocket.jpg`: the same steps in the pocket universe, someone else (“Cinder 6”).
