@@ -1,4 +1,4 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -461,7 +461,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     const held = (name) => k.has(name);
     const rawPad = live ? readPad() : null;
     const social = conversation.sample(rawPad, s.talk, s.mode === 'walk');
-    const pad = social.pad;
+    const pad = list || s.talk ? null : social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
     s.padBefore = rawPad ?? {};

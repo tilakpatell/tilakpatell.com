@@ -71,6 +71,8 @@
 
 /* the one Menu */
 :where(.hud-menu):not(hud-none):not(hud-nil) { position: relative; }
+/* (Menu is the last of a world's chips, whatever order the world lists them in) */
+:where(.hud-tools > .hud-menu):not(hud-none):not(hud-nil) { order: 1; }
 :where(.hud-menu-list):not(hud-none):not(hud-nil) { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 6; display: grid; min-width: 13rem; padding: 0.3rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-edge-lift), var(--hud-shadow); }
 :where(.hud-menu-list > *):not(hud-none):not(hud-nil) { display: block; padding: 0.55rem 0.7rem; border: 0; border-radius: calc(var(--hud-radius) * 2 / 3); background: none; color: var(--hud-ink); font: 500 var(--hud-fs-value)/1.2 var(--hud-face); text-align: left; text-decoration: none; cursor: pointer; }
 :where(.hud-menu-list > :is(button, a):hover, .hud-menu-list > :is(button, a):focus-visible):not(hud-none):not(hud-nil) { background: color-mix(in srgb, var(--hud-accent) 18%, transparent); outline: none; }

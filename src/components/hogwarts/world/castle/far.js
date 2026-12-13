@@ -12,13 +12,15 @@
 //   buildFarGeometry({ ground }) → BufferGeometry (its `aLit` 2 where nothing shines)
 //   buildFarParts({ ground, apart }) → { main, pieces: { kind: BufferGeometry } }: the kinds in `apart` each a geometry
 //     of its own, the rest in `main`, the windows the same draws of one sequence as in buildFarGeometry
-//   createFarCastle({ house, ground, night, apart }) → { mesh, group (the same: Lane A’s name), pieces: { kind: Mesh },
+//   createFarCastle({ house, ground, night, eye, apart }) → { mesh, group (the same: Lane A’s name), pieces: { kind: Mesh },
 //     full (the whole castle in one geometry, for the lake’s mirror), material, set(night), dispose }
 //     apart: the kinds that stand as models where the grounds are (castle.js’s MODELLED): each a mesh under
 //     `mesh`, to be put away while its model is drawn in its place. Built into the one mesh, the greenhouses
 //     stood inside the greenhouse models at every distance on low, their glass fighting the models’ and
 //     their ridge bars standing out over the roofs as black slots in the sky.
 //     night: a uniform node to share (the near castle’s uNight), else its own;
+//     eye: a uniform node, the hour’s exposure (the near castle’s uEye): given, the windows’ light is set against
+//     it as the near castle’s is, a candle’s amber at any hour; without one (the universe map’s landing) as it was;
 //     set takes the windows’ 0…1, or a light with its `windows` (rules/clock.js’s light())
 
 import * as THREE from 'three';
@@ -52,7 +54,7 @@ export function buildFarGeometry({ ground = heightAt } = {}) {
   return buildFarParts({ ground }).main;
 }
 
-export function createFarCastle({ house = null, ground = heightAt, night = null, apart = [] } = {}) {
+export function createFarCastle({ house = null, ground = heightAt, night = null, eye = null, apart = [] } = {}) {
   const built = buildFarParts({ ground, apart });
   const geometry = built.main;
   const parts = Object.values(built.pieces);
@@ -89,7 +91,7 @@ export function createFarCastle({ house = null, ground = heightAt, night = null,
   // dimension, including on edge-on towers and the lake's smaller mirror.
   const footprint = fwidth(uv());
   const panesPerPixel = max(footprint.x, footprint.y);
-  const glow = float(3.2).div(panesPerPixel.mul(panesPerPixel).mul(4).add(1));
+  const glow = (eye ? float(1.7).div(eye.max(0.5)) : float(3.2)).div(panesPerPixel.mul(panesPerPixel).mul(4).add(1));
   // At the jambs and sill a pixel centred on the boundary is half lit.
   // The arch silhouette itself is still covered by the geometric samples.
   const edge = min(uv(), uv().oneMinus()).div(footprint.max(0.0001)).add(0.5).clamp(0, 1);

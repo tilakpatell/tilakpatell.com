@@ -62,9 +62,11 @@ public import Proofs.Shafts
 public import Proofs.Ladder
 public import Proofs.PartyLight
 public import Proofs.Pace
+public import Proofs.LandingSpot
 public import Proofs.Quiz
 public import Proofs.TownLight
 public import Proofs.FarShadow
 public import Proofs.Broom
 public import Proofs.TiffinPass
+public import Proofs.TiffinShop
 public import Proofs.PhotoFit

@@ -23,6 +23,7 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
+import { setJumpCover } from './components/hyperspace3d/timeline';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
@@ -152,7 +153,9 @@ function ScrollToTop() {
 // A page that changes under the jump says what to do once it's dark (the
 // event's onPeak): it's called at the jump's flash, or at its end, or when
 // another jump takes its place, whichever is first, and the event is marked
-// `taken` so the page knows it will be.
+// `taken` so the page knows it will be. It's coming from the moment it's
+// asked for, and hides the page from its flash till its way out
+// (timeline.js's setJumpCover: the universe HUD changes its skin under it).
 function Lightspeed() {
   const { unlock } = useAchievements();
   const [on, setOn] = useState(0);
@@ -164,6 +167,7 @@ function Lightspeed() {
   const waiting = useRef(null); // the page's onPeak, till it's called
   const leaving = useRef(null); // and its onExit (a crew's overlay's way out begun: jumps/styles.js)
   const exit = useCallback(() => {
+    setJumpCover('none');
     const fn = leaving.current;
     leaving.current = null;
     fn?.();
@@ -173,10 +177,16 @@ function Lightspeed() {
     waiting.current = null;
     fn?.();
   }, []);
+  // (its flash: dark over the whole page till its way out begins)
+  const flash = useCallback(() => {
+    setJumpCover('hides');
+    peak();
+  }, [peak]);
   useEffect(() => {
     const jump = (e) => {
       audioContext(); // inside the key press, so the sound may play
       peak(); // (one jump taking another's place: whoever waited on that one goes now)
+      setJumpCover('coming'); // (a new one starts from the page, not its dark)
       if (typeof e?.detail?.onPeak === 'function') {
         waiting.current = e.detail.onPeak;
         e.detail.taken = true;
@@ -204,9 +214,11 @@ function Lightspeed() {
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('tp:hyperspace', jump);
+      setJumpCover('none');
     };
   }, [unlock, peak]);
   const end = useCallback(() => {
+    setJumpCover('none');
     peak();
     setOn(0);
   }, [peak]);
@@ -217,7 +229,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} ride={ride} onPeak={peak} onExit={exit} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} onPeak={flash} onExit={exit} onDone={end} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -408,7 +420,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/avengers', '/middle-earth', '/caribbean'].includes(controllerPath)} />
+      <PadNavigation mixedRoute={/^\/(avengers|scranton|cybertron|albuquerque|c-137|dot-matrix)(?:\/|$)/.test(controllerPath) && !controllerPath.startsWith('/dot-matrix/') ? controllerPath : ''} scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/avengers', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
