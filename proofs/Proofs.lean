@@ -52,6 +52,7 @@ public import Proofs.PlanetAir
 public import Proofs.Cruise
 public import Proofs.OrbitSkin
 public import Proofs.HouseForm
+public import Proofs.FlightLight
 public import Proofs.SunShadow
 public import Proofs.AirScatter
 public import Proofs.Shafts
