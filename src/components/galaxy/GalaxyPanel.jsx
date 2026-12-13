@@ -17,7 +17,7 @@ import { filmFor, tilesFor } from '../../lib/bf2017/films';
 import '../../lib/bf2017/fonts.css';
 import { landLine } from './surface/landLine';
 import { MarketTab, galaxyPort } from '../universe/shared/market';
-import { freeRoamOnly, waysDown } from './gameLevels';
+import { groundOpen, landKind } from './gameLevels';
 import { STAR_CLASSES, describeStars } from './wilds';
 
 // Beside the galaxy (a bottom sheet on a phone): the system you're in, as
@@ -60,7 +60,8 @@ function Ships({ ship, onShip }) {
 // plays as the 2017 game's own multiplayer tile does
 function ModeTile({ game }) {
   // (the galaxy's own battle, or the game's level in the Battlefront world)
-  const assault = [game, ...(game.also ?? [])].find((x) => x.to?.includes('mission=assault') || /^\/battlefront\/[a-z0-9-]+(\/galacticAssault|\?|$)/.test(x.to ?? ''));
+  // (only a way that's open: a closed world's ground is the engine's to come, gameLevels.js's groundOpen)
+  const assault = [game, ...(game.also ?? [])].find((x) => groundOpen(x.to) && (x.to?.includes('mission=assault') || /^\/battlefront\/[a-z0-9-]+(\/galacticAssault|\?|$)/.test(x.to ?? '')));
   const tile = assault ? tilesFor('assault')[0] : null;
   if (!tile) return null;
   return (
@@ -75,7 +76,7 @@ function ModeTile({ game }) {
 
 function Mission({ system }) {
   const g = system.game;
-  const live = g.status === 'live';
+  const live = g.status === 'live' && groundOpen(g.to);
   return (
     <section className="galaxy-mission" aria-labelledby={`mission-${system.id}`}>
       <p className="galaxy-mission-kicker">
@@ -98,7 +99,7 @@ function Mission({ system }) {
             {g.go ?? 'Fly it now'} <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
           </Link>
         ) : null}
-        {g.also?.map((a) => (
+        {g.also?.filter((a) => groundOpen(a.to)).map((a) => (
           <Link key={a.id} to={a.to} className="btn btn-primary" title={a.text}>
             {a.go ?? 'Play it now'}: {a.title} <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -190,6 +191,7 @@ function Quote({ quote }) {
 
 export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null, onMap, onGo, onLeave, onBoard, onLand, districts = [], tucked, onTuck, jumping, held = null, balked = false, oath = null, suggested = null, onSwear, found = [] }) {
   const crew = crewById(ship);
+  const engine = landKind(system.id) === 'engine'; // (its ground is bf2-web's engine: no districts, no free roam)
   const panel = useRef(null);
   const refocus = useRef(false);
   const toggle = (on) => {
@@ -280,14 +282,17 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
             <RiArrowDownLine className="h-4 w-4" aria-hidden="true" /> Land on {system.id === 'bespin' ? 'Cloud City' : system.name}
           </button>
         )}
-        {/* (what's played down there: the landing's menu, surface/modes.js; on a world bf2-web's engine plays, the two
-            ways down Land asks between, side by side: LandChoice.jsx) */}
-        {crew && onLand && (waysDown(system.id) ? <p className="w-full text-xs text-muted">Down there: Battlefront II or the open world</p> : landLine(system) && <p className="w-full text-xs text-muted">Down there: {landLine(system)} · Free roam</p>)}
+        {/* (what's played down there: the landing's menu, surface/modes.js; a world bf2-web's engine plays is the
+            engine's alone, and a world built on a level it doesn't play yet has no landing:
+            docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md) */}
+        {crew && onLand && (engine ? <p className="w-full text-xs text-muted">Down there: Battlefront II, in its engine</p> : landLine(system) && <p className="w-full text-xs text-muted">Down there: {landLine(system)} · Free roam</p>)}
+        {crew && !onLand && landKind(system.id) === 'closed' && <p className="w-full text-xs text-muted">Coming with Battlefront II</p>}
         {crew &&
           onLand &&
+          !engine &&
           districts.map((d) => (
-            <button key={d.id} type="button" className="btn btn-ghost" onClick={() => onLand(d.id, { free: freeRoamOnly(system.id) })}>
-              <RiArrowDownLine className="h-4 w-4" aria-hidden="true" /> {freeRoamOnly(system.id) ? 'Free roam at' : 'Land at'} {d.name}
+            <button key={d.id} type="button" className="btn btn-ghost" onClick={() => onLand(d.id)}>
+              <RiArrowDownLine className="h-4 w-4" aria-hidden="true" /> Land at {d.name}
             </button>
           ))}
         <button type="button" className={crew && onLand ? 'btn btn-ghost' : 'btn btn-primary'} onClick={onMap}>

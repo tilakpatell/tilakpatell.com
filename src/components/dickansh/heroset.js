@@ -32,6 +32,7 @@ import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
 import { lawnTexture, plantGrounds } from './herogrounds';
+import { dressGround, dressProps } from './herosurfaces';
 import { buildHorizon } from './granbyhorizon';
 import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
@@ -223,6 +224,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   // the bright green turf either side of it, as on the night
   const turf = kit.mat('turf', { color: 0x2c9a35, roughness: 0.92 });
   for (const s of [-1, 1]) kit.add('box', turf, { p: [s * 2.7, 0.045, CARPET_END + len / 2 - 1], s: [2, 0.03, len] });
+  const groundWorn = dressGround(kit, { detail }); // (grass, stone, the carpet's nap and the gold's marks: ./herosurfaces.js)
   const rope = kit.mat('rope', { color: 0x7a0010, roughness: 0.6 });
   for (let z = CARPET_END + 1; z < GATE_Z - 1; z += 2.4)
     for (const s of [-1, 1]) {
@@ -241,7 +243,8 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
       const a = (k / 24) * Math.PI;
       bulbs.push(new THREE.Vector3(Math.cos(a) * 3.4, Math.sin(a) * 3.4, z + 0.12));
     }
-    scene.add(kit.beads(bulbs, i % 2 ? [0xfff1c4, 0xff7ad0] : [0xfff1c4, 0x7ad8ff], 0.08, 3));
+    // (bulbs a little over white, warm and tinted: at three times white every one burnt to the same white disc)
+    scene.add(kit.beads(bulbs, i % 2 ? [0xffcf86, 0xff86d4] : [0xffcf86, 0x86d8ff], 0.055, 1.3));
     // (the marigolds swag between the arch's shoulders, over a walker's head: nothing across the carpet to walk into)
     if (i % 2 === 0) scene.add(garland(kit, new THREE.Vector3(-ARCH_SWAG.x, ARCH_SWAG.y, z + 0.05), new THREE.Vector3(ARCH_SWAG.x, ARCH_SWAG.y, z + 0.05), ARCH_SWAG.sag));
   }
@@ -384,7 +387,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   kit.shade(WIND[0], WIND[2], 1.8);
   // the couple’s spotlight
   const coupleAt = [13, 31];
-  beam(coupleAt[0], 14, coupleAt[1], 0xffd9b8, 0.55, false).scale.set(0.7, 0.36, 0.7); // (straight down on them, not swept)
+  beam(coupleAt[0], 14, coupleAt[1], 0xffd9b8, 0.28, false).scale.set(0.7, 0.36, 0.7); // (straight down on them, not swept; soft: seen across the lawn it was a solid cream wedge)
   // the statues’ plinths on the lawn
   const statueSpots = [[13, 2], [13, 14], [-13, 2], [-13, 14]];
   for (const [x, z] of statueSpots) {
@@ -509,20 +512,22 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   const pyroAt = Array.from({ length: 6 }, (_, i) => [STAGE.x1 - 0.4, STAGE.h, STAGE.z - 8 + i * 3.2]);
   const pyro = fxOf(makeFx({ count: n(6 * 80), kind: 'fountain', shape: 'glow', size: 0.1, from: (i) => pyroAt[i % 6], color: () => 0xffe8b0, additive: true, life: 1.3, rate: 10, glow: 0, seed: 2 }));
   const co2 = fxOf(makeFx({ count: n(300), kind: 'fountain', shape: 'glow', size: 0.6, from: (i) => [STAGE.x1 - 0.6, STAGE.h, STAGE.z + (i % 2 ? 2.4 : -2.4)], color: () => 0xdfe8ff, additive: true, life: 1.4, rate: 9, glow: 0, seed: 3 }));
+  // (paper and petals at about the size they are, a little over: drawn bigger they hung in front of a
+  // walker like tiles; ./herofx.js thins them near the eye)
   const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
-  fxOf(makeFx({ count: n(2600), kind: 'fall', shape: 'confetti', size: 0.2, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => pick(CONFETTI, i), box: [16, 18, 13], rate: 1.1, seed: 4 }));
+  fxOf(makeFx({ count: n(2600), kind: 'fall', shape: 'confetti', size: 0.12, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => pick(CONFETTI, i), box: [16, 18, 13], rate: 1.1, seed: 4 }));
   // (and over the whole lawn: paper, marigold petals and hearts everywhere, all night)
-  fxOf(makeFx({ count: n(2400), kind: 'fall', shape: 'confetti', size: 0.22, from: () => [0, 0, 10], color: (i) => pick(CONFETTI, i + 3), box: [44, 20, 44], rate: 0.9, seed: 17 }));
-  fxOf(makeFx({ count: n(1400), kind: 'fall', shape: 'petal', size: 0.22, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => (i % 3 ? 0xff9a12 : 0xffd21e), box: [18, 16, 16], rate: 1, wind: [0.6, 0, 0.4], seed: 18 }));
-  const cannons = [-9, 9].map((dz, k) => fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'confetti', size: 0.24, from: () => [STAGE.x1 - 0.8, STAGE.h + 2, STAGE.z + dz], color: (i) => pick(CONFETTI, i + k), dir: [1, 1.1, -dz * 0.04], rate: 14, life: 7, seed: 5 + k })));
-  fxOf(makeFx({ count: n(1200), kind: 'fall', shape: 'petal', size: 0.2, from: () => [0, 0, 30], color: (i) => (i % 4 ? 0xd8102e : 0xff7aa0), box: [4.5, 9, 13], rate: 1.2, wind: [0, 0, 2.2], seed: 6 }));
-  fxOf(makeFx({ count: n(320), kind: 'fall', shape: 'petal', size: 0.16, from: () => [proposal.at.x, 0, proposal.at.z], color: (i) => (i % 3 ? 0xd8102e : 0xff9ab8), box: [4, 9, 4], rate: 1, seed: 7 }));
+  fxOf(makeFx({ count: n(2400), kind: 'fall', shape: 'confetti', size: 0.13, from: () => [0, 0, 10], color: (i) => pick(CONFETTI, i + 3), box: [44, 20, 44], rate: 0.9, seed: 17 }));
+  fxOf(makeFx({ count: n(1400), kind: 'fall', shape: 'petal', size: 0.14, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => (i % 3 ? 0xff9a12 : 0xffd21e), box: [18, 16, 16], rate: 1, wind: [0.6, 0, 0.4], seed: 18 }));
+  const cannons = [-9, 9].map((dz, k) => fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'confetti', size: 0.15, from: () => [STAGE.x1 - 0.8, STAGE.h + 2, STAGE.z + dz], color: (i) => pick(CONFETTI, i + k), dir: [1, 1.1, -dz * 0.04], rate: 14, life: 7, seed: 5 + k })));
+  fxOf(makeFx({ count: n(1200), kind: 'fall', shape: 'petal', size: 0.12, from: () => [0, 0, 30], color: (i) => (i % 4 ? 0xd8102e : 0xff7aa0), box: [4.5, 9, 13], rate: 1.2, wind: [0, 0, 2.2], seed: 6 }));
+  fxOf(makeFx({ count: n(320), kind: 'fall', shape: 'petal', size: 0.12, from: () => [proposal.at.x, 0, proposal.at.z], color: (i) => (i % 3 ? 0xd8102e : 0xff9ab8), box: [4, 9, 4], rate: 1, seed: 7 }));
   fxOf(makeFx({ count: n(1100), kind: 'fall', shape: 'streak', size: 0.22, from: () => [-34, 0.4, -28], color: () => 0x9ad8ff, box: [4.5, 6, 4.5], rate: 9, seed: 8 }));
   fxOf(makeFx({ count: n(300), kind: 'fall', shape: 'streak', size: 0.2, from: () => [bench.rainAt[0], 0, bench.rainAt[2]], color: () => 0x9ad8ff, box: [2.2, 5.6, 1.6], rate: 8, seed: 9 }));
-  fxOf(makeFx({ count: n(700), kind: 'rise', shape: 'heart', size: 0.6, from: () => [4, 0, 12], color: (i) => (i % 3 ? 0xff3a6a : 0xff9ab8), box: [40, 18, 40], rate: 0.8, seed: 10 }));
+  fxOf(makeFx({ count: n(700), kind: 'rise', shape: 'heart', size: 0.4, from: () => [4, 0, 12], color: (i) => (i % 3 ? 0xff3a6a : 0xff9ab8), box: [40, 18, 40], rate: 0.8, seed: 10 }));
   fxOf(makeFx({ count: n(1800), kind: 'fireworks', shape: 'sparkle', size: 0.5, from: () => [0, 16, MANSION.front - 12], color: () => 0xffffff, additive: true, box: [36, 16, 14], life: 2.8, rate: 9, groups: 6, glow: 2.2, seed: 11 }));
   const glitter = fxOf(makeFx({ count: n(1200), kind: 'burst', shape: 'sparkle', size: 0.28, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
-  const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(400), kind: 'burst', shape: 'confetti', size: 0.2, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
+  const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(400), kind: 'burst', shape: 'confetti', size: 0.13, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
   // (the rockets the rail sets off: over the lawn here, and over the mela too)
   const rockets = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(300), kind: 'burst', shape: 'sparkle', size: 0.55, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k), dir: [0, 0.15, 0], additive: true, rate: 11, life: 3, glow: 2.4, seed: 44 + k })));
   const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
@@ -554,9 +559,10 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   await slice();
   fxPool.build(scene);
   await slice();
+  const propsWorn = dressProps(kit, { detail }); // (what's seen close on foot: ./herosurfaces.js)
   kit.build(scene);
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
-  const ready = Promise.all([mansion.ready, crowdOf.ready]).catch(() => {});
+  const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn, propsWorn]).catch(() => {});
 
   progress?.(1);
 

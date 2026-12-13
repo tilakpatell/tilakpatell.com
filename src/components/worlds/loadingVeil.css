@@ -18,23 +18,32 @@
   pointer-events: none;
 }
 .loading-veil-card {
-  width: min(360px, 100%);
+  width: min(520px, 100%);
   display: grid;
-  gap: 0.7rem;
+  gap: 0.85rem;
   text-align: center;
 }
+/* the world's name at display size, as big as the place it opens; a world's
+   own sheet may set it in its own face (Middle-earth's, Hogwarts', the Road's) */
 .loading-veil-title {
   margin: 0;
   font-family: var(--font-display, inherit);
-  font-size: 1.15rem;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-display-3);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
+/* a hairline, at the card's foot under the status line where there are no
+   stages to sit over (its order in the grid, so the markup and a world's
+   sheet are untouched) */
 .loading-veil-bar {
-  height: 3px;
-  border-radius: 2px;
+  height: 2px;
+  border-radius: 1px;
   background: rgb(255 255 255 / 0.14);
   overflow: hidden;
 }
+.loading-veil-card:not(.is-full) > .loading-veil-bar { order: 1; margin-top: 0.15rem; }
 .loading-veil-bar span {
   display: block;
   height: 100%;
@@ -50,16 +59,19 @@
 .dark-scope .loading-veil-bar span {
   background: var(--accent);
 }
+/* one status line: the step's words in the sans at 13 px, its figure in
+   the mono's tabular figures so it does not jitter as it counts */
 .loading-veil-step,
 .loading-veil-line {
   margin: 0;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-  color: rgb(233 237 242 / 0.72);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: rgb(233 237 242 / 0.78);
 }
 .loading-veil-pct {
-  color: rgb(233 237 242 / 0.5);
+  color: rgb(233 237 242 / 0.6);
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
 }
 /* (fetching, before there's a fraction to show: a light running along the track) */
 .loading-veil-bar.is-waiting {
@@ -93,22 +105,20 @@
 .loading-veil-seg { display: none; }
 .loading-veil-kicker {
   margin: 0;
-  color: rgb(233 237 242 / 0.62);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
+  color: rgb(233 237 242 / 0.66);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.loading-veil-kicker + .loading-veil-title { margin-top: -0.35rem; font-size: 1.3rem; }
+.loading-veil-kicker + .loading-veil-title { margin-top: -0.35rem; }
 .loading-veil-stages { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.4rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
 .loading-veil-stages li {
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  color: rgb(233 237 242 / 0.42);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
+  color: rgb(233 237 242 / 0.56);
+  font-size: 0.75rem;
   line-height: 1.2;
   transition: color 0.3s;
 }
@@ -116,8 +126,8 @@
 .loading-veil-stages li[data-state='done'] { color: rgb(233 237 242 / 0.78); }
 .loading-veil-stages li[data-state='done']::before { background: currentColor; }
 .loading-veil-stages li[data-state='now'] { color: #fff; }
-.loading-veil-stages li[data-state='now']::before { border-color: var(--hud-accent, #7fd4ff); background: var(--hud-accent, #7fd4ff); box-shadow: 0 0 8px var(--hud-accent, #7fd4ff); animation: loading-veil-now 1s ease-in-out infinite alternate; }
-.dark-scope .loading-veil-stages li[data-state='now']::before { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.loading-veil-stages li[data-state='now']::before { border-color: var(--hud-accent, #7fd4ff); background: var(--hud-accent, #7fd4ff); animation: loading-veil-now 1s ease-in-out infinite alternate; }
+.dark-scope .loading-veil-stages li[data-state='now']::before { border-color: var(--accent); background: var(--accent); }
 @keyframes loading-veil-now { to { opacity: 0.35; } }
 .loading-veil-hint { margin: 0.5rem 0 0; color: rgb(233 237 242 / 0.7); font-size: 0.8rem; line-height: 1.7; }
 @media (prefers-reduced-motion: reduce) {
@@ -147,7 +157,7 @@
   backdrop-filter: blur(6px);
 }
 .loading-veil-line {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 /* (a step that has held: what it waits for, and the way in anyway) */
 .loading-veil-wait {

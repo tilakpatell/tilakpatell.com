@@ -154,7 +154,7 @@ export function buildFoyer({ b, lens, marquee, keep }) {
     for (let k = 0; k < 4; k++) b.add('iron', 0x9aa0a0, cyl(0.025, 0.025, 0.03, Math.cos(k * 1.571 + 0.78) * 0.29, P + 0.05, z0 + Math.sin(k * 1.571 + 0.78) * 0.29, 6));
     // the head: the film's gate behind a door, and the lens out of its front
     const Y = lens.y;
-    b.add('iron', ENAMEL, rbox(0.5, 0.74, 0.62, 0, Y - 0.02, z0, 0.05));
+    b.add('enamel', ENAMEL, rbox(0.5, 0.74, 0.62, 0, Y - 0.02, z0, 0.05));
     b.add('iron', 0x39473f, rbox(0.03, 0.56, 0.46, 0.262, Y - 0.02, z0, 0.012));
     b.add('paint', 0x0c0c0e, cyl(0.07, 0.07, 0.012, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(0.283, Y + 0.08, z0 - 0.06));
     b.add('iron', 0xc9cdd0, new THREE.SphereGeometry(0.022, 8, 6).translate(0.29, Y - 0.14, z0 + 0.16), new THREE.SphereGeometry(0.022, 8, 6).translate(0.29, Y - 0.2, z0 - 0.14));
@@ -163,7 +163,7 @@ export function buildFoyer({ b, lens, marquee, keep }) {
     b.add('iron', 0x1a1c1e, along(0.1, 0.1, 0.3, tip + 0.02), along(0.13, 0.12, 0.09, tip));
     b.add('iron', 0xb9bdc0, along(0.105, 0.105, 0.03, tip + 0.13));
     // the lamphouse behind it, its flue, and the louvres its heat goes out by
-    b.add('iron', ENAMEL, rbox(0.56, 0.66, 0.78, 0, Y, z0 + 0.74, 0.07));
+    b.add('enamel', ENAMEL, rbox(0.56, 0.66, 0.78, 0, Y, z0 + 0.74, 0.07));
     b.add('iron', 0x2a2f2c, cyl(0.085, 0.1, 0.5, 0, Y + 0.33, z0 + 0.86, 12), cyl(0.13, 0.13, 0.03, 0, Y + 0.83, z0 + 0.86, 12));
     for (let k = 0; k < 5; k++) b.add('iron', 0x2a2f2c, box(0.02, 0.03, 0.5, 0.285, Y - 0.16 + k * 0.08, z0 + 0.74));
     // a spool box over the head and one under it, the film between them

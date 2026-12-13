@@ -84,6 +84,24 @@ describe('the hunters, drawn', () => {
   });
 });
 
+describe('the hunters, stepped and not drawn (a slow frame’s steps but its last)', () => {
+  it('moves them on and leaves their models where they were drawn, till a step that draws', () => {
+    const fleet = fakeFleet();
+    const hunters = createHunters(new THREE.Group(), { fleet });
+    hunters.pack('empire', ship, { size: 3, ace: false });
+    hunters.update(1 / 60, 0, ship);
+    const drawn = fleet.made.map((m) => m.group.position.clone());
+    const at = hunters.bodies.map((b) => ({ ...b.at }));
+    const events = hunters.update(0.05, 0, ship, false);
+    expect(Array.isArray(events)).toBe(true);
+    expect(hunters.bodies.some((b, i) => b.at.x !== at[i].x || b.at.y !== at[i].y || b.at.z !== at[i].z)).toBe(true);
+    expect(fleet.made.map((m) => m.group.position)).toEqual(drawn);
+    hunters.update(0, 0, ship);
+    expect(fleet.made.some((m, i) => !m.group.position.equals(drawn[i]))).toBe(true);
+    hunters.dispose();
+  });
+});
+
 describe('the hunters, as bodies for ship contact', () => {
   it('answers each one in the fight as a foe, where it is and where it was', () => {
     const hunters = createHunters(new THREE.Group(), { fleet: fakeFleet() });
@@ -141,6 +159,26 @@ describe('the hunters, coming in', () => {
     expect(h.group.scale.z).toBeCloseTo(h.group.scale.x, 6);
     expect(flashes(parent)).toBe(0);
     hunters.dispose();
+  });
+
+  it('settles a drop-in in the same seconds stepped in a slow frame’s steps, drawn on the last of each', () => {
+    const settled = (steps) => {
+      const fleet = fakeFleet();
+      const parent = new THREE.Group();
+      const hunters = createHunters(parent, { fleet });
+      hunters.pack('empire', ship, { size: 1, ace: false, ahead: true, kinds: ['tie'] });
+      hunters.update(1 / 60, 0, ship);
+      const [h] = shown(parent, fleet);
+      let t = 0;
+      // (a frame of 1/15 s as `steps` steps, drawn on the last: the scene's fightSteps)
+      while (h.group.scale.z > h.group.scale.x * (1 + 1e-6) && t < 10) {
+        for (let i = 0; i < steps; i++) hunters.update(1 / 15 / steps, t, ship, i === steps - 1);
+        t += 1 / 15;
+      }
+      hunters.dispose();
+      return t;
+    };
+    expect(settled(2)).toBeCloseTo(settled(1), 6);
   });
 
   it('brings a pack behind you in as it always came: out of sight, at its size', () => {

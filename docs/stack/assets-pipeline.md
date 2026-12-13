@@ -4,7 +4,7 @@
 
 ## What it is, and why it is here
 
-The tools that turn models, pictures and map data into the files the site serves. None of them ships to a visitor: each is run by a script under `scripts/`, by hand or by a desktop job, and its output is committed under `public/` or `src/data/`. (`fflate` is a runtime dependency in `package.json`, but only scripts import it.)
+The tools that turn models, pictures and map data into the files the site serves. None of them ships to a visitor: each is run by a script under `scripts/`, by hand or by a desktop job, and its output is committed under `public/` or `src/data/`. (`fflate` too is a dev dependency: only scripts import it, and `three`’s loaders carry their own copy.)
 
 ## Where it is used
 
@@ -14,7 +14,7 @@ The census rows are in [README.md](README.md); every file that imports these is 
 - **GPU textures** (`basisu`): `scripts/ktx2.mjs` makes KTX2 textures and reports, per texture, whether one earns its bytes.
 - **Films** (`ffmpeg`, on the machine’s path, and `sharp`): `scripts/cutscene-film.mjs` draws a world’s entry cutscene clips from the world’s own engine in headless Chromium on a faked page clock, a frame at a time, and encodes each as H.264 (High, Annex B, an access unit delimiter before every frame, 1080p at 2.5 Mb/s and a 720p `-sm` at 1.2) beside an index of its frames’ byte ranges (`src/lib/cutscene/annexb.js`) and a small sky picture of six faces; they are committed under `public/films/cutscenes/<world>/`. What is a world’s own is its table, `scripts/films/<world>.mjs` (its shots, page, hour, clock and the frames it adds); the world is reached through one face, `window.__FILM__` (`src/lib/three/film.js`’s `filmFace`, made by the world in development only: Hogwarts’ `devFilm.js`). `--look poses.json [--hour h]` draws single poses from the world as it opens, at its own hour or another, for writing shots. A frame is kept only if the world drew it from the film’s camera (`cutscene-film.mjs`’s `filmHeld`): now and then a page’s world never takes the film’s view, and that page is opened again and the film resumed from the frames already drawn.
 - **Pictures** (`sharp`): `scripts/photos.mjs` (the travel photos), `scripts/hq-assets.mjs` (the Avengers HQ’s textures and skies) and the AI tests under `scripts/ai-e2e/`.
-- **Archives** (`fflate`): `scripts/mc-atlas.mjs` reads a Minecraft resource pack (a folder, `.zip` or `.jar`); `scripts/deathstar-hd.mjs` reads the Death Stars’ source archives.
+- **Archives** (`fflate`): `scripts/mc-atlas.mjs` reads a Minecraft resource pack (a folder, `.zip` or `.jar`); `scripts/deathstar-hd.mjs` reads the Death Stars’ source archives; `scripts/tiffin-assets.mjs` reads the tiffin house’s downloads.
 - **Atlases** (`watlas`): `scripts/reatlas.mjs` puts a Meshy figure on a new texture atlas.
 - **The globe** (`d3-geo`, `topojson-client`, `world-atlas`): `scripts/build-globe.mjs` writes `src/data/globe.js`, the dotted globe in “Places I’ve been”; `scripts/planets/earth.mjs` traces the same coasts for the universe map’s two drawn Earths (Marvel’s Earth-616 and C-137’s).
 
