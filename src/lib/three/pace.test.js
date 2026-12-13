@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RUNTIME_STEPS, RUNTIME_WAIT, STEPS, createPace } from './pace';
+import { RUNTIME_STEPS, RUNTIME_WAIT, STEPS, climbs, createPace, nextHold, sharper, softer } from './pace';
 
 // feed `count` frames `ms` apart from `t`; the scales it moved to, and where it got to
 const run = (pace, t, count, ms) => {
@@ -159,6 +159,30 @@ describe('pace', () => {
     expect(pace.level).toBe(2);
     run(pace, 1000, 3000, 16.7);
     expect(pace.level).toBe(2);
+  });
+});
+
+describe('the pace’s rule (proofs/Proofs/Pace.lean)', () => {
+  it('doubles the wait after a climb that failed, never past the longest', () => {
+    expect(nextHold(4000, 60000)).toBe(8000);
+    expect(nextHold(40000, 60000)).toBe(60000);
+    expect(nextHold(60000, 60000)).toBe(60000);
+  });
+
+  it('climbs only where it may, past its wait, and never past its ceiling', () => {
+    const at = { climb: true, level: 2, ceiling: 0, clean: 8000, hold: 8000 };
+    expect(climbs(at)).toBe(true);
+    expect(climbs({ ...at, clean: 7999 })).toBe(false);
+    expect(climbs({ ...at, level: 0 })).toBe(false);
+    expect(climbs({ ...at, ceiling: 2 })).toBe(false);
+    expect(climbs({ ...at, climb: false })).toBe(false);
+  });
+
+  it('steps one at a time, between its ceiling and its last step', () => {
+    expect(softer(1, 4)).toBe(2);
+    expect(softer(4, 4)).toBe(4);
+    expect(sharper(2, 0)).toBe(1);
+    expect(sharper(1, 1)).toBe(1);
   });
 });
 

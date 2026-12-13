@@ -292,7 +292,6 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
 }
 .element sup { top: 0.1em; }
 .element sub { bottom: 0.09em; }
-@keyframes element-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 
 /* ─── Command palette ────────────────────────────────────────────────────── */
 .palette { width: min(640px, 100%); overflow: hidden; background: var(--surface); box-shadow: var(--shadow-dialog); animation: palette-in 0.22s var(--ease-out); }
@@ -460,21 +459,6 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 }
 
 /* ─── Off the clock: the interests row ───────────────────────────────────── */
-.fun-row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: clamp(272px, 28vw, 330px);
-  gap: 1rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  /* starts at the page column, like the postcards (see .swipe-frame) */
-  margin-left: calc(max(0px, (100% - var(--shell-w)) / 2) + var(--gutter-l) - var(--swipe-inset));
-  padding: 0.25rem calc(max(0px, (100% - var(--shell-w)) / 2) + var(--gutter-r)) 1.25rem var(--swipe-inset);
-  scroll-padding-inline: var(--swipe-inset) var(--gutter-r);
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
-}
 .fun-card {
   scroll-snap-align: start;
   display: flex;
@@ -516,7 +500,7 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 
 /* Marvel: the Infinity Gauntlet over deep space */
 .stones-panel { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(90% 120% at 50% 110%, #3a1f5c 0%, #160d26 45%, #07050d 100%); }
-.stones-panel[data-all] { background: radial-gradient(90% 120% at 50% 100%, #6b2fa3 0%, #22103d 45%, #07050d 100%); transition: background 0.6s ease; }
+.stones-panel[data-all] { background: radial-gradient(90% 120% at 50% 100%, #6b2fa3 0%, #22103d 45%, #07050d 100%); }
 .gauntlet-wrap { position: relative; height: 90%; aspect-ratio: 240 / 170; flex: none; }
 .gauntlet { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
 .gauntlet[data-all] { animation: gauntlet-charge 1.6s ease-in-out infinite; }
@@ -579,12 +563,6 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .dundie { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0.9rem; padding: 1.25rem 0; border-top: 1px solid var(--border); }
 
 .crawl { position: fixed; inset: 0; z-index: var(--z-cover); overflow: hidden; background: #04050a; }
-@keyframes crawl-intro { 15%, 72% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes crawl { from { transform: rotateX(26deg) translateY(0); } to { transform: rotateX(26deg) translateY(-290vh); } }
-/* phones: smaller type so each justified line holds enough words not to gap */
-@media (max-width: 560px) {
-  .crawl-close { top: max(12px, env(safe-area-inset-top)); right: 12px; }
-}
 
 /* ─── Projects: the periodic table and the sitar string ─────────────────── */
 
@@ -608,14 +586,14 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .gh-l2 { fill: color-mix(in srgb, var(--heat) 55%, var(--surface)); }
 .gh-l3 { fill: color-mix(in srgb, var(--heat) 78%, var(--surface)); }
 .gh-l4 { fill: var(--heat); }
-.skeleton { border-radius: 8px; background: linear-gradient(90deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 60%, var(--surface)), var(--surface-2)); background-size: 200% 100%; animation: skeleton-sweep 1.4s ease-in-out infinite; }
-@keyframes skeleton-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skeleton { position: relative; overflow: hidden; border-radius: 8px; background: var(--surface-2); }
+/* the sweep: the band (twice the box's width, repeated) moved by transform,
+   the compositor's work, where a moving background-position repaints a frame */
+.skeleton::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 400%; background: linear-gradient(90deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 60%, var(--surface)), var(--surface-2)) 0 0 / 50% 100% repeat-x; transform: translateX(-50%); animation: skeleton-sweep 1.4s ease-in-out infinite; }
+@keyframes skeleton-sweep { from { transform: translateX(-75%); } to { transform: translateX(-25%); } }
 
 /* ─── The Death Star: readout and trench run ─────────────────────────────── */
 @keyframes ds-gone { 0% { opacity: 1; transform: scale(1); filter: brightness(1); } 25% { filter: brightness(2.4); } 100% { opacity: 0; transform: scale(1.12); filter: brightness(3); } }
-
-/* ─── Experience: a photograph for each role ─────────────────────────────── */
-@keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 
 /* ─── The Death Star: hyperspace, arrivals ───────────────────────────────── */
 @keyframes ds-arrive { from { opacity: 0; transform: translateX(180px) scale(0.6); } to { opacity: 1; transform: none; } }
@@ -699,7 +677,6 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .peace { color: #ffffff; }
 
 /* ─── Heritage: the two Akshardhams ──────────────────────────────────────── */
-.heritage-hero { min-height: 420px; }
 .temple { padding: 1.5rem 1.5rem 1.6rem; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface) 92%, transparent); }
 
 /* ─── Lightbox ───────────────────────────────────────────────────────────── */
@@ -728,12 +705,6 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .hk { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.5rem; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
 .hk[data-raga]::after { content: ''; position: absolute; left: 50%; bottom: 1.75rem; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 999px; background: var(--accent); }
 .hk[data-sa] { color: var(--accent-text); }
-.tabla-svg { display: block; width: 100%; max-width: 420px; height: auto; margin-inline: auto; }
-.tb-struck { transform-box: fill-box; transform-origin: 50% 50%; animation: tb-struck 0.28s var(--ease-smooth); }
-@keyframes tb-struck { 0% { transform: scale(0.965); } 100% { transform: scale(1); } }
-.tabla-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-@media (max-width: 639px) { .tabla-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { .tanpura-string[data-lit] .tanpura-wire, .tb-struck, .drone-pill { animation: none; } }
 
 /* ─── Hero: off the clock ────────────────────────────────────────────────── */
 .dock-btn { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); transition: transform 0.18s var(--ease-smooth), border-color 0.18s ease, background-color 0.18s ease; }
@@ -751,25 +722,12 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 /* ─── Theme switches: a short scene for each theme ───────────────────────── */
 .tt { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 7); display: grid; place-items: center; overflow: hidden; background: rgba(5, 6, 10, 0.9); color: #ffffff; cursor: pointer; animation: tt-fade var(--tt-len) ease both; }
 @keyframes tt-fade { 0% { opacity: 0; } 9% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes tt-words { 0%, 16% { opacity: 0; transform: translateY(10px); } 30%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes tt-blade { 0%, 8% { transform: scaleX(0); } 22%, 80% { transform: scaleX(1); } 96%, 100% { transform: scaleX(0); } }
-@keyframes tt-ring { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 0.9; transform: scale(1); } 80% { opacity: 0.7; } 100% { opacity: 0; transform: scale(1.08); } }
 
 /* Arcade: a wipe of pixels */
 .tt[data-id='arcade'] { background: #12101c; }
-@keyframes tt-haze { 0% { transform: scale(1.1); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 0.6; } }
-@keyframes tt-tile { 0% { transform: rotateY(90deg); } 25%, 85% { transform: none; } 100% { transform: rotateY(-90deg); } }
-@keyframes tt-memo { 0% { opacity: 0; transform: translateY(-40px); } 20%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes tt-stamp { 0%, 30% { opacity: 0; transform: scale(2.2); } 42%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes tt-ripple { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(3.2); } }
 
 /* Transformers: armour plates slide into place */
 .tt[data-kind='transform'] { background: rgba(8, 9, 12, 0.93); }
-@keyframes tt-plate { 0% { transform: translateX(-102%); } 22%, 72% { transform: none; } 100% { transform: translateX(102%); } }
-.tt-face { display: block; width: 88px; height: 88px; margin: 0 auto 1rem; fill: none; stroke: #e8ebf0; stroke-width: 1.6; stroke-linejoin: round; opacity: 0; animation: tt-face var(--tt-len) ease both; }
-.tt-face .tt-eyes { stroke: var(--c); stroke-width: 2.4; filter: drop-shadow(0 0 3px var(--c)); }
-@keyframes tt-face { 0%, 18% { opacity: 0; transform: scale(0.8); } 32%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes tt-wipe { 0% { transform: translateX(-100%); } 30%, 70% { transform: none; } 100% { transform: translateX(100%); } }
 /* Reduced motion, the system's or the site's (ThemeTransition.jsx marks it
    data-reduced): the house cuts every animation short, which left the scene
    on its faded-out last frame, unseen while it still took the next click; so
@@ -920,7 +878,6 @@ html.stand-ground main { animation: stand-ground 0.9s cubic-bezier(0.3, 0.7, 0.3
 /* ─── World backdrops: Middle-earth and Cybertron on the horizon ─────────── */
 .backdrop { display: block; pointer-events: none; }
 @keyframes me-flicker { 50% { opacity: 0.55; } }
-@keyframes cy-blink { 50% { opacity: 0.15; } }
 
 /* ─── The worlds: a switcher between the fan pages ───────────────────────── */
 .world-link { display: inline-flex; align-items: center; min-height: 34px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: var(--r-chip, 999px); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 0.85rem; white-space: nowrap; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
@@ -945,21 +902,12 @@ html.stand-ground main { animation: stand-ground 0.9s cubic-bezier(0.3, 0.7, 0.3
 
 /* ─── Avengers HQ ─────────────────────────────────────────────────────── */
 .reactor { cursor: crosshair; touch-action: pan-y; }
-@keyframes ar-blast { from { transform: scale(1); opacity: 1; } to { transform: scale(3.4); opacity: 0; stroke-width: 1; } }
-@keyframes mj-bolt { 0%, 18%, 36% { opacity: 1; } 9%, 27%, 100% { opacity: 0; } }
 
 /* ─── Cybertron ──────────────────────────────────────────────────────────── */
 .cy-stage .backdrop-cy[data-faction='autobot'] { --cy-light: #4fd8ff; --cy-far: #16202e; --cy-mid: #111925; --cy-near: #0b111a; }
 .cy-stage .backdrop-cy[data-faction='decepticon'] { --cy-light: #b48cff; --cy-far: #1d1630; --cy-mid: #161126; --cy-near: #0f0b19; }
-.cy-stage-mark { position: absolute; left: 50%; top: 10%; width: 62%; height: auto; translate: -50% 0; overflow: visible; }
-@keyframes tf-in { from { transform: translateX(calc(var(--dir) * -70px)); opacity: 0; } }
 
 /* ─── Albuquerque ────────────────────────────────────────────────────────── */
-@keyframes jello { 0%, 100% { transform: none; } 20% { transform: scale(1.12, 0.88); } 40% { transform: scale(0.92, 1.08); } 60% { transform: scale(1.05, 0.96); } 80% { transform: scale(0.98, 1.02); } }
-@keyframes chili-spill { from { opacity: 0; transform: scaleX(0.2); } to { opacity: 1; transform: none; } }
-@keyframes handset { 0%, 100% { transform: none; } 30% { transform: translateY(-8px) rotate(-6deg); } 60% { transform: translateY(-4px) rotate(4deg); } }
-@keyframes tf-matrix { from { transform: scale(0.85); opacity: 0.7; } to { transform: scale(1.35); opacity: 1; } }
-@keyframes mg-fire { 0% { transform: scaleY(0); opacity: 1; } 22% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 
 /* The Iacon database: a console, the glyphs, the key, and the vault */
 .iacon { --iacon-ok: #22c98a; --iacon-rival: linear-gradient(90deg, #7b3fe4, #ff4d6d); display: grid; gap: 1.5rem; }
@@ -971,8 +919,6 @@ html.stand-ground main { animation: stand-ground 0.9s cubic-bezier(0.3, 0.7, 0.3
 @keyframes hulk-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .tesseract { transform-box: fill-box; transform-origin: 50% 50%; animation: tess-pulse 1.8s ease-in-out infinite alternate; }
 @keyframes tess-pulse { to { transform: scale(1.08); filter: brightness(1.25); } }
-@keyframes portal-flash { 0% { opacity: 0; transform: scale(0.2); } 40% { opacity: 1; transform: scale(1.2); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
-@keyframes arrive { from { opacity: 0; transform: scale(0.9); } }
 @media (prefers-reduced-motion: reduce) { .tesseract, .hulk-stage[data-hulk] { animation: none; } }
 
 /* Avengers HQ, the look: the compound at night. While the page is open (it
@@ -1018,8 +964,11 @@ html[data-mode='dark'] .saber-progress[data-kind='energon'] .blade { height: 6px
 .saber-progress[data-kind='stones'] .hilt::after { right: 5px; top: 3px; width: 5px; height: 5px; border-radius: 999px; background: #ffc400; box-shadow: 0 0 5px #ffc400; }
 .saber-progress[data-kind='stones'] .blade,
 html[data-mode='dark'] .saber-progress[data-kind='stones'] .blade { background: linear-gradient(#ffe7a6, #d9a93a); box-shadow: 0 0 6px rgba(255, 196, 0, 0.6); height: 2px; top: 1px; }
-.progress-stone { position: absolute; top: -3px; width: 8px; height: 10px; margin-left: -4px; border-radius: 50%; background: color-mix(in srgb, var(--stone) 30%, #2a2a2a); border: 1px solid rgba(0, 0, 0, 0.35); transition: background-color 0.25s ease, box-shadow 0.25s ease; }
-.progress-stone[data-lit='true'] { background: var(--stone); box-shadow: 0 0 8px var(--stone); }
+/* a stone lit is a second stone over the dim one, faded in: an opacity the
+   compositor draws, where a background and a glow would repaint each frame */
+.progress-stone { position: absolute; top: -3px; width: 8px; height: 10px; margin-left: -4px; border-radius: 50%; background: color-mix(in srgb, var(--stone) 30%, #2a2a2a); border: 1px solid rgba(0, 0, 0, 0.35); }
+.progress-stone::after { content: ''; position: absolute; inset: -1px; border: inherit; border-radius: inherit; background: var(--stone); box-shadow: 0 0 8px var(--stone); opacity: 0; transition: opacity 0.25s ease; }
+.progress-stone[data-lit='true']::after { opacity: 1; }
 /* Heisenberg: a test tube filling with the blue */
 .saber-progress[data-kind='tube'] .hilt { width: 18px; height: 12px; top: -4px; border-radius: 6px 0 0 6px; background: linear-gradient(#e9f3f6, #a9c2c9); border: 1px solid rgba(0, 0, 0, 0.2); }
 .saber-progress[data-kind='tube'] .hilt::after { display: none; }
@@ -1041,12 +990,8 @@ html[data-mode='dark'] .saber-progress[data-kind='pixels'] .blade { height: 6px;
 .map-tree-dark circle { fill: #4c6a3a; }
 .gorgoroth { overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .gorgoroth[data-close='true'] { box-shadow: 0 0 0 2px rgba(255, 106, 26, 0.55), var(--shadow-card); }
-@keyframes said { from { transform: scale(0.8); opacity: 0; } }
 .pollos { padding: 1.25rem; }
-@keyframes hector-flash { 0% { opacity: 1; transform: scale(0.3); } 30% { opacity: 1; transform: scale(9); } 100% { opacity: 0; transform: scale(12); } }
-@keyframes smoke { 0% { opacity: 0.9; transform: scale(0.2); } 60% { opacity: 0.85; } 100% { opacity: 0.55; transform: scale(1.5); } }
 .gus { transition: transform 1.6s ease 0.2s; }
-@keyframes tie { 50% { transform: scaleY(0.8) translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { .gus { transition-duration: 0.01s; } }
 
 /* The guide: a ? in the corner, and the panel it opens */
@@ -1098,21 +1043,11 @@ body:has(#guide-panel) .world-gate { visibility: hidden; }
 /* (and so does the tour's offer, tour/offer.css, where the window is too
    narrow for the two side by side: a tablet upright, a phone on its side) */
 @media (max-width: 900px) { body:has(#guide-panel) .tour-offer { visibility: hidden; } }
-/* the first time on a page with controls: a note by the button */
-/* (its skin is the house .notice) */
-.guide-nudge { position: fixed; right: calc(68px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: calc(var(--z-float) - 4); display: flex; align-items: flex-start; gap: 0.25rem; max-width: min(300px, calc(100vw - 92px)); padding: 0.55rem 0.35rem 0.55rem 0.8rem; font-size: 0.82rem; line-height: 1.5; animation: guide-nudge-in 0.35s var(--ease-smooth) both; }
-.guide-nudge-open { display: grid; gap: 0.1rem; text-align: left; }
-.guide-nudge-open:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
-.guide-nudge-kicker { font-weight: 700; color: var(--accent-text); }
-.guide-nudge .kbd { min-width: 1.3rem; height: 1.3rem; }
-@keyframes guide-nudge-in { from { opacity: 0; transform: translateX(8px); } }
 @media (pointer: coarse) { .guide-foot { display: none; } }
 /* the end of every world's first hint: where the rest of the controls are
    (guide/GuideCue.jsx). Low weight, so a world's own hint styling wins. */
 :where(.guide-cue) { opacity: 0.85; }
 :where(.guide-cue) kbd { display: inline-grid; place-items: center; min-width: 1.35em; padding: 0 0.3em; border: 1px solid currentColor; border-radius: 4px; font: 600 0.85em/1.35 var(--font-mono); }
-.guide-btn[data-nudge] { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--shadow-ink) 60%, transparent); }
-html[data-menu] .guide-nudge { visibility: hidden; }
 /* on a phone the guide is a sheet up from the bottom */
 /* On a phone the head is the three tabs and the X: the panel's name stays
    for screen readers, the tabs take a size down, and at the narrowest the
@@ -1130,14 +1065,10 @@ html[data-menu] .guide-nudge { visibility: hidden; }
   .guide-panel { right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(78dvh, calc(100dvh - 90px)); }
   .guide-keys th { width: 46%; }
 }
-@media print { .guide-btn, .guide-panel, .guide-nudge { display: none !important; } }
+@media print { .guide-btn, .guide-panel { display: none !important; } }
 
 /* Press-and-hold buttons: a drifting finger mustn't turn the hold into a scroll */
 .hold-btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-
-/* ─── Avengers HQ: the compound from the air (without 3D) ───────────────── */
-@keyframes hq-fly { 0% { transform: translate(0, 0); opacity: 0; } 3% { opacity: 1; } 55% { transform: translate(var(--fx), var(--fy)); opacity: 1; } 56%, 100% { transform: translate(var(--fx), var(--fy)); opacity: 0; } }
-@keyframes hq-shimmer { from { transform: translate(-6px, -3px); opacity: 0.6; } to { transform: translate(8px, 4px); opacity: 1; } }
 
 /* ─── Heritage: a day at Akshardham, in photographs ─────────────────────── */
 
@@ -1145,7 +1076,7 @@ html[data-menu] .guide-nudge { visibility: hidden; }
    (no script runs as you scroll, so it never trails the page) */
 @supports (animation-timeline: scroll()) {
   .saber-progress { container-type: inline-size; }
-  .saber-progress .blade, .progress-tip, .progress-stone {
+  .saber-progress .blade, .progress-tip, .progress-stone::after {
     animation-duration: 1ms;
     animation-duration: auto;
     animation-timing-function: linear;
@@ -1155,15 +1086,11 @@ html[data-menu] .guide-nudge { visibility: hidden; }
   .saber-progress .blade { animation-name: saber-fill; }
   .saber-progress[data-kind='pixels'] .blade { animation-timing-function: steps(40, end); }
   .progress-tip { animation-name: tip-run; }
-  .progress-stone { animation-name: stone-lit; transition: none; }
+  .progress-stone::after { animation-name: stone-lit; animation-range: inherit; transition: none; }
 }
 @keyframes saber-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes tip-run { from { transform: translateX(44px); } to { transform: translateX(calc(100cqw - 10px)); } }
-@keyframes stone-lit { from { background: color-mix(in srgb, var(--stone) 30%, #2a2a2a); box-shadow: none; } to { background: var(--stone); box-shadow: 0 0 8px var(--stone); } }
-
-/* ─── The superlab, cooked to order ─────────────────────────────────────── */
-@keyframes wm-call { 0% { opacity: 0; transform: translateX(-50%) translateY(6px) scale(1.25); } 18% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
-@keyframes wm-pay { from { opacity: 0; transform: translateY(8px) scale(1.4); } }
+@keyframes stone-lit { from { opacity: 0; } to { opacity: 1; } }
 
 /* ─── The map behind Middle-earth, and the opening on it ─── */
 @keyframes me-title-in { from { opacity: 0; transform: scale(0.97); } }
@@ -1208,12 +1135,10 @@ html:not([data-mode='dark']):is([data-theme='portal'], [data-theme='morty'], [da
 .portal-gl canvas { display: block; width: 100%; height: 100%; }
 .portal-css { container-type: size; overflow: hidden; }
 .portal-css::before { content: ''; position: absolute; inset: 0; background: url('../lib/three/rick-portal.webp') center / var(--portal-width) var(--portal-height) no-repeat; }
-@keyframes portal-spin { to { transform: rotate(1turn); } }
 
 /* picking a Smith's colors: a portal opens behind the line, and closes */
 .tt[data-kind='portal'] { background: radial-gradient(circle at 50% 45%, rgba(10, 30, 12, 0.92), rgba(4, 7, 5, 0.96) 70%); }
 .tt-portal > :is(.portal-gl, .portal-css) { position: absolute; inset: 0; }
-@keyframes tt-portal { 0% { transform: scale(0.04) rotate(-140deg); opacity: 0; } 22%, 78% { transform: none; opacity: 1; } 100% { transform: scale(0.04) rotate(140deg); opacity: 0; } }
 .rmc-portal { position: absolute; inset: 0 0 22px; }
 @media (prefers-reduced-motion: reduce) { .portal-css, .dock-btn[data-icon='portal']:hover .dock-swirl { animation: none; } }
 

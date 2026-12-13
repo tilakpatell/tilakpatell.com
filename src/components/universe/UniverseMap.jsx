@@ -16,7 +16,6 @@ const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
 const BayFilm = lazy(() => import('./places/BayFilm'));
-import { askBrief } from '../tour/brief';
 import UniverseLoading from './UniverseLoading.jsx';
 import { crewById } from './crews';
 import { forgetMap, mapDrawing, mapLoading, mapReady } from '../../lib/mapReady';
@@ -299,10 +298,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     window.addEventListener('tp:board', board);
     return () => window.removeEventListener('tp:board', board);
   }, [meant]);
-  // the first flight's basics (components/tour), as the ship's under you
-  useEffect(() => {
-    if (ship && on) askBrief('/universe/fly');
-  }, [ship, on]);
   useEffect(() => {
     if (!arrive) return undefined;
     const t = setTimeout(() => setArrive(null), 6500);

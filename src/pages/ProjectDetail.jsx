@@ -1,6 +1,7 @@
 import { Suspense, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiExternalLinkLine, RiLockLine, RiTrophyLine } from 'react-icons/ri';
+import PageHeader from '../components/PageHeader';
 import RouteLine from '../components/RouteLine';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { Breakable, Chips, Reveal, Waypoint } from '../components/ui';
@@ -30,43 +31,39 @@ export default function ProjectDetail() {
   return (
     <div ref={page} className="relative" key={project.id}>
       <RouteLine containerRef={page} />
-      <header className="shell relative z-10 pt-[calc(var(--nav-top,0px)+var(--nav-h)+28px)] md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
-        <Link to="/projects" className="hit-pad inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
-          <RiArrowLeftLine className="h-4 w-4" aria-hidden="true" /> All projects
-        </Link>
-        <div className="relative mt-8">
-          <Waypoint top="0.6rem" />
-          <p className="eyebrow">
-            {project.kind}
-            {project.status ? ` · ${project.status}` : ''}
-          </p>
-          <h1 className="display mt-4 text-[clamp(2rem,1rem+5vw,4.8rem)]">
-            <Breakable text={project.title} />
-          </h1>
-          {project.subtitle && <p className="stretch-semi mt-4 text-lg font-medium text-ink">{project.subtitle}</p>}
-          <p className="lead mt-4 max-w-2xl">{project.summary}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {withClaude && (
-              <span className="chip !py-1 text-ink">
-                <ClaudeSpark spinning className="h-4 w-4" /> Built with Claude
-              </span>
-            )}
-            {project.award && (
-              <span className="chip text-accent">
-                <RiTrophyLine className="h-4 w-4" aria-hidden="true" /> {project.award}
-              </span>
-            )}
-            {project.links.length === 0 && (
-              <span className="chip">
-                <RiLockLine className="h-3.5 w-3.5" aria-hidden="true" /> Private repository
-              </span>
-            )}
-          </div>
+      <PageHeader
+        before={
+          <Link to="/projects" className="hit-pad mb-8 inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
+            <RiArrowLeftLine className="h-4 w-4" aria-hidden="true" /> All projects
+          </Link>
+        }
+        eyebrow={`${project.kind}${project.status ? ` · ${project.status}` : ''}`}
+        titleClassName="text-[clamp(2rem,1rem+5vw,4.8rem)]"
+        title={<Breakable text={project.title} />}
+      >
+        {project.subtitle && <p className="stretch-semi mt-6 text-lg font-medium text-ink">{project.subtitle}</p>}
+        <p className={`lead max-w-2xl ${project.subtitle ? 'mt-4' : 'mt-6'}`}>{project.summary}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {withClaude && (
+            <span className="chip !py-1 text-ink">
+              <ClaudeSpark spinning className="h-4 w-4" /> Built with Claude
+            </span>
+          )}
+          {project.award && (
+            <span className="chip text-accent">
+              <RiTrophyLine className="h-4 w-4" aria-hidden="true" /> {project.award}
+            </span>
+          )}
+          {project.links.length === 0 && (
+            <span className="chip">
+              <RiLockLine className="h-3.5 w-3.5" aria-hidden="true" /> Private repository
+            </span>
+          )}
         </div>
-      </header>
+      </PageHeader>
 
       {stages.map((s, k) => (
-        <section key={s.key} className={`shell relative z-10 ${k === 0 ? 'mt-10 md:mt-12' : 'mt-14 md:mt-20'}`} aria-labelledby={`stage-${s.key}`}>
+        <section key={s.key} className={`shell relative z-10 ${k === 0 ? '' : 'mt-14 md:mt-20'}`} aria-labelledby={`stage-${s.key}`}>
           <div className="relative mb-5 max-w-[var(--measure)]">
             {k > 0 && <Waypoint top="0.45rem" />}
             <h2 id={`stage-${s.key}`} className="stretch-semi text-xl font-semibold text-ink">
@@ -152,13 +149,13 @@ export default function ProjectDetail() {
       <nav className="shell relative z-10 pb-24" aria-label="More projects">
         <div className="relative grid gap-4 sm:grid-cols-2">
           <Waypoint top="2rem" />
-          <Link to={`/projects/${prev.id}`} className="card card-lift p-5">
+          <Link to={`/projects/${prev.id}`} className="card card-lift flex flex-col p-5">
             <span className="label inline-flex items-center gap-2">
               <RiArrowLeftLine className="h-4 w-4" aria-hidden="true" /> Previous
             </span>
             <span className="stretch-semi mt-2 block text-lg font-semibold text-ink">{prev.title}</span>
           </Link>
-          <Link to={`/projects/${next.id}`} className="card card-lift p-5 sm:flex sm:flex-col sm:items-end sm:text-right">
+          <Link to={`/projects/${next.id}`} className="card card-lift flex flex-col p-5 sm:items-end sm:text-right">
             <span className="label inline-flex items-center gap-2">
               Next <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
             </span>

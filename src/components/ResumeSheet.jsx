@@ -59,22 +59,29 @@ export default function ResumeSheet({ active = [], onToggle, preview = false }) 
                 {g.items.map((skill, i) => {
                   const on = active.includes(skill);
                   const count = preview ? 0 : skillCount(skill);
-                  return (
+                  const last = i === g.items.length - 1;
+                  const item =
+                    preview || !onToggle ? (
+                      <span>{skill}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="resume-skill"
+                        aria-pressed={on}
+                        onClick={() => onToggle(skill)}
+                        title={count ? `${count} line${count === 1 ? '' : 's'} on this page` : 'Listed skill; no single line names it'}
+                      >
+                        {skill}
+                      </button>
+                    );
+                  // the comma stays with its skill, so no line starts with one
+                  return last ? (
+                    <Fragment key={skill}>{item}</Fragment>
+                  ) : (
                     <Fragment key={skill}>
-                      {i > 0 && ', '}
-                      {preview || !onToggle ? (
-                        <span>{skill}</span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="resume-skill"
-                          aria-pressed={on}
-                          onClick={() => onToggle(skill)}
-                          title={count ? `${count} line${count === 1 ? '' : 's'} on this page` : 'Listed skill; no single line names it'}
-                        >
-                          {skill}
-                        </button>
-                      )}
+                      <span className="whitespace-nowrap">
+                        {item},
+                      </span>{' '}
                     </Fragment>
                   );
                 })}

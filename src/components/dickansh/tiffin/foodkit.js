@@ -205,36 +205,75 @@ function brushed(kit) {
   );
 }
 
-// seasoned iron: a black heart where it's hottest, rings of oil and a rusty rim
+// the tawa's face: seasoned cast iron, near black, its oil gone brown in patches and
+// carbon crusted toward the rim, and scraped smooth where the dosas are spread: its colour,
+// and (ironRough) how glossy each part is, the middle polished by the oil and the turner,
+// the carbon dull. Made on the same seed, so the two agree. (It was a ringed picture,
+// rings drawn at random radii, that read as a record, not a pan.)
+const IRON = 1024;
+function ironDraw(g, w, rough) {
+  const c = w / 2;
+  const r = rng(9);
+  const disc = (x, y, rad, fill) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fill();
+  };
+  const grad = g.createRadialGradient(c, c, 0, c, c, c);
+  if (rough) {
+    grad.addColorStop(0, '#4a4a4a'); // (0.29: oil-polished)
+    grad.addColorStop(0.7, '#5c5c5c');
+    grad.addColorStop(0.9, '#9a9a9a');
+    grad.addColorStop(1, '#b8b8b8'); // (0.72: the dry rim)
+  } else {
+    grad.addColorStop(0, '#1a1614');
+    grad.addColorStop(0.6, '#1c1715');
+    grad.addColorStop(0.88, '#241c18');
+    grad.addColorStop(1, '#2e221c');
+  }
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, w);
+  // the seasoning: soft brown clouds where the oil's polymerised, darker where it's thick
+  for (let i = 0; i < 70; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r()) * c * 0.95;
+    const rad = (0.04 + r() * 0.12) * w;
+    const warm = r() < 0.55;
+    const [x, y] = [c + Math.cos(a) * d, c + Math.sin(a) * d];
+    const k = g.createRadialGradient(x, y, 0, x, y, rad);
+    const col = rough ? (warm ? 'rgba(110,110,110,0.18)' : 'rgba(40,40,40,0.2)') : warm ? 'rgba(92,58,34,0.13)' : 'rgba(6,5,4,0.22)';
+    k.addColorStop(0, col);
+    k.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = k;
+    g.fillRect(x - rad, y - rad, rad * 2, rad * 2); // (its own square only: the whole canvas each time cost the house's build)
+  }
+  // the turner's scrapes, short arcs about the middle where the batter's spread: smoother and a shade lighter
+  g.lineCap = 'round';
+  for (let i = 0; i < 140; i++) {
+    const rad = Math.sqrt(r()) * c * 0.8;
+    const a = r() * Math.PI * 2;
+    g.strokeStyle = rough ? `rgba(30,30,30,${0.25 + r() * 0.25})` : `rgba(70,62,58,${0.05 + r() * 0.08})`;
+    g.lineWidth = 0.6 + r() * 1.6;
+    g.beginPath();
+    g.arc(c, c, rad, a, a + 0.1 + r() * 0.5);
+    g.stroke();
+  }
+  // carbon: crusted specks, thicker toward the rim; dull
+  for (let i = 0; i < 1400; i++) {
+    const a = r() * Math.PI * 2;
+    const d = c * (0.55 + 0.45 * Math.pow(r(), 0.5));
+    const rad = 0.6 + r() * (d / c) * 3.2;
+    disc(c + Math.cos(a) * d, c + Math.sin(a) * d, rad, rough ? `rgba(225,225,225,${0.25 + r() * 0.4})` : r() < 0.75 ? 'rgba(8,6,5,0.45)' : 'rgba(96,60,36,0.3)');
+  }
+  // the iron's own grain, fine pits all over
+  for (let i = 0; i < 5000; i++) disc(r() * w, r() * w, 0.5 + r() * 0.9, rough ? 'rgba(170,170,170,0.12)' : 'rgba(0,0,0,0.12)');
+}
 export function ironTexture(kit) {
-  return kit.get('tex:iron', () =>
-    paint(512, 512, (g, w) => {
-      const c = w / 2;
-      const r = rng(9);
-      const grad = g.createRadialGradient(c, c, 0, c, c, c);
-      grad.addColorStop(0, '#141110');
-      grad.addColorStop(0.55, '#1f1a17');
-      grad.addColorStop(0.86, '#2c2420');
-      grad.addColorStop(1, '#3a2c24');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, w, w);
-      for (let i = 0; i < 60; i++) {
-        g.strokeStyle = r() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(90,70,55,0.12)';
-        g.lineWidth = 1 + r() * 5;
-        g.beginPath();
-        g.arc(c, c, r() * c * 0.98, r() * 6, r() * 6 + 1 + r() * 4);
-        g.stroke();
-      }
-      for (let i = 0; i < 500; i++) {
-        const a = r() * Math.PI * 2;
-        const d = Math.sqrt(r()) * c;
-        g.fillStyle = r() < 0.7 ? 'rgba(8,6,5,0.35)' : 'rgba(110,70,40,0.18)';
-        g.beginPath();
-        g.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, 1 + r() * 6, 0, Math.PI * 2);
-        g.fill();
-      }
-    }),
-  );
+  return kit.get('tex:iron', () => paint(IRON, IRON, (g, w) => ironDraw(g, w, false)));
+}
+export function ironRough(kit) {
+  return kit.get('tex:iron-rough', () => paint(IRON, IRON, (g, w) => ironDraw(g, w, true), { srgb: false }));
 }
 
 // ── materials ──
@@ -244,7 +283,7 @@ export function metal(kit, kind) {
     if (kind === 'alu') return new THREE.MeshStandardMaterial({ color: 0xc4c7ca, metalness: 1, roughness: 0.62, roughnessMap: brushed(kit) });
     if (kind === 'brass') return new THREE.MeshStandardMaterial({ color: 0xd2a24c, metalness: 1, roughness: 0.42, roughnessMap: brushed(kit) });
     if (kind === 'copper') return new THREE.MeshStandardMaterial({ color: 0xc5714a, metalness: 1, roughness: 0.38, roughnessMap: brushed(kit) });
-    if (kind === 'iron') return new THREE.MeshStandardMaterial({ color: 0xffffff, map: ironTexture(kit), metalness: 0.55, roughness: 0.5 });
+    if (kind === 'iron') return new THREE.MeshStandardMaterial({ color: 0xffffff, map: ironTexture(kit), metalness: 0.6, roughness: 1, roughnessMap: ironRough(kit) });
     if (kind === 'blackiron') return new THREE.MeshStandardMaterial({ color: 0x2a2523, metalness: 0.65, roughness: 0.55, roughnessMap: brushed(kit) });
     if (kind === 'glass') return new THREE.MeshPhysicalMaterial({ color: 0xf4f8f6, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.22, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
     if (kind === 'china') return new THREE.MeshPhysicalMaterial({ color: 0xf6f3ec, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.1 });
