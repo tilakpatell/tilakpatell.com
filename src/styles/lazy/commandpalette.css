@@ -8,17 +8,21 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 10vh 16px 16px;
+  padding: 10dvh 16px 16px;
   background: var(--scrim);
   animation: fade-in 0.15s ease;
 }
 .palette-input { flex: 1; min-width: 0; height: 58px; border: 0; background: transparent; color: var(--text); font-size: 1rem; outline: none; }
 .palette-input::placeholder { color: var(--muted); }
-.palette-list { max-height: min(60vh, 470px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.palette-list { max-height: min(60dvh, 470px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
 .palette-group { padding: 10px 10px 4px; }
 .palette-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; border-radius: min(8px, var(--r-panel)); cursor: pointer; font-size: 0.9375rem; }
 .palette-item[aria-selected='true'] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
-.palette-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); }
+.palette-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
+/* (each key cap level with its words; and by touch the foot goes: it's
+   all keys a thumb hasn't got) */
+.palette-foot > span:has(kbd) { display: inline-flex; align-items: center; gap: 0.3rem; }
+@media (pointer: coarse) { .palette-foot { display: none; } }
 /* Esc, as a key cap that closes it: the palette's one visible way out on a
    touch screen, where there is no key to press */
 .palette-close { flex: none; cursor: pointer; }
