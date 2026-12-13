@@ -241,6 +241,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     }
     if (status === 'ready') {
       unmark(); // (drawn: the canvas fades in from here)
+      gfx.sweep?.(); // (the last world's draws let go, now this one's have their own: unmount)
       failure = null;
       setStatus('on');
     }
@@ -870,6 +871,17 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       letGo(was);
       loop.stop();
       last = 0;
+      // Let go of the page the world was in. The kept canvas, still a child
+      // of its box, and rt.host each held that page, its DOM and its
+      // listeners, until the next mount (two pages, at times: the Shire left
+      // about 800 nodes a visit). The canvas comes out of a box no longer on
+      // the page (useWorld unmounts after its page has gone; one still shown
+      // keeps it); the next mount puts it back (place). What the node renderer
+      // keeps of that world is let go at the next world's first frame:
+      // gfx.leave, gfx.sweep (./webgpu.js's leftBehind).
+      rt.host = null;
+      if (gfx && gfx.canvas && !gfx.canvas.isConnected) gfx.canvas.remove?.();
+      gfx?.leave?.();
       setStatus('idle');
     },
     dispose() {

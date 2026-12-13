@@ -101,6 +101,15 @@ const stack = () => (shared ??= typeof window === 'undefined' ? null : dialogSta
 // dialog asks this first).
 export const modalOpen = () => stack()?.modalOpen() ?? false;
 
+// Whether something modal covers the page: one on the stack, one that keeps
+// its own keys still (aria-modal: the palette), or the phone menu
+// (html[data-menu]). A key that opens a panel does nothing then, and a panel
+// under it leaves Escape to it. (Not the tour's card: the tour routes the
+// keys itself, and lets ? through at a stop that asks for it.)
+export function covered(doc = document, s = stack()) {
+  return Boolean(s?.modalOpen() || doc.querySelector('[aria-modal="true"]:not(.tour-card)') || 'menu' in (doc.documentElement.dataset ?? {}));
+}
+
 export function useDialog({ open = true, onClose, modal = true, lock = modal, ref = null, focus = null } = {}) {
   const own = useRef(null);
   const el = ref ?? own;
