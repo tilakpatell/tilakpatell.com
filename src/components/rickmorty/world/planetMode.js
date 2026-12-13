@@ -6,7 +6,7 @@
 
 import { byId } from '../../universe/universes';
 import { DIAL, GAME_SPOTS, destinationById, isPlanet, planetStart } from './dimensions/destinations';
-import { TASKS, hintOf, progress } from './rules';
+import { AREAS, TASKS, hintOf, progress } from './rules';
 
 export const WAY_HOME = 'Back to space';
 export const ALL_DONE_HERE = 'All done here. Back through the portal to space.';
@@ -106,3 +106,8 @@ export function relabel(p, { planet = null, portal = null, bench = false, done =
 // how far out any area reaches from the middle, in metres (others online are
 // clamped to it: it has to reach the furthest of the places past the portal)
 export const boundOf = (areas) => Math.ceil(Math.max(...Object.values(areas).flatMap((a) => [a.x0, a.x1, a.z0, a.z1].map(Math.abs))));
+// others online (middleearth/towns/useTravellers), as Mortys from other
+// dimensions, in the street or whichever room you're in (each its own area:
+// the places past the portal are built out to some 4.4 km from the street,
+// hence the reach); RmWorld.jsx hands it to useTravellers
+export const ROOM = { bound: boundOf(AREAS), motion: true };

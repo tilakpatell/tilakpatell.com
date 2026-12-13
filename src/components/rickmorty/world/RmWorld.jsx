@@ -10,7 +10,6 @@ import { use3D } from '../../../lib/gpu';
 import { local, useInView, useMediaQuery, usePageVisible } from '../../../lib/hooks';
 import { readPad } from '../../games/pad';
 import {
-  AREAS,
   CRUISER,
   cruiserOf,
   LINKS,
@@ -43,7 +42,7 @@ import { flickPellet } from './pellet';
 import { EPISODES } from '../adventure/episodes';
 import { dialItems, dialLead, leaveHold, markedTask, newsOf, objectiveLine, showNews } from '../adventure/hud';
 import { arriveAt } from '../adventure/ways';
-import { backLink, boundOf, inLine, planetOf, planetProgress, playOf, relabel } from './planetMode';
+import { ROOM, backLink, inLine, planetOf, planetProgress, playOf, relabel } from './planetMode';
 import { dialledNote, portalName, rickAside } from './portalGun';
 import Cards from './WorldCards';
 import RmHud from './RmHud';
@@ -61,8 +60,7 @@ import { useTravellers } from '../../middleearth/towns/useTravellers';
 import { createEmoteWheel, emotePacket, keepEmote, readEmote } from '../../../lib/emote';
 import { pressGroups } from '../../../lib/press';
 import { lineHold } from './living';
-import { createWorldCast } from '../../../lib/npc/world';
-import { WORLD as CAST_WORLD, barkLine, caughtLine, idOf as castId, newVisit, notesOf, spottedLine } from './remember';
+import { useRemember } from './useRemember';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { useGroundArrival, useGroundFrame } from '../arrivalContext';
 import { rmWorldModule } from './module';
@@ -269,12 +267,6 @@ export default function RmWorld({ start = null, space = null, onLeave = null, fr
   );
 }
 
-// others online (middleearth/towns/useTravellers), as Mortys from other
-// dimensions, in the street or whichever room you're in (each its own area:
-// the places past the portal are built out to some 4.4 km from the street,
-// hence the reach)
-const ROOM = { bound: boundOf(AREAS), motion: true };
-
 function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
   const { owns, won } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js; won: a replay's pay)
   // (the cruiser's numbers, read by the frame loop)
@@ -334,26 +326,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   const map = useRef(null);
   const brand = useRef(null); // (the title and what to do: Total Rickall's memory card keeps off it)
   const sim = useRef(null);
-  // The living cast: the places' hunters and duellists remember Morty from earlier
-  // visits (./remember.js), each callback once a visit, written as the page goes
-  const cast = useRef(null);
-  const castVisit = useRef(null);
-  if (!cast.current) {
-    cast.current = createWorldCast({ world: CAST_WORLD });
-    castVisit.current = { ...newVisit(), memory: {} };
-  }
-  useEffect(() => {
-    const over = () => cast.current?.flush();
-    window.addEventListener('pagehide', over);
-    return () => {
-      window.removeEventListener('pagehide', over);
-      over();
-    };
-  }, []);
-  const remember = useCallback((name, e) => {
-    for (const [id, note] of notesOf(castVisit.current, name, e)) cast.current?.note(id, { authored: true }, note);
-  }, []);
-  const recalled = (e) => (e?.area && e.who ? cast.current?.recall(castId(e.area, e.who)) : null) ?? {};
+  const { retold, remember } = useRemember(); // (the living cast: who remembers Morty from earlier visits)
   // (home through a portal, from the Citadel or a planet: by the garage's portal)
   const home = arriveAt(useLocation().state);
   const navigate = useNavigate();
@@ -813,14 +786,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
     (name, e) => {
       const s = sim.current;
       if (!newsHeard(name, s, e)) return; // (a win's heard through a fade: ./news.js)
-      // (what each meeting was, to the one in it; and the lines remembered from earlier visits)
-      const memory = castVisit.current.memory;
-      if (name === 'caught') e = { ...e, text: caughtLine(e, recalled(e), memory) };
-      else if (name === 'spotted') e = { ...e, text: spottedLine(e, recalled(e), memory) };
-      else if (name === 'bark') e = { ...e, text: barkLine(e, recalled(e), memory) ?? e.text };
-      remember(name, e);
-      // (what the places' people said, for the browser checks: one line shows at a time)
-      if (import.meta.env.DEV && e.text && ['caught', 'spotted', 'bark'].includes(name)) (window.__C137_SAID__ ??= []).push({ name, area: e.area, who: e.who, text: e.text });
+      e = retold(name, e); // (its line as its speaker remembers Morty, and the meeting noted: ./useRemember.js)
       if (name === 'caught') {
         const d = destinationById(e.area);
         if (!d) return;
@@ -906,7 +872,7 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
         } else api.current?.play('hit', { layer: 'auto' });
       }
     },
-    [api, say, reading, complete, unlock, later, loadShots, won, conversation, remember],
+    [api, say, reading, complete, unlock, later, loadShots, won, conversation, retold],
   );
   boardRef.current = board;
   // Morty's shot in a duel (F): a bolt at the hunter if he's in the cone
