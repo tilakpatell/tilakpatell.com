@@ -1,0 +1,44 @@
+ok   parked by a rock of E:1,0:w20073 (11.7 across), low: 450 ms a frame, 41 draws, 51108 triangles with nothing loose
+ok   E's prompt there: mine · Deselu Belt
+ok   E broke 1 loose at the rock's face, and nothing went straight into the hold
+ok   with 1 loose: 466.6 ms a frame, 45 draws (cargo's own: 3)
+ok   the tractor drew it in: hold 0 → 1, the gauge “Hold 1/38 +1 iron ore K Jettison”
+ok   its sounds played: {"loose":1,"tractor":1,"aboard":1}
+ok   three hits on the rock broke 1 loose: “Ore: 1 titanium.”
+ok   with the sound off, a break played nothing (loose cues 1 → 1)
+ok   a ship shot down shed 1
+ok   a pad's X mined the lone rock, and the prompt says X while the pad's in use
+ok   a lone rock (31 across): “mine · Dealiaselo”, 1 broke loose
+ok   full: the gauge “Hold 38/38 Hold full K Jettison”
+ok   K jettisoned 1 (the gauge's chip was up): “Jettisoned 1 iron ore: it drifts behind you. Fly back through it to take it again.”
+ok   the jettisoned pieces weren't taken straight back (4 loose)
+ok   flown away and back through them, the jettisoned 1 were gathered again
+ok   a pad's View jettisoned once: hold 38 → 37
+ok   a mined-out moon (E:1,0:256:3:1, radius 9): “salvage · Clecaecal II’s workings”, 4 broke loose, 9.65–9.65 off the ship and 4.28–4.28 off the moon's skin
+ok   they broke loose at the struck hulk's face (0 off it), carrying the moon's spin there, 0.28 a second
+ok   at the workings: 46 draws and 43200 triangles before the press, 49 and 50740 with its pieces loose (cargo's own draws 7)
+ok   the scan's readout: “Ore: Cliphae Belt · rich, Serelnapho Belt · rich, Nalralias Belt · rich, Saserom Belt · lean”
+ok   arrived at the field's edge, 708.7 off its middle (its size 630): the nearest rock's skin 152.1 from the ship, 153 from the camera, the field in view
+ok   the readout's course to Cliphae Belt (rich; none for Saserom Belt) took the ship there (a jump): 45897 units in 8.3 s
+ok   parked at a rich field: “E: Mine · Cliphae Belt · rich”, five presses broke loose {"titanium":5,"iron":2}
+ok   parked at a lean field: “EMine · Saserom Belt · lean”, five presses broke loose {"titanium":1,"iron":5}
+ok   its tag from 3778 off: “Cliphae Belt · rich”
+ok   the lean field from 1851 off: not named while the aim is on a star (the HUD names one place), and no tag says “· lean”
+ok   J's aim with the switch off, as it ships: not the field (E:0,-1:258)
+ok   J with the switch on: the aim took Cliphae Belt from 3000 off (side 1 of 8), “JJump · Cliphae Belt · rich”, and the jump came out at its edge in 5.4 s
+ok   on a 1024×768 tablet, the course to a rich field is 202×44
+ok   on a 1024×768 tablet, the readout (154,431 220×271) is clear of the hold gauge (16,478 132×102)
+ok   on a 744×1133 tablet, the course to a rich field is 202×44
+ok   on a 744×1133 tablet, the readout (150,740 220×271) is clear of the hold gauge (12,849 132×102)
+ok   1280x800: before the scan no “· rich” on the map; after it Cliphae Belt marked “Cliphae Belt · rich”, Saserom Belt (lean) unmarked, no “· lean” anywhere, its mark clicked and picked
+ok   1280x800: its row in the list (“Cliphae Belt · rich”) picked and Go: under way to it by a jump, as the readout's course takes it
+ok   1024x768: before the scan no “· rich” on the map; after it Cliphae Belt marked “Cliphae Belt · rich”, Saserom Belt (lean) unmarked, no “· lean” anywhere, its mark 44×44 to a finger, tapped and picked
+ok   744x1133: before the scan no “· rich” on the map; after it Cliphae Belt marked “Cliphae Belt · rich”, Saserom Belt (lean) unmarked, no “· lean” anywhere, its mark 44×44 to a finger, tapped and picked
+ok   at Mk I, fifteen presses broke loose [0,1,0,1,1,1,0,0,1,0,2,1,1,1,1]: 0.73 a press (the yields' mean 0.825), 5 only dust, said so
+ok   at Mk III, fifteen presses broke loose [3,2,2,2,3,1,1,1,1,1,2,2,2,2,2]: 1.8 a press (the yields' mean 1.725)
+ok   and with 3/16 aboard the hold's gauge is the same before and after it: count 3/16, line “”, no “+0”
+ok   on a Mk I tablet, a press that broke off nothing said so on screen: “Only dust broke off that time. Try again: a better ship breaks off more.”
+ok   on a touch screen, a tap on the prompt mined: 1 loose
+ok   on a touch screen, the line said in reach names no key (“Mine · Deselu Belt”), and the prompt reads “Mine · Deselu Belt”, a finger's to press
+ok   on a touch screen, the gauge's Jettison chip (73×44) dumped a lot: hold 3 → 0
+all ok
