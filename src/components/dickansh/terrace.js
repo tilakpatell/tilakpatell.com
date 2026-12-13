@@ -22,10 +22,16 @@
 //   across, along, turn, how dark], in the place's own space)
 // solidShade(solids, k) → those spots for a walk's solids (./walk.js's box
 //   and round): what a walker goes round is what stands on the floor
+// standModel(url, { height, at, turn, tint, keep, renderer }) → a promise of
+//   a Group holding a CC0 model (its base's middle at its origin, as
+//   scripts/dickansh-terrace-models.mjs leaves them) scaled to `height`, stood
+//   at `at` and turned `turn`, its materials its own and multiplied by
+//   `tint`; null if it couldn't be had
 // nearOnly(far) → a Group for a place's small things: drawn while the camera
 //   is within `far` metres of the place's middle, left out beyond
 
 import * as THREE from 'three';
+import { loadGltf } from '../../lib/three/gltf';
 import { discTexture } from './textures';
 
 export function tint(geo, hex) {
@@ -217,4 +223,29 @@ export function contactShade(spots, keep, y = 0.012) {
 // foot it stands under: the darkest of it under the thing, a soft edge round)
 export function solidShade(solids, k = 0.5) {
   return solids.map((s) => (s.r !== undefined ? [s.x, s.z, s.r * 2.7 + 0.3, s.r * 2.7 + 0.3, 0, k] : [s.x, s.z, s.hw * 2.7 + 0.3, s.hd * 2.7 + 0.3, Math.atan2(s.s, s.c), k]));
+}
+
+// (a model where a thing a visitor stops at was built in code: the code's
+// shape stays the low tier's, which never asks for the model)
+export async function standModel(url, { height, at = [0, 0, 0], turn = 0, tint = null, keep = (x) => x, renderer = null } = {}) {
+  const got = await loadGltf(url, { renderer, fresh: true });
+  if (!got) return null;
+  const o = got.scene;
+  const size = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  o.scale.setScalar(height / size.y);
+  const colour = tint === null ? null : new THREE.Color(tint);
+  // (the material is cloned, to be tinted, and kept for the place's dispose;
+  // the geometry and the textures are the loader's: lib/three/gltf keeps the
+  // parsed model for the page's life and every `fresh` copy shares them, so
+  // the place leaves them to its cache, as the gate's models do)
+  o.traverse((m) => {
+    if (!m.isMesh) return;
+    m.material = keep(m.material.clone());
+    if (colour) m.material.color.multiply(colour);
+  });
+  const holder = new THREE.Group();
+  holder.add(o);
+  holder.position.set(...at);
+  holder.rotation.y = turn;
+  return holder;
 }
