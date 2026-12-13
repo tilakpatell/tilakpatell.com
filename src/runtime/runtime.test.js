@@ -584,6 +584,38 @@ describe('createRuntime', () => {
     expect(rt.current).toBe(null);
   });
 
+  it('unmount lets go of the page the world was in: its box, the canvas out of a box no longer shown, and the renderer’s draws noted', async () => {
+    const { rt } = make();
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.gfx.leave = vi.fn();
+    expect(rt.host).not.toBe(null);
+    rt.unmount();
+    expect(rt.host).toBe(null);
+    expect(rt.gfx.canvas.remove).toHaveBeenCalled();
+    expect(rt.gfx.leave).toHaveBeenCalled();
+  });
+
+  it('a canvas whose box is still on the page stays in it at unmount', async () => {
+    const { rt } = make();
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.gfx.canvas.isConnected = true;
+    rt.unmount();
+    expect(rt.gfx.canvas.remove).not.toHaveBeenCalled();
+  });
+
+  it('the next world’s first frame lets go of the last one’s draws (gfx.sweep)', async () => {
+    const { rt, loop } = make();
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.unmount();
+    rt.gfx.sweep = vi.fn();
+    await rt.mount({ id: 'b', create: () => fakeWorld() }, {}, fakeHost());
+    expect(rt.gfx.sweep).not.toHaveBeenCalled();
+    loop.tick(16);
+    expect(rt.gfx.sweep).toHaveBeenCalledTimes(1);
+    loop.tick(32);
+    expect(rt.gfx.sweep).toHaveBeenCalledTimes(1);
+  });
+
   it('a lost context sets lost, and a later mount makes a new backend', async () => {
     const { rt, makeBackend } = make();
     const world = fakeWorld();

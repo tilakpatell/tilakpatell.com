@@ -10,7 +10,12 @@
 // kind (lib/three/pool.js), its slots taken as a leaf shows and freed as it
 // hides.
 //
-//   createGround(scene, { rt, spec, tier, palette, warn }) → { update(ship),
+// With `sun` (High and Ultra: ./flightLight.js's), each leaf comes with its
+// own shade from the sun baked (./horizon.js, the `aLight` attribute), the
+// material draws it (./flightShade.js), and the leaves take the sun's
+// shadow map.
+//
+//   createGround(scene, { rt, spec, tier, palette, sun, warn }) → { update(ship),
 //     heightUnder(x, z), depthUnder(x, z), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
@@ -18,6 +23,7 @@ import * as THREE from 'three';
 import { pool } from '../../../lib/three/pool';
 import { grain, lumpy } from '../../../lib/three/grain';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
+import { teachShade } from './flightShade';
 import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 import { WORKER, createGroundCore } from './groundCore';
@@ -281,11 +287,13 @@ function counted(p) {
   return p;
 }
 
-function three(scene, spec, tier, palette, kitsOf) {
+function three(scene, spec, tier, palette, kitsOf, sun = null) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
   const material = groundMaterial(spec, tier);
+  // (its own shade, and the shadow map's edge, before its first draw)
+  const lit = Boolean(sun) && teachShade(material, { horizon: true });
   const biome = Boolean(spec.round);
   // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
   // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
@@ -335,6 +343,8 @@ function three(scene, spec, tier, palette, kitsOf) {
       // (the biomes' tints, read 0…1, wrapped as they came: a Uint8BufferAttribute would copy
       // them; a leaf that came without leans nowhere, never toward black)
       if (biome) g.setAttribute('aTint', new THREE.BufferAttribute(a.tints ?? new Uint8Array((a.positions.length / 3) * 4), 4, true));
+      // (its own shade, read 0…1; a leaf that came without is in full sun and sky, never black)
+      if (lit) g.setAttribute('aLight', new THREE.BufferAttribute(a.light ?? new Uint8Array((a.positions.length / 3) * 2).fill(255), 2, true));
       let lo = Infinity, hi = -Infinity;
       for (const h of a.heights) {
         if (h < lo) lo = h;
@@ -346,6 +356,7 @@ function three(scene, spec, tier, palette, kitsOf) {
       g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(leaf.size, hi, leaf.size));
       const mesh = new THREE.Mesh(g, material);
       mesh.name = leaf.key;
+      mesh.receiveShadow = lit;
       mesh.position.set(leaf.x0, 0, leaf.z0);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
@@ -408,10 +419,10 @@ function three(scene, spec, tier, palette, kitsOf) {
 // (the kits' maps are read on a canvas: with no page, in Node, the clutter stays code-built)
 const pageKits = (root, opts) => (typeof document === 'undefined' ? null : createKitClutter(root, opts));
 
-export function createGround(scene, { rt, spec, tier = 'mid', palette, warn, kits = pageKits }) {
+export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits }) {
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
-  const sink = three(scene, spec, tier, palette, kits);
-  const core = createGroundCore({ workers: rt.workers, sink, spec, tier, warn });
+  const sink = three(scene, spec, tier, palette, kits, sun);
+  const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   return {
     root: sink.root,
