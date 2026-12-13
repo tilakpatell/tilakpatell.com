@@ -26,6 +26,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `tiffin-look-2026-12-13.md`, `cost-tiffin-surfaces-before.json`, `cost-tiffin-surfaces-after.json`: the Tiffin House’s surfaces and light (2026-12-13), its hall and the tawa at low and mid before and after, and on a tablet.
 - `party-look-2026-12-13.md`: the party at Granby Ct’s look (2026-12-13): its ground in the house kit’s scans, the beams and lasers as light in air, the near field thinned, the bulbs; the party and on foot at low and mid, `main` at `e05941a9` against the branch.
 - `gate-island-look-2026-12-13.md`, `cost-gate-island-look-before-low.json`, `cost-gate-island-look-before-mid.json`, `cost-gate-island-look-after.json`, `cost-gate-island-look-after-gate.json`: the terraces’ and the gate’s ground’s scans and the contact shade (2026-12-13), `main` at `e05941a9` against the branch at low and mid.
+- `his-world-2026-12-13.md`: his world (2026-12-13): his photos through the world from the sealed set, the owner’s `--photos` command, and the trail that joins the places up; the design, the cost before and after, what is left.
 
 ## Before and after
 
