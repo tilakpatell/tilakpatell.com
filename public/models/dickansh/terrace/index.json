@@ -1,4 +1,24 @@
 {
+  "cooler": {
+    "src": "sketchfab:457cd4e59d634c4cafc67d32b8212032",
+    "bytes": 97136,
+    "tris": 6189,
+    "size": [
+      1.635,
+      6.008,
+      1.748
+    ]
+  },
+  "sewing": {
+    "src": "sketchfab:78c947841f4c4c27bf169b4e78ad189f",
+    "bytes": 118252,
+    "tris": 7992,
+    "size": [
+      27.453,
+      50.448,
+      45.392
+    ]
+  },
   "stool": {
     "src": "painted_wooden_stool",
     "bytes": 54288,

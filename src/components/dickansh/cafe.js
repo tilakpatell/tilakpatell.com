@@ -363,6 +363,7 @@ function slipper(b, x, z, turn, hex) {
 // (scripts/dickansh-terrace-models.mjs; the chair is the Tiffin House's)
 const CHAIR = '/models/dickansh/tiffin/chair.glb';
 const STOOL = '/models/dickansh/terrace/stool.glb';
+const COOLER = '/models/dickansh/terrace/cooler.glb';
 
 export function buildCafe({ b, keep }) {
   const group = new THREE.Group();
@@ -512,11 +513,15 @@ export function buildCafe({ b, keep }) {
 
   // the water cooler: a blue can upside down on its stand, two taps, a tray,
   // and the tumblers on the crate beside it
+  // (above the low tier, a scan of one, CC Attribution: scripts/dickansh-terrace-models.mjs)
   const W = NET.cooler;
-  b.add('paint', 0xf1ece0, rbox(0.42, 1.05, 0.42, W.x, 0.525, W.z, 0.04, 1));
-  b.add('paint', 0x3a7fd0, lathe([[0.06, 0], [0.07, 0.08], [0.2, 0.16], [0.21, 0.5], [0.2, 0.56], [0.0, 0.57]], W.x, 1.05, W.z, 16));
-  b.add('paint', 0xd0d4d8, box(0.3, 0.02, 0.12, W.x, 0.62, W.z + 0.26));
-  for (const [dx, hex] of [[-0.08, 0x2a5fb0], [0.08, 0xc81e2c]]) b.add('paint', hex, box(0.05, 0.07, 0.07, W.x + dx, 0.82, W.z + 0.24));
+  if (real) stand(COOLER, { height: 1.6, at: [W.x, 0, W.z], turn: 0 });
+  else {
+    b.add('paint', 0xf1ece0, rbox(0.42, 1.05, 0.42, W.x, 0.525, W.z, 0.04, 1));
+    b.add('paint', 0x3a7fd0, lathe([[0.06, 0], [0.07, 0.08], [0.2, 0.16], [0.21, 0.5], [0.2, 0.56], [0.0, 0.57]], W.x, 1.05, W.z, 16));
+    b.add('paint', 0xd0d4d8, box(0.3, 0.02, 0.12, W.x, 0.62, W.z + 0.26));
+    for (const [dx, hex] of [[-0.08, 0x2a5fb0], [0.08, 0xc81e2c]]) b.add('paint', hex, box(0.05, 0.07, 0.07, W.x + dx, 0.82, W.z + 0.24));
+  }
   b.add('paint', 0x2a5fb0, rbox(0.4, 0.34, 0.4, W.x + 0.56, 0.17, W.z + 0.05, 0.03, 1));
   for (let k = 0; k < 3; k++) b.add('iron', 0xcfd3d6, cyl(0.045, 0.036, 0.1, W.x + 0.46 + k * 0.11, 0.34, W.z + 0.02 + (k % 2) * 0.1, 10));
 
