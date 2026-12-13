@@ -167,7 +167,27 @@ export function createSceneLanding(deps = {}) {
 
   function dress(look, opts, build) {
     const of = opts?.of ?? null;
-    const orbit = of && link ? link.orbit(of) : null;
+    const asked = of && link ? link.orbit(of) : null;
+    // (High and Ultra's finer map, asked by the body once it's big on the screen: at rest the
+    // scene draws when asked, so its coming in asks, and a body gone first lets its bake go)
+    let fineWaits = false;
+    const orbit = asked?.fine
+      ? {
+          ...asked,
+          fine: () => {
+            fineWaits = true;
+            const p = asked.fine();
+            p.then(
+              (m) => {
+                fineWaits = false;
+                wear(m, body);
+              },
+              () => (fineWaits = false),
+            );
+            return p;
+          },
+        }
+      : asked;
     const body = build(look, orbit ? { ...opts, orbit } : opts);
     if (orbit) count(orbit.map, body);
     if (of && typeof of.id === 'string' && body) {
@@ -182,6 +202,10 @@ export function createSceneLanding(deps = {}) {
         if (waiting.has(body)) {
           waiting.delete(body);
           link?.release(of);
+        }
+        if (fineWaits) {
+          fineWaits = false;
+          link?.release(of, { fine: true });
         }
         return own?.apply(body, a);
       };

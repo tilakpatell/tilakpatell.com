@@ -10,13 +10,13 @@ import { inHq } from './components/avengers/world/links';
 import SkillsProvider from './components/hangar/skills/SkillsProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import Nav from './components/Nav';
-import PadNavigation from './components/games/PadNavigation.jsx';
+import PadNavigation from './components/games/PadHost.jsx'; // (the pad's navigation, fetched once a pad is)
 import Footer from './components/Footer';
 import ScrollSaber from './components/ScrollSaber';
 import Guide from './components/Guide';
 import TourHost from './components/tour/TourHost';
-// fetches the 3D jump ahead of time (the intro's, and three.js once a page has it)
-import './components/hyperspace3d/load';
+// (hyperspace3d/load.js fetches the 3D jump ahead of time, the intro's, and three.js's once a page has it:
+// itself fetched at idle on a bigger screen, below, so graphics tiering isn't in the shell)
 import { audioContext } from './lib/audio';
 import { local, prefersReducedMotion } from './lib/hooks';
 import { VISITED_KEY, addVisited } from './lib/visited';
@@ -284,7 +284,8 @@ const pageKey = (pathname) =>
           ? '/feed'
           : pathname;
 
-// the core pages, fetched ahead so a click on one opens at once
+// the core pages, fetched ahead so a click on one opens at once (a bigger
+// screen's: a phone's feed fetches its next page as it's read, Feed.jsx)
 const fetchPages = () => {
   ahead(import('./components/feed/Feed.jsx'));
   ahead(import('./pages/Home'));
@@ -293,10 +294,18 @@ const fetchPages = () => {
   ahead(import('./pages/Resume'));
   ahead(import('./pages/Contact'));
   ahead(import('./pages/Travel'));
-  ahead(import('./pages/ProjectDetail')); // (a project's own page: a card's click opened onto a blank while it came)
   ahead(import('./components/Hyperspace'));
   // so the first ⌘K opens at once, instead of showing nothing while it loads
   ahead(import('./components/CommandPalette'));
+};
+// at the first reach for the nav, a link or ⌘K: a project's own page (a
+// card's click opened onto a blank while it came), and on a phone, which
+// fetches nothing at idle, the palette (the nav's search) and the jump too
+const fetchReached = (phone) => {
+  ahead(import('./pages/ProjectDetail'));
+  if (!phone) return;
+  ahead(import('./components/CommandPalette'));
+  ahead(import('./components/Hyperspace'));
 };
 // (at the front door, after this long if nothing's asked for them sooner)
 const PAGES_LATER_MS = 20000;
@@ -341,23 +350,31 @@ function Shell() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
     const cancelIdle = window.cancelIdleCallback || clearTimeout;
-    // (a phone's front door is the home page: components/handheld)
-    if (firstPage.current !== '/universe' || handheld()) {
-      const id = idle(fetchPages);
-      return () => cancelIdle(id);
-    }
+    const phone = handheld();
+    // (the 3D jump's loader, hyperspace3d/load.js, at idle on a bigger screen; a phone takes it with a jump)
+    const warm = phone ? null : idle(() => ahead(import('./components/hyperspace3d/load')), { timeout: 4000 });
     // At the front door the universe map's own code, maps and models come
     // first (the page is idle in between, so the idle callback came while
     // they were still loading): the pages are fetched once you reach for
-    // the nav or ⌘K, or a while later
-    let id = null;
+    // the nav or ⌘K, or a while later. (A phone's front door is the home
+    // page: components/handheld.)
+    const door = firstPage.current === '/universe' && !phone;
+    let id = phone || door ? null : idle(fetchPages);
+    let reached = false;
     const go = () => {
+      if (reached) return;
+      reached = true;
       stop();
-      id = idle(fetchPages);
+      if (!door) return fetchReached(phone);
+      id = idle(() => {
+        fetchPages();
+        fetchReached(false);
+      });
     };
     const key = (e) => (e.metaKey || e.ctrlKey) && go();
-    const reach = (e) => e.target.closest?.('header, nav, a[href]') && go();
-    const timer = setTimeout(go, PAGES_LATER_MS);
+    // (on a phone the nav and a project's card alone: a touch that starts a scroll is over a link as often as not)
+    const reach = (e) => e.target.closest?.(phone ? 'header, nav, a[href*="/projects/"]' : 'header, nav, a[href]') && go();
+    const timer = door ? setTimeout(go, PAGES_LATER_MS) : null;
     const stop = () => {
       clearTimeout(timer);
       window.removeEventListener('keydown', key);
@@ -370,6 +387,7 @@ function Shell() {
     return () => {
       stop();
       if (id != null) cancelIdle(id);
+      if (warm != null) cancelIdle(warm);
     };
   }, []);
 

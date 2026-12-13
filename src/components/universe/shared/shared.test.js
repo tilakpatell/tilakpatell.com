@@ -11,6 +11,7 @@ import * as hangar from './hangar';
 import * as powers from './powers';
 import * as afoot from './afoot';
 import * as wallet from './wallet';
+import * as walletHooks from './walletHooks';
 import * as powerBar from './powerBar';
 import * as fit from './fit';
 import * as space from './space';
@@ -38,6 +39,7 @@ const FACE = [
   [powers, ['POWERS', 'POWER_ICONS', 'POWER_KEYS', 'picksFor', 'powersOf']],
   [afoot, ['WorldMenuItem', 'useWorldMenu']],
   [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
+  [walletHooks, ['tellSkills', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['coreOf', 'statsOf', 'tiersOf', 'useShipyardPage']],
   [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
