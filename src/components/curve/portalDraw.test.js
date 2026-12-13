@@ -46,6 +46,28 @@ describe('where Rick’s portal shows, for the crossing home to take it up', () 
     expect(g.children).toHaveLength(0);
   });
 
+  it('shows a tunnel down through the portal home, cheap, opening and going with it', () => {
+    const g = new THREE.Group();
+    const d = createPortalDraw(g);
+    const tunnel = g.getObjectByName('curve-portal-tunnel');
+    expect(tunnel).toBeTruthy();
+    expect(tunnel.visible).toBe(false);
+    const tris = tunnel.geometry.index ? tunnel.geometry.index.count / 3 : tunnel.geometry.attributes.position.count / 3;
+    expect(tris).toBeLessThan(500);
+    d.show({ at: [0, 0, -10], normal: [0, 0, -1], to: 'home' }, 1, 0, true);
+    expect(tunnel.visible).toBe(true);
+    d.show({ at: [0, 0, -10], normal: [0, 0, -1], to: 'home' }, 1, 0, false); // (the ship still coming out of it: none)
+    expect(tunnel.visible).toBe(false);
+    d.show({ at: [0, 0, -10], normal: [0, 0, -1], to: 'home' }, 0.5, 2, true);
+    tunnel.updateWorldMatrix(true, false);
+    const s = new THREE.Vector3().setFromMatrixScale(tunnel.matrixWorld);
+    expect(s.x).toBeCloseTo(0.5, 6); // (it opens with the face)
+    expect(tunnel.material.uniforms.uTime.value).toBe(2);
+    d.hide();
+    expect(tunnel.visible).toBe(false);
+    d.dispose();
+  });
+
   it('is none while it isn’t shown, or not all before the camera', () => {
     const g = new THREE.Group();
     const d = createPortalDraw(g);
