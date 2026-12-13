@@ -29,8 +29,9 @@
 //   arrivalOf({ outcome, landing, spec, groundAt, water, scale, view, reduced }) → null (none: the
 //     flight starts as it always has, at ARRIVE; `outcome` the page's `arrival` prop, 'smooth' or
 //     'crash', and `landing` the flight's own, lib/land/flight/arrival.js's landingOf), or {
-//     kind: 'smooth' | 'skim' | 'crash', T (s), still (s: the crash at rest; any input hands over from
-//     here), at(t) → { ship, camera: { at, look, fov } | null (the flight's own chase), beat },
+//     kind: 'smooth' | 'skim' | 'crash', T (s), still (s: from here any input hands over at once: the
+//     crash at rest, its phase 'down'; a skim level along the surface, flying on from where it is;
+//     none for a smooth one, whose whole is short; HANDS_BY at most), at(t) → { ship, camera: { at, look, fov } | null (the flight's own chase), beat },
 //     end: { phase: 'fly' | 'down', ship }, landing (makeLanding's, for the puffs), plan, hit }
 //   poseOf(q, lift) → the flight's ship from a landing's ship pose
 
@@ -60,8 +61,11 @@ export const ARRIVE_IN = {
   // out of the cloud `out` m over the strike, going `level` m/s along and `sink` down (each seeded by
   // ±`vary`), aimed `aim` m ahead within `off` rad of the track; the strike looked for within the
   // plough's length and a kilometre more of the aim, no steeper than `slope`
-  crash: { out: 190, level: 72, sink: 34, vary: 0.1, aim: [900, 1400], off: 0.26, slope: 0.3, step: 40, reach: 1350 },
+  crash: { out: 170, level: 72, sink: 34, vary: 0.1, aim: [900, 1400], off: 0.26, slope: 0.3, step: 40, reach: 1350 },
 };
+// s: the most any arrival keeps the stick from the player (a crash's rest, a skim's bottom, a
+// smooth one's whole): the owner's call 5, “never more than about 9 s”
+export const HANDS_BY = 9.6;
 export const PLOUGH = 350; // m: as far as a plough runs past its strike, at most (checked dry)
 
 // ── the dice ──
@@ -160,7 +164,8 @@ export function smoothPath(landing, groundAt, rnd, { water = null, low = false }
   const clear = low ? 0 : S.clear;
   const at = (t) => (t >= T ? { ...end, vy: v1[1] } : shipOn(place, Math.max(0, t), (x, z) => Math.max(groundAt(x, z), water?.level ?? -Infinity), clear));
   const beat = (t) => (t < S.out[1] ? 'out' : t >= T ? 'flight' : t >= T - S.level ? 'level' : low && t >= legs[0].T - 1 && t < legs[0].T + 2 ? 'skim' : 'dive');
-  return { T, at, beat, place };
+  // (a skim's bottom: level along the surface, the stick handed over from here on any input)
+  return { T, at, beat, place, low: low ? legs[0].T : null };
 }
 
 // ── the crash ──
@@ -280,7 +285,7 @@ export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.wate
     if (reduced) return null; // (calmed: the flight starts where it always has)
     const p = smoothPath(landing, groundAt, rnd, { water, low });
     const end = { phase: 'fly', ship: p.at(p.T) };
-    return { kind: low ? 'skim' : 'smooth', T: p.T, still: null, at: (t) => ({ ship: p.at(t), camera: null, beat: p.beat(t) }), end, landing: null, plan: null, hit: null };
+    return { kind: low ? 'skim' : 'smooth', T: p.T, still: p.low, at: (t) => ({ ship: p.at(t), camera: null, beat: p.beat(t) }), end, landing: null, plan: null, hit: null };
   };
   if (outcome === 'smooth') return flown(false);
   const crash = crashArrival(landing, groundAt, rnd, { water, scale, view });

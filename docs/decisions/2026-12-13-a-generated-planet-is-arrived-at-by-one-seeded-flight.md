@@ -13,7 +13,7 @@ One arrival serves every generated planet, flown live in the flight’s own scen
 - **Smooth:** the ship comes out of the cloud steeply about 900 m up, pulls out onto the track it dove along, and levels onto exactly `ARRIVE`. The flight then goes on from there, the player’s own, under the flight’s chase camera throughout.
 - **Crash (from a hot entry):** `lib/landing.js`’s crash runs on the flight’s own ground: a falling body, a strike on a dry spot ahead, a bounce, a plough and a slew to rest. The camera comes round onto the flight’s view of the parked wreck, and the flight goes on with the ship down.
 
-The pure parts are in `src/components/expanse/flight/arrive/`. The flight’s cover holds while the arrival is readied. Every step it waits on has a time of its own, and one that runs out gives up the arrival: the flight then starts at `ARRIVE` as before.
+The pure parts are in `src/components/expanse/flight/arrive/`. The flight’s cover holds while the arrival is readied. Every step it waits on (the ground under the strike, the plan, the hull) shares one time, `WITHIN` (4 s). If that runs out, a step fails, or the world is let go, the arrival is given up, and the flight starts at `ARRIVE` as before.
 
 The owner’s six calls were set by the coordinator as defaults, from the owner’s “you don't need it to be super custom”. They are the owner’s to change:
 
@@ -21,7 +21,7 @@ The owner’s six calls were set by the coordinator as defaults, from the owner�
 2. There is no lasting damage, apart from a 20 s smoke trail on lift-off.
 3. On water or lava, the dry strike is looked for further off: the plough’s length plus a kilometre round the aim. Only where nothing is dry does the ship skim the surface and pull up into flight. It never ditches and respawns.
 4. A hot entry into a landable generated planet dives into its flight as a crash. Giants and pocket universes keep the map’s plunge.
-5. There is no Skip, as at Hogwarts. Once the wreck is at rest, any input hands over at once, so a crash is about 9 s without the stick.
+5. There is no Skip, as at Hogwarts. Once the wreck is at rest, any input hands over at once, so a crash is about 9 s without the stick. A skim is the crash’s kind on a wet world and keeps the same bound: any input hands over once it is level along the surface, about 5 s in, and it pulls up onto `ARRIVE` by itself only if there is none. No kind keeps the stick past `HANDS_BY` (9.6 s).
 6. Every hull comes down this way, garage builds included: the flight already flies any hull.
 
 ## Consequences

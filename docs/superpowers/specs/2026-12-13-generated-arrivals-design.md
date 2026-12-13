@@ -34,14 +34,16 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 **Crash, at rest in about 9 s, yours at once from there.** `lib/landing.js`’s `makeLanding`, given a world made of the flight’s:
 - The ground is the flight’s `groundAt`.
 - The scale is the hull’s length over the Falcon’s.
-- It comes out of the cloud 190 m over the strike, going 72 m/s along and 34 m/s down.
+- It comes out of the cloud 170 m over the strike, going 72 m/s along and 34 m/s down.
 - The strike is `strikeSpot`’s: the nearest dry point to the aim, no steeper than 0.3, whose plough line (350 m ahead) is dry too, looked for within 1,350 m.
 - The camera chases, falls behind and watches the plough from a seeded side, then comes round onto the flight’s view of the parked ship (behind it and over it, by `view`).
 - It is planned twice: the first run gives the rest’s heading, which that last view sits behind.
 - Its end is the flight’s `'down'` phase, the ship level on its rest.
 - Beats: `out`, `fall`, `strike`, `plough`, `rest`, `down`.
 
-**Skim.** A crash with no dry strike in reach (a sea or lava world) is the smooth path flown down to 14 m over the surface, along it, and up onto `ARRIVE`: about 13 s.
+**Skim.** A crash with no dry strike in reach (a sea or lava world) is the smooth path flown down to 14 m over the surface, along it, and up onto `ARRIVE`: about 13 s whole. Its `still` is the bottom of the skim, about 5 s in, level and low. Any input from there hands the stick over, flying on from where it is. Only with no input does it fly the pull-up itself.
+
+**The stick.** No kind keeps it past `HANDS_BY` (9.6 s): a smooth arrival’s whole, a crash’s rest, a skim’s bottom. A test holds all three.
 
 **Calmed.** With motion calmed there is no smooth arrival. A crash is planned and starts at its rest at once.
 
@@ -80,7 +82,7 @@ The world being let go is checked between steps, as `prepare`’s `on()` is toda
 - **`arrive/*.test.js`:**
   - the dice;
   - the smooth path’s start, end, smoothness and clearance;
-  - the crash striking within 30 m of its aim, never under the ground before it, at rest by 9.5 s, flat and dry, the camera ending behind the wreck;
+  - the crash striking within 30 m of its aim, never under the ground before it, at rest by `HANDS_BY` (9.6 s), flat and dry, the camera ending behind the wreck;
   - the island found from an aim in the sea;
   - the skim;
   - calmed motion;

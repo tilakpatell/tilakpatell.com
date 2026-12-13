@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVE, arrivalShip } from '../../../../lib/land/flight/arrival.js';
-import { ARRIVE_IN, PLOUGH, arrivalOf, seedOf, smoothPath, strikeSpot } from './plan.js';
+import { ARRIVE_IN, HANDS_BY, PLOUGH, arrivalOf, seedOf, smoothPath, strikeSpot } from './plan.js';
 
 // rolling hills, all dry
 const hills = (x, z) => 40 * Math.sin(x / 300) * Math.cos(z / 250) + 60;
@@ -173,6 +173,25 @@ describe('a generated planet’s arrival: the crash', () => {
   it('comes down somewhere else on another planet', () => {
     const b = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC2, groundAt: hills });
     expect(Math.hypot(b.hit[0] - a.hit[0], b.hit[1] - a.hit[1])).toBeGreaterThan(20);
+  });
+});
+
+describe('the stick, never kept long', () => {
+  it('is handed over within HANDS_BY seconds in every kind: a smooth one’s whole, a crash’s rest, a skim’s bottom', () => {
+    for (const spec of [SPEC, SPEC2, { seed: 1 }, { seed: 2 }, { seed: 3 }]) {
+      const smooth = arrivalOf({ outcome: 'smooth', landing: LANDING, spec, groundAt: hills });
+      expect(smooth.T).toBeLessThanOrEqual(HANDS_BY);
+      const crash = arrivalOf({ outcome: 'crash', landing: LANDING, spec, groundAt: hills });
+      expect(crash.still).toBeLessThanOrEqual(HANDS_BY);
+      const skim = arrivalOf({ outcome: 'crash', landing: LANDING, spec, groundAt: sea, water: WATER });
+      expect(skim.kind).toBe('skim');
+      expect(skim.still).toBeLessThanOrEqual(HANDS_BY);
+      // (at its bottom it is level, low over the surface, flying)
+      const s = skim.at(skim.still).ship;
+      expect(Math.abs(s.pitch)).toBeLessThan(0.05);
+      expect(s.y).toBeLessThan(ARRIVE_IN.skim.over + 6);
+      expect(s.speed).toBeGreaterThan(100);
+    }
   });
 });
 

@@ -20,6 +20,16 @@ const later = (ms, value, c) => c.wait(ms).then(() => value);
 describe('the arrival readied under the cover, or given up', () => {
   beforeEach(() => forgetGivenUp());
 
+  it('lets its time go once settled: no timer left behind', async () => {
+    vi.useFakeTimers();
+    try {
+      expect(await readyArrival([{ name: 'plan', run: () => 'plan' }], { log: () => {} })).toBe('plan');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('runs its steps in order, each handed the last’s, and gives the last, its progress only ever forward', async () => {
     const c = clock();
     const log = vi.fn();
