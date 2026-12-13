@@ -40,10 +40,10 @@ function plumeMaterial(heat, fade, seed, uTime, uSource) {
     const heart = pow(facing, 2).mul(heat).mul(lit.add(0.3));
     const flame = mix(mix(vec3(0.8, 0.1, 0.01), vec3(2.8, 1.0, 0.15), smoothstep(0.1, 0.5, heart.add(grain.mul(0.25)))), vec3(5, 3.6, 2), smoothstep(0.5, 0.9, heart));
     // the smoke: black at its core, its fire-facing side lit warm
-    const core = smoothstep(0.35, 0.95, facing).mul(grain);
+    const core = smoothstep(0.2, 0.8, facing).mul(grain.mul(0.6).add(0.4));
     const smoke = vec3(0.01, 0.009, 0.009).add(vec3(0.9, 0.3, 0.06).mul(lit.mul(lit)).mul(heat.mul(1.2).add(0.06)).mul(core.oneMinus()));
     const col = mix(smoke, flame, smoothstep(0.3, 0.75, heat));
-    const a = body.mul(fade).mul(mix(float(0.92), float(0.8), heat));
+    const a = body.mul(fade).mul(mix(float(0.97), float(0.85), heat));
     return vec4(col, a);
   })();
   return material;
@@ -71,7 +71,7 @@ export function createPlume(count) {
     ring: rand(i, 5) * Math.PI * 2, // round the contact
     from: 0.45 + rand(i, 6) * 0.4, // how far round from the touch (radians on the sphere)
     rise: 0.3 + rand(i, 7) * 0.7,
-    size: 0.08 + rand(i, 8) ** 1.5 * 0.18,
+    size: 0.05 + rand(i, 8) ** 1.5 * 0.12,
   }));
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -89,10 +89,34 @@ export function createPlume(count) {
   // meet), and billows out past it against the sky: first on the upper limb
   // alone, then all round.
   // `meet`: the contact ring's radius (0 apart); `mid`: its centre
+  const order = Array.from({ length: count }, (_, i) => i);
+  const far = new Float32Array(count);
+  const mats = new Float32Array(count * 16);
+  const hs = new Float32Array(count);
+  const fs = new Float32Array(count);
+  const sortBack = (k, eye) => {
+    for (let i = 0; i < k; i += 1) {
+      mesh.getMatrixAt(i, m);
+      far[i] = p.setFromMatrixPosition(m).distanceToSquared(eye);
+      m.toArray(mats, i * 16);
+      hs[i] = heat.array[i];
+      fs[i] = fade.array[i];
+      order[i] = i;
+    }
+    const sorted = order.slice(0, k).sort((a, b) => far[b] - far[a]);
+    sorted.forEach((j, i) => {
+      m.fromArray(mats, j * 16);
+      mesh.setMatrixAt(i, m);
+      heat.array[i] = hs[j];
+      fade.array[i] = fs[j];
+    });
+  };
+
   const update = ({ centre, axis, fire, t, camera, meet = 0, mid = null }) => {
     uTime.value = t;
     if (mid) uSource.value.copy(mid);
-    mesh.visible = fire > 0.002;
+    // (before they meet there are no flames: the limb's amber arc is the air's, ./nodes.js)
+    mesh.visible = fire > 0.002 && meet > 0.05 && Boolean(mid);
     if (!mesh.visible) return;
     view.copy(camera.position).sub(centre).normalize();
     // the plane between them, and in it the way that is up and to the far Earth's side
@@ -132,10 +156,13 @@ export function createPlume(count) {
       s.set(size, size * 0.85, size);
       m.compose(p, q, s);
       mesh.setMatrixAt(k, m);
-      heat.array[k] = Math.max(0, 1 - u * 2.6) ** 1.2 * (0.65 + 0.35 * fire);
+      // fire only as it is born at the ring; most of a puff's life is black smoke that hides what is behind it
+      heat.array[k] = Math.max(0, 1 - u * 5) ** 1.1 * (0.7 + 0.3 * fire);
       fade.array[k] = Math.min(1, u * 10) * (1 - u) ** 1.3;
       k += 1;
     }
+    // back to front, so the near smoke covers the fire behind it (blended, not added)
+    sortBack(k, camera.position);
     mesh.count = k;
     mesh.instanceMatrix.needsUpdate = true;
     heat.needsUpdate = true;

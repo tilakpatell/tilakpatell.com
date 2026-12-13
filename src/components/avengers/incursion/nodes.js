@@ -133,6 +133,24 @@ const fractures = (n, seed, fine) => {
   return max(a, b);
 };
 
+// What burns at a point: → vec3(front, charred, glow). The burning regions are
+// a threshold of noise at three scales summed (one huge, one middling, one
+// small), lowered toward the touch so they are dense there and sparse far
+// off; only land burns; `front` is the band just inside each region's edge,
+// `charred` the ground behind it, `glow` the light the fire gives up through cloud.
+function burnOf(u, N, x, water) {
+  const reach = smoothstep(u.uFire.mul(1.1).oneMinus(), u.uFire.mul(1.1).oneMinus().add(0.5), x);
+  const field = mx_fractal_noise_float(N.mul(1.6).add(u.uSeed), 2).mul(0.5).add(mx_fractal_noise_float(N.mul(5).add(u.uSeed.mul(0.7)), 3).mul(0.32)).add(mx_fractal_noise_float(N.mul(17).add(u.uSeed.mul(0.3)), 3).mul(0.18)).mul(0.5).add(0.5).toVar();
+  // (the nearer the touch, the lower the bar: more of the land is alight)
+  const bar = mix(float(0.78), float(0.36), reach.mul(u.uFire)).toVar();
+  const land = smoothstep(0.6, 0.2, water);
+  const alight = smoothstep(bar, bar.add(0.03), field).mul(land).mul(smoothstep(0, 0.02, u.uFire)).toVar();
+  const front = alight.mul(smoothstep(bar.add(0.07), bar.add(0.03), field));
+  const charred = alight.mul(smoothstep(bar.add(0.04), bar.add(0.1), field));
+  const glow = smoothstep(bar.sub(0.06), bar.add(0.05), field).mul(land).mul(u.uFire).mul(reach);
+  return vec3(front, charred, glow);
+}
+
 export function globeMaterial(u) {
   const material = new MeshBasicNodeMaterial();
   const vN = varying(vec3(0), 'vN');
@@ -186,16 +204,15 @@ export function globeMaterial(u) {
     col.addAssign(lights.mul(lights).mul(vec3(1.6, 1.15, 0.7)).mul(2.6).mul(night).mul(u.uHasNight).mul(shade.mul(0.6).oneMinus()).mul(out.oneMinus()));
     // and the night side navy, the land still faintly there (the film's dark Earth with its cities)
     col.addAssign(day.mul(vec3(0.05, 0.075, 0.14)).add(vec3(0.004, 0.008, 0.02)).mul(night));
-    // the fire on the night side: points and fronts of light spreading out from the touch, under the cloud
-    const fireFront = u.uFire.mul(0.9).oneMinus();
-    const fireReach = smoothstep(fireFront, fireFront.add(0.35), x).mul(smoothstep(0, 0.02, u.uFire)).toVar();
-    const spread = mx_fractal_noise_float(N.mul(11).add(u.uSeed.mul(0.3)), 4).mul(0.5).add(0.5).toVar();
-    // fronts as lines of fire advancing, the ground behind them charred, not filled patches
-    const fronts = smoothstep(0.62, 0.66, spread).mul(smoothstep(0.71, 0.66, spread));
-    col.mulAssign(smoothstep(0.66, 0.8, spread).mul(fireReach).mul(0.6).oneMinus());
-    // (the points gather where the fronts are, not everywhere)
-    const spots = smoothstep(0.13, 0.0, mx_worley_noise_vec2(N.mul(30).add(u.uSeed)).x).mul(smoothstep(0.5, 0.66, spread));
-    col.addAssign(meltOf(fireReach.mul(0.7)).mul(max(spots.mul(0.6), fronts)).mul(fireReach).mul(shade.mul(0.65).oneMinus()).mul(1.2));
+    // the fire on the land: burning seen from orbit is filled, at many scales at once (a few huge
+    // regions, many small), densest toward the touch and thinning away from it, on land not sea:
+    // a bright front at each burning region's edge, the ground behind it charred with embers,
+    // and the glow diffused up through the cloud over it (./nodes.js burnOf)
+    const burn = burnOf(u, N, x, water).toVar();
+    col.mulAssign(burn.y.mul(0.85).oneMinus());
+    col.addAssign(meltOf(burn.x.mul(0.8).add(0.1)).mul(burn.x).mul(2.2).mul(shade.mul(0.55).oneMinus()));
+    col.addAssign(meltOf(float(0.25)).mul(burn.y).mul(0.12));
+    col.addAssign(vec3(1.2, 0.4, 0.08).mul(burn.z).mul(shade).mul(0.5));
     // the comics' sky on the far Earth's disc as they close
     col.assign(mix(col, col.mul(u.uTint).add(u.uTint.mul(0.012)), u.uMood));
 
@@ -275,6 +292,9 @@ export function cloudMaterial(u) {
     // lit from under by the melt near the touch, and by the burst
     const under = smoothstep(0.75, 1, x).mul(max(u.uRing, u.uBurst));
     col.addAssign(vec3(1.3, 0.42, 0.08).mul(under).mul(0.8));
+    // and over the burning land, the fire's light diffused up through the deck
+    const burn = burnOf(u, N, x, u.tWater.sample(at).r);
+    col.addAssign(vec3(1.4, 0.45, 0.08).mul(burn.z).mul(0.9));
     const V = normalize(u.uCam.sub(N));
     k.mulAssign(mix(1, 0.7, pow(max(dot(N, V), 0).oneMinus(), 3)));
     return vec4(col, k.mul(0.95).mul(u.uHasClouds));
@@ -313,6 +333,10 @@ export function airMaterial(u) {
     const dusk = smoothstep(-0.3, 0, up).mul(smoothstep(0.3, 0, up));
     const tint = mix(u.uAirTint, u.uTint.mul(vec3(0.9, 0.35, 0.6)), u.uMood.mul(0.7));
     const col = mix(tint, vec3(1, 0.5, 0.25), dusk.mul(0.75)).mul(thick).mul(dayK.mul(1.1).add(dusk.mul(0.12)).add(0.02)).toVar();
+    // the limb that will touch, burning before they meet: a faint amber arc of glowing vapour,
+    // as the trailer's sphere has on its lower limb, never a free-standing flame
+    const toward = smoothstep(0.35, 0.95, dot(normalize(vP), u.uAxis));
+    col.addAssign(vec3(1.6, 0.62, 0.16).mul(toward).mul(u.uFire).mul(u.uRing.oneMinus()).mul(thick.mul(2.5).add(0.05)));
     // (where the other Earth's shadow falls, only the limb's bent light: a thin cyan line)
     col.mulAssign(sunPast(u, normalize(m)).mul(0.8).add(0.2));
     If(col.length().lessThan(0.0005), () => {
@@ -338,9 +362,9 @@ export function skyMaterial(sky) {
     // noise so it has depth, falling to near black toward the frame's edges, maroon in its shadows
     const cloud = mx_fractal_noise_float(n.mul(3.2), 5).mul(0.5).add(0.5).toVar();
     const wisps = smoothstep(0.35, 0.85, cloud);
-    const near = pow(toward, 9).toVar();
-    const haze = vec3(0.12, 0.006, 0.042).mul(near).mul(wisps.mul(0.8).add(0.35)).add(vec3(0.03, 0.0, 0.012).mul(pow(toward, 3)).mul(wisps));
-    const hot = vec3(0.5, 0.12, 0.03).mul(pow(toward, 40)).mul(u.uHot);
+    const near = pow(toward, 16).toVar();
+    const haze = vec3(0.07, 0.003, 0.024).mul(near).mul(wisps.mul(0.8).add(0.3)).add(vec3(0.008, 0.0, 0.003).mul(pow(toward, 4)).mul(wisps));
+    const hot = vec3(0.4, 0.1, 0.025).mul(pow(toward, 60)).mul(u.uHot);
     return vec4(stars.add(mix(cold, haze, u.uMood)).add(hot), 1);
   })();
   return { material, u };

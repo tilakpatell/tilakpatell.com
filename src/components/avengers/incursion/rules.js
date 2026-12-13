@@ -109,9 +109,9 @@ export function showing(t, from) {
 // world's (public/textures/earth/), the 8K cut on High alone; the rock is the
 // universe map's asteroid (the site's own, made with Meshy), its light cut on Low.
 export function tierPlan(tier) {
-  if (tier === 'high') return { small: false, seg: [512, 256], cloudSeg: [256, 128], airSeg: [160, 80], rocks: 320, rock: 'asteroid', puffs: 140, shots: 14 };
-  if (tier === 'mid') return { small: true, seg: [384, 192], cloudSeg: [192, 96], airSeg: [128, 64], rocks: 200, rock: 'asteroid', puffs: 100, shots: 10 };
-  return { small: true, seg: [256, 128], cloudSeg: [128, 64], airSeg: [96, 48], rocks: 100, rock: 'asteroidlo', puffs: 50, shots: 6 };
+  if (tier === 'high') return { small: false, seg: [512, 256], cloudSeg: [256, 128], airSeg: [160, 80], rocks: 320, rock: 'asteroid', puffs: 260, shots: 14 };
+  if (tier === 'mid') return { small: true, seg: [384, 192], cloudSeg: [192, 96], airSeg: [128, 64], rocks: 200, rock: 'asteroid', puffs: 160, shots: 10 };
+  return { small: true, seg: [256, 128], cloudSeg: [128, 64], airSeg: [96, 48], rocks: 100, rock: 'asteroidlo', puffs: 70, shots: 6 };
 }
 
 export const ROCKS = Object.freeze({
