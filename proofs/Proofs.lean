@@ -54,3 +54,4 @@ public import Proofs.Pacing
 public import Proofs.AirScatter
 public import Proofs.Shafts
 public import Proofs.Ladder
+public import Proofs.Pace
