@@ -10,17 +10,41 @@
 // fits the budget is the one it starts at; the pace takes it as its ceiling
 // and only ever steps down from it. The answer is kept for this graphics
 // chip, this world and this screen (`tp-calibration`), so the next visit
-// starts there with a short check instead of the whole walk down.
+// starts there with a short check instead of the whole walk down. It used
+// to walk only down: one slow measure (a busy machine, a driver warming up)
+// held a world soft on that chip for good. Now, after RETRY.visits visits
+// kept at the same step, or RETRY.days since it was first kept there, the
+// next visit's walk starts a step sharper (`startOf`), measured as ever; if
+// that step doesn't fit, the walk comes back down and the count begins again
+// (`keptNext`). A level kept before the retry (a bare number) is tried a step
+// sharper once.
 //
 // pickLevel(samples: [{ level, ms }], budget) → level   (pure)
 // gpuTimer(gl) → { measure(fn) → Promise<ms | null>, dispose() } | null
 // calibrate({ renderer, draw, setLevel, levels, budget, frames, frame, alive, start }) → Promise<level>
-// recall(key) → level | null; remember(key, level); calibrationKey(renderer, id, w, h) → string
+// recall(key, now) → the level to start from | null; remember(key, level, now); calibrationKey(renderer, id, w, h) → string
+// startOf(kept, now) → level | null; keptNext(kept, level, now) → kept   (pure; kept is { l, n, at })
 
 import { nextFrame } from './gpuWork';
 
 export const BUDGET = 12; // ms of the graphics chip's time a frame, under a 60 Hz beat with room to spare
 const KEY = 'tp-calibration';
+// visits at one step, or days since it was first kept, before a step sharper is tried again
+export const RETRY = { visits: 3, days: 7 };
+const DAY = 86400000;
+
+const due = (kept, now) => kept.l > 0 && (kept.n >= RETRY.visits || now - kept.at >= RETRY.days * DAY);
+
+// The step a visit's walk starts from: the one kept, or a step sharper when it's due.
+export const startOf = (kept, now) => (kept ? (due(kept, now) ? kept.l - 1 : kept.l) : null);
+
+// What's kept after a visit measured `level`: the count goes on at the same
+// step, and begins again at a new one, or where a retry was due (it was tried
+// and the walk came back to where it was).
+export function keptNext(kept, level, now) {
+  if (!kept || kept.l !== level || due(kept, now)) return { l: level, n: 1, at: now };
+  return { l: level, n: kept.n + 1, at: kept.at };
+}
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -135,13 +159,13 @@ const read = () => {
     return {};
   }
 };
-export const recall = (key) => {
-  const v = read()[key];
-  return Number.isInteger(v) ? v : null;
-};
-export const remember = (key, level) => {
+// (a bare number is a level kept before the retry: its age unknown, so due)
+const keptOf = (v) => (Number.isInteger(v) ? { l: v, n: 1, at: 0 } : v && Number.isInteger(v.l) ? { l: v.l, n: Number(v.n) || 1, at: Number(v.at) || 0 } : null);
+export const recall = (key, now = Date.now()) => startOf(keptOf(read()[key]), now);
+export const remember = (key, level, now = Date.now()) => {
   try {
-    globalThis.localStorage?.setItem(KEY, JSON.stringify({ ...read(), [key]: level }));
+    const all = read();
+    globalThis.localStorage?.setItem(KEY, JSON.stringify({ ...all, [key]: keptNext(keptOf(all[key]), level, now) }));
   } catch {
     // (storage unavailable: it's measured again next time)
   }
