@@ -1,0 +1,399 @@
+{
+  "quality": "mid",
+  "half": {
+    "tris": 750000,
+    "calls": 250
+  },
+  "rows": [
+    {
+      "station": "home",
+      "name": "bay-arrival",
+      "calls": 31,
+      "triangles": 43497,
+      "textures": 416,
+      "geometries": 688,
+      "shot": "home-bay-arrival.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-north",
+      "calls": 34,
+      "triangles": 88389,
+      "textures": 417,
+      "geometries": 688,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "bay-south",
+      "calls": 34,
+      "triangles": 88777,
+      "textures": 417,
+      "geometries": 688,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "home-bay-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "lobby-north",
+      "calls": 32,
+      "triangles": 49154,
+      "textures": 417,
+      "geometries": 688,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "home-lobby-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 2
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-north",
+      "calls": 50,
+      "triangles": 258393,
+      "textures": 419,
+      "geometries": 690,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "hall-south",
+      "calls": 51,
+      "triangles": 258752,
+      "textures": 419,
+      "geometries": 690,
+      "room": "hall",
+      "kind": "atrium",
+      "shot": "home-hall-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-north",
+      "calls": 26,
+      "triangles": 17990,
+      "textures": 419,
+      "geometries": 690,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "screen-south",
+      "calls": 27,
+      "triangles": 16984,
+      "textures": 419,
+      "geometries": 690,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "home-screen-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 0
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "cantina-north",
+      "calls": 64,
+      "triangles": 240164,
+      "textures": 421,
+      "geometries": 700,
+      "room": "cantina",
+      "kind": "cantina",
+      "shot": "home-cantina-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "cantina-south",
+      "calls": 63,
+      "triangles": 227434,
+      "textures": 421,
+      "geometries": 700,
+      "room": "cantina",
+      "kind": "cantina",
+      "shot": "home-cantina-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "garden-north",
+      "calls": 45,
+      "triangles": 200828,
+      "textures": 422,
+      "geometries": 701,
+      "room": "garden",
+      "kind": "garden",
+      "shot": "home-garden-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "garden-south",
+      "calls": 46,
+      "triangles": 201513,
+      "textures": 422,
+      "geometries": 701,
+      "room": "garden",
+      "kind": "garden",
+      "shot": "home-garden-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "gallery-north",
+      "calls": 35,
+      "triangles": 111888,
+      "textures": 423,
+      "geometries": 702,
+      "room": "gallery",
+      "kind": "observation",
+      "shot": "home-gallery-north.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "gallery-south",
+      "calls": 39,
+      "triangles": 109878,
+      "textures": 423,
+      "geometries": 702,
+      "room": "gallery",
+      "kind": "observation",
+      "shot": "home-gallery-south.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 1
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-1",
+      "calls": 62,
+      "triangles": 343250,
+      "textures": 425,
+      "geometries": 704,
+      "at": [
+        -22,
+        -9.5,
+        -0.9
+      ],
+      "shot": "home-view-1.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-2",
+      "calls": 62,
+      "triangles": 319891,
+      "textures": 425,
+      "geometries": 704,
+      "at": [
+        22,
+        -9.5,
+        0.9
+      ],
+      "shot": "home-view-2.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-3",
+      "calls": 51,
+      "triangles": 278652,
+      "textures": 425,
+      "geometries": 704,
+      "at": [
+        0,
+        -16,
+        1.57
+      ],
+      "shot": "home-view-3.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "view-4",
+      "calls": 51,
+      "triangles": 275557,
+      "textures": 425,
+      "geometries": 704,
+      "at": [
+        0,
+        -16,
+        -1.57
+      ],
+      "shot": "home-view-4.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "talk-rick-prompt",
+      "calls": 47,
+      "triangles": 289843,
+      "textures": 425,
+      "geometries": 704,
+      "talk": "rick",
+      "shot": "home-talk-rick-prompt.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "talk-rick-line",
+      "calls": 47,
+      "triangles": 289843,
+      "textures": 425,
+      "geometries": 704,
+      "talk": "rick",
+      "said": "Six stations round one sun. Somebody likes things tidy.",
+      "shot": "home-talk-rick-line.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "follow-tikk-2",
+      "calls": 50,
+      "triangles": 301602,
+      "textures": 425,
+      "geometries": 704,
+      "follow": "tikk",
+      "far": 0.86,
+      "rooms": [
+        "hall"
+      ],
+      "alive": true,
+      "shot": "home-follow-tikk-2.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "follow-tikk-7",
+      "calls": 50,
+      "triangles": 302614,
+      "textures": 426,
+      "geometries": 704,
+      "follow": "tikk",
+      "far": 2.3,
+      "rooms": [
+        "hall"
+      ],
+      "alive": true,
+      "shot": "home-follow-tikk-7.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    },
+    {
+      "station": "home",
+      "name": "follow-tikk-12",
+      "calls": 50,
+      "triangles": 275753,
+      "textures": 426,
+      "geometries": 704,
+      "follow": "tikk",
+      "far": 3.74,
+      "rooms": [
+        "hall"
+      ],
+      "alive": true,
+      "shot": "home-follow-tikk-12.jpg",
+      "folk": {
+        "people": 13,
+        "alive": 5
+      },
+      "over": false
+    }
+  ],
+  "errors": []
+}
