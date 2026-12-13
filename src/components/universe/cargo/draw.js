@@ -14,7 +14,7 @@
 // Inside a mined-out moon's band of tailings, its dust round the ship: motes fixed in the world, lit,
 // fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
 //
-// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size }), dust(ship | null, r: the moon's radius, ring: its ring's frame, rigs.js's ringFrame: the motes in the ring), warm(prepare),
+// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size, id: its rock's, for heal }), chipIds(), heal(id), dust(ship | null, r: the moon's radius, ring: its ring's frame, rigs.js's ringFrame: the motes in the ring), warm(prepare),
 //   draws() → meshes shown, dustNow() → { shown, lit: the lit motes' places } (the checks'), dispose() }
 //   ship: { x, y, z } or null (the beams start there)
 
@@ -284,17 +284,29 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     // (the checks': whether the dust is shown, and where its lit motes are)
     dustNow: () => ({ shown: dust.visible, lit: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 3] > 0).map((i) => [dPos[i * 3], dPos[i * 3 + 1], dPos[i * 3 + 2]]) }),
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
-    chip({ at, out, size }) {
+    chip({ at, out, size, id = null }) {
       if (!at || !out || !(size > 0)) return;
       // (spread over a patch an eighth of the rock across, never smaller than the ship nor bigger than 2.5 units)
       const k = Math.min(2.5, Math.max(0.4, size * 0.12));
       if (chipList.length >= CHIPS) chipList.shift();
-      chipList.push({ at: [...at], out: [...out], size: k });
+      chipList.push({ at: [...at], out: [...out], size: k, id });
       chipList.forEach(chipAt);
       chips.count = chipList.length * RUBBLE;
       chips.visible = true;
       chips.instanceMatrix.needsUpdate = true;
       chips.computeBoundingSphere();
+    },
+    // the rocks with chips (cargo/heal.js), and a rock's chips cleared, its rest ended
+    chipIds: () => [...new Set(chipList.map((c) => c.id).filter((id) => id != null))],
+    heal(id) {
+      const n = chipList.length;
+      for (let i = chipList.length - 1; i >= 0; i--) if (chipList[i].id === id) chipList.splice(i, 1);
+      if (chipList.length === n) return;
+      chipList.forEach(chipAt);
+      chips.count = chipList.length * RUBBLE;
+      chips.visible = chipList.length > 0;
+      chips.instanceMatrix.needsUpdate = true;
+      if (chipList.length) chips.computeBoundingSphere();
     },
     draws: () => KINDS.reduce((n, k) => n + (meshes[k].visible ? [meshes[k].material].flat().length : 0), 0) + (glints.visible ? 1 : 0) + (beams.visible ? 1 : 0) + (chips.visible ? 1 : 0) + (dust.visible ? 1 : 0),
     dispose() {

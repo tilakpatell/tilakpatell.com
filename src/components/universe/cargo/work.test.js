@@ -23,7 +23,7 @@ describe('mining and salvage, worked loose', () => {
     const said = work.stow({ kind: 'field', id: 'f1', sector: null, worked: true, at, toward: [1, 0, 0] });
     expect(said).toMatch(/breaking loose/);
     expect(spilled).toHaveLength(1);
-    expect(spilled[0]).toMatchObject({ at, toward: [1, 0, 0], goods: yieldOf({ kind: 'field', id: 'f1', press: 0, area: AREA, d: 0, tier: 3 }) });
+    expect(spilled[0]).toMatchObject({ at, toward: [1, 0, 0], id: 'f1', rocky: true, goods: yieldOf({ kind: 'field', id: 'f1', press: 0, area: AREA, d: 0, tier: 3 }) });
     expect(market.hold('rv', 12).used).toBe(0);
     // (the next press says only what broke loose)
     expect(work.stow({ kind: 'field', id: 'f1', sector: null, worked: true, at })).toMatch(/^Ore: /);

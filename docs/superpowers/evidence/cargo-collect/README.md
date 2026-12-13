@@ -443,3 +443,25 @@ On `main` (`--before`, the same two poses, laid by hand from the moon’s spin),
 - `ring/in.jpg`: in the ring, looking round it, a little out and down across it. The motes are the ring’s thin sheet round the ship.
 - `ring/over.jpg`: 31 over the ring, looking down and in toward the moon. The tailings are below and there is no dust round the ship.
 - `ring/in-before.jpg`, `ring/over-before.jpg`: the same poses on `main`, with the box of dust round the ship in both.
+
+## The chips heal with their rock’s rest
+
+The chips where ore broke off a rock stayed for the whole visit, even once the rock’s two-hour rest had ended and it could be mined again. Each chip now keeps its rock’s id (`work.js`’s spill carries it; `draw.js`’s `chip`). Every `HEAL_EVERY` (3 s of the game’s clock) the cargo asks `heal.js` which rocks seen resting (`market/store.js`’s `isEmpty`) no longer are, and clears their chips (`draw.js`’s `heal`). A rock pressed and left before it was mined out keeps its chips for the visit, as before. There is no new save key: the chips are the visit’s, as they were. The draw is the same one, gone with the last chip.
+
+**Held in tests.** `heal.test.js` checks four things:
+- a rock’s chips clear when its rest ends, once;
+- a rock never mined out keeps them;
+- of two rocks, only the one whose rest ended heals;
+- a rock whose chips went another way (pushed out by newer ones) isn’t healed twice.
+
+`draw.test.js`: `heal` clears only that rock’s chips, and the draw goes with the last of them. `work.test.js`: a press’s spill carries its rock’s id.
+
+**In the browser** (`node scripts/cargo-check.mjs --only heal`, 1280×800, mid, Mk III, software GL; three runs). The step finds the nearest big lone rock with ore left, E:1,0:w3844 (Alosiselia), and parks 4 off its drawn skin, nose on. It mines the rock out in 2 presses (`LONE_CAP`): the rock is resting and its chips are on its face. It then ends the rest through the debug hook (the press that mined it out set back past `EMPTY_FOR`, `market().empty(id, now − EMPTY_FOR − 1 s)`). The chips cleared 19.1, 21.6 and 22.3 s later by the wall clock (3 s of the game’s, slowed in software GL). The rock is mined again: the prompt reads “Mine · Alosiselia”, and the ship is still 4 off its skin.
+
+- `heal/fresh.jpg`: parked at the rock with ore left, its face clean.
+- `heal/rest.jpg`: mined out, its chips (the pale rubble) on its face and the press’s burst still going.
+- `heal/healed.jpg`: its rest ended, its face clean again.
+
+Found, not fixed: in two of the three runs the rock itself was missing from the picture, though it was drawn (the same triangles as at rest) and the ship sat 4 off it. Without this change, in the same pose, it showed; in the third run with it, it showed too. It looks like software GL. The pictures here are from the run where it showed.
+
+Found, not fixed: a rock’s presses are counted for the visit (`work.js`’s `worked`) and never reset when its rest ends. A rock healed within the visit gives one press before resting again: a lone rock 1 of its 2, a field 1 of its 5.
