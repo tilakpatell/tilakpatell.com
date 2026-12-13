@@ -1,8 +1,6 @@
 // Which of a world's pack files a device fetches when it installs the world
 // (src/runtime/install.js), by the level it draws at (lib/detail) and
-// whether its browser runs WebAssembly SIMD: what only a higher level asks
-// for is left, what a lower one asks for is kept (the runtime may lower the
-// level as the world starts). scripts/packs.mjs tags each
+// whether its browser runs WebAssembly SIMD. scripts/packs.mjs tags each
 // file as it writes the pack: `from` the lowest level that asks for it,
 // `upTo` the highest, `simd` the browser a Rapier build is for. An untagged
 // file is every level's. A level raised after an install fetches what it
@@ -41,11 +39,9 @@ export function levelsOf(url, { lighter = null, simd = null } = {}) {
 export function wanted(file, { level, simd = true } = {}) {
   if (rank(level) < 0) return true; // (no level known: the whole pack, as before)
   if (file.simd !== undefined && file.simd !== simd) return false;
-  // (only what is above the level is left: the runtime's calibration may
-  // take a world below the level read at the install, never above it, so a
-  // lower level's cut, `upTo`, is kept; a level raised by hand fetches what
-  // it lacks from the network)
-  return !(file.from && rank(level) < rank(file.from));
+  if (file.from && rank(level) < rank(file.from)) return false;
+  if (file.upTo && rank(level) > rank(file.upTo)) return false;
+  return true;
 }
 
 export function bytesAt(files) {
