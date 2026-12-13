@@ -320,84 +320,149 @@
   .hx-glitter { display: none; }
 }
 
-/* the real entry: the birthday video's 2:30 to 3:55, a cinema screen over
-   the slow motion (./HeroReel.jsx); the party's skin (party.css) */
-.hx-reel {
+/* the real entry: the birthday video's 2:30 to 3:55 in a corner, YouTube's
+   own player small and in sight while the 3D entry goes on under it
+   (./HeroClip.jsx). Its place is a transform the component sets from
+   ./clipplay.js cornerOf on a resize, a move or a size, never a frame; on its
+   own layer, so the iframe is never laid out or painted with the scene's
+   frames. Top right in the entry, bottom right at the party; large in the
+   middle when it comes first; folded to a bar for just the sound. */
+.hx-clip {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  z-index: 4; /* (over the entry's bars and cards, under the interval) */
+  width: 333px;
   display: grid;
-  place-items: center;
-  padding: calc(var(--nav-h, 68px) + 0.75rem) 1rem 1rem;
-  background: radial-gradient(closest-side, rgb(10 4 8 / 0.55), rgb(10 4 8 / 0.88));
-  pointer-events: auto;
-  animation: hx-fade 0.6s var(--ease-smooth, ease) both;
-}
-.hx-reel-card {
-  display: grid;
-  gap: 0.7rem;
-  width: min(1100px, 100%, calc((100svh - var(--nav-h, 68px) - 190px) * 16 / 9));
-  padding: 1rem;
+  grid-template-columns: minmax(0, 1fr); /* (never wider than its width: an iframe's own 300 px is no floor) */
   border: 1px solid var(--px-line-hi);
-  border-radius: var(--r-card, 16px);
+  border-radius: 12px;
   background: var(--px-glass-solid);
-  box-shadow: 0 0 0 1px rgb(255 217 138 / 0.08), 0 0 60px -10px rgb(255 160 60 / 0.35), 0 30px 60px -30px rgb(0 0 0 / 0.8);
+  box-shadow: 0 0 0 1px rgb(255 217 138 / 0.08), 0 0 40px -12px rgb(255 160 60 / 0.4), 0 20px 40px -24px rgb(0 0 0 / 0.85);
+  overflow: hidden;
+  pointer-events: auto;
+  contain: layout paint style;
+  will-change: transform;
+  transform: translate3d(calc(100vw - 349px), calc(12vh + 12px), 0);
+  transition: transform 0.7s var(--ease-smooth, ease);
+  animation: hx-clip-in 0.5s var(--ease-smooth, ease) both;
 }
-.hx-reel-title {
-  margin: 0.25rem 0 0;
-  background: linear-gradient(180deg, #fff1c8, var(--px-gold) 45%, #c88a2a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font: 700 clamp(1.1rem, 2.6vw, 1.6rem) / 1.15 Cinzel, 'Noto Sans Telugu', Georgia, serif;
-  letter-spacing: 0.04em;
+@keyframes hx-clip-in {
+  from { opacity: 0; }
 }
-.hx-reel-screen iframe {
-  display: block;
-  width: 100%;
+.hx-clip-screen {
+  position: relative;
   aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: 10px;
   background: #000;
 }
-/* (the clip that won't play, or hasn't started: said, with the way to it on YouTube) */
-.hx-reel-say {
-  margin: 0;
-  color: var(--px-ink);
-  font: 500 0.82rem / 1.45 var(--font-sans, sans-serif);
+.hx-clip-screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
-.hx-reel-say a { color: var(--px-gold); text-underline-offset: 2px; }
-.hx-reel-foot {
-  display: flex;
-  flex-wrap: wrap;
+/* (started muted where the browser wouldn't let it start with sound) */
+.hx-clip-tap {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: inline-flex;
   align-items: center;
-  gap: 0.6rem 0.9rem;
-}
-.hx-reel-time {
-  flex: 1 1 12rem;
-  height: 4px;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--px-gold);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
-  overflow: hidden;
+  background: rgb(10 4 8 / 0.82);
+  color: var(--px-gold);
+  font: 700 0.75rem / 1 var(--font-sans, sans-serif);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  animation: hx-clip-ask 1.6s ease-in-out infinite;
 }
-.hx-reel-time span {
+@keyframes hx-clip-ask {
+  50% { box-shadow: 0 0 0 4px rgb(255 217 138 / 0.25); }
+}
+/* (it won't play, or hasn't started: said over its screen, with the way to it on YouTube) */
+.hx-clip-say {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  background: rgb(10 4 8 / 0.86);
+  color: var(--px-ink);
+  font: 500 0.75rem / 1.4 var(--font-sans, sans-serif);
+}
+.hx-clip-say a { color: var(--px-gold); text-underline-offset: 2px; }
+.hx-clip-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 4px 0 10px;
+}
+.hx-clip-line {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: rgb(255 255 255 / 0.1);
+}
+.hx-clip-line span {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--px-pink), var(--px-gold));
+  transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.5s linear;
 }
-.hx-reel-clock {
+.hx-clip-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--px-gold);
+  font: 700 0.68rem / 1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
+  letter-spacing: 0.14em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hx-clip-time {
+  margin-right: 4px;
   color: var(--px-muted);
-  font: 600 0.72rem / 1 var(--font-mono, ui-monospace, monospace);
-  letter-spacing: 0.08em;
+  font: 600 0.68rem / 1 var(--font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 767px) {
-  .hx-reel { padding-inline: 0.5rem; }
-  .hx-reel-card { padding: 0.75rem; }
-  .hx-reel-foot .px-cta { flex: 1 1 auto; }
+.hx-clip-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--px-ink);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.hx-clip-btn:hover { background: var(--px-wash); }
+.hx-clip-btn:focus-visible,
+.hx-clip-tap:focus-visible { outline: 2px solid var(--px-gold); outline-offset: 1px; }
+.hx-clip-btn[aria-pressed='false'] { color: var(--px-muted); }
+/* the clip first: large in the middle, the entry waiting behind it */
+/* (over the party's loading card too: it goes on behind, and shows again once the clip is aside or over) */
+.hx-clip[data-view='large'] { z-index: calc(var(--z-cover, 90) + 1); box-shadow: 0 0 0 100vmax rgb(10 4 8 / 0.72), 0 0 60px -10px rgb(255 160 60 / 0.35); }
+/* just the sound: the same player folded to a small picture and its strip, still on the screen */
+.hx-clip[data-view='bar'] { grid-template-columns: 96px minmax(0, 1fr); }
+.hx-clip[data-view='bar'] .hx-clip-strip { height: 54px; padding-left: 8px; }
+.hx-clip[data-view='bar'] .hx-clip-say { display: none; }
+.hx-clip[data-view='bar'] .hx-clip-tap { inset: 0; justify-content: center; border-radius: 0; font-size: 0; }
+.hx-clip[data-view='bar'] .hx-clip-tap svg { font-size: 1.1rem; }
+.hx-clip-yt { color: var(--px-gold); text-transform: none; letter-spacing: 0; font-family: var(--font-sans, sans-serif); }
+@media (pointer: coarse) {
+  .hx-clip-strip { height: 44px; }
+  .hx-clip-btn { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hx-reel { animation: none; }
-  .hx-reel-time span { transition: none; }
+  .hx-clip { transition: none; animation: none; }
+  .hx-clip-tap { animation: none; }
 }

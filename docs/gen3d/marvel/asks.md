@@ -1,8 +1,8 @@
 # The Citadel’s asks: what each model is made from
 
-The words of the fifty asks to the owner’s desktop for the Citadel at the End of Time ([the design](../../superpowers/specs/2026-12-13-marvel-citadel-design.md), §4.4 and §4.6; the facts in [the research note](../../research/2026-12-13-mcu-citadel-and-doomsday.md)). The list of models, their faces, heroes, stream groups and where each ask stands is `src/components/avengers/manifest.js`; this page holds only what each ask says. `node scripts/mv-asks.mjs --batch <n> [--dry-run]` reads both and opens a batch’s issues, labelled `gen3d`.
+The words of the fifty asks to the owner’s desktop for the Citadel at the End of Time ([the design](../../superpowers/specs/2026-12-13-marvel-citadel-design.md), §4.4 and §4.6; the facts in [the research note](../../research/2026-12-13-mcu-citadel-and-doomsday.md)). The list of models, their faces, heroes, stream groups and where each ask stands is `src/components/avengers/manifest.js`; this page holds only what each ask says. `node scripts/mv-asks.mjs` reads both and opens the issues, labelled `gen3d`: `--batch <n>` a batch’s first tries, `--retry <names>` a new try of models already answered, `--rewrite <names>` a queued issue’s words brought up to date, `--release <n>` a held batch put back in the queue (each with `--dry-run`).
 
-Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
+An ask’s block may also give `faces:`, below the design’s figure, never above, where a cut came out over its budget. Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
 
 ## The rules every ask keeps
 
@@ -16,69 +16,92 @@ Each ask is a prompt, not a picture: the desktop draws the concept picture from 
 Every prompt is its subject, a comma, and one of these three, so the fifty read as one place:
 
 ```
-rock: natural black basalt-like volcanic rock, matte, with sharp fractured faces and a thin natural vein of gold running through it, faint dust, uncarved, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos
-stone: carved from matte black basalt-like stone with thin veins of gold inlay running through it, Gothic Revival forms with faceted tessellated detail, worn edges and a fine layer of dust, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
+rock: dark charcoal-black basalt rock, matte, dry and rough with a dusty surface and sharp fractured faces, one even colour all over with no veins and no glow, uncarved, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos
+stone: carved from near-black charcoal basalt stone, matte, dry, rough and weathered with a fine layer of dust, massive chunky forms and deep bold carving in the Gothic Revival manner, thin lines of bright polished gold inlaid in the stone, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
 study: spotless and polished, made of black stone, gold and aged brass, fine Gothic Revival detail, no dust, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
 ```
+
+## The tries
+
+Which try each model is on is its row’s `ask` in the manifest (`try`, the issues before it in `earlier`). A model is asked again under the same name, as a new issue: the runner makes it afresh and updates the same pull request (`scripts/gen3d/runner.mjs`), so the pull request always shows the newest try.
+
+**Try 1** (2026-12-13, #2137 to #2141 made; each judged by eye on its sheet, not by the runner’s number alone). None passed the model bar. The shelf (7/10) was rock and nearly right, but a blunt slab with orange cracks where the gold vein should be. The stair (4/10) was a narrow cast-iron stoop with spindle railings; the landing (4/10) a long slab with urns and three steps built on; the front’s middle (4/10) a free-standing grey box on a round display plinth; its west part (4/10) a whole parish church with a spire. Three causes, each answered in the words above:
+
+- **A part drawn as a whole.** The picture step draws “a single object, centred” (`scripts/gen3d/picture.mjs`), so “the middle section of a front” came out a whole building on a stand. The front’s parts are now each a block of cliff with the front carved into its face, like a rock-cut temple, which is a single object and what the house is.
+- **Black read as lacquer.** “Black” gave near-black gloss, iron or polished marble. The looks now say dark charcoal basalt, matte, dry, rough and dusty, and the gold “bright polished”, so it stands out from the stone instead of rusting into it.
+- **Words that mean other things.** “Balustrade” drew spindles, “plinth” drew urn-topped pedestals and a stair landing grew stairs. The asks now say solid parapet walls, squat blocks, a flat platform, and give the proportions (three times wider than long, square, deeper than wide). The carved look asks for massive, chunky forms and deep, bold carving, because fine filigree melted when the bake cut it down.
+
+**The first answer to the new words** (the tower, #2143, made from the rewritten words before it ran; the runner’s 5/10): matte stone at last, rising out of rock, and the light cut kept its shape. Still not at the bar: stubby (two and a half times as tall as wide), eight windows lit instead of one, a plain masonry shaft above the rock. The materials’ fix worked; its shape words are firmer in its try 2 (five times taller than wide, tapering to a point, every window dark but one).
+
+**The rock’s first answer** (#2144, made from the rewritten words; 5/10): matte rock with good fractured faces, but its gold vein glowed like lava and it stood squat, not tall. The vein is the scene’s own material, a mask that lifts gold out of every rock (the design, §4.4), so the rock look now asks for one even colour with no vein, and the rocks give their proportions.
+
+**Two second tries stopped on the desktop** (2026-12-13): the stair’s (#2211) in the picture step, the GPU’s diffusion model failing, so it was let run again as it was; the shelf’s (#2210) at the cut, its light cut 5,328 triangles over its budget of 5,000 (`scripts/gen3d/budget.mjs`, which allows 5 per cent). An ask may now give its own `faces:` below the design’s figure, never above (`scripts/mv-asks.mjs`); the shelf asks for 28,000, which puts its light cut under the budget with room.
+
+**The front’s middle, try 2** (#2213; 5/10): the rock-cut idea holds, a block of cliff with a Gothic front carved in it at last, not a building on a stand. Not yet at the bar: the rock pale grey with orange streaks, the front a flat panel stuck on the rock, the block a thin slab, the doorway small and closed. Try 3 asks for jet-black rock as deep as it is wide, the front cut deep and recessed, the open doorway its largest feature; the carved look says near-black; the east part’s queued try 2 (#2215) is rewritten the same way.
+
+**The front’s west part, try 2** (#2214; 4/10): a free-standing chest with a lid, the carving a framed panel, glossy brown. “A wide, low block” is a chest: a wing needs a cliff’s outline, not a box’s. Its try 3, and the east part’s queued try 2 (#2215, rewritten again), ask for a jagged ridge of cliff with a broken skyline, falling away to its outer end, rough rock on its top, sides and back.
+
+Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
 
 ### mv-shelf
 - look: rock
-- what: a flat ledge of black rock, a rough oval platform whose worn top is nearly level and whose edges break away underneath in jagged cliffs, like the tip of a floating island
-- prompt: a flat ledge of black rock shaped like the pointed tip of a floating island, a rough oval platform with a worn, nearly level top, its edges breaking away underneath into jagged hanging cliffs
+- faces: 28000
+- what: a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide
+- prompt: a floating island of rock shaped like an upside-down cone, its top a flat, level, walkable oval platform of worn rock, its underside tapering down to a single jagged point far below, deeper than it is wide, broken into sharp hanging crags
 
 ### mv-stair-run
 - look: stone
-- what: one straight flight of wide monumental stone stairs, about twelve worn steps between low balustrade walls with a gold line along their coping, on rough rock
-- prompt: one straight flight of wide monumental stairs, about twelve worn and chipped steps between low solid balustrade walls with a gold line along their coping, standing on rough rock, open at the top and the bottom so it can repeat
+- what: a very wide, shallow monumental flight of twelve broad stone steps between two thick, low, solid stone parapet walls with a gold line along their tops, the whole on a mass of rough rock; matte dark grey stone
+- prompt: a very wide and shallow monumental flight of twelve broad stone steps, three times wider than it is long, rising gently between two thick, low, solid stone parapet walls with flat tops and a thin gold line inlaid along each top, the whole flight resting on a mass of rough broken rock, open at its top and bottom
 
 ### mv-stair-landing
 - look: stone
-- what: a square stone landing for a monumental stair, an empty square plinth at each corner, low balustrade walls on two sides and a gold line pattern in the floor, on rough rock
-- prompt: a square landing platform for a monumental stair, an empty square plinth at each of its four corners, low solid balustrade walls along two sides, a gold line pattern inlaid in its floor, standing on rough rock, open at the front and the back
+- what: a square, flat stone platform as wide as it is long, a thin gold square inlaid in its floor, a low solid stone parapet along its left and right edges, a squat stone block at each corner, on a mass of rough rock, with no steps
+- prompt: a perfectly square, flat and level stone platform as wide as it is long, a thick slab of dressed stone with a thin gold square inlaid in its floor, a low solid stone parapet wall along its left edge and along its right edge, a squat square stone block at each of its four corners, the slab resting on a mass of rough broken rock
 
 ### mv-crown-centre
 - look: stone
-- what: the middle of a grand Gothic front carved out of a black crag: raw rock at the base and sides turning into dressed masonry, buttresses, tracery windows and a tall empty pointed-arch portal
-- prompt: the middle section of a grand Gothic cathedral front carved straight out of a black crag, raw rock at its base and sides turning seamlessly into dressed masonry, tall buttresses, tracery windows, a deep and tall empty pointed-arch portal at its centre, a jagged rock crown on top, wider than it is tall, flat at the back
+- what: a massive block of jet-black cliff rock, as deep as it is wide, with a Gothic cathedral front cut deep into its face like a rock-cut temple: a towering open pointed-arch doorway, dark inside, rising through two thirds of its height, buttresses and tracery carved round it, raw rock above and at the sides
+- prompt: a massive block of jet-black cliff rock as deep as it is wide, a Gothic cathedral front cut deep into its face like a rock-cut temple, recessed into the cliff, its largest feature a towering open pointed-arch doorway, dark inside, rising through two thirds of the height, buttresses and tracery carved round the doorway, the raw black cliff above it and at its sides, one solid mass of rock
 
 ### mv-crown-west
 - look: stone
-- what: the west part of a Gothic front carved out of a black crag, lower than the middle, tall lancet windows and flying buttresses, ending on its west side in raw cliff
-- prompt: the left wing of a Gothic cathedral front carved straight out of a black crag, lower than a central section, tall dark lancet windows and flying buttresses, its masonry dissolving on the left side into raw unworked cliff, flat at the back
+- what: a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its right end and falling away to its left, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its left end
+- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its right end and falling away toward its left, a row of tall narrow Gothic lancet windows and deep buttresses cut into its face like a rock-cut temple, recessed into the cliff, the carving fading into raw cracked cliff toward its left end, rough fractured rock on its top, sides and back
 
 ### mv-crown-east
 - look: stone
-- what: the east part of a Gothic front carved out of a black crag, lower than the middle, tall lancet windows and flying buttresses, ending on its east side in raw cliff
-- prompt: the right wing of a Gothic cathedral front carved straight out of a black crag, lower than a central section, tall dark lancet windows and stepped buttresses, its masonry dissolving on the right side into raw unworked cliff, flat at the back
+- what: a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its left end and falling away to its right, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its right end
+- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its left end and falling away toward its right, a row of tall narrow Gothic lancet windows and deep buttresses cut into its face like a rock-cut temple, recessed into the cliff, the carving fading into raw cracked cliff toward its right end, rough fractured rock on its top, sides and back
 
 ### mv-crown-tower
 - look: stone
-- what: a tall slender Gothic tower rising out of raw black rock, pinnacles and a steep spire, every window dark but one tall pointed window near the top, lit warm from within
-- prompt: a tall slender Gothic tower rising out of raw black rock, clustered pinnacles and a steep spire, rows of dark pointed windows, and one single tall pointed-arch window near the top glowing warm amber from within
+- what: a needle-thin spire of black cliff rock five times taller than it is wide, tapering to a sharp point, a Gothic tower carved into its upper half, every window dark but one tall pointed window near the top glowing amber
+- prompt: a needle-thin spire of rough cliff rock five times taller than it is wide, tapering to a sharp point, a Gothic tower carved into its upper half with pinnacles and narrow pointed windows cut into the rock face, cracked raw rock covering its lower half and showing between the carving, every window dark and unlit except one single tall pointed window near the very top glowing warm amber
 
 ### mv-rock-a
 - look: rock
-- what: a tall jagged cliff outcrop of black basalt with columnar fractures and a gold vein running diagonally through it
-- prompt: a tall jagged cliff outcrop with columnar fractures and sharp broken faces, the vein of gold running diagonally across it
+- what: a tall cliff of black basalt three times taller than it is wide, built of tall hexagonal columns with sharp broken tops
+- prompt: a tall cliff outcrop three times taller than it is wide, built of tall hexagonal basalt columns pressed together, their tops broken off at different heights, sharp fractured faces
 
 ## Batch 2: the doors and the hall
 
 ### mv-door-left
 - look: stone
-- what: the left leaf of a colossal double door, a tall stone slab whose top curves up to its inner edge as half a pointed arch, deep Gothic tracery panels and a branching gold vein, no handle
-- prompt: the left leaf of a colossal double door, a tall thick stone slab whose top edge curves up toward its straight inner edge as half of a pointed arch, carved in deep Gothic tracery panels with a branching river of gold inlay through them, no handle, no symbols
+- what: a single colossal stone door slab, tall and thick, its straight right edge the taller, its top rising toward that edge as half of a pointed arch, deep Gothic panels carved in it with a branching gold vein through them, no handle
+- prompt: a single colossal door slab standing upright on its own, tall and thick, its straight right edge the taller, its top edge rising toward that edge as one half of a pointed arch, deep bold Gothic panels carved into its face with a branching vein of gold running through them, no handle, no symbols
 
 ### mv-door-right
 - look: stone
-- what: the right leaf of a colossal double door, a tall stone slab whose top curves up to its inner edge as half a pointed arch, deep Gothic tracery panels and a branching gold vein, no handle
-- prompt: the right leaf of a colossal double door, a tall thick stone slab whose top edge curves up toward its straight inner edge as half of a pointed arch, carved in deep Gothic tracery panels with a branching river of gold inlay through them, no handle, no symbols
+- what: a single colossal stone door slab, tall and thick, its straight left edge the taller, its top rising toward that edge as half of a pointed arch, deep Gothic panels carved in it with a branching gold vein through them, no handle
+- prompt: a single colossal door slab standing upright on its own, tall and thick, its straight left edge the taller, its top edge rising toward that edge as one half of a pointed arch, deep bold Gothic panels carved into its face with a branching vein of gold running through them, no handle, no symbols
 
 ### mv-hall-bay
 - look: stone
-- what: one bay of a dark Gothic nave: two massive faceted columns rising into a ribbed pointed vault, a clerestory opening above, gold veins up the columns and ribs, open on both sides
-- prompt: one repeating bay of a dark Gothic cathedral nave, two massive columns made of many narrow faceted faces rising into a ribbed pointed vault between them, an open clerestory window above, gold veins running up the columns and along the ribs, open on both sides
+- what: a freestanding Gothic archway: two massive faceted stone columns joined overhead by a ribbed pointed arch, gold veins up the columns and along the ribs
+- prompt: a freestanding Gothic archway, two massive columns made of many narrow faceted faces joined high overhead by a thick ribbed pointed arch, gold veins running up the columns and along the ribs, standing on its own
 
 ### mv-hall-column
 - look: stone
@@ -97,8 +120,8 @@ study: spotless and polished, made of black stone, gold and aged brass, fine Got
 
 ### mv-lift-car
 - look: stone
-- what: an open Gothic lift car: a square black stone floor with a gilded brass cage of pointed arches and tracery on three sides under an ornate domed canopy, open at the front, empty
-- prompt: an open Gothic lift car, a square black stone floor with a gilded brass cage of pointed arches and tracery on three sides, an ornate domed canopy above, open at the front, empty
+- what: an open Gothic lift car: a square stone floor with a chunky gilded brass cage of pointed arches on three sides under a domed canopy, open at the front, empty
+- prompt: an open Gothic lift car, a square stone floor with a chunky cage of thick gilded brass pointed arches on three sides, a heavy domed canopy above, open at the front, empty
 
 ### mv-lift-gate
 - look: stone
@@ -109,28 +132,28 @@ study: spotless and polished, made of black stone, gold and aged brass, fine Got
 
 ### mv-rock-b
 - look: rock
-- what: a wide low ledge of black basalt with stepped broken edges and a gold vein along it
-- prompt: a wide low ledge of rock with stepped, broken edges and a flat-ish top, the vein of gold running along its length
+- what: a wide low ledge of black basalt with stepped broken edges
+- prompt: a wide low ledge of rock with stepped, broken edges and a flat-ish top
 
 ### mv-rock-c
 - look: rock
-- what: an overhanging crag of black basalt, a heavy rock jutting out over empty space with a gold vein across its underside
-- prompt: an overhanging crag, a heavy mass of rock jutting out sideways over empty space, the vein of gold crossing its underside
+- what: an overhanging crag of black basalt, a heavy rock jutting out over empty space
+- prompt: an overhanging crag, a heavy mass of rock jutting out sideways over empty space
 
 ### mv-rock-d
 - look: rock
-- what: a cluster of tall hexagonal basalt columns of different heights, one cracked by a gold vein
-- prompt: a cluster of tall hexagonal basalt columns of different heights standing together, one of them split by the vein of gold
+- what: a cluster of tall hexagonal basalt columns of different heights
+- prompt: a cluster of tall hexagonal basalt columns of different heights standing together
 
 ### mv-rock-e
 - look: rock
-- what: a tilted outcrop of broken black basalt slabs leaning against one another, a gold vein in the largest
-- prompt: a tilted outcrop of broken angular slabs leaning against one another, the vein of gold running through the largest
+- what: a tilted outcrop of broken black basalt slabs leaning against one another
+- prompt: a tilted outcrop of broken angular slabs leaning against one another
 
 ### mv-rock-f
 - look: rock
-- what: a weathered rounded mass of black basalt, cracked and pitted, with a thin gold vein
-- prompt: a weathered rounded mass of rock, cracked and pitted, the vein of gold winding across it
+- what: a weathered rounded mass of black basalt, cracked and pitted
+- prompt: a weathered rounded mass of rock, cracked and pitted
 
 ### mv-sentinel-left
 - look: stone

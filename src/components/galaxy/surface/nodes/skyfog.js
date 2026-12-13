@@ -4,12 +4,23 @@
 // on each material that takes fog. The uniforms are the dome's own nodes
 // (./sky.js's), shared, and its own under the GLSL's names.
 //
-//   createSkyFog(sky) → { uniforms, patch(material), scene(root), look({ halo, below }), indoors(on) }
+//   createSkyFog(sky) → { uniforms, patch(material), scene(root), watch(root), flush(), look({ halo, below }), indoors(on), dispose() }
 //   skyFogColour(uniforms, dir) → the sky's colour that way (SKY_FOG's)
 //
 // `sky` is the node sky ({ uniforms } from ./sky.js's skyMaterial). A
 // classic material met by scene(root) is swapped on its object for its
-// node twin.
+// node twin. scene(root) goes over the whole of root, bones and all: once
+// for a thing put in the world, never once a frame. watch(root) does it
+// once and then notes each thing as it is added anywhere under root (three
+// says so to the parent: Object3D's `childadded`); flush(), before a frame
+// is drawn, fogs what has come since the last, and nothing else: so a ship
+// that flies over or a blade drawn is fogged in the sky's colour before its
+// first frame, as when every frame went over the whole graph to find it,
+// and whatever put it in has finished dressing it first (a twin is made
+// from the material as it stands). A thing taken out is let go. A material
+// put on an object already there says nothing: the scene's sweep, now and
+// then, is for those. dispose() ends the watch (a model kept by a pool
+// outlives the world it stood in).
 
 import * as THREE from 'three';
 import { abs, dot, exp, max, mix, pow, select, smoothstep, uniform } from 'three/tsl';
@@ -53,15 +64,56 @@ export function createSkyFog(sky) {
     return material;
   };
   const twin = (m) => (m && !m.isNodeMaterial && !m.isShaderMaterial ? asNode(m) : m);
+  const fog = (o) => {
+    if (!o.material) return;
+    if (Array.isArray(o.material)) o.material = o.material.map((m) => patch(twin(m)));
+    else o.material = patch(twin(o.material));
+  };
+  // (what is watched: everything under a watched root, each told of its own
+  // children coming and going; a thing taken out of the world is let go
+  // with all under it, so a cell streamed out or a bolt put back in its
+  // pool is held by nothing here, and is taken afresh if it comes back)
+  const hooked = new WeakSet();
+  const roots = [];
+  let came = []; // what has been added since the last flush
+  const added = (e) => came.push(e.child);
+  const removed = (e) => drop(e.child);
+  function take(root) {
+    root.traverse((o) => {
+      fog(o);
+      if (hooked.has(o)) return;
+      hooked.add(o);
+      o.addEventListener('childadded', added);
+      o.addEventListener('childremoved', removed);
+    });
+  }
+  function drop(root) {
+    root.traverse((o) => {
+      if (!hooked.delete(o)) return;
+      o.removeEventListener('childadded', added);
+      o.removeEventListener('childremoved', removed);
+    });
+  }
+  // (still in the world: one added and taken out again before the frame is not)
+  const inWorld = (o) => {
+    for (let p = o.parent; p; p = p.parent) if (roots.includes(p)) return true;
+    return false;
+  };
   return {
     uniforms,
     patch,
     scene(root) {
-      root.traverse((o) => {
-        if (!o.material) return;
-        if (Array.isArray(o.material)) o.material = o.material.map((m) => patch(twin(m)));
-        else o.material = patch(twin(o.material));
-      });
+      root.traverse(fog);
+    },
+    watch(root) {
+      roots.push(root);
+      take(root);
+    },
+    flush() {
+      if (!came.length) return;
+      const now = came;
+      came = [];
+      for (const o of now) if (inWorld(o)) take(o);
     },
     look({ halo = null, below = null } = {}) {
       if (halo != null) uniforms.uSfHalo.value.set(halo);
@@ -69,6 +121,11 @@ export function createSkyFog(sky) {
     },
     indoors(on) {
       uniforms.uSfMix.value = on ? 0 : 1;
+    },
+    dispose() {
+      for (const root of roots) drop(root);
+      roots.length = 0;
+      came = [];
     },
   };
 }

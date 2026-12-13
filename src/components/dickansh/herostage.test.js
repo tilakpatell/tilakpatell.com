@@ -6,12 +6,20 @@ const made = [];
 vi.mock('./heroset', () => ({
   buildVenue: async () => {
     const v = { scene: new THREE.Scene(), spots: {}, setPower: () => {}, setCalm: vi.fn(), dispose: vi.fn() };
+    // (sixteen things and a light, one of them hidden till it's wanted, and a group with a lamp in it)
+    const box = new THREE.BoxGeometry();
+    for (let i = 0; i < 16; i++) v.scene.add(new THREE.Mesh(box, new THREE.MeshBasicMaterial()));
+    v.scene.children[3].visible = false;
+    v.scene.add(new THREE.PointLight());
+    const lamp = new THREE.Group();
+    lamp.add(new THREE.PointLight());
+    v.scene.add(lamp);
     made.push(v);
     return v;
   },
 }));
 
-const { AWAY, createHeroStage } = await import('./herostage');
+const { AWAY, WARM_PARTS, createHeroStage } = await import('./herostage');
 
 const stageAt = (detail) => createHeroStage({ renderer: {}, camera: new THREE.PerspectiveCamera(), env: null, detail });
 // (the venue is built after a painted frame, so the loading overlay says so first, and is the
@@ -88,6 +96,61 @@ describe('no flashing', () => {
     await settle();
     stage.calm(false);
     expect(made[0].setCalm).toHaveBeenLastCalledWith(true);
+    stage.dispose();
+  });
+});
+
+describe('the party drawn once before the boom', () => {
+  beforeEach(() => {
+    made.length = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('draws it a part at a time out of sight, a light never hidden, and leaves it as it was', async () => {
+    const seen = [];
+    const warm = (scene) => {
+      const things = scene.children.filter((o) => o.isMesh);
+      let lights = 0;
+      scene.traverseVisible((o) => o.isLight && (lights += 1));
+      seen.push({ shown: things.filter((o) => o.visible).length, light: lights === 2 });
+    };
+    const stage = createHeroStage({ renderer: {}, camera: new THREE.PerspectiveCamera(), env: null, detail: 'high', warm });
+    stage.start({ skip: true });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(seen.length).toBe(WARM_PARTS);
+    // (each part its own two things, the hidden one shown in its part, both lights on throughout)
+    expect(seen.every((d) => d.shown === 16 / WARM_PARTS && d.light)).toBe(true);
+    const scene = made[0].scene;
+    expect(scene.children.filter((o) => o.isMesh && o.visible).length).toBe(15);
+    expect(scene.children[3].visible).toBe(false);
+    stage.dispose();
+  });
+});
+
+describe('the entry held for the clip first', () => {
+  beforeEach(() => {
+    made.length = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('waits at its very start while held, and counts down once let go', async () => {
+    const told = [];
+    const stage = createHeroStage({ renderer: {}, camera: new THREE.PerspectiveCamera(), env: null, detail: 'high', tell: (e) => e.type === 'cue' && told.push(e.n) });
+    stage.start({ skip: false });
+    stage.hold(true);
+    for (let i = 0; i < 40; i++) stage.frame(0.05, 0.05);
+    expect(new Set(told)).toEqual(new Set([5]));
+    stage.hold(false);
+    for (let i = 0; i < 40; i++) stage.frame(0.05, 0.05);
+    expect(told).toContain(4);
+    // (a new entry starts unheld)
+    stage.hold(true);
+    stage.start({ skip: false });
+    told.length = 0;
+    for (let i = 0; i < 30; i++) stage.frame(0.05, 0.05);
+    expect(told).toContain(4);
     stage.dispose();
   });
 });

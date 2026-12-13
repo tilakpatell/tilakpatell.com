@@ -108,11 +108,11 @@ import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
 import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
-import { AIM, nose } from '../../lib/combat/flight/targeting';
+import { AIM, aimHand, nose } from '../../lib/combat/flight/targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
-import { setPadInUse } from '../../lib/padInUse';
+import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
@@ -141,7 +141,7 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -427,6 +427,7 @@ export async function create(canvas, ctx) {
     drag: null,
     boostBtn: false,
     climbBtn: 0,
+    strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false,
     boosting: false,
     boosts: 0,
@@ -506,7 +507,7 @@ export async function create(canvas, ctx) {
   const sight = createSight(state);
   const foeBuf = [];
   let lockWar = NO_TARGETS; // (this frame's war list: the nose follows the war's ships too)
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   const flying = () => Boolean(state.ship);
   // (the ship the crossing home takes with it, through the gate home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines } : null));
@@ -1120,7 +1121,7 @@ export async function create(canvas, ctx) {
     const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
     // (the hands on the stick as the universe map has them: controls.js's steerInput; a power's hand on it, the death
     // ray's heavy, the corkscrew's quick; and what's fitted, or a Starfighter Assault kit's handling)
-    const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
     input.tune = flightStats();
     return input;
   };
@@ -1394,6 +1395,7 @@ export async function create(canvas, ctx) {
     emit({ type: 'destroyed' });
     retarget(650);
   };
+  const sliver = createSliver(); // (one saved sliver a fight: the universe's director.js, in place of the old calm)
   const hurt = (damage, by = null, rammed = false) => {
     if (state.crash || !state.ship || state.jump?.phase === 'tunnel') return;
     if (by && state.clock < state.safeUntil) return;
@@ -1406,7 +1408,8 @@ export async function create(canvas, ctx) {
       if (!document.hidden) shieldSound();
       return;
     }
-    state.shield = Math.max(0, state.shield - damage * state.stats.armor * (by ? 1 : state.stats.armorGame)); // (less, with plating fitted; and the skill tree's against the game's own)
+    const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
+    state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
     state.hitAt = state.clock;
     state.hurt = 1;
     if (!reduced) state.shake = Math.max(state.shake, 0.3);
@@ -2259,10 +2262,11 @@ export async function create(canvas, ctx) {
       // side (roam.js: whoever holds the system comes for you, the Empire
       // brings a Star Destroyer to launch them, a bounty hunter finds you)
       // (not in the middle of the war's battle: it's busy enough)
+      sliver.update(dt, Boolean(hunters?.active)); // (a fight over, its sliver back)
       if (hunters && state.flown) {
         const busyHere = hunters.active || Boolean(pieces?.destroyerHere) || Boolean(state.held) || Boolean(war?.battle) || state.view === 'map';
         const fx = effectsNow();
-        const id = roam.update(dt, { sys: state.sys, effects: fx, heat: state.heat + (fx?.heat ?? 0), busy: busyHere, travelling: travelling(live), calm: state.shield < 50 });
+        const id = roam.update(dt, { sys: state.sys, effects: fx, heat: state.heat + (fx?.heat ?? 0), busy: busyHere, travelling: travelling(live) });
         if (id) happen(id, live);
       }
       // the Interdictor's hold: its TIEs launch a moment after it's here, and
@@ -2313,7 +2317,7 @@ export async function create(canvas, ctx) {
   // (the records, made once and filled each frame)
   const vitalsNow = { value: 100, max: 100, low: false };
   const clusterPart = { on: false, vitals: vitalsNow, arms: null, abilities: null };
-  const speedPart = { v: 0, top: 1, boosting: false, set: null };
+  const speedPart = { v: 0, top: 1, boosting: false, set: null, nudging: false };
   const armsNow = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }; // (the record the cluster's arms are written into: armsView fills it each frame)
   const fillShield = () => {
     const on = flying() && !state.crash && !(state.jump && state.jump.phase !== 'align') && !props.frozen;
@@ -2326,6 +2330,7 @@ export async function create(canvas, ctx) {
     speedPart.top = SHIP.boost * clamp(flightStats().boost ?? 1, TUNE.boost[0], TUNE.boost[1]) * pickups.mods().boost;
     speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && speedPart.v > SHIP.cruise;
     speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats()) : null; // (the throttle set's mark: only with Set it)
+    speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     frame.cluster = clusterPart;
     frame.speed = speedPart;
     frame.kills = state.kills;
@@ -2884,6 +2889,7 @@ export async function create(canvas, ctx) {
     handsOff();
     state.boostBtn = false;
     state.climbBtn = 0;
+    state.strafeBtn = 0;
     state.fireBtn = false;
   };
   // While a controller's plugged in, a timer looks at it (PAD_POLL ms, drawing nothing): it hears Start, the
@@ -3321,6 +3327,13 @@ export async function create(canvas, ctx) {
     climb(way) {
       heard();
       state.climbBtn = way;
+      if (way) takeover();
+      ctx.invalidate();
+    },
+    // the touch screen's slide rocker: −1 held to slide left, 1 right, 0 let go (controls.js's steerInput, handling.js's strafeStep)
+    strafe(way) {
+      heard();
+      state.strafeBtn = way;
       if (way) takeover();
       ctx.invalidate();
     },
