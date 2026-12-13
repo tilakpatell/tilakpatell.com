@@ -173,6 +173,23 @@ describe('far fights out, among the generated systems', () => {
     expect(outs(free.play.fights())).toEqual([]);
   });
 
+  it('lists no fight out, nor starts one, where `gone` says none burns (the Maw’s tear, a point of no return)', () => {
+    const f = fightsAround(systemsOf(three.zones), three.at, three.t, { far: FAR })[0];
+    const sys = systemsOf(three.zones).find((z) => z.id === f.system);
+    let t0 = three.t;
+    while (fightOf(sys, t0 - 1)) t0 -= 1;
+    const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+    const listed = rig({ gone: (at) => same(at, f.at) });
+    listed.frame();
+    expect(outs(listed.play.fights()).map((x) => x.id)).not.toContain(f.id);
+    expect(outs(listed.play.fights())).toHaveLength(3); // (the next nearest takes its place)
+    const ship = { x: f.at[0] + 1500, y: f.at[1], z: f.at[2], heading: 0, pitch: 0 };
+    const zones = zonesAround([s], [ship.x, ship.y, ship.z]);
+    const r = rig({ at: [ship.x, ship.y, ship.z], t: t0 + 1, gone: (at) => same(at, f.at) });
+    r.frame(ship, r.ctx({ zones }));
+    expect(r.skirmishes.start).not.toHaveBeenCalled();
+  });
+
   it('starts a skirmish where you come up on one, the holder’s side’s, once a window', () => {
     // a fight on, from the start of its window
     const f = fightsAround(systemsOf(three.zones), three.at, three.t, { far: FAR })[0];

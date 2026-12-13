@@ -12,16 +12,19 @@
 // nave that dips to you as you pass under, the ones on the tables, which
 // rise and open as you come up, and a few on the shelves of each book wall,
 // which ease out and shiver as you pass; the stars round the globe; the pages
-// going round the print room’s line; the vault’s light. Lit by the room’s
+// going round the print room’s line; the vault’s light; the floating candles over the nave (Hogwarts’
+// own); the case in the vault, cut where its model’s solid glass begins, under real glass that lifts once
+// the four seals are in. Lit by the room’s
 // own lights; what glows is unlit and past white, for the bloom.
 //
 // The things to do (the archivist’s way, the seals) are resumeWay.js’s, stepped and asked from here.
 //
-//   createScene({ tier, plan, things, inRoom, keep, load, url, shows, doing }) → { ready, update(dt, me), offers(spot), use(spot, me), dispose() }   (homeDress.js’s)
+//   createScene({ tier, plan, things, inRoom, keep, load, url, shows, doing }) → { ready, update(dt, me), offers(spot), use(spot, me), flags(), dispose() }   (homeDress.js’s)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ARCHIVE, archiveOf } from './resume';
+import { resume as RESUME } from '../../../../data/resume';
+import { ARCHIVE, RELIQUARY, archiveOf } from './resume';
 import { createWay } from './resumeWay';
 
 const { DECK, UP } = ARCHIVE;
@@ -176,6 +179,11 @@ const rings = () =>
   });
 
 const ease = (v, to, k) => v + (to - v) * Math.min(1, k);
+// books that stir a bookcase: fewer in the stacks, where the cases stand close in rows
+const c0 = (room) => (room === 'stacks' ? 6 : 12);
+const GLASS_R = 0.53; // the case’s glass, metres from its middle (the model’s own, measured: RELIQUARY says where it begins)
+// the floating candles over the reading room’s void (Hogwarts’ own candle, the repository’s)
+const CANDLE = Object.freeze({ url: '/models/hogwarts/hall/candle.glb', lo: '/models/hogwarts/hall/candle.lo.glb', h: 0.42, n: { low: 14, mid: 28, high: 40, ultra: 40 } });
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function createScene({ tier = 'high', plan, things, inRoom, keep, load, url, shows, doing }) {
@@ -551,30 +559,30 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, u
     for (const w of wings) w.instanceMatrix.needsUpdate = true;
   });
 
-  // the shelves’ own: a few books a bay of the ground’s book walls, each on its shelf among the rest, which ease
-  // out and shiver as you pass and settle back after you
-  {
+  // the shelves’ own: a few books a bay of every book wall (the ground’s, the galleries’, the stacks’), each on its
+  // shelf among the rest, which ease out and shiver as you pass on their deck and settle back after you
+  for (const room of ['hall', 'stacks']) {
     const SHELF = { y0: 0.44, rise: 0.545, rows: 5, half: 1.9, post: 0.22, back: 0.08, out: 0.34 };
-    const cases = things.props.filter((c) => c.piece === 'resume/bookcase' && c.room === 'hall' && c.y === 0);
-    const per = low ? 8 : 14;
-    let h = 2166136261;
+    const cases = things.props.filter((c) => c.piece === 'resume/bookcase' && c.room === room && (!low || c.y === 0 || room === 'stacks'));
+    const per = low ? 6 : c0(room);
+    let h = room === 'hall' ? 2166136261 : 374761393;
     const rnd = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296);
     const list = [];
     for (const c of cases)
       for (let k = 0; k < per; k++) {
         const u = (rnd() < 0.5 ? -1 : 1) * (SHELF.post + rnd() * (SHELF.half - SHELF.post));
         const size = [0.045 + rnd() * 0.035, 0.29 + rnd() * 0.08, 0.2];
-        list.push({ c, x: c.x + Math.cos(c.yaw) * u, y: SHELF.y0 + SHELF.rise * Math.floor(rnd() * SHELF.rows) + size[1] / 2, z: c.z - Math.sin(c.yaw) * u, size, a: 0 });
+        list.push({ c, x: c.x + Math.cos(c.yaw) * u, y: (c.y ?? 0) + SHELF.y0 + SHELF.rise * Math.floor(rnd() * SHELF.rows) + size[1] / 2, z: c.z - Math.sin(c.yaw) * u, size, a: 0 });
       }
     const spines = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(1, 1, 1)), leather, list.length);
-    spines.name = 'archive-shelf-books';
+    spines.name = `archive-shelf-books-${room}`;
     spines.frustumCulled = false;
     list.forEach((b, i) => spines.setColorAt(i, col.set(hues[(i * 5) % hues.length]).multiplyScalar(1.25)));
-    inRoom('hall', spines);
-    when('hall', (dt, me, t) => {
-      const here = me && me.room === 'hall' ? me : null;
+    inRoom(room, spines);
+    when(room, (dt, me, t) => {
+      const here = me && me.room === room ? me : null;
       list.forEach((b, i) => {
-        const near = here ? Math.hypot(here.x - b.x, here.z - b.z) : Infinity;
+        const near = here && Math.abs((here.y ?? 0) - (b.c.y ?? 0)) < 2 ? Math.hypot(here.x - b.x, here.z - b.z) : Infinity;
         b.a = ease(b.a, near < 3.6 ? 1 - near / 3.6 : 0, dt * (near < 3.6 ? 3 : 1.4));
         const out = SHELF.back - 0.1 + b.a * (SHELF.out + 0.015 * Math.sin(t * 11 + i * 1.3));
         m4.compose(p.set(b.x + Math.sin(b.c.yaw) * out, b.y, b.z + Math.cos(b.c.yaw) * out), q.setFromEuler(e.set(b.a * 0.22, b.c.yaw, b.a * 0.05 * Math.sin(t * 7 + i), 'YXZ')), sc.set(b.size[0], b.size[1], b.size[2]));
@@ -703,6 +711,133 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, u
   }
 
   const way = things ? createWay({ plan, things, inRoom, keep, doing }) : null;
+
+  // ── the case: the model up to where its own glass begins (that glass is solid), and real glass over the page,
+  // which lifts once the four seals are in ──
+  {
+    const cut = DECK + RELIQUARY.h * RELIQUARY.glass;
+    model('reliquary').then((gltf) => {
+      if (!gltf || gone) return;
+      const o = copyOf(gltf);
+      const b = new THREE.Box3().setFromObject(o);
+      const k = RELIQUARY.h / (b.max.y - b.min.y || 1);
+      o.scale.setScalar(k);
+      o.position.set(vx - ((b.min.x + b.max.x) / 2) * k, DECK - b.min.y * k, vz - ((b.min.z + b.max.z) / 2) * k);
+      o.traverse((x) => {
+        if (!x.isMesh) return;
+        x.material = keep(x.material.clone());
+        x.material.side = THREE.DoubleSide;
+        x.material.onBeforeCompile = (sh) => {
+          sh.uniforms.cutY = { value: cut };
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCutY;').replace('#include <project_vertex>', '#include <project_vertex>\nvCutY = (modelMatrix * vec4(transformed, 1.0)).y;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCutY;\nuniform float cutY;').replace('void main() {', 'void main() {\n  if (vCutY > cutY) discard;');
+        };
+        x.material.customProgramCacheKey = () => 'archive-reliquary-cut';
+      });
+      o.name = 'archive-reliquary';
+      inRoom('vault', o);
+    });
+    // its top, the stand and the page on it
+    const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(GLASS_R + 0.03, GLASS_R + 0.03, 0.04, 8).rotateY(Math.PI / 8)), brass);
+    top.position.set(vx, cut + 0.02, vz);
+    top.name = 'archive-case-top';
+    inRoom('vault', top);
+    const stand = new THREE.Mesh(keep(new THREE.BoxGeometry(0.5, 0.03, 0.4).rotateX(-0.55)), wood);
+    stand.position.set(vx, cut + 0.3, vz + 0.02);
+    inRoom('vault', stand);
+    const sheet = tex(
+      paint(256, (ctx, w) => {
+        ctx.fillStyle = '#f3ead2';
+        ctx.fillRect(0, 0, w, w);
+        ctx.fillStyle = '#3a2a16';
+        ctx.font = `600 ${Math.round(w * 0.075)}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(RESUME.name, w / 2, w * 0.14);
+        ctx.fillStyle = 'rgba(58,42,22,0.55)';
+        for (let i = 0; i < 15; i++) ctx.fillRect(w * 0.1, w * (0.23 + i * 0.048), w * (i % 4 === 0 ? 0.4 : 0.8 - (i % 3) * 0.08), w * 0.012);
+      }),
+    );
+    if (sheet) sheet.wrapS = sheet.wrapT = THREE.ClampToEdgeWrapping;
+    // (the page lies on the stand, tilted with it toward whoever stands at the case’s south side)
+    const page = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.4, 0.52).rotateX(-Math.PI / 2).rotateX(-0.55)), keep(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.9, emissive: '#ffffff', emissiveMap: sheet, emissiveIntensity: 0.35 })));
+    page.position.set(vx, cut + 0.33, vz + 0.02);
+    page.name = 'archive-case-page';
+    inRoom('vault', page);
+    // the glass: eight panes and a roof, brass at its corners, and the whole of it lifted when the seals are in
+    const hood = new THREE.Group();
+    const tall = RELIQUARY.h - RELIQUARY.h * RELIQUARY.glass - 0.08;
+    const glass = keep(new THREE.MeshPhysicalMaterial({ color: '#e8f4ef', roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+    const panes = new THREE.Mesh(keep(mergeGeometries([new THREE.CylinderGeometry(GLASS_R, GLASS_R, tall, 8, 1, true).translate(0, tall / 2, 0), new THREE.CylinderGeometry(0.06, GLASS_R, 0.16, 8, 1, true).translate(0, tall + 0.08, 0)]).rotateY(Math.PI / 8)), glass);
+    panes.renderOrder = 2;
+    const posts = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8; // (at the panes’ corners)
+      posts.push(new THREE.CylinderGeometry(0.011, 0.011, tall, 5).translate(Math.sin(a) * GLASS_R, tall / 2, Math.cos(a) * GLASS_R));
+    }
+    posts.push(new THREE.TorusGeometry(GLASS_R, 0.014, 5, 8).rotateX(Math.PI / 2).rotateY(Math.PI / 8).translate(0, tall, 0));
+    hood.add(panes, new THREE.Mesh(keep(mergeGeometries(posts)), brass));
+    hood.position.set(vx, cut + 0.04, vz);
+    hood.name = 'archive-case-glass';
+    inRoom('vault', hood);
+    let lift = way?.whole() ? 1 : 0;
+    when('vault', (dt) => {
+      lift = ease(lift, way?.whole() ? 1 : 0, dt * 0.8);
+      hood.position.y = cut + 0.04 + lift * 0.95;
+    });
+  }
+
+  // ── the floating candles over the reading room’s void, each bobbing on its own, its flame flickering ──
+  {
+    const n = CANDLE.n[tier] ?? CANDLE.n.high;
+    let h = 2654435761;
+    const rnd = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const list = Array.from({ length: n }, () => ({ x: (rnd() - 0.5) * 22, y: 6.4 + rnd() * 1.8, z: cross + (rnd() - 0.5) * 11, ph: rnd() * 6.28 }));
+    models.push(
+      load(low ? CANDLE.lo : CANDLE.url)
+        .catch(() => null)
+        .then((gltf) => {
+          if (!gltf || gone) return;
+          let src = null;
+          gltf.scene.updateMatrixWorld(true);
+          gltf.scene.traverse((x) => (src ??= x.isMesh ? x : null));
+          if (!src) return;
+          const g = keep(src.geometry.clone().applyMatrix4(src.matrixWorld));
+          g.computeBoundingBox();
+          const b = g.boundingBox;
+          const k = CANDLE.h / (b.max.y - b.min.y || 1);
+          g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).scale(k, k, k);
+          const wax = new THREE.InstancedMesh(g, src.material, n);
+          const flames = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.045, 8, 6).scale(1, 1.9, 1)), glow, n);
+          // (and a soft halo round each flame, all of them one draw: what reads as a candle from across the room)
+          const halo = keep(new THREE.BufferGeometry());
+          halo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+          const halos = new THREE.Points(halo, keep(new THREE.PointsMaterial({ color: WARM.clone().multiplyScalar(1.25), size: 0.3, map: dot, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+          halos.name = 'archive-candle-halos';
+          halos.frustumCulled = false;
+          inRoom('hall', halos);
+          for (const m of [wax, flames]) {
+            m.frustumCulled = false;
+            inRoom('hall', m);
+          }
+          wax.name = 'archive-candles';
+          flames.name = 'archive-candle-flames';
+          const at = new THREE.Matrix4();
+          when('hall', (dt, me, t) => {
+            list.forEach((c, i) => {
+              const y = c.y + Math.sin(t * 0.7 + c.ph) * 0.08;
+              wax.setMatrixAt(i, at.makeTranslation(c.x, y, c.z));
+              const f = 1 + 0.18 * Math.sin(t * 13 + c.ph * 3) * Math.sin(t * 7.3 + c.ph);
+              flames.setMatrixAt(i, at.makeScale(f, f, f).setPosition(c.x, y + CANDLE.h + 0.06, c.z));
+              halo.attributes.position.setXYZ(i, c.x, y + CANDLE.h + 0.07, c.z);
+            });
+            halo.attributes.position.needsUpdate = true;
+            wax.instanceMatrix.needsUpdate = true;
+            flames.instanceMatrix.needsUpdate = true;
+          });
+        }),
+    );
+  }
+
   let clock = 0;
   return {
     ready: Promise.all(models).then(() => undefined),
@@ -712,6 +847,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, u
       way?.update(dt, me, clock);
     },
     offers: (spot) => way?.offers(spot) ?? true,
+    flags: () => way?.flags() ?? null,
     use: (spot, me) => way?.use(spot, me),
     dispose() {
       gone = true;
