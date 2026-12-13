@@ -17,14 +17,12 @@
 // Sky crystals, the lamps, the RV's smoke, the pizza on Walt's roof) in
 // ./life.js. Bright things bloom, and the picture is graded warm.
 //
-// The sky is the light (./sunlight.js): its own dome baked into what every
-// material reflects, again as the hour turns. On High and Ultra the sun
-// casts real shadows, from a map that follows the view; elsewhere (and once
-// they're shed) the floor reads masks baked offline from the city's own
-// geometry (scripts/bake-floor-shadows.mjs, lib/three/grounding): the sun's
-// at dawn, noon and golden hour, and the sky's, which darkens the foot of
-// every wall in both; what moves stands on a soft blob slid from the sun.
-// The models wear a finish of relief and varied shine (./finish.js).
+// The sky is the light (./sunlight.js), baked again as the hour turns. On
+// High and Ultra the sun casts real shadows from a map that follows the view;
+// elsewhere (and once shed) the floor reads masks baked from the city's own
+// geometry (scripts/bake-floor-shadows.mjs, lib/three/grounding), the sun's
+// and the sky's (kept under real shadows too), and what moves stands on a
+// blob. The models wear a finish of relief and varied shine (./finish.js).
 //
 // Other drivers online in Albuquerque at the same time drive about in yours
 // as ghosts from another world: a pale Aztek each, lit at the edges, their
@@ -81,7 +79,7 @@ import { CITY, GRID, HOUSES, LANDMARKS, PLACES, RAIL, ROADS, TIMES, WASH, WORLD_
 import { createSky, lightAt, sunAt } from './sky';
 import { createSunlight } from './sunlight';
 import { finishModel } from './finish';
-import { createMountains, groundMaterial } from './terrain';
+import { createMountains, groundMaterial, groundScan, loadGroundScan } from './terrain';
 import { createFleet, footprint, paintFor } from './vehicles';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { dropTransmission } from '../../../lib/three/glass';
@@ -367,7 +365,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   sky.noise.anisotropy = aniso;
   scene.add(sky.mesh);
   // the sky as the light, and the sun's shadows on High and Ultra (./sunlight.js)
-  const sunlight = own(createSunlight({ renderer, scene, sun, sky, fit, coarse: mobile }));
+  const sunlight = own(createSunlight({ renderer, scene, sun, sky, fit, coarse: mobile, shade: SHADE }));
   let jumped = false; // (a time asked for: the sky's light baked at once)
   const L = lightAt(TIMES[0].tod);
   let tod = TIMES[0].tod;
@@ -651,11 +649,13 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
   // (the floor's masks come with the models; a phone saving data on the low
   // tier goes without them, and its floor without their shadows)
   const lean = device().saveData && device().tier === 'low';
-  const [loaded, cloudTex, floorBake] = await Promise.all([
+  const [loaded, cloudTex, floorBake, scan] = await Promise.all([
     Promise.all(names.map((n) => loadModel(loader, n).then((o) => [n, o]))).then(Object.fromEntries),
     loadTexture('cloud.webp').catch(() => null),
     lean ? null : loadFloorShadow(SHADOW_DIR, { renderer, shade: SHADE }),
+    fit.tier === 'high' ? loadGroundScan(renderer) : null, // (the scan under the desert: ./terrain.js)
   ]);
+  if (scan) groundScan(ground.material, scan);
   cloud = cloudTex;
   if (cloud) for (const d of dust) d.s.material.map = cloud;
   // (`floor`: the height it stands on, for the bounce off it)
@@ -1057,8 +1057,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     // just after sunrise, all of it from a few degrees up (the shadows' tint
     // and the blobs' strength follow it)
     const sunShare = L.key === L.sun ? THREE.MathUtils.smoothstep(L.sun.y, 0, 0.15) : 0;
-    // (the baked sun shadows stand down under real ones; the sky's stay)
-    setFloorTime(floorBake, tod, sunlight.shadows ? 0 : sunShare);
+    setFloorTime(floorBake, tod, sunShare); // (inside the sun's shadow map, its sun term stands down: ./sunlight.js)
     bounceColor.copy(L.hemiGround);
     // the blobs lie away from the sun while it's up, from the moon (and fainter) when it isn't
     if (L.sun.y > 0) blobs.setSun(L.sun, 0.5 + 0.5 * sunShare);

@@ -9,6 +9,14 @@
 // for. Under the horizon, the ground's colour, so the light from below is
 // the sand's.
 //
+// The shadows are tinted as the floor's baked ones are (lib/three/grounding's
+// shade: the sand's warm brown, about two thirds of the light at the
+// darkest, by how much the sun gives now): the house look measures shade by
+// how lit a point is against full light, and with the sun low across the
+// street the ground is already most of the way to shade, so a shadow that
+// only took the sun away hardly showed. Faces turned from the sun take it
+// too, so a wall is as dark as the shadow it throws.
+//
 // The sun's shadows: High and Ultra only (lib/device's row: a 2,048 or
 // 4,096 map), never by touch. One map that follows the view: a square in
 // the sun's own frame, `span` metres from its middle each way, centred
@@ -16,9 +24,10 @@
 // centre snapped to a whole texel of the map in that frame, so the edges of
 // the shadows stand still as the camera moves instead of crawling. Soft at
 // the edge (PCF's five taps over a few texels). While they draw, the
-// floor's baked sun shadows and the blobs under what moves stand down
-// (scene.js asks `shadows`), so nothing is shadowed twice; on Mid and Low,
-// or once shed, those are the shadows, as before.
+// floor's baked sun shadows stand down inside the map's square (FLOOR) and
+// the blobs under what moves are put away (scene.js asks `shadows`), so
+// nothing is shadowed twice; on Mid and Low, or once shed, those are the
+// shadows, as before.
 //
 // Shed before resolution: frames over SHED_MS on average across a couple of
 // seconds stop the map being drawn and clear it (no material re-links), a
@@ -26,7 +35,7 @@
 // sharpness. The stage's later step, which turns the renderer's shadow maps
 // off, is followed the same way.
 //
-//   createSunlight({ renderer, scene, sun, sky, fit, coarse }) → {
+//   createSunlight({ renderer, scene, sun, sky, fit, coarse, shade }) → {
 //     shadows (whether real shadows are drawn now), cast(root, { receive }),
 //     receive(root), light(L, tod, { jump }), follow(camera, groundY),
 //     watch(ms), shed(), info(), dispose() }
@@ -34,16 +43,52 @@
 //   texelOf(span, size), shadowFocus(camera, dir, groundY, reach): pure
 
 import * as THREE from 'three';
+import { SHADE_TINT, shadeTint } from '../../../lib/three/grounding';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 
 // metres each way from the map's middle, by its size: a 2,048 map's texel
-// is 6 cm, a 4,096's 4.4 (the street at the car's feet is what's looked at)
-export const SHADOW_SPAN = { 2048: 64, 4096: 90 };
+// is 9.4 cm, a 4,096's 6.3 (the view over Walt's street from above, most
+// of what's seen, is inside it; a low sun's shadow is metres long)
+export const SHADOW_SPAN = { 2048: 96, 4096: 128 };
 // frames this long on average stop the shadows (the stage takes sharpness at 30)
 export const SHED_MS = 26;
 // the environment's light against the studio room's it replaced: the sky is
 // dimmer than a room of softboxes, and this keeps the town's brightness
 const ENV_GAIN = 1.9;
+
+// the tint, after three has lit the point and before the house look reads it
+// (`sunIn`: how far inside the map's square a point is, fading to nothing
+// over its last 8%, so the real shadows hand over to the bake at its edge)
+const TINT_PARS = /* glsl */ `
+uniform vec3 uSunShade;
+uniform float uSunShadeMix;
+uniform float uSunShadeOn;
+float sunIn(vec4 sc) {
+  vec2 c = sc.xy / sc.w;
+  vec2 e = min(c, 1.0 - c);
+  return smoothstep(0.0, 0.08, min(e.x, e.y)) * uSunShadeOn;
+}
+`;
+const TINT = /* glsl */ `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+{
+  DirectionalLightShadow sunSh = directionalLightShadows[ 0 ];
+  float sunLit = receiveShadow ? getShadow( directionalShadowMap[ 0 ], sunSh.shadowMapSize, sunSh.shadowIntensity, sunSh.shadowBias, sunSh.shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;
+  sunLit *= smoothstep( 0.0, 0.12, dot( normal, directionalLights[ 0 ].direction ) );
+  sunLit = mix( 1.0, sunLit, sunIn( vDirectionalShadowCoord[ 0 ] ) );
+  outgoingLight *= mix( vec3( 1.0 ), uSunShade, uSunShadeMix * ( 1.0 - sunLit ) );
+}
+#endif
+`;
+// A floor of lib/three/grounding's bake: inside the map's square its baked
+// sun term is read as lit (`gSun`, before three lights the point), so the
+// real shadows aren't doubled by it; its sky term, the dark foot of every
+// wall, is kept, and past the square the bake is the sun's shadow as before.
+const FLOOR = /* glsl */ `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+gSun = mix( gSun, 1.0, sunIn( vDirectionalShadowCoord[ 0 ] ) );
+#endif
+`;
 
 export function shadowsFor(fit, coarse) {
   if (coarse || !fit?.shadows || !(fit.shadowMap >= 2048)) return null;
@@ -63,7 +108,7 @@ export function shadowFocus(cam, dir, groundY, reach) {
   return { x: cam.x + (dir.x / flat) * dist, z: cam.z + (dir.z / flat) * dist };
 }
 
-export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false }) {
+export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false, shade = 0x5a3420 }) {
   const env = createSkyEnv(renderer, { size: fit.tier === 'low' ? 64 : 128, near: 1, far: 4000, step: 0.004, period: 1, minMs: 1500, big: 0.04 });
   const under = new THREE.Color();
   const plan = shadowsFor(fit, coarse);
@@ -96,6 +141,24 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false 
   const ZERO = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0);
 
+  // the tint's uniforms, one set for every material, and each material taught once
+  const tint = { uSunShade: { value: shadeTint(new THREE.Color(shade), SHADE_TINT.luminance, SHADE_TINT.saturation) }, uSunShadeMix: { value: 0 }, uSunShadeOn: { value: 0 } };
+  const taught = new WeakSet();
+  const teach = (m) => {
+    if (taught.has(m)) return;
+    taught.add(m);
+    const before = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      before?.call(m, sh, r);
+      Object.assign(sh.uniforms, tint);
+      let fs = sh.fragmentShader.replace('#include <common>', `#include <common>${TINT_PARS}`).replace('#include <opaque_fragment>', `${TINT}#include <opaque_fragment>`);
+      if (fs.includes('float gSun = gV.x;')) fs = fs.replace('#include <emissivemap_fragment>', `${FLOOR}#include <emissivemap_fragment>`);
+      sh.fragmentShader = fs;
+    };
+    const key = m.customProgramCacheKey;
+    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|sunTint`;
+    m.needsUpdate = true;
+  };
   const lit = (m) => m && !m.isMeshBasicMaterial && !m.isShaderMaterial && !m.isPointsMaterial && !m.isSpriteMaterial && !m.isLineBasicMaterial;
   const each = (root, fn) => root.traverse((o) => (o.isMesh || o.isInstancedMesh) && [].concat(o.material).every(lit) && fn(o));
 
@@ -112,6 +175,7 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false 
         if ([].concat(o.material).some((m) => m.transparent && !m.alphaTest)) return;
         o.castShadow = true;
         o.receiveShadow = receive;
+        if (receive) [].concat(o.material).forEach(teach);
       });
     },
     // a floor takes shadows and casts none
@@ -120,6 +184,7 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false 
       each(root, (o) => {
         o.receiveShadow = true;
         o.castShadow = false;
+        [].concat(o.material).forEach(teach);
       });
     },
     // the hour's light: the sky baked again when it's moved enough
@@ -131,6 +196,10 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false 
       }
       scene.environmentIntensity = L.env * ENV_GAIN;
       key.copy(L.key);
+      // (the sun's share of the light, as the floor's baked tint has it; the moon's shadows fainter)
+      const share = L.key === L.sun ? THREE.MathUtils.smoothstep(L.sun.y, 0, 0.15) : 0.4 * L.night;
+      tint.uSunShadeMix.value = api.shadows ? SHADE_TINT.mix * share : 0;
+      tint.uSunShadeOn.value = api.shadows ? 1 : 0;
     },
     // the map's square, fitted round the view and snapped to its texels
     follow(camera, groundY = 0) {
