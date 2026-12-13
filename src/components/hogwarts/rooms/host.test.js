@@ -158,6 +158,30 @@ describe('the room host', () => {
     expect(shore.visible).toBe(true);
   });
 
+  it('fetches a room’s code ahead once, as you come within reach of its door', async () => {
+    const asked = [];
+    const scene = new THREE.Scene();
+    const mod = roomOf({ doors: [{ id: 'd', at: [1, 4], r: 1, to: 'library', name: 'The library' }, { id: 'o', at: [1, -4], r: 1, to: 'out', name: 'Out' }] });
+    const host = createRoomHost({ scene, camera: new THREE.PerspectiveCamera(), house: null, load: async (id) => (asked.push(id), mod) });
+    await host.enter('test', { walk: false });
+    expect(asked).toEqual(['test']);
+    // (stood by the library's door: its code asked for, once however long you stand there)
+    host.walk([ROOM_ORIGIN[0] + 1, ROOM_ORIGIN[2] + 3], 0);
+    host.step(0.016, {}, null);
+    host.step(0.016, {}, null);
+    expect(asked).toEqual(['test', 'library']);
+    // (a way out fetches nothing)
+    host.walker.place([ROOM_ORIGIN[0] + 1, ROOM_ORIGIN[2] - 3], 0);
+    host.step(0.016, {}, null);
+    expect(asked).toEqual(['test', 'library']);
+    // (a fetch that fails is quiet: the door says it is locked when it is gone through)
+    const failing = createRoomHost({ scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house: null, load: (id) => (id === 'test' ? Promise.resolve(mod) : Promise.reject(new Error('no room'))) });
+    await failing.enter('test', { walk: false });
+    failing.walk([ROOM_ORIGIN[0] + 1, ROOM_ORIGIN[2] + 3], 0);
+    expect(() => failing.step(0.016, {}, null)).not.toThrow();
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
   it('lays a box collider as a row of circles down its longer side', () => {
     const c = solidsOf([{ kind: 'box', at: [0, 0], w: 4, d: 1, turn: 0 }]);
     expect(c).toHaveLength(4);
@@ -326,6 +350,107 @@ describe('a room’s count', () => {
         await host.enter('test');
         await new Promise((r) => setTimeout(r, 60));
         expect(host.covered).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
+      }));
+
+    it('puts the veil up, whole black and drawn, before the room is built: the build’s freeze is seen as black', () =>
+      withFrames(async () => {
+        const seen = [];
+        let scene = null;
+        const mod = roomOf();
+        const build = mod.build;
+        mod.build = (...a) => {
+          const v = veilOf(scene);
+          seen.push({ covered: host.covered, visible: v?.visible ?? false, opacity: v?.material.opacity ?? 0, hold: host.hold });
+          return build(...a);
+        };
+        const made = hostWith(mod);
+        const { host } = made;
+        scene = made.scene;
+        await host.enter('test');
+        expect(seen).toEqual([{ covered: true, visible: true, opacity: 1, hold: true }]);
+      }));
+
+    it('fades the veil in over the grounds before the build, a frame at a time, and draws one frame black', () =>
+      withFrames(async () => {
+        const frames = [];
+        let scene = null;
+        let built = false;
+        vi.stubGlobal('requestAnimationFrame', (cb) =>
+          setTimeout(() => {
+            const v = veilOf(scene);
+            if (!built && v?.visible) frames.push(v.material.opacity);
+            cb(performance.now());
+          }, 0),
+        );
+        const mod = roomOf();
+        const build = mod.build;
+        mod.build = (...a) => ((built = true), build(...a));
+        const made = hostWith(mod);
+        scene = made.scene;
+        await made.host.enter('test');
+        // (rising to black, then at least one frame drawn at black before the build)
+        expect(frames.length).toBeGreaterThanOrEqual(3);
+        expect(frames[0]).toBeLessThan(1);
+        expect(frames.at(-1)).toBe(1);
+        for (let i = 1; i < frames.length; i++) expect(frames[i]).toBeGreaterThanOrEqual(frames[i - 1]);
+      }));
+
+    it('keeps the veil square in front of the eye as it is drawn, wherever the eye went meanwhile', () =>
+      withFrames(async () => {
+        let scene = null;
+        let camera = null;
+        let at = null;
+        const mod = roomOf();
+        const build = mod.build;
+        mod.build = (...a) => {
+          // (the grounds’ walk moved the eye after the veil was put up: the draw puts it back in front)
+          camera.position.set(40, 2, -7);
+          camera.updateMatrixWorld(true);
+          const v = veilOf(scene);
+          v.onBeforeRender();
+          at = v.getWorldPosition(new THREE.Vector3());
+          return build(...a);
+        };
+        const made = hostWith(mod);
+        ({ scene, camera } = made);
+        await made.host.enter('test');
+        expect(at.distanceTo(new THREE.Vector3(40, 2, -7))).toBeLessThan(0.5);
+      }));
+
+    it('disposes a room whose build finished after it was left under the veil, and enters nothing', () =>
+      withFrames(async () => {
+        let disposed = 0;
+        let host = null;
+        const mod = roomOf({ dispose: () => disposed++ });
+        const build = mod.build;
+        // (a build that takes a while, left in the middle of it)
+        mod.build = async (...a) => {
+          host.leave();
+          await new Promise((r) => setTimeout(r, 5));
+          return build(...a);
+        };
+        const made = hostWith(mod);
+        host = made.host;
+        const { scene } = made;
+        expect(await host.enter('test')).toBeNull();
+        await settle();
+        expect(disposed).toBe(1);
+        expect(host.room).toBeNull();
+        expect(host.covered).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
+      }));
+
+    it('takes the veil down and gives the walk back when a build fails', () =>
+      withFrames(async () => {
+        const { host, scene } = hostWith({
+          build: () => {
+            throw new Error('broken');
+          },
+        });
+        await expect(host.enter('test')).rejects.toThrow('broken');
+        expect(host.covered).toBe(false);
+        expect(host.hold).toBe(false);
         expect(veilOf(scene)).toBeUndefined();
       }));
 
