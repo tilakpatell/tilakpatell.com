@@ -119,6 +119,20 @@ export const stepsFor = (dt) => (dt > STEP.each ? Math.ceil(Math.min(dt, STEP.mo
 // before): 1 as long as the device keeps up, more where its frames run past
 // the cap (under twenty a second), up to STEP.most's worth
 export const catchUp = (ms, wallMs) => (ms > 0 && wallMs > ms ? Math.min(wallMs, STEP.most * 1000) / ms : 1);
+// The fight round the ship (the hunters, a wing, a skirmish, the shots) on
+// the ship's clock: a frame of `dt` seconds, given `k` times its time
+// (catchUp's), as `n` steps of `each` seconds, at most STEP.each each and
+// STEP.most in all, as the ship's own step is flown. A frame the device kept
+// up with is one step of its own time (n 1, each dt, the same number), so a
+// full-speed frame is as it was; a slow one is the wall clock's, in steps
+// short enough for a shot to be met. `out` is written and returned.
+export function fightSteps(dt, k, out = { n: 1, each: 0 }) {
+  const t = Number.isFinite(dt) && dt > 0 ? dt : 0;
+  const total = k > 1 && Number.isFinite(k) ? Math.min(t * k, STEP.most) : t;
+  out.n = total > STEP.each ? stepsFor(total) : 1;
+  out.each = out.n > 1 ? total / out.n : total;
+  return out;
+}
 
 // Meeting a solid, not too fast to be a crash (ship.js's step): `f` the nose,
 // `n` the way out of it (unit vectors), `v` the speed along the nose.
