@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address.js';
 import { cover } from '../flight';
-import { POSITIONS } from '../layout';
+import { POSITIONS, SECTORS } from '../layout';
 import { MAW } from '../maw';
 import { parkFor } from '../nav';
 import { startAt } from '../ship';
@@ -106,6 +106,13 @@ describe('where a new ship starts', () => {
     }
     // (in an air with a generated place: nothing generated is known at the spawn, so the arrival)
     expect(startPlan({ saved: whereOf(IN_AIR, { place: PLACE, t: 1 }), shared: true, rand: stream(6) }).kind).toBe('arrival');
+  });
+
+  it('arrives rather than resume inside the map’s old pocket of the Curve, which the page sends to /curve', () => {
+    const o = SECTORS.rickmorty.origin;
+    const inPocket = whereOf({ x: o[0] + 200, y: o[1], z: o[2] + 200, heading: 0 }, { t: 1 });
+    expect(inPocket).not.toBe(null);
+    expect(startPlan({ saved: inPocket, shared: true, rand: stream(9) }).kind).toBe('arrival');
   });
 
   it('never throws on a save it can’t trust: it resumes only where it’s safe, else arrives', () => {
