@@ -76,6 +76,10 @@ export const POSES = {
   'veil-side': { nebula: 'veil', out: 20000, aside: 0.105, back: 1.6, rise: 0.3 },
 };
 export const POSE_NAMES = Object.keys(POSES);
+// each home station as the autopilot parks at it, the Home one's `station`
+// pose for the other five: the stations' look measured on its own
+// (scripts/home-stations-look.mjs, universe-check's --poses)
+export const HOME_STATION_POSES = Object.fromEntries(['experience', 'projects', 'resume', 'contact', 'terminal'].map((id) => [`station-${id}`, { station: id, back: 1.6, rise: 0.3 }]));
 // and the endless space's, measured on their own (scripts/universe-endless-check.mjs,
 // universe-check's --poses): past where the rim was, heading out; 50,000 straight
 // above the core; parked in the first generated system past it, its orbits at t = 0;
@@ -261,7 +265,7 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (SKY_POSES[name]) return skyPose(name, SKY_POSES[name]);
   if (LIGHT_POSES[name] && !LIGHT_POSES[name].planet) return lightPose(name, LIGHT_POSES[name]);
   if (NIGHT_POSES[name] && !NIGHT_POSES[name].planet) return lightPose(name, NIGHT_POSES[name]);
-  const p = POSES[name] ?? LIGHT_POSES[name] ?? NIGHT_POSES[name];
+  const p = POSES[name] ?? HOME_STATION_POSES[name] ?? LIGHT_POSES[name] ?? NIGHT_POSES[name];
   if (!p) return null;
   if (p.planet) {
     const c = positions[p.planet];

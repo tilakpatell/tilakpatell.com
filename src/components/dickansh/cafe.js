@@ -454,14 +454,12 @@ export function buildCafe({ b, keep }) {
   const slope = Math.atan2(A.back - A.front, A.z1 - A.z0);
   const run = Math.hypot(A.back - A.front, A.z1 - A.z0);
   {
-    // (a sheet in ridges across its width, the ridges running down the slope)
-    const tin = new THREE.PlaneGeometry(A.x * 2 + 0.5, run + 0.3, 80, 1).rotateX(-Math.PI / 2);
-    const pos = tin.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setY(i, Math.sin(pos.getX(i) * 14) * 0.03);
-    tin.computeVertexNormals();
+    // (a flat sheet: its ribs, running down the slope, are the scan's relief
+    // and shading, ./scans.js, which 80 ridges in the mesh only doubled)
+    const tin = new THREE.PlaneGeometry(A.x * 2 + 0.5, run + 0.3).rotateX(-Math.PI / 2);
     const uv = tin.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (A.x * 2 + 0.5), uv.getY(i) * run);
-    b.add('tin', 0x9aa4a8, turned(tin, { rx: slope, at: [0, (A.back + A.front) / 2 + 0.06, (A.z0 + A.z1) / 2] }));
+    b.add('tin', 0xffffff, turned(tin, { rx: slope, at: [0, (A.back + A.front) / 2 + 0.06, (A.z0 + A.z1) / 2] }));
   }
   for (const p of NET.posts) b.add('iron', 0x4a5258, cyl(0.05, 0.05, A.front, p.x, 0, p.z, 8));
   for (const x of [-A.x, 0, A.x]) b.add('wood', 0x4a2e16, turned(box(0.07, 0.1, run + 0.2, 0, 0, 0), { rx: slope, at: [x, (A.back + A.front) / 2 - 0.02, (A.z0 + A.z1) / 2] }));

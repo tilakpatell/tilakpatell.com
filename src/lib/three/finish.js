@@ -7,6 +7,7 @@
 //
 //   drawnRatio(top, sharp, { softest }) → device pixels a CSS one the scene is drawn at
 //   samplesAt(ratio, { small, cap }) → 0, 2 or 4
+//   edgesAt(ratio, { small, cap, smaa }) → { samples, smaa }: SMAA where the samples are 0
 //   upscaling(drawn, canvas) → whether it's brought up
 //   rcasStops(scale) → RCAS's strength in stops, for a scene drawn at `scale` of the canvas
 
@@ -27,6 +28,20 @@ export const drawnRatio = (top, sharp = 1, { softest = SOFTEST } = {}) => Math.m
 export function samplesAt(ratio, { small = false, cap = Infinity } = {}) {
   const want = ratio >= 1.75 ? 0 : ratio >= 1.25 || small ? 2 : 4;
   return Math.max(0, Math.min(want, cap));
+}
+
+// The edges a chain draws with: samplesAt's, and SMAA where those are
+// none because the pixels are small (1.75 and over), not because nothing
+// was asked for. A stair two device pixels across is still seen on a
+// high-contrast edge (a hull against space, a lit rail), and four samples
+// on a half-float target there cost more than the rest of the frame, so
+// one SMAA pass at the end (three's, about a millisecond at 1440p on a
+// desktop chip) takes their place. A cap of 0 (Low's row, or the visitor's
+// anti-aliasing turned off) leaves the chain as it was: none. `smaa: false`
+// for a chain that may not afford it (Mid and Low: the samples alone).
+export function edgesAt(ratio, { small = false, cap = Infinity, smaa = true } = {}) {
+  const samples = samplesAt(ratio, { small, cap });
+  return { samples, smaa: Boolean(smaa) && cap > 0 && samples === 0 };
 }
 
 // whether the canvas is sharper than the scene, so it's brought up (a
