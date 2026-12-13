@@ -65,6 +65,7 @@ import { BLOOMS, CAST_INK, PLAIN } from './look';
 import { BOOT_AREA, modelsForArea, softwareMoonRatio, doorsNear, keepPlaces, toFree } from './boot';
 import { linkTarget } from './dimensions/destinations';
 import { DT_CAP } from './move';
+import { createRest } from './rest';
 
 export { kitMaterials };
 
@@ -152,6 +153,11 @@ const EYES_STANDIN = EYES.map((e) => ({ ...e, y: 0.95, z: 1.45 }));
 // The actions that are settings, not questions or events (the arcade's board
 // of bests): asked of an area not built yet, kept and given it once it is.
 const KEPT_ACTS = new Set(['setBoard']);
+// The actions that only ask (the page's, every frame: who's here, a meter's
+// charge, where the goal is): they change nothing drawn, so a world held
+// under a panel stays at rest through them (./rest.js). Any other is a
+// thing done, and the next frame is drawn.
+const ASKS = new Set(['npcs', 'residents', 'people', 'bodies', 'meter', 'seedsLeft', 'rushGoal', 'freeze-takes']);
 
 // the models the world loads (public/models/c137/), shared with the builders by name
 const MORTY_H = 1.7; // how tall Morty stands here
@@ -683,10 +689,72 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   let eyeY = 0;
   let craftY = CRUISER.hover;
   let aimBack = null; // how far behind his shoulder the aiming camera is, eased out (null: not aiming)
+  // ── held still under a panel (./rest.js) ──
+  // Held, nothing here moves, so a frame drawn again is the same picture: it
+  // isn't drawn, and the canvas keeps the last. One is drawn as the hold
+  // begins and whenever what it shows differs: the area, where he, the
+  // cruiser and the camera are, the canvas's size and sharpness, the look he
+  // wears (the wardrobe shows it on him), a load come in, a floor light
+  // baked. What the builders bring in on their own (the street's vehicles,
+  // a few seconds after it's up) is caught by a count of what's in the
+  // scene, taken every few held frames. With others online it's drawn on:
+  // they walk while he waits.
+  const rest = createRest();
+  const restKey = [];
+  let restTick = 0;
+  let inScene = 0;
+  const countScene = () => {
+    let n = 0;
+    scene.traverse((o) => {
+      n += o.visible ? 3 : 1;
+    });
+    return n;
+  };
+  const keyOf = (state, area) => {
+    if (restTick++ % 20 === 0) inScene = countScene();
+    const m = state.morty;
+    const c = state.cruiser;
+    const k = restKey;
+    let i = 0;
+    k[i++] = area;
+    k[i++] = m.x;
+    k[i++] = m.y;
+    k[i++] = m.z;
+    k[i++] = m.face;
+    k[i++] = state.camYaw;
+    k[i++] = state.camPitch;
+    k[i++] = Boolean(state.first);
+    k[i++] = Boolean(state.flying);
+    k[i++] = c?.x;
+    k[i++] = c?.y;
+    k[i++] = c?.z;
+    k[i++] = c?.yaw;
+    k[i++] = state.near?.link;
+    k[i++] = state.near?.hotspot;
+    k[i++] = state.done;
+    k[i++] = stage.size.w;
+    k[i++] = stage.size.h;
+    k[i++] = stage.ratio;
+    k[i++] = stage.quality;
+    k[i++] = renderer.domElement.width; // (the canvas made a new size is a canvas wiped)
+    k[i++] = renderer.domElement.height;
+    k[i++] = morty;
+    k[i++] = pilot;
+    k[i++] = loads;
+    k[i++] = models.size;
+    k[i++] = inScene;
+    k[i++] = floorLight?.stats.baked;
+    k.length = i;
+    return k;
+  };
+  // (a fight, a shot or an effect in hand, or anyone else here: drawn on)
+  const busy = (state) => pending.length > 0 || state.travellers?.length > 0 || Boolean(state.sight || state.rickall || state.bolts?.length || state.boltHits?.length);
+
   const render = (state, ms = 16) => {
     if (stage.lost || stage.disposed) return;
     // (held: something's open over the world that it waits for, the list of
-    // things to do say; it's drawn, but nothing in it moves on)
+    // things to do say; nothing in it moves on, and once drawn so it isn't
+    // drawn again till something it shows changes: above)
     const dt = state.held ? 0 : Math.min(DT_CAP, ms / 1000); // (the sim's own cap, ./move.js)
     t += dt;
     const area = state.area ?? 'street';
@@ -697,6 +765,12 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     if (area !== shown) {
       if (!showArea(area)) return;
       seen[area] = performance.now();
+    }
+    const resting = Boolean(state.held) && !busy(state);
+    const key = resting ? keyOf(state, area) : null;
+    if (rest.still(resting, key)) {
+      renderer.info.reset(); // (this frame drew nothing: info() says so)
+      return;
     }
     // the rooms behind the doors he's near, fetched and made ahead of him (./boot.js), a look every few frames
     if (!state.flying && ++nearTick % 8 === 0) for (const id of doorsNear(LINKS, { area, x: state.morty.x, z: state.morty.z }, prefetched, undefined, resolve)) fetchArea(id);
@@ -902,6 +976,9 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     hideFarInk();
     renderer.info.reset();
     stage.render(ms);
+    // (a frame the stage held back, its shaders still compiling, is asked for again)
+    if (resting && renderer.info.render.calls > 0) rest.drawn(key);
+    else rest.missed();
   };
 
   const fire = (type, d) => {
@@ -957,6 +1034,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
       pilot.group.removeFromParent();
     }
     if (eyes) pilot = seatPilot(l);
+    rest.touch(); // (the wardrobe's open over him: drawn in what he's put on)
   };
 
   const api = {
@@ -997,6 +1075,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     act(area, name, ...args) {
       if (!areas[area] && KEPT_ACTS.has(name)) (kept[area] ??= {})[name] = args;
       const actions = areas[area]?.actions;
+      if (!ASKS.has(name)) rest.touch(); // (an area told to do or show something while he's held: drawn)
       return actions && Object.hasOwn(actions, name) ? actions[name](...args) : undefined;
     },
     info() {
