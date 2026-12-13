@@ -48,6 +48,8 @@ import { createStationMeters } from './stationmeter';
 import { DISHES, LAST_RANK, RANKS, billOf, dishesFor, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
 import { readBook } from './regulars';
+import { buy, readShop, walletOf, UPGRADES } from './shop';
+import { EVENTS, eventOf } from './events';
 import { createWalled } from './walled';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
@@ -265,14 +267,21 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   };
 
   // ── the save, the rank's decor and the menu board ──
-  // (the house's book of regulars, ./regulars.js, is kept in the same save: each keeps the other)
+  // (the house's book of regulars, ./regulars.js, and what the tips bought, ./shop.js, are kept
+  // in the same save: each write keeps the others)
+  const raw = () => local.get(SAVE_KEY, null);
+  const all = () => ({ ...load(raw()), book: readBook(raw()), shop: readShop(raw()) });
   const save = {
-    get: () => load(local.get(SAVE_KEY, null)),
-    set: (s) => local.set(SAVE_KEY, { ...s, book: readBook(local.get(SAVE_KEY, null)) }),
+    get: () => load(raw()),
+    set: (s) => local.set(SAVE_KEY, { ...all(), ...s }),
   };
   const book = {
-    get: () => readBook(local.get(SAVE_KEY, null)),
-    set: (b) => local.set(SAVE_KEY, { ...load(local.get(SAVE_KEY, null)), book: b }),
+    get: () => readBook(raw()),
+    set: (b) => local.set(SAVE_KEY, { ...all(), book: b }),
+  };
+  const shop = {
+    get: () => readShop(raw()),
+    set: (sh) => local.set(SAVE_KEY, { ...all(), shop: sh }),
   };
   const decor = (rank) => house.setDecor(unlockedAt(rank).decor);
   decor(rankOf(save.get().points));
@@ -324,6 +333,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     sfx,
     save,
     book,
+    shop,
     slots,
     seats,
     seatAt: (n) => SEATS[n],
@@ -614,6 +624,16 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       }
       if (id === 'quit') return job.quit(), rev++, true;
       if (id === 'summary') return job.dismiss(), rev++, true;
+      // the tips spent on the shop's shelf, with no day on (./shop.js)
+      if (id === 'buy') {
+        const next = job.on ? null : buy(save.get(), shop.get(), value);
+        if (!next) return false;
+        shop.set(next);
+        sfx.play('till', { gain: 0.6 });
+        say(`${UPGRADES[value].name}: bought`);
+        rev++;
+        return true;
+      }
       if (id === 'again') {
         if (me?.phase !== 'paid') return false;
         me.phase = 'menu';
@@ -653,6 +673,9 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         guest: me && { phase: me.phase, order: me.order, bill: me.order ? billOf(me.order) : 0, left: me.phase === 'eating' ? Math.round((left() / (me.full || 1)) * 100) / 100 : null },
         job: j,
         save: { day: save0.day, points: save0.points, rank, rankName: RANKS[rank].name, next: RANKS[rank + 1]?.points ?? null },
+        // (the shelf, and what the next day holds: ./shop.js, ./events.js)
+        shop: { wallet: walletOf(save0, shop.get()), owned: shop.get().owned },
+        next: eventOf(save0.day) ? EVENTS[eventOf(save0.day)] : null,
       };
     },
     dispose() {
