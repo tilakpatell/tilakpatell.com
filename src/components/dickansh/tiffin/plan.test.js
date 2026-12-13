@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WALK, blocked, groundAt } from '../granbyplan';
-import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, inKitchen, nearTo, placeAt, queueSpot, route } from './plan';
+import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, inKitchen, nearTo, placeAt, queueSpot, route, seenFrom } from './plan';
 
 // a walker from point to point in small strides (as ../granbyplan.test.js's)
 function walk(points, r = 0.3) {
@@ -95,5 +95,60 @@ describe('the Tiffin House on Granby Ct', () => {
     // (a seat someone's in isn't offered)
     const taken = new Set(SEATS.map((_, n) => n));
     expect(nearTo(s.x, s.z - 0.5 * Math.cos(s.face), FLOOR, { seatsTaken: taken })).toBeNull();
+  });
+  it('sees the cook at each station from its close-up, and not the hall', () => {
+    for (const s of Object.values(STATIONS)) {
+      const [x, z] = s.stand;
+      const [cx, cz] = [(s.box[0] + s.box[1]) / 2, (s.box[2] + s.box[3]) / 2];
+      expect(seenFrom(s.kind, cx + (cx - x) * 0.6, cz + (cz - z) * 0.6), s.kind).toBe(true);
+      expect(seenFrom(s.kind, 28.6, 80.6), s.kind).toBe(false);
+    }
+  });
+  // (out of every close-up but two no way can keep out of: the coffee counter's, which looks across the
+  // swing door, the only way between the kitchen and the hall; and the plating table's, behind which
+  // the stove stands, for the stove's cook's first steps)
+  it('takes the cooks to the hall and back out of every other station’s close-up', () => {
+    const kinds = Object.keys(STATIONS);
+    for (const from of ['tawa', 'stove'])
+      for (const seat of [0, 5, 30]) {
+        for (const [a, b] of [
+          [from, `seat:${seat}`],
+          [`seat:${seat}`, from],
+        ]) {
+          const way = route(a, b, { avoid: kinds });
+          const ends = [way[0], way.at(-1)];
+          for (let i = 1; i < way.length; i++) {
+            const [p, q] = [way[i - 1], way[i]];
+            for (let k = 0; k <= 10; k++) {
+              const at = [p[0] + ((q[0] - p[0]) * k) / 10, p[1] + ((q[1] - p[1]) * k) / 10];
+              if (ends.some((e) => Math.hypot(at[0] - e[0], at[1] - e[1]) < 1)) continue;
+              const near = (n) => Math.hypot(at[0] - NODES[n][0], at[1] - NODES[n][1]);
+              const unavoidable = (kind) => (kind === 'coffee' && near('swingKitchen') < 1.6) || (kind === 'plating' && from === 'stove' && near('stove') < 3.6);
+              for (const kind of kinds) if (!unavoidable(kind)) expect(seenFrom(kind, ...at), `${a} → ${b} at ${at} seen from ${kind}`).toBe(false);
+            }
+          }
+        }
+      }
+  });
+  it('never walks through the close-up you’re at where a way keeps out of it', () => {
+    const kinds = Object.keys(STATIONS);
+    for (const at of kinds)
+      for (const [a, b] of [
+        ['tawa', 'seat:3'],
+        ['seat:3', 'stove'],
+        ['street', 'queue:2'],
+      ]) {
+        const seen = (way) => {
+          const ends = [way[0], way.at(-1)];
+          for (let i = 1; i < way.length; i++)
+            for (let k = 0; k <= 10; k++) {
+              const p = [way[i - 1][0] + ((way[i][0] - way[i - 1][0]) * k) / 10, way[i - 1][1] + ((way[i][1] - way[i - 1][1]) * k) / 10];
+              if (!ends.some((e) => Math.hypot(p[0] - e[0], p[1] - e[1]) < 1) && seenFrom(at, ...p)) return true;
+            }
+          return false;
+        };
+        // (seen from where you are only where no way keeps out of it)
+        if (seen(route(a, b, { avoid: kinds, must: [at] }))) expect(seen(route(a, b, { avoid: [at] })), `${a} → ${b} at ${at}`).toBe(true);
+      }
   });
 });

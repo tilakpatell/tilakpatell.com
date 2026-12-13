@@ -117,6 +117,17 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
       put(m.brasspan, 0.42, 'max', [sx0 + 0.6, FLOOR + 1.25, (sz0 + sz1) / 2]);
       put(m.steeljug, 0.25, 'y', [sx0 + 1.2, FLOOR + 1.25, (sz0 + sz1) / 2]);
     }
+    // the steel shelf on the kitchen's side of the wall between, past the pass (./kitchen.js): its big
+    // pots, an enamel one and two of brass, and a brass lota at its end, where they were cylinders
+    {
+      const x = TIFFIN.partition + WALL / 2 + 0.2;
+      const y = FLOOR + 1.62;
+      const [s0, s1] = [TIFFIN.pass[1] + 0.6, TIFFIN.swing[0] - 0.5];
+      put(m.enamelpot, 0.3, 'y', [x, y, s0 + 0.35], 0.6);
+      put(m.brasspot, 0.32, 'y', [x, y, s0 + 0.95], 2.1);
+      put(m.brasspan, 0.4, 'max', [x, y, s0 + 1.6], 1.2);
+      put(m.brasspot2, 0.2, 'y', [x, y, s1 - 0.4]);
+    }
     for (const [x, z] of TIFFIN.cylinders) shadeUnder(put(m.cylinder, 0.85, 'y', [x, FLOOR, z], Math.random() * 6));
     put(m.clock, 0.45, 'max', [29.6, FLOOR + 2.95, TIFFIN.box[3] - t - 0.05], Math.PI);
     const [cx0, cx1, cz0] = TIFFIN.counter;

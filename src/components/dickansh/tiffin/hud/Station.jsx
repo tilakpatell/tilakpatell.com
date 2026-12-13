@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RiCloseLine, RiDeleteBin6Line, RiHand, RiNotification3Line } from 'react-icons/ri';
 import { local } from '../../../../lib/hooks';
 import { howTo, seenAfter } from '../firsts';
@@ -23,9 +23,14 @@ import { StationIcon } from './icons';
 // The first time at each station, a hand and one line under the step say how
 // the hands start there (../firsts.js), until its first step is done once.
 //
-// <Station j act /> — `j`: the job's peek; `act(id, value)`: the kitchen's act.
+// The same first visit, a pointer in 3D over what the step wants the hand on
+// (../pointer.js: the house is told the want through `point`); at the
+// plating table's first step, the slot itself nudges instead.
+//
+// <Station j act point /> — `j`: the job's peek; `act(id, value)`: the kitchen's act;
+// `point(want)`: the first day's pointer told what the step wants, or null.
 
-export default function Station({ j, act }) {
+export default function Station({ j, act, point = null }) {
   const st = j.station;
   const pl = st.plating;
   // (the stations you've started once: the first-time line is theirs no more)
@@ -37,6 +42,13 @@ export default function Station({ j, act }) {
     setSeen(next);
   }, [next, seen]);
   const how = howTo(st.kind, st.guide, seen);
+  // (a first visit is one where the station's first step had never been done as you stepped up)
+  const first = useRef(!seen.includes(st.kind)).current;
+  const want = first && st.guide ? (st.guide.wants?.[st.guide.at] ?? null) : null;
+  useEffect(() => {
+    point?.(want);
+  }, [point, want]);
+  useEffect(() => () => point?.(null), [point]);
   const slot = pl?.slot != null ? j.tickets.find((t) => t.n === pl.slot) : null;
   return (
     <div className="tf-card tf-work" data-kind={st.kind} aria-label={`The ${st.name}`}>
@@ -47,7 +59,7 @@ export default function Station({ j, act }) {
         </p>
         {pl ? (
           <>
-            <div className="tf-slot-zone" data-drop="slot" data-full={slot ? true : undefined}>
+            <div className="tf-slot-zone" data-drop="slot" data-full={slot ? true : undefined} data-nudge={want === 'slot' || undefined}>
               <span className="tf-slot-hint">{slot ? `Ticket ${slot.n} · ${slot.name}` : 'Drag a ticket here'}</span>
             </div>
             <button type="button" className="tf-bell" onClick={() => act('bell')} disabled={!slot || !pl.plates} aria-label="Ring the bell to serve (Enter)">
