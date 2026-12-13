@@ -1,4 +1,4 @@
-/* global window, document, navigator */
+/* global window, document */
 // Dickansh's world with friends, in headless browsers on the repository's
 // fake relays (./lib/fake-relays.mjs: no network at all): the picture hall's
 // quiz (src/components/dickansh/QuizCard.jsx) played whole by friends, and,
@@ -117,7 +117,7 @@ async function friend(name, { tablet = false, pad = false } = {}) {
         // let go before the card's next look is never seen)
         let held = null; // { i, reads, done }
         navigator.getGamepads = () => {
-          if (held && ++held.reads > 6) {
+          if (held && ++held.reads > 24) {
             buttons[held.i] = { pressed: false, value: 0 };
             const { done } = held;
             held = null;
@@ -152,6 +152,11 @@ async function friend(name, { tablet = false, pad = false } = {}) {
 }
 
 const d = (f, fn, arg) => f.page.evaluate(fn, arg);
+// a controller press, in the page brought to the front first: the site's pad navigation (games/PadNavigation.jsx) only acts in the page with the focus, as a browser has it
+const padPress = async (f, i) => {
+  await f.page.bringToFront();
+  await d(f, (n) => window.__pad(n), i);
+};
 const quiz = (f) => d(f, () => {
   const l = window.__dkQuiz;
   if (!l) return null;
@@ -212,14 +217,14 @@ async function playQuiz() {
   await asha.page.waitForFunction(() => window.__dkQuiz?.view().host === true, null, { timeout: 20000 });
   await tap(bo, bo.page.getByRole('button', { name: 'Play with friends' }));
   // (Cy's by the controller: the main button has the focus, A presses it)
-  await d(cy, () => window.__pad(0));
+  await padPress(cy, 0);
   await asha.page.waitForFunction(() => Object.keys(window.__dkQuiz.view().s.players).length === 3, null, { timeout: 30000 });
   const [a0, b0, c0] = await Promise.all([asha, bo, cy].map(quiz));
   check(a0.host && !b0.host && !c0.host && b0.s.host === a0.self && c0.s.host === a0.self, 'one table, Asha hosting, Bo and Cy at it');
   // ready: Bo by a tap, Cy by the controller's A
   await tap(bo, bo.page.getByRole('button', { name: 'I’m ready' }));
   await cy.page.waitForFunction(() => Boolean(window.__dkQuiz?.view().s), null, { timeout: 20000 });
-  await d(cy, () => window.__pad(0));
+  await padPress(cy, 0);
   await asha.page.waitForFunction(() => Object.values(window.__dkQuiz.view().s.players).every((p) => p.r), null, { timeout: 20000 }).catch(() => {});
   const lobby = await quiz(asha);
   check(Object.values(lobby.s.players).every((p) => p.r), 'everyone ready (a tap, the controller’s A)');
@@ -250,7 +255,7 @@ async function playQuiz() {
     const [th, te] = await Promise.all([hostSees, boSees]);
     if (th && host !== bo) answerMs.push(th - tB);
     if (te) echoMs.push(te - tB);
-    await d(cy, (i) => window.__pad(i), q % 4);
+    await padPress(cy, q % 4);
     if (!gone) await asha.page.locator('.dk-quiz-choice').nth((q + 1) % 2).click();
     if (dee) await dee.page.locator('.dk-quiz-choice').first().click();
     for (const f of players()) await f.page.waitForFunction((n) => window.__dkQuiz.view().s.phase !== 'ask' || window.__dkQuiz.view().s.q !== n, q, { timeout: 30000 });

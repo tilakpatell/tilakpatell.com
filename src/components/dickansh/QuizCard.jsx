@@ -16,7 +16,8 @@ import './quiz.css';
 //
 // The answers are four big buttons, by touch or mouse; 1 to 4 on the keys;
 // and on a controller, its four face buttons, each answer marked with its
-// own. The d-pad moves between the card's buttons and A presses one, B or
+// own. Out of a question the site's pad navigation has the card, as it has
+// every dialog: the d-pad moves between its buttons, A presses one, B or
 // Esc leaves. While it's open the card has the keys and the controller: the
 // walk and the hall's own controls wait (it's a dialog, aria-modal, which
 // the world's controller loop steps aside for).
@@ -121,47 +122,32 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
     if (mode) setMode(null);
     else onClose();
   };
-  const primary = () => {
-    const l = link.current;
-    if (!mode) return setMode(canFriends ? 'friends' : 'solo');
-    if (!l || !s) return;
-    if (s.phase === 'lobby') return v.host ? l.start() : l.ready(!v.ready);
-    if (s.phase === 'end' && v.host) l.again();
-  };
+
   const pick = (i) => link.current?.answer(i);
 
-  // the keys: 1–4 answer, Enter the main button, Esc leaves; none of them reach the walk
+  // the keys: 1–4 answer, Esc leaves; none of them reach the walk
   const onKey = (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') {
       e.preventDefault();
+      // (in a question the controller's B is an answer: the Esc the pad navigation sends for it isn't a leave)
+      if (s?.phase === 'ask' && !e.isTrusted) return;
       leave();
     } else if (s?.phase === 'ask' && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1);
   };
 
-  // the controller: face buttons answer; otherwise the d-pad moves, A presses, B leaves
+  // the controller: in a question, its four face buttons answer (the answers carry data-keys,
+  // so the site's own pad navigation, games/PadNavigation.jsx, doesn't click them too); everywhere
+  // else that navigation has the card, as it has every dialog: the d-pad moves, A presses, B is Esc
   const act = useRef(null);
-  act.current = { s, pick, leave, primary };
+  act.current = { s, pick };
   useEffect(() => {
     const sample = createWorldPad();
     const timer = setInterval(() => {
       const { pad, pressed } = sample(readPad(), document.hidden);
-      if (!pad) return;
-      const a = act.current;
-      if (a.s?.phase === 'ask') {
-        const i = ['a', 'b', 'x', 'y'].findIndex((k) => pressed[k]);
-        if (i >= 0) a.pick(i);
-        if (pressed.start) a.leave();
-        return;
-      }
-      const buttons = [...(card.current?.querySelectorAll('button:not(:disabled)') ?? [])];
-      const at = buttons.indexOf(document.activeElement);
-      if (pressed.down || pressed.right) buttons[(at + 1) % buttons.length]?.focus();
-      else if (pressed.up || pressed.left) buttons[(at - 1 + buttons.length) % buttons.length]?.focus();
-      else if (pressed.a) {
-        if (at >= 0) buttons[at].click();
-        else a.primary();
-      } else if (pressed.b || pressed.start) a.leave();
+      if (!pad || act.current.s?.phase !== 'ask') return;
+      const i = ['a', 'b', 'x', 'y'].findIndex((k) => pressed[k]);
+      if (i >= 0) act.current.pick(i);
     }, 50);
     return () => clearInterval(timer);
   }, []);
@@ -285,7 +271,7 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
         {q.kind === 'photo' && (photo ? <img className="dk-quiz-photo" src={photo.url} alt="The photo the question is about" /> : <p className="dk-quiz-note">The photo is still opening.</p>)}
         <div className="dk-quiz-choices">
           {q.choices.map((c, i) => (
-            <button key={c} type="button" className="dk-quiz-choice" disabled={showing || v.mine >= 0} data-mine={v.mine === i ? '' : undefined} data-right={showing && i === q.answer ? '' : undefined} data-wrong={showing && v.mine === i && i !== q.answer ? '' : undefined} onClick={() => pick(i)}>
+            <button key={c} type="button" className="dk-quiz-choice" data-keys="" disabled={showing || v.mine >= 0} data-mine={v.mine === i ? '' : undefined} data-right={showing && i === q.answer ? '' : undefined} data-wrong={showing && v.mine === i && i !== q.answer ? '' : undefined} onClick={() => pick(i)}>
               <kbd className="hud-cap">{FACES[i]}</kbd>
               <span>{c}</span>
             </button>
