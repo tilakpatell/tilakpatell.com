@@ -19,6 +19,7 @@ export function stationPad(state, pad, dt, active) {
   if (press.x) actions.push(['ticket']);
   if (press.y) actions.push(['bell']);
   if (press.b) actions.push(['leave']);
+  if (press.back) actions.push(['scrap']);
   return { state: { ...state, x, y, before: pad }, actions };
 }
 
