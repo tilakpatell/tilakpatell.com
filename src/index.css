@@ -2,6 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Archivo's stand-ins while its file loads (index.html preloads it; it is
+   `font-display: swap`): Arial, or its metric twin, scaled and set to
+   Archivo's own ascent and descent, so nothing reflows when Archivo lands.
+   Measured in Chromium against Archivo's latin file on a sentence of the
+   site's (2026-12-13): at 400 it is 98.4 % of Arial's width, ascent 0.88,
+   descent 0.21. The wide one is for a title at 125 % and 680 (the welcome's,
+   launch.css), which Arial cannot stretch: 124.9 % of Arial Bold's width,
+   its line box Archivo's. */
+@font-face {
+  font-family: 'Archivo Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica Neue'), local('Helvetica');
+  size-adjust: 98.4%;
+  ascent-override: 89.4%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Archivo Wide Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Neue Bold'), local('Helvetica Bold');
+  font-weight: 680;
+  size-adjust: 124.9%;
+  ascent-override: 70.5%;
+  descent-override: 16.8%;
+  line-gap-override: 0%;
+}
+
 /* ─── Theme tokens ──────────────────────────────────────────────────────────
    One company theme is active at a time (html[data-theme]). Pages are white;
    the nav and footer are the company's dark brand bar. Theme changes switch
@@ -131,7 +157,7 @@
   --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 
-  --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Archivo Variable', 'Archivo', 'Archivo Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --gutter-l: 40px;
@@ -1194,17 +1220,36 @@ html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
 .ds-tributary { stroke-dasharray: 60; stroke-dashoffset: 60; animation: ds-trib 0.45s ease-out forwards; }
 @keyframes ds-draw { to { stroke-dashoffset: 0; } }
 .ds-stars {
+  /* Three layers, far to near: more, fainter and smaller far off; fewer,
+     brighter and larger near. Each tiles at a prime size (293, 509 and 797
+     px), so the three line up again only every 119 million px and the
+     repeat a single tile showed (420 px, eight dots) is gone. Each star a
+     disc with a soft edge in px, so it is round and sharp at 2x. */
   background-image:
-    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 28% 72%, #cfd8ff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 44% 32%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 63% 86%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 76% 12%, #ffe9c9 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 88% 54%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 6% 90%, #fff 50%, transparent 51%),
-    radial-gradient(1px 1px at 52% 6%, #cfd8ff 50%, transparent 51%);
-  background-size: 420px 420px;
-  opacity: 0.7;
+    radial-gradient(circle at 28.8% 29.0%, rgb(207 216 255 / 0.7) 0 0.45px, transparent 1.05px),
+    radial-gradient(circle at 59.0% 46.4%, rgb(255 255 255 / 0.7) 0 0.53px, transparent 1.13px),
+    radial-gradient(circle at 3.0% 94.2%, rgb(255 233 201 / 0.7) 0 0.41px, transparent 1.01px),
+    radial-gradient(circle at 12.3% 1.9%, rgb(255 255 255 / 0.7) 0 0.36px, transparent 0.96px),
+    radial-gradient(circle at 74.0% 89.7%, rgb(255 255 255 / 0.7) 0 0.50px, transparent 1.10px),
+    radial-gradient(circle at 90.4% 4.5%, rgb(255 255 255 / 0.7) 0 0.50px, transparent 1.10px),
+    radial-gradient(circle at 13.8% 55.2%, rgb(223 230 255 / 0.7) 0 0.47px, transparent 1.07px),
+    radial-gradient(circle at 41.8% 34.4%, rgb(255 255 255 / 0.7) 0 0.40px, transparent 1.00px),
+    radial-gradient(circle at 71.6% 42.0%, rgb(223 230 255 / 0.7) 0 0.46px, transparent 1.06px),
+    radial-gradient(circle at 95.9% 2.8%, rgb(255 255 255 / 0.7) 0 0.36px, transparent 0.96px),
+    radial-gradient(circle at 75.8% 92.7%, #ffe9c9 0 0.61px, transparent 1.21px),
+    radial-gradient(circle at 16.5% 92.1%, #cfd8ff 0 0.55px, transparent 1.15px),
+    radial-gradient(circle at 7.5% 9.5%, #fff 0 0.77px, transparent 1.37px),
+    radial-gradient(circle at 42.7% 78.4%, #ffe9c9 0 0.60px, transparent 1.20px),
+    radial-gradient(circle at 90.0% 98.2%, #fff 0 0.75px, transparent 1.35px),
+    radial-gradient(circle at 46.1% 66.9%, #fff 0 0.75px, transparent 1.35px),
+    radial-gradient(circle at 41.4% 38.8%, #dfe6ff 0 0.69px, transparent 1.29px),
+    radial-gradient(circle at 86.8% 59.8%, #cfd8ff 0 0.93px, transparent 1.53px),
+    radial-gradient(circle at 73.4% 37.1%, #fff 0 1.08px, transparent 1.68px),
+    radial-gradient(circle at 88.4% 11.5%, #cfd8ff 0 1.01px, transparent 1.61px),
+    radial-gradient(circle at 82.6% 72.3%, #dfe6ff 0 0.99px, transparent 1.59px);
+  background-size:
+    293px 293px, 293px 293px, 293px 293px, 293px 293px, 293px 293px, 293px 293px, 293px 293px, 293px 293px, 293px 293px, 293px 293px, 509px 509px, 509px 509px, 509px 509px, 509px 509px, 509px 509px, 509px 509px, 509px 509px, 797px 797px, 797px 797px, 797px 797px, 797px 797px;
+  opacity: 0.8;
 }
 .planet-hit { animation: planet-hit 0.38s ease-in forwards; transform-box: fill-box; transform-origin: center; }
 @keyframes planet-hit { to { filter: brightness(2.2); } }

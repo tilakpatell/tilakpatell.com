@@ -10,7 +10,7 @@ Fontsource packages each web font as npm files: the font in WOFF2 and a CSS file
 
 The census rows are in [README.md](README.md), one per font. The entry points:
 
-- `src/main.jsx`: the shell’s two faces, always loaded, Archivo (variable, width axis) and JetBrains Mono.
+- `src/main.jsx`: the shell’s two faces, always loaded, Archivo (variable, width axis) and JetBrains Mono. Archivo’s latin file is preloaded from the page’s head (`vite.config.js`’s `preloadArchivo`, which finds the file the build named), and while it loads the words stand in Arial scaled to its width and set to its ascent and descent (`src/index.css`’s `Archivo Fallback`, and `Archivo Wide Fallback` for the welcome’s title at 125 % and 680), so nothing reflows when it lands.
 - `src/theme/ThemeProvider.jsx`: each fan theme’s face, loaded the first time its theme is on.
 - A world’s own face, imported by the world itself (`src/components/minecraft/Minecraft.jsx`, `src/pages/MiddleEarth.jsx` and the others the census lists).
 - `src/lib/faces/`: a face declared again on vertical metrics that centre it (News Cycle, Luckiest Guy), imported by the theme and the worlds that draw it in place of the package’s own CSS, so the census counts no file for it.

@@ -13,7 +13,7 @@
 // STEPS, a #define there, is a number baked into the graph when it is built
 // (a Loop of a constant count), and FLAT a branch taken in JS.
 //
-// inscatter(u, { steps }) → Fn(ro, rd, tMax) → vec4: the light scattered
+// inscatter(u, { steps, scatter }) → Fn(ro, rd, tMax) → vec4: the light scattered
 //   toward the eye in xyz, how much of what’s behind gets through in w (the
 //   GLSL’s `out float trans`). Planet-centred, in radii. `u` holds uAtmo,
 //   uAtmoP, uSunset (nodes) and uSunDir, uSunCol (two nodes each, as an
@@ -21,16 +21,18 @@
 // atmosphereParams(air) → { uAtmo, uAtmoP, uSunset } from { colour, top,
 //   falloff, density, glow, sunset }
 // createAtmosphere({ radius, top, colour, density, falloff, sunset, glow,
-//   suns, segments, steps, inner, flat, uniforms }) → { mesh, set({ suns, strength }),
+//   suns, segments, steps, inner, flat, scatter, uniforms }) → { mesh, set({ suns, strength }),
 //   params, update(center), dispose }: `uniforms`, a body’s own (uniform
 //   nodes, or { value } holders, which the shell follows), shares its sun
-//   and air with the shell; the rest as atmosphere.js’s
+//   and air with the shell; `scatter`, the march scatter.js’s; the rest as
+//   atmosphere.js’s
 // stepsFor(level, base), skyColoursFor(air, sunElevation) → as atmosphere.js’s
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, Loop, cameraPosition, dot, exp, float, fwidth, length, max, min, mix, normalize, positionWorld, pow, select, smoothstep, sqrt, uniform, vec3, vec4 } from 'three/tsl';
 import { follow } from './hookNodes';
+import { EXPOSURE, EXT_FLOOR, MIE_G, MIE_H, MIE_K, SCATTER_K, SHADOW, TINT_POW } from './scatter';
 
 // a pair of uniforms as the GLSL’s arrays: a node an element, reading the
 // holder’s element each render (so a caller swapping one in is followed too)
@@ -42,9 +44,10 @@ const pairOf = (h) => (Array.isArray(h) ? h : (h.nodes ?? h.value.map((v, i) => 
 // ray (7 unless told: the galaxy’s). Where the ray misses the air, nothing
 // scattered and everything through: worked out and then chosen, as WGSL
 // will not branch a return.
-export function inscatter(u, { steps = 7 } = {}) {
+export function inscatter(u, { steps = 7, scatter = false } = {}) {
   const [dir0, dir1] = pairOf(u.uSunDir);
   const [col0, col1] = pairOf(u.uSunCol);
+  if (scatter) return scattered(u, steps, [dir0, dir1], [col0, col1]);
   return Fn(([ro, rd, tMax]) => {
     const Ra = u.uAtmoP.x;
     const b = dot(ro, rd);
@@ -78,12 +81,72 @@ export function inscatter(u, { steps = 7 } = {}) {
   }, 'vec4');
 }
 
+// The GLSL’s SCATTER march (scatter.js’s): Rayleigh and Mie, the sun
+// thinned on its way in by its local airmass, the planet’s shadow on its air
+const airmass = (mu, g) => float(2).div(mu.add(sqrt(mu.mul(mu).add(g.mul(g).mul(4)))));
+const maxOf = (c) => max(max(c.x, c.y), max(c.z, 1e-4));
+function scattered(u, steps, dirs, cols) {
+  return Fn(([ro, rd, tMax]) => {
+    const Ra = u.uAtmoP.x;
+    const b = dot(ro, rd);
+    const c = dot(ro, ro).sub(Ra.mul(Ra));
+    const disc = b.mul(b).sub(c);
+    const sq = sqrt(max(disc, 0));
+    const t0 = max(0, b.negate().sub(sq));
+    const t1 = min(tMax, b.negate().add(sq));
+    const dt = t1.sub(t0).div(steps).toVar();
+    const H = Ra.sub(1).div(u.uAtmoP.y);
+    const gR = sqrt(H.mul(0.63662));
+    const gM = sqrt(H.mul(0.63662).div(MIE_H));
+    const tint = u.uAtmo.div(maxOf(u.uAtmo));
+    const dusk = u.uSunset.div(maxOf(u.uSunset));
+    const k = u.uAtmoP.z.mul(SCATTER_K);
+    const bR = pow(tint, vec3(TINT_POW)).mul(k);
+    const eR = dusk.oneMinus().mul(1 - EXT_FLOOR).add(EXT_FLOOR).mul(k);
+    const bM = u.uAtmoP.w.mul(MIE_K);
+    const gg = MIE_G * MIE_G;
+    const cs = (1.5 * (1 - gg)) / (2 + gg);
+    const phases = dirs.map((d) => {
+      const mu = dot(rd, d);
+      const pR = mu.mul(mu).add(1).mul(0.75);
+      const pM = mu.mul(mu).add(1).mul(cs).div(pow(mu.mul(-2 * MIE_G).add(1 + gg), 1.5));
+      return [pR, pM];
+    });
+    const sum = vec3(0).toVar();
+    const odR = float(0).toVar();
+    const odM = float(0).toVar();
+    Loop(steps, ({ i }) => {
+      const p = ro.add(rd.mul(t0.add(dt.mul(float(i).add(0.5)))));
+      const l = length(p);
+      const h = max(l.sub(1), 0).div(Ra.sub(1));
+      const fade = smoothstep(0.85, 1, h).oneMinus();
+      const rR = exp(h.negate().mul(u.uAtmoP.y)).mul(fade);
+      const rM = exp(h.negate().mul(u.uAtmoP.y).mul(MIE_H)).mul(fade);
+      odR.addAssign(rR.mul(dt).mul(0.5));
+      odM.addAssign(rM.mul(dt).mul(0.5));
+      dirs.forEach((d, j) => {
+        const ps = dot(p, d);
+        const lit = select(ps.lessThan(0), smoothstep(SHADOW[0], SHADOW[1], l.mul(l).sub(ps.mul(ps))), float(1));
+        const up = ps.div(l);
+        const tau = eR.mul(odR.add(rR.mul(H).mul(airmass(up, gR)))).add(bM.mul(1.1).mul(odM.add(rM.mul(H.div(MIE_H)).mul(airmass(up, gM)))));
+        const [pR, pM] = phases[j];
+        sum.addAssign(cols[j].mul(exp(tau.negate()).mul(lit)).mul(bR.mul(rR.mul(pR)).add(bM.mul(rM).mul(pM))));
+      });
+      odR.addAssign(rR.mul(dt).mul(0.5));
+      odM.addAssign(rM.mul(dt).mul(0.5));
+    });
+    const trans = exp(dot(eR, vec3(1 / 3)).mul(odR).add(bM.mul(1.1).mul(odM)).negate());
+    const hit = disc.greaterThan(0).and(t1.greaterThan(t0));
+    return select(hit, vec4(sum.mul(dt).mul(EXPOSURE), trans), vec4(0, 0, 0, 1));
+  }, 'vec4');
+}
+
 // ── The atmosphere’s shell: drawn from inside (back faces), so it’s there
 // whether you’re out in space (the glow round the limb) or down in it (the
 // sky); the ground hides the part behind the planet ──
-function shellColour(u, { steps, flat }) {
+function shellColour(u, { steps, flat, scatter }) {
   const n = Object.fromEntries(['uR', 'uCenter', 'uAtmo', 'uAtmoP', 'uSunset', 'uInner', 'uStrength'].map((k) => [k, follow(u[k])]));
-  const march = inscatter({ ...n, uSunDir: u.uSunDir, uSunCol: u.uSunCol }, { steps });
+  const march = inscatter({ ...n, uSunDir: u.uSunDir, uSunCol: u.uSunCol }, { steps, scatter: scatter && !flat });
   return Fn(() => {
     const ro = cameraPosition.sub(n.uCenter).div(n.uR);
     const rd = normalize(positionWorld.sub(cameraPosition));
@@ -126,7 +189,7 @@ const setColour = (c, v) => (Array.isArray(v) ? c.setRGB(v[0], v[1], v[2]) : c.s
 const STEP_SCALE = { low: 0.5, mid: 0.625, high: 1, ultra: 2 };
 export const stepsFor = (level, base = 8) => Math.max(3, Math.round(base * (STEP_SCALE[level] ?? 1)));
 
-export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000', density = DEFAULTS.density, falloff = DEFAULTS.falloff, sunset = DEFAULTS.sunset, glow = DEFAULTS.glow, suns = [], segments = [64, 40], steps = 7, inner = 0.995, flat = false, uniforms = null } = {}) {
+export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000', density = DEFAULTS.density, falloff = DEFAULTS.falloff, sunset = DEFAULTS.sunset, glow = DEFAULTS.glow, suns = [], segments = [64, 40], steps = 7, inner = 0.995, flat = false, scatter = false, uniforms = null } = {}) {
   const p = atmosphereParams({ colour, top, falloff, density, glow, sunset });
   const own = {
     uR: uniform(radius),
@@ -141,9 +204,9 @@ export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000
   const geo = new THREE.SphereGeometry(radius * top, segments[0], segments[1]);
   // (unlit, and neither fogged nor tone mapped here: the GLSL shell was neither)
   const mat = new MeshBasicNodeMaterial({ side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false });
-  mat.colorNode = shellColour(u, { steps, flat });
+  mat.colorNode = shellColour(u, { steps, flat, scatter });
   mat.uniforms = u; // (the names ShaderMaterial’s had, for a caller that reads them)
-  mat.userData.atmosphere = { steps, flat };
+  mat.userData.atmosphere = { steps, flat, scatter: scatter && !flat };
   const mesh = new THREE.Mesh(geo, mat);
   const set = ({ suns: list = null, strength = null } = {}) => {
     if (list) {

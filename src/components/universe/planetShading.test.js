@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { NIGHT_LIGHT, airGlow, ditherShade, halo } from './planetShading';
+import { NIGHT_LIGHT, airGlow, ditherShade, duskLight, duskOf, halo, takesDusk } from './planetShading';
 import { KEY, WORLD_LIGHT } from './lighting';
 import { NIGHT, nightLight } from '../../lib/three/nightSide';
 
@@ -41,5 +41,35 @@ describe('a planet’s night side', () => {
     expect(s.fragmentShader).toContain('backlitOf(');
     expect(mat.customProgramCacheKey()).not.toContain('dusk');
     expect(mat.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey());
+  });
+});
+
+describe('the dusk on a world’s ground', () => {
+  const air = { colour: '#9fc4ff', density: 1.8, top: 1.05, sunset: '#ffb070' };
+  it('leaves noon as it was, warms the terminator and leaves the night to the fill', () => {
+    expect(duskOf(air, 1).every((v) => Math.abs(v - 1) < 1e-9)).toBe(true);
+    const edge = duskOf(air, 0.03);
+    expect(edge[0]).toBeGreaterThan(edge[1]);
+    expect(edge[1]).toBeGreaterThan(edge[2]);
+    expect(edge.every((v) => v > 0 && v <= 1)).toBe(true);
+    expect(duskOf(air, -0.5)).toEqual([1, 1, 1]);
+  });
+
+  it('is a world with real air, never one drawn in flat colour', () => {
+    expect(takesDusk({ id: 'middleearth', air })).toBe(true);
+    expect(takesDusk({ id: 'marvel', air })).toBe(false);
+    expect(takesDusk({ id: 'rickmorty', air: { ...air, flat: true } })).toBe(false);
+    expect(takesDusk({ id: 'gaming', air: null })).toBe(false);
+  });
+
+  it('hooks the ground’s direct light, with a key of its own', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    const u = duskLight(mat, air);
+    expect(mat.customProgramCacheKey()).toBe('dusk');
+    expect(u.uDuskNoon.value.x).toBeGreaterThan(0.8);
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <aomap_fragment>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('reflectedLight.directDiffuse *= dusk');
+    expect(shader.uniforms.uDuskExt).toBe(u.uDuskExt);
   });
 });
