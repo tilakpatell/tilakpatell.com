@@ -441,6 +441,20 @@ describe('a room’s count', () => {
         expect(veilOf(scene)).toBeUndefined();
       }));
 
+    it('keeps the veil in every frame: the pipeline guard never holds it back, as it does not the chain’s quads', () =>
+      withFrames(async () => {
+        let veil = null;
+        let scene = null;
+        const mod = roomOf();
+        const build = mod.build;
+        mod.build = (...a) => ((veil = veilOf(scene)), build(...a));
+        const made = hostWith(mod);
+        scene = made.scene;
+        await made.host.enter('test');
+        expect(veil.isQuadMesh).toBe(true);
+        expect(veil.material.fog).toBe(false);
+      }));
+
     it('takes the veil down and gives the walk back when a build fails', () =>
       withFrames(async () => {
         const { host, scene } = hostWith({

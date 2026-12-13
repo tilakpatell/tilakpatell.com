@@ -289,6 +289,12 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     const m = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false });
     m.userData.noHouse = true;
     const v = new Mesh(new PlaneGeometry(4, 4), m);
+    // (never held out of a frame by the node renderer's pipeline guard, as the chain's own quads are not:
+    // lib/three/pipelineGuard.js. Its build is keyed by the scene's lights and fog, which a room going in
+    // changes, so for the frames its new build took the guard left the veil out while the room's meshes
+    // whose builds were cached drew: the hall seen mid-cover, measured on the canvas. Its build, one black
+    // basic material, is made in the frame instead)
+    v.isQuadMesh = true;
     v.renderOrder = 1e6;
     v.frustumCulled = false;
     v.visible = false;
