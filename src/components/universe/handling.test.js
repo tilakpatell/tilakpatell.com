@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, glance, GLANCE, glanceShip, slide, slideOff, stepsFor, stopOf, STRAFE, strafeStep } from './handling';
+import { createHunt } from './hunterRules';
+import { SHIP } from './ship';
+import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, fightSteps, gripOf, glance, GLANCE, glanceShip, slide, slideOff, stepsFor, stopOf, STRAFE, strafeStep } from './handling';
 
 const norm = (v) => Math.hypot(v[0], v[1], v[2]);
 // a nose turned `a` radians left of −z, level
@@ -242,5 +244,82 @@ describe('the strafe', () => {
     expect(strafeStep(NaN, 1, 1.3, 1, 0)).toBe(0);
     expect(strafeStep(0.5, 1, 1.3, 1, 0)).toBe(0.5);
     expect(STRAFE.share).toBeGreaterThan(0);
+  });
+});
+
+describe('the fight on the ship’s clock (fightSteps)', () => {
+  it('is one step of the frame’s own time when the device keeps up: the same number', () => {
+    for (const dt of [1 / 144, 1 / 60, 1 / 30, 0.05]) expect(fightSteps(dt, 1)).toEqual({ n: 1, each: dt });
+  });
+
+  it('is the wall clock’s time on a slow frame, in steps no longer than the ship’s', () => {
+    // (15 a second: the runtime's 50 ms frame, 66.7 ms on the wall clock)
+    const k = catchUp(50, 1000 / 15);
+    const s = fightSteps(0.05, k);
+    expect(s.n).toBe(2);
+    expect(s.n * s.each).toBeCloseTo(1 / 15, 9);
+    expect(s.each).toBeLessThanOrEqual(STEP.each);
+  });
+
+  it('is never more than STEP.most in a frame, at most three steps: a stall doesn’t spiral', () => {
+    const s = fightSteps(0.05, catchUp(50, 5000));
+    expect(s.n).toBe(3);
+    expect(s.n * s.each).toBeCloseTo(STEP.most, 9);
+  });
+
+  it('is nothing for a frame of no time or no number, and a frame’s own for a share that’s no number', () => {
+    expect(fightSteps(0, 2)).toEqual({ n: 1, each: 0 });
+    expect(fightSteps(Number.NaN, 2)).toEqual({ n: 1, each: 0 });
+    expect(fightSteps(-1, 2)).toEqual({ n: 1, each: 0 });
+    expect(fightSteps(0.02, Number.NaN)).toEqual({ n: 1, each: 0.02 });
+    expect(fightSteps(0.02, Infinity)).toEqual({ n: 1, each: 0.02 });
+  });
+
+  it('writes into the record it’s handed', () => {
+    const out = { n: 0, each: 0 };
+    expect(fightSteps(0.05, 2, out)).toBe(out);
+    expect(out.n).toBe(2);
+  });
+});
+
+describe('a pack of hunters on the ship’s clock, against the wall clock (scripts/fight-clock.mjs)', () => {
+  const seeded = (seed) => () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  // per wall second at `fps`, the runtime's frame held to 50 ms: the hunters' way flown and their shots, the fight on the frame's time or in fightSteps's
+  const perWall = (fps, ship) => {
+    let way = 0;
+    let shots = 0;
+    for (const seed of [11, 23, 37, 41]) {
+      const hunt = createHunt({ rand: seeded(seed) });
+      let s = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: SHIP.cruise, vy: 0 };
+      hunt.pack('empire', s, { size: 4, ace: false });
+      const ms = Math.min(50, 1000 / fps);
+      const k = catchUp(ms, 1000 / fps);
+      const st = { n: 1, each: 0 };
+      for (let t = 0; t < 30; t += 1 / fps) {
+        s = { ...s, z: s.z - s.speed * (ms / 1000) * k };
+        if (ship) fightSteps(ms / 1000, k, st);
+        else (st.n = 1), (st.each = ms / 1000);
+        for (let i = 0; i < st.n; i++) {
+          const was = hunt.live.map((h) => [h, h.pos.x, h.pos.y, h.pos.z]);
+          for (const e of hunt.update(st.each, s)) if (e.type === 'shot') shots += 1;
+          for (const [h, x, y, z] of was) way += Math.hypot(h.pos.x - x, h.pos.y - y, h.pos.z - z) / was.length;
+        }
+      }
+    }
+    return { way, shots };
+  };
+
+  it('flies and fires as much a wall second at 15 a second as at 60, where on the frame’s time it fell behind', () => {
+    const full = perWall(60, true);
+    const slow = perWall(15, true);
+    const before = perWall(15, false);
+    expect(slow.way / full.way).toBeGreaterThan(0.97);
+    expect(slow.way / full.way).toBeLessThan(1.03);
+    expect(slow.shots / full.shots).toBeGreaterThan(0.9);
+    expect(slow.shots / full.shots).toBeLessThan(1.1);
+    expect(before.way / full.way).toBeLessThan(0.85);
   });
 });

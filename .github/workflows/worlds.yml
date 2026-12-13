@@ -11,7 +11,7 @@ name: Worlds
 # its cascades cannot be counted there, so the frame numbers are the owner's
 # laptop run's (docs/superpowers/evidence/bf2017-picture/t2/README.md).
 #
-# Nightly and by hand, all seventeen; on a pull request, ci.yml's worlds job
+# Nightly and by hand, the eight with a surface; on a pull request, ci.yml's worlds job
 # runs the same steps on three (a job of CI's own, so the guard that every CI
 # job is on GitHub's runners, scripts/ai-e2e/agent/workflows.test.mjs, reads
 # it; keep the two alike). The seventeen took CI past twenty minutes on lane
@@ -24,9 +24,9 @@ on:
   workflow_dispatch:
     inputs:
       worlds:
-        description: 'The worlds, a JSON list (all seventeen by default)'
+        description: 'The worlds, a JSON list (the eight with a surface by default)'
         type: string
-        default: '["hoth","endor","yavin","bespin","dagobah","mustafar","coruscant","naboo","kashyyyk","kamino","geonosis","scarif","nevarro","mandalore","lothal","sorgan","tatooine"]'
+        default: '["yavin","dagobah","mustafar","coruscant","nevarro","mandalore","lothal","sorgan"]'
 
 permissions:
   contents: read
@@ -46,8 +46,10 @@ jobs:
         # from being measured. Tatooine's has its own reason too: since its
         # pack (#910) nearly every one of its materials compiles its own
         # program, 369 for 379 against Hoth's 141 for 564, each a synchronous
-        # link in SwiftShader. A scheduled run has no inputs: all seventeen)
-        world: ${{ fromJSON(inputs.worlds || '["hoth","endor","yavin","bespin","dagobah","mustafar","coruscant","naboo","kashyyyk","kamino","geonosis","scarif","nevarro","mandalore","lothal","sorgan","tatooine"]') }}
+        # link in SwiftShader. A scheduled run has no inputs: the eight with a
+        # surface; the worlds built on a level land in bf2-web's engine or not
+        # yet, docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md)
+        world: ${{ fromJSON(inputs.worlds || '["yavin","dagobah","mustafar","coruscant","nevarro","mandalore","lothal","sorgan"]') }}
       # (DRAW_WAIT, 50 minutes: a world is prepared out of sight before it
       # shows, a slice of its pictures and shaders a frame, and a frame of
       # Tatooine's whole level takes 15 to 20 s here; its warm-up took most
