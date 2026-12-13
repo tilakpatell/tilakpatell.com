@@ -60,15 +60,25 @@ async function visitor(name, viewport, touch) {
 }
 
 // a press held till the page shows it was heard (`seen`), at most `most` ms: software GL's long frames can fall
-// across a short press between the page's polls
+// across a short press between the page's polls. It gives how many presses it took (0: never heard), and a step
+// heard only on the second press is said on a `note` line and counted for its size (`seconds`), so a swallowed
+// first press stays seen, not passed quietly.
+const BUTTON = Object.fromEntries(Object.entries(BTN).map(([k, n]) => [n, k.toUpperCase()]));
+const seconds = {};
+let at = 'classic';
 const pressTill = async (page, button, seen, arg = null, most = 2500) => {
-  let heard = false;
+  let heard = 0;
   // (once more if it wasn't heard: a press can fall wholly inside one long frame of software GL)
-  for (let tries = 0; tries < 2 && !heard; tries++) {
+  for (let tries = 1; tries <= 2 && !heard; tries++) {
     await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-    heard = await page.waitForFunction(seen, arg, { timeout: most, polling: 50 }).then(() => true, () => false);
+    if (await page.waitForFunction(seen, arg, { timeout: most, polling: 50 }).then(() => true, () => false)) heard = tries;
     await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
     await page.waitForTimeout(250);
+  }
+  if (heard === 2) {
+    seconds[at] = (seconds[at] ?? 0) + 1;
+    const s = await state(page).catch(() => ({}));
+    console.log(`note ${at}: ${BUTTON[button]} heard only on the second press (then tab ${s.tab ?? '-'}, focus “${s.focus ?? ''}”)`);
   }
   return heard;
 };
@@ -305,7 +315,10 @@ async function market(v) {
 
 try {
   try {
-    if (!process.env.ONLY || process.env.ONLY.split(',').includes('classic')) await classic();
+    if (!process.env.ONLY || process.env.ONLY.split(',').includes('classic')) {
+      seconds.classic = 0;
+      await classic();
+    }
   } catch (e) {
     failed++;
     console.log('FAIL classic', e.message);
@@ -317,6 +330,8 @@ try {
     ['tablet-portrait', { width: 744, height: 1133 }, true],
   ]) {
     if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) continue; // (ONLY=desktop,tablet-portrait: those sizes alone)
+    at = name;
+    seconds[name] = 0;
     const v = await visitor(name, viewport, touch);
     try {
       await run(v);
@@ -330,4 +345,5 @@ try {
 } finally {
   await browser.close();
 }
+console.log(`presses heard only on the second: ${Object.entries(seconds).map(([k, n]) => `${k} ${n}`).join(', ') || 'none run'}`);
 process.exit(failed);
