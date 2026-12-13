@@ -57,7 +57,7 @@ On the dev server (`tools/probe.mjs` without `--built`) both draw 60 a second.
 
 ## The second group: the projects’ cartridges
 
-Pull request #PRNUM, 2026-12-13, against `main` at `b924262c`. `src/components/projects/Cartridges.jsx` draws through `usePageScene`, and `cartridges/scene.js` calls `ctx.createRenderer`, with its neutral tone passed as an option. Before this, the scene set the tone on the renderer it was given.
+Pull request #2329, 2026-12-13, against `main` at `b924262c`. `src/components/projects/Cartridges.jsx` draws through `usePageScene`, and `cartridges/scene.js` calls `ctx.createRenderer`, with its neutral tone passed as an option. Before this, the scene set the tone on the renderer it was given.
 
 That renderer is the world’s, shared by every view. So `viewRenderer` (`src/runtime/pageWorld.js`) now keeps each view’s tone its own: its tone mapping, exposure and output colour space. They are put on the world’s renderer whenever that view draws, into its view or into a target. Without that, the cartridges’ neutral tone would have reached every view drawn after them on the canvas. `pageWorld.test.js` pins it, and fails on `main`.
 
