@@ -1,0 +1,416 @@
+{
+  "books": {
+    "src": "book_encyclopedia_set_01",
+    "size": [
+      1.5,
+      0.646,
+      0.441
+    ],
+    "tris": {
+      "hq": 19109,
+      "mid": 19109,
+      "lo": 19101
+    },
+    "bytes": {
+      "hq": 391644,
+      "mid": 308140,
+      "lo": 276408
+    }
+  },
+  "laptop": {
+    "src": "classic_laptop",
+    "size": [
+      1.25,
+      1.041,
+      0.932
+    ],
+    "tris": {
+      "hq": 5039,
+      "mid": 5039,
+      "lo": 2999
+    },
+    "bytes": {
+      "hq": 206508,
+      "mid": 126004,
+      "lo": 70420
+    }
+  },
+  "instrument": {
+    "src": "vintage_spacecraft_instrument",
+    "size": [
+      1.524,
+      1,
+      0.759
+    ],
+    "tris": {
+      "hq": 4997,
+      "mid": 4997,
+      "lo": 2995
+    },
+    "bytes": {
+      "hq": 240176,
+      "mid": 128240,
+      "lo": 68812
+    }
+  },
+  "drawers": {
+    "src": "vintage_wooden_drawer_01",
+    "size": [
+      1.651,
+      1.05,
+      0.969
+    ],
+    "tris": {
+      "hq": 3999,
+      "mid": 3999,
+      "lo": 2400
+    },
+    "bytes": {
+      "hq": 214264,
+      "mid": 106480,
+      "lo": 54640
+    }
+  },
+  "multimeter": {
+    "src": "retro_multimeter",
+    "size": [
+      0.853,
+      1.099,
+      0.799
+    ],
+    "tris": {
+      "hq": 4000,
+      "mid": 4000,
+      "lo": 2399
+    },
+    "bytes": {
+      "hq": 124324,
+      "mid": 78184,
+      "lo": 39560
+    }
+  },
+  "register": {
+    "src": "CashRegister_01",
+    "size": [
+      1.063,
+      1.1,
+      1.105
+    ],
+    "tris": {
+      "hq": 6000,
+      "mid": 6000,
+      "lo": 3598
+    },
+    "bytes": {
+      "hq": 250072,
+      "mid": 150208,
+      "lo": 87780
+    }
+  },
+  "stapler": {
+    "src": "vintage_stapler",
+    "size": [
+      1.3,
+      0.594,
+      0.296
+    ],
+    "tris": {
+      "hq": 3999,
+      "mid": 3999,
+      "lo": 2400
+    },
+    "bytes": {
+      "hq": 228772,
+      "mid": 100672,
+      "lo": 49260
+    }
+  },
+  "board": {
+    "src": "circuit_board",
+    "size": [
+      1.5,
+      0.288,
+      1.477
+    ],
+    "tris": {
+      "hq": 6143,
+      "mid": 6143,
+      "lo": 4260
+    },
+    "bytes": {
+      "hq": 408252,
+      "mid": 187344,
+      "lo": 95472
+    }
+  },
+  "desk": {
+    "src": "metal_office_desk",
+    "size": [
+      2.4,
+      0.945,
+      1.136
+    ],
+    "tris": {
+      "hq": 2999,
+      "mid": 2999,
+      "lo": 1799
+    },
+    "bytes": {
+      "hq": 76692,
+      "mid": 62348,
+      "lo": 34896
+    }
+  },
+  "drillpress": {
+    "src": "drill_press_01",
+    "size": [
+      0.705,
+      1.898,
+      1.233
+    ],
+    "tris": {
+      "hq": 6000,
+      "mid": 6000,
+      "lo": 5526
+    },
+    "bytes": {
+      "hq": 157252,
+      "mid": 128724,
+      "lo": 85880
+    }
+  },
+  "weldcart": {
+    "src": "portable_welding_cart",
+    "size": [
+      0.696,
+      1.299,
+      0.545
+    ],
+    "tris": {
+      "hq": 6027,
+      "mid": 6027,
+      "lo": 3606
+    },
+    "bytes": {
+      "hq": 157840,
+      "mid": 120124,
+      "lo": 62904
+    }
+  },
+  "toolchest": {
+    "src": "metal_tool_chest",
+    "size": [
+      1.577,
+      1.5,
+      0.937
+    ],
+    "tris": {
+      "hq": 4000,
+      "mid": 4000,
+      "lo": 2399
+    },
+    "bytes": {
+      "hq": 111940,
+      "mid": 91916,
+      "lo": 50320
+    }
+  },
+  "toolcart": {
+    "src": "tool_cart",
+    "size": [
+      1.32,
+      1,
+      0.78
+    ],
+    "tris": {
+      "hq": 4999,
+      "mid": 4999,
+      "lo": 3000
+    },
+    "bytes": {
+      "hq": 156344,
+      "mid": 116512,
+      "lo": 58848
+    }
+  },
+  "generator": {
+    "src": "portable_generator",
+    "size": [
+      1.274,
+      0.897,
+      0.876
+    ],
+    "tris": {
+      "hq": 5974,
+      "mid": 5974,
+      "lo": 3820
+    },
+    "bytes": {
+      "hq": 218528,
+      "mid": 174636,
+      "lo": 94568
+    }
+  },
+  "compressor": {
+    "src": "old_military_compressor",
+    "size": [
+      0.649,
+      1.28,
+      1.838
+    ],
+    "tris": {
+      "hq": 6026,
+      "mid": 6026,
+      "lo": 4762
+    },
+    "bytes": {
+      "hq": 199080,
+      "mid": 160084,
+      "lo": 99944
+    }
+  },
+  "shelves": {
+    "src": "steel_frame_shelves_01",
+    "size": [
+      1.128,
+      2.2,
+      0.516
+    ],
+    "tris": {
+      "hq": 4000,
+      "mid": 4000,
+      "lo": 2399
+    },
+    "bytes": {
+      "hq": 86776,
+      "mid": 67280,
+      "lo": 36048
+    }
+  },
+  "handtruck": {
+    "src": "hand_truck",
+    "size": [
+      0.537,
+      1.3,
+      0.637
+    ],
+    "tris": {
+      "hq": 5208,
+      "mid": 5208,
+      "lo": 5208
+    },
+    "bytes": {
+      "hq": 209988,
+      "mid": 157272,
+      "lo": 104332
+    }
+  },
+  "powerbox": {
+    "src": "power_box_01",
+    "size": [
+      1.269,
+      1.4,
+      1.11
+    ],
+    "tris": {
+      "hq": 3651,
+      "mid": 3651,
+      "lo": 3659
+    },
+    "bytes": {
+      "hq": 116588,
+      "mid": 100336,
+      "lo": 74708
+    }
+  },
+  "dartboard": {
+    "src": "dartboard",
+    "size": [
+      1.4,
+      1.4,
+      0.124
+    ],
+    "tris": {
+      "hq": 2499,
+      "mid": 2499,
+      "lo": 1500
+    },
+    "bytes": {
+      "hq": 156132,
+      "mid": 102876,
+      "lo": 39688
+    }
+  },
+  "barrier": {
+    "src": "concrete_road_barrier",
+    "size": [
+      2.397,
+      1.288,
+      0.992
+    ],
+    "tris": {
+      "hq": 1498,
+      "mid": 1498,
+      "lo": 900
+    },
+    "bytes": {
+      "hq": 132700,
+      "mid": 74708,
+      "lo": 25628
+    }
+  },
+  "television": {
+    "src": "Television_01",
+    "size": [
+      1.1,
+      0.838,
+      0.863
+    ],
+    "tris": {
+      "hq": 1918,
+      "mid": 1918,
+      "lo": 1799
+    },
+    "bytes": {
+      "hq": 68492,
+      "mid": 55300,
+      "lo": 33388
+    }
+  },
+  "microscope": {
+    "src": "industrial_microscope",
+    "size": [
+      0.558,
+      1.2,
+      1.294
+    ],
+    "tris": {
+      "hq": 5993,
+      "mid": 5993,
+      "lo": 3594
+    },
+    "bytes": {
+      "hq": 163720,
+      "mid": 139144,
+      "lo": 76144
+    }
+  },
+  "container": {
+    "src": "industrial_pastic_container",
+    "size": [
+      1.31,
+      1.2,
+      1.809
+    ],
+    "tris": {
+      "hq": 4128,
+      "mid": 4128,
+      "lo": 4128
+    },
+    "bytes": {
+      "hq": 109052,
+      "mid": 98388,
+      "lo": 78792
+    }
+  }
+}
