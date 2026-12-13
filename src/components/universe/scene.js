@@ -7540,6 +7540,7 @@ export async function create(canvas, ctx) {
       const picked = props.selected ?? null; // (the page's pick, as it last said)
       props = next;
       followHold();
+      aidPlay.place(props.aids?.current ?? null); // (the aids' touch chips hidden at once under a menu, frozen: aidPlay.js)
       syncJumpPause();
       if (next.controls?.longJump !== 'hops') stopHops();
       if ((next.ship ?? null) !== state.kind) {

@@ -297,11 +297,14 @@ try {
         if (await tab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
       }
       const before = await page.evaluate(() => window.__universeDebug.state.shield);
-      await page.locator('[data-aid="cells"]').click();
+      // (under the menu, the fight frozen, the aids' touch chips hidden: aidPlay.js)
+      const chipsUnder = await page.evaluate(() => [...document.querySelectorAll('.universe-aid')].filter((b) => b.offsetParent !== null).length);
+      check(chipsUnder === 0, `${size.name}: with the menu open, no aid chip shows (${chipsUnder})`);
+      await page.locator('.fm-good-use[data-aid="cells"]').click();
       const after = await page.evaluate(() => window.__universeDebug.state.shield);
       const cellSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
       check(after - before >= 39.5 || after >= 100, `${size.name}: a shield cell put the shields from ${Math.round(before)}% to ${Math.round(after)}%: ${cellSaid}`);
-      await page.locator('[data-aid="ammo"]').click();
+      await page.locator('.fm-good-use[data-aid="ammo"]').click();
       const rack = await page.evaluate(() => ({ ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax }));
       const packSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
       check(rack.ammo === rack.max, `${size.name}: an ammo pack filled the heavy rack, ${rack.ammo} of ${rack.max}: ${packSaid}`);
