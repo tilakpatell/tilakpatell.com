@@ -131,7 +131,7 @@ export default function Versus({ reduced = false, onRound, onResult }) {
             const pose = poseOf(side);
             const flinch = landed && landed.winner && landed.winner !== side ? shown : null;
             return (
-              <div key={i} className="inv-corner" data-side={side} style={{ '--file': f?.colour }} data-won={over && result.winner === side ? '' : undefined} data-lost={over && result.winner && result.winner !== side ? '' : undefined}>
+              <div key={i} className="inv-corner" data-side={side} data-won={over && result.winner === side ? '' : undefined} data-lost={over && result.winner && result.winner !== side ? '' : undefined}>
                 {f && <img key={`${f.id}-${pose}-${flinch}`} className="inv-corner-fig" data-pose={pose} data-flinch={flinch != null || undefined} src={figureSrc(f.id, pose)} alt="" width="400" height="500" decoding="async" />}
                 <span className="inv-corner-tag">{i ? 'Blue corner' : 'Red corner'}</span>
                 <span className="inv-corner-name">{f ? f.alias : 'Pick a file'}</span>
