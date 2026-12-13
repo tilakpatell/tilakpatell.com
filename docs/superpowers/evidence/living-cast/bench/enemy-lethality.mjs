@@ -11,7 +11,7 @@ const PROFILES = {
   'boost-away': (s) => ({ ...s, speed: SHIP.boost }),
   'hard-circle@cruise': (s) => ({ ...s, speed: SHIP.cruise, heading: s.heading + 1.6 * DT }),
 };
-function fight({ seed, level, profile, faction = 'empire', ablate = {}, seconds = SECONDS, size, kinds }) {
+export function fight({ seed, level, profile, faction = 'empire', ablate = {}, seconds = SECONDS, size, kinds }) {
   const d = DIFFICULTY[level];
   const rand = seeded(seed);
   const hunt = hr.createHunt({ rand });
@@ -36,7 +36,7 @@ function fight({ seed, level, profile, faction = 'empire', ablate = {}, seconds 
   const dur = sh.st.dead ?? (escapedAt ?? seconds);
   return { n0, skill, shots, lasers, dead: sh.st.dead, escapedAt, dur, taken: sh.st.taken, raw: sh.st.raw, min: sh.st.min, firstHit, firstShot };
 }
-function table(level, profile, ablate = {}, label = '', opts = {}) {
+export function table(level, profile, ablate = {}, label = '', opts = {}) {
   const runs = [];
   for (let seed = 1; seed <= SEEDS; seed++) runs.push(fight({ seed, level, profile, ablate, ...opts }));
   const died = runs.filter((r) => r.dead !== null);
@@ -56,7 +56,8 @@ function table(level, profile, ablate = {}, label = '', opts = {}) {
   };
   return out;
 }
-const which = process.argv[2] ?? 'base';
+// (run as a script; the benchmark test imports fight and table: scripts/ai-e2e/fight-bench.test.mjs)
+const which = process.env.VITEST ? null : (process.argv[2] ?? 'base');
 if (which === 'base') {
   for (const level of ['normal', 'hard', 'outlaw']) for (const p of Object.keys(PROFILES)) console.log(JSON.stringify(table(level, p)));
 } else if (which === 'ablate') {

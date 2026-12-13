@@ -25,7 +25,7 @@
 //   capsules(t) → where a target is hit, as the bolts see it: the game's
 //     capsules on a figure on the game's skeleton (with each's region and hit
 //     reaction), else its one capsule (saber.js lands a strike on them)
-//   on: { yours(e), hurt(damage, from), mate(damage, from), other(e),
+//   on: { yours(e), hurt(damage, from, who: the shooter, for the living cast), mate(damage, from), other(e),
 //     deflect(e), home(e) (a bolt your blade turned, into someone: e.damage
 //     is what it was fired with, so a trooper's own bolt fells him),
 //     landed(e) } (e: the step's event)
@@ -127,7 +127,7 @@ export function createBoltPlay({ blaster, ground = null, rng = Math.random, bone
         if (e.type === 'deflect') on.deflect?.(e);
         else if (e.type === 'hit') {
           const from = { x: b.from[0], z: b.from[2] };
-          if (e.body.id === 'you') on.hurt?.(b.damage, from);
+          if (e.body.id === 'you') on.hurt?.(b.damage, from, tag?.who ?? null);
           else if (e.body.id === 'mate') on.mate?.(b.damage, from);
           else if (b.side === 'you' && b.deflected && on.home) on.home({ ...e, damage: b.damage });
           else if (b.side === 'you') on.yours?.(e);

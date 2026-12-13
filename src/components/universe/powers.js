@@ -57,6 +57,7 @@ import { createOrdnance } from './ordnance';
 import { powerShot } from './shotLooks';
 import { DENIED_FOR, createPowerTiles } from './powerTiles';
 import { steer } from './weapons';
+import { PLATING } from './sides';
 import { aimAngles, assist, dirTo, intercept, nose } from './targeting';
 
 // Chewie's bolts off the quad guns: the Rebellion's red, hot enough to bloom (galaxy/fx.js's LASER.rebel; a scene may hand its own as `laser`)
@@ -321,7 +322,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
           ? () => {
               if (was !== gen) return;
               if (src === 'hunters') {
-                const r = hunters.damage(t.id, P.punch * big);
+                const r = hunters.damage(t.id, P.punch * big * PLATING.per); // (as tuned, against a plated hull)
                 if (r) scored(kill(r), { src, by: 'quad' });
                 return;
               }
@@ -404,7 +405,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     for (const t of huntersNow()) {
       const d = apart(t.at, at);
       if (d > P.radius) continue;
-      const r = hunters.damage(t.id, blastPunch(d, P) * big);
+      const r = hunters.damage(t.id, blastPunch(d, P) * big * PLATING.per);
       if (r) scored(kill(r), { src: 'hunters', normal: v2.set(t.at.x - at.x, t.at.y - at.y + 1, t.at.z - at.z).normalize(), by: 'heisenberg' });
     }
     // the war's battle: each of its within reach, a shot at it from the
