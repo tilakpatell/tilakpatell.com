@@ -301,3 +301,30 @@ A press selling at its own moment is pinned by `market/trade.test.js` (the press
 | Kamino | research | 6 | `port-kamino-laptop.jpg`, `port-kamino-tablet.jpg` |
 
 At each: the camera finite and the scene drawn, no label piled in the corner, and no page error. Nothing wrong was seen in a panel.
+
+## Materials in depth: the pacing model with the works counted (item 2, held for the owner)
+
+2026-12-13. `ships/pacing.js` counts a tier’s parts (`ships/tiers.js`’s `PARTS`: 2 at Mk III, 3 at Mk IV, 4 at Mk V, each system’s own part) at their base inside `TIER_PRICE`, so its `targets()` never sees the works. A model of them was measured, and it is kept off `main` until the owner decides.
+
+**The method.**
+- `partsMinutes(parts, tier, ship)` is the minutes a tier’s parts take when made at a works rather than counted at base.
+- The runs a hold of inputs makes: three units of the hold go into each part, so a run carries `floor(hold / 3)` parts. Each run takes `PLAY.worksMinutes` at the tier (the works trade’s own three stops).
+- Less what making saves on base: the inputs bought where they’re made (the makers’ price × the spread) plus the works’ 10 ¢ fee. That comes to 8 to 10 ¢ under each part’s base (coils 116 + 10 against 136, boards 100 + 10 against 118, plating 98 + 10 against 116), turned into minutes at the tier’s pace.
+- Every system’s Mk III is 14 parts (coils 6, boards 4, plating 4), made at tier 2.5. The first Mk V is the engines’ drive coils, the dearest part: 3 at tier 3.5 and 4 at tier 4.5.
+
+**The minutes, before → after.** The pacing test holds the neutral ship within 0.8 to 1.2 of 10 / 120 / 300.
+
+| ship | first Mk II | every system at Mk III | the first Mk V |
+| --- | --- | --- | --- |
+| neutral | 10.5 → 10.5 | 126.5 → 145.1 (+18.6; 1.209 of 120, past the bound) | 268.0 → 302.4 (+34.4) |
+| RV | 9.0 → 9.0 | 112.1 → 124.4 (+12.3) | 254.9 → 282.9 (+28.0) |
+| X-wing | 12.1 → 12.1 | 143.9 → 168.9 (+25.0) | 296.8 → 337.5 (+40.7) |
+
+**Why Mk III.** The neutral ship’s hold is 20 at tier 2.5, so 6 parts a run and 3 runs: 18.6 minutes. The RV’s 32 makes it 10 a run and 2 runs (12.2). The X-wing’s 12 makes it 4 a run and 4 runs (25.0). The Mk IV and Mk V parts add 7.4 and 8.3 minutes.
+
+**The owner’s choice, open.**
+- (a) Mk III takes 1 part, not 2. Neutral would make 2 runs, about 138 minutes.
+- (b) The Mk III bound goes from 1.2 to 1.25, saying the parts make Mk III slower on purpose.
+- (c) A parts run gets a rate of its own once play is measured, not one chosen to fit.
+
+Until then the model stays as it was, and the hand-off states these figures.
