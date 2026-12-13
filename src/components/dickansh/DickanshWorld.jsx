@@ -60,6 +60,7 @@ const label = (i) => (i === 0 ? 'Exhibit Zero' : `Exhibit ${String(i).padStart(2
 
 export default function DickanshWorld({ museum, photos = [] }) {
   const [mode, setMode] = useState('gate');
+  const [arrived, setArrived] = useState(0); // (the scene's arrivals over the island, counted: 'arrived')
   const [focus, setFocus] = useState(-1);
   const [hover, setHover] = useState({
     index: -1,
@@ -108,7 +109,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
   );
   const onEvent = useCallback(
     (e) => {
-      if (e.type === 'mode') {
+      if (e.type === 'arrived') setArrived((n) => n + 1);
+      else if (e.type === 'mode') {
         setMode(e.mode);
         if (e.mode === 'universe') mark('universe');
         if (e.mode === 'party') mark('granby');
@@ -365,9 +367,12 @@ export default function DickanshWorld({ museum, photos = [] }) {
     else if (way.first === 'through') v.party.through();
     else if (way.first === 'party') hero.current?.start(true);
   };
-  // (arrived: on to where the menu was asked for; the island framed a moment first)
+  // (arrived: on to where the menu was asked for; on the island once the scene says its arrival
+  // is over, framed: it waited 0.7 s by the clock, which a slow device's arrival outlasts. Three
+  // seconds at most, whatever the scene says)
   const arriveRef = useRef(arrive);
   arriveRef.current = arrive;
+  const landed = useRef(arrived);
   useEffect(() => {
     const to = then.current;
     if (to == null) return undefined;
@@ -378,12 +383,17 @@ export default function DickanshWorld({ museum, photos = [] }) {
       return () => clearTimeout(t);
     }
     if (mode === 'universe' && !party) {
-      then.current = null;
-      const t = setTimeout(() => arriveRef.current(to), 700);
+      const go = () => {
+        then.current = null;
+        arriveRef.current(to);
+      };
+      if (arrived !== landed.current) return go();
+      const t = setTimeout(go, 3000);
       return () => clearTimeout(t);
     }
+    landed.current = arrived; // (an arrival from here on is the one to wait for)
     return undefined;
-  }, [mode]);
+  }, [mode, arrived]);
   const onQueued = useCallback(() => setQueued(null), []);
   const onParty = useCallback(() => mark('party'), [mark]);
   // a video picked at the computer: over to the hall, where its HUD puts it on

@@ -23,6 +23,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-props-main.json`, `cost-props.json`: the gate at low, mid and high, `main` at `080658af` and the gate with Meshy’s props (“The gate’s props, Meshy’s”, 2026-12-09).
 - `cost-gate-main.json`, `cost-gate.json`: the gate and the island at low, mid and high, `main` at `2b9209bc` and the gate’s lighter pass (“The gate, lighter”, 2026-12-09).
 - `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).
+- `smooth-2026-12-13.md`: how smoothly each place runs and moves, `main` and the smooth lane (`scripts/dickansh-smooth.mjs`): the step’s JS time and garbage, the longest task as each place opens, the paths at 15 to 144 frames a second and the walker’s wobble.
 
 ## Before and after
 

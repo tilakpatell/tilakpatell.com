@@ -257,7 +257,7 @@ async function measureTier(browser, tier) {
           window.__smoothFrom = { x: w.x, z: w.z, y: w.y ?? 0, yaw: 0 };
         }
         v.put({ ...window.__smoothFrom, speed: 0, side: 0 });
-        v.stick(0.35, 1);
+        window.__smoothGo = () => v.stick(0.35, 1);
         return () => {
           const w = v.walker();
           return [cam(), [w.x, w.y ?? 0, w.z]];
@@ -267,7 +267,7 @@ async function measureTier(browser, tier) {
       'party-walk': async () => {
         const w0 = { x: 0, z: 30, yaw: Math.PI };
         await v.party.walk(true, w0); // (it starts once its walker is in: awaited, or the run begins before it)
-        v.party.stick(0.35, 1);
+        window.__smoothGo = () => v.party.stick(0.35, 1);
         return () => {
           const w = v.party.where();
           return [cam(), [w.x, w.y ?? 0, w.z]];
@@ -292,9 +292,13 @@ async function measureTier(browser, tier) {
     v.manual(true);
     const paths = {};
     for (const [name, fps, drop] of rates) {
+      window.__smoothGo = null;
       const read = await setups[sc]();
       let now = performance.now() + 1000;
-      v.step(1000 / 60, now, { draw: false }); // (a first frame: the clock's start)
+      // (a first frame, the clock's start, with nothing held: it comes a second or more after the
+      // loop's last, which a walk that reads a pause as a long frame would walk)
+      v.step(1000 / 60, now, { draw: false });
+      window.__smoothGo?.();
       let t = 0;
       let dropped = !drop;
       const at = [];
@@ -339,8 +343,9 @@ async function measureTier(browser, tier) {
       const v = window.__dickansh;
       v.manual(true);
       await v.party.walk(true, { x: 0, z: 30, yaw: Math.PI });
-      v.party.stick(0.5, 1);
       let now = performance.now() + 1000;
+      v.step(1000 / 60, now, { draw: false }); // (nothing held over the pause before it: see the paths)
+      v.party.stick(0.5, 1);
       const head = v.camera.position.clone();
       const out = [];
       let t = 0;

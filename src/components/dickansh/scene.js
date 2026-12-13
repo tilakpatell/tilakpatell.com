@@ -19,7 +19,7 @@
 // foot, in the picture hall or on the island among the exhibits:
 // ./hallwalk.js), 'near' { index } (the exhibit you've walked up to, -1 for
 // none), 'look' { taken } (the mouse taken for looking round, or given
-// back) and, as it loads, 'load' { step, value } (./loadplan.js's stages,
+// back), 'arrived' (the arrival over the island over, or cut short) and, as it loads, 'load' { step, value } (./loadplan.js's stages,
 // for the loading screen; the party's and the Tiffin House's say `of` too). The page calls enter(), leave(), focus(i), readList(), stop(name),
 // walk(where: 'talkies' | 'island' | false); and while walking, stick(x, y)
 // for a thumb, walker() for where you are and others(list, place) for who else is
@@ -254,6 +254,7 @@ export async function create(canvas, ctx) {
   // an arrival cut short (walking off, or a snap) takes its veil with it: only
   // the arrival's own clock lowers the veil, so else its last frame stays up
   const settle = () => {
+    if (arrive > 0) tell({ type: 'arrived' });
     arrive = 0;
     over.set({});
   };
@@ -303,7 +304,10 @@ export async function create(canvas, ctx) {
     camera.updateProjectionMatrix();
     bloom.strength = BLOOM + a.veil * 1.2;
     over.set({ ...a, time: t, aspect: camera.aspect });
-    if (arrive === 0) over.set({});
+    if (arrive === 0) {
+      over.set({});
+      tell({ type: 'arrived' }); // (the page goes on to a place asked for on the way: on the scene's clock, not its own)
+    }
   };
   const place = () => {
     const cp = Math.cos(cam.pitch);
@@ -587,7 +591,11 @@ export async function create(canvas, ctx) {
       camera.rotateY(nudged);
       camera.updateMatrixWorld();
     }
-    if (thinned.length && frames % THIN === 0) for (const l of thinned) l.shadow.needsUpdate = true;
+    if (thinned.length && frames % THIN === 0)
+      for (const w of thinned) {
+        const l = w.deref();
+        if (l) l.shadow.needsUpdate = true;
+      }
     renderer.info.reset(); // (counted across the composer's passes: `drawn`)
     composer.render(dt);
     if (nudged) camera.quaternion.copy(turned);
@@ -603,7 +611,7 @@ export async function create(canvas, ctx) {
   // no program changes and nothing pops: a shadow that moves follows at a sixth of
   // the frames, and one that stands still was never redrawn)
   const THIN = 6;
-  const thinned = [];
+  const thinned = []; // (held weakly: a party let go on low is let go with its lights)
   const thinShadows = () => {
     let any = false;
     for (const s of new Set([gate.scene, uni.scene, pass.scene]))
@@ -611,7 +619,7 @@ export async function create(canvas, ctx) {
         if (o.isLight && o.castShadow && o.shadow.autoUpdate) {
           o.shadow.autoUpdate = false;
           o.shadow.needsUpdate = true;
-          thinned.push(o);
+          thinned.push(new WeakRef(o));
           any = true;
         }
       });
