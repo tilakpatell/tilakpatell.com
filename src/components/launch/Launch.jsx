@@ -11,9 +11,7 @@ import { INTRO_EVENT, markSeen } from '../../lib/visit';
 import { audioContext } from '../../lib/audio';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
-import { BRIEF_KEY, sawBrief } from '../tour/brief';
 import { after, arrival, covers, firstStage, mapAhead, readPath, visitOf, waysIn } from './rules';
-import { FLY_BRIEF } from './cards';
 import { useMapState } from './useLaunch';
 
 // The launch: everything between arriving at the front door (/) and flying
@@ -40,7 +38,10 @@ import { useMapState } from './useLaunch';
 // arrival keeps a cover up, with the map's bar, until the map is made
 // (lib/mapReady), then holds its card over the map's first frame and fades
 // off it, so whoever comes out early never sees it half made; the cockpit's
-// white holds a while on it first. ⌘K's "Back to the cockpit" plays the
+// white holds a while on it first. A launch that gets to its cruise with the
+// map not made flies on in its tunnel (or the cruiser's flume) till it is
+// (cockpit/scene.js), so the arrival's card is only for one that waited its
+// longest, or was skipped out of. ⌘K's "Back to the cockpit" plays the
 // cockpit again from anywhere, with the arrival after it.
 
 const OpeningCrawl = lazy(() => import('../experience/OpeningCrawl'));
@@ -85,6 +86,7 @@ function Run() {
   const visit = replay ? 'replay' : visitOf(door);
   const ways = useMemo(() => (replay ? waysIn({ visit: 'replay' }) : doorWays), [replay, doorWays]);
   const [peaked, setPeaked] = useState(false); // the cockpit's flash has come: the arrival waits under its white
+  const [cruising, setCruising] = useState(false); // the cockpit's launch flying on in the jump while the map is made
   const [arriveUp, setArriveUp] = useState(false); // the arrival mounted once it's wanted, and kept for its fade
   const map = useMapState();
 
@@ -119,7 +121,10 @@ function Run() {
   }, [stage, ways, reduced, greet]);
   useEffect(() => {
     cover(covers(stage));
-    if (stage !== 'cockpit') setPeaked(false);
+    if (stage !== 'cockpit') {
+      setPeaked(false);
+      setCruising(false);
+    }
   }, [stage]);
   useEffect(() => () => cover(false), []);
   // (a reload for the new build in the middle of a first visit's launch plays it again: lib/stale;
@@ -224,8 +229,6 @@ function Run() {
   // the quick tour seen (finished or skipped part way): the map's offer of a
   // longer tour isn't made over it as well (the guide has them)
   const toured = () => local.set(TOUR_KEY, writeProgress(local.get(TOUR_KEY, null), {}));
-  // its flying card stands in for the map's first-flight basics
-  const onCard = (card) => card.id === 'fly' && local.set(BRIEF_KEY, sawBrief(local.get(BRIEF_KEY, []), FLY_BRIEF));
   // On to a part that loads (the crawl, the cockpit) in a transition: the
   // part on screen stays up until the next can draw, rather than a gap of
   // the cover between them while its file comes
@@ -264,13 +267,14 @@ function Run() {
   }, [stage, peaked, map.state]);
   // (the map told it's waited on now, html[data-arriving]: its shaders as
   // fast as they go, where behind the welcome and the tour they go gently,
-  // universe/prepFrame.js's readingIn)
+  // universe/prepFrame.js's readingIn; and so while the cockpit cruises)
+  const waitedOn = arriving || cruising;
   useEffect(() => {
     const el = document.documentElement;
-    if (arriving) el.dataset.arriving = '';
+    if (waitedOn) el.dataset.arriving = '';
     else delete el.dataset.arriving;
     return () => delete el.dataset.arriving;
-  }, [arriving]);
+  }, [waitedOn]);
   // (one boundary for every part, already up from the welcome on: a part
   // that's still loading, asked for in a transition (onTo), leaves the one
   // on screen up until it can draw)
@@ -287,7 +291,6 @@ function Run() {
           onPick={pick}
           tour={{
             next: after('tour', { reduced }),
-            onCard,
             onDone: () => {
               toured();
               const next = after('tour', { reduced });
@@ -308,6 +311,12 @@ function Run() {
           start={ride?.vehicle ?? undefined}
           // (uncovered under the flash only with the map made: else the arrival takes it)
           onReveal={() => made() && cover(false)}
+          // flying on while the map's made: it's made now, on the way to it
+          // (the cockpit opened from another page goes there under the jump)
+          onCruise={(on) => {
+            if (on && !/^\/(universe(\/|$)|$)/.test(pathNow())) navigate('/universe');
+            setCruising(on);
+          }}
           onPeak={() => {
             // out into the universe (the front door is it, unless a visitor
             // asked for the home page), flying the ship you launched in

@@ -15,11 +15,18 @@
 // under a list over the left of the canvas.
 //
 // createShowroom(canvas, { reduced, shift }) → { show({ kind, build, loadout }),
-//   focus(slot | null), frame({ shift }), dispose() } | null (no WebGL)
+//   focus(slot | null), frame({ shift }), park(), wake({ reduced, shift }),
+//   lost(), dispose() } | null (no WebGL)
+// The page keeps one (keptShowroom, lib/keptView): `park` as the Shipyard
+// closes stops its loop and puts its view back at the front door, keeping
+// the renderer, the scene, the ship shown and their programs; `wake` as it
+// opens again. Made at every opening, it was a WebGL context and five
+// programs linked again each time.
 
 import * as THREE from 'three';
 import { pixelRatio } from '../../../lib/device';
 import { shownLoop } from '../../../lib/shownLoop';
+import { keptView } from '../../../lib/keptView';
 import { releaseContext } from '../../../lib/three/renderer';
 import { LENGTH, buildShip } from '../shipModels';
 import { paintById } from '../paint';
@@ -33,7 +40,8 @@ const FOV = 30;
 const FRAME = 0.8; // (closer than showroomRules' fit, a garage's framing: the views' `near` brings it nearer still)
 const PULSE_COLOR = new THREE.Color('#7cc8ff');
 
-export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } = {}) {
+export function createShowroom(canvas, { reduced: reducedAt = false, shift: shiftAt = 0 } = {}) {
+  let reduced = reducedAt;
   // (the canvas's renderer, the dock's light and the real ship over the stand-in: ./shipStage.js, the nav map's too)
   const renderer = stageRenderer(canvas);
   if (!renderer) return null;
@@ -126,7 +134,7 @@ export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } =
   // the arrow keys; a wheel or a pinch brings it a little nearer
   let yaw = HOME_VIEW.yaw;
   let held = false;
-  const spin = reduced ? 0 : 0.3;
+  let spin = reduced ? 0 : 0.3;
   let drag = null;
   // a drag let go at speed keeps it turning, slowing (showroomRules' fling); not with reduced motion
   const fling = createFling();
@@ -231,7 +239,29 @@ export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } =
       dirty = false;
     }
   };
-  const loop = shownLoop(canvas, frame);
+  let loop = shownLoop(canvas, frame);
+
+  // as a new one would be: at the front door, nothing pointed at or held
+  const home = () => {
+    unfocus();
+    wantFocus = null;
+    yaw = HOME_VIEW.yaw;
+    held = false;
+    drag = null;
+    pointers.clear();
+    fling.grab();
+    zoom = 1;
+    cam.lift = HOME_VIEW.lift;
+    cam.near = HOME_VIEW.near;
+    dirty = true;
+  };
+  const park = () => {
+    if (!loop) return;
+    loop.stop();
+    loop = null;
+    sizing.disconnect();
+    home();
+  };
 
   return {
     show({ kind, build = null, loadout }) {
@@ -267,10 +297,22 @@ export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } =
       shift = s;
       fit();
     },
+    park,
+    wake({ reduced: r = false, shift: s = 0 } = {}) {
+      if (loop) return;
+      reduced = r;
+      spin = reduced ? 0 : 0.3;
+      shift = s;
+      home();
+      last = performance.now();
+      fit(); // (at the box it was put in, before its first frame)
+      sizing.observe(canvas);
+      loop = shownLoop(canvas, frame);
+    },
+    lost: () => gone || renderer.getContext().isContextLost(),
     dispose() {
+      park();
       gone = true;
-      loop.stop();
-      sizing.disconnect();
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
@@ -288,3 +330,7 @@ export function createShowroom(canvas, { reduced = false, shift: shiftAt = 0 } =
     },
   };
 }
+
+// the page's one showroom (lib/keptView): made at the Shipyard's first
+// opening, kept while the page is the one that showed it
+export const keptShowroom = keptView((canvas, opts) => createShowroom(canvas, opts));

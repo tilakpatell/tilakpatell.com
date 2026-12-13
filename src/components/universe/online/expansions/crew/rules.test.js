@@ -30,6 +30,17 @@ describe('reading its words', () => {
     expect(read({ t: 'hand', n: 9, m: 9 })).toBeNull();
     expect(read({ t: 'hand', n: 9 })).toBeNull();
   });
+  it('takes who someone is in a cruiser where a word carries it, and no one else', () => {
+    expect(read({ t: 'offer', n: 5, to: 'bob', k: 'cruiser', w: 'morty' })).toEqual({ t: 'offer', n: 5, to: 'bob', k: 'cruiser', w: 'morty' });
+    expect(read({ t: 'ask', n: 5, to: 'ann', w: 'rick' })).toMatchObject({ w: 'rick' });
+    expect(read({ t: 'yes', n: 5, w: 'morty' })).toEqual({ t: 'yes', n: 5, w: 'morty' });
+    expect(read({ t: 'seat', n: 5, g: 'bob', k: 'cruiser', w: 'morty' })).toMatchObject({ w: 'morty' });
+    expect(read({ t: 'aim', n: 5, y: 0, p: 0, f: 0, w: 'rick' })).toMatchObject({ w: 'rick' });
+    // (anyone else, or junk, is no one; a no or a bye carries no one)
+    expect(read({ t: 'seat', n: 5, g: 'bob', k: 'cruiser', w: 'summer' })).toEqual({ t: 'seat', n: 5, g: 'bob', k: 'cruiser', j: false });
+    expect(read({ t: 'yes', n: 5, w: { name: 'rick' } })).toEqual({ t: 'yes', n: 5 });
+    expect(read({ t: 'no', n: 5, w: 'rick' })).toEqual({ t: 'no', n: 5 });
+  });
   it('turns away junk: a ship there isn’t, a number that isn’t one, an aim past round', () => {
     for (const junk of [null, [], 'seat', { t: 'seat', n: 5, g: 'bob', k: 'tie' }, { t: 'offer', n: 0, to: 'bob', k: 'rv' }, { t: 'offer', n: 1.5, to: 'bob', k: 'rv' }, { t: 'ask', n: 3, to: '<b>' }, { t: 'aim', n: 3, y: 400, p: 0 }, { t: 'aim', n: 3, y: 0.5, p: 0 }, { t: 'aim', n: 3, y: 0, p: 200 }, { t: 'boss', n: 3 }]) expect(read(junk)).toBeNull();
   });
@@ -348,5 +359,93 @@ describe('changing seats', () => {
     bob.act('aim', { y: 0.2, p: 0.1, f: false, x: 'p:cat' });
     t.deliver();
     expect(ann.view().seat.aim).toMatchObject({ x: 'p:cat' });
+  });
+});
+
+describe('who is who in a cruiser', () => {
+  // ann flies the cruiser as `annWho`; bob flies `bobKind`, as `bobWho` where it’s a cruiser
+  function crew({ annWho = 'rick', bobKind = 'falcon', bobWho = null, ask = false } = {}) {
+    const p = pair({ bobKind });
+    p.ann.act('kit', { flying: true, kind: 'cruiser', who: annWho });
+    p.bob.act('kit', { flying: true, kind: bobKind, who: bobWho });
+    if (ask) {
+      p.bob.act('ask', 'ann');
+      p.t.deliver();
+      return p;
+    }
+    p.ann.act('offer', 'bob');
+    p.t.deliver();
+    return p;
+  }
+  const take = (p) => {
+    (p.ask ? p.ann : p.bob).act('answer', true);
+    p.t.deliver();
+    return p;
+  };
+
+  it('names the gunner by the pilot’s word: Morty at the wheel, so Rick at the gun', () => {
+    const p = crew({ annWho: 'morty' });
+    expect(p.bob.view().call.text).toBe('ANN offers you Rick’s seat in the space cruiser');
+    take(p);
+    expect(p.bob.view().seat).toMatchObject({ pw: 'morty', gw: null, pair: { pilot: 'Morty', pilotFace: 'morty', gunner: 'Rick', face: 'rick' } });
+    expect(p.bob.feed).toContain('You’re Rick, on ANN’s guns');
+    expect(p.ann.feed).toContain('BOB is on your guns as Rick');
+    expect(p.ann.view().seat.pair).toMatchObject({ pilot: 'Morty', gunner: 'Rick' });
+  });
+
+  it('seats the gunner as whoever they played in a cruiser of their own: two Ricks, or two Mortys', () => {
+    const ricks = take(crew({ bobKind: 'cruiser', bobWho: 'rick' }));
+    expect(ricks.ann.view().seat).toMatchObject({ pw: 'rick', gw: 'rick', pair: { pilot: 'Rick', gunner: 'Rick', face: 'rick' } });
+    expect(ricks.bob.view().seat.pair).toMatchObject({ pilot: 'Rick', gunner: 'Rick' });
+    const mortys = take(crew({ annWho: 'morty', bobKind: 'cruiser', bobWho: 'morty' }));
+    expect(mortys.ann.view().seat.pair).toMatchObject({ pilot: 'Morty', gunner: 'Morty', pilotFace: 'morty', face: 'morty' });
+    expect(mortys.bob.feed).toContain('You’re Morty, on ANN’s guns');
+  });
+
+  it('says who asks to come aboard, and seats them as that', () => {
+    const p = crew({ bobKind: 'cruiser', bobWho: 'morty', ask: true });
+    p.ask = true;
+    expect(p.ann.view().call.text).toBe('BOB asks to ride with you as Morty');
+    take(p);
+    expect(p.ann.view().seat).toMatchObject({ role: 'pilot', gw: 'morty', pair: { gunner: 'Morty' } });
+    expect(p.bob.view().seat).toMatchObject({ role: 'gunner', pw: 'rick', pair: { pilot: 'Rick', gunner: 'Morty' } });
+  });
+
+  it('carries a new who at once from the pilot, and with the next aim from the gunner', () => {
+    const p = take(crew({ bobKind: 'cruiser', bobWho: 'rick' }));
+    p.ann.act('kit', { flying: true, kind: 'cruiser', who: 'morty' });
+    p.t.deliver();
+    expect(p.bob.view().seat.pair).toMatchObject({ pilot: 'Morty' });
+    p.bob.act('kit', { flying: true, kind: 'cruiser', who: 'morty' });
+    p.t.pass(BEACON_MS);
+    expect(p.ann.view().seat).toMatchObject({ gw: 'morty', pair: { pilot: 'Morty', gunner: 'Morty' } });
+  });
+
+  it('keeps who they were across a change of seats', () => {
+    const p = take(crew({ annWho: 'morty', bobKind: 'cruiser', bobWho: 'rick' }));
+    p.bob.act('swap');
+    p.t.deliver();
+    p.ann.act('swap', true);
+    p.t.deliver();
+    p.t.deliver();
+    expect(p.bob.view().seat).toMatchObject({ role: 'pilot', pw: 'rick', gw: 'morty', pair: { pilot: 'Rick', gunner: 'Morty' } });
+    expect(p.bob.feed).toContain('You’ve the controls: ANN is on your guns as Morty');
+    expect(p.ann.view().seat).toMatchObject({ role: 'gunner', pw: 'rick', gw: 'morty', pair: { pilot: 'Rick', gunner: 'Morty' } });
+  });
+
+  it('guesses for a client from before the word, as the crew always has', () => {
+    const p = pair({ bobKind: 'cruiser' });
+    const n = 41;
+    p.bob.state = { ...p.bob.state, pending: { n, pilot: { id: 'ann', name: 'ANN' }, at: p.bob.now } };
+    p.bob.hear({ t: 'seat', n, g: 'bob', k: 'cruiser' }, 'ann');
+    // (no word from the pilot: Rick flies it, and bob, in a cruiser of his own and saying nothing, is Rick too)
+    expect(p.bob.view().seat).toMatchObject({ pw: null, gw: 'rick', pair: { pilot: 'Rick', gunner: 'Rick' } });
+    p.ann.act('offer', 'bob');
+    const offer = p.ann.take()[0].data;
+    expect(offer).toMatchObject({ t: 'offer', w: 'rick' });
+    // and nothing who-shaped for a ship that isn’t a cruiser
+    const q = pair({ annKind: 'falcon', bobKind: 'xwing' });
+    q.ann.act('offer', 'bob');
+    expect(q.ann.take()[0].data).not.toHaveProperty('w');
   });
 });

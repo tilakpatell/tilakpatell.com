@@ -1,6 +1,6 @@
 // A line on what each page is and what you do there, written once: the
-// guide (pages.js) opens on it, a world's basics (tour/briefs.js) begin with
-// it, and the player's tour starts each world's card with it. Keyed as the
+// guide (pages.js) opens on it, and the player's tour starts each world's
+// card with it. Keyed as the
 // guide is (routes.js). Plain data, importing nothing, so the tour's chunk
 // can have it for next to nothing.
 

@@ -17,12 +17,15 @@
 //       world, the lattice's row with its traits' type, { id, row, rogue: true, type }. The
 //       last 128 kept.
 //     landable(of) → a moon, or a planet or rogue whose family isn't a giant's (gas, ringed)
-//     orbit(of) → { map: Promise<map | null>, glow } | null: the map baked from its ground, and
-//       whether what's wet glows (lava). None for a giant (a gas rogue too), a moon mined out (it
+//     orbit(of) → { map: Promise<map | null>, fine: (() => Promise<map | null>) | null, glow } | null:
+//       the map baked from its ground (on High and Ultra its first, 512 × 256), the ask for its
+//       finer one (High and Ultra's 1,024 × 512, asked by the body once it is big on the screen;
+//       null on a tier with one map), and whether what's wet glows (lava). None for a giant (a gas rogue too), a moon mined out (it
 //       wears its own mined look), with no maps, or once disposed. A rocky rogue wears one, as a
 //       planet does: it is a body of its own near (expanse/scene/rogues.js).
-//     release(of): one orbit(of)'s map no longer wanted (its body went before it came): once
-//       no ask waits on it, its bake is let go and its map settles null
+//     release(of, { fine }): one orbit(of)'s map no longer wanted (its body went before it came):
+//       once no ask waits on it, its bake is let go and its map settles null; with fine, one
+//       ask of its fine() the same way
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
 //       is the one you dove through
 //     route(of, { dir, track }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>', state: { from:
@@ -35,6 +38,7 @@ import { moonRowOf, rogueRowOf, rowOf, systemRowOf } from '../flight/rows.js';
 import { spotQuery } from '../../../lib/land/flight/spot.js';
 import { frameAt, latLonOfDir } from '../../../lib/land/flight/sphere.js';
 import { createOrbitMaps } from '../../../lib/land/flight/orbitMaps.js';
+import { hasFirstMap } from '../../../lib/land/flight/orbitMapSize.js';
 import { varietyOf } from '../../../lib/space/variety.js';
 import { familyOf } from '../../../lib/space/worldTables.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
@@ -103,11 +107,13 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
       // (none for a moon mined out: its look is main's planetLook.js's mined one, stripped dark and cut by
       // the workings, which the ground a map is baked from knows nothing of)
       if (!open || of?.row?.mined === true || !landable(of)) return null;
-      return { map: open.forRow(rowFor(of), tier), glow: varietyFor(of).water?.kind === 'lava' };
+      const row = rowFor(of);
+      const maps = open;
+      return { map: maps.forRow(row, tier, { first: true }), fine: hasFirstMap(tier) ? () => maps.forRow(row, tier) : null, glow: varietyFor(of).water?.kind === 'lava' };
     },
-    release(of) {
+    release(of, { fine = false } = {}) {
       const row = open && rowFor(of);
-      if (row) open.release(row, tier);
+      if (row) open.release(row, tier, { first: !fine });
     },
     cover,
     route(of, { dir, track } = {}) {

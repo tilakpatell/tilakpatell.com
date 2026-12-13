@@ -79,3 +79,49 @@ The Falcon was captured with a touch viewport. The X-wing, cruiser and RV were c
 ![Galaxy cockpit comparison for the Falcon and X-wing](galaxy-cabins.webp)
 
 The two imported Galaxy cockpits were also rendered against a fixed background at 720 × 440. Each row compares the previous material, the new material facing the sun and the new material with the sun behind the hull. The Falcon used 3 draws and 22,353 triangles in all three views. The X-wing used 3 draws and 15,366 triangles. In the Falcon, one amber lamp stayed at RGB (245, 152, 56) across both new light angles, while the switch beside it went from (78, 71, 72) to (36, 25, 35).
+
+## The seat reflects the sky, 2026-12-12
+
+![The RV and the Falcon from the pilot’s seat, before on the left and after on the right](seat-reflects.webp)
+
+The seat’s metal and glass now read a live cube of the cabin and the map’s own sky ([the design](../../specs/2026-12-12-the-seat-reflects-the-sky-design.md)). Above, the RV: before, its gauge glass carried a yellow-green glare from its intro’s desert sky; after, it reflects the cabin and space. Below, the Falcon: the bezels and the levers catch the cabin’s own light. The two Falcon frames are a moment apart, so the hand on the throttle has moved. Across the shots the cabin’s mean brightness moved by under 1.5 grey levels: the cube changes what is reflected, not how bright the cabin is.
+
+Software GL (SwiftShader), 960×540, high, the middle frame of three seconds, three rounds a mode, after 25 s of warming (`seat.mjs`; `NOLIVE=1` for the painted sphere):
+
+| cockpit | painted sphere, cover on (ms) | live cube, cover on (ms) | draws painted / live | parts in the cover |
+| --- | --- | --- | --- | --- |
+| Falcon | 126.6, 126.7, 136.7 | 140.7, 134.7, 141.1 | 270 / 278 | 51 / 51 |
+| X-wing | 70.0, 72.6 (31.3) | (31.2) 76.0, 75.6 | 205 / 213 | 37 / 37 |
+| RV | 153.7, (31.0), 154.6 | 224.6, 155.3, 156.0 | 260 / 261 | 33 / 33 |
+
+A round in brackets is one where the map idled. The RV’s first live round, 224.6 ms, is one run’s first: its other two sit within 2 ms of the painted sphere’s. The cube’s first take is behind the blink. After that a retake is a face a frame for six frames, at most every three seconds flying straight: one background draw and the cabin’s draws within that face. A frame with no retake draws nothing extra: the draws above differ by no more than the map alone does from one run to the next (with the cockpit not drawn, 134 / 124, 152 / 150 and 144 / 148 painted / live), since a run does not start from quite the same place. The Falcon’s painted row is from the run before the last; the last one’s was too scattered to read (206.7, 30.6, 132.1). The X-wing pays about 3 to 6 ms and the RV about 2 ms. The Falcon pays most, about 8 to 14 ms in software GL, and that cost is the box projection’s arithmetic on every pixel of the cabin, which SwiftShader pays on the CPU. A first run without the cover’s mask safety drew 0 parts in the cover and took 181 to 267 ms: `cockpit/liveProbe.js`’s `boxed()` now marks what it boxes as safe to cover.
+
+The rows above were taken before the last two changes: the first cube taken of the sky alone, and a face drawn with the shadows held. Taken again on the final code, the Falcon’s one full round with the cover on was 143.9 ms at 284 draws; the other two idled (35.4, 31.6). Those changes are about what is compiled on the way into the seat, not the frame. In development the frame guard warns of each shader compiled outside a frame, and the console carries the driver’s warnings too. Taking the first cube with the cabin in it, the console carried 37 against the painted sphere’s 18: among them ten standard materials and their depth shaders, every cabin material compiled unboxed all at once in the middle of the flight, and again boxed in the warm. On the final code it carries 16, the cube’s own background and filter shaders and no cabin material, with no GL errors. Holding the shadows before the cabin had cast any gave 43 GL errors, one for each draw that read a shadow map not yet made, so they are held only once it has one. Each tally is from one 20-second run with the ship turning.
+
+```
+NOLIVE=1 node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
+node docs/superpowers/evidence/crewed-ships/seat.mjs falcon high
+```
+
+## The galaxy’s seat and the gun stations, 2026-12-12
+
+The galaxy’s seat and the four gun stations read the same live cube as the map’s seat ([the design](../../specs/2026-12-12-the-galaxy-seat-the-stations-and-the-cruiser-crew-design.md)). Software GL (SwiftShader), high, `NOLIVE=1` for the painted sphere.
+
+The galaxy’s RV, from its seat in the first system, 960×540, the middle frame of three seconds, three rounds (`MAP=galaxy node seat.mjs rv high`):
+
+| | painted sphere (ms) | live cube (ms) | draws | parts in the cover |
+| --- | --- | --- | --- | --- |
+| cover on | 223.2, 219.6, 225.2 | 200.7, 207.4, (17.2) | 130 / 162 | 2 / 29 |
+| cockpit not drawn | 62.1, 65.9, 63.3 | 63.6, (21.0), 65.7 | 34 / 34 | |
+
+With the painted sphere the galaxy’s cover took only 2 of the RV’s parts. What the live cube boxes is marked safe to cover, so it takes 29, and the frame is about 15 to 20 ms quicker. The 32 draws more are the cover’s own: the parts drawn into its depth first, which then spare the pixels behind them. With the cockpit not drawn the two are the same. The galaxy’s Falcon and X-wing cockpits are the game’s models (`/models/galaxy/surface/*cockpit.glb`), which are not in a fresh checkout: they did not load either way, so they are left to a machine that has them (the hand-off). Pictures of the RV painted and live showed no difference in brightness and no error.
+
+The stations from the seat, 1280×720, one frame’s draws at each of `crew-shots.mjs`’s three aims (`NOLIVE=1 node scripts/crew-shots.mjs <out> high falcon,rv`):
+
+| station | painted | live |
+| --- | --- | --- |
+| Falcon’s quad-laser well | 222, 130, 136 | 204, 128, 136 |
+| RV’s roof gun | 173, 73, 93 | 160, 82, 93 |
+
+The aim straight ahead looks at whatever of the map is there as the preview flies on, so its draws follow the map. A frame with a retake’s face in it adds that face: one background draw and the station’s draws within it, the 9 more at the RV’s second aim. No errors in either run. The cruiser’s station with Morty flying and Morty at the gun (`__universeDebug.gunner('cruiser', aim, { pw: 'morty', gw: 'morty' })`) showed Morty’s face in both places and “You’re Morty, on Morty’s guns”.
+

@@ -20,8 +20,8 @@ import './tour.css';
 // is. Back, Next and Skip, or ← → Enter and Esc. It's a modal dialog: focus
 // stays in the card, the page under it takes no clicks or keys (the universe
 // doesn't fly), and focus goes back where it was at the end. Loaded the first
-// time a tour starts (TourHost); the stops are in steps.js, and a world's
-// basics (kind 'brief', the same cards with its keys on them) in briefs.js.
+// time a tour starts (TourHost); the stops are in steps.js, and the map's
+// flying cards, the player's tour's first chapter, in briefs.js.
 //
 // An audience's tour is chapters, each on one page. Arriving at a chapter
 // on another page, it asks TourHost to open it, and the card waits in the
@@ -90,17 +90,14 @@ const timers = {
   now: () => performance.now(),
 };
 
-const WORDS = {
-  tour: { count: 'Tour', skip: 'Skip the tour', done: 'Done' },
-  brief: { count: 'The basics', skip: 'Skip the basics', done: 'Let’s go' },
-};
+const WORDS = { count: 'Tour', skip: 'Skip the tour', done: 'Done' };
 
 const noop = () => {};
 
-export default function Tour({ list, chapters, start, kind = 'tour', pathname, onEnd, onProgress = noop, onNavigate = noop, onAction = noop, onBriefSeen = noop }) {
+export default function Tour({ list, chapters, start, pathname, onEnd, onProgress = noop, onNavigate = noop, onAction = noop }) {
   const crosses = Boolean(chapters?.length);
   const [touch] = useState(coarse);
-  const words = WORDS[kind] ?? WORDS.tour;
+  const words = WORDS;
   // the chapter asked for ({ c, stop?, dir }: a new object each time), and
   // the one shown once its page is ready ({ c, stops, lost })
   const [want, setWant] = useState(() => ({
@@ -108,7 +105,7 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
     stop: start?.stop,
     dir: 1,
   }));
-  const [shownCh, setCh] = useState(() => (crosses ? null : { c: 0, stops: resolveSteps(list, has, kind === 'brief') }));
+  const [shownCh, setCh] = useState(() => (crosses ? null : { c: 0, stops: resolveSteps(list, has) }));
   const [s, setS] = useState(0);
   const [late, setLate] = useState(false); // a `wait` stop's target not there yet
   const [asking, setAsking] = useState(false); // a world chapter's gate up, waiting on the visitor
@@ -144,17 +141,11 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
   // html[data-touring]: 'release' only where ? goes through (the guide takes ? on that word alone), 'keys' where only the palette's does
   const touringAs = !release ? '' : step.release.includes('?') ? 'release' : 'keys';
 
-  const seenBrief = () => chapter?.brief && onBriefSeen(chapter.brief);
-  const finish = (how) => {
-    // (the basics shown as a chapter are seen once you've reached their end)
-    if (ch && s === stops.length - 1) seenBrief();
-    onEnd(how);
-  };
+  const finish = (how) => onEnd(how);
   const forward = () => {
     if (waiting) return;
     if (s < stops.length - 1) return setS(s + 1);
     if (lastChapter) return finish('done');
-    seenBrief();
     setWant({ c: want.c + 1, dir: 1 });
   };
   const back = () => {
@@ -354,6 +345,13 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
       });
     let frame = 0;
     let was = null;
+    // (a stop with no side that fits scrolls its target to the far edge, so
+    // the card, cut short, sits clear of it: lib/tour's placeCard; again, a
+    // few times at most, if a page still settling took the scroll away)
+    let tries = 0;
+    let tried = 0;
+    let from = null; // (where the target was when it was last scrolled)
+    let settled = false;
     const measure = () => {
       if (at && !el?.isConnected) el = targetOf(at);
       const r = el?.getBoundingClientRect();
@@ -364,15 +362,32 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
       const lit = r && r.width >= 1 ? litBox(r, view, PAD) : null;
       const c = card.current;
       if (c) {
+        // (placed by its whole height, not the height a cap left it, so a
+        // card once cut short isn't then found to fit and let out again)
+        const b = body.current;
+        const whole = c.offsetHeight + (b ? b.scrollHeight - b.clientHeight : 0);
         const p = placeCard(
           lit && {
             ...lit,
             right: lit.left + lit.width,
             bottom: lit.top + lit.height,
           },
-          { w: c.offsetWidth, h: c.offsetHeight },
+          { w: c.offsetWidth, h: whole },
           view,
+          // (once a scroll has stopped moving it, the page goes no further: the card takes the room there is)
+          { reach: settled ? { up: 0, down: 0 } : { up: window.scrollY, down: document.documentElement.scrollHeight - window.innerHeight - window.scrollY } },
         );
+        const atEdge = lit && (p.scroll === 'end' ? lit.top + lit.height >= view.h - PAD - 4 : lit.top <= PAD + 4);
+        const since = performance.now() - tried;
+        if (p.scroll && el && lit && !atEdge && !settled && since > 500) {
+          if (tries >= 3 || (from != null && Math.abs(lit.top - from) < 2)) settled = true;
+          else {
+            tries += 1;
+            tried = performance.now();
+            from = lit.top;
+            el.scrollIntoView({ block: p.scroll, inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }
+        }
         const now = {
           lit,
           at: { ...p, top: Math.round(p.top), left: Math.round(p.left) },
@@ -427,10 +442,10 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
   const dot = crosses ? want.c : s;
 
   return createPortal(
-    <div className="tour" data-kind={kind} data-lit={box ? '' : undefined} data-waiting={waiting ? '' : undefined} data-asking={asking ? '' : undefined} data-release={release ? '' : undefined} data-over={over ? '' : undefined}>
+    <div className="tour" data-lit={box ? '' : undefined} data-waiting={waiting ? '' : undefined} data-asking={asking ? '' : undefined} data-release={release ? '' : undefined} data-over={over ? '' : undefined}>
       {/* the clicks on the page under it stop here */}
       <div className="tour-veil" aria-hidden="true" />
-      {box && <div className="tour-spot" aria-hidden="true" style={box} />}
+      {box && <div className="tour-spot" aria-hidden="true" style={{ translate: `${box.left}px ${box.top}px`, width: box.width, height: box.height }} />}
       <div
         ref={card}
         className={`tour-card card dialog${onMap ? ' dark-scope' : ''}`}
@@ -440,7 +455,8 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
         aria-labelledby={`${ids}-title`}
         aria-describedby={`${ids}-text`}
         data-side={pos?.side}
-        style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}
+        // (moved by translate, which the compositor does alone: tour.css)
+        style={pos ? { translate: `${pos.left}px ${pos.top}px`, maxHeight: pos.maxH } : { visibility: 'hidden' }}
       >
         {/* (the words scroll on a window too short for them; the buttons below never do) */}
         <div ref={body} className="tour-body">
@@ -453,7 +469,7 @@ export default function Tour({ list, chapters, start, kind = 'tour', pathname, o
               </span>
             )}
           </p>
-          <h2 id={`${ids}-title`} className="tour-title">
+          <h2 id={`${ids}-title`} className="dialog-title tour-title">
             {title}
           </h2>
           <p id={`${ids}-text`} className="tour-text">

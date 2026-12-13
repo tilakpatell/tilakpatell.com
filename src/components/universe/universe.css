@@ -17,8 +17,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--hud-fs-label);
 }
 .minimap-item { position: absolute; width: 0; height: 0; }
 /* Prefer the larger place when hit areas touch, and keep names above transparent hit padding. */
@@ -186,9 +185,9 @@
   border-radius: var(--r-chip);
   color: color-mix(in srgb, var(--text) 85%, transparent);
   text-shadow: 0 0 6px #000, 0 0 2px #000;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
+  font-size: var(--hud-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   pointer-events: auto;
   transition: color 0.2s, opacity 0.2s, background-color 0.2s;
@@ -234,9 +233,9 @@
   position: absolute;
   z-index: -1;
   inset: calc(50% - 10px) 0;
-  border: 1px solid rgb(219 232 255 / 0.16);
+  border: 1px solid var(--hud-hairline);
   border-radius: inherit;
-  background: rgb(6 10 20 / 0.72);
+  background: var(--hud-glass-ui);
   transition: border-color var(--t-fast);
 }
 .universe-place-label[aria-pressed='true'] { color: var(--swatch); }
@@ -316,7 +315,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 .universe-untuck:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
 .universe-untuck .eyebrow { min-width: 0; margin: 0; }
-.universe-untuck-say { display: inline-flex; flex: none; align-items: center; gap: 0.4rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; }
+.universe-untuck-say { display: inline-flex; flex: none; align-items: center; gap: 0.4rem; color: var(--muted); font-size: var(--hud-fs-label); }
 .universe-untuck:hover .universe-untuck-say { color: var(--text); }
 @media (min-width: 768px) {
   .universe-panel[data-tucked] { bottom: auto; width: var(--tab-w); height: 48px; }
@@ -360,13 +359,13 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-market-jobs { margin-top: 0.9rem; }
 .universe-market-fly { margin-left: 0.4rem; padding: 0; border: 0; background: none; color: var(--accent, var(--text)); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .universe-market-fly.chip { margin-left: 0; padding: 0.15rem 0.55rem; text-decoration: none; }
-.universe-market-jobs h4 { margin: 0 0 0.4rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.universe-market-jobs h4 { margin: 0 0 0.4rem; color: var(--muted); font-size: var(--hud-fs-label); font-weight: 600; }
 .universe-market-jobs ul { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 .universe-market-jobs li { display: flex; align-items: center; gap: 0.5rem; color: var(--text); font-size: 0.8rem; }
 .universe-market-jobs li > span { flex: 1 1 0; min-width: 0; }
-.universe-market-jobs small { display: block; color: var(--muted); font-size: 0.72rem; }
+.universe-market-jobs small { display: block; color: var(--muted); font-size: var(--hud-fs-label); }
 .universe-market-jobs .chip { padding: 0.15rem 0.55rem; font-size: 0.75rem; white-space: nowrap; }
-.universe-market-tip { grid-row: 2; grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; } /* (the trade log's best price known, under the row) */
+.universe-market-tip { grid-row: 2; grid-column: 1 / -1; color: var(--muted); font-size: var(--hud-fs-label); } /* (the trade log's best price known, under the row) */
 .universe-market-acts { grid-row: 1; grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; }
 .universe-market-acts .chip { padding: 0.15rem 0.55rem; font-size: 0.75rem; white-space: nowrap; }
 .universe-market-name b { color: var(--muted); font-weight: 500; }
@@ -436,7 +435,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   pointer-events: none;
   animation: universe-beyond 1.2s ease-out 0.9s both;
 }
-.universe-beyond-kicker { font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.7; }
+.universe-beyond-kicker { font-size: var(--hud-fs-label); letter-spacing: 0.04em; opacity: 0.7; }
 .universe-beyond-text { max-width: 30rem; font-size: 0.95rem; line-height: 1.5; text-wrap: balance; }
 .universe-beyond a { color: inherit; text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; }
 @keyframes universe-beyond {
@@ -466,7 +465,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   width: 84px;
   height: 84px;
   margin: -42px 0 0 -42px;
-  border: 1.5px solid rgb(255 255 255 / 0.28);
+  border: 1px solid var(--hud-hairline);
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
@@ -530,10 +529,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   padding: 8px 14px;
   border: 1px solid rgb(93 255 176 / 0.35);
   border-radius: var(--r-panel);
-  background: rgb(3 8 10 / 0.7);
+  background: var(--hud-glass-ui);
   color: var(--text, #e8eefc);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--hud-fs-label);
   text-align: center;
   pointer-events: none;
   translate: calc(-50% - var(--panel-w, 0px) / 2) 0;
@@ -542,7 +540,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 @media (min-width: 768px) { .universe-page:has(> .universe-tour) .universe-siege { margin-top: 48px; } }
 .universe-siege[data-on] { opacity: 1; }
-.universe-siege b { color: #5dffb0; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.universe-siege b { color: #5dffb0; font-size: var(--hud-fs-label); font-weight: 600; }
 .universe-siege[data-phase='core'] { border-color: rgb(255 140 70 / 0.5); }
 .universe-siege[data-phase='core'] b { color: #ffb347; }
 .universe-siege[data-phase='down'] { border-color: rgb(255 90 60 / 0.5); }
@@ -556,10 +554,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   height: 54px;
   border: 1.5px solid rgb(255 179 71 / 0.5);
   border-radius: 50%;
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.7rem; /* (the floor for a button's own name) */
+  font-size: var(--hud-fs-label); /* (a button's own name: the HUD's label) */
   touch-action: none;
   user-select: none;
 }
@@ -577,12 +574,10 @@ body:has(.universe-panel) .guide-btn { display: none; }
   padding: 5px 12px;
   border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: rgb(255 255 255 / 0.85);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--hud-fs-label);
+  font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -597,7 +592,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   background: rgb(255 255 255 / 0.22);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
-.universe-wanted-stars i[data-lit] { background: #ffc94a; filter: drop-shadow(0 0 4px rgb(255 190 60 / 0.8)); }
+.universe-wanted-stars i[data-lit] { background: #ffc94a; }
 .universe-wanted[data-search] .universe-wanted-stars i[data-lit] { animation: universe-shield-blink 0.9s steps(2) infinite; }
 .universe-wanted-bounty { color: #ffc94a; font-weight: 600; }
 .universe-wanted-bounty:empty { display: none; }
@@ -628,7 +623,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   background: rgb(6 10 22 / 0.9);
   border: 1px solid rgb(159 216 255 / 0.25);
   color: #dfe8f6;
-  font: 500 12px/1.2 var(--font-mono);
+  font: 500 var(--hud-fs-label)/1.2 var(--font-sans);
   pointer-events: auto;
 }
 .universe-tour button {
@@ -652,7 +647,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   margin: 0;
   padding: 4px 12px;
   border-radius: var(--r-btn);
-  background: rgb(6 10 22 / 0.7);
+  background: var(--hud-glass-ui);
   border: 1px solid rgb(159 216 255 / 0.25);
   font-size: 0.8rem;
   pointer-events: none;
@@ -680,9 +675,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   place-items: center;
   width: 56px;
   height: 46px;
-  border: 1.5px solid rgb(255 255 255 / 0.3);
+  border: 1px solid var(--hud-hairline);
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: var(--text);
   touch-action: none;
   user-select: none;
@@ -698,11 +693,10 @@ body:has(.universe-panel) .guide-btn { display: none; }
   height: 76px;
   border: 1.5px solid rgb(255 255 255 / 0.35);
   border-radius: 50%;
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -717,10 +711,10 @@ body:has(.universe-panel) .guide-btn { display: none; }
   height: 64px;
   border: 1.5px solid rgb(255 120 100 / 0.5);
   border-radius: 50%;
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -734,12 +728,11 @@ body:has(.universe-panel) .guide-btn { display: none; }
   place-items: center;
   width: 54px;
   height: 54px;
-  border: 1.5px solid rgb(255 255 255 / 0.3);
+  border: 1px solid var(--hud-hairline);
   border-radius: 50%;
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.7rem; /* (the floor for a button's own name) */
+  font-size: var(--hud-fs-label); /* (a button's own name: the HUD's label) */
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -755,10 +748,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   height: 54px;
   border: 1.5px solid color-mix(in srgb, var(--engine, #ffb35c) 70%, transparent);
   border-radius: 50%;
-  background: rgb(3 4 10 / 0.55);
+  background: var(--hud-glass-ui);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.7rem; /* (the floor for a button's own name) */
+  font-size: var(--hud-fs-label); /* (a button's own name: the HUD's label) */
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -774,7 +766,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   margin: 0;
   padding: 0.4rem 0.8rem;
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.72);
+  background: var(--hud-glass-ui);
   color: var(--text);
   font-size: 0.8rem;
   white-space: nowrap;
@@ -803,7 +795,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   padding: 0.45rem 0.6rem 0.45rem 1.1rem;
   border: 1.5px solid var(--accent);
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.78);
+  background: var(--hud-glass-ui);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent), 0 6px 22px rgb(0 0 0 / 0.45);
   color: #fff;
   font-family: var(--font-sans);
@@ -849,9 +841,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-arrive-sub {
   margin: 0.4rem 0 0;
   color: rgb(255 255 255 / 0.86);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  font-size: var(--hud-fs-value);
+  letter-spacing: 0.01em;
   text-shadow: 0 1px 10px rgb(0 0 0 / 0.75);
 }
 @keyframes universe-arrive {
@@ -922,6 +913,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
 /* (the hint's key caps are hud.css's .hud-kbd) */
 /* in a station's inside there's no gun in the hand (places/dockScene.js): the arms line, left as flight had it, goes */
 .universe-map[data-station] .hud-arms { display: none; }
+/* walking a home station (the site’s own pages, places/homeDock.js) is no fight: no health over it, its room kept */
+.universe-map[data-home] .universe-cluster { visibility: hidden; }
 .universe-hint-touch,
 .universe-keys-touch { display: none; }
 /* (the loading screen's brief, its ship, keys and words for the thumbs, is
@@ -954,7 +947,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 /* the credits, folded away under the panel's own content */
 .universe-credits { margin-top: 1.25rem; }
-.universe-credits > summary { width: fit-content; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; cursor: pointer; }
+.universe-credits > summary { width: fit-content; color: var(--muted); font-size: var(--hud-fs-label); cursor: pointer; }
 .universe-credits > summary:hover { color: var(--text); }
 .universe-credits > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: min(4px, var(--r-btn)); }
 .universe-credits[open] > .universe-credit:first-of-type { margin-top: 0.75rem; }
@@ -1037,7 +1030,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-face.universe-face-radio { width: 50%; height: 50%; color: var(--who); translate: none; }
 .universe-line-body { display: grid; gap: 0.2rem; min-width: 0; padding-top: 0.1rem; }
 .universe-line-head { display: flex; align-items: center; gap: 0.5rem; }
-.universe-who { display: block; color: var(--who); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.universe-who { display: block; color: var(--who); font-size: var(--hud-fs-label); font-weight: 600; }
 /* the voice's meter: four bars, still dots till it's heard */
 .universe-meter { display: inline-flex; align-items: center; gap: 2px; height: 0.75rem; }
 .universe-meter i { width: 2px; height: 100%; border-radius: 1px; background: var(--who); scale: 1 calc(0.25 + var(--mouth, 0) * var(--k, 1)); }
@@ -1057,9 +1050,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1.5px solid rgb(255 255 255 / 0.28);
+  border: 1px solid var(--hud-hairline);
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.6);
+  background: var(--hud-glass-ui);
   color: var(--text);
   transition: border-color 0.15s, background-color 0.15s;
 }
@@ -1099,7 +1092,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-setting-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .universe-setting-name { padding: 0; font-size: 0.82rem; font-weight: 500; }
 .universe-setting-value { min-width: 3.4em; color: var(--engine, #e8eefc); font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: right; }
-.universe-setting-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
+.universe-setting-hint { color: var(--muted); font-size: var(--hud-fs-label); line-height: 1.35; }
 .universe-setting input[type='range'] {
   --fill: 50%;
   width: 100%;
@@ -1181,9 +1174,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1.5px solid rgb(255 255 255 / 0.28);
+  border: 1px solid var(--hud-hairline);
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.6);
+  background: var(--hud-glass-ui);
   color: var(--text);
   transition: border-color 0.15s, background-color 0.15s;
 }
@@ -1203,7 +1196,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   height: 44px;
   border: 1.5px solid rgb(159 216 255 / 0.45);
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.6);
+  background: var(--hud-glass-ui);
   color: #cfe9ff;
   transition: border-color 0.15s, background-color 0.15s;
 }
@@ -1335,7 +1328,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   margin: 0;
   padding: 0.35rem 0.8rem;
   border-radius: var(--r-btn);
-  background: rgb(3 4 10 / 0.72);
+  background: var(--hud-glass-ui);
   color: var(--text);
   font-size: 0.8rem;
   font-weight: 600;
@@ -1357,9 +1350,6 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-look {
   --hud-ink: #f2efe8; /* (its own: the site sets no --ink, and a light page’s ink would be dark on this glass) */
   --hud-muted: var(--muted);
-  --hud-glass-hi: rgb(3 4 10 / 0.85);
-  --hud-border: 1px solid rgb(255 255 255 / 0.16);
-  --hud-shadow: 0 6px 22px rgb(0 0 0 / 0.32);
   --hud-face: var(--font-sans);
   position: absolute;
   left: 50%;

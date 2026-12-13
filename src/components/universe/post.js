@@ -96,8 +96,11 @@
 // dither again, as the canvas is 8 bits too. Its multisampling follows the
 // sharpness it's drawn at (samplesAt): none where the pixels are too small
 // for a stair to show, two, then four as they grow, since a softer picture
-// brought up shows its stairs bigger. maxSamples caps it (the visitor's
-// video settings), and glowing(on) takes the bloom off and back.
+// brought up shows its stairs bigger; where it's none, the universe map
+// (with its chain, on High and Ultra) puts SMAA after the grade, while the
+// scene is drawn at the canvas's own pixels (lib/three/finish's edgesAt).
+// maxSamples caps it (the visitor's video settings), and glowing(on) takes
+// the bloom off and back.
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -109,9 +112,13 @@ import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
-import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
+import { setSpatialScale } from '../../lib/three/mipBias';
+import { RCAS_STOPS, drawnRatio, edgesAt, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { budget } from '../../lib/device';
 import { precompile } from '../../lib/three/renderer';
 import { HoleTracePass, aimHole } from './holeLens';
+import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
@@ -380,6 +387,10 @@ const FINAL = {
     tLut: { value: null },
     uLutSize: { value: 2 },
     uLutMix: { value: 0 },
+    // the key star's light in the dust (lib/three/light/shafts.js's picture,
+    // times this colour): nothing, and not read, unless a scene asks (`shafts`)
+    tShafts: { value: null },
+    uShaft: { value: new THREE.Vector3() },
   },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
@@ -394,6 +405,8 @@ const FINAL = {
     uniform float uDefocus;
     uniform highp sampler3D tLut;
     uniform float uLutSize, uLutMix;
+    uniform sampler2D tShafts;
+    uniform vec3 uShaft;
     varying vec2 vUv;
     // the blue noise at this pixel, moved by shift texels (0…1)
     float noise(vec2 shift) { return texture2D(tNoise, (gl_FragCoord.xy + shift) / uNoiseSize).r; }
@@ -462,6 +475,8 @@ const FINAL = {
       }
       // the Edge rush (./rush.js): the edges poured back toward where the ship is going
       if (uRush > 0.001) lin = rushed(uv, lin);
+      // the star's light in the dust, over the scene and its glow: light added, under the exposure
+      if (uShaft.r + uShaft.g + uShaft.b > 0.0) lin += uShaft * texture2D(tShafts, vUv).r;
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -544,13 +559,21 @@ class OverPass extends Pass {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain) } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
   // depth, for the black hole's lens to tell what's in front of it.) With
   // the finish, by the sharpness it's drawn at, as that moves (samplesAt).
   let samplesCap = Infinity;
+  // SMAA where the finish takes no samples because the pixels are small
+  // (lib/three/finish's edgesAt: 1.75 and over, a retina screen), so the
+  // map's hulls and rails against space aren't left with stairs: on High
+  // and Ultra, after the grade, and only while the scene isn't brought up
+  // (FSR 1's RCAS is the edge then). Made the first time it's wanted.
+  // (`smaa`: the universe map's, with its chain; the galaxy's is its own to ask)
+  const smaaOk = upscale && smaaAsked && budget().tier === 'high';
+  let smaaPass = null;
   const samples = upscale ? samplesAt(ratio, { small }) : ratio >= 1.75 ? 0 : small ? 2 : 4;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(1, 1) });
   const composer = new EffectComposer(renderer, target);
@@ -564,6 +587,11 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   composer.addPass(covered);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
+  // the key star's light in the dust (lib/three/light/shafts.js), for a scene that asks: marched small off
+  // the scene's own depth, straight after it is drawn (the hole's trace and the cockpit each leave a depth of
+  // their own behind), into a picture of its own the last pass adds; off, and no draw, until it is aimed
+  const shaftsPass = shafts ? new ShaftsPass() : null;
+  if (shaftsPass) composer.addPass(shaftsPass);
   // the black hole traced round (holeLens.js): over the scene, under the cockpit and the bloom. The universe
   // map's, with its chain; and a scene with black holes of its own and the house's bloom asks for it (`hole`:
   // the galaxy's, galaxy/holeDraw.js)
@@ -680,6 +708,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // watchdog trades sharpness for speed)
     render(w, h) {
       if (!on) {
+        // (drawn at the screen's own pixels: the maps' mip bias is none)
+        setSpatialScale(1);
         if (!over.enabled) {
           renderer.render(main.scene, main.camera);
           return;
@@ -704,9 +734,21 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         Object.assign(at, { w, h, ratio, full, bw: buffer.x, bh: buffer.y });
         // (the finish's multisampling by the sharpness drawn at, before the
         // buffers are sized: made again either way)
-        if (upscale) resample(samplesAt(ratio, { small, cap: samplesCap }));
+        const edges = edgesAt(ratio, { small, cap: samplesCap, smaa: smaaOk });
+        if (upscale) resample(edges.samples);
+        // (drawn at the canvas's own pixels: neither brought up, where RCAS
+        // is the edge, nor folded down, where the extra pixels are)
+        const smaaOn = edges.smaa && !upscaling(ratio, full) && !upscaling(full, ratio);
+        if (smaaOn && !smaaPass) {
+          smaaPass = new SMAAPass();
+          composer.addPass(smaaPass);
+        }
+        if (smaaPass) smaaPass.enabled = smaaOn;
         composer.setPixelRatio(ratio);
         composer.setSize(w, h);
+        // (drawn under the screen and brought up: the ship's maps sampled as
+        // sharp as the screen wants, lib/three/mipBias.js's spatialBias)
+        setSpatialScale(full > 0 ? ratio / full : 1);
         // the glow is a blur: worked out at the page's own pixels, not the
         // screen's, it looks the same on every screen and costs a quarter
         // as much on a sharp one
@@ -894,6 +936,24 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       if (!o || !on || viewing) return aimHole(holePass, null);
       return aimHole(holePass, { ...o, steps: (o.steps ?? 120) * (TRACE_PACE[Math.min(level, TRACE_PACE.length - 1)] ?? 1) });
     },
+    // The key star's light in the dust (lib/three/light/shafts.js), or null for none: { ndc, size, dist,
+    // radius } the star on the frame and in the scene, `detail` the level of detail its reads go by (fewer at
+    // the pace's first step, none from its second), `colour` ([r, g, b], linear) the dust's light at the
+    // star's limb. True if it's drawn: a scene that asked for it, the post on, its own scene in view.
+    shafts(o) {
+      if (!shaftsPass) return false;
+      const u = grade.uniforms;
+      const taps = o && on && !viewing ? tapsAt(o.detail, level) : 0;
+      const lit = taps > 0 && o.colour[0] + o.colour[1] + o.colour[2] > 0;
+      if (!lit || !shaftsPass.aim({ camera: main.camera, ndc: o.ndc, size: o.size, dist: o.dist, radius: o.radius, taps })) {
+        shaftsPass.aim(null);
+        u.uShaft.value.set(0, 0, 0);
+        return false;
+      }
+      u.tShafts.value = shaftsPass.texture;
+      u.uShaft.value.set(o.colour[0], o.colour[1], o.colour[2]);
+      return true;
+    },
     off() {
       if (!on) return;
       on = false;
@@ -944,16 +1004,19 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       const stage = new THREE.Scene();
       stage.add(new THREE.Mesh(quad, grade.material), new THREE.Mesh(quad, grade.easu));
       if (holePass) stage.add(new THREE.Mesh(quad, holePass.material)); // (the black hole's trace too, off till one's near: a long shader to make mid-flight)
+      if (shaftsPass) stage.add(new THREE.Mesh(quad, shaftsPass.material)); // (and the shafts' march, off till a star's on the frame)
       return Promise.resolve(precompile(renderer, stage, cam, stage, composer.readBuffer)).finally(() => quad.dispose());
     },
     // (for a check: whether the last frame was brought up, and its samples)
     get finish() {
-      return { up: Boolean(grade.up), samples: composer.renderTarget1.samples, cap: samplesCap };
+      return { up: Boolean(grade.up), samples: composer.renderTarget1.samples, cap: samplesCap, smaa: Boolean(smaaPass?.enabled) };
     },
     dispose() {
       composer.dispose();
       cover.dispose();
       holePass?.dispose();
+      shaftsPass?.dispose();
+      smaaPass?.dispose();
       bloom.dispose();
       grade.material.dispose();
       grade.easu?.dispose();

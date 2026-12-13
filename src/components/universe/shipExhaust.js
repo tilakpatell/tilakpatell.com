@@ -6,7 +6,9 @@
 // boost's heat haze (rush.js, drawn by the post): { from (the nozzles'
 // middle), to (down the flame: further the harder it boosts, as the burn
 // reaches), radius (how far the nozzles spread, and a nozzle more), k (how
-// hard it boosts, as the flames have got to; 0 unlit) }.
+// hard it boosts, as the flames have got to; 0 unlit), heat (how bright the
+// main bank burns: the throttle's flame, more with the boost; 0 unlit: the
+// engines' light, universe/spaceLight.js) }.
 import * as THREE from 'three';
 import { FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { BUILT, LENGTH } from './shipModels';
@@ -54,7 +56,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
   const toEye = new THREE.Vector3();
   const nozzle = new THREE.Vector3();
   const stern = new THREE.Vector3();
-  const plume = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 0, k: 0 };
+  const plume = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 0, k: 0, heat: 0 };
   // (half as many sparks on a weak device)
   const sparks = createExhaustSparks({ parent, density: small ? 0.5 : 1 });
   const was = new THREE.Vector3();
@@ -193,6 +195,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: (main?.handle?.now?.boost ?? boost) * lit });
       if (!lit) {
         plume.k = 0;
+        plume.heat = 0;
         if (!cleared) clear();
         return;
       }
@@ -206,6 +209,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       const drive = main?.handle?.now?.throttle ?? throttle;
       const burn = main?.handle?.now?.boost ?? boost;
       placePlume(burn * lit);
+      plume.heat = main?.list?.length ? drive * (0.7 + 0.3 * burn) * lit : 0;
       updateWake(main, dt, t, drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
       updateWake(boosters, dt, t, burn * lit, 1 + burn);
       // the ship's own motion, which its sparks are shed with (none across a jump)

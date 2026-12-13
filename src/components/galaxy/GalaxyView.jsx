@@ -49,7 +49,7 @@ import { flightStages } from '../worlds/loadingSteps';
 // that the galaxy needs it, and the panel and the map still work.
 
 // the loading screen's brief: the galaxy's keys after the throttle and the
-// stick, and its words for the thumbs (universe/LoadingChart.jsx's ShipBrief)
+// stick, and its words for the thumbs (universe/ShipBrief.jsx)
 const BRIEF_KEYS = [
   [['F'], 'Fire'],
   [['J'], 'Jump to a star'],

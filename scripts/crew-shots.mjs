@@ -8,7 +8,8 @@
 // With the dev server up (npx vite --port 5173):
 //   node scripts/crew-shots.mjs [out dir] [quality] [kinds, comma-separated]
 //     quality: high (the default), mid or low; kinds: falcon,xwing,cruiser,rv
-//   W, H (1280 × 720), PORT (5173), CHROME, TAIL=1 (a foe closing from behind: the warning)
+//   W, H (1280 × 720), PORT (5173), CHROME, TAIL=1 (a foe closing from behind: the warning),
+//   NOLIVE=1 (the station's painted sphere in place of its live reflections: window.__tpNoLive)
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -31,7 +32,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 const errors = [];
 try {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((painted) => {
+    if (painted) window.__tpNoLive = true;
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
     window.localStorage.setItem('tp-tour', '"skipped"');
@@ -40,7 +42,7 @@ try {
     window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
     window.localStorage.setItem('tp-software', JSON.stringify('on'));
     window.sessionStorage.setItem('tp-gl-anyway', 'true');
-  });
+  }, Boolean(process.env.NOLIVE));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

@@ -13,15 +13,17 @@
 
 import * as THREE from 'three';
 import { budget } from '../../lib/device';
+import { grain } from '../../lib/three/grain';
 import { sharpen } from '../../lib/three/textures';
 import { bamboo, bench, box, rod, stood } from './craft';
 import { buildFoyer } from './foyer';
-import { ROWS, RADIUS, RAIL, SEATS, reelAt } from './hall';
+import { HALL, ROWS, RADIUS, RAIL, SEATS, reelAt } from './hall';
 import { buildSeats } from './seats';
 import { WORDS, catenary, paintSign, say } from './signs';
 import { buildStage } from './stage';
+import { SCANS, scanned } from './scans';
 import { carpet, surfaces, weaveNormal } from './surfaces';
-import { buildTerrace, bulbFrame, edgeRail, worldPose } from './terrace';
+import { buildTerrace, bulbFrame, contactShade, edgeRail, solidShade, worldPose } from './terrace';
 import { rng } from './textures';
 
 const SCREEN = { w: 11, h: 11 * (9 / 16), y: 4.7, z: -6.4 };
@@ -29,6 +31,7 @@ const MARQUEE = { w: 12.6, h: 2.5, y: 10.1, z: -6.25 };
 const LENS = new THREE.Vector3(0, 2.45, 6.9);
 const BULBS = 44;
 const PAPER = 340;
+const twoOfFour = (n) => n % 4 < 2; // (the marquee's bulbs: kept, not made a frame)
 // (the title card first, then the crowd)
 const ORDER = [14, 2, 9, 5, 3, 11, 0, 7, 12, 4, 10, 1, 6, 8, 13];
 
@@ -79,14 +82,26 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
   const mats = surfaces({ keep });
+  // the projector's hammered green: paint, not the metal plate's scan the
+  // rest of its iron wears (whose rust and stains read on it as blotches), a
+  // hammer's dimples in a smooth, half-gloss coat (./foyer.js)
+  mats.enamel = grain(keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2 })), 'metal', { repeat: 6, strength: 0.35, tier: budget().tier });
   const b = bench(mats.sizes);
   const weave = budget().tier === 'low' ? null : keep(weaveNormal());
-  // a cinema's carpet, wall to wall: the island's polished stone ends at the stair
+  // a cinema's carpet, wall to wall: the island's polished stone ends at the
+  // stair. Its pattern is woven (a gold lattice, a flower at each crossing, on
+  // wine red: ./surfaces.js's, a tile 1.6 m across) and its pile, its matting
+  // and the light lost down into it are a scan's (./scans.js), where the
+  // pattern had a relief guessed from its own picture and no occlusion
   const rug = carpet();
   keep(rug.map);
-  if (rug.normalMap) keep(rug.normalMap);
-  const carpetMat = keep(new THREE.MeshStandardMaterial({ map: rug.map, normalMap: rug.normalMap, vertexColors: true, roughness: 0.96 }));
-  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: carpetMat, metres: rug.metres, shade: wornCarpet() } });
+  rug.normalMap?.dispose();
+  rug.map.repeat.setScalar(SCANS.carpet.metres / rug.metres);
+  const carpetMat = scanned('carpet', { keep, map: rug.map, roughness: 1, normalScale: 0.9 });
+  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: carpetMat, metres: SCANS.carpet.metres, shade: wornCarpet() } });
+  // (the seats, the stage, the booth, the boards and the logs, each darkening
+  // the carpet under it; the screen's frame is the first solid, and stands off it)
+  group.add(contactShade(solidShade(HALL.solids.slice(1), 0.5), keep));
   let beamMat = null;
 
   // the screen, on its stage, in its masking
@@ -109,7 +124,7 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   // through the canvas there, behind whoever stands in front of it
   const holeMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
   // the stage, the curtains drawn back, the pelmet over them (./stage.js)
-  const stage = buildStage({ b, screen: SCREEN, weave, keep });
+  const stage = buildStage({ b, screen: SCREEN, keep });
   group.add(stage.group);
 
   // the marquee, on the pelmet, and its bulbs
@@ -275,6 +290,7 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   const both = (a, b) => ({ te: `${a.te}  ·  ${b.te}`, en: `${a.en}  ·  ${b.en}` });
   const ready = Promise.all([
     mats.ready,
+    carpetMat.userData.ready,
     foyer.ready,
     paintSign({
       w: 1280,
@@ -316,12 +332,22 @@ export function build({ kit, stills = [], poster, doors = [] }) {
         beamMat.color.setScalar(0.9 + 0.1 * Math.sin(t * 29));
         beamMat.map.offset.x = Math.sin(t * 0.7) * 0.08 + t * 0.012;
       }
+      // (straight into the attributes' arrays: a call a scrap passed six
+      // numbers a scrap through setXYZ, which the collector saw every frame
+      // until the step was optimised, and on a slow device it may never be)
+      const fa = fallen.array;
+      const ta = turned.array;
       for (let i = 0; i < PAPER; i++) {
         const seed = ps[i];
-        fallen.setXYZ(i, pp[i * 3] + Math.sin(t * 1.3 + seed * 40) * 0.35, ((((pp[i * 3 + 1] - t * (0.6 + seed * 0.9)) % 8.6) + 8.6) % 8.6) + 0.1, pp[i * 3 + 2] + Math.cos(t * 1.1 + seed * 31) * 0.25);
+        const j = i * 3;
+        fa[j] = pp[j] + Math.sin(t * 1.3 + seed * 40) * 0.35;
+        fa[j + 1] = ((((pp[j + 1] - t * (0.6 + seed * 0.9)) % 8.6) + 8.6) % 8.6) + 0.1;
+        fa[j + 2] = pp[j + 2] + Math.cos(t * 1.1 + seed * 31) * 0.25;
         // (a scrap turning over: its bright face, then its edge)
         const k = 0.45 + 0.75 * Math.abs(Math.sin(t * (3 + seed * 5) + seed * 60));
-        turned.setXYZ(i, pc[i * 3] * k, pc[i * 3 + 1] * k, pc[i * 3 + 2] * k);
+        ta[j] = pc[j] * k;
+        ta[j + 1] = pc[j + 1] * k;
+        ta[j + 2] = pc[j + 2] * k;
       }
       fallen.needsUpdate = true;
       turned.needsUpdate = true;
@@ -342,7 +368,7 @@ export function build({ kit, stills = [], poster, doors = [] }) {
         nextMat.opacity = reel.k;
       }
       glow.intensity = 18 + 4 * Math.sin(t * 1.9) * Math.sin(t * 0.7);
-      bulbs.chase(t, 7, (n) => n % 4 < 2);
+      bulbs.chase(t, 7, twoOfFour);
     },
     dispose() {
       for (const d of disposables) d.dispose?.();

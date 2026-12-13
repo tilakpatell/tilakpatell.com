@@ -93,6 +93,12 @@ export const SURFACES = {
   steel: ["ambientcg", "Metal009"], // brushed steel: the tables' tops, the hood
   plaster: ["polyhaven", "plastered_wall_04"], // the hall's painted walls
   wood: ["polyhaven", "wood_table_001"], // the tables, the doors, the cash desk
+  // (2026-12-13, the look pass: what was flat paint in the hall and the kitchen)
+  // (a fourth: the side of the full copy, 1024 unless said; the -sm copy half of it)
+  ceiling: ["polyhaven", "ceiling_interior", "grey", 512], // the ceilings: old distemper, its drips and patches, seen from 2 m below
+  paint: ["polyhaven", "painted_plaster_wall", "grey"], // the hall's mint and the kitchen's butter paint, its colour the material's
+  kfloor: ["polyhaven", "terracotta_floor_tiles"], // the kitchen: worn terracotta squares
+  enamel: ["polyhaven", "blue_metal_plate", "grey"], // the cupboards: painted sheet steel, scratched, its colour the material's
 };
 
 // name → [Freesound id, start s, length s, loop crossfade s (0: one shot), kbps]
@@ -327,16 +333,28 @@ async function surfaceMaps(source, id) {
 }
 
 async function textures() {
-  for (const [name, [source, id]] of Object.entries(SURFACES)) {
+  for (const [name, [source, id, tint, full = 1024]] of Object.entries(SURFACES)) {
     const dir = join(TEX_OUT, name);
     if (existsSync(join(dir, "arm-sm.webp")) && !AGAIN) continue;
     await mkdir(dir, { recursive: true });
     const maps = await surfaceMaps(source, id);
+    // a painted scan whose colour the material gives: its own made grey, light, so the
+    // wear and the stains stay and the paint is whatever the room is painted
+    if (tint === "grey")
+      maps.color = await sharp(
+        await sharp(maps.color)
+          .greyscale()
+          .normalise({ lower: 2, upper: 99 })
+          .toBuffer(),
+      )
+        .linear(0.3, 255 * 0.66)
+        .median(3) // (the scan's speckle, which costs bytes and reads as noise once it's this faint)
+        .toBuffer();
     let bytes = 0;
     for (const [map, raw] of Object.entries(maps)) {
       for (const [suffix, side] of [
-        ["", 1024],
-        ["-sm", 512],
+        ["", full],
+        ["-sm", full / 2],
       ]) {
         const file = join(dir, `${map}${suffix}.webp`);
         await sharp(raw)

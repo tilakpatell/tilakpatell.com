@@ -16,6 +16,11 @@
 //   streaks    how many stars the jump to lightspeed stretches
 //   sky        the nebula baked to a cube this many pixels a side (scene.js:
 //              drawn once, not worked out for every pixel every frame)
+//   probe      the cabin's live environment (./liveProbe.js): its cube's
+//              size, 0 for ./cabin.js's painted one; `takes` how often a
+//              new one is begun, in frames, sat and in a launch (taken a face
+//              a frame, so six at the least)
+//   aniso      the most taps a picture is read with at a slant
 //   lens       what the lens adds (./lens.js): `taps` along the speed blur
 //              (0: none), `aberration` (the colours parted at the edges at
 //              speed), `dirt` (the glass's smudges catching bright light),
@@ -25,10 +30,10 @@
 //   ok: a graphics chip (lib/gpu's ok: not software GL); coarse: a touch screen
 
 export const LEVELS = {
-  low: { post: false, ratio: 1, pixels: 2.1, samples: 0, shadows: 0, soft: false, stars: 0.7, streaks: 1100, sky: 256, lens: null },
-  mid: { post: true, ratio: 1.25, pixels: 3.7, samples: 2, shadows: 1024, soft: false, stars: 0.85, streaks: 1500, sky: 512, lens: { taps: 0, aberration: 0, dirt: 0.6, flare: 0.5, grain: 0, vignette: 0.22 } },
-  high: { post: true, ratio: 1.5, pixels: 5.3, samples: 4, shadows: 2048, soft: true, stars: 1, streaks: 2200, sky: 1024, lens: { taps: 6, aberration: 0.7, dirt: 1, flare: 0.8, grain: 0, vignette: 0.28 } },
-  ultra: { post: true, ratio: 2, pixels: 8.3, samples: 4, shadows: 2048, soft: true, stars: 1.6, streaks: 3600, sky: 1024, lens: { taps: 10, aberration: 1, dirt: 1, flare: 1, grain: 0.03, vignette: 0.3 } },
+  low: { post: false, ratio: 1, pixels: 2.1, samples: 0, shadows: 0, soft: false, stars: 0.7, streaks: 1100, sky: 256, probe: 0, takes: [0, 0], aniso: 4, lens: null },
+  mid: { post: true, ratio: 1.25, pixels: 3.7, samples: 2, shadows: 1024, soft: false, stars: 0.85, streaks: 1500, sky: 512, probe: 64, takes: [20, 8], aniso: 8, lens: { taps: 0, aberration: 0, dirt: 0.6, flare: 0.5, grain: 0, vignette: 0.22 } },
+  high: { post: true, ratio: 1.5, pixels: 5.3, samples: 4, shadows: 2048, soft: true, stars: 1, streaks: 2200, sky: 1024, probe: 128, takes: [12, 6], aniso: 16, lens: { taps: 6, aberration: 0.7, dirt: 1, flare: 0.8, grain: 0, vignette: 0.28 } },
+  ultra: { post: true, ratio: 2, pixels: 8.3, samples: 4, shadows: 2048, soft: true, stars: 1.6, streaks: 3600, sky: 1024, probe: 128, takes: [8, 6], aniso: 16, lens: { taps: 10, aberration: 1, dirt: 1, flare: 1, grain: 0.03, vignette: 0.3 } },
 };
 
 // The level's row. The post chain is a graphics chip's on a computer: a

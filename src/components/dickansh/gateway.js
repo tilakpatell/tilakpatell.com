@@ -26,9 +26,11 @@ import { CART, MAST, PLANTS, build as buildFestival } from './festival';
 import { flowers } from './garlands';
 import { PILLARS, flicker } from './gateplan';
 import { kolam } from './kolam';
+import { SCANS, scanned } from './scans';
 import { WORDS, paintSign } from './signs';
 import { temple } from './temple';
-import { discTexture, glowTexture, rng } from './textures';
+import { contactShade } from './terrace';
+import { glowTexture, rng } from './textures';
 
 export const ARCH = { halfWidth: 2.1, lintel: 3.5, notchHalf: 1.3, top: 4.6 }; // the doorway, in metres
 const MODELS = {
@@ -201,10 +203,25 @@ function ground(keep, jobs) {
   }
   court.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const courtMat = keep(new THREE.MeshStandardMaterial({ color: 0x8a6a4c, vertexColors: true, roughness: 0.88 }));
-  const earthGeo = keep(new THREE.CircleGeometry(400, 64));
+  // the laterite beyond: Poly Haven's red sand, its grains and ripples a
+  // scan's relief (./scans.js), and over it, corner by corner, the ground's
+  // own lie (drifts redder, hollows darker, tens of metres across), so the
+  // far ground is no one picture laid edge to edge. A corner every 20 m: the
+  // drifts are larger than that (75 m and 200 m), the scan's repeat (3 m) smaller
+  const earthGeo = keep(new THREE.PlaneGeometry(800, 800, 40, 40));
   const eu = earthGeo.attributes.uv;
-  for (let i = 0; i < eu.count; i++) eu.setXY(i, eu.getX(i) * 200, eu.getY(i) * 200);
-  const earthMat = keep(new THREE.MeshStandardMaterial({ color: 0x6a3222, roughness: 1 }));
+  const ep = earthGeo.attributes.position;
+  const ec = new Float32Array(ep.count * 3);
+  for (let i = 0; i < eu.count; i++) {
+    const [x, y] = [ep.getX(i), ep.getY(i)];
+    eu.setXY(i, x / SCANS.sand.metres, y / SCANS.sand.metres);
+    const drift = Math.sin(x * 0.031 + 1.3) * Math.sin(y * 0.027 - 0.4) + 0.5 * Math.sin(x * 0.083 - y * 0.061 + 2.1) * Math.sin(y * 0.071 + x * 0.019);
+    const k = 0.9 + 0.15 * drift + (r() - 0.5) * 0.05;
+    ec.set([k * (1 + 0.04 * drift), k, k * (1 - 0.05 * drift)], i * 3);
+  }
+  earthGeo.setAttribute('color', new THREE.BufferAttribute(ec, 3));
+  const earthMat = scanned('sand', { keep, color: 0x8a4a34, roughness: 1, normalScale: 1.2 });
+  jobs.push(earthMat.userData.ready);
   const dress = (m, role, tint) =>
     jobs.push(
       // (the lowest tier wears a scan's 512 set where it has one)
@@ -219,7 +236,6 @@ function ground(keep, jobs) {
         .catch(() => {}),
     );
   dress(courtMat, 'stone', 0xa88464);
-  dress(earthMat, 'redsoil', 0x9a5a40);
   const a = new THREE.Mesh(court, courtMat);
   a.rotation.x = -Math.PI / 2;
   a.position.set(0, 0, -40);
@@ -292,7 +308,7 @@ export function build({ renderer, still }) {
   const portal = new THREE.Mesh(keep(new THREE.PlaneGeometry(pw, ph)), portalMat);
   portal.position.set(0, ph / 2, 0);
   scene.add(portal);
-  const portalLight = new THREE.PointLight(0xff7a2a, 16, 22, 1.6);
+  const portalLight = new THREE.PointLight(0xff7a2a, 25, 22, 2);
   portalLight.position.set(0, 2.2, 1.6);
   scene.add(portalLight);
   const portalCenter = new THREE.Vector3(0, 2.1, 0);
@@ -306,9 +322,11 @@ export function build({ renderer, still }) {
   // the temple: the mandapam, the gopuram, the lamps; every flame drawn with theirs
   const gate = temple({ keep, wicks: diyaSpots.map(([x, z]) => [x, 0.42, z, 0.2]) });
   scene.add(gate.group);
-  // (two of the lamps light the gate; more lights would cost every pixel on a phone)
+  // (two of the lamps light the gate; more lights would cost every pixel on a phone.
+  // They and the portal's fall off as real lights do, as strong as they were
+  // on the arch 3 m off)
   const lampLights = gate.lights.map(([x, y, z]) => {
-    const l = new THREE.PointLight(0xffa040, 4, 10, 1.8);
+    const l = new THREE.PointLight(0xffa040, 5, 10, 2);
     l.position.set(x, y + 0.2, z + 0.2);
     scene.add(l);
     return l;
@@ -434,9 +452,9 @@ export function build({ renderer, still }) {
   const at = (x, y, z, s, turn) => m4.clone().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn), new THREE.Vector3(s, s, s));
 
   // where things stand on the ground, the ground darkened softly under and
-  // round them: the light the sky can't get in under a plinth, a lamp's foot
-  // or a palm's crown (the low tier draws no shadow map, and without this
-  // everything stood on the flags as if pasted there). One instanced draw.
+  // round them: a plinth, a lamp's foot, a palm's crown (./terrace.js; the
+  // low tier draws no shadow map, and without it everything stood on the
+  // flags as if pasted there). One instanced draw.
   {
     const DARK = [
       // [x, z, across, along, turn, how dark]
@@ -450,24 +468,7 @@ export function build({ renderer, still }) {
       [CART.x, CART.z, 3.4, 2.0, CART.turn, 0.45], // the tiffin cart
       ...(tier === 'low' ? PALMS.slice(0, 8) : PALMS).map(([x, z, k]) => [x, z, 2.6 * k, 2.6 * k, 0, 0.3]), // under each palm's crown
     ];
-    const blob = new THREE.InstancedMesh(
-      keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
-      keep(new THREE.MeshBasicMaterial({ color: 0xffffff, map: keep(discTexture()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })),
-      DARK.length,
-    );
-    const shade = new THREE.Color();
-    DARK.forEach(([x, z, w, d, turn, k], i) => {
-      blob.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0.012, z), q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn), new THREE.Vector3(w, 1, d)));
-      blob.setColorAt(i, shade.setScalar(k));
-    });
-    // (each its own darkness: the instance's grey is how much, read as alpha)
-    blob.material.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n#ifdef USE_INSTANCING_COLOR\ndiffuseColor.a = diffuseColor.a * diffuseColor.a * vColor.r;\n#endif\ndiffuseColor.rgb = vec3(0.0);');
-    };
-    blob.material.customProgramCacheKey = () => 'dk-contact';
-    blob.computeBoundingSphere();
-    blob.renderOrder = 1;
-    scene.add(blob);
+    scene.add(contactShade(DARK, keep));
   }
 
   const ready = Promise.all([
@@ -520,7 +521,7 @@ export function build({ renderer, still }) {
     ready,
     setPower(p) {
       portalMat.uniforms.power.value = p;
-      portalLight.intensity = 16 + p * 90;
+      portalLight.intensity = 25 + p * 140;
     },
     update(dt, t, camera) {
       // (a palm the camera has come in among fades away, so its fronds never fill the view)
@@ -542,7 +543,7 @@ export function build({ renderer, still }) {
       bloom.update(t);
       stalls.update(t);
       air.value = t;
-      lampLights.forEach((l, i) => (l.intensity = 4 * flicker(t, i * 3.1)));
+      lampLights.forEach((l, i) => (l.intensity = 5 * flicker(t, i * 3.1)));
       for (let i = 0; i < EMBERS; i++) {
         ep[i * 3 + 1] += ev[i] * dt;
         ep[i * 3] += Math.sin(t * 0.7 + i) * dt * 0.2;

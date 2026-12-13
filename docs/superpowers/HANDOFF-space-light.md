@@ -1,0 +1,42 @@
+# Hand-off: the map’s light
+
+A lane of the universe map (`src/components/universe/`) and of the shared light folder (`src/lib/three/light/`): how space itself is lit, past the ship’s own light. The ship’s light is whole (a probe of the sky and the worlds round it, live reflections, its own shadow, baked occlusion, a world’s shadow on the key, a lens’s bloom), and since 2026-12-13 a star’s glare is seen in the dust: it spills past whatever stands in front of the star, by how much dust is round you. That is a quiet change: the home sun is so big on the frame that anything stronger was fog. Everything else below is what shipped space games do and the map does not yet, ranked by [the research](../research/2026-12-13-how-space-games-light-space.md). The light folder’s ship half has an owner of its own while its pull requests are open (the rocks’ shade, the worn iron’s reflections): read the open pull requests before changing `finish.js` or `rockNodes.js`.
+
+## The designs
+
+- `../research/2026-12-13-how-space-games-light-space.md`: what EVE, Star Citizen, SpaceEngine, Everspace 2, Homeworld 3 and the engines’ papers do, set against the map as it was, and the order to take it in.
+- `../decisions/2026-12-13-a-stars-light-is-seen-in-the-dust.md`: why the shafts are the star’s seen disc smeared outward and weighed by the dust looked through, the two ways that were built first and read as fog, and why they go by the dust.
+- `../research/2026-12-13-high-definition-audit.md`: the whole site’s look audited the same day, cut into lanes; two of them (the home worlds’ air, the home stations as models) are this lane’s neighbours.
+- `specs/2026-12-11-space-light-design.md`: the ship’s light (the probe, the finish, the shadow, the pool), which this lane builds on and does not change.
+- `../decisions/2026-12-12-a-ship-in-space-takes-the-light-round-it.md`: the rule the ship’s light keeps.
+- `evidence/dust-light/README.md`: the shafts off and on at three poses, with their numbers.
+
+## Landed
+
+What has landed here is recorded in [`landed/universe.md`](landed/universe.md), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+
+## Left
+
+- **The shafts on a real chip, and a small star.** They have been seen in software GL only, where a frame time means nothing: time the pass at `high` and `ultra` on the owner’s machine and on a supported tablet, and set `SHAFTS.taps` and `SHAFTS.scale` by it; then `DUST.strength` and `DUST.clear` by the owner’s eye. The rule is at its best where a star is small on the frame and things cross it (a far star through a rock field): no pose of the home system has that, since its sun is so big. Look at it by a deep-space star (`deep.js`’s stars are in `starOf`) and add the pose.
+- **A world’s shadow where things are.** `keyShade.js` works the eclipse out once, at the ship, and dims the one key light: a station in full sun dims with you as you pass behind a moon, and a moon in a planet’s shadow stays lit. Work `worldShadow.js`’s share out for each lit thing (an object on `mid`, a fragment on `high`), for stations, rocks, other ships and moons. The rule and its proof are there (`eclipse.js`’s `cover`, `proofs/Proofs/Shadow.lean`); what is missing is carrying the casters to the materials (two or three spheres a place, as uniforms on `lib/three/light/finish.js`’s finish).
+- **A ring’s shadow on its planet.** A deep-space giant with a ring has it (`deepspaceShaders.js`’s `RING_SHADOW`: one ray against the ring’s plane and one read of its strip); the home map’s ringed worlds do not. Check too whether each ring takes its planet’s shadow.
+- **The star’s look on a real chip, and the other stars.** The home sun’s disc, rim, flare and stop were set in software GL ([the decision](../decisions/2026-12-13-a-star-is-lit-as-a-lens-sees-it.md)): judge `uHeat`, the surface’s mix and `CORONA_COLOUR` on the owner’s machine. The bloom’s glare still has a threshold; without one (Jimenez’s way) the corona could go, but every engine and bolt changes with it. The generated stars (`deepspaceShaders.js`) and the cockpits’ suns were not looked at.
+- **The star as a disc.** Every highlight takes the star as a point. From the home stations the sun is some 45° across: widen the lobe by the star’s angular size (Frostbite’s course notes, §4.6), and soften the terminator on worlds close to a star by the same angle.
+- **Specular shimmer on small ships.** Widen roughness by the normal’s screen-space rate of turn (Tokuyoshi and Kaplanyan) in the finish, so far ships’ glints stop crawling; MSAA does not touch it.
+- **The air by its own star.** `planets.js` makes each world’s shell with no sun’s colour, so every world’s air is lit the one warm white whatever its star. The home worlds’ air is being made again in the high-definition audit’s lane (“the home worlds’ air and faces”, `../research/2026-12-13-high-definition-audit.md`): once that has landed, give the shell the star’s colour and the world’s share of it (`lighting.js` has both), if it has not.
+- **Dust and rings by the phase.** The belt’s dust, the flight dust and the rings are lit flat: brighten them looking toward the star (a Henyey–Greenstein lobe), and dim the rings’ unlit side.
+- **A station’s own shadow.** The audit’s lane “the home stations as models” gives the home stations baked occlusion. What that leaves is a station’s shadow on itself (a spoke’s on the ring): a map of its own, drawn once, since it does not turn against its star; and `lightPool.js` carrying the stations as it carries the ship.
+- **A generated star’s shafts.** `starOf` keys hand-made stars only; a generated system’s star has no flare, no share of the exposure and so no shafts. All three want the one fix: `places/` naming its star to `scene.js`’s `finish` as the home sun is named.
+- **Exposure by what is on the frame.** The exposure is worked out from where you are; a metered one (a small histogram of the frame, a percentile window) would hold a bright limb and a dark side alike. Only if the analytic one is seen to fail.
+
+## Checks
+
+- `npx vitest run src/lib/three/light src/components/universe/dustLight.test.js`: the shafts’ and the dust’s rules.
+- `cd proofs && lake build`: `Proofs/Shafts.lean` with the rest, ending “Build completed successfully” with no warning.
+- `node scripts/dust-light-shots.mjs --quality high --full`: each pose with the shafts off, on and at a belt’s strength, side by side, the pace held at its whole picture; it fails on a page error or a shader that does not compile.
+- `node scripts/universe-check.mjs --quality <tier> --poses falcon-sun,belt,station --level 0`: the map still draws at every level of detail, with its draw calls. Without `--level 0` a chip that draws in software calibrates to the pace’s last step, where much of the light (and all of the shafts) is off: a picture taken so is not the map’s.
+
+## The owner’s rules
+
+- 2026-12-13: “research games and engines and make the best possible lighting we can in the universe”.
+- 2026-12-11: “improve the physically based rendering (PBR), global illumination, and real-time reflections … Make the lighting very fast but also very good”.

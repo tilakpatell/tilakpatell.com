@@ -172,3 +172,15 @@ describe('the ground on the page', () => {
     expect(core.heightUnder(256 + 5, 128)).toBe(11);
   });
 });
+
+describe('the ground’s own shade', () => {
+  it('asks each leaf with the sun where it is given one, and without where not', () => {
+    const lit = fakeWorkers();
+    createGroundCore({ workers: lit, sink: fakeSink(), spec, tier: 'high', sun: [0.6, 0.2, -0.7] }).update({ x: 0, z: 0 });
+    expect(lit.asked.length).toBeGreaterThan(0);
+    expect(lit.asked.every((m) => m.sun?.[1] === 0.2)).toBe(true);
+    const plain = fakeWorkers();
+    createGroundCore({ workers: plain, sink: fakeSink(), spec, tier: 'mid' }).update({ x: 0, z: 0 });
+    expect(plain.asked.every((m) => m.sun === null)).toBe(true);
+  });
+});

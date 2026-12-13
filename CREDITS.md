@@ -1,6 +1,6 @@
 # Credits
 
-[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 261 3D models from 137 artists on Sketchfab, 182 free scans, skies and kit pieces, 61 photos, open fonts and public data. Thank you, all of you.
+[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 261 3D models from 137 artists on Sketchfab, 182 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
 
 > **Made something here and I've missed you, got your name wrong, or you'd like it taken down?** Message me at [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell) and I'll fix it straight away, or open a pull request.
 
@@ -465,7 +465,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 The Travel page and the backdrops behind some of the pages use these, each credited where it appears. My own photos are mine.
 
 <details>
-<summary>All 61 photos</summary>
+<summary>All 60 photos</summary>
 
 | Photo | By | Licence |
 | --- | --- | --- |
@@ -502,7 +502,6 @@ The Travel page and the backdrops behind some of the pages use these, each credi
 | [Twisters, Isleta Blvd, South Valley NM](https://commons.wikimedia.org/wiki/File:Twisters,_Isleta_Blvd,_South_Valley_NM.jpg) | John Phelan | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | [Dog House Drive In, Albuquerque NM](https://commons.wikimedia.org/wiki/File:Dog_House_Drive_In,_Albuquerque_NM.jpg) | John Phelan | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | [Friars' Crag Derwentwater Lake District 2022 01](https://commons.wikimedia.org/wiki/File:Friars%27_Crag_Derwentwater_Lake_District_2022_01.jpg) | Julian Herzog (Website) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
-| [Red crater (24511166521)](https://commons.wikimedia.org/wiki/File:Red_crater_(24511166521).jpg) | Julien Carnot | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | [Lago di Misurina Tre Cime di Lavaredo 1](https://commons.wikimedia.org/wiki/File:Lago_di_Misurina_Tre_Cime_di_Lavaredo_1.jpg) | kallerna | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | [Two Jack Lake Banff September 2024 003](https://commons.wikimedia.org/wiki/File:Two_Jack_Lake_Banff_September_2024_003.jpg) | King of Hearts | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | [Tulum - God of the Winds Temple 03](https://commons.wikimedia.org/wiki/File:Tulum_-_God_of_the_Winds_Temple_03.JPG) | Martin Falbisoner | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |

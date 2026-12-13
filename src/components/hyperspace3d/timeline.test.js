@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_AT, STALL, T, atPeak, clampStart, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
+import { HITCH, HOLD_AT, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, handJump, holdJump, holdStart, handJumpTill, jumpHeld, jumpStarted, letHandedGo, onJumpStart, SETTLE, streaksIn, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -159,6 +159,45 @@ describe("a jump's clock, starved of frames", () => {
     expect(7000 - start - (5000 - 1000)).toBe(50);
     expect(clampStart(1000, 5000, 5251)).toBe(1201);
     expect(clampStart(1000, 5000, 5300, 100)).toBe(1200);
+  });
+});
+
+describe("a jump's clock, through a hitch", () => {
+  // (frames `gaps` ms apart → how far the picture moved on each frame, and the lag left)
+  const play = (gaps) => {
+    let clock = null;
+    const steps = [];
+    for (const g of gaps) {
+      const before = clock?.lag ?? 0;
+      clock = ride(clock, g);
+      steps.push(g - (clock.lag - before));
+    }
+    return { steps, lag: clock.lag };
+  };
+
+  it('leaves frames on the beat as they are', () => {
+    const { steps, lag } = play(Array(60).fill(16.7));
+    expect(lag).toBe(0);
+    for (const s of steps) expect(s).toBeCloseTo(16.7, 6);
+  });
+
+  it('shows a hitch as a few frames, and pays the rest back over the frames after it, so it ends on the wall’s clock', () => {
+    const gaps = [...Array(30).fill(16.7), 150, ...Array(30).fill(16.7)];
+    const { steps, lag } = play(gaps);
+    // (the hitch moves the picture on HITCH.over frames, not nine)
+    expect(steps[30]).toBeCloseTo(16.7 * HITCH.over, 6);
+    // (and no frame after it moves on more than HITCH.pay over its own)
+    for (const s of steps.slice(31)) expect(s).toBeLessThanOrEqual(16.7 * (1 + HITCH.pay) + 1e-9);
+    // (all of it paid back, well inside half a second)
+    expect(lag).toBe(0);
+    const total = steps.reduce((a, b) => a + b, 0);
+    expect(total).toBeCloseTo(gaps.reduce((a, b) => a + b, 0), 6);
+    expect(play(gaps.slice(0, 45)).lag).toBe(0);
+  });
+
+  it('keeps the wall’s time at an even low frame rate, and leaves a stall to clampStart', () => {
+    expect(play(Array(40).fill(100)).lag).toBe(0);
+    expect(ride({ usual: 16.7, lag: 0 }, STALL + 1)).toEqual({ usual: 16.7, lag: 0 });
   });
 });
 
@@ -325,5 +364,21 @@ describe('a ride through the tunnel', () => {
     ride();
     again();
     vi.useRealTimers();
+  });
+});
+
+describe('the streaks giving way to the tunnel', () => {
+  it('shows them whole through the jump’s stretch, then eases them down to a few once inside', () => {
+    expect(streaksIn(0)).toBe(1);
+    expect(streaksIn(SETTLE.from)).toBe(1);
+    expect(streaksIn((SETTLE.from + SETTLE.to) / 2)).toBeLessThan(1);
+    expect(streaksIn((SETTLE.from + SETTLE.to) / 2)).toBeGreaterThan(SETTLE.left);
+    expect(streaksIn(SETTLE.to)).toBeCloseTo(SETTLE.left, 6);
+    expect(streaksIn(60)).toBeCloseTo(SETTLE.left, 6); // (held in the tunnel a minute: still a few)
+    let last = 1;
+    for (let s = 0; s <= 3; s += 0.05) {
+      expect(streaksIn(s)).toBeLessThanOrEqual(last + 1e-9);
+      last = streaksIn(s);
+    }
   });
 });

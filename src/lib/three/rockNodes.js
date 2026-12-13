@@ -102,12 +102,14 @@ function mergeByPosition(g) {
 const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
 
 export const ROCK_RELIEF = uniform(1);
+// (rock.js's, held equal: on the node renderer nothing reads the fill yet, the space light's finish being GLSL)
+export const ROCK_FILL = 1.2;
 
 export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
   return rockHook(
     new MeshStandardNodeMaterial({
       roughness: 0.92,
-      metalness: 0.05,
+      metalness: 0,
       // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
       flatShading: true,
       envMapIntensity: 0.4,
@@ -117,8 +119,13 @@ export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
 }
 
 export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
+  // (stone, whatever the tier, as rock.js's)
+  mat.metalness = 0;
+  mat.userData.fill = ROCK_FILL;
   if (tier === 'low') return mat;
   const m = asNode(mat);
+  m.metalness = 0;
+  m.userData.fill = ROCK_FILL;
   // (the pits shade it: its faces needn't be flat to read as rock)
   m.flatShading = false;
   const u = {

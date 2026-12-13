@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, requestAnimationFrame */
 // How smooth the worlds draw, measured in a real browser on the real
 // graphics chip: every frame's time, and what the graphics chip was sent in
 // it (shaders linked, pictures and buffers uploaded, draws and triangles),
@@ -27,7 +27,7 @@
 // waits on the graphics chip: a stall with no GL call named in it).
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { late, mdRow, playOf, summarise } from './lib/perf-stats.mjs';
+import { joinTakes, late, mdRow, playOf, summarise } from './lib/perf-stats.mjs';
 import { HEAVY } from './lib/perf-routes.mjs';
 import { hot, recorder } from './lib/perf-recorder.mjs';
 import { dockNow, doorOf, handsFor, parkAtStation, walkTo } from './lib/dock-walk.mjs';
@@ -264,8 +264,11 @@ const JOURNEYS = {
         .waitForFunction(fn, arg, { timeout, polling: 50 })
         .then(() => true)
         .catch(() => false);
-    const open = async () => {
-      await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
+    // (the second leg on a fresh page: the map stays mounted under the world
+    // the dive went into, and a change of hash back to it found it held)
+    const open = async (fresh = false) => {
+      if (fresh) await this.fresh('#/universe');
+      else await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 300000 });
       await wait(page, 2000);
       await page.keyboard.press('KeyW');
@@ -284,7 +287,7 @@ const JOURNEYS = {
     mark('world');
     await wait(page, 3000);
     mark('reload');
-    await open();
+    await open(true);
     await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
     if (!(await until(() => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27, null, 600000))) throw new Error('E:1,0 never loaded');
     const { bodyFinder } = await import('./lib/endless-gas.mjs');
@@ -331,13 +334,16 @@ const JOURNEYS = {
     await wait(page, 4000);
     for (const id of ids) {
       // just off the planet, on its sunny side, still
-      const ok = await page.evaluate((id) => {
+      // (__universeDebug.planets is the planet powers' now, cataclysm/play.js:
+      // the place is home.at's, the size the universe's own row's)
+      const ok = await page.evaluate(async (id) => {
         const d = window.__universeDebug;
-        const p = d.planets.find((x) => x.id === id);
-        if (!p) return false;
-        const c = p.group.position;
-        const r = p.radius ?? 18;
-        d.state.ship = { ...d.state.ship, x: c.x + r * 1.25, y: c.y + r * 0.3, z: c.z + r * 0.25, speed: 0, vy: 0 };
+        const at = d.home.at(id);
+        if (!at) return false;
+        const { byId } = await import('/src/components/universe/universes.js');
+        const [x, y, z] = at;
+        const r = byId(id)?.size ?? 18;
+        d.state.ship = { ...d.state.ship, x: x + r * 1.25, y: y + r * 0.3, z: z + r * 0.25, speed: 0, vy: 0 };
         return true;
       }, id);
       if (!ok) throw new Error(`no planet ${id}`);
@@ -553,8 +559,25 @@ const JOURNEYS = {
     await hold(page, 'KeyW', 3000);
     await hold(page, 'KeyA', 1500);
     await hold(page, 'KeyW', 3000);
-    mark('hall');
+    // (the door: from the press to the door's veil whole black, the lawn still
+    // showing, its own phase; the hall from black on. The page notes the wall
+    // time the veil (rooms/host.js's rooms:cover) first stands at full black)
+    mark('door');
+    await page.evaluate(() => {
+      window.__probeBlack = null;
+      const scene = window.__HOGWARTS__.world.scene;
+      const look = () => {
+        const v = scene.getObjectByName('rooms:cover');
+        if (v?.visible && v.material.opacity >= 1) window.__probeBlack = Date.now();
+        else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    const pressed = Date.now();
     await page.evaluate(() => window.__HOGWARTS__.room('greatHall').then(() => true));
+    const black = await page.evaluate(() => window.__probeBlack);
+    console.log(`  hogwarts: the press to black ${black ? `${black - pressed} ms` : 'never'}`);
+    mark('hall', black ?? Date.now());
     await wait(page, 8000);
     mark('pitch');
     await page.evaluate(() => {
@@ -647,8 +670,9 @@ try {
     const cdp = profile ? await ctx.newCDPSession(page) : null;
     const profiles = [];
     let profiling = null;
-    const mark = (n) => {
-      marks.push([n, Date.now()]);
+    // (a mark may carry the wall time the page itself noted for it: a veil gone black)
+    const mark = (n, at = Date.now()) => {
+      marks.push([n, at]);
       if (!cdp) return;
       // (each phase its own CPU profile: stopped and started on the mark)
       const was = profiling;
@@ -664,7 +688,20 @@ try {
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     }
-    const h = { base, q: `?${[quality && `quality=${quality}`, gpu && `gpu=${gpu}`].filter(Boolean).join('&')}`.replace(/^\?$/, '') };
+    // (h.fresh(hash): a leg on a new document, the page loaded again at that
+    // hash, the frames so far kept: a change of hash alone keeps the page,
+    // and with it whatever the last leg left mounted)
+    const carried = [];
+    const h = {
+      base,
+      q: `?${[quality && `quality=${quality}`, gpu && `gpu=${gpu}`].filter(Boolean).join('&')}`.replace(/^\?$/, ''),
+      async fresh(hash) {
+        carried.push(await page.evaluate(() => window.__probe?.take()).catch(() => null));
+        const search = new URLSearchParams(this.q.replace(/^\?/, ''));
+        search.set('leg', String(carried.length + 1));
+        await page.goto(`${this.base}/?${search}${hash}`, { waitUntil: 'domcontentloaded' });
+      },
+    };
     const t0 = Date.now();
     let failed = null;
     try {
@@ -678,7 +715,7 @@ try {
     // mounted on the runtime, and whether three found a WebGPU device under
     // it; else the contexts the page made, a world with a renderer of its own)
     const onRuntime = await page.evaluate(() => (window.__RUNTIME__?.current && window.__RUNTIME__?.gfx ? `${window.__RUNTIME__.gfx.backend}${window.__RUNTIME__.gfx.renderer?.backend?.isWebGPUBackend ? ' (WebGPU device)' : ''}` : null)).catch(() => null);
-    const data = await page.evaluate(() => window.__probe?.take()).catch(() => null);
+    const data = joinTakes([...carried, await page.evaluate(() => window.__probe?.take()).catch(() => null)]);
     const drawnOn = onRuntime ?? (data?.kinds?.length ? `own: ${data.kinds.join('+')}` : null);
     const pageMarks = data ? marks.map(([n, t]) => [n, t - data.origin]) : [];
     const rows = data ? summarise({ ...data, marks: pageMarks }) : [];

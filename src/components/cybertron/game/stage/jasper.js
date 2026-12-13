@@ -11,7 +11,9 @@
 // Predaking (his wings beating, then gliding) and Dreadwing going over now
 // and then.
 //
-// buildStage(area, { renderer, tier }) → Promise<{ group, update(t, dt, camera, sim), dispose }>
+// buildStage(area, { renderer, tier }) → Promise<{ group, lamps, update(t, dt, camera, sim), dispose }>
+//   (lamps: the mine's point light as numbers, out of the scene; ../scene.js's
+//   fixed set takes it up each frame)
 
 import * as THREE from 'three';
 import { createLibrary } from '../../../../lib/cc0';
@@ -277,9 +279,11 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
       }),
     );
   });
-  const mineGlow = new THREE.PointLight('#3fd2ff', 3000, 120, 1.5);
+  // (decay 2, as light falls off: as bright 12 m off as the 3000 at 1.5 it
+  // was, × 12^0.5)
+  const MINE_LIGHT = 10400;
+  const mineGlow = new THREE.PointLight('#3fd2ff', MINE_LIGHT, 120, 2);
   mineGlow.position.set(S.mine.x, 12, S.mine.z);
-  group.add(mineGlow);
   // the Decepticons' rig over the pit: a tower on four legs, the boom
   // across it, the drill down its middle, lit violet
   const M = S.mine;
@@ -347,6 +351,7 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
 
   return {
     group,
+    lamps: [mineGlow],
     floor: [ground, road], // what the area's light is baked on (lib/three/groundwork)
     update(t, dt = 1 / 60, camera, sim = null) {
       sky.userData.uniforms.uTime.value = t;
@@ -357,7 +362,7 @@ export async function buildStage(area, { renderer, tier = 'high' } = {}) {
         m.rotation.set(0, -a, -0.3);
         m.position.y += fly(t).lift;
       }
-      mineGlow.intensity = 2600 + 500 * Math.sin(t * 2.3);
+      mineGlow.intensity = MINE_LIGHT * (0.87 + 0.17 * Math.sin(t * 2.3));
       watch?.(t, dt, sim);
     },
     dispose() {

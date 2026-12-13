@@ -10,7 +10,8 @@
 // screens typing; and its racks’ lights. Lit by nothing of its own: the
 // solid panels and the screen glow (unlit, past white for the bloom).
 //
-//   homeUrl(piece, tier) → a model’s file (the light cut below high)
+//   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
+//     full one on mid (1,024) and its light one on low (512, fewer triangles)
 //   createHomeDress(id, { tier, accent, load, forget }) → {
 //     root, ready (the models and the pictures in hand, or given up), shows(fn), update(dt, t),
 //     screen: { mesh, at: { x, y, z, w, h } }, toTop(), dispose() }
@@ -28,8 +29,8 @@ import { packPanels, paintCrt, paintPanel } from './homeDraw';
 import { partsOf } from './insideDress';
 import { screenUrl } from './homeBays';
 
-const FULL = new Set(['high', 'ultra']);
-export const homeUrl = (piece, tier = 'high') => `/models/universe/home/${piece}${FULL.has(tier) ? '' : 'lo'}.glb`;
+const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
+export const homeUrl = (piece, tier = 'high') => `/models/universe/home/${piece}${CUTS[tier] ?? ''}.glb`;
 // each model’s front, turned to face +z (a model whose front Meshy put elsewhere)
 const TURN = Object.freeze({});
 const GLASS = new Set(['holo', 'badge', 'floor', 'way']);

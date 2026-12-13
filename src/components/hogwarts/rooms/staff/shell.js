@@ -19,6 +19,7 @@
 import { createWindows } from '../parts/glass';
 import { chandelier, dressBox, sconce, windowDress } from '../common/dress';
 import { figure } from '../../cast/figures';
+import { createCastBudget } from '../../cast/budget';
 import { LINES, NAMES } from '../../rules/lines';
 import { spotById } from '../../rules/paths';
 import { whereIs } from '../../rules/people';
@@ -100,8 +101,10 @@ export function teacher({ rt, who, cast = who, at, yaw = 0, base = null, spot, p
       tell('met', { who, room: props.room ?? null });
     },
   };
+  // (posed only on screen: cast/budget.js)
+  const budget = createCastBudget({ tier: rt?.quality?.tier });
   const live = {
-    step(dt) {
+    step(dt, c) {
       // (whether they are here, looked at every couple of seconds: their day moves on while you stand there)
       wait -= dt;
       if (wait <= 0) {
@@ -110,7 +113,8 @@ export function teacher({ rt, who, cast = who, at, yaw = 0, base = null, spot, p
         f.group.visible = shown;
       }
       if (!shown) return;
-      f.tick(dt);
+      budget.frame(c?.camera);
+      f.tick(dt, budget);
     },
     dispose() {
       f.dispose();

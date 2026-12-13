@@ -1,6 +1,5 @@
 // Hogwarts' keys: written once, here, and read by the guide's /hogwarts page
-// (./pages.js) and the world's basics (tour/briefs.js), so the two never
-// say different things. A file of its own, as ./cybertron.js and
+// (./pages.js). A file of its own, as ./cybertron.js and
 // ./mario64.js are, so the guide's pages stay small. Every key the world
 // will have is here from the first (the design's §4.5, §4.6 and §4.8): the
 // wand comes at the first lesson, the broom at the flying lesson and the
@@ -60,7 +59,7 @@ export const HOGWARTS_KEYS = [
       ['S', 'Brake'],
       ['A D', 'Bank'],
       ['Space', 'Up'],
-      ['C', 'Down'],
+      ['C', 'Down, slowed to a touch near the ground; with W a dive, with Shift a plunge'],
       ['Shift', 'Flat out'],
       ['B', 'Call your broom and get on, anywhere outside; on it, come gently down and off'],
       ['E', 'Get on at the rack, and off again; catch the Snitch'],

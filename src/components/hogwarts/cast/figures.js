@@ -353,6 +353,9 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
   let shownBase = null;
   let gone = false;
   let unregister;
+  // (a clip played or a look held: someone speaking, kept at full rate on screen by a room’s budget)
+  let playing = 0;
+  let looking = false;
   const ready = loadFigure(name, rt).then((tpl) => {
     if (!tpl || gone) return false;
     const model = cloneSkinned(tpl.scene);
@@ -420,9 +423,15 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       want = { ...want, ...next };
     },
     play(clip, opts = {}) {
-      return st ? st.anim.play(clip, { layer: 'full', ...opts }) : Promise.resolve('cut');
+      if (!st) return Promise.resolve('cut');
+      playing++;
+      const done = st.anim.play(clip, { layer: 'full', ...opts });
+      const over = () => playing--;
+      done.then(over, over);
+      return done;
     },
     look(target, opts) {
+      looking = Boolean(target);
       st?.anim.look(target, opts);
     },
     // how high its hips stand over its feet as it is posed now, in its own frame (null until
@@ -437,7 +446,9 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     bone(name) {
       return st?.model.getObjectByName(name) ?? null;
     },
-    tick(dt) {
+    // budget: the room’s (cast/budget.js), turned over once a step: a figure out of view keeps its
+    // last pose, one far off is posed every second or fourth frame; with none, every frame
+    tick(dt, budget = null) {
       if (!st) return;
       const base = want.base && !LOOPS.has(want.base) ? want.base : null;
       if (base !== shownBase) {
@@ -447,9 +458,9 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       const speed = base ? 0 : want.speed;
       const side = base ? 0 : want.side;
       const pace = Math.hypot(speed, side);
-      const motion = { move: moveFor(pace, st.walkV, st.runV), speed, side, turn: 0, down: 0, air: 0 };
+      const motion = { move: moveFor(pace, st.walkV, st.runV), speed, side, turn: base ? 0 : (want.turn ?? 0), down: 0, air: 0 };
       st.anim.locomote(motion);
-      st.anim.update(dt);
+      st.anim.update(dt, { lodRate: budget ? budget.rate(group, height ?? heightOf(name), playing > 0 || looking) : 1 });
       group.getWorldQuaternion(q);
       frame.forward.set(0, 0, 1).applyQuaternion(q);
       frame.up.set(0, 1, 0).applyQuaternion(q);

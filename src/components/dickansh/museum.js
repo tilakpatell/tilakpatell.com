@@ -148,6 +148,13 @@ export function build({ exhibits, mats, renderer, beam }) {
     return mesh;
   };
   painted(flat(3.3, 0.012), 0x000000, real ? 0.6 : 0.72, THREE.NormalBlending, 1);
+  // (and a tighter, darker one right at the plinth's foot, where the wide one
+  // alone left the plinth standing on the floor rather than in it; and one
+  // under each lectern's foot, which stood on the slabs with none)
+  painted(flat(1.9, 0.0125), 0x000000, 0.5, THREE.NormalBlending, 1);
+  const underLectern = each(flat(0.95, 0.0125), keep(new THREE.MeshBasicMaterial({ color: 0x000000, map: disc, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })), { scaled: false, out: true, shadow: false });
+  underLectern.receiveShadow = false;
+  underLectern.renderOrder = 1;
   const pools = painted(flat(4.4, 0.016), LAMP, 1, THREE.AdditiveBlending, 2);
   painted(flat(1.5, PH + 0.006), LAMP, real ? 0.1 : 0.16, THREE.AdditiveBlending, 2);
   // a soft beam down onto each case from over it
@@ -266,10 +273,13 @@ export function build({ exhibits, mats, renderer, beam }) {
       }
     },
     update(dt, t) {
-      // the pool round each plinth breathes a little, and the one pointed at comes up
+      // the pool round each plinth breathes a little, and the one pointed at
+      // comes up; under a case a real lamp has come to, it gives way to that
+      // lamp's light (the painted one stays a little, for the velvet's bounce)
       for (let i = 0; i < n; i++) {
         const on = i === hover || i === attending;
-        const want = (real ? 0.025 : 0.055) * (on ? 1.8 : 1 + Math.sin(t * 1.3 + i * 1.7) * 0.12);
+        const held = bulbs.find((b) => b.userData.at === i)?.userData.lit ?? 0;
+        const want = (real ? 0.025 : 0.055) * (1 - 0.65 * held) * (on ? 1.8 : 1 + Math.sin(t * 1.3 + i * 1.7) * 0.12);
         const now = pools.userData.at?.[i] ?? want;
         const next = now + (want - now) * Math.min(1, dt * 6);
         (pools.userData.at ??= [])[i] = next;

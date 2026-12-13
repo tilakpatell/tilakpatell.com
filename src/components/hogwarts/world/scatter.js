@@ -23,6 +23,7 @@
 //     from `base` up to `top`, `r` wide; under it a trunk `trunk` wide (pure: play/air.js)
 
 import { createKitScatter } from '../../../lib/three/kitScatter';
+import { SPAWN } from '../rules/anchors';
 import { placeById } from '../rules/places';
 import { BRIDGES } from './castle/plan';
 import { CELL, cellRect } from './ground';
@@ -124,6 +125,9 @@ export const CLEAR = [
   { at: at('clearing'), r: 16 },
   { line: [BRIDGES.viaduct.from, BRIDGES.viaduct.to], r: 9 },
   { line: [BRIDGES.covered.from, BRIDGES.covered.to], r: 7 },
+  // (the way you first look: from behind where you open, up the lawn to the castle’s east front. A pine
+  // grew in the middle of it, and the world opened on its trunk with the castle half behind it)
+  { line: [[SPAWN.at[0] + 10 * Math.sin(SPAWN.yaw), 0, SPAWN.at[1] + 10 * Math.cos(SPAWN.yaw)], [118, 0, -30]], r: 16 },
 ];
 const cleared = (x, z) =>
   CLEAR.some((c) => {

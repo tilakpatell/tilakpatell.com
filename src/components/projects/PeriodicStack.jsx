@@ -44,7 +44,7 @@ const TECH = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeComp
 export default function PeriodicStack({ active, onPick }) {
   const using = active ? projects.filter((p) => p.stack.includes(active)).length : 0;
   return (
-    <section className="shell relative z-10 pb-6 pt-10 md:pt-14" aria-labelledby="chemistry-title">
+    <section className="shell relative z-10 py-14 md:py-20" aria-labelledby="chemistry-title">
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div>
           <Waypoint top="0.9rem" />

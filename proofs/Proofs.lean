@@ -9,6 +9,7 @@ public import Proofs.RmPress
 public import Proofs.RmTarget
 public import Proofs.Rocks
 public import Proofs.Home
+public import Proofs.HomeRing
 public import Proofs.Jobs
 public import Proofs.Grown
 public import Proofs.Arrive
@@ -43,3 +44,19 @@ public import Proofs.Well
 public import Proofs.Draw
 public import Proofs.Disposition
 public import Proofs.Encounters
+public import Proofs.SpaceLight
+public import Proofs.MipBias
+public import Proofs.Shadow
+public import Proofs.CrashSmoke
+public import Proofs.PlanetAir
+public import Proofs.Cruise
+public import Proofs.OrbitSkin
+public import Proofs.HouseForm
+public import Proofs.FlightLight
+public import Proofs.SunShadow
+public import Proofs.AirScatter
+public import Proofs.Shafts
+public import Proofs.Ladder
+public import Proofs.PartyLight
+public import Proofs.Pace
+public import Proofs.Broom

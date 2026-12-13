@@ -123,6 +123,50 @@ describe('where the card goes', () => {
     expect(at.left).toBeGreaterThanOrEqual(16);
     expect(at.left + card.w).toBeLessThanOrEqual(phone.w - 16);
   });
+
+  it('says where to scroll and how short to be when no side fits, so it never covers its target (a phone on its side)', () => {
+    const side = { w: 844, h: 390 };
+    const tall = { w: 360, h: 260 };
+    // the target low in the window: up it goes to the foot, the card above, cut to the room left
+    const low = placeCard(rect(40, 120, 760, 200), tall, side);
+    expect(low.scroll).toBe('end');
+    expect(low.maxH).toBe(390 - 200 - 14 - 16);
+    // once it's there, the card sits clear above it
+    const there = placeCard(rect(40, 190, 760, 200), tall, side);
+    expect(there.top + Math.min(tall.h, there.maxH)).toBeLessThanOrEqual(190 - 14);
+    expect(there.top).toBeGreaterThanOrEqual(16);
+    // a target near the top goes to the top, the card under it
+    const high = placeCard(rect(40, 60, 760, 200), tall, side);
+    expect(high.scroll).toBe('start');
+    // never cut past a title and a line or two
+    expect(placeCard(rect(0, 10, 844, 370), tall, side).maxH).toBe(120);
+  });
+
+  it('asks only for an edge the page can scroll to (the top of a page can’t go further up)', () => {
+    const side = { w: 844, h: 342 };
+    const tall = { w: 360, h: 234 };
+    const target = rect(34, 147, 702, 78); // more room above, but the page is at its top
+    expect(placeCard(target, tall, side).scroll).toBe('end');
+    const at = placeCard(target, tall, side, { reach: { up: 0, down: 4800 } });
+    expect(at.scroll).toBe('start');
+    expect(at.side).toBe('bottom');
+    // neither way: the side with the most room, as before
+    expect(placeCard(target, tall, side, { reach: { up: 0, down: 0 } }).scroll).toBe('end');
+  });
+
+  it('cuts the card to the room it has once the page will scroll no further (a heading held under the nav)', () => {
+    const side = { w: 844, h: 342 };
+    const at = placeCard(rect(34, 78, 702, 78), { w: 360, h: 234 }, side, { reach: { up: 0, down: 0 } });
+    expect(at.side).toBe('bottom');
+    expect(at.maxH).toBe(342 - 156 - 14 - 16);
+    expect(at.top).toBeGreaterThanOrEqual(156 + 14);
+  });
+
+  it('says nothing of scrolling when a side fits', () => {
+    const at = placeCard(rect(600, 10, 80, 40), card, view);
+    expect(at.scroll).toBeUndefined();
+    expect(at.maxH).toBeUndefined();
+  });
 });
 
 describe('the lit box', () => {

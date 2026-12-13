@@ -28,7 +28,7 @@ import { houseOn } from '../../../lib/three/house';
 import { guard } from '../../../lib/three/frameGuard';
 import { precompile, precompilePasses, quiet, releaseContext } from '../../../lib/three/renderer';
 import { gltfLoader } from '../../../lib/three/gltf';
-import { sharpen } from '../../../lib/three/textures';
+import { glowMap } from '../../../lib/three/glowMaps';
 
 const GROUND = -90; // the deck the towers stand on, deep in the haze
 const HALL = { x: 0, z: -1150 }; // the Hall of Records, at the end of the boulevard
@@ -326,7 +326,9 @@ function hallOfRecords() {
 // Four lights on one city: Iacon by night and by day, Kaon by night and by
 // day. Hex strings are colours as seen; arrays are light, in linear units,
 // bright enough (above 1) for the bloom to find. The live uniforms are a
-// blend of the four.
+// blend of the four. The city's own lights (LIT) were tuned to glow from a
+// threshold of 0.92: prepared lifts them a tenth, to glow as they did from
+// the house's 1 (./look.js).
 
 const PALETTES = {
   iacon: {
@@ -383,12 +385,13 @@ const PALETTES = {
   },
 };
 
+const LIT = new Set(['winA', 'winB', 'stripA', 'stripB', 'trafA', 'trafB', 'blink', 'beacon', 'edge']);
 // each palette, made of three.js values once
 const prepared = (p) => {
   const out = {};
   for (const [k, v] of Object.entries(p)) {
     if (typeof v === 'string') out[k] = new THREE.Color(v);
-    else if (Array.isArray(v)) out[k] = k.endsWith('Dir') ? new THREE.Vector3(...v).normalize() : new THREE.Color(...v);
+    else if (Array.isArray(v)) out[k] = k.endsWith('Dir') ? new THREE.Vector3(...v).normalize() : new THREE.Color(...v).multiplyScalar(LIT.has(k) ? 1.1 : 1);
     else out[k] = v;
   }
   return out;
@@ -1142,25 +1145,12 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   citadel.frustumCulled = false;
   scene.add(citadel);
 
-  // the beacon on the spire, and its beam up into the sky
-  const glowTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.12, 'rgba(255,255,255,0.85)');
-    grad.addColorStop(0.35, 'rgba(255,255,255,0.22)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c);
-    sharpen(t);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
+  // the beacon on the spire, and its beam up into the sky. The beacon a
+  // glare the size of a lamp at the spire's tip, 40 m, on glowMap's falloff:
+  // at 150 m on a canvas gradient it was a pale disc a tenth of the sky across.
+  const glowTex = glowMap();
   const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-  beacon.scale.setScalar(150);
+  beacon.scale.setScalar(40);
   scene.add(beacon);
   const beamU = { uBeam: { value: new THREE.Color() } };
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(70, 5, 3200, 24, 1, true).translate(0, 1600, 0), new THREE.ShaderMaterial({ ...BEAM, uniforms: beamU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));

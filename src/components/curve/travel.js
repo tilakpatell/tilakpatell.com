@@ -12,6 +12,10 @@
 //   universe/gunPortal.js's GUN has them for the same ship; and how far off
 //   a place it lets you out (`shown`, in the place's radii)
 // openPortal(ship, to, now) → { to, at: [x, y, z], normal: [x, y, z], heading, born }
+//   (a portal may also carry `held`, seconds it holds open in place of
+//   PORTAL.held, Infinity for good; and `clear`, false while the ship it let
+//   out is still in its mouth: it takes nothing till then. The portal home
+//   the rift leaves behind has both: curve/emergeOut.js)
 // portalOpen(portal, now) → 0 … 1; portalGone(portal, now) → bool
 // throughPortal(a, b, portal, now) → bool (the step a → b went through it)
 // arrival(place, sun) → { x, y, z, heading }
@@ -31,15 +35,18 @@ export function openPortal(ship, to, now) {
   return { to, at: [ship.x + n[0] * d, ship.y + n[1] * d, ship.z + n[2] * d], normal: n, heading: ship.heading, born: now };
 }
 
+const heldOf = (portal) => portal.held ?? PORTAL.held;
+
 export function portalOpen(portal, now) {
   const age = now - portal.born;
-  if (age <= PORTAL.held) return smooth(age / PORTAL.open);
-  return 1 - smooth((age - PORTAL.held) / PORTAL.shut);
+  const held = heldOf(portal);
+  if (age <= held) return smooth(age / PORTAL.open);
+  return 1 - smooth((age - held) / PORTAL.shut);
 }
-export const portalGone = (portal, now) => now - portal.born > PORTAL.held + PORTAL.shut;
+export const portalGone = (portal, now) => now - portal.born > heldOf(portal) + PORTAL.shut;
 
 export function throughPortal(a, b, portal, now) {
-  if (!a || !b || portalOpen(portal, now) < HALF) return false;
+  if (!a || !b || portal.clear === false || portalOpen(portal, now) < HALF) return false;
   const [cx, cy, cz] = portal.at;
   const dx = b.x - a.x;
   const dy = b.y - a.y;

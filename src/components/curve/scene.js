@@ -14,7 +14,8 @@
 // (the page goes to its address); U opens a portal home, out to the map.
 // Come in from the map through the rift, it plays the crossing’s end
 // (emergeOut.js): the cruiser shoots out of Rick’s portal, the camera
-// swinging round behind it, and the stick is handed back.
+// swinging round behind it, and the stick is handed back; the portal stays
+// open behind it, the way home (emergeOut.js’s homeFrom and keepHome).
 //
 // create(canvas, ctx) → { render(ms, now), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
@@ -57,7 +58,7 @@ import { createPortalDraw } from './portalDraw';
 import { createKeys } from './keys';
 import { createCurvePad } from './pad';
 import { readPad } from '../games/pad';
-import { createEmergeOut, flyOut, handsOn, shotView } from './emergeOut';
+import { createEmergeOut, flyOut, handsOn, homeBehind, homeFrom, keepHome, shotView } from './emergeOut';
 import { settle } from '../../lib/settle';
 import { prepareScene } from '../../lib/three/gpuWork';
 import { shareSteps } from '../worlds/loadingSteps';
@@ -167,7 +168,9 @@ export function create(canvas, ctx) {
   const first = spawn(null, arrival(start));
   // (come in through the rift, the crossing’s end is the Curve’s to play: the ship held in Rick’s portal till
   // the overlay’s way out begins, then out of it; taken here, once, where the ship is placed: lib/emerge.js)
-  let emerging = createEmergeOut(takeEmerge('rift'), first, { reduced });
+  const cameIn = takeEmerge('rift');
+  let emerging = createEmergeOut(cameIn, first, { reduced });
+  let leftHome = false; // (the portal it came out of handed over as the way home: once)
   const state = {
     ship: first,
     t: 0,
@@ -177,7 +180,7 @@ export function create(canvas, ctx) {
     streak: 0,
     surge: 0,
     catchUp: 1, // the ship's step kept on the wall clock on a slow device (handling.js's catchUp)
-    portal: null,
+    portal: cameIn && reduced ? homeBehind(first, 0) : null, // (with less motion no shot: the way home stands behind it)
     crossing: null, // { to, at }: into the goo, out the other side at `at`
     flareAt: null,
     flareBorn: -99,
@@ -279,6 +282,7 @@ export function create(canvas, ctx) {
       }
     }
     if (state.portal) {
+      state.portal = keepHome(state.portal, state.ship, state.t); // (the portal home left behind: emergeOut.js)
       if (throughPortal(before, state.ship, state.portal, state.t)) into(state.portal.to);
       else if (portalGone(state.portal, state.t)) {
         state.portal = null;
@@ -350,6 +354,15 @@ export function create(canvas, ctx) {
     const shot = emerging?.frame(dt * state.catchUp, handsOn(held.keys, state.stick || padHands)) ?? null;
     if (emerging && !shot) emerging = null;
     if (shot?.began) say('arrive');
+    // (the pilot has the stick: the portal it came out of is the way home now, the scene’s own open portal,
+    // unless the gun or U has opened another already)
+    if (shot && !shot.held && !leftHome) {
+      leftHome = true;
+      if (!state.portal && !state.crossing) {
+        state.portal = homeFrom(shot.portal, t);
+        emit({ type: 'portal', to: 'home', open: true });
+      }
+    }
     if (state.crossing) {
       if (t >= state.crossing.at) out();
     } else if (shot?.held) input = shoot(shot, dt);
@@ -386,8 +399,8 @@ export function create(canvas, ctx) {
     wall.update(sceneryTime, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
     sun.update(sceneryTime, camera);
     for (const w of worlds) w.update?.(t, camera);
-    if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), sceneryTime);
-    else if (shot?.portal) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it)
+    if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), sceneryTime, state.portal.to === 'home'); // (home: its tunnel down through it)
+    else if (shot?.portal && !leftHome) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it, till it’s the way home)
     else portalDraw.hide();
     toScreen();
     renderer.render(scene, camera);
@@ -395,6 +408,7 @@ export function create(canvas, ctx) {
       saidReady = true;
       emit({ type: 'ready' });
       if (!emerging) say('arrive'); // (come in through the rift, as the overlay opens onto it)
+      if (state.portal) emit({ type: 'portal', to: state.portal.to, open: true }); // (the way home behind it, with less motion)
     }
     return true;
   };

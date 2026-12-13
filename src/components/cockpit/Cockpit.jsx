@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { RiArrowRightLine } from 'react-icons/ri';
@@ -10,7 +10,7 @@ import { SHIP_KEY, parseShip } from '../universe/crews';
 import { audioContext } from '../../lib/audio';
 import { noteArrival } from '../../lib/arrival';
 import { whenShipReady } from '../../lib/shipReady';
-import { whenMapReady } from '../../lib/mapReady';
+import { mapMade, mapState, onMapState, whenMapReady } from '../../lib/mapReady';
 import { isMapPath } from '../../lib/view';
 import Hyperspace from '../Hyperspace';
 import Face from '../universe/Faces';
@@ -47,6 +47,12 @@ const reveal = () => {
 // cover up while the map isn't ready: components/launch), so the map is
 // drawn by the time the white clears off it.
 //
+// A launch that gets to its cruise with the universe still being made flies
+// on there till it's made (scene.js), and says so (`onCruise(on)`): the Go
+// button reads the universe's progress over that time, as the arrival's card
+// would have, and the launch has the page underneath read it in at full
+// speed. A key or a click in it flies on; Skip and Esc leave it for the flash.
+//
 // Where WebGL can't draw it (or it fails), the plain jump to lightspeed
 // plays instead, with the same callbacks.
 // how long past the peak the white may hold for the ship to be whole on the
@@ -55,7 +61,7 @@ const reveal = () => {
 // network never keeps you in the flash (the launch's arrival takes over)
 const OUT_WAIT = 2000;
 
-export default function Cockpit({ start, onPeak, onDone, onReveal }) {
+export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
   const [id, setId] = useState(() => start ?? firstVehicle(local.get(KEY, null)));
   const [scene, setScene] = useState(() => cockpitScene());
   const [fallback, setFallback] = useState(() => !cockpitPossible());
@@ -65,12 +71,14 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
   // the moment you're sat down (boarding can take a while with the map
   // still being made behind it, and a press then was simply lost)
   const [queued, setQueued] = useState(false);
+  const [cruising, setCruising] = useState(false); // flying on in the jump while the universe is made
+  const map = useSyncExternalStore(onMapState, mapState, mapState);
   const [line, setLine] = useState(null);
   const root = useRef(null);
   const veil = useRef(null);
   const ctl = useRef(null);
-  const cbs = useRef({ onPeak, onDone, onReveal });
-  cbs.current = { onPeak, onDone, onReveal };
+  const cbs = useRef({ onPeak, onDone, onReveal, onCruise });
+  cbs.current = { onPeak, onDone, onReveal, onCruise };
   const uncover = useCallback(() => (cbs.current.onReveal ? cbs.current.onReveal() : reveal()), []);
   const go = useRef(null);
   const v = vehicleById(id);
@@ -162,6 +170,12 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
         },
         onDone: () => cbs.current.onDone?.(),
         onFail: () => setFallback(true),
+        // (the universe it comes out in, made or not: lib/mapReady)
+        made: () => mapMade(mapState().state),
+        onCruise: (on) => {
+          setCruising(on);
+          cbs.current.onCruise?.(on);
+        },
       });
     } catch (err) {
       if (import.meta.env.DEV) console.error('[cockpit] 3D failed', err);
@@ -233,7 +247,9 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
     if (queued && ready && !launching) launch();
   }, [queued, ready, launching, launch]);
 
-  const skip = useCallback(() => {
+  // (`out`: Skip, or Esc, which leave a cruise for the flash; any other
+  // key or a click in the launch skips on and flies on through a cruise)
+  const skip = useCallback(({ out = false } = {}) => {
     audioContext();
     const c = ctl.current;
     if (!c) {
@@ -242,10 +258,10 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
       return;
     }
     if (c.launching) {
-      c.skip();
+      c.skip({ out });
       return;
     }
-    if (c.skip()) {
+    if (c.skip({ out })) {
       local.set(KEY, id);
       setLaunching(true);
       return;
@@ -273,10 +289,13 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const inPicker = e.target instanceof HTMLElement && e.target.closest('.cockpit-pick');
+      // (Space on another ride's button picks it, as a button does; on the
+      // ride already picked it goes, as anywhere else: a ride picked with a
+      // click keeps the focus, and Space did nothing at all after it)
+      const other = inPicker && e.target.closest('.cockpit-chip')?.dataset.id !== idNow.current;
       let handled = true;
-      // (Space on a picker's button picks it, as a button does)
-      if ((e.key === ' ' || e.code === 'Space') && !inPicker) launch();
-      else if (e.key === 'Escape') skip();
+      if ((e.key === ' ' || e.code === 'Space') && !other) launch();
+      else if (e.key === 'Escape') skip({ out: true });
       else if (/^[1-4]$/.test(e.key)) pick(VEHICLES[Number(e.key) - 1].id);
       else if (!inPicker && e.key === 'ArrowLeft') ctl.current?.nudge(-1, 0);
       else if (!inPicker && e.key === 'ArrowRight') ctl.current?.nudge(1, 0);
@@ -364,7 +383,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
             <span className="cockpit-name">{v.name}</span>
             <span className="cockpit-crew">{v.crew}</span>
           </p>
-          <button type="button" className="cockpit-skip" onClick={skip}>
+          <button type="button" className="cockpit-skip" onClick={() => skip({ out: true })}>
             Skip <RiArrowRightLine aria-hidden="true" />
           </button>
         </header>
@@ -405,10 +424,20 @@ export default function Cockpit({ start, onPeak, onDone, onReveal }) {
               </button>
             ))}
           </div>
-          <button ref={go} type="button" className="cockpit-go" onClick={launch} aria-disabled={!ready && !launching ? 'true' : undefined} data-queued={queued || undefined}>
+          <button
+            ref={go}
+            type="button"
+            className="cockpit-go"
+            onClick={launch}
+            aria-disabled={!ready && !launching ? 'true' : undefined}
+            data-queued={queued || undefined}
+            data-cruising={cruising || undefined}
+            style={cruising ? { '--cruise': map.value } : undefined}
+          >
             <span className="cockpit-go-ring" aria-hidden="true" />
-            <span className="cockpit-go-text">{launching ? v.going : ready ? v.go : queued ? 'Launching once seated…' : 'Boarding…'}</span>
+            <span className="cockpit-go-text">{cruising ? 'Charting the universe' : launching ? v.going : ready ? v.go : queued ? 'Launching once seated…' : 'Boarding…'}</span>
             {!launching && <kbd aria-hidden="true">Space</kbd>}
+            {cruising && <span className="cockpit-go-bar" aria-hidden="true" />}
           </button>
           <p className="cockpit-hint" aria-hidden="true">
             <span className="cockpit-hint-mouse">Move the mouse to look around</span>

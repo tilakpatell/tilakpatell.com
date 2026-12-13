@@ -52,3 +52,6 @@ Round burners, domed lids, contact shadows at the open station, and the kitchen�
 
 The burners merge into the house kit’s draw, so their turned shape costs no draw. The contact shadows are a draw each, shown only at the station you’re at; shown everywhere they were 16 more draws in the hall on `low`. On `mid` the hall’s extra draws and 44k triangles are the store’s props seen through the pass (three sacks of 5,000 triangles, two heaps of 6,000, two crates); `low` keeps the old shapes, merged. The sacks and crates used to stand inside the back worktop and the gas cylinders, where nothing showed; the store is on open floor against the wall between, from the pass to the swing door, and solid to the walk.
 
+## Left
+
+Moved from the hand-off on 2026-12-13, as it was there: Tiffin House: only software GL has been checked. Measure hall and station draws and triangles on a real low-tier chip with `scripts/dickansh-cost.mjs --places tiffin-hall,tiffin-station` (this page). The front openings still draw the whole party: cull the instanced crowd and elephants next. Listen for gaps in the MP3 loops (trimmed by loudness, ~25 ms padding); set `loopStart` and `loopEnd` in `sfx.js` if needed. While guests wait, cooks hold their poses (`stations/kit.js` has `autoplay` for close-ups). Three guests sit eating between shifts. The lawn stall’s board still says Live dosa.
