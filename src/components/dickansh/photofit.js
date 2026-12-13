@@ -16,9 +16,10 @@
 // slotRect(i, cols, cell) → { x, y, s }: slot i's square in the atlas, px
 // fitIn(w, h, s, pad) → { x, y, w, h }: a frame of w × h laid in a square
 //   slot of s px, as big as it goes inside the padding, centred
-// assign(frames, photos, use) → for each frame ({ w, h }) the index of the
-//   photo it shows, or -1 for its stand-in: only photos whose `use` meets the
-//   place's, a tall frame a tall photo first, each in turn before any again
+// assign(frames, photos, use) → for each frame ({ w, h, use? }) the index of
+//   the photo it shows, or -1 for its stand-in: only photos whose `use` meets
+//   the frame's (else the place's), a tall frame a tall photo first, each in
+//   turn before any again
 
 export const USES = ['wall', 'portrait', 'standing', 'kitchen', 'sticker'];
 
@@ -91,12 +92,14 @@ export function fitIn(w, h, s, pad = 0) {
 }
 
 export function assign(frames, photos, use = ['wall']) {
-  const want = new Set(use);
-  const fit = photos.map((p, i) => ({ i, tall: p.h > p.w, ok: (p.use ?? ['wall']).some((u) => want.has(u)) })).filter((p) => p.ok);
-  if (!fit.length) return frames.map(() => -1);
-  const seen = new Map(fit.map((p) => [p.i, 0]));
+  const all = photos.map((p, i) => ({ i, tall: p.h > p.w, use: p.use ?? ['wall'] }));
+  const seen = new Map(all.map((p) => [p.i, 0]));
   let turn = 0;
   return frames.map((f) => {
+    // (a frame may name its own kinds, `f.use`; else the place's)
+    const want = new Set(f.use ?? use);
+    const fit = all.filter((p) => p.use.some((u) => want.has(u)));
+    if (!fit.length) return -1;
     const tall = f.h > f.w;
     // the least shown so far, of the same shape as the frame where one is,
     // ties to the next in turn
