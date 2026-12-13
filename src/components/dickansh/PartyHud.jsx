@@ -31,7 +31,7 @@ import WalkAs from './WalkAs';
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
 // 'party'), `onGo(id)` to go to one, `onAt(name)` where your feet are, named
 // as the walk names it; `meter`: a ref for the meter's bar, which the page
-// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (its own bar takes the plate's place; 'station' at one of its stations, where the rail steps aside too). `players`: useWalkOnline's { on,
+// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (the plate, the rail and the walking keys step aside, ./party.css; 'station', 'seat' or 'card' where it holds you still, and the stick and jump go too). `players`: useWalkOnline's { on,
 // count, allies, join, available }, shown while walking.
 
 const FIRE = [

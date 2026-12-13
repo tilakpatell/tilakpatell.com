@@ -19,6 +19,8 @@
 // PALETTE[name] → { hex, linear: [r, g, b] }; tint(name, k) → linear [r, g, b],
 // k of the way to white; distinct(a, b) → the OKLab distance of two linear colours.
 
+import { linearOf } from '../../lib/colour';
+
 const HEX = {
   sky: '#05070d',
   nebula: '#5b3fd1',
@@ -31,8 +33,6 @@ const HEX = {
   ink: '#7a86a6',
 };
 
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const linearOf = (hex) => [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
 
 export const PALETTE = Object.freeze(
   Object.fromEntries(Object.entries(HEX).map(([name, hex]) => [name, Object.freeze({ hex, linear: Object.freeze(linearOf(hex)) })])),
