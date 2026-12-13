@@ -8,9 +8,10 @@
 // It draws what the component hands it every frame (the hobbit, the
 // activity in hand, the camera) and decides nothing; ./rules.js has the rules.
 //
-// createShireWorld(canvas, { onLost, reduced, landing }) returns { render(state, ms),
+// createShireWorld(canvas, { onLost, reduced, landing, onRead }) returns { render(state, ms),
 // fx(type, data), aim(kind, ndcX, ndcY), screenOf(kind, id), resize,
-// dispose, lost, info, landing }. With `reduced` (motion turned down) the
+// dispose, lost, info, landing, read }. `read` is the Red Book at Bilbo's
+// desk (./bagend/index.js), and `onRead(type, data)` hears it. With `reduced` (motion turned down) the
 // leaves on the ground lie as they fell. With `landing` ('crash' or
 // 'smooth'), the ship you came in on from the universe map comes down into
 // the meadow live (./landing.js, lib/three/landing.js): drawn at the state's
@@ -97,7 +98,7 @@ const faceTo = (obj, face) => {
   obj.rotation.y = face;
 };
 
-export async function createShireWorld(canvas, { onLost, reduced = false, landing = null } = {}) {
+export async function createShireWorld(canvas, { onLost, reduced = false, landing = null, onRead = () => {} } = {}) {
   const dev = device();
   const tier = dev.tier;
   const fit = budget();
@@ -489,7 +490,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
   fx.placeFlies([...HOLES.map((h) => ({ x: h.x, y: height(h.x, h.z + h.r), z: h.z + h.r + 1.5, r: 4 })), { x: POND.x, y: 0, z: POND.z - POND.rz - 1, r: 8 }, { x: PARTY_TREE.x, y: 0.6, z: PARTY_TREE.z + 4, r: 7 }]);
   fx.placeButterflies([...HOLES.slice(0, 3).map((h) => ({ x: h.x, y: height(h.x, h.z + h.r + 1), z: h.z + h.r + 1.5 })), { x: BAG_END.x, y: height(BAG_END.x, BAG_END.z + 8), z: BAG_END.z + 8 }, { x: -2, y: 0.5, z: 4 }]);
   // Bag End, inside: a scene of its own, drawn in place of this one while you are in (./bagend/)
-  const inside = buildBagEnd({ tier, size: tier === 'high' ? 1 : tier === 'mid' ? 0.75 : 0.5 });
+  const inside = buildBagEnd({ tier, size: tier === 'high' ? 1 : tier === 'mid' ? 0.75 : 0.5, reduced, onRead });
 
   // the sky the fireworks burst in, seen from the Party Field
   // the camera low on the field looking up, the great tree to one side and
@@ -993,6 +994,8 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
     pipe,
     resize: stage.resize,
     whenPresented: stage.whenPresented,
+    // the Red Book at Bilbo's desk (./bagend/): sit and read, turn, touch, stand
+    read: inside.read,
     landing: landed ? { T: landed.plan.T, glide: LANDING.GLIDE, walker: landed.plan.walker, solids: wreck } : null,
     get info() {
       const i = renderer.info;
