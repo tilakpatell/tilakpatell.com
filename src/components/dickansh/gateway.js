@@ -206,9 +206,9 @@ function ground(keep, jobs) {
   // the laterite beyond: Poly Haven's red sand, its grains and ripples a
   // scan's relief (./scans.js), and over it, corner by corner, the ground's
   // own lie (drifts redder, hollows darker, tens of metres across), so the
-  // far ground is no one picture laid edge to edge. A corner every 12.5 m:
-  // the drifts are larger than that, the scan's repeat (3 m) smaller
-  const earthGeo = keep(new THREE.PlaneGeometry(800, 800, 64, 64));
+  // far ground is no one picture laid edge to edge. A corner every 20 m: the
+  // drifts are larger than that (75 m and 200 m), the scan's repeat (3 m) smaller
+  const earthGeo = keep(new THREE.PlaneGeometry(800, 800, 40, 40));
   const eu = earthGeo.attributes.uv;
   const ep = earthGeo.attributes.position;
   const ec = new Float32Array(ep.count * 3);
@@ -216,7 +216,7 @@ function ground(keep, jobs) {
     const [x, y] = [ep.getX(i), ep.getY(i)];
     eu.setXY(i, x / SCANS.sand.metres, y / SCANS.sand.metres);
     const drift = Math.sin(x * 0.031 + 1.3) * Math.sin(y * 0.027 - 0.4) + 0.5 * Math.sin(x * 0.083 - y * 0.061 + 2.1) * Math.sin(y * 0.071 + x * 0.019);
-    const k = 0.9 + 0.12 * drift + (r() - 0.5) * 0.05;
+    const k = 0.9 + 0.15 * drift + (r() - 0.5) * 0.05;
     ec.set([k * (1 + 0.04 * drift), k, k * (1 - 0.05 * drift)], i * 3);
   }
   earthGeo.setAttribute('color', new THREE.BufferAttribute(ec, 3));
