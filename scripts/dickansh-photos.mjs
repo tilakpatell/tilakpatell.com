@@ -2,8 +2,10 @@
 // His photos in Dickansh's world, looked at and counted: it seals a made-up
 // museum with pictures drawn here (a flat colour with a number on it, no
 // person's photo), opens the world, and takes a picture and the renderer's
-// counts at the places that hang them: the menu's His trail, the friendship
-// wall, and the mansion's frames up its stairs and in its rooms, on foot.
+// counts at the places that hang them: the menu's His trail, the gate and the
+// island with the trail's pins, the friendship wall, the net centre's
+// sticker, the mansion's frames up its stairs and in its rooms, and the
+// Tiffin House's hall and kitchen, on foot.
 //
 //   node scripts/dickansh-photos.mjs [--tiers low,mid] [--none] [--shots <dir>] [--out <file.json>]
 //
@@ -105,6 +107,12 @@ const VIEWS = [
   ['house-hall', 'the living hall’s frames (not on low)', { x: -16, z: -40, yaw: 0 }],
 ];
 
+// (./tiffin/photos.js FRAMES: the hall's frame on the wall between at z 82.75, the kitchen's over the pass at z 78)
+const TIFFIN_VIEWS = [
+  ['tiffin-hall', 'the Tiffin House’s hall, his frame left of the pass', { x: 30.2, z: 81.6, yaw: -Math.PI / 2 }],
+  ['tiffin-kitchen', 'the kitchen, his frame over the pass', { x: 36.6, z: 78, yaw: Math.PI / 2 }],
+];
+
 async function run(browser, tier) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript(([pass]) => {
@@ -142,9 +150,12 @@ async function run(browser, tier) {
 
   await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded', timeout: 240000 });
   await page.waitForFunction(() => window.__dickansh && window.__dickansh.frames > 3, null, { timeout: 240000 });
+  await shot('gate', 'the gate, its trail pin over the portal');
   await d(() => window.__dickansh.enter());
   await page.waitForFunction(() => window.__dickansh?.mode === 'universe', null, { timeout: 120000 });
   await frames(4);
+  await d(() => window.__dickansh.snap());
+  await shot('island', 'the island, its pins and the near ring of stills');
   // the menu's trail, over the island
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'His trail' }).click({ timeout: 10000 }).catch(() => {});
@@ -154,6 +165,9 @@ async function run(browser, tier) {
   await d(() => window.__dickansh.friends());
   await d(() => window.__dickansh.snap());
   await shot('friends', 'the friendship wall');
+  await d(() => window.__dickansh.stop('net'));
+  await d(() => window.__dickansh.snap());
+  await shot('net', 'the net centre, the sticker on the computer');
   // the party, then on foot in the house
   await d(() => window.__dickansh.leave());
   await page.waitForFunction(() => window.__dickansh?.mode === 'gate', null, { timeout: 120000 });
@@ -164,6 +178,13 @@ async function run(browser, tier) {
   for (const [id, what, at] of VIEWS) {
     await d((p) => window.__dickansh.party.walk(true, p), at);
     await page.waitForFunction(() => window.__dickansh.party.where(), null, { timeout: 120000 }).catch(() => {});
+    await shot(id, what);
+  }
+  // the Tiffin House: its hall's frame, then the kitchen's over the pass
+  for (const [id, what, at] of TIFFIN_VIEWS) {
+    await d((p) => window.__dickansh.party.walk(true, p), at);
+    await page.waitForFunction(() => window.__dickansh.party.where(), null, { timeout: 120000 }).catch(() => {});
+    await page.waitForTimeout(2500);
     await shot(id, what);
   }
   await ctx.close();

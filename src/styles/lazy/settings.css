@@ -157,9 +157,9 @@
 @media (max-width: 640px) {
   .settings-backdrop { align-items: flex-end; padding: 0; }
   .settings-sheet { width: 100%; height: 88dvh; border-radius: min(var(--r-card), 18px) min(var(--r-card), 18px) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); animation-name: settings-up; }
-  .settings-head { position: relative; padding-left: 20px; }
-  /* the grab bar: 36 by 4, a thumb's cue that the sheet came from below */
-  .settings-head::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; border-radius: 4px; background: var(--border-strong, var(--border)); transform: translateX(-50%); }
+  /* (no grab bar: it promised a swipe the sheet doesn't answer; the × and a
+     press on the dim close it. The owner's yes, the UX audit's question 5) */
+  .settings-head { padding-left: 20px; }
   .settings-facts div { grid-template-columns: 8rem 1fr; }
 }
 @keyframes settings-up {

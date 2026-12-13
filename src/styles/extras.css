@@ -375,12 +375,16 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
    that carries it everywhere else is put away there. A row, so the switch
    sits after the chip whatever a dress makes the chip's width; with the menu
    open it is no box at all. */
+/* (the row's edge: the chip and the switch 16 px in, at the map's --hud-edge,
+   moved together; runtime/hud/pause.css reads it for a world's chip alone.
+   The UX audit's K6(e)) */
+:root { --world-edge: 16px; }
 .universe-toprow { display: contents; }
 .universe-toprow:has(> .hud-pause-chip) {
   position: fixed;
   z-index: var(--z-float);
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--world-edge));
+  left: calc(env(safe-area-inset-left, 0px) + var(--world-edge));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -400,14 +404,14 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
    its grounds': universe/menu/menu.css): the room is that row's there. */
 html[data-world] {
   --world-switch-h: 36px; /* (the switch's height: the house .switch, 38 px buttons by touch) */
-  --world-row: calc(env(safe-area-inset-top, 0px) + 14px + var(--world-switch-h) + 10px);
+  --world-row: calc(env(safe-area-inset-top, 0px) + var(--world-edge) + var(--world-switch-h) + 10px);
 }
 html[data-world]:not([data-flight]) { --nav-h: var(--world-row); }
 @media (pointer: coarse) {
   html[data-world] { --world-switch-h: 44px; }
 }
 html[data-world]:not([data-flight]):has(#main canvas) { --nav-h: 0px; }
-.world-switch { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); pointer-events: auto; }
+.world-switch { position: absolute; top: calc(env(safe-area-inset-top, 0px) + var(--world-edge)); left: calc(env(safe-area-inset-left, 0px) + var(--world-edge)); pointer-events: auto; }
 /* a world's title and its line start under it: the HUD kit's brand
    (runtime/hud), and the towns' (middleearth/shire/shire.css: the Shire's,
    the chapters', the office's, the Citadel's) */
@@ -1019,6 +1023,12 @@ html[data-menu] .guide-btn, .crawl ~ .guide-btn { visibility: hidden; }
    buttons sit in the ?'s corner, so the ? steps aside until the game stops */
 :root[data-playing] .guide-btn { visibility: hidden; pointer-events: none; }
 .guide-panel { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); z-index: var(--z-dialog); display: flex; flex-direction: column; width: min(28.75rem, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-top, 0px) - var(--nav-h) - 86px - env(safe-area-inset-bottom)); /* (from over the ? up to under the bar, on a short laptop too) */ padding: 0; background: var(--surface); box-shadow: var(--shadow-dialog); outline: none; overflow: hidden; }
+/* (narrowed over the map to clear the flight cluster: the head as a phone's,
+   the panel's name kept for screen readers so the three tabs and the × fit) */
+.guide-panel[data-narrow] .guide-head { gap: 0.5rem; }
+.guide-panel[data-narrow] .guide-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* over the map: the map's dark glass, solid, in either mode (as the tour's card) */
+.guide-panel[data-map] { border-color: var(--border-strong); background: var(--glass-solid); }
 .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: var(--dialog-head); border-bottom: 1px solid var(--border); }
 .guide-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--dialog-pad); }
 .guide-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.65rem var(--dialog-pad); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }

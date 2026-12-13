@@ -99,4 +99,9 @@ describe('assign', () => {
   it('falls back to any shape when none matches the frame', () => {
     expect(assign([{ w: 0.9, h: 1.2 }], [P(1400, 900)], ['wall'])).toEqual([0]);
   });
+  it('lets a frame name its own kinds, leaving it its stand-in when none fits', () => {
+    const photos = [P(1400, 900, ['kitchen']), P(900, 1200, ['portrait'])];
+    expect(assign([{ w: 0.6, h: 0.45, use: ['kitchen'] }, { w: 0.42, h: 0.52 }], photos, ['portrait'])).toEqual([0, 1]);
+    expect(assign([{ w: 0.6, h: 0.45, use: ['sticker'] }], photos, ['portrait'])).toEqual([-1]);
+  });
 });

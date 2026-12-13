@@ -6,13 +6,14 @@
 // (./photostore.js), and wherever none may show, the frame shows the stand-in it
 // had, drawn from the place's own painted sheet.
 //
-// createPhotoWall({ slots, use, standIn, standInCell, tier }) → { texture, cell(w, h), repaint(), dispose() }
+// createPhotoWall({ slots, use, standIn, standInCell, tier, onPaint }) → { texture, cell(w, h), view(uv), repaint(), dispose() }
 //   slots: how many frames the place hangs; use: the kinds of photo it may
 //   show (./photofit.js USES); standIn: the place's painted texture (read
 //   once into the atlas, then let go), standInCell(i) → its uv rect for
-//   frame i; tier: lib/device's, for the slot's size (CELL_PX)
-//   cell(w, h) → the next frame's uv rect [u0, v0, u1, v1] (./housekit.js
-//   cellOf's), for a frame w × h
+//   frame i; tier: lib/device's, for the slot's size (CELL_PX); onPaint(shown):
+//   after each painting, for each frame whether it got a photo
+//   cell(w, h, use?) → the next frame's uv rect [u0, v0, u1, v1] (./housekit.js
+//   cellOf's), for a frame w × h; `use`, the kinds this frame takes, if not the place's
 
 import * as THREE from 'three';
 import { budget } from '../../lib/device';
@@ -27,7 +28,7 @@ export const CELL_PX = { low: 160, mid: 256, high: 384 };
 const PAD = 6; // (px round each frame in its slot, the bleed drawn into, so a far mip doesn't mix two)
 const BLEED = 4;
 
-export function createPhotoWall({ slots, use = ['wall'], standIn = null, standInCell = null, tier = budget().tier } = {}) {
+export function createPhotoWall({ slots, use = ['wall'], standIn = null, standInCell = null, tier = budget().tier, onPaint = null } = {}) {
   const { cols, rows } = grid(slots);
   const side = CELL_PX[tier] ?? CELL_PX.mid;
   const canvas = document.createElement('canvas');
@@ -42,6 +43,7 @@ export function createPhotoWall({ slots, use = ['wall'], standIn = null, standIn
   const sheet = standIn?.image ?? null;
   standIn?.dispose?.();
   const frames = [];
+  const views = []; // (textures on the atlas's one picture, a cell each: ./islandphotos.js's)
   const images = new Map(); // url → a loaded image, or a promise of one
   let photos = [];
   let painted = 0;
@@ -97,6 +99,8 @@ export function createPhotoWall({ slots, use = ['wall'], standIn = null, standIn
     });
     painted = frames.length;
     texture.needsUpdate = true;
+    for (const v of views) v.needsUpdate = true;
+    onPaint?.(picks.map((k) => k >= 0));
   }
   // (after the place has hung every frame it builds in one go)
   const schedule = () => {
@@ -113,7 +117,7 @@ export function createPhotoWall({ slots, use = ['wall'], standIn = null, standIn
 
   return {
     texture,
-    cell(w, h) {
+    cell(w, h, frameUse = null) {
       const i = Math.min(frames.length, cols * rows - 1);
       const s = slotRect(i, cols, side);
       const fit = fitIn(w, h, side, PAD);
@@ -121,6 +125,7 @@ export function createPhotoWall({ slots, use = ['wall'], standIn = null, standIn
       f.w = fit.w;
       f.h = fit.h;
       f.aspect = w / h;
+      if (frameUse) f.use = frameUse;
       if (frames.length < cols * rows) frames.push(f);
       drawStandIn(f);
       texture.needsUpdate = true;
@@ -129,11 +134,22 @@ export function createPhotoWall({ slots, use = ['wall'], standIn = null, standIn
       const H = canvas.height;
       return [f.x / W, 1 - (f.y + f.h) / H, (f.x + f.w) / W, 1 - f.y / H];
     },
+    // a texture on the atlas's picture showing one cell (uv as cell() gives it),
+    // for a material of its own: the picture is uploaded once for all of them
+    view([u0, v0, u1, v1]) {
+      const v = texture.clone();
+      v.offset.set(u0, v0);
+      v.repeat.set(u1 - u0, v1 - v0);
+      v.needsUpdate = true;
+      views.push(v);
+      return v;
+    },
     repaint: schedule,
     dispose() {
       gone = true;
       stop();
       images.clear();
+      for (const v of views) v.dispose();
       texture.dispose();
       canvas.width = canvas.height = 0;
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENTRY, LAUNCH_WAYS, SETTLE, entryOf, launchOut, launchPose, launchStep, launchWay, scrapeAt, settleAt, settleOf } from './bayEntry';
+import { ENTRY, LAUNCH_WAYS, LEVEL, SETTLE, entryOf, launchOut, launchPose, launchStep, launchWay, liftRest, restOf, scrapeAt, settleAt, settleOf, wrecked } from './bayEntry';
 import { dockPath, dockShipAt, fieldOf } from './dockRun';
 import { VENT, bayAt, dockStep, venting } from './dockStates';
 import { BAY, mouthAt } from './homeBays';
@@ -70,6 +70,65 @@ describe('the way in, by how fast', () => {
     expect(settleAt(fast, fast.T).yaw).toBeCloseTo(SETTLE.fast.slew, 6);
     expect(Math.max(...Array.from({ length: 100 }, (_, i) => settleAt(hot, (i / 100) * hot.T).shake))).toBeGreaterThan(SETTLE.fast.shake);
     expect(hot.D).toBeGreaterThan(fast.D);
+  });
+});
+
+describe('how it is left lying', () => {
+  it('a glide is left level and square; a crash listing to the side it slewed, nose down', () => {
+    const slow = restOf(settleOf('slow', 2, mouth, 1));
+    expect(slow).toMatchObject({ kind: 'slow', yaw: 0, bank: 0, across: 0 });
+    expect(slow.pitch).toBeCloseTo(0, 6);
+    for (const side of [1, -1]) {
+      const hot = restOf(settleOf('hot', 12, mouth, side));
+      expect(hot.yaw).toBeCloseTo(side * SETTLE.hot.slew, 6);
+      expect(hot.bank).toBeCloseTo(side * SETTLE.hot.list, 6);
+      expect(hot.pitch).toBeCloseTo(-SETTLE.hot.dig, 6);
+      expect(Math.sign(hot.across)).toBe(side);
+    }
+    expect(Math.abs(restOf(settleOf('fast', 8, mouth, 1)).bank)).toBeLessThan(SETTLE.hot.list);
+    expect(restOf(null)).toBeNull();
+  });
+
+  it('is where the run in leaves the ship: the last of the skid and the rest are one pose', () => {
+    const p = dockPath(ship(12), mouth);
+    const end = dockShipAt(p, p.arrive);
+    const before = dockShipAt(p, p.time + p.settle.T - 1e-4);
+    expect(end.bank).toBeCloseTo(before.bank, 2);
+    expect(end.bank).toBeCloseTo(restOf(p.settle).bank, 6);
+    expect(Math.abs(end.bank)).toBeGreaterThan(0.1); // (not stood back up level)
+  });
+
+  it('rides the lift down and stands on the pad as it was left, and is squared on the way back up', () => {
+    const rest = restOf(settleOf('hot', 12, mouth, -1));
+    const down = liftRest(rest, { phase: 'lift', room: 2 });
+    expect(down.yaw).toBeCloseTo(rest.yaw, 9);
+    expect(down.bank).toBeCloseTo(rest.bank, 9);
+    expect(liftRest(rest, { phase: 'inside', room: 2 })).toEqual(down);
+    expect(Math.abs(down.x)).toBeLessThanOrEqual(2);
+    expect(Math.sign(down.x)).toBe(-1); // (the way it slid)
+    expect(down.up).toBeGreaterThan(0); // (lifted onto its low side, not through the deck)
+    expect(liftRest(rest, { phase: 'rise', k: 0, room: 2 })).toEqual(down); // (no jump as the rise starts)
+    let was = Math.abs(down.yaw);
+    for (let k = 0; k <= 1; k += 0.05) {
+      const now = Math.abs(liftRest(rest, { phase: 'rise', k, room: 2 }).yaw);
+      expect(now).toBeLessThanOrEqual(was + 1e-9);
+      was = now;
+    }
+    for (const k of [LEVEL, 0.8, 1]) expect(liftRest(rest, { phase: 'rise', k, room: 2 })).toEqual({ yaw: 0, bank: 0, pitch: 0, x: 0, z: 0, up: 0 });
+    expect(liftRest(rest, { phase: 'vent' }).yaw).toBe(0);
+  });
+
+  it('leaves a glide, and a bay with no settle, as they always stood', () => {
+    const square = { yaw: 0, bank: 0, pitch: 0, x: 0, z: 0, up: 0 };
+    expect(liftRest(null, { phase: 'lift', room: 2 })).toEqual(square);
+    expect(liftRest(restOf(settleOf('slow', 2, mouth, 1)), { phase: 'lift', room: 2 })).toEqual(square);
+  });
+
+  it('says how hard it came in', () => {
+    expect(wrecked(null)).toBe(0);
+    expect(wrecked({ kind: 'slow' })).toBe(0);
+    expect(wrecked({ kind: 'fast' })).toBeGreaterThan(0);
+    expect(wrecked({ kind: 'hot' })).toBe(1);
   });
 });
 
