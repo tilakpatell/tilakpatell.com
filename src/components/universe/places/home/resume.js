@@ -27,6 +27,12 @@
 //     carts:  [{ loop: [[x, z], [x, z]] }] a cart’s way up the stacks’ avenue and back
 //     tables: [{ x, z }] the reading tables; chandeliers: [{ x, y, z }]
 //   bookcasesOf(runs) → [{ room, x, y, z, yaw }] a bookcase a CASE.bookcase.w of each run, centred on it
+//   SECTIONS: the résumé’s four, as its frames are slotted; ASKS: what the archivist is asked, in turn: { q, a, to }
+//     (q the question, a the answer, to the read spot it leads you to)
+//   sealsOf(B, H, desk) → [{ id, section, room, x, y, z, stand: [x, z] }]   (desk: the stacks’ desk, as placed)   the four seals, a deck up, each on something
+//     left there (a gallery’s armchair, the stacks’ desk, the print room’s cart), and where you stand to take it
+//   trailOf(way, step) → [{ x, z, room }]   the archivist’s marks along a way (the rooms library’s route): one a
+//     step from its start, the last at its end, each in the room of the nearer end of its leg
 
 export const ARCHIVE = Object.freeze({ DECK: 4.4, STRIP: 5, RETURN: 4, NAVE: 4, RISERS: 12, TREAD: 0.6, STAIR: 1.6, FOOT: 5, UP: 6.6 });
 // (w across its front, d front to back, h its height)
@@ -107,6 +113,51 @@ export function bookcasesOf(runs, size = CASE.bookcase) {
       const t = l / 2 + (i - (n - 1) / 2) * size.w;
       out.push({ room: r.room, x: r.x0 + ux * t + fx * (size.d / 2), y: r.y, z: r.z0 + uz * t + fz * (size.d / 2), yaw: r.yaw });
     }
+  }
+  return out;
+}
+
+export const SECTIONS = Object.freeze(['roles', 'work', 'school', 'skills']);
+// (each section’s name as its frame has it)
+export const SEALED = Object.freeze({ roles: 'Experience', work: 'Projects', school: 'Education', skills: 'Skills' });
+export const ASKS = Object.freeze([
+  Object.freeze({ q: 'Where has he worked?', a: 'The Experience frame, by the nave. Follow the lamps.', to: 'hall-roles' }),
+  Object.freeze({ q: 'What has he built?', a: 'The Projects frame, across the nave. Follow the lamps.', to: 'hall-work' }),
+  Object.freeze({ q: 'Where did he study?', a: 'The Education frame, nearer the screen. Follow the lamps.', to: 'hall-school' }),
+  Object.freeze({ q: 'What does he work in?', a: 'The Skills frame, by the stairs. Follow the lamps.', to: 'hall-skills' }),
+  Object.freeze({ q: 'Is there a copy of the whole of it?', a: 'Under glass, in the vault: up the stairs and through the stacks. Follow the lamps.', to: 'vault-vault' }),
+  Object.freeze({ q: 'Can I take one away?', a: 'The press prints one: up the stairs, through the east gallery. Follow the lamps.', to: 'print-press' }),
+]);
+
+export function sealsOf(B, H, desk) {
+  const P = B.print;
+  const stack = { x: desk.x, z: desk.z };
+  const cart = { x: (P.x0 + P.x1) / 2 + 0.9, z: (P.z0 + P.z1) / 2 + 2.7, yaw: 0.5 };
+  const chair = (s) => ({ x: s * (H.x1 - 1.7), z: H.z1 - 1.5, yaw: Math.PI + s * 0.8 });
+  const before = (o, d) => [o.x + Math.sin(o.yaw) * d, o.z + Math.cos(o.yaw) * d];
+  const at = (section, room, o, y, stand) => Object.freeze({ id: `seal-${section}`, section, room, x: o.x, y: DECK + y, z: o.z, stand: Object.freeze(stand) });
+  return [
+    at('roles', 'stacks', stack, 1.05, [stack.x + 1.6, stack.z]),
+    at('work', 'print', cart, 1.35, before(cart, 1.5)),
+    at('school', 'hall', chair(-1), 0.62, before(chair(-1), 1.4)),
+    at('skills', 'hall', chair(1), 0.62, before(chair(1), 1.4)),
+  ];
+}
+
+export function trailOf(way, step = 1.1) {
+  if (!Array.isArray(way) || way.length < 2) return [];
+  const out = [];
+  let next = step;
+  let done = 0;
+  for (let i = 1; i < way.length; i++) {
+    const [a, b] = [way[i - 1], way[i]];
+    const l = Math.hypot(b.x - a.x, b.z - a.z);
+    while (l > 0 && next <= done + l + 1e-9) {
+      const t = (next - done) / l;
+      out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, room: t > 0.5 ? b.room : a.room });
+      next += step;
+    }
+    done += l;
   }
   return out;
 }
@@ -246,8 +297,26 @@ export default Object.freeze({
       at(8.4, north + 1.35, 8.4, north, { who: 'galadriel', line: 'Much that once was is kept here. Climb the stairs: the stacks run west, the vault beyond them.' }),
       at(6, south, 8.4, south, { who: 'elrond', line: 'The skills are in the last frame. Every one of them is used somewhere in the work beside it.' }),
       at(-6, south, -8.4, south, { who: 'lupin', line: 'Quiet, please. The books upstairs move when they are left alone.' }),
-      { who: 'flitwick', does: 'walk', at: [-6, c - 2.2], to: [[6, c - 2.2], [6, c + 1.2], [-6, c + 1.2]], line: 'Re-shelving. Somebody always leaves them on the tables.' },
-      at(5.4, c - 2.6, 0, c - 2.6, { who: 'astromech' }),
+      { who: 'flitwick', does: 'walk', at: [-5.8, c + 1.2], to: [[5.4, c + 1.2], [-5.8, c + 1.2]], line: 'Re-shelving. Somebody always leaves them on the tables.' },
+      at(-5.4, c - 3, 0, c - 3, { who: 'astromech' }),
+    ];
+  },
+  // ── its things to do (homeDo.js): ask the archivist at the enquiry desk and follow the lamps to the answer (the
+  // scene lays them, home/resumeWay.js, and reports you there); find the four seals, one a section, each left a deck
+  // up, whose sockets are on the vault’s floor; print the résumé at the press (its sheet, home/resumeSheets.jsx) ──
+  todo({ H, B, usable, props }) {
+    const c = (H.z0 + H.z1) / 2;
+    usable('ask', 'hall', [5.6, c - 2.1], [7, c - 1.9], { verb: 'Ask', sign: 'The archivist' });
+    const desk = props.find((p) => p.piece === 'resume/desk' && p.room === 'stacks');
+    const seals = sealsOf(B, H, desk);
+    for (const x of seals) usable(x.id, x.room, x.stand, [x.x, x.z], { verb: 'Take', sign: `The seal of ${SEALED[x.section]}` });
+    const P = B.print;
+    const [px, pz] = [(P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2];
+    usable('print', 'print', [px - 0.5, pz + 1.4], [px + 1.5, pz], { verb: 'Print', sign: 'The résumé', sheet: 'press' });
+    return [
+      { id: 'ask', name: 'Ask the archivist', where: 'The enquiry desk', blurb: 'Ask, then follow the lamps to the answer', by: 'use', of: ['archivist-led'], via: 'ask' },
+      { id: 'seals', name: 'Find the four seals', where: 'A deck up', blurb: 'One a section of the résumé; their sockets are on the vault’s floor', by: 'find', of: seals.map((x) => x.id), prize: 2 },
+      { id: 'print', name: 'Print the résumé', where: 'The print room', blurb: 'At the press: the PDF to take away', by: 'use', of: ['print'] },
     ];
   },
   // ── its light (homeLights.js): lamplight. A green-shaded lamp on each table and on the enquiry desk, the

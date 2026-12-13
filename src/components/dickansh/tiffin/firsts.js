@@ -8,13 +8,14 @@
 // seenAfter(seen, kind, guide) → `seen`, with `kind` once its first step is
 // done (the same list when nothing changes).
 
+// (each short enough to stand whole under the step on the narrowest work strip)
 export const HOW = {
-  tawa: 'Drag a ladle over the tawa and hold it there to pour',
-  steamer: 'Drag the ladle over a mould and hold it there to fill',
-  fryer: 'Drag a piece off the board and let go over the oil',
-  stove: 'Drag from a pan and let go over the pot, in the ticket’s order',
-  coffee: 'Drag the jug over the tumbler and hold it there to pour',
-  plating: 'Drag a ticket from the line down into the slot',
+  tawa: 'Hold a ladle over the tawa to pour',
+  steamer: 'Hold the ladle over a mould to fill it',
+  fryer: 'Drag a piece off the board into the oil',
+  stove: 'Drag from a pan, let go over the pot',
+  coffee: 'Hold the jug over the tumbler to pour',
+  plating: 'Drag a ticket from the line to the slot',
 };
 
 const list = (seen) => (Array.isArray(seen) ? seen : []);

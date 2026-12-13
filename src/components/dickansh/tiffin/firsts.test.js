@@ -3,8 +3,11 @@ import { HOW, howTo, seenAfter } from './firsts';
 import { STATION_KINDS } from './stations';
 
 describe('the first time at a station', () => {
-  it('has a way to start for every station', () => {
-    for (const k of STATION_KINDS) expect(HOW[k]).toMatch(/^[A-Z]/);
+  it('has a way to start for every station, short enough for the narrowest strip', () => {
+    for (const k of STATION_KINDS) {
+      expect(HOW[k]).toMatch(/^[A-Z]/);
+      expect(HOW[k].length).toBeLessThanOrEqual(40);
+    }
   });
   it('shows it until the first step is done there, once', () => {
     const guide = { done: [false, false], at: 0 };
