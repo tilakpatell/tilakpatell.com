@@ -25,14 +25,54 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { partsOf } from '../insideDress';
-import { AISLES, CORE, DEN, PLANT, coreRing } from './terminal';
+import { AISLES, CORE, DEN, MADE, PLANT, coreLook, coreRing, coreToward } from './terminal';
 import { createBreakers } from './terminalBreakers';
 
 export const kitUrl = (tier = 'high') => `/models/universe/home/terminal/kit${tier === 'low' ? 'lo' : ''}.glb`;
+const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
+export const madeUrl = (piece, tier = 'high') => `/models/universe/home/terminal/${piece}${CUTS[tier] ?? ''}.glb`;
+
+// A Meshy piece (terminal.js’s MADE) stood at each of `at` ([x, z, yaw]): scaled to its footprint, on its foot,
+// its middle over the point, one instanced draw a mesh of it. Returns its height and the middle of its top (the
+// chillers’ fan rings), metres, in its own frame, or null where there is no model.
+function standMade(scene, fit, at, room, { inRoom, keep, name }) {
+  if (!scene || !at.length) return null;
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(scene);
+  const size = box.getSize(new THREE.Vector3());
+  const k = Math.min(fit.w / size.x, (fit.d ?? fit.w) / size.z);
+  const base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2));
+  // (the middle of its top: the vertices in its highest tenth)
+  const top = { x: 0, z: 0, n: 0 };
+  const v = new THREE.Vector3();
+  const place = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const one = new THREE.Vector3(1, 1, 1);
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const local = base.clone().multiply(o.matrixWorld);
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 7) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(local);
+      if (v.y > size.y * k * 0.9) (top.x += v.x), (top.z += v.z), top.n++;
+    }
+    const im = new THREE.InstancedMesh(o.geometry, keep(o.material), at.length);
+    keep(o.geometry);
+    im.name = `terminal-${room}-${name}`;
+    at.forEach(([x, z, yaw], i) => im.setMatrixAt(i, place.compose(v.set(x, 0, z), q.setFromAxisAngle(UP, yaw), one).multiply(local)));
+    im.instanceMatrix.needsUpdate = true;
+    inRoom(room, im);
+  });
+  return { h: size.y * k, top: top.n ? [top.x / top.n, top.z / top.n] : [0, 0] };
+}
 
 const GREEN = new THREE.Color('#39ff6a');
 const AMBER = new THREE.Color('#ffb347');
 const CYAN = new THREE.Color('#5fd8ff');
+const RED = new THREE.Color('#ff2a1f');
+const ALARM_UP = GREEN.clone().multiplyScalar(0.55); // (the strips once the core is up)
+const HALO_DOWN = new THREE.Color(0.5, 0.05, 0.03);
+const HALO_UP = new THREE.Color(0.3, 1.1, 0.5);
 const UP = new THREE.Vector3(0, 1, 0);
 const TAU = Math.PI * 2;
 const TRAYS = Object.freeze([-5.9, 0, 5.9]); // the hall’s cable trays, down it
@@ -208,7 +248,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
     ),
   );
   glyphs.repeat.set(3, total / 5);
-  const inner = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.62, 0.62, total, 24, 1, true)), keep(new THREE.MeshBasicMaterial({ map: glyphs, toneMapped: false })));
+  const innerMat = keep(new THREE.MeshBasicMaterial({ map: glyphs, toneMapped: false }));
+  const inner = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.62, 0.62, total, 24, 1, true)), innerMat);
   inner.position.set(C.x, C.h - total / 2, C.z);
   inner.name = 'terminal-core-light';
   inRoom('core', inner);
@@ -228,7 +269,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
     ),
   );
   bands.repeat.set(1, total / 2.5);
-  const sheath = new THREE.Mesh(keep(new THREE.CylinderGeometry(CORE.column, CORE.column, total, 32, 1, true)), keep(new THREE.MeshBasicMaterial({ map: bands, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));
+  const sheathMat = keep(new THREE.MeshBasicMaterial({ map: bands, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  const sheath = new THREE.Mesh(keep(new THREE.CylinderGeometry(CORE.column, CORE.column, total, 32, 1, true)), sheathMat);
   sheath.position.copy(inner.position);
   sheath.renderOrder = 4;
   sheath.name = 'terminal-core-sheath';
@@ -275,7 +317,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   }
   // the rings round it, each turning on its own tilt
   const RINGS = low ? 3 : 5;
-  const rings = new THREE.InstancedMesh(keep(new THREE.TorusGeometry(1, 0.035, 8, 72, TAU * 0.8)), keep(new THREE.MeshBasicMaterial({ toneMapped: false })), RINGS);
+  const ringMat = keep(new THREE.MeshBasicMaterial({ toneMapped: false }));
+  const rings = new THREE.InstancedMesh(keep(new THREE.TorusGeometry(1, 0.035, 8, 72, TAU * 0.8)), ringMat, RINGS);
   rings.name = 'terminal-core-rings';
   rings.frustumCulled = false;
   for (let i = 0; i < RINGS; i++) rings.setColorAt(i, (i % 2 ? AMBER : GREEN).clone().multiplyScalar(1.7));
@@ -374,6 +417,23 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
     motes = { pos, speed, attr: g.attributes.position };
   }
 
+  // ════ the red strips: round the hall’s walls over the doors, and round the chamber, red until the core is
+  // up (its breakers in), then green; one material, its colour set as the core comes up ════
+  const alarmMat = keep(new THREE.MeshBasicMaterial({ color: RED.clone(), toneMapped: false }));
+  {
+    const y = 4.6;
+    const t = 0.06;
+    const hallStrips = [
+      beam(H.x1 - H.x0 - 0.2, t, 0.04, H.x, y, H.z0 + 0.06),
+      beam(H.x1 - H.x0 - 0.2, t, 0.04, H.x, y, H.z1 - 0.06),
+      beam(0.04, t, H.z1 - H.z0 - 0.2, H.x0 + 0.06, y, H.z),
+      beam(0.04, t, H.z1 - H.z0 - 0.2, H.x1 - 0.06, y, H.z),
+    ];
+    mesh('hall', merged(hallStrips), alarmMat, 'terminal-hall-alarm');
+    const ringStrip = new THREE.TorusGeometry(R - 0.3, 0.04, 6, 96).rotateX(Math.PI / 2).translate(C.x, 6.2, C.z);
+    mesh('core', ringStrip, alarmMat, 'terminal-core-alarm');
+  }
+
   // ════ the den: a bank of scopes either side of the big screen ════
   const den = lists('den');
   const SCOPE = { cols: 4, rows: 3, w: 512, h: 288 };
@@ -469,9 +529,17 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
 
   // ════ the kit’s pieces ════
   let blades = null; // { meshes, at: [{ x, y, z, s, wall, yaw, k }] }
-  const ready = load(kitUrl(tier))
-    .then((gltf) => {
-      if (gone || !gltf) return;
+  // (the Meshy pieces with it: where one is in, the kit’s stand-in for it is left out)
+  const made = (piece) => Promise.resolve(load(madeUrl(piece, tier))).catch(() => null);
+  const ready = Promise.all([load(kitUrl(tier)), made('housing'), made('desk'), made('chiller')])
+    .then(([gltf, housingGltf, deskGltf, chillerGltf]) => {
+      if (gone) return;
+      const stand = (g, piece, at, room) => standMade(g?.scene, MADE[piece], at, room, { inRoom, keep, name: piece });
+      stand(housingGltf, 'housing', [[C.x, C.z, 0]], 'core');
+      const desks = stand(deskGltf, 'desk', DEN.desks.map(([dx, dz, yaw]) => [D.x + dx, D.z + dz, yaw]), 'den');
+      // (the chillers’ pipes into the aisle down the plant’s middle: the north row’s faces south, the south row’s north)
+      const chillers = stand(chillerGltf, 'chiller', PLANT.chillers.map(([px, pz]) => [P.x0 + px, P.z0 + pz, pz < 6 ? 0 : Math.PI]), 'plant');
+      if (!gltf) return;
       const got = new Map();
       const piece = (name) => {
         if (!got.has(name)) {
@@ -529,7 +597,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
       }
 
       // the den: the operators’ consoles, lamps, cables
-      for (const [dx, dz, yaw] of DEN.desks) put('desk', 'den', D.x + dx, 0, D.z + dz, yaw, 1.2);
+      if (!desks) for (const [dx, dz, yaw] of DEN.desks) put('desk', 'den', D.x + dx, 0, D.z + dz, yaw, 1.2);
       for (const [dx, dz] of DEN.lamps) put('lamp', 'den', D.x + dx, 0, D.z + dz, Math.atan2(-dx, -dz), 1.3);
       put('coil', 'den', D.x + 1.5, 0.02, D.z + 2.6, 0.6, 1.4);
       put('coil', 'den', D.x - 2.2, 0.02, D.z - 2.8, 2.4, 1.2);
@@ -539,6 +607,12 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
       const fans = [];
       for (const [px, pz] of PLANT.chillers) {
         const [x, z] = [P.x0 + px, P.z0 + pz];
+        if (chillers) {
+          // (its blades turning in the Meshy chiller’s own ring, a little under its rim)
+          const back = pz < 6 ? 1 : -1;
+          fans.push({ x: x + chillers.top[0] * back, y: chillers.h - 0.12, z: z + chillers.top[1] * back, s: 0.98 * (MADE.chiller.w / 2.6), wall: 0 });
+          continue;
+        }
         put('hollow', 'plant', x, 0, z, 0, [1.3, PLANT.tank / 5, 1.3]);
         put('fan', 'plant', x, PLANT.tank, z, 0, 0.98);
         fans.push({ x, y: PLANT.tank + 0.06, z, s: 0.98, wall: 0 });
@@ -581,7 +655,25 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   const e = new THREE.Euler();
   const X = new THREE.Vector3(1, 0, 0);
   let clock = 0;
+  let spun = 0; // (the core’s own clock, slowed while it is down)
   let beat = 0; // the core’s pulse, 0 to 1 down the column
+  // the core’s power, 0 down … 1 up: up once the three breakers are in (the store’s row `breakers`), as you
+  // left it on another visit; asked of the store four times a second
+  let up = Boolean(doing?.done('breakers'));
+  let power = up ? 1 : 0;
+  let ask = 0;
+  let shown = -1;
+  const showPower = () => {
+    const look = coreLook(power);
+    innerMat.color.setScalar(look.light);
+    ringMat.color.setScalar(look.light);
+    sheathMat.opacity = 0.2 + 0.8 * look.light;
+    haloMat.color.copy(HALO_DOWN).lerp(HALO_UP, power);
+    alarmMat.color.copy(RED).multiplyScalar(1.6).lerp(ALARM_UP, power);
+    shown = power;
+    return look;
+  };
+  let look = showPower();
   // (its things to do: the three breakers on the hall’s walls, homeDo.js’s)
   const breakers = things ? createBreakers({ tier, things, inRoom, keep, load, doing }) : null;
   return {
@@ -591,28 +683,36 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
     update(dt, me = null) {
       clock += dt;
       breakers?.update(dt);
+      ask -= dt;
+      if (ask <= 0) (ask = 0.25), (up = Boolean(doing?.done('breakers')));
+      power = coreToward(power, up, dt);
+      if (power !== shown) look = showPower();
       flowMap.offset.x = -(clock * 0.9) % 1;
       // how near the core you stand: 1 at the column, 0 from the hall
       const near = me ? Math.max(0, 1 - Math.hypot(me.x - C.x, me.z - C.z) / (R + 6)) : 0;
       if (shows('core')) {
-        glyphs.offset.y = (clock * (0.35 + near * 0.5)) % 1;
-        bands.offset.y = -(clock * 0.22) % 1;
-        beat += dt / (2.8 - near * 1.5);
+        // (a core that is down scrolls and turns slowly, dim, and no pulse falls down it: coreLook)
+        spun += dt * look.spin;
+        glyphs.offset.y = (spun * (0.35 + near * 0.5)) % 1;
+        bands.offset.y = -(spun * 0.22) % 1;
+        beat += (dt * look.spin) / (2.8 - near * 1.5);
         if (beat > 1.25) beat = 0;
         const y = C.h - Math.min(1, beat) * total;
         pulse.position.set(C.x, y, C.z);
-        pulse.visible = beat <= 1;
-        // (the glow swells as the pulse passes the deck, and the well’s foot as it lands)
-        const pass = Math.exp(-((y - 2) ** 2) / 30);
-        const land = beat > 0.9 ? Math.max(0, 1 - (beat - 0.9) / 0.35) : 0;
+        pulse.visible = beat <= 1 && look.beat > 0;
+        pulseMat.opacity = look.beat;
+        // (the glow swells a little as the pulse passes the deck, and the well’s foot as it lands: turned down
+        // to match the still lamps the station’s rows give the chamber, homeLights.js’s)
+        const pass = Math.exp(-((y - 2) ** 2) / 30) * look.beat;
+        const land = beat > 0.9 ? Math.max(0, 1 - (beat - 0.9) / 0.35) * look.beat : 0;
         const breathe = 0.75 + 0.25 * Math.sin(clock * 1.7);
-        haloMat.opacity = 0.2 + 0.1 * breathe + 0.3 * pass;
-        spillMat.opacity = 0.45 * breathe + 0.55 * pass;
-        footMat.opacity = 0.35 + 0.65 * land;
+        haloMat.opacity = (0.22 + 0.05 * breathe + 0.1 * pass) * (0.4 + 0.6 * look.light);
+        spillMat.opacity = (0.5 + 0.08 * breathe + 0.15 * pass) * look.light;
+        footMat.opacity = (0.35 + 0.3 * land) * look.light;
         foot.visible = true;
         for (let i = 0; i < RINGS; i++) {
           const dir = i % 2 ? -1 : 1;
-          q.setFromAxisAngle(UP, dir * clock * (0.35 + i * 0.12) * (1 + near * 1.6));
+          q.setFromAxisAngle(UP, dir * spun * (0.35 + i * 0.12) * (1 + near * 1.6));
           q2.setFromEuler(e.set(Math.PI / 2 + 0.22 * Math.sin(clock * 0.3 + i * 1.3), 0, 0.18 * Math.cos(clock * 0.23 + i)));
           const r = 1.75 + (i % 3) * 0.42;
           m4.compose(v.set(C.x, 3.4 + i * ((C.h - 6) / RINGS) + 0.25 * Math.sin(clock * 0.6 + i * 2), C.z), q.multiply(q2), s3.set(r, r, r * 1.6));
