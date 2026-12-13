@@ -64,7 +64,7 @@ void main() {
 
 // (the same puffs, their colours the world's: each a uniform, its foot a share of its top, as near
 // CLASSIC's own as one colour can say)
-const FOOT = { smoke: 0.25, dust: 0.5, cloud: 0.75 };
+const FOOT = { smoke: 0.55, dust: 0.5, cloud: 0.75 }; // (smoke's foot not far under its top: a grey column, not a black blot)
 // (and thinned near the eye, `near` metres to none: a chase camera sits behind a wreck, in its smoke)
 const PUFF_VERT_TINTED = PUFF_VERT.replace('varying vec4 vLook;', 'varying vec4 vLook;\nvarying float vEye;').replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition;\n  vEye = -mvPosition.z;');
 const PUFF_FRAG_TINTED = PUFF_FRAG.replace('uniform float edge;', 'uniform float edge;\nuniform vec3 smokeTop;\nuniform vec3 dustTop;\nuniform vec3 cloudTop;\nuniform vec2 near;\nvarying float vEye;')

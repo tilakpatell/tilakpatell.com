@@ -113,6 +113,14 @@ describe('a generated planet’s arrival: the crash', () => {
     expect(['out', 'fall', 'strike', 'plough', 'rest'].map((b) => along(a, (t) => a.at(t).beat).includes(b))).toEqual([true, true, true, true, true]);
   });
 
+  it('carries its climb as it falls, for the HUD: down while it falls, nothing at rest', () => {
+    const falling = a.at(a.plan.impact * 0.6).ship;
+    expect(falling.vy).toBeLessThan(-5);
+    expect(a.at(a.plan.still + 0.5).ship.vy).toBeCloseTo(0, 1);
+    const smooth = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+    expect(smooth.at(1).ship.vy).toBeLessThan(-50);
+  });
+
   it('never goes under the ground before it strikes', () => {
     const { plan } = a;
     for (let i = 0; i * plan.step < plan.impact; i++) {

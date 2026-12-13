@@ -50,14 +50,16 @@ vi.mock('./footing', async (importOriginal) => {
   };
 });
 // the arrival's run as it is, unless a test asks for one whose readying fails
-const arrivalFails = vi.hoisted(() => ({ on: false }));
+const arrivalFails = vi.hoisted(() => ({ on: false, given: null }));
 vi.mock('./arrive/run', async (importOriginal) => {
   const real = await importOriginal();
   return {
     ...real,
     createArrivalRun: (opts) => {
       const run = real.createArrivalRun(opts);
-      if (!run || !arrivalFails.on) return run;
+      if (!run) return run;
+      if (arrivalFails.given) return { ...run, ready: async () => arrivalFails.given, focus: (ship) => ship, step: () => ({ dt: 1 / 30, look: null, snap: false }) };
+      if (!arrivalFails.on) return run;
       return { ...run, ready: () => Promise.reject(new Error('a failing run')) };
     },
   };
@@ -431,6 +433,28 @@ describe('a flight sent to a spot', () => {
     } finally {
       arrivalFails.on = false;
       log.mockRestore();
+      world.dispose();
+    }
+  }, 30_000);
+
+  it('shows the arrival’s climb on the HUD as it dives', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    const rt = fakeRt();
+    // (an arrival handed in whole: diving at 60 m/s, the flight's own chase)
+    const dive = (t) => ({ ship: { x: landing.start[0], y: 900 - 60 * t, z: landing.start[1] + 100 * t, pitch: -0.5, yaw: 0, roll: 0, speed: 120, vy: -60 }, camera: null, beat: 'dive' });
+    arrivalFails.given = { kind: 'smooth', T: 30, still: null, at: dive, end: { phase: 'fly', ship: dive(30).ship } };
+    const world = await flight.create(rt, { spec, landing, arrival: 'smooth', from: 'universe' });
+    const climbs = [];
+    rt.events.on('hud', (e) => climbs.push(e.climb));
+    try {
+      await world.prepare(null, { alive: () => true });
+      expect(world.landing.phase).toBe('arrive');
+      for (let i = 0; i < 12; i++) world.step(1 / 30, snap());
+      expect(world.landing.phase).toBe('arrive');
+      expect(climbs.length).toBeGreaterThan(0);
+      expect(climbs.every((c) => c === -60)).toBe(true);
+    } finally {
+      arrivalFails.given = null;
       world.dispose();
     }
   }, 30_000);

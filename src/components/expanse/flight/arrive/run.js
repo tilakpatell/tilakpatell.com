@@ -16,11 +16,12 @@
 //       WITHIN, or given up (the flight's old start)
 //     arrival: the arrival readied (or null)
 //     focus(ship, phase) → { x, y, z }: where the ground streams round this frame
-//     step(dt, at, arriving) → { dt, look: { pos, look, up, fov, near } | null, snap }: the seconds the
+//     step(dt, at, arriving, ship) → { dt, look: { pos, look, up, fov, near } | null, snap }: the seconds the
 //       chase eases by (the arrival's own while it flies), and the camera's view
 //       relative to the origin while the arrival holds the camera; `snap` once, on the frame it lets go
 //       (the chase put straight where it sits, no glide from where it last was)
-//     info() → { want, kind, given, hit, T, still } (the checks')
+//     info() → { want, kind, given, hit, T, still, drawn } (the checks'; drawn: its puffs and furrow
+//       still in the scene, let go LET_GO.s after the hand-over or LET_GO.m away)
 //     dispose() }
 //   want: the page's `arrival` prop, 'smooth' or 'crash' (anything else: none is made)
 
@@ -39,6 +40,9 @@ import { FALCON } from '../../../../lib/landing';
 export const CHASE_VIEW = { back: 26 * 0.72, up: 7 * 0.72, fov: 62, near: 1 };
 const HULL = 17; // m: about the length of a hull the flight wears (the Falcon's FALCON.long)
 const PLOUGH_LOOK = 4; // points along the plough checked for real leaves
+// the wreck's smoke thins over a minute and a half (lib/landing.js's smokeAt): its draw let go after
+// that, or once the ship is this far from it
+export const LET_GO = { s: 100, m: 5000 };
 
 export function createArrivalRun({ want, spec, landing, ground, groundAt, flown, renderer, scene, tier = 'mid', reduced = false, cover = null, view = CHASE_VIEW, compile = null }) {
   if (want !== 'smooth' && want !== 'crash') return null;
@@ -49,7 +53,9 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
   group.name = 'flight-arrival';
   let held = false; // the arrival holds the camera
   let strike = null; // a crash's strike, held as the plan is made again
-  let lastT = null; // the arrival's seconds at the last step: the chase eased by them, as the ship moves by them
+  let lastT = null;
+  let since = 0; // seconds since the arrival let the camera go: its drawing let go at LET_GO
+ // the arrival's seconds at the last step: the chase eased by them, as the ship moves by them
 
   const make = (opts = {}) => arrivalOf({ outcome: want, landing, spec, groundAt, water: spec.water ?? null, scale: HULL / FALCON.long, view: { back: view.back, up: view.up, fov: view.fov }, reduced, ...opts });
 
@@ -140,13 +146,22 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       if (phase === 'arrive' && arrival?.kind === 'crash' && strike) return { x: strike[0], y: ship.y, z: strike[1] };
       return ship;
     },
-    step(dt, at, arriving) {
+    step(dt, at, arriving, ship = null) {
       group.position.set(-at[0], -at[1], -at[2]);
       if (drawn) {
         if (arriving) {
+          since = 0;
           drawn.seek(arriving.t);
           drawn.step(0);
-        } else drawn.after(dt);
+        } else {
+          since += dt;
+          const far = ship && arrival?.hit ? Math.hypot(ship.x - arrival.hit[0], ship.z - arrival.hit[1]) > LET_GO.m : false;
+          if (since > LET_GO.s || far) {
+            drawn.dispose();
+            drawn = null;
+            group.removeFromParent();
+          } else drawn.after(dt);
+        }
       }
       // (the arrival flies on the wall clock: the chase eases by the same seconds, not the frame's, which
       // the runtime caps, or a slow frame leaves the camera hundreds of metres behind a diving ship)
@@ -161,7 +176,7 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       held = false;
       return { dt: span, look: null, snap };
     },
-    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null }),
+    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null, drawn: Boolean(drawn) }),
     dispose() {
       drawn?.dispose();
       drawn = null;

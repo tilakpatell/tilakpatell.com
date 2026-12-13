@@ -537,24 +537,55 @@ describe('the arrival: the way in flown before the stick is handed over', () => 
     expect(axes).toEqual({});
   });
 
-  it('hands over at once on any input once still, never before: a crash to its wreck, parked', () => {
+  it('hands a crash over parked the moment it is at rest, its camera’s glide playing on till anything is pressed', () => {
     const r = rig();
     r.landing.arrive(fake({ T: 10, still: 2, end: 'down' }));
     r.step(0.1);
     r.step(1, { press: ['KeyW'] });
     expect(r.landing.phase).toBe('arrive');
-    expect(r.landing.arriving().camera).toEqual({ at: [0, 0, 0], look: [0, 0, -1], fov: 56 });
-    expect(r.landing.info().can.take).toBe(false);
     r.step(1.5);
-    expect(r.landing.phase).toBe('arrive');
-    expect(r.landing.info().can.take).toBe(true);
-    expect(r.told.filter((e) => e.type === 'landing').at(-1).can.take).toBe(true);
-    r.step(0.1, { stick: { x: 0.8, y: 0 } });
+    // (at rest: parked, the wreck's own buttons offered, by touch too)
     expect(r.landing.phase).toBe('down');
     expect(r.ship).toMatchObject({ x: 5, z: -300, speed: 0 });
-    // (parked as any landing parks: G gets out, the lift takes off from it)
+    const told = r.told.filter((e) => e.type === 'landing').at(-1);
+    expect(told.phase).toBe('down');
+    expect(told.can).toMatchObject({ out: true, takeoff: true, rise: true });
+    // (the glide round onto it plays on behind them)
+    expect(r.landing.arriving()).toMatchObject({ kind: 'crash', camera: { fov: 56 } });
+    r.step(0.5);
+    expect(r.landing.arriving()?.t).toBeGreaterThan(2.5);
+    // (a tap of the stick lets the camera go, and lifts nothing)
+    r.step(0.1, { stick: { x: 0.8, y: 0 } });
+    expect(r.landing.phase).toBe('down');
+    expect(r.landing.arriving()).toBeNull();
+    // (and the wreck's buttons work as from any landing)
     r.step(0.1, { press: ['KeyG'] });
     expect(r.landing.phase).toBe('walk');
+  });
+
+  it('lets the crash’s camera go at its glide’s end, untouched', () => {
+    const r = rig();
+    r.landing.arrive(fake({ T: 4, still: 2, end: 'down' }));
+    r.step(0.1);
+    r.step(2.5);
+    expect(r.landing.phase).toBe('down');
+    expect(r.landing.arriving()).not.toBeNull();
+    r.step(2);
+    expect(r.landing.arriving()).toBeNull();
+    expect(r.landing.phase).toBe('down');
+  });
+
+  it('lands with L after a smooth arrival, on a clock of its own', () => {
+    const r = rig();
+    r.landing.arrive(fake({ T: 1 }));
+    r.until('fly', 20);
+    r.ship = { y: FLAT + 200, speed: 100, pitch: 0, roll: 0 };
+    r.step(0.1, { press: ['KeyL'] });
+    expect(r.landing.phase).toBe('land');
+    r.step(0.1);
+    // (the glide begun from where it was, not from the arrival's clock)
+    expect(r.ship.y).toBeGreaterThan(FLAT + 150);
+    expect(r.until('down')).toBe('down');
   });
 
   it('lifts off from a wreck as from any landing', () => {

@@ -22,7 +22,9 @@
 // arrival (./arrive/plan.js's: out of the cloud and level, a crash, a skim):
 // the arrival's own path on the wall clock, no key acting, the HUD offering
 // nothing; at its end it hands over to 'fly', or to 'down' parked at a
-// crash's rest, and from its `still` on any input hands over at once. parkAt
+// crash's rest. A crash hands over the moment it is at rest, its camera's glide
+// playing on behind the wreck's own buttons until anything is pressed; a skim
+// from its `still` on any input. parkAt
 // starts 'down' at a pose straight away (a crash with motion calmed).
 //
 // Every path runs on the wall clock (`now`, seconds), so it takes as long at
@@ -116,6 +118,9 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   let roughAt = -Infinity; // when “too rough” was last said
   let arrival = null; // the way in flown (./arrive/plan.js's), while 'arrive'
   let arriveT = 0; // its seconds, as the last step had them
+  // a crash handed over at its rest: its camera's glide round onto the wreck plays on into 'down'
+  // until it ends or anything is pressed ({ arrival, began })
+  let tail = null;
   const jump = createJump();
   // what the HUD was last told, field by field (info's, the way back's metres to a tenth)
   const told = { phase: null, can: -1, back: null, ship: null };
@@ -125,6 +130,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
 
   const go = (next) => {
     phase = next;
+    if (next !== 'down') tail = null; // (the crash's camera lets go as the wreck is left)
     if (next === 'leave' && !left) {
       left = true;
       tell('toast', { text: LAND_WORDS.leaving(spec.name) });
@@ -272,17 +278,20 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       arriveT = t;
       s = arrival.at(t).ship;
       const done = t >= arrival.T;
-      if (done || (arrival.still != null && t >= arrival.still && stirred(snap, touch))) {
-        const end = arrival.end;
+      const still = arrival.still != null && t >= arrival.still;
+      // (a crash is handed over the moment it is at rest, parked: the wreck's own buttons offered at
+      // once, by touch too, and its camera's glide plays on behind them as its tail)
+      const end = arrival.end;
+      if (end.phase === 'down' && (done || still)) {
+        tail = done ? null : { arrival, began };
         arrival = null;
-        if (end.phase === 'down') {
-          rest = end.ship;
-          s = rest;
-          go('down');
-        } else {
-          if (done) s = end.ship;
-          go('fly');
-        }
+        rest = end.ship;
+        s = rest;
+        go('down');
+      } else if (done || (still && stirred(snap, touch))) {
+        arrival = null;
+        if (done) s = end.ship;
+        go('fly');
       }
     } else if (phase === 'fly') {
       seen = s;
@@ -298,6 +307,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       }
     } else if (phase === 'down') {
       s = rest;
+      // (anything pressed, or the glide's end, lets the crash's camera go)
+      if (tail && (stirred(snap, touch) || now() - tail.began >= tail.arrival.T)) tail = null;
       if (pressed(snap, DOWN_KEYS.out) || snap?.tapped?.x) out();
       else if (pressed(snap, DOWN_KEYS.takeoff) || snap?.tapped?.y) lift('leave');
       else if (pressed(snap, DOWN_KEYS.rise) || snap?.tapped?.a) rise();
@@ -337,9 +348,14 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     parkAt,
     // (the arrival's moment, while it flies: its time, its beat and its camera, null for the chase)
     arriving: () => {
+      if (phase === 'down' && tail) {
+        const t = now() - tail.began;
+        const at = tail.arrival.at(t);
+        return { t, beat: at.beat, camera: at.camera, kind: tail.arrival.kind };
+      }
       if (phase !== 'arrive' || !arrival) return null;
-      const now = arrival.at(arriveT);
-      return { t: arriveT, beat: now.beat, camera: now.camera, kind: arrival.kind };
+      const at = arrival.at(arriveT);
+      return { t: arriveT, beat: at.beat, camera: at.camera, kind: arrival.kind };
     },
     land,
     touch,

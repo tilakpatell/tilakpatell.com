@@ -10,13 +10,14 @@ Each run opened `#/fly/e:-14,-18:1:0?at=10,20,0&arrival=<kind>` (Qaiquio, a dry 
 
 **The crash (`part2-crash-*.webp`, 1024 × 768):**
 - the page on after 14 to 16 s, the arrival readied, with none given up;
-- the strike at 3.99 s, 3 to 5 m over the ground drawn, the finest leaf under the ship (depth 6);
-- at rest at 9.15 to 9.26 s, then `down` once the camera had come round, at 13.5 s;
+- the strike at 3.99 to 4.08 s, 3 to 5 m over the ground drawn, the finest leaf under the ship (depth 6);
+- at rest at 9.15 to 9.33 s. Since the review it is `down` from that moment, parked, its camera’s glide playing on behind the wreck’s buttons;
+- the climb shown through the fall, −38 to −52 m/s (it read 0 before the review);
 - no console error, and no shader made mid-frame once the puffs and the furrow were compiled under the cover.
 
 | picture | what it shows |
 | --- | --- |
-| `part2-crash-out.webp` | out of the cloud, 195 m up, smoking |
+| `part2-crash-out.webp` | out of the cloud, smoking: a grey trail (it was a black blot that read as a hole in the sand) |
 | `part2-crash-fall.webp` | the fall, the chase falling behind |
 | `part2-crash-strike.webp` | the strike: dust in the ground’s own colour, the furrow begun |
 | `part2-crash-plough.webp` | the plough and the slew |
@@ -45,9 +46,20 @@ No sky showed through the ground at any sample. Where `under` was false, a coars
 
 **By touch (`part2-touch-*.webp`):**
 - No thumbs show while the arrival flies.
-- They come with the stick: at a crash’s rest (9.15 s at 1024 × 768) and at a smooth arrival’s hand-over (744 × 1133).
+- They come with the stick: at a crash’s rest and at a smooth arrival’s hand-over.
 - The stick is 116 px, and the throttle’s two buttons are 52 px each.
-- A tap on the stick at the crash’s rest handed it over at once, and the wreck was parked.
+
+The crash, after the review, at both sizes (`part2-touch-1024x768-crash-rest.webp`, `part2-touch-744x1133-crash-rest.webp`):
+
+| step | what happened |
+| --- | --- |
+| at rest | `down` at 9.27 to 9.33 s, with Get out, Rise and Take off offered and no HOVER |
+| a tap on the stick | still `down` |
+| Take off | `lift` |
+
+The first touch picture, before the review, caught the arrival still flying at its rest: HOVER showing and no wreck buttons. Hence the change to hand a crash over the moment it is at rest. The smooth one is `part2-touch-744x1133-smooth-handover.webp`.
+
+These later runs served the page from a second checkout, a git worktree whose `node_modules` is a link to the first. Its dev server refused, with 403, the fonts and the basis transcoder that live behind that link: an artefact of the setup, not of the page.
 
 ## What the probes found and part 2 fixed
 
@@ -55,3 +67,4 @@ No sky showed through the ground at any sample. Where `under` was false, a coars
 - **Holes from 900 m up.** The first ground was streamed round the flight’s old start, 830 m ahead of where the smooth arrival begins, so its first frames looked through holes to the sky. The arrival is now readied first, and its first pose’s ground is waited for, with none missing (`holes` 0).
 - **A chase that fell behind.** The arrival flies on the wall clock, but the chase eased by the frame’s capped seconds, so at software GL’s pace it fell 80 to 135 m behind and the ship was a speck. It now eases by the arrival’s own seconds.
 - **The wreck’s smoke filled the parked chase.** The parked chase sits behind the wreck, inside its smoke. The planet-coloured puffs now thin out within 4 to 26 m of the eye.
+- **The review (2026-12-13).** A crash now hands over parked the moment it is at rest, so touch has the wreck’s buttons at once. The crash’s climb reaches the HUD. The smoke is a grey with a little of the sky in it, its foot not far under its top. The puffs and the furrow are let go 100 s after the hand-over, or once the ship is 5 km off.

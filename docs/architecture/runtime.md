@@ -36,8 +36,9 @@ The page asks for an arrival with the history state’s `arrival` (`'smooth'` or
 
 `'arrive'` is one of `landing.js`’s phases (`arrive(a)`, `parkAt(ship)`, `arriving()`):
 - No key acts in it, and the HUD offers nothing (`FlightHud.jsx` shows no thumbs).
-- From the arrival’s `still` (`can.take`), any input hands the stick over, and the thumbs come back.
-- At its end it hands over to `'fly'`, or to `'down'` parked at the wreck.
+- A crash hands over to `'down'` the moment it is at rest, the wreck’s buttons offered at once (by touch too). Its camera’s glide round onto the wreck plays on behind them till it ends or anything is pressed (`arriving()` gives it as long as it does).
+- A skim, from its `still` (`can.take`), hands the stick over on any input, and the thumbs come back. A smooth arrival hands over to `'fly'` at its end.
+- `run.js` lets the puffs and the furrow go 100 s after the hand-over, or once the ship is 5 km from the strike (`LET_GO`).
 - Its clock starts with its first step.
 
 Dev hook: `window.__FLIGHT__.landing.arriving()` (the moment, beat and camera) and `.arrival()` (what was readied, or why it was given up). The map’s hot dive is the next part ([the hand-off](../superpowers/HANDOFF-entry-cutscenes.md)). Seen in [the evidence](../superpowers/evidence/generated-arrivals/README.md).

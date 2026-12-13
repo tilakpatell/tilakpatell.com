@@ -274,7 +274,10 @@ function crashArrival(landing, groundAt, rnd, opts) {
   const at = (t) => {
     if (t >= plan.T) return { ship: end.ship, camera: plan.camera[plan.camera.length - 1], beat: 'down' };
     const now = land.landingAt(plan, Math.max(0, t));
-    return { ship: poseOf(now.ship, lift), camera: now.camera, beat: beat(t) };
+    // (its climb, as the flight's HUD reads it: how fast it falls, from the plan round t)
+    const h = plan.step;
+    const vy = t > h ? (land.landingAt(plan, t + h).ship.at[1] - land.landingAt(plan, t - h).ship.at[1]) / (2 * h) : 0;
+    return { ship: { ...poseOf(now.ship, lift), vy }, camera: now.camera, beat: beat(t) };
   };
   return { kind: 'crash', T: plan.T, still: plan.still, at, end, landing: land, plan, hit: made.hit };
 }

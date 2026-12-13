@@ -526,7 +526,7 @@ export default {
         flown.step(dt, ship, landing.phase);
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         // (an arrival holds the camera while it gives one; let go, the chase is put straight where it sits)
-        const held = run?.step(dt, at, landing.arriving());
+        const held = run?.step(dt, at, landing.arriving(), ship);
         if (held?.look) view.look(held.look);
         else if (held?.snap) view.look(null);
         view.place(ship, at, held?.snap ? 0 : (held?.dt ?? dt), out ? foot : ship);
@@ -550,7 +550,7 @@ export default {
             alt: ship.y - groundAt(ship.x, ship.z),
             heading: headingOf(ship.yaw),
             climb: flying ? (ship.vy ?? 0) : 0,
-            mode: flying ? modeOf(ship) : 'fly',
+            mode: landing.phase === 'fly' ? modeOf(ship) : 'fly', // (an arrival coming to rest is no hover)
             orbit: generated && props.from === 'universe' ? LEAVE.alt : null,
           });
         }

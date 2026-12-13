@@ -71,6 +71,25 @@ describe('the arrival in the flight: readied, or the old start', () => {
     expect(smooth.info().given).toBeNull();
   });
 
+  it('lets its drawing go a while after the hand-over, or once the ship is far from it', async () => {
+    const scene = new THREE.Group();
+    const run = make({ scene });
+    await run.ready({ wait: quick });
+    const at = [0, 0, 0];
+    run.step(0.016, at, { t: 1, camera: null });
+    expect(run.info().drawn).toBe(true);
+    const near = { x: run.info().hit[0], z: run.info().hit[1] };
+    for (let i = 0; i < 99; i++) run.step(1, at, null, near);
+    expect(run.info().drawn).toBe(true);
+    run.step(2, at, null, near);
+    expect(run.info().drawn).toBe(false);
+    expect(scene.getObjectByName('flight-arrival')).toBeUndefined();
+    const far = make();
+    await far.ready({ wait: quick });
+    far.step(0.016, at, null, { x: far.info().hit[0] + 6000, z: far.info().hit[1] });
+    expect(far.info().drawn).toBe(false);
+  });
+
   it('holds the camera while the arrival gives one, then lets it go once, snapped', async () => {
     const run = make();
     await run.ready({ wait: quick });
