@@ -253,19 +253,19 @@ export default function InfiltrationFlat({ paused = false, onLive = null }) {
           <StartNote />
           <ul className="hq-keys">
             <li>
-              <kbd>←</kbd>
-              <kbd>↑</kbd>
-              <kbd>↓</kbd>
-              <kbd>→</kbd> move
+              <kbd className="hud-cap">←</kbd>
+              <kbd className="hud-cap">↑</kbd>
+              <kbd className="hud-cap">↓</kbd>
+              <kbd className="hud-cap">→</kbd> move
             </li>
             <li>
-              <kbd>Space</kbd> wait
+              <kbd className="hud-cap">Space</kbd> wait
             </li>
             <li>
-              <kbd>E</kbd> Widow’s Bite
+              <kbd className="hud-cap">E</kbd> Widow’s Bite
             </li>
             <li>
-              <kbd>R</kbd> restart
+              <kbd className="hud-cap">R</kbd> restart
             </li>
             <li>or click a tile next to her</li>
           </ul>
