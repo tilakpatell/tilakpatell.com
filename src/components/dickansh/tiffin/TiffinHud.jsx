@@ -8,6 +8,7 @@ import Seat from './hud/Seat';
 import Station from './hud/Station';
 import StationPad from './StationPad';
 import Summary from './hud/Summary';
+import Shop from './hud/Shop';
 import { StationIcon } from './hud/icons';
 import { LAST_RANK } from './menu';
 import '../../../lib/faces/luckiest-guy.css';
@@ -29,7 +30,8 @@ import './tiffin.css';
 //   the line of them across the top (first on it, a guest stood at the
 //   window to order), one down as the main ticket (cooked from, read in
 //   full at a station), dragged into the plating table's slot to plate it, and
-//   the slip of what went out. The stations have no buttons: each is a sign
+//   the slip of what went out; the shelf the tips buy from (./hud/Shop.jsx),
+//   at the manager with no day on and on the day's end. The stations have no buttons: each is a sign
 //   in 3D (./stationsigns.js), lit with the dish it wants, walked to; at a
 //   station everything is done by hand in 3D (./worksets.js), and here only
 //   a small card (./hud/Station.jsx): its name, what's under the pointer,
@@ -211,7 +213,8 @@ export default function TiffinHud({ party, onBusy }) {
         {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
         {p.mode === 'station' && j?.station && <Station j={j} hover={p.hover ?? null} act={act} />}
       </div>
-      {j?.summary && <Summary s={j.summary} act={act} pic={pic} />}
+      {p.mode === 'walk' && p.near?.id === 'manager' && !j && <Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />}
+      {j?.summary && <Summary s={j.summary} act={act} pic={pic} shelf={<Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />} />}
     </div>
   );
 }
