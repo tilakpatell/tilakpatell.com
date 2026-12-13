@@ -95,9 +95,9 @@
 
 /* Fight controls keep their slots as they fade. On foot, a touch reveals Switch. */
 @media (pointer: coarse), (max-width: 767px) {
-  .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
+  .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
   /* (each power's own button: the bar's box is display: contents in the grid, so it can't be faded itself) */
-  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power) { opacity: 0; pointer-events: none; }
+  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power) { opacity: 0; pointer-events: none; }
   .universe-thumbs[data-quiet]:not([data-awake]) .universe-view { opacity: 0; pointer-events: none; }
 }
 
@@ -120,9 +120,9 @@
     grid-template-columns: var(--touch-secondary) var(--touch-action) var(--touch-primary);
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2  p1     climb'
-      'out weapon climb'
-      '.   fire   boost';
+      'p2     p1     climb'
+      'out    weapon climb'
+      'target fire   boost';
   }
   /* (with the slide rocker, while A and D is Strafe: a row of its own beside the nose's, over Fire, Boost still in the corner) */
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet]:has(> .universe-strafes) {
@@ -131,7 +131,7 @@
       'p2     p1     .'
       'out    weapon climb'
       'strafe strafe climb'
-      '.      fire   boost';
+      'target fire   boost';
   }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }

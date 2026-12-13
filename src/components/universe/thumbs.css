@@ -41,9 +41,9 @@
     grid-template-columns: var(--touch-secondary) var(--touch-secondary) var(--touch-action) var(--touch-primary);
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2  p1   .      climb'
-      'out view weapon climb'
-      '.   .    fire   boost';
+      'p2  p1     .      climb'
+      'out view   weapon climb'
+      '.   target fire   boost';
     gap: 8px;
     place-items: center;
     pointer-events: none;
@@ -51,6 +51,7 @@
   :root .universe-map .universe-thumbs > * { position: static; margin: 0; pointer-events: auto; }
   :root .universe-map .universe-thumbs > .universe-fire { grid-area: fire; }
   :root .universe-map .universe-thumbs > .universe-boost { grid-area: boost; }
+  :root .universe-map .universe-thumbs > .universe-target { grid-area: target; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-weapon { grid-area: weapon; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-view { grid-area: view; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-out { grid-area: out; width: var(--touch-secondary); height: var(--touch-secondary); }
@@ -69,7 +70,7 @@
      bottom row's two free cells here; the grid takes it only while it's there, so at Roll it is as it was */
   :root .universe-map .universe-thumbs:has(> .universe-strafes) {
     grid-template-areas:
-      'p2     p1     .      climb'
+      'p2     p1     target climb'
       'out    view   weapon climb'
       'strafe strafe fire   boost';
   }
@@ -203,10 +204,10 @@
     grid-template-columns: var(--touch-secondary) var(--touch-action) var(--touch-primary);
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2  p1     .'
-      'out view   climb'
-      '.   weapon climb'
-      '.   fire   boost';
+      'p2     p1     .'
+      'out    view   climb'
+      '.      weapon climb'
+      'target fire   boost';
   }
   /* (with the slide rocker: a row of its own over Fire) */
   :root .universe-map .universe-thumbs:has(> .universe-strafes) {
@@ -216,7 +217,7 @@
       'out    view   climb'
       '.      weapon climb'
       'strafe strafe .'
-      '.      fire   boost';
+      'target fire   boost';
   }
   /* (the sheet up is for reading: the map over it is too short for the grid
      and the row along the top both, so the grid waits till it's put away,

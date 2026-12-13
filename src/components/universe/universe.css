@@ -545,8 +545,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-siege[data-phase='core'] b { color: #ffb347; }
 .universe-siege[data-phase='down'] { border-color: rgb(255 90 60 / 0.5); }
 .universe-siege[data-phase='down'] b { color: #ff7a5a; }
-/* Weapon in the touch controls */
-.universe-weapon {
+/* Weapon and Target in the touch controls (Target: a tap the next target, held what's on you: lane 2, slice 4) */
+.universe-weapon,
+.universe-target {
   z-index: 1;
   display: none;
   place-items: center;
@@ -560,7 +561,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
   touch-action: none;
   user-select: none;
 }
-.universe-weapon:active { background: rgb(255 179 71 / 0.25); }
+.universe-weapon:active,
+.universe-target:active { background: rgb(255 179 71 / 0.25); }
 @keyframes universe-shield-blink { 50% { opacity: 0.45; } }
 /* the law (wanted.js): its stars, what it's doing, and the bounty on you;
    up under the comms, where a glance finds it */
@@ -926,6 +928,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   .universe-boost,
   .universe-fire,
   .universe-weapon,
+  .universe-target,
   .universe-view,
   .universe-out { display: grid; }
   .universe-climbs { display: flex; }

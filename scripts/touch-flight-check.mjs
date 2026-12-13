@@ -1,4 +1,4 @@
-/* global window, document, getComputedStyle, innerWidth, innerHeight */
+/* global window, document, getComputedStyle, innerWidth, innerHeight, requestAnimationFrame, PointerEvent */
 // A browser check of flying by touch on a tablet (universe/controls.js's
 // steerInput: the touch stick feeding the Throttle's Set it, the slide rocker's
 // strafe; the HUD kit's FlightHud drawing the rocker, its row in the grid,
@@ -115,7 +115,7 @@ async function visit(viewport, controls, route = 'universe') {
         prompt: [...document.querySelectorAll('.universe-prompt')].filter(shown).map(box),
       };
     });
-  return { ctx, page, errors, debug, drag, hold, grid };
+  return { ctx, page, errors, debug, drag, hold, grid, touch };
 }
 const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const readout = (page) =>
@@ -233,6 +233,88 @@ async function run(name, viewport, route = 'universe') {
   ok(right > 0.5 && left < -0.5, `${name}: ▶ held slides it right and ◀ left (side ${right?.toFixed(2)}, ${left?.toFixed(2)})`);
   ok(Math.abs(h1 - h0) < 0.05, `${name}: its nose held while it slides (${(h1 - h0).toFixed(3)} rad)`);
   await shot(page, 'strafe');
+  // the Target button (lane 2, slice 4): three TIEs held still and marked on you, as a fight's runs mark them (two
+  // ahead, in the guns' cone, one close behind): the button a finger's and over nothing; a tap the next target round
+  // the nose; held, what's on you, the nearest after you, the one behind
+  await still(page, debug); // (the ship at rest, or it flies on past the three placed by it)
+  const placed = await page.evaluate(async (k) => {
+    const d = window[k];
+    const h = d.hunters;
+    h.clear();
+    h.pack('empire', d.state.ship, { size: 3, ace: false, kinds: ['tie', 'tie', 'tie'], more: 0 }); // (the kinds given are the pack)
+    // (in, then still: a pack comes in from out of sight, and only then is one the guns can see)
+    for (let i = 0; i < 240 && h.targets.length < 3; i++) await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+    if (!h.update.stopped) {
+      const real = h.update;
+      const still = (dt, ...rest) => real.call(h, 0, ...rest);
+      still.stopped = true;
+      h.update = still;
+    }
+    const get = Object.getOwnPropertyDescriptor(h, 'targets')?.get;
+    if (get && !h.onYouMarked) {
+      Object.defineProperty(h, 'targets', { configurable: true, get: () => { const t = get.call(h); for (const x of t) x.threat = 1; return t; } });
+      h.onYouMarked = true;
+    }
+    const s = d.state.ship;
+    const [a, b, c] = h.targets;
+    if (!c) return null;
+    const put = (t, ahead, side) => Object.assign(t.at, { x: s.x - Math.sin(s.heading) * ahead + Math.cos(s.heading) * side, y: s.y, z: s.z - Math.cos(s.heading) * ahead - Math.sin(s.heading) * side });
+    put(a, 20, -3);
+    put(b, 22, 4);
+    put(c, -6, 0); // (behind, the nearest)
+    d.state.lock = null;
+    return { ahead: [a.id, b.id], behind: c.id };
+  }, debug);
+  ok(Boolean(placed), `${name}: three TIEs on you, two ahead and one behind (${placed ? 'placed' : 'none'})`);
+  await page.waitForTimeout(1500);
+  const tb = await page.evaluate(() => {
+    const b = document.querySelector('.universe-target');
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    const box = (el) => {
+      const q = el.getBoundingClientRect();
+      return { x: q.x, y: q.y, w: q.width, h: q.height };
+    };
+    const me = { x: r.x, y: r.y, w: r.width, h: r.height };
+    const others = [...document.querySelectorAll('.universe-thumbs > *, .fc-ship')].filter((el) => el !== b && el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity !== '0');
+    return { me, shown: getComputedStyle(b).opacity !== '0' && r.width > 0, over: others.filter((el) => { const o = box(el); return me.x < o.x + o.w && o.x < me.x + me.w && me.y < o.y + o.h && o.y < me.y + me.h; }).map((el) => el.className) };
+  });
+  ok(tb && tb.shown && tb.me.w >= 44 && tb.me.h >= 44, `${name}: the Target button is there in the fight, a finger's (${tb ? `${Math.round(tb.me.w)}×${Math.round(tb.me.h)}` : 'none'})`);
+  ok(tb && tb.over.length === 0, `${name}: and over nothing, the rocker and the shields' box included (${tb?.over.join(', ') || 'clear'})`);
+  const press = async (ms) => {
+    const at = await page.evaluate(() => {
+      const r = document.querySelector('.universe-target').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await v.touch('touchStart', [at]);
+    await page.waitForTimeout(ms);
+    await v.touch('touchEnd', []);
+    await page.waitForTimeout(800);
+    return page.evaluate((k) => window[k].state.lock?.id ?? null, debug);
+  };
+  // (a tap, the button's own down and up at once: this machine's page draws a frame in 0.4 s or so, and a finger's
+  // down and up come to it a frame or more apart, past the hold's 0.35 s; the hold below is a finger's, held)
+  const tap = async () => {
+    await page.evaluate(() => {
+      const b = document.querySelector('.universe-target');
+      const r = b.getBoundingClientRect();
+      const at = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+      b.setPointerCapture = () => {}; // (no such pointer for the browser to capture: the button's own, all the same)
+      b.dispatchEvent(new PointerEvent('pointerdown', at));
+      b.dispatchEvent(new PointerEvent('pointerup', at));
+      delete b.setPointerCapture;
+    });
+    await page.waitForTimeout(800);
+    return page.evaluate((k) => window[k].state.lock?.id ?? null, debug);
+  };
+  if (tb && placed) {
+    const first = await page.evaluate((k) => window[k].state.lock?.id ?? null, debug);
+    const tapped = await tap();
+    ok(placed.ahead.includes(tapped) && tapped !== first, `${name}: a tap of Target, the next target round the nose (${first ?? '-'} → ${tapped ?? '-'})`);
+    const held = await press(800);
+    ok(held === placed.behind, `${name}: Target held, what's on you: the nearest after you, behind (${held ?? '-'}, wanted ${placed.behind})`);
+    await shot(page, 'target');
+  }
   ok(v.errors.length === 0, `${name}: no page errors at Strafe (${v.errors.slice(0, 2).join(' | ') || 'none'})`);
   await v.ctx.close();
 
