@@ -108,7 +108,8 @@ import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
 import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
-import { AIM, aimHand, nose } from '../../lib/combat/flight/targeting';
+import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
+import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
@@ -506,8 +507,12 @@ export async function create(canvas, ctx) {
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
   const foeBuf = [];
+  const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
   let lockWar = NO_TARGETS; // (this frame's war list: the nose follows the war's ships too)
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
+  // (the frame's fight, as steps, worked out before the sight: the scene steps its targets after it, adventure(), so
+  // the lead is taken from where this frame's fight will carry the lock, a hunter's slowed by Force Focus: sight.js's ahead)
+  const sightStep = { n: 1, each: 0 };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, ahead: (t) => sightStep.n * sightStep.each * (hunters?.targets.includes(t) ? powers.mods.slow : 1), foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   const flying = () => Boolean(state.ship);
   // (the ship the crossing home takes with it, through the gate home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines } : null));
@@ -1180,7 +1185,7 @@ export async function create(canvas, ctx) {
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, punch);
     else if (w.heavy) {
-      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arm.id) });
+      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null, look: shotLook(state.kind, arm.id) }); // (never homing on a friend)
       state.kick = Math.max(state.kick, 0.4);
     } else {
       guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
@@ -2117,6 +2122,22 @@ export async function create(canvas, ctx) {
       for (const c of pilots.targets) candBuf.push(c);
       cands = candBuf;
     }
+    // (your friends, an ally pilot, your wing and your side of the battle: for a tap to lock and read, never the
+    // guns' own pick nor any help onto them, lib/combat/flight/friends.js; in the lock's list only)
+    friends.start();
+    if (pilots.count) for (const m of pilots.mates) friends.add(`f:p:${m.id}`, m.at, null, 0.3, null, m.name);
+    if (wingmen?.active) for (const w of wingmen.ships) if (w.alive) friends.add(`f:w:${w.id}`, w.pos, w.vel, w.type?.size, w.kind, 'Wingman');
+    const ours = war?.battle;
+    if (ours && ours.you?.team !== null && !ours.over) for (const f of ours.fighters) if (f.alive && f.team === ours.you.team) friends.add(`f:t:${f.id}`, f.pos, f.vel, f.size, f.kind, f.name);
+    friends.done();
+    if (friends.list.length) {
+      if (cands !== candBuf) {
+        candBuf.length = 0;
+        for (const c of cands) candBuf.push(c);
+        cands = candBuf;
+      }
+      for (const c of friends.list) candBuf.push(c);
+    }
     foeBuf.length = 0; // (every foe, ungated, for the sight's find)
     for (const c of hunters?.targets ?? NO_TARGETS) if (!c.prey) foeBuf.push(c);
     for (const c of warCands) foeBuf.push(c);
@@ -2341,7 +2362,8 @@ export async function create(canvas, ctx) {
   // the radar: its contacts gathered and drawn, at most 20 times a second (radar.js keeps its records: nothing's made per tick)
   const radar = createRadar();
   let radarLock = null; // (the lock's id this tick)
-  const addHostile = (c) => radar.add(c.id, c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
+  // (a neutral, a rock or a pack after someone else, as a neutral: its own ring, never a hostile's dot; targeting.js's sideOf)
+  const addHostile = (c) => radar.add(c.id, sideOf(c) === 'neutral' ? 'neutral' : c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
   const addAlly = (c) => radar.add(c.id, 'ally', c.at);
   const radarPart = { points: null, range: 0, dpr: 1 }; // (a tick's picture, for flightHud.js to draw)
   const fillRadar = () => {
@@ -2573,6 +2595,7 @@ export async function create(canvas, ctx) {
       }
     }
     let moving = false;
+    fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive && flying()) moving = stepDive(dt, t);
     else if (flying() && !props.frozen) moving = fly(dt, t);
     if (!flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)

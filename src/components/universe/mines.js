@@ -120,7 +120,7 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
     middle.set(0, 0, 0);
     for (const m of list) {
       made += 1;
-      live.push({ id: `mine-${made}`, at: new THREE.Vector3(...m.at), vel: new THREE.Vector3(), size: m.r, spin: [rand() * 0.6 - 0.3, rand() * 0.8 - 0.4, rand() * 0.6 - 0.3], phase: rand(), hp: 1, hpMax: 1, kind: 'mine', faction: 'mines', threat: 0, gone: false });
+      live.push({ id: `mine-${made}`, side: 'neutral', at: new THREE.Vector3(...m.at), vel: new THREE.Vector3(), size: m.r, spin: [rand() * 0.6 - 0.3, rand() * 0.8 - 0.4, rand() * 0.6 - 0.3], phase: rand(), hp: 1, hpMax: 1, kind: 'mine', faction: 'mines', threat: 0, gone: false });
       middle.add(live[live.length - 1].at);
     }
     if (live.length) middle.divideScalar(live.length);

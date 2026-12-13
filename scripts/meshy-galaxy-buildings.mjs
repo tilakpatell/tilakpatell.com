@@ -74,6 +74,7 @@ import { BUILDINGS as STATIONS_LANE } from './meshy-stations.mjs';
 import { BUILDINGS as INSIDE_LANE } from './meshy-interiors.mjs';
 import { BUILDINGS as HOME_LANE } from './meshy-home.mjs';
 import { BUILDINGS as HOME_PROJECTS_LANE } from './meshy-home-projects.mjs';
+import { BUILDINGS as HOME_RESUME_LANE } from './meshy-home-resume.mjs';
 import { BUILDINGS as HOME_CONTACT_LANE } from './meshy-home-contact.mjs';
 import { BUILDINGS as GATE_LANE } from './meshy-gate.mjs';
 import { BUILDINGS as TIFFIN_LANE } from './meshy-tiffin.mjs';
@@ -164,6 +165,8 @@ Object.assign(BUILDINGS, INSIDE_LANE);
 Object.assign(BUILDINGS, HOME_LANE);
 // and the Projects station’s foundry’s own (scripts/meshy-home-projects.mjs)
 Object.assign(BUILDINGS, HOME_PROJECTS_LANE);
+// the Résumé station’s archive (scripts/meshy-home-resume.mjs)
+Object.assign(BUILDINGS, HOME_RESUME_LANE);
 Object.assign(BUILDINGS, HOME_CONTACT_LANE); // (the Contact station’s own: scripts/meshy-home-contact.mjs)
 // and Dickansh's temple gate's props (scripts/meshy-gate.mjs)
 Object.assign(BUILDINGS, GATE_LANE);
@@ -172,6 +175,8 @@ Object.assign(BUILDINGS, TIFFIN_LANE);
 // and the terraces' furniture under Dickansh's island (scripts/meshy-terraces.mjs)
 Object.assign(BUILDINGS, TERRACE_LANE);
 Object.assign(BUILDINGS, WONDERS_LANE); // planet flight (scripts/flight-island.mjs removes this row)
+// a lane named on the command line (MESHY_LANE=scripts/<its script>.mjs, its BUILDINGS), so a lane of its own adds no row here
+if (process.env.MESHY_LANE) Object.assign(BUILDINGS, (await import(join(ROOT, process.env.MESHY_LANE))).BUILDINGS);
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);
 

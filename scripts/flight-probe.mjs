@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, requestAnimationFrame */
 // What a shot does, checked in a browser, against a dev server already up
 // (the scenes' DEV hooks; scripts/lib/flight-probes.mjs puts things where
 // they're wanted):
@@ -19,6 +19,13 @@
 //   tap           a tap on a character in front of a planet locks on to it, by hand
 //   threats       a character on you, 20 behind: its threat arrow, and no lock
 //   wing-radar    a wing called up on the universe map: the radar draws them, as allies
+//   lead          a TIE flying in the fight, locked: frame after frame the lead pip lies on its way from
+//                 where it is drawn (its place after the frame's fight), not where it was a frame before
+//   galaxy-lead   the same in the galaxy
+//   sides         a wing called up, one of it squarely ahead, and a TIE wider of the nose: the guns pick the TIE,
+//                 never the wingman; the card says Foe and On you; the wingman locked by hand (a tap's lock) is
+//                 bracketed round, Friend, no lead pip; a pack after someone else, locked, a dashed square, Neutral
+//   galaxy-sides  the same in the galaxy
 //
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many
 // FAILs. A Chromium: CHROMIUM (CHROME for the galaxy's), else the
@@ -38,7 +45,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -73,12 +80,25 @@ async function openUniverse() {
 }
 
 // ── the galaxy, as galaxy-hud-check opens it ──
+// (straight into a system, as galaxy-pad-check.mjs opens it: galaxy-hud-check's opener waits for a ship's
+// button, "An X-wing", that the galaxy's page no longer shows, so every galaxy scenario here timed out)
 async function openGalaxy() {
-  process.env.BASE = url;
-  process.env.CHROME ??= process.env.CHROMIUM ?? '/opt/pw-browsers/chromium';
-  const { open } = await import('./galaxy-hud-check/lib.mjs');
-  const { browser } = await import('./galaxy-map-check/lib.mjs');
-  const { page, errors } = await open({ width: 1440, height: 900 });
+  const exe = process.env.CHROME ?? process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium'].find(existsSync);
+  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => {
+    for (const [k, v] of Object.entries({ 'tp-intro': '1', 'tp-start': '"universe"', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-universe-ship': '"xwing"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-sound': 'off', 'tp-3d': 'on' })) window.localStorage.setItem(k, v);
+    window.sessionStorage.setItem('tp-gl-anyway', 'true');
+    window.sessionStorage.setItem('tp-galaxy-intro', '1');
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && !/GPU stall|swiftshader|WebGL|403/i.test(m.text()) && errors.push(m.text().slice(0, 200)));
+  await page.goto(`${url}/?quality=low#/galaxy/tatooine`, { timeout: 300000 });
+  await page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump, null, { timeout: 300000, polling: 500 });
+  await page.waitForFunction(() => !document.body.innerText.includes('Tuning for this screen'), null, { timeout: 200000, polling: 1000 }).catch(() => {});
+  await page.waitForTimeout(3000);
   await page.addScriptTag({ content: pageScript() });
   return { browser, page, errors };
 }
@@ -258,6 +278,150 @@ async function reach(page) {
   }
 }
 
+// A TIE in the fight, locked by hand, frame after frame: the pip is the lead from where the TIE will be once
+// the frame's fight has stepped it (sight.js's ahead), so it lies on the TIE's way from the place the bracket
+// draws it at (at + vel × the lead's t). Taken from where it was a frame before, as it was, it missed that by
+// about the TIE's move in a frame. Each frame's miss against that move, measured.
+async function lead(page, galaxy = false) {
+  const got = await page.evaluate(async (galaxy) => {
+    const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
+    // (a frame of the scene's: the universe map's own hook; the galaxy's, the next animation frame and then a task, so its
+    // frame has run)
+    const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
+    if (galaxy) d.pin({});
+    else await window.__universe().pose('rickmorty');
+    d.hunters.clear();
+    const s = d.state.ship;
+    d.hunters.pack('empire', s, { size: 1, ace: false, kinds: ['tie'], more: 0 });
+    for (let i = 0; i < 30; i++) await frame(); // (into the fight)
+    const rows = [];
+    let was = null;
+    for (let i = 0; i < 60; i++) {
+      const t = d.hunters.targets[0];
+      if (!t) break;
+      d.state.lock = { id: t.id, out: 0, manual: true };
+      await frame();
+      const g = d.state.lockTarget;
+      const l = d.state.lead;
+      if (!g || !l) continue;
+      const at = { x: g.at.x, y: g.at.y, z: g.at.z };
+      const on = { x: at.x + g.vel.x * l.t, y: at.y + g.vel.y * l.t, z: at.z + g.vel.z * l.t };
+      const miss = Math.hypot(l.x - on.x, l.y - on.y, l.z - on.z);
+      const move = was ? Math.hypot(at.x - was.x, at.y - was.y, at.z - was.z) : null;
+      if (move) rows.push({ miss, move });
+      was = at;
+    }
+    return rows;
+  }, galaxy);
+  const n = got.length;
+  const mean = (k) => got.reduce((s, r) => s + r[k], 0) / Math.max(1, n);
+  const [miss, move] = [mean('miss'), mean('move')];
+  const map = galaxy ? 'the galaxy: ' : '';
+  say(n >= 20, `${map}a TIE in the fight, locked, ${n} frames read`);
+  say(move > 0 && miss < move * 0.5, `${map}the pip on its way from where it's drawn: off by ${miss.toFixed(4)} a frame on average, against its ${move.toFixed(4)} move a frame (the frame behind it was)`);
+  await shoot(page, galaxy ? 'galaxy-lead' : 'lead');
+}
+
+// A friend, a foe and a neutral (lane 2, slice 3): what the guns pick, the bracket's shape and the card's word for each
+async function sides(page, galaxy = false) {
+  const map = galaxy ? 'the galaxy: ' : '';
+  const name = galaxy ? 'galaxy-sides' : 'sides';
+  // (in the page: a frame, and what the HUD says of the lock now)
+  const setUp = (galaxy) => {
+    const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
+    window.__sides = {
+      d,
+      frame: galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1),
+      read: () => {
+        const lock = document.querySelector('.universe-lock');
+        return {
+          id: d.state.lock?.id ?? null,
+          friend: Boolean(lock?.hasAttribute('data-friend')),
+          neutral: Boolean(lock?.hasAttribute('data-neutral')),
+          side: document.querySelector('.fc-target-side')?.textContent ?? '',
+          onYou: Boolean(document.querySelector('.fc-target')?.hasAttribute('data-on-you')),
+          lead: Boolean(document.querySelector('.universe-lead[data-on]')),
+        };
+      },
+      ahead: (s, k, side = 0) => ({ x: s.x - Math.sin(s.heading) * k + Math.cos(s.heading) * side, y: s.y, z: s.z - Math.cos(s.heading) * k - Math.sin(s.heading) * side }),
+    };
+  };
+  await page.evaluate(setUp, galaxy);
+  // a wing, one of it squarely ahead; a TIE after you, wider of the nose: the guns' pick
+  const picked = await page.evaluate(async (galaxy) => {
+    const { d, frame, ahead } = window.__sides;
+    if (galaxy) d.pin({});
+    else await window.__universe().pose('far-rim');
+    d.hunters.clear();
+    if (!d.wingmen) return { skipped: 'no wingmen' };
+    const s = d.state.ship;
+    d.wingmen.join('xwing', s, 2);
+    await frame();
+    const w = d.wingmen.ships.find((x) => x.alive);
+    if (!w) return { skipped: 'no wingman' };
+    Object.assign(w.pos, ahead(s, 10));
+    d.hunters.pack('empire', s, { size: 1, ace: false, kinds: ['tie'], more: 0 });
+    const h = d.hunters.bodies.at(-1);
+    Object.assign(h.at, ahead(s, 22, 7));
+    Object.assign(h.prev, h.at);
+    d.state.lock = null;
+    const seen = [];
+    for (let i = 0; i < 6; i++) {
+      Object.assign(w.pos, ahead(d.state.ship, 10));
+      await frame();
+      seen.push(d.state.lock?.id ?? null);
+    }
+    return { wing: `f:w:${w.id}`, tie: h.id, seen };
+  }, galaxy);
+  if (picked.skipped) return say(false, `${map}a friend, a foe and a neutral (${picked.skipped})`);
+  say(!picked.seen.includes(picked.wing) && picked.seen.includes(picked.tie), `${map}the guns pick the TIE, never the wingman squarely ahead (locks ${picked.seen.map((x) => x ?? '-').join(', ')})`);
+  // the foe on you: the card says so
+  const foe = await page.evaluate(async () => {
+    const { frame, read } = window.__sides;
+    let r = read();
+    for (let i = 0; i < 40 && !(r.side === 'Foe' && r.onYou); i++) {
+      await frame();
+      r = read();
+    }
+    return r;
+  });
+  await shoot(page, `${name}-foe`);
+  say(foe.side === 'Foe' && foe.onYou && !foe.friend && !foe.neutral, `${map}the TIE's card: Foe, On you, its bracket the four corners (${foe.side}, ${foe.onYou ? 'on you' : 'not on you'})`);
+  // the wingman, locked by hand
+  const friend = await page.evaluate(async (wing) => {
+    const { d, frame, read } = window.__sides;
+    d.state.lock = { id: wing, out: 0, manual: true };
+    for (let i = 0; i < 3; i++) await frame();
+    return read();
+  }, picked.wing);
+  await shoot(page, `${name}-friend`);
+  say(friend.id === picked.wing && friend.friend && friend.side === 'Friend' && !friend.lead && !friend.onYou, `${map}the wingman, locked by hand: bracketed round, Friend, no lead pip (${friend.id}, ${friend.side}, lead ${friend.lead ? 'on' : 'off'})`);
+  // a pack after someone else, locked: neutral
+  const neutral = await page.evaluate(async () => {
+    const { d, frame, read, ahead } = window.__sides;
+    d.hunters.clear();
+    const s = d.state.ship;
+    const far = ahead(s, 40, 20);
+    // (something else for it to be after: an object in the scene, as a distress call's freighter is to hunters.js)
+    const prey = new d.THREE.Object3D();
+    prey.position.set(far.x, far.y, far.z);
+    d.scene.add(prey);
+    d.hunters.pack('empire', s, { size: 1, ace: false, kinds: ['tie'], more: 0, prey });
+    // (the TIE after the prey, as the guns see it: put near the nose once it's there)
+    let t = null;
+    for (let i = 0; i < 40 && !t; i++) {
+      await frame();
+      t = d.hunters.targets.find((x) => x.prey) ?? null;
+    }
+    if (t) Object.assign(t.at, ahead(d.state.ship, 14, 3));
+    d.state.lock = t ? { id: t.id, out: 0, manual: true } : null;
+    for (let i = 0; i < 3; i++) await frame();
+    return { ...read(), marked: t?.side ?? null };
+  });
+  await shoot(page, `${name}-neutral`);
+  say(neutral.neutral && neutral.side === 'Neutral' && !neutral.onYou, `${map}a TIE after someone else, locked: a dashed square, Neutral (${neutral.side}; marked ${neutral.marked})`);
+}
+
 // Darth Vader held 12 ahead, in front of Middle-earth: where the bracket
 // drew him, a tap, his lock cleared first (the planet's behind him)
 async function tap(page) {
@@ -344,10 +508,14 @@ async function wingRadar(page) {
   say(got.wing && got.green > 5, `a wing called up is on the radar, green (${got.wing ? 'wing up' : 'no wing'}; ${got.green ?? 'no radar'} green px)`);
 }
 
-const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital';
+const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides';
 const { browser, page, errors } = galaxy ? await openGalaxy() : await openUniverse();
 try {
   if (scenario === 'order') await order(page);
+  if (scenario === 'lead') await lead(page);
+  if (scenario === 'galaxy-lead') await lead(page, true);
+  if (scenario === 'sides') await sides(page);
+  if (scenario === 'galaxy-sides') await sides(page, true);
   if (scenario === 'crash') await crash(page);
   if (scenario === 'galaxy-bolt') await galaxyBolt(page);
   if (scenario === 'unique-pilots') await uniquePilots(page);

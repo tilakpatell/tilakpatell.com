@@ -68,6 +68,32 @@ describe('a route', () => {
   });
 });
 
+describe('a route in a room of two decks', () => {
+  // a hall with a deck 2 m up along its north side, reached by five treads from its west end
+  const hall = () =>
+    station([
+      room('hall', 0, 0, 12, 8, {
+        h: 6,
+        floors: [{ x: 0, z: 0, w: 12, d: 8, y: 0 }, { x: 2, z: -3, w: 8, d: 2, y: 2 }, ...[1, 2, 3, 4, 5].map((k) => ({ x: -5 + 0.6 * (k - 0.5), z: -3, w: 0.6, d: 2, y: 0.4 * k }))],
+      }),
+    ]);
+  const from = { room: 'hall', x: -5, z: 2 };
+  const to = { room: 'hall', x: 5, z: -3 };
+
+  it('is not turned by a solid that stands on another deck', () => {
+    // (under the deck’s floor, as a wall’s units stand under a gallery: nothing to who walks on the deck)
+    const under = [{ box: { x0: 0, x1: 1, z0: -4, z1: -2, y0: 0, y1: 1.8 } }];
+    expect(route(navOf(hall()), from, to)?.at(-1)).toMatchObject({ x: 5, z: -3 });
+    const path = route(navOf(hall()), from, to, { solidsOf: () => under });
+    expect(path?.at(-1)).toMatchObject({ x: 5, z: -3 });
+    // (and one that stands on the deck itself is still gone round: here it shuts the deck right across)
+    const on = [{ box: { x0: 0, x1: 1, z0: -4, z1: -2, y0: 2, y1: 3.8 } }];
+    expect(route(navOf(hall()), from, to, { solidsOf: () => on })).toBeNull();
+    // (a solid that says no height is everywhere, as before)
+    expect(route(navOf(hall()), from, to, { solidsOf: () => [{ box: { x0: 0, x1: 1, z0: -4, z1: -2 } }] })).toBeNull();
+  });
+});
+
 describe('a ride', () => {
   const from = { room: 'up', x: -8, z: 0 };
   const to = { room: 'down', x: -8, z: 10 };

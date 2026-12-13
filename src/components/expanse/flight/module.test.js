@@ -108,9 +108,12 @@ describe('the flight module', () => {
     expect(world.ship.speed).toBeGreaterThan(200);
     world.draw({});
     expect(rt.renderer.drawn).toBe(1);
-    // the ground was asked for, coarse first
+    // the ground was asked for: the ship's own first, at the finest depth (./groundCore.js), the rest of the
+    // wanted leaves coarse first behind it
     expect(rt.asked.length).toBe(6);
-    expect(rt.asked[0].leaf.d).toBe(0);
+    expect(rt.asked[0].leaf.d).toBe(MAX_DEPTH);
+    expect(rt.asked[0].priority).toBe(-2);
+    expect(rt.asked.every((m) => m.priority === -2)).toBe(true);
     world.dispose();
   });
 
@@ -464,10 +467,12 @@ describe('the flight’s crash rule, with the ground in', () => {
     }
     expect(Number.isFinite(world.groundUnder())).toBe(true);
     const g = world.groundUnder();
-    world.ship = { y: g + 2.5, pitch: 0, speed: 120, vy: 0 };
+    // (half the clearance up: the step carries the ship 4 m on, and the ground first in under it is the
+    // finest, its own, which can fall half a metre in that)
+    world.ship = { y: g + 1.5, pitch: 0, speed: 120, vy: 0 };
     world.step(1 / 30, snap());
     expect(toasts).toContain('Too low: back up you go.');
-    expect(world.ship.y - (g + 2.5)).toBeGreaterThan(150);
+    expect(world.ship.y - (g + 1.5)).toBeGreaterThan(150);
     world.dispose();
   });
 

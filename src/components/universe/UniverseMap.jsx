@@ -14,6 +14,7 @@ import FootHint from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
+const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
 const HomeSay = lazy(() => import('./places/HomeSay'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
 const BayFilm = lazy(() => import('./places/BayFilm'));
@@ -117,6 +118,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [homeIn, setHomeIn] = useState(null);
   const [homeCard, setHomeCard] = useState(null);
   const closeHomeCard = useCallback(() => setHomeCard(null), []);
+  // (its things to do, places/HomeDo.jsx: E at a use spot ('homeUse', what the station's scene said), and a sheet up, the walk held)
+  const [homeUse, setHomeUse] = useState(null);
+  const [homeHeld, setHomeHeld] = useState(false);
   const [homeSay, setHomeSay] = useState(null); // (someone's line there, E at them: 'homeSay', { name, line }; places/HomeSay.jsx)
   const closeHomeSay = useCallback(() => setHomeSay(null), []);
   const navigate = useNavigate();
@@ -183,7 +187,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       cargo: cargoEl,
       sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard), // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
+      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
       drive,
       charting,
       startAt,
@@ -226,11 +230,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setStall(null);
         setHomeIn(null);
         setHomeCard(null);
+        setHomeUse(null);
         setHomeSay(null);
       }
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
       if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
+      if (e.type === 'homeUse') setHomeUse({ id: e.id, spot: e.spot, did: e.did, at: performance.now() });
       if (e.type === 'homeSay') setHomeSay((was) => ({ name: e.name, line: e.line, n: (was?.n ?? 0) + 1 }));
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
@@ -551,13 +557,18 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} landing={homeBay.landing} />
                 </Suspense>
               )}
-              {homeIn && inStation && !homeCard && !homeIn.stepping && (
+              {homeIn && inStation && !homeCard && !homeHeld && !homeIn.stepping && (
                 <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
                   <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
                   <kbd className="universe-wayin-key" aria-hidden="true">
                     R
                   </kbd>
                 </button>
+              )}
+              {homeIn && inStation && (
+                <Suspense fallback={null}>
+                  <HomeDo station={homeIn} card={homeCard} used={homeUse} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} quiet={Boolean(homeCard) || Boolean(homeIn.stepping)} onHold={setHomeHeld} onEarn={(n) => events.current?.({ type: 'earn', what: 'homeDone', n })} />
+                </Suspense>
               )}
               {homeSay && inStation && !homeCard && (
                 <Suspense fallback={null}>

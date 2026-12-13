@@ -2,7 +2,7 @@
 // one now and then (an ace or a capital ship always), floating where it
 // went up for PICKUP_RULES.life seconds; fly within `take` and it's yours,
 // within `pull` and it drifts to you. Each kind does one thing (PICKUPS):
-// deflectors back, a faster boost, faster guns, a bubble that takes the
+// shields back, a faster boost, faster guns, a bubble that takes the
 // next hits, or a power cell. The same effect again runs on longer, to
 // twice its time at most. Nothing here goes online; a jump, a landing or a
 // crash clears them all (clear). The drawing is pickupFx.js; the models
@@ -12,7 +12,7 @@ export const PICKUP_RULES = { chance: 0.35, max: 4, life: 25, blink: 5, take: 4,
 
 // (Overcharge lifts the boost and the pull-up by one factor: ship.js's `surge`, which the scene hands in after the fit is held to what it can do)
 export const PICKUPS = {
-  repair: { name: 'Repair kit', line: '+40 deflectors', weight: 1, heal: 40 },
+  repair: { name: 'Repair kit', line: '+40 shields', weight: 1, heal: 40 },
   overcharge: { name: 'Overcharge', line: 'boost ×1.35 for 12 s', weight: 1, dur: 12, mods: { boost: 1.35, accel: 1.35 } },
   rapid: { name: 'Rapid fire', line: 'guns faster for 12 s', weight: 1, dur: 12, mods: { delay: 0.6 } },
   bubble: { name: 'Bubble shield', line: 'takes the next 60 damage', weight: 1, dur: 15, bubble: 60 },

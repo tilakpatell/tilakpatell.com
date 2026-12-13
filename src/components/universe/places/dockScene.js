@@ -560,7 +560,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // you, put down somewhere else in the station (behind the blink): standing, facing on, the camera with you
   const jumpTo = (at) => {
     if (!built || !body) return;
-    const floor = built.layout.rooms.get(at.room)?.y ?? body.y;
+    // (the floor there: a room of several decks has more than its own, home/resume.js’s galleries)
+    const floor = built.layout.floorAt(at.room, at.x, at.z) ?? built.layout.rooms.get(at.room)?.y ?? body.y;
     body.x = at.x;
     body.z = at.z;
     body.y = floor;
@@ -616,6 +617,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
     // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
+    if (spot?.kind === 'use') spot = built.dress.offer(spot); // (a thing to use, homeDo.js: the station's scene says whether it is on offer, and as what)
     built.dress?.update(dt, { x: body.x, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
     built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r)); // (lane F3: the pool to the lamps nearest)
     built.inside.doors(doors);
@@ -999,6 +1001,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
       return { phase: s.phase, station: s.station, failed: s.failed, goes: liftGoes(s), lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
     },
+    // E at a thing to use in a home station (homePlan.js's use spots): the station's own scene answers
+    // (homeDress.js's use), null where there is nothing at hand
+    use() {
+      if (s?.phase !== 'inside' || !built?.home || spot?.kind !== 'use' || !body) return null;
+      return { spot, did: built.dress.use(spot, { x: body.x, z: body.z, yaw, room: room ?? body.room }) };
+    },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;
       send('board');
@@ -1059,7 +1067,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // where you are and which way you face, and the rooms (the checks' and the probe's)
     debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul), folk: built.dress?.folk?.debug() ?? null } : null),
     put({ x, z, yaw: to = yaw } = {}) {
-      const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? built.layout.roomAt(x, 0, z) : null;
+      // (the room there on the ground, else one on a deck above it: a home station’s upper rooms)
+      const over = () => [...built.layout.rooms.values()].find((r) => built.layout.roomAt(x, r.y, z) === r.id)?.id ?? null;
+      const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? (built.layout.roomAt(x, 0, z) ?? over()) : null;
       if (!into) return false;
       step.cancel();
       jumpTo({ x, z, room: into, yaw: to });

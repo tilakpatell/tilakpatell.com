@@ -6631,6 +6631,202 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/resume/bookcase": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0a-dff9-737c-abd8-24454b233bd1",
+    "files": [
+      "public/models/universe/home/resume/bookcasehq.glb",
+      "public/models/universe/home/resume/bookcase.glb",
+      "public/models/universe/home/resume/bookcaselo.glb"
+    ],
+    "name": "A bay of the book walls, floor to gallery, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/ladder": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0a-e8d1-710d-b80e-058c661f049f",
+    "files": [
+      "public/models/universe/home/resume/ladderhq.glb",
+      "public/models/universe/home/resume/ladder.glb",
+      "public/models/universe/home/resume/ladderlo.glb"
+    ],
+    "name": "A rolling library ladder, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/desk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0a-eedc-717f-b2f3-9a9517023085",
+    "files": [
+      "public/models/universe/home/resume/deskhq.glb",
+      "public/models/universe/home/resume/desk.glb",
+      "public/models/universe/home/resume/desklo.glb"
+    ],
+    "name": "A long reading table with its green lamps, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/armchair": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0a-f5bd-779d-98bd-c79880ca22ac",
+    "files": [
+      "public/models/universe/home/resume/armchairhq.glb",
+      "public/models/universe/home/resume/armchair.glb",
+      "public/models/universe/home/resume/armchairlo.glb"
+    ],
+    "name": "A reading chair and its side table, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/globe": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0a-fc6d-75fd-a26f-3f116aa55ad6",
+    "files": [
+      "public/models/universe/home/resume/globehq.glb",
+      "public/models/universe/home/resume/globe.glb",
+      "public/models/universe/home/resume/globelo.glb"
+    ],
+    "name": "The celestial globe of the Résumé station’s reading room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/vaultdoor": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-0399-760f-beda-cb47e62d07d0",
+    "files": [
+      "public/models/universe/home/resume/vaultdoorhq.glb",
+      "public/models/universe/home/resume/vaultdoor.glb",
+      "public/models/universe/home/resume/vaultdoorlo.glb"
+    ],
+    "name": "The round door of the vault, stood open, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/reliquary": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-0b55-778e-8b3e-b47f9befe042",
+    "files": [
+      "public/models/universe/home/resume/reliquaryhq.glb",
+      "public/models/universe/home/resume/reliquary.glb",
+      "public/models/universe/home/resume/reliquarylo.glb"
+    ],
+    "name": "The vault’s case, the résumé under glass, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/press": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-11e9-7398-832b-fab5bbc21de8",
+    "files": [
+      "public/models/universe/home/resume/presshq.glb",
+      "public/models/universe/home/resume/press.glb",
+      "public/models/universe/home/resume/presslo.glb"
+    ],
+    "name": "The print room’s press, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/printtable": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-1965-76af-8e4d-e3954e70f608",
+    "files": [
+      "public/models/universe/home/resume/printtablehq.glb",
+      "public/models/universe/home/resume/printtable.glb",
+      "public/models/universe/home/resume/printtablelo.glb"
+    ],
+    "name": "The print room’s table of fresh pages, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/cart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-1fdd-75bd-8020-d203906ae188",
+    "files": [
+      "public/models/universe/home/resume/carthq.glb",
+      "public/models/universe/home/resume/cart.glb",
+      "public/models/universe/home/resume/cartlo.glb"
+    ],
+    "name": "A book cart, in the stacks of the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/chandelier": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-2661-704b-a64d-fe79cfbfe75b",
+    "files": [
+      "public/models/universe/home/resume/chandelierhq.glb",
+      "public/models/universe/home/resume/chandelier.glb",
+      "public/models/universe/home/resume/chandelierlo.glb"
+    ],
+    "name": "A ring chandelier, hung in the Résumé station’s reading room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/enquiry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-2f24-7574-8a84-188aa5b429db",
+    "files": [
+      "public/models/universe/home/resume/enquiryhq.glb",
+      "public/models/universe/home/resume/enquiry.glb",
+      "public/models/universe/home/resume/enquirylo.glb"
+    ],
+    "name": "The archivist’s round desk, in the Résumé station’s reading room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/scrollrack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-3750-74eb-a864-e90adb136773",
+    "files": [
+      "public/models/universe/home/resume/scrollrackhq.glb",
+      "public/models/universe/home/resume/scrollrack.glb",
+      "public/models/universe/home/resume/scrollracklo.glb"
+    ],
+    "name": "A rack of scroll cases, in the Résumé station’s archive (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/resume/stand": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0b-3fa7-73d6-b902-ccb74cfef00d",
+    "files": [
+      "public/models/universe/home/resume/standhq.glb",
+      "public/models/universe/home/resume/stand.glb",
+      "public/models/universe/home/resume/standlo.glb"
+    ],
+    "name": "A standing frame a section of the résumé hangs in, in the Résumé station’s reading room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-resume.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/home/bay": {
     "source": "https://www.meshy.ai",
     "id": "01a26430-9a07-7772-b85a-2fe63dfa4ef4",
@@ -6808,6 +7004,20 @@
       "public/models/universe/home/crtlo.glb"
     ],
     "name": "A retro computer terminal on a desk, in the Terminal station’s server room (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/do/breaker": {
+    "source": "https://www.meshy.ai",
+    "id": "01a26f0d-1285-7587-a545-d4bb82614fcd",
+    "files": [
+      "public/models/universe/home/do/breakerhq.glb",
+      "public/models/universe/home/do/breaker.glb",
+      "public/models/universe/home/do/breakerlo.glb"
+    ],
+    "name": "A breaker box on the wall of the Terminal station’s server room, its slot empty for the lever the site builds (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-do.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -7165,6 +7375,90 @@
       "Jenelle van Heerden"
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "meshy/universe/home/experience/radar": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-7492-704c-87ab-0cf93ef15101",
+    "files": [
+      "public/models/universe/home/experience/m-radarhq.glb",
+      "public/models/universe/home/experience/m-radar.glb",
+      "public/models/universe/home/experience/m-radarlo.glb"
+    ],
+    "name": "A radar on its turning pedestal, SRC’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/desk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-7c27-7272-9241-cf99590b7f4f",
+    "files": [
+      "public/models/universe/home/experience/m-deskhq.glb",
+      "public/models/universe/home/experience/m-desk.glb",
+      "public/models/universe/home/experience/m-desklo.glb"
+    ],
+    "name": "An analyst’s desk, Empowerreg’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/spectrometer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-82f3-737e-b253-dd22c746ae6b",
+    "files": [
+      "public/models/universe/home/experience/m-spectrometerhq.glb",
+      "public/models/universe/home/experience/m-spectrometer.glb",
+      "public/models/universe/home/experience/m-spectrometerlo.glb"
+    ],
+    "name": "A laser spectrometer on the optical bench, Pendar’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/headphones": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-89c1-746c-9287-6eff5184c791",
+    "files": [
+      "public/models/universe/home/experience/m-headphoneshq.glb",
+      "public/models/universe/home/experience/m-headphones.glb",
+      "public/models/universe/home/experience/m-headphoneslo.glb"
+    ],
+    "name": "A pair of headphones on the listening stand, Bose’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/engine": {
+    "source": "https://www.meshy.ai",
+    "id": "01a270fa-91aa-74dd-bb7b-68ae4b533a23",
+    "files": [
+      "public/models/universe/home/experience/m-enginehq.glb",
+      "public/models/universe/home/experience/m-engine.glb",
+      "public/models/universe/home/experience/m-enginelo.glb"
+    ],
+    "name": "A turbine engine on its stand, RTX’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/experience/rack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27105-ecd1-73e1-a111-f06ebd106fcb",
+    "files": [
+      "public/models/universe/home/experience/m-rackhq.glb",
+      "public/models/universe/home/experience/m-rack.glb",
+      "public/models/universe/home/experience/m-racklo.glb"
+    ],
+    "name": "A server rack in small, AWS’s diorama, in the Experience station’s hall of roles (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-experience.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   },
   "home-experience/radio": {
     "source": "https://polyhaven.com/a/vintage_radio_transceiver",
