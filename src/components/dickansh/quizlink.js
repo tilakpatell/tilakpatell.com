@@ -15,8 +15,9 @@
 // hello every HELLO_MS and their named actions as they're pressed. A host not
 // heard from for HOST_QUIET_MS (or gone, by its goodbye) is succeeded by the
 // lowest id of those still heard (./quiztable.js successor), the same in every
-// browser, who carries on from the last value. A player not heard from for
-// QUIET_MS is dropped by the host. Two tables met: the better (quiztable's
+// browser, who carries on from the last value; if the old host was only
+// quiet (a stalled page) and speaks again, the lower id of the two keeps the
+// table. A player not heard from for QUIET_MS is dropped by the host. Two tables met: the better (quiztable's
 // `better`) is kept, and the other host says hello to it as a player.
 //
 // createQuizLink({ join, key, room, name, answers, onChange, onSay, ... }) →
@@ -117,6 +118,21 @@ export function createQuizLink({
       if (s && from === s.host && msg.s.host === from && msg.s.id === s.id && msg.s.seq === s.seq) {
         hostHeard = now();
         hold({ ...s, left: msg.s.left });
+        return;
+      }
+      // (two hosts of one table: one was thought gone and wasn't, a lid closed and opened. The
+      // lower id keeps it, as the hand-over would have chosen: the higher yields at once, and the
+      // lower counts on past the other's value, so every friend follows it back)
+      if (isHost() && msg.s.id === s.id && msg.s.host === from && from !== self) {
+        if (from < self) {
+          hostHeard = now();
+          hold(msg.s);
+          hello();
+          onChange();
+        } else {
+          hold({ ...s, seq: Math.max(s.seq, msg.s.seq) + 1 });
+          sentAt = -Infinity;
+        }
         return;
       }
       if (!better(msg.s, s)) return;

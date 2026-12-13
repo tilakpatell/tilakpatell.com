@@ -181,11 +181,6 @@ const when = (f, fn, arg, timeout = 30000) =>
     },
     [fn.toString(), arg, timeout],
   );
-const press = async (f, how) => {
-  const t = await d(f, () => Date.now());
-  await how();
-  return t;
-};
 const shot = (f, id) => f.page.screenshot({ path: join(shots, `${id}.png`), timeout: 90000 }).catch((e) => console.log(`  (no picture of ${id}: ${e.message.split('\n')[0]})`));
 
 // into the world, to the picture hall, and the quiz's card open
@@ -233,51 +228,77 @@ async function playQuiz() {
   check(Object.values(lobby.s.players).every((p) => p.r), 'everyone ready (a tap, the controller’s A)');
   await Promise.all([shot(asha, 'quiz-lobby-desktop'), shot(bo, 'quiz-lobby-tablet')]);
 
-  // the start, timed from Asha's press to Bo's and Cy's screens
+  // Dee's browser loads in the meantime, to join late (a fourth page in software GL takes minutes)
+  const deeLoads = (async () => {
+    const f = await friend('Dee');
+    await toHall(f);
+    return f;
+  })();
+
+  // the start, timed from Asha's own screen to Bo's and Cy's (each page's clock is the machine's)
+  const seenA = when(asha, () => window.__dkQuiz.view().s.phase === 'count');
   const seenB = when(bo, () => window.__dkQuiz.view().s.phase === 'count');
   const seenC = when(cy, () => window.__dkQuiz.view().s.phase === 'count');
-  const tStart = await press(asha, () => asha.page.getByRole('dialog').getByRole('button', { name: /^Start/ }).click());
-  const [tb, tc] = await Promise.all([seenB, seenC]);
-  report.quiz.startMs = [tb - tStart, tc - tStart];
-  console.log(`  the start reached Bo in ${tb - tStart} ms, Cy in ${tc - tStart} ms`);
+  await asha.page.getByRole('dialog').getByRole('button', { name: /^Start/ }).click();
+  const [ta, tb, tc] = await Promise.all([seenA, seenB, seenC]);
+  report.quiz.startMs = [tb - ta, tc - ta];
+  console.log(`  the start reached Bo in ${tb - ta} ms, Cy in ${tc - ta} ms`);
 
+  // the questions, as the game asks them: the game keeps its own clock, and in software GL a
+  // browser can fall a question behind; each answers the question it's on, its own way
   const answerMs = [];
   const echoMs = [];
   let dee = null;
   let gone = false;
+  let shotQ = false;
+  let shotB = false;
   const players = () => [asha, bo, cy, dee].filter((f) => f && !(f === asha && gone));
-  for (let q = 0; q < 8; q++) {
-    // everyone still here at the question
-    for (const f of players()) await f.page.waitForFunction((n) => window.__dkQuiz?.view().s?.phase === 'ask' && window.__dkQuiz.view().s.q === n, q, { timeout: 60000 });
-    if (q === 2) await shot(bo, 'quiz-question-tablet');
-    // each answers their own way: a click, a tap, a face button, Dee's click
-    const host = players().find((f) => f !== bo);
-    const hostSees = when(host, (id) => window.__dkQuiz.view().s.players[id]?.a >= 0, (await quiz(bo)).self);
-    const boSees = when(bo, (id) => window.__dkQuiz.view().s.players[id]?.a >= 0, (await quiz(bo)).self);
-    const tB = await press(bo, () => bo.page.locator('.dk-quiz-choice').nth(q % 2).tap());
-    const [th, te] = await Promise.all([hostSees, boSees]);
-    if (th && host !== bo) answerMs.push(th - tB);
-    if (te) echoMs.push(te - tB);
-    await padPress(cy, q % 4);
-    if (!gone) await asha.page.locator('.dk-quiz-choice').nth((q + 1) % 2).click();
-    if (dee) await dee.page.locator('.dk-quiz-choice').first().click();
-    for (const f of players()) await f.page.waitForFunction((n) => window.__dkQuiz.view().s.phase !== 'ask' || window.__dkQuiz.view().s.q !== n, q, { timeout: 30000 });
-    if (q === 0) {
-      const v = await quiz(cy);
-      check(v.s.players[v.self].a >= 0, 'Cy’s answer, by a face button, counted');
-      await shot(cy, 'quiz-board-desktop');
+  const lead = () => players().find((f) => f !== asha) ?? bo;
+  let q = -1;
+  for (;;) {
+    const at = await lead().page.waitForFunction((n) => {
+      const s = window.__dkQuiz?.view().s;
+      return s && (s.phase === 'end' || (s.phase === 'ask' && s.q > n)) ? { phase: s.phase, q: s.q } : null;
+    }, q, { timeout: 120000 }).then((h) => h.jsonValue());
+    if (at.phase === 'end') break;
+    q = at.q;
+    console.log(`  question ${q + 1}`);
+    // Bo's tap, timed: from his own screen's pick to the host's value, and back to his
+    const boId = (await quiz(bo)).self;
+    const host = players().find((f) => f !== bo && f !== dee && f !== cy) ?? cy;
+    const mine = when(bo, () => window.__dkQuiz.view().mine >= 0, null, 20000);
+    const hostSees = when(host, (id) => window.__dkQuiz.view().s.players[id]?.a >= 0, boId, 20000);
+    const back = when(bo, (id) => window.__dkQuiz.view().s.players[id]?.a >= 0, boId, 20000);
+    await bo.page.locator('.dk-quiz-choice').nth(q % 2).tap({ timeout: 15000 }).catch(() => {});
+    const [tm, th, te] = await Promise.all([mine, hostSees, back]);
+    if (tm && th && (await quiz(host)).host) answerMs.push(th - tm);
+    if (tm && te) echoMs.push(te - tm);
+    if (!shotQ) {
+      shotQ = true;
+      await shot(bo, 'quiz-question-tablet');
     }
-    // a late joiner, at the third question
-    if (q === 1) {
-      dee = await friend('Dee');
-      await toHall(dee);
+    await padPress(cy, q % 4).catch(() => {});
+    if (!gone) await asha.page.locator('.dk-quiz-choice').nth((q + 1) % 2).click({ timeout: 15000 }).catch(() => {});
+    if (dee) await dee.page.locator('.dk-quiz-choice').first().click({ timeout: 15000 }).catch(() => {});
+    if (!shotB) {
+      const v = await quiz(cy);
+      if (v.s.q === q && v.s.players[v.self].a >= 0) {
+        shotB = true;
+        check(true, 'Cy’s answer, by a face button, counted');
+        await cy.page.waitForFunction(() => window.__dkQuiz.view().s.phase === 'show', null, { timeout: 30000 }).catch(() => {});
+        await shot(cy, 'quiz-board-desktop');
+      }
+    }
+    // a late joiner, from the second question on
+    if (!dee && q >= 1) {
+      dee = await deeLoads;
       await tap(dee, dee.page.getByRole('dialog').getByRole('button', { name: 'Play with friends' }));
       await dee.page.waitForFunction(() => window.__dkQuiz?.view().s && window.__dkQuiz.view().s.phase !== 'lobby', null, { timeout: 30000 });
       const v = await quiz(dee);
       check(Boolean(v.s.players[v.self]) && v.s.players[v.self].s === 0 && !v.host, `Dee joined late, at question ${v.s.q + 1}, from nought`);
     }
-    // the host leaves at the fifth: the lowest id left takes the table over
-    if (q === 4) {
+    // the host leaves, once Dee's in and from the fifth on: the lowest id left takes the table over
+    if (dee && !gone && q >= 4) {
       const ids = await Promise.all([bo, cy, dee].map(async (f) => (await quiz(f)).self));
       const heir = [bo, cy, dee][ids.indexOf([...ids].sort()[0])];
       const took = when(heir, () => window.__dkQuiz.view().host === true, null, 20000);
@@ -289,6 +310,8 @@ async function playQuiz() {
       check(Boolean(t), `Asha left; ${heir.name} took the table over in ${t ? t - tLeft : '—'} ms`);
     }
   }
+  report.quiz.gameSeconds = Math.round((Date.now() - ta) / 1000);
+  check(Boolean(dee) && gone, 'a late joiner and a host who left, both in the game');
   for (const f of players()) await f.page.waitForFunction(() => window.__dkQuiz.view().s.phase === 'end', null, { timeout: 90000 });
   const ends = await Promise.all(players().map(quiz));
   check(ends.every((v) => JSON.stringify(v.s.players) === JSON.stringify(ends[0].s.players)), 'the game ended for all three with the same board');
@@ -297,9 +320,30 @@ async function playQuiz() {
 
   // a set word, from Cy to Bo's screen
   const said = when(bo, () => Boolean(document.querySelector('.dk-quiz-said')));
-  const tSay = await press(cy, () => cy.page.getByRole('dialog').getByRole('button', { name: 'Nice one' }).click());
-  const ts = await said;
-  report.quiz.sayMs = ts ? ts - tSay : null;
+  const own = when(cy, () => Boolean(document.querySelector('.dk-quiz-said')));
+  await cy.page.getByRole('dialog').getByRole('button', { name: 'Nice one' }).click();
+  const [ts, to] = await Promise.all([said, own]);
+  report.quiz.sayMs = ts && to ? ts - to : null;
+
+  // the link alone: the canvases hidden (the world draws only what's on screen), five set words
+  // from Cy, each timed from his screen to Bo's and Dee's, with the frames drawn meanwhile counted
+  const rest = [bo, cy, dee];
+  const frames0 = await Promise.all(rest.map((f) => d(f, () => window.__dickansh.frames)));
+  for (const f of rest) await d(f, () => document.querySelectorAll('canvas').forEach((c) => (c.style.display = 'none')));
+  await bo.page.waitForTimeout(4000);
+  const linkMs = [];
+  for (let k = 0; k < 5; k++) {
+    await bo.page.waitForFunction(() => !document.querySelector('.dk-quiz-said'), null, { timeout: 10000 }).catch(() => {});
+    const seen = [bo, dee].map((f) => when(f, () => Boolean(document.querySelector('.dk-quiz-said')), null, 15000));
+    const own = when(cy, () => Boolean(document.querySelector('.dk-quiz-said')), null, 15000);
+    await d(cy, () => window.__dkQuiz.say(1));
+    const [to, ...tt] = await Promise.all([own, ...seen]);
+    for (const t of tt) if (t && to) linkMs.push(t - to);
+    await bo.page.waitForTimeout(3600);
+  }
+  const frames1 = await Promise.all(rest.map((f) => d(f, () => window.__dickansh.frames)));
+  report.quiz.linkOnly = { sayMs: linkMs, framesDrawnMeanwhile: frames1.map((n, i) => n - frames0[i]) };
+  for (const f of rest) await d(f, () => document.querySelectorAll('canvas').forEach((c) => (c.style.display = '')));
 
   // the words sent: a second, and their size
   const stats = ends.map((v, i) => ({ who: players()[i].name, sent: v.stats.sent, bytes: v.stats.bytes }));

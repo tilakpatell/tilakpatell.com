@@ -8,8 +8,12 @@ function hub() {
   const members = new Map(); // id → { action, link }
   const log = [];
   let n = 0;
+  let muted = null;
   return {
     log,
+    set muted(id) {
+      muted = id;
+    },
     join(opts, roomId) {
       const selfId = (++n).toString(16).padStart(16, '0');
       const link = {
@@ -20,6 +24,7 @@ function hub() {
           const action = {
             onMessage: null,
             send(data) {
+              if (muted === selfId) return; // (a stalled page: its words go nowhere)
               log.push({ from: selfId, data });
               for (const [id, m] of members) if (id !== selfId) queueMicrotask(() => m.action?.onMessage?.(data, { peerId: selfId }));
             },
@@ -149,6 +154,28 @@ describe('a table between friends', () => {
     await run(HOST_QUIET_MS + 500);
     expect(b.view().host).toBe(true);
     expect(b.view().s.phase).not.toBe('lobby');
+  });
+
+  it('a host only gone quiet, back again, keeps the table: the lower id of the two', async () => {
+    const room = hub();
+    const a = make(room, 'Asha');
+    await run(JOIN_MS + 200);
+    const b = make(room, 'Bo');
+    const c = make(room, 'Cy');
+    await run(1500);
+    a.start();
+    await run(COUNT_MS + 500);
+    // Asha's page stalls: her words go nowhere for a while, and Bo takes over
+    room.muted = a.self;
+    await run(HOST_QUIET_MS + 600);
+    expect(b.view().host).toBe(true);
+    // and she speaks again
+    room.muted = null;
+    await run(1500);
+    expect(a.view().host).toBe(true);
+    expect(b.view().host).toBe(false);
+    expect(c.view().s.host).toBe(a.self);
+    expect(b.view().s.host).toBe(a.self);
   });
 
   it('a friend gone quiet is dropped by the host, kept on the board greyed', async () => {
