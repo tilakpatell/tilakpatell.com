@@ -16,7 +16,8 @@
 // the map cut the same sun term, so a point in both is in shadow once, and
 // past the map’s square the bake is the shadow as before; the blobs under
 // what moves are put away while the map draws, the figures’ own shadows in
-// their place. On Mid and Low, or once shed, the bake and the blobs are the
+// their place; no other light casts (as the bake left them). On Mid and Low,
+// or once shed, the bake and the blobs are the
 // shadows, as before. Shed before resolution, with no material made again:
 // frames over SHED_MS on average across two seconds, or the stage’s own
 // shadows rung (../nodes/stage.js), stop the map being drawn and take its
@@ -186,9 +187,15 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
   };
   const receive = (root) =>
     root?.traverse((o) => {
-      if ((o.isMesh || o.isInstancedMesh) && [].concat(o.material).every((m) => m && !m.isMeshBasicMaterial)) o.receiveShadow = true;
+      // (opaque and lit: a pane of glass takes no shadow)
+      if ((o.isMesh || o.isInstancedMesh) && [].concat(o.material).every((m) => LIT(m))) o.receiveShadow = true;
     });
   if (on) {
+    // (the sun alone casts, as the bake left it: groundwork turned every
+    // light's shadow off, and keeping the sun's pass must not wake a lamp's)
+    scene.traverse((o) => {
+      if (o.isLight && o !== sun && o.castShadow) o.castShadow = false;
+    });
     proxy = shadowProxy([outdoors], { skip: [...skip, ...moverRoots], floor: floorList });
     if (proxy) scene.add(proxy);
     sun.castShadow = true;
@@ -296,8 +303,10 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
       if (ms != null) api.watch(ms);
       const outside = !outdoors || shownIn(outdoors, scene);
       if (on) {
-        // (indoors the map isn't drawn: the outdoors is hidden)
+        // (indoors the map isn't drawn, and what reads it there reads no
+        // shadow: the outdoors is hidden, the map would be the last one drawn)
         sun.shadow.autoUpdate = outside;
+        sun.shadow.intensity = outside ? 1 : 0;
         if (outside) {
           follow();
           // (a figure dressed late, its cast model loaded: it casts too)

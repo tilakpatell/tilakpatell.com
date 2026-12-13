@@ -154,6 +154,8 @@ describe('a Middle-earth stage on the node renderer', () => {
     w.renderer.shadowMap.enabled = true;
     const s = createStage({}, { occlusion: true, shadows: true });
     const shed = vi.fn();
+    // (a lit stage with no occlusion climbs the same ladder: its shadows before its sharpness)
+    expect(createStage({}, { lit: true }).quality).toBe('full');
     s.onShadows = shed;
     s.setLevel(1);
     expect(s.quality).toBe('ao');
@@ -169,6 +171,9 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(s.shadows).toBe(false);
     s.setLevel(2);
     expect(shed).toHaveBeenCalledOnce();
+    const lit = createStage({}, { lit: true });
+    lit.setLevel(2);
+    expect(lit.quality).toBe('shadows');
   });
 
   it('compiles and uploads through the runtime’s own, then draws its first frame onto its canvas', async () => {

@@ -25,13 +25,16 @@
 //   classic renderer's.
 // - No frame guard: the node renderer compiles asynchronously and draws
 //   what's ready.
-// - `occlusion` (the towns ask, the high-definition audit's second wave):
-//   the node chain's GTAO (lib/three/light/passes.js's `ao`, half size,
-//   denoised) after the scene and before bloom, on High and Ultra only
-//   (lib/device's tier). Such a stage climbs LIT_LADDER: the occlusion goes
-//   first, then the shadows, both before any sharpness; its shadows rung
-//   calls `onShadows` where one is set (the town's own shed, no material
-//   made again) in place of turning the renderer's shadow maps off.
+// - `occlusion`: the node chain's GTAO (lib/three/light/passes.js's `ao`,
+//   half size, denoised) after the scene and before bloom, on High and Ultra
+//   only (lib/device's tier). No town asks yet: what is see-through (a light
+//   shaft, a pane, smoke) blends into the scene pass's normals the GTAO reads,
+//   and drew dark bands in Rivendell's room (docs/superpowers/
+//   HANDOFF-middle-earth-towns.md). `lit` (the towns), or the occlusion,
+//   climbs LIT_LADDER: the occlusion goes first, then the shadows, both before
+//   any sharpness; its shadows rung calls `onShadows` where one is set (the
+//   town's own shed, no material made again) in place of turning the
+//   renderer's shadow maps off.
 
 import * as THREE from 'three';
 import { budget } from '../../../lib/device';
@@ -79,7 +82,7 @@ export const LIT_LADDER = ['full', 'ao', 'shadows', 'ratio', 'bloom', 'low'];
 // the occlusion's numbers for a town (metres: a wall's foot, an eave, a figure on the ground)
 export const OCCLUSION = { radius: 1.6, scale: 1, falloff: 1, power: 1 };
 
-export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, occlusion = false, fov = 60, near = 0.1, far = 600, onLost } = {}) {
+export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, occlusion = false, lit = false, fov = 60, near = 0.1, far = 600, onLost } = {}) {
   const world = engineNow();
   if (!world) throw new Error('a Middle-earth stage needs its world up (../module.js)');
   const fit = budget();
@@ -133,7 +136,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   let useBloom = !soft;
   // (High and Ultra share the tier 'high')
   let useAo = Boolean(occlusion) && !soft && fit.tier === 'high';
-  const ladder = useAo ? LIT_LADDER : LADDER;
+  const ladder = useAo || lit ? LIT_LADDER : LADDER;
   const ao = { ...OCCLUSION, ...(typeof occlusion === 'object' ? occlusion : {}) };
   let level = soft ? ladder.indexOf('bloom') : 0;
   let post = null;
