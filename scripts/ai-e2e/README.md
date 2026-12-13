@@ -192,6 +192,13 @@ Beside the brains, in `npm run test:ai` (and out of `npm test` by name):
 A new brain gets a `<brain>.scenario.test.js` of its own, from its header;
 `all.scenario.test.js` picks it up from `BRAINS` by itself.
 
+And the ship's fight as a whole: `fight-bench.test.mjs` runs the living
+cast's evidence sims (`docs/superpowers/evidence/living-cast/bench/`: the
+hunters' real rules, the real lock, lead, assist and guns, forty seeds a
+row) and holds the figures that folder's README sets in “After lane B”: a
+pilot who never steers no longer wins a short fight untouched, and one
+who turns on the pack pays for it.
+
 ## Tier 5: the judges still judge right (GPU, nightly)
 
 A judge that drifts is the quietest failure in the whole system: an engine
