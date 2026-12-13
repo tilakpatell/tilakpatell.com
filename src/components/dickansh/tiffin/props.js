@@ -13,10 +13,11 @@
 import * as THREE from 'three';
 import { loadGltf } from '../../../lib/three/gltf';
 import { shadeMesh } from '../herokit';
-import { FLOOR, STATIONS, TIFFIN, WALL } from './plan';
+import { FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
 
 const DIR = '/models/dickansh/tiffin';
 const C = FLOOR + 3.7;
+const FAN_SPIN = 2.2; // radians a second
 
 // a copy of a model sized to `size` along `axis` ('y' its height, 'x' its width,
 // 'max' its biggest side), stood with its base at nought and centred over it
@@ -49,7 +50,9 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     group.add(o);
     return o;
   };
-  const [fan, chair] = await Promise.all([get('fan'), get('chair')]);
+  // (on `low` the chair's and the fan's lighter copies, scripts/dickansh-lods.mjs: thirty-two chairs at 1,200
+  // triangles, not 3,356, and four fans at 3,000, not 8,000)
+  const [fan, chair] = await Promise.all([get(low ? 'lod/fan' : 'fan'), get(low ? 'lod/chair' : 'chair')]);
   for (const a of house.anchors.fans) {
     const f = put(fan, 1.3, 'max', [a.position.x, 0, a.position.z]);
     if (!f) continue;
@@ -68,10 +71,23 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
       const m = o.material;
       plastic = new THREE.MeshPhysicalMaterial({ color: 0xb8222c, map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, roughness: 0.85, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.2, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff8a8a) });
     });
-    house.anchors.chairs.children.forEach((g) => {
-      const c = fitted(chair, 0.82, 'y');
-      if (plastic) c.traverse((o) => o.isMesh && (o.material = plastic));
-      g.add(c);
+    // (a table's four chairs one instanced draw a mesh of the chair's, each table's culled on its own: as
+    // a mesh each they were 32 draws, a tenth of the house's from the court; as one draw for the hall
+    // it was drawn whole from the kitchen. Nothing moves a chair, so their places are set once)
+    const one = fitted(chair, 0.82, 'y');
+    one.updateMatrixWorld(true);
+    const places = house.anchors.chairs.children;
+    house.anchors.chairs.updateMatrixWorld(true);
+    TIFFIN.tables.forEach((_, table) => {
+      const mine = places.filter((g, i) => SEATS[i]?.table === table);
+      one.traverse((o) => {
+        if (!o.isMesh || !mine.length) return;
+        const im = new THREE.InstancedMesh(o.geometry, plastic ?? o.material, mine.length);
+        mine.forEach((g, i) => im.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(g.matrixWorld, o.matrixWorld)));
+        im.computeBoundingSphere();
+        im.name = 'tiffin-chairs';
+        group.add(im);
+      });
     });
   }
   // the soft dark under each thing stood on the floor (one instanced draw; the chairs' are the house's)
@@ -137,7 +153,9 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
   }
   return {
     update(dt) {
-      for (const f of fans) f.rotation.y += dt * 7;
+      // (a gentle turn: at 7 a second each blade jumped 13° a frame at 30 frames a second and the pixels
+      // under it flipped blade, ceiling, blade, a strobe; at 2.2 its edges glide, 2° a frame at 60)
+      for (const f of fans) f.rotation.y += dt * FAN_SPIN;
     },
     dispose() {
       group.removeFromParent();

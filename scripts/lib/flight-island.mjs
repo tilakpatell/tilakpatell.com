@@ -91,6 +91,7 @@ export const ISLAND = {
     'scripts/lib/perf-routes.mjs',
     'scripts/lib/perf-routes.test.mjs',
     'scripts/meshy-galaxy-buildings.mjs',
+    'scripts/npc-living-check.mjs',
     'scripts/stack-census.mjs',
     'scripts/supabase-check.mjs',
     'scripts/universe-endless-check.mjs',

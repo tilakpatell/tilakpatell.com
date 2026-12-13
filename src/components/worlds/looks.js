@@ -64,6 +64,7 @@ export const LOOK_FOLDERS = [
   { folder: 'cybertron/rollout', routes: ['/cybertron'] },
   { folder: 'avengers/world', routes: ['/avengers/compound'] },
   { folder: 'avengers/hq', routes: ['/avengers/compound'] },
+  { folder: 'avengers/incursion', routes: ['/avengers'] },
   { folder: 'rickmorty', routes: ['/c-137'] },
   { folder: 'rickmorty/world', routes: ['/c-137'] },
   { folder: 'rickmorty/citadel', routes: ['/c-137/citadel'] },

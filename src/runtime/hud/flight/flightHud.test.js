@@ -120,7 +120,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
   const fv = (frame, o = {}) => {
     const x = { on: true, shield: 82, low: false, speed: 6, top: 12, boosting: false, kills: 3, lock: null, arms: laser, ...o };
     frame.cluster = { on: x.on, vitals: { value: x.shield, max: 100, low: x.low }, arms: x.arms, abilities: null };
-    frame.speed = { v: x.speed, top: x.top, boosting: x.boosting, set: x.set ?? null };
+    frame.speed = { v: x.speed, top: x.top, boosting: x.boosting, set: x.set ?? null, nudging: x.nudging ?? false };
     frame.kills = x.kills;
     frame.target = x.lock;
     return frame;
@@ -172,6 +172,21 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     expect(bar().style.getPropertyValue('--set')).toBe('1');
     place({ set: Number.NaN });
     expect(bar().hasAttribute('data-set')).toBe(false);
+  });
+  it('says the speed set while the touch stick moves it (SET), and the speed again once the thumb lifts', () => {
+    const { root, place } = setUpCluster();
+    const bar = () => root.querySelector('.fc-speed');
+    const said = () => root.querySelector('.fc-speed-n').textContent;
+    place({ set: 6.24, nudging: true });
+    expect(said()).toBe('SET 62');
+    expect(bar().hasAttribute('data-nudge')).toBe(true);
+    place({ set: 6.24, nudging: false });
+    expect(said()).toBe('SPD 60');
+    expect(bar().hasAttribute('data-nudge')).toBe(false);
+    // (no set, no readout: nudging means nothing without Set it)
+    place({ nudging: true });
+    expect(said()).toBe('SPD 60');
+    expect(bar().hasAttribute('data-nudge')).toBe(false);
   });
   it('writes the target, and clears it', () => {
     const { root, place } = setUpCluster();

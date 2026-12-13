@@ -138,6 +138,56 @@ describe('a throttle set with a controller', () => {
   });
 });
 
+describe('a throttle set with the touch stick', () => {
+  // (`up`: stickInput's throttle, the drag's up held to its throw and dead zone, -1 to 1)
+  const drag = (mem, frames, up) => {
+    let out = 0;
+    for (let i = 0; i < frames; i++) out = setThrottle(mem, 0, null, false, DT, up);
+    return out;
+  };
+
+  it('nudges it as a controller’s left stick does: up raises it, let go holds it, back lowers it', () => {
+    const m = throttleMem();
+    expect(drag(m, 60, 1)).toBeCloseTo(THROTTLE_SET.pad, 5);
+    expect(drag(m, 600, 0)).toBeCloseTo(THROTTLE_SET.pad, 5); // (the thumb lifted: the speed held)
+    expect(drag(m, 30, -1)).toBeCloseTo(THROTTLE_SET.pad / 2, 5);
+    expect(drag(m, 600, 0)).toBeCloseTo(THROTTLE_SET.pad / 2, 5);
+  });
+
+  it('is the reverse held back at nothing past its wait, and nothing once let go', () => {
+    const m = throttleMem();
+    expect(drag(m, Math.floor(THROTTLE_SET.after / DT) - 1, -0.5)).toBe(0);
+    expect(drag(m, 3, -0.5)).toBeCloseTo(-0.5, 5);
+    expect(drag(m, 1, 0)).toBe(0);
+  });
+
+  it('says while the stick is moving the set, for the HUD’s readout, and stops once the thumb lifts', () => {
+    const m = throttleMem();
+    drag(m, 10, 0.6);
+    expect(m.nudging).toBe(true);
+    drag(m, 1, 0);
+    expect(m.nudging).toBe(false);
+    run(m, 6, 1); // (the keys never show it: W’s taps are as they were)
+    expect(m.nudging).toBe(false);
+  });
+
+  it('adds to a controller’s stick, held to all of it, and keeps the boost full', () => {
+    const m = throttleMem();
+    const pad = { ly: -1 };
+    for (let i = 0; i < 60; i++) setThrottle(m, 0, pad, false, DT, 1);
+    expect(m.set).toBeCloseTo(THROTTLE_SET.pad, 5); // (the two together no faster than one stick all the way)
+    m.set = 0.25;
+    expect(setThrottle(m, 0, null, true, DT, 0)).toBe(1);
+  });
+
+  it('is gone with the set: throttleOff lets go of the readout too', () => {
+    const m = throttleMem();
+    drag(m, 10, 1);
+    throttleOff(m);
+    expect(m).toMatchObject({ set: 0, nudging: false });
+  });
+});
+
 // the ship flown on it (ship.js's step, out in the open at cruise)
 const fly = (seconds, throttleAt) => {
   let s = { ...spawn(), x: 0, y: 0, z: 0, speed: 0 };

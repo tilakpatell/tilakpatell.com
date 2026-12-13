@@ -14,7 +14,9 @@ import { createConversation } from '../../../../lib/ai/conversation';
 //   newGame({ station, side, mode, hero, seed, save }) → g
 //     station 'ds1' | 'ds2' (one not built yet starts on the first); side 'rebel' | 'imperial';
 //     mode 'story' | 'roam'; hero: a Rebel’s (luke, han, leia, obiwan), an Imperial is a
-//     stormtrooper; save: rules/save.js’s, for the rooms seen before and the story’s step
+//     stormtrooper; save: rules/save.js’s, for the rooms seen before and the story’s step;
+//     cast: lib/npc/world.js’s world cast (recall, gone), the people’s memory of earlier visits
+//     (remember.js reads it), or null
 //     g: { station, side, mode, layout, doors, you, bodies, flags: Set, seen: Set<roomId>,
 //          lift: null | { id, from, to, t }, time, events, rand, story }
 //     you: a walker body & { side, hero, hp, gun, heat, armour, helmet, pitch }
@@ -63,6 +65,7 @@ import { buildLayout, offTags } from '../../../../lib/rooms/layout';
 import { createNav } from '../../../../lib/rooms/nav';
 import { act, battle, duel, garrison, plot } from './play';
 import { ESCORT } from './story';
+import { barkFor, castIdOf, nameFor } from './remember';
 import { STATIONS } from './stations';
 import { WHO } from './talk';
 import { BODY, createBody, stepBody } from '../../../../lib/rooms/walker';
@@ -100,7 +103,7 @@ function layoutOf(id) {
   return layouts.get(id);
 }
 
-export function newGame({ station = 'ds1', side = 'rebel', mode = 'story', hero, seed = 1, save } = {}) {
+export function newGame({ station = 'ds1', side = 'rebel', mode = 'story', hero, seed = 1, save, cast = null } = {}) {
   const id = station in STATIONS ? station : 'ds1';
   const layout = layoutOf(id);
   const own = side === 'imperial' ? 'imperial' : 'rebel';
@@ -138,15 +141,25 @@ export function newGame({ station = 'ds1', side = 'rebel', mode = 'story', hero,
     scene: null,
     furnished: new Map(),
     plot: null,
+    // the living cast's memory of earlier visits (remember.js), or none
+    cast,
+    garrison: new Set(),
   };
   g.solidsOf = (room) => furnishedOf(g, room).solids;
   g.crew = createCrew({ rand, layout, nav, solidsOf: g.solidsOf });
+  // the garrison's barks through the cast's matcher: the same lines, and a callback where one happened
+  g.crew.voice = (p, when, r) => barkFor(g, p, when, r);
   g.teleport = (where, x, z, yaw) => teleport(g, where, x, z, yaw);
   for (const room of save?.[id]?.seen ?? []) if (layout.rooms.has(room)) g.seen.add(room);
   g.seen.add(you.room);
   // the story’s own people where it brings them; the garrison everywhere else
   const story = g.mode === 'story' ? plot.startPlot : null;
-  for (const p of garrison(layout, { side: own, skip: g.mode === 'story' ? storyRooms(g) : new Set() })) addPerson(g.crew, p);
+  for (const p of garrison(layout, { side: own, skip: g.mode === 'story' ? storyRooms(g) : new Set() })) {
+    g.garrison.add(p.id);
+    // in free roam a nameless one shot down for good on an earlier visit is not at their post
+    if (g.mode === 'roam' && !p.tag && cast?.gone(castIdOf(g, p))) continue;
+    addPerson(g.crew, p);
+  }
   story?.(g, save?.[id]?.story?.[own] ?? null);
   return g;
 }
@@ -519,7 +532,7 @@ export function step(g, input = {}, dt = STEP) {
     if (e.type === 'call') raise(g.alarm, e.section, e.how, e.at, g.time);
     else if (e.type === 'shoot') {
       if (fire(g.combat, e, g.rand)) g.events.push({ type: 'shot', by: e.owner, weapon: e.weapon, at: e.from });
-    } else if (e.type === 'say') g.events.push({ type: 'say', who: e.kind, name: nameOf(e.kind), text: e.text, id: e.id, key: e.key });
+    } else if (e.type === 'say') g.events.push({ type: 'say', who: e.kind, name: nameFor(g, g.crew.byId.get(e.id)) ?? nameOf(e.kind), text: e.text, id: e.id, key: e.key });
     else if (e.type === 'challenge') watched = e;
     else {
       g.events.push(e);

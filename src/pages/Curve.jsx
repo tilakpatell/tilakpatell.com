@@ -155,6 +155,8 @@ export default function Curve() {
     scene()?.home();
   }, [scene]);
   const land = useCallback(() => scene()?.land(), [scene]);
+  // (where the ship is, for the console's chart while it's open: the scene's where())
+  const where = useCallback(() => scene()?.where() ?? null, [scene]);
   padState.current = { blocked: menu.open || picking, menu: menu.open && !picking };
   padAction.current = (action) => {
     if (status !== 'on') return;
@@ -199,7 +201,9 @@ export default function Curve() {
           near={near}
           toast={toast}
           picking={picking}
-          places={PLACES.filter((p) => p.id !== here)}
+          places={PLACES}
+          here={here}
+          where={where}
           onPick={() => setPicking((p) => !p)}
           onJump={jump}
           onHome={home}

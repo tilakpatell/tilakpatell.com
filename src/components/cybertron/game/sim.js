@@ -4,7 +4,10 @@
 // steps it every frame with the controls' input and scene.js draws it; it
 // knows nothing of either.
 //
-//   createSim({ area, spawn, done, active, step, energon }) → sim
+//   createSim({ area, spawn, done, active, step, energon, cast? }) → sim
+//     cast: lib/npc/world.js's world cast (recall), the people's memory of earlier visits
+//     (remember.js reads it): someone met before greets you first, a boss says how the
+//     last fight went as it arrives ({ type: 'boss', id, kind } is told the first time one is up)
 //   sim.gauge() → the HUD's numbers  (one object, written into each frame)
 //   sim.hud() → the HUD, whole       (a copy, for when gauge().rev moves)
 //   sim.list() → every mission as a row of the HUD's list
@@ -16,6 +19,7 @@
 import { createConversation } from '../../../lib/ai/conversation';
 import { AREAS, MISSIONS, areaOf, wayTo } from './areas';
 import { createTokens } from '../../../lib/ai/squad';
+import { bossLine, greetLine, idOf, talkLine } from './remember';
 import { ENEMY_KINDS, MEND, ROBOT, available, buildWorld, damage, feedMission, fire, hurtEnemy, newEnemy, newMissions, newPlayer, startMission, stepEnemies, stepPickups, stepPlayer, stepShots, nearby } from './rules';
 
 const SHOTS_AT_ONCE = 2; // Decepticons firing at Optimus at once, at most (the rest close in and strafe; at three, one who stood to fight a first wave was down in a quarter of a minute)
@@ -29,9 +33,10 @@ const MODEL = {
 };
 
 const RESPAWN = 3; // seconds down before Optimus is back on his feet
+const BOSS_SAYS = 5; // seconds a boss's line stays up as he arrives
 const SAFE = 2.5; // …and seconds nothing hurts him once he is: he gets up where he fell, among the same guns
 
-export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], active = null, step: at = 0, energon = 0, rand = Math.random } = {}) {
+export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], active = null, step: at = 0, energon = 0, rand = Math.random, cast = null } = {}) {
   const respond = createConversation();
   const missions = newMissions();
   missions.done.push(...done);
@@ -61,7 +66,11 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     clock: 0,
     kills: 0,
     lines: {}, // which of each person's lines is next
+    cast, // the living cast's memory of earlier visits, or none
+    said: {}, // what the cast's lines have said this visit (a `once` line once)
+    bosses: new Set(), // the bosses told as up, by id
   };
+  const recall = (who) => cast?.recall(idOf(who)) ?? {};
 
   const missionOf = (id) => {
     if (id) for (const m of MISSIONS) if (m.id === id) return m;
@@ -228,9 +237,10 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     sim.safe = Math.max(0, sim.safe - dt);
     for (const h of stepShots(theirs, dt, sim.world, atMe)) {
       if (sim.safe > 0) continue;
-      out.push({ type: 'hitMe', x: h.shot.x, y: h.shot.y, z: h.shot.z });
+      out.push({ type: 'hitMe', x: h.shot.x, y: h.shot.y, z: h.shot.z, by: h.shot.by });
       for (const e of damage(p, h.shot.damage)) {
-        out.push(e);
+        // (who shot him down, for the cast's ledger: remember.js)
+        out.push(e.type === 'dead' ? { ...e, by: h.shot.by } : e);
         if (e.type === 'dead') sim.down = RESPAWN;
       }
     }
@@ -277,8 +287,19 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
       out.push({ type: 'exit', to: x.to });
       feed({ type: 'exit', to: x.to }, out);
     }
-    // a speaker stops talking once you walk away
-    if (sim.talk) {
+    // a boss up for the first time this visit is told, and says how the last fight went
+    // if you have met before (the living cast, remember.js), for a few seconds
+    for (const e of sim.enemies) {
+      if (!e.boss || e.dead || sim.bosses.has(e.id)) continue;
+      sim.bosses.add(e.id);
+      out.push({ type: 'boss', id: e.id, kind: e.kind });
+      const line = bossLine(e.kind, recall(e.kind), sim.said);
+      if (line) sim.talk = { id: e.kind, name: ENEMY_KINDS[e.kind].name, line, until: sim.clock + BOSS_SAYS };
+    }
+    // a speaker stops talking once you walk away (a boss once he has said it)
+    if (sim.talk?.until != null) {
+      if (sim.clock > sim.talk.until) sim.talk = null;
+    } else if (sim.talk) {
       const who = sim.area.people.find((q) => q.id === sim.talk.id);
       if (!who || Math.hypot(who.x - p.x, who.z - p.z) > 26) sim.talk = null;
     }
@@ -314,9 +335,12 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
       }
     }
     const r = feed({ type: 'talk', id: person.id }, out);
+    // someone met on an earlier visit greets you first, a beat of its own: the round stays where it was
+    if (!said) said = greetLine(person, sim.area.id, recall(person), sim.said);
     if (!said) {
       const k = sim.lines[person.id] ?? 0;
-      said = person.lines[k % person.lines.length];
+      // (the person's round through the cast's matcher: remember.js's peopleRules)
+      said = talkLine(person, k);
       sim.lines[person.id] = k + 1;
     }
     sim.talk = { id: person.id, name: person.name, line: said };
