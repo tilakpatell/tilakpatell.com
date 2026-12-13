@@ -13,7 +13,8 @@
 //
 // createWorksets(food, { shadows, renderer, lamp }) → { update(dt, t, at), hover(ray) →
 //   the name of what's under the pointer, or null, grab(ray) → bool,
-//   carry(ray) → bool, drop(ray) → bool, dispose() }
+//   carry(ray) → bool, drop(ray) → bool, where(kind, want, out) → where a step's thing stands
+//   (./pointer.js), touching (the id the hand is on), dispose() }
 // at: { stations ({ kind: station } for the day, or {}), open (the kind
 //   you're at, or null), anchors ({ kind: Object3D }), hands (the foods you
 //   carry), asOf(kind) (what a station's work is most like), camera, holder
@@ -45,6 +46,7 @@ export function createWorksets(food, { shadows = true, renderer = null, lamp: gi
   let now = null; // the last update's `at`
   let held = null; // { kind, tool, bin?, targets, over, angle, from, moved }
   let tools = {}; // kind → its tools, as last shown
+  let hovered = null; // the id of the thing under the pointer, as last picked
 
   const spotsFor = (kind, tool) => {
     const st = now.stations[kind];
@@ -101,6 +103,7 @@ export function createWorksets(food, { shadows = true, renderer = null, lamp: gi
       const id = bin ?? set.worktop.pick(ray);
       set.bins?.lift(bin);
       set.worktop.lift(bin ? null : id);
+      hovered = id ?? null;
       if (foldAt(kind, ray)) return now.stations.tawa.view().folded ? 'Drag over to fold again' : 'Drag the edge over to fold';
       if (!id) return now.pick?.(ray) ? 'Turn it' : null;
       const tool = tools[kind]?.find((x) => x.id === id);
@@ -182,6 +185,24 @@ export function createWorksets(food, { shadows = true, renderer = null, lamp: gi
       // (a handful from a bin, gone in: its name, for a moment, beside where it went)
       if (done && h.bin) said.say(`+ ${tool.name}`, now?.anchors?.[h.kind], at.x, at.z);
       return done;
+    },
+    // where what a step wants (./stations/guide.js wants: a tool's id, a kind of them ending ':', or
+    // 'work') stands at a station, in the world, into `out`; null where it isn't out (./pointer.js)
+    where(kind, want, out) {
+      const set = sets[kind];
+      const anchor = now?.anchors?.[kind];
+      if (!set || !want || want === 'slot' || !anchor) return null;
+      if (want === 'work') {
+        const t = targets(kind, 'work', now.stations[kind]?.view() ?? {}, { top: food.top })[0];
+        return t ? anchor.localToWorld(out.set(t.x, t.y ?? 0, t.z)) : null;
+      }
+      const tool = tools[kind]?.find((x) => x.id === want) ?? (want.endsWith(':') ? tools[kind]?.find((x) => x.id.startsWith(want)) : null);
+      if (!tool) return null;
+      return tool.bin ? (set.bins?.where(tool.id, out) ?? null) : set.worktop.where(tool.id, out);
+    },
+    // what the hand is on: the thing held, else the one under the pointer (its id), or null
+    get touching() {
+      return held?.tool?.id ?? (held?.fold ? 'work' : hovered);
     },
     dispose() {
       for (const s of Object.values(sets)) {

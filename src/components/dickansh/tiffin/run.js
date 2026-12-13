@@ -28,7 +28,7 @@
 //   the house is built a slice a frame, not in one long task)
 //   → a Promise of { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
-//   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, frame(area) (the screen's free part, ./framing.js), peek() → the
+//   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, frame(area) (the screen's free part, ./framing.js), point(want) (the first day's pointer, ./pointer.js), peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
 // `walker`: the party's (./granbywalk.js), stopped while you're sat or at
 // a station and started again where you get up.
@@ -54,6 +54,7 @@ import { buy, readShop, walletOf, UPGRADES } from './shop';
 import { EVENTS, eventOf } from './events';
 import { createWalled } from './walled';
 import { frameStation } from './framing';
+import { createPointer, matches, pointing } from './pointer';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
 import { approach } from '../../../lib/ease';
@@ -119,6 +120,14 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
   const closeups = showing(createCloseups(food), house.anchors.stations);
   // (every station's things out on its worktop, your tray, and your hands at the one you're at: ./worksets.js)
   const worksets = createWorksets(food, { shadows: detail !== 'low', renderer, lamp: scene.getObjectByName(LAMP_NAME) ?? null });
+  // the first day's pointer over what the step wants (./pointer.js): the HUD says the want on a
+  // first visit (`point`), the house finds it and lets it go once the hand has been on it
+  const pointer = createPointer({ reduced });
+  house.group.add(pointer.object);
+  let pointWant = null;
+  let shelfOpen = false; // (the manager's shelf, taken by a controller: act 'shelf')
+  const touched = new Set();
+  const pointAt = new THREE.Vector3();
   await pause();
   // indoors, the room's own reflections (the scene's environment, ../scene.js's RoomEnvironment,
   // a lit room) brought up from the party's night: the steel shows the room instead of black and
@@ -398,6 +407,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     // (at a station: the camera over it; its close-up is drawn while it has a dish, open or not)
     open(kind) {
       const again = mode === 'station' && atKind === kind;
+      if (!again) touched.clear();
       atKind = kind;
       rev++;
       if (again) return;
@@ -563,11 +573,21 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
         act: (id, value, how) => tiffin.act(id, value, how),
         pick: (ray) => (mode === 'station' ? closeups.pick(atKind, ray) : null),
       });
+      {
+        const want = mode === 'station' && job.on ? pointing({ first: true, guide: { wants: [pointWant], at: 0 }, touched }) : null;
+        if (want && matches(want, worksets.touching)) touched.add(want);
+        pointer.show(want && !touched.has(want) ? worksets.where(atKind, want, pointAt) : null);
+        pointer.update(dt, t);
+      }
       // what's within reach, on foot
       const at = mode === 'walk' && walker?.on ? walker.state() : null;
       const was = near?.id ?? null;
       near = at ? nearTo(at.x, at.z, at.y ?? 0, { job: job.on, seatsTaken: taken }) : null;
       if ((near?.id ?? null) !== was) rev++;
+      if (shelfOpen && (near?.id !== 'manager' || job.on)) {
+        shelfOpen = false;
+        rev++;
+      }
       // the house's sounds by where the camera is
       const p = camera.position;
       const dHall = Math.hypot(p.x - HALL[0], p.z - HALL[1]);
@@ -648,6 +668,10 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     frame(area) {
       freeArea = area ?? null;
     },
+    // what the step to do now wants the hand on, the first time at a station (./pointer.js), or null
+    point(want) {
+      pointWant = want ?? null;
+    },
     look(dx, dy) {
       if (mode === 'walk') return;
       const reach = mode === 'seat' ? 1.4 : 0.35;
@@ -705,6 +729,12 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
         rev++;
         return true;
       }
+      // the manager's shelf as a controller menu (Up on a pad by him: ../pad.js), or put back (false)
+      if (id === 'shelf') {
+        shelfOpen = value ?? (!shelfOpen && !job.on && near?.id === 'manager');
+        rev++;
+        return true;
+      }
       if (id === 'quit') return job.quit(), rev++, true;
       if (id === 'summary') return job.dismiss(), rev++, true;
       // the tips spent on the shop's shelf, with no day on (./shop.js)
@@ -751,6 +781,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
         rev,
         mode,
         near: mode === 'walk' ? near : null,
+        shelf: shelfOpen,
         hover: mode === 'station' ? hovered : null,
         toast: toast && t - toast.at < 4 ? toast.text : null,
         guest: me && { phase: me.phase, order: me.order, bill: me.order ? billOf(me.order) : 0, left: me.phase === 'eating' ? Math.round((left() / (me.full || 1)) * 100) / 100 : null },
@@ -773,6 +804,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       signs?.dispose();
       meters.dispose();
       worksets.dispose();
+      pointer.dispose();
       thumbs.dispose();
       props?.dispose();
       sfx.dispose();

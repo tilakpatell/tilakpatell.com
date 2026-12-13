@@ -5,6 +5,7 @@ import { create as steamer } from './steamer';
 import { create as coffee } from './coffee';
 import { create as stove } from './stove';
 import { DISHES } from '../menu';
+import { STATION_KINDS, createStation } from './index';
 
 const ALL = Object.keys(DISHES);
 const DT = 1 / 30;
@@ -76,5 +77,41 @@ describe('the step to do now, in broad words', () => {
     expect(guideOf('stove', k.view(), 'chepala_pulusu').steps).not.toContain('Stir it');
     expect(guideOf('plating', { plates: [] }, null, { slot: null }).steps[0]).toBe('Drag a ticket in');
     expect(guideOf('nowhere', {})).toBe(null);
+  });
+});
+
+describe('what each step wants the hand on', () => {
+  // (a tool that is out only once there is something to work: taken off, the board's thing)
+  const LATER = ['take', 'board', 'food:'];
+  const resolves = (want, ids) => want === 'work' || want === 'slot' || ids.some((id) => id === want || (want.endsWith(':') && id.startsWith(want))) || LATER.includes(want);
+  const DISH = { tawa: 'masala_dosa', steamer: 'idli', fryer: 'medu_vada', stove: 'kodi_kura', plating: 'masala_dosa', coffee: 'filter_coffee' };
+
+  it('names, for every step at every station, a thing that is out on it: a tool, a kind of them, the work or the slot', () => {
+    for (const kind of STATION_KINDS) {
+      const st = createStation(kind, { open: ALL });
+      const g = guideOf(kind, st.view(), DISH[kind], { slot: null });
+      expect(g.wants).toHaveLength(g.steps.length);
+      const ids = st.tools().map((t) => t.id);
+      for (const w of g.wants) expect(resolves(w, ids), `${kind}: ${w}`).toBe(true);
+    }
+  });
+
+  it('never says which batter, topping or pan: only where that kind of thing is', () => {
+    const g = guideOf('tawa', tawa({ open: ALL }).view(), 'pesarattu');
+    expect(g.wants[0]).toBe('batter:');
+    const m = guideOf('tawa', tawa({ open: ALL }).view(), 'masala_dosa');
+    expect(m.wants[m.steps.indexOf('Add the toppings')]).toBe('top:');
+    expect(guideOf('stove', stove({ open: ALL }).view(), 'tomato_pappu').wants[0]).toBe('add:');
+  });
+
+  it('follows the step: the batter first, then the spreader, at the plating table the slot first', () => {
+    const st = tawa({ open: ALL });
+    st.act('batter:rice', 'pour-start');
+    tick(st, 2.2);
+    st.act('batter:rice', 'pour-end');
+    const g = guideOf('tawa', st.view(), 'plain_dosa');
+    expect(g.wants[g.at]).toBe('spread');
+    expect(guideOf('plating', { plates: [] }, null, { slot: null }).wants[0]).toBe('slot');
+    expect(guideOf('plating', { plates: [] }, null, { slot: 3 }).wants[1]).toBe('base:');
   });
 });
