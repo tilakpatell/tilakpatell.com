@@ -84,9 +84,13 @@ export function talkLine(person, turn, facts = {}, memory = null) {
   return say({ ...facts, concept: 'talk', who: person.id, turn: turn % n }, memory) ?? person.lines[turn % n];
 }
 
+// one greeting a person a visit, whichever rule says it (a side's greeting is shared by everyone on
+// that side: its `once` alone would greet only the first of them met)
 export function greetLine(person, area, facts, memory) {
-  if (!facts?.known) return null;
-  return say({ ...facts, concept: 'greet', who: person.id, side: sideOf(area) }, memory);
+  if (!facts?.known || memory?.greeted?.includes(person.id)) return null;
+  const line = LINES.ask({ ...facts, concept: 'greet', who: person.id, side: sideOf(area) })?.say[0][1] ?? null;
+  if (line && memory) memory.greeted = [...(memory.greeted ?? []), person.id];
+  return line;
 }
 
 export const bossLine = (kind, facts, memory) => say({ ...facts, concept: 'arrive', who: kind }, memory);
