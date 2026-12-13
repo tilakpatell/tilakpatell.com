@@ -9,6 +9,10 @@ import siteHashes from './scripts/site-hashes.mjs'
 import librarySlice from './scripts/library-slice.mjs'
 import dataSlice from './scripts/data-slice.mjs'
 import rapierWasm from './scripts/rapier-wasm.mjs'
+import { shellGroup } from './scripts/shell-chunk.mjs'
+
+// React and the router (the `vendor` chunk below)
+const VENDOR = /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/](?!.*server)/
 
 // Archivo's latin file (the one every page's words start in, the welcome's
 // title among them) asked for with the page itself, not found later in the
@@ -84,7 +88,10 @@ export default defineConfig({
             // React and the router change rarely, so they cache apart from the
             // app. react-dom/server (one world renders SVG markup with it)
             // stays out, so it only loads with that world.
-            { name: 'vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/](?!.*server)/ },
+            { name: 'vendor', test: VENDOR, priority: 2 },
+            // the rest of what the entry imports statically, the shell's
+            // own modules, in one file rather than seventy (scripts/shell-chunk.mjs)
+            { ...shellGroup('src/main.jsx', VENDOR), priority: 1 },
           ],
         },
       },
