@@ -34,6 +34,7 @@
 import * as THREE from 'three';
 import { budget } from '../device';
 import { modelTexCap, texScale } from '../detail';
+import { ledger } from '../cacheLedger';
 import { loadBytes } from '../assetLoad';
 import { hasCanvas, makeCanvas } from '../canvas';
 
@@ -154,7 +155,10 @@ const loaders = () => {
 // (clone it where two need it to differ). Rejects if the file can't be had
 // (and forgets it, so a later try asks again).
 const cache = new Map(); // url → Promise<Texture>
+// (noted under the world in front, and forgotten when it alone asked: lib/cacheLedger)
+ledger.register('texture', (url) => cache.delete(url));
 export function loadTexture(url, { renderer = null, color = true, ...rest } = {}) {
+  ledger.note('texture', url);
   if (!cache.has(url)) {
     const { bitmap, plain } = loaders();
     // a GPU-compressed texture (KTX2) goes through the shared KTX2 loader,
@@ -331,6 +335,9 @@ export function fitTexture(texture, cap) {
   ctx.drawImage(img, 0, 0, size.width, size.height);
   texture.source.data = c;
   texture.needsUpdate = true;
+  // (counted, window.__tpCanvasFits: a model fetched at mid or low with a
+  // lighter cut, lib/three/lighter.js, should never come here)
+  if (typeof window !== 'undefined') window.__tpCanvasFits = (window.__tpCanvasFits ?? 0) + 1;
   return true;
 }
 

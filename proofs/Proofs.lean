@@ -52,5 +52,6 @@ public import Proofs.PlanetAir
 public import Proofs.Cruise
 public import Proofs.CrowdFade
 public import Proofs.StaffTurn
+public import Proofs.AirScatter
 public import Proofs.Shafts
 public import Proofs.Ladder
