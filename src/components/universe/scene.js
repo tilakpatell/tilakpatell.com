@@ -118,7 +118,7 @@ import { GLANCE, catchUp, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
@@ -450,7 +450,7 @@ export async function create(canvas, ctx) {
   // the asteroid belt, and dust round the camera to feel the speed by (belt.js)
   // (more rocks for the wider band the home system grew to, scale.js: not
   // the band's whole growth in area, so the triangles grow less than it)
-  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * SUN_SCALE ** 2), tier: device().tier }); // (as thick with rocks, the belt grown about the sun: scale.js's SUN_SCALE)
+  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * (SUN_SCALE * HOME_OUT) ** 2), tier: device().tier }); // (as thick with rocks, the belt grown about the sun, scale.js's SUN_SCALE, and moved out with the ring, layout.js's HOME_OUT)
   map.add(belt.group);
   // and the rim: a ring of ice right round the edge of the map (layout.js's RIM)
   const rim = createBelt({ small: Math.min(window.innerWidth, window.innerHeight) < 600, band: RIM, seed: 2049, tones: ['#c9d8e8', '#9fb4c8', '#dfe8f2', '#8ea0b4'], scale: 14, spin: 0.0012, count: 700, tier: device().tier });
@@ -637,8 +637,9 @@ export async function create(canvas, ctx) {
   map.add(sun.group);
   // (its strength grown with the ring, so a light falling off as
   // distance^1.4 is as bright on the stations as it was at the first ring,
-  // 85 out; its reach with the home system, scale.js, past the belt)
-  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE, 1.4);
+  // 85 out; its reach with the home system, scale.js, and the ring moved out,
+  // layout.js's HOME_OUT, past the belt: the same share of it at the ring)
+  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 1.4);
   map.add(sunLight);
 
   // each planet lit from its own star (lighting.js's sunFor, in the map's
