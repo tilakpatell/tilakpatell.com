@@ -1,6 +1,6 @@
 {
   "date": "2026-12-13",
-  "sha": "a8ce9675",
+  "sha": "15abc2af0",
   "metrics": {
     "big-files": {
       "value": 22,
@@ -9,11 +9,11 @@
       "detail": [
         {
           "file": "src/components/universe/scene.js",
-          "n": 7961
+          "n": 8062
         },
         {
           "file": "src/components/galaxy/surface/scene.js",
-          "n": 4636
+          "n": 4751
         },
         {
           "file": "src/components/universe/footScene.js",
@@ -21,7 +21,7 @@
         },
         {
           "file": "src/components/galaxy/scene.js",
-          "n": 3423
+          "n": 3473
         },
         {
           "file": "src/components/middleearth/shire/build.js",
@@ -37,7 +37,7 @@
         },
         {
           "file": "src/components/universe/crews.js",
-          "n": 3072
+          "n": 3089
         },
         {
           "file": "src/components/middleearth/towns/edoras/props.js",
@@ -77,7 +77,7 @@
         },
         {
           "file": "src/components/dotmatrix/scene.js",
-          "n": 1688
+          "n": 1704
         },
         {
           "file": "src/components/middleearth/towns/minastirith/folk.js",
@@ -88,29 +88,29 @@
           "n": 1563
         },
         {
+          "file": "src/components/universe/planets.js",
+          "n": 1561
+        },
+        {
           "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
           "n": 1547
         },
         {
-          "file": "src/components/universe/planets.js",
-          "n": 1545
+          "file": "src/components/rickmorty/citadel/CitadelWorld.jsx",
+          "n": 1497
         },
         {
           "file": "src/components/albuquerque/world/scene.js",
-          "n": 1500
-        },
-        {
-          "file": "src/components/rickmorty/world/RmWorld.jsx",
-          "n": 1500
-        },
-        {
-          "file": "src/components/rickmorty/citadel/CitadelWorld.jsx",
           "n": 1496
+        },
+        {
+          "file": "src/components/galaxy/systems.js",
+          "n": 1492
         }
       ]
     },
     "boundary-breaks": {
-      "value": 467,
+      "value": 473,
       "unit": "imports",
       "label": "imports across a line docs/health/RULES.md draws",
       "detail": [
@@ -382,7 +382,7 @@
       "detail": []
     },
     "kbd-styles": {
-      "value": 65,
+      "value": 54,
       "unit": "rules",
       "label": "Key-cap rules outside the house .kbd",
       "detail": [
@@ -399,15 +399,7 @@
           "n": 4
         },
         {
-          "file": "src/components/albuquerque/world/world.css",
-          "n": 3
-        },
-        {
-          "file": "src/components/earth/earth.css",
-          "n": 3
-        },
-        {
-          "file": "src/components/galaxy/galaxy.css",
+          "file": "src/components/dickansh/tiffin/tiffin.css",
           "n": 3
         },
         {
@@ -421,14 +413,6 @@
         {
           "file": "src/styles/lazy/middleearth.css",
           "n": 3
-        },
-        {
-          "file": "src/components/caribbean/tide/tide.css",
-          "n": 2
-        },
-        {
-          "file": "src/components/dickansh/tiffin/tiffin.css",
-          "n": 2
         },
         {
           "file": "src/components/dotmatrix/dotmatrix.css",
@@ -447,23 +431,19 @@
           "n": 2
         },
         {
-          "file": "src/components/avengers/hq/hq.css",
-          "n": 1
-        },
-        {
-          "file": "src/components/avengers/trickshot/trickshot.css",
-          "n": 1
-        },
-        {
-          "file": "src/components/avengers/world/world.css",
-          "n": 1
-        },
-        {
           "file": "src/components/deathstar/inside/inside.css",
           "n": 1
         },
         {
           "file": "src/components/dickansh/party.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/earth/earth.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/galaxy/galaxy.css",
           "n": 1
         },
         {
@@ -485,6 +465,26 @@
         {
           "file": "src/components/middleearth/towns/rivendell/rivendell.css",
           "n": 1
+        },
+        {
+          "file": "src/components/music/music.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/rickmorty/portal/portal.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/rickmorty/world/sewer/sewer.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/universe/navmap.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/universe/ride/ride.css",
+          "n": 1
         }
       ]
     },
@@ -501,7 +501,7 @@
       "detail": []
     },
     "glsl-sites": {
-      "value": 551,
+      "value": 563,
       "unit": "sites",
       "label": "GLSL sites a WebGPU port removes",
       "detail": [
@@ -608,7 +608,7 @@
       ]
     },
     "renderers": {
-      "value": 11,
+      "value": 9,
       "unit": "sites",
       "label": "renderer constructors outside the runtime",
       "detail": [
@@ -618,14 +618,6 @@
         },
         {
           "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
-          "n": 1
-        },
-        {
-          "file": "src/components/deathstar/DeathStar3D.js",
-          "n": 1
-        },
-        {
-          "file": "src/components/deathstar/Trench3D.js",
           "n": 1
         },
         {
@@ -659,7 +651,7 @@
       ]
     },
     "loops": {
-      "value": 55,
+      "value": 57,
       "unit": "files",
       "label": "frame loops outside the runtime",
       "detail": [
@@ -744,6 +736,10 @@
           "n": 1
         },
         {
+          "file": "src/components/feed/Feed.jsx",
+          "n": 1
+        },
+        {
           "file": "src/components/hogwarts/rooms/host.js",
           "n": 1
         },
@@ -757,10 +753,6 @@
         },
         {
           "file": "src/components/middleearth/Doors.jsx",
-          "n": 1
-        },
-        {
-          "file": "src/components/middleearth/MapBackdrop.jsx",
           "n": 1
         }
       ]
@@ -875,10 +867,15 @@
       "detail": []
     },
     "doc-paths": {
-      "value": 1,
+      "value": 2,
       "unit": "paths",
       "label": "files the living docs name that are not there",
       "detail": [
+        {
+          "file": "docs/superpowers/HANDOFF-c137.md",
+          "n": 1,
+          "note": "scripts/sector-check.mjs"
+        },
         {
           "file": "docs/superpowers/HANDOFF-the-road.md",
           "n": 1,
