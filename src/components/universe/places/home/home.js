@@ -229,4 +229,21 @@ export default Object.freeze({
     }),
     reflect: Object.freeze({ walls: '#12100c', deck: '#0c0a08', strips: '#ffe6c4' }),
   }),
+  // who is in it (places/homeCast.js says the shape): a dozen regulars from several worlds and the
+  // universe’s own, placed by the seed, to show the visitors working; Home’s own lane makes them its own
+  cast: Object.freeze([
+    { who: 'lumen', core: true, line: ['Every crew passes through here sooner or later.', 'The page is straight on, through the far door: it plays on the wall.'] },
+    { who: 'han', line: ['Nice bay. I have landed in worse.', 'Walk up to anything on the walls and press E: it tells you more.'] },
+    { who: 'gandalf', core: true, line: ['A hall of doors, and every one of them leads to a world.', 'Read the walls. They say what he is working on now.'] },
+    { who: 'hermione', room: 'garden', line: 'His skills are on the garden’s walls, three rows of them. I have read them twice.' },
+    { who: 'rick', core: true, line: ['Six stations round one sun. Somebody likes things tidy.', 'The screen at the end is a way through. Walk into it.'] },
+    { who: 'vex', does: 'work', line: 'I trade in news. Today’s: the Projects station is the one with the workshop.' },
+    { who: 'michael', does: 'sit', line: 'This is the best seat in the universe. I checked.' },
+    { who: 'brakk', room: 'bay', core: true, line: ['Mind the pad. Your ship comes back up on the lift.', 'Lobby is ahead, then the hall, then the screen.'] },
+    { who: 'tikk', does: 'walk', to: ['lobby', 'hall', 'cantina', 'hall', 'garden'], core: true, line: 'Can’t stop. The lift needs looking at. It always does.' },
+    { who: 'allen', room: 'gallery', line: 'I came for the view and stayed for the company.' },
+    { who: 'finn', room: 'lobby', line: 'The outposts send their regards.' },
+    { who: 'astromech', room: 'bay' },
+    { who: 'saul', room: 'cantina', line: 'You want the Contact station: the one with the dish. Tell them I sent you.' },
+  ]),
 });

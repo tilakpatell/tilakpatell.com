@@ -1,0 +1,134 @@
+{
+  "radio": {
+    "src": "vintage_radio_transceiver",
+    "cuts": {
+      "hq": {
+        "bytes": 818756,
+        "tris": 8499
+      },
+      "mid": {
+        "bytes": 558392,
+        "tris": 8495
+      },
+      "lo": {
+        "bytes": 255920,
+        "tris": 8483
+      }
+    },
+    "size": [
+      0.574,
+      0.332,
+      0.41
+    ]
+  },
+  "postcards": {
+    "src": "postcard_set_01",
+    "cuts": {
+      "hq": {
+        "bytes": 230160,
+        "tris": 1500
+      },
+      "mid": {
+        "bytes": 185360,
+        "tris": 1124
+      },
+      "lo": {
+        "bytes": 64536,
+        "tris": 750
+      }
+    },
+    "size": [
+      0.677,
+      0.545,
+      0
+    ]
+  },
+  "parcel": {
+    "src": "cardboard_box_01",
+    "cuts": {
+      "hq": {
+        "bytes": 203308,
+        "tris": 800
+      },
+      "mid": {
+        "bytes": 120232,
+        "tris": 600
+      },
+      "lo": {
+        "bytes": 42980,
+        "tris": 400
+      }
+    },
+    "size": [
+      0.384,
+      0.339,
+      0.516
+    ]
+  },
+  "binoculars": {
+    "src": "vintage_binocular",
+    "cuts": {
+      "hq": {
+        "bytes": 320980,
+        "tris": 3000
+      },
+      "mid": {
+        "bytes": 192772,
+        "tris": 2249
+      },
+      "lo": {
+        "bytes": 77148,
+        "tris": 1498
+      }
+    },
+    "size": [
+      0.194,
+      0.068,
+      0.197
+    ]
+  },
+  "desklamp": {
+    "src": "desk_lamp_arm_01",
+    "cuts": {
+      "hq": {
+        "bytes": 349380,
+        "tris": 2966
+      },
+      "mid": {
+        "bytes": 224800,
+        "tris": 2243
+      },
+      "lo": {
+        "bytes": 86820,
+        "tris": 1505
+      }
+    },
+    "size": [
+      0.198,
+      0.891,
+      0.612
+    ]
+  },
+  "desk": {
+    "src": "metal_office_desk",
+    "cuts": {
+      "hq": {
+        "bytes": 152696,
+        "tris": 2999
+      },
+      "mid": {
+        "bytes": 100572,
+        "tris": 2249
+      },
+      "lo": {
+        "bytes": 48068,
+        "tris": 1515
+      }
+    },
+    "size": [
+      2,
+      0.787,
+      0.947
+    ]
+  }
+}

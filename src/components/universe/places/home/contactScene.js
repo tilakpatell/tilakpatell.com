@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
-import { BOOTH, boothsOf, tubesOf } from './contact';
+import { BOOTH, boothsOf, listenDesk, tubesOf } from './contact';
 
 // something of each world’s for its booth: [the model, metres along its longest side]
 const EMBLEMS = Object.freeze({
@@ -37,6 +37,9 @@ const EMBLEMS = Object.freeze({
 const STALL = (tier) => `/models/universe/inside/own-stall${tier === 'low' ? 'lo' : ''}.glb`;
 const DRONE = '/models/galaxy/surface/probe.glb';
 const OWL = '/models/hogwarts/props/owl.lo.glb';
+// the station’s own CC0 pieces (scripts/home-contact-models.mjs), a cut a quality level as homeDress.js’s homeUrl
+const OWN_CUT = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
+const own = (name, tier) => `/models/universe/home/contact/${name}${OWN_CUT[tier] ?? ''}.glb`;
 const CHANNELS = Object.freeze({ email: '#ff8fb8', github: '#e9eef5', linkedin: '#5cb8ff' });
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -69,6 +72,23 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     m.name = name;
     return m;
   };
+  // one of the station’s own models, stood in a room as many times as `at` says: [{ x, y, z, yaw, tilt?, s? }]
+  // (tilt: about its own x, a postcard laid flat); one instanced mesh a part. Returns its promise.
+  const placed = (name, room, at) =>
+    load(own(name, tier))
+      .then((gltf) => {
+        const got = gltf && partsOf(gltf.scene);
+        if (!got) return;
+        const e = new THREE.Euler();
+        for (const part of got.parts) {
+          const mesh = new THREE.InstancedMesh(keep(part.geometry), keep(part.material), at.length);
+          at.forEach((a, i) => mesh.setMatrixAt(i, m4.compose(p.set(a.x, a.y, a.z), q.setFromEuler(e.set(a.tilt ?? 0, a.yaw ?? 0, 0, 'YXZ')), s.setScalar(a.s ?? 1))));
+          mesh.name = `contact-${name}`;
+          mesh.computeBoundingSphere();
+          inRoom(room, mesh);
+        }
+      })
+      .catch(() => null);
   const cyl = (r0, r1, h, x = 0, y = 0, z = 0, seg = round) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
   const block = (w, h, d, x = 0, y = 0, z = 0) => creased(new THREE.BoxGeometry(w, h, d).toNonIndexed()).translate(x, y + h / 2, z);
   // a rod from a to b
@@ -452,16 +472,41 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
       { x: (P.x0 + P.x1) / 2 - 3, z: (P.z0 + P.z1) / 2 + 0.3, rx: 6.5, rz: 1.5, y: 4.3, speed: -0.17, phase: 2.1 },
       ...(low ? [] : [{ x: P.x1 - 7, z: (P.z0 + P.z1) / 2 + 0.8, rx: 4, rz: 1.6, y: 3.2, speed: 0.3, phase: 4 }]),
     ];
-    const parcel = keep(block(0.34, 0.26, 0.26, 0, -0.62, 0));
-    const paper = keep(grain(new THREE.MeshStandardMaterial({ color: '#b08a5a', roughness: 0.9, metalness: 0 }), 'cloth', { tier }));
     const drones = rounds.map((r) => {
       const g = new THREE.Group();
       g.name = 'contact-drone';
-      g.add(new THREE.Mesh(parcel, paper));
       g.add(new THREE.Mesh(keep(new THREE.SphereGeometry(0.05, 12, 8).translate(0, -0.2, 0.3)), pink));
       inRoom('post', g);
       return { g, ...r };
     });
+    // (each drone’s parcel slung under it, and a stack of them by the sorting bench, the box Poly Haven’s)
+    postReady.push(
+      load(own('parcel', tier))
+        .then((gltf) => {
+          const got = gltf && partsOf(gltf.scene);
+          if (!got) return;
+          for (const d of drones)
+            for (const part of got.parts) {
+              const mesh = new THREE.Mesh(keep(part.geometry), keep(part.material));
+              mesh.scale.setScalar(0.7);
+              mesh.position.y = -0.85;
+              d.g.add(mesh);
+            }
+        })
+        .catch(() => null),
+      placed('parcel', 'post', [
+        { x: P.x1 - 2.6, y: 0, z: P.z1 - 1.3, yaw: 0.2 },
+        { x: P.x1 - 2.15, y: 0, z: P.z1 - 1.25, yaw: -0.3 },
+        { x: P.x1 - 2.4, y: 0.339, z: P.z1 - 1.3, yaw: 0.9, s: 0.9 },
+        { x: P.x1 - 3.1, y: 0, z: P.z1 - 1.2, yaw: 1.4, s: 0.8 },
+      ]),
+      // (postcards on each tube head’s shelf, laid flat, waiting to go)
+      placed(
+        'postcards',
+        'post',
+        heads.map((h, i) => ({ x: h.x + (i % 2 ? 0.05 : -0.05), y: 1.075, z: h.z - 0.35 + 0.5, yaw: (i - 1) * 0.25, tilt: -Math.PI / 2, s: 0.55 })),
+      ),
+    );
     postReady.push(
       load(DRONE)
         .then((gltf) => {
@@ -504,7 +549,17 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     });
   }
 
-  // ── the listening post: the wall of scopes ──
+  // ── the listening post: the desk under its panel (the radio, the lamp), the wall of scopes ──
+  {
+    const N = B.listen;
+    const at = listenDesk(N);
+    rowReady.push(
+      placed('desk', 'listen', [{ x: at.x, y: 0, z: at.z, yaw: -Math.PI / 2 }]),
+      placed('radio', 'listen', [{ x: at.x + 0.05, y: 0.787, z: at.z - 0.35, yaw: -Math.PI / 2 }]),
+      placed('desklamp', 'listen', [{ x: at.x + 0.1, y: 0.787, z: at.z + 0.75, yaw: -Math.PI / 2 - 0.5, s: 0.8 }]),
+      placed('postcards', 'listen', [{ x: at.x - 0.1, y: 0.79, z: at.z + 0.25, yaw: -Math.PI / 2 + 0.2, tilt: -Math.PI / 2, s: 0.5 }]),
+    );
+  }
   {
     const N = B.listen;
     const cols = 7;
@@ -589,6 +644,8 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     scope.add(one([cyl(0.07, 0.07, 0.34, 0, -0.34, 0, 16), new THREE.SphereGeometry(0.1, 16, 12).translate(0, -0.36, 0)], dark, 'contact-telescope-mount'));
     scope.add(one([new THREE.TorusGeometry(0.15, 0.015, 8, 24).translate(0, 0, 1.19)], pink, 'contact-telescope-ring'));
     inRoom('deck', scope);
+    // (a pair of binoculars left on the rail of the north glass)
+    rowReady.push(placed('binoculars', 'deck', [{ x: D.x1 - 6.5, y: 1.1, z: D.z0 + 1.08, yaw: 0.4, s: 1.3 }]));
     steps.push((dt, t) => {
       if (!shows('deck')) return;
       // (it looks out of the east glass, up a little, following something slow)
