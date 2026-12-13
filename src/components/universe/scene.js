@@ -987,7 +987,8 @@ export async function create(canvas, ctx) {
     const was = state.aim ?? null;
     const s = state.ship;
     let id = null;
-    if (s && flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen && !jumpCoversFlight(state.jump)) {
+    // (nor while a home bay's landing is filmed: the camera is off the ship, and its nose's star was marked on the bay's wall)
+    if (s && flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen && !jumpCoversFlight(state.jump) && !(dock.phase && dock.filmed())) {
       const [nx, ny, nz] = noseOf(s);
       aimSight.set(s.x + nx * 6, s.y + ny * 6, s.z + nz * 6).sub(camLocal);
       if (aimSight.lengthSq() > 1e-6) aimSight.normalize().toArray(aimNose);
@@ -2023,7 +2024,8 @@ export async function create(canvas, ctx) {
     labelBoxes.length = 0;
     if (!els) return;
     const walking = onFoot();
-    const hide = state.crash?.swallow || (walking && footOn() && foot.entry());
+    // (nor over a home bay's walls and doors while its landing is filmed: a name is not hidden by a wall)
+    const hide = state.crash?.swallow || (walking && footOn() && foot.entry()) || Boolean(dock.phase && dock.filmed());
     const sector = state.ship ? mapSectorOf(state.ship.x, state.ship.y, state.ship.z) : 'main';
     // (the world the nose is on, or a jump's coming round to: its name marked, and clear of the highlight's ring
     // where the light twinkles, as a tag is: sky/twinkle.js's RING_CLEAR)
@@ -3440,7 +3442,10 @@ export async function create(canvas, ctx) {
       emit({ type: 'reticle', state: footReticle });
     }
     const s = state.ship;
-    const on = flying() && state.view !== 'map' && !state.crash && !state.dive && !props.frozen && !ride.gunner(); // (a gunner's HUD is its own: ride/GunnerHud.jsx)
+    // (nor while a home bay's landing or launch is filmed: the camera is the dock's, off the ship, and the sights
+    // and the far places' marks were laid over the bay's walls and doors)
+    const filmed = Boolean(dock.phase && dock.filmed());
+    const on = flying() && state.view !== 'map' && !state.crash && !state.dive && !props.frozen && !ride.gunner() && !filmed; // (a gunner's HUD is its own: ride/GunnerHud.jsx)
     const v = hudIn;
     v.on = on;
     // (the gun line: not while it flies itself)
@@ -5576,7 +5581,9 @@ export async function create(canvas, ctx) {
     }
     const told = stage !== was || (bay && Math.abs(bay.air - bayWas.air) >= 0.04);
     // (and how it came in or went out, when not gently: bayEntry.js's)
-    const landing = d?.burst ? 'burst' : d?.entry !== 'slow' ? (d?.entry ?? null) : null;
+    // (the way in said on the way in, the way out on the way out: a crash landing is not said again over the
+    // launch that follows it)
+    const landing = d?.phase === 'runIn' || d?.phase === 'seal' ? (d.entry !== 'slow' ? (d.entry ?? null) : null) : d?.burst ? 'burst' : null;
     if (told && stage) emit({ type: 'homeBay', on: true, stage, air: bay.air, alarm: bay.alarm, name: d.station.name, colour: d.station.colour, landing });
     else if (told) emit({ type: 'homeBay', on: false });
     if (bay?.alarm && t - klaxonAt > 1.15) {
@@ -5585,20 +5592,14 @@ export async function create(canvas, ctx) {
     }
     bayWas = !id ? null : told || !bayWas ? { id, stage, air: bay?.air ?? 0 } : { ...bayWas, id };
   };
-  // a ship come into a bay hard, or going out between its doors (places/bayEntry.js): the camera shaken, sparks
-  // off the deck under it as it skids or off the doors it clips, the rasp of it the step's own (scrapeK, its touch)
-  let baySparkAt = 0;
-  const SPARK_UP = new THREE.Vector3(0, 1, 0);
-  const sparkFace = new THREE.Vector3();
+  // a ship come into a bay hard, or going out between its doors (places/bayEntry.js): the camera shaken, the
+  // rasp of it the step's own (scrapeK, its touch). The sparks off the deck and the doors are the dock's own
+  // (places/bayFx.js, carried with the bay): a hit's burst every few frames was a row of explosions each larger
+  // than the ship, left behind it as the bay went on round the sun
   const dockFx = () => {
     const d = dock.phase && dock.owns() ? dock.info() : null;
     if (!d || reduced) return;
     if (d.shake > 0) state.shake = Math.max(state.shake, d.shake);
-    const hit = d.skid ?? (d.scrape ? { at: d.scrape.at, speed: 4 + 6 * d.scrape.k, face: d.scrape.face } : null);
-    if (!hit || state.clock - baySparkAt < 0.06) return;
-    baySparkAt = state.clock;
-    const normal = hit.face ? sparkFace.set(...hit.face) : SPARK_UP;
-    pops.hit({ point: new THREE.Vector3(...hit.at), normal, radius: 0.05 + 0.018 * Math.min(12, hit.speed) });
   };
   // back from a page: the ship in the bay's mouth, nose out, and once the dock's code is in, its launch; or, to walk
   // the station (the card's other way back), a little out from the mouth facing in, and once the code's in, the run in
@@ -6392,6 +6393,7 @@ export async function create(canvas, ctx) {
     homeFilm();
     dockChanged();
     const docked = dock.phase ? dock.view(dt, camera) : null;
+    if (docked?.cut) state.camFrom = null; // (one shot cut to another: nothing eased across it)
     dockFx();
     if (docked) dockCamera(docked);
     else if (footOn()) footCamera(dt);
@@ -6434,8 +6436,9 @@ export async function create(canvas, ctx) {
     // lib/flight/speedFeel.js, the galaxy's too), with a kick as a boost
     // lights; the cockpit's lens is the intro's, wider (and on foot, a
     // person's); and going in after the ship into the Maw, it widens as it goes
-    const baseWant = onFoot() ? FOOT_FOV : ride.gunner() ? ride.fov(cabFov()) : flying() && state.cabWant ? cabFov() : FOV;
-    state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
+    // (and a shot of the dock's that names its own, a home bay's from inside it: dockRun.js's LENS; put there on a cut)
+    const baseWant = docked?.fov ?? (onFoot() ? FOOT_FOV : ride.gunner() ? ride.fov(cabFov()) : flying() && state.cabWant ? cabFov() : FOV);
+    state.fovBase += (baseWant - state.fovBase) * (reduced || docked?.cut ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     const letGo = state.crash?.lens ? state.crash.lens * (1 - gently(clamp01((state.crash.age * 1000) / CRASH_CAM.lens))) : 0; // (a crash's lens, let go)
     // (eased out over a great portal's shot, which fits the portal to the lens's own angle: portalShotScene.js)
@@ -6600,7 +6603,7 @@ export async function create(canvas, ctx) {
     continueHops();
     const going = state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null;
     twinkleLight(dt); // (the highlight where its light is on the screen, from the frame the tags are placed by)
-    places.update({ ship: state.ship, camera: eye, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel, also: alsoTags(going), ringed: lit.light ? lit.id : null });
+    places.update({ ship: state.ship, camera: eye, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel, quiet: Boolean(dock.phase && dock.filmed()), also: alsoTags(going), ringed: lit.light ? lit.id : null });
     first.update(dt, state);
     sectorPortals.update(portalTime, eye);
     oddities.update(portalTime, eye, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
