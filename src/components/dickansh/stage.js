@@ -3,13 +3,14 @@
 // deep pleats and held by gold ropes, and over them a pelmet with a valance
 // of swags, a tail at each join and a gold fringe along every hem.
 //
-// buildStage({ b, screen, weave, keep }) → { group, lights }: the cloth and
+// buildStage({ b, screen, keep }) → { group, lights }: the cloth and
 //   its fringe (a draw each) and the footlights' glass; the boards and brass
 //   go on the bench `b` (./craft.js), with the rest of the hall's
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, cyl, lathe, sheet, tint, turned } from './craft';
+import { scanned } from './scans';
 import { fringe as fringeTexture } from './surfaces';
 
 const VELVET = 0xa3101f;
@@ -37,7 +38,7 @@ function hem(points, drop = 0.17) {
   return geo;
 }
 
-export function buildStage({ b, screen, weave = null, keep }) {
+export function buildStage({ b, screen, keep }) {
   const group = new THREE.Group();
   const cloth = [];
   const hems = [];
@@ -132,7 +133,10 @@ export function buildStage({ b, screen, weave = null, keep }) {
     b.add('brass', 0xffffff, new THREE.SphereGeometry(0.075, 10, 8).translate(x0, head + 0.04, Z + 0.6));
   }
 
-  const velvet = new THREE.Mesh(keep(mergeGeometries(cloth)), keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, normalMap: weave, normalScale: new THREE.Vector2(0.25, 0.25) })));
+  // (the cloth's nap is the museum's velvet scan, ./scans.js: its sheets'
+  // UVs run a repeat every 0.2 to 0.3 m, the scan's own size, where the
+  // shared weave drew a thread there a hand wide)
+  const velvet = new THREE.Mesh(keep(mergeGeometries(cloth)), scanned('velvet', { keep, roughness: 1, normalScale: 0.6, side: THREE.DoubleSide }));
   cloth.forEach((g) => g.dispose());
   const threads = keep(fringeTexture());
   const fringe = new THREE.Mesh(keep(mergeGeometries(hems)), keep(new THREE.MeshStandardMaterial({ map: threads, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.4, emissive: 0x3a2606 })));

@@ -680,10 +680,19 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .temple { padding: 1.5rem 1.5rem 1.6rem; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface) 92%, transparent); }
 
 /* ─── Lightbox ───────────────────────────────────────────────────────────── */
-.lightbox { position: fixed; inset: 0; z-index: calc(var(--z-dialog) + 5); display: grid; place-items: center; padding: 3.5rem 1rem; background: rgba(5, 6, 9, 0.92); animation: fade-in 0.2s ease; }
+/* A photo, large (Lightbox.jsx): in the safe area, as tall as the room
+   leaves; with the arrows and the × beside it, not over it, once there is
+   room; on a short screen (a phone on its side) its caption beside it. */
+.lightbox { position: fixed; inset: 0; z-index: calc(var(--z-dialog) + 5); display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: color-mix(in srgb, var(--scrim-ink) 92%, transparent); animation: fade-in 0.2s ease; }
+@media (min-width: 640px) { .lightbox { padding-inline: max(3.5rem, env(safe-area-inset-left)) max(3.5rem, env(safe-area-inset-right)); } }
 .lightbox-figure { margin: 0; max-width: min(1200px, 100%); max-height: 100%; display: grid; gap: 0.75rem; }
-.lightbox-img { max-height: calc(100vh - 9rem); width: auto; max-width: 100%; margin-inline: auto; border-radius: 10px; object-fit: contain; }
+.lightbox-img { max-height: calc(100dvh - 5rem); width: auto; max-width: 100%; margin-inline: auto; border-radius: var(--r-photo); object-fit: contain; }
 .lightbox-caption { text-align: center; color: #ffffff; font-size: 0.9rem; }
+@media (max-height: 480px) {
+  .lightbox-figure { grid-template-columns: auto minmax(8rem, 16rem); align-items: end; }
+  .lightbox-img { max-height: calc(100dvh - 2rem); }
+  .lightbox-caption { text-align: left; }
+}
 .lightbox-btn { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: #ffffff; background: rgba(255, 255, 255, 0.1); transition: background-color 0.15s ease; }
 .lightbox-btn:hover { background: rgba(255, 255, 255, 0.2); }
 .lightbox-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
@@ -1009,10 +1018,10 @@ html[data-menu] .guide-btn, .crawl ~ .guide-btn { visibility: hidden; }
    name while it runs, and clears it when paused, over or gone): its touch
    buttons sit in the ?'s corner, so the ? steps aside until the game stops */
 :root[data-playing] .guide-btn { visibility: hidden; pointer-events: none; }
-.guide-panel { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); z-index: var(--z-dialog); display: flex; flex-direction: column; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-top, 0px) - var(--nav-h) - 86px - env(safe-area-inset-bottom)); /* (from over the ? up to under the bar, on a short laptop too) */ padding: 0; background: var(--surface); box-shadow: var(--shadow-dialog); outline: none; overflow: hidden; }
-.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 0.9rem 0.75rem 1.1rem; border-bottom: 1px solid var(--border); }
-.guide-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.25rem 1.25rem; }
-.guide-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.65rem 1.25rem; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); }
+.guide-panel { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); z-index: var(--z-dialog); display: flex; flex-direction: column; width: min(28.75rem, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-top, 0px) - var(--nav-h) - 86px - env(safe-area-inset-bottom)); /* (from over the ? up to under the bar, on a short laptop too) */ padding: 0; background: var(--surface); box-shadow: var(--shadow-dialog); outline: none; overflow: hidden; }
+.guide-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: var(--dialog-head); border-bottom: 1px solid var(--border); }
+.guide-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--dialog-pad); }
+.guide-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.65rem var(--dialog-pad); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
 .guide-about { margin-top: 0.35rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-body); }
 .guide-group { margin: 0.9rem 0 0.35rem; }
 .guide-group:first-child { margin-top: 0; }
@@ -1021,7 +1030,7 @@ html[data-menu] .guide-btn, .crawl ~ .guide-btn { visibility: hidden; }
 .guide-keys th { width: 44%; padding: 0.45rem 0.75rem 0.45rem 0; text-align: left; font-weight: 400; vertical-align: top; }
 .guide-keys td { padding: 0.5rem 0; line-height: 1.45; color: var(--text-body); vertical-align: top; }
 .guide-keyset { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-.guide-or { font-size: 0.75rem; color: var(--muted); }
+.guide-or { font-size: var(--fs-xs); color: var(--muted); }
 .guide-list { display: grid; gap: 0.85rem; }
 .guide-list dt { font-weight: 600; color: var(--text); }
 .guide-list dd { margin: 0.15rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--text-body); }
@@ -1059,7 +1068,7 @@ body:has(#guide-panel) .world-gate { visibility: hidden; }
      never scrolls up and down) */
   .guide-head-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-block: -6px; padding: 6px 3px; }
   .guide-head-tabs .switch > [role='tab']::after { inset: -6px 0; }
-  .guide-tabs.switch > [role='tab'] { height: 32px; padding: 0 0.6rem; font-size: 0.8rem; }
+  .guide-tabs.switch > [role='tab'] { height: 32px; padding: 0 0.6rem; font-size: var(--fs-xs); }
 }
 @media (max-width: 639px) {
   .guide-panel { right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(78dvh, calc(100dvh - 90px)); }

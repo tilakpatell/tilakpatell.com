@@ -269,8 +269,10 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
 // a tall target): `scroll`, where to scroll the target to ('end' puts it at
 // the foot, the card above it; 'start' the other way), and `maxH`, the most
 // the card may then be, its body scrolling, so it never lies over what it
-// describes.
-export function placeCard(target, card, view, { gap = 14, margin = 16 } = {}) {
+// describes. `reach` ({ up, down }, in pixels) is how far the page can
+// scroll each way: the edge it can't get to is not asked for, and the card
+// is cut to the room the scroll can make (none once it has stopped).
+export function placeCard(target, card, view, { gap = 14, margin = 16, reach = null } = {}) {
   const inX = (left) => clamp(left, margin, view.w - card.w - margin);
   const inY = (top) => clamp(top, margin, view.h - card.h - margin);
   if (!target) return { side: 'center', top: inY((view.h - card.h) / 2), left: inX((view.w - card.w) / 2) };
@@ -282,10 +284,18 @@ export function placeCard(target, card, view, { gap = 14, margin = 16 } = {}) {
     left: room.left >= card.w + gap + margin,
   };
   const fitting = ['bottom', 'top', 'right', 'left'].find((s) => fits[s]);
-  const side = fitting ?? (room.top > room.bottom ? 'top' : 'bottom');
+  let side = fitting ?? (room.top > room.bottom ? 'top' : 'bottom');
+  if (!fitting && reach) {
+    // ('end' scrolls up till the target's foot is at the window's; 'start' down till its head is at the top)
+    const can = { top: reach.up >= room.bottom - 1, bottom: reach.down >= room.top - 1 };
+    const other = side === 'top' ? 'bottom' : 'top';
+    if (!can[side] && can[other]) side = other;
+  }
   if (!fitting) {
     const scroll = side === 'top' ? 'end' : 'start';
-    const maxH = Math.max(MIN_CARD_H, Math.round(view.h - target.height - gap - margin));
+    // (the room it will have: what it has, and what the scroll can add)
+    const gain = side === 'top' ? Math.min(reach ? reach.up : Infinity, room.bottom) : Math.min(reach ? reach.down : Infinity, room.top);
+    const maxH = Math.max(MIN_CARD_H, Math.round((side === 'top' ? room.top : room.bottom) + gain - gap - margin));
     const h = Math.min(card.h, maxH);
     // (beside the target where it is now: once it's scrolled to the edge, clear of it)
     const top = clamp(scroll === 'end' ? target.top - gap - h : target.bottom + gap, margin, view.h - h - margin);
