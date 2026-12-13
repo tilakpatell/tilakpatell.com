@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RiCloseLine, RiDownloadCloud2Line } from 'react-icons/ri';
+import { RiDownloadCloud2Line } from 'react-icons/ri';
 import { gpu, Hold3D } from '../../lib/gpu';
 import { device, storageFree, worldCheck } from '../../lib/device';
 import { local, storage } from '../../lib/hooks';
@@ -12,25 +12,31 @@ import { gpuHint, HINT, HINT_KEY, whereOf } from '../../lib/gpuHint';
 import { useAchievements } from '../Achievements';
 import { openSettings } from '../../lib/palette';
 import { IconChip } from '../icons';
-import { cardState, sizeText, usePack } from './usePack';
-import { InstallCard, InstallPill } from './InstallCard';
+import { bytesHere, cardState, sizeText, usePack } from './usePack';
+import { GateBody, InstallCard, InstallPill } from './InstallCard';
+import { GateAsk } from './gateAsk';
 import './worldgate.css';
 
 // Before a world downloads its 3D on a device that would feel it (a phone
 // and a heavy world, a weak device, Data Saver on, too little room left), it
 // asks. Until the visitor says, the 3D is held (lib/gpu's Hold3D): the page
-// shows its 2D versions and fetches no models or textures, and a card at the
-// bottom says what loading would cost. "Load" lets the 3D in; "Keep it
-// light" keeps the 2D for this visit, with a small button to change your
-// mind; "Always load" remembers it on this device. Each world's weight is
-// in worlds.js.
+// shows its 2D versions and fetches no models or textures, and a card in the
+// corner says what loading would cost (InstallCard.jsx): one primary, "Open
+// once", and "Always load on this device" as a tick, which remembers it on
+// this device. Its × keeps the 2D for this visit, with a small button to
+// change your mind. Each world's weight is in worlds.js.
 //
 // Where the build made the world a pack (scripts/packs.mjs), the card is the
-// install's front door (src/runtime/install.js): the pack's true size and
-// time, Install with its bar, then Open, and Open at once when it's on this
+// install's front door (src/runtime/install.js): the pack's true size,
+// Install with its bar, then Open, and Open at once when it's on this
 // device already. A desktop isn't held: for a heavy world it's offered the
 // install in a pill, for next time. Without packs (in development, or no
-// Cache API) the card is the old one.
+// Cache API) the card offers the load alone.
+//
+// A world with no light version shows its loading veil while it is held
+// (Hogwarts, the Road). The veil then carries the ask in its own card
+// (gateAsk.js, LoadingVeil.jsx), and the gate draws neither its card nor
+// its pill: one card, and nothing that says it is fetching.
 
 const ALWAYS = 'tp-worlds'; // 'load': never ask on this device
 const choiceKey = (to) => `tp-world:${to}`; // 'load' | 'light', this visit
@@ -145,43 +151,27 @@ export default function WorldGate({ pathname, children }) {
     storage.set(offerKey(to), 'no');
     setOffer(false);
   };
-  const hold = useMemo(() => (held ? { held: true, load: () => load(), mb, name } : null), [held, load, mb, name]);
+  // (one size on the page and on the card: the pack's, where the build made one)
+  const size = p.pack ? Math.round(bytesHere(p.pack) / 1048576) : mb;
+  const hold = useMemo(() => (held ? { held: true, load: () => load(), mb: size, name } : null), [held, load, size, name]);
+  // a loading veil up over the held world: it carries the ask (gateAsk.js)
+  const [veils, setVeils] = useState(0);
+  const up = useCallback((on) => setVeils((n) => Math.max(0, n + (on ? 1 : -1))), []);
+  const ask = { name, why: WHY[check.why] ?? WHY.phone, state, pack: p.pack, mb, progress: p.progress, error: p.error, onInstall: p.install, onOpen: load };
+  const gate = useMemo(() => ({ body: held ? <GateBody {...ask} veil /> : null, up }), [held, up, name, check.why, state, p.pack, mb, p.progress, p.error, p.install, load]); // eslint-disable-line react-hooks/exhaustive-deps -- (`ask` is these)
 
   // outside <main>, so it sits over the page's own fixed buttons
   let prompt = null;
-  if (held && choice === 'light') {
+  if (held && veils > 0) {
+    prompt = null;
+  } else if (held && choice === 'light') {
     prompt = (
       <button type="button" className="world-gate-pill" onClick={() => load()}>
-        <RiDownloadCloud2Line aria-hidden="true" /> Load 3D · {p.pack ? sizeText(p.pack.bytes) : `${mb} MB`}
+        <RiDownloadCloud2Line aria-hidden="true" /> Load 3D · {p.pack ? sizeText(bytesHere(p.pack)) : `${mb} MB`}
       </button>
     );
-  } else if (held && p.pack) {
-    prompt = <InstallCard name={name} why={WHY[check.why] ?? WHY.phone} state={state} pack={p.pack} progress={p.progress} error={p.error} onInstall={p.install} onOpen={() => load()} onLight={light} onAlways={() => load(true)} />;
   } else if (held) {
-    prompt = (
-      <aside className="world-gate dialog" role="dialog" aria-modal="false" aria-labelledby="world-gate-title">
-        <button type="button" className="world-gate-x" aria-label="Keep it light" onClick={light}>
-          <RiCloseLine aria-hidden="true" />
-        </button>
-        <p id="world-gate-title" className="world-gate-title">
-          <RiDownloadCloud2Line aria-hidden="true" /> {name} is built in 3D
-        </p>
-        <p className="world-gate-text">
-          About {mb} MB of models and textures. {WHY[check.why] ?? WHY.phone} Until then you’re seeing the light version.
-        </p>
-        <div className="world-gate-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => load()}>
-            Load the 3D
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={light}>
-            Keep it light
-          </button>
-          <button type="button" className="world-gate-always" onClick={() => load(true)}>
-            Always load on this device
-          </button>
-        </div>
-      </aside>
-    );
+    prompt = <InstallCard {...ask} onLight={light} />;
   } else if (p.pack && offer && state !== 'open' && local.get(ALWAYS) !== 'load') {
     prompt = <InstallPill state={state} pack={p.pack} progress={p.progress} onInstall={p.install} onClose={noOffer} />;
   }
@@ -189,7 +179,7 @@ export default function WorldGate({ pathname, children }) {
   if (!fit.ok) return <UnfitCard name={name ?? 'This world'} why={fit.why} way={wayOut(pathname)} onTry={tryAnyway} steps={fit.why === 'weak' && chipHint ? whereOf() : null} />;
   return (
     <Hold3D.Provider value={hold}>
-      {children}
+      <GateAsk.Provider value={gate}>{children}</GateAsk.Provider>
       {prompt && createPortal(prompt, document.body)}
     </Hold3D.Provider>
   );
