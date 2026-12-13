@@ -1,9 +1,9 @@
-/* global window, document, CSS, getComputedStyle */
+/* global window, document, CSS, getComputedStyle, requestAnimationFrame */
 // The cargo check's newer steps (scripts/cargo-check.mjs runs them): the nav map's rich fields, a mined-out
 // moon's workings struck, and the spot both the grades' and the map's steps start from. Out of the check
 // itself to keep it under the size a file may be; every helper they use is the check's own, handed in.
 //
-// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page) }
+// createSteps({ open, debug, until, frames, pass, fail, numbers, OUT }) → { gradedSpot(page), navmap(), workings(page), loneRock() }
 
 import { join } from 'node:path';
 
@@ -331,6 +331,77 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
     }
   };
 
+  // a lone rock flown at nose-on (catalogue.js's body, nearThings.js's drawnScale: solid as it's drawn, twice its
+  // size): the ship stops at its drawn skin, within a ship's half-length, never inside it; a picture from just off it
+  const loneRock = async () => {
+    const { ctx, page } = await open({ width: 1280, height: 800 });
+    const rock = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const { THING_KINDS, KINDS } = await import('/src/components/expanse/shared/gen.js');
+      const s0 = d.state.ship;
+      let best = null;
+      for (const s of d.expanse.sectors().values()) {
+        const th = s.things;
+        for (let i = 0; i < (th?.count ?? 0); i++) {
+          if (THING_KINDS[th.kind[i]].kind !== 'rock') continue;
+          const at = [s.origin[0] + th.at[i * 3], s.origin[1] + th.at[i * 3 + 1], s.origin[2] + th.at[i * 3 + 2]];
+          const dd = Math.hypot(at[0] - s0.x, at[1] - s0.y, at[2] - s0.z);
+          if (th.size[i] > 6 && (!best || dd < best.dd)) best = { at, size: th.size[i], skin: th.size[i] * KINDS.rock.body, dd };
+        }
+      }
+      return best;
+    });
+    if (!rock) {
+      fail('no lone rock loaded round the start');
+      await ctx.close();
+      return;
+    }
+    // (first the picture: the ship whole and at rest 4 off the drawn skin, nose on, E's prompt up)
+    await debug(page, (r) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 4, 0, 0), rock);
+    await until(page, () => /Mine/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, 30000);
+    await page.waitForTimeout(2500);
+    const posed = await debug(page, () => ({ prompt: (document.querySelector('.universe-prompt')?.textContent ?? '').replace(/\s+/g, ' ').trim(), crash: Boolean(window.__universeDebug.state.crash) }));
+    await page.screenshot({ path: join(OUT, 'lone-skin.png') });
+    // (heading 0 faces −z: the ship on the rock's +z side, 6 off its drawn skin, nose on; then flown at it till it
+    // comes no nearer, the nearest it comes kept frame by frame: software GL runs the game's clock slow)
+    await debug(page, (r) => {
+      const d = window.__universeDebug;
+      d.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 6, 0, 0);
+      window.__lone = { least: Infinity, crash: false, fastest: 0 };
+      const tick = () => {
+        const s = d.state.ship;
+        window.__lone.least = Math.min(window.__lone.least, Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin);
+        if (!d.state.crash) window.__lone.fastest = Math.max(window.__lone.fastest, s.speed);
+        window.__lone.crash ||= Boolean(d.state.crash);
+        if (!window.__lone.done) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, rock);
+    await page.waitForTimeout(2500);
+    await page.keyboard.down('w');
+    let last = Infinity;
+    for (let i = 0; i < 60; i++) {
+      await page.waitForTimeout(1000);
+      const gap = await debug(page, (r) => { const s = window.__universeDebug.state.ship; return Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin; }, rock);
+      if (i > 3 && Math.abs(last - gap) < 0.01) break;
+      last = gap;
+    }
+    await page.keyboard.up('w');
+    await page.waitForTimeout(1500);
+    const flown = await debug(page, (r) => {
+      const d = window.__universeDebug;
+      window.__lone.done = true;
+      const s = d.state.ship;
+      return { least: +window.__lone.least.toFixed(3), now: +(Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin).toFixed(3), speed: +Math.abs(s.speed).toFixed(2), crash: window.__lone.crash, fastest: +window.__lone.fastest.toFixed(2) };
+    }, rock);
+    numbers.lone = { size: rock.size, skin: rock.skin, posed, ...flown };
+    if (!posed.crash && /Mine/.test(posed.prompt)) pass(`its picture from 4 off the drawn skin: the ship whole and at rest, the prompt “${posed.prompt}”`);
+    else fail(`the lone rock's picture: ${JSON.stringify(posed)}`);
+    if (flown.least >= -0.13 && flown.least < 3) pass(`a lone rock (${rock.size.toFixed(1)} across, drawn and solid at ${rock.skin.toFixed(1)}), flown at nose-on from 6 off at cruise (${flown.fastest} a second; over SHIP.crash's 2.4 a contact is a crash, on main too): it came no nearer than ${flown.least} to its drawn skin (within the ship's half-length, 0.13), ${flown.crash ? 'crashing there' : 'bumping there'}`);
+    else fail(`the lone rock flown at: ${JSON.stringify(numbers.lone)}`);
+    await ctx.close();
+  };
+
   // a spot whose nearest graded fields in the scan's reach take in a rich one and a lean one
   const gradedSpot = (page) =>
     debug(page, async () => {
@@ -362,5 +433,5 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       return { fields: fields.length, graded: graded.length };
     });
 
-  return { gradedSpot, navmap, workings };
+  return { gradedSpot, navmap, workings, loneRock };
 }
