@@ -130,8 +130,10 @@ export default function QuizCard({ museum, photos = [], room = null, online = nu
     e.stopPropagation();
     if (e.key === 'Escape') {
       e.preventDefault();
-      // (in a question the controller's B is an answer: the Esc the pad navigation sends for it isn't a leave)
-      if (s?.phase === 'ask' && !e.isTrusted) return;
+      // (while a game's on the controller's B is an answer, and one pressed as the clock runs out
+      // lands after it: the Esc the pad navigation sends for it is never a leave then. The card's
+      // own Leave button is, reached with the d-pad)
+      if (!e.isTrusted && s && s.phase !== 'lobby' && s.phase !== 'end') return;
       leave();
     } else if (s?.phase === 'ask' && /^[1-4]$/.test(e.key)) pick(Number(e.key) - 1);
   };
