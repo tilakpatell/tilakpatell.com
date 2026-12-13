@@ -9,7 +9,8 @@
 //   the nearest `max` kept, ordered far to near (ties by index)
 // createDiscs(writer, { budget, far = FAR, keyed = false, disturb = null }) → { feed(sectors, cam, t, built, sectorAt, shownOf), count }
 //   disturb: near.js's, so a disturbed world's disc is where its body would be, and a gone one has none;
-//   a gone star (its star(system)) has none either
+//   a gone star (its star(system)) has none either, nor a thing, list row, wonder or gargantuan
+//   where its optional eaten(at) says something has eaten it (universe/mawEats.js's)
 //   shownOf(sector) → 0 … 1: how much of a sector shows (its far-layer slot's), each of its discs times that;
 //   dt: the frame's seconds, for the ease after a jump
 //   sectors: [Sector] (fullSector's, absolute places), cam: the camera in the map's
@@ -140,6 +141,16 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
     return dx * dx + dy * dy + dz * dz <= reach * reach;
   };
 
+  // (a thing, a list's row, a wonder or a gargantuan something has eaten has no disc: universe/mawEats.js's `eaten`)
+  const pt = [0, 0, 0];
+  const eatenAt = (x, y, z) => {
+    if (!disturb?.eaten) return false;
+    pt[0] = x;
+    pt[1] = y;
+    pt[2] = z;
+    return disturb.eaten(pt);
+  };
+
   return {
     feed(sectors, cam, t, built = null, sectorAt = null, shownOf = null, dt = 1 / 60, giants = []) {
       n = 0;
@@ -153,7 +164,11 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
           shownNow = shownOf ? shownOf(sector) : 1;
           if (!(shownNow > 0)) return;
           const o = sector.origin;
-          add(o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2], discRadius(THING_KINDS[th.kind[i]].kind, th.size[i]), 'thing', sector, i);
+          const x = o[0] + th.at[i * 3];
+          const y = o[1] + th.at[i * 3 + 1];
+          const z = o[2] + th.at[i * 3 + 2];
+          if (eatenAt(x, y, z)) return;
+          add(x, y, z, discRadius(THING_KINDS[th.kind[i]].kind, th.size[i]), 'thing', sector, i);
         });
       for (const sector of sectors) {
         shownNow = shownOf ? shownOf(sector) : 1;
@@ -183,6 +198,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
           const look = WONDER[w.kind];
           if (!look) continue;
           if (near(w.at, cam, w.size * look.r * MESH_NEAR)) continue; // (a mesh there: nearThings.js)
+          if (eatenAt(w.at[0], w.at[1], w.at[2])) continue;
           add(w.at[0], w.at[1], w.at[2], w.size * look.r, 'wonder', w, null);
         }
         for (const rows of Object.values(sector.extras ?? {}))
@@ -190,7 +206,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
             const r = discRadius(row.kind, row.size);
             if (!r || row.gargantuan) continue;
             const at = rowAt(row, t);
-            if (!near(at, cam, far + r)) continue;
+            if (!near(at, cam, far + r) || eatenAt(at[0], at[1], at[2])) continue;
             add(at[0], at[1], at[2], r, 'extra', row, null);
           }
       }
@@ -199,6 +215,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
       // (the gargantuans' discs first, so the room the writer keeps the nearest of has a place for them)
       giantList.length = 0;
       for (const g of giants) {
+        if (g.gargantuan && eatenAt(g.at[0], g.at[1], g.at[2])) continue;
         const k = giantK(Math.hypot(g.at[0] - cam[0], g.at[1] - cam[1], g.at[2] - cam[2]), g).disc * jumpK;
         if (k > 0) for (const p of giantParts(g, cam)) giantList.push(p, k);
       }
