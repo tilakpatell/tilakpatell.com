@@ -1,0 +1,105 @@
+{
+  "quality": "low",
+  "half": {
+    "tris": 400000,
+    "calls": 175
+  },
+  "rows": [
+    {
+      "station": "projects",
+      "name": "bay-arrival",
+      "calls": 45,
+      "triangles": 11506,
+      "ms": 422.7,
+      "textures": 217,
+      "geometries": 305,
+      "shot": "projects-bay-arrival.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "hall-north",
+      "calls": 129,
+      "triangles": 171058,
+      "ms": 695.4,
+      "textures": 217,
+      "geometries": 306,
+      "room": "hall",
+      "kind": "shopfloor",
+      "shot": "projects-hall-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "hall-south",
+      "calls": 124,
+      "triangles": 195692,
+      "ms": 860.8,
+      "textures": 217,
+      "geometries": 306,
+      "room": "hall",
+      "kind": "shopfloor",
+      "shot": "projects-hall-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "arcade-north",
+      "calls": 49,
+      "triangles": 126648,
+      "ms": 498.9,
+      "textures": 217,
+      "geometries": 307,
+      "room": "arcade",
+      "kind": "arcade",
+      "shot": "projects-arcade-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "arcade-south",
+      "calls": 50,
+      "triangles": 126650,
+      "ms": 635.9,
+      "textures": 217,
+      "geometries": 307,
+      "room": "arcade",
+      "kind": "arcade",
+      "shot": "projects-arcade-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "view-1",
+      "calls": 164,
+      "triangles": 266780,
+      "ms": 1117.7,
+      "textures": 217,
+      "geometries": 307,
+      "at": [
+        -22,
+        -12,
+        -1.2
+      ],
+      "shot": "projects-view-1.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "view-2",
+      "calls": 167,
+      "triangles": 270380,
+      "ms": 1180.1,
+      "textures": 219,
+      "geometries": 309,
+      "at": [
+        18,
+        -12,
+        1.2
+      ],
+      "shot": "projects-view-2.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}

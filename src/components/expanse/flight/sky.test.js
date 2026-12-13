@@ -26,6 +26,21 @@ describe('a generated planet’s sky, drawn', () => {
     expect(Object.keys(skyDefines(lookOf({ rings: true, moons: 3 }), 'low')).sort()).toEqual(['SKY_MOONS', 'SKY_OCTAVES', 'SKY_RINGS']);
   });
 
+  it('draws a binary’s other stars where the look says, only where it has them', () => {
+    const companions = [{ color: '#ffd2a1', angle: 0.3, side: 1, k: 0.25 }];
+    const look = skyLookOf({ ...spec, sky: { ...spec.sky, rings: false, moons: 0 } }, { star: { ...STAR, companions } });
+    expect(skyDefines(look, 'low')).toEqual({ SKY_OCTAVES: 3, SKY_COMPANIONS: '' });
+    const sky = createSky(look);
+    const u = sky.mesh.material.uniforms;
+    expect(u.uCompCount.value).toBe(1);
+    expect(u.uComps.value[0].toArray()).toEqual([...look.companions[0].dir, look.companions[0].size]);
+    expect(u.uCompCols.value[0].w).toBe(look.companions[0].glow);
+    expect(sky.mesh.material.fragmentShader).toContain('uComps[i]');
+    expect(createSky(lookOf()).mesh.material.uniforms.uComps).toBeUndefined();
+    sky.mesh.geometry.dispose();
+    sky.mesh.material.dispose();
+  });
+
   it('hands the house’s fog the dome’s own horizon, in the screen’s numbers', () => {
     const look = lookOf();
     const sky = createSky(look, { tier: 'high' });

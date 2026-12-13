@@ -11,11 +11,16 @@
 //
 //   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
 //     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
-//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--no-budget]
+//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--eyes] [--no-budget]
 //
 // --rooms shoots only those rooms; --at adds views of your own (metres, the
 // station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
-// card and shoots it; --no-budget reports the counts without failing on them.
+// card and shoots it; --talk stands you before someone of the station’s cast
+// (places/homeCast.js’s id), shoots their prompt, presses E and shoots their
+// line; --follow stands you by one who walks for 560 frames and says how far
+// they went and through which rooms; --eyes looks through your own eyes, your lead out of the picture; a
+// row says how many are in the station and how many alive (`folk`);
+// --no-budget reports the counts without failing on them.
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -110,6 +115,9 @@ async function visit(id) {
   const shot = async (name, extra = {}) => {
     await page.waitForTimeout(700);
     const row = { station: id, name, ...(await frame(page)), ...extra, shot: `${id}-${name}.jpg` };
+    // (who is in the station, and how many of them are alive now: places/homeFolk.js)
+    const folk = await page.evaluate(() => window.__universeDebug.dock.now().me?.folk ?? null);
+    if (folk) row.folk = { people: folk.people.length, alive: folk.live.length };
     await page.screenshot({ path: join(out, row.shot), type: 'jpeg', quality: 84, timeout: 120000 });
     row.over = row.triangles > half.tris || row.calls > half.calls;
     rows.push(row);
@@ -147,6 +155,7 @@ async function visit(id) {
     if (!ran) throw new Error('the press did not land');
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 420000))) throw new Error(`never out on foot (${(await page.evaluate(() => window.__universeDebug.dock.now().phase)) ?? 'no phase'})`);
     await page.waitForTimeout(2500);
+    if (args.eyes) await page.evaluate(() => window.__universeDebug.dock.first());
     await shot('bay-arrival');
     const me = await page.evaluate(() => window.__universeDebug.dock.now().me);
     const put = async (x, z, yaw) => {
@@ -168,6 +177,41 @@ async function visit(id) {
     for (const [x, z, yaw = 0] of views) {
       if (await put(x, z, yaw)) await shot(`view-${++n}`, { at: [x, z, yaw] });
       else fail(`${id}: --at ${x},${z} is in no room`);
+    }
+    if (args.talk) {
+      // (stood before someone, facing them: their prompt, then E and their line)
+      const who = await page.evaluate((w) => window.__universeDebug.dock.now().me?.folk?.people.find((p) => p.who === w) ?? null, String(args.talk));
+      if (!who) fail(`${id}: --talk ${args.talk} is not in the station`);
+      else {
+        if (await put(who.x + Math.sin(who.yaw) * 1.7, who.z + Math.cos(who.yaw) * 1.7, who.yaw)) {
+          await page.waitForTimeout(2500);
+          await shot(`talk-${args.talk}-prompt`, { talk: args.talk });
+          await page.keyboard.press('KeyE');
+          await page.waitForSelector('.home-say span', { timeout: 20000 }).catch(() => {});
+          await shot(`talk-${args.talk}-line`, { talk: args.talk, said: await page.evaluate(() => document.querySelector('.home-say span')?.textContent ?? null) });
+        } else fail(`${id}: no standing before ${args.talk}`);
+      }
+    }
+    if (args.follow) {
+      // (stood by someone who walks, a while: how far they went and through which rooms)
+      const at = () => page.evaluate((w) => window.__universeDebug.dock.now().me?.folk?.people.find((p) => p.who === w) ?? null, String(args.follow));
+      let was = await at();
+      if (!was) fail(`${id}: --follow ${args.follow} is not in the station`);
+      else {
+        let far = 0;
+        const rooms = [was.room];
+        for (let i = 0; i < 14; i++) {
+          // (beside them, whichever side has floor)
+          for (const [dx, dz] of [[2.6, 0.4], [-2.6, 0.4], [0.4, 2.6], [0.4, -2.6]]) if (await put(was.x + dx, was.z + dz, Math.atan2(dx, dz))) break;
+          await page.evaluate(() => window.__universe().frames(40));
+          const now = await at();
+          far += Math.hypot(now.x - was.x, now.z - was.z);
+          if (rooms.at(-1) !== now.room) rooms.push(now.room);
+          was = now;
+          if (i % 5 === 2) await shot(`follow-${args.follow}-${i}`, { follow: args.follow, far: Number(far.toFixed(2)), rooms: [...rooms], alive: now.alive });
+        }
+        if (!(far > 1)) fail(`${id}: ${args.follow} walked ${far.toFixed(2)} m in 560 frames`);
+      }
     }
     if (card) {
       await page.evaluate((slot) => window.__universeDebug.home.card(slot), card);

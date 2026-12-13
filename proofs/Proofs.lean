@@ -78,6 +78,7 @@ public import Proofs.TiffinFrame
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit
 public import Proofs.ViewWay
+public import Proofs.HomeCast
 public import Proofs.Incursion
 public import Proofs.HomeLights
 public import Proofs.WallsNear
