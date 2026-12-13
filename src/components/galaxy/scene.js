@@ -427,6 +427,7 @@ export async function create(canvas, ctx) {
     drag: null,
     boostBtn: false,
     climbBtn: 0,
+    strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false,
     boosting: false,
     boosts: 0,
@@ -1120,7 +1121,7 @@ export async function create(canvas, ctx) {
     const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
     // (the hands on the stick as the universe map has them: controls.js's steerInput; a power's hand on it, the death
     // ray's heavy, the corkscrew's quick; and what's fitted, or a Starfighter Assault kit's handling)
-    const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
     input.tune = flightStats();
     return input;
   };
@@ -2313,7 +2314,7 @@ export async function create(canvas, ctx) {
   // (the records, made once and filled each frame)
   const vitalsNow = { value: 100, max: 100, low: false };
   const clusterPart = { on: false, vitals: vitalsNow, arms: null, abilities: null };
-  const speedPart = { v: 0, top: 1, boosting: false, set: null };
+  const speedPart = { v: 0, top: 1, boosting: false, set: null, nudging: false };
   const armsNow = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }; // (the record the cluster's arms are written into: armsView fills it each frame)
   const fillShield = () => {
     const on = flying() && !state.crash && !(state.jump && state.jump.phase !== 'align') && !props.frozen;
@@ -2326,6 +2327,7 @@ export async function create(canvas, ctx) {
     speedPart.top = SHIP.boost * clamp(flightStats().boost ?? 1, TUNE.boost[0], TUNE.boost[1]) * pickups.mods().boost;
     speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && speedPart.v > SHIP.cruise;
     speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats()) : null; // (the throttle set's mark: only with Set it)
+    speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     frame.cluster = clusterPart;
     frame.speed = speedPart;
     frame.kills = state.kills;
@@ -2884,6 +2886,7 @@ export async function create(canvas, ctx) {
     handsOff();
     state.boostBtn = false;
     state.climbBtn = 0;
+    state.strafeBtn = 0;
     state.fireBtn = false;
   };
   // While a controller's plugged in, a timer looks at it (PAD_POLL ms, drawing nothing): it hears Start, the
@@ -3321,6 +3324,13 @@ export async function create(canvas, ctx) {
     climb(way) {
       heard();
       state.climbBtn = way;
+      if (way) takeover();
+      ctx.invalidate();
+    },
+    // the touch screen's slide rocker: −1 held to slide left, 1 right, 0 let go (controls.js's steerInput, handling.js's strafeStep)
+    strafe(way) {
+      heard();
+      state.strafeBtn = way;
       if (way) takeover();
       ctx.invalidate();
     },

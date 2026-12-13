@@ -317,6 +317,16 @@
   .fc-speed[data-set] { display: block; }
   .fc-radar-place { position: absolute; left: calc(var(--hud-edge, 12px) + 54px); bottom: 66px; width: 76px; height: 76px; }
 }
+/* (a touch screen's throttle set, nudged by the thumb's stick: the bar and its mark 8 px tall, to read at a glance, and while the
+   stick moves it the readout over the bar says the speed set, SET, the cluster's own type; back to nothing once the thumb lifts) */
+@media (pointer: coarse) {
+  .fc-speed[data-set] { height: 8px; border-radius: 3px; }
+  .fc-speed[data-set]::after { left: calc(var(--set, 0) * 100% - 1.5px); width: 3px; }
+  .fc-ship:has(.fc-speed[data-nudge]) { width: max-content; min-width: 48px; } /* (the deflectors' 48 px box grows for SET 62 while it's said) */
+  .fc-ship:has(.fc-speed[data-nudge]) .fc-sub { display: flex; }
+  .fc-ship:has(.fc-speed[data-nudge]) .fc-sub > .hud-label { display: none; }
+  .fc-ship:has(.fc-speed[data-nudge]) .fc-speed-n { font-size: max(0.75rem, var(--hud-fs-label, 0.75rem)); white-space: nowrap; }
+}
 @media (max-width: 767px) {
   .fc-radar-place { bottom: calc(var(--sheet-h, 0px) + 66px); }
 }

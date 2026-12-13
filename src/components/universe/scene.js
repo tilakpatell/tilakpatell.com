@@ -1587,6 +1587,7 @@ export async function create(canvas, ctx) {
     point: null, // { yaw, pitch, held, left }: what a mouse drag has left to turn the nose (controls.js's pointBy)
     boostBtn: false,
     climbBtn: 0, // the phone's nose-up (1) or nose-down (−1) button, held
+    strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false, // the phone's fire button, held
     boosting: false,
     boosts: 0,
@@ -2847,7 +2848,7 @@ export async function create(canvas, ctx) {
     }
     const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
     // (the hands on the stick, as every map has them: controls.js's steerInput; a power's hand on it, the death ray's heavy, the corkscrew's quick)
-    return steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    return steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
   };
 
   // The crews' ship powers on G and X (powers.js, the galaxy's too: shipPowers.js
@@ -4181,7 +4182,7 @@ export async function create(canvas, ctx) {
     wantedPart.stars = wanted.stars;
     wantedPart.bounty = wanted.bounty;
   };
-  const speedPart = { v: 0, top: SHIP.boost, boosting: false, set: null };
+  const speedPart = { v: 0, top: SHIP.boost, boosting: false, set: null, nudging: false };
   const fillCluster = () => {
     // (on foot, it's your health: while there's trouble about or you're hurt)
     const c = clusterNow;
@@ -4203,6 +4204,7 @@ export async function create(canvas, ctx) {
       speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && s.speed > SHIP.cruise;
       // (the speed the throttle's set to, its mark on the bar: only with the flight settings' Set it)
       speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats) : null;
+      speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     }
     frame.speed = s ? speedPart : null;
     frame.kills = s ? state.kills : null;
@@ -6973,6 +6975,7 @@ export async function create(canvas, ctx) {
     handsOff();
     state.boostBtn = false;
     state.climbBtn = 0;
+    state.strafeBtn = 0;
     state.fireBtn = false;
     state.pad = null;
   };
@@ -7763,6 +7766,13 @@ export async function create(canvas, ctx) {
     climb(way) {
       heard();
       state.climbBtn = way;
+      if (way) takeover();
+      ctx.invalidate();
+    },
+    // the touch screen's slide rocker: −1 held to slide left, 1 right, 0 let go (controls.js's steerInput, handling.js's strafeStep)
+    strafe(way) {
+      heard();
+      state.strafeBtn = way;
       if (way) takeover();
       ctx.invalidate();
     },
