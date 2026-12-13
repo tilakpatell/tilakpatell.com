@@ -17,18 +17,20 @@
 // stations' work, the scanned props) is ./run.js's, built when you come near.
 //
 // buildTiffin(scene, { detail, renderer }) → { group, anchors, decor, setDecor(ids),
-//   lit(on), update(dt, t), ready, dispose }
+//   lit(k), doors, front, update(dt, t), ready, dispose }
 //   anchors: { stations: { kind: Object3D at its top's middle }, tables:
 //     [Object3D at a table top's middle], pass: Object3D on the pass's
 //     counter, rail: Object3D where the tickets hang, fans: [Object3D],
 //     menu: the boards' mesh }
 //   decor: the rank's unlocks (./menu.js RANKS), each a group shown by setDecor
-//   lit(on): the hall's and the kitchen's lights, on while you're near
+//   lit(k): the hall's and the kitchen's lights, 0 to 1 (./run.js eases them up as you come near)
+//   doors: ./doors.js's (./run.js moves them); front: ./front.js's (its group put away indoors)
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { budget } from '../../../lib/device';
 import { createKit, neonSign, paint } from '../herokit';
-import { banana, garland, kolamMaterial, lamp, toran } from '../housekit';
+import { garland, kolamMaterial, lamp, toran } from '../housekit';
 import { nameOf, upper } from '../names';
 import { paintSign } from '../signs';
 import { CEILING, FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
@@ -37,6 +39,8 @@ import { dressHall } from './hall';
 import { hangPhotos } from './photos';
 import { paintOver, splashGeo, splashMaterial } from './splash';
 import { scanInto, tiledBox } from './scans';
+import { buildDoors } from './doors';
+import { buildFront } from './front';
 
 const [X0, X1, Z0, Z1] = TIFFIN.box;
 const MID = TIFFIN.partition;
@@ -59,7 +63,8 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // ---- materials: the scans' sets over the colours they're painted in ----
   // (lit by the room, not from inside: no surface glows to look lit. The house's own light
   // is the tube lights' two lamps, the bins' lamp and the room's reflections, ./run.js `indoors`)
-  const outside = k.mat('tf-outside', { color: 0xf1d79a, roughness: 0.9 });
+  // (a tiffin centre's front is washed in a pale turmeric distemper, the plaster's stains through it)
+  const outside = k.mat('tf-outside', { color: 0xfff1c6, roughness: 0.9 });
   const band = k.mat('tf-band', { color: 0x8e1420, roughness: 0.7 });
   // (the hall's mint and the kitchen's butter yellow: distemper over plaster, its stains and patches the scan's)
   const mint = k.mat('tf-mint', { color: 0xc2ecd0, roughness: 0.9 });
@@ -79,13 +84,19 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 1.6 });
   const frame = k.mat('tf-frame', { color: 0x3b2a1e, roughness: 0.5 });
   const glass = k.mat('tf-glass', new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.18, depthWrite: false }));
+  // (the front's panes and the doors': each its own draw, so three sorts them back to front among
+  // themselves, never one merged draw that can't be both in front of a thing and behind it; clear,
+  // a little green at the edge as float glass is, reflecting the room and the court, seen from both sides)
+  const pane = keep(new THREE.MeshStandardMaterial({ color: 0xe4f1ec, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
+  // (one pass for both sides: a flat pane has no back to sort before its front, and two passes drew
+  // every pane twice)
+  // (pushed back a hair in depth: where a pane meets its frame, the frame always wins the tie, which
+  // shimmered at the door leaves' edges as the view breathed)
   const black = k.mat('tf-black', { color: 0x141416, roughness: 0.6 });
   const iron = k.mat('tf-iron', { color: 0x1d1b1a, roughness: 0.7, metalness: 0.6 });
   const tube = k.glow('tf-tube', 0xfff6e8, 2.2);
   const flame = k.glow('tf-flame', 0x4a8cff, 2.6);
   const paving = k.mat('tf-paving', { color: 0x8a8174, roughness: 0.9 });
-  const red = k.mat('tf-red', { color: 0xb3122e, roughness: 0.5 });
-  const blue = k.mat('tf-blue', { color: 0x1d4f9a, roughness: 0.5 });
   // (a scanned material is kept its own draw: on `low` the kit puts every plain material in a few
   // draws at build, before the scans have come, and a scan laid on one after was never seen)
   const lay = (mat, set, o = {}) => scanInto(k.live(mat), set, { small, renderer, ...o });
@@ -193,52 +204,46 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // the pass's steel shelf, a hand's width over the wall either side
   boxAt(steel, [MID - 0.32, MID + 0.32, TIFFIN.pass[0], TIFFIN.pass[1]], F + TIFFIN.passTop - 0.05, F + TIFFIN.passTop, 0.5);
 
-  // the windows: frames, bars and glass, and the light inside behind them
+  // the windows: an anodised frame lining the opening, its mullions with depth, a granite sill
+  // outside, and its panes (each window's one draw: `pane`, above; a window's lights never overlap,
+  // so they need no sorting among themselves, only against the doors' and the other window's)
+  // (satin, not polished: a thin bar that glints shimmers as the view moves; ./doors.js the same)
+  const anodised = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.7, metalness: 0.6 });
   for (const [z0, z1] of TIFFIN.windows) {
-    boxAt(frame, [X0 - t - 0.04, X0 - t + 0.02, z0, z1], SILL - 0.06, SILL, 1);
-    boxAt(frame, [X0 - t - 0.04, X0 - t + 0.02, z0, z1], HEAD, HEAD + 0.06, 1);
-    for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 4) boxAt(frame, [X0 - 0.05, X0 + 0.02, z - 0.03, z + 0.03], SILL, HEAD, 1);
-    k.addGeo(new THREE.PlaneGeometry(z1 - z0, HEAD - SILL).rotateY(-Math.PI / 2), glass, { p: [X0, (SILL + HEAD) / 2, (z0 + z1) / 2] });
-    // (the sunshade over it)
-    boxAt(band, [X0 - 0.75, X0, z0 - 0.2, z1 + 0.2], HEAD + 0.25, HEAD + 0.33, 1);
+    boxAt(granite, [X0 - t - 0.06, X0 + t + 0.02, z0 - 0.06, z1 + 0.06], SILL - 0.05, SILL, SIZE.granite);
+    boxAt(anodised, [X0 - t, X0 + t, z0, z1], HEAD - 0.06, HEAD, 1);
+    for (const z of [z0, z1 - 0.06]) boxAt(anodised, [X0 - t, X0 + t, z, z + 0.06], SILL, HEAD, 1);
+    const n = 4;
+    for (let i = 1; i < n; i++) {
+      const z = z0 + ((z1 - z0) * i) / n;
+      boxAt(anodised, [X0 - 0.05, X0 + 0.05, z - 0.03, z + 0.03], SILL, HEAD - 0.06, 1);
+    }
+    // (a transom bar across, the top lights over the fixed panes)
+    boxAt(anodised, [X0 - 0.05, X0 + 0.05, z0 + 0.06, z1 - 0.06], HEAD - 0.42, HEAD - 0.37, 1);
+    const lights = [];
+    for (let i = 0; i < n; i++) {
+      const a = z0 + ((z1 - z0) * i) / n + (i ? 0.03 : 0.06);
+      const b = z0 + ((z1 - z0) * (i + 1)) / n - (i < n - 1 ? 0.03 : 0.06);
+      lights.push(new THREE.PlaneGeometry(b - a, HEAD - 0.06 - SILL).rotateY(-Math.PI / 2).translate(0, 0, (a + b) / 2 - (z0 + z1) / 2));
+    }
+    const p = new THREE.Mesh(mergeGeometries(lights, false), pane);
+    for (const g of lights) g.dispose();
+    p.position.set(X0, (SILL + HEAD - 0.06) / 2, (z0 + z1) / 2);
+    p.renderOrder = 2;
+    p.name = 'tiffin-pane';
+    group.add(p);
+    own.push(p.geometry);
   }
-  // the doors: a pair of glass doors swung in, their steel handles; the step up
-  for (const s of [-1, 1]) {
-    const hinge = s < 0 ? TIFFIN.door[0] : TIFFIN.door[1];
-    const g = new THREE.Group();
-    g.position.set(X0 + 0.05, F, hinge);
-    g.rotation.y = s * 1.2;
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.3, 1.15), glass);
-    leaf.position.set(0, 1.15, -s * 0.575);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.32, 0.06), frame);
-    rim.position.set(0, 1.16, -s * 1.13);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 16), steel);
-    handle.position.set(-0.06, 1.05, -s * 1.02);
-    g.add(leaf, rim, handle);
-    group.add(g);
-    own.push(leaf.geometry, rim.geometry, handle.geometry);
-  }
-  boxAt(granite, [X0 - 0.8, X0 - 0.1, TIFFIN.door[0] - 0.3, TIFFIN.door[1] + 0.3], 0, F, 0.6);
-  // the swing door, half open into the kitchen
-  {
-    const g = new THREE.Group();
-    g.position.set(MID, F, TIFFIN.swing[0]);
-    g.rotation.y = -0.9;
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.1, TIFFIN.swing[1] - TIFFIN.swing[0] - 0.05), k.mat('tf-door', { color: 0x2f6f5a, roughness: 0.6 }));
-    leaf.position.set(0, 1.05, (TIFFIN.swing[1] - TIFFIN.swing[0]) / 2);
-    const port = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), glass);
-    port.position.set(0.03, 1.55, (TIFFIN.swing[1] - TIFFIN.swing[0]) / 2);
-    port.rotation.y = Math.PI / 2;
-    g.add(leaf, port);
-    group.add(g);
-    own.push(leaf.geometry, port.geometry);
-  }
+  // the doors: the front's pair of glass doors and the kitchen's swing door, their frames (./doors.js)
+  const doors = buildDoors(group, { detail, renderer, glass: pane, steel, k, boxAt });
 
   // ---- the front: the board, its bulbs, the toran, the plants, the benches, the cart ----
   const B = TIFFIN.board;
   const boardMat = keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.55 }));
   const board = new THREE.Mesh(new THREE.PlaneGeometry(B.z1 - B.z0, B.y1 - B.y0), boardMat);
-  board.position.set(B.x - 0.02, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2);
+  // (3 cm proud of its frame's face, at B.x − 0.02: on that face the two fought in depth, the lettering torn
+  // into streaks that moved as you walked)
+  board.position.set(B.x - 0.05, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2);
   board.rotation.y = -Math.PI / 2;
   group.add(board);
   own.push(board.geometry);
@@ -260,39 +265,36 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
       boardMat.needsUpdate = true;
     })
     .catch(() => {});
-  // (a row of bulbs round the board)
+  // (a row of bulbs round the board: 6 cm, every 40 cm, glowing a little under the bloom's knee, so from
+  // across the court each is a pixel or two, not a speck that comes and goes and blooms as you walk)
   const bulbs = [];
-  for (let z = B.z0 - 0.1; z <= B.z1 + 0.1; z += 0.3) bulbs.push(new THREE.Vector3(B.x - 0.06, B.y1 + 0.18, z), new THREE.Vector3(B.x - 0.06, B.y0 - 0.18, z));
-  for (let y = B.y0; y <= B.y1; y += 0.3) bulbs.push(new THREE.Vector3(B.x - 0.06, y, B.z0 - 0.18), new THREE.Vector3(B.x - 0.06, y, B.z1 + 0.18));
-  k.beads(bulbs, [0xfff0b0, 0xffc040], 0.045, 3);
-  // the band of red under the parapet, the sunshade over the doors, the toran under it
-  boxAt(band, [X0 - t - 0.02, X0 - t, Z0, Z1], C - 0.1, C + 0.25, 1);
-  boxAt(band, [X0 - 1.2, X0, TIFFIN.door[0] - 0.5, TIFFIN.door[1] + 0.5], F + 2.55, F + 2.65, 1);
-  toran(k, TIFFIN.door[0] - 0.3, TIFFIN.door[1] + 0.3, F + 2.5, X0 - 0.2, true);
+  for (let z = B.z0 - 0.1; z <= B.z1 + 0.1; z += 0.4) bulbs.push(new THREE.Vector3(B.x - 0.07, B.y1 + 0.18, z), new THREE.Vector3(B.x - 0.07, B.y0 - 0.18, z));
+  for (let y = B.y0; y <= B.y1; y += 0.4) bulbs.push(new THREE.Vector3(B.x - 0.07, y, B.z0 - 0.18), new THREE.Vector3(B.x - 0.07, y, B.z1 + 0.18));
+  k.beads(bulbs, [0xfff0b0, 0xffc040], 0.06, 2);
+  // the toran over the doors, hung from the shutter's box (./front.js: the sunshade, the shutter,
+  // the step, the plants, the cart); the dado along the front's foot, the house's green
+  toran(k, TIFFIN.door[0] - 0.15, TIFFIN.door[1] + 0.15, F + 2.42, X0 - t - 0.38, true);
+  const dado = k.mat('tf-dado', { color: 0x2c5e4e, roughness: 0.9 });
+  boxAt(dado, [X0 - t - 0.012, X0 - t, Z0 - t, TIFFIN.door[0] - 0.2], 0, F + 0.72, 1);
+  boxAt(dado, [X0 - t - 0.012, X0 - t, TIFFIN.door[1] + 0.2, Z1 + t], 0, F + 0.72, 1);
   // a small neon in the window: TIFFINS READY
   const neon = neonSign(k, [{ text: 'TIFFINS READY', color: '#3fffa0', size: 150 }], { w: 1.6, h: 0.45, frame: '#ff3fa4' });
   neon.position.set(X0 + 0.05, SILL + 0.6, (w1[0] + w1[1]) / 2);
   neon.rotation.y = -Math.PI / 2;
   group.add(neon);
-  for (const z of [TIFFIN.door[0] - 0.9, TIFFIN.door[1] + 0.9]) banana(k, X0 - 0.7, z, 0.75);
-  // the kolam at the door
+  // the kolam on the forecourt's paving before the step (its rice flour 6 mm over the paving, offset in depth)
   const kolam = kolamMaterial(k);
-  k.addGeo(new THREE.CircleGeometry(1.1, low ? 24 : 48).rotateX(-Math.PI / 2), kolam, { p: [X0 - 1.6, 0.045, ZC] });
-  // the steel benches
+  k.addGeo(new THREE.CircleGeometry(0.72, low ? 24 : 48).rotateX(-Math.PI / 2), kolam, { p: [X0 - 1.32, 0.046, ZC] });
+  // the steel benches a tiffin centre puts out: a seat of four slats on a welded frame, a rail to lean on
   for (const [x, z] of TIFFIN.benches) {
-    boxAt(steel, [x - 0.25, x + 0.25, z - 0.9, z + 0.9], 0.42, 0.45, 0.5);
-    for (const dz of [-0.8, 0.8]) for (const dx of [-0.2, 0.2]) boxAt(steel, [x + dx - 0.02, x + dx + 0.02, z + dz - 0.02, z + dz + 0.02], 0, 0.42, 1);
-  }
-  // the tiffin cart: a blue box on wheels under a striped awning, a tawa on it, steel drums
-  {
-    const [x, z] = TIFFIN.cart;
-    boxAt(blue, [x - 0.55, x + 0.55, z - 0.85, z + 0.85], 0.35, 1.05, 1);
-    boxAt(steel, [x - 0.58, x + 0.58, z - 0.88, z + 0.88], 1.05, 1.08, 0.5);
-    for (const dz of [-0.6, 0.6]) k.add('cyl', black, { p: [x - 0.6, 0.3, z + dz], r: [0, 0, Math.PI / 2], s: [0.55, 0.06, 0.55] });
-    k.add('cyl', iron, { p: [x, 1.1, z - 0.3], s: [0.55, 0.02, 0.55] });
-    k.add('cyl', steel, { p: [x + 0.25, 1.25, z + 0.45], s: [0.3, 0.34, 0.3] });
-    for (const dz of [-0.82, 0.82]) for (const dx of [-0.5, 0.5]) k.add('cyl', steel, { p: [x + dx, 1.6, z + dz], s: [0.03, 1.1, 0.03] });
-    for (let i = 0; i < 6; i++) boxAt(i % 2 ? red : k.mat('tf-cream', { color: 0xf6ead2, roughness: 0.8 }), [x - 0.7, x + 0.7, z - 0.95 + (i * 1.9) / 6, z - 0.95 + ((i + 1) * 1.9) / 6], 2.12, 2.16, 1);
+    for (let i = 0; i < 4; i++) boxAt(steel, [x - 0.24 + i * 0.122, x - 0.24 + i * 0.122 + 0.1, z - 0.9, z + 0.9], 0.425, 0.45, 0.5);
+    for (const dz of [-0.82, 0.82]) {
+      for (const dx of [-0.2, 0.2]) boxAt(steel, [x + dx - 0.018, x + dx + 0.018, z + dz - 0.018, z + dz + 0.018], 0, 0.425, 1);
+      boxAt(steel, [x - 0.22, x + 0.22, z + dz - 0.015, z + dz + 0.015], 0.13, 0.16, 1);
+      boxAt(steel, [x + 0.2, x + 0.236, z + dz - 0.018, z + dz + 0.018], 0.45, 0.82, 1);
+    }
+    boxAt(steel, [x + 0.19, x + 0.245, z - 0.9, z + 0.9], 0.78, 0.83, 1);
+    k.shade(x, z, 0.8, 2.1, 0, 0.046);
   }
 
   // the lot's compound wall down each side and across the back, its coping, a light at the corners
@@ -317,11 +319,16 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     k.add('cyl', black, { p: [36.5, roof + 1.55, 72], s: [1.3, 1.3, 1.3] });
     k.add('half', black, { p: [36.5, roof + 2.2, 72], s: [1.3, 0.3, 1.3] });
     k.add('cyl', k.mat('tf-dish', { color: 0xdedede, roughness: 0.4, metalness: 0.3 }), { p: [35, roof + 0.9, 85.4], r: [0.6, 0.4, 0], s: [0.7, 0.04, 0.7] });
-    // the parapet's lip, and its string of lights out front
-    boxAt(band, [X0 - t - 0.06, X0 + t, Z0 - t, Z1 + t], TOP - 0.08, TOP, 1);
+    // the parapet's lip, and its string of lights out front: either side of the board, never across
+    // it (the lip stood 25 mm proud of the board's face, a dark bar through its lettering)
+    for (const [a, b] of [
+      [Z0 - t, B.z0 - 0.14],
+      [B.z1 + 0.14, Z1 + t],
+    ])
+      boxAt(band, [X0 - t - 0.06, X0 + t, a, b], TOP - 0.08, TOP, 1);
     const along = [];
-    for (let z = Z0; z <= Z1; z += 0.35) along.push(new THREE.Vector3(X0 - t - 0.08, TOP - 0.15 - 0.12 * Math.abs(Math.sin((z - Z0) * 0.9)), z));
-    k.beads(along, [0xff3fa4, 0xffd34a, 0x3fd0ff, 0x7aff6a], 0.05, 3);
+    for (let z = Z0; z <= Z1; z += 0.35) if (z < B.z0 - 0.2 || z > B.z1 + 0.2) along.push(new THREE.Vector3(X0 - t - 0.08, TOP - 0.15 - 0.12 * Math.abs(Math.sin((z - Z0) * 0.9)), z));
+    k.beads(along, [0xff3fa4, 0xffd34a, 0x3fd0ff, 0x7aff6a], 0.06, 2);
   }
 
   // a tube light's fitting, as they're hung in every such room: a white enamel batten screwed to the
@@ -685,6 +692,9 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     dk.beads(ring, [0xfff6d0, 0xffe0a0], 0.05, 3);
   });
 
+  // the front out on the court (./front.js): its own kit and group, put away while you're walled in
+  // (its tube lights in the house's kit, with the house's own tubes: no draw of their own)
+  const front = buildFront(group, { detail, renderer, small, steel, tube, house: k, batten: enamel });
   k.build(group);
 
   // the lights inside: one warm over the hall, one over the kitchen's worktop; lit while you're near.
@@ -703,18 +713,23 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     group,
     anchors: { stations, tables, pass, rail, fans, menu, menuMat, chairs, fallback },
     decor,
-    ready: Promise.all([ready, scans, ...kitchenScans]),
+    doors,
+    front,
+    ready: Promise.all([ready, scans, ...kitchenScans, doors.ready, front.ready]),
     setDecor(ids) {
       const on = new Set(ids);
       for (const [id, d] of Object.entries(decor)) d.group.visible = on.has(id);
     },
     lit(on) {
-      lights.forEach((l, i) => (l.intensity = on ? POWER[i] : 0));
+      const k = typeof on === 'number' ? on : on ? 1 : 0;
+      lights.forEach((l, i) => (l.intensity = k * POWER[i]));
     },
     update() {},
     dispose() {
       gone = true;
       for (const d of Object.values(decor)) d.kit.dispose();
+      doors.dispose();
+      front.dispose();
       k.dispose();
       for (const x of own) x.dispose?.();
       group.removeFromParent();

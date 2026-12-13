@@ -18,7 +18,7 @@
 //   happen(id, ship, { force, hold, at, side, species }) → whether it started
 //     (or was kept; `species` a check's kind for a migration: species.js's): unforced, as the director would allow it and only while nothing
 //     holds the director; forced, at once; forced and held (the law's bounty),
-//     past the zone and the calm but after the arrival's minute, a big one
+//     past the zone but after the arrival's minute, a big one
 //     (for a big one) and a full budget, kept (one at most) till then,
 //   arrive(): the director's gentle minute, from now,
 //   running() → Running[], busy (the director's), director (its own),
@@ -230,7 +230,7 @@ export function createSceneEvents(deps) {
     const c = ctxFor();
     c.director = {
       arriving: director.arriving,
-      allows: (id) => director.allows(id, { side: withWhere(c.side, whereNow(ship, c.side)), zone: zoneNow(ship), calm: state().shield < 50, big: runsNow().some((r) => r.big) }),
+      allows: (id) => director.allows(id, { side: withWhere(c.side, whereNow(ship, c.side)), zone: zoneNow(ship), big: runsNow().some((r) => r.big) }),
       noted: (id) => director.noted(id),
     };
     return c;
@@ -249,7 +249,7 @@ export function createSceneEvents(deps) {
     const list = runsNow();
     if (busyNow(ship, list)) return false;
     const s = (side && SIDES[side]) || sideNow();
-    if (!director.allows(id, { side: withWhere(s, whereNow(ship, s)), zone: zoneNow(ship), calm: state().shield < 50, big: list.some((r) => r.big) })) return false;
+    if (!director.allows(id, { side: withWhere(s, whereNow(ship, s)), zone: zoneNow(ship), big: list.some((r) => r.big) })) return false;
     return startOn(id, ship, o);
   };
 
@@ -405,7 +405,6 @@ export function createSceneEvents(deps) {
         heat: st.heat,
         busy: busyNow(live, list),
         travelling: travelling(live),
-        calm: st.shield < 50,
         wanted: standing?.wanted,
         pace: diff().pace,
         big: list.some((r) => r.big),

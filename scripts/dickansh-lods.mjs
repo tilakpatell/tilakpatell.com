@@ -1,5 +1,6 @@
 // The gate's lighter models: a copy of each GLB the gate stands in the
-// courtyard (src/components/dickansh/gateway.js's MODELS), its parts that
+// courtyard (src/components/dickansh/gateway.js's MODELS), and the Tiffin
+// House's chair and fan for `low` (src/components/dickansh/tiffin/props.js), its parts that
 // share a material joined into one draw, welded, and simplified with
 // meshoptimizer to about the triangles it is worth from where it is seen,
 // its textures, UVs and materials kept as they are. Written beside the
@@ -36,6 +37,11 @@ const MODELS = {
   'gate/banana': { tris: 6000, error: 0.004, tex: 512 },
   'gate/mast': { tris: 6000, error: 0.004, tex: 512 },
   'gate/bell': { tris: 4500, error: 0.004, tex: 512 },
+  // the Tiffin House's plastic chair and its ceiling fan, on `low` (tiffin/props.js): thirty-two chairs
+  // and four fans seen from a few metres, the chair's 3,356 triangles and the fan's 8,000 more than
+  // their shapes need there
+  'tiffin/chair': { tris: 1200, error: 0.01 },
+  'tiffin/fan': { tris: 3000, error: 0.01 },
 };
 const SRC = 'public/models/dickansh';
 

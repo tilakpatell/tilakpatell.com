@@ -6,7 +6,8 @@
 // builds paths in) with the files it takes from there listed. Run after a change to a world: `node scripts/pack-check.mjs`
 // (exit 1 listing what is undeclared, or what a pack lists that public/ lacks).
 //
-// undeclared(src, pack) → string[]   (src: a file or folder, or a list of them)
+// undeclared(src, pack) → string[]   (src: a file or folder, or a list of them; pack.skip: folders
+//   or files inside it that are another pack's, left out)
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
@@ -62,8 +63,18 @@ const filesIn = (path) => {
   return readdirSync(path, { withFileTypes: true }).flatMap((d) => (d.name === 'node_modules' || d.name.startsWith('.') ? [] : filesIn(join(path, d.name))));
 };
 
+// (a pack's `skip`: folders or files inside its `src` that are another pack's, repo-relative:
+// the Doomsday page's world and its pack inside the Avengers folder the compound scans)
+const skipped = (f, skip) => {
+  const at = f.split('\\').join('/');
+  return skip.some((s) => {
+    const path = s.replace(/\/$/, '');
+    return at.includes(`/${path}/`) || at.endsWith(`/${path}`);
+  });
+};
 export function undeclared(src, pack) {
-  const files = [src].flat().flatMap(filesIn).filter((f) => CODE.has(extname(f)) && !/\.test\.[a-z]+$/.test(f));
+  const skip = pack.skip ?? [];
+  const files = [src].flat().flatMap(filesIn).filter((f) => CODE.has(extname(f)) && !/\.test\.[a-z]+$/.test(f) && !skipped(f, skip));
   const refs = new Set(files.flatMap((f) => assetRefs(readFileSync(f, 'utf8'))));
   return [...refs].filter((r) => !covered(r, pack)).sort();
 }

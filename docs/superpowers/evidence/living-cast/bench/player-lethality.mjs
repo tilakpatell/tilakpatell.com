@@ -26,26 +26,34 @@ const PILOTS = {
     let dh = a.heading - ctx.ship.heading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     const dp = a.pitch - (ctx.ship.pitch || 0);
-    return { throttle: 1, turn: clamp(-dh * 3, -1, 1), climb: clamp(dp * 3, -1, 1), fire: true };
+    // (boosting after one that's fleeing and far: a broken pack flies home faster than the cruise, lane B)
+    const far = Math.hypot(seen.x - ctx.ship.x, seen.y - ctx.ship.y, seen.z - ctx.ship.z) > 25;
+    return { throttle: 1, turn: clamp(-dh * 3, -1, 1), climb: clamp(dp * 3, -1, 1), fire: true, boost: Boolean(ctx.fleeing && far && Math.abs(dh) < 0.3) };
   },
-  // the pursuit, broken every 2.4 s by 0.6 s of a hard jink, the stick full over and up or down, side to side in turn
+  // the pursuit, broken by a hard jink, the stick full over and up or down for 0.6 s, whenever a hunter
+  // within 30 is coming at it nose-on (a pilot who sees one lined up and breaks), side to side in turn
   // (added by lane B, 2026-12-13: the pilot the design says should win hurt)
   'pursuit-jink': (ctx) => {
     const p = PILOTS.pursuit(ctx);
-    const k = Math.floor(ctx.t / 2.4);
-    if (ctx.t - k * 2.4 > 0.6) return p;
-    const side = k % 2 ? 1 : -1;
-    return { ...p, turn: side, climb: (k % 4 < 2 ? 0.7 : -0.7) };
+    const j = ctx.jink;
+    if (ctx.t < j.until) return { ...p, turn: j.side, climb: j.climb };
+    if (ctx.t - j.until > 0.8 && ctx.threat) {
+      j.until = ctx.t + 0.6;
+      j.side = -j.side;
+      j.climb = j.side > 0 ? 0.7 : -0.7;
+    }
+    return p;
   },
 };
 export { PILOTS };
 
-export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CADENCE.xwing, faction = 'empire', kinds, size, seconds = SECONDS, lag = 0.2, hull = 1 }) {
-  const d = DIFFICULTY[level];
+// device: the hand that aims ('mouse', 'pad', 'touch': targeting.js's ASSIST_BY, lane B); none, AIM's own cones as before
+export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CADENCE.xwing, faction = 'empire', kinds, size, seconds = SECONDS, lag = 0.2, hull = 1, device = null, over = {} }) {
+  const d = { ...DIFFICULTY[level], ...over }; // (over: a level's numbers changed, e.g. Hard at Normal's damage)
   const rand = seeded(seed);
   // (`hull` < 1: every kind's size scaled, so the hit ball is nearer what the drawn hull + graze gives in the real scene)
   const KINDS = hull === 1 ? hr.HUNTER_KINDS : Object.fromEntries(Object.entries(hr.HUNTER_KINDS).map(([k, v]) => [k, { ...v, size: v.size * hull }]));
-  const hunt = hr.createHunt({ rand, kinds: KINDS });
+  const hunt = hr.createHunt({ rand, kinds: KINDS, pressure: d.pressure ?? {} }); // (the level's hit budget, as hunters.js tunes it)
   const skill = packSkill(d.skill, { heat: 0, promote: d.promote, rand: seeded(seed * 7 + 1) });
   let ship = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: pilot === 'lazy-parked' ? 0 : SHIP.cruise };
   hunt.pack(faction, ship, { skill, more: d.size, heat: 0, first: false, size, kinds });
@@ -54,12 +62,13 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
   const sh = createShield({ regen: d.regen });
   const state = { lock: null, cycle: 0 };
   const sight = sightjs.createSight(state);
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => ({ assist, track }), tracks: () => true, foes: [] };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => ({ assist, track }), tracks: () => true, foes: [], ...(device ? { device: () => device } : {}) };
   const guns = gunsjs.createGuns({ count: 40, point: () => ({ x: 0, y: 0, z: 0 }) });
-  const out = { n0, hp0, skill, shots: 0, hits: 0, kills: 0, killAt: [], full: 0, part: 0, none: 0, locked: 0, frames: 0, escapedAt: null, clearedAt: null, dead: null, lockOff: [], firstLockAt: null };
-  const hitSrc = [(from, to, b) => { const r = hunt.hit(from, to, b.punch); if (r) { out.hits += 1; if (r.down) { out.kills += 1; out.killAt.push(out.t); } } return r; }];
+  const out = { n0, hp0, skill, shots: 0, hits: 0, kills: 0, killAt: [], full: 0, part: 0, none: 0, locked: 0, frames: 0, escapedAt: null, clearedAt: null, dead: null, lockOff: [], firstLockAt: null, fled: 0, runDown: 0 };
+  const hitSrc = [(from, to, b) => { const r = hunt.hit(from, to, b.punch); if (r) { out.hits += 1; if (r.down) { out.kills += 1; out.killAt.push(out.t); if (out.escapedAt !== null) out.runDown += 1; } } return r; }];
   let cool = 0;
   const hist = []; // (what the pursuit pilot sees, lag seconds late)
+  const jink = { until: -1, side: 1, climb: 0.7 }; // (the jinking pilot's)
   for (let t = 0; t < seconds; t += DT) {
     out.t = t;
     // what the pilot aims at: the lead of the lock, else the nearest hunter
@@ -67,14 +76,22 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
     if (!aimAt) { let best = Infinity; for (const h of hunt.live) { if (h.pack.gone) continue; const dd = Math.hypot(h.pos.x - ship.x, h.pos.y - ship.y, h.pos.z - ship.z); if (dd < best) { best = dd; aimAt = { x: h.pos.x, y: h.pos.y, z: h.pos.z }; } } }
     hist.push(aimAt ? { ...aimAt } : null);
     const delayed = hist[Math.max(0, hist.length - 1 - Math.round(lag / DT))];
-    const hands = PILOTS[pilot]({ ship, delayed, t });
-    const input = { throttle: hands.throttle, turn: hands.turn, climb: hands.climb, boost: false };
+    // (a hunter within 30 coming at you nose-on: what the jinking pilot breaks for)
+    const threat = hunt.live.some((h) => {
+      if (h.pack.gone) return false;
+      const dx = ship.x - h.pos.x, dy = ship.y - h.pos.y, dz = ship.z - h.pos.z;
+      const d = Math.hypot(dx, dy, dz), v = Math.hypot(h.vel.x, h.vel.y, h.vel.z);
+      return d < 30 && v > 1e-3 && (dx * h.vel.x + dy * h.vel.y + dz * h.vel.z) / (d * v) > 0.95;
+    });
+    const hands = PILOTS[pilot]({ ship, delayed, t, threat, jink, fleeing: Boolean(state.lockTarget?.fleeing) });
+    const input = { throttle: hands.throttle, turn: hands.turn, climb: hands.climb, boost: Boolean(hands.boost) };
     const n = sight.nudge(ship, input, track);
     if (n) { input.turn = clamp(input.turn + n.turn, -1, 1); input.climb = clamp(input.climb + n.climb, -1, 1); }
     ship = step(ship, input, DT, [], SPACE).ship;
     for (const e of hunt.update(DT, ship)) {
       if (e.type === 'laser') sh.hit(e.damage * d.damage, t);
       else if (e.type === 'escaped') out.escapedAt ??= t;
+      else if (e.type === 'fled') out.fled += 1; // (one of a broken pack got away home: lane B)
       else if (e.type === 'cleared') out.clearedAt ??= t;
     }
     sh.tick(DT, t);
@@ -85,7 +102,7 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
     out.frames += 1;
     if (state.lockTarget) { out.locked += 1; out.firstLockAt ??= t; }
     cool -= DT;
-    if (hands.fire && cool <= 0 && hunt.active) {
+    if (hands.fire && cool <= 0 && cands.length) { // (anything to shoot at: a broken pack flying home too, lane B)
       cool = cadence;
       const f = nose(ship);
       const dir = sight.aim(f, ship, assist);
@@ -99,7 +116,7 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
     }
     guns.step(DT, hitSrc);
     if (!hunt.count) { if (out.kills >= n0) out.clearedAt ??= t; break; }
-    if (out.escapedAt !== null && !hunt.active) { /* the rest are flying off */ break; }
+    // (a broken pack flies home and can be run down, lane B: the fight goes on till each is down or away)
   }
   out.end = out.t;
   out.min = sh.st.min;
@@ -118,13 +135,15 @@ export function table(o) {
   const gaps = [];
   for (const r of runs) { let prev = r.firstLockAt ?? 0; for (const k of r.killAt) { gaps.push(k - prev); prev = k; } }
   return {
-    level: o.level, pilot: o.pilot, assist: o.assist ?? 1, track: o.track ?? 1, label: o.label ?? '',
+    level: o.level, pilot: o.pilot, device: o.device ?? 'any (the old cones)', assist: o.assist ?? 1, track: o.track ?? 1, label: o.label ?? '',
     pack: mean(runs.map((r) => r.n0)).toFixed(1),
     'pack hp': mean(runs.map((r) => r.hp0)).toFixed(1),
     'won (cleared or they fled)': `${won.length}/${runs.length}`,
     'player died': `${runs.filter((r) => r.dead !== null).length}/${runs.length}`,
     'unresolved at cap': `${runs.filter((r) => r.dead === null && r.clearedAt === null && r.escapedAt === null).length}`,
     'ended by nerve/lose (escaped)': `${runs.filter((r) => r.escapedAt !== null).length}`,
+    'run down as they fled (mean)': mean(runs.map((r) => r.runDown)).toFixed(2),
+    'got away (mean)': mean(runs.map((r) => r.fled)).toFixed(2),
     'fight length s (won)': won.length ? fmt(won.map((r) => r.end), 1) : '-',
     'first kill at s': firstKill.length ? fmt(firstKill, 1) : '-',
     's per kill': gaps.length ? fmt(gaps, 1) : '-',
