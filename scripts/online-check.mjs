@@ -413,6 +413,20 @@ for (const w of universe ? [] : worlds) {
       console.log(`FAIL ${w}: page pointers over the world`);
     }
     if (out) await a.screenshot({ path: `${out}/online${w.replace(/\//g, '-')}.png` });
+    // the Road, together (road/company.js): both at the same mark, so each
+    // rides with the other, said under the stage's name; Alpha hails (H),
+    // and Bravo's toast says who
+    if (w === '/middle-earth/road') {
+      const withWhom = await waitFor(() => a.locator('.road-brand-with').textContent({ timeout: 2000 }).catch(() => null), 90000, `${w}: Alpha is told who rides with them`);
+      check(withWhom === 'Riding with Bravo', `${w}: the company line (${JSON.stringify(withWhom)})`);
+      const heard = await waitFor(async () => {
+        await a.keyboard.press('h');
+        const t = await b.locator('.hud-toast').textContent({ timeout: 4000 }).catch(() => null);
+        return t && /hails you/.test(t) ? t : null;
+      }, 120000, `${w}: Bravo hears Alpha's hail`);
+      check(heard === 'Alpha hails you', `${w}: the hail's toast (${JSON.stringify(heard)})`);
+      if (out) await b.screenshot({ path: `${out}/online${w.replace(/\//g, '-')}-hail.png` });
+    }
     // allies in the world: Alpha asks from the roster, Bravo accepts, and
     // Alpha's chip counts Bravo as an ally (the ghost's ring and card go
     // green with it: towns/ghosts.js), in the first world only

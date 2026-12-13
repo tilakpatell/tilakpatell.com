@@ -1,6 +1,8 @@
 /* ─── The worlds on this device (/worlds, InstalledList.jsx) ─── */
+/* (a list to read down, not a table across the screen: the name and its button stay within a glance of each other) */
+.installed { max-width: 48rem; }
 .installed-list { margin-top: 1rem; display: grid; gap: 0.6rem; }
-.installed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: var(--r-panel); }
+.installed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--r-panel); }
 .installed-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; min-width: 0; }
 .installed-name a { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
 /* (a name is a link on a row of its own: 36px to press, 44 by touch) */
@@ -13,4 +15,5 @@
 .installed-row .install-bar-wrap { flex-basis: 100%; }
 .installed-row .install-bar { background: var(--border); }
 .installed-row .install-bar-text { color: var(--muted); }
-.installed-empty { margin-top: 0.75rem; max-width: 40rem; color: var(--muted); }
+.installed-empty { margin-top: 0.75rem; padding: 0.75rem 1rem; color: var(--text-body); box-shadow: none; }
+.installed-empty strong { display: block; color: var(--text); }
