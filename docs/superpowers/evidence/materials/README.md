@@ -411,3 +411,12 @@ A shock of 10 or 15 minutes, against a pick every 45 to 85 s, covers nearly the 
 Every other ship and tier has 27.8 % of its trade or more. A shock that paid more, at the share above, is trade × (mul − 1) × about 0.95: 38 % of trade at ×1.4, 28 % at ×1.3, against 0.68 %; to fit, ×1.007. Counted a sale at a time instead (a shocked hold, once a shock), the RV’s 38 units at about 50 a unit and ×1.4 is about 760 credits, against 99 an hour of room. So an event’s shock raises the station’s asking price alone, and the pacing model needs nothing for it; `events.test.js` holds a shocked station’s Sell to the unshocked one, and the nearest station you know that pays more to pass it by.
 
 **A hail’s deal, already on main, is outside the bound the same way:** 1.8 to 3.6 hails an hour where a merchant is near, each a hold sold at ×1.4. It is left as it is here, for the owner, with making room at the RV’s Mk III.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `shock-laptop.jpg`, `shock-tablet.jpg` | docked at the Core’s exchange, a battle’s shock on its war goods: “Dearer here · ×1.4 · 1 min” on medicine’s and fuel cells’ rows, medicine’s Buy 26 → 36 and its Sell 22 → 22 |
+| `shock-note-laptop.jpg`, `shock-note-tablet.jpg` | in flight beside Selumenclix Station, a meteor shower forced by the scene’s debug: its iron dearer ×1.3, and once the arrival’s line had gone the note line “Selumenclix Station is short of ore and ice with the meteors about: they cost ×1.3 there for 10 min”, wrapped clear of the hold’s gauge |
+
+`scripts/materials-shock.mjs`, in the main run: the laptop 85 of 85 and the tablet 96 of 96, with the shock over and the row as it was.
