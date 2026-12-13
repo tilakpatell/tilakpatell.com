@@ -29,7 +29,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `superpowers/specs/` | designs, one per feature or lane, dated | you start on a feature and need the why and the shape |
 | `research/` | dated notes on techniques, other sites and audits | a design cites one, or you are about to research the same thing |
 | `superpowers/evidence/` | the numbers behind a lane’s claims, a folder a lane, each with a README; data and text only, the screenshots are remade by the scripts | you want the numbers behind a hand-off’s claims |
-| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`, `black-holes`, `great-portals`, `entry-cutscenes`, `flight-light`, `c137`, `living-cast`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
+| `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`, `black-holes`, `great-portals`, `entry-cutscenes`, `flight-light`, `c137`, `living-cast`, `home-insides`): an entry a change, the newest at the end, searched rather than read whole | you want to know whether something was done, how, and what it measured |
 
 ## What is open: the work in hand
 

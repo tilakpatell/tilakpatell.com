@@ -13,11 +13,11 @@
 // and on a day's work there you're dressed as one of the site's own people in
 // the kitchen's whites (the walker's dress), yourself again when it's done.
 //
-// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode, target })
-// (`target()`: the buffer the party is drawn into, its shaders compiled for it; as it
+// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode, target, warm })
+// (`target()`: the buffer the party is drawn into, its shaders compiled for it; `warm(scene)`
+// draws a scene once through the page's passes, out of sight, before it's first seen; as it
 // loads it tells the page 'load' { of: 'party' | 'tiffin', step, value }, ./loadplan.js)
-//   → { on, start({ skip, clip }), release() (on from the real entry, its
-//   clip played), stop(), frame(dt, wall, pace) → { own, scene, bloom,
+//   → { on, start({ skip }), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
 //   el), grab(e, el) → bool, carry(e, el, last) (a drag from the Tiffin
 //   Room's worktop onto its pan), go(spot), fire(what), quad(w, h), hole(on) (the video wall a hole the
@@ -43,15 +43,17 @@
 
 import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
-import { CLIP_AT, ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
+import { ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
 import { precompile } from '../../lib/three/renderer';
-import { nextFrame } from '../../lib/three/gpuWork';
+import { nextFrame, prepareScene, warmDraw } from '../../lib/three/gpuWork';
 import { binLamp } from './tiffin/lamp';
 import { clockAt, readMap, synthMap } from './beatclock';
 import { share } from './pacing';
 import BEATS from './beats.json';
 
 export const AWAY = 30000;
+export const WARM_PARTS = 8; // the venue's first draw, out of sight, in about this many parts a frame apart
+export const MODELS_WAIT = 3000; // ms the party's build waits, at most, for its models and scans before it's prepared without the rest
 const BLOOM = 0.32;
 const WARP = 2.2;
 const COOK = { shirt: 'white', legs: 'black' }; // the Tiffin Room's whites, worn on the job (./granbywalk.js dress)
@@ -66,7 +68,7 @@ const mapOf = (id) => {
   return maps.get(id);
 };
 
-export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {}, target = () => null }) {
+export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {}, target = () => null, warm = null }) {
   let venue = null;
   let building = null;
   let isle = null;
@@ -78,7 +80,6 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let told = '';
   let warp = null;
   let gone = false;
-  let held = false; // the real entry is playing (the page lets it go)
   const cam = { yaw: 0, pitch: PARTY_VIEW.pitch, dist: PARTY_VIEW.dist, target: new THREE.Vector3(...PARTY_VIEW.target) };
   const goal = { yaw: 0, pitch: PARTY_VIEW.pitch, dist: PARTY_VIEW.dist, target: new THREE.Vector3(...PARTY_VIEW.target) };
   const ray = new THREE.Raycaster();
@@ -103,7 +104,15 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   const build = () => {
     if (building) return building;
     // (said to the page's loading overlay; the venue is the party's only once its shaders are in)
-    const loading = (step, value = 0) => tell({ type: 'load', of: 'party', step, value });
+    // (in steps of a twenty-fifth: each word is a commit of the page's whole tree, and the
+    // slices said one a picture and one a shader, a few dozen commits through the count)
+    let said = '';
+    const loading = (step, value = 0) => {
+      const key = `${step}|${Math.floor(value * 25)}`;
+      if (key === said) return;
+      said = key;
+      tell({ type: 'load', of: 'party', step, value });
+    };
     loading('fetch');
     const made = import('./heroset')
       .then(async (m) => {
@@ -122,8 +131,33 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
         // (the Tiffin House's lamp over its bins, dark, in from the start: its lights never change after)
         if (v.tiffin) v.scene.add(binLamp({ shadows: detail !== 'low' }));
+        // what's still on its way (his model, the elephants, the bulls, the crowd's bodies, the
+        // scans) given a moment while the count goes down, so it's on the chip before the boom
+        // rather than arriving in the slow motion, each a stall as it's first drawn
+        loading('models');
+        await Promise.race([v.models ?? v.ready, new Promise((done) => setTimeout(done, MODELS_WAIT))]);
+        await nextFrame(); // (and swapped in for their stand-ins: theirs is a step after the load)
+        if (stale()) {
+          v.dispose();
+          return null;
+        }
+        // then everything it draws sent to the chip in slices, its pictures and its shaders
+        // (for the composer's buffer), and drawn once out of sight through the composer, its
+        // effects and every hidden thing too: the boom's frame was the party's first draw, every
+        // picture sent and every buffer made in it (docs/superpowers/evidence/dickansh/entry-2026-12-13.md)
         loading('shaders');
-        await precompile(renderer, v.scene, camera, v.scene, target(), { onStep: (k) => loading('shaders', k) });
+        // (the wall's hole, its material while the page's player is laid under it, made with the
+        // rest: it was first drawn as the reveal showed the wall, a shader made in that frame)
+        const spare = v.screen?.hole ? new THREE.Mesh(v.screen.mesh.geometry, v.screen.hole) : null;
+        if (spare) {
+          spare.visible = false;
+          v.screen.mesh.add(spare);
+        }
+        await prepareScene({ renderer, roots: [v.scene], scene: v.scene, camera, target: target(), onProgress: (k) => loading('shaders', k * 0.8), alive: () => !stale() });
+        // the first draw a part at a time, a frame between: the whole venue drawn at once was one
+        // frame of 4.5 s in software GL and a 415 ms run of the script's own
+        if (warm && !stale()) await warmParts(v, () => !stale(), (k) => loading('shaders', 0.8 + k * 0.2));
+        spare?.removeFromParent();
         if (stale()) {
           v.dispose();
           return null;
@@ -137,6 +171,49 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     made.then(over, over);
     building = made;
     return made;
+  };
+  // The venue drawn once out of sight in WARM_PARTS parts of about as many things each, a frame
+  // between: every other part's drawn things hidden (never a light, nor a group that holds one: a
+  // light hidden and shown would make every material's shader again) and that part's own hidden
+  // things shown, by gpuWork's warmDraw
+  const warmParts = async (v, alive, onStep) => {
+    const parts = v.scene.children.filter((o) => !o.isLight);
+    const weight = (o) => {
+      let n = 0;
+      o.traverse((c) => (c.isMesh || c.isPoints || c.isLine || c.isSprite) && (n += 1));
+      return n;
+    };
+    const total = parts.reduce((a, o) => a + weight(o), 0) || 1;
+    const groups = [[]];
+    let inGroup = 0;
+    for (const o of parts) {
+      const w = weight(o);
+      if (inGroup > 0 && inGroup + w > total / WARM_PARTS) {
+        groups.push([]);
+        inGroup = 0;
+      }
+      groups.at(-1).push(o);
+      inGroup += w;
+    }
+    const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+    for (let i = 0; i < groups.length && alive(); i++) {
+      const group = new Set(groups[i]);
+      // (the rest's drawn things hidden, never a group: the lights in a group stay, and shown
+      // again inside the draw itself, never across a frame: a model that comes in meanwhile sets
+      // its own and its stand-in's)
+      const draw = () => {
+        const hidden = [];
+        for (const o of parts) if (!group.has(o)) o.traverse((c) => drawn(c) && c.visible && hidden.push(c));
+        for (const o of hidden) o.visible = false;
+        try {
+          warm(v.scene);
+        } finally {
+          for (const o of hidden) o.visible = true;
+        }
+      };
+      await warmDraw(renderer, draw, groups[i]);
+      onStep((i + 1) / groups.length);
+    }
   };
   // at a station in the Tiffin House the close-up looks down at its worktop: the party's own
   // things outside (its buildings, crowd, elephants, hero, strings, sparks) are put away till
@@ -230,11 +307,10 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   };
   const say = (cue) => {
     const title = entering ? (titleAt(clock)?.id ?? null) : null;
-    const clip = entering && held && clock >= CLIP_AT;
-    const key = `${cue.phase}|${cue.n}|${title}|${clip}`;
+    const key = `${cue.phase}|${cue.n}|${title}`;
     if (key === told) return;
     told = key;
-    tell({ type: 'cue', phase: cue.phase, n: cue.n, title, clip });
+    tell({ type: 'cue', phase: cue.phase, n: cue.n, title });
   };
 
   const stage = {
@@ -244,13 +320,12 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     get entering() {
       return entering;
     },
-    start({ skip = false, clip = true } = {}) {
+    start({ skip = false } = {}) {
       clearTimeout(away);
       away = null;
       on = true;
       warp = null;
       told = '';
-      held = !skip && clip;
       wanted = null;
       build();
       if (skip) {
@@ -268,12 +343,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     // straight past the rest of the entry
     skip() {
-      held = false;
       if (entering && venue) toParty();
-    },
-    // on from the real entry, into the walk down the carpet
-    release() {
-      held = false;
     },
     stop() {
       on = false;
@@ -291,7 +361,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     frame(dt, wall, pace = wall) {
       if (!on) return { own: false };
-      if (entering) clock = advance(clock, wall * (reduced ? 1.5 : 1), Boolean(venue), held);
+      if (entering) clock = advance(clock, wall * (reduced ? 1.5 : 1), Boolean(venue));
       const cue = entering ? cueAt(clock) : cueAt(ENTRY + 1);
       say(cue);
       if (entering && cue.phase === 'party') toParty();
@@ -312,7 +382,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       }
       let bloom = BLOOM + 0.18;
       // (the glow kicks with the beat, hardest through a drop)
-      if (!calm) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
+      if (!calm) bloom += (1 - (tiffin?.hush ?? 0)) * beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08); // (none at the Tiffin House: ./tiffin/run.js `hush`)
       if (warp) {
         // into the gazebo’s swirl, and out over the island
         warp.t += wall;

@@ -71,13 +71,18 @@
 // then one comes along every minute or two, sooner the more trouble you've
 // been making (heat: what you've shot down lately, and `wanted`: the law
 // has you marked, standing.js: twice the hunts), and never the same thing
-// twice running. While your shields are low (`calm`), nobody new comes
-// after you: what happens then is one of the sights. And it paces the
-// drama as Left 4 Dead's director does: an intensity that rises with the
-// hits you take (`hurt`: damage this frame) and the kills you make (heat
-// going up) and fades with time; past its peak nothing new comes, and once
-// it has fallen back there's a breather (INTENSITY.relax seconds) before
-// the next thing, so a fight is followed by a lull and not another fight.
+// twice running. Low shields no longer hold off who comes after you (the
+// living cast's lane B: `calm` was a mercy that let a hurt pilot fly on
+// unchallenged); the mercy is one saved sliver a fight instead (SLIVER,
+// createSliver: the scene's). And it paces the drama as Left 4 Dead's
+// director does: an intensity that rises with the hits you take (`hurt`:
+// damage this frame) and the kills you make (heat going up) and fades with
+// time, its numbers set so a real fight peaks (INTENSITY); past its peak
+// nothing new comes, and once it has fallen back there's a breather
+// (INTENSITY.relax, 30 to 45 seconds) before the next thing, so a fight is
+// followed by a lull and not another fight. One asked for with a cause
+// (soon(id, { cause: true }): someone after you in person) comes through
+// the breather.
 //
 // Where you are matters too (zoneOf: a place or the void; each event says
 // where it can happen, its `zones`): at a place the hunts, the distress
@@ -87,10 +92,10 @@
 // over what's round the ship).
 //
 // createDirector({ rand, events }) → {
-//   update(dt, { side, heat, busy, travelling, calm, wanted, hurt, zone, pace, big, hazard, near }) → event id or null,
-//   soon(id), foretell(side) → { id, in } | null (what's next, and in how long: then that's what comes), intensity,
+//   update(dt, { side, heat, busy, travelling, wanted, hurt, zone, pace, big, hazard, near }) → event id or null,
+//   soon(id, { cause }), foretell(side) → { id, in } | null (what's next, and in how long: then that's what comes), intensity,
 //   arrive(seconds = ARRIVAL.gentle): the gentle minute, from now; arriving (a getter),
-//   allows(id, { side, zone, calm, big }) → whether it would bring that now (a caller starting one itself),
+//   allows(id, { side, zone, big }) → whether it would bring that now (a caller starting one itself),
 //   noted(id): one came another way (a waylaid jump), and counts as the last,
 //   refused(id): the scene couldn't start what it just gave; something else comes RETRY.after on }
 // `big`: a big event is running; `hazard`: the system's (null, 'storm',
@@ -179,14 +184,44 @@ export const ARRIVAL = Object.freeze({ gentle: 60, first: [20, 40] });
 // isn't picked again for this long (s)
 export const RETRY = Object.freeze({ after: 4, bar: 30 });
 export const PACE = { first: [30, 50], gap: [45, 85] }; // seconds before the first, and between the rest
+// (set so a real fight peaks: half your shields lost and a few kills in
+// ten seconds is over `peak`, and so is being shot down in seventeen;
+// before lane B a fight reached 0.16 to 0.57)
 export const INTENSITY = {
-  hurt: 0.005, // a point of damage taken is worth this much
-  kill: 0.15, // and a kill
-  decay: 0.08, // a second, falling
+  hurt: 0.012, // a point of damage taken is worth this much
+  kill: 0.2, // and a kill
+  decay: 0.02, // a second, falling
   peak: 0.75, // over this, nothing new comes…
   low: 0.35, // …until it has fallen under this, and then
-  relax: 20, // seconds of breather
+  relax: [30, 45], // seconds of breather
 };
+// One saved sliver a fight, in place of `calm`: the first hit in a fight
+// that would take your shields to nothing leaves `at` instead, once; a
+// fight is over once `quiet` seconds have gone by with nobody after you,
+// and the next one has its sliver again. (Another pilot's hit gets none:
+// the scene's to say.)
+export const SLIVER = { at: 6, quiet: 12 };
+export function createSliver({ at = SLIVER.at, quiet = SLIVER.quiet } = {}) {
+  let used = false;
+  let still = Infinity; // (seconds with nobody after you)
+  return {
+    get used() {
+      return used;
+    },
+    // a frame: whether anyone's after you
+    update(dt, fighting) {
+      still = fighting ? 0 : still + (dt > 0 ? dt : 0);
+      if (still > quiet) used = false;
+    },
+    // your shields after a hit that takes `loss` of them
+    take(shield, loss) {
+      const after = Math.max(0, shield - loss);
+      if (after > 0 || used || shield <= at) return after;
+      used = true;
+      return at;
+    },
+  };
+}
 
 export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   const between = ([a, b]) => a + rand() * (b - a);
@@ -200,6 +235,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   let lastHeat = 0;
   let peaked = false;
   let relaxUntil = -Infinity;
+  let cause = false; // (the forced one has a cause: it comes through a breather)
   let arriveUntil = -Infinity; // (the gentle minute's end: arrive)
   const barred = new Map(); // refused id → till when it isn't picked
   const arriving = () => clock <= arriveUntil;
@@ -207,7 +243,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   // a gentle one that isn't big in the arrival's minute (a row without the
   // columns, the galaxy's own, is neither)
   const waits = (e, big) => (big && e.big) || (arriving() && !(e.gentle && !e.big));
-  const fits = (e, { side, zone = null, calm = false, big = false }) => canHave(side, e) && canBe(e, zone) && !(calm && e.heat > 0) && !waits(e, big);
+  const fits = (e, { side, zone = null, big = false }) => canHave(side, e) && canBe(e, zone) && !waits(e, big);
   const picked = (id) => {
     before = last;
     last = id;
@@ -215,8 +251,8 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   // the next event, picked by weight (more hunts the more trouble you've
   // made, and on the way somewhere; and what the region you're in makes likelier, eventFlavour.js; tilted by the system's hazard and
   // what's round you), never the last one again, nor one just refused
-  const choose = (side, { heat = 0, travelling = false, calm = false, wanted = false, zone = null, big = false, hazard = null, near = [], region = null } = {}) => {
-    const choices = Object.entries(events).filter(([id, e]) => fits(e, { side, zone, calm, big }) && id !== last && !(barred.get(id) > clock));
+  const choose = (side, { heat = 0, travelling = false, wanted = false, zone = null, big = false, hazard = null, near = [], region = null } = {}) => {
+    const choices = Object.entries(events).filter(([id, e]) => fits(e, { side, zone, big }) && id !== last && !(barred.get(id) > clock));
     if (!choices.length) return null;
     const flavour = flavourOf(region);
     const weight = (id, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * tiltOf(id, { hazard, near }) * flavour(id, e);
@@ -229,24 +265,24 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     // heat: 0 and up; busy: something's already going on (hunters after
     // you, a crash playing out), so not now; travelling: out in the open at
     // speed, between places, where things come sooner and more of them are
-    // hunters (an ambush on the way); calm: your shields are low, so
-    // nothing that comes after you (the hunts wait till they're back);
+    // hunters (an ambush on the way);
     // zone: where you are (zoneOf), and only what can happen there comes;
     // pace: how much sooner things come (difficulty.js: harder, sooner);
     // big: a big event is running, so no other big one; hazard and near:
     // the system's hazard and what's round you, which tilt the pick
-    update(dt, { side, heat = 0, busy = false, travelling = false, calm = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [], region = null }) {
+    update(dt, { side, heat = 0, busy = false, travelling = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [], region = null }) {
       if (!side) return null;
       clock += dt;
       // the drama's intensity: up with what you take and what you shoot down, fading with time
-      intensity = Math.max(0, intensity + hurt * INTENSITY.hurt + (heat > lastHeat + 0.5 ? INTENSITY.kill : 0) - INTENSITY.decay * dt);
+      intensity = Math.min(1, Math.max(0, intensity + hurt * INTENSITY.hurt + (heat > lastHeat + 0.5 ? INTENSITY.kill : 0) - INTENSITY.decay * dt)); // (at most 1, as Left 4 Dead's: a hammering falls back in good time)
       lastHeat = heat;
       if (intensity > INTENSITY.peak) peaked = true;
       else if (peaked && intensity < INTENSITY.low) {
         peaked = false;
-        relaxUntil = clock + INTENSITY.relax;
+        relaxUntil = clock + between(INTENSITY.relax);
       }
-      if (busy || intensity > INTENSITY.peak || clock < relaxUntil) {
+      // (from its peak till it has fallen back under `low`, and the breather after: nothing new)
+      if (busy || ((peaked || clock < relaxUntil) && !(forced && cause))) {
         nextAt = Math.max(nextAt, clock + 12); // and a breather after it
         return null;
       }
@@ -255,6 +291,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
       if (forced && events[forced] && canHave(side, events[forced]) && !waits(events[forced], big)) {
         const id = forced;
         forced = null;
+        cause = false;
         told = null;
         picked(id);
         nextAt = clock + between(PACE.gap);
@@ -266,21 +303,22 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
       // (one foretold comes as it was told, if it still can, wherever you
       // are now; one that must wait for now waits, and something else comes)
       let id = null;
-      if (told && events[told] && canHave(side, events[told]) && !(calm && events[told].heat > 0)) {
+      if (told && events[told] && canHave(side, events[told])) {
         if (!waits(events[told], big)) {
           id = told;
           told = null;
         }
       } else told = null;
-      id ??= choose(side, { heat, travelling, calm, wanted, zone, big, hazard, near, region });
+      id ??= choose(side, { heat, travelling, wanted, zone, big, hazard, near, region });
       if (!id) return null;
       picked(id);
       nextAt = clock + between(PACE.gap) / (1 + Math.min(heat, 6) * 0.25) / Math.max(0.25, pace);
       return id;
     },
     // bring an event on next (for checking from a browser)
-    soon(id) {
+    soon(id, { cause: why = false } = {}) {
       forced = id;
+      cause = Boolean(why);
     },
     // how hot the drama is, 0 and up (for the HUD, and checking)
     get intensity() {
@@ -304,8 +342,8 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     },
     // whether it would bring this one now, by the rules it chooses by (for
     // a caller about to start one itself: the law's bounty)
-    allows(id, { side, zone = null, calm = false, big = false } = {}) {
-      return Boolean(events[id]) && fits(events[id], { side, zone, calm, big });
+    allows(id, { side, zone = null, big = false } = {}) {
+      return Boolean(events[id]) && fits(events[id], { side, zone, big });
     },
     // one came another way (a waylaid jump): it counts as the last, and the
     // next comes a whole gap on

@@ -75,6 +75,10 @@ public import Proofs.TiffinPass
 public import Proofs.TiffinFrame
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit
+public import Proofs.Incursion
 public import Proofs.HomeLights
 public import Proofs.WallsNear
+public import Proofs.Cast
+public import Proofs.Pressure
 public import Proofs.IslandLanding
+public import Proofs.Night

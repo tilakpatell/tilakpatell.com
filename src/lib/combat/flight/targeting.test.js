@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sweptHit, track } from './targeting';
+import { AIM, ASSIST_BY, REACH, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
 const hunter = (id, at, vel = [0, 0, 0]) => ({ id, at, vel, size: 0.3 });
@@ -372,5 +372,62 @@ describe('the T ring', () => {
     let lock = { id: 'b', out: 0, manual: true };
     const ids = [facing(b), facing(d), ship].map((s, i) => (lock = track(s, [a, b, d], lock, 1 / 60, { cycle: [true, true, -1][i], ring })).id);
     expect([ids, ring]).toEqual([['d', 'a', 'd'], ['a', 'b', 'd']]);
+  });
+});
+
+describe('the help by the hand that aims (the living cast’s lane B)', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0 };
+  const off = (deg, d = 20) => [Math.sin((deg * Math.PI) / 180) * d, 0, -Math.cos((deg * Math.PI) / 180) * d];
+  const unitTo = (p) => dirTo(ship, p);
+
+  it('gives a mouse a bend no wider than a fighter looks, a pad more, touch more again, and none of them the old 8°', () => {
+    expect(ASSIST_BY.mouse.edge).toBeLessThanOrEqual((1.5 * Math.PI) / 180 + 1e-9);
+    expect(ASSIST_BY.mouse.assist).toBeLessThan(ASSIST_BY.pad.assist);
+    expect(ASSIST_BY.pad.assist).toBeLessThan(ASSIST_BY.touch.assist);
+    for (const c of Object.values(ASSIST_BY)) {
+      expect(c.assist).toBeLessThan(AIM.assist);
+      expect(c.edge).toBeLessThan(AIM.assistEdge);
+      expect(c.edge).toBeGreaterThan(c.assist);
+    }
+    expect([ASSIST_BY.mouse.nudge, ASSIST_BY.pad.nudge, ASSIST_BY.touch.nudge]).toEqual([false, true, true]);
+    // 2° off: a pad bends fully, a mouse not at all; 4°: a pad part of the way, touch fully
+    const n = nose(ship);
+    expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.mouse)).toBe(0);
+    expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.pad)).toBe(1);
+    expect(assistAmount(n, unitTo(off(4)), 1, ASSIST_BY.pad)).toBeGreaterThan(0);
+    expect(assistAmount(n, unitTo(off(4)), 1, ASSIST_BY.pad)).toBeLessThan(1);
+    expect(assistAmount(n, unitTo(off(4)), 1, ASSIST_BY.touch)).toBe(1);
+    expect(assistAmount(n, unitTo(off(7)), 1, ASSIST_BY.pad)).toBe(0);
+    // (the menu’s setting still scales it)
+    expect(assistAmount(n, unitTo(off(4)), 0, ASSIST_BY.touch)).toBe(0);
+  });
+
+  it('fades all help past the guns’ effective reach', () => {
+    expect(helpAt(0)).toBe(1);
+    expect(helpAt(REACH.full)).toBe(1);
+    expect(helpAt((REACH.full + REACH.none) / 2)).toBeCloseTo(0.5, 9);
+    expect(helpAt(REACH.none)).toBe(0);
+    expect(helpAt(REACH.none + 30)).toBe(0);
+  });
+
+  it('names the hand: a controller while one flies, touch where the main pointer is a finger, else a mouse', () => {
+    expect([aimHand(), aimHand({ coarse: true }), aimHand({ pad: true }), aimHand({ pad: true, coarse: true })]).toEqual(['mouse', 'touch', 'pad', 'pad']);
+  });
+
+  it('gates the nudge on the hand: nothing for an idle stick, and more the harder it pushes toward the lead', () => {
+    const lead = { x: 3, y: 2, z: -15 }; // (ahead, right and up)
+    const free = trackNudge(ship, lead, 1, null);
+    expect(free.turn).toBeGreaterThan(0); // (turn right is positive: the ungated nudge, as it was)
+    expect(free.climb).toBeGreaterThan(0);
+    expect(trackNudge(ship, lead, 1, null, true)).toEqual({ turn: 0, climb: 0 });
+    expect(trackNudge(ship, lead, 1, { turn: 0, climb: 0 }, true)).toEqual({ turn: 0, climb: 0 });
+    // (pushing the wrong way, or only on the other axis)
+    const right = Math.sign(free.turn);
+    expect(trackNudge(ship, lead, 1, { turn: -right * 0.6, climb: 0 }, true)).toEqual({ turn: 0, climb: 0 });
+    const turnOnly = trackNudge(ship, lead, 1, { turn: right * 0.6, climb: 0 }, true);
+    expect(turnOnly.climb).toBe(0);
+    expect(turnOnly.turn).toBeCloseTo(free.turn, 12);
+    const light = trackNudge(ship, lead, 1, { turn: right * AIM.gateFull * 0.25, climb: 0 }, true);
+    expect(Math.abs(light.turn)).toBeCloseTo(Math.abs(free.turn) * 0.25, 12);
   });
 });

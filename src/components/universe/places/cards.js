@@ -33,7 +33,7 @@
 // thingCardOf(kind) → THING_CARDS' row for a thing's kind, or the default's
 
 import { parseSpaceId } from '../../../lib/space/address.js';
-import { THING_KINDS, WONDER_DRAWN, companionsOf, companionsReach, gargantuanStand } from '../../expanse/shared/gen';
+import { KINDS, THING_KINDS, WONDER_DRAWN, companionsOf, companionsReach, gargantuanStand } from '../../expanse/shared/gen';
 import { CATALOGUE_CARDS } from '../things/cards';
 import { PLACE } from '../words';
 import { goodById } from '../market/goods';
@@ -103,8 +103,11 @@ export const thingCardOf = (kind) => (Object.hasOwn(THING_CARDS, kind) ? THING_C
 
 // (a middle-layer wonder is drawn, and solid, at a share of its size: WONDER_DRAWN. Its card's size is that, and it
 // is parked by twice that, so a pulsar or a derelict fills the view as a rogue world always has, whose share is half)
-const drawn = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? row.size * WONDER_DRAWN[row.kind] : row.size);
-const berth = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? 2 * drawn(kind, row) : row.size);
+// A lone rock or ice shard is drawn, and solid, at the catalogue's body (twice its size: expanse/scene/nearThings.js's
+// drawnScale), and parked by that, just off the skin it shows)
+const LUMPS = new Set(['rock', 'ice']);
+const drawn = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? row.size * WONDER_DRAWN[row.kind] : LUMPS.has(row.kind) ? row.size * KINDS[row.kind].body : row.size);
+const berth = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? 2 * drawn(kind, row) : LUMPS.has(row.kind) ? drawn(kind, row) : row.size);
 
 // (a system reaches out past its companions' heat, wherever they are on their way round, so a ship parked at it
 // is never in a star's: starHeat.js. A bound from the planets' orbits, so no planet's moons are made for it; a row
