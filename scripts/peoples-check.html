@@ -20,6 +20,7 @@
          ship's row behind them; the body playing a clip, each at a phase of its own. Opened by
          scripts/peoples-check.mjs through the dev server:
            ?plan=biped&body=/models/universe/peoples/biped.glb&n=12&clip=/models/universe/peoples/biped-walk.glb
+           (clip: a GLB, own:<name> for a clip in the body's own file, or a library clip's name)
            [&ship=/models/universe/peoples/biped-ship.glb][&role=heavy][&plain=1: no looks, the model as it is]
          window.__peoples: { figures, ships, clip, bones, errors } once drawn. -->
     <script type="module">
@@ -65,7 +66,8 @@
         // the clip: the body's own (its walk, its idle) or the library's by name, on every copy
         let clip = null;
         const clipUrl = q.get('clip');
-        if (clipUrl?.endsWith('.glb')) clip = (await load(clipUrl)).animations[0] ?? null;
+        if (clipUrl?.startsWith('own:')) clip = gltf.animations.find((a) => a.name === clipUrl.slice(4)) ?? null;
+        else if (clipUrl?.endsWith('.glb')) clip = (await load(clipUrl)).animations[0] ?? null;
         else if (clipUrl) {
           const hips = model.getObjectByName('Hips');
           // (the hips' height in their own bone's units, as lib/three/folk.js hands it)
@@ -105,7 +107,7 @@
             const look = out.looks[i * Math.floor(n / per)];
             if (!plain) paintShip(one, shipDrawOf(look, shipKit(plan)));
             one.scale.setScalar((gap * n * 0.8) / per / sl / 1.3);
-            one.position.set((i - (per - 1) / 2) * ((gap * n) / per), h * 1.55, -w * 3);
+            one.position.set((i - (per - 1) / 2) * ((gap * n) / per), box.min.y + h * 1.55, -w * 3);
             one.rotation.y = 0.6;
             scene.add(one);
             out.ships++;
@@ -115,8 +117,10 @@
         const row = gap * n;
         const cam = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.01, 500);
         const dist = (row * 0.56) / Math.tan(THREE.MathUtils.degToRad(11)) / (innerWidth / innerHeight);
-        cam.position.set(0, h * (shipUrl ? 1.1 : 0.62), dist);
-        cam.lookAt(0, h * (shipUrl ? 0.75 : 0.5), 0);
+        // (framed on the body's own box: a floater's or a swarm's hangs above the floor)
+        const base = box.min.y;
+        cam.position.set(0, base + h * (shipUrl ? 1.1 : 0.62), dist);
+        cam.lookAt(0, base + h * (shipUrl ? 0.75 : 0.5), 0);
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(row * 1.4, w * 8), new THREE.MeshStandardMaterial({ color: '#28323e', roughness: 1 }));
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = box.min.y;

@@ -62,3 +62,15 @@ node scripts/meshy-peoples-fetch.mjs --try biped public/models/people/man.glb la
 node scripts/meshy-peoples-fetch.mjs --try biped public/models/universe/props/hauler.glb lab/peoples/standin-ship.glb --ship
 node scripts/peoples-check.mjs --plan biped --body /lab/peoples/standin.glb --clip idle --ship /lab/peoples/standin-ship.glb --out lab/peoples/standin-row.png
 ```
+
+## Twelve of each people, from the CC0 pack
+
+`twelve-biped.webp`, `twelve-floater.webp`, `twelve-swarm.webp`: twelve of each of three peoples on its one model, each the look `castLook.js` gives the seeds `<plan>-0` to `<plan>-11`, playing the model’s own clip (the biped its walk, the floater and the swarm their idle hover), four of their ships behind. The models are **pack models, not generated**: Quaternius’ Ultimate Space Kit (CC0), its large enemy, flying enemy and extra-small enemy, and its four spaceships, put through the peoples’ cut by `scripts/peoples-packs.mjs` (biped 4,724 triangles and 280 KB with its own fourteen clips; floater 45 KB; swarm 33 KB; ships 21 to 48 KB). They stand for the peoples until Meshy’s are made, and a Meshy model replaces one only where it is clearly better. Looks counted: 12 of 12 for the biped and the floater, 9 of 12 for the swarm (its table has no marks or kit, so palette and build alone). Each row reads as twelve at a glance by colour and size. The hunter and the serpent have no pack model and wait for Meshy. To make them again:
+
+```
+node scripts/assets-fetch.mjs space
+node scripts/peoples-packs.mjs
+node scripts/peoples-check.mjs --plan biped --clip own:Walk
+node scripts/peoples-check.mjs --plan floater --clip own:Flying_Idle
+node scripts/peoples-check.mjs --plan swarm --clip own:Flying_Idle
+```

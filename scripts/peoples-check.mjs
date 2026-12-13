@@ -12,6 +12,7 @@
 //     [--clip /models/universe/peoples/biped-walk.glb | idle] [--ship …-ship.glb] [--n 12]
 //     [--role heavy] [--plain] [--out lab/peoples/biped-row.png] [--base http://127.0.0.1:5173] [--chrome PATH]
 //
+//   --clip own:<name>: a clip in the body's own file (a pack model's own Walk).
 //   --body, --clip and --ship default to the plan's files under /models/universe/peoples/
 //   (scripts/meshy-peoples.mjs makes them); --clip: a GLB, or a clip of the library by name
 //   (lib/three/clipLibrary.js, on Meshy's skeleton); --plain: the model as it is, no looks.
