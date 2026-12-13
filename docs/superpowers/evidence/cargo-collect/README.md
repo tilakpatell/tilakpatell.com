@@ -304,6 +304,8 @@ Both are in the grade step, after this week’s HUD change (“one name on the s
 
 Neither line was loosened. Each states what the HUD now shows, and the rich tag, the J line and the jump are held as before.
 
+The whole check at the low tier, all 37 lines ok, is in `tiers/check-hud.txt`.
+
 **The dust, seen.** The tiers step now takes the first Mk I press that breaks off nothing with its line on screen, on a desktop and on a 1024×768 tablet. The line stays up its 3.5 s in play, but a picture in software GL takes seconds, so the check holds the note up 10 s more for the picture alone.
 
 - `tiers/mk1-dust.jpg`: “Only dust broke off that time. Try again: a better ship breaks off more.”, in the prompt’s place over the RV.
