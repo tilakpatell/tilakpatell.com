@@ -99,6 +99,22 @@
   --fs-display-3: clamp(1.8rem, 1.3rem + 1.6vw, 2.6rem);
   --fs-display-2: clamp(2.2rem, 1.3rem + 3.4vw, 4.4rem);
   --fs-display-1: clamp(3rem, 1.6rem + 6vw, 6.2rem);
+  /* A HUD's three sizes, over the 3D: a label (12 px, in the sans, sentence
+     case), a value (the reading a label names: the mono's figures, or a
+     button's words) and a prompt (what to do now). None is under the kit's
+     --hud-min, and a world's own class may size its own. */
+  --hud-fs-label: 0.75rem;
+  --hud-fs-value: 0.8125rem;
+  --hud-fs-prompt: 1rem;
+  /* …and the one glass under them all: the colour's own dark (--glass-solid,
+     styles/dialogs.css) at 0.84, never under the kit's 0.78; a hairline at a
+     tenth of white for its edge and a lit top edge in place of a box's
+     border. The kit's, the map's and the flight cluster's glass are this. */
+  --hud-glass-ui: color-mix(in srgb, var(--glass-solid, #070b13) 84%, transparent);
+  --hud-hairline: rgb(255 255 255 / 0.1);
+  --hud-lift: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  /* the one accent a part falls back to when its world names none */
+  --hud-accent-0: #f0c040;
 
   /* where corner things sit from the window's edge, the first thing under the
      bar on a page, and a comfortable line of prose */
