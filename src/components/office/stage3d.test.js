@@ -21,6 +21,13 @@ vi.mock('three', async (orig) => {
       log.push(['render']);
     }
     dispose() {}
+    lost = 0;
+    getContext() {
+      return { isContextLost: () => this.lost > 0 };
+    }
+    forceContextLoss() {
+      this.lost += 1;
+    }
   }
   return { ...THREE, WebGLRenderer };
 });
@@ -91,10 +98,11 @@ describe('the office stage’s size', () => {
     stage.resize(800, 600);
     stage.render();
     log.length = 0;
-    for (let i = 0; i < 60; i++) stage.render(60);
-    expect(stage.info().dpr).toBe(1);
+    // (three seconds' warming not judged, then a window of two seconds)
+    for (let i = 0; i < 90; i++) stage.render(60);
+    expect(stage.info().dpr).toBeCloseTo(1.7);
     const at = log.findIndex((e) => e[0] === 'canvas');
-    expect(log[at]).toEqual(['canvas', 800, 600, 1]);
+    expect(log[at]).toEqual(['canvas', 800, 600, 1.7]);
     expect(log[at + 1]).toEqual(['render']);
     expect(log.filter((e) => e[0] === 'canvas')).toHaveLength(1);
   });
@@ -105,6 +113,72 @@ describe('the office stage’s size', () => {
     log.length = 0;
     await stage.prepare();
     expect(log).toEqual([['canvas', 800, 600, 2], ['prepare'], ['render']]);
+  });
+});
+
+describe('the office stage’s ladder', () => {
+  beforeEach(() => {
+    log.length = 0;
+  });
+
+  it('sheds a scene’s glow first, then sharpness in its buffers alone, and tells the scene', () => {
+    const slow = [];
+    const stage = createStage(canvas, { onSlow: (l) => slow.push(l) });
+    stage.onResize = (w, h, pr) => log.push(['passes', w, h, pr]);
+    stage.draw = () => log.push(['draw']);
+    const bloom = { enabled: true };
+    stage.usePasses({ bloom });
+    stage.resize(800, 600);
+    stage.render();
+    expect(stage.info().rung).toBe('full');
+    for (let i = 0; i < 90; i++) stage.render(60);
+    expect(bloom.enabled).toBe(false);
+    expect(stage.info().rung).toBe('bloom');
+    expect(slow).toEqual([1]);
+    log.length = 0;
+    for (let i = 0; i < 40; i++) stage.render(60);
+    expect(stage.info().rung).toBe('ratio');
+    expect(stage.info().dpr).toBeCloseTo(1.7);
+    // (the canvas kept at its ratio; the scene’s passes made at the new one)
+    expect(log.filter((e) => e[0] === 'canvas')).toEqual([]);
+    expect(log.find((e) => e[0] === 'passes')).toEqual(['passes', 800, 600, 1.7]);
+  });
+
+  it('climbs back once frames run clean, the glow last back on', () => {
+    const stage = createStage(canvas);
+    stage.onResize = () => {};
+    stage.draw = () => {};
+    const bloom = { enabled: true };
+    stage.usePasses({ bloom });
+    stage.resize(800, 600);
+    for (let i = 0; i < 130; i++) stage.render(60);
+    expect(stage.info().rung).toBe('ratio');
+    for (let i = 0; i < 2000 && stage.info().rung !== 'full'; i++) stage.render(10);
+    expect(stage.info().rung).toBe('full');
+    expect(bloom.enabled).toBe(true);
+    expect(stage.info().dpr).toBe(2);
+  });
+
+  it('turns shadows off at their rung and back on with the climb', () => {
+    const stage = createStage(canvas);
+    stage.resize(800, 600);
+    for (let i = 0; i < 130 && stage.info().rung !== 'shadows'; i++) stage.render(60);
+    expect(stage.info().rung).toBe('shadows');
+    expect(stage.renderer.shadowMap.enabled).toBe(false);
+    for (let i = 0; i < 2000 && stage.info().rung !== 'full'; i++) stage.render(10);
+    expect(stage.renderer.shadowMap.enabled).toBe(true);
+  });
+});
+
+describe('the office stage’s shadows', () => {
+  it('never turns on shadows its scene turned off (Albuquerque on Mid)', () => {
+    const stage = createStage(canvas);
+    stage.renderer.shadowMap.enabled = false;
+    stage.resize(800, 600);
+    for (let i = 0; i < 200; i++) stage.render(60);
+    for (let i = 0; i < 3000 && stage.info().rung !== 'full'; i++) stage.render(10);
+    expect(stage.info().rung).toBe('full');
+    expect(stage.renderer.shadowMap.enabled).toBe(false);
   });
 });
 
@@ -121,8 +195,19 @@ describe('the office stage’s end', () => {
     stage.dispose();
     expect(freed).toEqual([stage.scene]);
     expect(outlived).toEqual(['released']);
-    expect(released).toEqual([stage.renderer]);
+    expect(released).toHaveLength(1);
+    released[0].forceContextLoss();
+    expect(stage.renderer.lost).toBe(1);
     expect(listeners.webglcontextlost).toBeUndefined();
+  });
+
+  it('leaves the context alone once another stage has taken its canvas (a view mounted twice)', () => {
+    const first = createStage(canvas);
+    const second = createStage(canvas);
+    first.dispose();
+    released[0].forceContextLoss();
+    expect(first.renderer.lost).toBe(0);
+    expect(second.renderer.lost).toBe(0);
   });
 
   it('gives nothing back for a context already lost', () => {

@@ -49,6 +49,8 @@ import { byId as universeById } from './universe/universes';
 import { IconDownload, IconSound, IconUniverse } from './icons';
 import { HQ_PALETTE } from './avengers/world/links';
 import { goOrAsk } from './handheld/go';
+import { useMediaQuery } from '../lib/hooks';
+import { useDialog } from '../lib/useDialog';
 import '../styles/lazy/commandpalette.css';
 
 // ⌘K / Ctrl+K: jump anywhere on the site, or run one of its tricks.
@@ -90,7 +92,6 @@ export default function CommandPalette({ onClose }) {
   const [active, setActive] = useState(0);
   const input = useRef(null);
   const list = useRef(null);
-  const returnTo = useRef(null);
   // The map's places and the party's games, fetched as the palette first
   // opens, not with it: their modules bring the Universe's tables (the
   // crews, the games' rules), which a visit that never opens ⌘K, and every
@@ -105,18 +106,14 @@ export default function CommandPalette({ onClose }) {
     };
   }, []);
 
+  // focus in (the field), kept in, given back on the way out; Escape from
+  // anywhere in it closes it, and only it (the topmost); the page held still
+  // by a count (lib/useDialog). Its own key shuts it, as it opened it.
+  const box = useDialog({ onClose, focus: input, paletteKey: true });
   useEffect(() => {
-    returnTo.current = document.activeElement;
-    input.current?.focus();
     unlock('palette');
-    const html = document.documentElement;
-    const prev = html.style.overflow;
-    html.style.overflow = 'hidden';
-    return () => {
-      html.style.overflow = prev;
-      if (returnTo.current instanceof HTMLElement) returnTo.current.focus({ preventScroll: true });
-    };
   }, [unlock]);
+  const narrow = useMediaQuery('(max-width: 479px)');
 
   const items = useMemo(() => {
     // (a place only a bigger screen has, on a phone: asked for through its card, the page under it kept)
@@ -244,18 +241,14 @@ export default function CommandPalette({ onClose }) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       run(shown[active]);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === 'Tab') {
-      e.preventDefault(); // focus stays in the palette
     }
   };
 
   let lastGroup = null;
   return (
     <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="palette card" role="dialog" aria-modal="true" aria-label="Command palette">
+      {/* (a press in it, off the field and its ×, keeps focus in the field, so the keys still drive the list) */}
+      <div ref={box} className="palette card" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(e) => e.target.closest('input, button') || e.preventDefault()}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <RiSearchLine className="h-5 w-5 flex-none text-muted" aria-hidden="true" />
           <input
@@ -263,7 +256,7 @@ export default function CommandPalette({ onClose }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search pages, projects, places or try “snap”"
+            placeholder={narrow ? 'Search' : 'Search pages, projects, places or try “snap”'}
             className="palette-input"
             role="combobox"
             aria-expanded="true"

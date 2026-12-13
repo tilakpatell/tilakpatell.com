@@ -11,8 +11,9 @@
 // later visit isn’t mistaken for it) and holds its ship at its portal until
 // the overlay says its way out has begun (emerge). A word that never comes
 // (an overlay that failed or was stopped says it as it goes; one that
-// didn’t) is given anyway `most` ms after the crossing began or, through
-// a Rift, after its last drawn frame. Pure: no three.js and no React, the overlay and the
+// didn’t) is given anyway `most` ms after the crossing began or, where the
+// overlay says when it last drew (`lastFrame`: hyperspace3d/scene.js does for
+// every crossing), after its last drawn frame. Pure: no three.js and no React, the overlay and the
 // pages meet here as they do in lib/jumpShip.js.
 //
 // expectEmerge(name, { most, lastFrame }) → undo     (the overlay, as a crossing starts)
@@ -22,7 +23,8 @@
 //   says where its ship will come out, for an overlay that flies there first)
 // emerge()                                (the overlay: its way out has begun)
 // emergeWhere(name) → what the page told, while that crossing is the one
-//   under way, or null (the overlay: the galaxy’s flyover asks which system)
+//   under way, or null (for an overlay that flies to where the ship comes
+//   out; none asks now that the gate drops out of hyperspace onto the page)
 
 export const EMERGE_MOST = 30000; // ms to release an abandoned crossing
 

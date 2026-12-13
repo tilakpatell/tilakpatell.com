@@ -3,10 +3,14 @@
 // granules churn (in a net of thin dark lanes close in), the bright and dark
 // patches drift and the hottest go whiter, darker and redder toward the edge
 // by the quadratic limb-darkening law, as a real star's disc is; drawn
-// brighter than white so bloom (post.js) gives it its glare. Round it
-// is the corona: a disc that always faces you, upright, glowing out from the
-// edge with long streamers that slowly change, so the light round the sun
-// moves.
+// brighter than white so bloom (post.js) gives it its glare. Its colour is
+// taken from the map's deep orange (a filter's) half-way to a warm 5,800 K
+// black body's, which is nearly white (PHOTOSPHERE), and its blotches are
+// evened: a photosphere is a few per cent uneven, not half. Round it is the
+// corona: a disc that always faces you, upright, a thin bright rim and faint
+// streamers that slowly change. A real corona is a millionth of the disc, so
+// it is kept well under the disc and the glow round the sun is left to the
+// lens (the bloom), which works it out from the disc's own light.
 //
 // buildSun(T) → { group, update(t, camera) }
 
@@ -122,6 +126,9 @@ void main() {
   // and the hotter a patch, the whiter (a 5,800 K photosphere's hottest)
   float l = lum(col);
   col = mix(col, vec3(l) * vec3(1.0, 0.9, 0.7), smoothstep(0.45, 1.2, l) * 0.6);
+  // toward a 5,800 K black body, its patches pulled toward their mean
+  l = lum(col);
+  col = mix(col, vec3(1.0, 0.8, 0.5) * mix(l, 0.62, 0.35) * 1.45, 0.5);
   // darker and redder toward the edge: the quadratic limb-darkening law with
   // the sun's own coefficients, the edge about a third as bright as the middle
   float mu = clamp(dot(normalize(vN), normalize(vView)), 0.0, 1.0);
@@ -148,21 +155,22 @@ void main() {
   float rays = snoise(vec3(ring * 1.8, t * 0.05)) * 0.6 + snoise(vec3(ring * 5.0, t * 0.09 + 3.0)) * 0.4;
   float fine = snoise(vec3(ring * 14.0, t * 0.2)) * 0.5 + 0.5;
   float d = r - 1.0;
-  float inner = exp(-d * 9.0);
+  float inner = exp(-d * 14.0);
   // (the light between the streamers gone within a radius of the edge: past
   // that it lay over a third of the frame as a brown haze, the sky's stars
   // and the worlds beyond lost in it; the streamers reach as far as they did)
   float outer = exp(-d * (3.6 - 2.4 * clamp(rays, 0.0, 1.0)));
-  float glow = inner * 1.2 + outer * (0.14 + 0.58 * smoothstep(-0.1, 0.8, rays)) * (0.75 + 0.25 * fine);
+  float glow = inner * 0.9 + outer * (0.04 + 0.26 * smoothstep(-0.1, 0.8, rays)) * (0.75 + 0.25 * fine);
   glow *= 1.0 - smoothstep(uReach * 0.55, uReach, r);
   // hotter and whiter close in, redder out along the streamers
-  vec3 col = mix(uColor * vec3(1.0, 0.55, 0.3), uColor, inner);
+  vec3 col = mix(uColor * vec3(1.0, 0.66, 0.42), uColor, inner);
   // Low jets of the chromosphere. The existing streamer noise shapes their tips.
   float height = 0.012 + 0.075 * fine * fine;
   float jet = (1.0 - smoothstep(height - edge, height + edge, d)) * fine * fine;
-  gl_FragColor = vec4(col * glow + vec3(0.84, 0.14, 0.045) * jet, 1.0);
+  gl_FragColor = vec4(col * glow + vec3(0.84, 0.14, 0.045) * jet * 0.6, 1.0);
 }`;
 
+export const CORONA_COLOUR = Object.freeze([1.7, 1.25, 0.8]); // (was 2.4, 1.5, 0.75: a brown haze a third of the frame across)
 const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 export function buildSun(T = {}) {
@@ -171,13 +179,13 @@ export function buildSun(T = {}) {
   const surfaceMat = new THREE.ShaderMaterial({
     vertexShader: SURFACE_VERT,
     fragmentShader: SURFACE_FRAG,
-    uniforms: { uMap: { value: T.sun ?? null }, uHasMap: { value: T.sun ? 1 : 0 }, uTime: { value: 0 }, uHeat: { value: 2.6 } },
+    uniforms: { uMap: { value: T.sun ?? null }, uHasMap: { value: T.sun ? 1 : 0 }, uTime: { value: 0 }, uHeat: { value: 3.0 } },
   });
   const surface = solarSurface(SUN.r, T.small, surfaceMat);
   const coronaMat = new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: CORONA_FRAG,
-    uniforms: { uTime: { value: 0 }, uReach: { value: REACH }, uColor: { value: new THREE.Color(2.4, 1.5, 0.75) } },
+    uniforms: { uTime: { value: 0 }, uReach: { value: REACH }, uColor: { value: new THREE.Color(...CORONA_COLOUR) } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,

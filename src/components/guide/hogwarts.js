@@ -59,7 +59,7 @@ export const HOGWARTS_KEYS = [
       ['S', 'Brake'],
       ['A D', 'Bank'],
       ['Space', 'Up'],
-      ['C', 'Down'],
+      ['C', 'Down, slowed to a touch near the ground; with W a dive, with Shift a plunge'],
       ['Shift', 'Flat out'],
       ['B', 'Call your broom and get on, anywhere outside; on it, come gently down and off'],
       ['E', 'Get on at the rack, and off again; catch the Snitch'],

@@ -1,25 +1,39 @@
 // The office's WebGL stage: one renderer, scene and camera, set up the way
 // both 3D views need them (filmic tone mapping, soft shadows, the office HDRI
 // for light and reflections), plus the quality steps the site's 3D shares:
-// 3D first, so if frames can't keep up it lowers its own resolution, then
-// turns shadows off, and stays 3D. Only a lost context goes back to 2D.
+// 3D first, so if frames can't keep up it steps down lib/stage3d's ladder
+// (lib/three/stageLadder, proved in proofs/Proofs/Ladder.lean): a scene's
+// occlusion and bloom first where it has them (`usePasses`), then
+// sharpness, then shadows, then sharpness again, and climbs back after
+// clean windows; it stays 3D. Only a lost context goes back to 2D.
 
 import * as THREE from 'three';
 import { pixelRatio } from '../../lib/device';
 import { stageSizing } from '../../lib/stage3d';
+import { createLadder, stageRungs } from '../../lib/three/stageLadder';
 import { guard } from '../../lib/three/frameGuard';
 import { prepareScene } from '../../lib/three/gpuWork';
 import { outlivers } from '../../lib/three/outlivers';
 import { precompile as compileFor, disposeTree, quiet, releaseContext } from '../../lib/three/renderer';
 
+// The stage drawing on each canvas now. A canvas drawn on by a second
+// stage gets the first one's context back from the browser (getContext
+// hands out one a canvas), so the first, let go of, must not lose it: React
+// mounts a view twice in development, and the first world, disposed once
+// it had loaded, took the second's context with it (a blank town).
+const owners = new WeakMap();
+
 // `antialias`: off for a scene that draws through passes of its own (its
 // own target smooths the edges; the canvas only ever gets a quad); `maxRatio`
-// the most device pixels a CSS pixel gets; `slowMs` the average frame that
-// starts the steps down.
+// the most device pixels a CSS pixel gets; `slowMs` the mean frame that
+// steps it down (three quarters of it is a clean one, that may climb back);
+// `onSlow(level)` told of every step down, and of each window still slow
+// at the last rung.
 export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true, maxRatio = 2, slowMs = 36 } = {}) {
   const renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', alpha: false }));
   // (what arrives late is held back until it's ready, not waited for: lib/three/frameGuard)
   guard(renderer);
+  owners.set(canvas, renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -62,31 +76,55 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
   };
   canvas.addEventListener('webglcontextlost', onContextLost);
 
-  // quality steps: every few seconds of drawing, the average frame; below
-  // about 28 fps (36 ms: over a battery saver's even 30, under the site's
-  // floor of 30; or the scene's own `slowMs`) it steps down (resolution,
-  // then shadows, then resolution again), a new resolution made at the
-  // next frame drawn
-  const perf = { acc: 0, n: 0, step: 0 };
-  const watch = (ms) => {
-    perf.acc += ms;
-    perf.n += 1;
-    if (perf.acc < 3000 || perf.n < 8) return;
-    const avg = perf.acc / perf.n;
-    perf.acc = 0;
-    perf.n = 0;
-    if (avg < slowMs) return;
-    perf.step += 1;
-    const ratio = sizing.ratio;
-    if (perf.step === 1 && ratio > 1) {
-      sizing.setRatio(1);
-    } else if (perf.step <= 2 && renderer.shadowMap.enabled) {
-      renderer.shadowMap.enabled = false;
-      scene.traverse((o) => o.material && (o.material.needsUpdate = true));
-    } else if (ratio > 0.6) {
-      sizing.setRatio(Math.max(0.6, ratio - 0.2));
+  // The quality steps (lib/three/stageLadder): its rungs from what this
+  // stage and its scene have. A scene with passes of its own hands them
+  // over (`usePasses`) and the ladder sheds them first; a rung's sharpness
+  // is the scene's buffers' where it draws through passes (the canvas
+  // stays as it is, its last pass drawing up to it, so no step reallocates
+  // the canvas), the canvas's where it draws straight; a climb back puts
+  // all of it back. A change of shadows makes every shader again, behind
+  // the last frame (precompile).
+  let passes = {};
+  let rungs = null;
+  let ladder = null;
+  let shed = false; // the shadows turned off by a rung
+  const apply = (rung) => {
+    if (api.onResize) {
+      sizing.setRatio(full);
+      sizing.scale(rung.ratio / full);
+    } else {
+      sizing.scale(1);
+      sizing.setRatio(rung.ratio);
     }
-    onSlow?.(perf.step);
+    if (passes.occlusion) passes.occlusion.enabled = rung.occlusion;
+    if (passes.bloom) passes.bloom.enabled = rung.bloom;
+    // (only shadows it turned off are turned back on: a scene may have none of its own)
+    const flip = rung.shadows ? shed && !renderer.shadowMap.enabled : renderer.shadowMap.enabled;
+    if (flip) {
+      shed = !rung.shadows;
+      renderer.shadowMap.enabled = rung.shadows;
+      scene.traverse((o) => {
+        if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true));
+      });
+      if (!lost) compileFor(renderer, scene, camera, scene).catch(() => {});
+    }
+  };
+  const makeLadder = () => {
+    rungs = stageRungs({ full, occlusion: !!passes.occlusion, bloom: !!passes.bloom, shadows: renderer.shadowMap.enabled });
+    ladder = createLadder({ rungs, slow: slowMs, room: slowMs * 0.75 });
+  };
+  makeLadder();
+  // a scene's own passes, { occlusion, bloom } (each a pass with `enabled`):
+  // the ladder made again with them, at its first rung
+  const usePasses = (p = {}) => {
+    passes = { occlusion: p.occlusion ?? null, bloom: p.bloom ?? null };
+    makeLadder();
+    apply(ladder.rung);
+  };
+  const watch = (ms) => {
+    const move = ladder.frame(ms);
+    if (move === 'down' || move === 'up') apply(ladder.rung);
+    if (move === 'down' || move === 'floor') onSlow?.(ladder.level);
   };
 
   const tmp = new THREE.Vector3();
@@ -131,7 +169,9 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
     disposeTree(scene);
     renderer.dispose();
     outliving.release();
-    if (!lost) releaseContext(renderer);
+    // (given back a little later, by lib/three/renderer, and only if no
+    // stage has taken this canvas since)
+    if (!lost) releaseContext({ getContext: () => renderer.getContext(), forceContextLoss: () => owners.get(canvas) === renderer && renderer.forceContextLoss() });
   };
 
   // Every shader under `root` (the whole scene by default) linked in the
@@ -141,7 +181,8 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
   const precompile = (root = scene) => (lost ? Promise.resolve() : compileFor(renderer, root, camera, scene));
 
   // renderer counts, for checking the scene against its budget
-  const info = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, dpr: sizing.ratio, shadows: renderer.shadowMap.enabled });
+  // (`dpr` the scene's sharpness now; `rung` the ladder's, by name)
+  const info = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, dpr: sizing.ratio * sizing.sharpness, shadows: renderer.shadowMap.enabled, rung: ladder.rung.name, occlusion: !!passes.occlusion?.enabled });
 
   // Everything sent to the graphics chip before it's first seen (lib/three/
   // gpuWork), with progress for the page's loading screen; a scene with its
@@ -153,7 +194,7 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
     return prepareScene({ renderer, roots: [scene], scene, camera, target: api.target ?? undefined, render: () => draw(16), onProgress, alive: () => alive() && !lost });
   };
 
-  api = { renderer, scene, camera, resize, project, render, dispose, precompile, prepare, info, coarse, draw: null, onResize: null, target: undefined, get size() { return sizing.size; }, get lost() { return lost; } };
+  api = { renderer, scene, camera, resize, project, render, dispose, precompile, prepare, info, usePasses, coarse, draw: null, onResize: null, target: undefined, get size() { return sizing.size; }, get lost() { return lost; } };
   return api;
 }
 
