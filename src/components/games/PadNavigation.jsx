@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { readNavigationPad, setPagePadOwner } from './pad';
 import { createStagePad } from '../../lib/stagePad';
-import { createPadNavigationState, nextFocus } from './padFocusNavigation';
+import { backOf, createPadNavigationState, nextFocus, restartAt, tabStep } from './padFocusNavigation';
 import PadKeyboard from './PadKeyboard.jsx';
 import { isTextField } from './padText';
 import { activePadModal } from './padModal';
@@ -152,9 +152,24 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
         document.documentElement.dataset.padNavigation = '';
         return;
       }
+      // (a bumper on a tabbed dialog, the flight menu's: the next tab or the one before, as its arrows from the tabs)
+      if (modal && (pressed.lb || pressed.rb)) {
+        const strip = modal.querySelector('[role="tablist"]'); // (its own tabs, the first row: not a tab's own pages)
+        const tabs = list.filter((el) => el.getAttribute('role') === 'tab' && el.closest('[role="tablist"]') === strip);
+        const to = tabStep(tabs.length, tabs.findIndex((el) => el.getAttribute('aria-selected') === 'true'), pressed.rb ? 1 : -1);
+        if (to >= 0) {
+          tabs[to].click();
+          tabs[to].focus();
+        }
+      }
       if (move) {
         if ((next === 'left' || next === 'right') && (active?.matches('input[type="range"], select'))) adjust(active, next === 'right' ? 1 : -1);
-        else {
+        else if (modal && !list.includes(active)) {
+          // (focus fallen out of the dialog, a control it pressed taken away as it drew again: back in, where its tab's content starts)
+          const panel = modal.querySelector('[role="tabpanel"]');
+          const at = restartAt({ panelFirst: panel ? list.findIndex((el) => panel.contains(el)) : -1, selectedTab: list.findIndex((el) => el.getAttribute('role') === 'tab' && el.getAttribute('aria-selected') === 'true'), count: list.length });
+          if (at >= 0) list[at].focus();
+        } else {
           const index = nextFocus(list.map((el) => el.getBoundingClientRect()), list.indexOf(active), next);
           if (index >= 0) list[index].focus();
         }
@@ -173,9 +188,12 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
       else if (pressed.a && list.includes(active) && !active.matches('[data-keys]') && !active.matches('input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]')) active.click?.();
       if (pressed.b && keyboardOpen.current) setKeyboardField(null);
       else if (pressed.b && modal) {
-        modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+        // (a way back marked inside it, the last drawn: a record's Back over a page, a page's way to its overview; else Escape to the dialog)
+        const back = backOf(list.filter((el) => el.hasAttribute('data-pad-back')));
+        if (back) back.click();
+        else modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
       }
-      if (move || pressed.a || pressed.b) document.documentElement.dataset.padNavigation = '';
+      if (move || pressed.a || pressed.b || pressed.lb || pressed.rb) document.documentElement.dataset.padNavigation = '';
     };
     const start = () => {
       if (timer !== null) return;

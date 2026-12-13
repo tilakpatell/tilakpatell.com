@@ -13,7 +13,7 @@
 // the browser back its turn, so the page never freezes.
 //
 //   createGrounds(rt, { scene, camera, tier, house, hour, week, day, rate, onBuild, skip, after }) → Promise<{
-//     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, events, throw, turn }   (a door’s or a
+//     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, to, events, throw, turn }   (a door’s or a
 //       landmark’s prompt, a room to go into, a line to show; what the term counts, a Willow’s throw, the forest’s turn about)
 //     beforeDraw(renderer)   called by the module’s draw before its chain renders (the lake’s mirror)
 //     settle({ alive, wait, frame, onShare }) → once what stands round where you start is in: the near cells
@@ -522,7 +522,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       if (marks.whoosh) ambience.whoosh?.(marks.whoosh);
       if (marks.creak) ambience.creak?.(marks.creak);
       const door = doors.step(dt, { at, act: act && !marks.prompt });
-      return { prompt: door.prompt ?? marks.prompt, enter: door.enter ?? marks.enter, toast: door.toast ?? marks.toast, events: marks.events, throw: marks.throw, turn: marks.turn };
+      return { prompt: door.prompt ?? marks.prompt, enter: door.enter ?? marks.enter, toast: door.toast ?? marks.toast, to: door.to ?? null, events: marks.events, throw: marks.throw, turn: marks.turn };
     },
     stats() {
       return { timings, cells: cells.built, wanted: cells.wanted, scatter: scatter.stats, castle: { ...castle.stats, near: castle.near }, canopy: canopy.triangles, weather: weather.stats(), ambience: ambience.stats(), far: far?.info() ?? null, sky: skyLight?.info() ?? null, hour: hourOf(clock), week: termWeek };

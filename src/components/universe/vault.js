@@ -11,7 +11,14 @@
 // slowly. With motion reduced phone.js holds its clock at nought, and it
 // stands as it was laid.
 //
-// createVault({ r, small }) → { group, hit, update(t), dispose }
+// And a beacon: a column of the same light straight up and down from its
+// two poles, so the place is found by eye from the home system (the owner,
+// 2026-12-13: easy to find, hard to get in). It is drawn from much further
+// off than the hoops are: update's `near` says whether the eye is close
+// enough for those.
+//
+// createVault({ r, small }) → { group, hit, update(t, near, off), dispose }
+//   `off`: how far the eye is, for the beacon's light
 //   `r` the skin's radius (the solid's); `hit` what a click is cast against
 
 import * as THREE from 'three';
@@ -29,6 +36,12 @@ export const HOOPS = Object.freeze([
 // the band: how thick, how far its middle stands off the skin (it hugs it),
 // and how many lamps go round each
 export const BAND = Object.freeze({ tube: 2.4, off: 0.8, lamps: 12, lamp: 1.5 });
+// the beacon: how far it reaches up and down from the Vault's middle (to
+// deep space's ceiling and as far below), how thick (six pixels of a 720 px
+// view from the home sun), how far off it has all of its light (`full`),
+// and how much of it is left right beside the Vault (`dim`), where it
+// would stand in front of what it marks
+export const BEACON = Object.freeze({ half: 1300, r: 9, full: 2600, dim: 0.12 });
 const COME_ABOUT = 0.006; // radians a second the whole cage turns (a turn in seventeen minutes)
 
 // the unit axis hoop i turns about: straight up, leant over
@@ -100,6 +113,38 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+const BEACON_VS = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vView;
+varying float vUp;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vNormal = normalize(normalMatrix * normal);
+  vView = normalize(-mv.xyz);
+  vUp = position.y;
+  gl_Position = projectionMatrix * mv;
+}`;
+// The beacon: brightest down its middle and gone at its edges (so it is a
+// shaft of light, not a pipe), fading out to its two ends, with a slow
+// swell going out along it from the Vault.
+const BEACON_FS = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vView;
+varying float vUp;
+uniform float time;
+uniform float half_;
+uniform float skin;
+uniform float gain;
+void main() {
+  float face = abs(dot(normalize(vNormal), normalize(vView)));
+  float along = clamp(1.0 - abs(vUp) / half_, 0.0, 1.0);
+  // (it leaves the Vault at its two poles: none of it crosses the skin, where the handset is read)
+  float clear = smoothstep(skin, skin * 1.6, abs(vUp));
+  float swell = 0.8 + 0.2 * sin(abs(vUp) * 0.012 - time * 0.9);
+  float k = face * face * face * pow(along, 1.4) * clear * swell * gain;
+  gl_FragColor = vec4(vec3(1.0, 0.6, 0.2) * k, 1.0);
+}`;
+
 export function createVault({ r, small = false } = {}) {
   const group = new THREE.Group();
   const cage = new THREE.Group(); // the hoops and their lamps: it comes about as one
@@ -111,6 +156,12 @@ export function createVault({ r, small = false } = {}) {
   const skin = new THREE.Mesh(keep(new THREE.SphereGeometry(r, small ? 32 : 48, small ? 20 : 32)), skinMat);
   skin.renderOrder = 3; // (after the handset inside it, and its case)
   group.add(skin);
+
+  // the beacon, one draw: it stands straight, outside the cage's turn
+  const beamMat = keep(new THREE.ShaderMaterial({ vertexShader: BEACON_VS, fragmentShader: BEACON_FS, uniforms: { time: { value: 0 }, half_: { value: BEACON.half }, skin: { value: r }, gain: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  const beam = new THREE.Mesh(keep(new THREE.CylinderGeometry(BEACON.r, BEACON.r, BEACON.half * 2, small ? 10 : 16, 1, true)), beamMat);
+  beam.renderOrder = 3;
+  group.add(beam);
 
   // the three bands, one draw: a torus about +y, turned onto each hoop's axis
   const band = keep(new THREE.TorusGeometry(r + BAND.off, BAND.tube, small ? 6 : 8, small ? 64 : 96).rotateX(Math.PI / 2));
@@ -149,8 +200,14 @@ export function createVault({ r, small = false } = {}) {
   return {
     group,
     hit: [skin],
-    update(t) {
+    update(t, near = true, off = Infinity) {
       skinMat.uniforms.time.value = t;
+      beamMat.uniforms.time.value = t;
+      // (the beacon is for finding the place: all of its light from BEACON.full off and further, a faint shaft from beside it)
+      beamMat.uniforms.gain.value = Math.min(1, Math.max(BEACON.dim, off / BEACON.full));
+      // (from far off the hoops are under a pixel: the skin and the beacon are what is seen)
+      cage.visible = near;
+      if (!near) return;
       cage.rotation.y = t * COME_ABOUT;
       place(t);
     },
