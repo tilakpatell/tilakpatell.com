@@ -164,7 +164,7 @@ export default function LoadingChart({ k = 0, chart = CHART, mark = null }) {
 // the eye, and so is this: the bar's own words say how far along it is)
 export function ChartedCount({ k = 0, chart = CHART }) {
   const { worlds, regions, systems, total } = chartedAt(k, chart);
-  const many = total.regions > total.worlds - 1 ? null : total.regions; // (the Curve's worlds are each a region of its own: no count of them)
+  const many = total.regions > total.worlds - 1 ? null : total.regions; // (a chart whose worlds are each a region of its own: no count of them)
   return (
     <span className="lchart-count" aria-hidden="true">
       <b>{worlds}</b> of {total.worlds} worlds charted

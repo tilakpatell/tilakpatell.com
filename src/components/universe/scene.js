@@ -218,13 +218,11 @@ import { createUnderStill } from './underStill';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
-import { createSectorFleet } from './sectorFleetView';
 import { PORTALS, curveHold, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
 import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt, worldRing } from './rockHits';
 import { createFarFights, fightLabel } from './farFights';
 import { createWhere } from './whereNow';
-import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
@@ -1249,9 +1247,8 @@ export async function create(canvas, ctx) {
     heldNow.length = 0;
     const piece = pieces.shapes;
     if (piece) heldNow.push(piece);
-    // (the freighters and cruisers on the lanes, the sector's standing fleets)
+    // (the freighters and cruisers on the lanes)
     traffic?.shapes(state.ship, 12, heldNow);
-    sectorFleet.shapes(heldNow);
     return heldNow;
   };
   // (a solid that one of those hulls stands in for: it has the hull's id, or its ids start with the hull's `prefix`)
@@ -1472,10 +1469,6 @@ export async function create(canvas, ctx) {
     return { stars: wanted.stars, bounty: wanted.bounty, lawless: Boolean(here.lawless), elsewhere };
   };
   const npcs = hunters ? createNpcs(map, { fleet, memory: npcMemory, hulls: hitHulls }) : null; // (the named characters: npcRules.js's brains)
-  // the Rick and Morty sector's standing ships: the Federation's fleet and
-  // the Council's patrol, in the galaxy's models (sectorFleet.js)
-  let battleModels = null;
-  const sectorFleet = createSectorFleet(map, () => (battleModels ??= createBattleModels({ prepare: sendAndWarm })));
   renderer.localClippingEnabled = true; // (the broken flagship's halves are cut by planes)
   let hunts = 0; // packs the director has sent this visit (the first is a small one)
   const SPOTTED_EVERY = 60; // seconds between the law's patrols reporting you (traffic.js's spotted)
@@ -3325,15 +3318,6 @@ export async function create(canvas, ctx) {
     if (round) boom(round, h.at, !h.glance);
     return h;
   };
-  // the sector's standing fleets (sectorFleetView.js): scenery, so a shot does them no harm, but it lands on their plating
-  const sectorHits = (from, to) => {
-    const h = sectorFleet.hit(from, to);
-    if (!h) return null;
-    pops.hit({ point: h.at, normal: h.normal, radius: 0.25 });
-    scarOn(h, 0.7, 5);
-    if (round) boom(round, h.at, false);
-    return h;
-  };
   const leviathanHits = (from, to) => {
     if (!leviathans.hit(from, to)) return null;
     if (round) boom(round, round.position.clone());
@@ -3363,7 +3347,7 @@ export async function create(canvas, ctx) {
     if (h.broke) state.note = { text: h.broke, until: wall() + 3 };
     return h;
   };
-  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, removerHits, trafficHits, sectorHits, leviathanHits, eventHits, rockHits, oreHits];
+  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, removerHits, trafficHits, leviathanHits, eventHits, rockHits, oreHits];
   const UNIQUE_HITS = BOLT_HITS.filter((s) => s !== heardHits && s !== pilotHits && s !== trafficHits); // (pilots: the arsenal spec; traffic: lane 4's)
   // a round's step (rounds.js flies it): true when it's spent
   const missileHit = (m, from, to) => {
@@ -4533,7 +4517,7 @@ export async function create(canvas, ctx) {
       thingPlay.update(state, dt, state.spaceT);
       // loose cargo drifting, drawn in by the tractor flown slowly (by hand or the autopilot), taken aboard
       const aboard = flying() && !onFoot() && !state.crash && !state.jump;
-      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null });
+      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null, spaceT: state.spaceT });
       if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
@@ -5097,7 +5081,7 @@ export async function create(canvas, ctx) {
     if (!state.jump) (chasePilot(), followPlace());
     // the big ships moving through (the capital, the sector fleet, the big traffic), and what goes round a world (the Stones): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
-    const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, work.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids(), orbitSolids(planets, state.ship, goingRound));
+    const moving = solidsWith(NO_SHIPS, pieces.solids, work.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids(), orbitSolids(planets, state.ship, goingRound));
     // a controller, read once a flying frame: the rest of its buttons on their press, as their keys (Start
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
@@ -6732,7 +6716,6 @@ export async function create(canvas, ctx) {
     first.update(dt, state);
     sectorPortals.update(portalTime, eye);
     oddities.update(portalTime, eye, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
-    sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
     // of it drawn, and your word on it out to everyone (soon after a hit of
     // yours; every few seconds while there's anything to tell)
@@ -7441,7 +7424,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null, mate = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner), (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null, mate = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner), (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -8074,7 +8057,6 @@ export async function create(canvas, ctx) {
       wingmen?.dispose();
       skirmishes?.dispose();
       farFights.dispose();
-      battleModels?.dispose();
       npcs?.dispose();
       netOff?.();
       pilots.dispose();
@@ -8099,7 +8081,6 @@ export async function create(canvas, ctx) {
       oddities.dispose();
       gunPortal.dispose();
       jumpDoor.dispose();
-      sectorFleet.dispose();
       for (const tr of trenches) tr.dispose();
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)

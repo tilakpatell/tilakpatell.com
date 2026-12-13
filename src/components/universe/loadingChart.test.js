@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { POSITIONS } from './layout';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { UNIVERSES } from './universes';
-import { BANDS, CHART, CURVE_SPAN, HOME_R, RIM, SECTOR, SPAN, chartFor, chartedAt, litBands, markOn, reachAt } from './loadingChart';
-import { HOME_RADIUS, LAID, SECTORS } from './layout';
-import { MOONS } from './universes';
+import { BANDS, CHART, HOME_R, RIM, SECTOR, SPAN, chartFor, chartedAt, litBands, markOn, reachAt } from './loadingChart';
+import { HOME_RADIUS, LAID } from './layout';
 import { WONDERS } from './deep';
 import { neighbourhoodById } from './neighbourhoods';
 import { UNIVERSE, hash64, leadSystems } from '../expanse/shared/gen';
@@ -77,7 +76,6 @@ describe('each universe’s own chart', () => {
 
   it('is made once a kind and seed, the shared one with the shared stars', () => {
     expect(chartFor('universe', UNIVERSE)).toBe(shared);
-    expect(chartFor('curve')).toBe(chartFor('curve', hash64('anything')));
     expect(shared.stars).toBe(CHART.stars);
     expect(shared.regions).toBe(CHART.regions);
     expect(marble.stars).not.toEqual(CHART.stars);
@@ -123,27 +121,10 @@ describe('each universe’s own chart', () => {
     expect(chartedAt(0, shared).systems).toBe(0);
     expect(chartedAt(0.5, shared).systems).toBe(shared.bands.slice(0, litBands(0.5)).reduce((t, b) => t + b.systems.length, 0));
   });
-
-  it('charts the Curve as its own: the Citadel in the middle, its ten worlds a region each, its wall the rim', () => {
-    const curve = chartFor('curve');
-    expect(curve.kind).toBe('curve');
-    expect(curve.centre).toBe('The Citadel');
-    expect(curve.home).toEqual([]);
-    expect(curve.bands).toEqual([]);
-    expect(curve.regions.map((r) => r.id)).toEqual(MOONS.map((m) => m.id));
-    for (const r of curve.regions) {
-      expect(r.worlds).toHaveLength(1);
-      expect(r.name).toBe(r.worlds[0].world);
-      expect(r.r).toBeLessThan(1);
-      expect(r.side).toBe((r.x < 0) === (r.r <= RIM) ? 'left' : 'right');
-    }
-    expect(CURVE_SPAN).toBe(SECTORS.rickmorty.edge);
-    expect(chartedAt(1, curve)).toEqual({ worlds: 10, regions: 10, systems: 0, total: { worlds: 10, regions: 10, systems: 0 } });
-  });
 });
 
 describe('where a place is drawn on a chart', () => {
-  it('puts a world where its own dot is, on the universe’s chart and on the Curve’s', () => {
+  it('puts a world where its own dot is on the universe’s chart', () => {
     for (const r of CHART.regions)
       for (const w of r.worlds) {
         const m = markOn(CHART, LAID[w.id]);
@@ -151,12 +132,6 @@ describe('where a place is drawn on a chart', () => {
         expect(m.y, w.id).toBeCloseTo(w.y, 3);
         expect(m.out).toBe(0);
       }
-    const curve = chartFor('curve');
-    for (const r of curve.regions) {
-      const m = markOn(curve, LAID[r.id]);
-      expect(m.x).toBeCloseTo(r.x, 3);
-      expect(m.y).toBeCloseTo(r.y, 3);
-    }
   });
 
   it('draws the home system as its stations are: one on their ring, its edge just past them and inside the first sector', () => {

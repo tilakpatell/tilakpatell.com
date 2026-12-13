@@ -15,8 +15,8 @@
 // In a region is regions.js's reckoning: within LINK of a world's reach
 // (its sphere of the map). Out again a quarter further on, so a ship on the
 // line doesn't flicker; from one world to another only once the other is
-// SWITCH nearer. The Curve's pocket (layout.js's rickmorty sector) is Rick
-// and Morty's all through.
+// SWITCH nearer. (The Curve is its own universe, with its own skin:
+// pages/Curve.jsx.)
 //
 // worldNear({ x, y, z }, was?) → a hand-made world's id, or null
 // hudSkin({ ship, world }) → { skin, corners, world, dress }
@@ -26,7 +26,7 @@
 // shiftFor({ busy, settling, same, cover }) → what a new skin asked for does: 'none', 'now', 'hold', 'shift' or 'wait'
 //   cover: a jump's, timeline.js's jumpCover ('none', 'coming' or 'hides')
 
-import { POSITIONS, REACH, mapSectorOf } from './layout';
+import { POSITIONS, REACH } from './layout';
 import { LINK } from './regions';
 import { UNIVERSES } from './universes';
 import { dressFor } from './menu/dress';
@@ -98,7 +98,6 @@ export const SKIN_FONTS = Object.freeze({
 
 export function worldNear(pos, was = null) {
   if (!pos || ![pos.x, pos.y, pos.z].every(Number.isFinite)) return null;
-  if (mapSectorOf(pos.x, pos.y, pos.z) === 'rickmorty') return 'rickmorty';
   let best = null;
   let bestGap = Infinity;
   let wasGap = Infinity;

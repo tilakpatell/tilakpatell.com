@@ -1,7 +1,7 @@
 // Where the map's loading page says the ship is bound (UniverseLoading.jsx),
-// so its chart is of where you will be when it lifts: the Curve's own chart
-// for a ship left in the Curve, a pocket universe's for a pocket, a mark at
-// the world a link names. Pure (no three.js, no React): it reads what the
+// so its chart is of where you will be when it lifts: a pocket universe's for
+// a pocket, a mark at the world a link names (the Curve is a universe of its
+// own, /curve: wayIn.js takes a ship bound for it there before this page). Pure (no three.js, no React): it reads what the
 // page knows before the scene does, in the order the scene's spawn takes it
 // (arrival/start.js's startPlan), so the two agree:
 // - the page's pick (`selected`, /universe/marvel): parked at it
@@ -20,7 +20,7 @@
 //   selected, link: ids, or null; pocket: a pocket universe's name, or null in
 //   the shared one; saved: a save as stored (read again here: anything else is
 //   none); universe: the seed a generated place's name is read in
-// Where = { kind: 'bound' | 'pocket' | 'resume' | 'arrival', chart: 'universe' | 'curve',
+// Where = { kind: 'bound' | 'pocket' | 'resume' | 'arrival', chart: 'universe',
 //   at: [x, y, z] (map units), id: the place's id or null, name: its name or null }
 // wordsOf(where, pocket) → { title, kicker, tag }: the page's title (what it
 //   charts), the line over it (where the ship is bound) and the mark's tag
@@ -28,7 +28,7 @@
 
 import { LEAD, UNIVERSE, leadSystem } from '../expanse/shared/gen';
 import { parseSpaceId, sectorCentre, spaceId } from '../../lib/space/address';
-import { HOME_RADIUS, LAID, SECTORS, mapSectorOf } from './layout';
+import { HOME_RADIUS, LAID } from './layout';
 import { destinationById } from './nav';
 import { regionAt } from './regions';
 import { readWhere, shipOfWhere } from './arrival/where';
@@ -36,8 +36,6 @@ import { LOADING_WORDS } from './words';
 
 // (the home system's edge on the side a ship starts: regions.js's home hub)
 export const HOME_EDGE = Object.freeze([0, 0, HOME_RADIUS + 240]);
-
-const chartOf = (at) => (mapSectorOf(...at) === 'rickmorty' ? 'curve' : 'universe');
 
 // a generated place's name and where it is: a system among its sector's first
 // LEAD as the sky names it (space.js's leadSystem), else its sector's middle
@@ -71,9 +69,8 @@ const trusted = (value) => {
 };
 
 const homeName = 'the home system';
-// (where a ship left off with no place of its own: the Curve, the home system, the region it's in, or nowhere named)
+// (where a ship left off with no place of its own: the home system, the region it's in, or nowhere named)
 function nameAt(at) {
-  if (chartOf(at) === 'curve') return SECTORS.rickmorty.name;
   if (Math.hypot(at[0], at[2]) <= HOME_RADIUS * 2) return homeName;
   const region = regionAt(...at);
   return region ? (region.id === 'home' ? homeName : region.name) : null;
@@ -83,7 +80,7 @@ export function loadingWhere({ selected = null, link = null, pocket = null, save
   for (const id of [selected, link]) {
     if (!id) continue;
     const p = placeOf(id, universe);
-    if (p) return { kind: 'bound', chart: chartOf(p.at), at: p.at, id, name: p.name };
+    if (p) return { kind: 'bound', chart: 'universe', at: p.at, id, name: p.name };
   }
   if (pocket) return { kind: 'pocket', chart: 'universe', at: [...HOME_EDGE], id: null, name: null };
   const where = trusted(saved);
@@ -91,7 +88,7 @@ export function loadingWhere({ selected = null, link = null, pocket = null, save
     const s = shipOfWhere(where);
     const at = [s.x, s.y, s.z];
     const known = where.place ? placeOf(where.place, universe) : null;
-    return { kind: 'resume', chart: chartOf(at), at, id: where.place ?? null, name: known?.name ?? nameAt(at) };
+    return { kind: 'resume', chart: 'universe', at, id: where.place ?? null, name: known?.name ?? nameAt(at) };
   }
   return { kind: 'arrival', chart: 'universe', at: [...HOME_EDGE], id: null, name: null };
 }
@@ -100,7 +97,7 @@ export const inLine = (name) => (typeof name === 'string' && name ? name.replace
 
 export function wordsOf(where, pocket = null) {
   const W = LOADING_WORDS;
-  const title = where.chart === 'curve' ? W.curve : pocket ? W.pocket(pocket) : W.universe;
+  const title = pocket ? W.pocket(pocket) : W.universe;
   const name = inLine(where.name);
   const line = where.kind === 'bound' ? W.bound(name) : where.kind === 'resume' ? W.back(name) : where.kind === 'arrival' ? W.arrive : null;
   const kicker = [pocket ? W.pocketKicker : null, line].filter(Boolean).join(' · ');
