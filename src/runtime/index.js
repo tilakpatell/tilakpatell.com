@@ -21,7 +21,7 @@ import { createAudioBus } from './audio';
 import { createRuntime } from './runtime';
 import { createWorkerPool, poolSize } from './workers';
 import { readOverride } from './backend';
-import { device, holdAuto, quality, resetDevice } from '../lib/device';
+import { budget, device, holdAuto, quality, resetDevice } from '../lib/device';
 import { CAPPING, lossHolds, lostTwice, noteLoss, TIER_KEY } from '../lib/gpuProbe';
 import { gpu } from '../lib/gpu';
 import { read as readVideo, resolve as resolveVideo } from '../lib/video';
@@ -91,7 +91,9 @@ export function runtime() {
   };
   instance = createRuntime({
     // (`invalidate`: the frame guard asks for a frame when what it held back is ready)
-    makeBackend: (kind, opts) => browser().then((m) => m.makeBackend(kind, { ...opts, invalidate: () => instance?.invalidate() })),
+    // (`chain`: the classic chain's row and step, webgl.js's: the budget
+    // with the visitor's video settings in its samples, and the pace's level)
+    makeBackend: (kind, opts) => browser().then((m) => m.makeBackend(kind, { ...opts, invalidate: () => instance?.invalidate(), chain: { row: () => budget(), level: () => instance?.quality.level ?? 0 } })),
     input: createInput(),
     // (each step resizes the canvas: so its own steps, the softest 0.67, and a
     // longer wait before it climbs back, lib/three/pace's RUNTIME_STEPS and

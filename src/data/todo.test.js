@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { matchPath } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { freeRoamOnly } from '../components/galaxy/gameLevels';
+import { freeRoamOnly, groundOpen } from '../components/galaxy/gameLevels';
 import { GUIDES } from '../components/guide/routes';
 import { SHELL_KEYS } from '../lib/visited';
 import { THING_AUDIENCES, THINGS_TO_DO, isDone, todoFor } from './todo';
@@ -50,6 +50,10 @@ describe('the things to do', () => {
         if (system && freeRoamOnly(system)) expect(to, `${t.id}: ${to}`).not.toMatch(/[?&](mission|mode)=(?!free\b)/);
       }
     expect(THINGS_TO_DO.find((t) => t.id === 'galactic-assault')).toMatchObject({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', done: { visited: '/battlefront/hoth' } });
+  });
+
+  it('never sends anyone to a surface the galaxy doesn’t land on: a closed world’s, or the engine’s Hoth', () => {
+    for (const t of THINGS_TO_DO) for (const to of [t.to, ...visitedOf(t)]) expect(groundOpen(to), `${t.id}: ${to}`).toBe(true);
   });
 
   it('never goes by a hash, nor counts one as visited', () => {
