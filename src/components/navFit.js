@@ -16,3 +16,17 @@ export const dropped = (fit, item) => {
 };
 
 export const nextFit = (fit, overflowing) => (overflowing && fit < DROPS.length ? fit + 1 : fit);
+
+// Where a new colour starts the fit: null to do nothing, else the fit to
+// measure on from. `before` and `now` are the width of what is in the bar
+// (at this fit) under the last colour and this one; `held` is the fit that
+// held for this colour at this bar width before, if it has been on (a scroll
+// passes through the same few colours again and again). With none held: the
+// same width changes nothing; a wider one measures on from this fit (each
+// fit under it overflowed with less); a narrower one starts over from all,
+// since it may let something back.
+export const refitFrom = (fit, { before, now, held }) => {
+  if (held !== undefined) return held === fit ? null : held;
+  if (before === now) return null;
+  return now > before ? fit : 0;
+};
