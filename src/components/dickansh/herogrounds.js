@@ -37,7 +37,9 @@ export function lawnTexture(r = 66, size = 1024) {
   const rand = seeded(1606);
   return paint(size, size, (g, w, h) => {
     for (let i = 0; i < n; i++) {
-      g.fillStyle = i % 2 ? '#2b5426' : '#1d3d1b';
+      // (a stripe laid away from you is the lighter, the one toward you the darker: set a step apart
+      // that a lawn at night, lit by the moon and the party's glow, still reads as mown from above)
+      g.fillStyle = i % 2 ? '#3d7232' : '#1f4419';
       g.fillRect(Math.floor((i * w) / n), 0, Math.ceil(w / n) + 1, h);
     }
     for (let i = 0; i < 40; i++) {

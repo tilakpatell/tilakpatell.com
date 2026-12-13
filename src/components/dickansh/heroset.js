@@ -32,7 +32,7 @@ import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
 import { lawnTexture, plantGrounds } from './herogrounds';
-import { dressGround, dressProps } from './herosurfaces';
+import { dressGround, dressProps, lendEnvironment } from './herosurfaces';
 import { buildHorizon } from './granbyhorizon';
 import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
@@ -145,7 +145,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   // the bright green turf either side of it, as on the night
   const turf = kit.mat('turf', { color: 0x2c9a35, roughness: 0.92 });
   for (const s of [-1, 1]) kit.add('box', turf, { p: [s * 2.7, 0.045, CARPET_END + len / 2 - 1], s: [2, 0.03, len] });
-  const groundWorn = dressGround(kit, { detail }); // (grass, stone, the carpet's nap and the gold's marks: ./herosurfaces.js)
+  const groundWorn = dressGround(kit, { detail, carpet: { width: 3.2, length: len } }); // (grass, stone, the carpet as a runner, its nap and the gold's marks: ./herosurfaces.js)
   const rope = kit.mat('rope', { color: 0x7a0010, roughness: 0.6 });
   for (let z = CARPET_END + 1; z < GATE_Z - 1; z += 2.4)
     for (const s of [-1, 1]) {
@@ -453,6 +453,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   await slice();
   const propsWorn = dressProps(kit, { detail }); // (what's seen close on foot: ./herosurfaces.js)
   kit.build(scene);
+  const unlend = lendEnvironment(scene, kit, { detail }); // (the night's room for the lawn and the gold: ./herosurfaces.js)
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn, propsWorn]).catch(() => {});
 
@@ -701,6 +702,7 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
       lights.setView(px);
     },
     dispose() {
+      unlend();
       folk.dispose();
       crowdOf.dispose();
       meshyPeople.dispose();
