@@ -1043,21 +1043,11 @@ body:has(#guide-panel) .world-gate { visibility: hidden; }
 /* (and so does the tour's offer, tour/offer.css, where the window is too
    narrow for the two side by side: a tablet upright, a phone on its side) */
 @media (max-width: 900px) { body:has(#guide-panel) .tour-offer { visibility: hidden; } }
-/* the first time on a page with controls: a note by the button */
-/* (its skin is the house .notice) */
-.guide-nudge { position: fixed; right: calc(68px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: calc(var(--z-float) - 4); display: flex; align-items: flex-start; gap: 0.25rem; max-width: min(300px, calc(100vw - 92px)); padding: 0.55rem 0.35rem 0.55rem 0.8rem; font-size: 0.82rem; line-height: 1.5; animation: guide-nudge-in 0.35s var(--ease-smooth) both; }
-.guide-nudge-open { display: grid; gap: 0.1rem; text-align: left; }
-.guide-nudge-open:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
-.guide-nudge-kicker { font-weight: 700; color: var(--accent-text); }
-.guide-nudge .kbd { min-width: 1.3rem; height: 1.3rem; }
-@keyframes guide-nudge-in { from { opacity: 0; transform: translateX(8px); } }
 @media (pointer: coarse) { .guide-foot { display: none; } }
 /* the end of every world's first hint: where the rest of the controls are
    (guide/GuideCue.jsx). Low weight, so a world's own hint styling wins. */
 :where(.guide-cue) { opacity: 0.85; }
 :where(.guide-cue) kbd { display: inline-grid; place-items: center; min-width: 1.35em; padding: 0 0.3em; border: 1px solid currentColor; border-radius: 4px; font: 600 0.85em/1.35 var(--font-mono); }
-.guide-btn[data-nudge] { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--shadow-ink) 60%, transparent); }
-html[data-menu] .guide-nudge { visibility: hidden; }
 /* on a phone the guide is a sheet up from the bottom */
 /* On a phone the head is the three tabs and the X: the panel's name stays
    for screen readers, the tabs take a size down, and at the narrowest the
@@ -1075,7 +1065,7 @@ html[data-menu] .guide-nudge { visibility: hidden; }
   .guide-panel { right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(78dvh, calc(100dvh - 90px)); }
   .guide-keys th { width: 46%; }
 }
-@media print { .guide-btn, .guide-panel, .guide-nudge { display: none !important; } }
+@media print { .guide-btn, .guide-panel { display: none !important; } }
 
 /* Press-and-hold buttons: a drifting finger mustn't turn the hold into a scroll */
 .hold-btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

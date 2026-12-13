@@ -284,6 +284,69 @@ export async function adapterLimits(gpu = navigatorGpu()) {
 // where it follows the older one, and the device's adapterInfo after init)
 export const isFallback = (adapter, device = null) => Boolean(device?.adapterInfo?.isFallbackAdapter ?? adapter?.info?.isFallbackAdapter ?? adapter?.isFallbackAdapter);
 
+// The node renderer's own frame loop rested while nothing draws. three
+// starts a requestAnimationFrame chain of its own when the renderer is made
+// (renderer._animation: it moves the nodes' frame clock) and runs it until
+// the renderer is disposed; the runtime keeps its renderer between worlds,
+// so after Hogwarts, Earth or Middle-earth the Classic page was woken at the
+// display's rate for nothing. Here three's loop stops once `idle` frames
+// have passed with no draw (a world up draws every frame its wants() allows,
+// so it stops only under a world that holds still, or none), and starts
+// again inside the next draw, before it: three's start() steps the clock at
+// once, so that draw is stepped as every other is. `_animation` is three's
+// own: webgpu.test.js pins what is leaned on, so an upgrade that renames it
+// fails there.
+//
+// restWhenIdle(renderer, { idle }) → { resting, dispose() }
+export function restWhenIdle(renderer, { idle = 120 } = {}) {
+  const anim = renderer._animation;
+  const raf = anim?.getContext?.();
+  if (!anim || typeof anim.start !== 'function' || typeof anim.stop !== 'function' || typeof anim.setContext !== 'function' || typeof raf?.requestAnimationFrame !== 'function') return { resting: false, dispose() {} };
+  let quiet = 0;
+  let resting = false;
+  // (three's own beat counted as it comes, through the context it asks its
+  // frames of: no frame asked for beside it)
+  anim.setContext({
+    requestAnimationFrame: (cb) =>
+      raf.requestAnimationFrame((time, xr) => {
+        cb(time, xr);
+        quiet += 1;
+        if (quiet >= idle && !resting && anim.getAnimationLoop?.() == null) {
+          resting = true;
+          anim.stop();
+        }
+      }),
+    cancelAnimationFrame: (id) => raf.cancelAnimationFrame(id),
+  });
+  const wake = () => {
+    quiet = 0;
+    if (!resting) return;
+    resting = false;
+    anim.start();
+  };
+  const own = {};
+  for (const name of ['render', 'renderAsync', 'compute', 'computeAsync']) {
+    const fn = renderer[name];
+    if (typeof fn !== 'function') continue;
+    own[name] = fn;
+    renderer[name] = function (...args) {
+      wake();
+      return fn.apply(this, args);
+    };
+  }
+  return {
+    get resting() {
+      return resting;
+    },
+    dispose() {
+      for (const [name, fn] of Object.entries(own)) renderer[name] = fn;
+      anim.setContext(raf);
+      // (three's dispose stops its loop either way)
+      resting = false;
+    },
+  };
+}
+
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
 export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
@@ -320,6 +383,8 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   // (no frame waits for a pipeline: lib/three/pipelineGuard, the node
   // renderer's frame guard, on its WebGL 2 backend as on WebGPU)
   const guard = guardPipelines(renderer, { invalidate });
+  // (three's own frame loop, rested while nothing draws: restWhenIdle above)
+  const rest = restWhenIdle(renderer);
   // (three's renderer, asked for WebGPU and finding no adapter, quietly
   // draws on its WebGL 2 backend: that's the nodes-webgl kind, whatever
   // was asked, and the canvas is what says it's lost)
@@ -385,6 +450,7 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
     release: () => {
       released = true;
       guard?.dispose();
+      rest.dispose();
       jitter?.dispose();
       if (onWebGL) canvas.removeEventListener('webglcontextlost', onContextLost);
     },

@@ -24,6 +24,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-gate-main.json`, `cost-gate.json`: the gate and the island at low, mid and high, `main` at `2b9209bc` and the gate’s lighter pass (“The gate, lighter”, 2026-12-09).
 - `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).
 - `people-animation-2026-12-13.md`: the people, filmed (the walk, the crowd across a drop, the dais, the gate, the Tiffin House’s guests, server and cooks) before and after the people lane, and the crowd’s and the house’s people’s cost at low and mid.
+- `tiffin-look-2026-12-13.md`, `cost-tiffin-surfaces-before.json`, `cost-tiffin-surfaces-after.json`: the Tiffin House’s surfaces and light (2026-12-13), its hall and the tawa at low and mid before and after, and on a tablet.
 - `party-look-2026-12-13.md`: the party at Granby Ct’s look (2026-12-13): its ground in the house kit’s scans, the beams and lasers as light in air, the near field thinned, the bulbs; the party and on foot at low and mid, `main` at `e05941a9` against the branch.
 - `gate-island-look-2026-12-13.md`, `cost-gate-island-look-before-low.json`, `cost-gate-island-look-before-mid.json`, `cost-gate-island-look-after.json`, `cost-gate-island-look-after-gate.json`: the terraces’ and the gate’s ground’s scans and the contact shade (2026-12-13), `main` at `e05941a9` against the branch at low and mid.
 

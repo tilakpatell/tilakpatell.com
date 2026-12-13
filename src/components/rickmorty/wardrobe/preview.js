@@ -8,12 +8,18 @@
 // Jesse stand in a studio of their own: an RV-brown disc with a Blue Sky
 // ring, a desert sun’s rim of light.
 //
-// createWardrobePreview(canvas, { reduced }) → { show(look), dispose() }
+// createWardrobePreview(canvas, { reduced }) → { show(look), park(),
+//   wake({ reduced }), lost(), dispose() }
+// The page keeps one (keptPreview, lib/keptView): `park` as the turntable
+// goes stops its loop and hides the figure, keeping the renderer, the
+// figure and their programs; `wake` as it comes back, turned as a new one
+// is. Made each time, it was a WebGL context and its programs linked again.
 
 import * as THREE from 'three';
 import { createMeshyCast } from '../portal/meshyCast';
 import { pixelRatio } from '../../../lib/device';
 import { shownLoop } from '../../../lib/shownLoop';
+import { keptView } from '../../../lib/keptView';
 import { quiet, releaseContext } from '../../../lib/three/renderer';
 import { BODIES, castOf, gearWorn } from './looks';
 import { dressColors } from './dress';
@@ -32,7 +38,9 @@ const FPS = 30;
 // each cast’s studio: the disc, its ring, the light from behind
 const STUDIO = { rickmorty: { base: 0x2a2234, ring: 0x97ce4c, rim: 0x9dff5a }, breakingbad: { base: 0x3b2c22, ring: 0x5fc8ef, rim: 0xffc27a } };
 
-export function createWardrobePreview(canvas, { reduced = false } = {}) {
+export function createWardrobePreview(canvas, { reduced: reducedAt = false } = {}) {
+  let reduced = reducedAt;
+  let woke = false; // (the first look after waking is shown as a new turntable's: no wave)
   let renderer;
   try {
     renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
@@ -142,7 +150,18 @@ export function createWardrobePreview(canvas, { reduced = false } = {}) {
     figure?.update?.((now - t0) / 1000, 0, 0);
     renderer.render(scene, camera);
   };
-  const loop = shownLoop(canvas, frame);
+  let loop = shownLoop(canvas, frame);
+
+  // (put away till the next opening: the figure hidden, so another body
+  // isn't seen while its own loads, as a new turntable shows none)
+  const park = () => {
+    if (!loop) return;
+    loop.stop();
+    loop = null;
+    sizing.disconnect();
+    drag = null;
+    if (figure) figure.group.visible = false;
+  };
 
   return {
     async show(look) {
@@ -176,11 +195,26 @@ export function createWardrobePreview(canvas, { reduced = false } = {}) {
         }
       }
       shown = { body, gear, colors };
-      if (changed && !reduced) wave();
+      figure.group.visible = true;
+      if (changed && !reduced && !woke) wave();
+      woke = false;
     },
+    park,
+    wake({ reduced: r = false } = {}) {
+      if (loop) return;
+      reduced = r;
+      yaw = 0.35;
+      spin = reduced ? 0 : 0.35;
+      drag = null;
+      woke = true;
+      last = performance.now();
+      fit();
+      sizing.observe(canvas);
+      loop = shownLoop(canvas, frame);
+    },
+    lost: () => renderer.getContext().isContextLost(),
     dispose() {
-      loop.stop();
-      sizing.disconnect();
+      park();
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
@@ -193,3 +227,7 @@ export function createWardrobePreview(canvas, { reduced = false } = {}) {
     },
   };
 }
+
+// the page's one turntable (lib/keptView): made at the first opening, kept
+// while the page is the one that showed it
+export const keptPreview = keptView((canvas, opts) => createWardrobePreview(canvas, opts));
