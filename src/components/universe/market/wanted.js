@@ -18,8 +18,16 @@
 // nearestWant(good, from, opts) → one good's, or null
 // wantsNear(from) → nearestWants(from), worked out once a sector and kept (the last KEEP);
 //   keptWants(from) → the kept one or null, never working it out; wantsKey(from) → its key or null
+// paysMore(good, station) → how much more a known station pays for it at base, its kind's need times
+//   its area's want (prices.js's typeK × areaK, no drift), or 1: a station that makes it or whose area
+//   it comes from pays less, so never more
+// bestKnown(good, stations, from) → { station, mul, d } | null: of the stations you know (market.known(),
+//   and the hand-made markets), the nearest that pays more for it, sectors apart from `from` (Chebyshev;
+//   Infinity in another pocket or with no `from`, so those come last); a tie by the better price, then
+//   by id, so the pick is the same every time. The wanted line's way there: Fly there to it, or, with
+//   none, “not charted yet”
 
-import { AREAS, areaOf } from './areas';
+import { AREAS, areaOf, distanceOf } from './areas';
 import { GOODS } from './goods';
 import { PRICE } from './prices';
 import { STATION_TYPES } from './stations';
@@ -86,4 +94,32 @@ export function wantsNear(from) {
     if (kept.size > KEEP) kept.delete(kept.keys().next().value);
   }
   return kept.get(key);
+}
+
+export function paysMore(good, station) {
+  const st = STATION_TYPES[station?.type];
+  const a = AREAS[station?.area?.id];
+  if (!Object.hasOwn(GOODS, good) || !st || !a) return 1;
+  const typeK = st.needs.includes(good) ? PRICE.need : st.makes.includes(good) ? PRICE.make : 1;
+  const areaK = a.specialties.includes(good) ? PRICE.home : a.wants.includes(good) ? PRICE.want : 1;
+  return typeK * areaK;
+}
+
+const apart = (station, from) => {
+  if (!Array.isArray(from?.sector) || !Array.isArray(station?.sector) || (station.pocket ?? null) !== (from.pocket ?? null)) return Infinity;
+  return distanceOf([0, 1, 2].map((i) => (station.sector[i] ?? 0) - (from.sector[i] ?? 0)));
+};
+
+export function bestKnown(good, stations = [], from = null) {
+  let best = null;
+  const seen = new Set();
+  for (const station of stations) {
+    if (!station?.stationId || seen.has(station.stationId)) continue;
+    seen.add(station.stationId);
+    const mul = paysMore(good, station);
+    if (!(mul > 1)) continue;
+    const d = apart(station, from);
+    if (!best || d < best.d || (d === best.d && (mul > best.mul || (mul === best.mul && station.stationId < best.station.stationId)))) best = { station, mul, d };
+  }
+  return best;
 }
