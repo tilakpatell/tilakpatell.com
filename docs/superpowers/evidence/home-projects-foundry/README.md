@@ -48,3 +48,20 @@ No credit spent. The session could not store the owner’s key (the write was re
 - **Small things on big desks.** The benches’ models were cut at about 1 m; they are 1.1 to 1.5 m, drawn bigger than life so each reads from the lane.
 - **Heavy for what they showed.** A games console (279 KB, 25,000 triangles that would not simplify), a crate, a boombox and the hoist’s scan came out; the hoist, the crates and the cabinets’ corner are built in code or borrowed.
 - **A check run while files were moved.** One mid pass ran while the new models were briefly out of the tree and drew the floor without them (67 calls); it was thrown away and run again.
+
+## The light, 2026-12-13 (part two’s first piece)
+
+The foundry’s `lights` and `grade` on `places/homeLights.js`, measured the same way (`report-lit-mid.json`, `report-lit-high.json`, `report-lit-low.json`). The pool of real lights is fixed by the level and the lamps’ looks are a few draws a room, so the frame barely moves:
+
+| where | mid: calls, triangles | high | low |
+| --- | --- | --- | --- |
+| the floor, looking north | 131, 236,171 | 141, 240,088 | 129, 171,058 |
+| the floor from its south-west corner (−22, −12) | 164, 360,933 | 174, 364,850 | 164, 266,780 |
+| the floor from its south-east corner (18, −12) | | | 167, 270,380 |
+| the arcade | 51, 132,411 | 61, 136,328 | 50, 126,650 |
+| **half the level’s row** | 250, 750,000 | 350, 1,500,000 | 175, 400,000 |
+
+No frame over, no page error. Low’s busiest view is 167 calls of 175: the regulars to come want the floor’s props thinned there first.
+
+Looked at: each bench stands in its own cold pool under its plaque; the build cell is lit from over the rover, the welders’ orange on the arms; the range’s three targets each under their spot, the firing line’s cyan along the floor; the arcade dark and violet under the console’s green. The crane’s lamp still moves as a glow, cone and pool; it is not one of the light system’s lamps, which stand still.
+
