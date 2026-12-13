@@ -57,9 +57,15 @@ export function createWater(scene, spec, { tier = 'mid' } = {}) {
           .replace(
             '#include <normal_fragment_maps>',
             `#include <normal_fragment_maps>
+  // (the crests read twice, the second time larger and turned: where it is high the chop breaks
+  // white more readily, where low hardly at all, so whitecaps gather in clumps, never the tile's rows;
+  // and they go with distance, so far out they can't shimmer or show the tile's grid)
   float crest = texture2D( normalMap, vNormalMapUv ).a;
-  float edge = 1.0 - ( uFoamChop - ${FOAM_FROM.toFixed(2)} ) * 0.9;
-  float whitecap = smoothstep( edge, edge + 0.1, crest ) * smoothstep( ${FOAM_FROM.toFixed(2)}, ${(FOAM_FROM + 0.15).toFixed(2)}, uFoamChop );
+  float clump = smoothstep( 0.2, 0.6, texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 0.37 + 0.13 ).a );
+  float edge = 1.05 - ( uFoamChop - ${FOAM_FROM.toFixed(2)} ) * 0.9 - 0.3 * clump;
+  float whitecap = smoothstep( edge, edge + 0.1, crest )
+    * smoothstep( ${FOAM_FROM.toFixed(2)}, ${(FOAM_FROM + 0.15).toFixed(2)}, uFoamChop )
+    * ( 1.0 - smoothstep( 1500.0, 4000.0, length( vViewPosition ) ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.94, 0.96 ), whitecap * 0.85 );`,
           );
       };
