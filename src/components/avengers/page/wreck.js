@@ -16,9 +16,9 @@
 
 export const WRECK_KEY = 'tp-mv-wreck';
 
-// The Citadel at the End of Time (the design's §4.4): its door opens with lane M4.
+// The Citadel at the End of Time (the design's §4.4): its door opened with lane M4.
 export const CITADEL_TO = '/avengers/citadel';
-export const CITADEL_OPEN = false;
+export const CITADEL_OPEN = true;
 
 const KINDS = ['falcon', 'cruiser', 'rv', 'xwing'];
 

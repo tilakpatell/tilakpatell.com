@@ -35,9 +35,9 @@ describe('the wreck on the Doomsday page', () => {
     const open = downCard({ citadel: true });
     expect(open.acts.map((a) => a.label)).toEqual(['Patch it and launch', 'Walk to the Citadel']);
     expect(open.acts[1].to).toBe(CITADEL_TO);
-    // (the Citadel is not built yet: its door stays shut)
-    expect(CITADEL_OPEN).toBe(false);
-    expect(downCard().acts).toHaveLength(1);
+    // (the Citadel's first stretch stands, lane M4: its door is open)
+    expect(CITADEL_OPEN).toBe(true);
+    expect(downCard().acts).toHaveLength(2);
   });
   it('ploughs a furrow from where she struck to where she stopped, narrow to wide, with its embers inside it', () => {
     const hit = { x: 400, y: 300 },

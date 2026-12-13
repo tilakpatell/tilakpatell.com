@@ -6679,6 +6679,7 @@ export async function create(canvas, ctx) {
     planetPlay.step(dt, state.spaceT, state.ship, state.ship ? noseOf(state.ship) : null, Boolean(state.held));
     expanse.update({ camera: eye, ship: state.ship, t, dt, now: nowMs, hidden: onFoot() || Boolean(state.dive && !state.dive.generated) || skySector === 'rickmorty' });
     if (planetPlay.draw(dt, camera, props.powers?.current ?? null, planetOn, props.sight?.current ?? null)) ctx.invalidate();
+    for (const e of mawEats.tears()) planetPlay.tear(e); // (a world the Maw tore up as you watched breaks apart: mawEats.js, play.js)
     // docked at a station: the data bank sold (explore/record.js; half as much again at a research station)
     const dockedNow = places.docked();
     if (dockedNow !== state.dockedAt) {

@@ -21,6 +21,10 @@
 //     the Maw has torn up, or whose star it has; star(system) `{ heat: 0, gone: true }` for a star it has;
 //     eaten(at) for a thing, a rogue, a wonder or a gargantuan there (expanse.js's and discs.js's).
 //     Every other member of `disturb` is passed through (null: the Maw alone)
+//   tears() → [{ id, at, r, torn }]: the built worlds its tear has reached (torn) or its wake has left
+//     (not) since last asked, as `wrap`'s place saw them: one array, emptied by the next call. A world's
+//     first sight says nothing (one built already torn up was torn before you came); one not seen for
+//     a minute is forgotten (universe/cataclysm/play.js's tear plays it)
 // }
 
 import { mawAt as roamAt } from './deep';
@@ -28,7 +32,8 @@ import { worldsTime } from './worldsNow';
 
 export const EAT = Object.freeze({ tear: 2160, wake: 86400, step: 600 });
 const GONE = 2;
-const CELL = EAT.tear / 2; // (the index's cell: a point near the path asks the segments within a tear and a half of it)
+const CELL = EAT.tear / 2;
+const FORGET = 60; // (seconds on the worlds' clock a world unseen is remembered: it's out of the near systems) // (the index's cell: a point near the path asks the segments within a tear and a half of it)
 
 export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
   let key = null;
@@ -114,12 +119,42 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     return false;
   };
   const starOf = (system) => system?.at ?? null;
+  // (each built world's torn state as place last saw it, by id: { torn, seen }; and what changed since tears())
+  const seenTorn = new Map();
+  const changed = [];
+  const out2 = [];
+  let forgetAt = -Infinity;
+  const note = (row, pos, torn) => {
+    const id = row?.id;
+    if (id == null) return;
+    const t = now();
+    const was = seenTorn.get(id);
+    if (!was) seenTorn.set(id, { torn, seen: t });
+    else {
+      if (was.torn !== torn) changed.push({ id, at: [pos[0], pos[1], pos[2]], r: row.radius ?? 1, torn });
+      was.torn = torn;
+      was.seen = t;
+    }
+    if (t - forgetAt > FORGET) {
+      forgetAt = t;
+      for (const [k, v] of seenTorn) if (t - v.seen > FORGET) seenTorn.delete(k);
+    }
+  };
+  const tears = () => {
+    out2.length = 0;
+    for (const e of changed) out2.push(e);
+    changed.length = 0;
+    return out2;
+  };
   const wrap = (disturb = null) => {
     const out = Object.create(disturb ?? null);
     out.place = (row, planet, system, pos, t) => {
       const was = disturb?.place ? disturb.place(row, planet, system, pos, t) : 0;
+      // (gone by the planet powers: not the Maw's, and its tearing is not watched)
       if (was === GONE) return was;
-      return eaten(pos) || eaten(starOf(system)) ? GONE : was;
+      const torn = eaten(pos) || eaten(starOf(system));
+      note(row, pos, torn);
+      return torn ? GONE : was;
     };
     out.star = (system) => {
       const was = disturb?.star ? disturb.star(system) : null;
@@ -129,5 +164,5 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     out.eaten = (at) => Boolean(disturb?.eaten?.(at)) || eaten(at);
     return out;
   };
-  return { eaten, wrap };
+  return { eaten, wrap, tears };
 }

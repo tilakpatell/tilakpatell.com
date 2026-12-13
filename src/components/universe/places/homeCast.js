@@ -66,6 +66,7 @@ export const WORLDS = Object.freeze({
   office: 'The Office',
   albuquerque: 'Albuquerque',
   invincible: 'Invincible',
+  cybertron: 'Cybertron',
   space: 'The outposts',
   own: 'The universe’s own',
 });
@@ -136,6 +137,8 @@ export const FOLK = Object.freeze({
   saul: row('albuquerque', 'Saul', '/models/albuquerque/saul.glb', 1.75),
   mike: row('albuquerque', 'Mike', '/models/albuquerque/mike.glb', 1.78),
   jesse: row('albuquerque', 'Jesse', '/models/albuquerque/jesse.glb', 1.73, { lo: '/models/albuquerque/jesse.lo.glb' }),
+  // ── Cybertron (a skeleton with no clips in its file: a still copy) ──
+  soundwave: row('cybertron', 'Soundwave', '/models/cybertron/soundwave-tfp.glb', 2.95, { lo: '/models/cybertron/soundwave-tfp.lo.glb', rig: 'still' }),
   // ── Invincible ──
   allen: row('invincible', 'Allen the Alien', '/models/invincible/allen.glb', 2.05, { lo: '/models/invincible/allen.lo.glb' }),
   eve: row('invincible', 'Atom Eve', '/models/invincible/eve.glb', 1.7, { lo: '/models/invincible/eve.lo.glb' }),

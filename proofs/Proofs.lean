@@ -81,6 +81,7 @@ public import Proofs.ViewWay
 public import Proofs.HomeCast
 public import Proofs.Incursion
 public import Proofs.HomeLights
+public import Proofs.HomeTerminal
 public import Proofs.WallsNear
 public import Proofs.Cast
 public import Proofs.Pressure
