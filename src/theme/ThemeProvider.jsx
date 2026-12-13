@@ -64,6 +64,7 @@ export function ThemeProvider({ children }) {
   });
 
   const active = pinned || scrollTheme || routeTheme(pathname) || DEFAULT_THEME;
+  const byScroll = !pinned && Boolean(scrollTheme);
 
   // The colours seen this visit, the one on now among them: added as the
   // theme changes, during this render (React runs this function again before
@@ -100,6 +101,14 @@ export function ThemeProvider({ children }) {
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     return () => cancelAnimationFrame(raf);
   }, [active]);
+  // A colour the scroll reached changes colours, not type (index.css's
+  // html[data-theme-scroll]); in the same commit as the colour, so the
+  // two are one restyle.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (byScroll) root.dataset.themeScroll = '';
+    else delete root.dataset.themeScroll;
+  }, [byScroll]);
 
   // (kept for the tab's visit; a new Set only when a colour is new to it)
   useEffect(() => session.set(SEEN_KEY, JSON.stringify([...seen])), [seen]);

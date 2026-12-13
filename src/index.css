@@ -67,7 +67,8 @@
      force (they are all on <html>, so it is worked out there). The roles,
      and where each is read: decisions/2026-12-07-corners-by-character.md */
   --r-row: calc(var(--r-panel) * 2 / 3);
-  --eyebrow-tracking: 0.12em;
+  --eyebrow-tracking-house: 0.12em;
+  --eyebrow-tracking: var(--eyebrow-tracking-house);
   --shadow-card: 0 1px 2px rgba(15, 17, 17, 0.05), 0 6px 20px -12px rgba(15, 17, 17, 0.18);
   /* a thing floating over the page (a notice, the guide's ?) and a thing
      asking for the whole of the visitor's attention (a dialog). Both read
@@ -367,6 +368,12 @@
   --r-photo: 4px;
   --eyebrow-tracking: 0.16em;
 }
+
+/* A colour reached by scrolling changes colours, not type: the house's
+   eyebrow tracking stays, so the words in view don't reflow as the colours
+   change (ThemeProvider.jsx sets data-theme-scroll). A colour picked, or a
+   page's own, keeps its own tracking above. */
+html[data-theme-scroll] { --eyebrow-tracking: var(--eyebrow-tracking-house); }
 
 /* Claude — the Swaminarayan Translator page: cream, terracotta and near-black */
 [data-theme='claude'] {
@@ -1183,6 +1190,13 @@ html[data-mode='dark'] .saber-progress .blade { background: #ffffff; box-shadow:
 html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
 .aws-logo .aws-smile { fill: #ff9900; fill-rule: evenodd; transform-box: fill-box; transform-origin: 0 50%; animation: smile-in 0.6s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
 .hero-in { animation: hero-up 0.6s var(--ease-smooth) var(--d, 0ms) backwards; }
+/* The first screen's largest words and its portrait rise into place but are
+   never hidden, so they count as painted the moment they are drawn (LCP);
+   the rest of the stagger still fades in after them */
+.hero-in:is(h1, .lead) { animation-name: hero-rise; }
+@keyframes hero-rise { from { transform: translateY(14px); } to { transform: none; } }
+.home-hero .reveal:is(:has(> h1), :has(> .lead)):not([data-in='true']),
+.reveal:has(> .portrait):not([data-in='true']) { opacity: 1; }
 @keyframes hero-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes logo-in { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes smile-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }

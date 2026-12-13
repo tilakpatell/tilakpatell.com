@@ -14,13 +14,17 @@
 // room (two rows of racks, the old terminal typing). The words on them are
 // homeWords.js’s. In the rooms library’s station format (src/lib/rooms/),
 // so its layout, walker, doors and paths serve it, and the kit
-// (insideKit.js) lines its walls. Pure.
+// (insideKit.js) lines its walls. Each station’s own (its hall’s size and
+// kind, what stands in it, and any rooms of its own off the spine, its
+// wings) is a file of its own, home/<id>.js (home/index.js says its shape);
+// this lays it on the spine and hands it the tools. Pure.
 //
 //   HOME_KINDS: the room kinds (the library’s validator’s `kinds`)
 //   SCREEN = { w, h, y, stand, reach }: the page’s screen, metres: its size, its middle’s height, where
 //     you stand at it (out from its wall) and how far from there it opens
 //   homeInteriorOf(id) → station (interior.js’s shape: rooms, doors, starts, spots), or null for
 //     anything not a home station
+//   planOf(station) → the same, from a station’s own file (home/index.js’s shape), or null for none
 //   homeThingsOf(id, layout?) → { props, panels, spots, solids, guide }:
 //     props:  [{ piece, room, x, y, z, yaw, size }]  the Meshy models (scripts/meshy-home.mjs), `size`
 //             metres along the model’s own `along`, facing (sin yaw, cos yaw)
@@ -37,6 +41,7 @@ import { GRID } from './interior';
 import { WALL } from './insideBuild';
 import { PILLAR, TALL } from './insideKit';
 import { HALLS } from './homeWords';
+import { stationOf } from './home';
 import { byId } from '../universes';
 
 export const HOME_KINDS = Object.freeze(['bay', 'lobby', 'atrium', 'gallery', 'workshop', 'archive', 'comms', 'servers', 'screen']);
@@ -52,28 +57,22 @@ const propOutOf = (b) => (b.h > TALL ? RIB_OUT + 0.08 : PROP_OUT);
 const STAND = 2.3; // metres out from a panel where you stand to read it
 const READ = 1.9; // how far from there it opens
 
-// each station’s hall: its kind, its size (metres, on the grid) and height
-const HALL = Object.freeze({
-  home: { kind: 'atrium', w: 24, d: 16, h: 9 },
-  experience: { kind: 'gallery', w: 14, d: 32, h: 7 },
-  projects: { kind: 'workshop', w: 24, d: 20, h: 9 },
-  resume: { kind: 'archive', w: 16, d: 20, h: 7 },
-  contact: { kind: 'comms', w: 16, d: 16, h: 7 },
-  terminal: { kind: 'servers', w: 16, d: 24, h: 6 },
-});
 const BAY = Object.freeze({ w: 40, d: 28, h: 14 });
 const LOBBY = Object.freeze({ w: 12, d: 8, h: 5 });
 const ROOM = Object.freeze({ w: 16, d: 12, h: 9 }); // the screen room
 
-export const isHome = (id) => Boolean(HALL[id]);
+export const isHome = (id) => Boolean(stationOf(id));
 
-export function homeInteriorOf(id) {
-  const hall = HALL[id];
-  if (!hall) return null;
+export const homeInteriorOf = (id) => planOf(stationOf(id));
+
+// a station’s plan from what its file says (home/index.js’s shape): the spine, then its wings
+export function planOf(station) {
+  if (!station) return null;
+  const { id, hall } = station;
   const rooms = [];
   const doors = [];
-  const room = (rid, kind, name, x0, z0, w, d, h) => rooms.push({ id: rid, kind, name, section: 'deck', x: x0 + w / 2, z: z0 + d / 2, w, d, y: 0, h });
-  const door = (did, a, b, x, z, w = DOOR.wide) => doors.push({ id: did, a, b, x, z, axis: 'x', w, h: DOOR.h, kind: 'slide' });
+  const room = (rid, kind, name, x0, z0, w, d, h, more = {}) => rooms.push({ id: rid, kind, name, section: 'deck', x: x0 + w / 2, z: z0 + d / 2, w, d, y: 0, h, ...more });
+  const door = (did, a, b, x, z, w = DOOR.wide, more = {}) => doors.push({ id: did, a, b, x, z, axis: 'x', w, h: DOOR.h, kind: 'slide', ...more });
   const names = HALLS[id];
   room('bay', 'bay', 'Hangar bay', -BAY.w / 2, 0, BAY.w, BAY.d, BAY.h);
   room('lobby', 'lobby', 'Lift lobby', -LOBBY.w / 2, -LOBBY.d, LOBBY.w, LOBBY.d, LOBBY.h);
@@ -83,6 +82,14 @@ export function homeInteriorOf(id) {
   door('lobby-hall', 'lobby', 'hall', 0, -LOBBY.d);
   room('screen', 'screen', names.screen, -ROOM.w / 2, hz - ROOM.d, ROOM.w, ROOM.d, ROOM.h);
   door('hall-screen', 'hall', 'screen', 0, hz);
+  // (the station’s own rooms, off the spine: home/<id>.js’s wings)
+  const box = (x0, z0, w, d, h) => Object.freeze({ x0, x1: x0 + w, z0, z1: z0 + d, h });
+  station.wings?.({
+    room,
+    door: (did, a, b, x, z, { w = DOOR.w, ...more } = {}) => door(did, a, b, x, z, w, more),
+    at: Object.freeze({ bay: box(-BAY.w / 2, 0, BAY.w, BAY.d, BAY.h), lobby: box(-LOBBY.w / 2, -LOBBY.d, LOBBY.w, LOBBY.d, LOBBY.h), hall: box(-hall.w / 2, hz, hall.w, hall.d, hall.h), screen: box(-ROOM.w / 2, hz - ROOM.d, ROOM.w, ROOM.d, ROOM.h) }),
+    GRID,
+  });
   const pad = { room: 'bay', x: 0, z: BAY.d / 4 + GRID, yaw: Math.PI };
   const spots = { pad: { room: 'bay', x: pad.x, z: pad.z } };
   for (const r of rooms) if (r.id !== 'bay') spots[r.id] = { room: r.id, x: r.x, z: r.z };
@@ -95,7 +102,7 @@ export function homeInteriorOf(id) {
     home: id,
     size: 'middle',
     seed: hashId(id),
-    kinds: HOME_KINDS,
+    kinds: station.kinds?.length ? [...HOME_KINDS, ...station.kinds] : HOME_KINDS,
     sections: { deck: 'Main deck' },
     rooms,
     doors,
@@ -127,14 +134,14 @@ function onWall(b, side, t, out) {
 }
 const facing = (yaw) => [Math.sin(yaw), Math.cos(yaw)];
 
-export function homeThingsOf(id, plan = homeInteriorOf(id)) {
-  const hall = HALL[id];
-  if (!hall || !plan) return { props: [], panels: [], spots: [], solids: [], guide: [] };
+export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(id)) {
+  if (!station || !plan) return { props: [], panels: [], spots: [], solids: [], guide: [] };
   const props = [];
   const panels = [];
   const spots = [];
   const solids = [];
-  const B = { bay: boxOf(plan, 'bay'), lobby: boxOf(plan, 'lobby'), hall: boxOf(plan, 'hall'), screen: boxOf(plan, 'screen') };
+  // (every room’s box by its id: the spine’s four, and the station’s own wings)
+  const B = Object.fromEntries(plan.rooms.map((r) => [r.id, boxOf(plan, r.id)]));
   const H = B.hall;
 
   // a panel on a wall, and where you read it from
@@ -176,7 +183,7 @@ export function homeThingsOf(id, plan = homeInteriorOf(id)) {
   guide.push({ x0: -0.25, z0: B.lobby.z0 + 0.6, x1: 0.25, z1: B.lobby.z1 - 0.6 });
 
   // ── the hall, the station’s own ──
-  HALL_THINGS[id]({ H, panel, prop, panels, props, solids, spots });
+  station.things({ H, B, panel, prop, panels, props, solids, spots, onWall, YAW, propOut: propOutOf, wallOut: outOf });
 
   // ── the screen room: the page on its north wall, two seats before it ──
   const S = B.screen;
@@ -187,75 +194,6 @@ export function homeThingsOf(id, plan = homeInteriorOf(id)) {
   for (const side of [-1, 1]) prop('sofa', 'screen', [side * 4.6, S.z1 - 2.6], Math.PI, 3.2, [3.2, 1.6], { free: true, h: 1 });
   return { props, panels, spots, solids, guide };
 }
-
-// what each hall holds (its words: homeWords.js’s homeCards, by slot)
-const HALL_THINGS = {
-  home({ H, panel, prop, panels }) {
-    panel('portrait', 'hall', 'w', H.z0 + 10.5, { y: 3.4, w: 3.4, h: 4.6, style: 'portrait' });
-    prop('shelf', 'hall', ['w', H.z0 + 3.6], 0, 2.4, [2.4, 1.1], { h: 3.3 });
-    panel('about', 'hall', 'n', -7.6, { w: 5.2, h: 2.6 });
-    panel('clock', 'hall', 'n', 7.6, { w: 5.2, h: 2.6 });
-    panel('skill0', 'hall', 'e', H.z0 + 3.5, { w: 3.6, h: 2.8 });
-    panel('skill1', 'hall', 'e', H.z0 + 8, { w: 3.6, h: 2.8 });
-    panel('skill2', 'hall', 'e', H.z0 + 12.5, { w: 3.6, h: 2.8 });
-    panel('study', 'hall', 's', -7.6, { w: 5.2, h: 2.6 });
-    panel('focus', 'hall', 's', 7.6, { w: 5.2, h: 2.6 });
-    const t = prop('holotable', 'hall', [-4.6, H.z0 + 7.2], 0, 2.4, [2.4, 2.4], { free: true, h: 1.2, slot: 'portrait' });
-    panels.push({ id: 'hall-holo', style: 'holo', room: 'hall', x: t.x, y: 2.5, z: t.z, yaw: 0, w: 3.2, h: 1.4, slot: 'holo' });
-    prop('sofa', 'hall', [-4.6, H.z0 + 11.4], Math.PI, 3.2, [3.2, 1.6], { free: true, h: 1 });
-  },
-  experience({ H, panel, prop, panels }) {
-    // a case a role against the walls, left and right in turn, the oldest by the lobby
-    for (let i = 0; i < 6; i++) {
-      const side = i % 2 ? 'e' : 'w';
-      const z = H.z1 - 4.5 - i * 4.6;
-      prop('case', 'hall', [side, z], 0, 1.7, [1.3, 1.1], { slot: `role${i}`, h: 1.8 });
-      panel(`role${i}`, 'hall', side, z, { y: 3.6, w: 3.6, h: 2, read: false });
-      const [x] = onWall(H, side, z, propOutOf(H) + 0.55);
-      panels.push({ id: `hall-role${i}-badge`, style: 'badge', room: 'hall', x, y: 1.45, z, yaw: YAW[side], w: 0.7, h: 0.7, slot: `role${i}` });
-    }
-    // the timeline down the floor, oldest by the lobby
-    panels.push({ id: 'hall-timeline', style: 'floor', room: 'hall', x: 0, y: 0.02, z: (H.z0 + H.z1) / 2, yaw: 0, w: 1.4, h: H.z1 - H.z0 - 3, slot: 'timeline' });
-  },
-  projects({ H, panel, prop, panels }) {
-    // the Game Boy emulator’s console in the middle, its words on its plinth’s face
-    const c = prop('handheld', 'hall', [0, H.z0 + 9], 0, 2.6, [2.2, 2.2], { free: true, h: 2.6, slot: 'console' });
-    panels.push({ id: 'hall-console-plaque', style: 'plaque', room: 'hall', x: c.x, y: 0.75, z: c.z + 1.25, yaw: 0, w: 2.6, h: 1.1, slot: 'console' });
-    const cases = [['w', H.z0 + 5], ['w', H.z0 + 12.5], ['e', H.z0 + 5]];
-    cases.forEach(([side, z], i) => {
-      prop('case', 'hall', [side, z], 0, 1.7, [1.3, 1.1], { slot: `project${i}`, h: 1.8 });
-      panel(`project${i}`, 'hall', side, z, { y: 3.7, w: 3.8, h: 2.1, read: false });
-      const [x] = onWall(H, side, z, propOutOf(H) + 0.55);
-      panels.push({ id: `hall-project${i}-badge`, style: 'badge', room: 'hall', x, y: 1.45, z, yaw: YAW[side], w: 0.7, h: 0.7, slot: `project${i}` });
-    });
-    prop('bench', 'hall', ['e', H.z0 + 13], 0, 2.6, [2.6, 1.2], { slot: 'bench', h: 1.2 });
-  },
-  resume({ H, panel, prop }) {
-    for (const side of ['w', 'e']) for (const z of [H.z0 + 3.4, H.z1 - 3.4]) prop('cabinet', 'hall', [side, z], 0, 2.2, [2.1, 0.6], { h: 2.2 });
-    prop('lectern', 'hall', [0, H.z1 - 6], 0, 1.3, [0.8, 0.7], { free: true, h: 1.3, slot: 'lectern' });
-    panel('roles', 'hall', 'w', (H.z0 + H.z1) / 2, { y: 3, w: 4.6, h: 3.2, style: 'paper' });
-    panel('work', 'hall', 'e', (H.z0 + H.z1) / 2, { y: 3, w: 4.6, h: 3.2, style: 'paper' });
-    panel('school', 'hall', 'n', -5.6, { y: 3, w: 3.8, h: 2.6, style: 'paper' });
-    panel('skills', 'hall', 'n', 5.6, { y: 3, w: 3.8, h: 2.6, style: 'paper' });
-  },
-  contact({ H, panel, prop }) {
-    // (its east and west walls windows to space: insideKit.js’s SPACE_KINDS)
-    prop('console', 'hall', [0, H.z0 + 7], 0, 2.6, [2.6, 1.2], { free: true, h: 1.4, slot: 'console' });
-    prop('dish', 'hall', [-5.4, (H.z0 + H.z1) / 2], -Math.PI / 2 + 0.3, 3.2, [2.3, 2.2], { free: true, h: 3.2 });
-    panel('email', 'hall', 'n', 5.6, { w: 3.6, h: 2.2 });
-    panel('github', 'hall', 'n', -5.6, { w: 3.6, h: 2.2 });
-    panel('linkedin', 'hall', 's', -5.6, { w: 3.6, h: 2.2 });
-    panel('site', 'hall', 's', 5.6, { w: 3.6, h: 2.2 });
-  },
-  terminal({ H, panel, prop }) {
-    // two rows of racks, an aisle between, a blank by each row’s end
-    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) prop('rack', 'hall', [side * 3.6, H.z1 - 4 - i * 2.4], side < 0 ? Math.PI / 2 : -Math.PI / 2, 2.2, [1.2, 1.7], { free: true, h: 2.2, slot: i === 0 && side < 0 ? 'rack' : null });
-    prop('crt', 'hall', ['e', H.z0 + 4], 0, 1.8, [1.8, 1.4], { slot: 'crt', h: 1.4 });
-    panel('crt', 'hall', 'w', H.z0 + 4.5, { y: 2.6, w: 5, h: 3.1, style: 'crt' });
-    panel('help', 'hall', 'n', -5.6, { y: 3, w: 3.6, h: 2.4, style: 'crt' });
-    panel('fetch', 'hall', 'n', 5.6, { y: 3, w: 3.6, h: 2.4, style: 'crt' });
-  },
-};
 
 export function homeSpotNear(spots, { x, z, yaw }) {
   const fx = -Math.sin(yaw);
