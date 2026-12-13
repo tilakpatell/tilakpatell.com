@@ -38,7 +38,7 @@ describe('createOrbitMaps', () => {
   });
 
   it('is one bake for the first and the fine on a tier with no first, released as two asks', async () => {
-    const held = holding();
+    holding();
     const maps = createOrbitMaps({ workers: pool });
     const row = { id: spec.id };
     const a = maps.forRow(row, 'mid', { first: true });
