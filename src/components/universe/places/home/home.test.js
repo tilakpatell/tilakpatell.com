@@ -4,6 +4,9 @@ import { homeInteriorOf, homeThingsOf } from '../homePlan';
 import { homeCards } from '../homeWords';
 import { systemOf, worldAt } from '../../systems';
 import { UNIVERSES } from '../../universes';
+import { FOLK, WORLDS } from '../homeCast';
+import { roles } from '../../../../data/roles';
+import { projects } from '../../../../data/projects';
 import home, { ATRIUM, BED, ORRERY, bedsOf, furnitureOf, orreryPlace } from './home';
 
 const plan = homeInteriorOf('home');
@@ -55,6 +58,36 @@ describe('Home’s concourse', () => {
     expect(words.directory.card.links.map((l) => l.href)).toEqual(PAGES.map((u) => u.to));
     expect(words.directory.card.links.every((l) => l.page)).toBe(true);
     for (const slot of ['portrait', 'about', 'clock', 'study', 'focus', 'skill0', 'skill1', 'skill2']) expect(things.spots.some((s) => s.slot === slot), slot).toBe(true);
+  });
+});
+
+describe('its own pieces', () => {
+  it('has the made pieces a visitor stops at, each in its room, and no found whale in the pool', () => {
+    const f = furnitureOf(B);
+    const where = Object.fromEntries(f.filter((p) => ['crown', 'console', 'backbar', 'bronze', 'telescope'].includes(p.piece)).map((p) => [p.piece, p]));
+    expect(Object.fromEntries(Object.entries(where).map(([k, p]) => [k, p.room]))).toEqual({ crown: 'hall', console: 'hall', backbar: 'cantina', bronze: 'garden', telescope: 'gallery' });
+    expect(f.some((p) => p.piece === 'statue')).toBe(false);
+    // (the crown hangs over the orrery’s sun, clear of it; the bar back stands between the bar and the wall)
+    expect(where.crown.y).toBeGreaterThan(ORRERY.y + ORRERY.sun);
+    expect(where.backbar.x).toBeLessThan(B.cantina.x0 + 0.95);
+  });
+});
+
+describe('its regulars', () => {
+  // (a true thing is one the site’s own data says: a role’s company or its short name, a project’s title, the school)
+  const TRUE = [...roles.flatMap((r) => [r.company, r.short]), ...projects.map((p) => p.title), 'Northeastern'].filter(Boolean).map((w) => w.toLowerCase());
+  const said = (row) => [row.line ?? []].flat();
+
+  it('has someone from every world the cast draws on', () => {
+    const worlds = new Set(home.cast.map((r) => FOLK[r.who]?.world));
+    for (const w of Object.keys(WORLDS)) expect(worlds.has(w), w).toBe(true);
+  });
+
+  it('gives everyone who talks one true thing about the owner’s work', () => {
+    for (const row of home.cast.filter((r) => FOLK[r.who]?.rig !== 'still')) {
+      expect(said(row).length, row.who).toBeGreaterThan(0);
+      expect(said(row).some((l) => TRUE.some((w) => l.toLowerCase().includes(w))), row.who).toBe(true);
+    }
   });
 });
 
