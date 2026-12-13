@@ -2,9 +2,9 @@
 // (the universe map's lights, its palette, its worlds' tones and its
 // landings' daylight, the sky's stars and gas, the night side's tint, a
 // world's own light, the flight's ground, flora and orbit map, the
-// cockpit's exposure, a kit map's mean): one copy of the sRGB curve and of
-// the luminance, where each kept its own. No imports, so a worker and Node
-// take it as it is.
+// cockpit's exposure, stone's fill, a kit map's mean): one copy of the
+// sRGB curve and of the luminance, where each kept its own. No imports, so
+// a worker and Node take it as it is.
 //
 // toLinear(v) → a channel, 0 … 1 in sRGB, as linear light (IEC 61966-2-1)
 // toSrgb(v) → a channel of linear light, 0 … 1, in sRGB
