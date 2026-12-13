@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
 import { Asks, DayBar, Logo, TipsJar } from './hud/Job';
@@ -96,6 +96,8 @@ export default function TiffinHud({ party, onBusy }) {
   const latest = useRef(null);
   latest.current = p;
   const act = (id, value) => party?.tiffin?.act(id, value);
+  // (the first day's pointer, told what the step wants: ../pointer.js; one function, so the strip's effect runs on a change only)
+  const point = useCallback((want) => party?.tiffin?.point?.(want), [party]);
   const pic = (id) => party?.tiffin?.thumb?.(id) ?? '';
 
   // its view, each frame (only a change is drawn)
@@ -179,9 +181,10 @@ export default function TiffinHud({ party, onBusy }) {
       const v = latest.current;
       if (!v) return;
       const st = v.job?.station;
-      // (Esc, or B through ../../games/PadNavigation.jsx, closes the day's end first)
-      if (e.key === 'Escape' && v.job?.summary) {
-        act('summary');
+      // (Esc, or B through ../../games/PadNavigation.jsx, closes the day's end or the shelf first)
+      if (e.key === 'Escape' && (v.job?.summary || v.shelf)) {
+        if (v.shelf) act('shelf', false);
+        else act('summary');
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -261,7 +264,7 @@ export default function TiffinHud({ party, onBusy }) {
       {/* (at a station: the work strip, low in the middle of the free part) */}
       {p.mode === 'station' && day0?.station && (
         <div className="tf-strip">
-          <Station j={day0} act={act} />
+          <Station key={day0.station.kind} j={day0} act={act} point={point} />
           <StationPad party={party} />
         </div>
       )}

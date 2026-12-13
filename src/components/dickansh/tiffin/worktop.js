@@ -16,7 +16,8 @@
 //   update(dt, t), pick(ray) → tool id | null, lift(id | null), hold(id,
 //   targets) → the tool or null, carry(ray) → { x, z, over } (the point
 //   over the worktop, and the target it's over, or -1), point(ray, y) →
-//   { x, z } (where the pointer is on a level y over it, nothing held), drop() → { tool,
+//   { x, z } (where the pointer is on a level y over it, nothing held), where(id, out) → a thing's
+//   place in the world or null, drop() → { tool,
 //   over } | null, holding (the tool in hand, or null), dispose() }
 //   asOf: what the work is most like (a dish id), for the take's food.
 
@@ -353,6 +354,11 @@ export function createWorktop(food, kind) {
     },
     lift(id) {
       lifted = id;
+    },
+    // where a thing on it stands, in the world (into `out`), or null (the first day's pointer, ./pointer.js)
+    where(id, out) {
+      const m = items.find((i) => i.tool.id === id);
+      return m && root.parent ? m.group.getWorldPosition(out) : null;
     },
     pick(ray) {
       if (!items.length || !root.parent) return null;

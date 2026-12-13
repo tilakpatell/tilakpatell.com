@@ -307,28 +307,6 @@
       6.943
     ]
   },
-  "statue": {
-    "src": "bronze_whale_statue",
-    "cuts": {
-      "hq": {
-        "bytes": 292196,
-        "tris": 3816
-      },
-      "mid": {
-        "bytes": 145472,
-        "tris": 3816
-      },
-      "lo": {
-        "bytes": 68384,
-        "tris": 3816
-      }
-    },
-    "size": [
-      0.932,
-      1.073,
-      1.366
-    ]
-  },
   "flowers": {
     "src": "flower_gazania",
     "cuts": {

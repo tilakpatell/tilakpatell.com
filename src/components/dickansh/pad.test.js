@@ -39,6 +39,13 @@ describe('party controller actions', () => {
     expect(partyPadAction({ y: true }, { ...state, house: { ...house, save: { rank: 3 } } })).toBe('view');
     expect(partyPadAction({ b: true }, state)).toBe('back');
   });
+  it('opens the manager’s shelf on Up by him with no day on, and the dock anywhere else', () => {
+    const house = { mode: 'walk', near: { id: 'manager' }, save: { rank: 1 }, job: null };
+    const state = { mode: 'party', walking: true, house, lastRank: 3 };
+    expect(partyPadAction({ up: true }, state)).toBe('shelf');
+    expect(partyPadAction({ up: true }, { ...state, house: { ...house, job: {} } })).toBe('dock');
+    expect(partyPadAction({ up: true }, { ...state, house: { ...house, near: { id: 'window' } } })).toBe('dock');
+  });
 });
 
 describe('the birthday clip on the controller', () => {

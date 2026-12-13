@@ -50,7 +50,6 @@ export const MODELS = {
   shrub: ['shrub_03', 6000, 'the garden’s shrubs'],
   tree: ['tree_small_02', 12000, 'the garden’s trees'],
   rocks: ['rock_moss_set_01', 5000, 'the mossy rocks in the garden’s beds'],
-  statue: ['bronze_whale_statue', 8000, 'the bronze in the middle of the garden’s pool'],
   flowers: ['flower_gazania', 4000, 'the flowers in the garden’s beds'],
 };
 // cut → [its file’s ending, its share of the triangles, colour map px, other maps px]

@@ -18,7 +18,7 @@
 // createBins(food, { shadows, ink, renderer, lamp }) → { show(at | null), update(dt), pick(ray) → id | null,
 //   lift(id | null) (the one under the pointer, up a little), hold(id) → bool,
 //   carry(ray, near) → the point it's carried to, drop() → the id let go,
-//   hop(id), dispose() }
+//   hop(id), where(id, out) → its pan's place in the world or null, dispose() }
 
 import * as THREE from 'three';
 import { LAMP, binLamp } from './lamp';
@@ -535,6 +535,11 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         if (o) return o.userData.bin;
       }
       return null;
+    },
+    // where a bin's pan stands, in the world (into `out`), or null (the first day's pointer, ./pointer.js)
+    where(id, out) {
+      const b = bins.find((x) => x.id === id);
+      return b && root.parent ? b.group.getWorldPosition(out) : null;
     },
     // take a handful from a bin: some of what's in it, to carry
     hold(id) {
