@@ -68,6 +68,7 @@
 //   → Promise<{ grid, bake(), update(camera, dt), stats() → { probesPerFrame, ms, sweeps, cascades }, dispose }>
 
 import { loadThree } from './three.js';
+import { luma as lumOf } from '../../colour.js';
 
 export const FADE = 0.5; // s: the crossfade between two volumes' cubes
 export const EDGE = 4; // m: how deep into a volume `blend` reaches 1
@@ -107,7 +108,6 @@ export function probeFor(volumes, pos, { nearest = false } = {}) {
   return { i: best, blend: Math.min(1, d / EDGE) };
 }
 
-const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 export const roomNits = (volume) => (Array.isArray(volume?.horizon) ? lumOf(volume.horizon) : null);
 
 export function scheduleProbes(stale, n) {

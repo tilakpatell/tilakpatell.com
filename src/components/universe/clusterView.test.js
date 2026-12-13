@@ -19,6 +19,7 @@ describe('the universe map’s flight cluster', () => {
     ['the shipyard over it', { frozen: true }],
     ['a crash', { crash: true }],
     ['a dive into a world', { dive: true }],
+    ['a home bay’s filmed landing, lift and launch', { filmed: true }],
     ['not flying', { flying: false }],
   ])('is down for %s', (_, o) => {
     expect(clusterView(flight(o)).on).toBe(false);

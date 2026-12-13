@@ -3,7 +3,7 @@ module
 public import Proofs.Curve
 
 /-!
-# A landing carried down the lift, proved
+# A landing carried up the lift, proved
 
 A home bay's landing (`src/components/universe/places/`), stated over the reals with its
 constants as variables, and proved.
@@ -30,15 +30,41 @@ down and on the pad, and `1 − smooth (k / LEVEL)` of it `k` of the way back up
 * `pose_le`: its yaw, list and pitch are never more than as it stopped;
 * `off_le`: it is never further off the deck's middle than the deck has room for.
 
-The deck in its well (`dockStates.js`'s `bayAt`): `sink` is `ease (span t [a, b])`, the
-smoothstep of the share of `[a, b]` gone, going down, and one less it coming up (`clamp_comm`:
-`span` holds the share to [0, 1] in the other order from `Curve.clamp01`'s `max 0 (min 1 x)`,
-and it is the same share):
+The deck under the ship (`dockStates.js`'s `bayAt`). A home bay hangs under its station, so the
+lift goes up: `hoist` is the square of the share of `[a, b]` gone (`share`, held to [0, 1];
+`clamp_comm`: `span` holds it in the other order from `Curve.clamp01`'s `max 0 (min 1 x)`, and it
+is the same share), `lower` the square of the share left, coming back down:
 
-* `sink_down`, `rise_starts_down`: by the end of its seconds the deck is all the way down, and
-  the way up starts from all the way down: the lift's ride is cut to and from the same place;
-* `rise_up`: by the end of its seconds it is level with the bay's deck again;
-* `sink_bounds`, `sink_mono`: it is a share, and never comes back up while going down.
+* `hoist_floor`, `hoist_top`: the deck is on the bay's floor until its seconds start and all the
+  way up by their end, and `lower_starts_top`: the way down starts from all the way up, so the
+  lift's ride is cut to and from the same place;
+* `lower_down`: by the end of its seconds the deck is on the bay's floor again;
+* `hoist_bounds`, `hoist_mono`, `lower_anti`: it is a share, never comes back down while going up,
+  and never goes back up while coming down.
+
+A seal that fails with the deck `p` of the way up lets it down by `failed`, `p · (1 − smooth k)`:
+
+* `fail_from`: it starts from `p`, where the deck had got to: the ship is not put anywhere in one
+  frame, neither back on the floor nor up at the top;
+* `fail_down`, `fail_bounds`, `fail_anti`: it ends on the floor, is never over `p` nor under the
+  floor, and only ever goes down;
+* `fail_floor`: a ship whose deck had not left the floor stays on it.
+
+The camera goes up with the ship (`dockRun.js`'s `hoistShot`): `ride` of the way, and looks up
+after it by `follow` of the rest:
+
+* `ride_keeps`: the ship is over where the camera looks by `(1 − ride) · (1 − follow)` of how far
+  it has been lifted: never under it, and never more than the lift itself over it.
+
+The stop past the mouth (`bayEntry.js`'s `settleAt`): `skid`, `D · (1 − (1 − u)ⁿ⁺¹)` in, at the
+pace `pace`, `(n + 1) · D / T · (1 − u)ⁿ`, with `n` `v · T / D − 1` (`settleOf`):
+
+* `skid_mouth`: it crosses the mouth at `v`, the speed it came at, however long `T` it is given
+  to stop in: no jump in its speed there;
+* `skid_starts`, `skid_stops`: it starts at the mouth and stops `D` in;
+* `skid_on`, `skid_bounds`: it only ever goes on in, and never past `D`;
+* `skid_even`: with `n` 1 it is braked evenly, `D · (2u − u²)`, and `skid_shape`: given at least
+  the seconds that takes, `n` is 1 or more (the code's floor on it never bites then).
 
 The doors' shot (`dockRun.js`'s `doorsShot`) tilts by
 `min (level + low · ℓ) (door − (1 − high) · ℓ)` for a half lens `ℓ`, the ship at the angle
@@ -182,7 +208,7 @@ theorem off_le (across r room : ℝ) {l : ℝ} (h0 : 0 ≤ l) (h1 : l ≤ 1) :
         exact mul_le_mul_of_nonneg_right hs hr
     _ = max 0 room := by ring
 
-/-! ## The deck in its well (`bayAt`'s `sink`) -/
+/-! ## The deck under the ship (`bayAt`'s `hoist`) -/
 
 /-- `dockStates.js`'s `span` holds a share to [0, 1] the other way round from `Curve.clamp01`'s
 body: the same share. -/
@@ -195,40 +221,185 @@ theorem clamp_comm (x : ℝ) : min 1 (max 0 x) = max 0 (min 1 x) := by
     · rw [min_eq_right h1, max_eq_right h]
     · rw [min_eq_left h1, max_eq_right zero_le_one]
 
-/-- The deck going down over the seconds `[a, b]`: 0 level with the bay's deck, 1 down in its
-well. -/
-noncomputable def sink (t a b : ℝ) : ℝ := Curve.smooth ((t - a) / (b - a))
+/-- The share of the seconds `[a, b]` gone by `t`, held to [0, 1]. -/
+noncomputable def share (t a b : ℝ) : ℝ := max 0 (min 1 ((t - a) / (b - a)))
 
-/-- The deck coming back up over `[a, b]`. -/
-noncomputable def rise (t a b : ℝ) : ℝ := 1 - sink t a b
+theorem share_bounds (t a b : ℝ) : 0 ≤ share t a b ∧ share t a b ≤ 1 :=
+  ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
 
-theorem sink_bounds (t a b : ℝ) : 0 ≤ sink t a b ∧ sink t a b ≤ 1 := Curve.smooth_bounds _
-
-theorem sink_mono {t₁ t₂ a b : ℝ} (hab : a < b) (h : t₁ ≤ t₂) : sink t₁ a b ≤ sink t₂ a b := by
-  unfold sink
-  apply Curve.smooth_mono
+theorem share_mono {t₁ t₂ a b : ℝ} (hab : a < b) (h : t₁ ≤ t₂) : share t₁ a b ≤ share t₂ a b := by
+  unfold share
+  apply max_le_max le_rfl
+  apply min_le_min le_rfl
   apply div_le_div_of_nonneg_right _ (sub_pos.mpr hab).le
   linarith
 
-theorem sink_level {t a b : ℝ} (hab : a < b) (h : t ≤ a) : sink t a b = 0 := by
-  unfold sink
-  exact Curve.smooth_zero (div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_pos.mpr hab).le)
+theorem share_zero {t a b : ℝ} (hab : a < b) (h : t ≤ a) : share t a b = 0 := by
+  unfold share
+  have : (t - a) / (b - a) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_pos.mpr hab).le
+  rw [min_eq_right (by linarith), max_eq_left this]
 
-theorem sink_down {t a b : ℝ} (hab : a < b) (h : b ≤ t) : sink t a b = 1 := by
-  unfold sink
-  apply Curve.smooth_one
-  rw [one_le_div₀ (sub_pos.mpr hab)]
-  linarith
+theorem share_one {t a b : ℝ} (hab : a < b) (h : b ≤ t) : share t a b = 1 := by
+  unfold share
+  have : 1 ≤ (t - a) / (b - a) := by
+    rw [one_le_div₀ (sub_pos.mpr hab)]
+    linarith
+  rw [min_eq_left this, max_eq_right zero_le_one]
 
-theorem rise_starts_down {t a b : ℝ} (hab : a < b) (h : t ≤ a) : rise t a b = 1 := by
-  unfold rise
-  rw [sink_level hab h]
+/-- The deck going up over the seconds `[a, b]`, gathering way: 0 on the bay's floor, 1 as far up
+as the bay shows it. -/
+noncomputable def hoist (t a b : ℝ) : ℝ := share t a b ^ 2
+
+/-- The deck coming back down over `[a, b]`, slowing onto the floor. -/
+noncomputable def lower (t a b : ℝ) : ℝ := (1 - share t a b) ^ 2
+
+theorem hoist_bounds (t a b : ℝ) : 0 ≤ hoist t a b ∧ hoist t a b ≤ 1 := by
+  unfold hoist
+  have h := share_bounds t a b
+  exact ⟨sq_nonneg _, by nlinarith [h.1, h.2]⟩
+
+theorem hoist_mono {t₁ t₂ a b : ℝ} (hab : a < b) (h : t₁ ≤ t₂) : hoist t₁ a b ≤ hoist t₂ a b := by
+  unfold hoist
+  have h1 := share_bounds t₁ a b
+  have := share_mono hab h
+  nlinarith [h1.1]
+
+theorem hoist_floor {t a b : ℝ} (hab : a < b) (h : t ≤ a) : hoist t a b = 0 := by
+  unfold hoist
+  rw [share_zero hab h]
   ring
 
-theorem rise_up {t a b : ℝ} (hab : a < b) (h : b ≤ t) : rise t a b = 0 := by
-  unfold rise
-  rw [sink_down hab h]
+theorem hoist_top {t a b : ℝ} (hab : a < b) (h : b ≤ t) : hoist t a b = 1 := by
+  unfold hoist
+  rw [share_one hab h]
   ring
+
+theorem lower_starts_top {t a b : ℝ} (hab : a < b) (h : t ≤ a) : lower t a b = 1 := by
+  unfold lower
+  rw [share_zero hab h]
+  ring
+
+theorem lower_down {t a b : ℝ} (hab : a < b) (h : b ≤ t) : lower t a b = 0 := by
+  unfold lower
+  rw [share_one hab h]
+  ring
+
+theorem lower_anti {t₁ t₂ a b : ℝ} (hab : a < b) (h : t₁ ≤ t₂) : lower t₂ a b ≤ lower t₁ a b := by
+  unfold lower
+  have h2 := share_bounds t₂ a b
+  have := share_mono hab h
+  nlinarith [h2.2]
+
+/-- A seal that failed with its deck `p` of the way up: let down over `[a, b]`, eased. -/
+noncomputable def failed (p t a b : ℝ) : ℝ := p * (1 - Curve.smooth ((t - a) / (b - a)))
+
+theorem fail_from {p t a b : ℝ} (hab : a < b) (h : t ≤ a) : failed p t a b = p := by
+  unfold failed
+  rw [Curve.smooth_zero (div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_pos.mpr hab).le)]
+  ring
+
+theorem fail_down {p t a b : ℝ} (hab : a < b) (h : b ≤ t) : failed p t a b = 0 := by
+  unfold failed
+  have : 1 ≤ (t - a) / (b - a) := by
+    rw [one_le_div₀ (sub_pos.mpr hab)]
+    linarith
+  rw [Curve.smooth_one this]
+  ring
+
+theorem fail_bounds {p : ℝ} (t a b : ℝ) (hp : 0 ≤ p) :
+    0 ≤ failed p t a b ∧ failed p t a b ≤ p := by
+  unfold failed
+  have h := Curve.smooth_bounds ((t - a) / (b - a))
+  constructor
+  · exact mul_nonneg hp (by linarith [h.2])
+  · nlinarith [h.1]
+
+theorem fail_anti {p t₁ t₂ a b : ℝ} (hp : 0 ≤ p) (hab : a < b) (h : t₁ ≤ t₂) :
+    failed p t₂ a b ≤ failed p t₁ a b := by
+  unfold failed
+  have : Curve.smooth ((t₁ - a) / (b - a)) ≤ Curve.smooth ((t₂ - a) / (b - a)) := by
+    apply Curve.smooth_mono
+    apply div_le_div_of_nonneg_right _ (sub_pos.mpr hab).le
+    linarith
+  nlinarith
+
+theorem fail_floor (t a b : ℝ) : failed 0 t a b = 0 := by
+  unfold failed
+  ring
+
+/-! ## The camera going up with it (`hoistShot`) -/
+
+/-- How far over where the camera looks a ship lifted `lift` is: the camera gone up `ride` of the
+way, looking up after it by `follow` of the rest. -/
+noncomputable def above (ride follow lift : ℝ) : ℝ :=
+  lift - (ride * lift + follow * (lift - ride * lift))
+
+theorem ride_keeps {ride follow lift : ℝ} (hr0 : 0 ≤ ride) (hr1 : ride ≤ 1) (hf0 : 0 ≤ follow)
+    (hf1 : follow ≤ 1) (hl : 0 ≤ lift) :
+    above ride follow lift = (1 - ride) * (1 - follow) * lift ∧ 0 ≤ above ride follow lift ∧
+      above ride follow lift ≤ lift := by
+  have he : above ride follow lift = (1 - ride) * (1 - follow) * lift := by
+    unfold above
+    ring
+  have h1 : 0 ≤ (1 - ride) * (1 - follow) := mul_nonneg (by linarith) (by linarith)
+  have h2 : (1 - ride) * (1 - follow) ≤ 1 := by nlinarith
+  refine ⟨he, ?_, ?_⟩
+  · rw [he]
+    exact mul_nonneg h1 hl
+  · rw [he]
+    nlinarith
+
+/-! ## The stop past the mouth (`settleAt`) -/
+
+/-- How far in past the mouth the ship is, `u` of the way through its stop: `D` in all, its
+braking shaped by `n`. -/
+noncomputable def skid (D n u : ℝ) : ℝ := D * (1 - (1 - u) ^ (n + 1))
+
+/-- Its speed there, the stop given `T` seconds. -/
+noncomputable def pace (D T n u : ℝ) : ℝ := (n + 1) * D / T * (1 - u) ^ n
+
+theorem skid_mouth {v D T : ℝ} (hD : D ≠ 0) (hT : T ≠ 0) : pace D T (v * T / D - 1) 0 = v := by
+  unfold pace
+  rw [sub_zero, Real.one_rpow]
+  field_simp
+  ring
+
+theorem skid_starts (D n : ℝ) : skid D n 0 = 0 := by
+  unfold skid
+  rw [sub_zero, Real.one_rpow]
+  ring
+
+theorem skid_stops (D : ℝ) {n : ℝ} (hn : 0 ≤ n) : skid D n 1 = D := by
+  unfold skid
+  rw [sub_self, Real.zero_rpow (by linarith : n + 1 ≠ 0)]
+  ring
+
+theorem skid_on {D n u₁ u₂ : ℝ} (hD : 0 ≤ D) (hn : 0 ≤ n) (h : u₁ ≤ u₂) (h1 : u₂ ≤ 1) :
+    skid D n u₁ ≤ skid D n u₂ := by
+  unfold skid
+  have : (1 - u₂) ^ (n + 1) ≤ (1 - u₁) ^ (n + 1) :=
+    Real.rpow_le_rpow (by linarith) (by linarith) (by linarith)
+  nlinarith
+
+theorem skid_bounds {D n u : ℝ} (hD : 0 ≤ D) (hn : 0 ≤ n) (h0 : 0 ≤ u) (h1 : u ≤ 1) :
+    0 ≤ skid D n u ∧ skid D n u ≤ D := by
+  constructor
+  · rw [← skid_starts D n]
+    exact skid_on hD hn h0 h1
+  · have h := skid_on hD hn h1 le_rfl
+    rwa [skid_stops D hn] at h
+
+theorem skid_even (D u : ℝ) : skid D 1 u = D * (2 * u - u ^ 2) := by
+  unfold skid
+  rw [show (1 : ℝ) + 1 = 2 by norm_num, Real.rpow_two]
+  ring
+
+theorem skid_shape {v D T : ℝ} (hv : 0 < v) (hD : 0 < D) (h : 2 * D / v ≤ T) :
+    1 ≤ v * T / D - 1 := by
+  rw [div_le_iff₀ hv] at h
+  rw [le_sub_iff_add_le, le_div_iff₀ hD]
+  nlinarith
 
 /-! ## The doors' shot (`doorsShot`) -/
 
