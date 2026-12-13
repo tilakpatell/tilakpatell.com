@@ -74,6 +74,9 @@ export const POSES = {
   // Maw's pose does: the cloud a little right of the middle, for the
   // parallax and roll the nebula check measures (scripts/nebula-check.mjs)
   'veil-side': { nebula: 'veil', out: 20000, aside: 0.105, back: 1.6, rise: 0.3 },
+  // falcon-sun from out in the belt, low over its plane: the sun behind the ship, the belt's rocks across
+  // it, in the belt's dust (dustLight.js: where the star's glare is strongest)
+  'belt-sun': { sunward: (BELT.inner + BELT.outer) / 2, up: 0.04, back: 1.2, side: 0.2, turn: Math.PI / 4 },
 };
 export const POSE_NAMES = Object.keys(POSES);
 // and the endless space's, measured on their own (scripts/universe-endless-check.mjs,
@@ -275,7 +278,7 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
     return { name, planet: p.planet, dist: p.dist, foot: p.foot ?? null, at, heading, ...chase(at, heading, { back: 2.4, rise: 0.25, look: c }) };
   }
   if (p.view === 'map') return { name, view: 'map', at: p.at, heading: p.heading, eye: null, look: null };
-  if (name === 'falcon-sun') {
+  if (p.sunward) {
     // out from the sun a way, the eye further out on the same line (a
     // little aside), so the ship's against the sun
     const level = unit([0.6, 0, 0.8]);
