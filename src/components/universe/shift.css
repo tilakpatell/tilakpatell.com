@@ -1,30 +1,36 @@
 /* The HUD's shift to a new skin, in the motion of the ship you fly
-   (HudShift.jsx plays it; hudSkin.js's SHIFT_STYLE says whose is which, its
-   SHIFT the timing). As the skin changes, the HUD's parts ease down to a
+   (HudShift.jsx plays it; hudSkin.js's SHIFT_STYLE says whose is which and
+   SHIFT the timing; shiftPieces.js what each motion is made of and where
+   each piece stands). As the skin changes, the HUD's parts ease down to a
    glimmer (data-hud-glitch='out'), take the new skin once faint, and come
-   back up in it ('in'), while one element over them plays the ship's own
-   motion in its colour:
+   back up in it ('in'), while the ship's own scene plays over them:
 
-   - the cruiser (portal): a portal's green ring opens from the middle and
-     swirls out past the edges;
-   - the X-wing (scan): the targeting computer's line sweeps down the screen
-     twice as its brackets close in and lock;
-   - the Falcon (jump): the stars stretch into lightspeed's streaks, with a
-     flash as the new skin goes on;
-   - the RV (haze): the lab's grid of element tiles rises through the cook's
-     blue haze;
-   - no ship (sheen): a band of light crosses.
+   - the cruiser (portal): Rick's portal springs open, its two swirls turning
+     against each other inside a lit rim, goo splashing off it; it snaps shut
+     as the HUD comes back through;
+   - the X-wing (scan): the targeting computer comes up, scanlines and all,
+     its line sweeps, its reticle spins in, four crosshairs close and it
+     locks, the lock blinking as the HUD returns;
+   - the Falcon (jump): the stars stretch into lightspeed's streaks in a blue
+     tunnel, a flash as it jumps, and the streaks fly past and out;
+   - the RV (haze): the lab's green element tiles pop up through the desert's
+     yellow haze, blue crystals glint, the cook's smoke rises and takes them;
+   - no ship (sheen): a sheen crosses the house glass, its edge bright and
+     a fainter one behind it.
 
    It replaced a rain of code (the owner, 2026-12-13: “get rid of the matrix
-   shift … make it more based on the theme of the vehicle”). Its two layers
-   are drawn once and only move and fade (transform, opacity), which the
-   compositor does without the page: no text, no blend mode, no filter, no
-   layout. A layer that grows is drawn at its largest and starts scaled
-   down, never scaled past 1: the browser draws a layer at the largest scale
-   it will be shown at, so a small one scaled up costs the big one's pixels
-   and more. Over the 3D and the HUD, under the guide and anything the page puts
-   over them; never in the way of a click. With reduced motion there's no
-   shift: the new skin goes straight on.
+   shift … make it more based on the theme of the vehicle”, then “make the
+   themed switch better and more like their theme … also performant not
+   laggy at all”). Every piece is a small element drawn once that only moves
+   and fades (transform, opacity), which the compositor does without the
+   page: no blend mode, no filter, no layout, nothing drawn again as it
+   plays. What makes one piece differ from the next (its angle, length,
+   place, start) is set on it as a plain property, never in a keyframe, so
+   each keyframe is the same for its kind. A piece that grows is drawn at its
+   largest and starts scaled down, never past 1: a layer is drawn at the
+   largest scale it will be shown at. Over the 3D and the HUD, under the
+   guide and anything the page puts over them; never in the way of a click.
+   With reduced motion there's no shift: the new skin goes straight on.
    decisions/2026-12-13-the-shift-is-the-ships.md */
 
 .hud-shift {
@@ -34,184 +40,403 @@
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  /* each ship's accent (skins.css's --skin-accent for its dress), set on the
-     element so a shift keeps its ship's colour as the skin on <html> changes
-     under it; the house look's the jump's hyperspace blue */
-  --ink: #9fd4ff;
 }
-.hud-shift[data-dress='cruiser'] { --ink: #97ce4c; }
-.hud-shift[data-dress='xwing'] { --ink: #7fb2ff; }
-.hud-shift[data-dress='falcon'] { --ink: #ffb347; }
-.hud-shift[data-dress='rv'] { --ink: #7fd6ff; }
-
-.hud-shift::before,
-.hud-shift::after {
-  content: '';
+.hud-shift > * {
   position: absolute;
+  box-sizing: border-box;
   opacity: 0;
 }
-/* each half runs its layer's keyframes (a style names them, --b-* for
-   ::before, --a-* for ::after); the way back starts where the way down
-   ended, so the motion carries through the swap however late it comes */
-:root[data-hud-glitch='out'] .hud-shift::before { animation: var(--b-out, none) var(--hud-out-ms, 560ms) ease-in both; }
-:root[data-hud-glitch='out'] .hud-shift::after { animation: var(--a-out, none) var(--hud-out-ms, 560ms) ease-in both; }
-:root[data-hud-glitch='in'] .hud-shift::before { animation: var(--b-in, none) var(--hud-in-ms, 760ms) ease-out both; }
-:root[data-hud-glitch='in'] .hud-shift::after { animation: var(--a-in, none) var(--hud-in-ms, 760ms) ease-out both; }
+/* each half runs a piece's keyframes (its kind names them, --out and --in),
+   from its own start (--d, --di) to the half's end, so the pieces all land
+   as the parts do; the way back starts where the way down ended, so the
+   motion carries through the swap however late it comes */
+:root[data-hud-glitch='out'] .hud-shift > * { animation: var(--out, none) calc(var(--hud-out-ms, 560ms) - var(--d, 0ms)) var(--ease-o, ease-in) var(--d, 0ms) both; }
+:root[data-hud-glitch='in'] .hud-shift > * { animation: var(--in, none) calc(var(--hud-in-ms, 760ms) - var(--di, 0ms)) var(--ease-i, ease-out) var(--di, 0ms) both; }
 
-/* ── no ship: a sheen of light crossing ── */
-.hud-shift[data-style='sheen'] { --b-out: shift-sheen-out; --b-in: shift-sheen-in; }
-.hud-shift[data-style='sheen']::before {
+/* (a piece round the screen's middle, --s across) */
+.hs-glow, .hs-disc, .hs-swirl, .hs-swirl2, .hs-rim, .hs-reticle, .hs-ring, .hs-lock, .hs-tunnel, .hs-flash {
+  top: 50%;
+  left: 50%;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%;
+}
+
+/* ── the cruiser: Rick's portal ── */
+.hs-glow { --s: 74vmin; --out: hs-portal-open; --in: hs-portal-shut; --ease-o: cubic-bezier(0.2, 1.45, 0.45, 1); background: radial-gradient(closest-side, rgb(151 206 76 / 0.34), rgb(151 206 76 / 0.12) 55%, transparent); }
+.hs-disc { --s: 56vmin; --out: hs-portal-open; --in: hs-portal-shut; --ease-o: cubic-bezier(0.2, 1.45, 0.45, 1); background: radial-gradient(closest-side, #f6ffd8, #d2ff7a 14%, #9be33a 36%, #5bb522 60%, rgb(56 140 22 / 0.7) 80%, rgb(56 140 22 / 0)); }
+/* (the portal's swirl: its light arms and its dark ones, curled as one
+   spiral and turning against each other; drawn as shapes once, at the
+   size they open to) */
+.hs-swirl {
+  --s: 56vmin;
+  --out: hs-swirl-open;
+  --in: hs-swirl-shut;
+  --ease-o: cubic-bezier(0.2, 1.45, 0.45, 1);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%23f2ffc8' fill-opacity='0.55'%3E%3Cpolygon points='4.9,0.1 6.0,2.4 6.6,4.5 6.6,6.8 6.1,9.2 5.0,11.6 3.1,13.9 0.6,16.0 -2.6,17.7 -6.4,18.7 -10.7,18.9 -15.4,18.2 -20.3,16.3 -25.0,13.2 -29.3,8.8 -32.8,3.3 -35.3,-3.3 -36.5,-10.8 -36.1,-18.9 -33.9,-27.4 -30.1,-35.9 -30.3,-36.1 -36.4,-28.5 -40.2,-19.9 -42.0,-10.9 -41.7,-2.1 -39.6,6.2 -35.8,13.6 -30.7,19.6 -24.6,24.1 -18.0,27.0 -11.2,28.2 -4.8,27.8 1.0,25.9 5.9,22.8 9.5,18.9 11.7,14.5 12.5,10.1 12.0,6.0 10.4,2.7 7.9,0.5 5.1,-0.1'/%3E%3Cpolygon points='1.4,4.7 -0.4,6.4 -2.3,7.6 -4.4,8.4 -6.9,8.6 -9.5,8.3 -12.3,7.3 -15.0,5.6 -17.6,3.0 -19.8,-0.3 -21.3,-4.4 -22.0,-9.1 -21.7,-14.3 -20.2,-19.7 -17.4,-25.1 -13.3,-30.2 -7.8,-34.6 -1.0,-38.0 6.9,-40.2 15.5,-40.7 24.9,-39.7 25.0,-40.0 15.9,-43.4 6.5,-44.4 -2.6,-43.3 -10.9,-40.3 -18.2,-35.7 -24.0,-29.8 -28.1,-23.1 -30.6,-15.9 -31.3,-8.8 -30.3,-2.0 -27.9,4.1 -24.3,9.0 -19.9,12.6 -15.1,14.9 -10.2,15.6 -5.7,15.0 -2.0,13.3 0.7,10.7 2.0,7.7 1.7,4.8'/%3E%3Cpolygon points='-4.1,2.8 -6.2,1.6 -8.0,0.2 -9.3,-1.6 -10.3,-3.9 -10.8,-6.5 -10.7,-9.4 -9.9,-12.6 -8.3,-15.8 -5.8,-18.9 -2.4,-21.6 1.8,-23.8 6.8,-25.1 12.5,-25.3 18.5,-24.3 24.6,-22.0 30.5,-18.1 35.9,-12.7 40.3,-5.9 43.5,2.2 45.5,11.4 45.8,11.4 46.2,1.7 44.2,-7.5 40.4,-15.8 34.9,-22.8 28.3,-28.3 21.0,-32.0 13.3,-33.9 5.7,-34.0 -1.3,-32.4 -7.5,-29.4 -12.5,-25.3 -16.1,-20.3 -18.2,-15.0 -18.8,-9.7 -18.0,-4.9 -16.1,-0.8 -13.3,2.2 -10.0,3.9 -6.7,4.3 -4.0,3.1'/%3E%3Cpolygon points='-3.9,-3.0 -3.4,-5.4 -2.6,-7.5 -1.3,-9.4 0.5,-11.0 2.8,-12.3 5.6,-13.1 8.9,-13.3 12.5,-12.8 16.2,-11.4 19.8,-9.0 23.2,-5.6 26.0,-1.2 28.0,4.0 28.9,10.1 28.5,16.6 26.6,23.4 23.2,30.2 18.0,36.5 11.3,42.1 3.2,46.7 3.3,47.0 12.7,44.5 20.8,39.7 27.5,33.5 32.5,26.2 35.7,18.2 36.9,10.1 36.4,2.2 34.1,-5.1 30.4,-11.3 25.7,-16.2 20.2,-19.7 14.4,-21.6 8.7,-21.9 3.5,-20.9 -0.9,-18.6 -4.2,-15.5 -6.2,-11.9 -6.8,-8.3 -6.2,-5.0 -4.2,-2.9'/%3E%3Cpolygon points='1.7,-4.7 4.1,-4.9 6.3,-4.8 8.5,-4.2 10.6,-3.0 12.6,-1.1 14.2,1.3 15.4,4.3 16.0,7.9 15.8,11.9 14.7,16.1 12.5,20.3 9.2,24.3 4.8,27.8 -0.6,30.6 -7.0,32.2 -14.1,32.6 -21.6,31.4 -29.2,28.4 -36.5,23.8 -43.5,17.5 -43.7,17.7 -38.4,25.8 -31.4,32.1 -23.4,36.5 -14.8,39.0 -6.3,39.6 1.8,38.2 9.2,35.2 15.4,30.9 20.1,25.5 23.4,19.4 24.9,13.1 25.0,7.0 23.5,1.5 20.9,-3.2 17.4,-6.6 13.5,-8.8 9.4,-9.6 5.8,-9.1 2.9,-7.4 1.4,-4.9'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+.hs-swirl2 {
+  --s: 56vmin;
+  --out: hs-swirl2-open;
+  --in: hs-swirl2-shut;
+  --ease-o: cubic-bezier(0.2, 1.45, 0.45, 1);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%231f5e0c' fill-opacity='0.45'%3E%3Cpolygon points='4.7,3.6 4.1,5.9 3.3,8.0 1.9,9.9 -0.1,11.5 -2.5,12.8 -5.4,13.6 -8.8,13.7 -12.3,13.1 -16.0,11.6 -19.6,9.2 -22.9,5.8 -25.6,1.4 -27.4,-3.8 -28.2,-9.7 -27.8,-16.1 -25.9,-22.7 -22.4,-29.1 -17.4,-35.2 -10.9,-40.4 -3.1,-44.7 -3.2,-45.0 -12.1,-42.6 -19.9,-38.1 -26.3,-32.1 -31.1,-25.2 -34.2,-17.6 -35.4,-9.8 -35.0,-2.2 -32.9,4.7 -29.5,10.7 -25.0,15.5 -19.8,19.0 -14.3,20.9 -8.8,21.4 -3.7,20.6 0.6,18.6 3.9,15.8 6.1,12.4 6.9,9.0 6.6,5.8 5.0,3.5'/%3E%3Cpolygon points='-2.0,5.6 -4.4,5.8 -6.6,5.6 -8.8,4.8 -11.0,3.5 -13.0,1.6 -14.6,-1.0 -15.8,-4.1 -16.3,-7.7 -16.0,-11.7 -14.8,-15.8 -12.6,-20.0 -9.3,-23.9 -4.9,-27.3 0.5,-29.9 6.7,-31.4 13.6,-31.6 20.8,-30.3 28.1,-27.4 35.0,-22.9 41.6,-16.8 41.8,-16.9 36.8,-24.7 30.1,-30.7 22.4,-35.0 14.3,-37.4 6.1,-37.9 -1.6,-36.7 -8.7,-33.9 -14.7,-29.8 -19.3,-24.7 -22.5,-19.0 -24.1,-13.0 -24.3,-7.1 -23.1,-1.7 -20.7,2.8 -17.5,6.3 -13.8,8.6 -10.0,9.6 -6.4,9.4 -3.5,8.1 -1.8,5.8'/%3E%3Cpolygon points='-5.9,-0.1 -6.8,-2.4 -7.3,-4.6 -7.3,-6.9 -6.7,-9.4 -5.5,-11.9 -3.6,-14.2 -1.0,-16.3 2.3,-17.9 6.1,-18.8 10.5,-19.0 15.1,-18.1 19.9,-16.2 24.4,-13.1 28.5,-8.8 31.9,-3.3 34.3,3.1 35.3,10.4 34.8,18.2 32.6,26.3 28.8,34.4 29.0,34.6 34.8,27.3 38.5,19.1 40.2,10.5 40.0,2.1 38.0,-5.9 34.4,-12.9 29.6,-18.8 23.8,-23.2 17.5,-26.0 11.1,-27.3 4.9,-27.0 -0.8,-25.3 -5.5,-22.5 -9.1,-18.8 -11.4,-14.7 -12.4,-10.5 -12.2,-6.5 -10.9,-3.2 -8.8,-0.8 -6.1,0.1'/%3E%3Cpolygon points='-1.7,-5.7 0.1,-7.2 2.1,-8.4 4.3,-9.1 6.8,-9.3 9.6,-8.9 12.4,-7.8 15.2,-6.0 17.7,-3.4 19.8,0.0 21.3,4.1 21.9,8.8 21.5,13.9 20.0,19.2 17.2,24.4 13.0,29.3 7.6,33.5 1.0,36.8 -6.6,38.7 -14.9,39.1 -23.8,38.0 -23.9,38.3 -15.2,41.6 -6.3,42.5 2.4,41.5 10.4,38.6 17.3,34.3 22.9,28.7 27.0,22.4 29.4,15.5 30.1,8.6 29.3,2.1 27.1,-3.7 23.8,-8.5 19.7,-12.2 15.1,-14.5 10.5,-15.4 6.1,-15.1 2.4,-13.6 -0.3,-11.3 -1.9,-8.6 -2.0,-5.7'/%3E%3Cpolygon points='4.9,-3.4 6.9,-2.1 8.6,-0.6 10.0,1.3 11.0,3.6 11.4,6.4 11.3,9.4 10.4,12.6 8.7,15.8 6.1,18.8 2.7,21.5 -1.6,23.6 -6.6,24.8 -12.1,24.9 -17.9,23.9 -23.9,21.4 -29.6,17.6 -34.6,12.3 -38.8,5.7 -41.8,-2.1 -43.5,-10.9 -43.8,-10.9 -44.2,-1.7 -42.4,7.2 -38.7,15.1 -33.5,21.8 -27.3,27.1 -20.3,30.7 -12.9,32.6 -5.7,32.7 1.1,31.3 7.1,28.6 11.9,24.7 15.5,20.0 17.7,15.0 18.4,9.9 17.9,5.2 16.2,1.2 13.7,-1.9 10.7,-3.8 7.6,-4.5 4.8,-3.7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+.hs-rim { --s: 60vmin; --out: hs-portal-open; --in: hs-portal-shut; --ease-o: cubic-bezier(0.2, 1.45, 0.45, 1); background: radial-gradient(closest-side, transparent 85%, rgb(225 255 170 / 0.95) 90.5%, rgb(151 206 76 / 0.65) 94.5%, transparent); }
+/* (goo off the rim, each on its own line out: shiftPieces.js turns it) */
+.hs-drop {
+  top: 50%;
+  left: 50%;
+  width: 3.2vmin;
+  height: 3.2vmin;
+  margin: -1.6vmin 0 0 -1.6vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f2ffd0, #9be33a 45%, #4a9e1c 78%, transparent 82%);
+}
+.hs-drop.hs-near { --out: hs-splash-near; }
+.hs-drop.hs-mid { --out: hs-splash-mid; }
+.hs-drop.hs-far { --out: hs-splash-far; }
+@keyframes hs-portal-open {
+  from { opacity: 0; transform: scale(0.02); }
+  to { opacity: 1; transform: scale(0.9); }
+}
+/* (it swells a little, then snaps shut as the HUD comes back through) */
+@keyframes hs-portal-shut {
+  0% { opacity: 1; transform: scale(0.9); }
+  30% { opacity: 1; transform: scale(0.97); }
+  100% { opacity: 0; transform: scale(0.02); }
+}
+@keyframes hs-swirl-open {
+  from { opacity: 0; transform: scale(0.02) rotate(0deg); }
+  to { opacity: 1; transform: scale(0.9) rotate(260deg); }
+}
+@keyframes hs-swirl-shut {
+  0% { opacity: 1; transform: scale(0.9) rotate(260deg); }
+  30% { opacity: 1; transform: scale(0.97) rotate(420deg); }
+  100% { opacity: 0; transform: scale(0.02) rotate(900deg); }
+}
+@keyframes hs-swirl2-open {
+  from { opacity: 0; transform: scale(0.02) rotate(0deg); }
+  to { opacity: 1; transform: scale(0.9) rotate(-200deg); }
+}
+@keyframes hs-swirl2-shut {
+  0% { opacity: 1; transform: scale(0.9) rotate(-200deg); }
+  30% { opacity: 1; transform: scale(0.97) rotate(-330deg); }
+  100% { opacity: 0; transform: scale(0.02) rotate(-720deg); }
+}
+@keyframes hs-splash-near {
+  0% { opacity: 0; transform: translateX(9vmin) scale(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(26vmin) scale(1); }
+}
+@keyframes hs-splash-mid {
+  0% { opacity: 0; transform: translateX(10vmin) scale(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(38vmin) scale(0.85); }
+}
+@keyframes hs-splash-far {
+  0% { opacity: 0; transform: translateX(11vmin) scale(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(50vmin) scale(0.7); }
+}
+
+/* ── the X-wing: the targeting computer ── */
+/* (its scanlines over a darkened edge, as on its screen) */
+.hs-lines {
+  inset: 0;
+  --out: hs-fade-up;
+  --in: hs-fade-down;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgb(127 178 255 / 0.13) 3px 4px),
+    radial-gradient(ellipse at center, transparent 50%, rgb(4 16 36 / 0.55));
+}
+/* (its line at the foot of a band a quarter of the screen high, moved by
+   its own height: off the top to off the foot, once each way) */
+.hs-sweep {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 24%;
+  --out: hs-sweep;
+  --in: hs-sweep;
+  background: linear-gradient(to bottom, transparent, rgb(127 178 255 / 0.07) 50%, rgb(127 178 255 / 0.22) 85%, rgb(190 220 255 / 0.9) 96%, transparent);
+}
+/* (a bracket in each corner, closing in to lock: shiftPieces.js mirrors
+   one drawing, and its move, into all four) */
+.hs-bracket {
+  top: 50%;
+  left: 50%;
+  width: 6vmin;
+  height: 6vmin;
+  margin: -3vmin 0 0 -3vmin;
+  --out: hs-bracket-lock;
+  --in: hs-bracket-let;
+  background:
+    linear-gradient(rgb(127 178 255 / 0.85), rgb(127 178 255 / 0.85)) left top / 100% 2px no-repeat,
+    linear-gradient(rgb(127 178 255 / 0.85), rgb(127 178 255 / 0.85)) left top / 2px 100% no-repeat;
+}
+/* (the reticle's ring and its ticks, drawn at twice the size it locks at) */
+.hs-reticle {
+  --s: 60vmin;
+  --out: hs-reticle-in;
+  --in: hs-reticle-out;
+  background:
+    radial-gradient(closest-side, transparent 93%, rgb(127 178 255 / 0.9) 94.5%, rgb(127 178 255 / 0.9) 96%, transparent 97.5%),
+    repeating-conic-gradient(rgb(127 178 255 / 0.8) 0deg 0.8deg, transparent 0.8deg 10deg);
+  mask-image: radial-gradient(closest-side, transparent 86%, #000 87%, #000 97.5%, transparent 98%);
+}
+/* (an inner ring of four arcs, turning the other way) */
+.hs-ring {
+  --s: 22vmin;
+  --out: hs-ring-in;
+  --in: hs-ring-out;
+  background: conic-gradient(rgb(190 220 255 / 0.9) 0deg 50deg, transparent 50deg 90deg, rgb(190 220 255 / 0.9) 90deg 140deg, transparent 140deg 180deg, rgb(190 220 255 / 0.9) 180deg 230deg, transparent 230deg 270deg, rgb(190 220 255 / 0.9) 270deg 320deg, transparent 320deg);
+  mask-image: radial-gradient(closest-side, transparent 80%, #000 82%, #000 90%, transparent 92%);
+}
+/* (four crosshairs, each from far out on its own side to the reticle's edge) */
+.hs-tick {
+  top: 50%;
+  left: 50%;
+  width: 7vmin;
+  height: 2px;
+  margin-top: -1px;
+  transform-origin: 0 50%;
+  --out: hs-tick-in;
+  --in: hs-tick-out;
+  background: linear-gradient(90deg, rgb(190 220 255 / 0.95), rgb(127 178 255 / 0.15));
+}
+/* (the lock: a diamond in the targeting red, blinking as the HUD returns) */
+.hs-lock {
+  --s: 8vmin;
+  --out: hs-lock-on;
+  --in: hs-lock-blink;
+  border: 3px solid #ff7a45;
+  border-radius: 0;
+  rotate: 45deg;
+  background: radial-gradient(circle, #ffb08a 0 12%, #ff7a45 14% 18%, transparent 20%), rgb(255 122 69 / 0.12);
+}
+@keyframes hs-fade-up {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hs-fade-down {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes hs-sweep {
+  from { opacity: 1; transform: translateY(-100%); }
+  to { opacity: 1; transform: translateY(420%); }
+}
+/* (out from the middle to the top-left corner; shiftPieces.js mirrors it for the other three) */
+@keyframes hs-bracket-lock {
+  from { opacity: 0; transform: translate(-48vw, -47dvh); }
+  to { opacity: 1; transform: translate(-41vw, -38dvh); }
+}
+@keyframes hs-bracket-let {
+  from { opacity: 1; transform: translate(-41vw, -38dvh); }
+  to { opacity: 0; transform: translate(-39vw, -36dvh); }
+}
+@keyframes hs-reticle-in {
+  from { opacity: 0; transform: scale(1) rotate(-90deg); }
+  to { opacity: 1; transform: scale(0.5) rotate(0deg); }
+}
+@keyframes hs-reticle-out {
+  from { opacity: 1; transform: scale(0.5) rotate(0deg); }
+  to { opacity: 0; transform: scale(0.46) rotate(30deg); }
+}
+@keyframes hs-ring-in {
+  from { opacity: 0; transform: scale(0.6) rotate(180deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes hs-ring-out {
+  from { opacity: 1; transform: scale(1) rotate(0deg); }
+  to { opacity: 0; transform: scale(0.9) rotate(-90deg); }
+}
+@keyframes hs-tick-in {
+  from { opacity: 0; transform: translateX(42vmin); }
+  to { opacity: 1; transform: translateX(16.5vmin); }
+}
+@keyframes hs-tick-out {
+  from { opacity: 1; transform: translateX(16.5vmin); }
+  to { opacity: 0; transform: translateX(15vmin); }
+}
+@keyframes hs-lock-on {
+  from { opacity: 0; transform: scale(1); }
+  to { opacity: 1; transform: scale(0.5); }
+}
+@keyframes hs-lock-blink {
+  0% { opacity: 1; transform: scale(0.5); }
+  15% { opacity: 0.15; }
+  30% { opacity: 1; }
+  45% { opacity: 0.15; }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.42); }
+}
+
+/* ── the Falcon: the jump to lightspeed ── */
+.hs-tunnel { --s: 70vmax; --out: hs-tunnel-in; --in: hs-tunnel-out; background: radial-gradient(closest-side, rgb(215 235 255 / 0.5), rgb(110 160 255 / 0.2) 35%, rgb(255 179 71 / 0.07) 60%, transparent 75%); }
+/* (a star stretched to a streak, its head outward: shiftPieces.js turns
+   each and gives it its length; one in six burns warm and thicker) */
+.hs-streak {
+  top: 50%;
+  left: 50%;
+  height: 2px;
+  margin-top: -1px;
+  transform-origin: 0 50%;
+  border-radius: 1px;
+  --out: hs-stretch;
+  --in: hs-fly;
+  background: linear-gradient(90deg, transparent, rgb(190 215 255 / 0.25) 35%, rgb(235 244 255 / 0.95));
+}
+.hs-streak.hs-bright { height: 3px; margin-top: -1.5px; background: linear-gradient(90deg, transparent, rgb(255 222 170 / 0.3) 30%, #fff); }
+.hs-flash { --s: 90vmin; --out: hs-flash-up; --in: hs-fade-down; background: radial-gradient(closest-side, rgb(240 248 255 / 0.85), rgb(170 205 255 / 0.32) 45%, transparent); }
+@keyframes hs-tunnel-in {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: scale(0.8); }
+}
+@keyframes hs-tunnel-out {
+  from { opacity: 1; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(1); }
+}
+@keyframes hs-stretch {
+  0% { opacity: 0; transform: translateX(3vmax) scaleX(0.02); }
+  25% { opacity: 1; }
+  100% { opacity: 1; transform: translateX(8vmax) scaleX(1); }
+}
+@keyframes hs-fly {
+  from { opacity: 1; transform: translateX(8vmax) scaleX(1); }
+  to { opacity: 0; transform: translateX(70vmax) scaleX(0.5); }
+}
+@keyframes hs-flash-up {
+  0% { opacity: 0; transform: scale(0.5); }
+  70% { opacity: 0; }
+  100% { opacity: 0.9; transform: scale(1); }
+}
+
+/* ── the RV: the lab in the desert ── */
+/* (the desert's yellow, a quarter taller than the screen so its foot never shows as it rises) */
+.hs-haze { inset: 0 0 -25%; --out: hs-haze-in; --in: hs-haze-out; background: linear-gradient(to top, rgb(232 200 96 / 0.2) 20%, rgb(232 200 96 / 0.06) 52%, transparent 76%); }
+.hs-smoke {
+  bottom: -12%;
+  width: 42vmin;
+  height: 42vmin;
+  margin-left: -21vmin;
+  border-radius: 50%;
+  --out: hs-smoke-in;
+  --in: hs-smoke-out;
+  background: radial-gradient(closest-side, rgb(245 238 220 / 0.24), rgb(245 238 220 / 0.08) 60%, transparent);
+}
+/* (an element's tile from the show's title: its symbol, its number in the corner) */
+.hs-tile {
+  display: grid;
+  place-items: center;
+  width: 9vmin;
+  height: 9vmin;
+  margin: -4.5vmin 0 0 -4.5vmin;
+  border: 1px solid rgb(220 255 225 / 0.55);
+  background: linear-gradient(155deg, #3a9a57, #1b6a33 60%, #124d24);
+  color: #f3fff2;
+  font: 700 4vmin/1 var(--font-sans);
+  --out: hs-tile-pop;
+  --in: hs-tile-rise;
+  --ease-o: cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.hs-tile::before { content: attr(data-n); position: absolute; top: 0.7vmin; left: 0.8vmin; font-size: 1.5vmin; font-weight: 600; }
+/* (a shard of the blue) */
+.hs-crystal {
+  width: 1.8vmin;
+  height: 3.4vmin;
+  margin: -1.7vmin 0 0 -0.9vmin;
+  clip-path: polygon(50% 0, 100% 40%, 50% 100%, 0 40%);
+  --out: hs-crystal-in;
+  --in: hs-crystal-out;
+  background: linear-gradient(160deg, #e6fbff, #8fdcff 45%, #2f9fd6);
+}
+@keyframes hs-haze-in {
+  from { opacity: 0; transform: translateY(25%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hs-haze-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-15%); }
+}
+@keyframes hs-smoke-in {
+  from { opacity: 0; transform: translateY(40%) scale(0.6); }
+  to { opacity: 1; transform: translateY(-30%) scale(0.9); }
+}
+@keyframes hs-smoke-out {
+  from { opacity: 1; transform: translateY(-30%) scale(0.9); }
+  to { opacity: 0; transform: translateY(-140%) scale(1); }
+}
+@keyframes hs-tile-pop {
+  from { opacity: 0; transform: translateY(2.5vmin) scale(0.8); }
+  to { opacity: 0.94; transform: translateY(0) scale(1); }
+}
+@keyframes hs-tile-rise {
+  from { opacity: 0.94; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-7vmin) scale(0.94); }
+}
+@keyframes hs-crystal-in {
+  from { opacity: 0; transform: translateY(3vmin) rotate(-40deg) scale(0.5); }
+  to { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+}
+@keyframes hs-crystal-out {
+  from { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+  to { opacity: 0; transform: translateY(-5vmin) rotate(60deg) scale(0.7); }
+}
+
+/* ── no ship: a sheen across the house glass ── */
+.hs-band {
   top: -25%;
   bottom: -25%;
   left: 0;
   width: 40vw;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 18%, transparent) 38%, color-mix(in srgb, var(--ink) 42%, transparent) 50%, color-mix(in srgb, var(--ink) 18%, transparent) 62%, transparent);
+  --out: hs-band-in;
+  --in: hs-band-out;
+  background: linear-gradient(90deg, transparent, rgb(159 212 255 / 0.18) 38%, rgb(159 212 255 / 0.42) 50%, rgb(159 212 255 / 0.18) 62%, transparent);
 }
-.hud-shift[data-style='sheen']::after { content: none; }
-@keyframes shift-sheen-out {
+.hs-band2 {
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 14vw;
+  --out: hs-band2-in;
+  --in: hs-band2-out;
+  background: linear-gradient(90deg, transparent, rgb(159 212 255 / 0.22) 50%, transparent);
+}
+.hs-edge {
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  width: 2px;
+  --out: hs-edge-in;
+  --in: hs-edge-out;
+  background: linear-gradient(to bottom, transparent, rgb(214 236 255 / 0.85) 30%, rgb(214 236 255 / 0.85) 70%, transparent);
+}
+@keyframes hs-band-in {
   from { opacity: 0; transform: translateX(-45vw) skewX(-16deg); }
   to { opacity: 1; transform: translateX(30vw) skewX(-16deg); }
 }
-@keyframes shift-sheen-in {
+@keyframes hs-band-out {
   from { opacity: 1; transform: translateX(30vw) skewX(-16deg); }
   to { opacity: 0; transform: translateX(110vw) skewX(-16deg); }
 }
-
-/* ── the cruiser: a portal opening, its ring and its swirl in one layer ── */
-.hud-shift[data-style='portal'] { --b-out: shift-portal-out; --b-in: shift-portal-in; }
-/* (at its largest the ring is past the screen's top and foot, gone by the
-   time it nears the corners; the swirl's spokes are masked to the ring's
-   band, so turning the layer turns only them) */
-.hud-shift[data-style='portal']::before {
-  top: 50%;
-  left: 50%;
-  width: 100vmax;
-  height: 100vmax;
-  margin: -50vmax 0 0 -50vmax;
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, transparent 72%, color-mix(in srgb, var(--ink) 18%, transparent) 80%, color-mix(in srgb, var(--ink) 62%, transparent) 86%, color-mix(in srgb, var(--ink) 24%, transparent) 90%, transparent 97%),
-    repeating-conic-gradient(color-mix(in srgb, var(--ink) 24%, transparent) 0deg 4deg, transparent 9deg 18deg);
-  mask-image: radial-gradient(closest-side, transparent 62%, #000 76%, #000 92%, transparent);
+@keyframes hs-band2-in {
+  from { opacity: 0; transform: translateX(-70vw) skewX(-16deg); }
+  to { opacity: 1; transform: translateX(14vw) skewX(-16deg); }
 }
-.hud-shift[data-style='portal']::after { content: none; }
-@keyframes shift-portal-out {
-  from { opacity: 0; transform: scale(0.03) rotate(0deg); }
-  to { opacity: 1; transform: scale(0.5) rotate(140deg); }
+@keyframes hs-band2-out {
+  from { opacity: 1; transform: translateX(14vw) skewX(-16deg); }
+  to { opacity: 0; transform: translateX(104vw) skewX(-16deg); }
 }
-@keyframes shift-portal-in {
-  from { opacity: 1; transform: scale(0.5) rotate(140deg); }
-  to { opacity: 0; transform: scale(1) rotate(320deg); }
+@keyframes hs-edge-in {
+  from { opacity: 0; transform: translateX(-17vw) skewX(-16deg); }
+  to { opacity: 1; transform: translateX(58vw) skewX(-16deg); }
 }
-
-/* ── the X-wing: the targeting computer's scan, and its brackets locking ── */
-.hud-shift[data-style='scan'] { --b-out: shift-scan; --b-in: shift-scan; --a-out: shift-lock-out; --a-in: shift-lock-in; }
-/* (the line in the foot of a screen-high layer, so the sweep is a move of a
-   whole layer's height: off the top to off the foot, once each way) */
-.hud-shift[data-style='scan']::before {
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 76%, color-mix(in srgb, var(--ink) 7%, transparent) 88%, color-mix(in srgb, var(--ink) 22%, transparent) 96.5%, color-mix(in srgb, var(--ink) 85%, transparent) 99%, transparent);
-}
-.hud-shift[data-style='scan']::after {
-  --l: color-mix(in srgb, var(--ink) 80%, transparent);
-  inset: 0;
-  background:
-    linear-gradient(var(--l), var(--l)) left top / 6vmin 2px no-repeat,
-    linear-gradient(var(--l), var(--l)) left top / 2px 6vmin no-repeat,
-    linear-gradient(var(--l), var(--l)) right top / 6vmin 2px no-repeat,
-    linear-gradient(var(--l), var(--l)) right top / 2px 6vmin no-repeat,
-    linear-gradient(var(--l), var(--l)) left bottom / 6vmin 2px no-repeat,
-    linear-gradient(var(--l), var(--l)) left bottom / 2px 6vmin no-repeat,
-    linear-gradient(var(--l), var(--l)) right bottom / 6vmin 2px no-repeat,
-    linear-gradient(var(--l), var(--l)) right bottom / 2px 6vmin no-repeat;
-}
-@keyframes shift-scan {
-  from { opacity: 1; transform: translateY(-100%); }
-  to { opacity: 1; transform: translateY(4%); }
-}
-/* (the brackets drawn at the screen's edge close in to lock a little inside it) */
-@keyframes shift-lock-out {
-  from { opacity: 0; transform: scale(1); }
-  to { opacity: 1; transform: scale(0.86); }
-}
-@keyframes shift-lock-in {
-  from { opacity: 1; transform: scale(0.86); }
-  to { opacity: 0; transform: scale(0.83); }
-}
-
-/* ── the Falcon: the jump to lightspeed, its streaks and its flash ── */
-.hud-shift[data-style='jump'] { --b-out: shift-jump-out; --b-in: shift-jump-in; --a-out: shift-flash-out; --a-in: shift-flash-in; }
-.hud-shift[data-style='jump']::before {
-  top: 50%;
-  left: 50%;
-  width: 100vmax;
-  height: 100vmax;
-  margin: -50vmax 0 0 -50vmax;
-  /* (two runs of streaks at their own spacing, so they don't read as a wheel's spokes) */
-  background:
-    repeating-conic-gradient(from 0.8deg, color-mix(in srgb, var(--ink) 70%, transparent) 0deg 0.3deg, transparent 0.6deg 4.6deg),
-    repeating-conic-gradient(from 2.9deg, color-mix(in srgb, var(--ink) 45%, transparent) 0deg 0.25deg, transparent 0.5deg 7.3deg);
-  mask-image: radial-gradient(closest-side, transparent 14%, #000 34%, #000 62%, transparent);
-}
-.hud-shift[data-style='jump']::after {
-  top: 50%;
-  left: 50%;
-  width: 80vmax;
-  height: 80vmax;
-  margin: -40vmax 0 0 -40vmax;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 30%, transparent), transparent);
-}
-@keyframes shift-jump-out {
-  from { opacity: 0; transform: scale(0.2); }
-  to { opacity: 1; transform: scale(0.6); }
-}
-@keyframes shift-jump-in {
-  from { opacity: 1; transform: scale(0.6); }
-  to { opacity: 0; transform: scale(1); }
-}
-@keyframes shift-flash-out {
-  from { opacity: 0; transform: scale(0.3); }
-  to { opacity: 0.9; transform: scale(0.7); }
-}
-@keyframes shift-flash-in {
-  from { opacity: 0.9; transform: scale(0.7); }
-  to { opacity: 0; transform: scale(1); }
-}
-
-/* ── the RV: the lab's element tiles rising through the cook's haze ── */
-.hud-shift[data-style='haze'] { --b-out: shift-tiles-out; --b-in: shift-tiles-in; --a-out: shift-haze-out; --a-in: shift-haze-in; }
-/* (a band of tiles under the screen's foot to start, faded in and out at its edges, rising past the top) */
-.hud-shift[data-style='haze']::before {
-  --t: color-mix(in srgb, var(--ink) 32%, transparent);
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: 45%;
-  background:
-    repeating-linear-gradient(to right, var(--t) 0 1px, transparent 1px 9vmin),
-    repeating-linear-gradient(to bottom, var(--t) 0 1px, transparent 1px 9vmin);
-  mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 69%, transparent);
-}
-/* (a quarter taller than the screen, so its foot never shows as it rises) */
-.hud-shift[data-style='haze']::after {
-  inset: 0 0 -25%;
-  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 22%, transparent) 20%, color-mix(in srgb, var(--ink) 6%, transparent) 52%, transparent 76%);
-}
-@keyframes shift-tiles-out {
-  from { opacity: 0; transform: translateY(0); }
-  to { opacity: 1; transform: translateY(-144%); }
-}
-@keyframes shift-tiles-in {
-  from { opacity: 1; transform: translateY(-144%); }
-  to { opacity: 0; transform: translateY(-322%); }
-}
-@keyframes shift-haze-out {
-  from { opacity: 0; transform: translateY(25%); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes shift-haze-in {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-15%); }
+@keyframes hs-edge-out {
+  from { opacity: 1; transform: translateX(58vw) skewX(-16deg); }
+  to { opacity: 0; transform: translateX(138vw) skewX(-16deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

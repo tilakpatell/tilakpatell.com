@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PARTS, SHIFT, SKIN_FONTS, shiftFor, shiftStyle } from './hudSkin';
+import { shiftPieces } from './shiftPieces';
 import { loadThemeFonts } from '../../theme/themeFonts';
 import { prefersReducedMotion } from '../../lib/hooks';
 import './skins.css';
@@ -20,7 +21,7 @@ import './shift.css'; // (the shift's motion, a ship's each)
 // on at once; a skin asked for during a shift waits for it (hudSkin.js's
 // shiftFor). decisions/2026-12-13-the-shift-is-the-ships.md
 //
-// <HudShift skin corners dress /> → the ship's motion while it shifts, else nothing
+// <HudShift skin corners dress /> → the ship's scene while it shifts, else nothing
 
 const SETTLE_MS = 1500; // (a skin that changes this soon after the map comes up goes on with no shift)
 
@@ -123,6 +124,15 @@ export default function HudShift({ skin, corners, dress = 'house' }) {
   }, [skin, corners, shift]);
 
   if (!playing) return null;
-  // (one element, its two layers moving and fading only: shift.css)
-  return <div className="hud-shift" aria-hidden="true" key={playing.n} data-style={shiftStyle(playing.dress)} data-dress={playing.dress} />;
+  // (the ship's scene: small pieces, each set in its place once, moving and fading only: shiftPieces.js, shift.css)
+  const style = shiftStyle(playing.dress);
+  return (
+    <div className="hud-shift" aria-hidden="true" key={playing.n} data-style={style} data-dress={playing.dress}>
+      {shiftPieces(style).map((p) => (
+        <span key={p.key} className={p.mod ? `hs-${p.part} hs-${p.mod}` : `hs-${p.part}`} style={p.style} data-n={p.n}>
+          {p.text}
+        </span>
+      ))}
+    </div>
+  );
 }

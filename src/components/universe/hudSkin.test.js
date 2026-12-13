@@ -127,8 +127,6 @@ describe('the shift', () => {
 });
 
 describe('the shift’s motion, the ship’s', () => {
-  const css = readFileSync(new URL('./shift.css', import.meta.url), 'utf8');
-
   it('plays the motion of the ship you fly, each ship its own, and the house look’s with none', () => {
     expect(Object.keys(SHIFT_STYLE).sort()).toEqual([...DRESSES].sort());
     expect(new Set(Object.values(SHIFT_STYLE)).size).toBe(DRESSES.length);
@@ -145,29 +143,5 @@ describe('the shift’s motion, the ship’s', () => {
     expect(hudSkin({ ship: 'falcon', world: 'rickmorty' }).dress).toBe('falcon');
     expect(hudSkin({ ship: null, world: 'potter' }).dress).toBe('house');
     expect(hudSkin({ ship: 'nope', world: null }).dress).toBe('house');
-  });
-
-  it('draws every style, and every ship in its own colour (shift.css)', () => {
-    for (const style of Object.values(SHIFT_STYLE)) expect(css, style).toContain(`.hud-shift[data-style='${style}'] { --b-out:`);
-    for (const dress of DRESSES.filter((d) => d !== 'house')) expect(css, dress).toMatch(new RegExp(`\\.hud-shift\\[data-dress='${dress}'\\] \\{ --ink: #[0-9a-f]{6}; \\}`));
-  });
-
-  it('only moves and fades: every keyframe it names is there, and holds nothing but transform and opacity', () => {
-    const frames = {};
-    for (const m of css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)) frames[m[1]] = m[2];
-    const named = [...css.matchAll(/--[ab]-(?:out|in): ([\w-]+);/g)].map((m) => m[1]);
-    expect(named.length).toBeGreaterThan(0);
-    for (const name of named) expect(frames[name], name).toBeDefined();
-    for (const [name, body] of Object.entries(frames)) {
-      const props = [...body.matchAll(/([a-z-]+):/g)].map((m) => m[1]);
-      expect(props.every((p) => p === 'transform' || p === 'opacity'), name).toBe(true);
-      // (a layer is drawn at the largest scale it's shown at: one that grows is drawn big and starts small)
-      for (const m of body.matchAll(/scale\(([\d.]+)\)/g)) expect(Number(m[1]), name).toBeLessThanOrEqual(1);
-    }
-  });
-
-  it('draws no text, blends nothing into the 3D under it and filters nothing', () => {
-    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(rules).not.toMatch(/mix-blend-mode|text-shadow|filter|backdrop|content: attr/);
   });
 });

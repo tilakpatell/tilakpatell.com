@@ -20,7 +20,7 @@
 - The UI rules, written down: `docs/health/RULES.md`, “UI”.
 - The menu in every world (the ground menu’s Crew and Cargo tabs, and the menu wherever you land on foot): `specs/2026-12-06-menu-in-every-world-design.md`.
 - A highlighted light twinkles, the galaxy’s way: `specs/2026-12-06-the-highlight-twinkles-design.md`, `docs/decisions/2026-12-06-a-highlighted-light-twinkles.md`.
-- The HUD wears the ship’s or the near world’s skin, its frames and radar faces: `docs/decisions/2026-12-07-the-universe-wears-a-character.md`; its shift, the ship’s: `docs/decisions/2026-12-13-the-shift-is-the-ships.md`.
+- The HUD wears the ship’s or the near world’s skin, its frames and radar faces: `docs/decisions/2026-12-07-the-universe-wears-a-character.md`.
 - The endless universe (one seamless 3D space, things and events, nebulae fixed in the world, landable generated planets, the dynamic map): `specs/2026-10-18-endless-universe-design.md`; its lanes are all built, and their plans went once merged.
 
 ## Landed
@@ -96,7 +96,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 - **The Classic site’s download, lane B, left** (2026-12-13): what waits on the owner and other lanes is [the record](landed/universe.md)’s last entry.
 - **The great portals** (the Star Wars gate, the Curve Rift, their crossings): their own lane’s [hand-off](HANDOFF-great-portals.md).
 - **The entry cutscenes** (a world come into on film with your own ship, Hogwarts’ dive the first; the crash and every other world left): their own lane’s [hand-off](HANDOFF-entry-cutscenes.md).
-- **The HUD’s shift** (2026-12-13): its five motions seen in software GL only; look on a tablet.
+- **The HUD’s shift** (2026-12-13): look at it on a tablet.
 
 ## Checks
 
