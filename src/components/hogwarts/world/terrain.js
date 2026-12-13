@@ -253,13 +253,20 @@ function base(x, z) {
 }
 
 // the land at a point before the loch: under it, the strand and then the bed
+// (the bank as wide as the land behind it is high, BANK metres out for each metre up, so a hill comes down
+// to the water as a Highland loch’s side does: at the loch’s far end, past the ground, the range’s hundred
+// and fifty metres fell to the water in the same forty-four as the lawns’ ten, and stood in the haze as
+// sheer white slabs)
+const STRAND = 44; // m: the least the land takes to ease down to the water
+const BANK = 2.2;
 function withLoch(h, x, z) {
   const sd = shoreAt(x, z);
-  if (sd >= 44) return h;
+  if (sd >= STRAND && sd >= (h - 3) * BANK) return h;
   if (sd >= 0) {
     // (a gentle strand up from the water, easing into the land behind)
     const strand = 0.25 + sd * 0.06;
-    return strand + (h - strand) * smooth(sd / 44);
+    const ease = Math.max(STRAND, (h - strand) * BANK);
+    return strand + (h - strand) * smooth(sd / ease);
   }
   // the bed: shelving at the edge, then falling away to the deeps
   return Math.max(-28, 0.25 + sd * 0.07 - 24 * smooth(-sd / 95));

@@ -24,7 +24,7 @@
 // Only the camera's own sector shows (`sector`, layout.js's mapSectorOf):
 // from the main map the Rick and Morty sector's worlds are nothing at all,
 // and the other way round. The home system's stations are no stars of their
-// own: near the sun (within STATION_REAL of it) they're real, past that
+// own: near the sun (within STATION_REAL of the camera) they're real, past that
 // they're nothing, the home sun being the home system's star.
 //
 // The rules (realAt, starK, brightness, starPx, FAR_STARS) are pure and
@@ -65,7 +65,7 @@
 
 import * as THREE from 'three';
 import { WONDERS, reachOf } from './deep';
-import { POSITIONS, REACH, SUN } from './layout';
+import { HOME_OUT, POSITIONS, REACH, SUN } from './layout';
 import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
@@ -77,7 +77,10 @@ const REAL_LEAST = 1500; // and never less
 const FADE = 0.2; // over this share of the way in, star and real thing blend
 const BRIGHT_AT = 4; // full brightness within this many of its realAt
 const DIM_LEAST = 0.12; // and never dimmer than this
-const STATION_REAL = 2500; // the home system's stations: real within this of the sun
+// the home system's stations: real within this of the camera. 2,500 till 2026-12-12, short of the overview a
+// tablet held upright frames the system from (3,040 off, its far stations past it: the ring drawn bare); 3,250
+// takes that in, and it moves out with the ring and the edge the overview frames (layout.js's HOME_OUT): 4,530
+export const STATION_REAL = 3250 * HOME_OUT;
 // A world (a place given its body: r, tones, light) stays real out to this many of its
 // realAt, its ball drawn under it from where its star comes in; past it, the ball alone.
 // (The owner: “a lot of planets are like blurry or not rendering sometimes”: at realAt a

@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
-import { SUN } from './layout';
+import { CORONA, SUN } from './layout';
 import { fitCorona, solarSurface } from './solarLimb';
 
 // 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT)
@@ -163,7 +163,7 @@ void main() {
   gl_FragColor = vec4(col * glow + vec3(0.84, 0.14, 0.045) * jet, 1.0);
 }`;
 
-const REACH = 4; // the corona's reach, in the sun's radii
+const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 export function buildSun(T = {}) {
   const group = new THREE.Group();
