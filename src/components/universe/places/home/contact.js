@@ -17,12 +17,46 @@
 //   BOOTH = { w, d, h }: a booth’s box, metres; TUBES: the post room’s three tube heads’ channels
 //   tubesOf(post) → [{ slot, x, z }]: where each tube’s head stands, against the post room’s north wall
 //   listenDesk(listen) → { x, z }: the listening post’s desk’s middle, against its east wall
+//   ENVOYS: a world → who stands for it at its booth (an id of homeCast.js’s FOLK; one of the universe’s
+//     own, or an outpost hand, for a world with nobody of its own in the table)
+//   envoyAt(booth, row) → [x, z, yaw]: where its envoy stands, beside its booth on the row’s middle side, a
+//     step out from the counter, facing across the row (clear of the booth’s card: you face one or the other)
+//   coordsOf(id) → { bearing, mark, range, text }: a world’s place on the map from the home sun (layout.js’s
+//     POSITIONS): its bearing and mark in degrees, its range in thousands of the map’s units
+//   CHANNEL_NAMES: a tube’s channel → its name
 
-import { UNIVERSES } from '../../universes';
+import { FOLK } from '../homeCast';
+import { POSITIONS } from '../../layout';
+import { UNIVERSES, byId } from '../../universes';
 
 export const WORLDS = Object.freeze(UNIVERSES.filter((u) => u.kind === 'fandom').map((u) => Object.freeze({ id: u.id, accent: u.accent })));
 export const BOOTH = Object.freeze({ w: 3.2, d: 2.2, h: 2.6 });
 export const TUBES = Object.freeze(['email', 'github', 'linkedin']);
+export const CHANNEL_NAMES = Object.freeze({ email: 'Email', github: 'GitHub', linkedin: 'LinkedIn' });
+export const ENVOYS = Object.freeze({
+  starwars: 'rodian',
+  music: 'flitwick',
+  middleearth: 'elrond',
+  transformers: 'orrin',
+  marvel: 'sable',
+  breakingbad: 'saul',
+  office: 'dwight',
+  rickmorty: 'meeseeks',
+  gaming: 'vex',
+  travel: 'lumen',
+  caribbean: 'fernando',
+  invincible: 'mossa',
+  potter: 'mcgonagall',
+});
+// (the folk table’s worlds, by the map’s world: an envoy from the table’s own world speaks as themselves)
+// (the row is held to its frame: its envoys are the table’s lighter figures, 8,000 to 14,500 triangles each,
+// so Invincible’s three, at 31,000, give way to one of the universe’s own)
+const FOLK_WORLD = Object.freeze({ starwars: 'galaxy', middleearth: 'middleearth', breakingbad: 'albuquerque', office: 'office', rickmorty: 'c137', potter: 'hogwarts' });
+// (the worlds whose envoys stay on the low tier, which keeps every second row: the lightest figures, so the
+// row keeps to low’s frame; their rows go first of each pair)
+export const LOW_ENVOYS = Object.freeze(['music', 'potter', 'marvel', 'gaming', 'travel', 'transformers', 'caribbean']);
+const ENVOY_OUT = 1.6; // metres an envoy stands out from its booth’s middle, toward the row’s middle
+const ENVOY_ALONG = 2.3; // and along the wall from it, toward the row’s middle: past the booth’s end
 const SUN = '#ffd9a0'; // the sun’s light in through the glass
 const SCREEN_GLOW = '#7fd4ff'; // a console’s screens on whoever stands at it
 const AISLE = 2.5; // metres either side of the spine kept clear in the hall
@@ -50,6 +84,22 @@ export function boothsOf(R) {
     const x = side === 'w' ? R.x0 + OUT + BOOTH.d / 2 : R.x1 - OUT - BOOTH.d / 2;
     return { id: w.id, accent: w.accent, x, z, yaw: side === 'w' ? Math.PI / 2 : -Math.PI / 2, side };
   });
+}
+
+export function envoyAt(b, R) {
+  const fx = Math.sin(b.yaw);
+  const k = b.z < (R.z0 + R.z1) / 2 ? 1 : -1;
+  // (facing across the row, turned a little toward its booth)
+  return [b.x + fx * ENVOY_OUT, b.z + k * ENVOY_ALONG, b.yaw - fx * k * 0.5];
+}
+
+export function coordsOf(id) {
+  const [x, y, z] = POSITIONS[id] ?? [0, 0, 0];
+  const bearing = Math.round(((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360) % 360;
+  const mark = Math.round((Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI);
+  const range = Math.round(Math.hypot(x, y, z) / 100) / 10;
+  const text = `bearing ${String(bearing).padStart(3, '0')}, mark ${mark < 0 ? '−' : '+'}${String(Math.abs(mark)).padStart(2, '0')}, range ${range}k`;
+  return { bearing, mark, range, text };
 }
 
 // the listening post’s desk (its middle), along its east wall under the panel, its width along z
@@ -119,7 +169,6 @@ export default Object.freeze({
     for (const t of tubesOf(P)) {
       solids.push({ room: 'post', box: { x0: t.x - 0.6, x1: t.x + 0.6, z0: P.z0, z1: t.z + 0.45, y0: 0, y1: 2.4 } });
       panel(t.slot, 'post', 'n', t.x, { y: 3.9, w: 2.6, h: 1.3, read: false });
-      spots.push({ id: `post-${t.slot}`, kind: 'read', room: 'post', x: t.x, z: t.z + 1.7, px: t.x, pz: t.z, reach: 1.9, slot: t.slot });
     }
     panel('post', 'post', 'n', P.x0 + 2.9, { y: 2.6, w: 2.8, h: 1.8 });
 
@@ -180,4 +229,55 @@ export default Object.freeze({
     }),
     reflect: Object.freeze({ walls: '#080b13', deck: '#06080e', strips: '#cfe0ff' }),
   }),
+  // ── who is in it (places/homeCast.js says the shape): an envoy at every booth on embassy row, each with
+  // their world’s coordinates; a protocol aide in the lobby, couriers on their rounds, the post room’s
+  // hands and droids, an officer at the consoles ──
+  cast({ B }) {
+    const envoys = boothsOf(B.row).map((b) => {
+      const u = byId(b.id);
+      const world = u?.world ?? u?.label ?? b.id;
+      const who = ENVOYS[b.id];
+      const own = FOLK[who]?.world === FOLK_WORLD[b.id];
+      const [x, z, yaw] = envoyAt(b, B.row);
+      return {
+        who,
+        room: 'row',
+        at: [x, z],
+        yaw,
+        ...(own ? {} : { name: `${FOLK[who]?.name ?? 'An envoy'}, for ${world}` }),
+        line: [`${world} sends its regards. Our coordinates from the home sun: ${coordsOf(b.id).text}.`, `Every booth on this row is a world on the map, in the map’s order. Ours is the ${u?.label ?? world} one.`],
+        world: b.id,
+      };
+    });
+    // (a light envoy, then a heavy one, and so on: the low tier keeps the first of each pair)
+    const light = envoys.filter((e) => LOW_ENVOYS.includes(e.world));
+    const heavy = envoys.filter((e) => !LOW_ENVOYS.includes(e.world));
+    const rows = light.flatMap((e, i) => [e, heavy[i]].filter(Boolean)).map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'world')));
+    return [
+      ...rows,
+      { who: 'lobot', room: 'lobby', core: true, name: 'A protocol aide', line: ['Protocol: the envoys are on embassy row, through the control room and west.', 'The post room is east of here. Word goes out by tube.'] },
+      { who: 'ackbar', room: 'hall', does: 'work', line: ['The dish hears every world at once. The listening post sorts them out.', 'The quickest way to say hello is the middle console: email.'] },
+      { who: 'astromech', room: 'hall' },
+      { who: 'finn', room: 'post', does: 'work', core: true, line: 'Pick a tube and send your word. It goes the moment you do.' },
+      { who: 'gonk', room: 'post' },
+      { who: 'rae', does: 'walk', to: ['post', 'hall', 'row', 'hall'], core: true, line: 'Couriers carry what the tubes cannot. Not much, these days.' },
+      { who: 'barbara', does: 'walk', to: ['lobby', 'hall', 'lounge', 'hall'], line: 'Every envoy on embassy row knows where their world is. Ask them.' },
+      { who: 'twilek', room: 'lounge', does: 'sit', line: 'The envoys rest here between audiences.' },
+    ];
+  },
+  // ── its things to do (places/homeDo.js): tune the dish at the listening post, send word from the post
+  // room, take the envoys’ coordinates ──
+  todo({ B, usable }) {
+    const N = B.listen;
+    // (you stand before the wall of scopes, west of the console, and the dial is in a sheet)
+    usable('dish', 'listen', [N.x0 + 3.2, N.z0 + 2.6], [N.x0 + 3.2, N.z0 + 0.9], { verb: 'Tune', sign: 'The dish', sheet: 'dish' });
+    // (a tube a channel: E at its head opens the sheet on it, where the word is sent)
+    for (const t of tubesOf(B.post)) usable(`tube-${t.slot}`, 'post', [t.x, t.z + 1.7], [t.x, t.z], { verb: 'Send', sign: CHANNEL_NAMES[t.slot], sheet: 'send' });
+    return [
+      { id: 'tune', name: 'Tune the dish to three worlds', where: 'The listening post', blurb: 'Find each world’s signal on the dial', by: 'use', of: WORLDS.map((w) => `tune-${w.id}`), need: 3, via: 'dish', prize: 2 },
+      { id: 'send', name: 'Send word', where: 'The post room', blurb: 'Pick a channel at its tube: it leaves as a probe', by: 'use', of: TUBES.map((c) => `send-${c}`), need: 1, via: 'tube-email' },
+      { id: 'coords', name: 'Take five envoys’ coordinates', where: 'Embassy row', blurb: 'Talk to the envoys at their booths', by: 'talk', of: WORLDS.map((w) => ENVOYS[w.id]), need: 5 },
+      { id: 'hello', name: 'Find the quickest way to say hello', where: 'The control room', blurb: 'The middle console, facing the dish', by: 'read', of: ['console'] },
+    ];
+  },
 });

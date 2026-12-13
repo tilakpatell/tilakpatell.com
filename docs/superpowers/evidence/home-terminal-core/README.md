@@ -1,6 +1,6 @@
 # Evidence: the Terminal station’s core, part two (lane H6)
 
-What was looked at and measured for the Terminal’s part two ([its section of the map](../../../architecture/universe-home.md#the-terminal-the-core); part one’s numbers are [here](../home-terminal/README.md)), 2026-12-13, in this container’s Chromium, which draws in software GL (SwiftShader, 1280 × 800). The counts are the whole frame’s, every pass; the frame times beside them are software GL’s and say nothing of a real chip’s. **Frame times on a real chip, and the shell and the breakers by touch on a supported tablet, are owed.**
+What was looked at and measured for the Terminal’s part two ([its section of the map](../../../architecture/universe-home-stations.md#the-terminal-the-core); part one’s numbers are [here](../home-terminal/README.md)), 2026-12-13, in this container’s Chromium, which draws in software GL (SwiftShader, 1280 × 800). The counts are the whole frame’s, every pass; the frame times beside them are software GL’s and say nothing of a real chip’s. **Frame times on a real chip, and the shell and the breakers by touch on a supported tablet, are owed.**
 
 ## The commands
 
