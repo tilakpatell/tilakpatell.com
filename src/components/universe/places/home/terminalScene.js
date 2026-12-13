@@ -361,13 +361,15 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   const footMat = keep(new THREE.MeshBasicMaterial({ map: soft, color: new THREE.Color(0.25, 1.2, 0.5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   const foot = mesh('core', new THREE.PlaneGeometry(CORE.well * 2.6, CORE.well * 2.6).rotateX(-Math.PI / 2).translate(C.x, -CORE.depth + 0.5, C.z), footMat, 'terminal-core-foot', 1);
   // the collars that hold it, the well’s lip, the bridge’s beams
+  const lip = [];
   {
     const collar = (r, h, y) => new THREE.CylinderGeometry(r, r, h, 32).translate(C.x, y, C.z);
     core.steel.push(collar(1.55, 0.35, 0.18), collar(1.4, 0.16, 4.4), collar(1.4, 0.16, 8.8), collar(2.4, 1.2, C.h - 0.6), collar(1.7, 0.5, C.h - 1.45));
     const w = CORE.well;
     for (const s of [-1, 1]) {
       core.steel.push(beam(w * 2 + 0.3, 0.14, 0.3, C.x, 0.03, C.z + s * (w + 0.0)), beam(0.3, 0.14, w * 2 + 0.3, C.x + s * w, 0.03, C.z));
-      core.glow.push(tinted(w * 2 - 0.4, 0.03, 0.05, C.x, 0.12, C.z + s * (w - 0.12), GREEN, 1.8), tinted(0.05, 0.03, w * 2 - 0.4, C.x + s * (w - 0.12), 0.12, C.z, GREEN, 1.8));
+      // (the well’s lip: the core’s strips, red till it is up, below)
+      lip.push(new THREE.BoxGeometry(w * 2 - 0.4, 0.04, 0.07).translate(C.x, 0.12, C.z + s * (w - 0.12)), new THREE.BoxGeometry(0.07, 0.04, w * 2 - 0.4).translate(C.x + s * (w - 0.12), 0.12, C.z));
       // (the bridge: a beam under each edge, a line of light along it)
       core.steel.push(beam(w - CORE.platform, 0.5, 0.22, C.x + (w + CORE.platform) / 2, -0.3, C.z + s * (CORE.bridge - 0.11)));
       core.flow.push(strip(C.x + w + 3.5, C.z + s * (CORE.bridge - 0.25), C.x + CORE.column + 0.3, C.z + s * (CORE.bridge - 0.25), 0.045, 0.1, GREEN));
@@ -421,17 +423,15 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   // up (its breakers in), then green; one material, its colour set as the core comes up ════
   const alarmMat = keep(new THREE.MeshBasicMaterial({ color: RED.clone(), toneMapped: false }));
   {
-    const y = 4.6;
-    const t = 0.06;
-    const hallStrips = [
-      beam(H.x1 - H.x0 - 0.2, t, 0.04, H.x, y, H.z0 + 0.06),
-      beam(H.x1 - H.x0 - 0.2, t, 0.04, H.x, y, H.z1 - 0.06),
-      beam(0.04, t, H.z1 - H.z0 - 0.2, H.x0 + 0.06, y, H.z),
-      beam(0.04, t, H.z1 - H.z0 - 0.2, H.x1 - 0.06, y, H.z),
-    ];
+    // (the hall’s: down either side of the middle aisle, the way you walk to the screen, and along the cross
+    // aisle to the core’s door)
+    const [a0, a1] = AISLES.cold[1];
+    const hallStrips = [a0 + 0.85, a1 - 0.85].map((x) => beam(0.08, 0.03, H.z1 - H.z0 - 2, x, 0.035, H.z));
+    for (const dz of [-1.35, 1.35]) hallStrips.push(beam(a0 + 0.85 - H.x0 - 0.6, 0.03, 0.08, (H.x0 + 0.6 + a0 + 0.85) / 2, 0.035, H.z + dz));
     mesh('hall', merged(hallStrips), alarmMat, 'terminal-hall-alarm');
-    const ringStrip = new THREE.TorusGeometry(R - 0.3, 0.04, 6, 96).rotateX(Math.PI / 2).translate(C.x, 6.2, C.z);
-    mesh('core', ringStrip, alarmMat, 'terminal-core-alarm');
+    // (the chamber’s: round the well’s lip, and a ring on the deck inside the consoles)
+    lip.push(new THREE.TorusGeometry(R - 2.6, 0.045, 4, 96).rotateX(Math.PI / 2).scale(1, 0.5, 1).translate(C.x, 0.04, C.z));
+    mesh('core', merged(lip), alarmMat, 'terminal-core-alarm');
   }
 
   // ════ the den: a bank of scopes either side of the big screen ════

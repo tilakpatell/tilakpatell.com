@@ -241,11 +241,12 @@ export default Object.freeze({
     for (const [x0, x1] of AISLES.hot) rows.push({ kind: 'strip', room: 'hall', from: [(x0 + x1) / 2, H.z0 + 1.5], to: [(x0 + x1) / 2, H.z1 - 1.5], colour: '#ffb347', strength: 2.2, reach: 4.5, spill: 1.2 });
     // (and the way to the screen, down the middle aisle: two cool spots from the roof)
     for (const f of [0.3, 0.7]) rows.push({ kind: 'spot', room: 'hall', at: [0, H.h - 0.4, H.z0 + (H.z1 - H.z0) * f], to: [0, 0, H.z0 + (H.z1 - H.z0) * f], colour: '#bfe9ff', strength: 120, reach: 12, angle: 0.5, soft: 0.8, cone: 0.6 });
-    // the core: its glow on the deck round the well, and on whoever stands on the platform
+    // the core: a low green glow on the deck round the well (low, since a row is still and the core is down
+    // till its breakers are in: its own glow says which), and a work light on the bridge to the platform
     const C = B.core;
     const [cx, cz] = [(C.x0 + C.x1) / 2, (C.z0 + C.z1) / 2];
-    rows.push({ kind: 'point', room: 'core', at: [cx, 4.5, cz], colour: '#4dff86', strength: 140, reach: 18, glow: 0, pool: 0.6 });
-    rows.push({ kind: 'spot', room: 'core', at: [cx + CORE.well + 2, C.h - 0.6, cz], to: [cx + CORE.platform, 0, cz], colour: '#d6ffe4', strength: 160, reach: 16, angle: 0.36, soft: 0.7, cone: 0.8 });
+    rows.push({ kind: 'point', room: 'core', at: [cx, 4.5, cz], colour: '#4dff86', strength: 40, reach: 14, glow: 0, pool: 0.35 });
+    rows.push({ kind: 'spot', room: 'core', at: [cx + CORE.well + 2, C.h - 0.6, cz], to: [cx + CORE.platform, 0, cz], colour: '#e8f4ff', strength: 90, reach: 16, angle: 0.36, soft: 0.7, cone: 0.6 });
     // the den: a warm lamp over each operator’s desk and one over the old terminal
     const D = B.den;
     const [dx, dz] = [(D.x0 + D.x1) / 2, (D.z0 + D.z1) / 2];
@@ -259,7 +260,7 @@ export default Object.freeze({
     base: Object.freeze({ key: 0.42, keyColour: '#cfe8ff', fill: 0.18, fillColour: '#3d7a52', ambient: 0.09, ambientColour: '#4d6b5a', haze: 0.55, hazeColour: '#a8ffc6', strips: 0.05, reflections: 0.22 }),
     rooms: Object.freeze({
       hall: Object.freeze({ key: 0.4, keyColour: '#cfe8ff', fill: 0.2, fillColour: '#2f6b46', ambient: 0.09, ambientColour: '#4d6b5a', haze: 0.55, hazeColour: '#a8ffc6', strips: 0.05, reflections: 0.22 }),
-      core: Object.freeze({ key: 0.2, keyColour: '#b8ffd2', fill: 0.16, fillColour: '#2a8a4c', ambient: 0.06, ambientColour: '#3c6a4e', haze: 0.75, hazeColour: '#7dffaa', exposure: 1.05, strips: 0.02, reflections: 0.14 }),
+      core: Object.freeze({ key: 0.2, keyColour: '#b8ffd2', fill: 0.14, fillColour: '#2a6a44', ambient: 0.06, ambientColour: '#3c5a4e', haze: 0.45, hazeColour: '#cfe8dc', exposure: 1.05, strips: 0.02, reflections: 0.14 }),
       den: Object.freeze({ key: 0.3, keyColour: '#ffdcae', fill: 0.16, fillColour: '#3d7a52', ambient: 0.08, ambientColour: '#6b5a44', haze: 0.4, hazeColour: '#ffcf8a', strips: 0.04, reflections: 0.18 }),
       plant: Object.freeze({ key: 0.5, keyColour: '#cfe6ff', fill: 0.22, fillColour: '#3f6f9a', ambient: 0.1, ambientColour: '#4a6070', haze: 0.6, hazeColour: '#bfe2ff', strips: 0.05, reflections: 0.24 }),
     }),
@@ -286,7 +287,7 @@ export const BREAKERS = Object.freeze([
 //     they turn, how strong the pulse falling down it (none until it is two thirds up), how red the strips
 //     round the hall and the chamber (all of it down, none up)
 export const UP_TIME = 3.2;
-const DIM = 0.16; // a core that is down still glows this much: you can see there is one
+const DIM = 0.08; // a core that is down still glows this much: you can see there is one
 const SLOW = 0.1; // and turns this fast
 const BEAT_FROM = 2 / 3;
 export function coreToward(p, up, dt) {
