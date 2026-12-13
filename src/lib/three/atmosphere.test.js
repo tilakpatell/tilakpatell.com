@@ -61,6 +61,16 @@ describe('the atmosphere shell', () => {
     expect(a.mesh.material.uniforms.uSunDir).toBe(shared.uSunDir);
   });
 
+  it('scatters (Rayleigh and Mie, scatter.js) only when asked, with the same uniforms', () => {
+    const plain = createAtmosphere({ radius: 1, colour: '#9fc4ff' }).mesh.material;
+    const lit = createAtmosphere({ radius: 1, colour: '#9fc4ff', scatter: true }).mesh.material;
+    expect(plain.defines.SCATTER).toBeUndefined();
+    expect(lit.defines).toEqual({ STEPS: 7, SCATTER: 1 });
+    expect(Object.keys(lit.uniforms).sort()).toEqual(Object.keys(plain.uniforms).sort());
+    expect(lit.fragmentShader).toContain('airmass');
+    expect(plain.fragmentShader).toBe(SHELL_FRAG);
+  });
+
   it('a flat air is two bands', () => {
     expect(createAtmosphere({ radius: 1, colour: '#b8ff5a', flat: true }).mesh.material.fragmentShader).toContain('#define FLAT');
     expect(createAtmosphere({ radius: 1, colour: '#b8ff5a' }).mesh.material.fragmentShader).not.toContain('#define FLAT');
