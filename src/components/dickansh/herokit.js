@@ -301,7 +301,8 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
         im.geometry = sphere.distanceToPoint(eye) < reach ? unit.fine : unit.bead;
       }
     },
-    // the screen's pixels a metre at a metre, for the lit beads' least size
+    // the screen's pixels a metre at a metre (a uniform: ./herobeams.js's beams read it too, for their least width)
+    view: beadView,
     setView(px) {
       beadView.value = px;
     },
