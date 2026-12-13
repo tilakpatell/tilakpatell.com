@@ -35,9 +35,10 @@ describe('the galaxy roam', () => {
     expect(new Set(quiet.map((g) => g.e))).toEqual(new Set(['bounty']));
   });
 
-  it('holds off while something is going on, and sends nobody while the shields are low', () => {
+  it('holds off while something is going on, but not for low shields: the mercy is a sliver a fight now', () => {
     expect(run(createRoam({ rand: seeded() }), 1200, { sys: systemById('hoth'), busy: true })).toHaveLength(0);
-    expect(run(createRoam({ rand: seeded() }), 1200, { sys: systemById('hoth'), calm: true })).toHaveLength(0);
+    // (the living cast's lane B: the director's `calm` is gone; the scene's createSliver is the mercy)
+    expect(run(createRoam({ rand: seeded() }), 1200, { sys: systemById('hoth'), calm: true })).toEqual(run(createRoam({ rand: seeded() }), 1200, { sys: systemById('hoth') }));
   });
 
   it('plays only the events it is given', () => {

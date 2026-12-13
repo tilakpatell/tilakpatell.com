@@ -62,6 +62,9 @@ import { WALK, blocked } from '../granbyplan';
 
 const HALL = [28.5, 78]; // the hall's middle
 const LIGHTS = 40; // metres: the house's lights come on within this
+const LIGHT_BAND = 2; // (on under 38 m, off past 42: no blinking on the line)
+const DOORWAY = 0.4; // metres: how far in past the front wall the room's light is the room's
+const HUSH = 4; // metres of the court before the lot where the party's beat stops kicking the glow
 const ROOM_LIGHT = 0.75; // the environment's strength indoors (the party keeps its night's, ../herostage.js)
 const FIRST = [1, 6, 14]; // seats the house's first guests are at (not the door's)
 const AMBIENT = [
@@ -123,6 +126,20 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
   // strength alone, a uniform, so no material is built again as you cross the door.
   const night = scene.environmentIntensity;
   let roomLight = night;
+  // the house's lamps, 0 to 1, eased up as you come within LIGHTS and down past it (with LIGHT_BAND's
+  // give either way, so standing on the line doesn't blink them); and whether you're indoors, with
+  // the same give at the walls (the camera bobbing on the threshold doesn't flip the room's light)
+  let lamps = 0;
+  let lampsOn = false;
+  let indoors = false;
+  // how far you're at the house, 0 to 1 (its lot and a few metres of the court before it, eased): the
+  // party's beat kicks its glow a frame at a time, and every bright edge in and round the house (the
+  // doors' stiles against the lit hall, the board, the tubes) jumped up and back with it, a flicker;
+  // the party scales its kick down by this (../herostage.js)
+  let hush = 0;
+  // everyone who could come to a door: you, then the house's people (their places read each frame)
+  const comers = [];
+  const people = [staff.who.manager, staff.who.server, staff.who.cookA, staff.who.cookB, ...staff.who.guests];
   let hovered = null; // (the name of what's under the pointer, at a station)
   // (a sign over each station, lit with the dish wanted or at it, and a meter on each with a dish to watch: ./stationsigns.js, ./stationmeter.js)
   const signs = typeof document === 'undefined' ? null : createStationSigns(house.anchors.stations, { thumb: (id) => thumbs.url(id) });
@@ -487,6 +504,10 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     get inside() {
       return mode === 'station';
     },
+    // (at the house: the party's beat doesn't kick the glow, ../herostage.js; `hush` above)
+    get hush() {
+      return hush;
+    },
     // (a day on: the party dresses you in the kitchen's whites, ../herostage.js)
     get working() {
       return job.on;
@@ -550,15 +571,35 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       // the house's sounds by where the camera is
       const p = camera.position;
       const dHall = Math.hypot(p.x - HALL[0], p.z - HALL[1]);
-      const inn = inside(p.x, p.z);
+      indoors = indoors ? inside(p.x, p.z) : inside(p.x - DOORWAY, p.z);
+      const inn = indoors;
+      const [lx0, lx1, lz0, lz1] = TIFFIN.lot;
+      const atHouse = p.x > lx0 - HUSH && p.x < lx1 && p.z > lz0 - 1 && p.z < lz1 + 1;
+      hush = reduced ? (atHouse ? 1 : 0) : approach(hush, atHouse ? 1 : 0, 3, dt);
       roomLight = approach(roomLight, inn ? ROOM_LIGHT : night, 5, dt);
       scene.environmentIntensity = roomLight;
-      walls.update(camera, mode !== 'station');
+      const walledIn = walls.update(camera, mode !== 'station');
+      // (the front's things out on the court, out of sight from in here: not drawn)
+      house.front.group.visible = !walledIn && mode !== 'station';
+      // the doors, to whoever's near them
+      comers.length = 0;
+      const you = walker?.on ? walker.state() : null;
+      if (you) comers.push([you.x, you.z]);
+      // (and the camera: a door doesn't shut in the view's face while it follows you through)
+      comers.push([p.x, p.z]);
+      for (const id of people) {
+        if (!staff.shown(id)) continue;
+        const a = staff.at(id);
+        if (a) comers.push([a.x, a.z]);
+      }
+      house.doors.update(dt, comers, { reduced });
       if (warm && renderer) {
         warm = false;
         precompile(renderer, house.group, camera, scene, target() ?? undefined);
       }
-      house.lit(dHall < LIGHTS);
+      lampsOn = lampsOn ? dHall < LIGHTS + LIGHT_BAND : dHall < LIGHTS - LIGHT_BAND;
+      lamps = reduced ? (lampsOn ? 1 : 0) : approach(lamps, lampsOn ? 1 : 0, 2.5, dt);
+      house.lit(lamps);
       sfx.level('murmur', inn ? 0.32 : Math.max(0, 1 - dHall / 22) * 0.18);
       sfx.level('fan', inn ? 0.1 : 0);
       const by = (kind, base) => {
@@ -724,6 +765,8 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       gone = true;
       if (shift.on) camera.clearViewOffset();
       scene.environmentIntensity = night;
+      house.front.group.visible = true;
+      house.lit(0);
       walls.dispose();
       job.dispose();
       closeups.dispose();

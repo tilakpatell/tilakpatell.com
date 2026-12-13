@@ -67,15 +67,24 @@ describe('the Citadel’s asks', () => {
         const m = MODELS.find((x) => x.name === issue.title);
         expect(job.error, issue.title).toBeUndefined();
         expect(job.name).toBe(m.name);
-        expect(job.faces).toBe(m.faces);
+        expect(job.faces).toBe(Number(asks[m.name].faces ?? m.faces));
+        expect(job.faces).toBeLessThanOrEqual(m.faces);
         expect(job.image).toBeUndefined();
         expect(job.prompt).toBe(inputsOf(m, asks[m.name], looks).prompt);
         expect(job.what).toBe(asks[m.name].what);
-        expect(issue.body).toContain(`faces: ${m.faces}`);
+        expect(issue.body).toContain(`faces: ${asks[m.name].faces ?? m.faces}`);
         if (m.hero) expect(issue.body).not.toContain('tex:');
         else expect(issue.body).toContain('tex: 2048');
       }
     }
+  });
+
+  it('lets an ask cut its faces below the design’s, never above', () => {
+    const shelf = MODELS.find((m) => m.name === 'mv-shelf');
+    const ask = { ...asks['mv-shelf'] };
+    expect(inputsOf(shelf, { ...ask, faces: '28000' }, looks).faces).toBe('28000');
+    expect(() => inputsOf(shelf, { ...ask, faces: '31000' }, looks)).toThrow(/at most/);
+    expect(() => inputsOf(shelf, { ...ask, faces: 'lots' }, looks)).toThrow(/at most/);
   });
 
   it('sends a batch once, and only after the ones before it', () => {

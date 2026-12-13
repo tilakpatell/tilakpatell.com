@@ -27,11 +27,11 @@ import { loadTexture, sharpen, sharpenMaterial, warm } from '../../lib/three/tex
 import { glowMap } from '../../lib/three/glowMaps';
 import { createQuipSprite } from '../../lib/three/quipSprite';
 import { device } from '../../lib/device';
+import { earthMap } from '../../lib/three/earthMaps';
 import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
 import { AIR, airMaterial, beamMaterial, classicOutput, cloudMaterial, globeMaterial, skyMaterial, trailMaterial } from './nodes';
 import { CLOUD_ALT, HOME_V, STAMPS, TRAIL as LOG, cross, placeById, routeArc, unit, unpackPose } from './rules';
 
-const BASE = '/textures/earth/';
 const CLOUDS_UP = CLOUD_ALT; // the cloud shell's height over the ground (the plane can get under it)
 const PLANE = 0.0075; // the plane's length, in Earth radii (a toy: you'd never see a real one from up here)
 const TRAIL_UP = 0.004; // the trail flown is drawn this far under where the plane was (about 25 km)
@@ -142,7 +142,7 @@ export function createEarth(renderer, { small = false, lost = () => false, compi
   // mips. The night side is always the small file: city lights are a soft
   // mask (8,192 × 4,096 of them was 180 MB on the chip at the high tier).
   const tex = (name, colour, small = !big) =>
-    loadTexture(`${BASE}${name}${small ? '-sm' : ''}.webp`, { renderer, color: colour }).then((t) => {
+    loadTexture(earthMap(name, small), { renderer, color: colour }).then((t) => {
       t.wrapS = THREE.RepeatWrapping;
       return t;
     });

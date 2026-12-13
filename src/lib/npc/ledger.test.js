@@ -155,6 +155,19 @@ describe('the ledger: who you have met, a universe at a time', () => {
     expect(l.get('b')).toEqual(before);
   });
 
+  it('forgets one record when asked, and nobody else', () => {
+    const d = disk();
+    const l = createLedger({ storage: d, universe: 'u', now: clock() });
+    l.notice('a', hunter, { type: 'met' });
+    l.notice('b', hunter, { type: 'met' });
+    expect(l.forget('a')).toBe(true);
+    expect(l.forget('a')).toBe(false);
+    l.flush();
+    const back = createLedger({ storage: d, universe: 'u', now: clock() });
+    expect(back.has('a')).toBe(false);
+    expect(back.has('b')).toBe(true);
+  });
+
   it('sets what a rule decided, and ignores what is not valid', () => {
     const l = createLedger({ storage: disk(), universe: 'u', now: clock() });
     l.notice('a', {}, { type: 'met' });

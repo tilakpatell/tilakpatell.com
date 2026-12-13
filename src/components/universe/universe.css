@@ -670,7 +670,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
   flex-direction: column;
   gap: 8px;
 }
-.universe-climb {
+/* (the nose's two, and the slide rocker's two beside them: FlightHud's, thumbs.css placing them) */
+.universe-climb,
+.universe-strafe {
   display: grid;
   place-items: center;
   width: 56px;
@@ -684,7 +686,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.universe-climb:active { background: rgb(255 255 255 / 0.18); }
+.universe-climb:active,
+.universe-strafe:active { background: rgb(255 255 255 / 0.18); }
 .universe-boost {
   z-index: 1;
   display: none;

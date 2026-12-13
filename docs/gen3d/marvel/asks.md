@@ -2,7 +2,7 @@
 
 The words of the fifty asks to the owner’s desktop for the Citadel at the End of Time ([the design](../../superpowers/specs/2026-12-13-marvel-citadel-design.md), §4.4 and §4.6; the facts in [the research note](../../research/2026-12-13-mcu-citadel-and-doomsday.md)). The list of models, their faces, heroes, stream groups and where each ask stands is `src/components/avengers/manifest.js`; this page holds only what each ask says. `node scripts/mv-asks.mjs` reads both and opens the issues, labelled `gen3d`: `--batch <n>` a batch’s first tries, `--retry <names>` a new try of models already answered, `--rewrite <names>` a queued issue’s words brought up to date, `--release <n>` a held batch put back in the queue (each with `--dry-run`).
 
-Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
+An ask’s block may also give `faces:`, below the design’s figure, never above, where a cut came out over its budget. Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
 
 ## The rules every ask keeps
 
@@ -17,7 +17,7 @@ Every prompt is its subject, a comma, and one of these three, so the fifty read 
 
 ```
 rock: dark charcoal-black basalt rock, matte, dry and rough with a dusty surface and sharp fractured faces, one even colour all over with no veins and no glow, uncarved, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos
-stone: carved from dark charcoal-grey basalt stone, matte, dry, rough and weathered with a fine layer of dust, massive chunky forms and deep bold carving in the Gothic Revival manner, thin lines of bright polished gold inlaid in the stone, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
+stone: carved from near-black charcoal basalt stone, matte, dry, rough and weathered with a fine layer of dust, massive chunky forms and deep bold carving in the Gothic Revival manner, thin lines of bright polished gold inlaid in the stone, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
 study: spotless and polished, made of black stone, gold and aged brass, fine Gothic Revival detail, no dust, the whole object in frame, three-quarter view, plain white background, no people, no text, no logos, no emblems
 ```
 
@@ -35,12 +35,19 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 **The rock’s first answer** (#2144, made from the rewritten words; 5/10): matte rock with good fractured faces, but its gold vein glowed like lava and it stood squat, not tall. The vein is the scene’s own material, a mask that lifts gold out of every rock (the design, §4.4), so the rock look now asks for one even colour with no vein, and the rocks give their proportions.
 
+**Two second tries stopped on the desktop** (2026-12-13): the stair’s (#2211) in the picture step, the GPU’s diffusion model failing, so it was let run again as it was; the shelf’s (#2210) at the cut, its light cut 5,328 triangles over its budget of 5,000 (`scripts/gen3d/budget.mjs`, which allows 5 per cent). An ask may now give its own `faces:` below the design’s figure, never above (`scripts/mv-asks.mjs`); the shelf asks for 28,000, which puts its light cut under the budget with room.
+
+**The front’s middle, try 2** (#2213; 5/10): the rock-cut idea holds, a block of cliff with a Gothic front carved in it at last, not a building on a stand. Not yet at the bar: the rock pale grey with orange streaks, the front a flat panel stuck on the rock, the block a thin slab, the doorway small and closed. Try 3 asks for jet-black rock as deep as it is wide, the front cut deep and recessed, the open doorway its largest feature; the carved look says near-black; the east part’s queued try 2 (#2215) is rewritten the same way.
+
+**The front’s west part, try 2** (#2214; 4/10): a free-standing chest with a lid, the carving a framed panel, glossy brown. “A wide, low block” is a chest: a wing needs a cliff’s outline, not a box’s. Its try 3, and the east part’s queued try 2 (#2215, rewritten again), ask for a jagged ridge of cliff with a broken skyline, falling away to its outer end, rough rock on its top, sides and back.
+
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
 
 ### mv-shelf
 - look: rock
+- faces: 28000
 - what: a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide
 - prompt: a floating island of rock shaped like an upside-down cone, its top a flat, level, walkable oval platform of worn rock, its underside tapering down to a single jagged point far below, deeper than it is wide, broken into sharp hanging crags
 
@@ -56,18 +63,18 @@ Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot st
 
 ### mv-crown-centre
 - look: stone
-- what: a tall block of black cliff rock with a Gothic cathedral front carved into its face in deep relief, like a rock-cut temple: a towering open pointed-arch doorway at the centre, tracery windows and buttresses around it, raw rock framing it at the sides and above
-- prompt: a tall block of rough cliff rock with the front of a Gothic cathedral carved into its face in deep relief like a rock-cut temple, a towering pointed-arch doorway open and dark at its centre, tracery windows and buttresses carved around it, the raw cliff framing the carving on both sides and rising above it in a jagged crest, one single slab of cliff, flat at the back
+- what: a massive block of jet-black cliff rock, as deep as it is wide, with a Gothic cathedral front cut deep into its face like a rock-cut temple: a towering open pointed-arch doorway, dark inside, rising through two thirds of its height, buttresses and tracery carved round it, raw rock above and at the sides
+- prompt: a massive block of jet-black cliff rock as deep as it is wide, a Gothic cathedral front cut deep into its face like a rock-cut temple, recessed into the cliff, its largest feature a towering open pointed-arch doorway, dark inside, rising through two thirds of the height, buttresses and tracery carved round the doorway, the raw black cliff above it and at its sides, one solid mass of rock
 
 ### mv-crown-west
 - look: stone
-- what: a wide, lower block of black cliff rock with tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw cliff toward its left end
-- prompt: a wide, low block of rough cliff rock with a row of tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw unworked cliff toward its left end, one single slab of cliff, flat at the back
+- what: a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its right end and falling away to its left, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its left end
+- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its right end and falling away toward its left, a row of tall narrow Gothic lancet windows and deep buttresses cut into its face like a rock-cut temple, recessed into the cliff, the carving fading into raw cracked cliff toward its left end, rough fractured rock on its top, sides and back
 
 ### mv-crown-east
 - look: stone
-- what: a wide, lower block of black cliff rock with tall narrow Gothic lancet windows and buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw cliff toward its right end
-- prompt: a wide, low block of rough cliff rock with a row of tall narrow Gothic lancet windows and stepped buttresses carved into its face in deep relief like a rock-cut temple, the carving fading into raw unworked cliff toward its right end, one single slab of cliff, flat at the back
+- what: a jagged ridge of jet-black cliff with a broken, irregular skyline, highest at its left end and falling away to its right, a row of tall narrow Gothic lancet windows and buttresses cut deep into its face, the carving fading into raw cliff toward its right end
+- prompt: a jagged ridge of jet-black cliff rock with a broken, irregular skyline, highest at its left end and falling away toward its right, a row of tall narrow Gothic lancet windows and deep buttresses cut into its face like a rock-cut temple, recessed into the cliff, the carving fading into raw cracked cliff toward its right end, rough fractured rock on its top, sides and back
 
 ### mv-crown-tower
 - look: stone
