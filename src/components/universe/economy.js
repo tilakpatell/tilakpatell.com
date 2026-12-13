@@ -84,6 +84,7 @@ export const EARN = {
   found: { credits: 30, xp: 6 },
   standingUp: { credits: 100, xp: 25 }, // a good standing level reached
   allyMade: { credits: 25, xp: 10 },
+  homeDone: { credits: 60, xp: 15 }, // a thing to do done in a home station, once each, times its prize (places/homeDo.js)
   data: { credits: 5, xp: 1 }, // (exploration data sold at a dock, in fives: a credit of data a credit, and a fifth as much xp; explore/record.js)
 };
 // (the spec's section 2, "Combat and events": what's earned in a fight, or

@@ -1016,3 +1016,28 @@ export function bayClearSound() {
     { type: 'sine', gain: 0.045 },
   );
 }
+
+// ── things to do inside a home station (places/homeDo.js, HomeDo.jsx) ──
+
+// a thing used: a lever home, a switch thrown; a heavy clunk and its ring
+export function homeUseSound() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.01;
+  burst(ac, out, { at: t, dur: 0.12, gain: 0.12, type: 'lowpass', f: 420, q: 0.9, decay: 3 });
+  blip(ac, out, { type: 'sine', f: 92, at: t, dur: 0.22, gain: 0.1, glide: 0.7 });
+  blip(ac, out, { type: 'triangle', f: 660, at: t + 0.03, dur: 0.12, gain: 0.02 });
+}
+
+// one of them done: three notes up
+export function homeDoneSound() {
+  tones(
+    [
+      [523, 0, 0.14],
+      [659, 0.11, 0.14],
+      [988, 0.22, 0.4],
+    ],
+    { type: 'sine', gain: 0.045 },
+  );
+}

@@ -19,12 +19,14 @@
 // and the core’s pulse is its glow’s. The core turns faster and beats quicker the nearer you stand.
 //
 //   kitUrl(tier) → the kit’s file for a quality level
-//   createScene(tools) → { ready, update(dt, me), dispose() }   (homeDress.js’s contract)
+//   createScene(tools) → { ready, update(dt, me), use(spot), offers(spot), dispose() }   (homeDress.js’s
+//     contract; its three breakers, the things to do, are home/terminalBreakers.js’s)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { partsOf } from '../insideDress';
 import { AISLES, CORE, DEN, PLANT, coreRing } from './terminal';
+import { createBreakers } from './terminalBreakers';
 
 export const kitUrl = (tier = 'high') => `/models/universe/home/terminal/kit${tier === 'low' ? 'lo' : ''}.glb`;
 
@@ -90,7 +92,7 @@ const merged = (list) => {
   return g;
 };
 
-export function createScene({ tier = 'high', plan, inRoom, keep, load, shows }) {
+export function createScene({ tier = 'high', plan, things, inRoom, keep, load, shows, doing }) {
   const low = tier === 'low';
   const box = Object.fromEntries(plan.rooms.map((r) => [r.id, { x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - (r.round ? r.w : r.d) / 2, z1: r.z + (r.round ? r.w : r.d) / 2, h: r.h, x: r.x, z: r.z }]));
   const { hall: H, core: C, den: D, plant: P } = box;
@@ -580,10 +582,15 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load, shows }) 
   const X = new THREE.Vector3(1, 0, 0);
   let clock = 0;
   let beat = 0; // the core’s pulse, 0 to 1 down the column
+  // (its things to do: the three breakers on the hall’s walls, homeDo.js’s)
+  const breakers = things ? createBreakers({ tier, things, inRoom, keep, load, doing }) : null;
   return {
-    ready,
+    ready: breakers ? Promise.all([ready, breakers.ready]) : ready,
+    offers: (spot) => breakers?.offers(spot) ?? true,
+    use: (spot) => breakers?.use(spot),
     update(dt, me = null) {
       clock += dt;
+      breakers?.update(dt);
       flowMap.offset.x = -(clock * 0.9) % 1;
       // how near the core you stand: 1 at the column, 0 from the hall
       const near = me ? Math.max(0, 1 - Math.hypot(me.x - C.x, me.z - C.z) / (R + 6)) : 0;
@@ -649,6 +656,7 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load, shows }) 
     },
     dispose() {
       gone = true;
+      breakers?.dispose();
       rings.dispose();
       for (const im of blades?.meshes ?? []) im.dispose();
     },

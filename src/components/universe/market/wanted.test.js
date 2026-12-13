@@ -125,3 +125,33 @@ describe('the nearest station you know that pays more', () => {
     expect(bestKnown('iron', [s, { ...s, sector: [0, 0, 0] }], from)).toMatchObject({ d: 1 });
   });
 });
+
+describe('the nearest station you know, with a live shortage', () => {
+  const kind = (f) => Object.keys(STATION_TYPES).find((t) => f(STATION_TYPES[t]));
+  const area = (f) => Object.keys(AREAS).find((a) => f(AREAS[a]));
+  const plain = kind((t) => !t.needs.includes('cells') && !t.makes.includes('cells'));
+  const still = area((a) => !a.wants.includes('cells') && !a.specialties.includes('cells'));
+  const needs = kind((t) => t.needs.includes('cells'));
+  const at = (stationId, type, sector) => ({ stationId, label: stationId, type, area: { id: still }, sector, pocket: null });
+  const from = { sector: [0, 0, 0], pocket: null };
+
+  it('counts a station short now, though it pays no more by its kind or its area, and says so', () => {
+    const short = at('short', plain, [1, 0, 0]);
+    const far = at('needs', needs, [5, 0, 0]);
+    const live = (st) => (st.stationId === 'short' ? { mul: 1.35, until: 1000 } : null);
+    expect(bestKnown('cells', [short, far], from)).toMatchObject({ station: { stationId: 'needs' } });
+    expect(bestKnown('cells', [short, far], from, { liveOf: live })).toMatchObject({ station: { stationId: 'short' }, mul: 1.35, d: 1, short: { mul: 1.35, until: 1000 } });
+  });
+
+  it('counts a shortage that has run out as nothing: the pick as it was, with no word of it', () => {
+    const short = at('short', plain, [1, 0, 0]);
+    const far = at('needs', needs, [5, 0, 0]);
+    // (trade.js's shortAt answers null once the fight's out: the live view of an expired one)
+    const out = bestKnown('cells', [short, far], from, { liveOf: () => null });
+    expect(out).toMatchObject({ station: { stationId: 'needs' }, mul: PRICE.need });
+    expect(out.short).toBeUndefined();
+    // (and a short station that pays more anyway carries both, the product of its need and the shortage)
+    const both = bestKnown('cells', [at('both', needs, [2, 0, 0])], from, { liveOf: () => ({ mul: 1.35, until: 5 }) });
+    expect(both.mul).toBeCloseTo(PRICE.need * 1.35);
+  });
+});

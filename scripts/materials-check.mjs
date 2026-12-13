@@ -32,7 +32,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
 import { checkPadAids } from './materials-pad-aids.mjs';
+import { touchFloor } from './materials-touch.mjs';
 import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
+import { checkShortage } from './materials-shortage.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -230,6 +232,8 @@ try {
     await page.screenshot({ path: join(OUT, `cargo-${size.name}${BEFORE ? '-before' : ''}.png`) });
     const cards = await page.locator('.fm-good').count();
     check(cards >= 6, `${size.name}: the Cargo tab draws ${cards} cards`);
+    // (a finger's floor on touch: every button the Cargo tab draws, at least 44 px each way: materials-touch.mjs)
+    if (size.hasTouch && !BEFORE) await touchFloor({ page, scope: '.fm-cargo', what: 'the Cargo tab', size, check });
     const story = await page.locator('.fm-good[data-good="voidcrystal-pure"] .fm-good-story').innerText().catch(() => '');
     check(/31 sectors out/.test(story), `${size.name}: the pure void crystal’s story: ${story}`);
     if (!BEFORE) {
@@ -502,6 +506,9 @@ try {
           return parts.length > 3 ? Number(parts[3]) : 1;
         });
         check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
+        // (and on touch every button it draws a finger's size, the rows' Sell, Buy and Dump one among them: materials-touch.mjs)
+        if (size.hasTouch && !BEFORE) await touchFloor({ page, scope: '.universe-market', what: 'the dock’s Market tab', size, check });
+        if (size.name !== 'desktop') await page.screenshot({ path: join(OUT, `touch-market-${size.name}${BEFORE ? '-before' : ''}.png`) });
         // (a held good the exchange doesn't pay more for says where it's paid more: the components, wanted in a reef)
         const compWant = market.locator('.universe-market-rows li[data-good="components"] .universe-market-wanted');
         await compWant.waitFor({ timeout: 5000 }).catch(() => {});
@@ -517,6 +524,8 @@ try {
         const seenComp = await clear(page, '.universe-market-rows li[data-good="components"] .universe-market-wanted');
         check(seenComp.ok, `${size.name}: the components’ line is in view, on top, clear of the gauge and the exits (${seenComp.why})`);
         await page.screenshot({ path: join(OUT, `wanted-market-${size.name}.png`) });
+        // (a far fight's shortage on a war good's row: materials-shortage.mjs)
+        await checkShortage({ page, market, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
         // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
         // the same with a delivery taken on for some of it, which stays aboard)
         await page.evaluate(() => {

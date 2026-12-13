@@ -151,6 +151,7 @@ import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's ar
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
+import { minutesLeft, shortNews, stationSystems } from './market/shortage';
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
@@ -781,6 +782,17 @@ export async function create(canvas, ctx) {
     props.market.changed();
     state.note = { text: SIGNS.lab(goodName(r.out, 1)), until: wall() + 2.5 };
   };
+  // a far fight's shortage at the nearest system's station, said once a fight on the note line (market/shortage.js)
+  let shortT = 0;
+  let shortSaid = null;
+  const shortTick = (dt) => {
+    if ((shortT += dt) < 2 || !props.market || !flying() || onFoot() || !state.ship) return;
+    shortT = 0;
+    const n = shortNews(expanse.nearestSystem([state.ship.x, state.ship.y, state.ship.z]), Date.now());
+    if (!n || n.key === shortSaid) return;
+    shortSaid = n.key;
+    state.note = { text: MARKET.shortNews(n.label, n.mul, minutesLeft(n.until, Date.now())), until: wall() + 4 };
+  };
   const tradeOf = (stationId) => {
     const cube = parseSpaceId(stationId);
     return placeMarket(stationId) ?? stationFor({ id: stationId, cube: cube ? [cube.sx, cube.sy, cube.sz] : [0, 0, 0] });
@@ -902,10 +914,12 @@ export async function create(canvas, ctx) {
   // the market's own listener, as the menus' is, EconomyProvider.jsx; taken again when the page's market changes)
   let holdMarket = null;
   let holdOff = null;
+  const stationSystemOf = stationSystems(expanse); // (a generated station's system, for its far fight's shortage: market/shortage.js)
   const followHold = () => {
     if ((props.market ?? null) === holdMarket) return;
     holdOff?.();
     holdMarket = props.market ?? null;
+    holdMarket?.setSystems?.(stationSystemOf);
     holdOff = holdMarket?.on?.(() => cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind))) ?? null;
   };
   followHold();
@@ -4507,6 +4521,7 @@ export async function create(canvas, ctx) {
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
+      shortTick(dt);
       patrolCheck();
       if (state.shield > 70) state.lowSaid = false;
       state.heat = Math.max(0, state.heat - dt / 45);
@@ -5755,6 +5770,8 @@ export async function create(canvas, ctx) {
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
     if (d.home) {
       if (d.spot.kind === 'page') return dock.page();
+      // (a thing to use, places/homeDo.js: the station's own scene answers, and the page acts on what it says)
+      if (d.spot.kind === 'use') return (emit({ type: 'homeUse', id: d.home, ...dock.use() }), true);
       // (someone in the station: their next line, over the HUD's bubble; homeFolk.js's say has them talk)
       if (d.spot.kind === 'talk') {
         emit({ type: 'homeSay', id: d.spot.id, ...d.spot.say() });
@@ -5912,7 +5929,7 @@ export async function create(canvas, ctx) {
         plain = true;
       } else if (d.home && d.phase === 'inside' && d.spot && !d.near) {
         // (an exhibit: E reads it; the screen: E goes into the page)
-        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'talk' ? HOME_WORDS.talk(d.spot.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
+        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'use' ? HOME_WORDS.usable(d.spot.verb, d.spot.sign) : d.spot.kind === 'talk' ? HOME_WORDS.talk(d.spot.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.home && d.phase === 'runIn') text = '';
@@ -7953,6 +7970,7 @@ export async function create(canvas, ctx) {
       powers.dispose();
       planetPlay.dispose(); // (it saves the worlds first)
       holdOff?.();
+      holdMarket?.setSystems?.(null); // (no system known once the map's let go: no far fight's shortage off it)
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
