@@ -8,12 +8,16 @@
 // - Each page curves down into the gutter as a real one does where it is
 //   sewn: flat from `g` out, and falling as the square toward the spine to
 //   `dip` under the face (`gutter`), with no kink where the curve meets the flat.
-// - The left half turns about the spine at its page’s face: shut, that face
-//   lies on the right page’s; open flat, on the left block (`hinge`).
+// - Both pages meet at one height in the gutter, the block’s middle, so
+//   nothing that stands across the gutter steps there; each half’s share of
+//   the block shows as its page rising (or falling) from the gutter to its
+//   fore edge by its thickness less half the block (`rise`). The two rises
+//   are always equal and opposite, and over a page’s width a rise gives
+//   the half its thickness at the fore edge.
 //
 //   split(f, { total, least }) → [left, right], each half’s thickness, m
 //   gutter(x, { dip, g }) → how far under the face the page lies at x from the spine, m
-//   hinge(open, left, right, board) → the left half’s pivot over the desk, m
+//   rise(t, { total }) → how far a half’s page rises from the gutter to its fore edge, m
 //   through(page, last) → 0…1, how far into the book a place is
 
 export const BLOCK = 0.03; // the whole text block, m
@@ -35,9 +39,8 @@ export function gutter(x, { dip = DIP, g = GUTTER } = {}) {
   return dip * k * k;
 }
 
-export function hinge(open, left, right, board) {
-  const o = clamp(open);
-  return board + right + (left - right) * o;
+export function rise(t, { total = BLOCK } = {}) {
+  return t - total / 2;
 }
 
 export function through(page, last) {
