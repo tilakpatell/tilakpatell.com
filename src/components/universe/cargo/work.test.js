@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMarket } from '../market/store';
 import { MINED_OUT, yieldOf } from '../market/yields';
 import { CARGO, HOLD } from '../words';
+import { LONE_CAP } from '../things/rules';
 import { createWork, mkOf } from './work';
 
 const AREA = { id: 'core', kind: 'region', danger: 0, richness: 0, d: 0 };
@@ -43,6 +44,20 @@ describe('mining and salvage, worked loose', () => {
     work.stow({ kind: 'ice', id: 'i1', worked: true, at });
     expect(spilled[0].goods).toEqual(yieldOf({ kind: 'field', id: 'r1', press: 0, area: AREA, d: 0, tier: 3 }));
     expect(spilled[1].goods).toEqual(yieldOf({ kind: 'icefield', id: 'i1', press: 0, area: AREA, d: 0, tier: 3 }));
+  });
+
+  it('rests a lone rock or ice shard after LONE_CAP presses, where a field takes MINED_OUT', () => {
+    const { market, work, spilled } = setup();
+    for (const kind of ['rock', 'ice']) {
+      const id = `${kind}-lone`;
+      for (let i = 0; i < LONE_CAP - 1; i++) work.stow({ kind, id, worked: true, at });
+      expect(market.isEmpty(id), kind).toBe(false);
+      work.stow({ kind, id, worked: true, at });
+      expect(market.isEmpty(id), kind).toBe(true);
+      expect(work.stow({ kind, id, worked: true, at })).toBe(HOLD.minedOut);
+    }
+    expect(spilled).toHaveLength(2 * LONE_CAP);
+    expect(LONE_CAP).toBeLessThan(MINED_OUT);
   });
 
   it('strips a wreck once, for good', () => {

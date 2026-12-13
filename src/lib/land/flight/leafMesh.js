@@ -47,6 +47,7 @@ export const SOLID = { tower: { r: 16, h: 100 }, slab: { r: 22, h: 100 }, needle
 const GRID_DEEPEST = 3;
 export const DENSITY = { low: 0.4, mid: 0.7, high: 1, ultra: 1 };
 const STEEP = 0.7; // metres a metre: nothing stands on a slope steeper
+const DRY = 0.3; // metres over the sea a `dry` row keeps to, so no cover stands in the wash
 
 export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
   const step = leaf.size / (n - 1);
@@ -197,7 +198,10 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
         const share = c.where[spec.biomes?.[field.biomeAt(x, z)]?.id] ?? 0;
         if (share < 1 && ((yaw / (Math.PI * 2)) * 7) % 1 >= share) continue;
       }
-      rows.push(x, heightOn(leaf, heights, n, x, z), z, yaw, (0.7 + 0.6 * r * r) * (c.size ?? 1), kind);
+      const y = heightOn(leaf, heights, n, x, z);
+      // (a `dry` row, a generated world's ground cover, grows only over its sea: no fern on the seabed)
+      if (c.dry && spec.water && y < spec.water.level + DRY) continue;
+      rows.push(x, y, z, yaw, (0.7 + 0.6 * r * r) * (c.size ?? 1), kind);
     }
   }
   return new Float32Array(rows);

@@ -178,8 +178,8 @@ export default commonRoom({
       ],
       live: [
         {
-          step(dt, c = {}) {
-            flitwick.tick(dt);
+          step(dt, c = {}, budget = null) {
+            flitwick.tick(dt, budget);
             if (!spoke && c.at && c.at[1] < 2) {
               spoke = true;
               tell('line', { who: 'flitwick', name: NAMES.flitwick, text: LINES.flitwick.feather });

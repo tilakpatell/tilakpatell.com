@@ -374,6 +374,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     climb: (x) => view.current?.climb?.(x),
     // (the slide rocker, while the flight settings' A and D is Strafe: controls.js's steerInput)
     strafe: !onFoot && controls?.ad === 'strafe' ? (x) => view.current?.strafe?.(x) : null,
+    target: onFoot ? null : (down, at) => view.current?.target?.(down, at), // (the Target button: a tap the next target, held what's on you)
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
     viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),

@@ -179,6 +179,8 @@ export default Object.freeze({
     panel('listen', 'listen', 'e', N.z0 + 6.4, { y: 2.6, w: 3.4, h: 2 });
     const desk = listenDesk(N);
     solids.push({ room: 'listen', box: { x0: desk.x - 0.48, x1: desk.x + 0.48, z0: desk.z - 1, z1: desk.z + 1, y0: 0, y1: 0.8 } });
+    // (the bank of round scopes on the west wall, its middle 3.6 m along it: the scene’s, the station’s own model)
+    solids.push({ room: 'listen', box: { x0: N.x0, x1: N.x0 + 0.7, z0: N.z0 + 1.9, z1: N.z0 + 5.3, y0: 0, y1: 3.1 } });
 
     // ── the observation deck: glass north and east, a seat before each, the telescope (the scene’s) ──
     const D = B.deck;
