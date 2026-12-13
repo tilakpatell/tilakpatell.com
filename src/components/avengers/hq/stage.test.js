@@ -4,6 +4,17 @@ import { createStage } from './stage';
 import { TIERS } from './tiers';
 import { STEPS } from '../../../lib/three/pace';
 
+// the contact shade's pass, as a stage sees it (lib/three/stageOcclusion's needs a graphics chip)
+const occlusions = [];
+vi.mock('../../../lib/three/stageOcclusion', () => ({
+  createOcclusion: (scene, camera, opts) => {
+    const pass = { enabled: true, camera, opts, dispose: vi.fn() };
+    occlusions.push(pass);
+    return pass;
+  },
+}));
+vi.mock('../../../lib/device', async (orig) => ({ ...(await orig()), device: () => ({ detail: 'high' }) }));
+
 // the runtime's renderer and its classic post chain, as far as a stage reads them
 function fakeRt({ ratio = 1 } = {}) {
   const gl = { MAX_TEXTURE_SIZE: 1, MAX_RENDERBUFFER_SIZE: 2, MAX_VIEWPORT_DIMS: 3, getParameter: (k) => (k === 3 ? [8192, 8192] : 8192) };
@@ -22,18 +33,21 @@ function fakeRt({ ratio = 1 } = {}) {
   };
   const target = () => ({ samples: 0, dispose: vi.fn() });
   const made = [];
+  const composers = [];
   const post = (passes) => {
     made.push(passes);
     const pass = (p) => (p.kind === 'render' ? { camera: p.camera } : p.kind === 'bloom' ? { enabled: true, knee: p.knee } : { material: { fragmentShader: 'void main() {\n  gl_FragColor = vec4(1.0);\n}' } });
+    const composer = { renderTarget1: target(), renderTarget2: target(), readBuffer: {}, setPixelRatio: vi.fn(), insertPass: vi.fn() };
+    composers.push(composer);
     return {
-      composer: { renderTarget1: target(), renderTarget2: target(), readBuffer: {}, setPixelRatio: vi.fn() },
+      composer,
       passes: passes.map(pass),
       render: vi.fn(),
       setSize: vi.fn(),
       dispose: vi.fn(),
     };
   };
-  return { rt: { gfx: { renderer, canvas: {}, post, lost: false } }, renderer, made, clearOf: () => clear };
+  return { rt: { gfx: { renderer, canvas: {}, post, lost: false } }, renderer, made, composers, clearOf: () => clear };
 }
 
 describe('the HQ stage on the runtime', () => {
@@ -140,5 +154,41 @@ describe('the HQ stage on the runtime', () => {
     const groups = stage.tuneGroups();
     expect(groups.at(-1)).toEqual({ title: 'Feel', items: [] });
     expect(groups.length).toBeGreaterThan(2);
+  });
+});
+
+describe('the HQ stage’s contact shade', () => {
+  it('is made only when asked for, on a stage starting high, after the scene’s pass', () => {
+    occlusions.length = 0;
+    const { rt, composers } = fakeRt();
+    const plain = createStage(rt, { tier: 'high' });
+    expect(occlusions).toHaveLength(0);
+    expect(plain.info().occlusion).toBe(false);
+    const low = createStage(rt, { tier: 'medium', occlusion: true });
+    expect(occlusions).toHaveLength(0);
+    expect(low.info().occlusion).toBe(false);
+    const stage = createStage(rt, { tier: 'high', occlusion: { radius: 1.4 } });
+    expect(occlusions).toHaveLength(1);
+    expect(occlusions[0].opts).toEqual({ radius: 1.4 });
+    expect(composers[2].insertPass).toHaveBeenCalledWith(occlusions[0], 1);
+    expect(composers[0].insertPass).not.toHaveBeenCalled();
+    expect(stage.info().occlusion).toBe(true);
+  });
+
+  it('goes at the governor’s first step down and comes back with its climb, and follows a swapped camera', () => {
+    occlusions.length = 0;
+    const { rt } = fakeRt();
+    const stage = createStage(rt, { tier: 'high', occlusion: true });
+    const [pass] = occlusions;
+    stage.lowerQuality(1);
+    expect(pass.enabled).toBe(false);
+    expect(stage.info().occlusion).toBe(false);
+    stage.lowerQuality(0);
+    expect(pass.enabled).toBe(true);
+    const cam = new THREE.PerspectiveCamera();
+    stage.setCamera(cam);
+    expect(pass.camera).toBe(cam);
+    stage.dispose();
+    expect(pass.dispose).toHaveBeenCalled();
   });
 });
