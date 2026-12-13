@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import PageTitle from '../components/PageTitle';
+import PageHeader from '../components/PageHeader';
 import { RiCloseLine, RiDownloadLine, RiPrinterLine } from 'react-icons/ri';
 import ResumeSheet from '../components/ResumeSheet';
 import { profile } from '../data/profile';
@@ -83,26 +83,32 @@ export default function Resume() {
   const lines = active.reduce((n, s) => n + skillCount(s), 0);
 
   return (
-    <div className="shell section-last relative z-10 pt-[var(--page-top)]">
-      <header className="resume-header flex flex-wrap items-end justify-between gap-8">
-        <div>
-          <p className="eyebrow">Résumé</p>
-          {/* its own size: at the shared page size it breaks in two at laptop widths */}
-          <PageTitle className="display mt-5 text-[clamp(2.6rem,1.4rem+4.6vw,5rem)]">One page, filterable.</PageTitle>
-          <p className="lead mt-5 max-w-[46ch]">Click any skill on the résumé to light up every line that uses it.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <a className="btn btn-primary" href={profile.resume.href} download={profile.resume.filename}>
-            <RiDownloadLine className="h-4 w-4" aria-hidden="true" /> Download the PDF
-          </a>
-          <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
-            <RiPrinterLine className="h-4 w-4" aria-hidden="true" /> Print
-          </button>
-          <Egg id="reactor" className="self-center" />
-        </div>
-      </header>
+    <div className="shell section-last relative z-10">
+      {/* the title has its own size: at the shared page size it breaks in two at laptop widths */}
+      <PageHeader
+        shell={false}
+        waypoint={false}
+        className="resume-header"
+        eyebrow="Résumé"
+        titleClassName="text-[clamp(2.6rem,1.4rem+4.6vw,5rem)]"
+        title="One page, filterable."
+        lead="Click any skill on the résumé to light up every line that uses it."
+        leadClassName="max-w-[46ch]"
+        layout="flex flex-wrap items-end justify-between gap-8"
+        aside={
+          <div className="flex flex-wrap gap-3">
+            <a className="btn btn-primary" href={profile.resume.href} download={profile.resume.filename}>
+              <RiDownloadLine className="h-4 w-4" aria-hidden="true" /> Download the PDF
+            </a>
+            <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
+              <RiPrinterLine className="h-4 w-4" aria-hidden="true" /> Print
+            </button>
+            <Egg id="reactor" className="self-center" />
+          </div>
+        }
+      />
 
-      <div className="resume-toolbar mt-10">
+      <div className="resume-toolbar">
         <div className="resume-tabs switch" data-size="md" role="tablist" aria-label="Résumé view">
           {VIEWS.map((v, i) => (
             <button
@@ -132,7 +138,7 @@ export default function Resume() {
         {view === 'interactive' && (
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" aria-live="polite">
             {active.length === 0 ? (
-              <p className="text-sm text-muted">No skill selected. Try Python, React or MCP below.</p>
+              <p className="hidden text-sm text-muted sm:block">No skill selected. Try Python, React or MCP below.</p>
             ) : (
               <>
                 {active.map((s) => (

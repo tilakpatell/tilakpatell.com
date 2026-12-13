@@ -246,6 +246,11 @@ html[data-ambience] body { background: transparent; }
 /* a phone's text runs edge to edge: fainter, and the big pieces smaller */
 @media (max-width: 767px) {
   .site-backdrop { opacity: 0.55; }
+  /* and still: a big layer turning or breathing for ever is a phone's
+     battery spent on a backdrop it can barely see (each rests where less
+     motion leaves it) */
+  .site-backdrop:is([data-motif='bose'], [data-motif='src'], [data-motif='claude'], [data-motif='pytorch'])::before,
+  .site-backdrop:is([data-motif='bose'], [data-motif='src'], [data-motif='claude'], [data-motif='pytorch'])::after { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .site-backdrop::before,

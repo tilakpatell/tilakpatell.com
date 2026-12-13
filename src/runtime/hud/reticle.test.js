@@ -26,4 +26,16 @@ describe('reticleState', () => {
     const a = reticleState(none, { gun: true });
     expect(reticleState(a, { gun: true })).toBe(a);
   });
+  it('takes a hit as a flag: on once, the same object while it shows, off once', () => {
+    const idle = reticleState(none, { gun: true });
+    const seen = [idle];
+    let s = idle;
+    for (let now = 1000; now <= 1400; now += 1000 / 60) {
+      s = reticleState(s, { gun: true, hitAt: 1000, now });
+      if (s !== seen[seen.length - 1]) seen.push(s);
+    }
+    expect(seen.length).toBe(3);
+    expect(seen[1].hit).toBe(0);
+    expect(seen[2].hit).toBe(null);
+  });
 });

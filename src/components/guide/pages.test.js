@@ -5,10 +5,13 @@ import { keyTokens } from './keys';
 import { WORLDS } from '../worlds/worlds';
 import { ABOUT } from './abouts';
 import { C137 } from './c137';
-import { BRIEFED } from '../tour/brief';
-import { BRIEFS } from '../tour/briefs';
 import { DIAL } from '../rickmorty/world/dimensions/destinations';
 import { EPISODES } from '../rickmorty/adventure/episodes';
+
+// the worlds' guides, and the guides of the places inside them that have
+// controls of their own (what once had basics on arrival; the planet
+// flight's is the flight's own, on its island)
+const WORLD_PAGES = ['/galaxy', '/galaxy/surface', '/deathstar', '/deathstar/inside', '/caribbean', '/invincible', '/hogwarts', '/middle-earth', '/middle-earth/place', '/middle-earth/road', '/avengers', '/scranton', '/cybertron', '/albuquerque', '/c-137', '/curve', '/c-137/citadel', '/dot-matrix', '/dot-matrix/64', '/dot-matrix/minecraft', '/earth', '/music'];
 
 describe('which guide a page gets', () => {
   it('finds a page by its own path', () => {
@@ -141,11 +144,11 @@ describe('the corner button’s side of it (routes.js)', () => {
     expect(guideMeta('/nowhere')).toBe(null);
   });
 
-  it('leaves a note only on pages that have controls to tell', () => {
-    for (const [path, g] of Object.entries(GUIDES)) if (g.nudge) expect(Boolean(PAGES[path].keys || PAGES[path].touch), path).toBe(true);
-    for (const path of ['/galaxy/surface', '/albuquerque', '/middle-earth/place']) expect(guideMeta(path).nudge, path).toBe(true);
-    // (the universe and the galaxy: their first hint says where the controls are)
-    for (const path of ['/home', '/terminal', '/projects', '/universe', '/universe/marvel', '/galaxy/hoth']) expect(guideMeta(path).nudge, path).toBe(false);
+  // (a world has no basics on arrival: its controls are found here, so every
+  // world on the map, and every place inside one, has them)
+  it('has the controls of every world', () => {
+    for (const w of WORLDS) expect(Boolean(guideFor(w.to)?.keys || guideFor(w.to)?.touch), w.to).toBe(true);
+    for (const path of WORLD_PAGES) expect(Boolean(PAGES[path].keys || PAGES[path].touch), path).toBe(true);
   });
 });
 
@@ -216,15 +219,11 @@ describe('what the guide says', () => {
 });
 
 describe('the line on what a world is (abouts.js)', () => {
-  it('has one for every world with basics, read from abouts.js', () => {
-    for (const key of BRIEFED) {
+  it('has one for every world, read from abouts.js', () => {
+    for (const key of WORLD_PAGES) {
       expect(PAGES[key]?.about, key).toBeTruthy();
       expect(PAGES[key].about, key).toBe(ABOUT[key]);
     }
-  });
-
-  it('opens each world’s basics', () => {
-    for (const key of BRIEFED) expect(BRIEFS[key].find((s) => s.id === 'hello').text.startsWith(ABOUT[key]), key).toBe(true);
   });
 });
 
@@ -238,7 +237,6 @@ describe('what C-137’s copy says of the portal gun and the story', () => {
     const told = {
       about: ABOUT['/c-137'],
       tip: C137.tips.find(([where]) => where === 'The portal gun')?.[1] ?? '',
-      brief: BRIEFS['/c-137'].find((s) => s.id === 'goal').text,
     };
     for (const [where, text] of Object.entries(told)) {
       expect(text, where).toContain(`${spell(DIAL.length)} places`);

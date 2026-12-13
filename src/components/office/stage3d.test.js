@@ -26,7 +26,18 @@ vi.mock('three', async (orig) => {
 });
 vi.mock('../../lib/device', async (orig) => ({ ...(await orig()), pixelRatio: () => 2 }));
 vi.mock('../../lib/three/frameGuard', () => ({ guard: () => ({}) }));
-vi.mock('../../lib/three/renderer', () => ({ quiet: (r) => r, precompile: () => Promise.resolve() }));
+const released = [];
+const freed = [];
+vi.mock('../../lib/three/renderer', () => ({
+  quiet: (r) => r,
+  precompile: () => Promise.resolve(),
+  releaseContext: (r) => released.push(r),
+  disposeTree: (root) => freed.push(root),
+}));
+const outlived = [];
+vi.mock('../../lib/three/outlivers', () => ({
+  outlivers: () => ({ note() {}, release: () => outlived.push('released') }),
+}));
 vi.mock('../../lib/three/gpuWork', () => ({
   prepareScene: async ({ render }) => {
     log.push(['prepare']);
@@ -35,7 +46,15 @@ vi.mock('../../lib/three/gpuWork', () => ({
 }));
 
 const { createStage } = await import('./stage3d');
-const canvas = { addEventListener() {}, removeEventListener() {} };
+const listeners = {};
+const canvas = {
+  addEventListener(type, fn) {
+    listeners[type] = fn;
+  },
+  removeEventListener(type) {
+    delete listeners[type];
+  },
+};
 
 describe('the office stage’s size', () => {
   beforeEach(() => {
@@ -86,5 +105,30 @@ describe('the office stage’s size', () => {
     log.length = 0;
     await stage.prepare();
     expect(log).toEqual([['canvas', 800, 600, 2], ['prepare'], ['render']]);
+  });
+});
+
+describe('the office stage’s end', () => {
+  beforeEach(() => {
+    released.length = 0;
+    freed.length = 0;
+    outlived.length = 0;
+  });
+
+  it('frees the scene with its maps, lets go of what outlives it, and gives its context back, once', () => {
+    const stage = createStage(canvas);
+    stage.dispose();
+    stage.dispose();
+    expect(freed).toEqual([stage.scene]);
+    expect(outlived).toEqual(['released']);
+    expect(released).toEqual([stage.renderer]);
+    expect(listeners.webglcontextlost).toBeUndefined();
+  });
+
+  it('gives nothing back for a context already lost', () => {
+    const stage = createStage(canvas);
+    listeners.webglcontextlost({ preventDefault() {} });
+    stage.dispose();
+    expect(released).toEqual([]);
   });
 });

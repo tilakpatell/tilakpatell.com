@@ -87,3 +87,8 @@ html[data-mode='dark'] .of-desk { fill: #6d5636; stroke: #a8865a; }
 .of-lift-x { stroke: var(--border-strong); stroke-width: 1.2; }
 .of-wall-in { stroke-width: 2.5; }
 .of-stair { stroke: var(--border-strong); stroke-width: 1.5; }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes jello { 0%, 100% { transform: none; } 20% { transform: scale(1.12, 0.88); } 40% { transform: scale(0.92, 1.08); } 60% { transform: scale(1.05, 0.96); } 80% { transform: scale(0.98, 1.02); } }
+@keyframes chili-spill { from { opacity: 0; transform: scaleX(0.2); } to { opacity: 1; transform: none; } }
+@keyframes handset { 0%, 100% { transform: none; } 30% { transform: translateY(-8px) rotate(-6deg); } 60% { transform: translateY(-4px) rotate(4deg); } }

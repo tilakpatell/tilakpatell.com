@@ -435,21 +435,6 @@ export const PHOTOS = {
       "title": "Elephant frieze, Robbinsville"
     }
   },
-  "h-dome": {
-    "widths": [
-      960,
-      1440
-    ],
-    "ratio": 0.601,
-    "alt": "A carved stone dome at Akshardham in New Delhi, seen from directly below",
-    "credit": {
-      "author": "BAPS Swaminarayan Sanstha",
-      "license": "© BAPS Swaminarayan Sanstha",
-      "licenseUrl": null,
-      "source": "https://akshardham.com/download/photo-galleries/",
-      "title": "Mandapam dome, New Delhi"
-    }
-  },
   "exp-aws": {
     "widths": [
       800,
@@ -703,22 +688,6 @@ export const PHOTOS = {
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
       "source": "https://commons.wikimedia.org/wiki/File:Kawarau_Gorge._Otago_NZ.jpg",
       "title": "Kawarau Gorge. Otago NZ"
-    }
-  },
-  "me-mordor": {
-    "widths": [
-      640,
-      1280,
-      1920
-    ],
-    "ratio": 0.667,
-    "alt": "The rust-red scarred walls of Red Crater on the Tongariro Alpine Crossing, with the dark cone of Mount Ngauruhoe behind",
-    "credit": {
-      "author": "Julien Carnot",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Red_crater_(24511166521).jpg",
-      "title": "Red crater (24511166521)"
     }
   },
   "office-electric-city": {
