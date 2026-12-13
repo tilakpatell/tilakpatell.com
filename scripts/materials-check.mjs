@@ -391,6 +391,13 @@ try {
       await page.waitForTimeout(400);
       const refused = await aidRead();
       check(refused.ammo === post.ammo && /^Already full/.test(refused.note), `${size.name}: a pack with the rack full spends nothing and says why: “${refused.note}” (${refused.ammo} aboard)`);
+      // (what this step put aboard taken off again: the hold as it was for the steps that follow)
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        h.remove('cells', 99);
+        h.remove('ammo', 99);
+      });
       // (the hunter put away, so the rest of the check flies in peace)
       await page.evaluate(() => {
         const d = window.__universeDebug;
