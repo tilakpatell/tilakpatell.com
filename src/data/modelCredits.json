@@ -6846,5 +6846,27 @@
     "where": "hogwarts",
     "as": "one of the Express’s carriages",
     "file": "/models/hogwarts/props/express-coach.glb"
+  },
+  "dickansh-sewing": {
+    "title": "Sewing Machine",
+    "author": "Akram090",
+    "authorUrl": "https://sketchfab.com/Akram090",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/sewing-machine-78c947841f4c4c27bf169b4e78ad189f",
+    "where": "dickansh",
+    "as": "the treadle sewing machine at the towel stall",
+    "file": "/models/dickansh/terrace/sewing.glb"
+  },
+  "dickansh-cooler": {
+    "title": "Water Dispenser",
+    "author": "Dmytro Nikonov",
+    "authorUrl": "https://sketchfab.com/dmytronikonov",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/water-dispenser-457cd4e59d634c4cafc67d32b8212032",
+    "where": "dickansh",
+    "as": "the water cooler in the net centre",
+    "file": "/models/dickansh/terrace/cooler.glb"
   }
 }

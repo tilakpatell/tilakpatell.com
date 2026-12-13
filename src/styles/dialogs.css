@@ -33,6 +33,11 @@ html[data-mode='dark'] {
 }
 
 /* ─── One kit ────────────────────────────────────────────────────────────── */
+/* One padding for a panel: its body, and its head (the × keeps 12px to the
+   edge, its words line up with the body's). The guide, the settings, the
+   tour's card and offer, and the guide's note read them. */
+:root { --dialog-pad: 20px; --dialog-head: 12px 12px 12px var(--dialog-pad); }
+@media (min-width: 640px) { :root { --dialog-pad: 24px; } }
 :is(.dialog, .palette) { isolation: isolate; }
 .start-card { position: relative; }
 :is(.dialog:not(.overflow-y-auto), .palette)::before { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
@@ -69,7 +74,7 @@ html[data-mode='dark'] {
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--shadow-float);
-    font: 600 0.75rem/1.2 var(--font-sans);
+    font: 600 var(--fs-xs)/1.2 var(--font-sans);
     font-stretch: normal;
     letter-spacing: 0;
     text-transform: none;

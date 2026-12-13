@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORBIT_MAP_SIZE, PLANE_WINDOW, RELIEF_GAIN, bakeOrbitMap, groundColour, orbitMapSize } from './orbitMap';
+import { ORBIT_MAP_FIRST, ORBIT_MAP_SIZE, PLANE_WINDOW, RELIEF_GAIN, bakeOrbitMap, groundColour, hasFirstMap, orbitMapSize } from './orbitMap';
 import { planetField } from './field';
 import { chartedAt } from './generated';
 import { SLOPE_STEP, sphereField } from './sphereField';
@@ -18,13 +18,20 @@ const round = rows.filter((r) => ['rock', 'ice', 'ocean', 'forest'].includes(r.t
 describe('bakeOrbitMap', () => {
   // (its twin: the universe's budget.test.js, 'holds the numbers the lanes read', pins its
   // planetMap to the same literal; neither imports the other, across the island's edge)
-  it('is 256 × 128 RGBA unless asked, and 512 × 256 on high and up', () => {
+  it('is 256 × 128 RGBA unless asked, and 1,024 × 512 on high and up, 512 × 256 first', () => {
     const m = bakeOrbitMap(round[0], { width: 32, height: 16 });
     expect(m.rgba).toHaveLength(32 * 16 * 4);
     expect(m.biome).toHaveLength(32 * 16);
-    expect(ORBIT_MAP_SIZE).toEqual({ low: [256, 128], mid: [256, 128], high: [512, 256], ultra: [512, 256] });
-    expect(orbitMapSize('high')).toEqual({ width: 512, height: 256 });
+    expect(ORBIT_MAP_SIZE).toEqual({ low: [256, 128], mid: [256, 128], high: [1024, 512], ultra: [1024, 512] });
+    expect(ORBIT_MAP_FIRST).toEqual({ high: [512, 256], ultra: [512, 256] });
+    expect(orbitMapSize('high')).toEqual({ width: 1024, height: 512 });
     expect(orbitMapSize('nonsense')).toEqual({ width: 256, height: 128 });
+    // (the first picture as quick as it was: the map the tier had; a tier with no first, its own)
+    expect(orbitMapSize('ultra', { first: true })).toEqual({ width: 512, height: 256 });
+    expect(orbitMapSize('mid', { first: true })).toEqual({ width: 256, height: 128 });
+    expect(hasFirstMap('high')).toBe(true);
+    expect(hasFirstMap('mid')).toBe(false);
+    expect(hasFirstMap('nonsense')).toBe(false);
   });
 
   it('is the same bytes twice', () => {

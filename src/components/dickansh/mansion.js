@@ -343,7 +343,7 @@ export function buildMansion(kit, scene, { detail = 'high' } = {}) {
   kit.add('half', copper, { p: [g.x, 4.5, g.z], s: [9, 5, 9] });
   kit.add('cone', brass, { p: [g.x, 7.6, g.z], s: [0.5, 1.4, 0.5] });
   kit.add('sphere', brass, { p: [g.x, 7.0, g.z], s: 0.6 });
-  scene.add(kit.beads(Array.from({ length: 64 }, (_, i) => new THREE.Vector3(g.x + Math.cos((i / 64) * Math.PI * 2) * 5.1, 4.2, g.z + Math.sin((i / 64) * Math.PI * 2) * 5.1)), [0xfff1c4, 0xffc86a], 0.06, 3));
+  scene.add(kit.beads(Array.from({ length: 64 }, (_, i) => new THREE.Vector3(g.x + Math.cos((i / 64) * Math.PI * 2) * 5.1, 4.2, g.z + Math.sin((i / 64) * Math.PI * 2) * 5.1)), [0xffcf86, 0xffc86a], 0.05, 1.3)); // (warm bulbs that bloom, not white discs)
   const swirl = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: SWIRL_FS, uniforms: { time: { value: 0 }, power: { value: 0 } }, side: THREE.DoubleSide });
   kit.keep(swirl);
   const portal = new THREE.Mesh(kit.keep(new THREE.CircleGeometry(1.7, 48)), swirl);

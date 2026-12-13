@@ -348,6 +348,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
     else if (to === 'party') v.party.go('party');
     else if (to === 'party:walk') hero.current?.open('walk');
     else if (to === 'tiffin') hero.current?.open('tiffin');
+    else if (to === 'party:games') hero.current?.open('games');
     else if (typeof to === 'string' && to.startsWith('party:')) hero.current?.open('go', to.slice(6));
     else if (to === 'island') v.focus(-1);
     else if (to === 'doc') v.readList();
