@@ -20,15 +20,17 @@ The whole frame, every pass. Half the quality level’s row of `src/lib/budgets.
 | high | | the hall, looking south | 49, 40,901, 394 | 61, 46,596, (see below) |
 | high | | the bay, looking north | 53, 63,115, 477 | 61, 67,030, (see below) |
 | high | | the screen room | 47, 21,627, 318 | 55, 25,542, (see below) |
+| ultra | 750, no ceiling | the hall, looking north | 47, 31,102, not timed | 60, 46,562, not timed |
+| ultra | | the bay, looking north | 54, 40,388, not timed | 61, 67,030, not timed |
 
 - **Counts.** A lit room adds four draws (its lamps’ fittings, glows, floor pools and cones) and about 1,800 triangles. High adds eight to twelve more for the two shadow passes (your lead, and the ship while the bay is in sight). Every frame is under a fifth of half its row.
 - **Time, in software.** The pool’s lights are on every lit fragment of every room while you are in, so a room with no lamp in it pays too: about 18 % on low (2 spots and a point) and 5 to 15 % on mid (3 spots, 2 points), on a renderer that shades on the processor. These are single runs a level, a figure to set beside its neighbour, not a real chip’s.
-- **High’s times are not comparable.** The after run on high read 40 to 370 ms a frame from one view to the next (the bay 44 ms, the hall 155, the last view 368), against 300 to 480 before: the frame’s own pace was changing what it drew between readings, so no figure is given. Ultra was shot before (calls 50 to 55) but its after run was not finished when this landed.
-- **Owed:** frame times on a real chip at each level, with and without the pool; ultra’s after counts; your lead’s shadow seen in a picture (it is tested, `homeLamps.test.js`, but no shot here stands the lead in a spot’s beam with the floor in view).
+- **High’s times are not comparable.** The after run on high read 40 to 370 ms a frame from one view to the next (the bay 44 ms, the hall 155, the last view 368), against 300 to 480 before: the frame’s own pace was changing what it drew between readings, so no figure is given. Ultra’s two runs were not timed (they ran beside other work).
+- **Owed:** frame times on a real chip at each level, with and without the pool; your lead’s shadow seen in a picture (it is tested, `homeLamps.test.js`, but no shot here stands the lead in a spot’s beam with the floor in view).
 
 ## The pictures
 
-Each from the hall’s south end looking north, before and after: `low-before-hall.jpg`, `low-after-hall.jpg`, `mid-before-hall.jpg`, `mid-after-hall.jpg`, `high-before-hall.jpg`, `high-after-hall.jpg`; ultra before, `ultra-before-hall.jpg`. `high-after-a-case.jpg`: a case in its spot, the wall behind it washed, the rest of the wall dark. `mid-after-from-the-north.jpg`: the hall from its far end.
+Each from the hall’s south end looking north, before and after: `low-before-hall.jpg`, `low-after-hall.jpg`, `mid-before-hall.jpg`, `mid-after-hall.jpg`, `high-before-hall.jpg`, `high-after-hall.jpg`; `ultra-before-hall.jpg`, `ultra-after-hall.jpg`. `high-after-a-case.jpg`: a case in its spot, the wall behind it washed, the rest of the wall dark. `mid-after-from-the-north.jpg`: the hall from its far end.
 
 What the looking changed:
 
