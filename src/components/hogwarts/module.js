@@ -104,6 +104,8 @@ import { createQuidditch } from './play/snitch';
 import { createCards } from './play/glow';
 import { createSaid } from './play/said';
 import { createLessons } from './play/lessons';
+import { createWorldCast } from '../../lib/npc/world';
+import { DEMENTORS_ID, WORLD as CAST_WORLD, dementorNote, dementorToast } from './rules/remember';
 import { createClassLessons } from './play/classLessons';
 import { makeProp, practiceSet } from './play/props';
 import { createFeel } from '../../lib/three/feel';
@@ -219,6 +221,12 @@ export default {
     };
     const walker = createWalker({ camera, world: ground, at: start.at, yaw: start.yaw, reduced });
 
+    // The living cast: who here remembers you from an earlier visit (rules/remember.js),
+    // written when the world is left or the page goes.
+    const cast = createWorldCast({ world: CAST_WORLD });
+    const visitOver = () => cast.flush();
+    if (typeof window !== 'undefined') window.addEventListener?.('pagehide', visitOver);
+
     // what's said before the page listens is held for it (fromScene's way);
     // the term and the night hear everything on its way out (Lane F's `ears`)
     let held = [];
@@ -301,7 +309,7 @@ export default {
     // (Buckbeak's ride goes out over the lake and round the castle, high over its towers)
     const lakeAt = placeById('lake').at;
     const places = { lake: [lakeAt[0], 0, lakeAt[1]], castle: [0, 120, -50] };
-    const lessons = createLessons({ rt, scene, camera, house, houseName: school.house, wand, broom, walker, floorAt, tell, said, cards: air, feel, figure: null, fly, places, grimoire });
+    const lessons = createLessons({ rt, scene, camera, house, houseName: school.house, wand, broom, walker, floorAt, tell, said, cards: air, feel, figure: null, fly, places, grimoire, cast });
     // where a lesson is held: until the grounds and the rooms give each its
     // place, a stretch of the lawn by where you start; you're put there
     const STATION = { at: [start.at[0] + 2, start.at[1] + 5], yaw: -Math.PI / 2 };
@@ -437,19 +445,23 @@ export default {
       walker.place(SPAWN.at, SPAWN.yaw);
     };
     const curfew = createCurfew({ attitude: social.attitude, tell, onCaught: toBed });
-    const COME = 'The lake has gone flat and still, and a cold is coming off it.';
+    // the three remember earlier nights on the shore (rules/remember.js), each callback once a visit
+    const nightMemory = {};
+    const toast = (e) => dementorToast(e.type, cast.recall(DEMENTORS_ID), nightMemory) ?? e.toast;
     let coldWas = 0;
     const dementorsStep = (dt) => {
       const h = hours();
       const out = !rooms.room && !broom.riding;
       const events = dementors.step(dt, { week: school.week, day: Math.floor(h / 24), hour: h % 24, player: { x: walker.state.x, z: walker.state.z }, inside: out ? null : (rooms.id ?? 'broom') });
       for (const e of events) {
-        if (e.type === 'come') tell('toast', { text: COME });
+        const note = dementorNote(e);
+        if (note) cast.note(DEMENTORS_ID, { authored: true }, note);
+        if (e.type === 'come') tell('toast', { text: toast(e) });
         else if (e.type === 'faint') {
-          tell('toast', { text: e.toast });
+          tell('toast', { text: toast(e) });
           toBed();
         } else if (e.type === 'driven') {
-          tell('toast', { text: e.toast });
+          tell('toast', { text: toast(e) });
           tell('driven', {});
           playNotes(rt);
         }
@@ -839,6 +851,8 @@ export default {
         board.dispose();
         road.dispose();
         dementors.dispose();
+        visitOver();
+        if (typeof window !== 'undefined') window.removeEventListener?.('pagehide', visitOver);
         presence.dispose();
         others.dispose();
         you.dispose();
@@ -918,6 +932,8 @@ export default {
         wand: () => wand.state(),
         curfew: () => curfew.state(),
         dementors: () => dementors.state(),
+        // (the living cast's memory of this visit and the last: lib/npc/world.js)
+        memory: () => cast,
         presence: () => presence.info(),
         // (eye(at, look): the camera held at a point looking at another, in a room, for the checks)
         eye: (at, look) => {
