@@ -83,6 +83,12 @@ export function create(ctx, at) {
   // each callback once a visit, however many rematches
   const memory = {};
   const line = (text) => (KEY_OF[text] ? duelLine(KEY_OF[text], ctx.cast?.recall(MALFOY) ?? {}, memory) : text);
+  // a fresh duel's opening line is in its own events, which the first step clears
+  // before they're read: said here, as each duel begins
+  const opening = () => {
+    for (const e of d.ev) if (e.type === 'line') say(line(e.text));
+  };
+  opening();
   const objective = () => {
     if (d.over) ctx.objective(d.winner === 'you' ? null : 'E · ask him for another', true);
     else ctx.objective(`Round ${d.round} · you ${d.wins.you}, Malfoy ${d.wins.foe} · 6 Expelliarmus · 7 Stupefy · 8 Protego${carry.map((id, i) => ` · ${i + 1} ${spellById(id).word}`).join('')}`);
@@ -110,6 +116,7 @@ export function create(ctx, at) {
       if (!isDown) return true;
       if (d.over && d.winner !== 'you') {
         d = fresh();
+        opening();
         objective();
       }
       return true;
