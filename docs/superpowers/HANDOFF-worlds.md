@@ -5,7 +5,7 @@ The universe’s walkable worlds other than Star Wars: Middle-earth’s chapters
 ## The designs
 
 - Albuquerque: `docs/superpowers/specs/2026-10-04-albuquerque-games-design.md`.
-- Avengers HQ: `docs/superpowers/specs/2026-10-04-avengers-hq-games-design.md`; the swinging is engineered from the sources in `docs/research/2026-10-05-web-swinging.md`.
+- Avengers HQ: `docs/superpowers/specs/2026-10-04-avengers-hq-games-design.md`; the swinging is engineered from the sources in `docs/research/2026-10-05-web-swinging.md`; the world remade round the Citadel at the End of Time, with a 2D page a crash lands on: `docs/superpowers/specs/2026-12-13-marvel-citadel-design.md`, on the films’ facts in `docs/research/2026-12-13-mcu-citadel-and-doomsday.md`.
 - C-137, the multiverse, the sector and the Curve: their designs are in [their own hand-off](HANDOFF-c137.md).
 - Cybertron: `docs/superpowers/specs/2026-10-05-cybertron-world-design.md`.
 - Dickansh’s world: its own hand-off, `HANDOFF-dickansh.md`, with its designs.
@@ -42,6 +42,7 @@ Left by the pass of 2026-12-12 ([the decision](../decisions/2026-12-12-a-glow-is
 
 ### Avengers HQ
 
+- **The world remade** (2026-12-13, designed, not started; [the design](specs/2026-12-13-marvel-citadel-design.md), waiting on the owner’s review). The owner: the compound is “not even a world”; a 2D page the ship can crash-land on, a central 3D land that is the Citadel at the End of Time with four wings (the clock, the atlas, the city, the patchwork), the compound kept as one portion, the swing kept, and “no 2d and polygon stuff in 3d”. Lanes M1 to M9 are in the design’s §8; M1 (the routes, `crashTo`, the page’s shell) and M3 (the concept pictures and the model asks) start first. Until the compound’s own rebuild (M9) the lines below stand. The owner still has to say whether the eight building games go, whether the page may photograph the credited figures, and to pass the concept pictures before any goes to the desktop (§10).
 - Ring 3 of the swing tour, under the bridge, is reachable (the bot gets it) but fussy by hand (`TOUR` in `rules.js`). Move or widen it so a visitor gets it in a few tries; keep the bot’s test green.
 - Measure the frame rate at medium quality on a supported tablet.
 - Thor, Natasha and the Hulk stand still: a walk, or the Hulk fought or raced.
