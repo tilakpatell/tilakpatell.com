@@ -21,6 +21,14 @@ A Playwright script outside the repository, on a worktree of the branch, sealed 
 - **Start again.** A bin on the station card when there is something to throw away (Backspace; View/Share on a controller, written on the pad’s help line and in the Keys): a station is laid out fresh as at the day’s start, and at the plating table the plates come off with their food back on the counter.
 - **Goals.** `usual` (“Just the usual”) and `streak` (“On a roll”: five in a row) in the To do; the day’s end shows the best run, the regulars served their usual and the specials sent out; the book keeps the best streak and the specials served across days.
 
+## What was seen after
+
+- **The special.** Day 4 opened with “Day 4: 7 guests · Special: Plain dosa”; the day’s card shows the dosa’s picture with its star and the word, and the ticket that asked for it a star on that dish, on the line and in full.
+- **The bin.** At the tawa with batter poured, the bin stood beside the way out; pressed, the tawa was laid out fresh (the guide back to “Pour the batter”, no dot filled) and the bin went, there being nothing left to throw away.
+- **The streak and the day’s end** (staged): the flame with its count sits after the last ticket, the same size as the window’s chip; the day’s end has a second row of tiles, the best run, the hearts and the special’s picture with its count, under the three it had.
+- **The regular’s heart** was not seen in the browser: the day’s regular came after the three guests the run waited for. It is held by `job.test.js` (a regular’s ticket marked, the usual paid, the book’s visits counted).
+- The run’s console had ten “403 (Forbidden)” resource errors, the same in both runs; they were not traced.
+
 ## Numbers
 
 Plans of 200 seeds a day (`regulars.js` `dressDay` over `day.js` `planDay`), with every regular already in the book from day 3:
