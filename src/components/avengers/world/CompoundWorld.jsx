@@ -22,7 +22,7 @@ import { sayVoiced } from '../../../lib/voiced';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { useStage, useStageFrame } from '../hq/useStage';
 import compound from './module';
-import { HQ_HOME, backTarget, hqState, linkOf, placeOf } from './links';
+import { HQ_HOME, backTarget, hqState, linkOf, placeAt, placeOf } from './links';
 import { doorNear, warmDoor } from './warm';
 import { returnVeil, welcomeFor } from './welcome';
 import { holdsStill } from './still';
@@ -145,7 +145,7 @@ export default function CompoundWorld({ onPortal }) {
   const leaving = useRef(null);
   const leave = useCallback(() => {
     const here = where.current;
-    if (!placeOf(here.pathname.split('/')[2]) || leaving.current === here.key) return;
+    if (!placeAt(here.pathname) || leaving.current === here.key) return;
     leaving.current = here.key;
     const to = backTarget(here);
     if (to === -1) navigate(-1);

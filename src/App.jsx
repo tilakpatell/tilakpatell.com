@@ -39,6 +39,7 @@ import Handheld from './components/handheld/Handheld';
 import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
 import { gpu, mode3D, resolve3D } from './lib/gpu';
+import PageWorldSlot from './runtime/PageWorldSlot';
 import { setPageLoaders } from './lib/pageAhead';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
@@ -498,6 +499,7 @@ function Shell() {
     <OnlineProvider>
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
+      <PageWorldSlot />
       <ScrollToTop />
       <PadNavigation mixedRoute={/^\/(avengers|scranton|cybertron|albuquerque|c-137|dot-matrix)(?:\/|$)/.test(controllerPath) && !controllerPath.startsWith('/dot-matrix/') ? controllerPath : ''} scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/avengers', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { matchPath } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { HQ_HOME, HQ_PALETTE, LINKS, PAGE_HOME, backTarget, gameOf, hqState, inHq, linkOf, movedTo, placeOf } from './links';
+import { HQ_HOME, HQ_PALETTE, LINKS, PAGE_HOME, backTarget, gameOf, hqState, inHq, linkOf, movedTo, placeAt, placeOf } from './links';
 import { PLACES } from './rules';
 import { THINGS_TO_DO } from '../../../data/todo';
 import { PAGES } from '../../guide/pages';
@@ -107,5 +107,12 @@ describe('the compound’s addresses', () => {
     const slugs = LINKS.map((l) => l.slug);
     expect(tips).toContain(`#${HQ_HOME}/`);
     expect(tips).toContain(`${slugs.slice(0, -1).join(', ')} or ${slugs.at(-1)}`);
+  });
+  it('reads the building from its address, three parts deep since the compound moved', () => {
+    expect(placeAt('/avengers/compound/workshop')).toBe(placeOf('workshop'));
+    expect(placeAt('/avengers/compound/workshop')).not.toBe(null);
+    expect(placeAt('/avengers/compound')).toBe(null);
+    expect(placeAt('/avengers/workshop')).toBe(null);
+    expect(placeAt('/avengers')).toBe(null);
   });
 });
