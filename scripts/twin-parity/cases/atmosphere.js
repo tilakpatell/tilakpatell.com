@@ -1,7 +1,8 @@
 // The atmosphere’s twin (src/lib/three/atmosphereNodes.js against
 // atmosphere.js): the shell round a dark planet seen from space with one
 // sun and with two, a flat (cartoon) air, and the sky from just above the
-// ground, looking along the horizon toward a low sun.
+// ground, looking along the horizon toward a low sun; and each again
+// scattering (`scatter`, lib/three/scatter.js), lit and from behind.
 import * as THREE from 'three';
 import * as AO from '../../../src/lib/three/atmosphere.js';
 import * as AN from '../../../src/lib/three/atmosphereNodes.js';
@@ -28,5 +29,8 @@ export default {
   'atmosphere:space': pair({ air: blue, suns: [SUN], camera: [0.6, 0.8, 3.4] }),
   'atmosphere:space-two-suns': pair({ air: { ...blue, glow: 1.2 }, suns: [SUN, SUN2], camera: [-0.4, 0.5, 3.4] }),
   'atmosphere:flat': pair({ air: { colour: '#b8ff5a', top: 1.15, flat: true }, suns: [SUN], camera: [0.6, 0.8, 3.4] }),
+  'atmosphere:scatter': pair({ air: { ...blue, scatter: true, sunset: '#ffa070' }, suns: [SUN], camera: [0.6, 0.8, 3.4] }),
+  'atmosphere:scatter-behind': pair({ air: { ...blue, scatter: true }, suns: [{ ...SUN, dir: new THREE.Vector3(-0.3, 0.25, -1).normalize().toArray() }, SUN2], camera: [0.2, 0.1, 3.4] }),
+  'atmosphere:scatter-inside': pair({ radius: 10, air: { ...blue, top: 1.06, steps: 12, scatter: true }, suns: [{ dir: new THREE.Vector3(1, 0.08, 0.3).normalize().toArray(), colour: [1.25, 1.2, 1.1] }], camera: [0, 10.05, 0], look: [10, 10.6, 3] }),
   'atmosphere:inside': pair({ radius: 10, air: { ...blue, top: 1.06, steps: 12 }, suns: [{ dir: new THREE.Vector3(1, 0.08, 0.3).normalize().toArray(), colour: [1.25, 1.2, 1.1] }], camera: [0, 10.05, 0], look: [10, 10.6, 3] }),
 };

@@ -14,7 +14,7 @@
 .sitar-label[data-lit] { fill: #ffd27a; font-weight: 600; }
 
 /* The Lord of the Rings: the Ring, cold until it meets the fire */
-.ring-panel { position: relative; height: 100%; display: grid; place-items: center; background: radial-gradient(90% 120% at 50% 120%, #4a1a07 0%, #1a0b05 50%, #070302 100%); transition: background 0.8s ease; }
+.ring-panel { position: relative; height: 100%; display: grid; place-items: center; background: radial-gradient(90% 120% at 50% 120%, #4a1a07 0%, #1a0b05 50%, #070302 100%); }
 .ring-panel[data-heat] { background: radial-gradient(90% 120% at 50% 112%, #ff7a1a 0%, #6b1f05 38%, #120604 100%); }
 .ring-panel svg { width: 80%; height: auto; overflow: visible; }
 .card-ring-text { font-family: 'Cinzel', Georgia, serif; font-size: 11.5px; letter-spacing: 1.1px; fill: #ffb347; opacity: 0; transition: opacity 0.9s ease; }
@@ -83,3 +83,6 @@
 /* Still in styles/extras.css too; repeated here because this file loads after it */
 @media (prefers-reduced-motion: reduce) { .gauntlet[data-all], .ig-stone[data-on] { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .portal-css, .dock-btn[data-icon='portal']:hover .dock-swirl { animation: none; } }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes portal-spin { to { transform: rotate(1turn); } }
