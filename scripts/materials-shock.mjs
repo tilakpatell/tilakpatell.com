@@ -70,6 +70,15 @@ async function shockFlight({ page, size, check, until, shot }) {
   const said = await until(page, (re) => new RegExp(re).test(window.__universeDebug.state.note?.text ?? ''), words.source, 30000);
   const text = await page.evaluate(() => window.__universeDebug.state.note?.text ?? '');
   check(said && text.startsWith(st.name), `${size.name}: the note line says it: “${text}”`);
+  // (and it lies clear of the hold's gauge, bottom left: on one line at 1024 px it ran under it)
+  const clear = await page.evaluate(() => {
+    const a = document.querySelector('.universe-prompt[data-note]')?.getBoundingClientRect();
+    const b = document.querySelector('.universe-cargo:not([hidden])')?.getBoundingClientRect();
+    if (!a || !b) return { ok: Boolean(a), why: a ? 'no gauge shown' : 'no note' };
+    const over = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    return { ok: !over && a.right <= window.innerWidth, why: `note ${Math.round(a.left)}–${Math.round(a.right)} px, gauge to ${Math.round(b.right)} px` };
+  });
+  check(clear.ok, `${size.name}: the note clear of the hold's gauge (${clear.why})`);
   await shot(`shock-note-${size.name}`);
 }
 
