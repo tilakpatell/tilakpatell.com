@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { OPEN_SPACE, PARK_GAP, SOLIDS, autopilot, clearOf, clearPark, forward, spawn, step } from '../ship';
-import { UNIVERSE, extentOf, fullSector, gargantuanKeeps, gargantuanSectors, thingRow } from '../../expanse/shared/gen';
+import { OPEN_SPACE, PARK_GAP, SHIP, SOLIDS, autopilot, clearOf, clearPark, forward, spawn, step } from '../ship';
+import { KINDS, THING_KINDS, UNIVERSE, extentOf, fullSector, gargantuanKeeps, gargantuanSectors, thingRow } from '../../expanse/shared/gen';
 import { atTime } from './ids';
 import { resolvePlace } from './resolve';
 import { FIELD_EDGE, FIELD_KINDS, followPark, gapRadius, moonGap, parkDistance, parkPlace, parkZone, placeSpace } from './park';
 import { fieldRocks } from '../things/layout';
+import { actionOf } from '../things/rules';
+import { ROCKS } from '../cargo/rocks';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -237,3 +239,30 @@ describe('parking at an asteroid or ice field', () => {
     }
   });
 });
+
+describe('a lone rock or ice shard, parked', () => {
+  // (E's reach from its middle: things/rules.js's near in its sizes, and ROCKS.reach past it, as things/index.js's look reads it)
+  const reachOf = (kind, size) => actionOf(kind).near * size + ROCKS.reach;
+  it('parks every one inside E’s reach and clear of the skin it’s drawn and solid at', () => {
+    const sectors = new Map([[s.id, s]]);
+    let n = 0;
+    for (let i = 0; i < s.things.count && n < 60; i++) {
+      const kind = THING_KINDS[s.things.kind[i]].kind;
+      if (kind !== 'rock' && kind !== 'ice') continue;
+      const row = thingRow(s, i);
+      const dest = resolvePlace(row.id, { t: 0, sectors, build: false });
+      expect(dest, row.id).not.toBeNull();
+      const skin = row.size * KINDS[kind].body;
+      const d = parkDistance(dest);
+      expect(d, row.id).toBeLessThan(reachOf(kind, row.size));
+      expect(d - skin, row.id).toBeGreaterThanOrEqual(PARK_GAP.near - 1e-9);
+      expect(d - skin, row.id).toBeGreaterThan(SHIP.radius);
+      const park = parkPlace(dest, [s.origin[0] + 50000, s.origin[2]], 0);
+      expect(len(at(park), dest.at) - skin, row.id).toBeGreaterThanOrEqual(1);
+      expect(len(at(park), dest.at), row.id).toBeLessThan(reachOf(kind, row.size));
+      n++;
+    }
+    expect(n).toBeGreaterThan(20);
+  });
+});
+
