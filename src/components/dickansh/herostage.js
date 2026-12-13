@@ -382,7 +382,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       }
       let bloom = BLOOM + 0.18;
       // (the glow kicks with the beat, hardest through a drop)
-      if (!calm) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
+      if (!calm) bloom += (1 - (tiffin?.hush ?? 0)) * beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08); // (none at the Tiffin House: ./tiffin/run.js `hush`)
       if (warp) {
         // into the gazebo’s swirl, and out over the island
         warp.t += wall;
