@@ -326,6 +326,39 @@ describe('a world seen from across the map', () => {
     expect(shader.fragmentShader).not.toMatch(/#include <lights_fragment_begin>/);
     expect(p.body.material.customProgramCacheKey()).toMatch(/^sun-/);
   });
+  it('is lit by its own star alone, its clouds too, in its star’s colour and through its air', async () => {
+    const THREE = await import('three');
+    const { hueOf } = await import('./lighting');
+    const { systemOf } = await import('./systems');
+    const key = { value: new THREE.Vector3(0, 1, 0) };
+    const { p, shader } = await compile('middleearth', key);
+    // (no fill, no probe, no environment: the ship's light, not the world's)
+    expect(shader.fragmentShader).toContain('directLight.color = vec3( 0.0 );');
+    expect(shader.fragmentShader).not.toContain('#include <lights_fragment_maps>');
+    expect(p.body.material.userData.body.uBodyHue.value.toArray()).toEqual(hueOf(systemOf('middleearth').light));
+    // (its night side's light is the ground's own, so the rim's glow doesn't lift it twice)
+    expect(p.body.material.customProgramCacheKey()).not.toContain('-dusk');
+    stub();
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const clouds = new THREE.Texture();
+    const q = buildPlanet(byId('middleearth'), { 'middleearth-clouds': clouds }, { sun: [0, 0, 1], key, tier: 'high' });
+    let cloud = null;
+    q.group.traverse((o) => (cloud ??= o.isMesh && o.material?.map === clouds ? o : null));
+    expect(cloud.material.userData.body.uKeyW).toBe(key);
+    expect(cloud.material.customProgramCacheKey()).toMatch(/^sun-body/);
+    // its air the physical one, in its star's light at its share
+    const u = q.air.material.uniforms;
+    expect(q.air.material.defines).toHaveProperty('AIR_PHYSICAL');
+    const sun = u.uSunCol.value[0];
+    expect(0.2126 * sun.r + 0.7152 * sun.g + 0.0722 * sun.b).toBeCloseTo(1.2 * systemOf('middleearth').share, 6);
+    vi.unstubAllGlobals();
+  });
+  it('is drawn as it was where no key is given (the Curve’s worlds)', async () => {
+    const { p } = await compile('middleearth', null);
+    expect(p.body.material.userData.body).toBeUndefined();
+    expect(p.body.material.customProgramCacheKey()).toContain('-dusk');
+  });
   it('keeps C-137’s bands: its mark on three’s light loop survives the swap', async () => {
     const THREE = await import('three');
     const { shader } = await compile('rickmorty', { value: new THREE.Vector3(0, 1, 0) });

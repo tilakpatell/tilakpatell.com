@@ -97,3 +97,31 @@ describe('the steps an air is marched in', () => {
     expect(stepsFor('low', 4)).toBe(3);
   });
 });
+
+describe('the physical air (the universe map’s worlds)', () => {
+  const air = { radius: 10, colour: '#9fc4ff', density: 1.8, top: 1.05, sunset: '#ffb070' };
+  it('lays what’s behind it under the air it is seen through, and thins its sun as the ground’s is', async () => {
+    const { extinctionOf } = await import('./bodyLight');
+    const a = createAtmosphere({ ...air, physical: true });
+    const m = a.mesh.material;
+    expect(m.defines).toHaveProperty('AIR_PHYSICAL');
+    expect([m.blending, m.blendSrc, m.blendDst]).toEqual([THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor]);
+    const want = extinctionOf(air);
+    expect(m.uniforms.uAirX.value).toBeCloseTo(want.x, 12);
+    m.uniforms.uAirExt.value.toArray().forEach((v, i) => expect(v).toBeCloseTo(want.ext[i], 12));
+    expect(SHELL_FRAG).toContain('gl_FragColor = vec4(col * uStrength, 1.0 - tr);');
+    expect(ATMO).toContain('sunThrough(uAirExt, uAirX, l - 1.0, ms)');
+    // (Elek's Rayleigh, and Cornette and Shanks's Mie for the glow)
+    expect(ATMO).toContain('0.8 * (1.4 + 0.5 * mu)');
+    expect(ATMO).toContain('float g = 0.76;');
+    a.dispose();
+  });
+  it('leaves the galaxy’s air and a cartoon’s as they were', () => {
+    for (const a of [createAtmosphere(air), createAtmosphere({ ...air, flat: true, physical: true })]) {
+      expect(a.mesh.material.defines).not.toHaveProperty('AIR_PHYSICAL');
+      expect(a.mesh.material.blending).toBe(THREE.AdditiveBlending);
+      expect(a.mesh.material.uniforms).not.toHaveProperty('uAirExt');
+      a.dispose();
+    }
+  });
+});

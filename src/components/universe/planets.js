@@ -42,10 +42,12 @@ import { grained, stone } from '../../lib/three/rock';
 import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
 import { bossMug, elementTile, shardCluster } from './props';
-import { keyHook } from '../../lib/three/keySun';
+import { bodyLight } from '../../lib/three/bodyLight';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { mapSwapper, mapsOf, nearSet } from './planetMaps';
-import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
+import { LIGHT, NIGHT_LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
+import { systemOf } from './systems';
+import { hueOf } from './lighting';
 import { potter } from './planetSkins';
 import { upgrade } from './meshyProps';
 import { BANDS, DUST_OPACITY } from './ringPass';
@@ -1194,10 +1196,15 @@ export { orbitSolids } from './heldSolids';
 
 // `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
 // pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
-// one as it always did. `share` ({ value }): how much of the key light it takes, written by the
-// scene from how far it is from its own star (lighting.js's worldShare; keySun.js); `fix`
-// ({ value: THREE.Color }, shared): what the key lost to a world's shadow at the ship, given
-// back to a world still in its own star's light (keySun.js, universe/keyShade.js).
+// one as it always did. `key` ({ value: Vector3 }, the scene's key light's way, each frame):
+// with one, the world and its clouds are lit by their own star alone, in its colour, through
+// their air (lib/three/bodyLight.js), and the air is the physical one, in that star's light;
+// without (the Curve's, the tests') as before. `share` ({ value }): how much of the key light it
+// takes, written by the scene from how far it is from its own star (lighting.js's
+// worldShare); `fix` ({ value: THREE.Color }, shared): what the key lost to a world's shadow at
+// the ship, given back to a world still in its own star's light (universe/keyShade.js).
+// (its air's sun against the key's, as the shell was always lit at a share of 1)
+const AIR_SUN = 1.2;
 export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null, fix = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
@@ -1220,9 +1227,13 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // planet's own vector); the halo kept for low and for the pace's last
   // steps (setAir), only one of them shown
   const haloMesh = core || u.airless ? null : halo(u.size, u.rim ?? u.swatch, seg, sunW); // (a station has no air round it)
+  // (its own star, on the map: its colour, and its light where the world is, for its air)
+  const sys = key && !core ? systemOf(u.id) : null;
+  const hue = sys ? hueOf(sys.light) : null;
+  const airSun = new THREE.Color(...(hue ?? [1, 1, 1])).multiplyScalar(AIR_SUN * (sys ? sys.share : 1));
   const shell =
     haloMesh && u.air && tier !== 'low'
-      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] } } })
+      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), physical: Boolean(sys), uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] }, ...(sys ? { uSunCol: { value: [airSun, new THREE.Color(0, 0, 0)] } } : {}) } })
       : null;
   if (shell) shell.mesh.renderOrder = 2;
   let air = shell ? shell.mesh : haloMesh;
@@ -1240,7 +1251,9 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     p.tick.push((t, camera) => p.bay.tick(t, camera));
   }
 
-  if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW });
+  // (lit by its own star, bodyLight below: the sky's light on its night side is in that, not a glow)
+  const lit = Boolean(key) && !core && p.body.material?.isMeshStandardMaterial;
+  if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW, ...(lit ? { lift: false } : {}) });
   // the clouds' shadows, the ground's detail and a sea's glint (groundHooks),
   // the cloud layer found by its texture, wherever its builder put it
   const style = styleFor(u, T, { tier });
@@ -1270,11 +1283,16 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
-  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW, share, fix);
+  // lit by its own star alone, it and its clouds, through its air (last of their hooks: it rewrites three's light loop)
+  if (lit) {
+    const light = { key, sun: sunW, share, fix, hue, air: u.air ?? null };
+    // (Dot Matrix's night is its darkest green: ditherShade's)
+    bodyLight(p.body.material, { ...light, night: p.body.material.userData.dither ? null : NIGHT_LIGHT });
+    if (cloudMesh?.material?.isMeshStandardMaterial) bodyLight(cloudMesh.material, { ...light, night: NIGHT_LIGHT });
+  }
   // (with real air round it, the air draws the limb: the rim in its ground goes)
   const rimGlow = () => p.body.material?.userData?.air;
   if (shell && rimGlow()) rimGlow().uRimStrength.value = 0;
-  const centre = new THREE.Vector3();
   // a station's big sign, over it
   const sign = u.sign ? bigSign(u) : null;
   if (sign) {
@@ -1382,8 +1400,6 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
       t0 = t;
       c0 = clock;
       body.rotation.y = held ?? turn0 + turned(t, clock);
-      // (the air's march is about the planet's middle, in the world: it moves with the map)
-      if (shell?.mesh.visible) shell.update(group.getWorldPosition(centre));
       // (where the clouds have turned to over the ground: on the ground, or turning on their own)
       if (ground && cloudMesh) ground.uCloudTurn.value = (cloudMesh.rotation.y - (cloudMesh.parent === body ? 0 : body.rotation.y)) / (Math.PI * 2);
       for (const o of p.orbits) o.set(t);

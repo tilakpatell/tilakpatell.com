@@ -24,7 +24,8 @@
 //   suns, segments, steps, inner, flat, uniforms }) → { mesh, set({ suns, strength }),
 //   params, update(center), dispose }: `uniforms`, a body’s own (uniform
 //   nodes, or { value } holders, which the shell follows), shares its sun
-//   and air with the shell; the rest as atmosphere.js’s
+//   and air with the shell; the rest as atmosphere.js’s, but `physical`, not
+//   here: only the universe map’s worlds ask for it, and they draw in GLSL alone
 // stepsFor(level, base), skyColoursFor(air, sunElevation) → as atmosphere.js’s
 
 import * as THREE from 'three';

@@ -432,7 +432,7 @@ export async function create(canvas, ctx) {
   scene.add(key, fill, ambient);
   // the key's whole light, before a world's shadow takes any (keyShade.js): what
   // the house measures shade against, so a ship in shadow is in shade, and what
-  // the worlds still in their stars' light are given back (keyFix: lib/three/keySun.js)
+  // the worlds still in their stars' light are given back (keyFix: lib/three/bodyLight.js)
   const keyFull = { color: key.color.clone(), intensity: key.intensity };
   const keyFix = { value: new THREE.Color(1, 1, 1) };
   // the house look (lib/three/house) on the map's ships, stations and
@@ -442,7 +442,7 @@ export async function create(canvas, ctx) {
   const house = houseOn({ renderer, scene, sun: keyFull, ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
   // the key's direction in world space, shared with every planet, which
-  // puts its own sun in the key's place (planets.js's keyHook)
+  // puts its own sun in the key's place (lib/three/bodyLight.js, through planets.js)
   const keyW = { value: LIGHT.clone() };
 
   const rings = orbits();
@@ -6103,7 +6103,7 @@ export async function create(canvas, ctx) {
     keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
-    // tinted at the ship (never quite nothing: keySun.js's fix divides by it),
+    // tinted at the ship (never quite nothing: bodyLight.js's fix divides by it),
     // not on foot, where the key is the ground's day
     const sh = state.ship;
     shadeEye[0] = sh ? sh.x : camAt[0];

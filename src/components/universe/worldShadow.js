@@ -10,7 +10,7 @@
 // way the star's own light outweighs it. Pure (no three.js), tested in Node;
 // proved in proofs/Proofs/Shadow.lean. The scene dims and tints the key by it
 // (scene.js's lights()); the worlds, lit by their own stars, are left as
-// they were (lib/three/keySun.js's `fix`).
+// they were (lib/three/bodyLight.js's `fix`).
 //
 // WORLD_SHADOW: least, the smallest body that throws a shadow on the ship
 //   (a world, a moon, a station; not a rock or a ship, whose balls are
