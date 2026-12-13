@@ -30,6 +30,8 @@
 .hogwarts-book-group {
   margin: 0.8rem 0 0.4rem;
   font: 700 0.95rem/1.2 Cinzel, Georgia, serif;
+  /* (said here: the page's own heading ink is white in the dark, on parchment) */
+  color: var(--hud-ink);
 }
 .hogwarts-book-note,
 .hogwarts-book-record {

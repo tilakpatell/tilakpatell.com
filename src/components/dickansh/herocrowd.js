@@ -24,6 +24,10 @@
 //   seed; one kept 30 m or more under the ground isn't drawn); near: metres within which a body is its whole model (else its far
 //   one; 0 for every body far); switches: dances some of them may be put
 //   into later (the flash mob's, the drop's)
+// A row that walks (WALKS) is paced from how far it went since the last
+// update (paceOf, tested), so its stride keeps to the ground (lib/three/
+// crowd.js strideRate); a change of dance eases over (crowd.js fadeAt).
+// boneOf(k, bone, out): where the k-th row's bone is, for what it carries.
 
 import * as THREE from 'three';
 import { createCrowd } from '../../lib/three/crowd';
@@ -45,17 +49,33 @@ export const CLIP = {
   wave: 'wave',
   paparazzi: 'idle.calm',
   stand: 'idle.calm',
+  counter: 'counter.idle', // (stood at a counter, hands on it: the Tiffin House's manager at his)
+  wait: 'talk', // (stood waiting, hands together before him, a little alive: the server at the pass)
   walk: 'walk.ual',
   dhol: 'walk.ual',
-  carry: 'walk.ual',
-  cook: 'chop',
-  stir: 'chop',
+  carry: 'walk.ual|drive', // (the walk's legs under the hands held before the chest: a plate carried, lib/three/crowd.js LAYER)
+  cook: 'counter.idle', // (hands at work on a worktop: the library's chop swung an axe over the head)
+  stir: 'counter.idle',
   sit: 'sit.idle',
-  eat: 'sit.idle',
+  eat: 'sit.talk', // (sat, hands forward over the plate: the library's own eat is stood)
   jump: 'jump.happy',
   handsup: 'cheer.up',
 };
 const clipOf = (kind) => CLIP[kind] ?? 'dance.hiphop';
+// the kinds that walk somewhere, and the clips of all their kinds
+export const WALKS = new Set(['walk', 'dhol', 'carry']);
+
+// a walker's pace (m/s) from where it was and where it is `dt` seconds on,
+// eased toward (so a frame's jitter doesn't change the stride), and kept
+// when no time has passed; a jump of more than PACE_JUMP metres (put
+// somewhere new) isn't a pace at all
+export const PACE_JUMP = 2;
+export function paceOf(was, dx, dz, dt, ease = 8) {
+  const d = Math.hypot(dx, dz);
+  if (!(dt > 0) || d > PACE_JUMP) return was;
+  const now = d / dt;
+  return was == null ? now : was + (now - was) * Math.min(1, dt * ease);
+}
 
 // a hold: what, on which bone, where from the bone as the body stands at rest (metres, facing +z)
 const HOLD = {
@@ -69,7 +89,7 @@ const HOLD = {
     { prop: 'lens', bone: 'Head', at: [0, 0.06, 0.24] },
   ],
   mic: [{ prop: 'mic', bone: 'RightHand', at: [0, 0.04, 0.05], turn: [1.2, 0, 0] }],
-  towel: [{ prop: 'towel', bone: 'Spine02', at: [-0.17, 0.16, 0] }],
+  towel: [{ prop: 'towel', bone: 'Spine02', at: [-0.12, 0.3, -0.01] }],
 };
 
 const hash = (n) => {
@@ -108,6 +128,30 @@ export function handOver(rows) {
   return out;
 }
 
+// a towel over the shoulder: a strip a hand wide hung down the chest, over
+// the top of the shoulder and down the back, as a cook's has it (its middle
+// on the shoulder, +z the front)
+export function drapedTowel({ width = 0.13, front = 0.3, back = 0.36, r = 0.12, steps = 18 } = {}) {
+  const arc = Math.PI * r;
+  const total = front + arc + back;
+  const g = new THREE.PlaneGeometry(width, total, 1, steps);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    // (along the strip, from the front hem to the back hem)
+    const s = total / 2 - p.getY(i);
+    let y;
+    let z;
+    if (s < front) [y, z] = [-(front - s), r];
+    else if (s < front + arc) {
+      const a = (s - front) / r;
+      [y, z] = [Math.sin(a) * r * 0.6, Math.cos(a) * r];
+    } else [y, z] = [-(s - front - arc), -r];
+    p.setXYZ(i, p.getX(i), y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 // the things in their hands, each one draw for everyone holding one
 function makeProps() {
   const rope = ropeMap();
@@ -117,7 +161,7 @@ function makeProps() {
   const dark = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.4, metalness: 0.4 });
   const shiny = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.08, metalness: 0.6 });
   const cloth = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.85, side: THREE.DoubleSide });
-  const towel = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.95 });
+  const towel = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.95, side: THREE.DoubleSide });
   const props = {
     dhol: { geometry: new THREE.CylinderGeometry(0.19, 0.19, 0.5, 16).rotateZ(Math.PI / 2), material: [wood, head, head] },
     pole: { geometry: new THREE.CylinderGeometry(0.014, 0.014, 2.4, 6).translate(0, 1.1, 0), material: dark },
@@ -125,7 +169,7 @@ function makeProps() {
     camera: { geometry: new THREE.BoxGeometry(0.16, 0.11, 0.1), material: dark },
     lens: { geometry: new THREE.CylinderGeometry(0.035, 0.04, 0.08, 10).rotateX(Math.PI / 2), material: dark },
     mic: { geometry: new THREE.CylinderGeometry(0.025, 0.015, 0.2, 8), material: shiny },
-    towel: { geometry: new THREE.BoxGeometry(0.12, 0.5, 0.3).translate(0, -0.18, 0), material: towel },
+    towel: { geometry: drapedTowel(), material: towel },
   };
   const dispose = () => {
     for (const p of Object.values(props)) p.geometry.dispose();
@@ -136,7 +180,7 @@ function makeProps() {
 
 const SWITCHES = ['dance.joy', 'cheer.up', 'jump.happy'];
 
-export function createHeroCrowd({ folk, rows, near = 16, switches = SWITCHES }) {
+export function createHeroCrowd({ folk, rows, near = 16, switches = SWITCHES, bones = [] }) {
   const src = rows.map((i) => folk.people[i]);
   const people = src.map((p) => {
     const look = crowdOf({ ...p, drawn: true });
@@ -146,13 +190,19 @@ export function createHeroCrowd({ folk, rows, near = 16, switches = SWITCHES }) 
   const clips = {};
   for (const p of people) clips[p.body] = switches;
   const { props, dispose } = makeProps();
-  const crowd = createCrowd({ people, clips, props, near });
+  const crowd = createCrowd({ people, clips, props, near, bones });
+  let tWas = null;
   return {
     group: crowd.group,
     ready: crowd.ready,
+    boneOf: (k, bone, out) => crowd.boneOf(k, bone, out),
     update(t) {
+      const dt = tWas == null ? 0 : t - tWas;
+      tWas = t;
       src.forEach((p, k) => {
         const c = people[k];
+        // (a walker's pace from how far it went; anyone else's stride as the clip has it)
+        c.speed = WALKS.has(p.kind) ? paceOf(c.speed, p.x - c.x, p.z - c.z, dt) : undefined;
         c.x = p.x;
         c.y = p.y;
         c.z = p.z;
