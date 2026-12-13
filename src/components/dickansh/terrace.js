@@ -115,13 +115,22 @@ export function bulbFrame({ w, h, y, z, count, radius = 0.09, keep }) {
     mesh.setMatrixAt(i, m4.makeTranslation(px, y + py, z));
     mesh.setColorAt(i, col.set(0xffc060));
   }
+  let last = null;
   return {
     mesh,
+    // (run every frame on the island: the bulbs only change as the count
+    // steps, a few times a second, and then go straight into the colours'
+    // array, so a frame between makes nothing for the collector)
     chase(t, rate, lit) {
       const n = Math.floor(t * rate);
+      if (n === last) return;
+      last = n;
+      const a = mesh.instanceColor.array;
       for (let i = 0; i < count; i++) {
         const on = lit(i + n);
-        mesh.setColorAt(i, col.setRGB(on ? 2.6 : 0.48, on ? 1.7 : 0.21, on ? 0.6 : 0.05));
+        a[i * 3] = on ? 2.6 : 0.48;
+        a[i * 3 + 1] = on ? 1.7 : 0.21;
+        a[i * 3 + 2] = on ? 0.6 : 0.05;
       }
       mesh.instanceColor.needsUpdate = true;
     },

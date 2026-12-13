@@ -28,6 +28,7 @@ const THREADS = 30; // the weave's repeats across a towel
 const DESIGNS = 8; // across the sheet below
 const HERO = 7; // the last of them: the hero's
 const BULBS = 30;
+const everyThird = (n) => n % 3 === 0; // (the sign's bulbs: kept, not made a frame)
 
 // the towels' cloth, eight side by side: the bath towels and shoulder cloths
 // of a South Indian washing line (white with a woven border, the red check,
@@ -374,7 +375,7 @@ export function build({ kit, doors = [] }) {
     update(dt, t) {
       time.value = t;
       // the bulbs: a run of light going round, every third one lit
-      bulbs.chase(t, 6, (n) => n % 3 === 0);
+      bulbs.chase(t, 6, everyThird);
     },
     dispose() {
       for (const d of disposables) d.dispose?.();

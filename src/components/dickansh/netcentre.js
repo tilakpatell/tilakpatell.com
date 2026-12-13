@@ -21,6 +21,7 @@ import { buildTerrace, bulbFrame, contactShade, edgeRail, nearOnly, solidShade, 
 const RADIUS = 6.6;
 const SIGN = { w: 6.6, h: 1.7, y: 5.3, z: -3.9 };
 const DESK = NET.desk.top;
+const everyOther = (n) => n % 2 === 0; // (the sign's bulbs: kept, not made a frame)
 const LAMP = 7; // the bulb: enough to warm the plywood, not to bleach the plastic under it
 
 // what's on the monitor: the program's window, a few films down its list
@@ -180,7 +181,7 @@ export function build({ kit, doors = [] }) {
     // from in front of the booth, over the chair's shoulder
     pose: () => worldPose(group, [0, 2.5, -0.6], [2.6, 4.3, 11.5]),
     update(dt, t) {
-      bulbs.chase(t, 5, (n) => n % 2 === 0);
+      bulbs.chase(t, 5, everyOther);
       // an old tube: never quite steady
       const k = 0.74 + Math.sin(t * 47) * 0.025;
       screenMat.color.setRGB(k, k, k * 1.04);

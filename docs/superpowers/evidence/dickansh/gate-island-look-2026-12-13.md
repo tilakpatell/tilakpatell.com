@@ -51,6 +51,21 @@ Read at low and mid, `main` against the branch, from the same stops. They stayed
 - **The towel area.** A soft dark patch sits under the bench, the stand, the basket and each post. The cement is the house’s concrete, as before.
 - **The gate.** The ground past the courtyard is red sand with a grain and a relief. Drifts tens of metres across darken and redden it, where the red soil’s 4 m repeat had laid one pebbled picture edge to edge. The temple wall’s stripes are a shade apart from each other, darker under the coping, and splashed red at the foot. From the courtyard the change is slight.
 
+## The garbage a step makes on the island
+
+The smooth lane’s `scripts/dickansh-smooth.mjs` (its draft pull request #2008: Chrome’s sampling heap profiler over the scene’s step, every allocation counted) found two of this lane’s files on the island. The picture hall’s `update` made 8 to 24 KB a step: 340 scraps of paper, six numbers each through `setXYZ`, boxed while the step ran unoptimised. `terrace.js`’s bulb chase made about 3 KB a step through `setColorAt`, every bulb every frame.
+
+Now the scraps are written straight into their attributes’ arrays. The chase redraws only when its count steps, a few times a second, straight into the colours’ array. Each sign’s rule for which bulb is lit is kept, not made again each frame.
+
+Measured with `node scripts/dickansh-smooth.mjs --tiers low --parts steady`, run from this branch with #2008 merged in, in a scratch copy:
+
+| place | `talkies.js` `update` | the six largest sites, the smallest of them |
+| --- | --- | --- |
+| island | 24.1 KB a step → not among them | 17.6 → 3.0 KB |
+| island-foot | 23.7 KB a step → not among them | — → 1.6 KB |
+
+The step’s totals (398 → 64 KB on the island) move far more with the crowds’ bones from one run to the next than with this, so they aren’t the measure here.
+
 ## Left
 
 - The gopuram’s storeys still read as painted boxes from the courtyard. Its stucco is the house’s adobe scan on vertex colours, so the next step would be relief in the niches and figures.
@@ -58,4 +73,5 @@ Read at low and mid, `main` against the branch, from the same stops. They stayed
 - `surfaces.js` (the party-look lane’s) keeps `mosaic()`, which nothing calls now. Its `carpet()` still works out a relief that the hall throws away.
 - The towel area’s cement is the house’s concrete with no normal map on `low`. A crack-and-stain scan would suit a roadside stall better.
 - The island on foot: the cases already stand in pools of their own; its brass and its rim’s red band were not touched.
+- Models (the owner lifted the cap on Meshy partway through this lane). The terraces’ code-built furniture read well enough at mid on foot: the net centre’s monitors, towers, chair and stools, and the hall’s seats are round where they’re round and creased. So this pull request kept to surfaces. The first candidates for a model are the hall’s projector (still a stack of boxes under its new enamel) and the towel stall’s sewing machine, through the `scripts/meshy-*.mjs` pattern with a `LO` copy.
 - Light: each terrace already has its own (the hall’s screen and lamps, the net centre’s bulb and monitor, the stall’s sodium lamp), and none was added. They are still to be read on a real chip and a supported tablet.

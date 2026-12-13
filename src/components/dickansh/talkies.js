@@ -31,6 +31,7 @@ const MARQUEE = { w: 12.6, h: 2.5, y: 10.1, z: -6.25 };
 const LENS = new THREE.Vector3(0, 2.45, 6.9);
 const BULBS = 44;
 const PAPER = 340;
+const twoOfFour = (n) => n % 4 < 2; // (the marquee's bulbs: kept, not made a frame)
 // (the title card first, then the crowd)
 const ORDER = [14, 2, 9, 5, 3, 11, 0, 7, 12, 4, 10, 1, 6, 8, 13];
 
@@ -331,12 +332,22 @@ export function build({ kit, stills = [], poster, doors = [] }) {
         beamMat.color.setScalar(0.9 + 0.1 * Math.sin(t * 29));
         beamMat.map.offset.x = Math.sin(t * 0.7) * 0.08 + t * 0.012;
       }
+      // (straight into the attributes' arrays: a call a scrap passed six
+      // numbers a scrap through setXYZ, which the collector saw every frame
+      // until the step was optimised, and on a slow device it may never be)
+      const fa = fallen.array;
+      const ta = turned.array;
       for (let i = 0; i < PAPER; i++) {
         const seed = ps[i];
-        fallen.setXYZ(i, pp[i * 3] + Math.sin(t * 1.3 + seed * 40) * 0.35, ((((pp[i * 3 + 1] - t * (0.6 + seed * 0.9)) % 8.6) + 8.6) % 8.6) + 0.1, pp[i * 3 + 2] + Math.cos(t * 1.1 + seed * 31) * 0.25);
+        const j = i * 3;
+        fa[j] = pp[j] + Math.sin(t * 1.3 + seed * 40) * 0.35;
+        fa[j + 1] = ((((pp[j + 1] - t * (0.6 + seed * 0.9)) % 8.6) + 8.6) % 8.6) + 0.1;
+        fa[j + 2] = pp[j + 2] + Math.cos(t * 1.1 + seed * 31) * 0.25;
         // (a scrap turning over: its bright face, then its edge)
         const k = 0.45 + 0.75 * Math.abs(Math.sin(t * (3 + seed * 5) + seed * 60));
-        turned.setXYZ(i, pc[i * 3] * k, pc[i * 3 + 1] * k, pc[i * 3 + 2] * k);
+        ta[j] = pc[j] * k;
+        ta[j + 1] = pc[j + 1] * k;
+        ta[j + 2] = pc[j + 2] * k;
       }
       fallen.needsUpdate = true;
       turned.needsUpdate = true;
@@ -357,7 +368,7 @@ export function build({ kit, stills = [], poster, doors = [] }) {
         nextMat.opacity = reel.k;
       }
       glow.intensity = 18 + 4 * Math.sin(t * 1.9) * Math.sin(t * 0.7);
-      bulbs.chase(t, 7, (n) => n % 4 < 2);
+      bulbs.chase(t, 7, twoOfFour);
     },
     dispose() {
       for (const d of disposables) d.dispose?.();
