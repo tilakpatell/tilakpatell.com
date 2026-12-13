@@ -158,3 +158,29 @@ A tablet’s thumbs fly level with the keys ([the decision](../../../decisions/2
 On the way, the pictures showed SET overflowing the shields’ block upright (a fixed 44 px) and, where the block grew upward at 1024, running into the hold’s card; the block now grows down at Set it upright (`thumbs.css`), and SET takes the shields’ number’s line, so the check holds the readout and the bar inside the box and the box clear of the card. One galaxy run missed its first drag; the thumb had landed on a system’s label, so the check now starts each drag where the map’s own canvas is under the thumb, and every run since passed. Felt in software GL on an emulated tablet only.
 
 The pictures: Set it with SET showing at [1024](touch-flight-1024-set.jpg), [744 upright](touch-flight-744-set.jpg) and [in the galaxy](touch-flight-galaxy-1024-set.jpg); Roll, the grid as it was, at [1024](touch-flight-1024-roll.jpg) and [744 upright](touch-flight-744-roll.jpg). The two mock-ups above are the design’s, drawn before the build.
+
+## The lead on the frame it is drawn (2026-12-13)
+
+Lane 2’s slice 2 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). Both scenes run the sight inside `fly()` before `adventure()` steps the targets, so the lead pip led where a hunter was, and the next frame’s shot and the nose’s nudge two steps behind the bracket. `sight.js` now leads the lock from where this frame’s fight will carry it (`ahead`), the frame’s fight steps worked out before `fly()` from the loop’s own dt; the loop’s order is unchanged.
+
+**In Node, against a real pack** (`components/universe/sight.lead.test.js`: four TIEs from `hunterRules`’ own step, seeded, the pip against the lead from the hunter’s real post-step place and way):
+
+| | mean miss | worst miss |
+| --- | --- | --- |
+| 60 fps, before | 0.092 | 0.133 |
+| 60 fps, now | 0.014 | 0.059 |
+| 15 fps catch-up, before | 0.367 | 0.471 |
+| 15 fps catch-up, now | 0.061 | 0.261 |
+
+In the map’s units (a TIE is about 0.6 across); the worst is a hunter turning inside the frame, which a straight line ahead can’t know. The test holds the mean under 0.025 and 0.1, the worst under 0.1 and 0.35, and the old lead at least four times further off.
+
+**In the browser** (`node scripts/flight-probe.mjs lead` and `galaxy-lead`, software GL, frames of about half a second): the pip measured against the locked TIE’s way from where the bracket draws it, frame after frame.
+
+| | `main` at `b2e3108f` | this branch |
+| --- | --- | --- |
+| universe map, mean miss a frame | 0.765 (its move 0.755: the whole of it) | 0.177, 0.193, 0.195 (moves 0.76 to 0.78) |
+| galaxy, mean miss a frame | 0.852 (its move 0.849: the whole of it) | 0.196 (move 0.712) |
+
+The probe passes under half the move (`main` was run with this branch’s probe, which opens the galaxy). The galaxy’s scenarios had all timed out since the galaxy’s page stopped showing the ship button their opener waited for; the probe now opens the galaxy straight into a system, as `galaxy-pad-check.mjs` does, and `galaxy-bolt` and `unique-pilots` pass again. `galaxy-capital` now runs to its first line and fails there (no destroyer at Tatooine): left as it is, it isn’t this slice’s.
+
+**Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, each pair on the same machine, the main thread’s ms a frame (the part this changes): universe 33.6 and 28.3 here against 30.6 and 32.5 on `main`; galaxy 3.5 against 3.4. Within the runs’ noise: the change is a multiply-add a frame.
