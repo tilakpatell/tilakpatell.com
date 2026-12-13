@@ -10,6 +10,7 @@ import { crewById } from '../components/universe/crews';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import '@fontsource/orbitron/600.css';
 import '@fontsource/orbitron/800.css';
+import { wayOut } from '../components/worlds/worlds';
 
 const CitadelWorld = lazy(() => import('../components/rickmorty/citadel/CitadelWorld'));
 
@@ -20,6 +21,7 @@ const CitadelWorld = lazy(() => import('../components/rickmorty/citadel/CitadelW
 // if that was the map (Universe.jsx says so in the router's state), else home
 // to C-137's garage, by its portal; and the page says which it's part of.
 export default function Citadel() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps)
   useDocumentTitle('The Citadel of Ricks');
   const navigate = useNavigate();
   const state = useLocation().state;
@@ -47,8 +49,8 @@ export default function Citadel() {
           <Link to={out.to} state={out.state} className="btn btn-primary">
             {out.label}
           </Link>
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
         <p className="mt-6 max-w-[62ch] text-sm text-muted">

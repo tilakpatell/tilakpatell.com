@@ -102,8 +102,9 @@ const ROWS = {
   comet: [['star', 0], 1, 1.5],
   field: [['grey', 0.25], null, 0],
   icefield: [['engine', 0.6], null, 0],
-  rock: [['grey', 0.15], 1, 1],
-  ice: [['engine', 0.45], 1, 1],
+  // (a lone rock's and an ice shard's body is twice its size, as scene/nearThings.js draws it: a ship meets the skin it sees)
+  rock: [['grey', 0.15], 2, 1],
+  ice: [['engine', 0.45], 2, 1],
   pocket: [['nebula', 0.15], null, 0],
   nebula: [['star', 0], null, 0],
   pulsar: [['engine', 0.5], 0.25, 0.5],

@@ -1,16 +1,19 @@
 /* The Citadel of Ricks: the towns' HUD (../../middleearth/shire/shire.css,
-   ../../middleearth/towns/bree/bree.css) in the Citadel's colours: white
-   glass, cyan light, and red on red alert. */
+   ../../middleearth/towns/bree/bree.css) in C-137's skin (../world/world.css:
+   its purple glass, its ink line, its lime), one skin for every Rick and
+   Morty place; red on red alert. */
 
 .citadel-world {
-  --shire-ink: #f4f8ff;
-  --shire-glass: rgba(18, 26, 44, 0.78);
-  --shire-glass-hi: rgba(20, 30, 52, 0.92);
-  --shire-gold: #6ff3ff;
+  --shire-ink: #fff;
+  --shire-glass: rgba(27, 20, 36, 0.86);
+  --shire-glass-hi: rgba(27, 20, 36, 0.95);
+  --shire-gold: #c9ff5a;
   --shire-green: #2e6fb8;
-  --shire-line: rgba(111, 243, 255, 0.38);
+  --shire-line: #1b1424;
 }
-.citadel-world .btn-primary { background: #6ff3ff; color: #0c1626; }
+.citadel-world .btn-primary { background: #c9ff5a; color: #1b1424; }
+/* (C-137's ink line round the HUD's glass) */
+.citadel-stage :is(.shire-chip, .shire-objective, .shire-toast, .shire-panel, .shire-list, .shire-door) { border-width: 2px; border-style: solid; border-color: var(--shire-line); }
 /* (the Shire's stage, borrowed, takes Middle-earth's chapter bar off its
    height: the Citadel has none, so it stopped short of the screen's foot and
    the page showed in a band under it at every laptop size. Its own height,
