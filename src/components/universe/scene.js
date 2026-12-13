@@ -6692,6 +6692,7 @@ export async function create(canvas, ctx) {
   // ── Keys, while flying ──
   const held = new Set(); // the keys down now (as e.key, lower case) that steer
   const onKeyDown = (e) => {
+    if (state.parked) return; // (kept under a classic page, park() below: the keys are that page's)
     state.padSeen = false; // (the keys again: the prompt says E)
     setPadInUse(false);
     if (e.isTrusted) state.touchSeen = false; // (a real key: the prompt's own tap sends E's keydown too)
@@ -6944,6 +6945,7 @@ export async function create(canvas, ctx) {
   // go of D mustn't let go of the right arrow's turn, nor the up arrow of W's
   // throttle.)
   const onKeyUp = (e) => {
+    if (state.parked) return;
     const key = e.key.toLowerCase();
     held.delete(key);
     if (ride.key(e, false)) return;
@@ -6985,7 +6987,7 @@ export async function create(canvas, ctx) {
   let pollBefore = null;
   const pollOut = [];
   const onPad = () => {
-    if (padPoll) return;
+    if (padPoll || state.parked) return;
     padPoll = setInterval(() => {
       const r = readPad();
       for (const does of padPresses(r, pollBefore, pollOut)) {
@@ -7002,7 +7004,7 @@ export async function create(canvas, ctx) {
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
     syncJumpPause();
-    if (document.hidden) awayAt ||= performance.now();
+    if (document.hidden || state.parked) awayAt ||= performance.now();
     else if (awayAt) {
       const away = performance.now() - awayAt;
       t0 += away;
@@ -7597,6 +7599,27 @@ export async function create(canvas, ctx) {
       syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
     },
+    // the two sites a step apart: begin
+    // Kept under a classic page (runtime/park.js; the runtime draws no frame
+    // meanwhile): deaf to the keys and the controller, the hands off, every
+    // sound of its own stopped and its clock stopped as a hidden tab's is, so
+    // shown again it goes on from where it was, the ship where it was left.
+    park(on) {
+      state.parked = Boolean(on);
+      if (on) {
+        onBlur();
+        endDrag();
+        stopPadPoll();
+        well?.stop();
+        well = null;
+        scraper?.stop();
+        scraper = null;
+        quietRoar();
+        stopVoiced();
+      } else if (readPad()) onPad();
+      onHidden(); // (the clock: stopped while parked, taken up again as it comes back)
+    },
+    // the two sites a step apart: end
     // the runtime's quality level (module.js's `sharpness: 'own'`): drawn
     // softer through the post a step at a time, over a canvas that keeps
     // its size (./qualityStep.js); one past the last step, the floor, the

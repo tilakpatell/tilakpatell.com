@@ -1,4 +1,4 @@
-/* global window, document, location, getComputedStyle, requestAnimationFrame, performance */
+/* global window, document, location, getComputedStyle, requestAnimationFrame */
 // How long the switch between the two views takes, pressed in a browser: from the press to the first frame the
 // next view is seen drawn (the map drawing with no loading page over it, or the classic page laid out, and the
 // veil less than half there), both ways, twice over: a first switch and a second. It also says whether the
@@ -68,7 +68,7 @@ for (let i = 0; i < runs; i += 1) {
     localStorage.setItem('tp-start', '"home"');
     localStorage.setItem('tp-tour', JSON.stringify({ offered: true, dismissed: true }));
     localStorage.setItem('tp-quality', JSON.stringify(q));
-    localStorage.setItem('tp-ask-download', '"off"');
+    localStorage.setItem('tp-ask-download', 'off'); // (a device that is not asked first: the map's code is fetched at idle)
   }, quality);
   const page = await ctx.newPage();
   const errors = [];

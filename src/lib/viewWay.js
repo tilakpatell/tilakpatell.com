@@ -10,7 +10,10 @@ import { viewOf } from './view';
 // (components/ViewWay.jsx plays it; the switch, a link across and ⌘K take it).
 //
 //   crossing(from, to) → the view a move goes to when it crosses, else null
-//   liftAt({ started, arrived }) → when the veil lifts (ms, the same clock)
+//   liftAt({ started, drawn, making }) → when the veil lifts (ms, the same clock)
+//   wayLine(mapState) → { value, percent, step, waiting } | null: the veil's line while the map is made
+//   keepScroll({ path, y, top }), scrollFor(path, topNow) → y | null: the classic page's scroll, kept across the map
+//   mayFetchMap({ phone, three, ask, view }) → whether the map's code is fetched ahead on a classic page
 //   glideFrom(from, to, screen) → { x, y } the switch starts off by, or null
 //   hostWays(can | null): the shell's host, and whether a way may play now
 //   takeWay({ view, to, from, now }) → true if taken (one at a time)
@@ -20,10 +23,11 @@ import { viewOf } from './view';
 
 export const WAY = Object.freeze({
   cover: 240, // ms the veil takes to cover the page: long enough to read as a change of place, short enough to feel the press
-  settle: 120, // ms the next page is up under it before it lifts (its first frames: the map's loading card, a page's fade)
+  settle: 48, // ms after the next view's drawn frame before it lifts (a few frames more: it lifts on a picture, not a wait)
   lift: 360, // ms it takes to lift
   glide: 480, // ms the switch glides to its new place (on to the end of the lift: it is seen moving as the veil goes)
   most: 10000, // ms at most from the press, whatever happens to the next page (it carries a line of its own from 0.7 s)
+  making: 90000, // ms at most while the map is being made under it: it stays, and says how far along (wayLine)
 });
 
 // the colour each view is laid on: the map's space (universe.css's .universe-page), the pages' own backdrop
@@ -44,14 +48,45 @@ export function crossing(from, to) {
   return va !== vb && va !== 'world' && vb !== 'world' ? vb : null;
 }
 
-// When the veil lifts: once it has covered the page and the next page has
-// been up WAY.settle under it, and never past WAY.most (a page that failed,
-// or never came).
-export function liftAt({ started, arrived = null }) {
-  const most = started + WAY.most;
-  if (arrived == null) return most;
-  return Math.min(most, Math.max(started + WAY.cover, arrived + WAY.settle));
+// When the veil lifts: on a drawn frame. Once it has covered the page and
+// the next view has drawn (`drawn`: the map drawing, a kept one on its next
+// frame; a classic page laid out and painted), WAY.settle later. A view that
+// never draws is waited on WAY.most; a map still being made (`making`) keeps
+// the veil up to WAY.making, saying how far along it is, so its loading page
+// is never what the veil lifts on.
+export function liftAt({ started, drawn = null, making = false }) {
+  const most = started + (making ? WAY.making : WAY.most);
+  if (drawn == null) return most;
+  return Math.min(most, Math.max(started + WAY.cover, drawn + WAY.settle));
 }
+
+// The veil's line while the map is made under it (lib/mapReady's state): how
+// far along, or that it waits (no number yet: the code still coming, or a
+// device that sends nothing ahead). Null with nothing to wait for.
+export function wayLine(map) {
+  if (!map || (map.state !== 'loading' && map.state !== 'ready')) return null;
+  const value = Math.min(1, Math.max(0, map.value || 0));
+  return { value, percent: Math.round(value * 100), step: map.step, waiting: map.state === 'loading' && value === 0 };
+}
+
+// The classic page's scroll, kept as it is left for the map and given back,
+// once, to the same page: across and back is a glance, not a journey. In the
+// feed a page is kept from its own top (`top`: where its section began as it
+// was left), since the feed begins at that page on the way back (`topNow`).
+let kept = null;
+export function keepScroll({ path, y, top = 0 }) {
+  kept = y - top > 0 ? { path, by: y - top } : null;
+}
+export function scrollFor(path, topNow = 0) {
+  const k = kept;
+  kept = null;
+  return k && k.path === path ? topNow + k.by : null;
+}
+
+// Whether the map's code is fetched ahead while a classic page is read: on a
+// device that may have the map and would not be asked first. Never a phone
+// (it has no map: docs/decisions/2026-12-05-phones-stay-on-the-classic-site.md).
+export const mayFetchMap = ({ phone, three, ask, view }) => !phone && Boolean(three) && !ask && view === 'classic';
 
 // How far off its new place the switch starts, so it is seen to come from
 // where it was pressed: lined up by the left edge (its first face, the

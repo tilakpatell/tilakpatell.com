@@ -13,8 +13,10 @@
 // rt: { gfx, tier, input, quality, saves, assets, audio, workers, origin, events, debug, host, status,
 //   failure, current, loading, on(fn), invalidate(), snapshotTo(host), resize(w, h), setVisible(on), lost(),
 //   mount(module, props, host) → shown, handover(module, props, host, { fade, held, after }) → shown,
-//   adopt(module, host), unmount(), dispose(), requality(level) → 'tuned' |
+//   adopt(module, host), park() → kept, parked, letGoParked(why), unmount(), dispose(), requality(level) → 'tuned' |
 //   'reload' | 'idle', revideo(values) → the same, reload() → shown, sharpen(k) }
+// (`park`: the world kept under a page that does not show it, whole and
+// still, till a page adopts it again or it is let go: ./park.js; `onPark(on)` is told)
 // (`failure`: why the last world failed, { world, name, message, module }:
 // a WebAssembly module that couldn't come up is a WasmError naming it,
 // lib/wasm/load.js, so a failed world says which; null once one comes up)
@@ -89,7 +91,7 @@ export function createEvents() {
   };
 }
 
-export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input, quality, saves = null, store = null, assets, audio, workers = null, video = null, origin = createOrigin(), events = createEvents(), gpu = false, override = null, visible = () => true, calibrate: calibrating = true, debug = createDebug(), gpuClock = null, fps = null, tier: decideTier = null, onLoss = null, lost: startLost = false }) {
+export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input, quality, saves = null, store = null, assets, audio, workers = null, video = null, origin = createOrigin(), events = createEvents(), gpu = false, override = null, visible = () => true, calibrate: calibrating = true, debug = createDebug(), gpuClock = null, fps = null, tier: decideTier = null, onLoss = null, onPark = null, lost: startLost = false }) {
   let gfx = null;
   const clocks = new WeakMap(); // a renderer's GPU clock, made once (it turns on its timestamps)
   let kind = null; // the backend asked for
@@ -111,6 +113,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   let last = 0; // the previous frame's time
   let kicked = false;
   let shown = true; // the host on screen (setVisible)
+  let parked = false; // kept under a page that does not show it (./park.js): whole, still, out of the page
   let snap = null; // the old world's last frame, fading out
   const frameCopies = new Set(); // one-shot copies requested by overlays
   let takeSnap = false; // take it after the next draw
@@ -278,7 +281,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     if (!more) last = 0;
     return more;
   };
-  const loop = makeLoop(frame, { can: () => Boolean(current) && shown && visible() });
+  const loop = makeLoop(frame, { can: () => Boolean(current) && !parked && shown && visible() });
 
   const letGo = (entry) => {
     if (!entry) return;
@@ -291,7 +294,18 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     audio.fadeOut?.();
     assets.drop?.(entry.module.id);
   };
+  // (no longer parked, whichever way it goes: shown again, or let go)
+  const unpark = () => {
+    if (!parked) return;
+    parked = false;
+    try {
+      onPark?.(false);
+    } catch (err) {
+      if (dev) console.warn('the park could not be told', err);
+    }
+  };
   const clearHost = () => {
+    unpark();
     input.unbind();
     input.detach();
     frameCopies.clear();
@@ -622,6 +636,10 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     get current() {
       return current;
     },
+    // kept under a page that does not show it (park(), ./park.js)
+    get parked() {
+      return parked;
+    },
     on(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -810,6 +828,14 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     // can begin
     adopt(module, host) {
       if (!gfx || !host || current?.module !== module) return false;
+      // (parked: shown again on its next frame, its time taken up where it
+      // stopped, so nothing leaps; the world starts what is its own again)
+      const back = parked;
+      if (back) {
+        unpark();
+        last = 0;
+        shown = true;
+      }
       if (current.host !== host) {
         current.host = host;
         rt.host = host;
@@ -820,7 +846,60 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       holding = false;
       const r = host.getBoundingClientRect?.();
       if (r) this.resize(r.width, r.height);
+      if (back) {
+        try {
+          current.world.park?.(false);
+          current.world.setVisible?.(true);
+        } catch (err) {
+          if (dev) console.warn(`[${module.id}] could not be shown again`, err);
+        }
+      }
       loop.kick();
+      return true;
+    },
+    // The world that is up, kept under a page that does not show it: whole on
+    // the graphics chip and still (no frame, no input; the world's own
+    // `park(true)` stops its clocks and its sound), its canvas out of the
+    // page and the page let go of, as unmount does. The page that shows it
+    // again adopts it (adopt) and it draws on its next frame. Only a world
+    // that is drawing: one still being made, or none, is let go (false).
+    // Its sounds stay wired to the bus (a faded bus is disconnected, and a
+    // world shown again would be silent).
+    park() {
+      if (!current || status !== 'on' || rt.loading) {
+        this.unmount();
+        return false;
+      }
+      if (parked) return true;
+      const { world, module } = current;
+      clearHost();
+      loop.stop();
+      last = 0;
+      try {
+        world.setVisible?.(false);
+        world.park?.(true);
+      } catch (err) {
+        if (dev) console.warn(`[${module.id}] could not be parked`, err);
+        this.unmount();
+        return false;
+      }
+      debug.hide();
+      current.host = null;
+      rt.host = null;
+      gfx.canvas.remove?.();
+      parked = true;
+      try {
+        onPark?.(true);
+      } catch (err) {
+        if (dev) console.warn('the park could not be told', err);
+      }
+      return true;
+    },
+    // a parked world let go (./park.js's letGoWhy says when): never one a page shows
+    letGoParked(why = null) {
+      if (!parked) return false;
+      events.emit('letgo', { module: current?.module?.id ?? null, why });
+      this.unmount();
       return true;
     },
     requality(level) {
@@ -862,6 +941,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       return 'tuned';
     },
     reload() {
+      // (a parked world has no page to be made again in: let go, and made by the page that next shows it)
+      if (parked) return Promise.resolve(!this.letGoParked('reload') && false);
       if (!current) return Promise.resolve(false);
       const { module, props, host } = current;
       return this.mount(module, props, host);

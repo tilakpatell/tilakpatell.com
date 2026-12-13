@@ -865,12 +865,13 @@ export const PAGES = {
 // The site's own keys, after ⌘K (the guide adds that one, in this device's way)
 export const SHORTCUTS = [
   ['?', 'The guide'],
+  ['\\', 'Switch between the universe and the classic site, to the same place in the other'],
   ['Esc', 'Close whatever’s open'],
   ['↑ ↑ ↓ ↓ ← → ← → B A', 'Lightspeed'],
 ];
 
 export const SITE = [
-  ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other, and the site remembers which you picked.'],
+  ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other (rest on it and it says where), and the site remembers which you picked. The \\ key does the same from either. Going across and back is a step: the page keeps its place and the map its ship.'],
   ['Controller', 'On the classic site and in menus, use the D-pad or left stick to move focus, Cross (PlayStation) or A (Xbox) to select, and Circle or B to close a dialog. The right stick scrolls; left and right adjust a focused slider or list. Select a text field to open the controller keyboard. On pages with a Browse page prompt, press View (Xbox) or Create (PlayStation) to switch between the world and its surrounding page. For a nearby speaker, hold LT/L2 and choose Talk, Greet or Challenge. With a keyboard or mouse, hold left Alt or the right mouse button and use 1/2/3, or left click, wheel up and wheel down. Games have their own controls, shown in their guide.'],
   ['Getting around', 'The menu at the top, or the command palette, which goes anywhere and does most things. The Terminal page takes commands too.'],
   ['Colours', 'The dot in the menu picks the site’s colours: each company I’ve worked at, any fan world’s you’ve unlocked, or your own. Each brings a background: quiet for the companies, lively for the fan worlds (click an empty part of the page). Switch them off at the bottom of the same menu.'],

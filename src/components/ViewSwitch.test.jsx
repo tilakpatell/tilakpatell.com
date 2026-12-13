@@ -41,6 +41,24 @@ describe('the view switch', () => {
     expect(at('/home')).not.toContain('view-switch-back');
   });
 
+  it('says where the other face will put you, with the switch’s key, as that face’s description', () => {
+    const page = at('/experience');
+    expect(page).toContain('Universe · the Experience station');
+    expect(page).not.toContain('Classic · the'); // (the face you are on says nothing more)
+    const [universe] = buttons(page);
+    expect(universe).toContain('aria-label="Universe"');
+    expect(universe).toMatch(/aria-describedby="[^"]+"/);
+    expect(page).toMatch(/role="tooltip" id="[^"]+">Universe · the Experience station<kbd[^>]*>\\<\/kbd>/);
+    const map = at('/universe/resume', { size: 'hud' });
+    expect(map).toContain('Classic · the Résumé page');
+    expect(map).not.toContain('Universe · the');
+  });
+
+  it('says no more in a world (its faces are named as ways back) or in the phone menu’s row', () => {
+    expect(at('/scranton')).not.toContain('role="tooltip"');
+    expect(at('/experience', { size: 'menu' })).not.toContain('role="tooltip"');
+  });
+
   it('gives up the arrow where the bar has no room for it, and stays two ways back', () => {
     const html = at('/scranton', { labels: 'none', arrow: false });
     expect(html).not.toContain('view-switch-back');
