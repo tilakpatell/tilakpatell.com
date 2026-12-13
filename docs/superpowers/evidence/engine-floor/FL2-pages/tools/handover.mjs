@@ -8,9 +8,10 @@
 // leads the world's canvas: its own and the world's) and the page's
 // errors. Exit 1 when a stop never draws or the page logs an error.
 //
-// `--scene cartridges` does the same with the projects page's cartridges.
+// `--scene cartridges` does the same with the projects page's cartridges,
+// `--scene motifs` with the experience page's first motif (scrolled to).
 //
-//   node handover.mjs [--root <checkout>] [--rounds 2] [--scene plane|cartridges]
+//   node handover.mjs [--root <checkout>] [--rounds 2] [--scene plane|cartridges|motifs]
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,7 +39,7 @@ await page.addInitScript(() => {
 
 let bad = 0;
 // a scene: its page, and its box (useScene's wrap, which carries data-gl)
-const SCENES = { plane: { route: '/contact', box: '.paper-plane', name: 'the plane' }, cartridges: { route: '/projects', box: '.cartridges-stage', name: 'the cartridges' } };
+const SCENES = { plane: { route: '/contact', box: '.paper-plane', name: 'the plane' }, cartridges: { route: '/projects', box: '.cartridges-stage', name: 'the cartridges' }, motifs: { route: '/experience', box: '.motif-3d', name: 'the first motif' } };
 const scene = SCENES[arg('scene', 'plane')];
 const stop = async (route, test, what) => {
   const t0 = Date.now();
@@ -58,7 +59,8 @@ const stop = async (route, test, what) => {
 
 try {
   await page.goto(`${base}/#${scene.route}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  const drawn = new Function(`return document.querySelector(${JSON.stringify(scene.box)})?.dataset.gl === 'on';`);
+  // (the box scrolled to as it's waited for: a scene is made near the viewport)
+  const drawn = new Function(`const b = document.querySelector(${JSON.stringify(scene.box)}); b?.scrollIntoView({ block: 'center' }); return b?.dataset.gl === 'on';`);
   const ds = () => Boolean(document.querySelector('.ds-gl canvas[data-on]'));
   await stop(scene.route, drawn, scene.name);
   for (let i = 0; i < rounds; i++) {

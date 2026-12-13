@@ -6,7 +6,9 @@
 // frames a second) and the WebGL contexts the page made (getContext
 // counted: before, the plane's own; after, the runtime's).
 //
-// `--scene cartridges` does the same with the projects page's cartridges.
+// `--scene cartridges` does the same with the projects page's cartridges;
+// `--scene motifs` the experience page's six motifs, the page scrolled top to
+// bottom over the seconds measured, so each comes into view and draws.
 //
 //   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges]
 // (`--built`: the checkout's built site, its dist/, served as the deploy serves it)
@@ -21,7 +23,7 @@ const tiers = String(arg('tiers', 'low,high')).split(',');
 const seconds = Number(arg('seconds', 10));
 const built = argv.includes('--built');
 // a scene: its page, and its box (useScene's wrap, which carries data-gl)
-const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' } };
+const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' }, motifs: { route: '/experience', box: '.motif-3d', scroll: true } };
 const scene = SCENES[arg('scene', 'plane')];
 
 const vite = await import('vite');
@@ -56,31 +58,35 @@ try {
     await page.waitForFunction((box) => document.querySelector(box)?.dataset.gl === 'on', scene.box, { timeout: 180000, polling: 100 });
     const ready = Date.now() - t0;
     const gaps = await page.evaluate(
-      (ms) =>
+      ([ms, scroll]) =>
         new Promise((done) => {
           const out = [];
           let last = 0;
-          const end = performance.now() + ms;
+          const start = performance.now();
+          const end = start + ms;
+          const height = document.documentElement.scrollHeight - window.innerHeight;
           const beat = (now) => {
             if (last) out.push(now - last);
             last = now;
+            if (scroll) window.scrollTo(0, Math.min(1, (now - start) / ms) * height);
             if (now < end) requestAnimationFrame(beat);
             else done(out);
           };
           requestAnimationFrame(beat);
         }),
-      seconds * 1000,
+      [seconds * 1000, Boolean(scene.scroll)],
     );
     const contexts = await page.evaluate(() => window.__contexts);
+    const drawn = await page.evaluate((box) => [...document.querySelectorAll(box)].filter((b) => b.dataset.gl === 'on').length, scene.box);
     const s = [...gaps].sort((a, b) => a - b);
-    rows.push({ tier, ready, frames: gaps.length, fps: +(gaps.length / seconds).toFixed(1), p50: +q(s, 0.5).toFixed(1), p95: +q(s, 0.95).toFixed(1), worst: +s[s.length - 1].toFixed(1), contexts });
+    rows.push({ tier, ready, frames: gaps.length, fps: +(gaps.length / seconds).toFixed(1), p50: +q(s, 0.5).toFixed(1), p95: +q(s, 0.95).toFixed(1), worst: +s[s.length - 1].toFixed(1), contexts, drawn });
     await page.close();
   }
 } finally {
   await browser.close();
   await (server.close?.() ?? server.httpServer.close());
 }
-console.log('| tier | first frame (ms) | frames | a second | p50 (ms) | p95 (ms) | worst (ms) | WebGL contexts |');
-console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
-for (const r of rows) console.log(`| ${r.tier} | ${r.ready} | ${r.frames} | ${r.fps} | ${r.p50} | ${r.p95} | ${r.worst} | ${r.contexts} |`);
+console.log('| tier | first frame (ms) | frames | a second | p50 (ms) | p95 (ms) | worst (ms) | WebGL contexts | boxes drawn |');
+console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+for (const r of rows) console.log(`| ${r.tier} | ${r.ready} | ${r.frames} | ${r.fps} | ${r.p50} | ${r.p95} | ${r.worst} | ${r.contexts} | ${r.drawn} |`);
 process.exit(0);
