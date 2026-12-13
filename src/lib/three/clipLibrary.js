@@ -46,7 +46,7 @@ export const CLIPS = {
   run: { url: `${BASE}/rick-run.glb`, loop: true },
   sit: { url: `${BASE}/rick-sit.glb`, loop: true },
   // Meshy's animation library, made once on one Meshy skeleton
-  // (scripts/meshy-rm-local.mjs's `clips`): the thirteen meshyCast's
+  // (scripts/meshy.mjs's `clips`): the thirteen meshyCast's
   // SHARED_CLIPS plays over a figure's idle, walk and run
   drink: { url: `${BASE}/clips-drink.glb` },
   cheer: { url: `${BASE}/clips-cheer.glb` },

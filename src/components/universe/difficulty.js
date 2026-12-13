@@ -26,7 +26,7 @@ export const LEVELS = ['story', 'normal', 'hard', 'outlaw'];
 export const DEFAULT = 'normal';
 
 export const DIFFICULTY = {
-  story: { label: 'Story', hint: 'Rookie pilots, light hits: for the sights', skill: 'rookie', promote: 0, damage: 0.7, size: -1, search: 0.6, regen: 1.3, pace: 0.8, pressure: { base: 2.4, tokens: 1, settle: 4 } },
+  story: { label: 'Story', hint: 'Rookie pilots, light hits: for the sights', skill: 'rookie', promote: 0, damage: 0.7, size: -1, search: 0.6, regen: 1.3, pace: 0.8, pressure: { base: 3.5, tokens: 1, settle: 4 } },
   normal: { label: 'Normal', hint: 'Real pilots: veterans in the hot spots', skill: 'regular', promote: 0.25, damage: 1.1, size: 0, search: 1, regen: 1, pace: 1, pressure: { base: 1, tokens: 2, settle: 2.5 } },
   hard: { label: 'Hard', hint: 'Veterans who break when you line up, and hit harder', skill: 'veteran', promote: 0.35, damage: 1.2, size: 0, search: 1.4, regen: 0.85, pace: 1.2, pressure: { base: 0.9, tokens: 3, settle: 1.5 } },
   outlaw: { label: 'Outlaw', hint: 'Elite everywhere. It is meant to kill you', skill: 'elite', promote: 0.5, damage: 1.25, size: 1, search: 1.8, regen: 0.7, pace: 1.45, pressure: { base: 0.75, tokens: 4, settle: 0.8 } },

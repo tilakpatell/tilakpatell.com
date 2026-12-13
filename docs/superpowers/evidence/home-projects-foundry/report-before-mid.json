@@ -1,0 +1,104 @@
+{
+  "quality": "mid",
+  "half": {
+    "tris": 750000,
+    "calls": 250
+  },
+  "rows": [
+    {
+      "station": "projects",
+      "name": "bay-arrival",
+      "calls": 47,
+      "triangles": 15357,
+      "textures": 324,
+      "geometries": 618,
+      "shot": "projects-bay-arrival.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "bay-north",
+      "calls": 51,
+      "triangles": 60737,
+      "textures": 324,
+      "geometries": 618,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "projects-bay-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "bay-south",
+      "calls": 51,
+      "triangles": 63201,
+      "textures": 324,
+      "geometries": 618,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "projects-bay-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "lobby-north",
+      "calls": 47,
+      "triangles": 13850,
+      "textures": 324,
+      "geometries": 618,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "projects-lobby-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "hall-north",
+      "calls": 47,
+      "triangles": 34427,
+      "textures": 324,
+      "geometries": 618,
+      "room": "hall",
+      "kind": "workshop",
+      "shot": "projects-hall-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "hall-south",
+      "calls": 51,
+      "triangles": 40424,
+      "textures": 324,
+      "geometries": 618,
+      "room": "hall",
+      "kind": "workshop",
+      "shot": "projects-hall-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "screen-north",
+      "calls": 45,
+      "triangles": 21649,
+      "textures": 324,
+      "geometries": 618,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "projects-screen-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "screen-south",
+      "calls": 46,
+      "triangles": 21575,
+      "textures": 324,
+      "geometries": 618,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "projects-screen-south.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}

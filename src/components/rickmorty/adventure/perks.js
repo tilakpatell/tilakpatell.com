@@ -30,6 +30,11 @@ export const PERKS = Object.freeze([
   { id: 'fork', kind: 'window', name: 'Steady Fork', price: 250, says: 'Strike it before a song and every beat is a little easier to land.' },
 ]);
 
+// what's said as the Pause Pellet lands (F outside a duel, world/RmWorld.jsx; world/npc.js's pause)
+export const PELLET_WORDS = Object.freeze({
+  hit: (name, s = 4) => `Pause Pellet. ${name ? `${name} forgets` : 'They forget'} how legs work for ${s} seconds. Go.`,
+});
+
 export const perkKey = (id) => `rm:perk:${id}`;
 export const perkItem = (p) => ({ key: perkKey(p.id), id: `rm-perk-${p.id}`, price: p.price, ...(p.needs && { needs: { owns: perkKey(p.needs) } }) });
 

@@ -202,11 +202,23 @@ export default function DickanshLoading({ status, boot = null, progress = null, 
   );
 }
 
-// the party's first build, or the Tiffin House's, in the same look and lighter
+// the party's first build, or the Tiffin House's, in the same look and lighter. `value` is
+// how far its stage has got, or a ref to it, read a few times a second into the card's own
+// state: the page then commits on a new stage only, not on every word of the build's slices
+const READ_MS = 120;
 export function PartyLoading({ of = 'party', step, value = 0, done = false, pill = false, reduced = false, onGone }) {
   const stages = of === 'tiffin' ? TIFFIN_STAGES : PARTY_STAGES;
   const known = stages.some((s) => s.id === step);
-  const { bar, leaving } = useBar(known ? place(stages, step, value) : 0, done, reduced, onGone);
+  const live = typeof value === 'object' && value !== null;
+  const [read, setRead] = useState(() => (live ? value.current : value));
+  useEffect(() => {
+    if (!live) return undefined;
+    setRead(value.current);
+    const id = setInterval(() => setRead(value.current), READ_MS);
+    return () => clearInterval(id);
+  }, [live, value, step]);
+  const k = live ? read : value;
+  const { bar, leaving } = useBar(known ? place(stages, step, k) : 0, done, reduced, onGone);
   const stage = stageOf(stages, bar);
   const pct = Math.round(bar * 100);
   return (

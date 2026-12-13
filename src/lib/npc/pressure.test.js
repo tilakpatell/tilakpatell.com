@@ -1,132 +1,81 @@
 import { describe, expect, it } from 'vitest';
-import { PRESSURE, createPressure, waitOf } from './pressure';
+import { FACTORS, LEVELS, PRESSURE, createPressure, waitFor } from './pressure';
 
-const DT = 1 / 60;
-// a way of flying: the velocity at time t
-const straight = () => [0, 0, -10];
-const jinking = (t) => [Math.sin(t * 6) * 10, 0, -10];
-const fly = (p, seconds, vel = straight, fast = false) => {
-  for (let t = 0; t < seconds; t += DT) p.observe(DT, vel(p.now), fast);
-};
-
-describe('the wait before a hit may land (waitOf)', () => {
-  it('is the base, halved for flying straight a while, doubled for jinking or boosting, halved close in', () => {
-    const o = { ...PRESSURE, base: 1 };
-    expect(waitOf({}, o)).toBe(1);
-    expect(waitOf({ straight: true }, o)).toBe(o.straight);
-    expect(waitOf({ weaving: true }, o)).toBe(o.weave);
-    expect(waitOf({ close: true }, o)).toBe(o.close);
-    expect(waitOf({ straight: true, close: true }, o)).toBeCloseTo(o.straight * o.close, 12);
-    expect(PRESSURE.straight).toBeLessThan(1);
-    expect(PRESSURE.weave).toBeGreaterThan(1);
+describe('the hit budget', () => {
+  it('halves the wait for flying straight and for being close, doubles it for jinking and boosting', () => {
+    expect(waitFor(1, {})).toBe(1);
+    expect(waitFor(1, { straightFor: PRESSURE.straight.after })).toBe(0.5);
+    expect(waitFor(1, { straightFor: 1 })).toBe(1);
+    expect(waitFor(1, { jinking: true })).toBe(2);
+    expect(waitFor(1, { jinking: true, boosting: true })).toBe(4);
+    expect(waitFor(1, { distance: 5 })).toBe(0.5);
+    // jinking is not flying straight, however long the stick was held
+    expect(waitFor(1, { straightFor: 9, jinking: true })).toBe(2);
   });
 
-  it('stays inside its bounds however it is asked, and the base is the one number difficulty turns', () => {
-    for (const base of [0, 0.01, 0.4, 1, 3, 50, Infinity, NaN, -2]) {
-      for (const f of [{}, { straight: true, close: true }, { weaving: true }, { weaving: true, straight: true }]) {
-        const w = waitOf(f, { ...PRESSURE, base });
-        expect(w, `${base} ${JSON.stringify(f)}`).toBeGreaterThanOrEqual(PRESSURE.min);
-        expect(w).toBeLessThanOrEqual(PRESSURE.max);
-      }
+  it('is never negative and stays between the least and the most the factors make', () => {
+    const cases = [];
+    for (const straightFor of [0, 1, 2, NaN, -3]) for (const jinking of [false, true]) for (const boosting of [false, true]) for (const distance of [1, 50, undefined, -1]) cases.push({ straightFor, jinking, boosting, distance });
+    for (const base of [0, 0.7, 1.2, -1, NaN, Infinity]) for (const you of cases) {
+      const w = waitFor(base, you);
+      expect(w).toBeGreaterThanOrEqual(0);
+      const b = Number.isFinite(base) && base >= 0 ? base : 0;
+      expect(w).toBeGreaterThanOrEqual(b * FACTORS.least);
+      expect(w).toBeLessThanOrEqual(b * FACTORS.most);
     }
-    expect(waitOf({}, { ...PRESSURE, base: 2 })).toBeGreaterThan(waitOf({}, { ...PRESSURE, base: 1 }));
-  });
-});
-
-describe('the hit budget (createPressure)', () => {
-  it('lets nothing land on a fresh target until its aim settles', () => {
-    const p = createPressure({ settle: 2 });
-    fly(p, 1.9);
-    expect(p.may('a', 20)).toBe(false);
-    fly(p, 0.2);
-    expect(p.may('a', 20)).toBe(true);
-    // (and a pack that finds you afresh settles again)
-    p.fresh();
-    expect(p.may('a', 20)).toBe(false);
   });
 
-  it('spaces the hits that may land by the wait, whoever fires', () => {
-    const p = createPressure({ settle: 0, base: 1 });
-    fly(p, 0.1);
-    expect(p.may('a', 20)).toBe(true);
-    expect(p.may('a', 20)).toBe(false);
-    expect(p.may('b', 20)).toBe(false); // (the budget is the target's, not each shooter's)
-    fly(p, 1.05);
-    expect(p.may('b', 20)).toBe(true);
-  });
-
-  it('punishes flying straight and rewards jinking and boosting', () => {
-    const landed = (vel, fast) => {
-      const p = createPressure({ settle: 0, base: 1 });
-      let n = 0;
-      for (let t = 0; t < 30; t += DT) {
-        p.observe(DT, vel(t), fast);
-        if (p.may('a', 20)) n += 1;
-      }
-      return n;
-    };
-    const still = landed(straight, false);
-    const weave = landed(jinking, false);
-    const boost = landed(straight, true);
-    expect(still).toBeGreaterThan(landed((t) => [Math.sin(t * 0.4) * 10, 0, -Math.cos(t * 0.4) * 10], false) * 1.5); // (a steady turn: neither straight nor a jink)
-    expect(weave).toBeLessThan(still / 3);
-    expect(boost).toBeLessThan(still / 3);
-    expect(createPressure().state).toEqual({ straight: false, weaving: false, since: 0 });
-  });
-
-  it('lets only so many shooters land hits at once, and always one of them: a token held idle is taken', () => {
-    const p = createPressure({ settle: 0, base: 0.2, tokens: 2, hold: 1 });
-    fly(p, 0.5);
-    expect(p.may('a', 20)).toBe(true);
-    fly(p, 0.3);
-    expect(p.may('b', 20)).toBe(true);
-    fly(p, 0.3);
-    expect(p.may('c', 20)).toBe(false); // (a and b hold the two)
-    expect(p.holders()).toEqual(['a', 'b']);
-    // b fires on; a has gone quiet past `hold`: c takes a's
-    for (let t = 0; t < 1.2; t += DT) {
-      p.observe(DT, straight(), false);
-      p.may('b', 20);
-    }
-    expect(p.may('c', 20) || (fly(p, 0.3), p.may('c', 20))).toBe(true);
-    expect(p.holders().sort()).toEqual(['b', 'c']);
+  it('lets only a token holder hit, and always has one shooter live', () => {
+    const p = createPressure({ tokens: 0, settle: 0, base: 1 });
+    expect(p.want('a', 0)).toBe(true);
+    expect(p.want('b', 0)).toBe(false);
+    expect(p.shot('b', 0)).toBe('miss');
+    expect(p.shot('a', 0)).toBe('hit');
+    // the token went on to b
+    expect(p.holds('b')).toBe(true);
     p.drop('b');
-    expect(p.holders()).toEqual(['c']);
+    expect(p.holds('a')).toBe(true);
   });
 
-  it('lets a better shot wait less (k), within the same bounds', () => {
-    const count = (k) => {
-      const p = createPressure({ settle: 0, base: 1 });
+  it('misses the first burst at a fresh target until aim settles', () => {
+    const p = createPressure({ level: 'normal' });
+    p.want('a', 10);
+    expect(p.shot('a', 10.5)).toBe('miss');
+    expect(p.shot('a', 10 + LEVELS.normal.settle)).toBe('hit');
+    p.fresh(20);
+    expect(p.shot('a', 20.1)).toBe('miss');
+  });
+
+  it('spaces hits by the wait, longer for a pilot who jinks', () => {
+    const hits = (you) => {
+      const p = createPressure({ tokens: 3, settle: 0, base: 1 });
       let n = 0;
-      for (let t = 0; t < 20; t += DT) {
-        p.observe(DT, [Math.sin(t * 0.4) * 10, 0, -Math.cos(t * 0.4) * 10], false);
-        if (p.may('a', 20, k)) n += 1;
-      }
+      for (let t = 0; t < 60; t += 0.05) for (const id of ['a', 'b', 'c']) { p.want(id, t); if (p.shot(id, t, you) === 'hit') n++; }
       return n;
     };
-    expect(count(0.5)).toBeGreaterThan(count(1) * 1.7);
-    expect(count(1.4)).toBeLessThan(count(1));
-    expect(count(1e-9)).toBeLessThanOrEqual(Math.ceil(20 / PRESSURE.min) + 1);
+    const straight = hits({ straightFor: 5 });
+    const jinking = hits({ jinking: true });
+    expect(straight).toBeGreaterThan(jinking * 3);
+    expect(hits({})).toBeLessThanOrEqual(61);
   });
 
-  it('takes new numbers from difficulty, and only numbers it knows', () => {
-    const p = createPressure({ settle: 0, base: 1 });
-    p.tune({ base: 4, tokens: 1, nonsense: 3, settle: NaN });
-    fly(p, 0.1);
-    expect(p.may('a', 20)).toBe(true);
-    expect(p.may('b', 20)).toBe(false); // (one token)
-    fly(p, 3);
-    expect(p.may('a', 20)).toBe(false); // (the wait is 4 now)
-    fly(p, 1.1);
-    expect(p.may('a', 20)).toBe(true);
+  it('lets a better shot wait less (lane B: a shooter’s own factor, `k`), never a negative wait', () => {
+    const hits = (k) => {
+      const p = createPressure({ tokens: 1, settle: 0, base: 1 });
+      let n = 0;
+      for (let t = 0; t < 20; t += 0.05) if (p.want('a', t) && p.shot('a', t, {}, k) === 'hit') n += 1;
+      return n;
+    };
+    expect(hits(0.5)).toBeGreaterThan(hits(1) * 1.7);
+    expect(hits(1.4)).toBeLessThan(hits(1));
+    expect(hits(-3)).toBe(hits(1)); // (a factor that isn't one is taken as 1)
   });
 
-  it('survives junk: a still or reversed clock, a zero velocity, a NaN distance', () => {
-    const p = createPressure({ settle: 0 });
-    for (const dt of [0, -1, NaN, Infinity]) p.observe(dt, [0, 0, 0], false);
-    expect(Number.isFinite(p.now)).toBe(true);
-    fly(p, 1);
-    expect(typeof p.may('a', NaN)).toBe('boolean');
+  it('makes the levels differ by more than the wait', () => {
+    expect([LEVELS.easy.tokens, LEVELS.normal.tokens, LEVELS.hard.tokens]).toEqual([2, 3, 4]);
+    expect([LEVELS.easy.settle, LEVELS.normal.settle, LEVELS.hard.settle]).toEqual([2.5, 1.5, 0.8]);
+    const p = createPressure({ level: 'nonsense' });
+    for (const id of 'abcd') p.want(id, 0);
+    expect(p.holders()).toHaveLength(LEVELS.normal.tokens);
   });
 });
-
