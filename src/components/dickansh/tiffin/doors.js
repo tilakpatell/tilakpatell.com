@@ -58,7 +58,7 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
   let gone = false;
 
   // ---- the front's frame: jambs lining the opening, its head, the steel threshold ----
-  const bronze = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.38, metalness: 0.7 });
+  const bronze = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.62, metalness: 0.4 });
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D0 + 0.02], F, F + 2.4, 1);
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D1 - 0.02, D1 + 0.06], F, F + 2.4, 1);
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D1 + 0.06], F + 2.31, F + 2.4, 1);
@@ -111,7 +111,7 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
     pivot.add(g);
     plain.push(g);
   };
-  const bronzeLeaf = keep(new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.38, metalness: 0.7 }));
+  const bronzeLeaf = keep(new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.62, metalness: 0.4 }));
   const green = keep(new THREE.MeshStandardMaterial({ color: 0x2f6f5a, roughness: 0.55 }));
   for (const p of front) plainLeaf(p, W, HF, bronzeLeaf, true);
   plainLeaf(swing, SW, HS, green, false);
@@ -133,11 +133,14 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
             o.renderOrder = 2;
             return;
           }
-          if (paint) {
-            const m = keep(o.material.clone());
-            m.color.set(paint);
-            o.material = m;
-          }
+          // (the kit's bronze, its roughness map as it is but no glint: a polished stile a few pixels
+          // wide caught the light on one frame and not the next as the view breathed, a shimmer down
+          // each leaf's meeting edge)
+          const m = keep(o.material.clone());
+          m.roughness = Math.max(m.roughness, 0.85);
+          m.metalness = Math.min(m.metalness, 0.35);
+          if (paint) m.color.set(paint);
+          o.material = m;
         });
       for (const p of front) {
         const leaf = leafFrom(shop, W, HF, 0.05);

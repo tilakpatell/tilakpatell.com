@@ -87,6 +87,11 @@ export const TIFFIN = {
     [22.7, 83.6],
   ],
   cart: [22.6, 87.6],
+  // the banana plants tied either side of the doors, out on the forecourt by the step (./front.js)
+  plants: [
+    [X0 - 1.0, ZC - 1.62],
+    [X0 - 1.0, ZC + 1.62],
+  ],
   board: { x: X0 - 0.12, z0: 70.5, z1: 85.5, y0: 3.75, y1: 4.95 },
 };
 
@@ -307,6 +312,7 @@ export function tiffinSolids() {
   out.push(...doorSolids());
   // out front: the benches, the cart
   for (const [x, z] of TIFFIN.benches) out.push({ box: [x - 0.25, x + 0.25, z - 0.9, z + 0.9], y0: 0, y1: 0.45 });
+  for (const [x, z] of TIFFIN.plants) out.push({ round: [x, z, 0.16], y0: 0, y1: 2.4 });
   out.push({ box: [TIFFIN.cart[0] - 0.6, TIFFIN.cart[0] + 0.6, TIFFIN.cart[1] - 0.9, TIFFIN.cart[1] + 0.9], y0: 0, y1: 1.6 });
   // the lot's walls: down each side and across the back (its front is open, a forecourt)
   const [lx0, lx1, lz0, lz1] = TIFFIN.lot;

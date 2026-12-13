@@ -17,6 +17,7 @@ import { FLOOR, STATIONS, TIFFIN, WALL } from './plan';
 
 const DIR = '/models/dickansh/tiffin';
 const C = FLOOR + 3.7;
+const FAN_SPIN = 2.2; // radians a second
 
 // a copy of a model sized to `size` along `axis` ('y' its height, 'x' its width,
 // 'max' its biggest side), stood with its base at nought and centred over it
@@ -137,7 +138,9 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
   }
   return {
     update(dt) {
-      for (const f of fans) f.rotation.y += dt * 7;
+      // (a gentle turn: at 7 a second each blade jumped 13° a frame at 30 frames a second and the pixels
+      // under it flipped blade, ceiling, blade, a strobe; at 2.2 its edges glide, 2° a frame at 60)
+      for (const f of fans) f.rotation.y += dt * FAN_SPIN;
     },
     dispose() {
       group.removeFromParent();

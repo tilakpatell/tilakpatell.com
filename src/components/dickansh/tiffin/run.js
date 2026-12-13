@@ -555,8 +555,10 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       house.front.group.visible = !walledIn && mode !== 'station';
       // the doors, to whoever's near them
       comers.length = 0;
-      const me = walker?.on ? walker.state() : null;
-      if (me) comers.push([me.x, me.z]);
+      const you = walker?.on ? walker.state() : null;
+      if (you) comers.push([you.x, you.z]);
+      // (and the camera: a door doesn't shut in the view's face while it follows you through)
+      comers.push([p.x, p.z]);
       for (const id of people) {
         if (!staff.shown(id)) continue;
         const a = staff.at(id);

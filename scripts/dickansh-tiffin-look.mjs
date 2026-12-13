@@ -258,6 +258,7 @@ try {
     }, PASS);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log(`  (page error: ${String(e.message).slice(0, 300)})`));
+    page.on('console', (m) => m.type() === 'error' && console.log(`  (console: ${m.text().slice(0, 400)})`));
     const d = (fn, arg) => page.evaluate(fn, arg);
     const settle = async (ms = 6000) => {
       await page.waitForTimeout(ms);

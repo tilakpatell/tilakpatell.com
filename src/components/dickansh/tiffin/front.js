@@ -138,8 +138,10 @@ export function buildFront(group, { detail = 'high', renderer = null, small = fa
   let light = null;
   if (!low) {
     // the front's lamp: the tube lights' light, falling on the step, the doors and the plants
-    light = new THREE.PointLight(0xfff2de, 9, 9, 2);
-    light.position.set(FACE - 0.7, SHADE.at - 0.45, ZC);
+    // (out under the sheet's lip, over the step, not at the toran: at 0.7 m out and 9 it lit the toran
+    // and the plants' leaves white as the camera passed under it)
+    light = new THREE.PointLight(0xfff2de, 4, 8, 2);
+    light.position.set(FACE - 1.15, SHADE.lip - 0.12, ZC);
     // (in the house's group, not the front's: the front is put out of sight indoors, and a light
     // hidden and shown has every material in the scene built again)
     group.add(light);
@@ -157,11 +159,12 @@ export function buildFront(group, { detail = 'high', renderer = null, small = fa
     .then(([banana, cart, prop]) => {
       if (gone) return;
       // a banana plant tied either side of the doors, leaning a little out over the step
+      // (narrowed across the wall's line, so no leaf comes through the plaster into the hall: TIFFIN.plants)
       if (banana?.scene)
-        [-1, 1].forEach((s, i) => {
-          const o = put(banana.scene, 2.9, [FACE - 0.32, 0, s < 0 ? D0 - 0.42 : D1 + 0.42], s < 0 ? 0.4 : 2.7);
-          o.rotation.z = s * 0.04;
-          o.rotation.x = i ? 0.05 : -0.05;
+        TIFFIN.plants.forEach(([x, z], i) => {
+          const o = put(banana.scene, 2.7, [x, 0, z], i ? Math.PI : 0);
+          o.scale.set(0.55, 1, 1);
+          o.rotation.z = (i ? 1 : -1) * 0.04;
         });
       // the cart at the forecourt's corner, its long side along the front, its handles to the court
       if (cart?.scene) put(cart.scene, 2.0, [TIFFIN.cart[0], 0, TIFFIN.cart[1]], Math.PI / 2);

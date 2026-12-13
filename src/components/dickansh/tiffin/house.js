@@ -86,7 +86,9 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // (the front's panes and the doors': each its own draw, so three sorts them back to front among
   // themselves, never one merged draw that can't be both in front of a thing and behind it; clear,
   // a little green at the edge as float glass is, reflecting the room and the court, seen from both sides)
-  const pane = keep(new THREE.MeshStandardMaterial({ color: 0xe4f1ec, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 }));
+  const pane = keep(new THREE.MeshStandardMaterial({ color: 0xe4f1ec, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
+  // (pushed back a hair in depth: where a pane meets its frame, the frame always wins the tie, which
+  // shimmered at the door leaves' edges as the view breathed)
   const black = k.mat('tf-black', { color: 0x141416, roughness: 0.6 });
   const iron = k.mat('tf-iron', { color: 0x1d1b1a, roughness: 0.7, metalness: 0.6 });
   const tube = k.glow('tf-tube', 0xfff6e8, 2.2);
@@ -201,7 +203,8 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
 
   // the windows: an anodised frame lining the opening, its mullions with depth, a granite sill
   // outside, and a pane in each light (its own draw: `pane`, above)
-  const anodised = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.38, metalness: 0.7 });
+  // (satin, not polished: a thin bar that glints shimmers as the view moves; ./doors.js the same)
+  const anodised = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.62, metalness: 0.4 });
   for (const [z0, z1] of TIFFIN.windows) {
     boxAt(granite, [X0 - t - 0.06, X0 + t + 0.02, z0 - 0.06, z1 + 0.06], SILL - 0.05, SILL, SIZE.granite);
     boxAt(anodised, [X0 - t, X0 + t, z0, z1], HEAD - 0.06, HEAD, 1);
