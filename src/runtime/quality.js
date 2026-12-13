@@ -101,7 +101,9 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   const least = () => minRatio ?? budget.minRatio ?? 0;
   const screen = () => (k === 1 ? Math.max(dpr, least()) : dpr * k);
   const sharpest = (cap) => Math.min(cap ?? Infinity, budget.ratio, screen());
-  const last = STEPS.length - 1;
+  // (the pace's own steps: the runtime's softest is 0.67, lib/three/pace's RUNTIME_STEPS)
+  const steps = pace.steps ?? STEPS;
+  const last = steps.length - 1;
   const listeners = new Set();
   let level = 0;
   let scale = 1;
@@ -218,7 +220,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
           return level;
         }
       } else if (floored) {
-        scale = STEPS[last];
+        scale = steps[last];
       }
       // (only with frames still late at the last step: it used to floor on
       // the clock alone, even once frames there had caught up)
@@ -226,7 +228,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
         if (atLastSince === null) atLastSince = now;
         else if (now - atLastSince >= floorAfter && pace.stuck > 0) {
           floored = true;
-          level = STEPS.length;
+          level = steps.length;
           tell(level);
           return level;
         }
@@ -238,7 +240,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       if (onGpu()) return;
       pace.set?.(l);
       level = pace.level ?? l;
-      scale = pace.scale ?? STEPS[level];
+      scale = pace.scale ?? steps[level];
       atLastSince = null;
       tell(level);
     },
