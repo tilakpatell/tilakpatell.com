@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../../lib/three/renderer';
 import { gltfLoader } from '../../lib/three/gltf';
-import { loadTexture, sharpen, sharpenMaterial } from '../../lib/three/textures';
+import { loadTexture, sharpen, sharpenMaterial, warm } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { createQuipSprite } from '../../lib/three/quipSprite';
 import { device } from '../../lib/device';
@@ -135,32 +135,41 @@ export function createEarth(renderer, { small = false, lost = () => false, compi
   flat.needsUpdate = true;
   const sunDir = new THREE.Vector3(0, 0, 1);
 
-  // the maps: the day side first (the world waits for it), the rest as they come
-  // (decoded off the main thread, as sharp as the device's tier allows, and
-  // shared with the universe map where they want the same file)
-  const tex = (name, colour) =>
-    loadTexture(`${BASE}${name}${big ? '' : '-sm'}.webp`, { renderer, color: colour }).then((t) => {
+  // the maps: the day side first (the world waits for it), the rest as they
+  // come (decoded off the main thread, as sharp as the device's tier
+  // allows), each late one sent to the chip in an idle slice before its
+  // uniform takes it, so no frame after the first pays for an upload and its
+  // mips. The night side is always the small file: city lights are a soft
+  // mask (8,192 × 4,096 of them was 180 MB on the chip at the high tier).
+  const tex = (name, colour, small = !big) =>
+    loadTexture(`${BASE}${name}${small ? '-sm' : ''}.webp`, { renderer, color: colour }).then((t) => {
       t.wrapS = THREE.RepeatWrapping;
       return t;
     });
   const globeLook = globeMaterial({ blank, flat, sunDir });
   const globeU = globeLook.u;
   const owned = [];
-  const want = (name, colour, set) =>
-    tex(name, colour)
-      .then((t) => {
+  const want = (name, colour, set, { late = true, small } = {}) =>
+    tex(name, colour, small)
+      .then(async (t) => {
         owned.push(t);
-        set(t);
+        if (late) await warm(renderer, [t], { idle: true });
+        if (!gone) set(t); // (gone: the plane's, below; set on dispose)
         return t;
       })
       .catch(() => null);
-  const ready = want('day', true, (t) => (globeU.tDay.value = t));
+  const ready = want('day', true, (t) => (globeU.tDay.value = t), { late: false });
   want('water', false, (t) => (globeU.tWater.value = t));
   want('relief', false, (t) => (globeU.tRelief.value = t));
-  want('night', true, (t) => {
-    globeU.tNight.value = t;
-    globeU.uHasNight.value = 1;
-  });
+  want(
+    'night',
+    true,
+    (t) => {
+      globeU.tNight.value = t;
+      globeU.uHasNight.value = 1;
+    },
+    { small: true },
+  );
   want('clouds', false, (t) => {
     globeU.tClouds.value = t;
     cloudU.tClouds.value = t;

@@ -61,6 +61,14 @@ export default function AkshardhamDay({ onOpen }) {
   const touch = useRef(null);
   const n = day.length;
   const go = (k) => setI((((k % n) + n) % n));
+  // Only the slide shown and its two neighbours have a picture. The slides
+  // are stacked in one stage, so they all near the screen together, and
+  // loading="lazy" would fetch the whole day's full-width photographs at
+  // once. A slide that has been near keeps its picture, so going back to it
+  // is not a fetch again.
+  const near = [i - 1, i, i + 1].map((k) => day[((k % n) + n) % n].id);
+  const [kept, setKept] = useState(() => new Set(near));
+  if (near.some((id) => !kept.has(id))) setKept(new Set([...kept, ...near]));
 
   // playing steps through the day and stops after dark
   useEffect(() => {
@@ -141,7 +149,7 @@ export default function AkshardhamDay({ onOpen }) {
       >
         {day.map((d, k) => (
           <div key={d.id} className="akd-slide" data-on={k === i || undefined} aria-hidden={k !== i}>
-            <Photo id={d.id} sizes="(min-width: 1280px) 1180px, 100vw" className="akd-img" style={{ objectPosition: d.pos }} />
+            {kept.has(d.id) && <Photo id={d.id} sizes="(min-width: 1280px) 1180px, 100vw" className="akd-img" style={{ objectPosition: d.pos }} />}
           </div>
         ))}
         <AkdStage place={placeId} day={day} index={i} scrub={scrub} rang={rang} />

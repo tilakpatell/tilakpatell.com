@@ -4,7 +4,7 @@
 // moving heads round the dance floor that never drift, they snap to a new
 // look on every beat, a new pattern every bar and a new colour with it,
 // pulling into one cone over the throne through a build and going wild on the
-// drop; lasers fanning from the temple tower and the stage, flicking on the
+// drop, each throwing a pool of its colour on the grass round its case; lasers fanning from the temple tower and the stage, flicking on the
 // beat; gulal cannons (pink, saffron, green clouds of colour powder) and
 // flame jets on the drop, chakri spinning in sparks at the floor's corners;
 // a strobe through the last bar of a build (none under reduced motion).
@@ -17,6 +17,7 @@
 //   strobe, which have no light of their own, `time` the beams' shared clock
 
 import * as THREE from 'three';
+import { glowMap } from '../../lib/three/glowMaps';
 import { neonSign } from './herokit';
 import { beamGeometry, beamMaterial, movingHeads } from './herobeams';
 import { THRONE } from './partywalk';
@@ -43,15 +44,26 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
     kit.add('box', caseMat, { p: [h.x, h.y / 2, h.z], s: [0.8, h.y, 0.7] });
     return { ...h, az: 0, tilt: 0.3 };
   });
-  const rig = movingHeads(kit, scene, heads.map((h) => ({ at: [h.x, h.y, h.z], hex: 0xffffff })), { time, len: 55, strength: 1 });
+  const rig = movingHeads(kit, scene, heads.map((h) => ({ at: [h.x, h.y, h.z], hex: 0xffffff })), { time, len: 55, strength: 0.65 }); // (at 1, up close a beam on the drop was a white wedge)
   const tint = new THREE.Color();
+  // (and the colour each throws on the lawn round its case: a soft pool, the head's own colour and
+  // level, leaning the way it leans. Light that glows, not a light: one draw for them all, and the
+  // venue's lights stay as many as they were built)
+  const poolMat = kit.keep(new THREE.MeshBasicMaterial({ map: kit.keep(glowMap()), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  const pools = new THREE.InstancedMesh(kit.keep(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), poolMat, heads.length);
+  pools.frustumCulled = false;
+  pools.renderOrder = -1; // (on the grass before what stands on it)
+  for (let i = 0; i < heads.length; i++) pools.setColorAt(i, tint.setScalar(0));
+  scene.add(pools);
+  const poolAt = new THREE.Matrix4();
 
   // the lasers: fans of hair-thin beams from the temple tower's top and the stage
-  const laserGeo = beamGeometry(kit, 0.008, 0.07, 70);
+  // (50 m: past that a laser was a hard line to the frame's edge, and the haze has most of it by then)
+  const laserGeo = beamGeometry(kit, 0.008, 0.06, LASER_LEN);
   // (every beam of every laser one instanced draw: its aim its instance's, its colour its tint; off, it's
   // shrunk to nothing)
   const perLaser = low ? 4 : 8;
-  const laserMat = beamMaterial(kit, 0xffffff, 2.2, 70, time);
+  const laserMat = beamMaterial(kit, 0xffffff, 1.2, LASER_LEN, time);
   const laserRig = new THREE.InstancedMesh(laserGeo, laserMat, LASERS.length * perLaser);
   laserRig.frustumCulled = false; // (its bounds are the beams', and they swing)
   for (let k = 0; k < laserRig.count; k++) {
@@ -132,6 +144,8 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
     dispose: () => {
       rig.dispose();
       laserRig.dispose();
+      pools.removeFromParent();
+      pools.dispose();
     },
     update(dt, t, beat, calm = false) {
       if (!beat) return;
@@ -153,8 +167,13 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
         rig.aim(i, h.az, h.tilt);
         const level = section === 'break' ? 0.35 : section === 'drop' ? 0.75 + hit * 0.6 : 0.6 + hit * 0.3;
         rig.beams.setColorAt(i, tint.setHex(colourFor(beat, i)).multiplyScalar(on ? level : 0.05));
+        pools.setColorAt(i, tint.multiplyScalar(POOL_K));
+        const lean = Math.sin(h.tilt) * POOL_LEAN;
+        pools.setMatrixAt(i, poolAt.makeScale(POOL_M, 1, POOL_M).setPosition(h.x + Math.sin(h.az) * lean, 0.09, h.z + Math.cos(h.az) * lean));
       });
       if (rig.beams.instanceColor) rig.beams.instanceColor.needsUpdate = true;
+      pools.instanceMatrix.needsUpdate = true;
+      if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
 
       // the lasers: on in the groove and the drop, scanning; a flicker through the build's end; off in a break
       lasers.forEach((L, li) => {
@@ -171,7 +190,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
           laserRig.setColorAt(k, tint.setHex(set.hex[i % set.hex.length]));
         }
       });
-      laserMat.uniforms.strength.value = 1.6 + hit * 1.4;
+      laserMat.uniforms.strength.value = 0.9 + hit * 0.8; // (a flick on the beat, not a white line burnt across the frame)
       laserRig.instanceMatrix.needsUpdate = true;
       if (laserRig.instanceColor) laserRig.instanceColor.needsUpdate = true;
 
@@ -215,6 +234,11 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
   };
 }
 
+const LASER_LEN = 50;
+// a head's pool on the grass: metres across, how bright against its beam, how far it leans out
+const POOL_M = 6;
+const POOL_K = 0.32;
+const POOL_LEAN = 2.5;
 const DOWN = new THREE.Vector3(0, -1, 0);
 const AIM = new THREE.Vector3();
 const ONE = new THREE.Vector3(1, 1, 1);
