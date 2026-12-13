@@ -42,7 +42,3 @@ export const cardsFor = ({ key = 'Ctrl K' } = {}) => [
     after: 'Rather read? The switch to the classic site is at the top of every page.',
   },
 ];
-
-// the brief the flying card stands in for: the map's first flight
-// (components/tour/brief's ASKED), not shown again once this card has been
-export const FLY_BRIEF = '/universe/fly';

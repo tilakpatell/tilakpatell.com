@@ -52,6 +52,7 @@
 
 /* the showroom: the whole of it */
 .yard-stage { position: absolute; inset: 0; background: radial-gradient(ellipse at 52% 40%, #1b2640 0%, #0b1020 52%, #04060c 100%); }
+.yard-canvas-box { display: contents; } /* (the page's kept canvas is put in it: showroom.js's keptShowroom) */
 .yard-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .yard-canvas:active { cursor: grabbing; }
 .yard-canvas:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: -4px; }

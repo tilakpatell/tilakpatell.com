@@ -465,6 +465,11 @@ export function wearGear(figure, look) {
       o.traverse((m) => {
         if (!m.isMesh) return;
         if (!m.userData.sharedGeometry) m.geometry.dispose();
+        // (the toon's light steps too: one texture every toon shares, which
+        // otherwise kept each renderer that drew the gear after it was gone,
+        // and its page with it; a renderer still drawing sends its 2 × 1
+        // texels again)
+        m.material.gradientMap?.dispose();
         m.material.dispose();
       });
     }

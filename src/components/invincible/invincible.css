@@ -203,7 +203,9 @@
 }
 .inv-corner::after { content: ''; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(transparent, rgb(7 10 24 / 0.85)); pointer-events: none; }
 .inv-corner > span { position: relative; z-index: 1; }
-.inv-corner[data-side='b'] { text-align: right; }
+/* a corner wears its label's colour (the fighter's own is on their file) */
+.inv-corner[data-side='a'] { --file: var(--inv-red); }
+.inv-corner[data-side='b'] { --file: var(--inv-blue); text-align: right; }
 .inv-corner[data-won] { transform: scale(1.04); outline: 3px solid var(--inv-yellow); outline-offset: 2px; }
 .inv-corner-fig {
   position: absolute; left: 50%; bottom: 0.4rem; height: 92%; width: auto; max-width: none; translate: -50% 0;
@@ -270,7 +272,10 @@
   border: 2px solid var(--text); border-radius: var(--r-panel); background: radial-gradient(circle at 12% 70%, color-mix(in srgb, var(--file, var(--inv-blue)) 45%, transparent), transparent 55%), var(--bg-deep);
   transition: transform var(--t-base) cubic-bezier(0.2, 1.5, 0.4, 1), opacity var(--t-base) ease;
 }
-.inv-moment[data-ahead] { opacity: 0.55; }
+/* a moment still ahead is dimmed in its figure and ground, never in its words */
+.inv-moment[data-ahead] { background: var(--bg-deep); }
+.inv-moment[data-ahead] .inv-moment-fig { opacity: 0.5; }
+.inv-moment[data-ahead] .inv-moment-text { color: var(--muted); }
 .inv-moment[data-on] { transform: translateY(-3px) rotate(-0.5deg); border-color: var(--file, var(--inv-yellow)); box-shadow: 5px 5px 0 var(--file, var(--inv-yellow)); }
 .inv-moment-fig { grid-row: 1 / -1; align-self: end; width: 100%; height: auto; margin-bottom: -0.75rem; filter: drop-shadow(1px 0 0 var(--inv-ink)) drop-shadow(-1px 0 0 var(--inv-ink)) drop-shadow(0 1px 0 var(--inv-ink)); }
 .inv-moment-n { justify-self: start; padding: 0.05rem 0.45rem; border: 2px solid var(--text); border-radius: var(--r-chip); background: var(--inv-yellow); font: 700 var(--fs-sm) var(--font-mono); color: var(--inv-ink); cursor: pointer; }
@@ -316,14 +321,15 @@
     radial-gradient(ellipse 36% 14% at 70% 28%, rgb(74 5 16 / 0.9), transparent 70%);
 }
 .inv-ep::after { content: ''; position: absolute; inset: 0; opacity: var(--wear); pointer-events: none; background: linear-gradient(118deg, transparent 47%, rgb(10 13 26 / 0.9) 47.4%, rgb(10 13 26 / 0.9) 48%, transparent 48.4%), linear-gradient(64deg, transparent 58%, rgb(10 13 26 / 0.8) 58.3%, transparent 58.8%); }
-.inv-ep-n { position: relative; z-index: 1; font: 700 var(--fs-xs) var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: rgb(255 255 255 / 0.9); }
-.inv-ep-title { position: relative; z-index: 1; font-size: clamp(1.9rem, 1.4rem + 1.1vw, 2.5rem); line-height: 0.95; letter-spacing: 0.02em; text-shadow: 3px 3px 0 var(--inv-ink); }
+/* white on the brighter cards read at 2.3 to 3.2:1: the number sits on an ink tab and the title is inked all round, as a comic letters it */
+.inv-ep-n { position: relative; z-index: 1; padding: 0.15rem 0.5rem; border-radius: var(--r-chip); background: var(--inv-ink); font: 700 var(--fs-xs) var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
+.inv-ep-title { position: relative; z-index: 1; font-size: clamp(1.9rem, 1.4rem + 1.1vw, 2.5rem); line-height: 0.95; letter-spacing: 0.02em; text-shadow: -2px -2px 0 var(--inv-ink), 2px -2px 0 var(--inv-ink), -2px 2px 0 var(--inv-ink), 2px 2px 0 var(--inv-ink), 0 -2px 0 var(--inv-ink), 0 2px 0 var(--inv-ink), -2px 0 0 var(--inv-ink), 2px 0 0 var(--inv-ink), 4px 4px 0 var(--inv-ink); }
 .inv-ep:hover .inv-ep-title { animation: inv-wobble 0.45s ease; }
 @keyframes inv-wobble { 30% { transform: scale(1.06) rotate(-1.5deg); } 60% { transform: scale(0.98) rotate(1deg); } }
 
 /* ── the way out ────────────────────────────────────────────────────────── */
 .inv-outro { display: grid; gap: 0.9rem; padding: clamp(1.5rem, 4vw, 2.5rem); border: 3px solid var(--text); border-radius: var(--r-card); background: var(--surface); box-shadow: 7px 7px 0 var(--inv-red); }
-.inv-credits { font-size: var(--fs-sm); color: var(--muted); }
+.inv-credits { max-width: var(--measure); font-size: var(--fs-sm); color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .inv-ticker-row { animation: none; }

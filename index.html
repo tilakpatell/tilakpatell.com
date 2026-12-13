@@ -10,7 +10,6 @@
     <link rel="canonical" href="https://tilakpatell.com/" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://api.github.com" crossorigin />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tilak Patel" />
@@ -73,6 +72,28 @@
         // its test holds the two the same): marked before anything paints, so
         // a wide screen's larger type is there from the first frame.
         if (/^#\/(home|experience|projects|resume|contact|travel|terminal|worlds|changes)(\/|\?|$)/.test(location.hash)) document.documentElement.dataset.pages = '';
+        // The browser's own bar is the door's near-black while the door covers
+        // the page (html[data-intro], the cover below; html[data-covered], the
+        // launch), not the light page's colour over a dark screen. The colour
+        // the theme asks for meanwhile (ThemeProvider sets the meta) is kept,
+        // and put back as the door uncovers; a later cover (the intro asked
+        // for again) darkens it again.
+        var tc = document.querySelector('meta[name="theme-color"]');
+        var root = document.documentElement;
+        if (tc && window.MutationObserver) {
+          var DOOR = '#04050a';
+          var want = tc.getAttribute('content');
+          var syncBar = function () {
+            var now = tc.getAttribute('content');
+            if (now !== DOOR) want = now;
+            var next = root.hasAttribute('data-intro') || root.hasAttribute('data-covered') ? DOOR : want;
+            if (now !== next) tc.setAttribute('content', next);
+          };
+          var watch = new MutationObserver(syncBar);
+          watch.observe(tc, { attributes: true, attributeFilter: ['content'] });
+          watch.observe(root, { attributes: true, attributeFilter: ['data-intro', 'data-covered'] });
+          syncBar();
+        }
       } catch (e) {}
     </script>
     <style>

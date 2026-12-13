@@ -6,24 +6,32 @@ import { NAME, bodyOf } from './looks';
 // body's name under it. The Wardrobe's dialog holds it, and so does the
 // Hangar's Crew (through rickmorty/shared/wardrobe.js).
 export default function WardrobeStage({ who, look, reduced = false }) {
-  const canvas = useRef(null);
+  const canvas = useRef(null); // (the box the page's turntable canvas is put in)
   const preview = useRef(null);
+  const label = useRef('');
   const latest = useRef(look); // (for the turntable, made after a wait)
   latest.current = look;
   const body = bodyOf(who, look?.body);
+  label.current = `${NAME[who]}, as ${body?.name ?? ''}: drag to turn him round`;
 
-  // the turntable, while it's here
+  // the turntable, while it's here: the page's one (preview.js's
+  // keptPreview), made the first time only and put in this box
   useEffect(() => {
     if (!canvas.current) return undefined;
     let gone = false;
-    import('./preview').then(({ createWardrobePreview }) => {
+    let held = null;
+    import('./preview').then(({ keptPreview }) => {
       if (gone || !canvas.current) return;
-      preview.current = createWardrobePreview(canvas.current, { reduced });
-      preview.current?.show(latest.current);
+      held = keptPreview.adopt(canvas.current, { reduced });
+      if (!held) return;
+      held.canvas.className = 'rm-wardrobe-canvas';
+      held.canvas.setAttribute('aria-label', label.current);
+      preview.current = held.view;
+      preview.current.show(latest.current);
     });
     return () => {
       gone = true;
-      preview.current?.dispose();
+      held?.release();
       preview.current = null;
     };
     // (made once while it's here, showing the look as it is by then; changes after are the effect below's)
@@ -31,10 +39,13 @@ export default function WardrobeStage({ who, look, reduced = false }) {
   useEffect(() => {
     preview.current?.show(look);
   }, [look]);
+  useEffect(() => {
+    canvas.current?.querySelector('canvas')?.setAttribute('aria-label', label.current);
+  }, [who, body?.name]);
 
   return (
     <div className="rm-wardrobe-stage">
-      <canvas ref={canvas} className="rm-wardrobe-canvas" aria-label={`${NAME[who]}, as ${body?.name ?? ''}: drag to turn him round`} />
+      <div ref={canvas} className="rm-wardrobe-canvas-box" />
       <p className="rm-wardrobe-who">{body?.name}</p>
     </div>
   );

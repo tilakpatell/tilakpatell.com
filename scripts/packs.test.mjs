@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildManifest, chunksFrom, runCache, slugOf } from './packs.mjs';
+import { buildManifest, chunksFrom, rapierBuilds, runCache, slugOf } from './packs.mjs';
 
 const FIX = join(import.meta.dirname, 'fixtures/packs/site');
 const PACK = { id: '/w', urls: ['/models/w/plane.glb'], globs: ['/models/w/*.glb'] };
@@ -50,6 +50,36 @@ describe('the pack manifests', () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('tag each file with the levels that fetch it, and bring a lighter cut beside its model', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'packs-'));
+    try {
+      cpSync(FIX, tmp, { recursive: true });
+      writeFileSync(join(tmp, 'models/w/tree.lo.glb'), 'lo');
+      writeFileSync(join(tmp, 'models/w/plane.hq.glb'), 'hq-cut');
+      const simd = new Map([['/assets/W-abc.js', true]]);
+      const m = await buildManifest({ ...PACK, globs: ['/models/w/plane*.glb', '/models/w/tree.glb'] }, { dist: tmp, publicDir: tmp, chunksOf, lighter: { 'models/w': ['tree'] }, simd });
+      const by = Object.fromEntries(m.files.map((f) => [f.url, f]));
+      expect(by['/models/w/tree.glb'].from).toBe('high');
+      expect(by['/models/w/tree.lo.glb'].upTo).toBe('mid');
+      expect(by['/models/w/plane.hq.glb'].from).toBe('high');
+      expect(by['/models/w/plane.glb'].from).toBeUndefined();
+      expect(by['/assets/W-abc.js'].simd).toBe(true);
+      expect(m.at.mid).toBe(m.bytes - by['/models/w/tree.glb'].bytes - by['/models/w/plane.hq.glb'].bytes);
+      expect(m.at.high).toBe(m.bytes - by['/models/w/tree.lo.glb'].bytes);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('know the Rapier builds by their package', () => {
+    const b = rapierBuilds({
+      'node_modules/@dimforge/rapier3d-simd/rapier.js': { file: 'assets/rapier-s.js', assets: ['assets/s.wasm'] },
+      'node_modules/@dimforge/rapier3d/rapier.js': { file: 'assets/rapier-p.js', assets: ['assets/p.wasm'] },
+      'src/x.js': { file: 'assets/x.js' },
+    });
+    expect([...b]).toEqual([['/assets/rapier-s.js', true], ['/assets/s.wasm', true], ['/assets/rapier-p.js', false], ['/assets/p.wasm', false]]);
   });
 
   it('list a file the bucket holds by its remote URL and the manifest’s hash, with its site path', async () => {

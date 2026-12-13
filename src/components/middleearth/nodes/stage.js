@@ -31,6 +31,7 @@ import { budget } from '../../../lib/device';
 import { BLOOM } from '../../../lib/three/bloom';
 import { LOOK } from '../../../lib/three/houseNodes';
 import { disposeTree as disposeResources, gradeNode, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
+import { warmFirst } from '../../../lib/three/warmNodes';
 import { compileView, engineNow } from '../module';
 import { releaseCast } from '../cast3d';
 
@@ -296,11 +297,34 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
       warming -= 1;
     });
   };
+  // then warmed (the design's lane C, 2026-12-13): the compile above skips what is hidden, so a town's inner
+  // sets (Bree's inn, Rivendell's rooms, a zone's cast) first met the renderer as they were walked into. The
+  // whole scene, hidden things shown, drawn through the chain into one pixel of the stage's view, again each
+  // frame until the pipeline guard holds nothing back, or the Road's wait (lib/three/warmNodes); no frame of
+  // the stage's own is drawn meanwhile
+  const warmDraw = () =>
+    view.drawNow(() => {
+      renderer.setScissor?.(0, 0, 1, 1);
+      renderer.setScissorTest?.(true);
+      try {
+        frame();
+      } finally {
+        renderer.setScissorTest?.(false);
+      }
+    });
+  const warm = warmFirst({ renderer, draw: warmDraw, roots: [scene] });
   const prepare = async (onProgress, { alive = () => true } = {}) => {
     const on = () => alive() && !lost && !disposed;
     if (!drawn) sizing.fit();
     onProgress?.(0, 'pictures');
     await compile(scene);
+    if (!on()) return;
+    warming += 1;
+    try {
+      await warm((k, what) => what === 'shaders' && onProgress?.(0.5 + 0.4 * k, 'shaders'), { alive: on });
+    } finally {
+      warming -= 1;
+    }
     if (!on()) return;
     onProgress?.(0.9, 'first draw');
     // its first frame: onto the stage's own canvas, as ../stage.js drew it

@@ -28,9 +28,17 @@ async function packages(entry) {
 }
 const GENERATOR = /^src\/components\/expanse\/gen\/(space|sector|systems|things|stations|tables|names|keepOuts|grid|job|catalogue|gargantuans|finder|companions)\.js$|^src\/components\/expanse\/gen\/extras\/[^/]+\.js$|^src\/components\/universe\/places\/(resolve|cards)\.js$|^src\/components\/universe\/things\/(cards|rules)\.js$|^src\/components\/universe\/gargantuans\/rules\.js$|^src\/components\/universe\/charted\/(pick|sceneChart)\.js$/;
 
-// (nav.js itself; ⌘K, preloaded on every page; the home page's lower half, which reaches nav.js
+// (nav.js itself, which ⌘K fetches as it opens; the home page's lower half, which reaches nav.js
 // through lane 6a's mini-map; and the nav map, which takes light rows from the scene's chart)
-const LOADS_NAV = ['src/components/universe/nav.js', 'src/components/CommandPalette.jsx', 'src/components/interests/Interests.jsx', 'src/components/universe/NavMap.jsx'];
+const LOADS_NAV = ['src/components/universe/nav.js', 'src/components/interests/Interests.jsx', 'src/components/universe/NavMap.jsx'];
+// ⌘K, fetched ahead on a bigger screen's every page, takes the map's places and the party's games
+// as it opens (import()), so neither they nor what they bring (the crews, the games' rules) come with it
+it('⌘K reaches neither the map’s places nor the party’s games by its static imports', async () => {
+  const got = await reach('src/components/CommandPalette.jsx');
+  expect(got).not.toContain('src/components/universe/nav.js');
+  expect(got).not.toContain('src/components/universe/online/expansions/registry.js');
+  expect(got.filter((f) => GENERATOR.test(f))).toEqual([]);
+});
 describe('the generator stays off every page that loads nav.js', () => {
   it.each(LOADS_NAV)('%s reaches none of it', async (entry) => {
     expect((await reach(entry)).filter((f) => GENERATOR.test(f))).toEqual([]);

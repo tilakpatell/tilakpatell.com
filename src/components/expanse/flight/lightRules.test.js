@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights } from './lightRules';
+import { BUDGETS } from '../../../lib/device';
+import { planetSpecOf } from './planets';
+
+describe('the meter', () => {
+  it('reads a palette’s albedo in linear light', () => {
+    expect(linearOf('#ffffff')).toEqual([1, 1, 1]);
+    expect(lumaOf(linearOf('#808080'))).toBeCloseTo(0.2159, 3);
+    expect(albedoOf({ low: '#000000', high: '#ffffff' })).toBeCloseTo(0.5, 6);
+    expect(albedoOf({})).toBe(0.5);
+  });
+  it('lights a face turned toward the sun, and none of the sun under the horizon', () => {
+    expect(faceLight({ sun: 3, sunEl: 1.4, sky: 0 })).toBeCloseTo(3 / Math.PI, 6);
+    expect(faceLight({ sun: 3, sunEl: -0.1, sky: 1 })).toBeCloseTo(1 / Math.PI, 6);
+    expect(faceLight({ sun: 3, sunEl: 0.2, sky: 0 })).toBeCloseTo((3 * Math.sin(0.2 + METER.tilt)) / Math.PI, 6);
+  });
+  it('lowers the exposure for bright ground to hold it at the key, and never raises it', () => {
+    const e = exposureFor({ base: 1.4, albedo: 0.85, light: 1.2 });
+    expect(e).toBeLessThan(1.4);
+    expect(e * 0.85 * 1.2).toBeCloseTo(METER.key, 6);
+    expect(exposureFor({ base: 1.4, albedo: 0.05, light: 1.2 })).toBe(1.4);
+    expect(exposureFor({ base: 1.4, albedo: 0, light: 1.2 })).toBe(1.4);
+    // brighter ground, never a brighter exposure
+    let last = Infinity;
+    for (let a = 0.05; a <= 1; a += 0.05) {
+      const x = exposureFor({ base: 1.4, albedo: a, light: 1 });
+      expect(x).toBeLessThanOrEqual(last);
+      last = x;
+    }
+  });
+  it('meters Hoth’s snow down and leaves Mustafar’s rock as it was', () => {
+    const at = (id) => {
+      const s = planetSpecOf(id);
+      return exposureFor({ base: 1.4, albedo: albedoOf(s.ground?.palette ?? s.palette), light: faceLight({ sun: 2.2, sunEl: s.suns[0].el, sky: 1.7 * 0.66 }) });
+    };
+    expect(at('hoth')).toBeLessThan(1.2);
+    expect(at('mustafar')).toBe(1.4);
+  });
+});
+
+describe('the shadow map near the ship', () => {
+  it('is High’s and Ultra’s, and never by touch', () => {
+    expect(shadowPlan(BUDGETS.high)).toEqual({ size: 2048, span: SHADOW_SPAN[2048] });
+    expect(shadowPlan(BUDGETS.ultra)).toEqual({ size: 4096, span: SHADOW_SPAN[4096] });
+    expect(shadowPlan(BUDGETS.mid)).toBe(null);
+    expect(shadowPlan(BUDGETS.low)).toBe(null);
+    expect(shadowPlan(BUDGETS.high, { coarse: true })).toBe(null);
+    expect(shadowPlan(null)).toBe(null);
+  });
+  it('snaps to a whole texel, never more than half of one away', () => {
+    const t = texelOf(120, 2048);
+    expect(t).toBeCloseTo(0.1171875, 9);
+    for (const v of [0, 0.03, -7.77, 12345.678]) {
+      expect(Math.abs(snapTo(v, t) - v)).toBeLessThanOrEqual(t / 2 + 1e-9);
+      expect(Math.abs(snapTo(v, t) / t - Math.round(snapTo(v, t) / t))).toBeLessThan(1e-6);
+    }
+  });
+  it('reaches down to the ship’s shadow, never past a few kilometres', () => {
+    expect(shadowReach({ up: 50, sinEl: 0.5 })).toBe(300);
+    expect(shadowReach({ up: 1e6, sinEl: 0.5 })).toBe(REACH_MAX + 200);
+    expect(shadowReach({ up: 100, sinEl: 0 })).toBe(100 / 0.08 + 200);
+  });
+});
+
+describe('the sky as a light', () => {
+  it('weighs the zenith most, and its weights sum to one', () => {
+    const w = zenithWeights(8, Math.tan((75 * Math.PI) / 180));
+    expect(w.reduce((s, x) => s + x, 0)).toBeCloseTo(1, 5);
+    expect(w[3 * 8 + 3]).toBeGreaterThan(w[0]);
+  });
+  it('reads a sky of one colour as that colour', () => {
+    const px = new Uint8Array(4 * 4 * 4).map((_, i) => [51, 102, 204, 255][i % 4]);
+    const [r, g, b] = zenithMean(px, 4, 2);
+    expect([r, g, b].map((v) => Math.round(v * 255))).toEqual([51, 102, 204]);
+  });
+  it('gives an up face what the sky light gave it', () => {
+    // the sky light's 1.7 of a 0.6 sky: 0.6 × 1.7 / π on a face turned up, from a sky of 0.25
+    const { gain, rest } = envShare({ hemiUp: 0.6 * 1.7, skyUp: 0.25 });
+    expect(gain * 0.25).toBeCloseTo((0.6 * 1.7) / Math.PI, 6);
+    expect(rest).toBe(0);
+    expect(envShare({ hemiUp: 1, skyUp: 0 })).toEqual({ gain: 0, rest: 1 });
+  });
+  it('leaves a dark dome to the sky light, giving what it can and no more', () => {
+    // (Mustafar's: a sky light far brighter than its near-black dome)
+    const hemiUp = 1.2, skyUp = 0.01;
+    const { gain, rest } = envShare({ hemiUp, skyUp });
+    expect(gain).toBe(2);
+    // the two together still give an up face what the sky light alone gave it
+    expect(gain * skyUp + (rest * hemiUp) / Math.PI).toBeCloseTo(hemiUp / Math.PI, 9);
+  });
+});

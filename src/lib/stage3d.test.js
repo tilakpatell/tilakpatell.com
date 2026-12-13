@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stageBloomGroups, stageRatio, stageSizing, stageTune } from './stage3d';
+import { GRADE, ditherGrade, stageBloomGroups, stageRatio, stageSizing, stageTune } from './stage3d';
 
 describe('the stage’s pixel ratio', () => {
   // (no window under test: the screen's ratio is 1)
@@ -12,6 +12,29 @@ describe('the stage’s pixel ratio', () => {
     expect(stageRatio({ tier: 'mid' })).toBe(1);
     expect(stageRatio({ tier: 'low' })).toBe(1);
     expect(stageRatio({ soft: true, tier: 'ultra' })).toBe(1);
+  });
+
+  it('draws a retina screen’s own pixels on Ultra, and 1.75 at most below it', () => {
+    globalThis.window = { devicePixelRatio: 2 };
+    try {
+      expect(stageRatio({ tier: 'ultra' })).toBe(2);
+      expect(stageRatio({ tier: 'high' })).toBe(1.75);
+      expect(stageRatio({ tier: 'mid' })).toBe(1.5);
+    } finally {
+      delete globalThis.window;
+    }
+  });
+});
+
+describe('the stage’s dither', () => {
+  it('ends GRADE on a static blue-noise dither of one step of 8 bits, and leaves GRADE as it was', () => {
+    const d = ditherGrade();
+    expect(d.fragmentShader).toContain('uniform sampler2D tDiffuse, tDither;');
+    expect(d.fragmentShader).toMatch(/c \+= \(texture2D\(tDither, gl_FragCoord\.xy \/ 32\.0\)\.r - 0\.5\) \* uDither;\s+gl_FragColor = vec4\(clamp\(c, 0\.0, 1\.0\), 1\.0\);/);
+    expect(d.uniforms.uDither.value).toBeCloseTo(1 / 255);
+    expect(d.uniforms.uGrain).toBe(GRADE.uniforms.uGrain);
+    expect(GRADE.fragmentShader).not.toContain('tDither');
+    expect(GRADE.uniforms.tDither).toBeUndefined();
   });
 });
 

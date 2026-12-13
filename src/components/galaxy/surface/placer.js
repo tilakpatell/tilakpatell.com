@@ -76,18 +76,21 @@ import { seatY } from './seat';
 import { sizeFor } from '../../universe/landings/sizing';
 import { dropTransmission } from '../../../lib/three/glass';
 import { addLowLevel, addSolid, applyBuilt, clusterSpecs, copyInstances, kitFootprint, lodDistance, partsOf, radiusOf, trunkOf, unfogged, withLod } from './placerParts';
+import { ledger } from '../../../lib/cacheLedger';
 
 export { addLowLevel, applyBuilt, clusterSpecs, lodDistance, withLod };
 
 const NEAR = { r: 70, max: 512, step: 8 }; // metres (the shadow box's corner, ±42 m, and the shadows long trees throw into it); instances; metres walked before they're found again
 
 const getLoader = () => gltfLoader();
-const cache = new Map(); // url → promise of the gltf (shared by every world, while the page is up)
+const cache = new Map(); // url → promise of the gltf (shared by every world; forgotten with the one world that alone asked, lib/cacheLedger)
+ledger.register('surface-glb', (url) => cache.delete(url));
 // (every model a world has comes through here: things put and scattered,
 // rides, people, their glass made plain see-through glass once, as it's
 // parsed: lib/three/glass. A shuttle's canopy, a ramp's lamp or a pilot's
 // visor with transmission had three draw the whole world twice a frame.)
 export function loadGlb(url) {
+  ledger.note('surface-glb', url);
   if (!cache.has(url))
     cache.set(
       url,

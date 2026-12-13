@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FAMILIES, LOOKS, buildBody } from './bodies';
 import { surfaceFrag } from './bodyShaders';
-import { ORBIT_SKIN, SKIN_FINE, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinRelief, withSkin } from './bodySkin';
+import { ORBIT_SKIN, SKIN_FINE, SKIN_HD, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinRelief, withSkin } from './bodySkin';
 
 // each family's surface shader as main drew it before the skins (sha-256,
 // first 16 hex): a planet without a skin compiles exactly what it did
@@ -244,6 +244,54 @@ describe('an orbit map as a skin', () => {
     expect(both).toContain('uniform vec2 uSkinTexel;');
     expect(both).not.toContain('s.emit *= 1.0 - k;');
     expect(surfaceFrag('lush', FAMILIES.lush.slots, { skin: true, fine: true })).toBe(fine);
+  });
+
+  // High and Ultra under an orbit map: the family's own relief and tone under the map, fractal
+  // coasts, a highlight on ice, wet shore and sea, and clouds shaded by their own body. Low and
+  // Mid, a painted skin and every world without a map compile what they did
+  it('splices the high-definition work only on an orbit map’s fine path, and only when asked', () => {
+    const plain = surfaceFrag('lush', FAMILIES.lush.slots);
+    const fine = withSkin(plain, { fine: true });
+    expect(withSkin(plain, { fine: true, hd: false })).toBe(fine);
+    expect(withSkin(plain, { hd: true })).toBe(withSkin(plain)); // (a painted skin: none of it)
+    const hd = withSkin(plain, { fine: true, hd: true });
+    expect(hd).not.toBe(fine);
+    // (the family's own ground, kept before the map takes over, and brought back under it)
+    expect(hd).toContain('vec3 famG = s.grad;');
+    expect(hd).toContain(`g += famG * (${SKIN_HD.relief.toFixed(2)} * under);`);
+    expect(hd).toContain('float under = smoothstep(');
+    // (both lookups moved together, by the fine wander too, or the relief would slide off its colour)
+    expect(hd).toContain('vec2 gJ = skinJit(P) + skinWander(P);');
+    expect(hd.split('gSkinUv + gJ')).toHaveLength(3);
+    expect(SKIN_HD.wander).toBeLessThanOrEqual(SKIN_FINE.warp); // (finer than the wide bends, never a second map)
+    // (one coast for the wet, the grain and the gloss)
+    expect(hd).toContain('float ca = skinCoast(P, c.a);');
+    expect(hd.match(/smoothstep\(uSkinK\.w - 0\.06, uSkinK\.w \+ 0\.06, c\.a\)/g)).toBeNull();
+    // (the highlight and the clouds' body ride on the light's own lines)
+    expect(hd).toContain('+ gGloss * skinGgx(N, L, V, gRough)');
+    expect(hd).toContain('* skinCloudBody(s.shade, s.cloud)');
+    // (an ice world's land is ice whatever its colour; no other family's)
+    expect(surfaceFrag('ice', FAMILIES.ice.slots, { skin: true, fine: true, hd: true })).toContain('ice = max(ice, landK * 0.8);');
+    expect(hd).not.toContain('ice = max(ice');
+    expect(hd).not.toContain('ICY_LINE');
+    for (const family of ['desert', 'ice', 'lush', 'lava', 'moon']) {
+      const f = surfaceFrag(family, FAMILIES[family].slots, { skin: true, fine: true, hd: true });
+      expect(f, family).toContain('skinGgx');
+      expect(surfaceFrag(family, FAMILIES[family].slots, { skin: true, fine: true }), family).not.toContain('skinGgx');
+    }
+  });
+
+  it('keeps the family’s ground under the map a detail, the highlight where the thing has one', () => {
+    expect(SKIN_HD.relief).toBeGreaterThan(0);
+    expect(SKIN_HD.relief).toBeLessThanOrEqual(1);
+    expect(SKIN_HD.tone).toBeLessThanOrEqual(0.5);
+    // (it comes in as a texel grows past a pixel, all of it by a few)
+    expect(SKIN_HD.from).toBeGreaterThanOrEqual(0.5);
+    expect(SKIN_HD.to).toBeGreaterThan(SKIN_HD.from);
+    // (ice is rougher than wet shore, the sea smoothest; dry land takes none)
+    expect(SKIN_HD.rough.sea).toBeLessThan(SKIN_HD.rough.wet);
+    expect(SKIN_HD.rough.wet).toBeLessThan(SKIN_HD.rough.ice);
+    expect(SKIN_HD.cloudShade).toBeLessThan(0.5);
   });
 
   it('keeps the grain a detail, never a second map', () => {
