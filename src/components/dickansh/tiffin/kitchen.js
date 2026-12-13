@@ -15,7 +15,7 @@
 // along the top of the tiles, the HUD's colour (./tiffin.css). All of it on
 // the house's kit: still, so one draw a material.
 //
-// dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan })
+// dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan, low })
 //   scan(mat, set, { scale }): lays a scanned set on one of its materials (./scans.js scanInto, the house's)
 
 import * as THREE from 'three';
@@ -24,7 +24,7 @@ import { tiledBox } from './scans';
 
 const SPICES = [0xf2b51b, 0xd8301e, 0xf2c430, 0xfbf8ef, 0x8a6034, 0x3a2216, 0xe07f0a, 0x3e8a2a];
 
-export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan = () => {} }) {
+export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan = () => {}, low = false }) {
   const back = X1 - t - 0.02; // (the back wall's tiled face)
   const top = F + 0.92; // the worktops'
   const mat = (name, color, extra = {}) => k.mat(`tf-k-${name}`, { color, roughness: 0.55, ...extra });
@@ -53,6 +53,43 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     k.addGeo(tiledBox(x1 - x0, y1 - y0, z1 - z0, 2.5, [u0, v0]), m, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
   };
 
+  // (the knobs and pulls: brass, handled, not polished: polished, the bins' lamp burnt the drawer
+  // pull beside them into a glowing bar)
+  const pull = mat('pull', 0xc49a48, { metalness: 1, roughness: 0.5 });
+  // a door or drawer front w × h, panelled as a painted steel cupboard's is: a frame `rail` wide
+  // with its edges eased, round a field sunk 6 mm; its UVs in metres over the scan's 2.5 m, each
+  // its own patch; centred on `p`, its back on the body, its face turned out by `turn`
+  const roundRect = (W, H, r, path = new THREE.Shape()) => {
+    const [x, y] = [W / 2, H / 2];
+    path.moveTo(-x + r, -y);
+    path.lineTo(x - r, -y);
+    path.quadraticCurveTo(x, -y, x, -y + r);
+    path.lineTo(x, y - r);
+    path.quadraticCurveTo(x, y, x - r, y);
+    path.lineTo(-x + r, y);
+    path.quadraticCurveTo(-x, y, -x, y - r);
+    path.lineTo(-x, -y + r);
+    path.quadraticCurveTo(-x, -y, -x + r, -y);
+    return path;
+  };
+  const ease = low ? 0 : 0.004;
+  const panel = (W, H, rail, p, turn) => {
+    const u0 = 0.3 + ((patch * 0.137) % 0.22) + (patch % 2) * 0.5;
+    const v0 = (patch * 0.311) % 1;
+    patch++;
+    const outer = roundRect(W - 2 * ease, H - 2 * ease, 0.01);
+    outer.holes.push(roundRect(W - 2 * rail, H - 2 * rail, 0.006, new THREE.Path()));
+    const bev = (d) => ({ depth: d, bevelEnabled: ease > 0, bevelThickness: ease, bevelSize: ease, bevelSegments: 2, curveSegments: low ? 1 : 3 });
+    const parts = [new THREE.ExtrudeGeometry(outer, bev(0.012)), new THREE.ExtrudeGeometry(roundRect(W - 2 * rail - 2 * ease + 0.002, H - 2 * rail - 2 * ease + 0.002, 0.004), bev(0.006))];
+    for (const g of parts) {
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 2.5, v0 + uv.getY(i) / 2.5);
+      g.translate(0, 0, ease);
+      k.addGeo(g, teal, { p, r: [0, turn, 0] });
+      g.dispose();
+    }
+  };
+
   // ── the cupboards under the worktops: an outline-dark body, a plinth set back,
   // teal doors and drawers standing just proud of it, brass knobs; a rounded
   // steel lip along each top's front ──
@@ -68,17 +105,21 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
     slab(a, b, front - out * 0.08, front - out * 0.5, F, F + 0.1, gap);
     const n = Math.max(1, Math.round((b - a) / 0.55));
     const w = (b - a) / n;
+    // (each door and drawer front panelled, its face away from the body: `turn` the yaw that faces it out)
+    const turn = alongX ? (out > 0 ? 0 : Math.PI) : -Math.PI / 2;
+    const at = (u, y) => (alongX ? [u, y, front + out * 0.006] : [front + out * 0.006, y, u]);
     for (let i = 0; i < n; i++) {
       const u0 = a + i * w + 0.006;
       const u1 = a + (i + 1) * w - 0.006;
-      slab(u0, u1, front + out * 0.004, front + out * 0.024, F + 0.12, F + 0.71, teal, scanned);
-      slab(u0, u1, front + out * 0.004, front + out * 0.024, F + 0.722, F + 0.86, teal, scanned);
-      // (a knob by the door's free edge, the doors handed in pairs; a bar on the drawer)
-      const ku = i % 2 ? u0 + 0.06 : u1 - 0.06;
-      const kn = front + out * 0.04;
-      k.add('sphere', brass, { p: alongX ? [ku, F + 0.6, kn] : [kn, F + 0.6, ku], s: 0.04 });
       const mu = (u0 + u1) / 2;
-      k.add('box', brass, { p: alongX ? [mu, F + 0.79, kn] : [kn, F + 0.79, mu], s: alongX ? [0.16, 0.022, 0.02] : [0.02, 0.022, 0.16] });
+      panel(u1 - u0, 0.59, 0.06, at(mu, F + 0.415), turn);
+      panel(u1 - u0, 0.138, 0.032, at(mu, F + 0.791), turn);
+      // (a knob by the door's free edge, the doors handed in pairs; a bar on the drawer, on its two posts)
+      const ku = i % 2 ? u0 + 0.06 : u1 - 0.06;
+      const kn = front + out * 0.042;
+      k.add('sphere', pull, { p: alongX ? [ku, F + 0.6, kn] : [kn, F + 0.6, ku], s: 0.034 });
+      k.add('cyl', pull, { p: alongX ? [mu, F + 0.79, front + out * 0.05] : [front + out * 0.05, F + 0.79, mu], r: alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0], s: [0.014, 0.15, 0.014] });
+      for (const e of [-0.065, 0.065]) k.add('cyl', pull, { p: alongX ? [mu + e, F + 0.79, front + out * 0.037] : [front + out * 0.037, F + 0.79, mu + e], r: alongX ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], s: [0.01, 0.026, 0.01] });
     }
     // (the floor in the plinth's shadow)
     if (alongX) k.shade((a + b) / 2, front + out * 0.05, b - a + 0.2, 0.5, 0, F + 0.004);
