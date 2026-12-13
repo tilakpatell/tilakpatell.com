@@ -45,6 +45,7 @@ public import Proofs.Draw
 public import Proofs.Disposition
 public import Proofs.Encounters
 public import Proofs.SpaceLight
+public import Proofs.WornEnv
 public import Proofs.MipBias
 public import Proofs.Shadow
 public import Proofs.CrashSmoke
@@ -68,6 +69,7 @@ public import Proofs.Quiz
 public import Proofs.TownLight
 public import Proofs.FarShadow
 public import Proofs.Broom
+public import Proofs.BayLift
 public import Proofs.TiffinPass
 public import Proofs.TiffinShop
 public import Proofs.PhotoFit

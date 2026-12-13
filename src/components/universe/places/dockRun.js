@@ -42,27 +42,61 @@
 // shot drawn slowly back off the doorway as the doors shut on the ship; and
 // ventShot, from a little further out than the launch's, eased in onto it as
 // the doors open, so the launch goes on from where it stops.
-// A ship that comes in fast or hot, or sets down on a home bay's deck, runs on deep into the bay
-// (bayEntry.js): past SHOT.inside.from in, the camera follows it through the mouth, behind and over it
-// (SHOT.inside), eased off the doorstep over `ease` seconds.
-// SHOT = { back, up, side, door, soft, deep, lead, out: { door, up, side }, seal: { back, up }, vent, inside: { from, ease,
-//   back, up, side } }, map units
-// approachView(path, mouth, t) → { pos, look, up } t seconds along the run in (and on, slowing in the bay)
+// A ship that sets down on a home bay's deck (bayEntry.js) runs on deep into the bay, past SHOT.inside.from in,
+// and a bay is several units across where a ship is a third of one: filmed from its doorstep the ship was a speck,
+// and filmed from over it, the floor. So inside, the shots are measured in the ship's own size (the path's `size`,
+// its radius in map units), through a wider lens (LENS.bay, the view's `fov`), low on the deck:
+//   in      as the ship crosses the mouth the picture cuts (the view's `cut`) to a camera standing on the deck
+//           past where it will stop (trackView), to the side it came from, turning with it as it comes in at the
+//           lens, lands, skids and stops in front of it
+//   shut    from there it draws back and looks up over the ship at the doors shutting behind it (sealShot, onto
+//           doorsShot): the ship low in the picture, never under it, the doors' meeting line in it where the bay
+//           is deep enough to have both
+//   out     the same shot back from below (doorsShot), the ship turned nose out, the doors opening before it; and
+//           as it goes, the camera goes out after it, behind and beside it, falling back a little as it gathers
+//           speed (chaseOut), so the launch ends behind the ship, where the flight's own camera takes it up
+// SHOT = { back, up, side, door, soft, deep, lead, out: { door, up, side }, seal: { back, up }, vent, inside: { from },
+//   track: { ahead, side, up, fill }, doors: { back, most, side, up, toward, low, high }, chase: { fall, most } }, map units, but
+//   track, doors and chase, in the ship's sizes (doors' low and high: where in the picture, as shares of the lens's
+//   half angle, the ship may be at the lowest and the doors' middle at the highest)
+// LENS = { bay, long, wide }: the lens inside a bay, the longest the deck's camera follows a far ship in with (track's
+//   fill: the share of the picture's half height the ship's radius is kept at while it is far), and the widest the
+//   doors' shot opens to, to have a ship near the mouth and the doors high over it in one picture; degrees (vertical)
+//   (proofs/Proofs/BayLift.lean: `span_lens` and the two limits for the deck's camera, `ship_in` and `doors_in` for
+//   the doors' shot)
+// approachView(path, mouth, t) → { pos, look, up, fov?, cut? } t seconds along the run in (and on, slowing in the bay)
+// trackView(path, mouth, t) → { pos, look, up, fov }: the deck's camera, for a path that settles deep
 // inBay(ship, mouth) → how far in past the mouth a ship is (map units, along the face)
-// bayShot(ship, mouth) → { pos, look, up }: a ship deep in the bay (past SHOT.inside.from) filmed out from inside it,
-//   behind and over it (SHOT.bay), looking out through the doors: the vent's and the launch's shot for it
+// doorsShot(ship, mouth, { size, side }) → { pos, look, up, fov }: a ship deep in the bay filmed from behind and
+//   beside it, deeper in, looking out over it at the doors (no deeper than the back wall)
+// chaseOut(from, ship, mouth, { size, side }) → { pos, look, up, fov }: doorsShot carried out after the ship, `from`
+//   where it stood, `ship` where it is now
 // launchShot(ship, mouth) → { pos, look, up }: ship, launchAt's
-// sealShot(path, mouth, k), ventShot(ship, mouth, k) → { pos, look, up }, k: how far through (0 … 1). A ship
-// that ran on deep into the bay (SHOT.inside.from) is filmed shut in from inside it: the camera comes round past
-// it, up and to the other side (SHOT.seal's past, high, wide), and looks back over it at the doors shutting.
+// sealShot(path, mouth, k), ventShot(ship, mouth, k) → { pos, look, up }, k: how far through (0 … 1)
 
 import { SINK, gunPullAt, runAt, runIn } from '../gunPull';
-import { headingTo, noseOf } from '../ship';
+import { SHIP, headingTo, noseOf } from '../ship';
 import { ENTRY, entryOf, settleAt, settleOf } from './bayEntry';
 
 export const RUN = Object.freeze({ speed: 5, min: 3, max: 8, hand: 1.2, field: 3, settle: 0.8, quick: 1, most: 16, rest: 0.35 });
 export const LAUNCH = Object.freeze({ accel: 2.5, speed: 3.3 });
-export const SHOT = Object.freeze({ back: 1.35, up: 0.38, side: 0.3, door: 2.4, soft: 1.2, deep: 2, lead: 0.5, out: Object.freeze({ door: 2.8, up: 0.5, side: 1.25 }), seal: Object.freeze({ back: 3.2, up: 0.5, past: 1.4, high: 0.6, wide: 1.3 }), vent: 1.4, bay: Object.freeze({ back: 1.6, up: 0.9, side: 0.7, ahead: 3 }), inside: Object.freeze({ from: 1.2, ease: 0.7, back: 2.1, up: 0.75, side: 0.55 }) });
+export const SHOT = Object.freeze({
+  back: 1.35,
+  up: 0.38,
+  side: 0.3,
+  door: 2.4,
+  soft: 1.2,
+  deep: 2,
+  lead: 0.5,
+  out: Object.freeze({ door: 2.8, up: 0.5, side: 1.25 }),
+  seal: Object.freeze({ back: 3.2, up: 0.5 }),
+  vent: 1.4,
+  inside: Object.freeze({ from: 1.2 }),
+  track: Object.freeze({ ahead: 4.6, side: 2.6, up: 0.8, fill: 0.2 }),
+  doors: Object.freeze({ back: 5.5, most: 7, side: 1.6, up: 0.9, toward: 0.3, low: 0.4, high: 0.8 }),
+  chase: Object.freeze({ fall: 0.25, most: 6 }),
+});
+export const LENS = Object.freeze({ bay: 46, long: 11, wide: 56 });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -81,7 +115,16 @@ const softMax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 
 export const fieldOf = (mouth) => RUN.field * (mouth?.r ?? 0);
 
-export function dockPath(ship, mouth) {
+// (the ship's size, for the shots inside a bay: the path's, a ship's own by default)
+const sizeOf = (o) => (o?.size > 0 ? o.size : SHIP.radius);
+// (the side a ship came from, across the mouth: the cameras keep to it, and never swing across its line)
+export const sideOf = (path, mouth) => (dot(sub(path.from, mouth.at), acrossOf(mouth.face)) < 0 ? -1 : 1);
+// (a path that sets the ship down deep in a bay: filmed from inside it)
+const deepOf = (path) => Boolean(path?.settle && path.settle.D > SHOT.inside.from);
+// (how far past a point `inBy` in a camera may stand: `want`, short of the bay's back wall)
+const roomPast = (mouth, inBy, want) => Math.max(0, Math.min(want, (mouth.room ?? Infinity) + mouth.r * 0.3 - inBy));
+
+export function dockPath(ship, mouth, { size = null } = {}) {
   const from = [ship.x, ship.y, ship.z];
   const to = [...mouth.at];
   const normal = mouth.face.map((v) => -v);
@@ -103,7 +146,7 @@ export function dockPath(ship, mouth) {
     const v = distance / time;
     const settle = settleOf(entry, v, mouth, side);
     const run = { distance, time, run: time, far: distance, hand: 0, v0: v, slow: v, end: v, even: true };
-    return { ship, from, c1, c2, to, normal, distance, time, initial: v, run, entry, settle, field: distance <= depth ? 0 : (distance - depth) / v, arrive: time + settle.T + RUN.rest };
+    return { ship, from, c1, c2, to, normal, distance, time, initial: v, run, entry, settle, size, field: distance <= depth ? 0 : (distance - depth) / v, arrive: time + settle.T + RUN.rest };
   }
   const time = clamp(distance / RUN.speed, RUN.min, RUN.max);
   const initial = Math.min(speed, distance / time);
@@ -123,7 +166,7 @@ export function dockPath(ship, mouth) {
   }
   // (a bay with a deck, a home station's: set down on it; a trader's: into its goo as before)
   const settle = deck ? settleOf('slow', run.end, mouth, side) : null;
-  return { ship, from, c1, c2, to, normal, distance, time, initial, run, entry, settle, field, arrive: time + (settle ? settle.T + RUN.rest : RUN.settle) };
+  return { ship, from, c1, c2, to, normal, distance, time, initial, run, entry, settle, size, field, arrive: time + (settle ? settle.T + RUN.rest : RUN.settle) };
 }
 
 // (the curve's point and direction at u: the run in kept at an even speed, fast and hot)
@@ -205,13 +248,35 @@ export function launchAt(ship, mouth, t) {
 
 export const launchClear = (mouth, t) => outAt(t).s - SINK >= fieldOf(mouth);
 
+// the deck's camera: standing past where the ship will stop, on the side it came from, low, turning with it
+export function trackView(path, mouth, t) {
+  const z = sizeOf(path);
+  const f = mouth.face;
+  const end = dockShipAt(path, path.time + path.settle.T);
+  const e = [end.x, end.y, end.z];
+  const deeper = roomPast(mouth, inBay(end, mouth), SHOT.track.ahead * z);
+  const pos = along(along(along(e, f, -deeper), acrossOf(f), sideOf(path, mouth) * SHOT.track.side * z), UP, SHOT.track.up * z);
+  const ship = dockShipAt(path, t);
+  // (a bay is some forty of the ship's sizes deep: through the bay's own lens the ship was a speck from the mouth
+  // to the last of its skid. So the lens is long while it is far, the ship SHOT.track.fill of the picture's height,
+  // and opens to the bay's as it comes: a long lens following it in, the whole landing at a size to be seen)
+  const far = len(sub([ship.x, ship.y, ship.z], pos));
+  const fov = clamp((Math.atan2(z, SHOT.track.fill * far) * 360) / Math.PI, LENS.long, LENS.bay);
+  // (turning with the ship, but not nodding with every bounce once it is near: most of its height, the rest where
+  // it will lie; far off, through the long lens, on the ship itself, or it would be out of so narrow a picture)
+  const still = (0.3 * (fov - LENS.long)) / (LENS.bay - LENS.long);
+  return { pos, look: [ship.x, ship.y * (1 - still) + end.y * still + 0.2 * z * (still / 0.3), ship.z], up: [...UP], fov };
+}
+
 export function approachView(path, mouth, t, inside = true) {
+  // (a ship that runs on deep into a bay, onto its deck: once through the mouth, the picture cuts to the deck's camera)
+  if (inside && deepOf(path) && t >= path.time) return { ...trackView(path, mouth, t), cut: 'deck' };
   const ship = dockShipAt(path, t);
   const p = [ship.x, ship.y, ship.z];
   const f = mouth.face;
   const across = acrossOf(f);
   // (on the side the ship came from, so the camera never swings across its line)
-  const side = dot(sub(path.from, mouth.at), across) < 0 ? -1 : 1;
+  const side = sideOf(path, mouth);
   const aim = along(mouth.at, f, -SHOT.deep);
   const to = sub(aim, p);
   const l = len(to);
@@ -220,14 +285,6 @@ export function approachView(path, mouth, t, inside = true) {
   const out = dot(sub(pos, mouth.at), f);
   pos = along(pos, f, softMax(out, SHOT.door, SHOT.soft) - out);
   const look = p.map((v, i) => v + (aim[i] - v) * SHOT.lead);
-  // (a ship that runs on deep into a bay, onto its deck: once through the mouth, the camera follows it in, behind and
-  // over it, eased off the doorstep, and looks at it rather than past it)
-  const deep = inside && path.settle && path.settle.D > SHOT.inside.from ? clamp((t - path.time) / SHOT.inside.ease, 0, 1) : 0;
-  if (deep > 0) {
-    const e = deep * deep * (3 - 2 * deep);
-    const behind = along(along(along(p, f, SHOT.inside.back), UP, SHOT.inside.up), across, side * SHOT.inside.side);
-    return { pos: pos.map((v, i) => v + (behind[i] - v) * e), look: look.map((v, i) => v + (p[i] - v) * e), up: [...UP] };
-  }
   return { pos, look, up: [...UP] };
 }
 
@@ -243,46 +300,68 @@ const smooth = (k) => {
   return x * x * (3 - 2 * x);
 };
 
-export function sealShot(path, mouth, k) {
-  // (from where the run in left it, inside behind the ship or on the doorstep, drawn back out off the doorway)
-  const v = approachView(path, mouth, path.arrive);
-  const deep = path.settle && path.settle.D > SHOT.inside.from;
-  let to;
-  let look;
-  if (deep) {
-    // (the ship deep in: the camera comes round in the bay, past it and up to one side, and looks back over it at the
-    // doors shutting behind it; no deeper than the bay's back wall)
-    const ship = dockShipAt(path, path.arrive);
-    const p = [ship.x, ship.y, ship.z];
-    const f = mouth.face;
-    const across = acrossOf(f);
-    const side = dot(sub(path.from, mouth.at), across) < 0 ? -1 : 1;
-    const inBy = -dot(sub(p, mouth.at), f);
-    const deeper = Math.max(0, Math.min(SHOT.seal.past, (mouth.room ?? Infinity) + mouth.r * 0.3 - inBy));
-    to = along(along(along(p, f, -deeper), UP, SHOT.seal.high), across, -side * SHOT.seal.wide);
-    look = along(p, f, Math.max(0.4, inBy * 0.35));
-  } else {
-    const door = approachView(path, mouth, path.arrive, false);
-    to = along(along(door.pos, mouth.face, SHOT.seal.back), UP, SHOT.seal.up);
-    look = door.look;
-  }
-  const e = smooth(deep ? k * 1.5 : k);
-  return { pos: v.pos.map((x, i) => x + (to[i] - x) * e), look: v.look.map((x, i) => x + (look[i] - x) * e), up: [...UP] };
-}
-
-// (how far in past the mouth a ship stopped: past SHOT.inside.from, it is filmed out from inside the bay)
+// (how far in past the mouth a ship stopped: past SHOT.inside.from, it is filmed from inside the bay)
 export const inBay = (ship, mouth) => -dot(sub([ship.x, ship.y, ship.z], mouth.at), mouth.face);
 
-// the way out from deep in the bay: behind the ship and over it, to one side, looking out past it through the doors
-// (no deeper than the back wall): held still while the doors open and the ship goes out through them
-export function bayShot(ship, mouth) {
+// a ship deep in the bay and the doors behind it, in one picture: from deeper in than the ship, low and to one
+// side, looking out over it. The doors' middle is the mouth's, well over a ship on the deck: the camera stands
+// back far enough to have both where the bay has the room (never nearer than SHOT.doors.back), and looks up as
+// far as keeps the ship in the picture's foot (SHOT.doors.low) and no further than puts the doors' middle at its
+// head (high)
+export function doorsShot(ship, mouth, { size = null, side = 1 } = {}) {
+  const z = sizeOf({ size });
   const f = mouth.face;
-  const across = acrossOf(f);
   const p = [ship.x, ship.y, ship.z];
   const inBy = inBay(ship, mouth);
-  const behind = Math.max(0.3, Math.min(SHOT.bay.back, (mouth.room ?? Infinity) + mouth.r * 0.3 - inBy));
-  const pos = along(along(along(p, f, -behind), UP, SHOT.bay.up), across, SHOT.bay.side);
-  return { pos, look: along([mouth.at[0], p[1] * 0.5 + mouth.at[1] * 0.5, mouth.at[2]], f, SHOT.bay.ahead), up: [...UP] };
+  const half = (LENS.bay * Math.PI) / 360;
+  const up = SHOT.doors.up * z;
+  const tall = Math.max(0, mouth.at[1] - (p[1] + up)); // (the doors' middle over the camera)
+  // (back enough that the doors' middle is no higher than the ship is low, in the lens: both in the picture)
+  const need = tall / Math.tan((SHOT.doors.low + SHOT.doors.high) * half) - inBy;
+  const back = Math.max(2 * z, roomPast(mouth, inBy, clamp(need, SHOT.doors.back * z, SHOT.doors.most * z)));
+  const pos = along(along(along(p, f, -back), acrossOf(f), side * SHOT.doors.side * z), UP, up);
+  // (a ship that stopped near the mouth has the doors high over it: the lens opens, to LENS.wide, as far as has
+  // the ship in the picture's foot and the doors' middle in its head at once)
+  const level = Math.atan2(-up, back);
+  const over = Math.atan2(tall, back + inBy);
+  const lens = clamp((over - level) / (SHOT.doors.low + SHOT.doors.high), half, (LENS.wide * Math.PI) / 360);
+  const lowest = level + SHOT.doors.low * lens; // (as far up as it may look, the ship still in it)
+  const doors = over - (1 - SHOT.doors.high) * lens; // (and as far as it need)
+  const tilt = Math.max(0, Math.min(lowest, doors));
+  // (looking straight down the bay past the ship, at the doors before it: not across at the mouth's middle, which
+  // put a ship that had slid to one side at the picture's edge)
+  const aim = along(p, f, Math.max(0, inBy) * SHOT.doors.toward);
+  const reach = Math.hypot(aim[0] - pos[0], aim[2] - pos[2]);
+  return { pos, look: [aim[0], pos[1] + reach * Math.tan(tilt), aim[2]], up: [...UP], fov: (lens * 360) / Math.PI };
+}
+
+// the launch from deep in the bay: doorsShot gone out after the ship, as far behind it as it stood and a little
+// more as the ship gathers speed, at its side and its height, looking where it looked
+export function chaseOut(from, ship, mouth, { size = null, side = 1 } = {}) {
+  const z = sizeOf({ size });
+  const f = mouth.face;
+  const base = doorsShot(from, mouth, { size, side });
+  const a = [from.x, from.y, from.z];
+  const p = [ship.x, ship.y, ship.z];
+  const gone = sub(p, a);
+  const fall = Math.min(SHOT.chase.most * z, SHOT.chase.fall * Math.max(0, dot(gone, f)));
+  const carry = along(gone, f, -fall);
+  return { pos: base.pos.map((v, i) => v + carry[i]), look: base.look.map((v, i) => v + carry[i]), up: [...UP], fov: base.fov };
+}
+
+export function sealShot(path, mouth, k) {
+  // (from where the run in left it, the deck's camera or the doorstep's)
+  const v = approachView(path, mouth, path.arrive);
+  if (deepOf(path)) {
+    // (the ship deep in: the camera draws back past it and looks up over it at the doors shutting behind it)
+    const to = doorsShot(dockShipAt(path, path.arrive), mouth, { size: path.size, side: sideOf(path, mouth) });
+    const e = smooth(k * 1.5);
+    return { pos: v.pos.map((x, i) => x + (to.pos[i] - x) * e), look: v.look.map((x, i) => x + (to.look[i] - x) * e), up: [...UP], fov: v.fov + (to.fov - v.fov) * e };
+  }
+  const door = approachView(path, mouth, path.arrive, false);
+  const to = along(along(door.pos, mouth.face, SHOT.seal.back), UP, SHOT.seal.up);
+  const e = smooth(k);
+  return { pos: v.pos.map((x, i) => x + (to[i] - x) * e), look: v.look.map((x, i) => x + (door.look[i] - x) * e), up: [...UP] };
 }
 
 export function ventShot(ship, mouth, k) {

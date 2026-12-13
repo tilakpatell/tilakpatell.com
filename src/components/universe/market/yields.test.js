@@ -53,7 +53,7 @@ describe('a field’s ore grade', () => {
         presses++;
       }
     expect(Math.abs(fine / presses - 0.3)).toBeLessThan(0.01);
-    expect(units).toBeGreaterThan(0);
+    expect(Math.abs(units / presses - 0.825)).toBeLessThan(0.01); // (the default tier, Mk I: 1.5 × 0.55)
   });
 
   it('gives a rich field more titanium than a lean one, and grades no ice field', () => {
