@@ -60,6 +60,12 @@ describe('mining and salvage, worked loose', () => {
     expect(market.salvaged('m1:workings')).toBe(true);
   });
 
+  it('hands the spill the speed of the rig it broke off', () => {
+    const { work, spilled } = setup();
+    work.stow({ kind: 'workings', id: 'm2:workings', worked: true, at, toward: [0, 1, 0], carry: [0.3, 0, -0.1] });
+    expect(spilled[0]).toMatchObject({ at, toward: [0, 1, 0], carry: [0.3, 0, -0.1] });
+  });
+
   it('works nothing into a full hold', () => {
     const { market, work, spilled } = setup(2);
     market.hold('rv', 2).add('iron', 2);
