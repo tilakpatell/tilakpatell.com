@@ -49,6 +49,19 @@ vi.mock('./footing', async (importOriginal) => {
     },
   };
 });
+// the arrival's run as it is, unless a test asks for one whose readying fails
+const arrivalFails = vi.hoisted(() => ({ on: false }));
+vi.mock('./arrive/run', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    createArrivalRun: (opts) => {
+      const run = real.createArrivalRun(opts);
+      if (!run || !arrivalFails.on) return run;
+      return { ...run, ready: () => Promise.reject(new Error('a failing run')) };
+    },
+  };
+});
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 
@@ -382,6 +395,45 @@ describe('a flight sent to a spot', () => {
     expect(world.ship.y).toBeCloseTo(planetField(spec).heightAt(...landing.start) + ARRIVE.up, 6);
     world.dispose();
   });
+
+  it('prepares and starts exactly as it always has with no arrival asked for', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec, landing });
+    const first = { ...world.ship };
+    const said = [];
+    // (the first ground never comes here: firstGround's three seconds, then the warm draw)
+    await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
+    expect(said).toEqual([[0, 'load'], [0.7, 'first draw'], [1, 'first draw']]);
+    expect(world.ship).toEqual(first);
+    expect(world.landing.phase).toBe('fly');
+    expect(world.landing.arrival()).toBeNull();
+    expect(world.landing.arriving()).toBeNull();
+    world.dispose();
+  }, 30_000);
+
+  it('falls back to the old start when the arrival’s readying fails, its loader never stuck', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    const rt = fakeRt();
+    arrivalFails.on = true;
+    const world = await flight.create(rt, { spec, landing, arrival: 'crash', from: 'universe' });
+    const first = { ...world.ship };
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      const said = [];
+      await world.prepare((value, step) => said.push(step), { alive: () => true });
+      expect(said.at(-1)).toBe('first draw');
+      expect(rt.renderer.drawn).toBe(1);
+      expect(world.landing.phase).toBe('fly');
+      expect(world.ship).toEqual(first);
+      expect(world.landing.arrival()).toMatchObject({ want: 'crash' });
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('a failing run'));
+    } finally {
+      arrivalFails.on = false;
+      log.mockRestore();
+      world.dispose();
+    }
+  }, 30_000);
 
   it('starts where it always has with no spot', async () => {
     const spec = planetSpecOf('hoth');

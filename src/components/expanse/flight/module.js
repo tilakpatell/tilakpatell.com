@@ -405,7 +405,8 @@ export default {
         onProgress?.(0, 'load');
         // the arrival readied first (its plan, the ground round where it begins, the hull), or given up for
         // the old start (./arrive/prepare.js); then the first ground under wherever the ship begins
-        const a = run ? await run.ready({ alive: on, progress: onProgress, from: 0.05, to: 0.6 }) : null;
+        // (should the readying itself fail, the old start too, said once: the loader never waits on it)
+        const a = run ? await run.ready({ alive: on, progress: onProgress, from: 0.05, to: 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
         if (!on()) return;
         if (a) {
           if (a.T > 0) landing.arrive(a);
