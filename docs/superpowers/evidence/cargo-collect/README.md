@@ -314,3 +314,39 @@ The whole check at the low tier, all 37 lines ok, is in `tiers/check-hud.txt`.
 `yields.test.js`’s titanium test held only `units > 0`. It now pins the default tier’s mean, 0.825 a press (Mk I: 1.5 × 0.55), within 0.01.
 
 **A dust press, felt.** The line was a dust press’s only sign: nothing spilt, so no puff, no chip and no cue. On a touch screen, where the thumbs are over the screen, that left little to see. A dust press now puffs at the rock’s face, the same burst a press that breaks something loose gives (`cargo/work.js`’s new `puff`, the scene’s `burst`, held in `work.test.js`). It makes no sound, since none of the cargo cues is for nothing breaking loose. The hold’s gauge is unchanged by it: nothing came aboard, so its line says no “+0”, which the tablet step checks.
+
+## Cargo in depth: rich fields on the nav map, workings struck where they’re hit
+
+**Rich fields on the nav map.** Once a field is scanned, a rich field with ore left is marked on the nav map, its name with “· rich” after it. A lean field gets no mark, and “· lean” appears nowhere. Which fields is one pure, tested rule, `cargo/richFields.js`: known (a loaded sector’s), scanned, rich, not mined out, and never an ice field. The scene hands them to the map through `where()`’s `ore`, one argument in `scene.js`, and `chart/marks.js` makes each a pickable wonder in an ore’s gold. The mark is the map’s own button: no new button, 44 px to a finger as every mark is on a touch screen. Its card and its row in the list set the same course as the scan’s readout.
+
+The check’s new step, `--only map`, scans beside a rich field and a lean one, and reads the map before and after at 1280 × 800, 1024 × 768 and 744 × 1133 (phones get the Classic site, so no phone):
+
+- 1280 × 800: before the scan, no “· rich” on the map; after it, “Cliphae Belt · rich” marked, Saserom Belt (lean) unmarked, no “· lean” anywhere; the mark clicked and picked.
+- 1024 × 768 and 744 × 1133, by touch: the same, the mark 44 × 44 to a finger, tapped and picked.
+- The list row, searched for and picked, then Go: under way to Cliphae Belt by a jump.
+
+Pictures in `depth/`: `map-before-1280x800.jpg`, `map-after-1280x800.jpg`, `map-picked-1280x800.jpg`, `map-picked-1024x768.jpg`, `map-before-744x1133.jpg` and `map-picked-744x1133.jpg` (the chart a tap from the list there, as on any screen under 820 px wide).
+
+**A mined-out moon’s workings, struck where they’re hit.** A press at the workings used to break loose ten units off the ship toward the moon’s middle. On a moon of radius 9 parked at 1.7 radii, that is inside the moon. Now the pieces break loose at the face of the rig or hulk nearest the ship, where the moon’s spin has it at the press, and carry that spin (`cargo/rigs.js`, `drift.js`’s `carry`). `expanse/scene/workings.js`’s drawing is unchanged.
+
+The first browser run found the pieces five units off the rig. The press placed the moon where the last look had it, and the look runs a few times a second while this moon goes round its planet at about a unit a second. The press now places the moon by the clock the scene drew it by, and `things/index.test.js` holds a press made three seconds after the look.
+
+The check’s step, `--only workings`, catches the spill as it is made (read later, the pieces have drifted and the moon has moved on):
+
+| | where it breaks loose | off the struck part | the spin it carries |
+| --- | --- | --- | --- |
+| `main` | 11.25 off the ship, 4.81 inside the moon’s skin | (no struck part) | none |
+| this branch | 22.79 off the ship, 0.04 off the skin | 0 | 0.19 a second |
+
+Draws and triangles, 0.4 s after the press, the same 4 pieces loose, on the same moon at the low tier:
+
+| | before the press | after it | cargo’s own draws |
+| --- | --- | --- | --- |
+| `main` | 39 draws, 72,720 triangles | 48, 80,336 | 1 → 5 |
+| this branch | 39, 72,692 | 47, 80,308 | 1 → 5 |
+
+No higher: the pieces are the same pieces, drawn the same way, only where they start and what speed they start with have changed.
+
+**A lone rock’s reach, against its drawing.** A lattice lone rock is drawn at twice its size (`expanse/scene/nearThings.js`) and mined within 2.3 sizes and `ROCKS.reach` (22) of its middle: 0.3 sizes and 22 past the drawn skin. Its solid is one size, inside the drawing. From the rock of size 31 nearest the check’s start, the prompt is up 92.6 off its middle (one unit inside the reach) and gone at 99.6. The pictures (`depth/lone-reach-edge.jpg`, `depth/lone-outside.jpg`) show the rock filling the view where E works, so what’s drawn and what’s reached agree, and the reach is unchanged. The solid’s one size is what stands apart from the drawing: a ship can fly half the drawn radius in before it meets it. That is not this round’s to change.
+
+**The tablet’s dust press, with goods aboard.** The step now puts 3 iron aboard before it presses for dust, waits till the gauge is at rest, and holds the gauge’s count and line the same before and after the press, so an empty line can no longer pass it.
