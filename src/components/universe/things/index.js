@@ -9,7 +9,7 @@
 //   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none)
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship, t) → the line said, or null (t: the shared
 //   clock, the last update's if none),
-//   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r } | null (the mined-out moon whose band of
+//   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r, moon, planet } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
@@ -109,7 +109,7 @@ export function createThingPlay({
             const dm = len(mc, ship);
             const w = actionOf('workings').near;
             if (dm < mm.radius * 1.2 || dm > mm.radius * w) continue;
-            band = { id: mm.id, at: mc, r: mm.radius };
+            band = { id: mm.id, at: mc, r: mm.radius, moon: mm, planet: p }; // (the moon and its planet: its ring's dust, cargo/rigs.js's ringFrame)
             if (ledger.paid(`${mm.id}:workings`)) continue;
             if (dm - mm.radius * w < best) {
               best = dm - mm.radius * w;

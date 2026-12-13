@@ -14,11 +14,12 @@
 // Inside a mined-out moon's band of tailings, its dust round the ship: motes fixed in the world, lit,
 // fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
 //
-// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size }), dust(ship | null, r: the moon's radius), warm(prepare),
-//   draws() → meshes shown, dispose() }
+// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size }), dust(ship | null, r: the moon's radius, ring: its ring's frame, rigs.js's ringFrame: the motes in the ring), warm(prepare),
+//   draws() → meshes shown, dustNow() → { shown, lit: the lit motes' places } (the checks'), dispose() }
 //   ship: { x, y, z } or null (the beams start there)
 
 import * as THREE from 'three';
+import { ringCoords, ringPoint } from './rigs';
 import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { hot } from '../../../lib/three/canvasTexture';
 import { PALETTE } from '../palette';
@@ -62,7 +63,8 @@ const e3 = new THREE.Euler();
 export const CHIPS = 24;
 const RUBBLE = 6;
 const DUST = 700;
-const BOX = 56; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
+export const DUST_BOX = 56;
+const BOX = DUST_BOX; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
 const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.8);
 const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin)
 const up = new THREE.Vector3(0, 1, 0);
@@ -155,6 +157,30 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   dust.frustumCulled = false;
   dust.visible = false;
   root.add(dust);
+  // In the ring's frame (cargo/rigs.js's ringFrame, `ring`): every mote in the ring, laid by its own place across
+  // its width, its thickness and round it, the arc a box long round the ship's bearing (its period the ring's
+  // round cut to a whole number of boxes, so the motes stay where they are in it as the ship goes round), lit
+  // fading out to half a box from the ship: the dust is the ring's, turning with the moon
+  const placeRing = (ship, box, ring) => {
+    const at = [ship.x, ship.y, ship.z];
+    const c = ringCoords(ring, at);
+    const mid = (ring.inner + ring.outer) / 2;
+    const round = 2 * Math.PI * mid;
+    const per = round / Math.max(1, Math.round(round / box));
+    const lo = Math.atan2(c.b, c.a) * mid - per / 2;
+    for (let i = 0; i < DUST; i++) {
+      const s = lo + ((((Math.abs(dustBase[i * 3]) * per - lo) % per) + per) % per);
+      const rho = ring.inner + Math.abs(dustBase[i * 3 + 1]) * (ring.outer - ring.inner);
+      const h = (Math.abs(dustBase[i * 3 + 2]) * 2 - 1) * ring.half;
+      const w = ringPoint(ring, rho * Math.cos(s / mid), rho * Math.sin(s / mid), h);
+      dPos.set(w, i * 3);
+      const o = Math.hypot(w[0] - at[0], w[1] - at[1], w[2] - at[2]) / (box / 2);
+      const k = Math.max(0, 1 - o * o) * (0.55 + 0.45 * Math.abs(dustBase[i * 3 + 1]));
+      dCol.set([DUST_TINT.r * k, DUST_TINT.g * k, DUST_TINT.b * k], i * 3);
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+    dustGeo.attributes.color.needsUpdate = true;
+  };
   const placeDust = (ship, box) => {
     const BOX = box;
     const lo = [ship.x - BOX / 2, ship.y - BOX / 2, ship.z - BOX / 2];
@@ -248,11 +274,15 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     },
     warm,
     // the band's dust round the ship, or none
-    dust(ship, r = BOX) {
+    dust(ship, r = BOX, ring = null) {
       dust.userData.live = Boolean(ship);
       dust.visible = Boolean(ship);
-      if (ship) placeDust(ship, Math.min(BOX, Math.max(6, r * 1.2)));
+      const box = Math.min(BOX, Math.max(6, r * 1.2));
+      if (ship && ring) placeRing(ship, box, ring);
+      else if (ship) placeDust(ship, box);
     },
+    // (the checks': whether the dust is shown, and where its lit motes are)
+    dustNow: () => ({ shown: dust.visible, lit: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 3] > 0).map((i) => [dPos[i * 3], dPos[i * 3 + 1], dPos[i * 3 + 2]]) }),
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
     chip({ at, out, size }) {
       if (!at || !out || !(size > 0)) return;
