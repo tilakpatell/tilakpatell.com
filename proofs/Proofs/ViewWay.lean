@@ -19,9 +19,9 @@ page's scroll is kept across a visit to the map from its own section's top (`kee
   not on a clock;
 * `lift_mono`: a view that draws later is never lifted on sooner;
 * `making_waits_longer`: a map still being made is waited on at least as long as any other view;
-* `scroll_same`, `scroll_offset`: a page kept `y − top` down its section is given back at `topNow + (y − top)`,
-  which is `y` itself where the section has not moved, and as far down the section wherever
-  it now begins; nothing is kept at or above the section's top
+* `scroll_same`, `scroll_offset`: a page kept `y − top` down its section is given back at
+  `topNow + (y − top)`, which is `y` itself where the section has not moved, and as far down
+  the section wherever it now begins; nothing is kept at or above the section's top
   (`nothing_at_top`).
 -/
 
