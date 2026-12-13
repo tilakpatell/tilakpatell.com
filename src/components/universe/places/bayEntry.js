@@ -23,15 +23,27 @@
 //
 //   ENTRY = { fast, hot }: the speeds (map units a second) that start each way in
 //   entryOf(speed) → 'slow' | 'fast' | 'hot'
-//   SETTLE[kind] = { reach, least, land, flare, bounce, slew, drift, shake }: how far in it stops (mouth
-//     radii), the fewest seconds the stop takes, the share of them by which it is on the deck, its nose
+//   SETTLE[kind] = { reach, least, land, flare, bounce, slew, drift, shake, list, dig }: how far in it stops
+//     (mouth radii), the fewest seconds the stop takes, the share of them by which it is on the deck, its nose
 //     up as it brakes (radians), how high it bounces (mouth radii), how far it slews round (radians) and
-//     slides across (mouth radii), and the camera's shake as it hits
+//     slides across (mouth radii), the camera's shake as it hits, and how it is left lying once it has
+//     stopped: listing to the side it slewed (`list`, radians) with its nose dug in (`dig`, radians). A ship
+//     that crashed in is not left standing level: where it stopped is how it is found, on the deck, on the
+//     lift down and on the pad (restOf, liftRest), till the lift squares it on the way back up
 //   settleOf(kind, v0, mouth, side) → { kind, v0, D, T, deck, side }: the stop past the mouth for a ship
 //     coming through it at v0; side ±1, the way it slews (the side it came from)
 //   settleAt(settle, over) → { s, v, drop, across, pitch, yaw, bank, touch, shake }, `over` seconds past the
 //     mouth: s map units in, v its speed, drop under the mouth's middle, across to the side, its nose's
 //     pitch, its yaw off the way in and its bank, whether it is skidding on the deck (touch), the shake
+//   restOf(settle) → { kind, yaw, bank, pitch, across, r } | null: how it is left lying, off the way in (yaw),
+//     in radians, and how far across the bay (map units), r the mouth's reach; null for no settle
+//   liftRest(rest, { phase, k, room }) → { yaw, bank, pitch, x, z, up } the ship on the lift's deck or the pad
+//     (metres, radians, off the deck's middle and its own heading there): as it was left on the way down and
+//     on the pad ('lift', 'inside'), squared and levelled by the deck's jacks over the first LEVEL of the way
+//     back up ('rise', k its share done); room: how far off the middle the deck has room for it; up: how far
+//     its middle is lifted so its low side lies on the deck, in its own half-widths (times that, in metres)
+//     (proofs/Proofs/BayLift.lean: `left_start`, `left_squared`, `pose_le`, `off_le`)
+//   wrecked(rest) → 0 … 1: how hard it came in, for what the lift shows (smoke, scorch): 0 a glide, 1 a crash
 //   LAUNCH_WAYS = { slow, fast, burst } each { accel, speed, rise }: map units a second², a second, and the
 //     seconds it takes to lift off the deck
 //   launchWay(boost, opening) → 'slow' | 'fast' | 'burst'
@@ -45,10 +57,12 @@
 export const ENTRY = Object.freeze({ fast: 4, hot: 9 });
 
 export const SETTLE = Object.freeze({
-  slow: Object.freeze({ reach: 0.7, least: 1.4, land: 0.75, flare: 0.14, bounce: 0, slew: 0, drift: 0, shake: 0 }),
-  fast: Object.freeze({ reach: 1.5, least: 0.8, land: 0.25, flare: 0.22, bounce: 0.05, slew: 0.3, drift: 0.12, shake: 0.45 }),
-  hot: Object.freeze({ reach: 2.2, least: 1.1, land: 0.1, flare: 0.3, bounce: 0.2, slew: 1.2, drift: 0.35, shake: 1.1 }),
+  slow: Object.freeze({ reach: 0.7, least: 1.4, land: 0.75, flare: 0.14, bounce: 0, slew: 0, drift: 0, shake: 0, list: 0, dig: 0 }),
+  fast: Object.freeze({ reach: 1.5, least: 0.8, land: 0.25, flare: 0.22, bounce: 0.05, slew: 0.3, drift: 0.12, shake: 0.45, list: 0.03, dig: 0 }),
+  hot: Object.freeze({ reach: 2.2, least: 1.1, land: 0.1, flare: 0.3, bounce: 0.2, slew: 1.2, drift: 0.35, shake: 1.1, list: 0.16, dig: 0.07 }),
 });
+// (the share of the way back up by which the lift has squared a ship left lying askew)
+export const LEVEL = 0.6;
 
 export const LAUNCH_WAYS = Object.freeze({
   slow: Object.freeze({ accel: 2.5, speed: 3.3, rise: 1.1 }),
@@ -98,13 +112,33 @@ export function settleAt(st, over) {
   let pitch;
   if (st.kind === 'slow') pitch = S.flare * Math.sin(Math.PI * clamp(u / S.land, 0, 1)); // (up, and level again as it touches)
   else if (!landed) pitch = S.flare * Math.sin((Math.PI / 2) * (u / S.land));
-  else pitch = -0.6 * S.flare * (1 - w) ** 2 * Math.cos(3 * Math.PI * w);
+  else pitch = -0.6 * S.flare * (1 - w) ** 2 * Math.cos(3 * Math.PI * w) - S.dig * smooth(w); // (and left nose down)
   const yaw = landed ? st.side * S.slew * easeOut(w) : 0;
   const across = landed ? st.side * S.drift * st.r * easeOut(w) : 0;
-  const bank = landed ? 0.35 * S.slew * Math.sin(4 * Math.PI * w) * (1 - w) : 0;
+  // (rocking as it slews, and left listing to the side it slewed)
+  const bank = landed ? 0.35 * S.slew * Math.sin(4 * Math.PI * w) * (1 - w) + st.side * S.list * smooth(w) : 0;
   const touch = st.kind !== 'slow' && st.deck > 0 && landed && up < 0.02 * st.r && v > 0.05;
   const shake = landed && st.kind !== 'slow' ? S.shake * (1 - w) ** 2 : 0;
   return { s, v, drop, across, pitch, yaw, bank, touch, shake };
+}
+
+export function restOf(st) {
+  if (!st) return null;
+  const end = settleAt(st, st.T);
+  return { kind: st.kind, yaw: end.yaw, bank: end.bank, pitch: end.pitch, across: end.across, r: st.r };
+}
+
+export const wrecked = (rest) => (rest?.kind === 'hot' ? 1 : rest?.kind === 'fast' ? 0.35 : 0);
+
+export function liftRest(rest, { phase = 'lift', k = 0, room = 0 } = {}) {
+  const square = { yaw: 0, bank: 0, pitch: 0, x: 0, z: 0, up: 0 };
+  if (!rest || rest.kind === 'slow') return square;
+  // (as it was left, till the way back up: then squared, levelled and turned by the deck's jacks)
+  const left = phase === 'rise' ? 1 - smooth(k / LEVEL) : phase === 'lift' || phase === 'inside' ? 1 : 0;
+  if (!(left > 0)) return square;
+  // (off the deck's middle the way it slid, by its share of the bay's width, no further than the deck has room)
+  const off = clamp(rest.across / Math.max(1e-6, rest.r), -1, 1) * Math.max(0, room);
+  return { yaw: rest.yaw * left, bank: rest.bank * left, pitch: rest.pitch * left, x: off * left, z: 0, up: Math.sin(Math.abs(rest.bank * left)) };
 }
 
 export const launchWay = (boost, opening = false) => (boost ? (opening ? 'burst' : 'fast') : 'slow');
