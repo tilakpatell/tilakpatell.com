@@ -1,21 +1,23 @@
 import { useCastConversation } from '../games/useCastConversation';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import '@fontsource/press-start-2p/400.css';
 import { useAchievements } from '../Achievements';
 import { audioContext } from '../../lib/audio';
 import { use3D } from '../../lib/gpu';
-import { local, useFrameLoop, useInView, useMediaQuery } from '../../lib/hooks';
+import { local, prefersReducedMotion, useFrameLoop, useInView, useMediaQuery } from '../../lib/hooks';
 import { capturePointer } from '../../lib/pointer';
 import { useVoiced } from '../../lib/useVoiced';
 import { readPad, typing } from '../games/pad';
 import { activePadModal } from '../games/padModal';
 import { createPadRest } from '../../lib/padRest';
 import { useTravellers } from '../middleearth/towns/useTravellers';
+import { cutscene, onCutscene } from '../cutscene/store';
 import { PALETTES } from './dither';
 import { cartInfo, readFound, saveFound, useFound } from './found';
-import { CARTRIDGES, COINS, HERO, SIGNS, ZOOM, cameraMove, islanderStep, nearAction, newGame, pitchFor, progress, step, talk, walkerAt, WALKERS, warp, zoomTo } from './rules';
+import { CARTRIDGES, COINS, HERO, SIGNS, ZOOM, cameraMove, islanderStep, nearAction, newGame, newHero, pitchFor, progress, step, talk, walkerAt, WALKERS, warp, zoomTo } from './rules';
+import { keepOut } from './landing';
 import { VOICE } from './voicelines';
 import './dotmatrix.css';
 import { Exit } from '../../runtime/hud';
@@ -43,6 +45,11 @@ const Eaglercraft = lazy(() => import('../eagler/Eaglercraft'));
 const N64 = lazy(() => import('../n64/N64'));
 const sounds = () => import('./sounds');
 const PALETTE = 'tp-dmg-palette';
+// come in by ship from the universe map and it comes down on the beach first (./landing.js), held on
+// its first frame while the map's cloud is over the page (cutscene/wayIn.js's landsLive); or
+// ?landing=crash|smooth (with motion turned down, none)
+const ROUTE = '/dot-matrix';
+const LANDINGS = ['crash', 'smooth'];
 const MUSIC = 'tp-dmg-music';
 
 const CODES = {
@@ -100,9 +107,15 @@ function World({ gl, setGl }) {
   const api = useRef(null);
   const sim = useRef(null);
   const { unlock } = useAchievements();
+  const [params] = useSearchParams();
+  const [landing] = useState(() => {
+    const way = (cutscene()?.to === ROUTE ? cutscene().landing : null) ?? params.get('landing');
+    return LANDINGS.includes(way) && !prefersReducedMotion() ? way : null;
+  });
+  const [coming, setComing] = useState(false); // (the ship coming down: the HUD off it)
   if (!sim.current) sim.current = { g: newGame({ found: readFound() }), keys: new Set(), pressed: new Set(), stick: { x: 0, y: 0 }, touchA: false, yaw: 0, yawTo: 0, dist: ZOOM.start, distTo: ZOOM.start, pinch: null, ownPad: createPadRest(), padBefore: {}, moved: false, warp: null, music: null, started: false, others: [], eased: {} };
   // what the scene draws from: the game, where the camera stands, and who else is here
-  const view = () => ({ game: sim.current.g, yaw: sim.current.yaw, dist: sim.current.dist, pitch: pitchFor(sim.current.dist), travellers: sim.current.others, first: sim.current.first });
+  const view = () => ({ game: sim.current.g, yaw: sim.current.yaw, dist: sim.current.dist, pitch: pitchFor(sim.current.dist), travellers: sim.current.others, first: sim.current.first, mode: sim.current.mode, landingT: sim.current.landingT });
   // the other islanders online (middleearth/towns/useTravellers), and their names over the canvas
   const trav = useTravellers('dotmatrix', gl === 'on', { motion: true });
   const [others, setOthers] = useState([]);
@@ -175,12 +188,23 @@ function World({ gl, setGl }) {
     import('./scene')
       .then(({ createDotMatrix }) => {
         if (dead || !canvas.current) return null;
-        return createDotMatrix(canvas.current, { onLost: () => !dead && setGl('lost') });
+        return createDotMatrix(canvas.current, { onLost: () => !dead && setGl('lost'), landing });
       })
       .then(async (a) => {
         if (!a) return;
         if (dead) return a.dispose();
         api.current = a;
+        // (the ship coming down: you are put where you will stand by it, and the orbit has you there)
+        if (a.landing) {
+          const s = sim.current;
+          const w = a.landing.walker;
+          s.g.hero = newHero({ x: w.at[0], y: 0, z: w.at[1], face: w.face });
+          s.yaw = s.yawTo = w.yaw;
+          s.mode = 'landing';
+          s.landingT = 0;
+          s.held = cutscene()?.to === ROUTE;
+          setComing(true);
+        }
         a.tune?.(HERO_GROUPS); // (behind ?debug: the feel's numbers and the jump's)
         a.setPalette(palette);
         fit();
@@ -207,7 +231,24 @@ function World({ gl, setGl }) {
     };
     // (the palette is applied by its own effect below)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setGl]);
+  }, [setGl, landing]);
+
+  // the map's cloud dissolving off the page lets the held landing go (cutscene/Scene.jsx), and so does
+  // a way in that ends any other way; an island that comes on after it has gone isn't held
+  useEffect(() => {
+    const go = () => {
+      if (sim.current) sim.current.held = false;
+    };
+    const dissolve = (e) => e.detail?.to === ROUTE && go();
+    const ended = () => cutscene()?.to !== ROUTE && go();
+    window.addEventListener('cutscene:dissolve', dissolve);
+    const off = onCutscene(ended);
+    ended();
+    return () => {
+      window.removeEventListener('cutscene:dissolve', dissolve);
+      off();
+    };
+  }, []);
 
   // the wheel zooms (a native listener: React's is passive, and the page
   // must not scroll under it)
@@ -470,6 +511,22 @@ function World({ gl, setGl }) {
     const s = sim.current;
     const g = s.g;
     const dt = Math.min(0.05, ms / 1000);
+    // the ship you came in on, coming down: nothing to do but watch once the map's cloud has gone, the
+    // island going on round you; then the walk, from beside it
+    if (s.mode === 'landing') {
+      if (!s.held) s.landingT += dt;
+      s.pressed.clear();
+      s.yawTo = s.yaw; // (a drag or a zoom meanwhile is let go: the orbit has you where the landing ends)
+      s.distTo = s.dist;
+      if (a.landing && s.landingT < a.landing.T) {
+        const n = Math.max(1, Math.ceil(dt * 60 - 0.01));
+        for (let i = 0; i < n; i++) step(g, { x: 0, z: 0, jump: false, jumped: false }, dt / n);
+        a.render(view(), ms);
+        return;
+      }
+      s.mode = 'walk';
+      setComing(false);
+    }
     const covered = document.hidden || !document.hasFocus() || Boolean(activePadModal());
     const rawPad = s.ownPad(readPad(), covered);
     if (covered) { s.keys.clear(); s.pressed.clear(); s.padBefore = {}; return; }
@@ -543,6 +600,7 @@ function World({ gl, setGl }) {
     const was = { x: g.hero.x, y: g.hero.y, z: g.hero.z };
     const events = [];
     for (let i = 0; i < n; i++) events.push(...step(g, { x: mv.x, z: mv.z, jump, jumped: pressA && i === 0 }, dt / n));
+    if (a.landing) Object.assign(g.hero, keepOut(g.hero, a.landing.solids)); // (the wreck, or the ship on its gear, stays)
 
     for (const e of events) {
       const h = g.hero;
@@ -636,7 +694,7 @@ function World({ gl, setGl }) {
 
   return (
     <div ref={box}>
-      <div ref={stage} className="dm-stage" data-palette={palette} data-on={gl === 'on' || undefined}>
+      <div ref={stage} className="dm-stage" data-palette={palette} data-on={gl === 'on' || undefined} data-gl={gl} data-mode={coming ? 'landing' : undefined}>
         <canvas ref={canvas} className="dm-canvas" data-on={gl === 'on' || undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} aria-label="Dot Matrix island, in 3D. Walk with the arrow keys or WASD, jump with Space, talk, read and play with X, turn the camera with Q and E, zoom with the wheel or + and -, see through his eyes with V." role="img" />
         <div className="dm-lcd" aria-hidden="true" />
         <div className="dm-names" aria-hidden="true">

@@ -33,7 +33,9 @@
 //     cloud: { eye: whether the cloud stands round the eye's first second and a half too (true),
 //       size (1) },
 //     above(x, z) → y: the least height the camera keeps to there (over the world's woods: none by
-//       default) }
+//       default),
+//     smoke (`scale`): how big its smoke is, the trail and the wreck's column (a small ship in a small
+//       world still burns as a ship does) }
 //   landingPlan(outcome) → { outcome, T, step, ship[], camera[], walker, rest, impact, still,
 //     contacts } (null for an outcome the world has no way down for)
 //     ship[i]: { at, heading, pitch, bank, gear, speed } and camera[i]: { at, look, fov }, every `step`
@@ -114,6 +116,7 @@ export function makeLanding(world) {
   const AFTER = world.after ?? 1.1; // s it is watched still before the camera comes round
   const cloudSize = world.cloud?.size ?? 1;
   const cloudEye = world.cloud?.eye ?? true;
+  const SMOKE = world.smoke ?? s;
   const above = world.above ?? null;
   // (the camera kept over the world's least height for it, rising off it, never pushed down)
   const kept = (at) => (above && at[1] < above(at[0], at[2]) ? [at[0], above(at[0], at[2]), at[2]] : at);
@@ -384,7 +387,7 @@ export function makeLanding(world) {
       if (age > life) continue;
       const at = sternOf(shipAt(plan, born));
       const k = age / life;
-      out.push({ at: [at[0] + ((rand(i, 3) - 0.5) * 3 + age * 1.2) * s, at[1] + age * 2.4 * s, at[2] + (rand(i, 4) - 0.5) * 3 * s], size: (5 + age * 10) * s, opacity: 0.8 * (1 - k) * Math.min(1, age * 8), turn: rand(i, 5) * 6.283 });
+      out.push({ at: [at[0] + ((rand(i, 3) - 0.5) * 3 + age * 1.2) * SMOKE, at[1] + age * 2.4 * SMOKE, at[2] + (rand(i, 4) - 0.5) * 3 * SMOKE], size: (5 + age * 10) * SMOKE, opacity: 0.8 * (1 - k) * Math.min(1, age * 8), turn: rand(i, 5) * 6.283 });
     }
     // the column off the wreck once it is still: puffs every quarter second, rising and drifting east
     // on the wind, thinning over the next minute and a half
@@ -399,7 +402,7 @@ export function makeLanding(world) {
       if (thin <= 0) continue;
       const base = sternOf(plan.rest);
       const k = age / LIFE;
-      out.push({ at: [base[0] + ((rand(i, 6) - 0.5) * 4 + age * 2.2) * s, base[1] + (-1 + age * 3.6) * s, base[2] + (rand(i, 7) - 0.5) * 4 * s], size: (6 + age * 5) * s, opacity: 0.7 * thin * (1 - k) * Math.min(1, age * 4), turn: rand(i, 8) * 6.283 });
+      out.push({ at: [base[0] + ((rand(i, 6) - 0.5) * 4 + age * 2.2) * SMOKE, base[1] + (-1 + age * 3.6) * SMOKE, base[2] + (rand(i, 7) - 0.5) * 4 * SMOKE], size: (6 + age * 5) * SMOKE, opacity: 0.7 * thin * (1 - k) * Math.min(1, age * 4), turn: rand(i, 8) * 6.283 });
     }
     return out;
   }

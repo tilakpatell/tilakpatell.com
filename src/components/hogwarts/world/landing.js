@@ -4,10 +4,10 @@
 // holds where this says until the landing hands you the walk. What is Hogwarts’ own is the hand-over
 // (drive): the page told it is on, you put down by the ship, the figure drawn.
 //
-//   createLanding({ scene, renderer, outcome, tier }) → lib/three/landing.js’s drawLanding, and
+//   createLanding({ scene, renderer, outcome, tier }) → lib/three/landingNodes.js’s drawLanding, and
 //     drive(dt, { camera, walker, ground, held, tell }) → the figure module.js draws (a frame of it)
 
-import { drawLanding } from '../../../lib/three/landing';
+import { drawLanding } from '../../../lib/three/landingNodes';
 import { landing } from '../rules/landing';
 import { heightAt } from './terrain';
 
