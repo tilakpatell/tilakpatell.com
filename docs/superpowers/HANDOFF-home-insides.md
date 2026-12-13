@@ -38,7 +38,7 @@ Left of F1, for whoever takes the visitors on (none of it holds a station’s la
 - **The bubble over the speaker’s head.** `places/HomeSay.jsx` holds the kit’s Bubble over the middle of the view, where whoever you face stands; following their head needs the scene to say where it is on the screen each frame.
 - **Voices.** A line is read, not heard: `lib/voiced.js` has voices for some of the worlds’ people (the Bubble takes a `voice`).
 - **The droids and Cybertron’s bots alive.** The astromech, the power droid and the mouse droid are still copies (`rig: 'still'`); the 2017 game’s droids have clips of their own in packs (`src/lib/three/ownRig.js`), and Cybertron’s bots skeletons with none in their files.
-- **A walker out of sight stands still.** Only the nearest few are alive, and a walker walks only while alive; a crowd walking far off would want `src/lib/three/crowd.js`’s baked clips.
+- **A walker out of sight stands still.** Whoever walks is alive first, but only while its room is drawn, and takes one of the level’s few; a station with many walkers, or a crowd walking far off, would want `src/lib/three/crowd.js`’s baked clips.
 - **Sitting anywhere but a sofa**, and working at a prop rather than beside a panel: `homeCast.js`’s `SEATS` and its worker’s place are the two tables to grow.
 
 ### Meshy

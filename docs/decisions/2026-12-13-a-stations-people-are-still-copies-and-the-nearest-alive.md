@@ -10,7 +10,7 @@ The owner asked for the home stations to have “aliens and stuff from the vario
 
 ## Decision
 
-The third. `places/homeFolk.js` bakes each figure once and draws it instanced, a draw a body a room, with one more draw a room for the spots under them; `places/homeCast.js`’s `pickLive` gives the nearest three (low), five (mid), eight (high) or ten (ultra) a skeleton of their own on `src/lib/three/animator.js`, stepped as `animBudget.js` says for how far off they are, and holds whoever is alive until another is a metre and a half nearer, so two at one distance never swap each frame. Everyone on Meshy’s skeleton takes the library’s calm idle and walk unless the table names clips of their own (the universe’s own aliens do): Meshy’s own idle is restless, and reads as turning away on someone waiting to be spoken to. A walker walks only while alive, and stands where it is otherwise. A figure on a skeleton of its own (the CC0 astronauts) keeps one clone and plays its file’s clips on a plain mixer; one with no skeleton that plays here (a droid) is only ever its copy. Their line is the HUD kit’s Bubble held over the middle of the view, where whoever you face stands, not followed to their head.
+The third. `places/homeFolk.js` bakes each figure once and draws it instanced, a draw a body a room, with one more draw a room for the spots under them; `places/homeCast.js`’s `pickLive` gives the nearest three (low), five (mid), eight (high) or ten (ultra) a skeleton of their own on `src/lib/three/animator.js`, stepped as `animBudget.js` says for how far off they are, and holds whoever is alive until another is a metre and a half nearer, so two at one distance never swap each frame. Everyone on Meshy’s skeleton takes the library’s calm idle and walk unless the table names clips of their own (the universe’s own aliens do): Meshy’s own idle is restless, and reads as turning away on someone waiting to be spoken to. Whoever walks is alive before the nearest (a round is walked whether or not you stand by it), walks only while alive, and stands where it is while its room is not drawn. A figure on a skeleton of its own (the CC0 astronauts) keeps one clone and plays its file’s clips on a plain mixer; one with no skeleton that plays here (a droid) is only ever its copy. Their line is the HUD kit’s Bubble held over the middle of the view, where whoever you face stands, not followed to their head.
 
 ## Consequences
 
@@ -18,7 +18,7 @@ The third. `places/homeFolk.js` bakes each figure once and draws it instanced, a
 - A station adds people by rows in its own file and nothing else; no world’s code is fetched, only the models it names, with the station.
 - Someone far off does not breathe. In a hall the size of today’s it is not seen; in the bigger halls to come the level’s few may want raising, or the far ones a baked breath.
 - Coming alive is a small pop from the baked pose to the idle’s own time. It happens at the distance of the nearest few, not under your nose.
-- A walker out of sight makes no progress, so who is where depends on where you have been.
+- A walker out of sight makes no progress, so who is where depends on where you have been; and each walker takes one of the level’s few, so a station has a walker or two, not a dozen.
 
 ## Revisit when
 
