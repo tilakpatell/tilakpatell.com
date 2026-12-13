@@ -32,7 +32,7 @@ export function aoPoints(positions, normals, q = 1e-4) {
 }
 
 // meshes: [{ positions, normals, index? }] in one frame; → each mesh's occlusion, a value a corner
-export function stationAO(meshes, { rays = 20, reach }) {
+export function stationAO(meshes, { rays = 16, reach }) {
   let count = 0;
   for (const m of meshes) count += m.index ? m.index.length : m.positions.length / 3;
   const tris = new Float32Array(count * 3);

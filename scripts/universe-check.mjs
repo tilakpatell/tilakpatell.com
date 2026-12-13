@@ -337,7 +337,9 @@ for (const tier of tiers) {
       const raw = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       const metrics = pixelMetrics({ data: raw.data, width: raw.info.width, height: raw.info.height });
       await writeFile(join(out, `${name}.webp`), await sharp(png).webp({ quality: 88 }).toBuffer());
-      report.poses[name] = { ...numbers, metrics, ...(args.lock ? { lock, overlay: marks, hud } : {}), errors: [...new Set(errors)].slice(0, 5) };
+      // (the home stations' occlusion bakes done by now, stationFinish.js's: how many corners, how long each took)
+      const stationAO = await page.evaluate(() => globalThis.__stationAO ?? []);
+      report.poses[name] = { ...numbers, metrics, stationAO, ...(args.lock ? { lock, overlay: marks, hud } : {}), errors: [...new Set(errors)].slice(0, 5) };
       if (metrics.dominantColorShare > 0.98) fail(`${tier} ${name}: the canvas is blank (${metrics.dominantColorShare} one colour)`);
       // (what a pose measures mustn't hang on how long the page took to draw: the arrival's crossing ends as it's held)
       if (numbers.crossing !== null) fail(`${tier} ${name}: the arrival's crossing (group ${numbers.crossing}) still flies at the held pose`);

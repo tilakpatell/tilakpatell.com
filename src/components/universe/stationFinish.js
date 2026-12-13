@@ -11,7 +11,7 @@
 //                           open, till it is) and the mean the finish lifts the
 //                           ambient by, guessed, set before the house look
 //                           teaches its material (spaceLight.js reads both then)
-//   bakeStationAO(root, { tier }) → Promise<{ points, ms } | null>
+//   bakeStationAO(root, { tier, reach }) → Promise<{ points, ms } | null>
 //                           the occlusion of every part under `root` with an
 //                           `_ao`, from them all, baked off the page's thread
 //                           (stationAO.worker.js, lib/three/light/aoBake.js)
@@ -65,6 +65,7 @@ export function withAO(geometry) {
 
 let worker = null;
 let queue = Promise.resolve();
+let waiting = 0; // (jobs asked for and not done: the worker ends when none are, its memory with it)
 const start = () => {
   if (worker !== null) return worker;
   try {
@@ -75,7 +76,7 @@ const start = () => {
   return worker;
 };
 
-export function bakeStationAO(root, { tier = 'high' } = {}) {
+export function bakeStationAO(root, { tier = 'high', reach = null } = {}) {
   if (tier === 'low' || !start()) return Promise.resolve(null);
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
@@ -86,9 +87,12 @@ export function bakeStationAO(root, { tier = 'high' } = {}) {
     parts.push({ mesh: o, positions: g.attributes.position.array, normals: g.attributes.normal.array, index: g.index?.array ?? null });
   });
   if (!parts.length) return Promise.resolve(null);
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3());
-  const reach = Math.max(size.x, size.y, size.z) * 0.05;
+  // (by the station's size where given, not its box: a long one, the Projects yard, had a reach half again
+  // the others' through a lattice of thin girders, and took ten times as long)
+  if (!reach) {
+    const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+    reach = Math.max(size.x, size.y, size.z) * 0.05;
+  }
   const job = () =>
     new Promise((resolve) => {
       const t0 = performance.now();
@@ -106,11 +110,20 @@ export function bakeStationAO(root, { tier = 'high' } = {}) {
           mesh.geometry.userData.aoMean = mean;
           for (const m of [mesh.material].flat()) if (m?.userData?.spaceLight) m.userData.spaceLight.uSlLift.value = liftFor(mean);
         });
-        resolve({ points, ms: Math.round(performance.now() - t0) });
+        const done = { points, ms: Math.round(performance.now() - t0) };
+        if (import.meta.env.DEV) (globalThis.__stationAO ??= []).push(done); // (what scripts/universe-check.mjs's shots can be asked about)
+        resolve(done);
       };
       worker.onerror = () => resolve(null);
       worker.postMessage({ meshes: parts.map(({ positions, normals, index }) => ({ positions, normals, index })), reach });
     });
-  queue = queue.then(job, job);
+  waiting++;
+  const done = () => {
+    if (--waiting === 0 && worker) {
+      worker.terminate();
+      worker = null;
+    }
+  };
+  queue = queue.then(job, job).finally(done);
   return queue;
 }

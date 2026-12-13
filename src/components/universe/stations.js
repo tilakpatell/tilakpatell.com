@@ -27,7 +27,7 @@ import { bakeStationAO, boxUV, withAO } from './stationFinish';
 const DETAIL = HOME_SCALE * SUN_SCALE;
 // a plate tile's size in the map's units, every part of every station alike
 // (stationFinish.js's boxUV; a material's `repeat` packs it finer)
-const TILE = 5;
+const TILE = 10;
 
 // ── The kit the stations are built with ──
 
@@ -344,7 +344,7 @@ export const STATIONS = finished({
     const ringMat = hull(T, '#ffffff', { repeat: 1, which: 'plates', metal: 0.3 });
     // (the plating's normal, sheen and seams round the ring and its tube a tile a TILE or so, under its own paint)
     Object.assign(ringMat, { map: skin, roughness: 1.1 });
-    for (const m of [ringMat.normalMap, ringMat.roughnessMap]) m?.repeat.set(40, 4);
+    for (const m of [ringMat.normalMap, ringMat.roughnessMap]) m?.repeat.set(20, 2);
     Object.assign(ringMat, { emissiveMap: windows, emissiveIntensity: 2.6 });
     ringMat.emissive.set('#ffffff');
     // a torus lies in xy; turned so its tube's top (v = 0.25) is up, and flattened a little
@@ -1555,7 +1555,7 @@ function finished(builders) {
       id,
       (p, opts) => {
         build(p, opts);
-        bakeStationAO(p.body.parent ?? p.group, { tier: opts.tier });
+        bakeStationAO(p.body.parent ?? p.group, { tier: opts.tier, reach: opts.u.size * 0.08 });
       },
     ]),
   );
