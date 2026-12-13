@@ -142,6 +142,11 @@ const clear = (page, sel) =>
     return { ok: inView && Boolean(top && el.contains(top)) && !gauge && !exits, why: `on top: ${top?.className || 'nothing'}${inView ? '' : ', out of view'}${gauge ? ', the gauge over it' : ''}${exits ? ', the exits over it' : ''}` };
   }, sel);
 
+// (a sum as the page says it, in the money of the ship flown, and a pattern for any sum in it: src/lib/money.js's
+// priced, the page's own module through Vite)
+const priced = (page, n) => page.evaluate(async (v) => (await import('/src/lib/money.js')).priced(v), n);
+const sumPattern = (page) => page.evaluate(async () => (await import('/src/lib/money.js')).priced(1234).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('1,234', '[\\d,]+'));
+
 // (a press's answer in a dock's Market tab, MarketAnswer.jsx: in view, on top where it lies, and on no button)
 const answer = (page) =>
   page.evaluate(() => {
@@ -157,7 +162,10 @@ const answer = (page) =>
       return q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
     });
     const inView = r.top >= 0 && r.bottom <= window.innerHeight;
-    return { ok: inView && Boolean(top && el.contains(top)) && !onButton, why: `${inView ? '' : 'out of view, '}${top && el.contains(top) ? 'on top' : `under ${top?.className || 'nothing'}`}${onButton ? ', on a button' : ''}`, text: el.textContent };
+    // (all its words seen where it lies: none cut off at its box's edge)
+    const whole = el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
+    const cut = whole ? '' : `, cut off (${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight})`;
+    return { ok: inView && Boolean(top && el.contains(top)) && !onButton && whole, why: `${inView ? '' : 'out of view, '}${top && el.contains(top) ? 'on top' : `under ${top?.className || 'nothing'}`}${onButton ? ', on a button' : ''}${cut}`, text: el.textContent };
   });
 
 const SIZES = [
@@ -434,7 +442,7 @@ try {
         const agreeBefore = await counts();
         check(agreeBefore.gauge !== '' && agreeBefore.gauge === agreeBefore.market, `${size.name}: the gauge and the Market agree, ${agreeBefore.gauge} and ${agreeBefore.market}`);
         const quote = Number(await raw.getAttribute('data-quote').catch(() => NaN));
-        check(quote > 0 && label === `Sell all raw · ${units} · ${quote.toLocaleString('en-GB')} ¢`, `${size.name}: a chip sells all the raw goods aboard, and says what it pays: “${label}”`);
+        check(quote > 0 && label === `Sell all raw · ${units} · ${await priced(page, quote)}`, `${size.name}: a chip sells all the raw goods aboard, and says what it pays: “${label}”`);
         await kinds.scrollIntoViewIfNeeded().catch(() => {});
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}.png`) });
@@ -446,8 +454,8 @@ try {
           return { iron: h.count('iron'), titanium: h.count('titanium'), ice: h.count('ice'), alloys: h.count('alloys'), credits: d.economy.credits, said: document.querySelector('.universe-market [role="status"]')?.textContent ?? '' };
         });
         check(sold.iron + sold.titanium + sold.ice === 0 && sold.alloys === was.alloys, `${size.name}: one press sold all ${units} raw units and left the alloys: ${sold.said}`);
-        check(new RegExp(`^Sold ${units} units for [\\d,]+`).test(sold.said), `${size.name}: it says how many and for what`);
-        const paid = Number((sold.said.match(/for ([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
+        check(new RegExp(`^Sold ${units} units for ${await sumPattern(page)}`).test(sold.said), `${size.name}: it says how many and for what`);
+        const paid = Number((sold.said.match(/for \D*([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
         check(paid > 0 && sold.credits - was.credits === paid, `${size.name}: the wallet rose by what it said, ${sold.credits - was.credits} credits`);
         check(sold.credits - was.credits === quote, `${size.name}: the sale paid just what the chip quoted, ${quote} credits`);
         const agreeAfter = await counts();
@@ -541,6 +549,24 @@ try {
         check(lastGone === 0 && said2.ok && new RegExp(`^Sold ${spiceN} spice for`).test(said2.text), `${size.name}: the last spice sold, its row gone, the answer still in view (${said2.why}): “${said2.text}”`);
         await page.screenshot({ path: join(OUT, `answer-${size.name}-last.png`) });
         await page.waitForTimeout(4200);
+        // (a Buy on a good with none aboard and nothing said under its name: the answer said whole on its row, on top
+        // and on no button, as the row takes on the lines of a good aboard)
+        const bare = await page.evaluate(() => {
+          const li = [...document.querySelectorAll('.universe-market-rows li[data-good]')].find((x) => !x.querySelector('.universe-market-name b, .universe-market-story, .universe-market-yours, .universe-market-wanted, .universe-market-makes') && [...x.querySelectorAll('button')].some((b) => /^Buy ·/.test(b.textContent) && !b.disabled));
+          return li?.dataset.good ?? null;
+        });
+        check(Boolean(bare), `${size.name}: a good with none aboard and nothing under its name is on the board to buy (${bare})`);
+        if (bare) {
+          const bareRow = market.locator(`.universe-market-rows li[data-good="${bare}"]`);
+          await bareRow.scrollIntoViewIfNeeded().catch(() => {});
+          await page.waitForTimeout(300);
+          await bareRow.locator('button', { hasText: /^Buy ·/ }).click();
+          await page.waitForTimeout(300);
+          const said3 = await answer(page);
+          check(said3.ok && /^Bought one /.test(said3.text), `${size.name}: a Buy on a good with none aboard is said whole on its row, on top, on no button (${said3.why}): “${said3.text}”`);
+          await page.screenshot({ path: join(OUT, `answer-${size.name}-bought.png`) });
+          await page.waitForTimeout(4200);
+        }
         // (this hour's order at the exchange, from the Cargo tab's panel of orders at the stations you know: taken there,
         // then the goods brought and delivered at the dock for its pay; contracts.js's ordersKnown and takeOrder)
         const orderTab = page.locator('.fm-cargo');
@@ -552,7 +578,7 @@ try {
         await ord.waitFor({ timeout: 5000 }).catch(() => {});
         const ordSaid = (await ord.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
         const ordId = await ord.getAttribute('data-order').catch(() => null);
-        check(Boolean(ordId) && / wants \d+ .+ within 60 min/.test(ordSaid) && /Pays [\d,]+ ¢ on delivery, this sector/.test(ordSaid) && /aboard/.test(ordSaid), `${size.name}: the Cargo tab lists the exchange’s order: “${ordSaid}”`);
+        check(Boolean(ordId) && / wants \d+ .+ within 60 min/.test(ordSaid) && new RegExp(`Pays ${await sumPattern(page)} on delivery, this sector`).test(ordSaid) && /aboard/.test(ordSaid), `${size.name}: the Cargo tab lists the exchange’s order: “${ordSaid}”`);
         check((await ord.locator('.fm-job-go').count()) === 1, `${size.name}: the order has its way there`);
         await ord.scrollIntoViewIfNeeded().catch(() => {});
         await page.waitForTimeout(300);

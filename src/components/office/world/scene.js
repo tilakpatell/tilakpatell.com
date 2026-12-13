@@ -48,7 +48,8 @@ const EYES = { up: 1.6, rest: 0.24 };
 export async function createOfficeWorld(canvas, { onLost } = {}) {
   const tier = device().tier;
   const soft = tier === 'low';
-  const stage = createStage(canvas, { soft, shadows: tier === 'high', fov: 58, near: 0.05, far: 170, exposure: 0.94, bloom: LOOK.bloom, onLost });
+  // (occlusion, on High and Ultra: the shade in the room's corners, under the desks and round the people's feet)
+  const stage = createStage(canvas, { soft, shadows: tier === 'high', occlusion: true, fov: 58, near: 0.05, far: 170, exposure: 0.94, bloom: LOOK.bloom, onLost });
   // the show's look: fluorescent, a touch green and flat, with a little grain
   stage.grade({ contrast: 0.02, saturation: 0.92, vignette: 0.22, grain: 0.022, shadow: [0.0, 0.01, 0.006], high: [0.012, 0.012, 0.0] });
   const { scene, camera, renderer } = stage;
