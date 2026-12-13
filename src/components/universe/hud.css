@@ -50,7 +50,7 @@
   border-radius: min(5px, var(--r-chip));
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--hud-fs-label);
   font-style: normal;
   line-height: 1.5;
   text-align: center;
@@ -99,7 +99,8 @@
    over: online/online.css.) */
 .universe-hint {
   border-radius: var(--r-panel);
-  background: rgb(3 4 10 / 0.85);
+  background: var(--hud-glass-ui);
+  box-shadow: var(--hud-lift);
 }
 
 /* A warning in a sheet: the hangar's dropped part. (The nav map keeps its
@@ -121,13 +122,13 @@
 :is(.universe-seg, .universe-hangar-slots, .universe-yard-hull) button:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: 1px; }
 
 /* A quiet link in the HUD: the panel's ways back and out, multiplayer's,
-   the settings' reset. Mono, muted, the ink on hover. */
+   the settings' reset. Words in the sans at the label's size, muted, the ink
+   on hover. */
 .universe-back,
 .universe-online-link,
 .universe-settings-reset {
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--hud-fs-label);
   text-underline-offset: 3px;
   transition: color 0.2s;
 }
@@ -163,7 +164,9 @@
    its name and how far in the pilots' mono, in the nav map's blue, on the chip
    a hand-made world's name wears (universe.css's .universe-place-label); the
    one the nose is on (data-aim) edged and brighter. Its sizes are placeTags.js's
-   TAG: a change here is a change there. Its top-left set by transform */
+   TAG: a change here is a change there (its advance is measured from a sample
+   tag, so the type's 12 px, the HUD's label, needs nothing there). On the HUD's
+   glass. Its top-left set by transform */
 .universe-place-tag {
   position: absolute;
   left: 0;
@@ -176,10 +179,10 @@
   padding: 0 6px;
   border: 1px solid rgb(159 216 255 / 0.16);
   border-radius: var(--r-chip);
-  background: rgb(6 10 20 / 0.72);
+  background: var(--hud-glass-ui);
   color: #bfe4ff;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--hud-fs-label);
   line-height: 1;
   letter-spacing: 0;
   white-space: nowrap;
@@ -215,7 +218,7 @@
 .universe-cargo[data-level='near'] .universe-cargo-bar > span { background: var(--hud-warn); }
 .universe-cargo[data-level='full'] .universe-cargo-bar > span { background: #ff4a3d; }
 .universe-cargo[data-level='full'] .universe-cargo-count { color: var(--hud-warn-tint); }
-.universe-cargo-line { min-height: 1.1em; overflow: hidden; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.72rem; white-space: nowrap; text-overflow: ellipsis; }
+.universe-cargo-line { min-height: 1.1em; overflow: hidden; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); white-space: nowrap; text-overflow: ellipsis; }
 .universe-cargo-line:empty { display: none; }
 /* its Jettison: a chip at the gauge's foot, with something aboard; the gauge
    itself lets the map have the pointer, the chip takes it (44px tall on a
@@ -227,12 +230,12 @@
   justify-self: start;
   margin-top: 2px;
   padding: 3px 8px;
-  border: 1px solid rgb(255 255 255 / 0.22);
+  border: 1px solid var(--hud-hairline);
   border-radius: var(--r-btn);
   background: rgb(255 255 255 / 0.06);
   color: var(--hud-cluster-ink, #e8f4ff);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--hud-fs-label);
   pointer-events: auto;
   cursor: pointer;
 }
@@ -261,7 +264,7 @@
 .universe-sight-mark > i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 2px 2px; }
 .universe-sight-mark > i:nth-child(4) { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
 .universe-sight[data-tone='big'] .universe-sight-mark > i { border-color: #ff7a4a; }
-.universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: rgb(3 6 14 / 0.82); font-size: 0.74rem; white-space: nowrap; translate: -50% 0; }
+.universe-sight-tag { position: absolute; left: 50%; top: calc(100% + 6px); display: flex; gap: 6px; padding: 2px 8px; border-radius: var(--r-chip, 4px); background: var(--hud-glass-ui); font-size: var(--hud-fs-label); white-space: nowrap; translate: -50% 0; }
 .universe-sight-tag:has(b:empty) { display: none; }
 .universe-sight-tag small { color: #9fd8ff; font-size: 1em; font-variant-numeric: tabular-nums; }
 .universe-sight-card { position: absolute; left: var(--hud-edge); top: 50%; width: 248px; min-width: 0; gap: 6px; border-color: color-mix(in srgb, var(--power, #9fd8ff) 55%, transparent); pointer-events: auto; translate: 0 -50%; }
@@ -270,9 +273,9 @@
 /* (the label and the uses on the first line, the power's name on the second, all its width) */
 .universe-sight-head .hud-label { grid-column: 2; grid-row: 1; }
 .universe-sight-power { grid-column: 2 / span 2; grid-row: 2; font-size: 0.9rem; }
-.universe-sight-uses { grid-column: 3; grid-row: 1; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.74rem; font-variant-numeric: tabular-nums; text-align: right; }
+.universe-sight-uses { grid-column: 3; grid-row: 1; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-family: var(--font-mono); font-size: var(--hud-fs-label); font-variant-numeric: tabular-nums; text-align: right; }
 .universe-sight-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 0.8rem; }
-.universe-sight-facts dt { align-self: center; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.universe-sight-facts dt { align-self: center; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); }
 .universe-sight-facts dd { margin: 0; overflow: hidden; font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: ellipsis; }
 .universe-sight-verdict { min-height: 1.2em; margin: 0; color: var(--power, #9fd8ff); font-size: 0.82rem; font-weight: 600; }
 .universe-sight[data-tone='big'] .universe-sight-verdict { color: #ffb36a; }
@@ -281,7 +284,7 @@
 .universe-sight[data-state='active'] .universe-sight-bar { display: block; }
 .universe-sight-bar > span { --v: var(--fill, 0); background: var(--power, #9fd8ff); }
 .universe-sight-buttons { display: flex; gap: 6px; }
-.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.universe-sight-buttons button { display: inline-flex; white-space: nowrap; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--hud-hairline); border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .universe-sight-buttons button:hover { background: rgb(255 255 255 / 0.14); }
 .universe-sight-buttons button:focus-visible { outline: 2px solid var(--power, #9fd8ff); outline-offset: 2px; }
 .universe-sight-buttons .universe-sight-fire { border-color: color-mix(in srgb, var(--power, #9fd8ff) 70%, transparent); background: color-mix(in srgb, var(--power, #9fd8ff) 18%, transparent); }
