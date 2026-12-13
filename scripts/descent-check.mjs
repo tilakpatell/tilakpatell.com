@@ -8,9 +8,11 @@
 // 2. In generated space (E:1,0), the nearest giant flown at under power: its
 //    line said, down into its clouds (no white-out) to a giant's crash, the
 //    wave over its cloud tops and no crater, and the ship back out past its air.
-// 3. The nearest rocky body there at the boost: a crash with its crater laid
-//    over the body's own surface, and the ship back out past its air beside
-//    it, never by the home sun.
+// 3. The nearest rocky body there at the boost: the dive out of hand (its
+//    line said), and on into its planet flight to crash there, the route's
+//    state asking for the crash's way in (`arrival: 'crash'`). Re-pinned
+//    2026-12-13 at the owner's ask: until then a rocky body hit at the boost
+//    was the map's crash, a crater over its surface and the ship back out.
 // Pictures of each go to OUT. Headless Chromium draws in software, slowly:
 // the dives run on the wall clock, so a picture is the frame nearest the
 // moment asked for, not the moment itself.
@@ -109,7 +111,7 @@ if (gas) {
   ok(far !== null && far >= 1, `${gas}: the ship back out past its air (${far?.toFixed(2)} of its top)`);
 }
 
-// 3. The nearest rocky body, at the boost: a crash, its crater over the body's own surface
+// 3. The nearest rocky body, at the boost: the hot dive, and on into its flight to crash there
 const rock = (await findBody('rock')).found;
 ok(Boolean(rock), `a rocky body found (${rock})`);
 if (rock) {
@@ -122,16 +124,12 @@ if (rock) {
   const hit = await until(() => Boolean(window.__universeDebug.state.crash) || Boolean(window.__universe().diving));
   await page.keyboard.up('Shift');
   await page.keyboard.up('w');
-  const c = await page.evaluate(() => {
-    const k = window.__universeDebug.state.crash;
-    return k ? { id: k.id, kind: k.kind, gen: k.gen, surface: Boolean(k.surface) } : { diving: window.__universe().diving };
-  });
-  ok(hit && c?.id === rock && c.gen && c.surface && c.kind !== 'giant', `${rock}: at the boost, a crash with its surface to lay its crater on (${JSON.stringify(c)})`);
-  if (await until(() => (window.__universeDebug.state.crash?.age ?? 9) >= 0.8)) await shot('rock-crater');
-  ok(await until(() => !window.__universeDebug.state.crash), `${rock}: the crash ends`);
-  const far = await outOf(rock);
-  ok(far !== null && far >= 1 && far < 4, `${rock}: the ship back out past its air, beside it (${far?.toFixed(2)} of its top)`);
-  await shot('rock-back');
+  const c = await page.evaluate(() => ({ diving: window.__universe().diving, crash: Boolean(window.__universeDebug.state.crash) }));
+  ok(hit && c.diving === rock && !c.crash, `${rock}: at the boost, the dive out of hand, no crash on the map (${JSON.stringify(c)})`);
+  await shot('rock-hot-dive');
+  ok(await until(() => /#\/fly\//.test(window.location.hash)), `${rock}: on into its flight`);
+  const state = await page.evaluate(() => window.history.state?.usr ?? null);
+  ok(state?.arrival === 'crash' && state?.from === 'universe', `${rock}: the flight asked for the crash's way in (${JSON.stringify({ arrival: state?.arrival, from: state?.from })})`);
 }
 
 console.log(errors.length ? `${errors.length} errors:\n${[...new Set(errors)].slice(0, 30).join('\n')}` : 'no errors');
