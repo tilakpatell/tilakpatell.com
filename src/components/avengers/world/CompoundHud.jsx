@@ -31,7 +31,7 @@ const LORE = {
   on: 'Everyone else online here shows as a hologram: they can’t touch your games, nor you theirs',
 };
 
-export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, trav, list, setList, tuning, setTuning, photo, photoMode, changePhoto, onSavePhoto, settings, changeSettings, first, turnView, tourMsg, welcome, pack, trick, styleRef, tourRef, map, bubble, bubbleRef, tourBest, styleBest, found, toTour, travel, onStick, menu = null }) {
+export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, trav, list, setList, tuning, setTuning, photo, photoMode, changePhoto, onSavePhoto, settings, changeSettings, first, turnView, tourMsg, welcome, pack, trick, styleRef, tourRef, map, bubble, socialHint, bubbleRef, tourBest, styleBest, found, toTour, travel, onStick, menu = null }) {
   const { pathname } = useLocation();
   const here = hud.near ? prog.places.find((p) => p.id === hud.near) : null;
   const herePortal = hud.portal && !here;
@@ -146,7 +146,7 @@ export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, 
           </>
         }
       >
-        {bubble && <Bubble ref={bubbleRef} className="cw-bubble" name={bubble.name} line={bubble.line} />}
+        {bubble && <Bubble ref={bubbleRef} className="cw-bubble" name={bubble.name} line={bubble.line} hint={socialHint} />}
 
         {/* at a door: the key first, as the guide writes it ("E Go in") */}
         {here && (

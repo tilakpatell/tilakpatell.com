@@ -20,12 +20,14 @@ import { ROWS as ROWS1 } from './rows1';
 import { ROWS as ROWS2 } from './rows2';
 import { ROWS as ROWS3 } from './rows3';
 import { withBlocks } from './blocks';
+import { withHold } from './holds';
 
 export { DEST_COL, DEST_X, GARAGE_BACK, destArea, destZ } from './place';
 
 // every place, in the dial's order (the rows' files, ./place.js's shape; the planets are off the dial),
-// each with its world's blocks among its solids (./blocks.js: what a gathering stands on)
-export const DESTINATIONS = withBlocks([...ROWS1, ...ROWS2, ...ROWS3]);
+// each with its world's blocks among its solids (./blocks.js: what a gathering stands on), and, at
+// the places reached past hunters, a ring to hold (./holds.js)
+export const DESTINATIONS = withBlocks([...ROWS1, ...ROWS2, ...ROWS3]).map(withHold);
 
 export const destinationById = (id) => DESTINATIONS.find((d) => d.id === id) ?? null;
 
@@ -71,8 +73,10 @@ export const DUEL_PLACES = new Set(DESTINATIONS.filter((d) => d.people.some((p) 
 export const PICKS = new Set(DESTINATIONS.flatMap((d) => [...(d.climb?.picks ?? []), ...(d.collect?.start ? d.collect.spots : []), ...(DUEL_PLACES.has(d.id) ? [...Object.keys(d.acts).filter((k) => d.acts[k] === 'fight'), ...(d.collect?.spots ?? [])] : [])]));
 // every game's own spots, by id (the deal's things, the find's people, the sequence's sets and its start,
 // power's two ends, a climb's picks, and the crew a collect `start`s it with): its place, its game, the
-// task that ends it, what the spot's press is once it has (it only says its line then: a look, or a
-// talk where someone stands), and for a deal's thing or a find's person, what the second press does
+// task that ends it, what the spot's press is once it only says its line (a look, or a talk where
+// someone stands: a collect's crew once its task is done, a deal's thing taken or seen cursed, a Jerry
+// ruled out), whether its game plays again once won (`replays`: every game's but a collect's,
+// ./records.js), and for a deal's thing or a find's person, what the second press does
 // (the game's `take`), for the prompt (../planetMode.js's relabel)
 const gameSpots = (d) =>
   [
@@ -82,7 +86,7 @@ const gameSpots = (d) =>
     ['power', d.power && [d.power.from, d.power.to]],
     ['climb', d.climb?.picks],
     ['collect', d.collect?.start && d.collect.spots],
-  ].flatMap(([game, ids]) => (ids ?? []).map((id) => [id, { area: d.id, game, task: d[game].task, rest: d.people.some((p) => p.id === id) ? 'Talk' : 'Look', ...(d[game].take && { take: d[game].take }) }]));
+  ].flatMap(([game, ids]) => (ids ?? []).map((id) => [id, { area: d.id, game, task: d[game].task, rest: d.people.some((p) => p.id === id) ? 'Talk' : 'Look', replays: game !== 'collect', ...(d[game].take && { take: d[game].take }) }]));
 export const GAME_SPOTS = Object.fromEntries(DESTINATIONS.flatMap(gameSpots));
 // a dial place that's a page of its own (the Citadel), not an area of C-137's
 export const pageOf = (id) => DIAL.find((d) => d.id === id)?.to ?? null;

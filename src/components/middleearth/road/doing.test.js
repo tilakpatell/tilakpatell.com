@@ -30,4 +30,16 @@ describe('what the company does at a deed', () => {
     d.step(0.5, { ...none, acting: true }, { s, stage: 'one', since: { hide: 1 } });
     expect(d.stance()).toBe(null);
   });
+
+  it('lets a companion refuse ordinary Talk without losing the next authored line', () => {
+    const spoken = [];
+    let reply = 'Later.';
+    const company = createDoing({ stages, beatsOf: beats, tell: () => {}, say: (who, text) => spoken.push([who, text]), replyTo: () => reply });
+    const refused = company.talk('moria', ['legolas']);
+    reply = null;
+    const accepted = company.talk('moria', ['legolas']);
+    expect(accepted.id).toBe(refused.id);
+    expect(accepted.text).not.toBe('Later.');
+    expect(spoken).toEqual([['legolas', 'Later.'], ['legolas', accepted.text]]);
+  });
 });

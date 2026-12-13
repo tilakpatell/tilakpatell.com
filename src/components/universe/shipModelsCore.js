@@ -38,6 +38,7 @@ import { buildModules } from './modules';
 import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } from './hulls';
 import { assemble } from './shipyard/modules3d';
 import { LENGTH } from './scale';
+import { hasCanvas } from '../../lib/canvas';
 
 // (small against the planets, and much smaller than the stations: scale.js)
 export { LENGTH };
@@ -211,7 +212,7 @@ const LIGHTS = { xwing: /EngineGlow/ };
 const SHIFT = { falcon: [0, 0, -0.047] };
 // how its paint takes the light: these come glossier than painted metal
 // should, from their own maps, so those go, for the paint of the ship
-// profile (lib/three/gltf: a satin at its roughest, a tenth metallic; the
+// profile (lib/three/gltf: a satin at its roughest, no metal in it; the
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
 const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
@@ -232,7 +233,7 @@ const finish = (kind, model) =>
 export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: '/models/galaxy/falcon.glb', rv: '/models/universe/rv-wings.glb' }; // (the Falcon gear up: galaxy/models.js's row)
 
 // the garage builds' panel skin (made once, in the browser)
-const buildMaps = () => (typeof document === 'undefined' ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
+const buildMaps = () => (!hasCanvas() ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
 
 export function buildShipWith(createLivery, kind, T = {}, { build = null } = {}, inkHull = null) {
   const ship = build ? assemble(build, { maps: buildMaps() }) : (BUILD[kind] ?? cruiser)(T);
@@ -356,9 +357,9 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       holder.add(model);
       holder.scale.setScalar(BUILT / Math.max(dims.x, dims.z, 1e-6));
       holder.rotation.y = NOSE[kind] ?? ship.nose ?? 0; // turned so its nose points along −z
-      // paint over metal (lib/three/gltf's SHIP_PROFILE: the paint a satin a
-      // tenth metallic, the parts named as metal 0.65), the space round it
-      // in the hull, its maps sharp at a grazing angle (the chase camera's)
+      // paint over metal (lib/three/gltf's SHIP_PROFILE: the paint a satin
+      // with no metal in it, the parts named as metal 0.65), the sky round
+      // it in the hull (./skyReflect.js), its maps sharp at a grazing angle (the chase camera's)
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {

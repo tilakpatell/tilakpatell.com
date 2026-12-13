@@ -1,7 +1,7 @@
 // A station's things, out on its worktop in 3D all the time (seen from
 // across the kitchen, worked with your hands when you're at it): each
 // batter's bucket with its ladle, the ladle's back to spread with, the oil,
-// the turner, the folds, the stove's ladle and dough, the lids, the raw
+// the turner, the stove's ladle and dough, the lids, the raw
 // pieces for the fryer, the coffee's jugs, the sugar and the davara, and at
 // the plating table the plates, leaves and tumblers, each side's pot with
 // its ladle, what you carried over, and the bell. ./stations say which
@@ -15,23 +15,24 @@
 // createWorktop(food, kind) → { group, show({ anchor, tools, view, asOf }),
 //   update(dt, t), pick(ray) → tool id | null, lift(id | null), hold(id,
 //   targets) → the tool or null, carry(ray) → { x, z, over } (the point
-//   over the worktop, and the target it's over, or -1), drop() → { tool,
+//   over the worktop, and the target it's over, or -1), point(ray, y) →
+//   { x, z } (where the pointer is on a level y over it, nothing held), drop() → { tool,
 //   over } | null, holding (the tool in hand, or null), dispose() }
 //   asOf: what the work is most like (a dish id), for the take's food.
 
 import * as THREE from 'three';
-import { ladleMesh, latheOf } from './closefx';
-import { makeDosa } from './dosasheet';
+import { ladleMesh, latheOf, soft } from './closefx';
 import { metal } from './foodkit';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
-import { BASES, BELL, at, counterAt, frameOf, sideAt, toolAt } from './spots';
+import { BASES, BELL, at, counterAt, frameOf, sideAt, toolRows } from './spots';
 import { INGREDIENTS } from './stations/stove';
 
 const CARRY = 0.12; // how high what's carried goes over the worktop
 const OVER = 0.08; // a pourer over where it pours: how high over it
 const BASE_SCALE = { plate: 0.45, leaf: 0.28, tumbler: 0.9 };
 const MINI = 0.5; // a dish on a tray: half its size
+const MAT = 0.008; // (the shelf's and the board's thickness: what stands on them stands this much up)
 const BATTERS = { rice: 0xf1e4c2, pesara: 0xb9c46a, rava: 0xeadcb0 };
 const COLOUR = { decoction: 0x2a1406, tea: 0x7a3a12, milk: 0xf7f2e6, sugar: 0xffffff, oil: 0xe6c35a, batter: 0xf1e4c2 };
 const BOARD = { tomato: 'tomato', chilli: 'green_chilli', okra: 'okra', brinjal: 'brinjal', chicken: 'kodi', fish: 'fish', mutton: 'mutton', prawn: 'prawns' };
@@ -56,6 +57,13 @@ export function createWorktop(food, kind) {
   const liquid = (c) => mine(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, clearcoat: 0.7 }));
   const flat = (c, rough = 0.7) => mine(new THREE.MeshStandardMaterial({ color: c, roughness: rough }));
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  // the soft dark under each thing where it meets what it stands on: without it every jug and
+  // lid looked set down a hair above the steel (one plane and one material, shared by them all)
+  const contact = kit.get('geo:worktop:contact', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+  // (shown only at the station you're at: seen from the hall they were a draw each for nothing)
+  const unders = [];
+  let shaded = false;
+  const contactMat = kit.get('mat:worktop:contact2', () => new THREE.MeshBasicMaterial({ color: 0x000000, map: soft(kit), transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   const streamMat = new THREE.MeshPhysicalMaterial({ color: COLOUR.batter, roughness: 0.25, clearcoat: 0.7 });
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 1, 10, 1, true), streamMat);
   stream.visible = false;
@@ -64,6 +72,7 @@ export function createWorktop(food, kind) {
   const v = new THREE.Vector3();
   let key = null;
   let items = [];
+  let mats = []; // (the shelf and the board under the rows)
   let lifted = null;
   let held = null; // { item, targets, over, at }
   let view = {};
@@ -122,9 +131,9 @@ export function createWorktop(food, kind) {
   const lid = (r) => {
     const g = new THREE.Group();
     // (its rim a little off the worktop, not on it: two faces at one height fight)
-    g.add(new THREE.Mesh(mine(latheOf([[0, 0.033], [r * 0.5, 0.029], [r, 0.007], [r * 1.02, 0.003], [0, 0.003]])), steel()));
-    const knob = new THREE.Mesh(mine(new THREE.SphereGeometry(0.012, 12, 8)), flat(0x2a2018, 0.5));
-    knob.position.y = 0.039;
+    // (domed as a pot's lid is, its edge rolled over, so the light runs round it rather than lying flat on it)
+    g.add(new THREE.Mesh(mine(latheOf([[0, 0.044], [r * 0.3, 0.042], [r * 0.6, 0.033], [r * 0.85, 0.018], [r * 0.98, 0.008], [r * 1.02, 0.006], [r * 1.03, 0.003], [r * 1.0, 0.002], [0, 0.002]])), steel()));
+    const knob = new THREE.Mesh(mine(latheOf([[0, 0.044], [0.006, 0.044], [0.006, 0.05], [0.013, 0.054], [0.013, 0.06], [0.009, 0.064], [0, 0.064]], 32)), flat(0x2a2018, 0.5));
     g.add(knob);
     return g;
   };
@@ -170,7 +179,7 @@ export function createWorktop(food, kind) {
       home.add(pot(0.07, 0.09, colourOf(look)));
       carried = ladleWith(colourOf(look));
       carried.position.set(0, 0.08, 0);
-      carried.rotation.z = 0.2;
+      carried.rotation.z = 0.2; // (every handle leans the same way, to the cook's right)
       tip = 1.6;
     } else if (look === 'decoction' || look === 'tea' || look === 'milk') {
       carried = jug(colourOf(look), look === 'milk');
@@ -227,12 +236,15 @@ export function createWorktop(food, kind) {
       carried = onTray(drawable(look.slice(5)) ?? 'plain_dosa');
     } else if (look.startsWith('take:')) {
       hit = [0.3, 0.16, 0.3];
-    } else if (look.startsWith('fold:')) {
-      const d = makeDosa(kit, { R: 0.075, fold: look.slice(5), p: 1, brown: 0.55 });
-      releases.push(() => d.dispose?.());
-      carried.add(d.group);
     }
     carried.traverse((m) => m.isMesh && (m.castShadow = true));
+    const under = new THREE.Mesh(contact, contactMat);
+    under.scale.set(hit[0] * 0.95, 1, hit[2] * 0.95);
+    under.position.y = 0.0005;
+    under.renderOrder = -1;
+    under.visible = shaded;
+    unders.push(under);
+    carried.add(under);
     const box = new THREE.Mesh(mine(new THREE.BoxGeometry(...hit).translate(0, hit[1] / 2, 0)), hitMat);
     box.userData.tool = tool.id;
     const group = new THREE.Group();
@@ -243,9 +255,8 @@ export function createWorktop(food, kind) {
   // where a thing stands
   function placeOf(tool, i, n, all) {
     const { look } = tool;
-    if (look.startsWith('take:') || look === 'board' || look.startsWith('board:') || look === 'lid' || look === 'davara') {
+    if (look.startsWith('take:') || look === 'board' || look.startsWith('board:') || look === 'davara') {
       if (look.startsWith('take:')) return [0, 0];
-      if (look === 'lid') return toolAt(kind, n);
       if (look === 'davara') return at(kind, 0.12, 0.2);
       return null; // (the board's: placed by the board, ./spots.js boardAt)
     }
@@ -262,18 +273,32 @@ export function createWorktop(food, kind) {
       const sides = all.filter((t) => t.look.startsWith('ladle:') || t.look === 'appadam');
       return sideAt(sides.indexOf(tool));
     }
-    return toolAt(kind, i);
+    return rowsOf(all).places[all.filter(inRow).indexOf(tool)] ?? at(kind, -0.4, 0.3 + i * 0.16);
   }
+  // (what stands in the rows: all but the take, the board's, the davara; the plating table has its own)
+  const inRow = (t) => !t.bin && !t.look.startsWith('take:') && !t.look.startsWith('board') && t.look !== 'davara';
+  const rowsOf = (all) => toolRows(kind, all.filter(inRow).map((t) => t.look));
+  // the steel shelf under the pourers, the wooden board under the hand tools
+  const matOf = (m) => {
+    const g = new THREE.Mesh(mine(new THREE.BoxGeometry(m.long, MAT, m.deep).translate(0, MAT / 2, 0)), m.kind === 'shelf' ? steel() : flat(0x9a6a3c, 0.8));
+    g.receiveShadow = true;
+    g.position.set(m.x, 0, m.z);
+    g.rotation.y = frame.yaw;
+    return g;
+  };
 
   const clear = () => {
     held = null;
     stream.visible = false;
     for (const i of items) i.group.removeFromParent();
+    for (const m of mats) m.removeFromParent();
+    mats = [];
     for (const f of releases) f();
     releases = [];
     for (const x of own) x.dispose();
     own = [];
     items = [];
+    unders.length = 0;
   };
 
   const api = {
@@ -289,23 +314,16 @@ export function createWorktop(food, kind) {
         clear();
         key = k;
         const placed = list.filter((t) => placeOf(t, 0, 0, list) !== null || t.look.startsWith('board'));
-        let n = 0;
-        for (const t of placed) {
+        for (const [i, t] of placed.entries()) {
           const m = make(t);
-          const special = t.look.startsWith('take:') || t.look === 'lid' || t.look === 'davara' || t.look.startsWith('board');
-          const p = t.look.startsWith('board') ? null : placeOf(t, special ? 0 : n, list.filter((x) => !x.bin && !x.look.startsWith('take:') && !x.look.startsWith('board') && x.look !== 'lid' && x.look !== 'davara').length, list);
-          if (!special) n += 1;
-          if (p) m.group.position.set(p[0], 0, p[1]);
+          const p = t.look.startsWith('board') ? null : placeOf(t, i, 0, list);
+          // (in a row it stands on the shelf or the board)
+          if (p) m.group.position.set(p[0], kind !== 'plating' && inRow(t) ? MAT : 0, p[1]);
           m.group.rotation.y = frame.yaw;
           root.add(m.group);
           items.push(m);
         }
-        // (the lid stands after the last tool)
-        const lidItem = items.find((m) => m.tool.look === 'lid');
-        if (lidItem) {
-          const [x, z] = toolAt(kind, n);
-          lidItem.group.position.set(x, 0, z);
-        }
+        if (kind !== 'plating') for (const mat of rowsOf(list).mats) root.add(mats[mats.push(matOf(mat)) - 1]);
         for (const m of items) m.restAt = m.group.position.clone();
       }
       if (anchor && root.parent !== anchor) anchor.add(root);
@@ -317,6 +335,12 @@ export function createWorktop(food, kind) {
         take.dish = want;
         if (want) take.carried.add(onTray(want, 0.7));
       }
+    },
+    // the contact shadows on or off (on at the open station, ./worksets.js)
+    shade(on) {
+      if (on === shaded) return;
+      shaded = on;
+      for (const u of unders) u.visible = on;
     },
     lift(id) {
       lifted = id;
@@ -331,6 +355,15 @@ export function createWorktop(food, kind) {
       if (!item) return null;
       held = { item, targets, over: -1, at: null };
       return item.tool;
+    },
+    // where the pointer is on a level `y` over the worktop, in the station's frame (nothing held)
+    point(ray, y = 0) {
+      if (!root.parent) return null;
+      root.parent.getWorldPosition(v);
+      plane.constant = -(v.y + y);
+      if (!ray.ray.intersectPlane(plane, v)) return null;
+      root.parent.worldToLocal(v);
+      return { x: v.x, z: v.z };
     },
     carry(ray) {
       if (!held || !root.parent) return null;

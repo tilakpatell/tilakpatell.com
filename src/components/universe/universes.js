@@ -25,18 +25,18 @@
 //            for none (the Office's paper, the Game Boy's screen)
 
 // how much bigger than its size number each kind is drawn, in map units:
-// the planets huge against the ship (0.26 long: 360 to 450 of it across)
-// and about four times a station across, the stations dwarfing it too (80
-// to 97 ship lengths). The 3s are scale.js's HOME_SCALE and WORLD_SCALE,
-// written out: this file has no imports, so the prerender
+// the planets huge against the ship (0.26 long: 540 to 680 of it across)
+// and four to six times a station across, the stations dwarfing it too (117
+// to 142 ship lengths). The 3, the 110 / 75 and the 4.5 are scale.js's
+// HOME_SCALE, SUN_SCALE and WORLD_SCALE, written out: this file has no imports, so the prerender
 // (scripts/prerender.mjs) can load it in Node as it is; scale.test.js fails
 // if they differ. The Star Wars gate keeps its own size (GATE): it's a
 // gate, not a world, and the galaxy behind it is sized to it.
-const STATION = 7 * 3;
+const STATION = 7 * 3 * (110 / 75);
 // and scale.js's SPREAD, the same way: how much further apart the places are
 // than they were (layout.js and deep.js space them by it)
 export const SPREAD = 6;
-const PLANET = 28 * 3;
+const PLANET = 28 * 4.5;
 const GATE = 28;
 
 const CORE = [
@@ -213,6 +213,8 @@ const FANDOMS = [
     label: 'Rick and Morty',
     world: 'Dimension C-137',
     to: '/c-137',
+    // (the Central Finite Curve, a universe of its own, as the galaxy is: through the portal by this world, curve/)
+    pages: [{ to: '/curve', world: 'The Central Finite Curve' }],
     swatch: '#97ce4c',
     accent: '#97ce4c',
     rim: '#8fd2ff', // (the portal's green is the show's, but C-137 is Earth: its rim is its sky)

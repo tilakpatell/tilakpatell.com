@@ -3,6 +3,8 @@ import { local, useFrameLoop, useInView, useMediaQuery, useReducedMotion } from 
 import { useAchievements } from '../components/Achievements';
 import { H, W } from './gb/font';
 import { newConsole, renderConsole, stepConsole } from './gb/console';
+import { createGameBoyPad, GB_BUTTONS } from './gb/pad';
+import { readPad } from '../components/games/pad';
 import './stages.css';
 import { capturePointer } from '../lib/pointer';
 
@@ -28,7 +30,7 @@ const KEYS = {
   Shift: 'select',
   Backspace: 'select',
 };
-const BUTTONS = ['up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'];
+const BUTTONS = GB_BUTTONS;
 const BEST = 'tp-gb-best'; // each game's top score, kept between visits
 const PALETTE = 'tp-gb-palette';
 
@@ -89,6 +91,7 @@ export default function GameBoyStage({ compact = false }) {
   const sys = useRef(null);
   if (!sys.current) sys.current = newConsole({ start: compact ? 'attract' : 'boot', best: local.get(BEST, {}), palette: local.get(PALETTE, 'color') });
   const input = useRef({ pressed: new Set(), ...Object.fromEntries(BUTTONS.map((b) => [b, false])) });
+  const sources = useRef(Object.fromEntries(BUTTONS.map((b) => [b, new Set()])));
   const [viewRef, inView] = useInView({ rootMargin: '0px' });
   const reduced = useReducedMotion();
   const [started, setStarted] = useState(!reduced);
@@ -122,26 +125,55 @@ export default function GameBoyStage({ compact = false }) {
   }, [running, draw]);
 
   const press = useCallback(
-    (key, down) => {
+    (key, down, source = 'pointer') => {
       const st = input.current;
-      if (down) {
-        if (!st[key]) st.pressed.add(key);
-        st[key] = true;
-      } else st[key] = false;
-      setHeld((h) => (h[key] === down ? h : { ...h, [key]: down }));
-      if (down && !started) setStarted(true);
+      const from = sources.current[key];
+      if (down) from.add(source);
+      else from.delete(source);
+      const isDown = from.size > 0;
+      if (st[key] === isDown) return;
+      if (isDown) st.pressed.add(key);
+      st[key] = isDown;
+      setHeld((h) => ({ ...h, [key]: isDown }));
+      if (isDown) setStarted(true);
     },
-    [started],
+    [],
   );
 
-  const releaseAll = () => BUTTONS.forEach((b) => input.current[b] && press(b, false));
+  const releaseAll = () => BUTTONS.forEach((b) => {
+    for (const source of [...sources.current[b]]) press(b, false, source);
+  });
+
+  useEffect(() => {
+    if (!focused || !inView) return undefined;
+    const sample = createGameBoyPad();
+    let wasExit = Boolean(readPad()?.r3);
+    const tick = () => {
+      const pad = readPad();
+      const el = deviceRef.current;
+      const covered = [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')]
+        .some((dialog) => dialog.getClientRects().length && !dialog.contains(el));
+      const active = !document.hidden && (!document.hasFocus || document.hasFocus()) && Boolean(el?.contains(document.activeElement)) && !covered;
+      const buttons = sample(pad, active);
+      for (const key of BUTTONS) press(key, buttons[key], 'pad');
+      const exit = Boolean(pad?.r3);
+      if (active && exit && !wasExit) document.activeElement?.blur?.();
+      wasExit = exit;
+    };
+    tick();
+    const timer = setInterval(tick, 50);
+    return () => {
+      clearInterval(timer);
+      for (const key of BUTTONS) press(key, false, 'pad');
+    };
+  }, [focused, inView, press]);
 
   const onKey = (down) => (e) => {
     const k = KEYS[e.key] || KEYS[e.key.toLowerCase?.()];
     if (!k) return;
     e.preventDefault();
     if (down && e.repeat) return;
-    press(k, down);
+    press(k, down, 'keyboard');
   };
 
   // pointer helpers: hold while pressed, release on up/leave/cancel
@@ -169,7 +201,8 @@ export default function GameBoyStage({ compact = false }) {
         onKeyDown={onKey(true)}
         onKeyUp={onKey(false)}
         onFocus={() => setFocused(true)}
-        onBlur={() => {
+        onBlur={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget)) return;
           setFocused(false);
           releaseAll();
         }}
@@ -236,7 +269,7 @@ export default function GameBoyStage({ compact = false }) {
         {touch ? (
           <>Hold the D-pad to move, A to jump and B to run (or throw fire). Start picks a game; Select opens the menu.</>
         ) : focused ? (
-          <>← → move · Z / Space = A (jump) · X = B (run, throw fire) · Enter = Start · Shift = Select (menu)</>
+          <>← → move · Z / Space = A · X = B · Enter = Start · Shift = Select. Controller: sticks or cross, A/B, Start/View; press R3 to leave the handheld.</>
         ) : (
           <>Click the Game Boy to play with your keyboard, or use the buttons. Start picks a game.</>
         )}

@@ -107,4 +107,13 @@ describe('the marker on a climb with things to pick up', () => {
     expect(gameGoal(d, { climb: { phase: 'lost', stand: 0, picked: ['a'] } })).toBe(null);
     expect(gameGoal(d, { done: ['birdworld'], climb: { phase: 'idle', stand: 0, picked: [] } })).toBe(null);
   });
+
+  it('points at none of a memory game’s order, showing or hidden', () => {
+    const d = { ...destinationById('cablestudio') };
+    const sequence = { phase: 'run', order: d.sequence.items.slice(0, 3), on: 1 };
+    expect(gameGoal(d, { sequence })).toBe(d.sequence.items[1]);
+    expect(gameGoal(d, { sequence: { ...sequence, showing: d.sequence.items[0] } })).toBe(null);
+    expect(gameGoal(d, { sequence: { ...sequence, hidden: true } })).toBe(null);
+  });
 });
+

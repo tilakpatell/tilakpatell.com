@@ -6,7 +6,7 @@
 // (stone.js's stone, shaded round), one instanced draw, tumbling as they go.
 //
 // stormPlan(lane, rand, n) → [{ at, vel, size }] is pure (tested): where
-// each rock starts and how it goes.
+// each rock starts and how it goes. METEOR_SIZE: the least and most a rock's size.
 // createMeteors(parent, { small, tier }) → { storm(ship, rand, solids, { lane, look, damage, n }) → boolean,
 //   add(rocks, { damage }) → their ids (rocks [{ at, vel, size }] put where they're told: a rift's own, or
 //   what's left of something torn apart at its lip; as many as there's room for),
@@ -29,9 +29,15 @@ import { SOLIDS } from './ship';
 import { rockHook, stone } from '../../lib/three/rock';
 import { upgrade } from './meshyProps';
 import { RIFT_WELL, riftFall, riftStretch } from './riftRules';
+import { ROCK_SCALE } from './scale';
 
-const METEOR = { count: 24, speed: [12, 16], size: [0.25, 0.7], spread: 40, across: 4, up: 3, damage: 8, life: 30 };
+// (each rock grown against the ship as the home belt's are, scale.js's ROCK_SCALE: 0.25 to 0.7 till the owner's
+// "make the meteor storm rocks … bigger too", 2026-12-09; the stream as many times wider and taller with them, so
+// its rocks cover as much of its breadth as they did, proofs/Proofs/Grown.lean's storm_kept, and a storm is still
+// 24 of them; its run along the lane, its pace and each hit kept)
+const METEOR = { count: 24, speed: [12, 16], size: [0.25 * ROCK_SCALE, 0.7 * ROCK_SCALE], spread: 40, across: 4 * ROCK_SCALE, up: 3 * ROCK_SCALE, damage: 8, life: 30 };
 const ICE = { count: 36, small: 24, color: '#d6ecf7', roughness: 0.35, metalness: 0.05 }; // (a comet's shower: more and smaller to the eye, pale)
+export const METEOR_SIZE = METEOR.size;
 const SHIP_R = 0.3; // how close a rock must come to the ship's way to hit it, plus its size
 const BOLT_R = 0.12; // and a bolt to a rock, plus the rock's size
 

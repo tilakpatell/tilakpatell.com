@@ -22,7 +22,7 @@
 //     and round solids, as tall as the room), so a ship on the deck or a console behind you is
 //     never looked out of from inside
 
-import { BODY } from '../rules/walker';
+import { BODY } from '../../../../lib/rooms/walker';
 
 export const CAMERA = Object.freeze({
   back: 2.6,

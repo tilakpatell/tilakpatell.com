@@ -160,27 +160,24 @@ export function createSession({ level, code, host, load = loadRoom, now = () => 
         }
       };
       room.onStatus = (st) => {
-        if (state.status === 'failed' || left) return;
-        state.status = st === 'online' ? 'online' : 'connecting';
+        if (left || state.status === st) return;
+        state.status = st;
         changed();
+        if (st !== 'online') return;
+        if (state.role === 'host') sendLobby();
+        else lastHello = -Infinity;
+        // The lobby and the hellos keep going between frames, including
+        // when the very first relay only connects after the ready timeout.
+        timer ||= setInterval(() => beat(now()), 1000);
       };
-      room.ready
-        .then(() => {
-          if (left) return;
-          state.status = 'online';
-          changed();
-          if (state.role === 'host') sendLobby();
-          // the lobby and the hellos go on a timer of their own, so a page
-          // that's busy (or in the background) doesn't drop out of the room
-          timer = setInterval(() => beat(now()), 1000);
-        })
-        .catch(() => {
-          if (left) return;
-          state.status = 'failed';
-          changed();
-        });
+      room.ready.then(() => room.onStatus('online'), () => {
+        if (left) return;
+        state.status = 'failed';
+        changed();
+      });
     })
     .catch(() => {
+      if (left) return;
       state.status = 'failed';
       changed();
     });

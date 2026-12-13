@@ -15,6 +15,9 @@
 //          height of his hips over his toes it was measured on), read at
 //          runtime as clip.userData.contact, .root and .rootHips. A stroke is one of these
 //          (galaxy/surface/saber.js).
+//   walk   The free pack's Walk_Loop, public/games/meshy/ual-walk.ual.glb:
+//          the site's people's walk (src/lib/three/folk.js) and the
+//          Dickansh party's crowd's, in place of Rick's.
 //   life   What a figure does that Meshy's library doesn't (talking,
 //          sitting, crouching, hits, a death, a pistol, punches, jumps, a
 //          spell, swimming, driving, a calm idle), a file per clip,
@@ -139,6 +142,13 @@ export const SETS = [
       Driving_Loop: 'drive',
       Idle_Loop: 'idle.calm',
     },
+  },
+  // the free pack's own walk, for the site's people (lib/three/folk.js) and
+  // the party's crowd in place of Rick's cartoon one: a plain, even stride
+  {
+    name: 'walk',
+    short: true,
+    clips: { Walk_Loop: 'walk.ual' },
   },
   // the paid packs' (the source zips, `node scripts/assets-fetch.mjs ual1
   // ual2`: the newer Unreal-style rig, which the retarget knows under the

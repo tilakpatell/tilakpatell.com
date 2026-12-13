@@ -1,3 +1,5 @@
+import { createSocialFocus } from '../../../lib/ai/socialFocus';
+import { reachable, conversationTarget } from './rules/play/act';
 // Aboard the Death Star as a world module on the runtime: both battle
 // stations walked room by room, at /deathstar/inside. It runs the game
 // (rules/game.js) at 30 steps a second from the runtime’s keys, the pad
@@ -38,6 +40,7 @@ import { routeTo, targetOf } from './rules/route';
 import { heardOf } from './scene/hear';
 import { LOOK } from './look';
 import { createStepper, floorOf } from './rules/online';
+import { createInsidePadGate } from './pad';
 
 export const KEYS = {
   forward: ['KeyW', 'ArrowUp'],
@@ -113,6 +116,9 @@ export default {
     const touch = { x: 0, y: 0, held: new Set(), pressed: new Set() };
     const latched = new Set();
     let choice = null;
+    const focus = createSocialFocus();
+    let pendingSocial = null;
+    let socialHint = '';
     let acc = 0;
     let lastUi = '';
     let lastHud = '';
@@ -181,6 +187,8 @@ export default {
       acc = 0;
       mapOpen = false;
       latched.clear();
+      pendingSocial = null;
+      focus.reset();
       chosen = { station: g.station, side: g.side, hero: g.you.hero, play: g.mode };
       mode = 'play';
       persist();
@@ -224,9 +232,10 @@ export default {
         jump: held('jump') || Boolean(pad?.a) || once('jump'),
         crouch: held('crouch') || Boolean(pad?.b),
         use: once('use'),
+        social: pendingSocial,
         fire: held('fire') || Boolean(pad?.rt),
         aim: held('aim') || Boolean(pad?.lt),
-        alt: held('alt'),
+        alt: held('alt') || Boolean(pad?.r3),
         reload: once('reload'),
         helmet: once('helmet'),
         roar: once('roar'),
@@ -251,11 +260,23 @@ export default {
         else mode = 'pause';
         return;
       }
-      if (pressed(snap, 'map')) mapOpen = !mapOpen;
+      if (pressed(snap, 'map') || tapped.back) {
+        if (!g.talk || mapOpen) mapOpen = !mapOpen;
+        return;
+      }
+      if (mapOpen) return;
       if (pressed(snap, 'view') || tapped.y) setView(save.settings.view === 'first' ? 'third' : 'first');
       for (let i = 1; i <= 4; i++) if (pressed(snap, `talk${i}`)) choice = i - 1;
+      if (g.talk) {
+        if (pressed(snap, 'use') || tapped.x) choice = 0;
+        for (const [i, direction] of ['up', 'right', 'down', 'left'].entries()) if (tapped[direction]) choice = i;
+        return;
+      }
       for (const name of PRESSES) if (pressed(snap, name)) latched.add(name);
       if (tapped.x) latched.add('use');
+      if (tapped.rb) latched.add('reload');
+      if (tapped.left) latched.add('helmet');
+      if (tapped.down) latched.add('roar');
     }
 
     function setView(v) {
@@ -283,6 +304,7 @@ export default {
         settings: { ...save.settings },
         saved: Object.fromEntries(Object.keys(STATIONS).map((id) => [id, { rebel: Boolean(save[id]?.story.rebel), imperial: Boolean(save[id]?.story.imperial) }])),
       };
+      if (ui.prompt && socialHint) ui.prompt = { ...ui.prompt, text: socialHint };
       const k = JSON.stringify(ui);
       if (k !== lastUi) {
         lastUi = k;
@@ -451,6 +473,7 @@ export default {
     }
     bind(mode === 'play' ? KEYS : MENU_KEYS);
 
+    const gatePad = createInsidePadGate();
     const world = {
       get game() {
         return g;
@@ -471,7 +494,28 @@ export default {
           for (const [type, data] of waiting.splice(0)) rt.events?.emit(type, data);
         }
         bind(mode === 'play' ? KEYS : MENU_KEYS);
-        menuKeys(snap);
+        const raw = snap;
+        const dialogs = typeof document === 'undefined' ? [] : [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')].filter((el) => el.getClientRects().length);
+        const dialog = dialogs.at(-1);
+        snap = gatePad(snap, mode !== 'play' || mapOpen || dialog || (typeof document !== 'undefined' && (document.hidden || !document.hasFocus())));
+        const pad = snap?.pad;
+        const available = mode === 'play' && !mapOpen && !dialog && !g.talk && !g.scene && !g.lift && g.you.hp > 0;
+        const id = pad && available ? conversationTarget(reachable(g)) : null;
+        const social = focus.step(pad, id, available);
+        if (pendingSocial && (!available || id !== pendingSocial.target)) pendingSocial = null;
+        if (social.action) pendingSocial = social;
+        const ps = pad?.family === 'playstation';
+        socialHint = id == null ? '' : social.target != null
+          ? (ps ? 'Cross Talk / Square Greet / Triangle Challenge' : 'A Talk / X Greet / Y Challenge')
+          : (ps ? 'Hold L2 to focus' : 'Hold LT to focus');
+        if (social.owns) {
+          const mask = { a: false, x: false, y: false, rt: false, lt: false, rtv: 0, ltv: 0 };
+          snap = { ...snap, pad: { ...pad, ...mask }, tapped: { ...snap.tapped, ...mask } };
+        }
+        // Start and View close their own panels even while those panels own the pad.
+        if (mode === 'pause' && raw?.tapped?.start && (!dialog || dialog.matches('.ds-overlay[aria-label="Paused"]'))) mode = 'play';
+        else if (mode === 'play' && mapOpen && (raw?.tapped?.start || raw?.tapped?.back) && (!dialog || dialog.matches('.ds-map'))) mapOpen = false;
+        else menuKeys(snap);
         touch.pressed.clear();
         aiming = mode === 'play' && (touch.held.has('aim') || Boolean(snap?.pad?.lt));
         if (mode === 'play') {
@@ -486,8 +530,8 @@ export default {
           if (ticks) {
             const input = mapOpen ? still() : intent(snap);
             latched.clear();
-            choice = null;
-            for (let i = 0; i < ticks; i++) step(g, i === 0 ? input : { ...input, use: false, helmet: false, roar: false, reload: false });
+            choice = pendingSocial = null;
+            for (let i = 0; i < ticks; i++) step(g, i === 0 ? input : { ...input, use: false, social: null, helmet: false, roar: false, reload: false });
           }
           const events = drain(g);
           view.hear?.(events);

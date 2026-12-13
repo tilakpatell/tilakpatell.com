@@ -10,14 +10,14 @@
 // Exit 1 on a failure: the menu not reached, the page not isolated, a request answered 4xx or 5xx that isn't one of
 // the two the page asks for and does without (the player's /profile/ files, the front end's backdrop stills).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { ENGINE, servePlay } from '../cloudflare/play.js';
 import { open, verifiedAtEdge } from './lib/bf2web-r2.mjs';
-import { optionalPlayPath } from './lib/bf2web-smoke.mjs';
+import { observeSmokePage } from './lib/bf2web-smoke.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -59,10 +59,26 @@ const binding = {
   },
 };
 const manifests = new Map();
+// The site's own top-level static files (public/), which a Battlefront page imports from the site root: the entry page's
+// phone gate imports /phone.js (docs/decisions/2026-12-05-phones-stay-on-the-classic-site.md). On the real site the
+// site's files answer these; without them here the entry module fails and the front end never starts.
+const PUBLIC = join(ROOT, 'public');
+function siteFile(url) {
+  const path = new URL(url, 'http://127.0.0.1').pathname;
+  if (!/^\/[A-Za-z0-9_-]+\.m?js$/.test(path)) return null;
+  const full = join(PUBLIC, path.slice(1));
+  return existsSync(full) ? readFileSync(full) : null;
+}
 const server = createServer(async (req, res) => {
   const request = new Request(`http://127.0.0.1:${port}${req.url}`, { method: req.method, headers: req.headers });
   const out = await servePlay(request, { PLAY: binding }, config, manifests).catch((e) => new Response(String(e), { status: 500 }));
   if (!out) {
+    const body = siteFile(req.url);
+    if (body) {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cross-origin-resource-policy': 'same-origin', 'cache-control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
     res.writeHead(404);
     res.end();
     return;
@@ -72,14 +88,10 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(port, '127.0.0.1', r));
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// Linux headless WebGPU canvas images need the Vulkan SwiftShader backend as well as ANGLE.
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-const failed = [];
-page.on('response', (r) => {
-  const path = new URL(r.url()).pathname;
-  if (r.status() >= 400 && !optionalPlayPath(path)) failed.push(`${r.status()} ${path}`);
-});
-page.on('pageerror', (e) => failed.push(`page error: ${e.message.slice(0, 200)}`));
+const observation = observeSmokePage(page);
 const problems = [];
 const t0 = Date.now();
 try {
@@ -92,10 +104,12 @@ try {
 } catch (error) {
   problems.push(`the page: ${error.message.split('\n')[0]}`);
 } finally {
-  await browser.close();
+  await observation.close(browser);
   server.close();
 }
-problems.push(...failed);
+problems.push(...observation.failures);
+// Retain event phase, timing and stack so a teardown diagnosis is reviewable.
+for (const diagnostic of observation.diagnostics) console.log(`  smoke diagnostic: ${JSON.stringify(diagnostic)}`);
 // (the R2 reads only explain a failure: one the Worker survived, by its retry or inside its time limit, never fails the step)
 if (problems.length) problems.push(...readFailures);
 else for (const r of readFailures) console.log(`  (recovered) ${r}`);

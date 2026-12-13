@@ -33,7 +33,8 @@
 // model side by side, for judging). Each task's id is kept in
 // scripts/meshy-galaxy-buildings-tasks.json, so a step run again never pays
 // twice (delete a kind's entry to make it again). MESHY_API_KEY comes from
-// the environment and is never printed. Prompts never name the films (Meshy
+// the environment and is never printed (or MESHY_VIA_PROXY=1 where a proxy
+// holds the key and adds it: no key, no Authorization header sent). Prompts never name the films (Meshy
 // turns the names down; a refused task costs nothing).
 //
 // --ultra (models and fetch, scripts/ultra/cut.mjs): the ultra level's cut.
@@ -69,6 +70,11 @@ import { BUILDINGS as ULTRA_LANE } from './meshy-galaxy-ultra.mjs';
 import { BUILDINGS as WORLDS_LANE } from './meshy-galaxy-worlds.mjs';
 import { BUILDINGS as CITIES_LANE } from './meshy-galaxy-cities.mjs';
 import { BUILDINGS as UNIVERSE_LANE } from './meshy-universe.mjs';
+import { BUILDINGS as STATIONS_LANE } from './meshy-stations.mjs';
+import { BUILDINGS as INSIDE_LANE } from './meshy-interiors.mjs';
+import { BUILDINGS as HOME_LANE } from './meshy-home.mjs';
+import { BUILDINGS as GATE_LANE } from './meshy-gate.mjs';
+import { BUILDINGS as TIFFIN_LANE } from './meshy-tiffin.mjs';
 import { BUILDINGS as WONDERS_LANE } from './meshy-wonders.mjs'; // planet flight (scripts/flight-island.mjs removes this row)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -126,7 +132,8 @@ export const BUILDINGS = {
 };
 
 const key = process.env.MESHY_API_KEY;
-const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+// (no key, no header: where a proxy holds the key, it adds it)
+const headers = { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // the back lane's kinds, from their own file (scripts/meshy-galaxy-buildings-back.mjs)
 Object.assign(BUILDINGS, BACK_LANE);
@@ -146,6 +153,16 @@ Object.assign(BUILDINGS, AUDIT_LANE);
 Object.assign(BUILDINGS, WORLDS_LANE, CITIES_LANE);
 // and the universe map's props (scripts/meshy-universe.mjs)
 Object.assign(BUILDINGS, UNIVERSE_LANE);
+// the universe map's stations, a model a family and archetype (scripts/meshy-stations.mjs)
+Object.assign(BUILDINGS, STATIONS_LANE);
+// a generated station's inside, its pieces and props a family (scripts/meshy-interiors.mjs)
+Object.assign(BUILDINGS, INSIDE_LANE);
+// and the six home stations' insides, their own things a page (scripts/meshy-home.mjs)
+Object.assign(BUILDINGS, HOME_LANE);
+// and Dickansh's temple gate's props (scripts/meshy-gate.mjs)
+Object.assign(BUILDINGS, GATE_LANE);
+// and the Tiffin House's kitchen props (scripts/meshy-tiffin.mjs)
+Object.assign(BUILDINGS, TIFFIN_LANE);
 Object.assign(BUILDINGS, WONDERS_LANE); // planet flight (scripts/flight-island.mjs removes this row)
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);
@@ -479,7 +496,8 @@ async function main() {
   const { ultra, args } = takeUltra(process.argv.slice(2));
   const [step, ...only] = args;
   if (!steps[step]) throw new Error(`steps: ${Object.keys(steps).join(', ')}`);
-  if (!key && step !== 'fetch' && step !== 'sheet') throw new Error('MESHY_API_KEY is not set');
+  // (or MESHY_VIA_PROXY: a proxy that holds the key adds it to the requests, none sent from here)
+  if (!key && !process.env.MESHY_VIA_PROXY && step !== 'fetch' && step !== 'sheet') throw new Error('MESHY_API_KEY is not set');
   const names = only.length ? only : Object.keys(BUILDINGS);
   for (const n of names) if (!BUILDINGS[n]) throw new Error(`no building ${n}`);
   if (ultra && !['models', 'fetch', 'sheet'].includes(step)) throw new Error('--ultra goes with models, fetch or sheet');

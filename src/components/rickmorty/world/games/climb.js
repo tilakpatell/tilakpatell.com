@@ -31,8 +31,11 @@
 //   climbReadout(snapshot, words) → { on, vitals, line }   for the HUD's meter (with picks: the mood of
 //     the stair underfoot, or of one whose first tread is a hop up from the ledge he's on, else the count)
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): a spare heart a tier
+// (withHits), each forgiving a bite (that bite's beat passes harmless: a
+// `spared` event); none, or none owned, and it's as it always was.
+
+import { withHits } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   still: 2.4, // seconds a stair keeps still
@@ -76,11 +79,14 @@ export function standingOn(ledges, m) {
   return on?.id ?? null;
 }
 
-// (the options may carry `perks`; none is read yet)
-export function newClimb({ ledges = [], stairs = [], top = null, foot = null, picks = [] } = {}) {
+export function newClimb({ ledges = [], stairs = [], top = null, foot = null, picks = [], perks = null } = {}) {
   const peak = ledges.find((l) => l.id === top)?.top ?? 0;
-  return { phase: 'idle', t: 0, on: null, stand: 0, high: 0, near: false, ledges, stairs, top, foot, peak, picks, picked: [], told: false, events: [] };
+  const spare = withHits(0, perks);
+  return { phase: 'idle', t: 0, on: null, stand: 0, high: 0, near: false, ledges, stairs, top, foot, peak, picks, picked: [], told: false, events: [], ...(spare && { spare }) };
 }
+
+// which of a stair's bites it is (its beat's count), so a spared one is spared whole
+const biteOf = (g, i) => Math.floor((g.t - i * TUNING.lag) / BEAT);
 
 export function stairPose(g, i) {
   const tau = g.t - i * TUNING.lag;
@@ -129,6 +135,13 @@ export function stepClimb(prev, { morty = null, pick = null, tame = [] } = {}, d
     return g;
   }
   const bitten = g.stairs.findIndex((s, i) => s.steps.includes(g.on) && !tame.includes(s.id) && stairPose(g, i).mood === 'bite');
+  // (a spare heart: this bite passes, till the stair's bite is over)
+  if (bitten >= 0 && g.spared?.[bitten] === biteOf(g, bitten)) return g;
+  if (bitten >= 0 && g.spare > 0) {
+    Object.assign(g, { spare: g.spare - 1, spared: { ...g.spared, [bitten]: biteOf(g, bitten) } });
+    g.events.push({ type: 'spared', stair: g.stairs[bitten].id });
+    return g;
+  }
   if (bitten >= 0) {
     g.phase = 'lost';
     g.events.push({ type: 'lost', why: 'bitten', stair: g.stairs[bitten].id });

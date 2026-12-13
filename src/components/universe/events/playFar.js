@@ -24,7 +24,8 @@
 //     SKIRMISH_EVERY) or at a fight out you've come within FAR of (once its
 //     window, looked for four times a second), either only while nothing
 //     else is on you and the map isn't up; the skirmish's own frame (its
-//     ships going down, the freighter jumping away, thanks if you helped);
+//     ships going down, the crew identifying the fight as you approach,
+//     the freighter jumping away and thanks if you helped);
 //     and, four times a second, what's burning (state.fights, which
 //     farFights.js draws past FAR and the map lists),
 //   strike(from, to, punch) → a shot into someone else's fight's hunters (the
@@ -61,8 +62,7 @@
 // `pieces`, `leviathans`, `meteors`, `pops`, `burn`, `crashFx`, `deed`,
 // `camLocal` (the camera in the map's frame, set in place each frame),
 // `expanse` (lane 2's: its loaded() sectors' systems; without it, the zones'),
-// `side()` (the scene's holder-aware side), `later` (the existing play's
-// queue), `look` (lane 3's lookup: where autopilot's headed), `reduced`,
+// `side()` (the scene's holder-aware side), `look` (lane 3's lookup: where autopilot's headed), `reduced`,
 // `rand`; and, read when wanted, `state()`, `emit`, `note(text)` (the
 // HUD's), `solids()` (the frame's), `spaceT()` (the shared clock, s).
 
@@ -83,6 +83,7 @@ import { FIGHTS_OUT, fightNode, fightOf, fightsAround } from './fightsOut';
 import { ZONE } from './zones';
 
 export const SKIRMISH_EVERY = [110, 180]; // seconds between them
+const IDENTIFY_RANGE = 480; // map units from the embattled freighter
 const READ_EVERY = 0.25; // (four times a second is plenty for a far flicker's place)
 // the fights out looked for again this often (s of the scene's clock), or after the camera's gone this far: their places are fixed
 export const OUT_EVERY = Object.freeze({ every: 1, moved: 2000 });
@@ -95,7 +96,7 @@ const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system');
 
 export function createFarPlay(deps) {
-  const { skirmishes = null, hunters = null, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse = null, side: sideNow, later, look = null, reduced = false, rand = Math.random } = deps;
+  const { skirmishes = null, hunters = null, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse = null, side: sideNow, look = null, reduced = false, rand = Math.random } = deps;
   const { group = null, fleet = null, hulls = null, spark = null, makeFight = createSkirmishes } = deps;
   const { state, emit, note = () => {}, solids = () => SOLIDS, spaceT = () => 0 } = deps;
   const popDir = new THREE.Vector3();
@@ -112,6 +113,7 @@ export function createFarPlay(deps) {
   let second = null; // a battle's second fight (skirmishes.js's, made the first time a battle comes)
   let battle = null; // { id, kind, name, at, big, from, a, b, hits: { one, two }, picked, age }
   let battles = 0;
+  let unreported = false;
 
   // where autopilot's taking you (a waypoint of the region you're headed for, if any)
   const headedFor = () => {
@@ -134,7 +136,7 @@ export function createFarPlay(deps) {
     st.skirmishHelped = 0;
     st.skirmishFamily = side.id;
     at = out;
-    later.push({ at: st.clock + 1.5, run: () => emit({ type: 'event', id: 'skirmish', sub: side.id }) });
+    unreported = true;
     return true;
   };
   // whether someone else's fight may start now: none on already, nothing on
@@ -218,6 +220,7 @@ export function createFarPlay(deps) {
     st.skirmishHelped = 0;
     st.skirmishFamily = b.id; // (fight one's freighter is the other side's)
     at = null;
+    unreported = false;
     battles += 1;
     battle = { id: `battle:${battles}`, kind: 'battle', name: EVENT.name.battle, at: plan.at, big: true, from: [ship.x, ship.y ?? 0, ship.z], a, b, hits: { one: 0, two: 0 }, picked: null, age: 0 };
     note(EVENT.battle(a.label, b.label));
@@ -303,7 +306,16 @@ export function createFarPlay(deps) {
         if ((!skirmishes.active && !second.active) || battle.age > LONGEST * EVENTS.battle.lasts[1]) endBattle();
       }
       const st = state();
-      if (!st.fights || st.clock - st.fightsAt > READ_EVERY) [st.fights, st.fightsAt] = [fightsNow(), st.clock];
+      if (!st.fights || st.clock - st.fightsAt > READ_EVERY) {
+        st.fights = fightsNow();
+        st.fightsAt = st.clock;
+        const fight = st.fights[0]; // the live freighter precedes the distant signals
+        if (unreported && live && st.view !== 'map' && fight?.id === 'skirmish' &&
+          Math.hypot(live.x - fight.at[0], live.y - fight.at[1], live.z - fight.at[2]) <= IDENTIFY_RANGE) {
+          unreported = false;
+          emit({ type: 'event', id: 'skirmish', sub: st.skirmishFamily });
+        }
+      }
       return Boolean(battle);
     },
     strike(from, to, punch = 1) {
@@ -351,6 +363,7 @@ export function createFarPlay(deps) {
     // first frame must burn nothing from before)
     clear() {
       state().fights = null;
+      unreported = false;
       at = null;
       outsAt = -Infinity;
       lookedAt = -Infinity;

@@ -4,7 +4,7 @@
 // draw from); the hunters' lasers are in their faction's colour, the
 // escort's bolts in a Rebel's red or Birdperson's green.
 //
-// createSkirmishes(parent, { fleet, solids, rand, firstId, hulls, graze, zones, spark }) → { start(opts) → bool,
+// createSkirmishes(parent, { fleet, solids, rand, firstId, hulls, graze, zones, spark, wells }) → { start(opts) → bool,
 //   update(dt, t) → events, hit(from, to, damage), targets, active, over,
 //   info, clear(), dispose(), bodies (shipHits.js's: its hunters, foes, a
 //   ram on one a shot's hit; its escort, friends; its freighter, civil, and
@@ -19,11 +19,12 @@ import { knock } from '../../lib/combat/contact';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, hasTrait } from './hunterRules';
 import { CIVIL_SIZE, createSkirmish } from './skirmish';
+import { fallShape } from './wellFall';
 
 const BOLT = { xwing: [5.5, 0.6, 0.5], birdperson: [0.7, 5.5, 1.2] };
 
-export function createSkirmishes(parent, { fleet = createFleet(), solids = [], rand = Math.random, firstId, hulls = null, graze = false, zones = false, spark = null } = {}) {
-  const sk = createSkirmish({ solids, rand, firstId, hulls, graze, zones }); // (rand: a test's seeded one; firstId: a battle's second fight numbers its own apart)
+export function createSkirmishes(parent, { fleet = createFleet(), solids = [], rand = Math.random, firstId, hulls = null, graze = false, zones = false, spark = null, wells = null } = {}) {
+  const sk = createSkirmish({ solids, rand, firstId, hulls, graze, zones, wells }); // (rand: a test's seeded one; firstId: a battle's second fight numbers its own apart)
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a thing (a hunter, a wingman, the freighter) → its model
   const look = new THREE.Vector3();
@@ -72,6 +73,9 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
     if (vel.x * vel.x + vel.y * vel.y + vel.z * vel.z > 1e-6) g.lookAt(parent.localToWorld(look.set(pos.x + vel.x, pos.y + vel.y, pos.z + vel.z)));
     if (bank) g.rotateZ(-bank);
     g.scale.setScalar(size * model.fit);
+    // (falling into a black hole: drawn out along its nose, and smaller as it fades, wellFall.js)
+    const fall = fallShape(thing.falling);
+    if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
     model.update(t);
   };
   const beam = (m, b, mat) => {

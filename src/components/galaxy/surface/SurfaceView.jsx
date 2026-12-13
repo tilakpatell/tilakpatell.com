@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { onPadInUse, padInUse } from '../../../lib/padInUse';
 import { useReducedMotion } from '../../../lib/hooks';
 import { WorldHost, useWorld } from '../../../runtime';
 import { TouchButton } from '../../../runtime/hud';
+import { Prompt } from '../../../runtime/hud';
+import SocialChoices from './SocialChoices';
 import surfaceModule from './module';
 import { heroById, heroSpec } from '../heroes';
 import { ABILITIES, abilitiesOf, kindOf } from './abilityRules';
@@ -11,7 +14,7 @@ import { filmFor } from '../../../lib/bf2017/films';
 import { loadingTips } from '../../../lib/bf2017/strings';
 import '../../../lib/bf2017/fonts.css';
 import { usePrepareWait } from '../../worlds/usePrepareWait';
-import { CORE, FIGHT, FIGHT_MS, labelsFor, thumbsOut } from './thumbs';
+import { FIGHT_MS, labelsFor, setsOf, thumbsOut } from './thumbs';
 import './thumbs.css';
 
 // (shorter names for the thumbs)
@@ -32,7 +35,11 @@ const touchWord = (id) => TOUCH[id] ?? TOUCH[kindOf(id)] ?? ABILITIES[id].name;
 // A world outside the galaxy (the Rick and Morty planets) hands in its own
 // `site` (made whole), `missionSpec`, and its books of `models`, `rides`,
 // `props`, `scatter` and `figures` (scene.js's header) in place of `system`.
-export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, fight = false }) {
+// A page may also set, both off unless given: `buttons` = { core, fight,
+// labels }, the right thumb's sets and words in place of ./thumbs.js's (ids
+// of the scene's presses), and `talkAt`, a ref the scene writes where who's
+// talking stands on the screen ({ x, y } in the canvas's pixels, or null).
+export default function SurfaceView({ system = null, site = null, mission = null, missionSpec = null, models = null, rides = null, props: built = null, scatter = null, figures = null, ship, hero = null, loadout, build = null, found, finds = null, far = null, done, compass, net = null, handle, onEvent, onLive = null, effects = null, skillFx = null, frozen = false, padBlocked = false, fight = false, buttons = null, talkAt = null }) {
   const saber = Boolean(hero && heroById(hero.id)?.weapon === 'saber');
   // (the hero's own two abilities, on the buttons: abilityRules.js)
   const powers = abilitiesOf(hero ? heroSpec(hero) : null);
@@ -47,10 +54,13 @@ export default function SurfaceView({ system = null, site = null, mission = null
   const film = system ? filmFor({ system }) : null;
   const [coarse] = useState(() => (typeof window !== 'undefined' ? (window.matchMedia?.('(pointer: coarse)').matches ?? false) : false));
   const reduced = useReducedMotion();
+  const padActive = useSyncExternalStore(onPadInUse, padInUse, padInUse);
   // the lock-on (./surfaceLockOn.js): whether it's on, for the Lock button
   const [lockOn, setLockOn] = useState(false);
   // what E does now and where the landing has got to, for the touch screen's one button for it (the page draws the words for a keyboard)
   const [doing, setDoing] = useState(null);
+  const [socialOffer, setSocialOffer] = useState(null);
+  const [socialPanel, setSocialPanel] = useState(null);
   const [phase, setPhase] = useState('landing');
   // the fight's buttons (./thumbs.js): when one was last pressed, and how many are held
   const [foughtAt, setFoughtAt] = useState(-Infinity);
@@ -65,13 +75,15 @@ export default function SurfaceView({ system = null, site = null, mission = null
   // mission is another world, made again)
   const { host, on, meant, rt, progress } = useWorld(surfaceModule, {
     // (`finds`: what's been found out in the free roam, finds.js; `far`: a ref the compass writes how far what you're on is into)
-    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen },
+    props: { system, site, mission, missionSpec, models, rides, props: built, scatter, figures, ship, hero, loadout, build, found, finds, far, done, compass, net, reduced, effects, skillFx, frozen, padBlocked, talkAt },
     // (another of the world's maps, a district, is another world, made again)
     rebuild: `${missionSpec?.id ?? mission ?? 'explore'}${site?.district ? `@${site.district}` : ''}`,
     onEvent: (e) => {
       if (e.type === 'lockOn') setLockOn(e.on);
       else if (e.type === 'prompt') setDoing(e.text ?? null);
       else if (e.type === 'phase') setPhase(e.phase);
+      else if (e.type === 'socialOffer') setSocialOffer(e.person ? e : null);
+      else if (e.type === 'socialChoices') setSocialPanel(e.person ? e : null);
       events.current?.(e);
     },
   });
@@ -156,6 +168,13 @@ export default function SurfaceView({ system = null, site = null, mission = null
     lookAt.current.set(e.pointerId, [e.clientX, e.clientY]);
   };
   const padUp = (e) => lookAt.current.delete(e.pointerId);
+  useEffect(() => {
+    if (!socialPanel) return;
+    stick.current.id = null;
+    lookAt.current.clear();
+    (rt?.current?.module === surfaceModule ? rt.current.world.scene : null)?.input?.stick(0, 0);
+    setHeld(0);
+  }, [socialPanel, rt]);
   const press = (name) => (e) => {
     e.preventDefault();
     view.current?.input?.press(name);
@@ -170,7 +189,7 @@ export default function SurfaceView({ system = null, site = null, mission = null
   const SCENE = { guard: saber ? 'block' : 'aim' };
   const HELD = new Set(['fire', 'power', ...(saber ? ['guard'] : [])]);
   const out = thumbsOut({ now: performance.now(), foughtAt, held, lockOn, fight });
-  const words = labelsFor({ saber, power: touchWord(powers.power), second: touchWord(powers.second) });
+  const { core, fight: fightSet, words } = setsOf(buttons, labelsFor({ saber, power: touchWord(powers.power), second: touchWord(powers.second) }));
   const thumb = (id, set) => {
     const name = SCENE[id] ?? id;
     const fights = id !== 'jump';
@@ -215,15 +234,15 @@ export default function SurfaceView({ system = null, site = null, mission = null
           Landing needs 3D, and this browser has it turned off.
         </p>
       )}
-      {on && coarse && (
+      {on && coarse && !socialPanel && (
         <div className="surface-touch">
           <div className="surface-pad" onPointerDown={padDown} onPointerMove={padMove} onPointerUp={padUp} onPointerCancel={padUp} />
           <div className="surface-stick" onPointerDown={stickDown} onPointerMove={stickMove} onPointerUp={stickUp} onPointerCancel={stickUp} aria-hidden="true">
             <span ref={knob} />
           </div>
           <div className="surface-thumbs" data-fight={out || undefined}>
-            {CORE.map((id) => thumb(id, 'core'))}
-            {FIGHT.map((id) => thumb(id, 'fight'))}
+            {core.map((id) => thumb(id, 'core'))}
+            {fightSet.map((id) => thumb(id, 'fight'))}
             {/* what E does, as its own button, the prompt's words on it: there only while there is something to do */}
             {doing && phase !== 'landing' && phase !== 'leaving' && (
               <TouchButton className="surface-use" onPress={press('act')}>
@@ -238,6 +257,21 @@ export default function SurfaceView({ system = null, site = null, mission = null
             </TouchButton>
           )}
         </div>
+      )}
+      {on && socialOffer && !socialPanel && !frozen && !padBlocked && (
+        <div className="hud surface-social-open" data-npc-social-open>
+          <Prompt k={padActive ? 'Y / △' : 'N'} verb="Speak" thing={socialOffer.person.name} touch={coarse} onClick={() => view.current?.input?.socialOpen()} />
+        </div>
+      )}
+      {on && socialPanel && (
+        <SocialChoices
+          person={socialPanel.person}
+          options={socialPanel.options}
+          touch={coarse}
+          backKey={padActive ? 'B / ○' : 'Esc'}
+          onChoose={(intent, key) => view.current?.input?.socialChoose(intent, key)}
+          onClose={() => view.current?.input?.socialClose()}
+        />
       )}
     </WorldHost>
   );

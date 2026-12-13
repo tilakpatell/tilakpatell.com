@@ -33,7 +33,7 @@ function fakes(o = {}) {
     group,
     camera,
     hunters: { pack: vi.fn(() => [new THREE.Vector3(1, 2, 3)]), active: false, count: 0, wire: vi.fn(() => []) },
-    traffic: { distress: vi.fn(() => ({ id: 'prey' })), convoy: vi.fn(), escort: vi.fn(() => run) },
+    traffic: { distress: vi.fn(() => ({ position: new THREE.Vector3(20, 3, -80) })), convoy: vi.fn(), escort: vi.fn(() => run) },
     pieces: { portals: vi.fn(), roadblock: vi.fn(), destroyer: vi.fn(() => ({ hangar: [0, 0, 0] })), comet: vi.fn(), flare: vi.fn(() => ({ arrives: 4 })), rift: vi.fn(() => true), riftAt: null, destroyerHere: false },
     leviathans: { pass: vi.fn(() => 'purrgil'), busy: false },
     meteors: { storm: vi.fn(() => true), count: 0 },
@@ -205,8 +205,10 @@ describe('the existing events, played as the scene played them', () => {
     const f = fakes();
     const s = ship();
     expect(f.play.start('distress', s)).toBe(true);
-    expect(f.traffic.distress).toHaveBeenCalledWith(s, SIDES.starwars);
-    expect(f.hunters.pack).toHaveBeenCalledWith(SIDES.starwars.distress.pirates, s, { prey: { id: 'prey' }, size: 2, ace: false });
+    expect(f.traffic.distress).toHaveBeenCalledWith(s, SIDES.starwars, expect.any(Object));
+    const prey = f.traffic.distress.mock.results[0].value;
+    expect(f.hunters.pack).toHaveBeenCalledWith(SIDES.starwars.distress.pirates, s, { prey, at: prey.position, size: 2, ace: false });
+    expect(f.play.running().find((r) => r.kind === 'distress').at).toEqual(prey.position.toArray());
     expect(emitted(f)).toEqual([{ type: 'event', id: 'distress' }]);
     const g = fakes();
     g.traffic.distress.mockReturnValue(null);

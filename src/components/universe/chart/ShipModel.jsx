@@ -1,9 +1,15 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { SPAN, createShipView } from './shipView';
+import { SPAN, keptShipView } from './shipView';
 
 // The ship on the nav map, the real one (shipView.js: the ship you fly, as
 // you've fitted it), on a small canvas over the stage where NavChart.jsx
 // has its ring and its shadow. It rides a little over the chart's plane.
+// The canvas is the page's one ship view (shipView.js's keptShipView), put
+// in this box as the chart comes up and taken out again as the map shuts,
+// never let go: a context made for every opening compiled every shader
+// again, and the map waited on it. (Put in at once, not a frame later: put
+// off, the chart came up later, not sooner, the compile and the first
+// painting each a frame of their own.)
 //
 // <ShipModel look x y length angle pitch bank driving onFail />
 //   look: { kind, build, loadout }, whose ship and what's on it
@@ -27,21 +33,23 @@ export default function ShipModel({ look, x, y, length, angle = 0, pitch = 0, ba
   const { kind, build, loadout } = look;
   const now = useRef(null);
   now.current = { box, pose: { angle: a, pitch: p, bank: b, driving }, look: { kind, build, loadout } };
-  // (a canvas of its own each time it's made: one whose context was let go can't be given another)
-  useLayoutEffect(() => {
-    const canvas = document.createElement('canvas');
-    ref.current.append(canvas);
-    const v = createShipView(canvas);
-    view.current = v;
-    if (v) {
-      v.size(now.current.box);
-      v.pose(now.current.pose);
-      v.show(now.current.look);
-    } else failed.current?.();
+  useEffect(() => {
+    const host = ref.current;
+    const kept = host ? keptShipView() : null;
+    if (!kept) {
+      if (host) failed.current?.();
+      return undefined;
+    }
+    const { canvas } = kept;
+    host.append(canvas);
+    view.current = kept.view;
+    kept.view.size(now.current.box);
+    kept.view.pose(now.current.pose);
+    kept.view.show(now.current.look);
     return () => {
       view.current = null;
-      v?.dispose();
-      canvas.remove();
+      // (kept for the next opening: only taken out of this box, and only if it's still in it)
+      if (canvas.parentElement === host) canvas.remove();
     };
   }, []);
   useEffect(() => {

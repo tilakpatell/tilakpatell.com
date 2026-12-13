@@ -19,6 +19,9 @@ import PartyWall from './PartyWall';
 import { FINALE, massAfter, massFire } from './mass';
 import { MELA } from './melaplan';
 import { PARTY_PLACES, placeIdOf } from './ways';
+import { readPad, typing } from '../games/pad';
+import { createWorldPad, partyPadAction } from './pad';
+import { LAST_RANK } from './tiffin/menu';
 
 import './hero.css';
 import './party.css';
@@ -114,6 +117,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [padDock, setPadDock] = useState(false);
   const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true, or 'station' at one of its stations): the party's plate steps aside, and at a station its rail
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
@@ -166,7 +170,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   };
   useImperativeHandle(ref, () => ({ start, open }));
   useEffect(() => {
-    if (mode !== 'party') setHere('party');
+    if (mode !== 'party') { setHere('party'); setPadDock(false); }
   }, [mode]);
   useEffect(() => {
     if (walking) onEarn?.('afoot');
@@ -228,6 +232,56 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   useEffect(() => {
     if (mode === 'party') reelOver();
   });
+
+  // The active overlay owns the controller. Keep held controls latched until
+  // released when returning to the party, and release only movement we set.
+  const padState = useRef(null);
+  padState.current = { mode, walking, menu, padDock, finding, interval, watching, walkTo, reelOver, onMenu };
+  useEffect(() => {
+    const sample = createWorldPad();
+    let owned = false;
+    let last = performance.now();
+    const release = () => {
+      if (!owned) return;
+      view.current?.party.stick(0, 0);
+      view.current?.party.jump(false);
+      owned = false;
+    };
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const state = padState.current;
+      const party = view.current?.party;
+      const house = party?.tiffin?.peek();
+      const modal = [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
+      const houseOwns = house && (house.mode !== 'walk' || house.job?.summary);
+      const blocked = document.hidden || !document.hasFocus() || typing(document.activeElement) || state.menu || state.padDock || state.finding || state.interval || state.watching || modal || houseOwns || (state.mode !== 'party' && state.mode !== 'hero');
+      const { pad, pressed } = sample(readPad(), blocked);
+      if (!pad || state.mode !== 'party' || !state.walking) release();
+      else if (pad.lx || pad.ly || pad.a || owned) {
+        owned = true;
+        party?.stick(pad.lx ?? 0, -(pad.ly ?? 0));
+        party?.jump(Boolean(pad.a));
+      }
+      if (!pad) return;
+      if (state.mode === 'party' && (pad.rx || pad.ry)) party?.look((pad.rx ?? 0) * dt * 300, (pad.ry ?? 0) * dt * 300);
+      const action = partyPadAction(pressed, { mode: state.mode, walking: state.walking, house, lastRank: LAST_RANK });
+      if (action === 'skip') { state.reelOver(); party?.skip(); }
+      else if (action === 'menu') state.onMenu?.();
+      else if (action === 'dock') setPadDock(true);
+      else if (action === 'back') {
+        if (!party?.tiffin?.back()) {
+          if (state.walking) state.walkTo(false);
+          else view.current?.leave();
+        }
+      } else if (action === 'near' || action === 'owner' || action === 'quit') party?.tiffin.act(action);
+      else if (action === 'walk') state.walkTo(true);
+      else if (action === 'view') party?.first();
+    };
+    const timer = setInterval(tick, 50);
+    return () => { clearInterval(timer); release(); };
+  }, [view]);
 
   // the hype beat, while it’s the music
   useEffect(() => {
@@ -470,6 +524,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
       {mode === 'party' && (
         <PartyHud
           view={view}
+          padDock={padDock}
+          onPadDock={setPadDock}
           music={music}
           start={start}
           walk

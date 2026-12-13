@@ -559,3 +559,5 @@ The terminal's screen (the tube switching on, the scan lines, text decoding out 
 ---
 
 Missed someone? [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell), or a pull request. Thank you.
+
+The eight illustrated horizons for the Rick and Morty page were generated for this site with OpenAI ImageGen. The rose cliffs and turquoise plant life in Dimension 35-C take their palette from the *Pilot*. The portal rim and nearby green lighting draw on Adult Swim’s series artwork and its *Wormageddon* Citadel short. [Pilot](https://www.adultswim.com/videos/rick-and-morty/pilot) · [Series artwork](https://www.adultswim.com/videos/rick-and-morty) · [A Citadel Secret](https://www.adultswim.com/videos/rick-and-morty/wormageddon-a-citadel-secret)

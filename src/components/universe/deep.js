@@ -78,8 +78,9 @@ const spread = (w) => (memberAt(w.id) ? { ...w, at: memberAt(w.id) } : w.sector 
 export const WONDERS = [
   { id: 'aurelia', kind: 'gas-giant', name: 'Aurelia', at: [-2230, 135, -2835], r: 140, ring: true, colors: ['#e9c592', '#b9814d', '#f5e6c8', '#8f5a35'] },
   // (Glacia laid out past Aurelia, 2026-12-06, 26,500 from the home sun where it was 21,800: the two go round it, and
-  // their rings were 400 apart, closer than Aurelia's own rings and Glacia, so at 21,800 they would have passed through)
-  { id: 'glacia', kind: 'ice-giant', name: 'Glacia', at: [4265, -235, 1148], r: 80, colors: ['#8fd0ef', '#3f86c2', '#d8f2ff'] },
+  // their rings were 400 apart, closer than Aurelia's own rings and Glacia, so at 21,800 they would have passed through;
+  // 110 where it was 80, 2026-12-08: the worlds grew half again, scale.js's WORLD_SCALE, and a giant stays a fifth past the biggest)
+  { id: 'glacia', kind: 'ice-giant', name: 'Glacia', at: [4265, -235, 1148], r: 110, colors: ['#8fd0ef', '#3f86c2', '#d8f2ff'] },
   {
     id: 'ember',
     kind: 'star',
@@ -110,7 +111,7 @@ export const WONDERS = [
     name: 'The Maw',
     at: [4320, 200, -3510],
     r: 30,
-    disk: 200,
+    disk: 360, // (twelve shadows out: a supermassive one's disk, wide enough to fill the sky round it close in)
     // on its far side: Shreyaan Pathak's portfolio, the Matrix (where Rick and Morty come out)
     beyond: { name: 'Shreyaan Pathak', what: 'the Matrix', url: 'https://shreyaanpathak.github.io/portfolio' },
   },
@@ -145,7 +146,9 @@ export const WONDERS = [
   // every world has a sun: it lights the gate as the glare did)
   { id: 'lodestar', kind: 'star', name: 'Lodestar', at: [0, 0, 0], r: 65, color: '#cfe0ff', planets: [], sun: true, light: { full: 7300 } },
   { id: 'lantern', kind: 'pulsar', name: 'The Lantern', at: [-6200, 300, 2600], r: 12, color: '#bfe0ff' },
-  { id: 'twins', kind: 'binary', name: 'The Twins', at: [6100, -220, -1500], r: 60, color: '#ffd27a', pair: { r: 42, color: '#f4f6ff', apart: 230, period: 300 } }, // (at: the point the two go round, once in period seconds)
+  // (both suns grown when the worlds grew half again, 2026-12-08, the smaller, a 42, to stay a fifth past the biggest world, and
+  // the first so the point they go round is still inside it, as it was: a ship flown at the middle meets a sun, not the gap)
+  { id: 'twins', kind: 'binary', name: 'The Twins', at: [6100, -220, -1500], r: 66, color: '#ffd27a', pair: { r: 56, color: '#f4f6ff', apart: 270, period: 300 } }, // (at: the point the two go round, once in period seconds)
   // (the Wanderer: a dark world come in from between the stars and caught by the home sun, its farthest, 40,000 out, a year of 49 days;
   // `star` names whose it is, 2026-12-06: it was a rogue of no star's. color: its auroras, for the chart and its name;
   // colors: its rock, its accent, its auroras)
@@ -322,6 +325,48 @@ export function moveDeep(t) {
   movePlanets(t);
 }
 
+// The Maw roams (2026-12-12; the owner, 2026-12-08: "the Maw roams too", "like if it's a orbit or moves very
+// slowly"): a slow wander round where it was laid, on the hand-made worlds' clock, as the Twins and the deep
+// stars' planets go round. Its own `at` is moved in place (worldsNow.js, with what rides with it: its ramp), so
+// every holder of that array follows by itself: maw.js's MAW, its solid, PLACES, the drive's marks, the
+// waypoints' keep-clear, its light (lighting.js), its zone (events/zones.js), the landmark and deepspace.js's
+// drawing. Two turns laid over each other, a week's and one of MAW_ROAM.second of that, and a gentle rise and
+// fall: out from where it was laid and back, and round it, never more than MAW_ROAM.r level from there, so its disk stays inside the room the generated
+// universe keeps clear round it (expanse/gen/keepOuts.js: three of its reaches, 6,480), and it eats nothing
+// yet. At t 0 it is where it was laid (a pose's picture is the same on any day). At its fastest it goes about a
+// tenth of a unit a second: its pull, 8 a second at its point of no return, never notices.
+// MAW_ROAM = { id, r, rise, period, second }; MAW_LAID where it was laid; mawAt(t, out) where it is at t;
+// mawSpeed(t) how fast it goes at t, map units a second
+export const MAW_ROAM = Object.freeze({ id: 'maw', r: 3600, rise: 300, period: 7 * 86400, second: 0.37 });
+const HOLE_ROW = WONDERS.find((w) => w.id === MAW_ROAM.id);
+export const MAW_LAID = Object.freeze([...HOLE_ROW.at]);
+const roamOff = (t, out) => {
+  const a = (2 * Math.PI * t) / MAW_ROAM.period;
+  const b = a / MAW_ROAM.second;
+  // (out from where it was laid and back, as the two turns come together and part; round, by the slow one,
+  // swayed by the quick one)
+  const away = MAW_ROAM.r * Math.sin((a + b) / 2) ** 2;
+  const round = a + 0.6 * Math.sin(b);
+  out[0] = away * Math.cos(round);
+  out[1] = MAW_ROAM.rise * Math.sin(a - b);
+  out[2] = away * Math.sin(round);
+  return out;
+};
+export function mawAt(t, out = [0, 0, 0]) {
+  roamOff(t, out);
+  out[0] += MAW_LAID[0];
+  out[1] += MAW_LAID[1];
+  out[2] += MAW_LAID[2];
+  return out;
+}
+const ROAM_A = [0, 0, 0];
+const ROAM_B = [0, 0, 0];
+export function mawSpeed(t) {
+  roamOff(t - 0.5, ROAM_A);
+  roamOff(t + 0.5, ROAM_B);
+  return Math.hypot(ROAM_B[0] - ROAM_A[0], ROAM_B[1] - ROAM_A[1], ROAM_B[2] - ROAM_A[2]);
+}
+
 export const wonderById = (id) => WONDERS.find((w) => w.id === id) ?? null;
 // a route param to a wonder's id (a link out to one: /universe/aurelia), or null
 export const parseWonder = (param) => (typeof param === 'string' && WONDERS.some((w) => w.id === param) ? param : null);
@@ -398,15 +443,22 @@ export function openness(x, y, z) {
 export const DRIVE = { ramp: 600, wide: 4 };
 // What it slows for: each planet and wonder by its reach, but a sun with
 // planets of its own, and a binary, by each of its bodies (so between them,
-// inside the system, it's open); and not a nebula, where there's nothing to
-// hit: fly straight through on the drive. Each { at, reach } (a binary's are
-// DEEP_SOLIDS' own, moved as its suns go round).
+// inside the system, it's open); not a nebula, where there's nothing to
+// hit: fly straight through on the drive; and a black hole by its point of
+// no return, not its disk (light, nothing to hit, and wider than its pull:
+// the autopilot parks in its pull, maw.js's parkNear, and crawling the disk
+// in at the boost would take a minute), HOLE_DRIVE shadows out, a little
+// past maw.js's capture (4.65): the drive is down before it has you. Each
+// { at, reach } (a binary's are DEEP_SOLIDS' own, moved as its suns go
+// round).
 const BODIED = new Set(['star', 'binary']);
+export const HOLE_DRIVE = 5.5;
 const MARKS = [
   ...far.filter((p) => p.kind === 'planet'),
   ...WONDERS.flatMap((w) => {
     if (w.solid === false) return [];
     if (BODIED.has(w.kind)) return DEEP_SOLIDS.filter((o) => o.id === w.id || o.id.startsWith(`${w.id}-`));
+    if (w.kind === 'black-hole') return [{ at: w.at, reach: w.r * HOLE_DRIVE }];
     return [{ at: w.at, reach: reachOf(w) }];
   }),
 ];

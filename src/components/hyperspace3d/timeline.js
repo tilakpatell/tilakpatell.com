@@ -53,9 +53,9 @@ export function flashAt(t) {
 // held all the while any hold is, and let go on its own after `most` ms so
 // the screen is never stuck (long: the galaxy lets go itself once out, or six
 // seconds past the tunnel's length at the latest, on its own clock, which on
-// a slow machine runs slower than the wall's). holdStart(now, start) → the start a running
+// a slow machine runs slower than the wall's). holdStart(now, start, encounter) → the start a running
 // jump's clock should have now: past HOLD_AT (in the tunnel, after the
-// flash) while held, it stays there.
+// flash) while held by a page or by this overlay’s rendered encounter, it stays there.
 export const HOLD_AT = T.tunnel - 150;
 let holds = 0;
 export const jumpHeld = () => holds > 0;
@@ -71,7 +71,7 @@ export function holdJump(most = 60000) {
   }
   return letGo;
 }
-export const holdStart = (now, start) => (holds > 0 && now - start > HOLD_AT ? now - HOLD_AT : start);
+export const holdStart = (now, start, encounter = false) => ((encounter || holds > 0) && now - start > HOLD_AT ? now - HOLD_AT : start);
 
 // How far the tunnel's streaks have wound, dt s on at t ms in: on through
 // the tunnel, but not while the jump is held there. Each turn wraps the
@@ -88,15 +88,58 @@ export const swirlOn = (swirl, t, dt) => (t >= T.flash && t < T.tunnel && holds 
 // goes; it lets go on its own after `most` ms if nothing does. handJump(most) holds it (a second takes the
 // place of the first); letHandedGo() lets it go, harmless with none held.
 let handed = null;
+let progress = null; // (how far the page it’s handed to has got: below)
 export function handJump(most = 8000) {
   handed?.();
   handed = holdJump(most);
+  progress = null; // (the page it’s handed to hasn’t said yet)
 }
 export function letHandedGo() {
   const go = handed;
   handed = null;
+  progress = null;
   go?.();
 }
+// handJumpTill(onReady, most) hands it on to a page that says it's ready
+// the way `onReady(fn) → off` does (curve/ready.js's onCurveReady, called
+// at once if it is already): held till then, `most` ms at most. It lets go
+// only its own hold, not one handed on since in its place, and stops
+// listening as it goes, so a page ready long after can't let go a later
+// jump's.
+export function handJumpTill(onReady, most = 8000) {
+  handJump(most);
+  const mine = handed;
+  let off = null;
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    off?.();
+    if (handed === mine) letHandedGo();
+  };
+  const timer = setTimeout(go, most);
+  off = onReady(go) ?? null;
+  if (done) off?.();
+}
+
+// How far the page holding the tunnel has got (0…1), null while nobody
+// says: the galaxy hands on its loading (galaxy/GalaxyView.jsx), and a
+// tunnel held past PROGRESS_AFTER ms shows it as a thin line (scene.js), so
+// a long wait reads as one that’s moving rather than a stuck screen. Any
+// shorter and a galaxy on time would flash a line it had no need of.
+export const PROGRESS_AFTER = 4000;
+export function setHeldProgress(p) {
+  progress = Number.isFinite(p) ? clamp(p) : null;
+}
+export const heldProgress = () => progress;
+export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
+
+// A ride (jumps/styles.js’s `ride`: the ship goes through the tunnel with
+// the jump) holds its tunnel RIDE seconds past its join, on a hold of its
+// own (holdFor), so a galaxy already loaded still gives the ship its time in
+// hyperspace; held by a page too, it lasts the longer of the two.
+export const RIDE = 2.2;
 
 // A jump's first frame, drawn: each version calls jumpStarted() as it
 // draws it, and onJumpStart(fn) → undo hears it. A page waiting on a
@@ -123,8 +166,52 @@ export function jumpStarted() {
 export const STALL = 250;
 export const clampStart = (start, lastNow, now, most = 50) => (now - lastNow > STALL ? start + (now - lastNow - most) : start);
 
+// A hitch, under a stall: a frame HITCH.over times later than the usual
+// (the page under the overlay mounting, a picture sent, a collection), on
+// the wall's clock, moved the picture on by all of it in one frame (a
+// 150 ms hitch skipped a fifth of the gate's mouth swelling). Shown instead
+// as HITCH.over of the usual frame, the time held back paid back over the
+// frames after it, HITCH.pay of each frame's own at most, so the jump eases
+// back onto the wall's clock (and its sound) a few frames later rather than
+// jumping. `usual` follows the frames drawn, slowly, and a hitch counts in
+// it only as far as it was shown. ride(clock, gap) → the clock after a
+// frame `gap` ms after the last: { usual, lag } (lag: ms the picture is
+// behind the wall's, to take off its start). A stall is clampStart's.
+export const HITCH = Object.freeze({ over: 2.5, pay: 0.5, settle: 0.1 });
+export function ride(clock, gap, hitch = HITCH) {
+  const usual = clock?.usual > 0 ? clock.usual : null;
+  const lag = clock?.lag > 0 ? clock.lag : 0;
+  if (!(gap > 0) || gap > STALL) return { usual, lag };
+  if (usual === null) return { usual: gap, lag };
+  const most = usual * hitch.over;
+  if (gap > most) return { usual: usual + (most - usual) * hitch.settle, lag: lag + gap - most };
+  return { usual: usual + (gap - usual) * hitch.settle, lag: Math.max(0, lag - gap * hitch.pay) };
+}
+
 // Whether a jump is at its peak, t ms in: under its flash, or anywhere in
 // its tunnel after that (where a held jump waits), so a clock moving on
 // whole frames up to a stall can't step over it. Not at the tunnel's end,
 // where the intro skips to.
 export const atPeak = (t) => t >= T.jump + 20 && t < T.tunnel;
+
+// A jump whose launch the scene has played already (the ship gone up the
+// line, lib/flight/jump.js): the overlay joins it at JOIN, a breath before
+// its flash, so the boom and the white land as the ship goes. Started part
+// way, its dark, its streaks and its glow come up over JOIN_FADE ms from
+// its first frame (joinFade), rather than the page going black in a frame
+// before the flash had risen over it.
+export const JOIN = T.jump - 120;
+export const JOIN_FADE = 110;
+export const joinFade = (t, from = 0) => (from > 0 ? clamp((t - from) / JOIN_FADE) : 1);
+
+// How long a page holds the tunnel, from the jump's start at `from` ms
+// along it, so the tunnel lasts `seconds` past its own (a far jump's
+// length, lib/flight/jump.js's lengthOf): to the hold point, then that.
+// 0 for none: holdJump's `most`, it lets itself go.
+export const holdFor = (seconds, from = 0) => (seconds > 0 ? Math.max(0, HOLD_AT - Math.max(0, from)) + seconds * 1000 : 0);
+
+// When its tunnel starts to clear, in seconds from the jump's start at
+// `from` ms along it, held `seconds` for its length: the scene's ship drops
+// out then, seen through the clearing (universe/jumpRun.js). A hold let go
+// late (the sky still being made) clears it from the hold point: clearAfter(0, HOLD_AT).
+export const clearAfter = (seconds, from = 0) => Math.max(0, T.tunnel - Math.max(0, from)) / 1000 + (seconds > 0 ? seconds : 0);

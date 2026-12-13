@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { use3D } from '../../../lib/gpu';
@@ -146,6 +147,7 @@ function World({ gl, setGl, side, menuFrame }) {
   // Playing, Esc (or the browser's, letting the pointer go) stops play first, as it did; then, with no missions
   // list up, the next Esc opens it
   const menu = useWorldMenu({ enabled: gl === 'on' && inView });
+  const [conversation, socialHint] = useCastConversation(playing && !menu.open && !list && inView);
   const toMenu = menu.escape;
   useEffect(() => {
     if (gl !== 'on' || !inView || playing || list) return undefined;
@@ -409,7 +411,8 @@ function World({ gl, setGl, side, menuFrame }) {
       const a = api.current;
       if (!a) return;
       const held = playing ? c.held : NONE;
-      const pad = playing ? readPad() : null;
+      const social = conversation.sample(playing ? readPad() : null, s.near?.type === 'talk' ? s.near.id : null, !crossing.current && !s.player.dead);
+      const pad = social.pad;
       const p = s.player;
       // the pad's right stick looks round
       if (pad && (Math.abs(pad.rx) > 0.15 || Math.abs(pad.ry) > 0.15)) {
@@ -477,7 +480,8 @@ function World({ gl, setGl, side, menuFrame }) {
       c.edges.clear();
       // (a ram or a kill holds the game a moment: the feel's hitstop, by its dt)
       const events = held2 ? [] : s.step(input, a.feel ? a.feel.step(dt) : dt);
-      if (wantUse && !held2) events.push(...s.use());
+      if (social.action && !held2) events.push(...s.use(social.action, social.target));
+      else if (wantUse && !held2) events.push(...s.use());
       // what it sounds like
       const snd = sounds.current;
       for (const e of events) {
@@ -568,7 +572,7 @@ function World({ gl, setGl, side, menuFrame }) {
     return () => {
       if (frameRef.current === frame) frameRef.current = null;
     };
-  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast, rt]);
+  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast, rt, conversation]);
 
   // a phone's thumbs: the kit's stick on the left (Optimus's knobless ring),
   // looking on the right, the buttons under the right thumb
@@ -644,6 +648,7 @@ function World({ gl, setGl, side, menuFrame }) {
       )}
       {gl === 'on' && (
         <GameHud
+          socialHint={socialHint}
           hud={hud}
           sim={sim.current}
           playing={playing}

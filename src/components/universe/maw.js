@@ -52,16 +52,17 @@ const norm = (a) => {
   return l > 1e-9 ? scale(a, 1 / l) : [0, 0, 0];
 };
 
-// the disk's normal: up, turned by TILT (three.js's XYZ order: Rx·Ry·Rz).
-// The disk goes round it the right-handed way (counterclockwise seen from
-// the side it points to), as deepspace.js draws it
-export const DISK_N = (() => {
-  const [x, y, z] = TILT;
+// a disk's normal: up, turned by an Euler turn (three.js's XYZ order:
+// Rx·Ry·Rz), as a black hole's tilt group turns it (blackHole.js). The disk
+// goes round it the right-handed way (counterclockwise seen from the side it
+// points to), as deepspace.js draws it; DISK_N is the Maw's, by TILT
+export function diskNormal([x, y, z]) {
   const [a, b] = [Math.cos(x), Math.sin(x)];
   const [c, d] = [Math.cos(y), Math.sin(y)];
   const [e, f] = [Math.cos(z), Math.sin(z)];
   return norm([-c * f, a * e - b * f * d, b * e + a * f * d]);
-})();
+}
+export const DISK_N = diskNormal(TILT);
 
 // a well's numbers, from its shadow's radius (all of them in its shadows, should the map be scaled)
 const numbers = (r) => ({
@@ -193,3 +194,14 @@ export function fallAt(f, age) {
 
 // 0 … 1, how far the camera has gone in after it
 export const plungeAt = (age) => smooth(MAW.plunge, MAW.through, age);
+
+// How far from the well's middle the camera watches the fall from at `age`
+// (along the fall's `view`): well off, its witness, while the ship goes down;
+// then in after it, the shadow growing steadily over the screen (as one over
+// the distance) till it's all of it, and on in through it. Any black hole's,
+// the Maw's on the map and the galaxy's (galaxy/holes.js) alike
+export function fallWatch(well, age) {
+  const k = plungeAt(age);
+  const near = well.shadow * 2.2;
+  return k < 0.8 ? 1 / (1 / well.witness + (1 / near - 1 / well.witness) * (k / 0.8) ** 1.3) : near + (well.shadow * 0.5 - near) * ((k - 0.8) / 0.2);
+}

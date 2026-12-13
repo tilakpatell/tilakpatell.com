@@ -2,7 +2,8 @@
 // picture (the house's Neutral tone at the house's exposure, sRGB, the
 // scene drawn into a multisampled half-float buffer, bloom for what is over
 // white, the output pass, then the grade: contrast, saturation, split
-// toning, a vignette and fine grain), with lib/stage3d's face, so a scene
+// toning, a vignette and fine grain, left out while it changes nothing:
+// `isPlain`), with lib/stage3d's face, so a scene
 // written for it changes only the line that makes it. What lib/stage3d did
 // for itself and the runtime now does is gone from here: the renderer and
 // its canvas (rt.gfx.renderer, sized by the runtime at the module's
@@ -68,6 +69,12 @@ export const GRADE = {
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }`,
 };
+
+// Whether the grade's uniforms change nothing (../world/look.js's PLAIN):
+// then its pass is left out of the chain, a full-screen pass saved, and the
+// output pass draws to the screen itself.
+export const isPlain = (u) =>
+  u.uContrast.value === 0 && u.uSat.value === 1 && u.uVignette.value === 0 && u.uGrain.value === 0 && [u.uShadow.value, u.uHigh.value].every((c) => c.r === 0 && c.g === 0 && c.b === 0);
 
 // Bright colours for things that glow: above 1, so bloom picks them up.
 export const hot = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
@@ -212,6 +219,7 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
     if (o.grain != null) u.uGrain.value = o.grain;
     if (o.shadow) u.uShadow.value.setRGB(...o.shadow);
     if (o.high) u.uHigh.value.setRGB(...o.high);
+    gradePass.enabled = !isPlain(u);
   };
   let useBloom = !soft;
   let level = soft ? LADDER.indexOf('bloom') : 0;
@@ -269,6 +277,18 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
   // the governor's level (the runtime's pace steps, 0 its sharpest): a rung each
   const lowerQuality = (n = 0) => setLevel(LADDER[Math.max(0, Math.min(LADDER.length - 1, n))]);
 
+  // the passes' shaders, both ways round: with the grade (drawn last, to the
+  // screen) and without it (the output pass to the screen), so a grade that
+  // comes on later (the Citadel's red alert) compiles nothing mid-frame
+  const compilePasses = () => {
+    const on = gradePass.enabled;
+    const jobs = [true, false].map((g) => {
+      gradePass.enabled = g;
+      return precompilePasses(renderer, composer, camera);
+    });
+    gradePass.enabled = on;
+    return Promise.all(jobs);
+  };
   let warming = 0; // precompiles in flight (below)
   let passesDone = false;
   let drawn = false;
@@ -312,7 +332,7 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
     const jobs = root ? [compileFor(renderer, root, camera, scene, soft ? null : composer.readBuffer)] : [];
     if (!soft && !passesDone) {
       passesDone = true;
-      jobs.push(precompilePasses(renderer, composer, camera));
+      jobs.push(compilePasses());
     }
     if (was) giveBack();
     warming += 1;
@@ -332,7 +352,7 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
       if (!drawn) fitBuffers();
       if (!soft && !passesDone) {
         passesDone = true;
-        await precompilePasses(renderer, composer, camera);
+        await compilePasses();
       }
       if (!on()) return;
       await prepareScene({ renderer, roots: [scene], scene, camera, target: soft ? null : composer.readBuffer, render: draw, onProgress, alive: on });

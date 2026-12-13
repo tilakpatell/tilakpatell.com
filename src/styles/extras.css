@@ -624,6 +624,28 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 
 /* ─── Hyperspace ─────────────────────────────────────────────────────────── */
 .hyperspace-canvas { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 5); width: 100vw; height: 100vh; pointer-events: none; }
+/* the galaxy’s loading, a thin line inside a tunnel held long for it (components/hyperspace3d/scene.js), just over
+   the jump’s canvas: centred, below the far end’s light (62 % down) so it reads as the tunnel’s and not as a page’s
+   bar, 28vw across so it stays a line on any screen, 2 px so it never competes with the streaks; its track a
+   shade darker than the tunnel and its fill the look’s light, the films’ pale blue or the Rick and Morty crossings’
+   lime, so it reads on walls that bright. It fades in, and out again as the hold lets go */
+.hyperspace-progress { position: fixed; left: 50%; top: 62%; z-index: calc(var(--z-cover) + 6); width: 28vw; height: 2px; translate: -50% 0; background: rgb(0 0 0 / 0.3); pointer-events: none; --progress-ink: rgb(214 232 255); animation: hyperspace-progress-in var(--t-base) ease both; }
+.hyperspace-progress:is([data-look='rift'], [data-look='rifthome']) { --progress-ink: rgb(232 255 190); }
+.hyperspace-progress::after { content: ''; position: absolute; inset: 0; background: var(--progress-ink); box-shadow: 0 0 6px var(--progress-ink); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform var(--t-base) linear; }
+.hyperspace-progress[data-gone] { animation: hyperspace-progress-out var(--t-base) ease forwards; }
+@keyframes hyperspace-progress-in { from { opacity: 0; } }
+@keyframes hyperspace-progress-out { to { opacity: 0; } }
+/* the deflector's say through a great portal's crossing (components/hyperspace3d/deflect.js): low over the
+   overlay while a bolt is on its way, a word as each lands, and the count turned; over the jump's canvas,
+   taking no presses of its own (a press anywhere raises the deflector) */
+.hyperspace-deflect { position: fixed; left: 50%; bottom: 11%; z-index: calc(var(--z-cover) + 6); translate: -50% 0; display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0.9rem; border: 1px solid rgb(var(--deflect-ink) / 0.4); border-radius: 999px; background: rgb(3 7 18 / 0.55); color: rgb(var(--deflect-ink)); font: 600 0.82rem/1.2 var(--font-mono); letter-spacing: 0.02em; white-space: nowrap; pointer-events: none; --deflect-ink: 214 232 255; animation: hyperspace-progress-in var(--t-base) ease both; }
+.hyperspace-deflect:is([data-look='rift'], [data-look='rifthome']) { --deflect-ink: 232 255 190; }
+.hyperspace-deflect[data-state='turned'] { --deflect-ink: 150 255 170; }
+.hyperspace-deflect[data-state='hit'] { --deflect-ink: 255 208 138; }
+.hyperspace-deflect-line { display: inline-flex; align-items: center; gap: 0.4rem; }
+.hyperspace-deflect-tally { font-weight: 500; opacity: 0.7; }
+.hyperspace-deflect-tally:empty { display: none; }
+.hyperspace-deflect[data-gone] { animation: hyperspace-progress-out var(--t-base) ease forwards; }
 /* the colour a page left in, held over the next page till its world has drawn (components/jumps/WayCover.jsx):
    over the bar, the corner things and the next page's dialogs, under the jumps; it comes at once (the page
    leaving has faded to it) and goes as a fade */
@@ -1182,19 +1204,17 @@ html:not([data-mode='dark']):is([data-theme='portal'], [data-theme='morty'], [da
 [data-theme='summer'] :is(h1, [data-page-title]).display { color: #ff8fb1; text-shadow: 2px 2px 0 #1b1424, -2px 2px 0 #1b1424, 2px -2px 0 #1b1424, -2px -2px 0 #1b1424, 5px 6px 0 #e2733a; }
 [data-theme='beth'] :is(h1, [data-page-title]).display { color: #f1cf6a; text-shadow: 2px 2px 0 #1b1424, -2px 2px 0 #1b1424, 2px -2px 0 #1b1424, -2px -2px 0 #1b1424, 5px 6px 0 #8e2b48; }
 
-/* a portal (rickmorty/PortalSwirl.jsx): the swirl on a WebGL canvas, or this
-   CSS one without 3D: solid green, wound arms, a lime lip, a bright eye */
+/* Both page renderers frame the same portal in fractions of the canvas height. */
 .portal-gl canvas { display: block; width: 100%; height: 100%; }
-.portal-css { border-radius: 50%; background: radial-gradient(closest-side, #e6f27a 0%, #bfe24e 16%, rgba(150, 214, 60, 0) 44%), repeating-conic-gradient(from 10deg, #2f8a1e 0deg 16deg, #6cc32a 16deg 34deg, #9bd83c 34deg 46deg, #6cc32a 46deg 60deg), #6cc32a; box-shadow: inset 0 0 0 5px #c9ef6a, inset 0 0 18px 8px rgba(214, 255, 140, 0.55), 0 0 26px rgba(140, 230, 70, 0.55); animation: portal-spin 4s linear infinite; }
+.portal-css { container-type: size; overflow: hidden; }
+.portal-css::before { content: ''; position: absolute; inset: 0; background: url('../lib/three/rick-portal.webp') center / var(--portal-width) var(--portal-height) no-repeat; }
 @keyframes portal-spin { to { transform: rotate(1turn); } }
 
 /* picking a Smith's colors: a portal opens behind the line, and closes */
 .tt[data-kind='portal'] { background: radial-gradient(circle at 50% 45%, rgba(10, 30, 12, 0.92), rgba(4, 7, 5, 0.96) 70%); }
-.tt-portal > .portal-gl { position: absolute; inset: 0; }
-.tt-portal > .portal-css { position: absolute; inset: 9% 21%; }
+.tt-portal > :is(.portal-gl, .portal-css) { position: absolute; inset: 0; }
 @keyframes tt-portal { 0% { transform: scale(0.04) rotate(-140deg); opacity: 0; } 22%, 78% { transform: none; opacity: 1; } 100% { transform: scale(0.04) rotate(140deg); opacity: 0; } }
-.rmc-portal.portal-gl { position: absolute; inset: 0 0 22px; }
-.rmc-portal.portal-css { position: absolute; top: 14px; left: 50%; width: 100px; height: 128px; margin-left: -50px; }
+.rmc-portal { position: absolute; inset: 0 0 22px; }
 @media (prefers-reduced-motion: reduce) { .portal-css, .dock-btn[data-icon='portal']:hover .dock-swirl { animation: none; } }
 
 /* a Meeseeks shook the page */

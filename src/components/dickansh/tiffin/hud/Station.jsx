@@ -11,6 +11,10 @@ import { StationIcon } from './icons';
 // plating table, the ticket slot a ticket is dragged into and the bell
 // (also in 3D, and Enter) that serves what's plated.
 //
+// Over the card, the step to do now, in broad words (“Pour the batter”, not
+// which), what to look for under it (“once it starts to colour”), and a dot
+// for each step, the done ones filled (../stations/guide.js).
+//
 // <Station j hover act /> — `j`: the job's peek; `hover`: the name under the
 // pointer, or null; `act(id, value)`: the kitchen's act.
 
@@ -20,6 +24,7 @@ export default function Station({ j, hover, act }) {
   const slot = pl?.slot != null ? j.tickets.find((t) => t.n === pl.slot) : null;
   return (
     <div className="tf-card tf-station tf-free" aria-label={`The ${st.name}`}>
+      {st.guide && <Guide guide={st.guide} />}
       <p className="tf-now">
         <StationIcon kind={st.kind} /> {st.name}
       </p>
@@ -42,6 +47,27 @@ export default function Station({ j, hover, act }) {
       <button type="button" className="tf-icon tf-close" aria-label="Step away (Esc)" onClick={() => act('leave')}>
         <RiCloseLine aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+function Guide({ guide }) {
+  const { steps, cues, done, at } = guide;
+  const cue = cues?.[at] ?? '';
+  return (
+    <div className="tf-guide" aria-live="polite" aria-label={`Step ${at + 1} of ${steps.length}: ${steps[at]}${cue ? `, ${cue}` : ''}`}>
+      <span className="tf-guide-n" aria-hidden="true">
+        {at + 1}/{steps.length}
+      </span>
+      <span className="tf-guide-say">
+        <span className="tf-guide-word">{steps[at]}</span>
+        {cue && <span className="tf-guide-cue">{cue}</span>}
+      </span>
+      <span className="tf-guide-dots" aria-hidden="true">
+        {steps.map((w, i) => (
+          <i key={w} title={w} data-done={done?.[i] ? true : undefined} data-now={i === at ? true : undefined} />
+        ))}
+      </span>
     </div>
   );
 }

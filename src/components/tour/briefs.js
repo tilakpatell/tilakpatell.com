@@ -616,6 +616,39 @@ export const BRIEFS = {
     },
     help('C-137'),
   ],
+  '/curve': [
+    {
+      id: 'hello',
+      title: 'The Central Finite Curve',
+      text: ABOUT['/curve'],
+    },
+    {
+      id: 'fly',
+      title: 'Flying',
+      text: 'Throttle up and steer; boost to go fast. The wall turns you back at the edge.',
+      keys: [
+        ['W S', 'Throttle'],
+        ['A D', 'Roll'],
+        ['← ↑ ↓ →', 'Steer the nose'],
+        ['Space / Shift', 'Boost'],
+      ],
+      touch: [
+        ['Stick', 'Steer'],
+        ['Go / Boost', 'Hold to fly, and to go fast'],
+      ],
+    },
+    {
+      id: 'portal',
+      title: 'The portal gun',
+      text: 'J picks a place and opens a portal ahead: fly through it and you’re beside it. Come in slow and E lands you there. U opens the portal home.',
+      keys: [
+        ['J', 'Portal to a place'],
+        ['E', 'Land'],
+        ['U', 'Portal home'],
+      ],
+    },
+    help('the Curve'),
+  ],
   '/c-137/citadel': [
     {
       id: 'hello',

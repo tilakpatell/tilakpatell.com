@@ -53,7 +53,7 @@ export const UP_MAX = 0.9;
 // sparkle map's flakes
 const SNOW_COLOR = [0.9, 0.93, 0.96];
 export const SNOW_ROUGHNESS = 0.35;
-// a desert's dust (Jakku's and Tatooine's sand, a mid sRGB tan in linear),
+// a desert's dust (Tatooine's sand, a mid sRGB tan in linear),
 // matte
 const SAND_COLOR = [0.62, 0.45, 0.28];
 export const SAND_ROUGHNESS = 0.9;
@@ -64,10 +64,10 @@ export const WET_ROUGHNESS = 0.08;
 // step needs the threshold nudged to make "at" count as "below")
 const INDOOR_EPS = 1e-4;
 
-// the weather each world's records lay (the design's Q4: snow on Hoth and
-// Crait, sand on Jakku and Tatooine, wet on Kamino's storm and Kashyyyk's
-// rain); an entry's own `weatherKind` wins
-export const WEATHER_KIND = { hoth: 'snow', crait: 'snow', jakku: 'sand', tatooine: 'sand', kamino: 'wet', kashyyyk: 'wet' };
+// the weather each world's records lay (the design's Q4: snow on Hoth, sand
+// on Tatooine, wet on Kamino's storm and Kashyyyk's rain; nothing of the
+// sequel trilogy's worlds, by the owner's rule); an entry's own `weatherKind` wins
+export const WEATHER_KIND = { hoth: 'snow', tatooine: 'sand', kamino: 'wet', kashyyyk: 'wet' };
 
 // what a record without weathering gives: nothing accumulates
 const DEFAULTS = { range: [0, 1], exponent: 1, indoor: 0, disableIndoor: false, initial: 0, target: 0, seconds: 0, keep: false };

@@ -1,4 +1,5 @@
 import { onSite } from '../../../../../scripts/lib/asset-manifest.mjs';
+import { fileURLToPath } from 'node:url';
 import PUBLISHED from '../../../../data/galaxyAssets.json';
 import { describe, expect, it } from 'vitest';
 import { siteOf, withDistrict } from '.';
@@ -12,7 +13,7 @@ import { STAND_INS } from '../cast';
 import { dressOf } from '../ground/troops';
 
 // (in public/, or published to the bucket)
-const onDisk = (url) => onSite(url, { publicDir: new URL('../../../../../public', import.meta.url).pathname, manifest: PUBLISHED });
+const onDisk = (url) => onSite(url, { publicDir: fileURLToPath(new URL('../../../../../public', import.meta.url)), manifest: PUBLISHED });
 const filesFor = (kind) => (CREW[kind] ? filesOf(CREW[kind]) : SURFACE_MODELS[kind] ? [modelUrlFor(kind, 'high')] : []);
 const hoth = siteOf('hoth');
 

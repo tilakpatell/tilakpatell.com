@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { inkHull, rimToon, smoothNormals } from './ink';
+import { inkHull, inkReach, rimToon, smoothNormals } from './ink';
 
 const at = (g, i) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, i);
 const ink = (g, i) => new THREE.Vector3().fromBufferAttribute(g.attributes.inkNormal, i);
@@ -110,3 +110,25 @@ describe('rimToon', () => {
     expect(m.customProgramCacheKey()).toContain('rim');
   });
 });
+
+describe('inkReach', () => {
+  // a line `width` wide at distance d covers width · H / (2 d tan(fov / 2)) pixels of a picture H high
+  const px = (width, d, fov, h) => (width * h) / (2 * d * Math.tan(((fov * Math.PI) / 180) / 2));
+  it('is the distance at which the line is one pixel wide', () => {
+    const d = inkReach(0.01, 55, 720);
+    expect(px(0.01, d, 55, 720)).toBeCloseTo(1, 9);
+    // C-137's line, 1 cm, through its 55° lens: about 6.9 m on a 720-pixel picture, 10.4 on 1080
+    expect(d).toBeCloseTo(6.92, 2);
+    expect(inkReach(0.01, 55, 1080)).toBeCloseTo(10.37, 2);
+  });
+  it('is under a pixel past it, and over before', () => {
+    const d = inkReach(0.01, 55, 1440);
+    expect(px(0.01, d * 1.01, 55, 1440)).toBeLessThan(1);
+    expect(px(0.01, d * 0.99, 55, 1440)).toBeGreaterThan(1);
+  });
+  it('reaches further for a thinner pixel asked for, a taller picture or a narrower lens', () => {
+    expect(inkReach(0.01, 55, 720, 0.5)).toBeCloseTo(2 * inkReach(0.01, 55, 720), 9);
+    expect(inkReach(0.01, 40, 720)).toBeGreaterThan(inkReach(0.01, 55, 720));
+  });
+});
+

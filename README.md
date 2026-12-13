@@ -137,7 +137,7 @@ The same setup drives a sister project, a browser port of a real game engine, wh
 
 | When | What runs |
 | --- | --- |
-| Every pull request | [`ci.yml`](.github/workflows/ci.yml): lint, the Vitest suite, the build and the health check; three Star Wars worlds booted in software GL; the AI pipelines’ contract tests and renders of any changed model; and multiplayer, with two browsers meeting on a stand-in relay |
+| Every pull request | [`ci.yml`](.github/workflows/ci.yml): lint, the Vitest suite, the build and the health check; three Star Wars worlds booted in software GL; the AI pipelines’ contract tests and renders of any changed model; and multiplayer, with two browsers meeting on a stand-in relay. A pull request that changes only docs runs the docs’ checks and the health check alone ([`scripts/ci-scope.mjs`](scripts/ci-scope.mjs)) |
 | Every push to `main` | [`deploy.yml`](.github/workflows/deploy.yml): the same gates, then `dist/` to the Cloudflare Worker that serves tilakpatell.com ([`wrangler.jsonc`](wrangler.jsonc), [the page](docs/stack/cloudflare.md)), the heavy assets to a storage bucket by hash, and a prerendered page for each route with its own title and preview card |
 | Every night | [`worlds.yml`](.github/workflows/worlds.yml): all seventeen Star Wars worlds booted, each checked to come up without an error; [`ai-health.yml`](.github/workflows/ai-health.yml): the models and the judges, on the GPU at home |
 | When an agent asks | [`gen3d`](.github/workflows/gen3d.yml), [`voices`](.github/workflows/voices.yml) and [`motion`](.github/workflows/motion.yml), on the GPU at home |

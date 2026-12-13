@@ -15,8 +15,8 @@
 //     next: where to head now; metres: the whole way’s length; null when no way is left
 
 import { furnish } from './furnish';
-import { offTags } from './layout';
-import { route } from './nav';
+import { offTags } from '../../../../lib/rooms/layout';
+import { route } from '../../../../lib/rooms/nav';
 
 const AIM = 1.2; // metres over the floor a marker stands: a man’s chest
 const NEAR = 1.2; // metres: a waypoint closer than this is passed already

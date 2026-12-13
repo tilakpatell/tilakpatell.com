@@ -10,7 +10,10 @@ const glslNames = () => {
   glsl.createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   m.onBeforeCompile(shader);
-  return Object.keys(shader.uniforms).sort();
+  // (but its mip bias, the classic map's FSR1 sampling, not the paint: the
+  // node renderer's materials read theirs at their own samples, biasFor,
+  // which the twin's map, read inside three's own colour node, doesn't yet)
+  return Object.keys(shader.uniforms).filter((k) => k !== 'uMipBias').sort();
 };
 
 describe('liveryNodes, the twin of livery', () => {

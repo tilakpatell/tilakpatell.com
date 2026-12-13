@@ -81,6 +81,7 @@ function World({ attempt, onStatus }) {
   const [hud, setHud] = useState({ over: '', heading: 0, next: null, target: null, night: false, km: 0, alt: 0 });
   const [postcard, setPostcard] = useState(null);
   const [passport, setPassport] = useState(false);
+  const padMenu = useRef(null);
   const stamps = useStamps();
   const flown = useFlown();
   const [props] = useState(() => ({ small: device().tier !== 'high', labels: labels.current, arrow, travellers: { current: null } }));
@@ -91,6 +92,7 @@ function World({ attempt, onStatus }) {
       else if (e.type === 'hud') setHud({ over: e.over, heading: e.heading, next: e.next, target: e.target, night: e.night, km: e.km, alt: e.alt });
       else if (e.type === 'postcard') setPostcard({ id: e.id, date: e.date });
       else if (e.type === 'passport') setPassport((v) => !v);
+      else if (e.type === 'pad-menu') padMenu.current?.();
       else if (e.type === 'sun') setSunMode(e.mode);
       else if (e.type === 'cam') setCockpit(e.cockpit);
       else if (e.type === 'achievement') unlock(e.id);
@@ -102,6 +104,7 @@ function World({ attempt, onStatus }) {
   const on = status === 'on';
   // the menu every world has on foot (universe/menu/WorldMenu.jsx): your crew, your cargo, the ways on; Esc's last stop
   const menu = useWorldMenu({ enabled: on });
+  padMenu.current = () => menu.openMenu();
   const targetNow = useRef(null); // (the autopilot's target, for Esc's listener: dropped before the menu opens)
   targetNow.current = hud.target;
 
@@ -327,7 +330,7 @@ function World({ attempt, onStatus }) {
         )}
 
         {passport && (
-          <div className="earth-passport" role="dialog" aria-label="Passport: the things to do here">
+          <div className="earth-passport" role="dialog" aria-label="Passport: the things to do here" data-pad-menu>
             <div className="earth-passport-head">
               <p>
                 Passport <b>{count}/{STAMPS.length}</b>
@@ -372,7 +375,7 @@ function World({ attempt, onStatus }) {
         )}
 
         {postcard && (
-          <div className="earth-postcard" role="dialog" aria-modal="false" aria-labelledby="earth-card-title">
+          <div className="earth-postcard" role="dialog" aria-modal="false" aria-labelledby="earth-card-title" data-pad-menu>
             {card ? (
               <>
                 <div className="earth-postcard-photo">

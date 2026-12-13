@@ -38,10 +38,13 @@ export function cutouts({ keep, flowers }) {
   for (const c of SPOTS) {
     const w = c.h * (2 / 3);
     const mark = b.marks();
-    // the scaffold: uprights, cross pieces, two raking braces
-    for (const px of [-w / 2 + 0.4, 0, w / 2 - 0.4]) for (const pz of [-0.35, -1.6]) b.add('wood', 0xc4a064, bamboo([px, 0, pz], [px, c.h + FOOT + 0.3, pz], 0.075, 0.7));
-    for (let y = 1.0; y < c.h + FOOT; y += 2.1) for (const pz of [-0.35, -1.6]) b.add('wood', 0xb8955a, bamboo([-w / 2, y, pz], [w / 2, y, pz], 0.06, 0.9));
-    for (const s of [-1, 1]) b.add('wood', 0xb8955a, bamboo([s * (w / 2 - 0.4), 0, -3.4], [s * (w / 2 - 0.4), c.h * 0.7, -1.6], 0.065, 0.8));
+    // the scaffold: uprights, cross pieces, two raking braces (behind the
+    // picture and seen from across the courtyard: a node every metre and a
+    // half or two is enough to say bamboo, where one every 0.7 m cost 40,000
+    // triangles for the four)
+    for (const px of [-w / 2 + 0.4, 0, w / 2 - 0.4]) for (const pz of [-0.35, -1.6]) b.add('wood', 0xc4a064, bamboo([px, 0, pz], [px, c.h + FOOT + 0.3, pz], 0.075, 1.6));
+    for (let y = 1.0; y < c.h + FOOT; y += 2.1) for (const pz of [-0.35, -1.6]) b.add('wood', 0xb8955a, bamboo([-w / 2, y, pz], [w / 2, y, pz], 0.06, 2.2));
+    for (const s of [-1, 1]) b.add('wood', 0xb8955a, bamboo([s * (w / 2 - 0.4), 0, -3.4], [s * (w / 2 - 0.4), c.h * 0.7, -1.6], 0.065, 1.8));
     // the frame: a board behind, red rails with a gold bead, a crest on top
     b.add('paint', 0x2a1a10, box(w + 0.5, c.h + 0.5, 0.08, 0, FOOT + c.h / 2, -0.1));
     for (const [fw, fh, fx, fy] of [
@@ -85,7 +88,7 @@ export function cutouts({ keep, flowers }) {
   };
   mats.glow.color.setScalar(3);
   for (const surface of b.surfaces()) {
-    const mesh = b.mesh(surface, mats[surface], keep);
+    const mesh = b.mesh(surface, mats[surface], keep, { indexed: true });
     mesh.castShadow = surface !== 'glow';
     group.add(mesh);
   }

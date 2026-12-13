@@ -1,30 +1,36 @@
 // The generated places' name tags over the flight: a pool of spans in the
 // scene's tag box (the pilots' own box, .universe-tags), each the place's
-// name and how far it is, set as text and never as markup. One sample tag
-// supplies the current font metrics without a layout read each frame.
-// Each tag is written only when what it shows changes. They are laid out by the
-// nav map's own placer (chartLabels.js), the frame as its box, the most
-// important first: a name with no clear side is left off.
+// name and how far it is on one line, set as text and never as markup. One
+// sample tag supplies the current font metrics without a layout read each
+// frame. Each tag is written only when what it shows changes. They are laid
+// out by the nav map's own placer (chartLabels.js), the frame as its box, the
+// most important first: a name with no clear side is left off. The light the
+// nose is on (`aim`) is marked, so the one J jumps to reads first.
 //
 // createPlaceTags(box, { onPick, doc = box.ownerDocument }) → { show(list,
 //   frame) → the places whose tags were shown, dispose() }
-//   list: [{ id, name, dist, x, y, r? }] in screen pixels, most important first
+//   list: [{ id, name, dist, x, y, r?, aim? }] in screen pixels, most important first
 //   (r: how far round its point no tag may cover, the highlight's ring round
-//   the one aimed at, sky/twinkle.js's RING_CLEAR; its own point's 4 else);
+//   the one aimed at, sky/twinkle.js's RING_CLEAR; its own point's 4 else;
+//   aim: the one the nose is on, marked data-aim);
 //   frame: { w, h, rect?, obstacles? }, the scene's size in CSS pixels,
-//   its open part and any visible signs and names
-// tagSize(name, distText) → [w, h], in the mono face at 12 px
+//   its open part and any visible signs, names and the nose's reticle
+// tagSize(name, distText) → [w, h]: one line, the name and the distance in the mono face
+//   at 11 px, a gap between, in the chip's padding and border (TAG)
 
 import { placeLabels } from '../chartLabels';
 import { shortDistance } from '../nav';
 
-export const TAG_H = 34;
-export const tagSize = (name, distText, { advance = 7.5, height = TAG_H } = {}) => [18 + advance * Math.max(name.length, distText.length), height];
+// (the chip round the words, in pixels: hud.css's .universe-place-tag, kept in step. The owner, 2026-12-08: the
+// sky's labels were “too large and sometimes weird”: two lines 36 tall, now one 20 tall)
+export const TAG = Object.freeze({ h: 20, pad: 6, border: 1, gap: 5, advance: 6.6 });
+export const TAG_H = TAG.h;
+export const tagSize = (name, distText, { advance = TAG.advance, height = TAG.h } = {}) => [2 * (TAG.pad + TAG.border) + TAG.gap + advance * (name.length + distText.length), height];
 const DOT = 4; // (the place's own point, which no other tag may cover)
 const SAMPLE = '0000000000';
 
 export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocument } = {}) {
-  const pool = []; // { el, name, small, id, text, far, at, on }
+  const pool = []; // { el, name, small, id, text, far, at, on, aim }
   const nodes = () => {
     const el = doc.createElement('span');
     el.className = 'universe-place-tag';
@@ -36,7 +42,7 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
   };
   const make = () => {
     const { el, name, small } = nodes();
-    const tag = { el, name, small, id: null, text: null, far: null, at: null, on: false };
+    const tag = { el, name, small, id: null, text: null, far: null, at: null, on: false, aim: false };
     el.addEventListener('click', () => tag.id && onPick(tag.id));
     box.appendChild(el);
     pool.push(tag);
@@ -53,8 +59,9 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
     name.textContent = small.textContent = SAMPLE;
     box.appendChild(sample);
     observer = new Observe(([entry]) => {
+      // (the sample is the name and the distance, ten figures each, on its one line with the gap between)
       const height = entry.borderBoxSize?.[0]?.blockSize ?? sample.offsetHeight;
-      if (entry.contentRect.width > 0 && height > 0) metrics = { advance: entry.contentRect.width / SAMPLE.length, height: Math.ceil(height) };
+      if (entry.contentRect.width > TAG.gap && height > 0) metrics = { advance: (entry.contentRect.width - TAG.gap) / (2 * SAMPLE.length), height: Math.ceil(height) };
     });
     observer.observe(sample);
   }
@@ -62,6 +69,7 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
     if (!tag.on) return;
     tag.on = false;
     tag.el.toggleAttribute('data-on', false);
+    if (tag.aim) tag.el.toggleAttribute('data-aim', (tag.aim = false));
   };
   return {
     show(list, frame) {
@@ -90,6 +98,8 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
         if (tag.far !== far) tag.small.textContent = tag.far = far;
         const at = `translate(${Math.round(p.x + spot.dx)}px, ${Math.round(p.y + spot.dy)}px)`;
         if (tag.at !== at) tag.el.style.transform = tag.at = at;
+        const aim = Boolean(p.aim);
+        if (tag.aim !== aim) tag.el.toggleAttribute('data-aim', (tag.aim = aim));
         if (!tag.on) {
           tag.on = true;
           tag.el.toggleAttribute('data-on', true);

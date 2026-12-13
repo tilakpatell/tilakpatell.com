@@ -10,6 +10,7 @@ import { inHq } from './components/avengers/world/links';
 import SkillsProvider from './components/hangar/skills/SkillsProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import Nav from './components/Nav';
+import PadNavigation from './components/games/PadNavigation.jsx';
 import Footer from './components/Footer';
 import ScrollSaber from './components/ScrollSaber';
 import Guide from './components/Guide';
@@ -21,9 +22,11 @@ import { local, prefersReducedMotion } from './lib/hooks';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
-import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
+import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
+import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
+import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
 // (the way between the two views, the pages and the map: lib/viewWay.js)
 import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
@@ -33,6 +36,7 @@ import SettingsHost from './components/settings/SettingsHost';
 import Handheld from './components/handheld/Handheld';
 import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
+import { setPageLoaders } from './lib/pageAhead';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
@@ -42,11 +46,13 @@ const Feed = lazy(() => import('./components/feed/Feed.jsx'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const Caribbean = lazy(() => import('./pages/Caribbean'));
 const Invincible = lazy(() => import('./pages/Invincible'));
-const Hogwarts = lazy(() => import('./pages/Hogwarts'));
+const loadHogwarts = () => import('./pages/Hogwarts');
+const Hogwarts = lazy(loadHogwarts);
 const Terminal = lazy(() => import('./pages/Terminal'));
 const DeathStar = lazy(() => import('./pages/DeathStar'));
 const DeathStarInside = lazy(() => import('./pages/DeathStarInside'));
 const Galaxy = lazy(() => import('./pages/Galaxy'));
+const Curve = lazy(() => import('./pages/Curve'));
 const GalaxyMission = lazy(() => import('./pages/GalaxyMission'));
 const GalaxySurface = lazy(() => import('./pages/GalaxySurface'));
 const Music = lazy(() => import('./pages/Music'));
@@ -78,6 +84,9 @@ const Hyperspace = lazy(() => import('./components/Hyperspace'));
 const PortalJump = lazy(() => import('./components/jumps/PortalJump'));
 const BlueSkyJump = lazy(() => import('./components/jumps/BlueSkyJump'));
 const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
+// the pages a world with an entry cutscene opens on, fetched ahead at the press that goes in
+// (cutscene/ahead.js through lib/pageAhead.js: only this file imports a page), by the loader its route uses
+setPageLoaders({ '/hogwarts': loadHogwarts });
 
 // A chunk fetched ahead of need, whose failure is nobody's: a 503 from
 // Pages, or a file gone in a deploy, would otherwise show as an uncaught
@@ -148,9 +157,16 @@ function Lightspeed() {
   const [on, setOn] = useState(0);
   const [style, setStyle] = useState('hyper');
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
+  const [ride, setRide] = useState(null); // (the ship through a great portal with it: jumps/styles.js’s rideOf)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
   const seq = useRef([]);
   const waiting = useRef(null); // the page's onPeak, till it's called
+  const leaving = useRef(null); // and its onExit (a crew's overlay's way out begun: jumps/styles.js)
+  const exit = useCallback(() => {
+    const fn = leaving.current;
+    leaving.current = null;
+    fn?.();
+  }, []);
   const peak = useCallback(() => {
     const fn = waiting.current;
     waiting.current = null;
@@ -164,9 +180,11 @@ function Lightspeed() {
         waiting.current = e.detail.onPeak;
         e.detail.taken = true;
       }
+      leaving.current = typeof e?.detail?.onExit === 'function' ? e.detail.onExit : null; // (one cut short never says)
       const reduced = prefersReducedMotion();
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
+      setRide(reduced ? null : rideOf(e?.detail?.ride));
       setQuiet(Boolean(e?.detail?.quiet));
       setOn(Date.now());
     };
@@ -198,7 +216,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} onPeak={peak} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} onPeak={peak} onExit={exit} onDone={end} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -301,6 +319,7 @@ function Shell() {
   const phone = useSyncExternalStore(watchScreen, handheld, handheld);
   const { pathname } = useLocation();
   const page = pageKey(pathname);
+  const controllerPath = pathname.replace(/\/+$/, '') || '/';
   const firstPage = useRef(page);
   // (the pages that are pages wear html[data-pages], from before the first
   // paint: index.html marks the address it opened at, this keeps it true)
@@ -362,6 +381,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
+      <PadNavigation scenePointer={controllerPath === '/middle-earth'} pageControls={!bigScreenOnly(controllerPath) || ['/music', '/deathstar', '/invincible', '/middle-earth', '/caribbean'].includes(controllerPath)} />
       <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
@@ -387,6 +407,7 @@ function Shell() {
                 <Route path="/deathstar" element={<DeathStar />} />
                 <Route path="/deathstar/inside" element={<DeathStarInside />} />
                 <Route path="/galaxy/:system?" element={<Galaxy />} />
+                <Route path="/curve" element={<Curve />} />
                 <Route path="/galaxy/:system/mission" element={<GalaxyMission />} />
                 <Route path="/galaxy/:system/surface" element={<GalaxySurface />} />
                 <Route path="/fly/:planet?" element={<Fly />} /> {/* planet flight */}
@@ -420,12 +441,14 @@ function Shell() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      {pathname !== '/terminal' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
+      {pathname !== '/terminal' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && page !== '/curve' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
       <ScrollSaber />
       <Guide />
       <TourHost />
       <Lightspeed />
       <WayCover />
+      <HomeLanded />
+      <Cutscene />
       <ViewWay warm={warmView} />
       <PaletteHost />
       <SettingsHost />

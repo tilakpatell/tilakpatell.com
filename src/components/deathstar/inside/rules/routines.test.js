@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { seeded } from '../../../../lib/seeded';
 import { FAILED, RUNNING } from '../../../../lib/ai/tree';
-import { buildLayout } from './layout';
-import { createNav, route } from './nav';
+import { buildLayout } from '../../../../lib/rooms/layout';
+import { createNav, route } from '../../../../lib/rooms/nav';
 import { DS1 } from './stations/ds1';
 import { rememberedWay, ROLES, resetRoutine, routineFor, runRoutine, wayBetween } from './routines';
 
 // nav.route as it is, counted, so a test can tell a way remembered from one worked out anew
-vi.mock('./nav', async (real) => {
+vi.mock('../../../../lib/rooms/nav', async (real) => {
   const nav = await real();
   return { ...nav, route: vi.fn((...args) => nav.route(...args)) };
 });

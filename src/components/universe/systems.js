@@ -44,9 +44,10 @@
 // measured why, said there.
 //
 // The stations (the portfolio's six pages) go round the home sun too, by the
-// owner's yes of 2026-12-05: all six on the one ring, 140 out, so the same
-// law gives each the same whole turns a cycle and they turn as one, a rigid
-// hexagon, a year of about 14.3 minutes (about a unit a second). A station
+// owner's yes of 2026-12-05: all six on the one ring, 205 out (140 till the
+// home system grew about its bigger sun, 2026-12-09), so the same law gives
+// each the same whole turns a cycle and they turn as one, a rigid hexagon, a
+// year of about 25.4 minutes (0.85 a second; 14.3 and a unit before). A station
 // holds its face (no spin of its own), and so does the gate.
 //
 // WORLDS_ORBIT: the one switch. Off, every world stands where it was laid.
@@ -163,7 +164,7 @@ export function yearWords(seconds) {
 }
 
 // its system in a sentence, for its card: whose it is and how far out, to the nearest hundred (ten,
-// under a thousand: a station's 140), and its year once it has one ('' for a world with no star, and
+// under a thousand: a station's 210), and its year once it has one ('' for a world with no star, and
 // for a station held still: its card is its page's)
 const starName = (id) => (id === 'sun' ? 'the home sun' : (WONDERS.find((w) => w.id === id)?.name ?? id));
 export function systemLine(id) {

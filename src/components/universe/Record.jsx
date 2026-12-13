@@ -4,6 +4,8 @@ import { LEVELS } from './economy';
 import { RANKS } from '../galaxy/ranks';
 import { SIDES as WAR_SIDES, WARS } from '../galaxy/sides';
 import './record.css';
+import { useMoney } from '../../lib/useMoney';
+import { priced } from '../../lib/money';
 
 // The flight record: what you've become, everywhere at once (economy.js's
 // record, and pilotMarks.js's standing and oath through the provider). Your
@@ -34,6 +36,7 @@ function oathLine(oath) {
 }
 
 export default function Record({ open, onClose }) {
+  const money = useMoney(); // (the ship's money: its sums drawn again as it changes, lib/money.js)
   const id = useId();
   const back = useRef(null);
   const { economy, marks } = useEconomy();
@@ -73,7 +76,7 @@ export default function Record({ open, onClose }) {
             <p>
               <b>Level {r.level}</b> · {r.title}
             </p>
-            <p className="universe-record-credits">{num(r.credits)} ¢</p>
+            <p className="universe-record-credits">{priced(r.credits, money)}</p>
           </div>
           <div className="universe-record-bar" role="img" aria-label={r.level >= LEVELS.length ? 'The top level' : `${num(r.xp)} of ${num(LEVELS[r.level])} experience to level ${r.level + 1}`}>
             <i style={{ '--to': toNext(r.xp, r.level) }} />

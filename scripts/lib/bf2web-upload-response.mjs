@@ -1,9 +1,8 @@
 // S3 CopyObject may report an error inside HTTP 200. Read the complete body
 // before accepting a copy, also releasing Node fetch's connection for reuse.
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_CopyObject.html
-// A moved object gets the same metadata as this uploader's ordinary PUT,
-// rather than inheriting arbitrary metadata from its old key. Same-path copies stay unchanged.
-// sha256 (the manifest's): stored as x-amz-meta-sha256 on a moved object, as the PUT does; a same-path copy keeps its source's.
+// Each planned copy gets the same metadata as this uploader's ordinary PUT,
+// including its manifest sha256, even when it keeps the same relative path.
 export function copyUploadHeaders(source, replaceMetadata = false, sha256 = null) {
   return { 'x-amz-copy-source': source, ...(replaceMetadata ? {
     'x-amz-metadata-directive': 'REPLACE', 'content-type': 'application/octet-stream', ...shaHeader(sha256),

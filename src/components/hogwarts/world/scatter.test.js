@@ -5,6 +5,7 @@ import KIT from '../../../../public/kit/hogwarts/index.json';
 import { CLEAR, ROWS, TREES, placementsFor, rngOf } from './scatter';
 import { bakeLand } from './land';
 import { LAKE } from './terrain';
+import { SPAWN } from '../rules/anchors';
 
 // (a coarse bake: the rule is the same, the test a tenth of a second)
 const land = bakeLand({ step: 20 });
@@ -51,6 +52,27 @@ describe('what grows on the grounds', () => {
         for (const c of CLEAR.filter((c) => c.r)) if (c.at) expect(Math.hypot(it.x - c.at[0], it.z - c.at[1])).toBeGreaterThan(c.r - 1e-6);
       }
     }
+  });
+
+  it('keeps the way you first look clear: nothing grows between where you open and the castle', () => {
+    // (the line up the lawn from behind you to the castle's east front, in the one cell it crosses)
+    const line = CLEAR.find((c) => c.line && Math.abs(c.line[1][0] - 118) < 1e-9);
+    const [a, b] = line.line;
+    expect(Math.hypot(a[0] - SPAWN.at[0], a[2] - SPAWN.at[1])).toBeLessThan(12);
+    const off = (x, z) => {
+      const dx = b[0] - a[0];
+      const dz = b[2] - a[2];
+      const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t);
+    };
+    let near = 0;
+    for (const it of placementsFor(land, 4, 3)) {
+      const row = ROWS.find((r) => r.model === it.model);
+      if (row.on === 'strand' || row.on === 'steep') continue;
+      near++;
+      expect(off(it.x, it.z)).toBeGreaterThan(14);
+    }
+    expect(near).toBeGreaterThan(0);
   });
 
   it('grows the forest thick and the lawn open, and thins it on low', () => {

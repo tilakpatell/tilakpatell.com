@@ -199,3 +199,22 @@ So neither a one-second tick nor a re-quote at the press would make a figure on 
 | `yours-desktop-sold.jpg`, `yours-laptop-sold.jpg`, `yours-tablet-sold.jpg` | after 20 sold: the line, in view, nothing drawn over it |
 
 **The pacing.** An order’s premium over just selling there is a fifth of its pay. Bounded above (the dearest good any station orders, the most units, one every ten minutes), it adds 13.8 credits a minute to trade: Mk I 64 → 78, Mk II 125 → 139, Mk III 192 → 206, Mk IV 227 → 241, Mk V 201 → 215. The widest gap between kinds of play stays 2.82 (Mk III, exploring against fighting), under the three times; `pacing.test.js` gains that bound as a test. No price, contract, yield or works number moved.
+
+## Round nine: a press’s answer, said where it was pressed
+
+2026-12-06, the same script (165 of 165 at a desktop, a 1024 × 768 laptop and the 744 × 1133 tablet). Round five pinned the Market tab’s answer to a press (“Sold 5 food for 30 ¢.”) at the foot of the panel’s view. Content scrolls under a pinned line, so on the tablet’s sheet it lay over whichever row was at the sheet’s foot (`yours-tablet-sold.jpg`, round eight). Padding the list only frees the last rows, and a toast over the canvas would lie on the Jump button and the Scan compass instead. Now `places/MarketAnswer.jsx` lays the answer over a line of text already there at the place pressed, for four seconds: a row’s last line under its name, a recipe’s, a job’s, the cover’s or the repair’s words, the head. It takes no room, so nothing moves; it lies on no button, and taps go through it. Where its place has gone (a row sold empty), it’s said at the row now where that one was, then over the station’s wants, then the head. A newer answer stands in an older one’s stead. A hidden status line says it to a screen reader (the checks read it there), and focus never moves.
+
+| picture | what it shows |
+| --- | --- |
+| `answer-desktop.jpg`, `answer-laptop.jpg`, `answer-tablet.jpg` | one Sell on the food’s row: “Sold 1 food for 6 ¢.” over the row’s own last line |
+| `answer-tablet-last.jpg`, `answer-desktop-last.jpg` | the last spice sold, its row gone: “Sold 6 spice for 1,731 ¢.” on the row now where it was, in view |
+
+| check | desktop | laptop | tablet |
+| --- | --- | --- | --- |
+| the next row’s buttons before, while said, after (px) | 572, 572, 572 | 555, 555, 555 | 969, 969, 969 |
+| on top, on no button | yes | yes | yes |
+| gone after its four seconds, timed in the page | 4.03 s | 4.15 s | 4.34 s |
+| a second press: one answer, the newer | yes | yes | yes |
+| the last of a good sold: still said, in view | yes | yes | yes |
+
+The four seconds are timed by the page’s own clock: the check’s round trips on a software renderer took seven or more, which a first run took for the answer lingering (a plain 4 s timer beside it read 4.01 s).

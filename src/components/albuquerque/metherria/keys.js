@@ -39,6 +39,7 @@ export function useKeys(active, down, up) {
 
 // Press-and-hold on a button, by pointer, that survives a drifting finger.
 export const holdProps = (set) => ({
+  'data-pad-hold': '',
   onPointerDown: (e) => {
     e.preventDefault();
     capturePointer(e);

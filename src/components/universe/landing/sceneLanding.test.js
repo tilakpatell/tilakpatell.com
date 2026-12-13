@@ -355,14 +355,17 @@ describe('the scene’s landings in the scene', () => {
   it('hands the landing the scene’s crash, and the way into a world with its cloud', () => {
     const made = scene.split('\n').find((line) => line.includes('= createSceneLanding({'));
     expect(made).toMatch(/[{,] crash: \(e\) => \{ if \(!state\.crash\) startCrash\(\{ type: 'crash', \.\.\.e \}\); \},/);
-    expect(made).toMatch(/[{,] flyInto: \(id, colour\) => flyInto\(id, colour\),/);
+    expect(made).toMatch(/[{,] flyInto: \(id, colour, outcome\) => flyInto\(id, colour, outcome\),/);
     // (the show readied whole, its cloud's picture sent with its shaders: the first dive's deck
     // was held back a frame or more by the frame guard, waiting for it)
     expect(made).toMatch(/[{,] prepare: \(o\) => sendAndWarm\(o\),/);
     // (the air's rumble is the scene's shake, never with reduced motion)
     expect(made).toMatch(/[{,] rumble: \(k\) => \{ if \(!reduced\) state\.shake = Math\.max\(state\.shake, k\); \},/);
-    const flyInto = between('\n  const flyInto = (id, colour = null) => {', '\n  };\n');
-    expect(flyInto).toMatch(/props\.onOpen\(to, colour \? \{ colour \} : undefined\);/);
+    const flyInto = between('\n  const flyInto = (id, colour = null, outcome = \'smooth\') => {', '\n  };\n');
+    const measured = flyInto.indexOf('const entrySpeed = flightVelocity(state.ship, travelVelocity);');
+    expect(measured).toBeGreaterThan(-1);
+    expect(measured).toBeLessThan(flyInto.indexOf('state.ship = { ...state.ship, speed: 0'));
+    expect(flyInto).toContain('props.onOpen(to, { colour, entrySpeed, outcome });');
   });
 
   // (flown in, the page's way in follows the landing's dive: its camera's plunge never starts over it)
@@ -380,7 +383,7 @@ describe('the scene’s landings in the scene', () => {
     expect(start).toMatch(/\(gen\?\.giant \? 'giant' : null\)/);
     expect(start).toMatch(/surface: planetOf\[e\.id\]\?\.surface \?\? gen\?\.surface \?\? null,/);
     const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
-    expect(crashing).toMatch(/crashFx\.hit\(\{ point: hitAt, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant' \}\);/);
+    expect(crashing).toMatch(/crashFx\.hit\(\{ point: hitAt, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant', flavour: c\.ship \? null : c\.flavour \}\);/);
     expect(crashing).toMatch(/SOLIDS\.find\(\(o\) => o\.id === c\.id\) \?\? \(c\.gen \? landing\.ball\(c\.id\) : null\) \?\? c\.solid \?\? \{ at: SUN\.at, r: SUN\.r \}/);
     expect(crashing).toMatch(/const edge = c\.sun \? hotEdge\(solid\.r\) : solid\.r;/);
     expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(edge \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : edge \+ 12;/);
@@ -406,7 +409,8 @@ describe('the scene’s landings in the scene', () => {
     const shot = between('\n  const startDestroyed = (by = null, rammed = false) => {', '\n  };\n');
     expect(shot).toMatch(/lens: speedFeel\.look\.fov,/);
     expect(scene).toMatch(/const letGo = state\.crash\?\.lens \? state\.crash\.lens \* \(1 - gently\(clamp01\(\(state\.crash\.age \* 1000\) \/ CRASH_CAM\.lens\)\)\) : 0;/);
-    expect(scene).toMatch(/speedFeel\.look\.fov \+ letGo \+/);
+    // (the speed's lens, the rig's lensOf on speedFeel's look: flightRig.test.js holds that it starts from look.fov)
+    expect(scene).toMatch(/lensOf\(\{ look: speedFeel\.look, [^}]*\}\) \+ letGo \+/);
   });
 
   it('goes on into a crash from where the ship was drawn, not from where the step put it on the surface', () => {

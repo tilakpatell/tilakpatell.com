@@ -1,0 +1,162 @@
+{
+  "st-own-mining": {
+    "image": "01a25c56-1945-749b-9dac-82e25af6a470",
+    "model": "01a25c57-e8ae-749e-9484-9e7d37cb9066"
+  },
+  "st-own-mininglo": {
+    "image": "01a25c56-1945-749b-9dac-82e25af6a470",
+    "model": "01a25c57-e8ae-749e-9484-9e7d37cb9066"
+  },
+  "st-own-industry": {
+    "image": "01a25c56-1b57-701b-a411-47ede296f4d5",
+    "model": "01a25c57-f184-76b0-81a3-87064145dc37"
+  },
+  "st-own-industrylo": {
+    "image": "01a25c56-1b57-701b-a411-47ede296f4d5",
+    "model": "01a25c57-f184-76b0-81a3-87064145dc37"
+  },
+  "st-own-farming": {
+    "image": "01a25c56-1ce5-76be-b21c-c05b76dff5be",
+    "model": "01a25c57-f94c-746f-a210-62b054b327ec"
+  },
+  "st-own-farminglo": {
+    "image": "01a25c56-1ce5-76be-b21c-c05b76dff5be",
+    "model": "01a25c57-f94c-746f-a210-62b054b327ec"
+  },
+  "st-own-research": {
+    "image": "01a25c56-1e3c-7225-a4f1-a920decd30bb",
+    "model": "01a25c58-02d5-7126-bb00-03e2a1ab7f50"
+  },
+  "st-own-researchlo": {
+    "image": "01a25c56-1e3c-7225-a4f1-a920decd30bb",
+    "model": "01a25c58-02d5-7126-bb00-03e2a1ab7f50"
+  },
+  "st-own-military": {
+    "image": "01a25c56-1f68-7090-8f83-6ef13da45b89",
+    "model": "01a25c58-09d2-779e-8b0e-b54c5a11b7e0"
+  },
+  "st-own-militarylo": {
+    "image": "01a25c56-1f68-7090-8f83-6ef13da45b89",
+    "model": "01a25c58-09d2-779e-8b0e-b54c5a11b7e0"
+  },
+  "st-own-haven": {
+    "image": "01a25c56-235a-724e-8e47-d1c88d400bec",
+    "model": "01a25c58-1aa5-72a0-b61c-55fd6b5e9026"
+  },
+  "st-own-havenlo": {
+    "image": "01a25c56-235a-724e-8e47-d1c88d400bec",
+    "model": "01a25c58-1aa5-72a0-b61c-55fd6b5e9026"
+  },
+  "st-own-grave": {
+    "image": "01a25c56-24c7-726f-9465-cd072b168e72",
+    "model": "01a25c58-22e2-735d-ba54-f040b0936d30"
+  },
+  "st-own-gravelo": {
+    "image": "01a25c56-24c7-726f-9465-cd072b168e72",
+    "model": "01a25c58-22e2-735d-ba54-f040b0936d30"
+  },
+  "st-rm-mining": {
+    "image": "01a25c56-2672-717c-87b7-bfed280d895e",
+    "model": "01a25c58-2c16-758b-bc99-ed0152431ea1"
+  },
+  "st-rm-mininglo": {
+    "image": "01a25c56-2672-717c-87b7-bfed280d895e",
+    "model": "01a25c58-2c16-758b-bc99-ed0152431ea1"
+  },
+  "st-rm-industry": {
+    "image": "01a25c56-282f-74a8-a932-70538be9763e",
+    "model": "01a25c58-34c4-77da-80d7-b703b1f338eb"
+  },
+  "st-rm-industrylo": {
+    "image": "01a25c56-282f-74a8-a932-70538be9763e",
+    "model": "01a25c58-34c4-77da-80d7-b703b1f338eb"
+  },
+  "st-rm-farming": {
+    "image": "01a25c56-29e4-70ab-8dee-89fd75b4b076",
+    "model": "01a25c58-3de1-75d8-80b9-e9d6eac96c53"
+  },
+  "st-rm-farminglo": {
+    "image": "01a25c56-29e4-70ab-8dee-89fd75b4b076",
+    "model": "01a25c58-3de1-75d8-80b9-e9d6eac96c53"
+  },
+  "st-rm-research": {
+    "image": "01a25c56-2b88-77c4-ae5a-c9756e93ba90",
+    "model": "01a25c58-478c-70e7-9f98-402944aaa3c3"
+  },
+  "st-rm-researchlo": {
+    "image": "01a25c56-2b88-77c4-ae5a-c9756e93ba90",
+    "model": "01a25c58-478c-70e7-9f98-402944aaa3c3"
+  },
+  "st-rm-military": {
+    "image": "01a25c56-2cc3-7039-9cb1-ac21bca045c7",
+    "model": "01a25c58-52fb-7284-acab-9da112c9dfa7"
+  },
+  "st-rm-militarylo": {
+    "image": "01a25c56-2cc3-7039-9cb1-ac21bca045c7",
+    "model": "01a25c58-52fb-7284-acab-9da112c9dfa7"
+  },
+  "st-rm-frontier": {
+    "image": "01a25c56-2e2b-76ff-9f3f-21dfcf361dd4",
+    "model": "01a25c58-5bde-7566-81dd-5d2c713b8863"
+  },
+  "st-rm-frontierlo": {
+    "image": "01a25c56-2e2b-76ff-9f3f-21dfcf361dd4",
+    "model": "01a25c58-5bde-7566-81dd-5d2c713b8863"
+  },
+  "st-sw-mining": {
+    "image": "01a25c56-2f6e-7694-a9fc-e8a042460df0",
+    "model": "01a25c58-63a3-77c7-9401-1c061ada1ef6"
+  },
+  "st-sw-mininglo": {
+    "image": "01a25c56-2f6e-7694-a9fc-e8a042460df0",
+    "model": "01a25c58-63a3-77c7-9401-1c061ada1ef6"
+  },
+  "st-sw-industry": {
+    "image": "01a25c56-3115-7178-9079-7d49a595d0c8",
+    "model": "01a25c58-6c77-74aa-9078-4e59f231dd5b"
+  },
+  "st-sw-industrylo": {
+    "image": "01a25c56-3115-7178-9079-7d49a595d0c8",
+    "model": "01a25c58-6c77-74aa-9078-4e59f231dd5b"
+  },
+  "st-sw-farming": {
+    "image": "01a25c56-3295-723b-8f67-82b86324bd24",
+    "model": "01a25c58-7484-7688-816c-f80ce6b66686"
+  },
+  "st-sw-farminglo": {
+    "image": "01a25c56-3295-723b-8f67-82b86324bd24",
+    "model": "01a25c58-7484-7688-816c-f80ce6b66686"
+  },
+  "st-sw-research": {
+    "image": "01a25c56-33f5-750b-a0d0-b582e3f65b1d",
+    "model": "01a25c58-7c0d-7203-8eab-ce1b73e7c094"
+  },
+  "st-sw-researchlo": {
+    "image": "01a25c56-33f5-750b-a0d0-b582e3f65b1d",
+    "model": "01a25c58-7c0d-7203-8eab-ce1b73e7c094"
+  },
+  "st-sw-military": {
+    "image": "01a25c56-3584-709e-adba-41bcb4aaa1f4",
+    "model": "01a25c58-8546-75b3-b787-cb79debfe4e3"
+  },
+  "st-sw-militarylo": {
+    "image": "01a25c56-3584-709e-adba-41bcb4aaa1f4",
+    "model": "01a25c58-8546-75b3-b787-cb79debfe4e3"
+  },
+  "st-sw-frontier": {
+    "image": "01a25c56-36dd-73a4-a02d-06e82a51bf32",
+    "model": "01a25c58-8dcf-71ba-afcd-d1bce81a57ea"
+  },
+  "st-sw-frontierlo": {
+    "image": "01a25c56-36dd-73a4-a02d-06e82a51bf32",
+    "model": "01a25c58-8dcf-71ba-afcd-d1bce81a57ea"
+  },
+  "st-own-frontier": {
+    "image": "01a25c57-77f6-7293-9218-319f83b6f898",
+    "model": "01a25c58-1236-7520-94d6-d1c83598ea42"
+  },
+  "st-own-frontierlo": {
+    "image": "01a25c57-77f6-7293-9218-319f83b6f898",
+    "model": "01a25c58-1236-7520-94d6-d1c83598ea42"
+  }
+}

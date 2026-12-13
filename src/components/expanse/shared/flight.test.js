@@ -264,7 +264,7 @@ async function reach(entry) {
       for (const to of await resolve(m[2], f)) if (/\.jsx?$/.test(to)) seen.add(to);
     }
   }
-  return { files: [...seen].map((f) => f.slice(ROOT.length)).sort(), bare: [...bare] };
+  return { files: [...seen].map((f) => f.slice(ROOT.length).replaceAll('\\', '/')).sort(), bare: [...bare] };
 }
 
 describe('the face stays light', () => {

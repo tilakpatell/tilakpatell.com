@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout } from '../rules/layout';
+import { buildLayout } from '../../../../lib/rooms/layout';
 import { STATIONS } from '../rules/stations';
 import { bladeColour, bladeDir, effectsOf, viewsOf, wallYaw } from './show';
 

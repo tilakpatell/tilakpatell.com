@@ -137,6 +137,8 @@ export async function cardFor(page, i) {
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', repeat: true })));
   await page.waitForTimeout(300);
   check((await card.count()) === 1, `episode ${i + 1}’s card went at a held key’s repeat`);
+  // (and let go: held keys are kept through doors now, so one never let go walks him on)
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', code: 'KeyW' })));
   await page.keyboard.press('Shift');
   await card.waitFor({ state: 'detached', timeout: 5000 });
 }
@@ -308,8 +310,15 @@ export const dotted = (page, area, x, z) =>
       const k = Math.min((c.width - pad * 2) / (A.x1 - A.x0), (c.height - pad * 2) / (A.z1 - A.z0));
       const px = Math.round(c.width / 2 + (x - (A.x0 + A.x1) / 2) * k);
       const pz = Math.round(c.height / 2 + (z - (A.z0 + A.z1) / 2) * k);
-      const [r, g, b] = c.getContext('2d').getImageData(px, pz, 1, 1).data;
-      return Math.abs(r - 0xc9) < 16 && Math.abs(g - 0xff) < 16 && Math.abs(b - 0x5a) < 16;
+      // (the map's dot is lime at 85 %, mapDraw.js: so it's the lime laid over the ground beside it, the
+      // ground read 14 px off each way, and it's there when most of the four agree)
+      const g = c.getContext('2d');
+      const at = (x, y) => g.getImageData(Math.max(0, Math.min(c.width - 1, x)), Math.max(0, Math.min(c.height - 1, y)), 1, 1).data;
+      const [r, gr, b] = at(px, pz);
+      const LIME = [0xc9, 0xff, 0x5a];
+      const near = [[14, 0], [-14, 0], [0, 14], [0, -14]].map(([dx, dz]) => at(px + dx, pz + dz));
+      const over = near.filter((bg) => [r, gr, b].every((v, i) => Math.abs(v - (0.85 * LIME[i] + 0.15 * bg[i])) < 20));
+      return over.length >= 3;
     },
     [PLACES.dest(area).area, x, z],
   );

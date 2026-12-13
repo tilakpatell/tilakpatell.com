@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUNING, WORDS, litSets, newSequence, runningOrder, sequenceNews, sequenceReadout, stepSequence } from './sequence';
+import { TUNING, WORDS, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showLength, showing, stepSequence } from './sequence';
 
 const ITEMS = ['set-ants', 'set-legs', 'set-sneezy', 'set-field', 'set-doors', 'set-bits', 'set-shmlo'];
 const ORDER = ['set-sneezy', 'set-ants', 'set-bits', 'set-field', 'set-legs'];
@@ -202,5 +202,65 @@ describe('a running order with no start spot', () => {
     expect(sequenceReadout(g(), { b: 'The bee' }, words).line).toBe('0/2 wound: The bee');
     const dark = stepSequence(stepSequence(g(), { use: 'b' }), { use: 'a' });
     expect(sequenceReadout(dark, { b: 'The bee' }, words).line).toBe('jammed: The bee');
+  });
+});
+
+describe('the sequence as a memory game (a replay’s: ../dimensions/stage.js)', () => {
+  const items = ['a', 'b', 'c', 'd'];
+  const mem = () => newSequence({ items, order: ['c', 'a', 'd'], s: 30, start: true, show: 0.8 });
+  const start = (g) => stepSequence(g, { start: true }, 0);
+  // (`s` seconds of frames a tenth of a second long, the most a frame counts for)
+  const wait = (g, s) => {
+    for (let i = 0; i < Math.round(s / 0.1); i++) g = stepSequence(g, {}, 0.1);
+    return g;
+  };
+
+  it('is as it always was with no show: the next set named, and nothing hidden', () => {
+    const g = start(newSequence({ items, order: ['c', 'a'], s: 30, start: true }));
+    expect(showing(g)).toBe(null);
+    expect(hidden(g)).toBe(false);
+    expect(sequenceReadout(g, {}).line).toBe('0 of 2 on air: next, c');
+  });
+
+  it('shows its order a set at a time from the start, with the clock still, then hides it', () => {
+    let g = start(mem());
+    expect(showLength(g)).toBeCloseTo(3 * 0.8 + TUNING.gap);
+    expect(showing(g)).toBe('c');
+    expect(litSets(g, false)).toEqual(['c']);
+    expect(sequenceReadout(g, { c: 'Camera C' }).line).toBe('Watch the order: 1 of 3, Camera C');
+    g = wait(g, 0.8);
+    expect(showing(g)).toBe('a');
+    g = wait(g, 0.8);
+    expect(showing(g)).toBe('d');
+    expect(g.left).toBe(30); // (no clock while it shows)
+    for (let i = 0; i < 20; i++) g = stepSequence(g, {}, 0.1);
+    expect(showing(g)).toBe(null);
+    expect(hidden(g)).toBe(true);
+    expect(litSets(g, false)).toEqual([]);
+    expect(g.left).toBeLessThan(30);
+    expect(sequenceReadout(g, { c: 'Camera C' }).line).toBe(WORDS.hidden(0, 3));
+    expect(sequenceReadout(g, { c: 'Camera C', a: 'Arch A', d: 'Door D' }).line).not.toMatch(/Camera|Arch|Door/);
+  });
+
+  it('takes no press while it shows, then plays as ever, a wrong one saying only to start again', () => {
+    let g = start(mem());
+    g = stepSequence(g, { use: 'c' }, 0);
+    expect(g.on).toBe(0);
+    expect(g.events).toEqual([{ type: 'watch', id: 'c' }]);
+    g = wait(g, showLength(g) + 0.1);
+    g = stepSequence(g, { use: 'c' }, 0);
+    expect(g.on).toBe(1);
+    g = stepSequence(g, { use: 'b' }, 0);
+    expect(g.on).toBe(0);
+    expect(sequenceReadout(g, {}).line).toBe(WORDS.darkHidden);
+    for (const u of ['c', 'a', 'd']) g = stepSequence(g, { use: u }, 0);
+    expect(g.phase).toBe('won');
+  });
+
+  it('grows a set a win, never past the place’s sets', () => {
+    expect(memoryLength({ need: 3, items: 5, wins: 0 })).toBe(3);
+    expect(memoryLength({ need: 3, items: 5, wins: 1 })).toBe(4);
+    expect(memoryLength({ need: 3, items: 5, wins: 9 })).toBe(5);
+    expect(memoryLength({ need: 4, items: 4, wins: 2 })).toBe(4);
   });
 });

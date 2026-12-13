@@ -100,7 +100,7 @@ export default function Spellbook({ view = null, unlocked = [], onCarry = () => 
   const KIND = { light: 'the wand’s light', finish: 'the wand’s finish', title: 'a title over you' };
 
   return (
-    <div className="hogwarts-binder hogwarts-book" role="dialog" aria-label="The spellbook">
+    <div className="hogwarts-binder hogwarts-book" role="dialog" data-pad-menu aria-label="The spellbook">
       <div className="hogwarts-binder-head">
         <p className="hogwarts-binder-title">The spellbook</p>
         <p className="hogwarts-binder-count">

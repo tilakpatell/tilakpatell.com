@@ -46,6 +46,9 @@ import { createScenes } from './scenes';
 import { createLamps } from './lamps';
 import { CASTS } from './stages/parts';
 import { createDoing } from './doing';
+import { createRoadPad } from './roadPad';
+import { createPadRest } from '../../../lib/padRest';
+import { createConversation } from '../../../lib/ai/conversation';
 import { createClear, tooNear } from './clear';
 import { createRiders } from './riders';
 import { stepOf } from './riders.rules';
@@ -246,8 +249,13 @@ export default {
       else rt.events?.emit?.(type, data);
     };
     // what the visitor does: the deeds the walk waits on, and a word with the company
-    const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), clip: (id) => ambience.clip(id), reduced });
+    let padTime = 0;
+    const respond = createConversation();
+    const doing = createDoing({ stages: STAGES, beatsOf: BEATS_OF, lines: LINES, tell, say: (who, text) => ambience.say(who, text), replyTo: who => respond(who, 'talk', padTime), clip: (id) => ambience.clip(id), reduced });
     doing.jumped(clock.s);
+    const roadPad = createRoadPad(respond);
+    const ownPad = createPadRest();
+    let padHint = '';
     let present = []; // the ids walking now, as the last frame had them
     // the others riding the Road now (the page's room of them, handed in by
     // online(): ./riders.rules.js), drawn on the verge of the stage you're in,
@@ -550,13 +558,27 @@ export default {
         const pressed = (name) => (name === 'next' && nudge) || KEYS[name].some((c) => input?.pressed?.has?.(c));
         // (while the resume card waits, nothing walks: Enter, under reduced
         // motion, is its yes; the card's own buttons take the rest)
+        const raw = input?.pad;
+        const covered = offerOpen || (raw && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
+          || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel')].some(el => el.getClientRects().length)));
+        const pad = ownPad(raw, covered);
+        const taps = pad ? input.tapped ?? {} : {};
+        padTime += dt;
+        const stage = lineAt(STAGES, clock.s).stage;
+        const social = roadPad({ pad, tapped: taps }, stage, present, !covered && !doing.active(), padTime);
+        if (social.hint !== padHint) {
+          padHint = social.hint;
+          tell('company-controls', { text: padHint });
+        }
+        if (social.reply) ambience.say(social.who, social.reply);
+        if (social.talk && !doing.talk(stage, [social.talk])) ambience.say(social.talk, 'Let us keep moving.');
         if (offerOpen) {
           if (clock.reduced && pressed('next')) world.carryOn();
           relight();
           report(frame(dt, elapsed), dt);
           return;
         }
-        if (pressed('menu')) tell('menu');
+        if (pressed('menu') || taps.start) tell('menu');
         if (pressed('lore')) tell('lore');
         // (while a word is to be chosen, the digits choose it rather than a stage)
         const choosing = doing.choosing();
@@ -567,11 +589,11 @@ export default {
           else world.goTo(STAGES[i - 1].id);
         }
         const keys = {
-          walk: touch.walk || Boolean(input?.action?.('walk')),
-          run: touch.run || Boolean(input?.action?.('run')),
-          back: Boolean(input?.action?.('back')),
-          toggleAuto: pressed('auto'),
-          next: pressed('next'),
+          walk: touch.walk || Boolean(input?.action?.('walk')) || pad?.ly < -0.25,
+          run: touch.run || Boolean(input?.action?.('run')) || Boolean(pad?.l3),
+          back: Boolean(input?.action?.('back')) || pad?.ly > 0.25,
+          toggleAuto: pressed('auto') || (!social.owned && taps.y),
+          next: pressed('next') || (clock.reduced && !social.owned && taps.a),
         };
         // (the first key, touch or drag wakes the sound: the browser starts a context on a gesture only)
         if (keys.walk || keys.run || keys.back || keys.toggleAuto || keys.next || input?.pressed?.size || input?.pointer?.drag) ambience.wake();
@@ -579,7 +601,7 @@ export default {
         const at = lineAt(STAGES, clock.s);
         clock = stepClock(clock, dt, keys, { total: TOTAL, holdAt, nextBeat: nextMark, gate: doing.gate, holdAfter: doing.holdAfter, pace: PACE[modeAt(stageById(at.stage), at.local)] ?? 1, elapsed });
         // (the deed on the mark, if the walk waits on one; under reduced motion Enter does it too)
-        const deedKeys = { act: pressed('act') || (clock.reduced && keys.next), acting: KEYS.act.some((c) => input?.keys?.has?.(c)), left: pressed('left'), right: pressed('right'), pick };
+        const deedKeys = { act: pressed('act') || (!social.owned && taps.a) || (clock.reduced && keys.next), acting: KEYS.act.some((c) => input?.keys?.has?.(c)) || (!social.owned && pad?.a), left: pressed('left') || taps.left, right: pressed('right') || taps.right, pick };
         doing.step(dt, deedKeys, { s: clock.s, stage: at.stage, since: lastSince, present, auto: clock.auto });
         if (pressed('talk')) doing.talk(at.stage, present);
         // (Next under reduced motion is how that ride is walked, so it counts)

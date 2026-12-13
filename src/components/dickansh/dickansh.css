@@ -180,30 +180,7 @@
 .dk-flat-go {
   margin-top: 18px;
 }
-.dk-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 14px;
-  font: 600 0.8rem/1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--dk-gold);
-  background: radial-gradient(closest-side, #3a0e0a, var(--dk-ink));
-}
-.dk-spinner {
-  width: 34px;
-  height: 34px;
-  border: 2px solid rgb(232 180 76 / 0.25);
-  border-top-color: var(--dk-gold-hi);
-  border-radius: 50%;
-  animation: dk-spin 0.9s linear infinite;
-}
-@keyframes dk-spin {
-  to { transform: rotate(1turn); }
-}
+/* while it loads: the front door, ./dickansh-loading.css (./DickanshLoading.jsx) */
 /* under the canvas: the hall's player, seen through the screen the scene cuts out of its picture (./picturehall.css) */
 .dk-under {
   position: absolute;
@@ -615,7 +592,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dk-gate-card[data-state='wrong'],
-  .dk-spinner,
   .dk-panel {
     animation: none;
   }

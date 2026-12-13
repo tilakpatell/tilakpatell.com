@@ -1,0 +1,14 @@
+{
+  "dk-tiffin-ricesack": {
+    "image": "01a25c3e-626d-73f6-8363-45378dd6a05c",
+    "model": "01a25c40-05a9-7447-9c13-24335c10fc13"
+  },
+  "dk-tiffin-onions": {
+    "image": "01a25c3e-63e8-730d-b88a-738edfdc4194",
+    "model": "01a25c40-0f1f-70ec-aa42-6109ed5ac5df"
+  },
+  "dk-tiffin-tomatoes": {
+    "image": "01a25c3e-6556-74e2-9bdc-18542f581ec3",
+    "model": "01a25c40-162f-7541-8b13-0237af0200ef"
+  }
+}

@@ -40,8 +40,8 @@
 
 import * as THREE from 'three';
 import { houseOn } from '../../../../lib/three/house';
-import { passable } from '../rules/doors';
-import { buildLayout, offTags } from '../rules/layout';
+import { passable } from '../../../../lib/rooms/doors';
+import { buildLayout, offTags } from '../../../../lib/rooms/layout';
 import { seatOf } from '../rules/seats';
 import { STATIONS } from '../rules/stations';
 import { CAMERA, cameraPose, wallHits } from './camera';

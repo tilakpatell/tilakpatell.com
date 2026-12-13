@@ -17,8 +17,11 @@
 //
 // `calibrate: false` and `sharpness: 'own'`: as the Citadel's
 // (../citadel/module.js): lib/stage3d never drew a world softer before it
-// was seen, and the stage draws softer through its own buffers (its pace,
-// and the governor's ladder through lowerQuality).
+// was seen, and the stage draws softer through its own buffers, on one
+// pace: the runtime's, holding 60 frames a second (`pace`, as the
+// universe's), its governor's ladder through lowerQuality. (The scene's own
+// pace, which scaled the same buffers on the same late frames, is gone: the
+// two stepped down together and climbed back apart.)
 
 import { device } from '../../../lib/device';
 import { WORLD_MB } from '../../worlds/worlds';
@@ -36,6 +39,7 @@ export function rmWorldModule(planet = null) {
     mb: WORLD_MB['/c-137'],
     label: planet ? `${planet.name} in 3D: Morty in front of the portal he came through, his way back to space` : STREET,
     calibrate: false,
+    pace: { target: 1000 / 60, strikes: 2, climb: true },
     // (a low-tier world draws straight to the canvas, through no buffers of
     // its own: its sharpness is the canvas's, the runtime's to set, as
     // lib/stage3d sized its canvas for it)

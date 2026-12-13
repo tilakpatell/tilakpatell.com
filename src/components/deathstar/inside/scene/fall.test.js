@@ -1,7 +1,7 @@
 // What a falling body lands on aboard: the deck under it, never a wall, and
 // nothing at all over a void.
 import { describe, expect, it } from 'vitest';
-import { buildLayout } from '../rules/layout';
+import { buildLayout } from '../../../../lib/rooms/layout';
 import { STATIONS } from '../rules/stations';
 import { colliderFor } from './fall';
 

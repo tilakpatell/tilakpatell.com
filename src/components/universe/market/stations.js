@@ -48,9 +48,12 @@ export function stationTypeOf(seed, where) {
 }
 
 const BASICS = ['food', 'medicine', 'fuelcells'];
+// (a military post is the law's: it never sells contraband over its counter, whatever its area makes, though it
+// buys it as every station buys everything; signatures/ says what it does with what's carried in the open)
 export function tradesOf(t, where) {
   const st = STATION_TYPES[t] ?? STATION_TYPES.frontier;
   const a = AREAS[where?.id] ?? AREAS.core;
-  const sells = [...new Set([...st.makes, ...a.specialties, ...BASICS])].filter((id) => Object.hasOwn(GOODS, id) && !GOODS[id].rare);
+  const law = t === 'military';
+  const sells = [...new Set([...st.makes, ...a.specialties, ...BASICS])].filter((id) => Object.hasOwn(GOODS, id) && !GOODS[id].rare && !(law && GOODS[id].contraband));
   return { sells, buys: Object.keys(GOODS) };
 }

@@ -53,6 +53,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Compare with the last successful deployment
+        id: changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FULL: ${{ inputs.full-check }}
+        run: node scripts/bf2web-deploy-scope.mjs
+
       # The documentation gate, before anything is installed or built
       # (docs/DOCUMENTING.md): what this push changed, from the API's compare
       # (the clone is one commit deep), held to the rule every pull request
@@ -96,7 +103,14 @@ jobs:
           key: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-${{ github.sha }}
           restore-keys: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-
       - run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
+        if: ${{ steps.changes.outputs.pointer-only != 'true' }}
       - run: npm test
+        if: ${{ steps.changes.outputs.pointer-only != 'true' }}
+      # The release's contract and Worker still run against the new pointer.
+      # Only unrelated checks are inherited from the last deployed code tree.
+      - name: Battlefront pointer and delivery checks
+        if: ${{ steps.changes.outputs.pointer-only == 'true' }}
+        run: npx vitest run scripts/lib/bf2web-site.test.mjs src/lib/bf2web/levels.test.js src/lib/bf2web/engineSupport.test.js cloudflare/play.test.js cloudflare/playReturn.test.js cloudflare/playTimers.test.js
       # the public bucket held to its manifests (scripts/assets-check.mjs):
       # a published file there at its size, a year's cache, before a build
       # that sends visitors to it. Only the files the manifests gained or

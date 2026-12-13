@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { budget } from '../../lib/device';
 import { CORE, loadCore } from '../../lib/three/core';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { reliefOf } from './surfaces';
 import { rng } from './textures';
 
@@ -139,7 +139,7 @@ function heartwood() {
     }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = anisotropyFor(8);
+  map.anisotropy = anisoFor('any');
   return { map, normalMap: reliefOf(h, 2.2) };
 }
 

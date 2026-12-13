@@ -65,6 +65,13 @@ describe('planet landings', () => {
     expect(landingOf('starwars')).toBeNull(); // (a gate, not a planet)
   });
 
+  it('furnishes each Rick and Morty moon with instanced model scenery', () => {
+    for (const id of ['gazorpazorp', 'squanch', 'birdworld', 'gearworld', 'pluto', 'snakeplanet', 'nuptia', 'resort', 'cronenberg', 'purge']) {
+      const { scatter, models } = landingOf(id);
+      for (const { kind } of scatter) expect(models[kind]?.url, `${id}: ${kind}`).toMatch(/\.glb$/);
+    }
+  });
+
   it('only name models that are there to load', () => {
     for (const [, id, l] of PLACES) {
       for (const [kind, m] of Object.entries(l.models ?? {})) {

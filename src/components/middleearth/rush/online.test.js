@@ -4,7 +4,7 @@ import { createSession } from './online';
 import { movePlayer, newRush, stepRush } from './rules';
 
 // A room in memory: what one member sends, the others get (as the relays do).
-function fakeRelay() {
+function fakeRelay({ timeout = false } = {}) {
   const members = new Set();
   const muted = new Set(); // members whose messages go nowhere (a stalled page)
   let n = 0;
@@ -13,7 +13,7 @@ function fakeRelay() {
     const acts = {};
     const m = {
       selfId: id,
-      ready: Promise.resolve(),
+      ready: timeout ? Promise.reject(new Error('no relay answered')) : Promise.resolve(),
       onPeerJoin: null,
       onPeerLeave: null,
       onStatus: null,
@@ -40,11 +40,33 @@ function fakeRelay() {
     members.add(m);
     return m;
   };
-  return { load: () => Promise.resolve(joinRoom), mute: (id, on = true) => (on ? muted.add(id) : muted.delete(id)) };
+  return { reopen: () => members.forEach((m) => m.onStatus('online')), load: () => Promise.resolve(joinRoom), mute: (id, on = true) => (on ? muted.add(id) : muted.delete(id)) };
 }
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('a room', () => {
+  it('seats guests after the first relay arrives past the readiness deadline', async () => {
+    const relay = fakeRelay({ timeout: true });
+    const opts = { level: PONY, code: 'BCDF', load: relay.load };
+    const host = createSession({ ...opts, host: true });
+    const guest = createSession({ ...opts, host: false });
+    try {
+      await settle();
+      expect(host.state.status).toBe('failed');
+      expect(guest.state.status).toBe('failed');
+      relay.reopen();
+      expect(host.state.status).toBe('online');
+      expect(guest.state.status).toBe('online');
+      guest.guestPump(newRush(PONY, { players: 1 }));
+      expect(guest.state.mine).toBe(1);
+      host.setPhase('play', 5);
+      expect(guest.state.phase).toBe('play');
+    } finally {
+      host.leave();
+      guest.leave();
+    }
+  });
+
   it('seats guests, plays a round, and carries grabs and the state', async () => {
     const relay = fakeRelay();
     let t = 0;

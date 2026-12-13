@@ -57,10 +57,13 @@ export function mouldedMaps(seed) {
     512,
     512,
     (g, W, H) => {
-      g.fillStyle = '#808080';
+      // Red holds the pebble relief, green the finish. The broad rubbed
+      // patches polish the surface without flattening the moulded grain.
+      g.fillStyle = 'rgb(128,248,0)';
       g.fillRect(0, 0, W, H);
+      blots(g, W, H, r, 18, ['128,150,0,0.85'], 58);
       for (let i = 0; i < 16000; i++) {
-        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
+        g.fillStyle = r() < 0.5 ? 'rgba(255,183,0,0.2)' : 'rgba(0,250,0,0.2)';
         g.beginPath();
         g.arc(r() * W, r() * H, 0.7 + r() * 1.5, 0, TAU);
         g.fill();

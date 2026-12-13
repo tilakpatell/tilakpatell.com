@@ -10,6 +10,9 @@
 
 /* ── the ships' (their dresses' colours and faces: menu/dresses.css) ── */
 :root[data-hud-skin='falcon'] { --skin-ink: #efe6d4; --skin-muted: #b6ab96; --skin-glass: rgb(33 36 40 / 0.86); --skin-glass-hi: rgb(33 36 40 / 0.94); --skin-line: rgb(255 179 71 / 0.32); --skin-accent: #ffb347; --skin-accent-ink: #1e1408; --skin-face: 'BF Univers', 'Archivo Variable', var(--font-sans); --skin-title: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans); --skin-num: 'BF Univers Condensed', var(--font-mono); }
+/* (Battlefront's Univers has no fi or fl of its own: the ligature drew blank, the walk's
+   “first person” as “ rst person”; so no common ligatures under either ship's skin) */
+:root:is([data-hud-skin='falcon'], [data-hud-skin='xwing']) { font-variant-ligatures: no-common-ligatures; }
 :root[data-hud-skin='xwing'] { --skin-ink: #d9eaff; --skin-muted: #8eb0d8; --skin-glass: rgb(3 13 28 / 0.84); --skin-glass-hi: rgb(3 13 28 / 0.94); --skin-line: rgb(127 178 255 / 0.36); --skin-accent: #7fb2ff; --skin-accent-ink: #03101f; --skin-face: 'BF Univers', 'Archivo Variable', var(--font-sans); --skin-title: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans); --skin-num: 'BF Univers Condensed', var(--font-mono); }
 :root[data-hud-skin='cruiser'] { --skin-ink: #ecffd9; --skin-muted: #afca94; --skin-glass: rgb(16 24 15 / 0.86); --skin-glass-hi: rgb(16 24 15 / 0.95); --skin-line: rgb(151 206 76 / 0.5); --skin-accent: #97ce4c; --skin-accent-ink: #0b1406; --skin-face: var(--font-sans); --skin-title: 'Luckiest Guy', var(--font-sans); --skin-num: 'Luckiest Guy', var(--font-mono); }
 :root[data-hud-skin='rv'] { --skin-ink: #eaf5ec; --skin-muted: #a2c0ac; --skin-glass: rgb(18 32 26 / 0.86); --skin-glass-hi: rgb(18 32 26 / 0.95); --skin-line: rgb(127 214 255 / 0.3); --skin-accent: #7fd6ff; --skin-accent-ink: #05202e; --skin-face: 'Courier Prime', var(--font-mono); --skin-title: 'Archivo Variable', var(--font-sans); --skin-num: 'Courier Prime', var(--font-mono); }
@@ -67,6 +70,16 @@
    buttons: their pressed glass is their feedback, and would lose to this.) */
 :root[data-hud-skin] :is(.universe-prompt, .universe-earn, .universe-wanted, .universe-hint) { background-color: var(--skin-glass); }
 :root[data-hud-skin] :is(.universe-prompt, .universe-hint, .universe-said) { font-family: var(--skin-face); }
+/* the jump: a touch screen's button over the map (universe.css draws it in
+   the hyperspace jump's blue, the house look's) in the skin's line, ink and
+   type, framed as the prompts beside it are (frames.css); pressed, its glass
+   takes the accent through the frame's fill, which the frame's background
+   would otherwise draw over. And the jump's mark at the strip's end, a
+   keyboard's, lit in the skin's accent rather than the star's cyan (a colour
+   set on the button itself still wins: the way home's, where it goes) */
+:root[data-hud-skin] .universe-jump { border-color: color-mix(in srgb, var(--skin-accent) 60%, transparent); color: var(--skin-ink); font-family: var(--skin-face); }
+:root[data-hud-skin] .universe-jump:active { --fr-fill: color-mix(in srgb, var(--skin-accent) 24%, var(--skin-glass)); }
+:root[data-hud-skin] .universe-cluster .fc-jump { --star: var(--skin-accent); }
 /* the menu's chip, shut (a ship's dress draws its own over this: menu/dresses.css weighs more) */
 :root[data-hud-skin] .hud-pause-chip { --pause-ink: var(--skin-ink); --pause-line: var(--skin-line); --pause-accent: var(--skin-accent); background: var(--skin-glass); font-family: var(--skin-title); }
 /* the view switch beside it, on the same glass */
@@ -78,7 +91,7 @@
 :root[data-hud-skin] .universe-place-label { color: var(--skin-ink); font-family: var(--skin-face); }
 :root[data-hud-skin] .universe-place-label::after { border-color: var(--skin-line); background: var(--skin-glass-hi); }
 :root[data-hud-skin] .universe-place-label[aria-pressed='true'] { color: var(--swatch); }
-:root[data-hud-skin] .universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+:root[data-hud-skin] .universe-place-label:is([data-hover], [data-aim], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
 
 /* the Esc menu and the nav map in it, in a world's skin: the kit's tokens
    from the palette (a ship's dress sets its own: menu/dresses.css) */

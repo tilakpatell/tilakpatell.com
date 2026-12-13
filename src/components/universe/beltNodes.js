@@ -38,8 +38,9 @@ const TONES = ['#8b857c', '#6f6a63', '#9a8f80', '#7a6a58', '#5b5550', '#a08466']
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
-// ({ inner, outer, height }: the home belt, layout.js's BELT, unless another
-// ring is wanted: the rim at the edge of the map, RIM); `scale`: how many
+// ({ inner, outer, height, grow }: the home belt, layout.js's BELT, unless another
+// ring is wanted: the rim at the edge of the map, RIM; `grow` how much bigger its
+// rocks are against the ship, scale.js's ROCK_SCALE, and `count` / grow² of them); `scale`: how many
 // times bigger than the belt's rocks (the rim's are seen from thousands of
 // units off). The draws from the seeded random are in the order they always
 // were, so the belt looks as it did.
@@ -48,7 +49,10 @@ const TONES = ['#8b857c', '#6f6a63', '#9a8f80', '#7a6a58', '#5b5550', '#a08466']
 // rocks are lumpy)
 export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
   const rand = rng(seed);
-  const N = small ? Math.round(count * 0.375) : count;
+  // (a band whose rocks have grown, the home belt's, sows the square of it
+  // fewer: the sky they cover and how often a way across meets one as before)
+  const grow = band.grow ?? 1;
+  const N = Math.round((small ? count * 0.375 : count) / (grow * grow));
   const counts = [Math.ceil(N * 0.4), Math.ceil(N * 0.35), Math.floor(N * 0.25)];
   const rocks = [];
   counts.forEach((n, shape) => {
@@ -59,7 +63,7 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
       const a = rand() * Math.PI * 2;
       const y = (rand() - 0.5) * band.height * (1 - Math.abs(across) * 1.4);
       // mostly small, now and then a big one
-      const size = (0.15 + rand() ** 4 * 1.9) * scale;
+      const size = (0.15 + rand() ** 4 * 1.9) * scale * grow;
       const sx = size;
       const sy = size * (0.7 + rand() * 0.6);
       const sz = size * (0.8 + rand() * 0.4);

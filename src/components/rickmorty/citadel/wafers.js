@@ -14,12 +14,18 @@ export const LINE = { layers: 5, need: 3, wafers: 6, good: 0.6, speed: 0.45, spe
 
 const TRAY = { x: 0, w: 1 };
 
-export const newLine = () => ({ state: 'ready', layer: 0, below: { ...TRAY }, x: 0, w: 1, phase: 0, stack: [], last: null, good: 0, made: 0, dropped: false });
+// (a shift's seed starts the dispenser somewhere along its swing; none, in the middle)
+const phaseOf = (seed) => (seed ? (((Math.abs(Math.floor(seed)) * 2654435761) >>> 0) / 4294967296) * Math.PI * 2 : 0);
+export function newLine(seed = 0) {
+  const phase = phaseOf(seed);
+  return { state: 'ready', layer: 0, below: { ...TRAY }, x: Math.sin(phase) * LINE.travel, w: 1, phase, stack: [], last: null, good: 0, made: 0, dropped: false, t: 0 };
+}
 
 // The dispenser, moving on.
 export function stepLine(line, dt) {
   line.dropped = false;
   if (line.state !== 'ready') return;
+  line.t += dt; // (the shift's time, for its best: ./shifts.js)
   line.phase += dt * (LINE.speed + line.layer * LINE.speedUp) * Math.PI * 2;
   line.x = Math.sin(line.phase) * LINE.travel;
 }

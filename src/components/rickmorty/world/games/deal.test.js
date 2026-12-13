@@ -128,3 +128,45 @@ describe('the deal kind: Needful Things’ free things, one with no curse', () =
     }
   });
 });
+
+describe('a replay’s push-your-luck (`push`)', () => {
+  const items = ['a', 'b', 'c', 'd'];
+  // (b and c clean; a and d cursed; every look spent on sight)
+  const shop = (push = 6) => newDeal({ items, bad: ['a', 'd'], need: 1, looks: 4, push });
+  const take = (g, id) => stepDeal(stepDeal(g, { use: id }), { use: id });
+
+  it('is as ever with none: the need taken is the win', () => {
+    expect(take(newDeal({ items, bad: ['a'], need: 1, looks: 4 }), 'b').phase).toBe('won');
+  });
+
+  it('opens a window for one more once the need’s taken, and banks it when the window shuts', () => {
+    let g = take(shop(), 'b');
+    expect(g.phase).toBe('more');
+    expect(g.events).toContainEqual({ type: 'more' });
+    expect(dealReadout(g).on).toBe(true);
+    g = take(g, 'c');
+    expect(g).toMatchObject({ phase: 'more', extra: 1, window: 6 });
+    for (let i = 0; i < 61; i++) g = stepDeal(g, {}, 0.1);
+    expect(g).toMatchObject({ phase: 'won', extra: 1 });
+    expect(g.events).toContainEqual({ type: 'banked', extra: 1 });
+  });
+
+  it('banks at once with nothing clean left to take', () => {
+    let g = take(shop(), 'b');
+    g = take(g, 'c');
+    // (a and d are cursed and seen: nothing clean left)
+    g = stepDeal(stepDeal(g, { use: 'a' }), {}, 0.01);
+    expect(g.phase).toBe('more');
+    g = stepDeal({ ...g, seen: { ...g.seen, a: 'bad', d: 'bad' } }, {}, 0.01);
+    expect(g).toMatchObject({ phase: 'won', extra: 1 });
+  });
+
+  it('loses the extras, not the run, on a curse taken blind', () => {
+    let g = take(newDeal({ items, bad: ['a', 'd'], need: 1, looks: 1, push: 6 }), 'b');
+    g = take(g, 'c'); // (blind: no looks left, but clean)
+    expect(g.extra).toBe(1);
+    g = take(g, 'a');
+    expect(g).toMatchObject({ phase: 'won', extra: 0 });
+    expect(g.events).toContainEqual({ type: 'bust', id: 'a' });
+  });
+});

@@ -19,7 +19,11 @@
 //     sky, lake: [objects shown on the lake], hide: [the shore’s own boats],
 //     rooms (rooms/host.js), tell, saves, night(), dim(k) })
 //     night(): the world’s clock put on to the night; dim(k): the world’s moon and sky light at k of themselves
-//     → { active, start(at), skip(), answer(i), step(dt, pressed), info(), dispose() }
+//     → { active, held, start(at, { held }?), release(), skip(), answer(i), step(dt, pressed), info(), dispose() }
+//   held (the entry cutscene’s cue, docs/architecture/cutscenes.md): the ride stands on its first
+//   frame, its clock at 0, drawn for real under the film with no black in front of it (what it shows
+//   links its shaders there, as the cover would have had it do in the black); release() starts it
+//   from there, without the first beat’s fade in from black: the film’s dissolve was its way in
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
@@ -308,6 +312,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   // held, and the ride with it, drawn for real from where the shot starts so that what is in view links
   // under it, until the programs drawn (and the hall's meshes) have stood still a moment, or a cap.
   let cover = null; // { held, count, still, hall, cap } while a cut is held in the black
+  let held = false; // (stood on the first frame for the entry cutscene’s cue)
+  let unfaded = null; // (the beat whose fade in the cutscene’s dissolve stood in for)
   const meshesIn = (root) => {
     let n = 0;
     root?.traverse?.((o) => {
@@ -331,12 +337,13 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     return Boolean(cover);
   };
   const veilFor = () => {
+    if (held) return 0;
     if (cover) return 1;
     const f = FADES[beat];
     if (!f || !beat) return 0;
     const span = NEXT_AT[beat] - AT_OF[beat];
     let k = 0;
-    if (f.in) k = Math.max(k, 1 - since / f.in);
+    if (f.in && beat !== unfaded) k = Math.max(k, 1 - since / f.in);
     if (f.out) k = Math.max(k, 1 - (span - since - (HOLD[beat]?.s ?? 0)) / f.out);
     return Math.max(0, Math.min(1, k));
   };
@@ -380,6 +387,9 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     get active() {
       return Boolean(ride);
     },
+    get held() {
+      return held;
+    },
     // what the ride's first shot waits on, while it is the station's (its figures): the module's `ready`
     // holds the loading veil for it, so a first visit sees the veil and not a black station
     get opening() {
@@ -388,7 +398,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     get save() {
       return save;
     },
-    start(at = null) {
+    start(at = null, { held: hold = false } = {}) {
       night();
       // (begun: a later visit opens on the grounds, rules/save.js)
       persist(withLanding(save, Date.now()));
@@ -406,6 +416,16 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       const first = stepRide(ride, 0);
       ride = first.ride;
       onEvents(first.events);
+      held = Boolean(hold);
+      unfaded = null;
+      return true;
+    },
+    // the cutscene’s dissolve begins: the ride goes on from its first frame, its black put by
+    release() {
+      if (!held) return false;
+      held = false;
+      cover = null;
+      unfaded = beat;
       return true;
     },
     // Enter, once the arrival has been seen whole: straight to the steps
@@ -425,6 +445,12 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     step(dt, pressed = () => false) {
       if (!ride) return false;
       t += dt;
+      if (held) {
+        // (stood on the first frame: its shaders still linked under the film, the cover counted with no black)
+        covering(dt);
+        place(0);
+        return true;
+      }
       if (pressed('skip')) api.skip();
       if (covering(dt)) {
         place(0);

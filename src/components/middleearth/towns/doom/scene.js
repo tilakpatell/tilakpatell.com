@@ -1,3 +1,4 @@
+import { chapterCast } from '../chapterCast';
 // Mordor and Mount Doom, in WebGL: the plain of Gorgoroth under a sky the
 // colour of a forge, the orc column on its road and the camps, the Eye on
 // its Tower sweeping the plain with its light, the mountain with its road
@@ -106,7 +107,7 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   scene.add(hemi, sun, sun.target);
   const POOL = tier === 'low' ? 3 : 6;
   const pool = Array.from({ length: POOL }, () => {
-    const l = new THREE.PointLight(0xffffff, 0, 14, 1.4);
+    const l = new THREE.PointLight(0xffffff, 0, 14, 2); // (a real light's falloff: each one handed it below is as strong as before where it lands)
     scene.add(l);
     return l;
   });
@@ -388,7 +389,7 @@ export function createDoomWorld(canvas, { onLost } = {}) {
       doom.update?.(t, { erupt: A.erupt });
       camps.forEach((c, i) => {
         c.update?.(t + i);
-        if (c.fireAt.distanceToSquared(camera.position) < 160 * 160) lights.push([c.fireAt.clone().add(V(0, 1, 0)), fireCol, 6, 30]);
+        if (c.fireAt.distanceToSquared(camera.position) < 160 * 160) lights.push([c.fireAt.clone().add(V(0, 1, 0)), fireCol, 14, 30]);
       });
       // the Tower falls once it's done
       if (after) A.sink = Math.min(1, A.sink + dt * (s.talking === 'refuge' ? 0.05 : 1));
@@ -406,8 +407,8 @@ export function createDoomWorld(canvas, { onLost } = {}) {
         eyeSpot.intensity = 6 + (s.search.seen ?? 0) * 10;
       } else eyeSpot.intensity = 0;
       barad.update?.(t, { k: (1 - A.sink) * (s.search?.seen > 0 ? 1.4 : 1), look: after ? 1 : 0 });
-      lights.push([doorAt.clone().add(V(0, 2, 0)), fireCol, 30 + A.erupt * 60, 120]);
-      lights.push([summit.clone().add(V(0, 60, 0)), lavaCol, 200 + A.erupt * 600, 1400]);
+      lights.push([doorAt.clone().add(V(0, 2, 0)), fireCol, 88 + A.erupt * 176, 120]);
+      lights.push([summit.clone().add(V(0, 60, 0)), lavaCol, 2770 + A.erupt * 8320, 1400]);
     }
 
     if (!(s.talking === 'refuge' || s.mode === 'flight' || (s.mode === 'end' && done.includes('eagles')))) lavaMesh.visible = false;
@@ -524,8 +525,8 @@ export function createDoomWorld(canvas, { onLost } = {}) {
       }
       crack.update?.(t, { erupt: A.erupt });
       // the fire below
-      lights.push([V(nx + 15, NAUR.y - 30 + A.erupt * 10, NAUR.z), lavaCol, 120 + A.erupt * 200, 90]);
-      lights.push([V(nx + 8, NAUR.y - 8, NAUR.z + 6), fireCol, 18 + A.erupt * 20, 40]);
+      lights.push([V(nx + 15, NAUR.y - 30 + A.erupt * 10, NAUR.z), lavaCol, 924 + A.erupt * 1540, 90]);
+      lights.push([V(nx + 8, NAUR.y - 8, NAUR.z + 6), fireCol, 72 + A.erupt * 80, 40]);
       A.sparks += dt * (20 + A.erupt * 60) * Math.max(0.4, many);
       while (A.sparks > 1) {
         A.sparks -= 1;
@@ -624,14 +625,14 @@ export function createDoomWorld(canvas, { onLost } = {}) {
           if (ahead < -10 || ahead > 60) continue;
           const at = flyAt(b.s, b.lat, tmp2);
           const gy = groundHeight(at.x, at.z);
-          if (lights.length < POOL) lights.push([V(at.x, gy + 8, at.z), lavaCol, 40, 80]);
+          if (lights.length < POOL) lights.push([V(at.x, gy + 8, at.z), lavaCol, 140, 80]);
           for (let i = 0; i < 3 * Math.max(0.4, many); i++) sparks.emit(at.x + R(1.2), gy + 1, at.z + R(1.2), R(2), 26 + Math.random() * 14, R(2), 2.2, 0.6, 0.2, 1);
         }
       }
       lava.update?.(t);
       refuge.glow?.(1);
       lavaMesh.visible = true;
-      lights.push([seat.clone().add(V(0, 4, 0)), lavaCol, 14, 60]);
+      lights.push([seat.clone().add(V(0, 4, 0)), lavaCol, 32, 60]);
     } else if (s.talking === 'foot' || s.mode === 'remember') {
       // at the foot, Frodo down
       stand(frodo, FOOT.x, groundHeight(FOOT.x, FOOT.z), FOOT.z, 0);
@@ -648,7 +649,7 @@ export function createDoomWorld(canvas, { onLost } = {}) {
         // of them, more the more he remembers
         const k = s.remember?.k ?? 0;
         A.shire += (k - A.shire) * Math.min(1, dt * 1.5);
-        lights.unshift([V(FOOT.x - 0.4, groundHeight(FOOT.x, FOOT.z) + 1.2, FOOT.z + 0.6), shireCol, 1.5 + A.shire * 9 + Math.sin(t * 2) * 0.3, 6 + A.shire * 6]);
+        lights.unshift([V(FOOT.x - 0.4, groundHeight(FOOT.x, FOOT.z) + 1.2, FOOT.z + 0.6), shireCol, 1.9 + A.shire * 11.5 + Math.sin(t * 2) * 0.38, 6 + A.shire * 6]);
         pose(sam, t, { moving: false, talk: s.speaker === 'sam' ? 1 : 0 });
         sit(sam, true); // (pose straightens the legs; he stays sitting)
         castDo(sam, { look: frodo });
@@ -848,7 +849,12 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 
+  const nearby = chapterCast([
+    ['Sam', sam],
+    ['Gollum', gollum],
+  ]);
   return {
+    nearSpeaker: () => nearby(frodo),
     ground: import.meta.env.DEV ? grounds[0] : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
     render,

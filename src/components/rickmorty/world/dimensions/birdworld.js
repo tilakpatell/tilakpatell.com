@@ -98,28 +98,18 @@ export async function buildBirdworld(kit) {
   ])
     tower(dx, dz, h, r);
 
-  // umbrella trees round the clearing
-  const tree = (dx, dz, h, list = 'solid') => {
-    const f = R.frame(...P(dx, dz), dx, { list });
-    f.cyl(0x6a4a2a, 0, 0, 0, 0.45, h).cyl(0x6a4a2a, 0.8, h * 0.7, 0, 0.18, h * 0.3, 0, -0.5).ball(LEAF, 0, h + 0.4, 0, 4.2, 0.18).ball(0x9ac86a, 0.6, h + 0.7, 0.4, 3.2, 0.16);
-    // pods hanging from it, glowing orange
-    for (const [u, v] of [
-      [1.8, 0.6],
-      [-1.4, 1.2],
-      [0.4, -1.8],
-    ])
-      f.cyl(0x5a7a2a, u, h - 1.1, v, 0.02, 1.1).glow(BALL, 0xffb84a, 1.6, u, h - 1.3, v, 0, 0.32, 0.5, 0.32);
-  };
-  tree(-16, 10, 6.5);
-  tree(18, 6, 7);
+  // Two carved perch trees flank the clearing (the world's pieces); fruit hangs
+  // in the canopies along its outer edge.
   for (const [dx, dz, h] of [
-    [-30, -2, 8],
-    [30, -4, 7.5],
-    [-28, 18, 6],
-    [28, 20, 7],
-    [8, 26, 6],
-  ])
-    tree(dx, dz, h, 'fixed');
+    [-30, -2, 8], [30, -4, 7.5], [-28, 18, 6], [28, 20, 7], [8, 26, 6],
+  ]) {
+    S.plant('CommonTree_5', dx, dz, h, dx * 0.2);
+    const f = R.frame(...P(dx, dz), dx * 0.2, { list: 'fixed' });
+    for (const [u, v] of [[1.2, 0.6], [-1.1, 0.7], [0.4, -1.3]]) {
+      f.cyl(0x5a7a2a, u, h * 0.52, v, 0.02, 0.9);
+      f.glow(BALL, 0xffb84a, 1.6, u, h * 0.52 - 0.1, v, 0, 0.28, 0.44, 0.28);
+    }
+  }
 
   // teal crystals, a cluster by the path and more about
   const shard = R.own(new THREE.ConeGeometry(0.5, 1, 5));

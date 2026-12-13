@@ -3,6 +3,8 @@
 // panel, the nav map, the scene's prompts and the guide say the same thing.
 // System text is plain; the crews keep their own words (crews.js).
 
+import { moneyName, priced } from '../../lib/money';
+
 // What the map is, in one sentence, as the panel says it. The start choice,
 // the guide's entry (guide/abouts.js) and the tour's briefs say the same in
 // their own words; when one is next rewritten, it should read this.
@@ -16,6 +18,22 @@ export const ARRIVAL_WORDS = {
   giant: 'Tempest', // (the arrival's supergiant: expanse/gen/arrivalGiant.js's row says the same)
   here: 'The home system: my pages round the sun, with Tempest rising behind them',
   back: (name) => (name ? `Back where you left off: ${name}` : 'Back where you left off'),
+};
+
+// The map's loading page (UniverseLoading.jsx, loadingWhere.js): what it
+// charts, the line over it saying where the ship is bound, and the tag on the
+// chart's mark for it.
+export const LOADING_WORDS = {
+  universe: 'Charting the universe',
+  pocket: (name) => `Charting ${name}`,
+  curve: 'Charting the Central Finite Curve',
+  pocketKicker: 'Pocket universe',
+  arrive: 'Arriving at the home system',
+  back: ARRIVAL_WORDS.back,
+  bound: (name) => (name ? `Bound for ${name}` : 'Bound for deep space'),
+  out: (n) => `${n} sector${n === 1 ? '' : 's'} out`,
+  centre: { universe: 'Home system', curve: 'The Citadel' },
+  tags: { arrive: 'You arrive', resume: 'Your ship', bound: 'Destination' },
 };
 
 // The nav map, its views, and the way back from it to the 3D scene.
@@ -68,11 +86,20 @@ export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 // label, and the prompt to get back in.
 export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
 
-// Landing: flying into a planet's air too fast, and the generated planets
+// flying through a planet's rings (ringScene.js): its line on the HUD
+export const RING_WORDS = {
+  through: (name) => (name ? `Through the rings of ${name}` : 'Through the rings'),
+  strings: 'Through the strings: the sitar rings out',
+};
+
+// Landing: E's run in at a planet (slowly down into its air, or in too fast
+// for one), flying into a planet's air too fast, and the generated planets
 // that won't take you (a giant has no ground; nothing in a pocket universe
 // lands), then on the planet flight's page, climbing out of the air and
 // finding somewhere flat to set down.
 export const LAND_WORDS = {
+  approach: (name) => `Taking the ship down into ${name}`,
+  plunge: (name) => `Too fast to land: going into ${name} hard`,
   hot: (name) => `Too fast to fly into ${name}: ease off the boost`,
   gas: (name) => `${name} is a gas giant: there’s no ground under its clouds to come down on.`,
   pocket: 'Nothing lands in a pocket universe. Its planets are there to look at.',
@@ -91,6 +118,149 @@ export const FOOT_WORDS = {
   back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
   walk: 'Walk',
   harvest: 'Harvest', // (a generated planet's resources into the hold: useGroundHarvest)
+};
+
+// Docking into a station's bay (places/dockScene.js): E at a station you're
+// parked by, the lift down and up, walking its rooms, and the way out
+// A docked station's counter (places/StallDialog.jsx): its purse, and the hands' keys at its foot
+// (a key cap and what it does; none on a touch screen)
+export const COUNTER = Object.freeze({
+  money: 'Money',
+  hold: 'Hold',
+  holdOf: (used, room) => `${used} / ${room}`,
+  keys: Object.freeze({
+    keys: [['Tab', 'along'], ['Enter', 'press'], ['Esc', 'leave']],
+    pad: [['D-pad', 'along'], ['A', 'press'], ['B', 'leave']],
+  }),
+});
+
+export const DOCK_WORDS = {
+  dock: (station) => `Dock · ${station}`,
+  docking: (station) => `Docking · ${station}`,
+  wait: 'The berth is opening',
+  down: (station) => `Going down · ${station}`,
+  ready: 'Making the station ready',
+  up: 'Going up',
+  failed: 'The berth closed: back out you go',
+  leave: 'Leave the station',
+  // (walking it: a stall's or the exchange's, places/spots.js's sign)
+  trade: (sign) => `Trade · ${sign}`,
+  // (any spot's, by its kind: a stall and the board trade, the services each their own word)
+  at: (kind, sign) => `${SPOT_VERB[kind] ?? SPOT_VERB.stall} · ${sign}`,
+  // (a service's dialog with nothing in it this hour: the job board's, the workshop's)
+  noJobs: 'Nothing posted this hour. Check back later.',
+  noWork: 'Nothing to work on here: no recipes, no wear, nothing to cover.',
+};
+// Landing at a home station (places/homeBays.js): its bay's line, the two ways as the ship runs in, an
+// exhibit's line and the screen's, walking in; the pill that takes you to the screen from anywhere inside
+export const HOME_WORDS = {
+  land: (station) => `Land · ${station}`,
+  landing: (station) => `Landing · ${station}`,
+  ask: 'How do you go in?',
+  walk: 'Walk the station',
+  page: 'Straight to the page',
+  switch: 'switch',
+  read: (title) => `Read · ${title}`,
+  open: (page) => `Open the ${page} page`,
+  going: (page) => `To the ${page} screen`,
+  into: (page) => `Into the ${page} page`,
+  // its bay's doors and air, as the ship comes in and goes out (places/BayFilm.jsx, dockStates.js's bayAt)
+  bay: (station) => `${station} · Landing bay`,
+  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Docked', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
+  steps: { in: ['Doors', 'Air', 'Docked'], out: ['Air', 'Doors', 'Clear'] },
+  // (how it came in, past the cruise: bayEntry.js's fast and hot; and out between doors still opening, its burst)
+  rough: { fast: 'Hard landing · Retros on the deck', hot: 'Crash landing · Hull on the deck', burst: 'Through the doors · Full burn' },
+  air: 'Bay pressure',
+  kpa: (n) => `${n} kPa`,
+};
+const SPOT_VERB = { stall: 'Trade', board: 'Trade', bench: 'Work', jobs: 'Find work', bar: 'Talk', yard: 'Refit' };
+
+// Haggling at a station's stall (places/MarketTab.jsx at a stall, market/haggle.js): the press, who
+// the vendor is by their kind and the station's family, and what they say to a counter: its price, a
+// price they won't move, the last of it, and walking away. Our own lines, in the manner of the
+// research's scenes (a stall-keeper's patter, a clerk's rules, a Toydarian dealer who wants only
+// money, Pawn Shop Planet's clerk), never quoted.
+const VENDOR = {
+  stall: { own: 'The stall-keeper', rm: 'The stall-keeper', sw: 'The stall-keeper' },
+  clerk: { own: 'The port clerk', rm: 'The Federation clerk', sw: 'The Imperial clerk' },
+  junk: { own: 'The dealer', rm: 'The dealer', sw: 'The Toydarian' },
+  pawn: { own: 'The pawn clerk', rm: 'The pawn clerk', sw: 'The pawn clerk' },
+};
+const HAGGLE_LINES = {
+  stall: {
+    counter: [(p) => `Call it ${priced(p)}, then.`, (p) => `${priced(p)}. You drive a hard bargain.`, (p) => `${priced(p)}, and that’s me at cost.`],
+    none: 'That’s the price, friend.',
+    feared: 'I know your ship. Full price.',
+    gone: 'Enough haggling. The price is the price.',
+  },
+  clerk: {
+    counter: [],
+    none: 'The tariff is fixed. No exceptions.',
+    feared: 'The tariff is fixed. No exceptions.',
+    gone: 'The tariff is fixed. No exceptions.',
+  },
+  junk: {
+    counter: [(p) => `Bah! ${priced(p)}, and only because I like your face.`, (p) => `${priced(p)}! You think I’m made of money?`, (p) => `${priced(p)}. Last offer. Coin on the counter.`],
+    none: 'Talk is cheap. Money isn’t.',
+    feared: 'Money first, then we talk. Full price.',
+    gone: 'No! No more talk. You pay, or you go!',
+  },
+  pawn: {
+    counter: [(p) => `${priced(p)}, and I’m doing you a favour.`, (p) => `${priced(p)}. It’s half broken anyway.`, (p) => `${priced(p)}. Final. I have other customers.`],
+    none: 'Take it or leave it.',
+    feared: 'Full price. I’ve seen what you do to people.',
+    gone: 'Get out of my shop. Come back next hour.',
+  },
+};
+export const HAGGLE = {
+  press: 'Haggle',
+  // (a screen reader's name for the press, with the good)
+  label: (good) => `Haggle over ${good}`,
+  who: (kind, family) => VENDOR[kind]?.[family] ?? VENDOR.stall.own,
+  // (a counter's answer: the kth's line with the price it came to, or why there's nothing to be had)
+  said: (kind, family, { k, price, gone, moved, feared }) => {
+    const l = HAGGLE_LINES[kind] ?? HAGGLE_LINES.stall;
+    const line = gone ? l.gone : !moved ? (feared ? l.feared : l.none) : l.counter.length ? l.counter[Math.max(1, Math.min(l.counter.length, k)) - 1](price) : l.none;
+    return `${HAGGLE.who(kind, family)}: “${line}”`;
+  },
+};
+
+// A station's bartender (places/BarTalk.jsx, places/barTalk.js): who keeps the
+// bar by the station's family, and what they tell you, a tip (the best price a
+// station you've docked at pays for a good) and where a good is wanted, or
+// that they've heard nothing. Our own lines, a voice a family: the universe's
+// own plain, the Rick and Morty bar's bored of everything, the cantina's
+// keeper keeping out of it; never quoted.
+const BARKEEP = { own: 'The barkeep', rm: 'The bartender', sw: 'The cantina keeper' };
+const away = (d, pocket) => (pocket ? 'out past the rift' : d === 0 ? 'right here in this sector' : d === 1 ? 'a sector out' : `${d} sectors out`);
+const BAR_LINES = {
+  own: {
+    tip: ({ label, price, good, d, pocket }) => `Word is ${label} pays ${price} for ${good}, ${away(d, pocket)}.`,
+    want: ({ area, good, d }) => `${area} can’t get enough ${good}, ${away(d)}.`,
+    none: 'Quiet lately. Nothing I’d fly for.',
+  },
+  rm: {
+    tip: ({ label, price, good, d, pocket }) => `Some guy says ${label} pays ${price} for ${good}, ${away(d, pocket)}. He also says he invented soup, so.`,
+    want: ({ area, good, d }) => `${area}’s buying ${good} like the universe ends Tuesday, ${away(d)}.`,
+    none: 'Nothing. Everyone’s heard everything. Drink?',
+  },
+  sw: {
+    tip: ({ label, price, good, d, pocket }) => `A spacer in the back says ${label} pays ${price} for ${good}, ${away(d, pocket)}. You didn’t hear it here.`,
+    want: ({ area, good, d }) => `${area} pays well for ${good}, ${away(d)}. Ask no questions there.`,
+    none: 'Nothing worth the fuel. Drink up or move along.',
+  },
+};
+export const BAR = {
+  who: (family) => BARKEEP[family] ?? BARKEEP.own,
+  // (barTalk.js's tip and want, each a line, or the one line that there's nothing; each with `name`,
+  // its good's name for a few, lower case)
+  lines: (family, { tip = null, want = null } = {}) => {
+    const l = BAR_LINES[family] ?? BAR_LINES.own;
+    const out = [];
+    if (tip) out.push(l.tip({ label: tip.label, price: priced(tip.sell), good: tip.name, d: tip.d, pocket: tip.pocket }));
+    if (want) out.push(l.want({ area: want.area, good: want.name, d: want.d }));
+    return out.length ? out : [l.none];
+  },
 };
 
 // A Rick and Morty sector planet's way in and out, as its card and the nav
@@ -128,7 +298,9 @@ export const THINGS = {
   searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
   hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
   braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
-  prompt: (verb, name, grade = null) => `E: ${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
+  // (cap: the key the player holds, the last used: E on the keys, a pad's X; null on a touch screen, where the
+  // line is said as a note no finger can press, and the prompt that follows is itself the button: no key named)
+  prompt: (verb, name, grade = null, cap = 'E') => `${cap ? `${cap}: ` : ''}${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
   // a field's ore grade (market/yields.js's gradeOf), after its name in the prompt and the scan's readout; nothing for common
   grade: { lean: 'lean', rich: 'rich' },
   graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
@@ -170,6 +342,8 @@ export const EVENT = {
   tidal: 'Caught in the pull: throttle up',
   noHole: 'No black hole near: nothing to pull you in',
   migration: 'A migration: give them room',
+  salvage: 'Recovery tug. They’ve got an engine section under tow.',
+  calibration: 'Station tender aligning the navigation buoy.',
   bloom: 'Something’s glowing out there',
   noRoom: 'No room for it here: too much in the way',
   name: {
@@ -198,6 +372,8 @@ export const EVENT = {
     cometpass: 'A comet, close',
     stormfront: 'An ion storm front',
     bloom: 'A bloom',
+    salvage: 'A salvage tow',
+    calibration: 'A buoy calibration',
     trader: 'A trader',
     migration: 'A migration',
     tidal: 'A black hole’s pull',
@@ -216,22 +392,29 @@ export const HOPS = {
 export const EXPLORE = {
   charted: (id, n) => `Sector charted · ${id} · +${n} data`,
   loading: 'Scanner waiting for local charts',
+  ore: (list) => `Ore: ${list}`, // (the fields in reach with ore left, explore/scan.js's ore)
   charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
-  paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
+  paid: (n) => `Exploration data sold · +${priced(n)}`,
 };
 // the ships' signatures and the cargo pod (signatures/): the HUD's notes
 export const SIGNS = {
   portal: 'Portal gun: straight there.',
   lab: (name) => `The lab: one more ${name.toLowerCase()}.`,
-  seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  seized: (fine) => `Contraband found in the open and taken${fine ? `, and a fine of ${priced(fine)}` : ''}.`,
   // a patrol's scan in flight (signatures/'s patrolScan)
-  patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${fine.toLocaleString('en-GB')} ¢` : ''}.`,
+  patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${priced(fine)}` : ''}.`,
   patrolClean: 'A patrol scanned the hold and found nothing.',
   podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
   podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
+  // one of the ships after you, or in someone else's fight, taken by a black hole (wellFall.js)
+  swallowed: (name) => `${name ? `The ${name}` : 'One of them'} went over the edge: the dark has it.`,
+  // breaking free of a black hole's grip, by how (escape.js), and a jump fired in it straining first
+  escaped: { narrow: 'Torn free of it. Just.', pole: 'Up over its pole and out along the jet.', disk: 'Slung round with its disk and out.', open: 'Out of its pull.' },
+  strain: 'The hyperdrive’s fighting the well…',
 };
 // a docked station's market (places/MarketTab.jsx)
-const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
+// (a sum in the money of the ship you fly: lib/money.js)
+const credits = (n) => priced(n);
 const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
 export const MARKET = {
   title: 'Market',
@@ -287,10 +470,29 @@ export const MARKET = {
   onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
   deliver: (paid) => `Deliver · ${credits(paid)}`,
   delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
-  jobWhy: { shop: 'The market’s opening…', taken: 'You’ve taken that one already.', most: 'Three jobs at a time: deliver one first.', room: 'Not enough room in the hold.', credits: 'Not enough credits for the deposit.', short: 'The goods for it aren’t all aboard.' },
+  // (short of money said in the ship's own, lib/money.js: Schmeckles in the cruiser, as its prices are)
+  jobWhy: {
+    shop: 'The market’s opening…',
+    taken: 'You’ve taken that one already.',
+    most: 'Three jobs at a time: deliver one first.',
+    room: 'Not enough room in the hold.',
+    get credits() {
+      return `Not enough ${moneyName()} for the deposit.`;
+    },
+    short: 'The goods for it aren’t all aboard.',
+  },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
   tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
-  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.', kept: 'All of that is kept aboard for a delivery.' },
+  why: {
+    shop: 'The market’s opening…',
+    unsold: 'They don’t sell that here.',
+    room: 'The hold’s full.',
+    get credits() {
+      return `Not enough ${moneyName()}.`;
+    },
+    none: 'Nothing of that to sell.',
+    kept: 'All of that is kept aboard for a delivery.',
+  },
   // the station's works (market/works.js): its refinery and its workshop
   works: 'Refinery and workshop',
   worksNone: 'Nothing aboard they can work here.',
@@ -303,7 +505,14 @@ export const MARKET = {
   fewer: 'One fewer',
   more: 'One more',
   ran: (k, out, paid) => `Made ${k} ${out.toLowerCase()}${paid ? ` for ${credits(paid)}` : ''}.`,
-  worksWhy: { shop: 'The works are opening…', unrun: 'They don’t run that here.', goods: 'Not enough aboard for a batch.', credits: 'Not enough credits for the fee.' },
+  worksWhy: {
+    shop: 'The works are opening…',
+    unrun: 'They don’t run that here.',
+    goods: 'Not enough aboard for a batch.',
+    get credits() {
+      return `Not enough ${moneyName()} for the fee.`;
+    },
+  },
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')}`,
 };
 
@@ -355,9 +564,9 @@ export const HOLD = {
   closed: 'The hold’s not ready yet.',
   workedOut: 'Worked out here for now. Come back in a couple of hours.',
   // the money sinks at a dock (market/sinks.js): the hold insured, the insurer's payout, a busy market's fee
-  insuredPaid: (n) => `The insurer pays ${n.toLocaleString('en-GB')} ¢ for the hold you lost.`,
-  dockFee: (n) => `Docking fee: ${n} ¢`,
-  dockWaived: 'Docking fee waived: you’re short of credits',
+  insuredPaid: (n) => `The insurer pays ${priced(n)} for the hold you lost.`,
+  dockFee: (n) => `Docking fee: ${priced(n)}`,
+  dockWaived: () => `Docking fee waived: you’re short of ${moneyName()}`,
 };
 
 // loose cargo gathered with the ship (cargo/): the gauge on the flight HUD, and what breaks loose
@@ -380,6 +589,31 @@ export const CARGO = {
   dumpContract: 'Only contract cargo aboard: it stays.',
   // a shot rock that's given all it will for now, said once a rock
   spent: 'That rock’s given all it will for now.',
+};
+
+// the attack sight (cataclysm/sight.js): B, or the planet power's tile, opens it; B again or Fire uses the power
+export const ATTACK = {
+  label: 'Attack',
+  fire: 'Fire',
+  cancel: 'Cancel',
+  target: 'Target',
+  kind: 'Kind',
+  range: 'Range',
+  none: 'No target',
+  on: 'On',
+  // what the power will do to what it's on
+  breaks: 'Breaks apart',
+  knocked: 'Cratered and knocked off its orbit',
+  boils: (s) => `Boils away in ${s} s`,
+  lifted: 'Held in the Force, then thrown',
+  towed: 'Towed behind the RV',
+  nova: (s, n) => `Goes nova in ${s} s: ${n === 1 ? 'its world' : `its ${n} worlds`} thrown`,
+  supernova: (s) => `Supernova in ${s} s: the whole system`,
+  aimWorld: 'Aim at a world in range',
+  aimAny: 'Aim at a world or a sun in range',
+  back: (clock) => `Next use in ${clock}`,
+  // B while a power is on, by power (a payload in flight goes on: it has none)
+  verbs: { lift: 'Throw', magnet: 'Let go', vaporiser: 'Stop' },
 };
 
 export const PLACE = {
@@ -475,6 +709,8 @@ export const CHART_WORDS = {
   scale: ({ lengths, sectors }) => (sectors ? (sectors === 1 ? '1 sector' : sectors > 1 ? `${sectors.toLocaleString('en-US')} sectors` : `1/${Math.round(1 / sectors)} sector`) : lengths === 1 ? '1 ship-length' : `${(lengths ?? 0).toLocaleString('en-US')} ship-lengths`),
   fit: 'Show everything',
   sector: ([sx, sy, sz]) => `Sector ${[sx, sy, sz].map((n) => String(n).replace('-', '−')).join(', ')}`,
+  between: (nearest) => `Between the galaxies · the nearest is ${nearest}`, // (out of a galaxy's band: regionOf.js's galaxyNote)
+  into: (galaxy) => `Into ${galaxy}`,
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
@@ -483,10 +719,10 @@ export const CHART_WORDS = {
   // the law where the ship is (wanted.js: it's a sector's): the stars on
   // you and the bounty known here, a haven's no law, and where else there's a price on you
   law: {
-    wanted: (stars, bounty) => `Wanted ${'★'.repeat(stars)} in this sector${bounty ? `: ${bounty.toLocaleString('en-US')} ¢ on your head` : ''}`,
-    bounty: (bounty) => `${bounty.toLocaleString('en-US')} ¢ on your head in this sector`,
+    wanted: (stars, bounty) => `Wanted ${'★'.repeat(stars)} in this sector${bounty ? `: ${priced(bounty)} on your head` : ''}`,
+    bounty: (bounty) => `${priced(bounty)} on your head in this sector`,
     lawless: 'A pirate haven: nobody’s law runs here',
-    elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${n.bounty.toLocaleString('en-US')} ¢`).join(', ')}`,
+    elsewhere: (list) => `Bounties elsewhere: ${list.map((n) => `${n.name} ${priced(n.bounty)}`).join(', ')}`,
   },
   looking: 'Still looking through the places you know…',
   // the helm (chart/helm.js): the ship driven across the chart; what its bar says, and why it can't be driven

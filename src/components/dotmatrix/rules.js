@@ -1,3 +1,5 @@
+import { createConversation } from '../../lib/ai/conversation';
+
 // Dot Matrix, the world: a Game Boy island to walk and jump about in, drawn
 // in the handheld's four greens. This is the island and its rules, with no
 // drawing in it: the tile map and how high each tile stands, the hero's
@@ -693,6 +695,7 @@ export function newGame({ found = [] } = {}) {
     flat: {}, // walker id → when it went flat
     plants: Object.fromEntries(PIPES.filter((p) => p.plant).map((p, i) => [p.id, newPlant(i * 0.3)])),
     folk: newFolk(),
+    respond: createConversation(),
     said: {}, // villager id → how many lines heard
     gone: false, // in a pipe
   };
@@ -700,9 +703,11 @@ export function newGame({ found = [] } = {}) {
 
 // What a villager says next: their lines in turn, round again, or their last
 // word once every cartridge is found. Or null, for nobody.
-export function talk(g, id) {
+export function talk(g, id, action = 'talk') {
   const v = VILLAGER[id];
   if (!v) return null;
+  const reply = g.respond(id, action, g.t);
+  if (reply) return { name: v.name, text: reply };
   if (g.found.size === CARTRIDGES.length) return { name: v.name, text: v.done };
   const n = g.said[id] ?? 0;
   g.said[id] = n + 1;

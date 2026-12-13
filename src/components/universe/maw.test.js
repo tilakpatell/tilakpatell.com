@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DISK_N, MAW, TILT, captured, fallAt, parkNear, plungeAt, pullAt, startFall, wellOf } from './maw';
+import { DISK_N, MAW, TILT, captured, fallAt, fallWatch, parkNear, plungeAt, pullAt, startFall, wellOf } from './maw';
 import { SHIP, forward } from './ship';
+import { driveOpen } from './deep';
 
 const [cx, cy, cz] = MAW.at;
 const away = (p) => Math.hypot(p[0] - cx, p[1] - cy, p[2] - cz);
@@ -49,6 +50,15 @@ describe('the Maw', () => {
   it('has you past the point of no return', () => {
     expect(captured(cx + MAW.capture - 0.5, cy, cz)).toBe(true);
     expect(captured(cx + MAW.capture + 0.5, cy, cz)).toBe(false);
+  });
+
+  it('has the pulse drive down before it has you, and open where the autopilot parks', () => {
+    const at = (d) => driveOpen(cx + d, cy, cz, [-1, 0, 0]);
+    expect(at(MAW.capture)).toBe(0); // (flown straight at, at pulse speed: it's down to the boost before the point of no return)
+    expect(at(MAW.capture * 1.1)).toBe(0);
+    const p = parkNear([cx + 400, cz - 300]);
+    const d = Math.hypot(p.x - cx, p.z - cz);
+    expect(driveOpen(p.x, p.y, p.z, [(cx - p.x) / d, 0, (cz - p.z) / d])).toBeGreaterThan(0.9); // (not crawled in to at the boost)
   });
 
   it('parks the autopilot just inside its pull, facing it, on the side you came from', () => {
@@ -109,6 +119,22 @@ describe('the Maw', () => {
     expect(plungeAt(MAW.through)).toBe(1);
     expect(MAW.plunge).toBeGreaterThan(MAW.spiral);
     expect(MAW.through).toBeGreaterThan(MAW.horizon);
+  });
+
+  it('is watched from its witness, then from nearer and nearer, and on in through its shadow', () => {
+    expect(fallWatch(MAW, 0)).toBeCloseTo(MAW.witness, 6);
+    expect(fallWatch(MAW, MAW.plunge)).toBeCloseTo(MAW.witness, 6);
+    let was = Infinity;
+    for (let t = MAW.plunge; t <= MAW.through; t += 0.05) {
+      const d = fallWatch(MAW, t);
+      expect(d).toBeLessThanOrEqual(was + 1e-9);
+      was = d;
+    }
+    expect(fallWatch(MAW, MAW.through)).toBeCloseTo(MAW.shadow * 0.5, 6);
+    // (any well's at its own size)
+    const w = wellOf({ id: 'x', at: [0, 0, 0], r: 30, axis: [0, 1, 0] });
+    expect(fallWatch(w, MAW.through) / w.shadow).toBeCloseTo(0.5, 9);
+    expect(fallWatch(w, 0) / w.shadow).toBeCloseTo(MAW.witness / MAW.shadow, 9);
   });
 
   it('falls the same way from straight above a pole', () => {

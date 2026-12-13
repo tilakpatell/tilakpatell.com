@@ -28,6 +28,7 @@ import { breathing, standing } from '../../portal/crowdPaint';
 import { bakePose } from '../../../../lib/three/bakePose';
 import { gltfLoader } from '../../../../lib/three/gltf';
 import { hopOf, loopLengths, standAt, walkerAt } from './crowdPose';
+import { nameOf } from './names';
 
 const COPIES = '/games/meshy/crowd';
 // how tall a light copy stands (the Citadel's: a Morty 1.5 m, the rest 1.85)
@@ -137,7 +138,9 @@ export function createCrowd(kit, R, laid, { loader = null } = {}) {
         const x = laid.extents[e.key];
         if (x) mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(x.x, x.y, x.z), x.r);
         mesh.userData.crowd = e.key;
-        const rec = { e, mesh, copies, loop: e.walking ? { ...loopLengths(e.loop) } : null, since: null, faced: undefined };
+        const name = nameOf(kind) ?? (kind.startsWith('crowd:') ? (kind.includes('morty') ? 'A Morty' : 'A Rick') : 'A bystander');
+        const residents = copies.map(j => ({ id: `crowd-${e.key}-${j}`, name, rendered: true, x: 0, y: 0, z: 0 }));
+        const rec = { e, mesh, copies, residents, loop: e.walking ? { ...loopLengths(e.loop) } : null, since: null, faced: undefined };
         records.push(rec);
         place(rec, last);
         R.add(mesh, { ink: false });
@@ -162,6 +165,9 @@ export function createCrowd(kit, R, laid, { loader = null } = {}) {
         v.set(g.x, (e.y ?? 0) + hopOf(t, rec.since, j), g.z);
         eul.set(0, g.yaw + Math.PI / 2, 0);
       }
+      rec.residents[i].x = v.x;
+      rec.residents[i].y = v.y;
+      rec.residents[i].z = v.z;
       mesh.setMatrixAt(i, m4.compose(v, q.setFromEuler(eul), one));
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -192,6 +198,7 @@ export function createCrowd(kit, R, laid, { loader = null } = {}) {
 
   return {
     ready,
+    residents: () => records.flatMap(rec => rec.mesh.visible ? rec.residents : []),
     hop: () => (hopAt = last),
     // (someone moving is followed from a quarter metre on, not every step)
     turn: (to) => {

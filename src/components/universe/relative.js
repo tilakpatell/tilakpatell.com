@@ -9,6 +9,10 @@
 // The sum is done here in doubles, so a body 10^9 out is drawn within a
 // pixel of where it is (relative.test.js).
 //
+// A hidden map is not moved: what is drawn then is in the scene's own space,
+// near its middle (a station's inside, places/dockScene.js), and the camera
+// stays where it is. The hooks run all the same, handed no step.
+//
 // It was done only past 3,000 out; now it is every frame, so a uniform that
 // holds a place in the world must be set in the draw, not before it: by the
 // mesh's own onBeforeRender (lib/three/atmosphere.js, galaxy/bodies.js), or
@@ -17,7 +21,8 @@
 // createRelativeDraw({ camera, map }) → {
 //   drawn(draw): draw() with the map moved by −camera and the camera at
 //     nought; both put back after, exactly, the map's world matrices moved
-//     back by the step (reworldMoved) rather than composed again,
+//     back by the step (reworldMoved) rather than composed again; with the
+//     map hidden, draw() as things are,
 //   atDraw(hook) → off: hook(shift) runs in every draw, once the map has
 //     moved, `shift` the step everything in the world moved by (read-only),
 //   lens(near), reach(far): the camera's near and far planes, set only on a
@@ -30,6 +35,10 @@ export function createRelativeDraw({ camera, map }) {
   const mapWas = new THREE.Vector3(); // (put back as they were, to the bit: a sum back can round)
   const hooks = [];
   const drawn = (draw) => {
+    if (!map.visible) {
+      for (let i = 0; i < hooks.length; i++) hooks[i](shift); // (no step: nought)
+      return draw();
+    }
     shift.copy(camera.position);
     mapWas.copy(map.position);
     map.position.sub(shift);

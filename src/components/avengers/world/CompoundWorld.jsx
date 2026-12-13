@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { audioContext } from '../../../lib/audio';
@@ -377,6 +378,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
   // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): the compound's Esc,
   // once there's no list, no settings and no photo to put away; never over a building's page, which has its own
   const menu = useWorldMenu({ enabled: live });
+  const [conversation, socialHint] = useCastConversation(live && !list && !tuning && !photo && !menu.open);
   const toMenu = menu.escape; // (stable: the keys' listener isn't made again for it)
   const panels = useRef({ list, tuning }); // (for the keys' listener, which isn't made again for them)
   panels.current = { list, tuning };
@@ -475,10 +477,12 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     const dt = Math.min(0.05, ms / 1000) * fast;
     s.t += dt;
     const k = s.keys;
-    const pad = readPad();
+    const rawPad = readPad();
+    const social = conversation.sample(rawPad, s.talk, s.h.mode === 'ground' && s.h.y < 0.3);
+    const pad = social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
-    s.padBefore = pad ?? {};
+    s.padBefore = rawPad ?? {};
 
     let fwd = (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0) - s.stick.y;
     let side = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0) + s.stick.x;
@@ -622,13 +626,15 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     s.portal = grounded && !s.near && !s.armour && p.portal && underPortal(s.h.x, s.h.z);
     const person = grounded ? nearCast(s.h.x, s.h.z) : null;
     const talk = person?.id ?? null;
-    if (talk !== s.talk) {
+    const socialAction = social.target === talk ? social.action : null;
+    if (talk !== s.talk || socialAction) {
       s.talk = talk;
       if (person) {
         const pool = linesFor(person, p.done);
+        const reply = conversation.respond(talk, socialAction, s.t);
         const n = lines.current[talk] ?? 0;
-        lines.current[talk] = n + 1;
-        const line = pool[n % pool.length];
+        if (!reply) lines.current[talk] = n + 1;
+        const line = reply ?? pool[n % pool.length];
         setBubble({ id: talk, name: person.name, line });
         // (and the line to the drawing, for the gesture they say it with)
         s.say = { id: talk, line };
@@ -752,7 +758,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       <div ref={stage.host} className="cw-canvas" data-on={stage.status === 'on' || undefined} aria-label="The Avengers compound in 3D: the hangar, the main building and its glass wing, the training center, the lab and the range, and Spider-Man on the lawn" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} onWheel={(e) => sim.current.photo && changePhoto({ dist: sim.current.photo.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1) })} />
       <div ref={speedRef} className="cw-speed" aria-hidden="true" />
       <LoadingVeil shown={veil.shown} progress={veil.progress} step={veil.step} title={veil.title} />
-      <CompoundHud touch={touch} gl={gl} prog={prog} hud={hud} sim={sim} enter={enter} portal={portal} trav={trav} list={list} setList={setList} tuning={tuning} setTuning={setTuning} photo={photo} photoMode={photoMode} changePhoto={changePhoto} onSavePhoto={() => savePhoto(api.current, stage.rt?.gfx?.canvas, sim.current, progRef.current)} settings={settings} changeSettings={changeSettings} first={first} turnView={turnView} tourMsg={tourMsg} welcome={veil.shown ? null : welcome} pack={pack} trick={trick} styleRef={styleRef} tourRef={tourRef} map={map} bubble={bubble} bubbleRef={bubbleRef} tourBest={tourBest} styleBest={styleBest} found={found} toTour={toTour} travel={travel} onStick={onStick} menu={menu} />
+      <CompoundHud touch={touch} gl={gl} prog={prog} hud={hud} sim={sim} enter={enter} portal={portal} trav={trav} list={list} setList={setList} tuning={tuning} setTuning={setTuning} photo={photo} photoMode={photoMode} changePhoto={changePhoto} onSavePhoto={() => savePhoto(api.current, stage.rt?.gfx?.canvas, sim.current, progRef.current)} settings={settings} changeSettings={changeSettings} first={first} turnView={turnView} tourMsg={tourMsg} welcome={veil.shown ? null : welcome} pack={pack} trick={trick} styleRef={styleRef} tourRef={tourRef} map={map} bubble={bubble} socialHint={socialHint} bubbleRef={bubbleRef} tourBest={tourBest} styleBest={styleBest} found={found} toTour={toTour} travel={travel} onStick={onStick} menu={menu} />
       <WorldMenu menu={menu} title="Avengers HQ" sub={hud.near ? `Near ${placeById(hud.near)?.name ?? 'a door'}` : 'On the lawn'} where="avengers" chip={false} />
     </div>
   );

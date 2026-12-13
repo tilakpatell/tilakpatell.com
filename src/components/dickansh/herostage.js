@@ -13,7 +13,9 @@
 // and on a day's work there you're dressed as one of the site's own people in
 // the kitchen's whites (the walker's dress), yourself again when it's done.
 //
-// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode })
+// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode, target })
+// (`target()`: the buffer the party is drawn into, its shaders compiled for it; as it
+// loads it tells the page 'load' { of: 'party' | 'tiffin', step, value }, ./loadplan.js)
 //   → { on, start({ skip, clip }), release() (on from the real entry, its
 //   clip played), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
@@ -24,7 +26,8 @@
 //   none), walking, walker (its stick, jump, first and state), music({ id,
 //   synth, time, playing }) (where the music is: the page says, from
 //   YouTube's player or the synth beat), beat (./beatclock.js's clock now),
-//   calm(on) (no flashing: reduced motion's, or the party menu's switch),
+//   calm(on) (no flashing: reduced motion's, or the party menu's switch), aim(yaw)
+//   (the party's orbit held there, for the frame measures),
 //   tiffin (the Tiffin House at work, or null), dispose }
 // `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
 // The party keeps one clock (./beatclock.js): the song playing's beats from
@@ -40,6 +43,9 @@
 import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
 import { CLIP_AT, ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
+import { precompile } from '../../lib/three/renderer';
+import { nextFrame } from '../../lib/three/gpuWork';
+import { binLamp } from './tiffin/lamp';
 import { clockAt, readMap, synthMap } from './beatclock';
 import BEATS from './beats.json';
 
@@ -58,7 +64,7 @@ const mapOf = (id) => {
   return maps.get(id);
 };
 
-export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {} }) {
+export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {}, target = () => null }) {
   let venue = null;
   let building = null;
   let isle = null;
@@ -79,6 +85,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   const corner = new THREE.Vector3();
   const from = new THREE.Vector3();
   let idle = 0;
+  let aimed = false; // (held where aim() put it: no idle turn until a drag)
   let walker = null;
   let walkerLoading = null;
   let tiffin = null; // the Tiffin House at work (./tiffin/run.js), fetched as you walk near it
@@ -93,28 +100,63 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let away = null;
   const build = () => {
     if (building) return building;
+    // (said to the page's loading overlay; the venue is the party's only once its shaders are in)
+    const loading = (step, value = 0) => tell({ type: 'load', of: 'party', step, value });
+    loading('fetch');
     const made = import('./heroset')
-      .then((m) => m.buildVenue({ detail, reduced }))
-      .then((v) => {
+      .then(async (m) => {
+        loading('build');
+        await nextFrame().then(() => new Promise((done) => setTimeout(done, 0))); // (the overlay says so before the build holds the page)
+        return m.buildVenue({ detail, reduced, progress: (k) => loading('build', k) }); // (made in slices: ./heroset.js)
+      })
+      .then(async (v) => {
         // (gone, or let go while it was being made)
-        if (gone || building !== made) {
+        const stale = () => gone || building !== made;
+        if (stale()) {
           v.dispose();
           return null;
         }
         v.scene.environment = env;
         v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
+        // (the Tiffin House's lamp over its bins, dark, in from the start: its lights never change after)
+        if (v.tiffin) v.scene.add(binLamp({ shadows: detail !== 'low' }));
+        loading('shaders');
+        await precompile(renderer, v.scene, camera, v.scene, target(), { onStep: (k) => loading('shaders', k) });
+        if (stale()) {
+          v.dispose();
+          return null;
+        }
         venue = v;
         v.setCalm?.(calm);
-        renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
         return v;
       });
+    // (built, let go or failed: the overlay goes either way)
+    const over = () => loading('done', 1);
+    made.then(over, over);
     building = made;
     return made;
+  };
+  // at a station in the Tiffin House the close-up looks down at its worktop: the party's own
+  // things outside (its buildings, crowd, elephants, hero, strings, sparks) are put away till
+  // you're up again, not drawn for nothing behind the kitchen's walls. The lights stay (a light
+  // gone and back would have every material built again), and the house and its staff
+  let indoors = null; // what was put away: [Object3D]
+  const keepIndoors = (o) => o.isLight || o.name.startsWith('tiffin') || o.isCamera;
+  const toIndoors = (inside) => {
+    if (inside === Boolean(indoors) || !venue) return;
+    if (inside) {
+      indoors = venue.scene.children.filter((o) => o.visible && !keepIndoors(o));
+      for (const o of indoors) o.visible = false;
+    } else {
+      for (const o of indoors) o.visible = true;
+      indoors = null;
+    }
   };
   // the party let go, to be made afresh if it's wanted again
   const forget = () => {
     away = null;
     if (on) return;
+    toIndoors(false);
     tiffin?.dispose();
     tiffin = null;
     tiffinLoading = null;
@@ -132,14 +174,18 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     const at = walker.state();
     if (Math.hypot(at.x - TIFFIN_AT[0], at.z - TIFFIN_AT[1]) > TIFFIN_NEAR) return;
     const v = venue;
+    const loading = (step, value = 0) => tell({ type: 'load', of: 'tiffin', step, value });
+    loading('fetch');
     tiffinLoading = import('./tiffin/run')
       .then((m) => {
         if (gone || venue !== v) return;
-        tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, earn: (id) => tell({ type: 'earn', id }) });
+        loading('build');
+        tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, target, earn: (id) => tell({ type: 'earn', id }) });
       })
       .catch(() => {
         tiffinLoading = null;
-      });
+      })
+      .finally(() => loading('done', 1));
   };
 
   const setGoal = (s) => {
@@ -246,6 +292,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       tiffinNear();
       tiffin?.update(dt, partyT, walker);
+      toIndoors(Boolean(tiffin?.inside));
       // (a day on in the Tiffin Room: you work it as one of the site's own people, in the kitchen's whites)
       const whites = Boolean(tiffin?.working);
       if (whites !== dressed && walker?.dress) {
@@ -296,7 +343,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         if (Math.hypot(at.x - venue.portalAt.x, at.z - venue.portalAt.z) < SWIRL) stage.through();
       } else {
         idle += dt;
-        if (idle > 5 && !reduced) goal.yaw += dt * 0.05;
+        if (idle > 5 && !reduced && !aimed) goal.yaw += dt * 0.05;
         goal.pitch = Math.max(0.04, Math.min(1.3, goal.pitch));
         goal.dist = Math.max(4, Math.min(95, goal.dist));
         const k = 1 - Math.exp(-dt * 2.8);
@@ -329,6 +376,13 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       goal.yaw -= dx * 0.0055;
       goal.pitch += dy * 0.004;
       idle = 0;
+      aimed = false;
+    },
+    // the party's orbit held at this yaw (radians), its idle turn stopped till a drag: the same view before and after a change
+    aim(yaw) {
+      goal.yaw = cam.yaw = yaw;
+      idle = 0;
+      aimed = true;
     },
     zoom(k) {
       if (entering || warp || walker?.on) return;

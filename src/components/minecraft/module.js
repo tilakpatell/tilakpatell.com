@@ -40,6 +40,7 @@ import { holdWorld, keepWorld, openWorld, randomSeed } from './worlds.js';
 import { createSounds } from './sounds.js';
 import { stepOf } from './rules/online.js';
 import { VIEW_CODE, isFirst, otherView } from '../../lib/viewMode';
+import { createGameplayPadGate, hotbarAfter, hotbarStep, padPressed } from './pad';
 
 export { SAVE, SAVE_VERSION };
 
@@ -201,7 +202,8 @@ export default {
     const { load, remesh, wanted } = stream;
 
     // ── input ──
-    const pressed = (snap, name) => (KEYS[name] ?? []).some((code) => snap.pressed.has(code)) || touch.pressed.has(name);
+    const padGate = createGameplayPadGate();
+    const pressed = (snap, name) => (KEYS[name] ?? []).some((code) => snap.pressed.has(code)) || touch.pressed.has(name) || padPressed(snap, name);
     function inputOf(snap) {
       const held = (name) => snap.action(name) || touch.held.has(name);
       let forward = (held('forward') ? 1 : 0) - (held('back') ? 1 : 0);
@@ -239,7 +241,7 @@ export default {
         strafe,
         jump: held('jump') || Boolean(pad?.a),
         sneak: held('sneak') || Boolean(pad?.b),
-        sprint: held('sprint') || sprintTap || Boolean(pad?.ls),
+        sprint: held('sprint') || sprintTap || Boolean(pad?.l3),
         attack: touch.held.has('attack') || Boolean(pad?.rt),
         use,
         // held down (eating)
@@ -415,11 +417,15 @@ export default {
         const playing = mode === 'play';
         const screenOpen = SCREENS.has(mode);
         const dead = mode === 'dead';
+        const covered = playing && snap.pad && typeof document !== 'undefined' && [...document.querySelectorAll('[aria-modal="true"], dialog[open], #guide-panel, [data-pad-menu]')].some((el) => el.getClientRects().length);
+        snap = padGate(snap, !playing || covered, Boolean(covered));
         if (playing) {
           if (pressed(snap, 'pause')) mode = 'pause';
           if (pressed(snap, 'inventory')) openScreen(2);
           if (pressed(snap, 'view')) turnView();
           for (let n = 1; n <= 9; n++) if (pressed(snap, `slot${n}`)) g.inventory.selected = n - 1;
+          const step = hotbarStep(snap);
+          if (step) g.inventory.selected = hotbarAfter(g.inventory.selected, step);
           if (pressed(snap, 'drop')) dropHeld(g, snap.action('sprint'));
           p.yaw -= look.dx * SENSITIVITY;
           p.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, p.pitch - look.dy * SENSITIVITY));
@@ -427,7 +433,7 @@ export default {
             p.yaw -= (snap.pad.rx ?? 0) * dt * 3;
             p.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, p.pitch - (snap.pad.ry ?? 0) * dt * 2));
           }
-        } else if (screenOpen && (pressed(snap, 'inventory') || pressed(snap, 'pause'))) closeScreen();
+        } else if (screenOpen && (pressed(snap, 'inventory') || pressed(snap, 'pause') || snap.tapped?.b)) closeScreen();
         look.dx = look.dy = 0;
         // the world goes on behind a screen and a death, as the game's does; it holds for the title and the menu
         if (playing || screenOpen || dead) {

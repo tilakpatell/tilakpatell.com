@@ -69,6 +69,8 @@ export const BENCHES = [
   { x: 22, z: 0, w: 2.6, d: 0.7, turn: Math.PI / 2 },
   { x: 0, z: -24, w: 2.6, d: 0.7, turn: 0 },
 ];
+// The two waiting seats, shared by the crowd and the concourse's furniture.
+export const benchSpots = (b) => [-0.62, 0.62].map((s) => [b.x + Math.cos(b.turn) * s, b.z - Math.sin(b.turn) * s]);
 // what's in the pen: a slide and a ball pit
 export const SLIDE = { x: -28.5, z: -2.5, w: 1.4, d: 4, turn: 0 };
 export const BALLPIT = { x: -26, z: 3, r: 1.6 };

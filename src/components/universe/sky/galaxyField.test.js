@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
 import { SECTOR } from '../../../lib/space/address';
+import { DEEP_GLSL, bandWidth } from './deep';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 import { GALAXY_FRAG, GALAXY_VERT, createGalaxyField } from './galaxyField';
 import { HOME_GALAXY } from './place';
@@ -91,7 +92,12 @@ describe('the far galaxies, drawn', () => {
       expect(read(f, 'aShow', heart)[1]).toBe(1);
       const [wide, ...rest] = read(f, 'aU', heart);
       expect(wide > 0 && wide <= size * 1.0001).toBe(true);
-      expect([...rest, ...read(f, 'aV', heart)]).toEqual([0, 0, 0, 0, 0]);
+      expect(rest).toEqual([0, 0]);
+      // (and its disc's axis, across its two ways, for the dust lane across it edge on)
+      const axis = read(f, 'aV', heart);
+      expect(Math.hypot(...axis)).toBeCloseTo(1, 5);
+      expect(Math.abs(axis[0] * g.u[0] + axis[1] * g.u[1] + axis[2] * g.u[2])).toBeLessThan(1e-5);
+      expect(Math.abs(axis[0] * g.v[0] + axis[1] * g.v[1] + axis[2] * g.v[2])).toBeLessThan(1e-5);
       // (seen edge on a disc is as much light in less sky: lifted, and never without end; a heart is not)
       const lift = read(f, 'aShow', disc)[2];
       expect(lift).toBeGreaterThanOrEqual(1);
@@ -170,13 +176,28 @@ describe('the far galaxies, drawn', () => {
 
   it('works its look out a pixel: nothing is stored, and one with nothing to show is not drawn', () => {
     expect(GALAXY_FRAG).not.toMatch(/texture2D|texture\(|sampler/);
-    expect(Object.keys(field(null).mesh.material.uniforms).sort()).toEqual(['uGain', 'uLive', 'uTime']);
+    expect(Object.keys(field(null).mesh.material.uniforms).sort()).toEqual(['uAxis', 'uBand', 'uGain', 'uLive', 'uTime', 'uWidth']);
     // (round, never a lit square; put off the screen when there is none of it)
     expect(GALAXY_FRAG).toMatch(/if \(r >= 1\.0\) discard;/);
     expect(GALAXY_VERT).toMatch(/gl_Position = aShow\.x > 0\.0 \? .+ : vec4\(2\.0, 2\.0, 2\.0, 1\.0\);/);
     expect(GALAXY_FRAG).toContain('#include <colorspace_fragment>');
-    for (const v of ['vec2 vUv', 'vec4 vShape', 'vec3 vOld', 'vec3 vYoung', 'vec3 vShow']) for (const s of [GALAXY_VERT, GALAXY_FRAG]) expect(s).toContain(`varying ${v};`);
+    for (const v of ['vec2 vUv', 'vec4 vShape', 'vec3 vOld', 'vec3 vYoung', 'vec3 vShow', 'vec3 vLane']) for (const s of [GALAXY_VERT, GALAXY_FRAG]) expect(s).toContain(`varying ${v};`);
     for (const s of [GALAXY_VERT, GALAXY_FRAG]) expect(reservedIn(s)).toEqual([]);
+  });
+
+  it('is dimmed behind the band’s own plane, as the deep field is', () => {
+    const f = field(null);
+    const u = f.mesh.material.uniforms;
+    expect([u.uBand.value, u.uWidth.value]).toEqual([0, bandWidth(0)]);
+    f.setBand({ axis: [0, 2, 0], band: 0.6, near: 0.5 });
+    expect(u.uAxis.value.toArray()).toEqual([0, 1, 0]);
+    expect([u.uBand.value, u.uWidth.value]).toEqual([0.6, bandWidth(0.5)]);
+    // (no axis given: the last one kept)
+    f.setBand({ band: 1 });
+    expect([u.uAxis.value.toArray(), u.uBand.value, u.uWidth.value]).toEqual([[0, 1, 0], 1, bandWidth(0)]);
+    expect(GALAXY_VERT).toContain(DEEP_GLSL);
+    expect(GALAXY_VERT).toMatch(/float avoid = avoidance\(dot\(normalize\(aCentre\), uAxis\), uWidth, uBand\);/);
+    f.dispose();
   });
 
   it('does nothing once disposed, and can be disposed twice', () => {

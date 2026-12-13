@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout, validateStation } from '../layout';
-import { createNav, route } from '../nav';
+import { buildLayout, validateStation } from '../../../../../lib/rooms/layout';
+import { createNav, route } from '../../../../../lib/rooms/nav';
 import { DS2 } from './ds2';
 import { STATIONS } from './index';
 

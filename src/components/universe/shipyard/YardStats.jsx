@@ -1,5 +1,6 @@
 import { RiLock2Line } from 'react-icons/ri';
 import { READOUT_LABEL } from '../outfit';
+import { priced } from '../../../lib/money';
 
 // The shipyard's card over the showroom's right: what's pointed at (its
 // name, what it does, what it weighs and draws, or why it's locked), then the
@@ -7,7 +8,7 @@ import { READOUT_LABEL } from '../outfit';
 // with what's pointed at drawn over it (more in green, less in red), and the
 // power the fit draws of the plant's. `look`: YardList's onLook record.
 
-const cr = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const cr = (n) => priced(n); // (in the ship's money: lib/money.js)
 const pct = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}%`;
 
 export default function YardStats({ look = null, now, then, checked }) {

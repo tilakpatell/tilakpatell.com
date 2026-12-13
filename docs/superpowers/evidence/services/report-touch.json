@@ -1,0 +1,1402 @@
+{
+  "input": "touch",
+  "quality": "low",
+  "ship": "cruiser",
+  "half": {
+    "tris": 400000,
+    "calls": 175
+  },
+  "sector": [
+    0,
+    0,
+    3
+  ],
+  "rows": [
+    {
+      "name": "1-parked",
+      "calls": 43,
+      "triangles": 223182,
+      "textures": 65,
+      "geometries": 113,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 3972
+        },
+        "Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / Scene / Armature / char1 · MeshToonMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Scene / Armature / SkinnedMesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 156
+        },
+        "Group / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 2,
+          "triangles": 4
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / Group / expanse / things:icefield:shards · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 15360
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8679
+        }
+      },
+      "phase": null,
+      "prompt": "EDock · Dykry Dock",
+      "shot": "1-parked.jpg"
+    },
+    {
+      "name": "2-running-in",
+      "calls": 43,
+      "triangles": 223178,
+      "textures": 65,
+      "geometries": 113,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 3972
+        },
+        "Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / Scene / Armature / char1 · MeshToonMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Scene / Armature / SkinnedMesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 156
+        },
+        "Group / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 2,
+          "triangles": 4
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / Group / expanse / things:icefield:shards · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 15360
+        },
+        "Scene / Group / far-stars · ShaderMaterial": {
+          "calls": 1,
+          "triangles": 8679
+        }
+      },
+      "phase": "runIn",
+      "shot": "2-running-in.jpg"
+    },
+    {
+      "name": "3-lift",
+      "calls": 25,
+      "triangles": 197364,
+      "textures": 97,
+      "geometries": 118,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Group / Scene / Armature / char1 · MeshToonMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Scene / Armature / SkinnedMesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 2,
+          "triangles": 4
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / station-lift / lift-bands · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 624
+        },
+        "Scene / station-lift / lift-platform · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 256
+        },
+        "Scene / station-lift / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 192
+        },
+        "Scene / station-lift / lift-lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / station-lift / lift-shaft · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 48
+        }
+      },
+      "phase": "lift",
+      "shot": "3-lift.jpg"
+    },
+    {
+      "name": "4-bay",
+      "calls": 31,
+      "triangles": 123558,
+      "textures": 97,
+      "geometries": 135,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 63752
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5400
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 4176
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pad · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 3600
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2328
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-kit / inside-kit-rail · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1176
+        }
+      },
+      "phase": "inside",
+      "shot": "4-bay.jpg",
+      "within": true
+    },
+    {
+      "name": "5-lobby",
+      "calls": 30,
+      "triangles": 195755,
+      "textures": 101,
+      "geometries": 136,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 83368
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 9744
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6984
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5400
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pad · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 3600
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 3000
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        }
+      },
+      "phase": "inside",
+      "shot": "5-lobby.jpg"
+    },
+    {
+      "name": "5b-outfitter",
+      "calls": 24,
+      "triangles": 81991,
+      "textures": 101,
+      "geometries": 136,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 19616
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 4656
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        },
+        "Scene / station-inside / inside-lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 348
+        },
+        "Scene / station-inside / inside-floors · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 84
+        }
+      },
+      "phase": "inside",
+      "prompt": "ERefit · The outfitter",
+      "spot": {
+        "id": "yard:156",
+        "kind": "yard",
+        "room": "lobby",
+        "sign": "The outfitter"
+      },
+      "shot": "5b-outfitter.jpg"
+    },
+    {
+      "name": "6-concourse",
+      "calls": 27,
+      "triangles": 192011,
+      "textures": 101,
+      "geometries": 137,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 102984
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 16296
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11136
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 3000
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        }
+      },
+      "phase": "inside",
+      "shot": "6-concourse.jpg",
+      "within": true
+    },
+    {
+      "name": "7-first-person",
+      "calls": 25,
+      "triangles": 119452,
+      "textures": 101,
+      "geometries": 137,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 83368
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11640
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        },
+        "Scene / station-inside / inside-lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 348
+        }
+      },
+      "phase": "inside",
+      "shot": "7-first-person.jpg"
+    },
+    {
+      "name": "7e-job-board",
+      "calls": 27,
+      "triangles": 160671,
+      "textures": 105,
+      "geometries": 137,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 83368
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11640
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        }
+      },
+      "phase": "inside",
+      "prompt": "EFind work · The job board",
+      "spot": {
+        "id": "jobs:160",
+        "kind": "jobs",
+        "room": "concourse",
+        "sign": "The job board"
+      },
+      "seen": {
+        "title": "The job board",
+        "lines": [
+          "7 electronics to The Core’s exchange, 3 sectors offPays 200 Sch in 17 min · a 371 Sch deposit, back on deliveryTake it",
+          "7 medicine to Smugglers’ post, 3 sectors offPays 225 Sch in 17 min · a 287 Sch deposit, back on deliveryTake it",
+          "4 ice to The Core’s exchange, 3 sectors offPays 30 Sch in 17 min · a 24 Sch deposit, back on deliveryTake it"
+        ],
+        "rows": 0
+      },
+      "shot": "7e-job-board.jpg"
+    },
+    {
+      "name": "7b-at-the-stall",
+      "calls": 27,
+      "triangles": 160671,
+      "textures": 105,
+      "geometries": 137,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 83368
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11640
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        }
+      },
+      "phase": "inside",
+      "prompt": "ETrade · Trade goods",
+      "spot": {
+        "id": "stall:0",
+        "kind": "stall",
+        "family": "trade",
+        "sign": "Trade goods"
+      },
+      "shot": "7b-at-the-stall.jpg"
+    },
+    {
+      "name": "7c-stall",
+      "calls": 27,
+      "triangles": 160671,
+      "textures": 105,
+      "geometries": 137,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 83368
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11640
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        }
+      },
+      "phase": "inside",
+      "rows": 3,
+      "shot": "7c-stall.jpg"
+    },
+    {
+      "name": "7d-haggled",
+      "calls": 27,
+      "triangles": 160671,
+      "textures": 105,
+      "geometries": 137,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 83368
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11640
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        }
+      },
+      "phase": "inside",
+      "vendor": "The stall-keeper",
+      "said": "The stall-keeper: “Call it 42 Sch, then.”",
+      "buy": [
+        43,
+        42
+      ],
+      "k": "1",
+      "answer": {
+        "text": "The stall-keeper: “Call it 42 Sch, then.”",
+        "onVendor": true,
+        "whole": true
+      },
+      "shot": "7d-haggled.jpg"
+    },
+    {
+      "name": "7f-bar",
+      "calls": 26,
+      "triangles": 86159,
+      "textures": 111,
+      "geometries": 138,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 22068
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-kit / inside-kit-bar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 3600
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2328
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1800
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        },
+        "Scene / station-inside / inside-lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 348
+        }
+      },
+      "phase": "inside",
+      "prompt": "ETalk · The bar",
+      "spot": {
+        "id": "bar:161",
+        "kind": "bar",
+        "room": "bar",
+        "sign": "The bar"
+      },
+      "seen": {
+        "title": "The bar",
+        "lines": [
+          "“The Rime can’t get enough food, right here in this sector.”"
+        ],
+        "rows": 0
+      },
+      "shot": "7f-bar.jpg"
+    },
+    {
+      "name": "7g-workshop",
+      "calls": 25,
+      "triangles": 89967,
+      "textures": 111,
+      "geometries": 138,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 24520
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5568
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5400
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 2328
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 1500
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        },
+        "Scene / station-inside / inside-lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 348
+        }
+      },
+      "phase": "inside",
+      "prompt": "EWork · The workshop",
+      "spot": {
+        "id": "bench:166",
+        "kind": "bench",
+        "room": "workshop",
+        "sign": "The workshop"
+      },
+      "seen": {
+        "title": "The workshop",
+        "lines": [
+          "2→2 gas → 1 fuel cellSells for 49 Sch here · frees 1 unit of room a batchNeeds 2 more gasMake one · 12 Sch",
+          "1→1 stellar gas → 1 fuel cellSells for 49 Sch here · frees no roomNeeds 1 more stellar gasMake one · 12 Sch",
+          "21→2 organics + 1 ice → 1 medicineSells for 35 Sch here · frees 2 units of room a batchNeeds 2 more organics and 1 more iceMake one · 11 Sch",
+          "21→2 fuel cells + 1 component → 1 drive coilSells for 141 Sch here · frees 2 units of room a batchNeeds 2 more fuel cells and 1 more compone"
+        ],
+        "rows": 0
+      },
+      "shot": "7g-workshop.jpg"
+    },
+    {
+      "name": "8-menu",
+      "calls": 27,
+      "triangles": 199845,
+      "textures": 111,
+      "geometries": 138,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / station-inside / inside-kit / inside-kit-wall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 107888
+        },
+        "Group / Scene / Armature / char1 · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 41075
+        },
+        "Scene / station-inside / inside-kit / inside-kit-doorway · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 13968
+        },
+        "Scene / station-inside / inside-kit / inside-kit-pillar · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 11136
+        },
+        "Scene / station-inside / inside-kit / inside-kit-crates · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 7200
+        },
+        "Scene / station-inside / inside-kit / inside-kit-stall · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 6000
+        },
+        "Scene / station-inside / inside-kit / inside-kit-leaf · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 5760
+        },
+        "Scene / station-inside / inside-kit / inside-kit-terminal · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 3000
+        },
+        "Scene / station-inside / inside-sky · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 2208
+        },
+        "Scene / station-inside / inside-walls · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 612
+        },
+        "Scene / station-inside / inside-skirting · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 468
+        }
+      },
+      "phase": "inside",
+      "shot": "8-menu.jpg"
+    },
+    {
+      "name": "9-rise",
+      "calls": 25,
+      "triangles": 197364,
+      "textures": 111,
+      "geometries": 138,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Group / Scene / Armature / char1 · MeshToonMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Scene / Armature / SkinnedMesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 2,
+          "triangles": 4
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / station-lift / lift-bands · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 624
+        },
+        "Scene / station-lift / lift-platform · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 256
+        },
+        "Scene / station-lift / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 192
+        },
+        "Scene / station-lift / lift-lamps · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 96
+        },
+        "Scene / station-lift / lift-shaft · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 48
+        }
+      },
+      "phase": "rise",
+      "shot": "9-rise.jpg"
+    },
+    {
+      "name": "10-launch",
+      "calls": 52,
+      "triangles": 227806,
+      "textures": 115,
+      "geometries": 148,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 4,
+          "triangles": 2172
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 3972
+        },
+        "Group / traffic-saucer / Group / crew · MeshStandardMaterial": {
+          "calls": 3,
+          "triangles": 3348
+        },
+        "Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / Scene / Armature / char1 · MeshToonMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Scene / Armature / SkinnedMesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 2,
+          "triangles": 4
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / Group / expanse / things:icefield:shards · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 15360
+        }
+      },
+      "phase": "launch",
+      "shot": "10-launch.jpg"
+    },
+    {
+      "name": "11-flying",
+      "calls": 47,
+      "triangles": 226656,
+      "textures": 88,
+      "geometries": 129,
+      "draws": {
+        "Mesh · ShaderMaterial": {
+          "calls": 12,
+          "triangles": 12
+        },
+        "Scene / Group / Group / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 3972
+        },
+        "Group / traffic-saucer / Group / crew · MeshStandardMaterial": {
+          "calls": 3,
+          "triangles": 3348
+        },
+        "Group / sector-portals / portal-rmportal / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / sector-portals / portal-rmportal-back / Mesh · ShaderMaterial": {
+          "calls": 3,
+          "triangles": 84
+        },
+        "Group / Scene / Armature / char1 · MeshToonMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Group / Scene / Armature / SkinnedMesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 82222
+        },
+        "Scene / Group / Mesh · MeshBasicMaterial": {
+          "calls": 2,
+          "triangles": 156
+        },
+        "Group / Group / Group / Sprite · SpriteMaterial": {
+          "calls": 2,
+          "triangles": 4
+        },
+        "Group / Group / Group / Mesh · MeshBasicMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Group / Group / Group / mesh_0 · MeshToonMaterial": {
+          "calls": 1,
+          "triangles": 15844
+        },
+        "Scene / Group / expanse / things:icefield:shards · MeshStandardMaterial": {
+          "calls": 1,
+          "triangles": 15360
+        }
+      },
+      "phase": null,
+      "shot": "11-flying.jpg"
+    }
+  ],
+  "legs": [
+    {
+      "to": [
+        0,
+        3
+      ],
+      "at": [
+        0.4,
+        3.8
+      ],
+      "room": "bay",
+      "secs": 113
+    },
+    {
+      "to": [
+        0,
+        -3
+      ],
+      "at": [
+        0,
+        -2.1
+      ],
+      "room": "lobby",
+      "secs": 34
+    },
+    {
+      "to": [
+        5.5,
+        -10.3
+      ],
+      "at": [
+        5.3,
+        -10.1
+      ],
+      "room": "lobby",
+      "secs": 47
+    },
+    {
+      "to": [
+        0,
+        -10
+      ],
+      "at": [
+        0.9,
+        -10
+      ],
+      "room": "lobby",
+      "secs": 32
+    },
+    {
+      "to": [
+        0,
+        -15
+      ],
+      "at": [
+        0,
+        -14.2
+      ],
+      "room": "concourse",
+      "secs": 30
+    },
+    {
+      "to": [
+        4.4,
+        -25.5
+      ],
+      "at": [
+        4.3,
+        -25.2
+      ],
+      "room": "concourse",
+      "secs": 67
+    },
+    {
+      "to": [
+        4.4,
+        -23.5
+      ],
+      "at": [
+        4.3,
+        -23.8
+      ],
+      "room": "concourse",
+      "secs": 17
+    },
+    {
+      "to": [
+        7.5,
+        -24.1
+      ],
+      "at": [
+        7.4,
+        -24.1
+      ],
+      "room": "concourse",
+      "secs": 22
+    },
+    {
+      "to": [
+        7.5,
+        -22.1
+      ],
+      "at": [
+        7.5,
+        -22.2
+      ],
+      "room": "concourse",
+      "secs": 19
+    },
+    {
+      "to": [
+        -28,
+        -25.5
+      ],
+      "at": [
+        -24.7,
+        -25.1
+      ],
+      "room": "concourse",
+      "secs": 186
+    },
+    {
+      "to": [
+        -28,
+        -30.5
+      ],
+      "at": [
+        -27.9,
+        -30
+      ],
+      "room": "bar",
+      "secs": 53
+    },
+    {
+      "to": [
+        -24.5,
+        -35.9
+      ],
+      "at": [
+        -24.6,
+        -35.7
+      ],
+      "room": "bar",
+      "secs": 43
+    },
+    {
+      "to": [
+        -26.5,
+        -35.9
+      ],
+      "at": [
+        -26.4,
+        -35.9
+      ],
+      "room": "bar",
+      "secs": 23
+    },
+    {
+      "to": [
+        -28,
+        -30.5
+      ],
+      "at": [
+        -27.9,
+        -30.9
+      ],
+      "room": "bar",
+      "secs": 34
+    },
+    {
+      "to": [
+        -28,
+        -25.5
+      ],
+      "at": [
+        -28,
+        -26.1
+      ],
+      "room": "concourse",
+      "secs": 34
+    },
+    {
+      "to": [
+        -14,
+        -25.5
+      ],
+      "at": [
+        -14.4,
+        -25.5
+      ],
+      "room": "concourse",
+      "secs": 81
+    },
+    {
+      "to": [
+        -14,
+        -30.5
+      ],
+      "at": [
+        -14,
+        -30.1
+      ],
+      "room": "workshop",
+      "secs": 34
+    },
+    {
+      "to": [
+        -17.5,
+        -29.6
+      ],
+      "at": [
+        -17.3,
+        -29.7
+      ],
+      "room": "workshop",
+      "secs": 26
+    },
+    {
+      "to": [
+        -15.5,
+        -29.6
+      ],
+      "at": [
+        -15.8,
+        -29.7
+      ],
+      "room": "workshop",
+      "secs": 23
+    },
+    {
+      "to": [
+        -14,
+        -30.5
+      ],
+      "at": [
+        -14.4,
+        -30.2
+      ],
+      "room": "workshop",
+      "secs": 15
+    },
+    {
+      "to": [
+        -14,
+        -25.5
+      ],
+      "at": [
+        -14,
+        -26
+      ],
+      "room": "concourse",
+      "secs": 39
+    }
+  ],
+  "errors": []
+}

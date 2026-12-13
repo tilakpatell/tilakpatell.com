@@ -2,6 +2,7 @@ import { partById } from '../outfit';
 import { moduleById } from './parts';
 import { RAIL_LABEL } from './rail';
 import { itemOfModule, itemOfPart } from '../yardRules';
+import { priced } from '../../../lib/money';
 
 // The shipyard's purchase bar along the showroom's foot, a game garage's:
 // what's staged (each change, its price or "owned"), the total and how short
@@ -9,7 +10,7 @@ import { itemOfModule, itemOfPart } from '../yardRules';
 // the shop still opening), and Revert and Apply. Nothing's bought until
 // Apply; a note from the yard (a sale, a copy, a lock) shows over it.
 
-const cr = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const cr = (n) => priced(n); // (in the ship's money: lib/money.js)
 const nameOf = (c) => {
   if (c.slot === 'build') return c.to === 'garage' ? 'Garage build' : 'Stock ship';
   if (c.tune && !c.to) return 'As it came';

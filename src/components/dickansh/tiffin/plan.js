@@ -76,6 +76,9 @@ export const TIFFIN = {
     [38.35, 83.8],
   ],
   sink: [37.4, 38.75, 85.4, 86.75],
+  // the dry store: two crates of onions and tomatoes and three sacks of rice and dal on the floor
+  // against the wall between, from the pass's end to the swing door (./props.js; ./house.js on `low`)
+  store: [MID + WALL / 2, MID + WALL / 2 + 0.55, 80.6, 84.0],
   // out front: the benches, the tiffin cart, the board over the doors
   benches: [
     [22.7, 72.4],
@@ -271,7 +274,7 @@ export function tiffinSolids() {
   for (const s of SEATS) out.push({ round: [s.x + Math.sin(s.face) * 0.12, s.z + Math.cos(s.face) * 0.12, 0.2], y0: 0, y1: 0.6 });
   // the stations, the shelves, the cylinders, the sink
   for (const s of Object.values(STATIONS)) out.push({ box: s.box, y0: 0, y1: s.top + FLOOR });
-  out.push({ box: TIFFIN.shelves, y0: 0, y1: 2 }, { box: TIFFIN.sink, y0: 0, y1: 1.0 });
+  out.push({ box: TIFFIN.shelves, y0: 0, y1: 2 }, { box: TIFFIN.sink, y0: 0, y1: 1.0 }, { box: TIFFIN.store, y0: 0, y1: 0.8 });
   for (const [x, z] of TIFFIN.cylinders) out.push({ round: [x, z, 0.18], y0: 0, y1: 1.2 });
   // out front: the benches, the cart
   for (const [x, z] of TIFFIN.benches) out.push({ box: [x - 0.25, x + 0.25, z - 0.9, z + 0.9], y0: 0, y1: 0.45 });

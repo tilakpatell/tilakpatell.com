@@ -40,9 +40,11 @@ export const CONTROLS = {
 export const DRAG_UP = ['auto', 'pitch', 'speed'];
 export const AD = ['roll', 'turn', 'strafe'];
 export const LONG_JUMPS = ['direct', 'hops'];
+// W and S: the throttle held as the key is (Hold W, as it always was), or a speed set that the ship holds (Set it: setThrottle)
+export const THROTTLES = ['hold', 'set'];
 // how hard the fight is (difficulty.js): the hunters' skill, how hard they hit, and the law's search
 export const DIFFICULTIES = LEVELS;
-export const DEFAULTS = { flightAssist: 1, turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY };
+export const DEFAULTS = { flightAssist: 1, turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', throttle: 'hold', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // inside the dead zone nothing; past it rescaled, so the stick's length is still full
@@ -58,6 +60,7 @@ export function readControls(raw) {
   if (DRAG_UP.includes(raw.dragUp)) c.dragUp = raw.dragUp;
   if (LONG_JUMPS.includes(raw.longJump)) c.longJump = raw.longJump;
   if (AD.includes(raw.ad)) c.ad = raw.ad;
+  if (THROTTLES.includes(raw.throttle)) c.throttle = raw.throttle;
   if (LEVELS.includes(raw.difficulty)) c.difficulty = raw.difficulty;
   return c;
 }
@@ -220,6 +223,110 @@ export function padAxes(pad, c) {
     strafe: c.ad === 'strafe' ? side : 0,
     boost: Boolean(pad.a),
     fire: Boolean(pad.rt || pad.rtv > 0.5),
+  };
+}
+
+// The throttle set (the flight settings' Throttle at Set it), a share of
+// the cruise the ship holds with the keys let go, rather than coasting to a
+// stop as it does with W let go. `mem` is the scene's (throttleMem()), and
+// the share it gives is the step's throttle, so all that reads the
+// throttle reads it as ever: the approach to a world lifts it only from
+// ¾ up, all of it at a set full (ship.js's `near`). A tap of W sets it a
+// quarter up, of S a quarter down; held past THROTTLE_SET.after, either
+// runs on at `ramp` a second. S at nothing (tapped there, or held on once
+// it's run down to it, past `after` again) is the reverse, while it's held,
+// as it always was; let go, the throttle is at nothing. A controller's left
+// stick nudges it (up more, back less, `pad` a second at full stick; its
+// centre holds it, as games/pad.js's dead zone leaves it), pulled back at
+// nothing past `after` is the reverse as far as it's pulled, and its left
+// trigger is S. The boost held, with any of it set, is all of it, as W
+// with the boost always was. `keys`: keyAxes's throttle (W − S); `pad`:
+// games/pad.js's reading while it's in use, or null. Returns −1 … 1.
+export const THROTTLE_SET = { step: 0.25, after: 0.35, ramp: 0.8, pad: 0.6 };
+export const throttleMem = () => ({ set: 0, dir: 0, held: 0, zero: 0, back: false, pull: 0 });
+export function setThrottle(mem, keys, pad, boost, dt) {
+  const S = THROTTLE_SET;
+  const t = Number.isFinite(dt) && dt > 0 ? dt : 0;
+  if (!Number.isFinite(mem.set)) mem.set = 0;
+  const y = pad ? clamp(0 - (pad.ly || 0), -1, 1) : 0;
+  const brake = Boolean(pad && (pad.ltv > 0.15 || pad.lt));
+  const k = brake || keys < 0 ? -1 : keys > 0 ? 1 : 0;
+  if (k !== mem.dir) {
+    // (a press, or let go)
+    mem.dir = k;
+    mem.held = mem.zero = 0;
+    mem.back = false;
+    if (k > 0) mem.set = Math.min(1, (Math.floor(mem.set / S.step + 1e-6) + 1) * S.step);
+    else if (k < 0 && mem.set > 0) mem.set = Math.max(0, (Math.ceil(mem.set / S.step - 1e-6) - 1) * S.step);
+    else if (k < 0) mem.back = true; // (S at nothing: the reverse at once, as it always was)
+  } else if (k) {
+    mem.held += t;
+    if (mem.held > S.after) mem.set = clamp(mem.set + k * S.ramp * t, 0, 1);
+    if (k < 0 && !mem.back && mem.set <= 0) {
+      mem.zero += t;
+      if (mem.zero > S.after) mem.back = true;
+    }
+  }
+  // (the stick: nudged up or back, its centre holding it; back at nothing, past `after`, the reverse)
+  if (y > 0) mem.set = Math.min(1, mem.set + y * S.pad * t);
+  if (y < 0 && mem.set > 0) mem.set = Math.max(0, mem.set + y * S.pad * t);
+  mem.pull = y < 0 && mem.set <= 0 ? mem.pull + t : 0;
+  let out = mem.back ? -1 : mem.pull > S.after ? y : mem.set;
+  if (boost && out > 0) out = 1;
+  return out;
+}
+// the throttle set let go of: nothing set (the autopilot, a jump or the guns took the stick, or the window lost the keys)
+export const throttleOff = (mem) => Object.assign(mem, throttleMem());
+
+// The stick the pilot's hands make this frame, every map's alike (the
+// universe map's, the galaxy's, the Curve's: universe/flightRig.js): the keys
+// eased in (easeKeys), what a mouse drag has left to turn (pointInput, an
+// arrow key having its way back at once), the touch screen's climb button,
+// the throttle set if the settings say (setThrottle), a controller's sticks
+// (padAxes' reading, `pad`, while it's in use; `padRaw` its buttons) and a
+// drag on the touch stick (stickInput), each held to its throw, and a
+// power's hand on the turns (`mods`: { turn, agility }).
+// steerInput({ keys, ease, point, pointOut, ship, climb, pad, padRaw, throttle, boost, stick, mods, c, dt }) → input
+const NO_MODS = { turn: 1, agility: 1 };
+export function steerInput({ keys, ease, point = null, pointOut, ship = null, climb: climbBtn = 0, pad = null, padRaw = null, throttle: throttleSet, boost = false, stick = null, mods = NO_MODS, c, dt }) {
+  let { throttle, turn, climb, roll, strafe } = easeKeys(ease, keyAxes(keys, c), dt, c);
+  if (point) {
+    if (turn) point.yaw = 0;
+    if (climb) point.pitch = 0;
+    const p = pointInput(point, ship, pointOut);
+    turn += p.turn;
+    climb += p.climb;
+  }
+  climb += climbBtn;
+  // (W and S, and the left stick's up and back, set a speed it holds, if the settings say)
+  if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && padRaw, boost, dt);
+  else if (throttleSet.set) throttleOff(throttleSet);
+  if (pad) {
+    if (c.throttle !== 'set') throttle += pad.throttle;
+    turn += pad.turn;
+    climb += pad.climb;
+    roll += pad.roll;
+    strafe += pad.strafe;
+  }
+  if (stick?.on) {
+    const d = stickInput(stick.dx, stick.dy, c, stick.pointer);
+    throttle += d.throttle;
+    turn += d.turn;
+    climb += d.climb;
+    roll += d.roll;
+  }
+  return {
+    throttle: clamp(throttle, -1, 1),
+    turn: clamp(turn, -1, 1) * mods.turn,
+    climb: clamp(climb, -1, 1) * mods.turn,
+    roll: clamp(roll, -1, 1) * mods.turn,
+    strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
+    boost,
+    turnRate: c.turn * mods.agility,
+    pitchRate: c.pitch * mods.agility,
+    rollRate: c.roll * mods.agility,
+    level: c.level,
+    assist: c.flightAssist, // (the flight assist: handling.js)
   };
 }
 

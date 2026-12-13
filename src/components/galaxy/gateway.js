@@ -17,7 +17,10 @@
 // gateFleet.js, hung beside it by planets.js): Star Destroyers on station,
 // and ships dropping out of it. Fly at it and you're hauled in and jump to
 // lightspeed into the galaxy (the universe map's scene and page do that:
-// the place is a `portal`, universes.js).
+// the place is a `portal`, universes.js). It plays the map's show for it
+// (universe/portalShow.js): its tunnel spins all the time, and every so
+// often the gate surges, the tunnel spinning up, the mouth bright and arcs
+// thick round its edge, and flares as the surge ends.
 //
 // buildGateway(r, { small, face }) → { group, update(t, camera, flash), dispose() }
 // r: the gate's radius (the place's own size: its mouth is MOUTH of it, and
@@ -25,12 +28,13 @@
 // round it is a few times wider. face: the way the gate's front looks
 // (toward home, where its visitors come from): the tunnel runs away from
 // there, and the lane out that way is kept clear of stars. flash: 0 … 1, a
-// ship coming out of it this moment (the mouth flares).
+// ship coming out of it this moment (the mouth flares). t: the portals'
+// clock (the map's scene.js: the quality floor never parks it).
 //
 // stand(group, face): turn a group so its +y is that front and its +z is up
 // (the fleet stands in the same frame).
 //
-// buildMouth(m, { small, colours, nearer }) → { face, uniforms: { uT, uPulse, uEye }, aim(camera, here, front), dispose() }:
+// buildMouth(m, { small, colours, nearer }) → { face, uniforms: { uT, uPulse, uEye, uSpin, uSurge }, aim(camera, here, front), dispose() }:
 // the mouth alone, m its radius, in hyperspace's colours or others
 // (gatewayGlsl.js's HYPERSPACE: the gate home is this mouth in Home's gold,
 // homeGateDraw.js). face: the group to stand where it is, turned to the
@@ -39,6 +43,7 @@
 
 import * as THREE from 'three';
 import { SYSTEM_MARKS } from './names';
+import { SHOWS, spatAt, spinAt, surgeAt } from '../universe/portalShow';
 import { CORONA_FRAG, DISC_FRAG, HYPERSPACE, MOUTH_EDGE, MOUTH_FRAG, MOUTH_VERT, PLAIN_VERT, STAR_FRAG, STAR_VERT, hues } from './gatewayGlsl';
 
 export const MOUTH = 0.74; // the mouth's radius, in gate radii
@@ -47,7 +52,7 @@ const STARS = 16000;
 const STARS_SMALL = 5200;
 const DISC = 4.2; // the galaxy's radius, in gate radii
 const TILT = [0.52, 0, 0.18]; // seen at a slant, not edge on, nor flat
-const TURN = 0.018; // radians a second: a galaxy turning, slowly
+const TURN = 0.04; // radians a second: a galaxy turning, slowly, but seen to (the owner: “make it so it spins”; a turn in two and a half minutes)
 const FAR_END = 0.8; // how far off the mouth's middle its tunnel's far end stands when you come at it side on, in its radii
 const CORONA = 3; // how far the mouth's light reaches, in its radii
 const LANE = 1.5; // how wide the lane out from its front is kept clear of stars, in gate radii
@@ -163,6 +168,8 @@ export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m 
   const uT = { value: 0 };
   const uPulse = { value: 0 };
   const uEye = { value: new THREE.Vector3(0, 4, 0) };
+  const uSpin = { value: 0 }; // (the tunnel's own turn, and how hard the gate surges: left at 0, as the gate home leaves them)
+  const uSurge = { value: 0 };
   const defines = { EDGE: MOUTH_EDGE.toFixed(3), ...hues(colours) };
   const face = new THREE.Group();
   face.name = 'gate-face';
@@ -172,11 +179,11 @@ export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m 
   face.add(sheet);
   const mouth = new THREE.Mesh(
     own(new THREE.CircleGeometry(MOUTH_EDGE, small ? 48 : 96).rotateX(-Math.PI / 2)),
-    shader({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uT, uPulse, uEye }, defines: { OCTAVES: small ? 3 : 4, ...defines }, transparent: false, blending: THREE.NormalBlending, depthWrite: true }),
+    shader({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uT, uPulse, uEye, uSpin }, defines: { OCTAVES: small ? 3 : 4, ...defines }, transparent: false, blending: THREE.NormalBlending, depthWrite: true }),
   );
   mouth.name = 'gate-mouth';
   sheet.add(mouth);
-  const corona = new THREE.Mesh(own(new THREE.PlaneGeometry(m * CORONA * 2, m * CORONA * 2)), shader({ fragmentShader: CORONA_FRAG, uniforms: { uT, uPulse, uReach: { value: CORONA } }, defines: { OCTAVES: 3, ...defines } }));
+  const corona = new THREE.Mesh(own(new THREE.PlaneGeometry(m * CORONA * 2, m * CORONA * 2)), shader({ fragmentShader: CORONA_FRAG, uniforms: { uT, uPulse, uSurge, uReach: { value: CORONA } }, defines: { OCTAVES: 3, ...defines } }));
   corona.name = 'gate-corona';
   corona.position.z = nearer;
   corona.renderOrder = 2; // (over the galaxy's stars and gas round it on the map: it is light in front of them)
@@ -187,7 +194,7 @@ export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m 
   const q = new THREE.Quaternion();
   return {
     face,
-    uniforms: { uT, uPulse, uEye },
+    uniforms: { uT, uPulse, uEye, uSpin, uSurge },
     aim(camera, here, front) {
       camera.getWorldPosition(eye);
       const d = eye.distanceTo(here);
@@ -264,7 +271,7 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   // the mouth, and its light round it (buildMouth)
   const gate = buildMouth(r * MOUTH, { small, nearer: r * 0.012 });
   group.add(gate.face);
-  const { uT, uPulse } = gate.uniforms;
+  const { uT, uPulse, uSpin, uSurge } = gate.uniforms;
 
   const here = new THREE.Vector3();
   const front = new THREE.Vector3();
@@ -273,8 +280,10 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
     update(t, camera, flash = 0) {
       spin.rotation.y = t * TURN;
       uT.value = t;
-      // a slow breath, with a quicker flutter on it, and a flare as a ship comes out
-      uPulse.value = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3) + flash * 1.6;
+      uSpin.value = spinAt(SHOWS.gate, t);
+      uSurge.value = surgeAt(SHOWS.gate, t);
+      // a slow breath, with a quicker flutter on it, a flare as a ship comes out or a surge ends, and a surge's swell
+      uPulse.value = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3) + Math.max(flash, spatAt(SHOWS.gate, t)) * 1.6 + uSurge.value * 1.1;
       if (!camera) return;
       group.getWorldPosition(here);
       // the lane out from the gate's front, as the camera sees it

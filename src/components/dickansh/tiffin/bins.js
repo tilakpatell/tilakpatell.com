@@ -5,22 +5,28 @@
 // the cook's left (./spots.js binsAt, binGrid: smaller when there are
 // many), rims flush, as a restaurant's make-line
 // has them, heaped with the thing itself drawn big, bright and outlined,
-// each its own shape (./binlooks.js), its picture on a tag on the bin's
+// each its own shape (./binlooks.js): the heap drawn once, from where the
+// station's eye sees it, into a picture laid over its pan's mouth
+// (./binshot.js), so from the station it looks just as the heap in 3D, yet
+// it's sharp and costs one quad;
+// its picture on a tag on the bin's
 // front (./hud/foodtag.jsx). You take some with the pointer or a finger and
 // carry it; where it's let go is ./worksets.js's to say (the pan, the
 // board), anywhere else and it goes back. A topping that's on wears a green
 // tick. Each station has its own set.
 //
-// createBins(food, { shadows, ink }) → { show(at | null), update(dt), pick(ray) → id | null,
+// createBins(food, { shadows, ink, renderer, lamp }) → { show(at | null), update(dt), pick(ray) → id | null,
 //   lift(id | null) (the one under the pointer, up a little), hold(id) → bool,
 //   carry(ray, near) → the point it's carried to, drop() → the id let go,
 //   hop(id), dispose() }
 
 import * as THREE from 'three';
+import { LAMP, binLamp } from './lamp';
 import { D, FILL, FULL, H, LOOKS, SMALL, THIN, W, WALL, bedOf, heightOf, outlineGeo, pieceGeo } from './binlooks';
 import { metal, paint as canvasPaint, rng } from './foodkit';
 import { binGrid, binsAt, frameOf } from './spots';
 import { paintTag, tagCanvas } from './hud/foodtag';
+import { shootBins } from './binshot';
 import { GLOSSY } from './binskins';
 import { CORNER, holeOf, insetAt, panGeo } from './binpan';
 import SETTLED from './binsettle.json';
@@ -29,8 +35,9 @@ import { INGREDIENTS } from './stations/stove';
 
 const GAP = [0.014, 0.03]; // between bins in a row, and between the rows (a back bin's tag seen over the front one)
 const LINE = 0.0013; // the outline's width
+const TAG = [0.046, 0.05, 0.09]; // a bin's tag across, as it's seen (whatever the bins' scale), and the least and most in a bin's own size: big enough to know it by from the cook's place
 const CARRY = 0.1; // how high what you carry goes over the worktop
-const LAMP = { power: 4, high: 0.85, back: 0.3, reach: 2.2, cone: 0.85 }; // the lamp over the bins: how bright, how high over them, how far behind
+const PIC = { back: 0.035, side: 0.012, lift: 0.001 }; // a bin's picture's quad: how far past the back rim and the sides it reaches, how far over the rim
 const RIM = 0.002; // the rail's top over a pan's rim
 const CELL = 0.002; // a bin's floor in cells this wide, each with how high what's on it stands
 const GX = Math.ceil((W - 2 * WALL) / CELL);
@@ -77,7 +84,10 @@ function canvasTex(c) {
 // toon (the default, the owner's pick): each piece's painted detail lit in a cartoon's four flat
 // steps. toon: false is the soft look, each piece darker toward its own edges as a real thing in
 // a pile is; ink: the cartoon's chocolate outline round every piece and pan; shadows: the lamp's
-export function createBins(food, { ink: inked = false, shadows = true, toon = true } = {}) {
+export function createBins(food, { ink: inked = false, shadows = true, toon = true, renderer = null, lamp: shared = null } = {}) {
+  const shoot = Boolean(renderer); // (each heap a picture of itself, ./binshot.js; without a renderer, its pieces)
+  let shot = null;
+  let pending = false; // (a set made, its heaps not drawn yet: they are once it's on its worktop, where it's seen from)
   const kit = food.kit;
   const root = new THREE.Group();
   root.name = 'tiffin-bins';
@@ -85,17 +95,18 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
   let bins = []; // { id, group, inner, tick, hop, up }
   let lifted = null;
   let held = null; // { id, group }
+  let shade = 0; // (frames since the lamp's shadow was drawn)
+  let lit = false;
   const own = []; // (what each set made for itself, let go with it)
   const v = new THREE.Vector3();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   // a lamp over the make-line, as a pass has one, so what's in a pan shades what's under it and
-  // beside it. It stays in the scene from the first time it's shown, dark while the bins aren't
-  // (a light come and gone would have every material in the scene built again)
-  const lamp = new THREE.SpotLight(0xfff3e2, 0, LAMP.reach, LAMP.cone, 0.7, 1.2);
-  lamp.castShadow = shadows;
-  lamp.shadow.mapSize.set(1024, 1024);
-  Object.assign(lamp.shadow, { bias: -0.0002, normalBias: 0.0012, radius: 2, autoUpdate: false });
-  Object.assign(lamp.shadow.camera, { near: 0.3, far: LAMP.reach });
+  // beside it: the shared one (./lamp.js), or one of its own. It stays in the scene from the first
+  // time it's shown, dark while the bins aren't (a light come and gone would have every material
+  // in the scene built again). It's this set's while it lights it (`lamp.userData.by`).
+  const lamp = shared ?? binLamp({ shadows });
+  const mid = new THREE.Vector3(); // (the bins' middle, where the lamp aims)
+  let u0 = new THREE.Vector2(1, 0);
 
   // ── what's shared: the materials, the outline, a bin, a piece's parts ──
   const paint = (c, rough = 0.55) => kit.get(`mat:bin:${c}:${rough}`, () => new THREE.MeshStandardMaterial({ color: c, roughness: rough }));
@@ -144,7 +155,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     const [cw, cd] = [W + GAP[0], D + GAP[1]];
     const s = new THREE.Shape([new THREE.Vector2(-cw / 2, -cd / 2), new THREE.Vector2(cw / 2, -cd / 2), new THREE.Vector2(cw / 2, cd / 2), new THREE.Vector2(-cw / 2, cd / 2)]);
     s.holes.push(holeOf(0.0002)); // (round the rim, just inside its rolled edge)
-    return new THREE.ExtrudeGeometry(s, { depth: H + RIM, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2);
+    return new THREE.ExtrudeGeometry(s, { depth: H + RIM, bevelEnabled: false, curveSegments: 3 }).rotateX(-Math.PI / 2);
   });
   const fillGeo = (dome, level = FILL) =>
     geo(`fill:${dome}:${level}`, () => {
@@ -166,7 +177,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     });
   // a piece in its colours (one each slot, or one for a piece all of one colour), and its outline
   const parts = (maker, cols = [0xffffff]) => kit.get(`geo:bin-piece:${maker}:${cols.join(',')}`, () => ({ list: pieceGeo(maker, cols), dispose() { for (const x of this.list) x.geo.dispose(); } })).list;
-  const partInk = (maker, i) => geo(`piece-ink:${maker}:${i}`, () => outlineGeo(parts(maker)[i].geo, LINE));
+  const partInk = (maker, i, w = LINE) => geo(`piece-ink:${maker}:${i}:${w}`, () => outlineGeo(parts(maker)[i].geo, w));
   // a piece's half-size across (x) and along (z), so it's set down whole inside the walls
   const extent = (maker) =>
     kit.get(`size:bin-piece:${maker}`, () => {
@@ -176,7 +187,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     });
 
   // pieces strewn over a bin: an instanced draw for each part of each kind (and its outline behind)
-  function strew(into, id, n0, handful = false) {
+  function strew(into, id, n0, handful = false, inking = inked, line = LINE) {
     const look = LOOKS[id] ?? { fill: { c: INGREDIENTS[id]?.colour ?? TOPPINGS[id]?.colour ?? 0xcccccc, dome: 0.012 }, parts: [] };
     const r = rng(n0 * 131 + id.length * 7);
     const h = bedOf(look);
@@ -185,7 +196,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     if (look.fill && handful) {
       const blob = new THREE.Mesh(geo('blob', () => new THREE.SphereGeometry(0.04, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).translate(0, FILL - 0.004, 0)), paint(look.fill.c));
       into.add(blob);
-      if (inked) into.add(new THREE.Mesh(geo('blob-ink', () => outlineGeo(geo('blob', () => null), LINE * 1.6)), ink));
+      if (inking) into.add(new THREE.Mesh(geo('blob-ink', () => outlineGeo(geo('blob', () => null), line * 1.6)), ink));
     }
     // what's in the bin so far, as a height over each cell: each piece lands on it, never through
     // what's there already, and then stands on it in turn
@@ -273,8 +284,8 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
           im.castShadow = im.receiveShadow = true;
           own.push(im);
           into.add(im);
-          if (inked && !THIN.has(maker)) {
-            const out = kit.keep(new THREE.InstancedMesh(partInk(maker, slot), ink, mine.length));
+          if (inking && !THIN.has(maker)) {
+            const out = kit.keep(new THREE.InstancedMesh(partInk(maker, slot, line), ink, mine.length));
             mine.forEach((m, i) => out.setMatrixAt(i, m));
             own.push(out);
             into.add(out);
@@ -285,29 +296,47 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
   }
 
   // a bin: its walls and floor, what's in it, its tag
-  function bin(id, n, look = id) {
+  function bin(id, n, look = id, scale = 1) {
+    const tagSize = Math.min(TAG[2], Math.max(TAG[1], TAG[0] / scale));
     const g = new THREE.Group();
     g.userData.bin = id;
     const inner = new THREE.Group();
     g.add(inner);
-    const block = new THREE.Mesh(rail, railSteel);
-    block.receiveShadow = block.castShadow = true;
-    g.add(block);
-    const inside = new THREE.Mesh(pan, steel);
-    inside.castShadow = inside.receiveShadow = true;
-    inner.add(inside);
+    // (its block of the rail and its pan are drawn with every other bin's, one draw each: show)
     if (inked) inner.add(new THREE.Mesh(panInk, ink));
-    strew(inner, look, n);
+    let heap = null;
+    let pic = null;
+    if (!shoot) strew(inner, look, n);
+    else {
+      // (its heap, outlined, drawn into the set's picture once they're all made: the picture laid in the pan)
+      heap = new THREE.Group();
+      // (its outline as wide on the screen however small the bins are drawn, so it stays a line)
+      strew(heap, look, n, false, true, Math.round((LINE * 0.95 * 1e5) / scale) / 1e5);
+      // (laid over the pan's mouth, reaching on past its back rim and a little past its sides for
+      // what's heaped over the rim, as the eye sees it past there; ./binshot.js paints it)
+      const [hw, hd] = [W / 2 - WALL + PIC.side, D / 2 - WALL];
+      const corners = [[-hw, -hd - PIC.back], [hw, -hd - PIC.back], [-hw, hd], [hw, hd]].map(([x, z]) => new THREE.Vector3(x, H + PIC.lift, z));
+      const quad = new THREE.BufferGeometry().setFromPoints(corners);
+      quad.setIndex([0, 2, 1, 2, 3, 1]);
+      quad.setAttribute('uv', new THREE.Float32BufferAttribute(8, 2));
+      quad.computeVertexNormals();
+      pic = new THREE.Mesh(quad, null);
+      pic.userData.corners = corners;
+      pic.raycast = () => {}; // (picked by its pan, below: the quad reaches over its neighbours' rims)
+      pic.visible = false;
+      own.push(quad);
+      inner.add(pic);
+    }
     // its picture on a tag on its front: the blank tag at once (so its
     // material never changes once drawn), the picture painted into it as the
     // svg comes in, and asked for again if it doesn't
-    const face = tagCanvas(128);
+    const face = tagCanvas(256);
     const map = canvasTex(face);
     const mat = new THREE.SpriteMaterial({ map, transparent: true });
     own.push(mat, map);
     const tag = new THREE.Sprite(mat);
-    tag.scale.setScalar(0.05);
-    tag.position.set(0, H + 0.012, D / 2 + 0.011);
+    tag.scale.setScalar(tagSize);
+    tag.position.set(0, H + tagSize * 0.32, D / 2 + 0.006);
     tag.renderOrder = 2;
     g.add(tag);
     const colour = INGREDIENTS[look]?.colour ?? TOPPINGS[look]?.colour;
@@ -320,19 +349,73 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     paint(3);
     // the tick it wears while it's on
     const tick = new THREE.Sprite(kit.get('mat:bin-tick', () => new THREE.SpriteMaterial({ map: canvasTex(tickCanvas()) })));
-    tick.scale.setScalar(0.024);
-    tick.position.set(0.022, H + 0.032, D / 2 + 0.013);
+    tick.scale.setScalar(tagSize * 0.45);
+    tick.position.set(tagSize * 0.42, H + tagSize * 0.7, D / 2 + 0.008);
     tick.renderOrder = 3;
     tick.visible = false;
     g.add(tick);
-    return { id, look, group: g, inner, tick, hop: 0, up: 0 };
+    return { id, look, group: g, inner, tick, hop: 0, up: 0, heap, pic };
   }
+
+  // every bin's block of the rail, and every bin's pan, one instanced draw each (a bin
+  // their instance: its pan follows its hop)
+  let rails = null;
+  let pans = null;
+  const m4 = new THREE.Matrix4();
+  const panAt = (b, i) => {
+    m4.makeTranslation(0, b.inner.position.y, 0).premultiply(b.group.matrix);
+    pans.setMatrixAt(i, m4);
+  };
+
+  // every heap of the set drawn into one picture from the cook's eye (in the world: [x, y, z]; straight
+  // down without one), each laid over its pan; then their pieces let go (their shapes kept, for a handful)
+  const paintHeaps = (eye) => {
+    pending = false;
+    const dir = new THREE.Vector3();
+    shot = shootBins(
+      renderer,
+      bins.map((b) => {
+        const { corners } = b.pic.userData;
+        if (eye) {
+          b.group.updateWorldMatrix(true, false);
+          b.group.worldToLocal(dir.set(...eye));
+          dir.multiplyScalar(-1).add(v.set(0, H, -PIC.back / 2)).normalize();
+        } else dir.set(0, -1, 0);
+        return { group: b.heap, corners, dir: dir.clone() };
+      }),
+      { tile: bins.length > 12 ? 320 : 448 },
+    );
+    // (cut out where there's no heap, its edge smoothed where the frame is multisampled)
+    const mat = new THREE.MeshBasicMaterial({ map: shot.texture, alphaTest: 0.5, alphaToCoverage: true });
+    own.push(mat);
+    bins.forEach((b, i) => {
+      const uv = b.pic.geometry.attributes.uv;
+      shot.uvs[i].forEach(([x, y], k) => uv.setXY(k, x, y));
+      uv.needsUpdate = true;
+      b.pic.material = mat;
+      b.pic.visible = true;
+      b.heap.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.dispose(); // (off the graphics chip; sent again if a handful is ever drawn with it)
+        if (!o.isInstancedMesh) return;
+        own.splice(own.indexOf(o), 1);
+        kit.release(o);
+      });
+      b.heap = null;
+    });
+  };
 
   const clear = () => {
     api.drop(null);
     for (const b of bins) b.group.removeFromParent();
+    rails?.removeFromParent();
+    pans?.removeFromParent();
+    rails = pans = null;
     for (const x of own) kit.release(x);
     own.length = 0;
+    shot?.dispose();
+    shot = null;
+    pending = false;
     bins = [];
   };
 
@@ -346,8 +429,8 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
           clear();
           root.removeFromParent();
           key = null;
-          lamp.intensity = 0;
-          lamp.shadow.autoUpdate = false;
+          if (lamp.userData.by === api) lamp.intensity = 0;
+          lit = false;
         }
         return;
       }
@@ -367,24 +450,54 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
           const col = i % cols;
           const side = home.l + (col - (inRow - 1) / 2) * (W + GAP[0]) * scale;
           const along = home.u - row * (D + GAP[1]) * scale;
-          const b = bin(o.id, i + 1, o.look);
+          const b = bin(o.id, i + 1, o.look, scale);
           b.group.position.set(u.x * along + l.x * side, 0, u.y * along + l.y * side);
           b.group.rotation.y = f.yaw;
           b.group.scale.setScalar(scale);
           root.add(b.group);
           bins.push(b);
         });
+        rails = kit.keep(new THREE.InstancedMesh(rail, railSteel, n));
+        pans = kit.keep(new THREE.InstancedMesh(pan, steel, n));
+        own.push(rails, pans);
+        bins.forEach((b, i) => {
+          b.group.updateMatrix();
+          rails.setMatrixAt(i, b.group.matrix);
+          panAt(b, i);
+        });
+        for (const m of [rails, pans]) {
+          m.castShadow = m.receiveShadow = true;
+          m.userData.bins = bins.map((b) => b.id);
+          m.computeBoundingSphere();
+          root.add(m);
+        }
+        pending = shoot;
         // (the lamp over their middle, a little behind them: their shadows fall toward the cook)
-        const mid = new THREE.Vector3();
+        mid.set(0, 0, 0);
         for (const b of bins) mid.add(b.group.position);
         mid.divideScalar(bins.length || 1);
-        lamp.target.position.copy(mid);
-        lamp.position.set(mid.x - u.x * LAMP.back, LAMP.high, mid.z - u.y * LAMP.back);
+        u0 = u;
+        if (lamp.userData.by === api) lamp.userData.by = null; // (aimed again below)
+        shade = LAMP.every;
       }
       if (root.parent !== at.anchor) at.anchor.add(root);
-      if (at.lit && lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
-      lamp.intensity = at.lit ? LAMP.power : 0;
-      lamp.shadow.autoUpdate = Boolean(at.lit && shadows);
+      if (pending) paintHeaps(at.eye);
+      if (at.lit && lamp.userData.by !== api) {
+        if (lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
+        lamp.target.position.copy(mid);
+        lamp.position.set(mid.x - u0.x * LAMP.back, LAMP.high, mid.z - u0.y * LAMP.back);
+        lamp.userData.by = api;
+        shade = LAMP.every;
+      }
+      if (at.lit) lamp.intensity = LAMP.power;
+      else if (lamp.userData.by === api) {
+        lamp.intensity = 0;
+        lamp.userData.by = null;
+      }
+      // (its shadow drawn when a pan moves and every few frames besides, not every frame: the
+      // pans' pieces are most of what it draws, and they're still)
+      if (at.lit && !lit) shade = LAMP.every;
+      lit = Boolean(at.lit && shadows);
       const on = at.picked ?? new Set();
       for (const b of bins) b.tick.visible = on.has(b.id);
     },
@@ -396,15 +509,27 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
       if (b) b.hop = 1;
     },
     update(dt) {
-      for (const b of bins) {
+      let moved = Boolean(held);
+      for (const [i, b] of bins.entries()) {
         b.hop = Math.max(0, b.hop - dt * 3);
         b.up += ((b.id === lifted || b.id === held?.id ? 1 : 0) - b.up) * (1 - Math.exp(-dt * 12));
-        b.inner.position.y = Math.sin(b.hop * Math.PI) * 0.03 + b.up * 0.01;
+        const y = Math.sin(b.hop * Math.PI) * 0.03 + b.up * 0.01;
+        if (Math.abs(y - b.inner.position.y) < 1e-5) continue;
+        moved = true;
+        b.inner.position.y = y;
+        panAt(b, i);
+        pans.instanceMatrix.needsUpdate = true;
+      }
+      shade = moved ? LAMP.every : shade + 1;
+      if (lit && shade >= LAMP.every) {
+        lamp.shadow.needsUpdate = true;
+        shade = 0;
       }
     },
     pick(ray) {
       if (!bins.length || !root.parent) return null;
       for (const h of ray.intersectObject(root, true)) {
+        if (h.object.userData.bins) return h.object.userData.bins[h.instanceId];
         let o = h.object;
         while (o && o.userData.bin == null) o = o.parent;
         if (o) return o.userData.bin;
@@ -449,6 +574,8 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     dispose() {
       clear();
       root.removeFromParent();
+      if (lamp.userData.by === api) lamp.intensity = 0;
+      if (shared) return;
       lamp.removeFromParent();
       lamp.target.removeFromParent();
       lamp.dispose();

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createSectorPortals } from './sectorPortals';
 import { PORTALS } from './portals';
+import { SHOWS, crackleAt, gooAt, sinceSurge, spinAt, surgeAt } from './portalShow';
 
 const make = (o) => {
   const parent = new THREE.Group();
@@ -75,6 +76,33 @@ describe('the sector portals, drawn', () => {
     });
   });
 
+  it('says where a portal’s lip shows, for the crossing through it to open its mouth right there', () => {
+    const { parent, portals } = make();
+    parent.updateMatrixWorld(true);
+    const rift = PORTALS.find((p) => p.id === 'rmportal');
+    const r = (rift.show ?? rift.r) * 0.92; // (its lip)
+    // (looking straight at it from 4 lip radii off, level: it's in the middle, as wide as its lip, taller, lopsided)
+    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 1e5);
+    camera.position.set(rift.at[0], rift.at[1], rift.at[2] + 4 * r);
+    camera.lookAt(...rift.at);
+    portals.update(3, camera);
+    const seen = portals.onScreen('rmportal', camera);
+    const crossing = portals.crossing('rmportal', camera);
+    expect(crossing).toEqual({ frame: seen, t: 3, seed: 2.3, spin: spinAt(SHOWS.rift, 3), burp: 1, surge: 0, arc: crackleAt(SHOWS.rift, 3).k, bolt: crackleAt(SHOWS.rift, 3).bolt });
+    expect(portals.crossing('nowhere', camera)).toBeNull();
+    const half = 1 / (4 * Math.tan((17 * Math.PI) / 180)); // (a lip radius 4 off, in half-heights)
+    const g = portals.group.children[PORTALS.indexOf(rift)];
+    expect(seen.at[0]).toBeCloseTo(0, 9);
+    expect(seen.at[1]).toBeCloseTo(0, 9);
+    expect(seen.x[0]).toBeCloseTo(half * g.scale.x, 2);
+    expect(seen.y[1]).toBeCloseTo(half * g.scale.y, 2);
+    expect(Math.abs(seen.x[1]) + Math.abs(seen.y[0])).toBeLessThan(1e-9);
+    // (behind the camera, or not a portal: none)
+    camera.lookAt(rift.at[0], rift.at[1], rift.at[2] + 8 * r);
+    expect(portals.onScreen('rmportal', camera)).toBeNull();
+    expect(portals.onScreen('nowhere', camera)).toBeNull();
+  });
+
   it('shares one clock across its shaders, and lets everything go', () => {
     const { parent, portals } = make();
     portals.update(12.5, null);
@@ -112,6 +140,41 @@ describe('the sector portals, drawn', () => {
     expect(face('rmportal').value).toBeGreaterThan(half);
     portals.update(12, null);
     expect(face('rmportal').value).toBe(1);
+    portals.dispose();
+  });
+
+  it('plays each portal’s show: turning all the time, surging, and spitting by itself as a surge ends', () => {
+    const parent = new THREE.Group();
+    const portals = createSectorPortals(parent);
+    const uniform = (id, name) => {
+      let u = null;
+      portals.group.getObjectByName(`portal-${id}`).traverse((o) => (u ??= o.material?.uniforms?.[name] ?? null));
+      return u;
+    };
+    // (the rift's first surge at its height, and the moment it ends)
+    let height = 0;
+    while (surgeAt(SHOWS.rift, height) < 0.99) height += 0.01;
+    let end = height;
+    while (surgeAt(SHOWS.rift, end) > 0) end += 0.01;
+    portals.update(1, null);
+    const calm = uniform('rmportal', 'uSpin').value;
+    expect(uniform('rmportal', 'uSurge').value).toBe(0);
+    portals.update(height, null);
+    expect(uniform('rmportal', 'uSpin').value).toBeCloseTo(spinAt(SHOWS.rift, height), 6);
+    expect(uniform('rmportal', 'uSpin').value).toBeGreaterThan(calm);
+    expect(uniform('rmportal', 'uSurge').value).toBeGreaterThan(0.99);
+    expect(uniform('rmportal', 'uGoo').value).toBeCloseTo(gooAt(SHOWS.rift, height), 6);
+    // (the way home keeps its own: not surging with it)
+    expect(uniform('rmportal-back', 'uSurge').value).toBe(surgeAt(SHOWS.back, height));
+    expect(uniform('rmportal', 'uBurp').value).toBe(1);
+    portals.update(end + 0.3, null);
+    const spit = uniform('rmportal', 'uBurp').value;
+    expect(spit).toBeGreaterThan(0.2);
+    expect(spit).toBeLessThan(0.6);
+    expect(sinceSurge(SHOWS.back, end + 0.3)).toBe(Infinity);
+    expect(uniform('rmportal-back', 'uBurp').value).toBe(1);
+    portals.update(end + 2, null);
+    expect(uniform('rmportal', 'uBurp').value).toBe(1);
     portals.dispose();
   });
 });

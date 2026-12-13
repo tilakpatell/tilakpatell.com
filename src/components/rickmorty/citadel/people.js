@@ -32,7 +32,9 @@ import { bodyAsset, bodyKind, dress, whoOf, withWardrobe } from '../wardrobe/wea
 import { applyEmote } from '../../../lib/emote';
 import { turn } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
-import { createConcourse } from './ambient';
+import { citadelHour, createConcourse } from './ambient';
+import { buildTraders } from './tradersScene';
+import { resident } from './residents';
 import { COP_BODY, copStep, easeTurn, lookAhead, lookAt, moveFor, regard, sayFor, scanLook, stepBody, yawOf } from './bodies';
 import { CAST, RICK, castFor } from './layout';
 
@@ -134,6 +136,10 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
   };
 
   // Rick C-137, as the wardrobe has him
+  // the traders on the concourse (./traders.js): the couriers' own models, stood at their spots
+  const traders = buildTraders({ where: 'concourse', tier });
+  outdoors.add(traders.group);
+  traders.load();
   let rick = make(bodyKind(rickLook), outdoors) ?? make('rick', outdoors);
   let undress = dress(rick, rickLook);
   flask(rick, rickLook);
@@ -194,6 +200,14 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
     const f = make(WALKERS[i % WALKERS.length], outdoors, i);
     if (f) crowd.push(f);
   }
+  const residents = [
+    ...[...cast].map(([id, f]) => resident(id, f.home.name, f.kind, f.group, null, { authored: f.home })),
+    ...crowd.map((f, i) => {
+      const morty = f.kind === 'daycare';
+      return resident('walker-' + i, morty ? 'A Citadel Morty' : 'A Citadel Rick', f.kind, f.group, morty ? 'My shift starts in a minute, Rick.' : 'I’ve got a few minutes before the next shift.');
+    }),
+    ...mortys.map((f, i) => resident('daycare-' + i, 'A Day Care Morty', f.kind, f.group, 'Do we have to go back to the pen already?')),
+  ];
   const concourse = createConcourse({ kinds: crowd.map((f) => f.kind), seed: 7 });
   // (each where its brain starts it)
   crowd.forEach((f, i) => {
@@ -310,6 +324,7 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
   const update = (state, t, cam, opts = {}) => {
     const dt = lastT == null ? 0 : Math.min(0.1, Math.max(0, t - lastT));
     lastT = t;
+    traders.update(t, dt);
     camera = opts.camera ?? (cam ? { position: cam } : null);
     budget = opts.budget ?? null;
     view = opts.view ?? null;
@@ -382,7 +397,8 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
       f.group.visible = outside && Boolean(m);
       if (!m || !outside) return;
       const body = stepTo(f, m.x, m.z, yawOf(m.face), dt, 12);
-      if (m.scared && !f.scared) f.react('gunfire', { t, moving: true, target: rickHead });
+      if (sayNew && saying.id === 'daycare-' + i) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
+      else if (m.scared && !f.scared) f.react('gunfire', { t, moving: true, target: rickHead });
       f.scared = m.scared;
       // (looking back at him over a shoulder as it runs)
       lookAt(f, m.scared ? rickHead : null);
@@ -407,7 +423,8 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
     // the crowd about the concourse (gone on red alert)
     const out = outside && !red;
     if (crowd.length && out) {
-      const people = concourse.step(t, dt, { rick: state.where === 'concourse' || state.where == null ? h : null, mood: state.mood });
+      // (by the visit's clock, the one the day's events are told by: held under a card)
+      const people = concourse.step(t, dt, { rick: state.where === 'concourse' || state.where == null ? h : null, mood: state.mood, hour: Number.isFinite(state.t) ? citadelHour(state.t) : null });
       crowd.forEach((f, i) => {
         f.group.visible = true;
         const p = people[i];
@@ -423,7 +440,8 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
           f.atLoop = p.loop;
         }
         if (p.cue) f.play(p.cue, { layer: p.speed > 0.2 || p.base ? 'upper' : 'full' });
-        if (p.wave) f.react('greet', { t, target: rickHead });
+        if (sayNew && saying.id === 'walker-' + i) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
+        else if (p.wave) f.react('greet', { t, target: rickHead });
         if (p.shove) f.react('hit', { t, where: 'chest', moving: true });
         lookAt(f, p.wave || p.shove ? rickHead : p.look);
         animate(f, t, { motion: body.motion });
@@ -483,6 +501,7 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
   };
 
   const dispose = () => {
+    traders.dispose();
     for (const f of all) {
       f.anim?.dispose();
       f.group.removeFromParent();
@@ -545,6 +564,7 @@ export async function createPeople({ outdoors, factory, council, places, tier = 
     clerks,
     workers,
     crowd,
+    residents: [residents, traders.residents],
     live,
     unlive,
     update,

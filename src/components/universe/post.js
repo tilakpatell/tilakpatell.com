@@ -3,17 +3,15 @@
 // doesn't reach an offscreen one, so the canvas goes without), then bloom for what's brighter than lit paint (the sun,
 // lit windows, engines, shots), then one last pass: the tone map, the sRGB
 // encoding and a light grade (a touch of contrast and saturation, a
-// vignette), and, while the ship boosts, a rush: the picture smeared out
-// from the ship toward the edges (the ship itself stays sharp) and the
-// vignette drawn in. A laser hit flashes the edges red. Near the black hole
-// out in deep space the picture bends round it: what's behind it is drawn
-// pulled out round its shadow, as a real one's gravity bends the light
-// (lens: where it is on the canvas and how big its shadow looks there), and
-// twisted a little round with its spin. Only what's behind it: the scene's
-// depth says what's nearer than the hole (the ship, in front of it), and
-// that's drawn as it is. The shadow itself is drawn black over all but
-// that (no glow gets into it, and falling in, the camera can be in past the
-// sphere that draws it). The tone map is the shoulder of Khronos' neutral one without
+// vignette), and, while the ship boosts, a rush: the Edge rush (./rush.js),
+// the picture's edges poured back toward where the ship is going (the ship
+// and the middle stay sharp), fringed, the vignette drawn in a little, and the heat
+// haze behind its engines. A laser hit flashes the edges red. Near a black hole
+// the picture is traced round it first, before the bloom, the universe map's
+// and the galaxy's (createPost's `hole`, with the chain by itself; hole():
+// holeLens.js's pass, its shadow, its disk and the sky bent round
+// it, worked out from each pixel's ray, so its light blooms as the rest
+// does). The tone map is the shoulder of Khronos' neutral one without
 // its toe: everything under 0.8 stays exactly as drawn (the faint Milky Way,
 // the planets' night sides, the signs' colours) and only what's brighter is
 // rounded off toward white. While frames run long (lib/three/pace) the scene
@@ -103,7 +101,7 @@
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { CHAIN, LOOK } from './look';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
@@ -111,11 +109,16 @@ import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
+import { setSpatialScale } from '../../lib/three/mipBias';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 import { precompile } from '../../lib/three/renderer';
+import { HoleTracePass, aimHole } from './holeLens';
+import { createDepthMask } from '../../lib/three/depthMask';
+import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 
-export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the key light, upper left
-export const FILL = new THREE.Vector3(0.7, -0.4, -0.3).normalize();
+// (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
+// which the jump's overlay takes without this file's passes)
+export { FILL, LIGHT, createSpaceEnvironment, spaceEnvironment } from './spaceEnvironment';
 
 // bloom: only what's well past lit paint glows (lit surfaces top out near
 // 2 under the key light; the sun, windows and engines are drawn hotter):
@@ -149,18 +152,26 @@ const smooth = (a, b, x) => {
 // The universe map's lens (scene.js sets it). The toe is on linear light
 // after exposure, where 0.08 is already 30 % grey on screen: wide, it took
 // rocks and ships in shadow and planets' night sides down to black with the
-// sky. So it takes only what's under about 3 % grey on screen (the black
-// between the stars) and leaves anything lit, however dimly; the contrast
-// stays gentle, since it darkens what's under mid-grey too.
-export const MAP_LENS = { toe: [0.002, 0.012], contrast: 0.1 };
+// sky. It takes only what's darker than the dark between the stars, the sky
+// shader's blue-black (sky/shaders.js's, galaxy/sky.js's: a luminance of
+// about 0.005), so that dark and the faint stars scattered over it come
+// through as the Star Wars galaxy draws them (its lens has no toe), and the
+// bloom's veil over a black that is darker still goes to black; anything lit
+// is left as it is. The contrast stays gentle, since it darkens what's under
+// mid-grey too.
+export const MAP_LENS = { toe: [0.0005, 0.004], contrast: 0.1 };
 
-// The toe, as the last pass works it out on a luminance (`hi` 0: off)
+// The toe, as the last pass works it out on a luminance (`hi` 0: off; proved in
+// proofs/Proofs/Sky.lean: `toe_keeps`, `toe_black`, `toe_bounds`, `dark_kept`)
 export const toe = (l, lo, hi) => (hi > 0 ? l * smooth(lo, hi, l) : l);
 
 // How much of the soft edge a pixel at uv (0…1) gets on a frame `aspect`
 // wide: by its distance from the centre over the corner's, so a corner is
 // whole and the middle untouched at any shape of screen
 export const edgeWeight = ([u, v], aspect) => smooth(0.55, 1, Math.hypot((u - 0.5) * aspect, v - 0.5) / (0.5 * Math.hypot(aspect, 1)));
+
+// how much of its steps a black hole's trace keeps at each of the pace's steps (lib/three/pace)
+export const TRACE_PACE = [1, 0.85, 0.7, 0.55];
 
 export const aberrationFor = ({ rush = 0, hit = 0, tier = 'high', base = 0.0006 } = {}) => (tier === 'low' ? 0 : base + 0.0054 * rush + 0.0034 * hit);
 
@@ -351,16 +362,8 @@ const FINAL = {
     uAspect: { value: 16 / 9 },
     uRush: { value: 0 },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+    ...rushUniforms(),
     uHit: { value: 0 },
-    uLens: { value: new THREE.Vector3(0.5, 0.5, 0) },
-    // nearer than x (along the view) isn't bent; y the twist; z the shadow's
-    // radius on the canvas, where it's to be drawn black itself (0: not)
-    uLensMore: { value: new THREE.Vector3(1e9, 0, 0) },
-    // how bright the photon ring drawn on the shadow's edge is (0: none)
-    uLensRing: { value: 0 },
-    tDepth: { value: null },
-    uNear: { value: 0.1 },
-    uFar: { value: 1000 },
     // the finish (all of it as it was, by default: the galaxy's picture)
     tNoise: { value: null },
     uFrame: { value: new THREE.Vector2() }, // (texels the noise is moved this frame, so the grain moves)
@@ -384,11 +387,6 @@ const FINAL = {
     uniform sampler2D tDiffuse;
     uniform float uContrast, uSat, uVignette, uAspect, uRush, uHit;
     uniform vec2 uCenter;
-    uniform vec3 uLens;
-    uniform vec3 uLensMore;
-    uniform float uLensRing;
-    uniform sampler2D tDepth;
-    uniform float uNear, uFar;
     uniform sampler2D tNoise;
     uniform vec2 uFrame;
     uniform float uNoiseSize, uGrain, uAberration, uExposure;
@@ -412,6 +410,10 @@ const FINAL = {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
     vec3 scene(vec2 uv) { return finite(texture2D(tDiffuse, uv).rgb); }
+    #ifndef RUSH_TAPS
+    #define RUSH_TAPS ${RUSH.taps.high}
+    #endif
+    ${RUSH_GLSL}
     #ifdef UNIVERSE_FOLD
     // A fractional supersample can cover three texels per axis. Combine the
     // first two with hardware filtering, then blend in the third texel
@@ -433,54 +435,20 @@ const FINAL = {
       return mix(nearRow, farRow, last.y);
     }
     #endif
-    // how far off what's drawn at uv is, along the view
-    float depthAt(vec2 uv) {
-      float d = texture2D(tDepth, uv).x;
-      return uNear * uFar / max(uFar - d * (uFar - uNear), 1e-6);
-    }
     void main() {
       vec2 uv = vUv;
-      float shadow = 1.0;
-      vec3 ring = vec3(0.0);
-      if (uLens.z > 0.0005 && depthAt(vUv) > uLensMore.x) {
-        // bent light round the black hole: each pixel shows what's a little
-        // further out from it, by the shadow's size squared over the distance,
-        // and turned a little round it, more the closer in
-        vec2 d = (uv - uLens.xy) * vec2(uAspect, 1.0);
-        float r = max(length(d), 1e-4);
-        float z = uLens.z;
-        float bend = z * z / r * (1.0 - smoothstep(z * 2.0, z * 9.0, r));
-        float a = uLensMore.y * min(z * z / (r * r), 3.0);
-        vec2 dir = d / r;
-        dir = vec2(dir.x * cos(a) - dir.y * sin(a), dir.x * sin(a) + dir.y * cos(a));
-        vec2 bent = uLens.xy + dir * (r - min(bend, r * 0.95)) / vec2(uAspect, 1.0);
-        // (what lands on something in front of the hole isn't what's behind it)
-        if (depthAt(bent) > uLensMore.x) uv = bent;
-        float e = uLensMore.z;
-        if (e > 0.0) shadow = smoothstep(e * 0.96, e, r);
-        if (e > 0.0 && uLensRing > 0.0) {
-          // the photon ring, where the light that skims the shadow comes
-          // out: a hair of white-hot light on its edge (never thinner than
-          // a pixel, dimmer as it's widened), drawn here and not bent onto
-          // it, so it's crisp, and a glow falling away outside it
-          float w = max(e * 0.01, min(uTexel.y, 0.01) * 1.1);
-          float k = (r - e * 1.004) / w;
-          float past = max(r - e, 0.0);
-          float glow = r > e ? exp(-past / (e * 0.07)) * 0.22 + exp(-past / (e * 0.35)) * 0.05 : 0.0;
-          ring = vec3(1.0, 0.86, 0.66) * uLensRing * (exp(-k * k) * 2.6 * sqrt(e * 0.01 / w) + glow);
-        }
-      }
+      if (uHazeK > 0.001) uv = hazed(uv);
       #ifdef UNIVERSE_FOLD
-      vec3 lin = (uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv)) * shadow;
+      vec3 lin = uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv);
       #else
-      vec3 lin = scene(uv) * shadow;
+      vec3 lin = scene(uv);
       #endif
       if (uAberration > 0.0) {
         // red and blue read a little apart, out from the middle, nothing at it
         vec2 q0 = uv - 0.5;
         vec2 off = q0 * uAberration * smoothstep(0.15, 0.75, length(q0 * vec2(uAspect, 1.0)));
-        lin.r = scene(uv + off).r * shadow;
-        lin.b = scene(uv - off).b * shadow;
+        lin.r = scene(uv + off).r;
+        lin.b = scene(uv - off).b;
       }
       if (uDefocus > 0.0) {
         // the soft edge: four more reads 1.5 px round, only where it shows
@@ -489,24 +457,12 @@ const FINAL = {
         float w = uDefocus * smoothstep(0.55, 1.0, length(qd) / (0.5 * length(vec2(uAspect, 1.0))));
         if (w > 0.0) {
           vec2 o = uTexel * 1.5;
-          vec3 soft = lin + (scene(uv + vec2(o.x, 0.0)) + scene(uv - vec2(o.x, 0.0)) + scene(uv + vec2(0.0, o.y)) + scene(uv - vec2(0.0, o.y))) * shadow;
+          vec3 soft = lin + (scene(uv + vec2(o.x, 0.0)) + scene(uv - vec2(o.x, 0.0)) + scene(uv + vec2(0.0, o.y)) + scene(uv - vec2(0.0, o.y)));
           lin = mix(lin, soft / 5.0, w);
         }
       }
-      if (uRush > 0.001) {
-        // a few taps back toward the ship, more smeared the further out; each
-        // pixel's set off along the way by the blue noise, moved each frame,
-        // so at speed they smear into one streak and not five copies of the
-        // picture stepped apart (the stars' beads, a planet's ripples)
-        vec2 d = uv - uCenter;
-        // (none of it near the ship: it and its exhaust stay sharp, the smear is out at the edges)
-        float k = uRush * smoothstep(0.24, 0.9, length(d * vec2(uAspect, 1.0)));
-        float j = noise(uFrame + vec2(41.0, 7.0));
-        vec3 acc = lin;
-        for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
-        lin = acc / 7.0;
-      }
-      lin += ring;
+      // the Edge rush (./rush.js): the edges poured back toward where the ship is going
+      if (uRush > 0.001) lin = rushed(uv, lin);
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -523,7 +479,7 @@ const FINAL = {
       }
       vec2 q = vUv - 0.5;
       q.x *= uAspect;
-      c *= 1.0 - (uVignette + uRush * 0.22) * smoothstep(0.35 - uRush * 0.1, 1.1, length(q) * 1.25);
+      c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * ${(RUSH.close / RUSH.full).toFixed(3)}, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
       c = mix(c, vec3(1.0, 0.12, 0.08), uHit * 0.4 * smoothstep(0.45, 1.15, length(q) * 1.3));
       // the dither: under a step of the 8 bits it's written at, so a dark
@@ -532,6 +488,51 @@ const FINAL = {
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }`,
 };
+
+// The cockpit's cover, before the scene: the buffer cleared, then its big
+// opaque parts drawn to the depth at the near plane (lib/three/depthMask),
+// so the scene after it, drawn without a clear of its own, is never shaded
+// there. `over` is the pass that draws the cockpit, its scene and camera.
+class CoverPass extends Pass {
+  constructor(mask) {
+    super();
+    this.mask = mask;
+    this.over = null;
+    this.needsSwap = false;
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const was = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(readBuffer);
+    renderer.clear();
+    this.mask.draw(renderer, this.over.scene, this.over.camera, { near: true });
+    renderer.autoClear = was;
+  }
+}
+
+// The cockpit over the scene, with a fresh depth: its big opaque parts first
+// to the depth alone, at their own (the cover's), then the whole of it, so
+// each pixel is shaded once by what's in front. As three's RenderPass with
+// clearDepth, and no clear, otherwise.
+class OverPass extends Pass {
+  constructor(scene, camera, mask) {
+    super();
+    this.scene = scene;
+    this.camera = camera;
+    this.mask = mask;
+    this.covering = true;
+    this.needsSwap = false;
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    const was = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
+    renderer.clearDepth();
+    if (this.covering) this.mask.draw(renderer, this.scene, this.camera);
+    renderer.render(this.scene, this.camera);
+    renderer.autoClear = was;
+  }
+}
 
 // bloom: a scene's own (its look.js's): { threshold, strength, radius } and,
 // each optional, knee and peak (the house bright pass's, lib/three/bloom),
@@ -544,7 +545,7 @@ const FINAL = {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain) } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -554,15 +555,32 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const samples = upscale ? samplesAt(ratio, { small }) : ratio >= 1.75 ? 0 : small ? 2 : 4;
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(1, 1) });
   const composer = new EffectComposer(renderer, target);
+  // the cockpit's walls, before the scene: drawn to the depth alone at the
+  // near plane, so the map is never shaded where they'll cover it; and at
+  // their own depth before the cockpit, so it shades each of its pixels once
+  // (lib/three/depthMask)
+  const cover = createDepthMask();
+  let covering = true;
+  const covered = new CoverPass(cover);
+  composer.addPass(covered);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
-  let eye = camera; // (the camera the depth's read through: the scene's, or a view's)
+  // the black hole traced round (holeLens.js): over the scene, under the cockpit and the bloom. The universe
+  // map's, with its chain; and a scene with black holes of its own and the house's bloom asks for it (`hole`:
+  // the galaxy's, galaxy/holeDraw.js)
+  const holePass = hole ? new HoleTracePass() : null;
+  if (holePass) composer.addPass(holePass);
+  let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // whatever's drawn over the scene (the cockpit), with a fresh depth
-  const over = new RenderPass(scene, camera);
-  over.clear = false;
-  over.clearDepth = true;
+  const over = new OverPass(scene, camera, cover);
   over.enabled = false;
   composer.addPass(over);
+  covered.over = over;
+  // (the scene's own clear is the cover's while there's a cockpit over it)
+  const coverNow = () => {
+    covered.enabled = covering && over.enabled;
+    main.clear = !covered.enabled;
+  };
   // (a scene that asks for the chain, the universe map's: its numbers,
   // ./look.js's CHAIN unless it brings its own; the rest the house's pass)
   const CH = chain ? { ...CHAIN, ...(chain === true ? null : chain) } : null;
@@ -576,6 +594,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const grade = upscale ? new FinishPass(FINAL) : new ShaderPass(FINAL);
   const coverageResolve = upscale && CH;
   if (coverageResolve) grade.material.defines.UNIVERSE_FOLD = 1;
+  grade.material.defines.RUSH_TAPS = small ? RUSH.taps.small : RUSH.taps.high;
   composer.addPass(grade);
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
@@ -662,16 +681,25 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // watchdog trades sharpness for speed)
     render(w, h) {
       if (!on) {
-        renderer.render(main.scene, main.camera);
-        if (over.enabled) {
-          const was = renderer.autoClear;
-          renderer.autoClear = false;
-          renderer.clearDepth();
-          renderer.render(over.scene, over.camera);
-          renderer.autoClear = was;
+        // (drawn at the screen's own pixels: the maps' mip bias is none)
+        setSpatialScale(1);
+        if (!over.enabled) {
+          renderer.render(main.scene, main.camera);
+          return;
         }
+        const was = renderer.autoClear;
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        renderer.autoClear = false;
+        if (covering) cover.draw(renderer, over.scene, over.camera, { near: true });
+        renderer.render(main.scene, main.camera);
+        renderer.clearDepth();
+        if (covering) cover.draw(renderer, over.scene, over.camera);
+        renderer.render(over.scene, over.camera);
+        renderer.autoClear = was;
         return;
       }
+      coverNow();
       const full = renderer.getPixelRatio();
       const ratio = drawnAt(full);
       renderer.getDrawingBufferSize(buffer);
@@ -682,6 +710,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         if (upscale) resample(samplesAt(ratio, { small, cap: samplesCap }));
         composer.setPixelRatio(ratio);
         composer.setSize(w, h);
+        // (drawn under the screen and brought up: the ship's maps sampled as
+        // sharp as the screen wants, lib/three/mipBias.js's spatialBias)
+        setSpatialScale(full > 0 ? ratio / full : 1);
         // the glow is a blur: worked out at the page's own pixels, not the
         // screen's, it looks the same on every screen and costs a quarter
         // as much on a sharp one
@@ -706,9 +737,6 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         } else if (upscale) grade.up = null;
       }
       // the scene draws into the composer's read buffer, and the last pass reads it there
-      grade.uniforms.tDepth.value = composer.readBuffer.depthTexture;
-      grade.uniforms.uNear.value = eye.near;
-      grade.uniforms.uFar.value = eye.far;
       // (the grain somewhere else in the tile each frame; the dither keeps its place)
       frame = (frame + 1) % 997;
       grade.uniforms.uFrame.value.set((frame * 37) % noiseSize, (frame * 23) % noiseSize);
@@ -718,13 +746,27 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     view(s, cam) {
       main.scene = s ?? scene;
       main.camera = cam ?? camera;
-      eye = main.camera;
+      viewing = Boolean(s);
     },
     // a scene drawn over the first, from `cam` (null: nothing)
     overlay(s, cam) {
       over.enabled = Boolean(s);
       over.scene = s ?? scene;
       over.camera = cam ?? camera;
+    },
+    // the cockpit's walls kept out of the scene behind and drawn to the depth
+    // first (on by default; off for a check to compare): how many parts it has
+    cover: {
+      get on() {
+        return covering;
+      },
+      set on(v) {
+        covering = Boolean(v);
+        over.covering = covering;
+      },
+      get size() {
+        return cover.size;
+      },
     },
     // the bloom's numbers, for the ?debug panel (lib/three/bloom's
     // bloomGroups): the strength is the flare's base, so a flare scales
@@ -769,10 +811,23 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       glowAmount = Number.isFinite(amount) ? Math.max(0, amount) : 1;
       if (glow) syncBloom();
     },
-    // the boost's rush, 0…1, out from (x, y) on the canvas (0…1, y up)
-    rush(k, x = 0.5, y = 0.5) {
+    // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas
+    // (0…1, y up), poured back toward (vx, vy), where the flight heads
+    rush(k, x = 0.5, y = 0.5, vx = x, vy = y) {
       grade.uniforms.uRush.value = k;
       grade.uniforms.uCenter.value.set(x, y);
+      grade.uniforms.uVanish.value.set(vx, vy);
+    },
+    // the heat haze behind boosting engines (./rush.js), 0…1: a band on the
+    // canvas from [ax, ay] (the stern) to [bx, by] (the flame's end), `width`
+    // its half-width at the stern as a share of the canvas's height; `t` the
+    // scene's clock, in seconds
+    haze(k, [ax, ay] = [0.5, 0.5], [bx, by] = [0.5, 0.5], width = 0.01, t = 0) {
+      const u = grade.uniforms;
+      u.uHazeK.value = k;
+      u.uHaze.value.set(ax, ay, bx, by);
+      u.uHazeW.value = Math.max(1e-4, width);
+      u.uTime.value = t % 1000;
     },
     // a laser hit's red flash, 0…1
     hit(k) {
@@ -836,16 +891,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     get flareOn() {
       return level < 2;
     },
-    // the black hole's bending: at (x, y) on the canvas (0…1, y up), its
-    // shadow r high (as a share of the canvas's height); r 0 for none.
-    // front: nearer than this (along the view) is in front of it, and not
-    // bent; twist: radians, at its edge, turned round with its spin; black:
-    // the shadow's radius on the canvas, drawn black (0: left to the scene);
-    // ring: how bright the photon ring drawn on that edge is (0: none)
-    lens(x, y, r, { front = 1e9, twist = 0, black = 0, ring = 0 } = {}) {
-      grade.uniforms.uLens.value.set(x, y, r);
-      grade.uniforms.uLensMore.value.set(front, twist, black);
-      grade.uniforms.uLensRing.value = black > 0 ? ring : 0;
+    // a black hole traced round (holeLens.js's aimHole: { camera, at, n, u,
+    // r, inner, outer, bound, mix, steps, time, disk, glint }), or null for
+    // none. Its steps come down with the pace (TRACE_PACE). True if it's
+    // drawn: the post's on, the map's own scene in view, and a trace asked for (`hole`)
+    hole(o) {
+      if (!holePass) return false;
+      if (!o || !on || viewing) return aimHole(holePass, null);
+      return aimHole(holePass, { ...o, steps: (o.steps ?? 120) * (TRACE_PACE[Math.min(level, TRACE_PACE.length - 1)] ?? 1) });
     },
     off() {
       if (!on) return;
@@ -896,6 +949,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       quad.deleteAttribute('normal');
       const stage = new THREE.Scene();
       stage.add(new THREE.Mesh(quad, grade.material), new THREE.Mesh(quad, grade.easu));
+      if (holePass) stage.add(new THREE.Mesh(quad, holePass.material)); // (the black hole's trace too, off till one's near: a long shader to make mid-flight)
       return Promise.resolve(precompile(renderer, stage, cam, stage, composer.readBuffer)).finally(() => quad.dispose());
     },
     // (for a check: whether the last frame was brought up, and its samples)
@@ -904,6 +958,8 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     },
     dispose() {
       composer.dispose();
+      cover.dispose();
+      holePass?.dispose();
       bloom.dispose();
       grade.material.dispose();
       grade.easu?.dispose();
@@ -911,94 +967,6 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       grade.uniforms.tNoise.value?.dispose();
       dropUp();
       unframe?.();
-    },
-  };
-}
-
-export function spaceEnvironment(renderer, sky, opts) {
-  const maker = createSpaceEnvironment(renderer, sky);
-  const rt = maker.make(opts);
-  maker.dispose();
-  return rt;
-}
-
-// The same, made again and again (the universe map, each time the star that
-// lights you changes): one generator and one little scene kept between, the
-// star moved and tinted, so a remake draws with shaders already made. Made
-// afresh each time, the generator's blur and the spheres' shaders were
-// compiled again in the frame it happened (five programs: the frame through
-// Rick's portal, which crosses to the Curve's sun, was the slowest of a flight).
-//
-// Its first make() compiled everything it draws with (the little scene's
-// spheres, three's background box, the generator's blur and its GGX pass)
-// and drew with them at once: the first draw waits on each link, the page
-// held for it (in software GL most of a 1.8 s task as the map was made,
-// just after the front door's welcome shows). prime() compiles them first,
-// a slice at a time, `frame` between (the map's prepFrame), and is kept once
-// they're linked, so the make() after it draws with shaders already made.
-// It reaches three's PMREMGenerator by its own names (_setSize,
-// _allocateTargets, _blurMaterial…): a three that renames them is primed for
-// nothing, and the make() after works as it did.
-//
-// createSpaceEnvironment(renderer, sky) → { prime({ frame }) → Promise,
-//   make({ light, colour }) → a PMREM render target (yours to dispose), dispose() }
-export function createSpaceEnvironment(renderer, sky) {
-  const env = new THREE.Scene();
-  const made = [];
-  const add = (geo, mat) => {
-    const m = new THREE.Mesh(geo, mat);
-    env.add(m);
-    made.push(geo, mat);
-    return m;
-  };
-  add(
-    new THREE.SphereGeometry(10, 48, 24),
-    sky ? new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(3, 3, 3.4) }) : new THREE.MeshBasicMaterial({ color: '#0b0f1c', side: THREE.BackSide }),
-  );
-  const star = add(new THREE.SphereGeometry(1.5, 24, 12), new THREE.MeshBasicMaterial());
-  add(new THREE.SphereGeometry(2.2, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.45, 1.1) })).position.copy(FILL).multiplyScalar(7);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  return {
-    async prime({ frame } = {}) {
-      const SIZE = 256; // (fromScene's own)
-      if (typeof pmrem._setSize !== 'function' || typeof pmrem._allocateTargets !== 'function') return;
-      let into = null;
-      const stage = new THREE.Scene();
-      const quad = [];
-      try {
-        pmrem._setSize(SIZE);
-        // (its ping-pong target and the blur and GGX materials, made now as
-        // make() would make them, kept for it: a second call at this size
-        // makes nothing new)
-        into = pmrem._allocateTargets();
-        // the little scene and the background box, drawn into the cube's faces
-        const eye = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
-        const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ name: 'PMREM.Background', side: THREE.BackSide, depthWrite: false, depthTest: false }));
-        quad.push(box.geometry, box.material);
-        const faces = new THREE.Scene();
-        faces.add(box, ...env.children.map((m) => new THREE.Mesh(m.geometry, m.material)));
-        await precompile(renderer, faces, eye, faces, into, frame ? { frame } : {});
-        // the blur and the GGX pass, drawn on its planes into its ping-pong target
-        const plane = pmrem._lodMeshes?.[0]?.geometry;
-        for (const m of [pmrem._blurMaterial, pmrem._ggxMaterial]) if (plane && m) stage.add(new THREE.Mesh(plane, m));
-        if (stage.children.length) await precompile(renderer, stage, eye, stage, pmrem._pingPongRenderTarget ?? into, frame ? { frame } : {});
-      } catch {
-        // (primed for nothing: make() compiles them itself, as before)
-      } finally {
-        into?.dispose();
-        for (const thing of quad) thing.dispose();
-      }
-    },
-    make({ light = LIGHT, colour = null } = {}) {
-      // (a star's colour as a tint, half way: its brightest channel kept at the white's)
-      star.material.color.setRGB(9, 8.2, 7.2);
-      if (colour) star.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
-      star.position.copy(light).normalize().multiplyScalar(7);
-      return pmrem.fromScene(env, 0.02);
-    },
-    dispose() {
-      pmrem.dispose();
-      for (const thing of made) thing.dispose();
     },
   };
 }

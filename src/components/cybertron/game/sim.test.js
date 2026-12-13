@@ -37,6 +37,19 @@ describe('the world, played', () => {
     expect(sim.enemies.length).toBe(4);
   });
 
+  it('lets a challenged giver withhold a mission and accept an apology', () => {
+    const sim = createSim();
+    const grim = sim.area.people.find((p) => p.id === 'grimlock');
+    goTo(sim, grim.x - 4, grim.z);
+    expect(sim.use('challenge', 'bumblebee')).toEqual([]);
+    sim.use('challenge', grim.id);
+    expect(sim.use().some((event) => event.type === 'start')).toBe(false);
+    expect(sim.missions.active).toBeFalsy();
+    tick(sim, {}, 5);
+    sim.use('greet', grim.id);
+    expect(sim.use('talk', grim.id)).toContainEqual(expect.objectContaining({ type: 'start', id: 'hold-gates' }));
+  });
+
   it('counts the kills toward the wave', () => {
     const sim = createSim();
     const grim = sim.area.people.find((p) => p.id === 'grimlock');

@@ -27,6 +27,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { detail, seg as segments, texScale } from '../../lib/detail';
 import { normalCanvas, rng } from '../../lib/texture';
 import { sharpen } from '../../lib/three/textures';
+import { makeCanvas } from '../../lib/canvas';
 
 // ── geometry helpers ──
 
@@ -206,8 +207,7 @@ export function strut(a, b, r0, r1, seg = 20) {
 function skinCanvases(S, up, n) {
   const list = [];
   for (let i = 0; i < n; i++) {
-    const c = document.createElement('canvas');
-    c.width = c.height = Math.round(S * up);
+    const c = makeCanvas(Math.round(S * up), Math.round(S * up));
     const ctx = c.getContext('2d');
     ctx.scale(up, up);
     list.push([c, ctx]);

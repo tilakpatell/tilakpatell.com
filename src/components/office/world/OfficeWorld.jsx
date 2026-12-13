@@ -1,3 +1,4 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAchievements } from '../../Achievements';
@@ -262,6 +263,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
   const menu = useWorldMenu({ enabled: gl === 'on' && inView && showing && !place });
   const toMenu = menu.escape;
   const live = gl === 'on' && inView && showing && !place && !menu.open;
+  const [conversation, socialHint] = useCastConversation(live && !list);
   const listNow = useRef(list); // (for the keys' listener, which isn't made again for it)
   listNow.current = list;
 
@@ -585,10 +587,12 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     s.t += dt;
     const k = s.keys;
     const held = (name) => k.has(name);
-    const pad = readPad();
+    const rawPad = readPad();
+    const social = conversation.sample(rawPad, s.person, s.mode === 'walk' && !s.fire);
+    const pad = social.pad;
     const before = s.padBefore ?? {};
     const pressed = (b) => pad?.[b] && !before[b];
-    s.padBefore = pad ?? {};
+    s.padBefore = rawPad ?? {};
     const runners = [];
     const ambling = [];
 
@@ -781,18 +785,20 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
       const here = CAST.filter((c) => !(c.id === 'erin' && s.erinBreak) && !(c.id === 'dwight' && s.dwight !== 'desk')).map((c) => (up.has(c.id) ? { ...c, x: up.get(c.id).x, z: up.get(c.id).z } : c));
       person = nearest(here, s.h.x, s.h.z, 1.9)?.id ?? null;
     }
-    if (person !== s.person) {
+    const socialAction = social.target === person ? social.action : null;
+    if (person !== s.person || socialAction) {
       s.person = person;
       if (person) {
+        const reply = conversation.respond(person, socialAction, s.t);
         const n = lines.current[person] ?? 0;
-        lines.current[person] = n + 1;
+        if (!reply) lines.current[person] = n + 1;
         const ls = LINES[person];
         let line = ls[n % ls.length];
         if (person === 'kevin' && !doneRef.current.includes('chili') && s.carry !== 'chili') line = ASKS.kevin;
         if (person === 'erin' && !doneRef.current.includes('phones')) line = ASKS.erin;
         if (person === 'michael' && progRef.current.quests.find((q) => q.id === 'dundies')?.open && !doneRef.current.includes('dundies')) line = ASKS.michael;
-        setBubble({ id: person, name: NAMES[person], line });
-        s.wave = n === 0 ? person : null;
+        setBubble({ id: person, name: NAMES[person], line: reply ?? line });
+        s.wave = socialAction === 'greet' || (!reply && n === 0) ? person : null;
       } else {
         setBubble(null);
         s.wave = null;
@@ -1004,7 +1010,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
         </p>
       )}
 
-      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} />}
+      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} hint={socialHint} />}
 
       {(here || thingHere) && walking && (
         <div className="shire-door">

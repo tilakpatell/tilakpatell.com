@@ -48,6 +48,12 @@ export const BLOCKS = [
 // the doors that matter, on the shopfronts
 export const CLUB_DOOR = { x: -23, z: -FRONT };
 export const MART_DOOR = { x: 42, z: FRONT };
+// where each is gone in from, on the pavement in front of it (./MortyShops.jsx:
+// Morty Mart's stockroom, and the back table at The Creepy Morty)
+export const SHOPS = [
+  { id: 'mart', x: MART_DOOR.x, z: MART_DOOR.z - 1.4, r: 2 },
+  { id: 'club', x: CLUB_DOOR.x, z: CLUB_DOOR.z + 1.4, r: 2 },
+];
 // Simple Rick's back door, at the end of the side street
 export const FACTORY_BACK = { x: -8, z: -29.6 };
 

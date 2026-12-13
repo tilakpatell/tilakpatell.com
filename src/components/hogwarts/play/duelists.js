@@ -249,6 +249,7 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
       objective(ms < 0 ? `Wands up · ${d.foe.name} · ${Math.ceil(-ms / 1000)}` : `Duel with ${d.foe.name} · round ${d.round} · you ${d.wins.me}, ${d.foe.name} ${d.wins.foe}${pausing ? ' · bow' : ''} · 6 Expelliarmus · 7 Stupefy · 8 Protego${words(d.carry)}`);
       draw(d, ms);
     },
+    get active() { return held; },
     state: () => ({ held, bolts: views.size, sent: sent.size, watched: watched.size }),
     dispose() {
       release();

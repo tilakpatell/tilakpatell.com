@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const src = readFileSync(new URL('./scene.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('./scene.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const GUARD = '    if (gameCam && !riding && !state.zone) return gameFollow(dt, p, adsWant);\n';
 // (sha-256 of follow() before lane C, from `function follow` to its closing
 // brace; pinned again on 2026-12-06 for the one change made to it since, on
@@ -21,10 +21,13 @@ const followOf = (s) => {
 };
 
 describe('the surface camera without a level', () => {
-  it('follow() is unchanged but for the one guard', () => {
+  it('follow() keeps the original camera apart from its guard and controller aim', () => {
     const follow = followOf(src);
     expect(follow.split(GUARD)).toHaveLength(2);
-    expect(createHash('sha256').update(follow.replace(GUARD, '')).digest('hex')).toBe(BEFORE);
+    expect(follow.split('const adsWant = aiming() &&')).toHaveLength(2);
+    expect(src).toContain('const aiming = () => state.ads || (state.pad.block && !me().saber);');
+    const original = follow.replace(GUARD, '').replace('const adsWant = aiming() &&', 'const adsWant = state.ads &&');
+    expect(createHash('sha256').update(original).digest('hex')).toBe(BEFORE);
   });
 
   it('the game camera exists only where the site has a level', () => {

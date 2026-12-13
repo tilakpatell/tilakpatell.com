@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pushOut, sightClear } from '../../middleearth/towns/walker';
-import { BLOCKS, CAST, COLLIDERS, COP, EXIT, HIDES, LOOPS, MORTYTOWN, POSTS, START, WALLS, inMortytown, validTownAt } from './mortytown';
+import { BLOCKS, CAST, CLUB_DOOR, COLLIDERS, COP, EXIT, HIDES, LOOPS, MART_DOOR, MORTYTOWN, POSTS, SHOPS, START, WALLS, inMortytown, validTownAt } from './mortytown';
 import { DOORS, SPOTS, START as CONCOURSE_START, WORLD } from './layout';
 
 const clear = (x, z, rad = 0.45, extra = []) => {
@@ -49,6 +49,16 @@ describe('Mortytown', () => {
     expect(clear(START.x, START.z)).toBe(true);
     expect(clear(EXIT.x, EXIT.z)).toBe(true);
     expect(Math.hypot(START.x - EXIT.x, START.z - EXIT.z)).toBeGreaterThan(EXIT.r + 0.5);
+  });
+  it('has its two lit doors to go in at, on the pavement in front of each, clear of the cast', () => {
+    expect(SHOPS.map((d) => d.id)).toEqual(['mart', 'club']);
+    for (const [d, door] of [[SHOPS[0], MART_DOOR], [SHOPS[1], CLUB_DOOR]]) {
+      expect(clear(d.x, d.z)).toBe(true);
+      expect(Math.hypot(d.x - door.x, d.z - door.z)).toBeLessThan(2);
+      expect(Math.abs(d.z)).toBeGreaterThan(6); // (on the pavement, not the road)
+      for (const c of CAST) expect(Math.hypot(d.x - c.x, d.z - c.z), c.id).toBeGreaterThan(1.2);
+      expect(Math.hypot(d.x - EXIT.x, d.z - EXIT.z)).toBeGreaterThan(d.r + EXIT.r);
+    }
   });
   it('has its edges walled, so nobody walks out of it', () => {
     expect(clear(MORTYTOWN.x1 - 0.2, 0)).toBe(false);

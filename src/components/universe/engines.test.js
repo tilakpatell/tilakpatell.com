@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ENGINES, ENGINE_CAP, FLAME_CAP, FLAME_HEART, FLAME_STYLES, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, SHEET_PITCH, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, flameStyle, glowSize, guessEngines, plumeLength } from './engines';
+import { BURN, ENGINES, ENGINE_CAP, FLAME_CAP, FLAME_HEART, FLAME_STYLES, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, SHEET_PITCH, burn, capPlume, createEngines, burnHeat, burnReach, enginePeak, enginesFor, flameLength, glowCap, flameStyle, glowSize, guessEngines, plumeLength } from './engines';
 import { LENGTH } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
@@ -211,6 +211,25 @@ describe('the exhausts', () => {
     engines.dispose();
   });
 
+  it('the Falcon’s band burns a tongue of light: its middle longest, its ends shorter, alike either side', () => {
+    const scene = new THREE.Scene();
+    const engines = createEngines({ clock: settled(), parent: scene });
+    const ship = new THREE.Group();
+    scene.add(ship);
+    const h = engines.add('falcon', ship, { list: MOUNTED_ENGINES.falcon, aft: [0, 0, 1], size: { z: 1 } });
+    engines.set(h, { throttle: 1 });
+    engines.update(0, new THREE.PerspectiveCamera());
+    const long = MOUNTED_ENGINES.falcon.map((_, i) => flameOf(engines, i).s.z);
+    const mid = (long.length - 1) / 2;
+    for (let i = 1; i <= mid; i++) {
+      expect(long[i]).toBeGreaterThan(long[i - 1]); // (longer toward the middle)
+      expect(long[long.length - 1 - i]).toBeCloseTo(long[i], 9);
+    }
+    expect(long[0] / long[mid]).toBeGreaterThan(0.5);
+    expect(long[0] / long[mid]).toBeLessThan(0.75);
+    engines.dispose();
+  });
+
   it('moves all four X-wing jets to the smaller mouths at the stern of the mounted model', () => {
     const parent = new THREE.Scene();
     const pivot = new THREE.Group();
@@ -229,7 +248,7 @@ describe('the exhausts', () => {
     engines.dispose();
   });
 
-  it('is never longer than the cap’s share of its ship, and a ship that asks for none has none', () => {
+  it('is never longer than the cap’s share of its ship but boosting (the burn’s), and a ship that asks for none has none', () => {
     const scene = new THREE.Scene();
     const engines = createEngines({ clock: settled(), parent: scene });
     const a = new THREE.Group();
@@ -246,7 +265,8 @@ describe('the exhausts', () => {
     engines.update(0, new THREE.PerspectiveCamera());
     expect(engines.flames.count).toBe(1);
     expect(engines.count).toBe(1 + HERO_ENGINES.falcon.length);
-    expect(flameOf(engines, 0).s.z).toBeCloseTo(FLAME_CAP * 3);
+    expect(cruise).toBeCloseTo(FLAME_CAP * 3 * (flameLength(1, 0) / flameLength(1, 1)));
+    expect(flameOf(engines, 0).s.z).toBeCloseTo(FLAME_CAP * 3 * burnReach(1));
     expect(flameOf(engines, 0).s.z).toBeGreaterThan(cruise);
     engines.dispose();
     expect(scene.children).toHaveLength(2);
@@ -335,8 +355,8 @@ describe('the exhausts', () => {
     const all = new THREE.Color();
     engines.flames.getColorAt(1, all);
     expect(half.r).toBeCloseTo(all.r / 2, 5);
-    // (the cap holds on a hero's: its share of the 0.36 it's built at, an ion needle half as long again)
-    expect(flameOf(engines, 1).s.z).toBeLessThanOrEqual(FLAME_CAP * 0.36 * 1.5 + 1e-6);
+    // (the cap holds on a hero's: its share of the 0.36 it's built at, an ion needle half as long again, the burn's reach boosting)
+    expect(flameOf(engines, 1).s.z).toBeLessThanOrEqual(FLAME_CAP * 0.36 * 1.5 * burnReach(1) + 1e-6);
     engines.dispose();
   });
 
@@ -396,12 +416,14 @@ describe('the exhausts', () => {
     engines.update((now = 1 / 60), camera);
     const lighting = flameOf(engines, 0).s.z;
     expect(lighting).toBeGreaterThan(idle);
-    expect(lighting).toBeLessThan(0.01 * flameLength(1, 1));
+    // (all of it: the burn's reach on the boost's full length)
+    const full = 0.01 * flameLength(1, 1) * burnReach(1);
+    expect(lighting).toBeLessThan(full);
     // it grows, it doesn't step: from rest a frame is a small part of the way, the next a
     // little more than it, and no frame more than a tenth of all there is to grow
     engines.update((now = 2 / 60), camera);
     const next = flameOf(engines, 0).s.z;
-    const all = 0.01 * flameLength(1, 1) - idle;
+    const all = full - idle;
     expect(lighting - idle).toBeLessThan(all * 0.03);
     expect(next - lighting).toBeGreaterThan(lighting - idle);
     let was = next;
@@ -417,12 +439,40 @@ describe('the exhausts', () => {
     expect(h.now.throttle).toBeLessThanOrEqual(1);
     // (settled, and the lighting's kick spent)
     for (let i = 60; i < 300; i++) engines.update((now = i / 60), camera);
-    expect(flameOf(engines, 0).s.z).toBeCloseTo(0.01 * flameLength(1, 1), 4);
+    expect(flameOf(engines, 0).s.z).toBeCloseTo(full, 4);
     // let go, then not drawn for a while: there at once
     engines.set(h, { throttle: 0, boost: 0 });
     engines.update((now = 30), camera);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(idle, 6);
     engines.dispose();
+  });
+
+  it('carries the flame forward by the current frame when the throttle changes late in a flight', () => {
+    for (const start of [0, 600]) {
+      const scene = new THREE.Scene();
+      const ship = new THREE.Group();
+      scene.add(ship);
+      const engines = createEngines({ parent: scene, clock: settled() });
+      const camera = new THREE.PerspectiveCamera();
+      const handles = ['falcon', 'xwing'].map((kind) => engines.add(kind, ship, { list: [HERO_ENGINES[kind][0]] }));
+      const burn = engines.flames.geometry.attributes.aBurn;
+      const frame = 1 / 60;
+      let t = start;
+      engines.update(t, camera);
+      for (const throttle of [1, 0]) {
+        for (const h of handles) engines.set(h, { throttle, boost: throttle });
+        const before = handles.map((_, i) => burn.getW(i));
+        engines.update((t += frame), camera);
+        for (const [i, last] of before.entries()) {
+          expect(burn.getW(i) - last).toBeCloseTo(frame * (5 + 9 * burn.getX(i)), 5);
+        }
+        // The reduced-motion clock can hold while the pilot still changes throttle.
+        const held = burn.getW(0);
+        engines.update(t, camera);
+        expect(burn.getW(0)).toBe(held);
+      }
+      engines.dispose();
+    }
   });
 
   it('a flame follows its throttle on its own clock where the scene’s stands still', () => {
@@ -501,23 +551,71 @@ describe('the engines under the ship', () => {
     trail.dispose();
   });
 
-  it('an engine’s glow at its hottest is no brighter than 0.8, whatever its colour or boost', () => {
+  it('an engine’s glow at full throttle is no brighter than 0.8, whatever its colour; only the burn is over it', () => {
     const scene = new THREE.Scene();
     const engines = createEngines({ clock: settled(), parent: scene });
     const ship = new THREE.Group();
     scene.add(ship);
     const h = engines.add('falcon', ship, { list: [{ at: [0, 0, 0], r: 0.035, colour: '#ffffff' }] });
-    engines.set(h, { throttle: 1, boost: 1 });
-    engines.update(0, new THREE.PerspectiveCamera());
-    const c = new THREE.Color();
-    engines.mesh.getColorAt(0, c);
-    expect(enginePeak([c.r, c.g, c.b])).toBeLessThanOrEqual(0.8 + 1e-6);
+    const peak = (o) => {
+      engines.set(h, o);
+      engines.update(0, new THREE.PerspectiveCamera());
+      const c = new THREE.Color();
+      engines.mesh.getColorAt(0, c);
+      return enginePeak([c.r, c.g, c.b]);
+    };
+    const full = peak({ throttle: 1, boost: 0 });
+    expect(full).toBeLessThanOrEqual(0.8 + 1e-6);
     // (idle, dimmer than that: the throttle still shows)
-    engines.set(h, { throttle: 0, boost: 0 });
-    engines.update(0, new THREE.PerspectiveCamera());
-    const idle = new THREE.Color();
-    engines.mesh.getColorAt(0, idle);
-    expect(enginePeak([idle.r, idle.g, idle.b])).toBeLessThan(enginePeak([c.r, c.g, c.b]));
+    expect(peak({ throttle: 0, boost: 0 })).toBeLessThan(full);
+    // boosting, the burn: over the bloom's threshold, never past its own cap
+    const burning = peak({ throttle: 1, boost: 1 });
+    expect(burning).toBeGreaterThan(1);
+    expect(burning).toBeLessThanOrEqual(glowCap(1) + 1e-6);
+    engines.dispose();
+  });
+});
+
+describe('the Engine burn: boosting, the engines roar', () => {
+  it('reaches further, burns hotter and is let brighter the more it boosts, and not at all unboosted', () => {
+    expect(burnReach(0)).toBe(1);
+    expect(burnReach(1)).toBe(1 + BURN.reach);
+    expect(burnReach(2)).toBe(burnReach(1));
+    // (a flame three quarters of its ship at the full of it, shorter than the ship: the owner's
+    // word on 2.55 of a ship was “a bit to long”, and on 1.53, “when it’s super long it looks weird”)
+    expect(FLAME_CAP * burnReach(1)).toBeGreaterThan(0.6);
+    expect(FLAME_CAP * burnReach(1)).toBeLessThan(0.8);
+    expect(glowCap(0)).toBe(ENGINE_CAP.luminance);
+    expect(glowCap(1)).toBeCloseTo(ENGINE_CAP.luminance * (1 + BURN.glow), 9);
+    expect(burnHeat(1, 0)).toBeCloseTo(burn(1, 0) / 1.5, 9);
+    expect(burnHeat(1, 1)).toBeGreaterThan(1.4);
+    expect(burnHeat(0.5, 0.5)).toBeLessThan(burnHeat(1, 1));
+  });
+  it('a boosting jet is wider and hotter; a band’s sections keep their width, so the sheet stays one light', () => {
+    const flameOf = (engines, i) => {
+      const m = new THREE.Matrix4();
+      engines.flames.getMatrixAt(i, m);
+      const s = new THREE.Vector3();
+      m.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
+      return { s };
+    };
+    const scene = new THREE.Scene();
+    const engines = createEngines({ clock: settled(), parent: scene });
+    const ship = new THREE.Group();
+    scene.add(ship);
+    const jet = engines.add('tie', ship, { list: [{ at: [0, 0, -0.5], r: 0.02, colour: '#ff8a6a' }], size: { z: 1 } });
+    const band = engines.add('falcon', ship, { list: HERO_ENGINES.falcon.slice(0, 2), size: { z: 1 } });
+    const at = (boost) => {
+      for (const h of [jet, band]) engines.set(h, { throttle: 1, boost });
+      engines.update(0, new THREE.PerspectiveCamera());
+      return [0, 1].map((i) => ({ ...flameOf(engines, i), heat: engines.flames.geometry.attributes.aBurn.getX(i) }));
+    };
+    const [jetCruise, bandCruise] = at(0);
+    const [jetBurn, bandBurn] = at(1);
+    expect(jetBurn.s.x).toBeCloseTo(jetCruise.s.x * (1 + BURN.wide), 9);
+    expect(bandBurn.s.x).toBeCloseTo(bandCruise.s.x, 9);
+    expect(jetBurn.heat).toBeCloseTo(burnHeat(1, 1), 6); // (a float32 on the GPU side)
+    expect(jetBurn.heat).toBeGreaterThan(jetCruise.heat);
     engines.dispose();
   });
 });

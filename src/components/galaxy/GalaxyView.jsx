@@ -10,11 +10,12 @@ import { placesOf } from './places';
 import { skyOthers, wildsSeen } from './skyBeacons';
 import { wildsNear } from './wilds';
 import { HOME_GATE } from './homeGate';
+import { LANDMARKS } from './landmarks';
 import '../universe/universe.css';
 import './flight.css';
 import '../../lib/bf2017/fonts.css';
 import GuideCue from '../guide/GuideCue';
-import { letHandedGo } from '../hyperspace3d/timeline';
+import { letHandedGo, setHeldProgress } from '../hyperspace3d/timeline';
 import { letsJumpGo } from './jumpIn';
 import WarHud from './WarHud';
 import StarfighterHud from './StarfighterHud';
@@ -24,6 +25,10 @@ import KeysCard from './KeysCard';
 import { FLOWN_KEY, hasFlown, keysUp } from './keyRows';
 import { FlightHud, GameIcon } from '../../runtime/hud';
 import { PowerBar } from '../universe/shared/powerBar';
+import { useWallet, useWalletValue } from '../universe/shared/wallet';
+import { tiersOf } from '../universe/shared/fit';
+import { ShipBrief, crewById } from '../universe/shared/loading';
+import { flightStages } from '../worlds/loadingSteps';
 
 // The galaxy's 3D view (scene.js, a world module on the world runtime:
 // ./module.js) and everything over it:
@@ -39,8 +44,18 @@ import { PowerBar } from '../universe/shared/powerBar';
 // fly until you do, the Shipyard's button beside the settings' (its yard is the
 // page's: Galaxy.jsx), and the war's battle on here in a line (WarHud.jsx) with
 // its end card when it's decided (BattleEnd.jsx).
-// While the 3D loads the box says so; without 3D, a note
+// While the 3D loads, the universe map's loading screen (its stages, and
+// your ship's brief beside them) till the ship's own model is in; without 3D, a note
 // that the galaxy needs it, and the panel and the map still work.
+
+// the loading screen's brief: the galaxy's keys after the throttle and the
+// stick, and its words for the thumbs (universe/ShipBrief.jsx)
+const BRIEF_KEYS = [
+  [['F'], 'Fire'],
+  [['J'], 'Jump to a star'],
+  [['M'], 'Galaxy map'],
+];
+const BRIEF_TOUCH = 'Drag to fly · hold Boost and Fire · point at a star and tap Jump';
 
 export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
   const labels = useRef({});
@@ -51,6 +66,12 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const buffs = useRef(null); // (the row of effects over it)
   const powers = useRef(null); // (the crew's ship powers' bar, inside it: the scene writes that too)
   const hud = useRef(null);
+  // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js), flown here as on the universe map
+  // (UniverseMap.jsx's: Mk I everywhere till it's loaded, and only what it owns changing re-renders this)
+  const { economy } = useWallet({ ask: false });
+  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
+  const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
+  const flier = ship ? crewById(ship) : null; // (who flies it, for the loading screen's brief)
   // (flown here before, on this device: the keys card and the line on how to fly wait to be asked for)
   const [flown, setFlownState] = useState(() => hasFlown(local.get(FLOWN_KEY)));
   const setFlown = useCallback(() => {
@@ -87,6 +108,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       loadout,
       build,
       tune,
+      tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,
       controls,
@@ -136,6 +158,10 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     const making = rt?.loading === galaxyModule || rt?.current?.module === galaxyModule;
     if (letsJumpGo({ drawn: on, meant, frozen, making })) letHandedGo();
   }, [on, meant, frozen, rt]);
+  // (and how far the galaxy has got, for the held tunnel's thin line: a long load reads as one that's moving)
+  useEffect(() => {
+    setHeldProgress(on ? 1 : progress.value);
+  }, [on, progress.value]);
   const up = useRef(false);
   useEffect(() => {
     up.current = true;
@@ -167,7 +193,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const hereSys = systemById(here) ?? systemById('tatooine');
   // (and the places to find out in the open: by what they are till found, then by name)
   // (and the gate home, in every system: homeGate.js)
-  const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint })), { id: HOME_GATE.id, kind: 'home', name: HOME_GATE.name, title: `Fly into ${HOME_GATE.line.replace(/^The/, 'the').replace(' · ', ', ')}` }];
+  // (and its black hole, if it has one: holes.js)
+  const goals = [...goalsOf(hereSys), ...placesOf(hereSys).map((p) => ({ id: p.id, kind: 'place', name: found.includes(p.id) ? p.name : p.hint })), ...LANDMARKS.filter((l) => l.sys === hereSys.id).map((l) => ({ id: l.id, kind: 'blackhole', name: l.name })), { id: HOME_GATE.id, kind: 'home', name: HOME_GATE.name, title: `Fly into ${HOME_GATE.line.replace(/^The/, 'the').replace(' · ', ', ')}` }];
   // (the sky's stars, the same list it draws: skyBeacons.js)
   const others = useMemo(() => skyOthers(hereSys, wildsSeen(hereSys, wildsNear)), [hereSys]);
   const aimed = aim && aim !== hereSys.id ? systemById(aim) : null;
@@ -195,7 +222,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     <WorldHost world={{ host }} className="universe-map galaxy-map" data-ship={ship || undefined}>
       {meant ? (
         <>
-          <LoadingVeil className="universe-loading" shown={!on} progress={progress.value} step={progress.step} title="Plotting a course to a galaxy far, far away" />
+          {/* (the universe map's veil, its stages and its brief, the ship's own model in before it lifts: scene.js's prepare) */}
+          <LoadingVeil className="universe-loading" shown={!on} progress={progress.value} step={progress.step} title="Plotting a course to a galaxy far, far away" stages={flightStages('The system', Boolean(flier))} brief={flier ? <ShipBrief ship={ship} flier={flier} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
           {on && oath && <BattleEnd front={warInfo} />}
           <ul className="universe-labels galaxy-labels" aria-label="In this system">
             {goals.map((g) => (

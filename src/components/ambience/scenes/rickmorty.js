@@ -11,6 +11,8 @@
 import { ambience, backdrop, bursts, field, lift, rand } from '../kit';
 import { mix } from '../../../lib/three/theme';
 import { sharpen } from '../../../lib/three/textures';
+import { RICK_PORTAL_REACH } from '../../../lib/three/rickPortal';
+import { createRickPortalMaterial } from '../../../lib/three/rickPortalMaterial';
 
 // each theme's own colour, a second one the junk is painted in, and the
 // colour it glows in the dark (Beth's wine is too deep to glow as it is)
@@ -75,54 +77,6 @@ void main() {
   float rad = sqrt(cloud) * 0.52;
   float dots = smoothstep(rad + 0.07, rad - 0.07, length(fract(g) - 0.5)) * step(0.03, cloud);
   gl_FragColor = vec4(col, mix(cloud, dots, uDots) * uAlpha);
-}
-`;
-
-// A portal, on a quad PAD times its radius: a lumpy oval of goo whose edge
-// wobbles, green arms wound into a spiral that turns (the middle faster), a
-// pale eye and a bright lip, in the flat tones of a cel. Light mode inks an
-// outline round it; dark mode gives it a green haze.
-const PAD = 1.5;
-const PORTAL = /* glsl */ `
-varying vec2 vUv;
-uniform float uTime;
-uniform float uOpen;
-uniform float uSeed;
-uniform float uPx;
-uniform float uInk;
-uniform vec3 uInkCol;
-uniform float uHaze;
-float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-}
-void main() {
-  vec2 q = (vUv - 0.5) * ${(PAD * 2).toFixed(1)};
-  float r = length(q);
-  float a = atan(q.y, q.x);
-  // gooey: two ripples running round the edge opposite ways
-  float edge = 1.0 + 0.05 * sin(a * 5.0 + uTime * 2.3 + uSeed) + 0.028 * sin(a * 9.0 - uTime * 3.6 + uSeed * 2.0);
-  float d = r / edge;
-  // the swirl: it all turns, the middle fastest, and opening winds it up
-  float tw = 4.0 * (1.0 - d) * (1.0 - d) + 1.4 * (1.0 - d) + uTime * 1.9 + (1.0 - uOpen) * 5.0;
-  float arms = 0.5 + 0.5 * sin((a + tw) * 3.0 + d * 2.0);
-  float cs = cos(tw), sn = sin(tw);
-  float n = noise(mat2(cs, sn, -sn, cs) * q * 2.6 + uSeed * 3.7);
-  float s = arms * 0.62 + n * 0.5 - 0.06;
-  vec3 c = mix(vec3(0.14, 0.47, 0.09), vec3(0.42, 0.76, 0.17), smoothstep(0.40, 0.46, s));
-  c = mix(c, vec3(0.64, 0.88, 0.27), smoothstep(0.70, 0.76, s));
-  c = mix(c, vec3(0.92, 0.97, 0.56), smoothstep(0.30, 0.12, d));
-  c = mix(c, vec3(0.80, 0.95, 0.43), smoothstep(0.78, 0.84, d));
-  c = mix(c, vec3(0.97, 1.0, 0.80), smoothstep(0.90, 0.95, d) * 0.75);
-  float aa = uPx * 1.5;
-  float inside = smoothstep(1.0, 1.0 - aa, d);
-  float ring = uInk * smoothstep(1.0 + uPx * 3.5 + aa, 1.0 + uPx * 3.5, d);
-  float haze = uHaze * exp(-max(d - 1.0, 0.0) * 4.5) * smoothstep(${PAD.toFixed(1)}, ${(PAD * 0.8).toFixed(2)}, r) * uOpen;
-  vec3 col = mix(vec3(0.55, 0.95, 0.3), uInkCol, ring);
-  float alpha = max(haze, ring);
-  gl_FragColor = vec4(mix(col, c, inside), mix(alpha, 1.0, inside));
 }
 `;
 
@@ -570,28 +524,8 @@ export function create(canvas, ctx) {
 
     // ─── portals ──────────────────────────────────────────────────────────
     const quad = new THREE.PlaneGeometry(2, 2);
-    const portalMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: PORTAL,
-      uniforms: {
-        uTime: { value: 0 },
-        uOpen: { value: 1 },
-        uSeed: { value: 0 },
-        uPx: { value: 0.01 },
-        uInk: { value: 1 },
-        uInkCol: { value: new THREE.Color() },
-        uHaze: { value: 0.2 },
-      },
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-    });
+    const portalMat = createRickPortalMaterial();
+    portalMat.depthTest = false;
     const portal = () => {
       const mesh = new THREE.Mesh(quad, portalMat.clone());
       mesh.renderOrder = 2;
@@ -604,18 +538,13 @@ export function create(canvas, ctx) {
       const s = Math.max(0.001, open);
       p.mesh.visible = open > 0.01;
       p.mesh.position.set(x, y, 0);
-      p.mesh.scale.set(r * PAD * 0.86 * s, r * PAD * s, 1);
+      p.mesh.scale.set(r * RICK_PORTAL_REACH * 0.86 * s, r * RICK_PORTAL_REACH * s, 1);
       p.u.uTime.value = t + p.seed;
-      p.u.uOpen.value = Math.min(1, open);
-      p.u.uSeed.value = p.seed;
-      // (a nearly shut portal would be all edge: its edges stop growing)
-      p.u.uPx.value = Math.min(0.08, 1 / (r * s));
     };
     const big = portal();
     const hole = { ...portal(), open: 0, v: 0, x: 0, y: 0, ax: 0, ay: 0, still: 0, want: 0 };
     const minis = Array.from({ length: 3 }, () => ({ ...portal(), t: 1, x: 0, y: 0 }));
     let nextMini = 0;
-    const portals = [big, hole, ...minis];
     const HOLE_R = 44;
     const MINI_R = 32;
 
@@ -830,11 +759,6 @@ export function create(canvas, ctx) {
       tex.needsUpdate = true;
       nearMat.opacity = dark ? 0.92 : 0.95;
       farMat.opacity = dark ? 0.5 : 0.55;
-      for (const p of portals) {
-        p.u.uInk.value = dark ? 0 : 1;
-        raw(INK, p.u.uInkCol.value);
-        p.u.uHaze.value = dark ? 0.75 : 0.22;
-      }
     };
 
     return {

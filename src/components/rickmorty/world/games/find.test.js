@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUNING, WORDS, findNews, findReadout, newFind, pickOurs, stepFind } from './find';
+import { TUNING, WORDS, findNews, findReadout, newFind, pickDecoys, pickOurs, stepFind } from './find';
 
 const ITEMS = ['jerryreal', 'jerrytv', 'jerrygown', 'jerrytux', 'jerrytrack', 'jerryrobe'];
 const game = (o = {}) => newFind({ items: ITEMS, ours: 'jerrygown', ...o });
@@ -119,5 +119,52 @@ describe('the find kind: our Jerry among the Jerrys, against the clock', () => {
       expect(line).not.toMatch(/!/);
       expect(line.split(/[.?]\s/)).toHaveLength(1);
     }
+  });
+});
+
+describe('a replay’s two clues and decoys (`decoys`)', () => {
+  const items = ['a', 'b', 'c', 'd'];
+  const tells = { ours: 'Ours does one thing', ours2: 'Ours does another', a: 'A does his', b: 'B does his', c: 'C does his', d: 'D does his' };
+  const game = () => newFind({ items, ours: 'b', s: 40, cost: 10, decoys: ['a', 'c'] });
+
+  it('is as ever with none: a talk, then a take', () => {
+    let g = newFind({ items, ours: 'b', s: 40, cost: 10 });
+    g = stepFind(g, { use: 'b' }, 0);
+    expect(findReadout(g, tells).line).toBe(WORDS.heard('Ours does one thing'));
+    expect(stepFind(g, { use: 'b' }, 0).phase).toBe('won');
+  });
+
+  it('gives two clues before a take: ours both his own, a decoy ours’s first and then his own', () => {
+    let g = stepFind(game(), { use: 'b' }, 0);
+    expect(findReadout(g, tells).line).toBe(WORDS.clue('Ours does one thing'));
+    g = stepFind(g, { use: 'b' }, 0);
+    expect(g.events).toContainEqual({ type: 'talk2', id: 'b' });
+    expect(findReadout(g, tells).line).toBe(WORDS.heard('Ours does another'));
+    let d = stepFind(game(), { use: 'a' }, 0);
+    expect(findReadout(d, tells).line).toBe(WORDS.clue('Ours does one thing'));
+    d = stepFind(d, { use: 'a' }, 0);
+    expect(findReadout(d, tells).line).toBe(WORDS.heard('A does his'));
+    // (anyone else: his own, twice)
+    const o = stepFind(game(), { use: 'd' }, 0);
+    expect(findReadout(o, tells).line).toBe(WORDS.clue('D does his'));
+  });
+
+  it('takes on the third press, ours the win and a decoy the cost', () => {
+    let g = game();
+    for (let i = 0; i < 3; i++) g = stepFind(g, { use: 'a' }, 0);
+    expect(g).toMatchObject({ phase: 'run', left: 30 });
+    expect(g.wrong).toEqual(['a']);
+    for (let i = 0; i < 3; i++) g = stepFind(g, { use: 'b' }, 0);
+    expect(g.phase).toBe('won');
+  });
+
+  it('picks its decoys by rand, never ours', () => {
+    const seq = [0.9, 0.1, 0.5, 0.3];
+    let i = 0;
+    const rand = () => seq[i++ % seq.length];
+    const two = pickDecoys(['a', 'b', 'c', 'd', 'e'], 'b', 2, rand);
+    expect(two).toHaveLength(2);
+    expect(two).not.toContain('b');
+    expect(new Set(two).size).toBe(2);
   });
 });

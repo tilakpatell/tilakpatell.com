@@ -43,6 +43,10 @@ A session with git but no release zip takes a pack's folder as the assets repo k
 node scripts/assets-fetch.mjs --repo naturemega
 ```
 
+## The Sci-Fi MegaKit, a station’s inside
+
+Quaternius’s Modular Sci-Fi MegaKit (standard, CC0, 46 MiB) is in the owner’s bucket as `quaternius/modular-scifi-megakit` ([city-packs.md](city-packs.md) says how to fetch it), and on [OpenGameArt](https://opengameart.org/content/modular-sci-fi-megakit), its zip the same bytes (sha256 `4ca9acbc…`, `scripts/r2-packs.json`). Unzipped into `lab/assets/scifi-megakit/`, with its `Textures/` maps beside each of its `glTF/` folders, `node scripts/inside-megakit.mjs` makes a station inside’s kit from it: one file a station family, `public/models/universe/inside/kit-<family>.glb` (its trim sheets KTX2 at 2,048) and `kit-<family>lo.glb` (1,024), its credit `quaternius/modular-scifi-megakit` in `public/games/credits.json`. Its walls are 4 × 3 m, its tops 2 m, its floor plates 4 × 4 m, on the rooms library’s 4 m grid; it has door frames and doors, columns, windows, rails, props (computers, crates, barrels, lights, vents) and seven aliens. Its glass is an opaque grey; the script makes it clear.
+
 ## The Star Wars originals (not CC0)
 
 The assets repo's [`sketchfab-star-wars`](https://github.com/tilakpatell/tilakverse-assets/releases/tag/sketchfab-star-wars) release keeps six Sketchfab models as downloaded, each split into 8 MB parts (`<file>.part-aa`, `-ab`, …) beside a `SHA256SUMS`: leoxx300's B1 battle droid (CC BY 4.0, 53 unnamed joints, no clips), Quiznos323's AT-AT (CC BY-NC-SA 4.0; the same model `catalog/ice.js` already uses) in 4K and 1K maps, a TIE fighter and two Venators (CC BY 4.0; the galaxy already has its own). The fetch joins whatever parts are there, in order, and checks the result against the sums:

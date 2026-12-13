@@ -18,7 +18,8 @@
 // heroKind(store) → which ship the visitor flies ('falcon' with none picked)
 // heroFit(kind, saves) → { build, loadout, paint }: the garage build flown (or null), the parts
 //   as fitted and the paint job, from the yard's saves (shipyard/yardPage.js's readSaves)
-// HERO_MAPS: the map's textures a built hull wears (the plates and the hull's)
+// HERO_MAPS: the map's textures a built hull wears (the plates and the hull's), lent on
+//   from ./shipDress.js, which a worker can import (this file reaches the page)
 // takePlain(kind) → Promise<the cruiser ({ group, … }) | a model | null>
 // loadHeroShip({ kind, saves, textures, build, take, ready }) → Promise<{ kind, group (nose along
 //   −z, LENGTH long), length, whole: Promise<boolean> (its own model mounted, or false: the
@@ -33,10 +34,11 @@ import { readLoadout } from './outfit';
 import { paintById } from './paint';
 import { loadTextures } from './planetMaps';
 import { CREW_INK, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
+import { HERO_MAPS } from './shipDress';
 import { readBuildWire, writeBuild } from './shipyard/build';
 import { readSaves } from './shipyard/yardPage';
 
-export const HERO_MAPS = ['plates', 'plates-normal', 'plates-rough', 'hull', 'hull-normal', 'hull-rough'];
+export { HERO_MAPS };
 
 export const heroKind = (store = local) => parseShip(store.get(SHIP_KEY)) ?? 'falcon';
 

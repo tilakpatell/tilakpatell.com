@@ -5,6 +5,18 @@ import { SHIP, noseOf } from '../ship';
 import { noseFrame } from '../lanes';
 import { COMETPASS, STORM, SWEEPS, TIDAL, cometPass, dragLanes, holeFor, iceLane, inStorm, stormAt, stormFront, stormPast, tidalPull } from './sweeps';
 import { zonesAround } from './zones';
+import { METEOR_SIZE } from '../meteors';
+import { ROCK_SCALE } from '../scale';
+
+// the furthest a storm's rock's edge goes from the lane it's laid along (meteors.js's METEOR: four across and three
+// up, grown by ROCK_SCALE, a rock up to METEOR_SIZE's most wide): a comet's shards and a tide's debris are storms
+const EDGE = Math.hypot(4 * ROCK_SCALE, 3 * ROCK_SCALE) + METEOR_SIZE[1];
+// how near the segment from a to b comes to c
+const nearest = (a, b, c) => {
+  const ab = sub(b, a);
+  const t = Math.max(0, Math.min(1, dot(sub(c, a), ab) / dot(ab, ab)));
+  return len([a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t], c);
+};
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -160,6 +172,9 @@ describe('a comet’s close pass', () => {
       const pass = cometPass(ship, rand, [moon]);
       if (!pass) continue;
       for (let s = 0; s <= pass.life; s += 0.25) expect(len(pass.from.map((v, k) => v + pass.vel[k] * s), moon.at)).toBeGreaterThan(moon.r);
+      // (and its shower, scattered off its way as far as a storm's rocks are, starts clear of it too)
+      const [a, b] = iceLane(pass);
+      expect(nearest(a, b, moon.at) - moon.r).toBeGreaterThan(EDGE);
     }
     expect(cometPass(ship, rand, [{ id: 'wall', at: [0, 0, 0], r: 5000 }])).toBeNull();
   });
@@ -235,5 +250,19 @@ describe('a black hole’s tidal pull', () => {
     }
     const ship = { x: at(3 * MAW.reach)[0], y: at(3 * MAW.reach)[1], z: at(3 * MAW.reach)[2], heading: 0, pitch: 0 };
     expect(dragLanes(hole, ship, rand, [{ id: 'wall', at: posOf(ship), r: 5000 }])).toEqual({ debris: null, ship: null });
+    // (the debris, a storm of rocks, starts clear of a moon by you by more than they scatter: some tries, none)
+    const moon = { id: 'moon', at: [posOf(ship)[0], posOf(ship)[1], posOf(ship)[2] - 45], r: 12 };
+    let some = 0;
+    let none = 0;
+    for (let i = 0; i < 60; i++) {
+      const { debris } = dragLanes(hole, ship, rand, [moon]);
+      if (!debris) none += 1;
+      else {
+        some += 1;
+        expect(len(debris[0], moon.at) - moon.r).toBeGreaterThan(EDGE);
+      }
+    }
+    expect(some).toBeGreaterThan(0);
+    expect(none).toBeGreaterThan(0);
   });
 });

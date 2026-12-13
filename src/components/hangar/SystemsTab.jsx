@@ -3,6 +3,7 @@ import { GoodIcon, signatureLine, systemRows } from '../universe/shared/hangar';
 import { useEconomy } from '../universe/shared/wallet';
 import { Meter } from './Meter';
 import { SYSTEM_ICONS } from './shared/icons';
+import { priced } from '../../lib/money';
 
 // The Hangar's Systems: the ship's role and its signature at the head, with
 // how many of its tiers past stock are fitted and the credits to spend;
@@ -36,7 +37,7 @@ const Glyph = ({ children, size = 24 }) => (
   </svg>
 );
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const cr = (n) => `${n.toLocaleString('en-GB')} ¢`;
+const cr = (n) => priced(n); // (in the ship's money: lib/money.js)
 
 // why a tier can't be bought yet, in a few words: the credits it's short, or what the rules say
 function whyNot(r, credits) {

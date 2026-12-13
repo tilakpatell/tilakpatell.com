@@ -5,8 +5,8 @@
 // in the driveway or flown with Morty at the wheel. Toon-shaded like the
 // show (portal/toon.js: flat colour, one step of shadow), a clean line round
 // the cast only and no film grade (./look.js), on lib/stage3d's renderer with
-// lib/device's budget, drawn less sharp while frames come late
-// (lib/three/pace).
+// lib/device's budget, drawn less sharp while frames come late (the
+// runtime's pace, through ../stage's lowerQuality: ./module.js).
 //
 // It draws what the component hands it each frame and decides nothing;
 // ./rules.js has the rules.
@@ -39,7 +39,6 @@ import * as THREE from 'three';
 import { createStage, disposeTree } from '../stage';
 import { createHouse, shadowFor } from '../../../lib/three/house';
 import { budget, device } from '../../../lib/device';
-import { createPace } from '../../../lib/three/pace';
 import { toon, toonify } from '../portal/toon';
 import { createMeshyCast } from '../portal/meshyCast';
 import { createGhosts } from '../../middleearth/towns/ghosts';
@@ -61,6 +60,7 @@ import { buildMindBlowers } from './interiors/mindblowers';
 import { buildOval } from './interiors/oval';
 import { buildDiner } from './interiors/diner';
 import { gltfLoader } from '../../../lib/three/gltf';
+import { inkReach } from '../../../lib/three/ink';
 import { applyEmote } from '../../../lib/emote';
 import { EYES as EYE_H, createGlance, stepMotion } from './living';
 import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
@@ -69,6 +69,9 @@ import { wireImpacts } from '../../../lib/three/impacts';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { createSpring, springGroups } from '../../../lib/spring';
 import { BLOOMS, CAST_INK, PLAIN } from './look';
+import { BOOT_AREA, bootModels, doorsNear, keepPlaces, toFree } from './boot';
+import { linkTarget } from './dimensions/destinations';
+import { DT_CAP } from './move';
 
 export { kitMaterials };
 
@@ -87,7 +90,9 @@ export { kitMaterials };
 // load the builder doesn't wait for, such as a figure fetched once its room is
 // up, counted in api.loading() all the same), mats (kitMaterials), tier,
 // camera, fit (lib/device's budget), portal (the swirl's material) }.
-// The rooms add theirs here, and are built before the first frame.
+// The rooms add theirs here, a line each. Only the street is built before
+// the first frame; a room is built the first time it's wanted, as a LAZY
+// place is (./boot.js: behind its door's fade, or as Morty nears the door).
 export const AREA_BUILDERS = { street: buildStreet, house: buildHouse, upstairs: buildUpstairs, garage: buildGarage, school: buildSchoolRoom, arcade: buildArcade, basement: buildBasement, mindblowers: buildMindBlowers, oval: buildOval, diner: buildDiner };
 // The areas built only when they're first wanted, each with its builder in a
 // chunk of its own, so the page's first download doesn't carry them: the
@@ -97,6 +102,8 @@ export const AREA_BUILDERS = { street: buildStreet, house: buildHouse, upstairs:
 export const LAZY = {
   annex: () => import('./annex').then((m) => m.buildAnnex),
   wong: () => import('./interiors/wong').then((m) => m.buildWong),
+  // Szechuan Palace, through its door on the town's shop row (./interiors/szechuan.js), with the sauce rush
+  szechuan: () => import('./interiors/szechuan').then((m) => m.buildSzechuan),
   // the multiverse's destinations, through the garage portal as it's dialled (./dimensions/)
   customs: () => import('./dimensions/customs').then((m) => m.buildCustoms),
   squanch: () => import('./dimensions/squanch').then((m) => m.buildSquanch),
@@ -143,6 +150,10 @@ const EYES = [
   { x: 0.79, y: 0.86, z: 1.37, turn: 0.5 },
 ];
 const EYES_STANDIN = EYES.map((e) => ({ ...e, y: 0.95, z: 1.45 }));
+
+// The actions that are settings, not questions or events (the arcade's board
+// of bests): asked of an area not built yet, kept and given it once it is.
+const KEPT_ACTS = new Set(['setBoard']);
 
 // the models the world loads (public/models/c137/), shared with the builders by name
 const MODELS = ['smith-house', 'school', 'arcade', 'roy-cabinet', 'shoneys', 'limo', 'fedship'];
@@ -241,15 +252,29 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
         return asked.get(key);
       }),
     );
-  const [loaded] = await Promise.all([
-    Promise.all(MODELS.map((n) => loader.loadAsync(`/models/c137/${n}.glb`).then((g) => [n, toonify(g.scene, { gradientMap: gentleRamp(), aniso: fit.aniso, dispose: true })], () => [n, null]))),
+  // every model fetched at once, but the first frame waits only for the
+  // street's (./boot.js); an area built later waits for them all (allModels)
+  const models = new Map();
+  const fetchModel = (n) =>
+    loader.loadAsync(`/models/c137/${n}.glb`).then(
+      (g) => {
+        const o = toonify(g.scene, { gradientMap: gentleRamp(), aniso: fit.aniso, dispose: true });
+        if (stage.disposed) disposeTree(o); // (arrived after the world went)
+        else models.set(n, o);
+      },
+      () => models.set(n, null),
+    );
+  const modelLoads = new Map(MODELS.map((n) => [n, fetchModel(n)]));
+  const allModels = Promise.all(modelLoads.values());
+  await Promise.all([
+    ...bootModels(MODELS).map((n) => modelLoads.get(n)),
     need(['morty', 'saucer', bodyAsset(looks?.morty ?? defaultLook('morty'))], { clips: ['idle', 'walk', 'run', 'sit'] }),
   ]);
-  const models = new Map(loaded);
 
   // ── the areas ──
   const kit = { renderer, models, cast, need, track, mats, tier, camera, fit, portal: portalMaterial, adopt: (o) => house.adopt(o) };
   const areas = {};
+  const kept = {}; // settings asked of an area before it's built: area → name → args (api.act)
   // an area's builder (a lazy one's fetched first), and if it fails, or its
   // chunk won't load, a plain one in its place; null if the world's been
   // disposed meanwhile (what was built goes with it)
@@ -258,6 +283,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     const make = LAZY[id] ? async (k, i) => (await LAZY[id]())(k, i) : (AREA_BUILDERS[id] ?? plain);
     let a = null;
     try {
+      await allModels;
       a = await make(kit, id);
     } catch (err) {
       if (stage.disposed) return null;
@@ -272,9 +298,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     a.group.visible = false;
     scene.add(a.group);
     areas[id] = a;
+    for (const [name, args] of Object.entries(kept[id] ?? {})) if (a.actions && Object.hasOwn(a.actions, name)) a.actions[name](...args);
     return a;
   };
-  await Promise.all(Object.keys(AREA_BUILDERS).map(build));
+  await build(BOOT_AREA);
 
   // ── Morty, walking, and sat at the cruiser's wheel, as the wardrobe has him ──
   let look = looks?.morty ?? defaultLook('morty');
@@ -492,12 +519,10 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
       })
     : null;
 
-  // every shader compiled before the first frame, an area at a time (each
-  // with its own lights, which pick which shaders the materials need)
-  for (const id of Object.keys(areas)) {
-    showArea(id);
-    await stage.precompile();
-  }
+  // the street's shaders compiled before the first frame, in its own light
+  // (one round: an area built later compiles its own as it's built, below)
+  showArea(BOOT_AREA);
+  await stage.precompile();
   shown = null;
 
   // ── an area built later ──
@@ -505,28 +530,123 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   // (the same promise each time), then its shaders compiled with its own
   // light as the rest were, the area on screen put back in the same moment,
   // so no frame is drawn in between
-  const building = {};
+  // Two steps: fetched and made (fetchArea, all a prefetch asks: a compile
+  // holds the stage's frames, which on the street would be a freeze), then
+  // compiled (ensureArea, behind the door's fade). Only a compiled area is
+  // shown, or counted by hasArea.
+  const making = { [BOOT_AREA]: Promise.resolve(areas[BOOT_AREA]) };
+  const building = { [BOOT_AREA]: Promise.resolve() };
+  const compiled = new Set([BOOT_AREA]);
+  const seen = { [BOOT_AREA]: 0 }; // each area built, and when it was last shown or asked for (./boot.js's toFree)
+  const fetchArea = (id) => {
+    if (!making[id]) seen[id] = performance.now();
+    return (making[id] ??= areas[id] ? Promise.resolve(areas[id]) : track(build(id).then((a) => (freeOld(), a))));
+  };
   const ensureArea = (id) =>
-    (building[id] ??= areas[id]
-      ? Promise.resolve()
-      : track(
-          build(id).then((a) => {
-            if (!a || stage.lost || stage.disposed) return undefined;
-            const was = shown;
-            showArea(id);
-            const compiled = stage.precompile();
-            if (was) showArea(was);
-            else shown = null;
-            return compiled;
-          }),
-        ));
+    (building[id] ??= track(
+      fetchArea(id).then((a) => {
+        if (!a || stage.lost || stage.disposed) return undefined;
+        const was = shown;
+        showArea(id);
+        const done = stage.precompile();
+        if (was) showArea(was);
+        else shown = null;
+        return done.then(() => {
+          compiled.add(id);
+        });
+      }),
+    ));
+  const prefetched = { has: (id) => Object.hasOwn(making, id) }; // (for ./boot.js's doorsNear)
+  let nearTick = 0;
+
+  // ── the dial, and the places let go ──
+  // Where the portal gun is set (RmWorld's setDial): the garage portal leads
+  // there, so its place is what's fetched near the portal, and setting the
+  // dial fetches it at once. On a tablet the places built are held to a few
+  // (./boot.js's keepPlaces), the least recently seen let go as another is
+  // made: what of it nothing else in the scene still uses (a figure's
+  // geometry, a kit material) is freed, and it's built anew if he goes back.
+  let dial = null;
+  const resolve = (l) => (dial == null ? l : linkTarget(l, dial));
+  const dialPlace = () => {
+    if (dial == null) return null;
+    const l = resolve(LINKS.find((k) => k.id === 'garage-portal'));
+    return l.page ? null : l.to;
+  };
+  const keep = keepPlaces(dev);
+  const freeArea = (id) => {
+    const a = areas[id];
+    if (!a) return;
+    a.dispose?.();
+    scene.remove(a.group);
+    // (only what nothing left in the scene uses)
+    const used = new Set();
+    const note = (m) => {
+      used.add(m);
+      for (const v of Object.values(m)) if (v?.isTexture) used.add(v);
+    };
+    scene.traverse((o) => {
+      if (o.geometry) used.add(o.geometry);
+      for (const m of [o.material].flat()) if (m) note(m);
+    });
+    a.group.traverse((o) => {
+      if (o.userData.shared) return;
+      if (o.geometry && !used.has(o.geometry)) o.geometry.dispose();
+      for (const m of [o.material].flat()) {
+        if (!m || used.has(m)) continue;
+        for (const v of Object.values(m)) if (v?.isTexture && !used.has(v)) v.dispose();
+        m.dispose();
+      }
+    });
+    delete areas[id];
+    delete making[id];
+    delete building[id];
+    delete seen[id];
+    compiled.delete(id);
+  };
+  const freeOld = () => {
+    if (keep === Infinity || stage.disposed) return;
+    const settled = Object.fromEntries(Object.entries(seen).filter(([id]) => areas[id] && (compiled.has(id) || !building[id])));
+    for (const id of toFree(settled, keep, { current: shown, pinned: [dialPlace()].filter(Boolean) })) freeArea(id);
+  };
+  const setDial = (id, { fetch = false } = {}) => {
+    dial = id;
+    const place = dialPlace();
+    if (fetch && place) fetchArea(place);
+  };
+
+  // ── the ink past a pixel ──
+  // Each figure's line (lib/three/ink's hull) is a second draw of it: where
+  // the line would be under a pixel wide (inkReach, at the picture's height
+  // in pixels and the lens as it is), it isn't drawn. The lines are found
+  // again every two seconds (figures come and go); each is judged by its own
+  // width, from where it stood in the last frame.
+  let inks = [];
+  let inksAt = -Infinity;
+  let inkShown = 0;
+  const hideFarInk = () => {
+    const at = performance.now();
+    if (at - inksAt > 2000) {
+      inks = [];
+      scene.traverse((o) => o.userData.ink && o.userData.inkWidth > 0 && inks.push(o));
+      inksAt = at;
+    }
+    const px = stage.size.h * stage.ratio;
+    const cx = camera.position.x;
+    const cy = camera.position.y;
+    const cz = camera.position.z;
+    inkShown = 0;
+    for (const h of inks) {
+      const e = h.matrixWorld.elements;
+      const reach = inkReach(h.userData.inkWidth, camera.fov, px);
+      h.visible = (e[12] - cx) ** 2 + (e[13] - cy) ** 2 + (e[14] - cz) ** 2 <= reach * reach;
+      if (h.visible) inkShown++;
+    }
+  };
 
   // ── each frame ──
-  // (up as well as down, as the universe's: a step is the composer's
-  // buffers made again, not the canvas, ../stage)
-  const pace = createPace();
+  // (its pace is the runtime's: ./module.js)
   const pending = []; // effects asked for, for the next frame
-  let sharp = 1;
   let t = 0;
   let mortyY = 0;
   let groundY = 0; // the ground under him (the road's a little lower)
@@ -536,18 +656,21 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
   let aimBack = null; // how far behind his shoulder the aiming camera is, eased out (null: not aiming)
   const render = (state, ms = 16) => {
     if (stage.lost || stage.disposed) return;
-    const now = performance.now();
-    const s = pace.frame(now);
-    if (s !== null) {
-      sharp = s;
-      stage.scale(s); // (made with the next frame the stage draws: ../stage)
-    }
     // (held: something's open over the world that it waits for, the list of
     // things to do say; it's drawn, but nothing in it moves on)
-    const dt = state.held ? 0 : Math.min(0.1, ms / 1000);
+    const dt = state.held ? 0 : Math.min(DT_CAP, ms / 1000); // (the sim's own cap, ./move.js)
     t += dt;
     const area = state.area ?? 'street';
-    if (area !== shown && !showArea(area)) return;
+    if (area !== shown && !compiled.has(area)) {
+      ensureArea(area); // (one not built yet, or not compiled: built and compiled on the way in, and drawn once it is)
+      return;
+    }
+    if (area !== shown) {
+      if (!showArea(area)) return;
+      seen[area] = performance.now();
+    }
+    // the rooms behind the doors he's near, fetched and made ahead of him (./boot.js), a look every few frames
+    if (!state.flying && ++nearTick % 8 === 0) for (const id of doorsNear(LINKS, { area, x: state.morty.x, z: state.morty.z }, prefetched, undefined, resolve)) fetchArea(id);
     const jump = cam.area !== area || cam.flying !== !!state.flying;
     const outdoors = area === 'street';
 
@@ -742,6 +865,7 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     for (const at of state.boltHits ?? []) bolts.flash(at);
     bolts.update(dt);
     floorLight?.update();
+    hideFarInk();
     renderer.info.reset();
     stage.render(ms);
   };
@@ -811,11 +935,16 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     // a knock of `force` at [x, y, z] (the hit law: a thud, and its shake); a shake of its own
     hit: (force, at) => knocks.onHit(force, at),
     shake: (k) => feel.trauma(k),
+    // (./feedback.js's: a hitstop the sim's dt takes through timeScale, an FOV punch; neither moves the camera under reduced motion)
+    hitstop: (ms) => feel.hitstop(ms),
+    punch: (deg) => feel.punch(deg),
+    timeScale: (dt) => feel.scale(dt),
     // behind ?debug: the stage's bloom, the feel, the hit law, and what the page adds (the jump's press)
     tune: (groups = []) => stage.tune([...feelGroups(feel), ...impactGroups(hits), ...springGroups(squash, 'landing squash'), ...groups]),
     setLooks,
     ensureArea,
-    hasArea: (id) => Boolean(areas[id]),
+    setDial,
+    hasArea: (id) => compiled.has(id),
     loading: () => loads,
     // where (x, y, z) is on the canvas, in CSS pixels from its top left, as
     // the last frame drew it; null if it's behind the camera
@@ -829,13 +958,16 @@ export async function createRmWorld(rt, { looks = null, track: stages = null } =
     // walking), his whole body while he stands
     play: (clip, opts) => morty.play?.(clip, opts?.layer === 'auto' ? { ...opts, layer: mb.moving ? 'upper' : 'full' } : opts) ?? Promise.resolve(false),
     // an area builder's own action, if it has one (the arcade's setBoard(best)); nothing otherwise
+    // (a setting asked of an area not built yet, KEPT_ACTS, is kept and given it once it is)
+    canSeeResident: (area, from, to) => !crossesWall(area, from.x, from.z, to.x, to.z),
     act(area, name, ...args) {
+      if (!areas[area] && KEPT_ACTS.has(name)) (kept[area] ??= {})[name] = args;
       const actions = areas[area]?.actions;
       return actions && Object.hasOwn(actions, name) ? actions[name](...args) : undefined;
     },
     info() {
       const i = renderer.info;
-      return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, sharp, tier, models: MODELS.filter((n) => models.get(n)), cast: !!saucer };
+      return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, ink: inkShown, tier, models: MODELS.filter((n) => models.get(n)), cast: !!saucer };
     },
     get lost() {
       return stage.lost;

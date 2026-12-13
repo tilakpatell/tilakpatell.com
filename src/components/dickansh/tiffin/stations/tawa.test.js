@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISHES } from '../menu';
 import { GOLDEN } from './kit';
-import { LIFT, POUR, create, judge } from './tawa';
+import { LIFT, POUR, create, foldGesture, grabbable, judge } from './tawa';
 
 const DT = 1 / 30;
 const ALL = Object.keys(DISHES);
@@ -50,10 +50,11 @@ function makeRight(st, id) {
 }
 
 describe('the tawa, free', () => {
-  it('puts everything out at once: the batters open, the spreader, oil, turner, folds and every topping', () => {
+  it('puts everything out at once: the batters open, the spreader, oil, turner and every topping (no folds: a dosa is folded by hand)', () => {
     const st = create({ open: ALL });
     const ids = st.tools().map((t) => t.id);
-    expect(ids).toEqual(expect.arrayContaining(['batter:rice', 'batter:pesara', 'batter:rava', 'spread', 'oil', 'turn', 'fold:roll', 'fold:half', 'top:masala', 'top:cheese']));
+    expect(ids).toEqual(expect.arrayContaining(['batter:rice', 'batter:pesara', 'batter:rava', 'spread', 'oil', 'turn', 'top:masala', 'top:cheese']));
+    expect(ids.filter((id) => id.startsWith('fold'))).toEqual([]);
     // (nothing to take off a bare tawa)
     expect(ids).not.toContain('take');
     // (only the batters of the dishes open)
@@ -131,5 +132,51 @@ describe('the tawa, free', () => {
     expect(st.take()).toMatchObject({ kind: 'tawa' });
     expect(st.phase).toBe('empty');
     expect(st.take()).toBe(null);
+  });
+
+  it('folds by hand: the edge dragged over follows the hand, kept past halfway, else let fall back', () => {
+    const st = create({ open: ALL });
+    pour(st, 'rice');
+    spread(st, 3);
+    const g = { centre: [0, 0], r: 0.16, u: [0, 1] };
+    // (a side edge dragged a quarter over: a half, under way, let go too soon)
+    const short = foldGesture({ ...g, start: [0.15, 0], now: [0.07, 0] });
+    expect(short).toMatchObject({ fold: 'half' });
+    expect(short.p).toBeCloseTo(0.25, 2);
+    expect(st.act('fold', 'fold-move', short)).toBe(true);
+    expect(st.view().folding).toMatchObject({ fold: 'half' });
+    expect(st.act('fold', 'fold-end', short)).toBe(false);
+    expect(st.view()).toMatchObject({ folded: null, folding: null });
+    // (dragged right over: kept)
+    const over = foldGesture({ ...g, start: [0.15, 0], now: [-0.12, 0] });
+    expect(st.act('fold', 'fold-end', over)).toBe(true);
+    expect(st.view().folded).toBe('half');
+    // (folded again, from wherever on the half: a triangle, on the same turn)
+    const again = foldGesture({ ...g, folded: 'half', yaw: over.yaw, start: [0, 0.12], now: [0, -0.06] });
+    expect(again).toMatchObject({ fold: 'triangle', yaw: over.yaw });
+    expect(again.p).toBeGreaterThan(0.9);
+    expect(st.act('fold', 'fold-end', again)).toBe(true);
+    expect(st.view().folded).toBe('triangle');
+    // (and no more after that)
+    expect(grabbable({ ...g, folded: 'triangle', start: [0.15, 0] })).toBe(false);
+  });
+
+  it('rolls from the near edge, folds in half from any other, and leaves the middle for taking it off', () => {
+    const g = { centre: [0, 0], r: 0.16, u: [0, 1] };
+    expect(foldGesture({ ...g, start: [0, 0.15], now: [0, -0.2] })).toMatchObject({ fold: 'roll', p: 1 });
+    expect(foldGesture({ ...g, start: [0, -0.15], now: [0, 0.2] })).toMatchObject({ fold: 'half' });
+    expect(foldGesture({ ...g, start: [-0.15, 0], now: [0.2, 0] })).toMatchObject({ fold: 'half' });
+    // (the sheet turned so its folding edge is the one grabbed: dosasheet folds from its -z edge)
+    const { yaw } = foldGesture({ ...g, start: [0.15, 0], now: [0, 0] });
+    expect([-Math.sin(yaw), -Math.cos(yaw)].map((x) => Math.round(x * 1e6) / 1e6 + 0)).toEqual([1, 0]);
+    // (a press in the middle, or off the dosa, starts none)
+    expect(grabbable({ ...g, start: [0.02, 0.01] })).toBe(false);
+    expect(grabbable({ ...g, start: [0.4, 0] })).toBe(false);
+    // (a roll can't be folded again, nor a half rolled)
+    const st = create({ open: ALL });
+    pour(st, 'rice');
+    spread(st, 3);
+    st.act('fold:half', 'drop');
+    expect(st.act('fold', 'fold-end', { fold: 'roll', p: 1, yaw: 0 })).toBe(false);
   });
 });

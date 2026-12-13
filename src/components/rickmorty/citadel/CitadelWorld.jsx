@@ -1,3 +1,5 @@
+import { useCastConversation } from '../../../runtime/useCastConversation';
+import { nearbyResident, LOCO_NAMES, locoLine } from './residents';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../../Achievements';
 import { audioContext } from '../../../lib/audio';
@@ -15,12 +17,18 @@ import { newTalk, talkNode, talkOn } from '../../middleearth/towns/talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../../middleearth/towns/walker';
 import { newWatchers, stepWatchers } from '../../middleearth/towns/watchers';
 import { HERD, calmHerd, newHerd, stepHerd, stillHerding } from './daycare';
-import { BOOTH, CAST, COLLIDERS, COUNCIL_DOOR, CORE, ESCAPE_START, FACTORY_DOOR, HANGAR_WALLS, KIOSKS, PEN, PLANTERS, RICK, ROUNDS, SPOTS, WALLS, WORLD, castFor, crowdColliders, spot, validAt } from './layout';
+import { BOOTH, CAST, COLLIDERS, COUNCIL_DOOR, CORE, ESCAPE_START, FACTORY_DOOR, HANGAR_WALLS, KIOSKS, PEN, PLANTERS, RICK, ROUNDS, SPOTS, WALLS, WORLD, crowdColliders, spot, validAt } from './layout';
 import { CONVOS, COPS, QUESTS, SEAL, SPEAKERS, citadelProgress, moodOf } from './story';
 import { SHOUTS } from './shouts';
 import { HUNT, leaveHunt, newHunt, stepHunt } from './locos';
-import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
+import { BLOCKS as TOWN_BLOCKS, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, SHOPS, START as TOWN_START, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
 import { LINE, dropLayer, newLine, stepLine } from './wafers';
+import { DAY_LINES, citadelHour, dayEvent } from './ambient';
+import MortyShop from './MortyShops';
+import { TRADER_PROMPTS, isTrader, newTrade, runTrade, traderSolids, traderSpots, tradeChip } from './traders';
+import { BESTS, againLine, createShifts, freshSeed, keepBest, payShift, readBests, timeOf } from './shifts';
+import { usePurse } from '../adventure/purse';
+import { encoreStore } from '../adventure/useEncore';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
 import { EMOTES, createEmoteWheel, emotePacket, keepEmote, wheelAngle } from '../../../lib/emote';
@@ -65,10 +73,13 @@ const PROMPT = {
   portal: { name: 'The portal terminal', act: 'Portal home' },
   mortytown: { name: 'The lift to Mortytown', act: 'Go down' },
   up: { name: 'The lift', act: 'Back up to the concourse' },
+  ...TRADER_PROMPTS,
+  mart: { name: 'Morty Mart', act: 'Help in the stockroom' },
+  club: { name: 'The Creepy Morty', act: 'Sit at the back table' },
 };
 const CONTEMPT = new Set(['grovel', 'alibi', 'lost']);
 // a walker for each mood: the crowds that are out are in the way too
-const walkers = Object.fromEntries(['day', 'election', 'red'].map((m) => [m, makeWalker({ radius: WORLD.radius, colliders: [...COLLIDERS, ...crowdColliders(m)], walls: WALLS, body: RICK })]));
+const walkers = Object.fromEntries(['day', 'election', 'red'].map((m) => [m, makeWalker({ radius: WORLD.radius, colliders: [...COLLIDERS, ...crowdColliders(m), ...traderSolids('concourse')], walls: WALLS, body: RICK })]));
 const walkerFor = (mood) => walkers[mood] ?? walkers.day;
 const pushCop = (x, z) => walkers.red.push(x, z, 0.45);
 const MAP_SCALE = 150 / (WORLD.radius * 2 + 6);
@@ -76,17 +87,20 @@ const VOTERS = CAST.filter((c) => c.vote);
 // Mortytown: its own walker (walled all round, its cast in his way), its map, and where the lift
 // leaves you on the concourse when you come back up (a step in from its
 // doors, facing the core)
-const townWalker = makeWalker({ radius: 500, colliders: [...TOWN_COLLIDERS, ...TOWN_POSTS], walls: TOWN_WALLS, body: RICK });
+const townWalker = makeWalker({ radius: 500, colliders: [...TOWN_COLLIDERS, ...TOWN_POSTS, ...traderSolids('mortytown')], walls: TOWN_WALLS, body: RICK });
 const TOWN_MAP = 150 / (MORTYTOWN.x1 - MORTYTOWN.x0 + 6);
 const LIFT_AT = (() => {
   const sp = spot('mortytown');
   const r = Math.hypot(sp.x, sp.z);
   return { x: sp.x - (sp.x / r) * 1.6, z: sp.z - (sp.z / r) * 1.6, face: Math.atan2(sp.z, -sp.x) };
 })();
-const TOWN_PEOPLE = [...TOWN_CAST, ...TOWN_WALKS];
-const LOCO_NAMES = { 'loco-a': 'The Loco with the face tattoo', 'loco-b': 'The Loco in the white T-shirt', 'loco-c': 'The Loco in the vest' };
+
+const TRADER_INDEX = Object.fromEntries(Object.keys(TRADER_PROMPTS).map((id, i) => [id, i]));
+
 // the Locos are out once their quest's open, and until it's done
 const huntOpen = (p) => p.quests.some((q) => q.id === 'locos' && q.open && !q.done);
+// and out again once it's done: the hunt runs again (./shifts.js)
+const huntOn = (p) => p.quests.some((q) => q.id === 'locos' && q.open);
 // Rick's emotes (lib/emote.js): hold B for the wheel, point and let go; tap it for the last again
 const EMOTE_KEY = 'KeyB';
 const isEmoteKey = (e) => e.code === EMOTE_KEY || (!e.code && (e.key === 'b' || e.key === 'B'));
@@ -161,11 +175,23 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
     },
     [unlock, earn, tell],
   );
+  // a shift won: its best kept, and worked again, a little pay (./shifts.js)
+  const [shifts] = useState(createShifts);
+  const { pay } = usePurse(); // (today's Encore contract, if a shift won is one: ./shifts.js's payShift)
+  const worked = useCallback(
+    (id, t, again) => {
+      const k = keepBest(readBests(local.get(BESTS, null)), id, t);
+      if (k.best) local.set(BESTS, k.bests);
+      payShift(id, again, { shifts, earn, contract: (x) => pay(encoreStore().won(x), 'contract') });
+      return k;
+    },
+    [earn, shifts, pay],
+  );
   const world = three.on && gl !== 'failed' && gl !== 'lost';
   return (
     <section className="shire-world citadel-world" aria-labelledby="citadel-title" data-mode={world ? '3d' : 'cards'}>
       <RmEarnNote note={earned} />
-      {world ? <World prog={prog} done={done} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen} onHangar={onHangar} menu={menu} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} worked={worked} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen} onHangar={onHangar} menu={menu} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
     </section>
   );
 }
@@ -173,7 +199,7 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
 // others online on the concourse (middleearth/towns/useTravellers), as Ricks from other dimensions
 const ROOM = { bound: 160, motion: true };
 
-function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, onHangar, menu, news, heardNews }) {
+function World({ prog, done, complete, worked, gl, setGl, onLeave, leaveLabel, frozen, onHangar, menu, news, heardNews }) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const trav = useTravellers('citadel', gl === 'on', ROOM);
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.3 });
@@ -185,7 +211,8 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
     // (left in Mortytown: back by the lift, and down it once the world's up)
     const down = saved?.where === 'mortytown' && moodOf(done) !== 'red';
     const h = newWalker(down ? LIFT_AT : validAt(saved, done));
-    sim.current = { where: 'concourse', autoDown: down, townAt: down ? saved : null, hunt: newHunt(1), townSeen: false, h, keys: new Set(), stick: { x: 0, y: 0 }, yaw: behindYaw(h.face), pitch: 0.32, dragAt: -1e9, mode: 'walk', room: null, beat: null, talking: null, talk: null, herd: calmHerd(), line: newLine(), laid: null, watchers: newWatchers(ROUNDS), chased: false, near: null, person: null, canvassed: new Set(), escapeT: null, frame: 0, moved: false, t: 0, air: null, siren: null, padBefore: null, edgeAt: -9, fresh: !saved && done.length === 0, seed: 2, emote: null, wheel: createEmoteWheel(), acted: false, cues: [], saying: null, lastFace: null };
+    const seed = freshSeed(); // (the shifts' seeds, fresh each visit)
+    sim.current = { where: 'concourse', autoDown: down, townAt: down ? saved : null, hunt: newHunt(seed), townSeen: false, h, keys: new Set(), stick: { x: 0, y: 0 }, yaw: behindYaw(h.face), pitch: 0.32, dragAt: -1e9, mode: 'walk', room: null, beat: null, talking: null, talk: null, herd: calmHerd(), line: newLine(), trade: newTrade(seed), tradeAsk: null, laid: null, watchers: newWatchers(ROUNDS), chased: false, near: null, person: null, canvassed: new Set(), escapeT: null, frame: 0, moved: false, t: 0, air: null, siren: null, padBefore: null, edgeAt: -9, fresh: !saved && done.length === 0, seed: seed + 1, emote: null, wheel: createEmoteWheel(), acted: false, cues: [], saying: null, lastFace: null };
   }
   const progRef = useRef(prog);
   progRef.current = prog;
@@ -308,6 +335,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
   // live: on, on screen, and not in a hidden tab (the hum and siren stop too)
   const showing = usePageVisible();
   const live = gl === 'on' && inView && showing && !frozen;
+  const [conversation, socialHint] = useCastConversation(live && !list && !wardrobe && !menu?.open);
   const hasHangar = Boolean(onHangar);
   // where the top row ends, for the toast on a phone: under it however tall the line runs (./citadel.css)
   const topRow = useRef(null);
@@ -463,6 +491,17 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
       s.acted = true; // (whatever he was striking, he's doing this now)
       if (id === 'mortytown') return goDown();
       if (id === 'up') return goUp();
+      // Mortytown's two doors: a game over the street, Rick stood at the door (./MortyShops.jsx)
+      if (isTrader(id)) {
+        const reply = conversation.respond((s.where === 'mortytown' ? 'town:' : '') + id, 'talk', s.t);
+        if (reply) return say(reply);
+        s.tradeAsk = TRADER_INDEX[id];
+        return;
+      }
+      if (id === 'mart' || id === 'club') {
+        Object.assign(s, { mode: 'shop', room: id });
+        return setHud((h) => ({ ...h, mode: 'shop', room: id }));
+      }
       if (id === 'portal' || id === 'leave') {
         sounds().then((x) => x.portal());
         clip('portalGun');
@@ -478,7 +517,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         s.mode = 'inside';
         s.room = 'factory';
         s.beat = has('wafers') ? 'floor' : 'line';
-        s.line = newLine();
+        s.line = newLine(s.seed++);
         s.air?.inside(1);
         sounds().then((x) => x.doors());
         if (!has('wafers')) say(SHOUTS.foreman);
@@ -520,7 +559,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
       }
       return undefined;
     },
-    [onLeave, say, later, complete, outside, goDown, goUp],
+    [onLeave, say, later, complete, outside, goDown, goUp, conversation],
   );
   enterRef.current = enter;
 
@@ -567,6 +606,13 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
     },
     [complete, later, outside, say, toRed],
   );
+
+  // out of a door's game, back on the pavement; one won kept and paid as a shift (./shifts.js)
+  const leaveShop = useCallback(() => {
+    Object.assign(sim.current, { mode: 'walk', room: null });
+    setHud((h) => ({ ...h, mode: 'walk', room: null }));
+  }, []);
+  const shopWon = useCallback((id, t) => say(againLine(id, t, worked(id, t, true))), [say, worked]);
 
   const leaveRoom = useCallback(() => {
     const s = sim.current;
@@ -618,8 +664,13 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         if (left > 0) say(`A good wafer. ${left} more.`);
       } else if (e.type === 'won') {
         sounds().then((x) => x.jingle());
-        complete('wafers');
-        say(SHOUTS.ad);
+        const again = doneRef.current.includes('wafers');
+        const k = worked('wafers', s.line.t, again);
+        if (again) say(againLine('wafers', s.line.t, k));
+        else {
+          complete('wafers');
+          say(SHOUTS.ad);
+        }
         later(() => {
           if (sim.current?.room === 'factory') sim.current.beat = 'floor';
         }, 2400);
@@ -627,11 +678,20 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         say(SHOUTS.foremanBack, true);
         later(() => {
           const ss = sim.current;
-          if (ss?.room === 'factory') ss.line = newLine();
+          if (ss?.room === 'factory') ss.line = newLine(ss.seed++);
         }, 1600);
       }
     }
-  }, [complete, later, say]);
+  }, [complete, worked, later, say]);
+
+  // another shift on the line, once it's done
+  const lineAgain = useCallback(() => {
+    const s = sim.current;
+    if (s.mode !== 'inside' || s.room !== 'factory' || s.beat !== 'floor') return;
+    s.beat = 'line';
+    s.line = newLine(s.seed++);
+    setHud((h) => ({ ...h, beat: 'line' }));
+  }, []);
 
   // the walking keys: held while the world's live, by their place on the keyboard
   useEffect(() => {
@@ -763,12 +823,13 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         if (s.beat === 'line' && k === ' ' && !e.repeat && !onButton) {
           e.preventDefault();
           drop();
-        } else if (k === 'Escape') leaveRoom();
+        } else if (s.beat === 'floor' && (k === 'e' || k === 'E') && !e.repeat) lineAgain();
+        else if (k === 'Escape') leaveRoom();
       }
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [live, near, enter, talkOnward, drop, leaveRoom, leaveHearing, hasHangar, turnView]);
+  }, [live, near, enter, talkOnward, drop, lineAgain, leaveRoom, leaveHearing, hasHangar, turnView]);
 
   // ── every frame (the runtime's: the module's draw runs it while live) ──
   const tick = (ms) => {
@@ -786,7 +847,12 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
     const before = s.padBefore ?? {};
     s.padBefore = raw ?? {};
     if (still && stirs(raw, before)) closeCard(); // (a pad's press or push is the first move too)
-    const pad = wardrobeRef.current ? null : raw; // (the wardrobe's open over him: the pad's for it)
+    const holding = Boolean(raw?.lt || raw?.ltv >= 0.5);
+    const town = s.where === 'mortytown';
+    const resident = s.mode === 'walk' ? nearbyResident(a.residents(s.where), s.h, s.where, { face: holding, lock: holding && before.lt ? s.resident?.id : null, red: p.mood === 'red' }) : null;
+    const speaker = resident ? (town ? 'town:' : '') + resident.id : null;
+    const social = conversation.sample(wardrobeRef.current ? null : raw, speaker, !still && !s.wheel.open && s.mode === 'walk', resident?.name);
+    const pad = social.pad; // (the wardrobe's open over him: the pad's for it)
     const pressed = (b) => pad?.[b] && !before[b];
     const red = p.mood === 'red';
 
@@ -833,6 +899,14 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
       }
     }
 
+    runTrade(s, dt, { say, worked }); // (a trader's parcel, on its clock while he's on foot: ./traders.js)
+    // the day's events (./ambient.js): told as each starts, if he's out on the concourse to see it
+    const event = dayEvent(citadelHour(s.t));
+    if (event !== s.event) {
+      if (event && s.event !== undefined && s.where === 'concourse' && s.mode === 'walk' && p.mood !== 'red') say(DAY_LINES[event]);
+      s.event = event;
+    }
+
     // Morty Day Care: the herd, loose or pottering in the pen
     const pushMorty = (x, z, r) => walkerFor(p.mood).push(x, z, r);
     // (not while Rick's in Mortytown: his spot there is in its own frame)
@@ -845,9 +919,11 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         const n = s.herd.mortys.filter((mm) => mm.penned).length;
         if (n < HERD.count) say(`${n} of ${HERD.count} Mortys back in.`);
       } else if (e.type === 'won') {
-        complete('daycare');
+        const again = doneRef.current.includes('daycare');
+        const kept = worked('daycare', s.herd.t, again);
+        if (!again) complete('daycare');
         sounds().then((x) => x.jingle());
-        say(SHOUTS.daycareDone);
+        say(again ? againLine('daycare', s.herd.t, kept) : SHOUTS.daycareDone);
         s.cues.push({ type: 'herdwon' }, { type: 'won' });
       } else if (e.type === 'out' && stillHerding(s.h, s.mode === 'inside')) {
         say(SHOUTS.daycare, true);
@@ -890,9 +966,10 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
     if (s.escapeT != null) s.escapeT += dt;
 
     // the Locos, down in Mortytown
-    if (s.where === 'mortytown' && s.mode === 'walk' && huntOpen(p) && !still) {
+    if (s.where === 'mortytown' && s.mode === 'walk' && huntOn(p) && !still) {
       const pushLoco = (x, z, r) => townWalker.push(x, z, r);
-      for (const e of stepHunt(s.hunt, s.h, dt, { push: pushLoco })) {
+      const willing = id => !conversation.respond('town:' + id, 'talk', s.t);
+      for (const e of stepHunt(s.hunt, s.h, dt, { push: pushLoco, willing })) {
         if (e.type === 'found') {
           const l = s.hunt.locos.find((x) => x.id === e.id);
           a.fx('found', { x: l.x, z: l.z });
@@ -907,64 +984,56 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         } else if (e.type === 'won') {
           a.fx('locos');
           sounds().then((x) => x.jingle());
-          complete('locos');
+          const again = doneRef.current.includes('locos');
+          const kept = worked('locos', s.hunt.t, again);
+          if (!again) complete('locos');
           s.cues.push({ type: 'won' });
-          say('All three Locos handed over. Cop Morty says Morty Mart’s safe. For tonight.');
+          say(again ? againLine('locos', s.hunt.t, kept) : 'All three Locos handed over. Cop Morty says Morty Mart’s safe. For tonight.');
         }
       }
     }
 
     // what's here, and who's here
     let spotHere = null;
-    if (s.mode === 'walk' && s.where === 'mortytown') spotHere = nearest([TOWN_EXIT], s.h.x, s.h.z) ? 'up' : null;
+    if (s.mode === 'walk' && s.where === 'mortytown') spotHere = nearest([TOWN_EXIT, ...SHOPS, ...traderSpots('mortytown')], s.h.x, s.h.z)?.id ?? null;
     else if (s.mode === 'walk') {
-      const sp = nearest(SPOTS, s.h.x, s.h.z);
+      const sp = nearest([...SPOTS, ...traderSpots('concourse')], s.h.x, s.h.z);
       const has = (q) => doneRef.current.includes(q);
       const ok =
         sp &&
-        ((sp.id === 'daycare' && !has('daycare') && s.herd.state !== 'loose') ||
+        ((sp.id === 'daycare' && !(red && has('daycare')) && s.herd.state !== 'loose') ||
           sp.id === 'factory' ||
           (sp.id === 'council' && !has('council')) ||
           (sp.id === 'ballot' && p.mood === 'election') ||
           (sp.id === 'hangar' && ((red && !s.chased) || p.finished)) ||
           (sp.id === 'mortytown' && !red) ||
-          sp.id === 'portal');
+          sp.id === 'portal' ||
+          (isTrader(sp.id) && !red));
       spotHere = ok ? (sp.id === 'hangar' && p.finished ? 'leave' : sp.id) : null;
     }
     s.near = spotHere;
-    let person = null;
-    if (s.mode === 'walk' && s.where === 'mortytown') {
-      // (Evil Rick walks the road: wherever he is now)
-      const evil = a.townAt?.('evilrick');
-      const c = nearest(evil ? [...TOWN_CAST, { id: 'evilrick', x: evil.x, z: evil.z }] : TOWN_CAST, s.h.x, s.h.z, 3);
-      person = c ? `town:${c.id}` : null;
-    } else if (s.mode === 'walk') {
-      const c = nearest(castFor(p.mood), s.h.x, s.h.z, 3);
-      person = c?.id ?? null;
-    }
-    if (person !== s.person) {
+    const person = s.mode === 'walk' ? speaker : null;
+    const choice = person && social.target === person ? social.action : null;
+    if (person !== s.person || choice) {
       s.person = person;
-      if (person?.startsWith('town:')) {
-        const c = TOWN_PEOPLE.find((x) => x.id === person.slice(5));
-        const n = lines.current[person] ?? 0;
-        lines.current[person] = n + 1;
-        const line = c.lines[n % c.lines.length];
-        setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
-        s.saying = { id: person, line }; // (its speaker talks with his hands while it's up)
-      } else if (person) {
-        const c = CAST.find((x) => x.id === person);
-        let line;
-        if (p.mood === 'election' && c.vote) {
-          line = c.vote;
+      s.resident = person ? resident : null;
+      const c = s.resident;
+      const written = c?.authored;
+      if (c && (written || choice)) {
+        const reply = conversation.respond(person, choice, s.t);
+        let line = reply ?? c.line;
+        if (!reply && written?.vote && p.mood === 'election') {
+          line = written.vote;
           if (!s.canvassed.has(c.id)) {
             s.canvassed.add(c.id);
-            sounds().then((x) => x.blip());
+            sounds().then(x => x.blip());
           }
-        } else {
+        } else if (!reply && written) {
           const n = lines.current[person] ?? 0;
           lines.current[person] = n + 1;
-          line = c.lines[n % c.lines.length];
-        }
+          line = written.lines[n % written.lines.length];
+        } else if (!reply && c.loco) line = locoLine(s.hunt.locos.find(l => l.id === c.id));
+        else if (!reply && c.trader) enter(c.id);
         setBubble({ id: person, name: c.name, line, who: voiceFor(c, line) });
         s.saying = { id: person, line };
       } else {
@@ -1027,7 +1096,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         {
           rick: s.h,
           where: s.where,
-          locos: s.where === 'mortytown' && huntOpen(p) ? s.hunt.locos : null,
+          locos: s.where === 'mortytown' && huntOn(p) ? s.hunt.locos : null,
           travellers: tv ? tv.list() : null,
           mood: p.mood,
           mode: s.mode,
@@ -1067,13 +1136,13 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
 
     // the HUD, when what it shows changes
     const penned = s.herd.mortys.filter((m) => m.penned).length;
-    const key = [s.mode, s.room, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.herd.state, penned, Math.ceil(HERD.time - s.herd.t), s.line.good, s.line.made, s.line.layer, s.chased, s.canvassed.size, s.where, following, handed].join('|');
+    const key = [s.mode, s.room, s.near, s.moved, s.beat, s.talking, s.talk?.at, s.herd.state, penned, Math.ceil(HERD.time - s.herd.t), s.line.good, s.line.made, s.line.layer, s.chased, s.canvassed.size, s.where, following, handed, s.hunt.state, s.trade.drop, Math.ceil(s.trade.s - s.trade.t)].join('|');
     if (key !== hudKey.current) {
       hudKey.current = key;
-      setHud({ mode: s.mode, room: s.room, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, herd: { state: s.herd.state, penned, left: Math.max(0, Math.ceil(HERD.time - s.herd.t)) }, wafers: { good: s.line.good, made: s.line.made, layer: s.line.layer }, chased: s.chased, canvassed: s.canvassed.size, where: s.where, following, handed });
+      setHud({ mode: s.mode, room: s.room, near: s.near, moved: s.moved, beat: s.beat, talking: s.talking, line: s.talk?.at ?? null, herd: { state: s.herd.state, penned, left: Math.max(0, Math.ceil(HERD.time - s.herd.t)) }, wafers: { good: s.line.good, made: s.line.made, layer: s.line.layer }, chased: s.chased, canvassed: s.canvassed.size, where: s.where, following, handed, hunting: s.hunt.state === 'on', trade: tradeChip(s.trade) });
     }
     if (s.person && bubbleRef.current) {
-      const at = s.person.startsWith('town:') ? a.screenOf('town', s.person.slice(5)) : a.screenOf('cast', s.person);
+      const at = s.person.startsWith('town:') ? a.screenOf('town', s.person.slice(5), s.resident) : a.screenOf('cast', s.person, s.resident);
       if (at) {
         bubbleRef.current.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px)`;
         bubbleRef.current.style.opacity = '1';
@@ -1144,7 +1213,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
   const node = convo && hud.line ? convo.nodes[hud.line] : convo ? convo.nodes[convo.start] : null;
   const herding = hud.herd?.state === 'loose';
   const inTown = hud.where === 'mortytown';
-  const locosNow = huntOpen(prog);
+  const locosNow = huntOpen(prog) || (huntOn(prog) && hud.hunting);
   const townObjective = !locosNow ? (done.includes('locos') ? 'Mortytown’s quiet, for tonight. The lift up is at the west end.' : 'Mortytown. Cop Morty will have a job for you once the day care’s sorted. The lift up is at the west end.') : hud.following ? 'Walk them to Cop Morty, outside Morty Mart. At a walk: run, and they’ll slink off.' : 'Find the Locos. They hide where a Morty hides: down an alley, behind a bin.';
   const objective = inTown ? townObjective : red && hud.chased ? 'Run! Get out of his sight: round the core, behind a kiosk or a planter.' : herding ? 'Herd the Mortys back through the gate, into the pen: come at them from the far side.' : prog.objective;
   const lead = storyLead(story.state, { town: inTown }); // (the story's step over the line, while it's one played here)
@@ -1204,6 +1273,11 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
               </p>
             )}
             {red && <p className="shire-chip citadel-wanted">{hud.chased ? 'Seen!' : 'Wanted: Rick C-137'}</p>}
+            {hud.trade && (
+              <p className="shire-chip citadel-trade">
+                Parcel for {hud.trade.to} <b>{hud.trade.left}</b> s
+              </p>
+            )}
             {inTown && locosNow && (
               <p className="shire-chip citadel-locos">
                 Locos handed over <b>{hud.handed ?? 0}</b> of {HUNT.count}
@@ -1223,7 +1297,8 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
 
       {card != null && <EpisodeCard episode={EPISODES[card]} n={card + 1} onDone={closeCard} />}
 
-      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} />}
+      {bubble && walking && <Bubble ref={bubbleRef} name={bubble.name} line={bubble.line} hint={socialHint} />}
+      {!bubble && walking && socialHint && <p className="shire-prompt">{socialHint}</p>}
 
       {walking && wheel.open && (
         <div className="citadel-wheel" role="menu" aria-label="Emotes">
@@ -1282,7 +1357,15 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         <div className="shire-panel citadel-floor">
           <p className="shire-panel-title">Simple Rick’s</p>
           <p className="shire-panel-say">The line runs on without you. Somewhere under the floor, they say, Simple Rick is still dreaming of his daughter.</p>
+          <p className="shire-panel-stats">
+            <span>
+              Best shift <b>{timeOf(readBests(local.get(BESTS, null)).wafers)}</b>
+            </span>
+          </p>
           <div className="shire-panel-row">
+            <button type="button" className="btn btn-primary btn-sm citadel-again" onClick={lineAgain}>
+              {!touch && <kbd className="key-first">E</kbd>} Work another shift
+            </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={leaveRoom}>
               Back to the concourse {!touch && <kbd>Esc</kbd>}
             </button>
@@ -1290,6 +1373,7 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
         </div>
       )}
 
+      {mode === 'shop' && <MortyShop room={hud.room} touch={touch} onLeave={leaveShop} onWin={shopWon} />}
       {walking && touch && <Stick onMove={onStick} />}
 
       <Wardrobe open={wardrobe} onClose={closeWardrobe} looks={looks} onLook={setLook} who="rick" />

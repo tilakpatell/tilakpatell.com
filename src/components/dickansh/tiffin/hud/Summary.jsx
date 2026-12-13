@@ -10,7 +10,7 @@ export default function Summary({ s, act, pic }) {
   const to = s.next;
   const toNext = to != null ? Math.min(1, (s.total - from) / Math.max(1, to - from)) : 1;
   return (
-    <div className="tf-card tf-summary" role="dialog" aria-labelledby="tf-sum-title">
+    <div className="tf-card tf-summary" role="dialog" aria-labelledby="tf-sum-title" data-pad-menu>
       <p className="tf-kicker">Day {s.day}</p>
       <h2 id="tf-sum-title" className="tf-grade" data-grade={s.grade}>
         {s.grade}

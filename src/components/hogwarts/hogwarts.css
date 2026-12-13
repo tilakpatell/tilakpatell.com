@@ -51,3 +51,5 @@
 /* (and, while the Map's disc stands in the right column, narrow enough to stand clear of it, as the lessons' choices do) */
 .hogwarts-hud:has(.hogwarts-map-disc) .hogwarts-toast { max-width: min(32rem, calc(100% - 2rem), max(18rem, calc(100% - 2 * (var(--hud-pad-r, 1rem) + 15.5rem)))); }
 .hogwarts-list .hud-list-head p { font-family: var(--hud-title-face); font-weight: 700; }
+
+.hp-social-prompt { padding: 0.5rem 0.85rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font-family: var(--hud-title-face); text-align: center; }

@@ -3,22 +3,27 @@
 // boxes is a dozen draws), neon signs and painted cutouts on canvases, and
 // strings of things (marigold garlands, fairy lights) as one draw a string.
 //
-// createKit({ bead, few, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
+// createKit({ bead, few, exact, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
 //   add(shape, mat, at), addGeo(geo, mat, at), beads(points, hexes, r, glow),
-//   near(eye, reach), build(parent), keep, dispose }
+//   shade(x, z, w, d, turn, y) (a soft dark oval on the ground under a thing:
+//   every one in one draw at build()), near(eye, reach), build(parent), keep, dispose }
+// shadeTexture(), shadeMesh(n) → the ovals' picture (made in code) and n of them in one instanced draw
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
 //   triangles; 0, twenty; -1, an octahedron's eight, for the party on low
 //   detail, where a bead is a few pixels and there are thousands of them;
 //   near() gives a short string (a garland, an arch's bulbs) within `reach`
 //   metres of the eye the eighty, so a garland walked up to is flowers and
-//   not polyhedra; a long one stays as it is. `few`, for low detail: build()
-//   puts the plain materials in a few draws (flatten()), except those marked
-//   live(), which change as the party goes; `coarse`, for low detail too:
-//   the unit shapes in about half the segments)
-// flatten(pairs, { live, keep }) → pairs: [[material, geometry]] with the
+//   not polyhedra; a long one stays as it is. `few`: build() puts the plain
+//   materials in a few draws (flatten()), except those marked live(), which
+//   change as the party goes, and joins the long strings; with `exact` (the
+//   tiers over low) only those that differ in nothing but their colour, so
+//   nothing looks any different; `coarse`, for low detail: the unit shapes
+//   in about half the segments)
+// flatten(pairs, { live, keep, exact }) → pairs: [[material, geometry]] with the
 //   pieces of plain materials (no picture, not see-through) that differ only
-//   in colour, or near enough in how rough or metallic they are or in their
-//   glow, merged into one draw a kind, their colours in the vertices
+//   in colour, or (unless `exact`) near enough in how rough or metallic they
+//   are or in their glow, merged into one draw a kind, their colours in the
+//   vertices
 // `at`: { p: [x, y, z], r: [x, y, z], s: [x, y, z] | number }; shapes are
 // a metre across: 'box', 'cyl', 'cone', 'sphere', 'half' (a dome), 'ring'
 // neonSign(kit, lines, opts) → a mesh: tubes of light on a dark board
@@ -57,7 +62,7 @@ const SHORT = 4; // metres: a string's bounds no bigger than this, it rounds out
 
 // ---- the plain materials, a few draws between them (low detail) ----
 const snap = (v, step) => Math.round(v / step) * step;
-const plainKey = (m) => {
+const plainKey = (m, exact) => {
   if (m.transparent || m.opacity !== 1 || m.vertexColors || m.alphaTest) return null;
   // (nor one with its own shader: a scan worn on it, ../../lib/three/core.js's wear())
   if (m.userData.core || Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey')) return null;
@@ -66,14 +71,16 @@ const plainKey = (m) => {
   if (m.type === 'MeshBasicMaterial') return `basic|${side}|${m.toneMapped}|${m.blending}`;
   if (m.type !== 'MeshStandardMaterial') return null;
   // (a glow near enough another's, an eighth of each channel, goes with it: a marigold's with a yellow's)
-  const glow = m.emissiveIntensity ? [m.emissive.r, m.emissive.g, m.emissive.b].map((v) => snap(v * m.emissiveIntensity, 0.125)).join(',') : '0';
-  return `std|${side}|${m.flatShading}|${snap(m.metalness, 0.5)}|${snap(m.roughness, 0.25)}|${glow}|${m.envMapIntensity}`;
+  // (`exact`: only those the same but for their colour, so nothing looks any different)
+  const q = exact ? 1e-4 : null;
+  const glow = m.emissiveIntensity ? [m.emissive.r, m.emissive.g, m.emissive.b].map((v) => snap(v * m.emissiveIntensity, q ?? 0.125)).join(',') : '0';
+  return `std|${side}|${m.flatShading}|${snap(m.metalness, q ?? 0.5)}|${snap(m.roughness, q ?? 0.25)}|${glow}|${m.envMapIntensity}`;
 };
-export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
+export function flatten(pairs, { live = new Set(), keep = (x) => x, exact = false } = {}) {
   const out = [];
   const kinds = new Map();
   for (const [mat, geo] of pairs) {
-    const key = live.has(mat) ? null : plainKey(mat);
+    const key = live.has(mat) ? null : plainKey(mat, exact);
     if (!key) {
       out.push([mat, geo]);
       continue;
@@ -101,7 +108,7 @@ export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
     const mat = keep(first.clone());
     mat.color.set(0xffffff);
     mat.vertexColors = true;
-    if (mat.type === 'MeshStandardMaterial') {
+    if (mat.type === 'MeshStandardMaterial' && !exact) {
       mat.metalness = snap(first.metalness, 0.5);
       mat.roughness = Math.max(0.05, snap(first.roughness, 0.25));
     }
@@ -115,7 +122,35 @@ export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
   return out;
 }
 
-export function createKit({ bead = 1, few = false, coarse = false } = {}) {
+// ---- where a thing meets the ground: a soft dark oval under it (contact shading) ----
+// (its picture made in code, no canvas: dark at the middle, gone by the edge)
+export function shadeTexture(size = 64) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) * 2;
+      const k = Math.min(1, Math.max(0, (r - 0.2) / 0.8));
+      const a = Math.round(255 * (1 - k * k * (3 - 2 * k)) ** 1.5);
+      data.set([a, a, a, a], (y * size + x) * 4);
+    }
+  const t = new THREE.DataTexture(data, size, size);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+// n of them in one draw (each placed by its instance matrix: a metre across, lying flat)
+export function shadeMesh(n, { opacity = 0.62, texture = shadeTexture() } = {}) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: texture, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, Math.max(1, n));
+  im.count = n;
+  im.name = 'shades';
+  im.renderOrder = -1; // (laid on the ground before what stands on it is blended over)
+  return im;
+}
+
+export function createKit({ bead = 1, few = false, exact = false, coarse = false } = {}) {
   const live = new Set();
   const own = [];
   const keep = (x) => (own.push(x), x);
@@ -127,6 +162,7 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
   const e = new THREE.Euler();
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
+  const shades = []; // ([x, z, w, d, turn, y]: the ovals under things, one draw at build())
   const strings = []; // (the short low strings, for near())
   const every = []; // (and every string, for build() to put the long ones together, `few`)
   const sphere = new THREE.Sphere();
@@ -223,6 +259,10 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
         im.geometry = sphere.distanceToPoint(eye) < reach ? unit.fine : unit.bead;
       }
     },
+    // a soft dark oval on the ground under a thing, w by d metres, turned about y
+    shade(x, z, w, d = w, turn = 0, y = 0.02) {
+      shades.push([x, z, w, d, turn, y]);
+    },
     // a material that changes as the party goes: build() keeps it its own draw
     live(mat) {
       live.add(mat);
@@ -236,7 +276,7 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
         for (const g of list) g.dispose();
       }
       if (few) {
-        pairs = flatten(pairs, { live, keep });
+        pairs = flatten(pairs, { live, keep, exact });
         joinStrings(parent);
       }
       for (const [mat, geo] of pairs) {
@@ -246,6 +286,16 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
         parent.add(mesh);
       }
       batches.clear();
+      if (shades.length) {
+        const im = shadeMesh(shades.length);
+        shades.forEach(([x, z, w, d, turn, y], i) => im.setMatrixAt(i, m4.compose(pos.set(x, y, z), q.setFromEuler(e.set(0, turn, 0)), scl.set(w, 1, d))));
+        keep(im.geometry);
+        keep(im.material);
+        keep(im.material.alphaMap);
+        joined.push(im);
+        parent.add(im);
+        shades.length = 0;
+      }
     },
     dispose() {
       for (const x of joined) x.dispose();

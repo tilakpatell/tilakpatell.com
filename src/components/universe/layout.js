@@ -22,7 +22,7 @@
 
 import { MOONS, UNIVERSES, byId } from './universes';
 import { memberAt } from './neighbourhoods';
-import { HOME_SPREAD, SPREAD } from './scale';
+import { HOME_SPREAD, ROCK_SCALE, SPREAD, SUN_SCALE } from './scale';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
@@ -32,10 +32,23 @@ const SECTOR_STEP = 450;
 const SECTOR_HEIGHT = 300;
 // the home system's sizes grow together by scale.js's HOME_SPREAD (the
 // stations themselves by HOME_SCALE, universes.js); the sun and the ring
-// round it more: the sun bigger than any world (r 47 to 59), and the ring
-// out of the brightest of its glow (1.87 of its radius), but no further
-// than keeps the stations big across the gaps between them
-export const RING = 140; // the stations' ring
+// round it more, all of it grown again about the sun by SUN_SCALE, so the sun
+// is bigger than any world (2026-12-09). The ring stood 1.87 of the sun's
+// radius out till 2026-12-12; the owner: "make it so the home sector is
+// further from the sun". It is RING_OUT of the sun's radius out, by a rule:
+// every station's whole reach, and a ship parked off it on the sun's side,
+// out past where the corona starts to fade (CORONA's fade of its reach, 2.2
+// radii), and so past the star's hot zone (starHeat.js's 1.3 radii) by 0.9
+// of a radius more. With the biggest reach (37) and a park's gap (ship.js's PARK, 4)
+// that is 2.57 radii; 2.6 is the next tenth. HOME_OUT is how much further out
+// the ring is than it was, and the belt and the system's edge move out by it
+// too (scale.test.js and homeRing.test.js hold every rule, proofs/Proofs/
+// HomeRing.lean proves them; decisions/2026-12-12-the-home-ring-out-of-the-suns-glow.md)
+export const CORONA = Object.freeze({ reach: 4, fade: 0.55 }); // sun.js's corona: its reach in the sun's radii, and the share of it where it starts to fade
+export const RING_OUT = 2.6; // the stations' ring, in the sun's radii
+const SUN_R = 75 * SUN_SCALE;
+export const RING = RING_OUT * SUN_R; // the stations' ring (286)
+export const HOME_OUT = RING / (140 * SUN_SCALE); // how much further out than the ring of 2026-12-09 (1.39)
 
 export const ORDER = UNIVERSES.map((u) => u.id);
 
@@ -90,12 +103,16 @@ export function sectorOut(x, z) {
 }
 
 // the sun in the middle: something to fly round, not somewhere to go
-export const SUN = { at: [0, 0, 0], r: 75 };
+export const SUN = { at: [0, 0, 0], r: SUN_R }; // (110: a fifth past the biggest world)
 
-// the asteroid belt, round the outside of the stations
-export const BELT = { inner: 130 * HOME_SPREAD, outer: 185 * HOME_SPREAD, height: 16 * HOME_SPREAD };
+// the asteroid belt, round the outside of the stations; `grow`, how much
+// bigger its rocks are drawn than a band's are (scale.js's ROCK_SCALE: belt.js
+// sows the square of it fewer). Moved out with the ring by HOME_OUT, across
+// and all, as thick as it was (scene.js sows HOME_OUT squared more), its
+// height as it was: its inside the stations' reach again past theirs
+export const BELT = { inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
 // the home system: the sun, the stations and the belt (what the overview shows)
-export const HOME_RADIUS = 230 * HOME_SPREAD;
+export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
 // map, out past every world and wonder and short of the edge (belt.js draws
 // it as a second belt; nothing's solid out there)
@@ -109,7 +126,7 @@ const fandoms = UNIVERSES.filter((u) => u.kind !== 'core');
 export const POSITIONS = Object.fromEntries([
   ...core.map((u, i) => {
     const a = (i / core.length) * Math.PI * 2 + Math.PI / 2; // Home nearest the camera
-    return [u.id, [RING * Math.cos(a), 3 * Math.sin(i * 2.1), RING * Math.sin(a)]];
+    return [u.id, [RING * Math.cos(a), 3 * SUN_SCALE * Math.sin(i * 2.1), RING * Math.sin(a)]];
   }),
   // (each in its neighbourhood: neighbourhoods.js, which has every one)
   ...fandoms.map((u) => [u.id, memberAt(u.id)]),

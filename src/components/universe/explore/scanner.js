@@ -9,7 +9,7 @@ export function createScanner({ emit, note }) {
   let readyAt = 0;
   let timer;
   return {
-    pulse({ record, ship, core, loaded, t, rowAt, areaOf }) {
+    pulse({ record, ship, core, loaded, t, rowAt, areaOf, left }) {
       if (!ship || !record) return false;
       const now = performance.now();
       if (now < readyAt) {
@@ -30,7 +30,7 @@ export function createScanner({ emit, note }) {
         readyAt = 0;
         emit({ type: 'scannerReady' });
       }, every * 1000);
-      const result = sweep({ sectors: sectors.values(), at, reach, t, record, rowAt, areaOf });
+      const result = sweep({ sectors: sectors.values(), at, reach, t, record, rowAt, areaOf, left });
       emit({ type: 'scan', reach, every, ...result });
       return true;
     },

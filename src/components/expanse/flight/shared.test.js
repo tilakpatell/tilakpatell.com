@@ -97,6 +97,12 @@ describe('the shared world’s keys', () => {
   it('are B to build, X to take down and Space to fire', () => {
     expect(SHARED_KEYS).toEqual({ build: ['KeyB'], unbuild: ['KeyX'], fire: ['Space'] });
   });
+
+  it('fires with the controller shoulder', () => {
+    const w = world();
+    w.shared.step(0.016, low(), { pad: { rb: true } });
+    expect(w.online.sent.some(([type]) => type === 'shot')).toBe(true);
+  });
 });
 
 describe('building', () => {

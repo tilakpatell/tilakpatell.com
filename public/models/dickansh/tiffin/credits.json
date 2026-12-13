@@ -162,5 +162,32 @@
       "Jurita Burger"
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "ricesack": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-05a9-7447-9c13-24335c10fc13",
+    "name": "A full burlap rice sack tied at the top with twine, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "onions": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-0f1f-70ec-aa42-6109ed5ac5df",
+    "name": "A heap of red onions, cut to sit in the Tiffin House’s crate, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "tomatoes": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25c40-162f-7541-8b13-0237af0200ef",
+    "name": "A heap of ripe red tomatoes, cut to sit in the Tiffin House’s crate, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-tiffin.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

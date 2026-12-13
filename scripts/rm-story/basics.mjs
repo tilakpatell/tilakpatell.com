@@ -5,7 +5,7 @@
 // when they're played.
 /* global window, document, StorageEvent */
 import { READY } from '../../src/components/rickmorty/adventure/episodes.js';
-import { BASE, OUT, N, check, done, c137, built, goto, use, place, story, reads, WIPED, ARCADE, throughPortal, gun, toast, inArea, game, arriveOf, standOn, PLACES, CITADEL_LINE, citadelUp, citadelReads, warp, goalIs, dial, warpUse, spotAt, home, cardOnLine, cardFor, achieved, promptIs } from './helpers.mjs';
+import { BASE, OUT, N, check, done, c137, built, goto, use, place, story, reads, WIPED, ARCADE, throughPortal, gun, toast, inArea, arriveOf, standOn, PLACES, CITADEL_LINE, citadelUp, citadelReads, warp, goalIs, dial, warpUse, spotAt, home, cardOnLine, cardFor, achieved, promptIs } from './helpers.mjs';
 
 export const BASICS = {
   // another tab's ticks: kept when this one ticks, and this one's list
@@ -330,23 +330,36 @@ export const BASICS = {
         throw new Error('a returner who’d faked the death never got its achievement');
       });
       check((await page.evaluate(() => window.__C137__.api.act('vat', 'freeze'))).phase === 'idle', 'a returner’s vat started its game again');
-      // Jerry picked up before the find was built: a Jerry picked does nothing, and no meter shows
+      // Jerry picked up before the find was built: a Jerry talked to starts a replay (a record, dimensions/records.js), its meter on, and nothing done is undone
+      const before = await done(page);
       await goto(page, 'jerryboree', ...arriveOf('jerryboree'));
-      await page.evaluate(() => ['find-jerrytv', 'find-jerrytv'].forEach((a) => window.__C137__.api.act('jerryboree', a)));
-      await page.waitForTimeout(1000);
-      check((await game(page, 'jerryboree', 'find')).phase === 'idle' && !(await page.locator('.rm-cluster[aria-label="Pick-up time"][data-on]').count()), 'a returner’s Jerryboree started its game again');
+      await page.waitForFunction(() => window.__C137__.api.act('jerryboree', 'record') != null, null, { timeout: 30000, polling: 250 });
+      await page.evaluate(() => window.__C137__.api.act('jerryboree', 'find-jerrytv'));
+      await page.waitForFunction(() => window.__C137__.api.act('jerryboree', 'find').phase === 'run', null, { timeout: 30000, polling: 250 }).catch(() => {
+        throw new Error('a returner’s Jerryboree didn’t run its game again');
+      });
+      await page.locator('.rm-cluster[aria-label="Pick-up time"][data-on]').waitFor({ timeout: 10000 }).catch(() => {
+        throw new Error('a returner’s Jerryboree replay showed no meter');
+      });
+      check((await done(page)).length === before.length && (await done(page)).includes('jerryboree'), 'a returner’s replay changed what they’d done');
       // the channels watched before the countdown was built: the booth starts nothing, no meter shows, and its achievement comes on the visit
       await goto(page, 'cablestudio', ...arriveOf('cablestudio'));
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('tp-achievements') ?? '[]').includes('cablestudio'), null, { timeout: 30000, polling: 250 }).catch(() => {
         throw new Error('a returner who’d watched the channels never got the studio’s achievement');
       });
+      // (and its booth starts a replay of the countdown, its meter on; nothing done again)
       await page.evaluate(() => window.__C137__.api.act('cablestudio', 'sequence-start'));
-      await page.waitForTimeout(1000);
-      check((await game(page, 'cablestudio', 'sequence')).phase === 'idle' && !(await page.locator('.rm-cluster[aria-label="Going live"][data-on]').count()), 'a returner’s cable studio started its game again');
-      // (and the booth only says its line: its prompt says so, not 'Start the countdown')
+      await page.waitForFunction(() => window.__C137__.api.act('cablestudio', 'sequence').phase === 'run', null, { timeout: 30000, polling: 250 }).catch(() => {
+        throw new Error('a returner’s cable studio didn’t run its game again');
+      });
+      await page.locator('.rm-cluster[aria-label="Going live"][data-on]').waitFor({ timeout: 10000 }).catch(() => {
+        throw new Error('a returner’s cable studio replay showed no meter');
+      });
+      check((await done(page)).length === before.length, 'a returner’s replay changed what they’d done');
+      // (and the booth's prompt says what its press does: start the countdown again)
       await warp(page, 'cablestudio', ...spotAt('cablestudio', 'cablebooth'));
-      await promptIs(page, PLACES.spot('cablestudio', 'cablebooth').label, 'Look', 'with a returner’s channels on air,');
-      // the village helped before the climb was built: no meter at the stairs, the stairs never bite, and its achievement comes on the visit
+      await promptIs(page, PLACES.spot('cablestudio', 'cablebooth').label, PLACES.spot('cablestudio', 'cablebooth').verb, 'with a returner’s channels on air,');
+      // the village helped before the climb was built: no meter at the stairs till he climbs, and its achievement comes on the visit
       await goto(page, 'fantasy', ...arriveOf('fantasy'));
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('tp-achievements') ?? '[]').includes('fantasy'), null, { timeout: 30000, polling: 250 }).catch(() => {
         throw new Error('a returner who’d helped the village never got its achievement');
@@ -355,13 +368,18 @@ export const BASICS = {
       await page.evaluate(([x, z]) => window.__C137__.warp('fantasy', x, z, Math.PI / 2), [foot.x, foot.z + 1]);
       await page.waitForTimeout(1000);
       check(!(await page.locator('.rm-cluster[aria-label="Up the beanstalk"][data-on]').count()), 'a returner saw the climb’s meter');
-      // (the first stair mid-bite and Morty on its top tread: a done climb is never stepped, so its clock stays where
-      // it was set and he stays on the tread; a bite would have put him back at the way in and dealt the climb afresh)
+      // (a replay, dimensions/records.js: the first stair mid-bite and Morty on its top tread, he's bitten as on a
+      // first visit, back at the way in with the climb dealt afresh, and nothing he'd done is undone)
+      const had = await done(page);
       await page.evaluate(() => window.__C137__.api.act('fantasy', 'setClimb', { t: 3.45 }));
       await standOn(page, 'fantasy', 'g1-top');
-      await page.waitForTimeout(1500);
-      const kept = await page.evaluate(() => ({ climb: window.__C137__.api.act('fantasy', 'climb'), y: window.__C137__.sim.m.y, area: window.__C137__.sim.area, fading: window.__C137__.sim.fading }));
-      check(kept.climb.phase === 'idle' && kept.climb.t === 3.45 && Math.abs(kept.y - PLACES.ledge('fantasy', 'g1-top')[2]) < 1e-3 && kept.area === 'fantasy' && !kept.fading, `a returner’s stairs bit him (${JSON.stringify(kept)})`);
+      await page.waitForFunction(() => window.__C137__.api.act('fantasy', 'climb').phase === 'lost' || window.__C137__.sim.fading, null, { timeout: 10000, polling: 50 }).catch(() => {
+        throw new Error('a returner’s replayed stairs never bit');
+      });
+      await page.waitForFunction(() => !window.__C137__.sim.fading && window.__C137__.api.act('fantasy', 'climb').phase === 'idle', null, { timeout: 15000, polling: 250 });
+      const kept = await page.evaluate(() => ({ y: window.__C137__.sim.m.y, area: window.__C137__.sim.area }));
+      const now = await done(page);
+      check(kept.area === 'fantasy' && kept.y < 0.05 && now.length === had.length && now.includes('fantasy'), `a returner’s replayed climb lost them something (${JSON.stringify(kept)})`);
     },
     { seed: { 'tp-c137-done': ['cable', 'vat', 'jerryboree', 'cablestudio', 'fantasy'] } },
   ),

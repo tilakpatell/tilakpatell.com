@@ -29,6 +29,8 @@ import { CAST, COLLIDERS, LOOPS, POSTS, WALKS, WALLS } from './mortytown';
 import { RICK } from './layout';
 import { along, lookAt, yawOf } from './people';
 import { CAST_INK } from './look';
+import { buildTraders } from './tradersScene';
+import { LOCO_NAMES, resident } from './residents';
 import { catchUp, easeTurn, moveFor, regard, sayFor, stepBody } from './bodies';
 
 // kind → the model and how tall it stands, hat and all, in metres
@@ -61,6 +63,10 @@ const push = (x, z) => pushOut(x, z, BODY_R, COLLIDERS, WALLS);
 
 export async function createTownsfolk({ parent, tier = 'high', loader = null }) {
   const meshy = createMeshyCast({ kinds: KINDS, rigged: RIGGED, cull: true, ink: tier === 'low' ? 0 : CAST_INK, ...(loader ? { loader } : {}) });
+  // the trader down here (./traders.js): Odalie, on the south pavement
+  const traders = buildTraders({ where: 'mortytown', tier });
+  parent.add(traders.group);
+  traders.load();
   const assets = [...RIGGED];
   await Promise.all([meshy.load(null, assets.filter((a) => a !== 'bigmorty'), { clips: ['idle', 'walk', 'run'] }), meshy.load(null, ['bigmorty'], { clips: ['idle', 'walk', 'run', 'sit'] })]);
 
@@ -111,12 +117,17 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
     const f = make('morty', i);
     if (!f) continue;
     const L = loops[1 + (i % (loops.length - 1))];
-    Object.assign(f, { loop: L, s0: (L.total * (i * 0.29 + 0.07)) % L.total, dir: i % 2 ? -1 : 1, pace: PACE * (0.92 + ((i * 7) % 5) * 0.05), aside: 0 });
+    Object.assign(f, { id: 'walker-' + i, loop: L, s0: (L.total * (i * 0.29 + 0.07)) % L.total, dir: i % 2 ? -1 : 1, pace: PACE * (0.92 + ((i * 7) % 5) * 0.05), aside: 0 });
     walkers.push(f);
   }
   // the Locos, wherever the hunt has them
   const locos = new Map(['loco-a', 'loco-b', 'loco-c'].map((id) => [id, make(id)]).filter(([, f]) => f));
 
+  const residents = [
+    ...[...cast].map(([id, f]) => resident(id, f.home.name, f.kind, f.group, null, { authored: f.home })),
+    ...walkers.map(f => resident(f.id, f.home?.name ?? 'A Mortytown resident', f.kind, f.group, 'The lift’s back that way. You can’t miss it.', { authored: f.home })),
+    ...[...locos].map(([id, f]) => resident(id, LOCO_NAMES[id], f.kind, f.group, null, { loco: true })),
+  ];
   const tmp = new THREE.Vector3();
   const rickHead = new THREE.Vector3();
   let lastT = null;
@@ -149,6 +160,7 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
   const update = (state, t, cam, opts = {}) => {
     const dt = lastT == null ? 0 : Math.min(0.1, Math.max(0, t - lastT));
     lastT = t;
+    traders.update(t, dt);
     camera = opts.camera ?? (cam ? { position: cam } : null);
     budget = opts.budget ?? null;
     view = opts.view ?? null;
@@ -193,6 +205,7 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
     keepApart([...going, ...POSTS.map((p) => ({ x: p.x, z: p.z, r: p.r, fixed: true })), { x: h.x, z: h.z, r: RICK.radius, fixed: true }], { r: BODY_R, push });
     for (const { f, x, z, face } of going) {
       const body = stepTo(f, x, z, yawOf(face), dt, 6);
+      if (sayNew && saying.id === 'town:' + f.id) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
       // Evil Rick stares through you as he passes
       lookAt(f, f.home?.id === 'evilrick' && Math.hypot(h.x - x, h.z - z) < 6 ? rickHead : null);
       animate(f, t, { motion: body.motion });
@@ -223,6 +236,7 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
       lookAt(f, l.state === 'following' ? rickHead : null);
       // handed over: Cop Morty cuffs him
       if (l.state === 'delivered' && f.state !== 'delivered') cast.get('copmorty')?.play('interact');
+      if (sayNew && saying.id === 'town:' + l.id) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
       f.state = l.state;
       animate(f, t, { motion: body.motion });
     }
@@ -244,6 +258,7 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
   };
 
   const dispose = () => {
+    traders.dispose();
     for (const f of all) {
       f.anim?.dispose();
       f.mixer?.stopAllAction();
@@ -253,5 +268,5 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
     meshy.dispose();
   };
 
-  return { update, headOf, at, movers: all, dispose };
+  return { update, headOf, at, movers: all, residents: [residents, traders.residents], dispose };
 }

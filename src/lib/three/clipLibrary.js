@@ -103,6 +103,7 @@ export const CLIPS = {
   cast: { url: `${BASE}/ual-cast.glb` }, // Spell_Simple_Shoot
   sprint: { url: `${BASE}/ual-sprint.glb`, loop: true }, // Sprint_Loop
   'walk.formal': { url: `${BASE}/ual-walk.formal.glb`, loop: true }, // Walk_Formal_Loop
+  'walk.ual': { url: `${BASE}/ual-walk.ual.glb`, loop: true }, // Walk_Loop (the free pack's, --set walk): the site's people's walk
   torch: { url: `${BASE}/ual-torch.glb`, loop: true }, // Idle_Torch_Loop
   'dance.ual': { url: `${BASE}/ual-dance.ual.glb`, loop: true }, // Dance_Loop
   swim: { url: `${BASE}/ual-swim.glb`, loop: true }, // Swim_Fwd_Loop

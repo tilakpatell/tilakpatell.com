@@ -20,6 +20,7 @@
 
 import { ADDERS } from './skills/rules';
 import { BRANCHES, BRANCH_LABEL, KEY_LABEL, NODES } from './skills/tree';
+import { priced } from '../../lib/money';
 
 const ROWS = [1, 2, 3, 4];
 const BRANCH_ABOUT = {
@@ -116,6 +117,6 @@ export function branchSum(column, nodes, can) {
   return { spent, total, ready: ids.filter((id) => can(id)?.ok).length };
 }
 
-export const resetLabel = (cost) => (cost > 0 ? `Reset the tree · ${cost.toLocaleString('en-GB')} ¢` : 'Reset the tree (free this once)');
+export const resetLabel = (cost) => (cost > 0 ? `Reset the tree · ${priced(cost)}` : 'Reset the tree (free this once)');
 
 export const HEX = '13,2 35,2 46,24 35,46 13,46 2,24';

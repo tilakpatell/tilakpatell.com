@@ -277,9 +277,12 @@ export function createCliff({ at = [0, 0], water = 0, kit, strands = 70, tier = 
   mouth.position.set(cx, water - 0.4, cz - 2.6);
   const deep = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   deep.userData.noHouse = true;
-  deep.colorNode = vec3(1.0, 0.5, 0.2).mul(smoothstep(0, 0.5, length(uv().sub(vec2(0.5, 0.25)))).oneMinus()).mul(1.1);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), deep);
-  glow.position.set(cx, water + 0.9, cz - 2.5);
+  // (half the size it was and fainter, falling off smoothly: the torches are far in and small, and the braziers
+  // outside light the mouth itself; at four metres across it read as a lit sheet hung in the arch)
+  const inner = smoothstep(0, 0.5, length(uv().sub(vec2(0.5, 0.25)))).oneMinus();
+  deep.colorNode = vec3(1.0, 0.5, 0.2).mul(inner.mul(inner)).mul(0.6);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.5), deep);
+  glow.position.set(cx, water + 0.5, cz - 2.5);
   group.add(mouth, glow);
   // a brazier burning on the rock either side of the mouth: the crag was black against a black sky, and
   // the way in could not be seen until the boats were under it (their light real but on a phone)

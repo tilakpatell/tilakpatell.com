@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createMeteors, stormPlan } from './meteors';
+import { METEOR_SIZE, createMeteors, stormPlan } from './meteors';
+import { ROCK_SCALE } from './scale';
+
+// (how far a storm scatters its rocks across its lane and up from it: four and three, grown by ROCK_SCALE)
+const ACROSS = 4 * ROCK_SCALE;
+const UP = 3 * ROCK_SCALE;
 
 const seeded = (seed = 1) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -19,15 +24,17 @@ describe('a meteor storm', () => {
       // along the lane's first stretch, scattered a little across and up
       expect(r.at[0]).toBeGreaterThanOrEqual(-70 - 4);
       expect(r.at[0]).toBeLessThanOrEqual(-70 + 40 + 4);
-      expect(Math.abs(r.at[2] - 60)).toBeLessThanOrEqual(4);
-      expect(Math.abs(r.at[1] - 2)).toBeLessThanOrEqual(3);
+      expect(Math.abs(r.at[2] - 60)).toBeLessThanOrEqual(ACROSS);
+      expect(Math.abs(r.at[1] - 2)).toBeLessThanOrEqual(UP);
       // moving the lane's way, 12 to 16 a second
       const speed = Math.hypot(...r.vel);
       expect(speed).toBeGreaterThanOrEqual(12);
       expect(speed).toBeLessThanOrEqual(16);
       expect(r.vel[0] / speed).toBeGreaterThan(0.99);
-      expect(r.size).toBeGreaterThanOrEqual(0.25);
-      expect(r.size).toBeLessThanOrEqual(0.7);
+      // (each rock grown against the ship as the home belt’s are: 0.25 to 0.7 till then)
+      expect(METEOR_SIZE).toEqual([0.25 * ROCK_SCALE, 0.7 * ROCK_SCALE]);
+      expect(r.size).toBeGreaterThanOrEqual(METEOR_SIZE[0]);
+      expect(r.size).toBeLessThanOrEqual(METEOR_SIZE[1]);
     }
     for (const a of rocks) for (const b of rocks) if (a !== b) expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2])).toBeGreaterThan(a.size + b.size);
   });
@@ -86,7 +93,7 @@ describe('a shower along a lane it’s handed, in ice', () => {
     for (const r of m.targets) {
       expect(r.at.x).toBeGreaterThanOrEqual(5000 - 4);
       expect(r.at.x).toBeLessThanOrEqual(5000 + 40 + 4);
-      expect(Math.abs(r.at.z + 2000)).toBeLessThanOrEqual(4);
+      expect(Math.abs(r.at.z + 2000)).toBeLessThanOrEqual(ACROSS);
       expect(r.vel.x).toBeGreaterThan(0);
     }
     const ice = shown(parent, 'meteors ice');

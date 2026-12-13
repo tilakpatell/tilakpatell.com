@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createKit, flatten } from './herokit';
+import { createKit, flatten, shadeTexture } from './herokit';
 
 const tris = (mesh) => mesh.geometry.attributes.position.count / 3;
 
@@ -170,5 +170,37 @@ describe('a short string, round', () => {
     kit.near(new THREE.Vector3(0, 1.7, 1.4));
     expect(tris(arch)).toBe(80);
     kit.dispose();
+  });
+
+  it('lays every thing’s soft shadow on the ground in one draw', () => {
+    const kit = createKit({ few: true, exact: true });
+    const scene = new THREE.Scene();
+    kit.add('box', kit.mat('a', { color: 0xff0000 }), { p: [0, 0.5, 0] });
+    kit.shade(0, 0, 2);
+    kit.shade(5, -3, 4, 1.5, Math.PI / 2);
+    kit.build(scene);
+    const shades = scene.children.filter((o) => o.name === 'shades');
+    expect(shades).toHaveLength(1);
+    expect(shades[0].count).toBe(2);
+    expect(shades[0].material.depthWrite).toBe(false);
+    const m = new THREE.Matrix4();
+    shades[0].getMatrixAt(1, m);
+    const p = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    m.decompose(p, new THREE.Quaternion(), sc);
+    expect(p.x).toBeCloseTo(5);
+    expect(p.z).toBeCloseTo(-3);
+    expect(p.y).toBeGreaterThan(0); // (just off the ground: no fighting with it)
+    expect([sc.x, sc.z].map((v) => +v.toFixed(3))).toEqual([4, 1.5]);
+    kit.dispose();
+  });
+
+  it('draws the shadow darkest in its middle and gone at its edge', () => {
+    const t = shadeTexture(32);
+    const a = (x, y) => t.image.data[(y * 32 + x) * 4 + 1]; // (the alpha map reads green)
+    expect(a(16, 16)).toBeGreaterThan(240);
+    expect(a(0, 16)).toBeLessThan(5);
+    expect(a(16, 16)).toBeGreaterThan(a(24, 16));
+    t.dispose();
   });
 });

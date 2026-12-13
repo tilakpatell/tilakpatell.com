@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { furnish } from './furnish';
-import { buildLayout, ROOM_KINDS } from './layout';
-import { createNav, route } from './nav';
+import { buildLayout, ROOM_KINDS } from '../../../../lib/rooms/layout';
+import { createNav, route } from '../../../../lib/rooms/nav';
 import { DS1 } from './stations/ds1';
 import { DS2 } from './stations/ds2';
-import { createBody, stepBody } from './walker';
+import { createBody, stepBody } from '../../../../lib/rooms/walker';
 
 const R = 0.35; // a body’s radius (walker.js)
 const HAIR = 1e-6;

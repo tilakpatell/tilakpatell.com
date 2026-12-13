@@ -11,8 +11,9 @@
 // were otherwise held on the graphics chip for the rest of the visit, hidden.
 // Its save is kept as it was left; the Menu’s “The arrival” builds them again.
 //
-//   arrivalLater(make, saves) → { built, active, opening, save, start(at), skip(),
-//     answer(i), step(dt, pressed), idle(dt), info(), jump(at), dispose() }
+//   arrivalLater(make, saves) → { built, active, held, opening, save, start(at, { held }?), release(),
+//     skip(), answer(i), step(dt, pressed), idle(dt), info(), jump(at), dispose() }
+//     (held, release: an entry cutscene’s cue, world/arrival.js’s)
 //     make() → world/arrival.js’s createArrival(…), called at the first start() or jump(), and
 //       again at the first after a ride has ended and its sets have gone
 //   REST: seconds after a ride’s end before its sets are disposed
@@ -43,6 +44,9 @@ export function arrivalLater(make, saves = null) {
     get active() {
       return made?.active ?? false;
     },
+    get held() {
+      return made?.held ?? false;
+    },
     // (a promise of what the ride's first shot waits on, or null: world/arrival.js's `opening`)
     get opening() {
       return made?.opening ?? null;
@@ -50,7 +54,8 @@ export function arrivalLater(make, saves = null) {
     get save() {
       return made ? made.save : (kept ?? migrate(saves?.get?.(SAVE.key, null)));
     },
-    start: (at = null) => get().start(at),
+    start: (at = null, opts) => (opts ? get().start(at, opts) : get().start(at)), // (the call as it always was, with no cue)
+    release: () => made?.release?.() ?? false,
     jump: (at) => get().jump?.(at),
     skip: () => made?.skip() ?? false,
     answer: (i) => made?.answer(i),

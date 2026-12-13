@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TUNING, newPower, powerNews, powerReadout, stepPower } from './power';
+import { drainRate } from './power';
 
 // steps with these inputs, one a frame
 const run = (g, inputs, dt = 1 / 60) => inputs.reduce((s, input) => stepPower(s, input, dt), g);
@@ -76,5 +77,20 @@ describe('the power kind: Zeep’s cells to the gooble boxes', () => {
     expect(powerReadout(low)).toEqual({ on: true, vitals: { value: 20, max: 100, low: true }, line: 'Cells 2 of 4' });
     expect(powerReadout(newPower())).toEqual({ on: false, vitals: null, line: '' });
     expect(powerReadout(null)).toEqual({ on: false, vitals: null, line: '' });
+  });
+});
+
+describe('a replay’s ramp', () => {
+  it('drains at one a second with none, and quickens to 1 + ramp as the charge runs down', () => {
+    expect(newPower({ charge: 10 }).ramp).toBeUndefined();
+    const g = newPower({ charge: 10, ramp: 0.5 });
+    expect(drainRate(g)).toBe(1);
+    expect(drainRate({ ...g, charge: 5 })).toBeCloseTo(1.25);
+    expect(drainRate({ ...g, charge: 0 })).toBeCloseTo(1.5);
+    let r = stepPower(g, { take: true });
+    r = stepPower(r, {}, 0.1);
+    expect(r.charge).toBeCloseTo(9.9);
+    r = stepPower({ ...r, charge: 5 }, {}, 0.1);
+    expect(r.charge).toBeCloseTo(5 - 0.125);
   });
 });

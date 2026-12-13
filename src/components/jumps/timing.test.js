@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { T } from '../hyperspace3d/timeline';
+import { T, clampStart } from '../hyperspace3d/timeline';
 import { blueSkyAt, crossingStart, portalAt } from './timing';
 
 const s = (ms) => ms / 1000;
@@ -10,15 +10,18 @@ const VIEWS = [
 ];
 
 describe('the portal', () => {
-  it('shows the covered peak once even if frames skip the flash, then catches up at normal speed', () => {
+  it('shows the covered peak once even if frames skip the flash, then waits through a stall as any jump does', () => {
     const start = 2000;
     const missed = start + T.jump + 600;
-    const peakStart = crossingStart(start, missed, false);
+    const peakStart = crossingStart(start, missed);
     expect(missed - peakStart).toBe(T.jump + 20);
-    const next = missed + 410;
-    expect(crossingStart(peakStart, next, true)).toBe(peakStart);
-    expect(next - peakStart).toBe(T.jump + 430);
-    expect(crossingStart(start, start + T.jump - 1, false)).toBe(start);
+    expect(crossingStart(start, start + T.jump - 1)).toBe(start);
+    // after the peak (JumpCanvas.jsx's clock): the scene's arrival frame
+    // starved it 410 ms, and it moves on 50 ms, so the flash still fades
+    // over the vortex; a slow frame under the stall keeps the wall's time
+    const after = clampStart(peakStart, missed, missed + 410);
+    expect(missed + 410 - after).toBe(T.jump + 20 + 50);
+    expect(clampStart(peakStart, missed, missed + 100)).toBe(peakStart);
   });
 
   it('opens ahead, small, and is winding open before the drift ends', () => {
@@ -79,6 +82,9 @@ describe('the portal', () => {
       const out = portalAt(s(T.end), view);
       expect(out.grow).toBe(0);
       expect(out.open).toBe(0);
+      // The shrinking mouth shows its painted face again as the tunnel recedes.
+      expect(out.inside).toBe(0);
+      expect(portalAt(s((T.tunnel + T.end) / 2), view).inside).toBeCloseTo(0.5);
       // and it shrinks all the way out, never growing back
       let last = Infinity;
       for (let ms = T.tunnel; ms <= T.end; ms += 25) {

@@ -62,7 +62,9 @@ export default function Start({ ui, initial = {}, touch = false, onStart, onExit
   const go = (fresh, m = mode) => onStart({ station, side, hero, mode: m, fresh });
 
   return (
-    <div className="ds-start">
+    <div className="ds-start" role="dialog" aria-label="Choose your game" data-pad-menu onKeyDown={(e) => {
+      if (e.key === 'Escape' && onExit) { e.preventDefault(); e.stopPropagation(); onExit(); }
+    }}>
       <div className="ds-panel ds-start-panel">
         <header className="ds-start-head">
           <p className="ds-kicker">
@@ -123,7 +125,7 @@ export default function Start({ ui, initial = {}, touch = false, onStart, onExit
         </div>
         <p className="ds-start-foot">
           {touch ? 'The stick walks and a drag looks round.' : 'Click the station to take the pointer; the mouse turns your head.'} Doors open as you come near; {touch ? 'Use' : 'E'} is for lifts,
-          consoles, people and coded hatches.
+          consoles, people and coded hatches. On a controller, use the directional pad to choose and A / Cross to select.
         </p>
       </div>
     </div>

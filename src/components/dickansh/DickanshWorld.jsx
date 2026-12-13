@@ -3,10 +3,11 @@ import { RiCloseLine } from 'react-icons/ri';
 import { Exit, Hud, PlayersChip, Prompt, Stick, Toast } from '../../runtime/hud';
 import { useScene } from '../../lib/three/useScene';
 import { use3D } from '../../lib/gpu';
-import { local, useInView, useMediaQuery } from '../../lib/hooks';
-import { typing } from '../games/pad';
+import { local, useInView, useMediaQuery, useReducedMotion } from '../../lib/hooks';
+import { readPad, typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
+import DickanshLoading, { PartyLoading } from './DickanshLoading';
 import HallHud from './HallHud';
 import HeroEntry from './HeroEntry';
 import { useWalkOnline } from './useWalkOnline';
@@ -14,6 +15,7 @@ import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
+import { createWorldPad, padAction } from './pad';
 
 import './picturehall.css';
 
@@ -84,6 +86,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
   // a video picked at the computer, for the hall's screen: put on once you're there
   const [queued, setQueued] = useState(null);
   const [earned, setEarned] = useState(() => local.get(EARNED, []) ?? []);
+  // the scene's word on how its load is going (./scene.js 'load'), for the front door
+  // (./DickanshLoading.jsx); the party's and the Tiffin House's first builds apart
+  const [boot, setBoot] = useState(null);
+  const [partyLoad, setPartyLoad] = useState(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const [world, seen] = useInView({ rootMargin: '0px', threshold: 0.5 });
   const exhibits = museum.exhibits;
@@ -125,6 +131,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
       } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
       else if (e.type === 'earn') mark(e.id);
+      else if (e.type === 'load') {
+        if (e.of) setPartyLoad((was) => (e.step === 'done' ? (was ? { ...was, done: true } : null) : { of: e.of, step: e.step, value: e.value, done: false }));
+        else setBoot({ step: e.step, value: e.value });
+      }
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -147,7 +157,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
   );
   // (a phone's 3D is off unless its visitor turns it on: lib/gpu. The flat card says so, and turns it on)
   const three = use3D();
-  const { wrap, view, meant, status } = useScene(load, {
+  const reduced = useReducedMotion();
+  const { wrap, view, meant, status, progress } = useScene(load, {
     id: 'dickansh',
     props,
     near: '0px',
@@ -169,6 +180,13 @@ export default function DickanshWorld({ museum, photos = [] }) {
   const [under, setUnder] = useState(null); // (under the canvas: the hall's player shows through its screen)
   const loading = meant && status !== 'on';
   const live = meant && !loading;
+  // the front door stays over the first frame while it fades; it's back if the scene is made again
+  const [door, setDoor] = useState(true);
+  useEffect(() => {
+    if (status !== 'loading') return;
+    setDoor(true);
+    setBoot(null);
+  }, [status]);
   const partying = mode === 'hero' || mode === 'party';
 
   // the site's nav away while the world is what's on screen (./dickansh.css): the menu has its ways out
@@ -226,6 +244,52 @@ export default function DickanshWorld({ museum, photos = [] }) {
     },
     [at, go, openComputer, view],
   );
+
+  // The gate and island give the controller the same actions as their HUD.
+  // A menu or sheet owns it instead; keep held controls out until released.
+  useEffect(() => {
+    if (!live || !seen) return undefined;
+    const sample = createWorldPad();
+    let owned = false;
+    let last = performance.now();
+    const release = () => {
+      if (!owned) return;
+      view.current?.stick(0, 0);
+      view.current?.jump(false);
+      owned = false;
+    };
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const where = here.current;
+      const modal = [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu]')].some((el) => el.getClientRects().length);
+      const blocked = document.hidden || !document.hasFocus() || Boolean(menu || where.sheet || modal) || (where.mode !== 'gate' && where.mode !== 'universe');
+      const { pad, pressed } = sample(readPad(), blocked);
+      if (!pad || !where.walking || where.sat) release();
+      else {
+        if (pad.lx || pad.ly || pad.rx || pad.ry || pad.a || owned) {
+          owned = true;
+          view.current?.stick(pad.lx ?? 0, -(pad.ly ?? 0));
+          view.current?.jump(Boolean(pad.a));
+          if (pad.rx || pad.ry) view.current?.look((pad.rx ?? 0) * dt * 300, (pad.ry ?? 0) * dt * 300);
+        }
+      }
+      if (!pad) return;
+      if (pressed.start) act('menu');
+      else if (pressed.b) act(backOut(where));
+      else if (pressed.x) { const action = padAction(where); if (action) act(action); }
+      else if (pressed.y && where.walking) act('eyes');
+      else if (pressed.y && where.mode === 'gate') act('hero');
+      else if (pressed.down && actsFor(where).acts.some((a) => a.id === 'party')) act('party');
+      else if (pressed.left) { if (where.sat) view.current?.shift(-1, 0); else if (!where.walking) act('prev'); }
+      else if (pressed.right) { if (where.sat) view.current?.shift(1, 0); else if (!where.walking) act('next'); }
+      else if (pressed.up && where.sat) view.current?.shift(0, -1);
+      else if (pressed.down && where.sat) view.current?.shift(0, 1);
+    };
+    const timer = setInterval(tick, 50);
+    return () => { clearInterval(timer); release(); };
+  }, [act, live, menu, seen, view]);
 
   useEffect(() => {
     if (!live || !seen || menu) return undefined;
@@ -354,12 +418,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
           </div>
         </div>
       )}
-      {loading && (
-        <div className="dk-loading" role="status">
-          <span className="dk-spinner" aria-hidden="true" />
-          Lighting the lamps…
-        </div>
-      )}
+      {meant && door && <DickanshLoading status={status} boot={boot} progress={progress} touch={touch} reduced={reduced} onGone={() => setDoor(false)} />}
+      {live && partyLoad && <PartyLoading of={partyLoad.of} pill={partyLoad.of === 'tiffin' || mode === 'hero'} step={partyLoad.step} value={partyLoad.value} done={partyLoad.done} reduced={reduced} onGone={() => setPartyLoad(null)} />}
       {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} under={under} />}
       {/* (at the party only its toast: what's earned there is said as it's earned) */}
       {live && partying && (

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import RmEarnNote from '../RmEarnNote';
 import { PowerBar } from '../../universe/shared/powerBar';
 import { Link as RouterLink } from 'react-router-dom';
-import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiMenuLine, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
+import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiMenuLine, RiFlashlightLine, RiLiveLine, RiPlantLine, RiRestaurantLine, RiSafe2Line, RiSearchEyeLine, RiSeedlingLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
 import { EMOTES, wheelAngle } from '../../../lib/emote';
 import { local } from '../../../lib/hooks';
 import { SEAT_WORDS, VIEW_WORDS, isFirst } from '../../../lib/viewMode';
@@ -27,6 +27,9 @@ import EpisodeCard from '../adventure/EpisodeCard';
 import { listNext, listTab } from '../adventure/hud';
 import StoryList from '../adventure/StoryList';
 import { useAdventure } from '../adventure/useAdventure';
+import { usePurse } from '../adventure/purse';
+import PurseChip from '../adventure/PurseChip';
+import { EncoreTab } from '../adventure/EncoreList';
 import { homeLink } from '../adventure/ways';
 import '../adventure/adventure.css';
 
@@ -46,7 +49,7 @@ const EMOTE_NAME = { wave: 'Wave', cheer: 'Cheer', dance: 'Dance', taunt: 'Taunt
 const HAND_GUN = { name: 'Rick’s gun', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 };
 
 // a place's game's meter, its icon by the kind, or the place's own (./games/meter.js)
-const METER_ICON = { power: <RiFlashlightLine aria-hidden="true" />, deal: <RiSearchEyeLine aria-hidden="true" />, freeze: <RiEyeLine aria-hidden="true" />, find: <RiTimerLine aria-hidden="true" />, sequence: <RiLiveLine aria-hidden="true" />, climb: <RiPlantLine aria-hidden="true" />, gem: <RiVipDiamondLine aria-hidden="true" />, cog: <RiSettings3Line aria-hidden="true" />, crown: <RiVipCrownLine aria-hidden="true" />, safe: <RiSafe2Line aria-hidden="true" /> };
+const METER_ICON = { power: <RiFlashlightLine aria-hidden="true" />, deal: <RiSearchEyeLine aria-hidden="true" />, freeze: <RiEyeLine aria-hidden="true" />, find: <RiTimerLine aria-hidden="true" />, sequence: <RiLiveLine aria-hidden="true" />, climb: <RiPlantLine aria-hidden="true" />, gem: <RiVipDiamondLine aria-hidden="true" />, cog: <RiSettings3Line aria-hidden="true" />, crown: <RiVipCrownLine aria-hidden="true" />, safe: <RiSafe2Line aria-hidden="true" />, seeds: <RiSeedlingLine aria-hidden="true" />, sauce: <RiRestaurantLine aria-hidden="true" /> };
 
 export default function RmHud({
   touch,
@@ -76,6 +79,10 @@ export default function RmHud({
   shipLine,
   memory,
   here,
+  socialHint,
+  altRef = null,
+  kmhRef = null,
+  onCycle = null,
   back,
   wheelUi,
   touchWheel,
@@ -88,6 +95,7 @@ export default function RmHud({
   onStickStart,
   stopRickall,
   onToggleList,
+  onMap = null,
   view,
   onView,
   onWardrobe,
@@ -136,8 +144,10 @@ export default function RmHud({
   // column alone ends (--rm-under-l), for the toast on a wider screen.
   const top = useRef(null);
   // (the game the place Morty's in runs, if any: its meter's name)
-  // (in the street, its one meter is the stone's at the park's pond)
-  const meter = hud.area === 'street' ? { kind: 'skip', ...METER.skip } : (meterOf(destinationById(hud.area)) ?? { kind: 'power', ...METER.power });
+  // (elsewhere, the readout's own kind names it, `hud.meter`: in the street the stone's at the park's pond,
+  // or the Mega Seed rush's while one runs; in Szechuan Palace the sauce rush's)
+  const own = METER[hud.meter] ? hud.meter : null;
+  const meter = meterOf(destinationById(hud.area)) ?? (own ? { kind: own, ...METER[own] } : hud.area === 'street' ? { kind: 'skip', ...METER.skip } : { kind: 'power', ...METER.power });
   // a duel: Morty's health and his gun on the HUD kit's cluster (his hearts
   // on the one scale: ./vitalsOf.js), written when the duel changes
   const footRef = useRef(null);
@@ -231,6 +241,7 @@ export default function RmHud({
               </span>
             </p>
           )}
+          <Purse />
           {duel && (
             <div className="rm-fight" aria-live="polite">
               <div className="rm-fight-row">
@@ -253,10 +264,10 @@ export default function RmHud({
           {hud.flying && (
             <p className="rm-flightstats" aria-live="off">
               <span>
-                Height <b>{hud.alt}</b> m
+                Height <b ref={altRef}>0</b> m
               </span>
               <span>
-                Speed <b>{hud.kmh}</b> km/h
+                Speed <b ref={kmhRef}>0</b> km/h
               </span>
             </p>
           )}
@@ -265,8 +276,18 @@ export default function RmHud({
         </div>
         <div className="rm-side">
           <figure className="rm-map">
-            <canvas ref={map} width={mapSize[0]} height={mapSize[1]} aria-hidden="true" />
-            <figcaption>{placeName}</figcaption>
+            {/* (a tap or a click on it opens the town map, as N does: ./TownMap.jsx) */}
+            {onMap ? (
+              <button type="button" className="rm-map-open" onClick={onMap} aria-label="Open the town map">
+                <canvas ref={map} width={mapSize[0]} height={mapSize[1]} aria-hidden="true" />
+              </button>
+            ) : (
+              <canvas ref={map} width={mapSize[0]} height={mapSize[1]} aria-hidden="true" />
+            )}
+            <figcaption>
+              {placeName}
+              {onMap && !touch && <kbd>N</kbd>}
+            </figcaption>
           </figure>
           {game && (
             <button type="button" className="rm-chip rm-chip-stop" onClick={stopRickall} aria-label="Stop the game">
@@ -322,7 +343,7 @@ export default function RmHud({
       <DimensionDial open={!!trial} items={trialItems} value={null} onPick={pickTrial} onClose={closeTrial} title={`Rick’s rooms · ${(trial?.room ?? 0) + 1} of ${ROOMS.length}`} lead={trial ? ROOMS[trial.room].prompt : null} foot={touch ? TOUCH_FOOT.rooms : '↑ ↓ to choose, Enter to pick, Esc to back out'} label="Rick’s rooms" />
 
       <Toast toast={toast} />
-      {card != null && <EpisodeCard episode={EPISODES[card] ?? null} n={card + 1} onDone={closeCard} />}
+      {card != null && <EpisodeCard episode={EPISODES[card] ?? null} n={card + 1} onDone={closeCard} ready={hud.shown !== false} />}
       {shipLine && hud.area === 'street' && (
         <p className="rm-shipline" role="status" key={shipLine.at}>
           <span className="rm-shipline-eyes" aria-hidden="true">
@@ -345,12 +366,20 @@ export default function RmHud({
         </div>
       )}
 
+      {gl === 'on' && !here && socialHint && <div className="rm-prompt">{socialHint}</div>}
       {gl === 'on' && here && (
         <div ref={prompt} className="rm-prompt" data-kind={here.kind}>
           <p className="rm-prompt-name">{here.name}</p>
+          {socialHint && <small>{socialHint}</small>}
           {!touch && (
             <button type="button" className="rm-btn" onClick={act}>
               <kbd className="key-first">E</kbd> {here.verb}
+            </button>
+          )}
+          {/* (two or more in reach: Q, right on the pad, or this, for the next) */}
+          {onCycle && (
+            <button type="button" className="rm-btn rm-btn-ghost rm-prompt-next" onClick={onCycle}>
+              {!touch && <kbd className="key-first">Q</kbd>} Next
             </button>
           )}
         </div>
@@ -598,10 +627,16 @@ function EmoteWheel({ hover, touch, onPick, onClose }) {
 // (on a planet, its own and a line for the rest: ./planetMode.js's listOf;
 // on touch, the rows that name a key say their buttons); then the cruiser's
 // voice, and Free roam (every place on the dial open).
+// the purse: Schmeckles, the wallet's credits as these worlds show them (../adventure/purse.js)
+function Purse() {
+  const { balance, last } = usePurse();
+  return <PurseChip balance={balance} last={last} fresh />;
+}
+
 function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
   const [voice, setVoice] = useState(shipVoiceOn);
   const story = useAdventure();
-  // (the Story tab while there's a story to follow, the Checklist once it's over)
+  // (the Story tab while there's a story to follow, the Checklist once it's over; then the Story tab is Encore, the story told under it)
   const [tab, setTab] = useState(() => listTab(story.state));
   const over = listTab(story.state) === 'checklist';
   // (the Citadel's scenes made, to tick its step if made before it came up)
@@ -620,7 +655,7 @@ function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
       </div>
       <div className="switch rm-list-tabs" data-size="menu" role="tablist" aria-label="Things to do">
         {[
-          ['story', 'Story'],
+          ['story', over ? 'Encore' : 'Story'],
           ['checklist', 'Checklist'],
         ].map(([id, name]) => (
           <button key={id} type="button" role="tab" id={`rm-tab-${id}`} aria-selected={tab === id} aria-controls="rm-list-panel" onClick={() => setTab(id)}>
@@ -629,7 +664,12 @@ function ThingsToDo({ box, prog, done, onClose, back, planet, here, touch }) {
         ))}
       </div>
       <div className="rm-list-panel" id="rm-list-panel" role="tabpanel" aria-labelledby={`rm-tab-${tab}`}>
-        {tab === 'story' ? <StoryList state={story.state} tasks={done} citadel={citadel} /> : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
+        {tab === 'story' ? (
+          <>
+            {over && <EncoreTab />}
+            <StoryList state={story.state} tasks={done} citadel={citadel} />
+          </>
+        ) : <Checklist rows={rows} rest={rest} next={planet ? prog.next : listNext(story.state, prog.next, rows, { here })} />}
       </div>
       <label className="rm-list-switch">
         <input

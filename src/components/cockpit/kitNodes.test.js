@@ -32,10 +32,21 @@ describe('the cockpit kit as nodes, the twin of ./kit', () => {
     expect(pn.isMeshStandardNodeMaterial).toBe(true);
     same(pa, pn, [...flags, 'metalness', 'roughness', 'bumpScale']);
     expect(pn.map.repeat.toArray()).toEqual(pa.map.repeat.toArray());
+    for (const m of [pa, pn]) {
+      expect(m.metalnessMap).toBe(m.roughnessMap);
+      expect(m.roughnessMap.colorSpace).toBe(THREE.NoColorSpace);
+      expect(m.roughnessMap.repeat.toArray()).toEqual([2, 3]);
+    }
     const ca = glsl.consoleMat(glsl.consoleMaps(), { glow: 2 });
     const cn = nodes.consoleMat(nodes.consoleMaps(), { glow: 2 });
     expect(cn.isMeshStandardNodeMaterial).toBe(true);
     same(ca, cn, [...flags, 'emissiveIntensity', 'bumpScale', 'roughness', 'metalness']);
+    for (const m of [ca, cn]) {
+      expect(m.bumpMap).toBe(m.roughnessMap);
+      expect(m.bumpMap).toBe(m.metalnessMap);
+      expect(m.bumpMap.colorSpace).toBe(THREE.NoColorSpace);
+      expect(m.emissiveMap.colorSpace).toBe(THREE.SRGBColorSpace);
+    }
     expect(cn.emissive.toArray()).toEqual(ca.emissive.toArray());
   });
 

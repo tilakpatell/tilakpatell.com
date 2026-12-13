@@ -9,7 +9,8 @@
 import { LINES } from './lines';
 import { PLANET_SITES } from '.';
 
-const said = (lines) => (Array.isArray(lines) ? lines.filter((l) => Array.isArray(l) && typeof l[1] === 'string') : []);
+// (a line said by somebody: a narrator's, `[null, text]`, has nobody to record it)
+const said = (lines) => (Array.isArray(lines) ? lines.filter((l) => Array.isArray(l) && typeof l[0] === 'string' && typeof l[1] === 'string') : []);
 
 export function voicedLines(lines = LINES, sites = PLANET_SITES) {
   const out = {};

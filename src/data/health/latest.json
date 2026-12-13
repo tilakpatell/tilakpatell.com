@@ -1,71 +1,67 @@
 {
-  "date": "2026-12-03",
-  "sha": "11892550",
+  "date": "2026-12-09",
+  "sha": "c507a327e",
   "metrics": {
     "big-files": {
-      "value": 22,
+      "value": 21,
       "unit": "files",
       "label": "source files over 1500 lines",
       "detail": [
         {
           "file": "src/components/universe/scene.js",
-          "n": 6351
+          "n": 7302
         },
         {
           "file": "src/components/galaxy/surface/scene.js",
-          "n": 4414
+          "n": 4498
         },
         {
           "file": "src/components/universe/footScene.js",
-          "n": 3518
+          "n": 3539
+        },
+        {
+          "file": "src/components/galaxy/scene.js",
+          "n": 3376
         },
         {
           "file": "src/components/middleearth/shire/build.js",
-          "n": 3221
-        },
-        {
-          "file": "src/components/universe/crews.js",
-          "n": 3204
+          "n": 3222
         },
         {
           "file": "src/components/middleearth/towns/cirithungol/props.js",
-          "n": 3179
+          "n": 3183
         },
         {
           "file": "src/components/rickmorty/world/roy/scene.js",
           "n": 3144
         },
         {
+          "file": "src/components/universe/crews.js",
+          "n": 3072
+        },
+        {
           "file": "src/components/middleearth/towns/edoras/props.js",
-          "n": 3030
+          "n": 3032
         },
         {
           "file": "src/components/cockpit/vehicles/rv.js",
-          "n": 3023
-        },
-        {
-          "file": "src/components/galaxy/scene.js",
-          "n": 3006
+          "n": 3029
         },
         {
           "file": "src/components/middleearth/towns/minastirith/props.js",
-          "n": 2968
+          "n": 2967
         },
         {
           "file": "src/components/middleearth/towns/doom/props.js",
-          "n": 2799
-        },
-        {
-          "file": "src/components/rickmorty/world/RmWorld.jsx",
-          "n": 2429
+          "n": 2800
         },
         {
           "file": "src/components/middleearth/towns/marshes/props.js",
-          "n": 2345
+          "n": 2349
         },
         {
           "file": "src/components/galaxy/surface/props/forest.js",
-          "n": 2090
+          "n": 2095
         },
         {
           "file": "src/lib/sfx.js",
@@ -77,15 +73,15 @@
         },
         {
           "file": "src/components/middleearth/towns/edoras/folk.js",
-          "n": 1749
+          "n": 1750
         },
         {
           "file": "src/components/dotmatrix/scene.js",
-          "n": 1666
+          "n": 1688
         },
         {
           "file": "src/components/middleearth/towns/minastirith/folk.js",
-          "n": 1588
+          "n": 1589
         },
         {
           "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
@@ -93,24 +89,28 @@
         },
         {
           "file": "src/components/universe/stations.js",
-          "n": 1540
+          "n": 1550
         },
         {
           "file": "src/components/rickmorty/portal/Portal3D.js",
           "n": 1500
         },
         {
+          "file": "src/components/universe/planets.js",
+          "n": 1499
+        },
+        {
           "file": "src/components/albuquerque/world/scene.js",
-          "n": 1493
+          "n": 1492
         },
         {
           "file": "src/components/galaxy/systems.js",
-          "n": 1477
+          "n": 1492
         }
       ]
     },
     "boundary-breaks": {
-      "value": 473,
+      "value": 476,
       "unit": "imports",
       "label": "imports across a line docs/health/RULES.md draws",
       "detail": [
@@ -391,11 +391,11 @@
           "n": 6
         },
         {
-          "file": "src/components/galaxy/surface/surface.css",
-          "n": 4
+          "file": "src/components/rickmorty/world/world.css",
+          "n": 5
         },
         {
-          "file": "src/components/rickmorty/world/world.css",
+          "file": "src/components/galaxy/surface/surface.css",
           "n": 4
         },
         {
@@ -415,11 +415,7 @@
           "n": 3
         },
         {
-          "file": "src/components/invincible/world/world.css",
-          "n": 3
-        },
-        {
-          "file": "src/components/universe/universe.css",
+          "file": "src/components/universe/hud.css",
           "n": 3
         },
         {
@@ -428,6 +424,10 @@
         },
         {
           "file": "src/components/caribbean/tide/tide.css",
+          "n": 2
+        },
+        {
+          "file": "src/components/dickansh/tiffin/tiffin.css",
           "n": 2
         },
         {
@@ -447,10 +447,6 @@
           "n": 2
         },
         {
-          "file": "src/styles/lazy/settings.css",
-          "n": 2
-        },
-        {
           "file": "src/components/avengers/hq/hq.css",
           "n": 1
         },
@@ -464,6 +460,10 @@
         },
         {
           "file": "src/components/deathstar/inside/inside.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/dickansh/party.css",
           "n": 1
         },
         {
@@ -501,56 +501,44 @@
       "detail": []
     },
     "glsl-sites": {
-      "value": 611,
+      "value": 516,
       "unit": "sites",
       "label": "GLSL sites a WebGPU port removes",
       "detail": [
         {
           "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
-          "n": 18
+          "n": 15
         },
         {
           "file": "src/components/cybertron/planet3d.js",
-          "n": 17
+          "n": 14
         },
         {
           "file": "src/components/universe/post.js",
-          "n": 16
+          "n": 13
         },
         {
           "file": "src/components/albuquerque/world/scene.js",
-          "n": 15
+          "n": 12
         },
         {
           "file": "src/lib/stage3d.js",
-          "n": 15
+          "n": 12
         },
         {
           "file": "src/components/deathstar/DeathStar3D.js",
-          "n": 14
-        },
-        {
-          "file": "src/components/middleearth/towns/moria/propsShaders.js",
-          "n": 14
-        },
-        {
-          "file": "src/components/deathstar/Trench3D.js",
-          "n": 12
-        },
-        {
-          "file": "src/components/dickansh/scene.js",
-          "n": 12
-        },
-        {
-          "file": "src/components/mario64/looks.js",
-          "n": 12
-        },
-        {
-          "file": "src/components/middleearth/towns/doom/propsShaders.js",
-          "n": 12
+          "n": 11
         },
         {
           "file": "src/components/avengers/world/scene/kit.js",
+          "n": 9
+        },
+        {
+          "file": "src/components/deathstar/Trench3D.js",
+          "n": 9
+        },
+        {
+          "file": "src/components/dickansh/scene.js",
           "n": 9
         },
         {
@@ -590,34 +578,42 @@
           "n": 5
         },
         {
+          "file": "src/components/dickansh/gateway.js",
+          "n": 5
+        },
+        {
           "file": "src/components/galaxy/sky.js",
-          "n": 5
-        },
-        {
-          "file": "src/components/middleearth/towns/amonhen/propsShaders.js",
-          "n": 5
-        },
-        {
-          "file": "src/components/middleearth/towns/weathertop/propsShaders.js",
           "n": 5
         },
         {
           "file": "src/components/universe/rmWorlds.js",
           "n": 5
+        },
+        {
+          "file": "src/components/universe/stations.js",
+          "n": 5
+        },
+        {
+          "file": "src/lib/three/matcap.js",
+          "n": 5
+        },
+        {
+          "file": "src/components/albuquerque/world/city.js",
+          "n": 4
+        },
+        {
+          "file": "src/components/avengers/smash/models.js",
+          "n": 4
         }
       ]
     },
     "renderers": {
-      "value": 13,
+      "value": 12,
       "unit": "sites",
       "label": "renderer constructors outside the runtime",
       "detail": [
         {
           "file": "src/components/albuquerque/metherria/scene.js",
-          "n": 1
-        },
-        {
-          "file": "src/components/cybertron/game/scene.js",
           "n": 1
         },
         {
@@ -653,7 +649,7 @@
           "n": 1
         },
         {
-          "file": "src/components/universe/shipyard/showroom.js",
+          "file": "src/components/universe/shipyard/shipStage.js",
           "n": 1
         },
         {
@@ -667,7 +663,7 @@
       ]
     },
     "loops": {
-      "value": 56,
+      "value": 57,
       "unit": "files",
       "label": "frame loops outside the runtime",
       "detail": [
@@ -728,10 +724,6 @@
           "n": 1
         },
         {
-          "file": "src/components/cybertron/game/GameWorld.jsx",
-          "n": 1
-        },
-        {
           "file": "src/components/cybertron/rollout/RollOut.jsx",
           "n": 1
         },
@@ -756,6 +748,10 @@
           "n": 1
         },
         {
+          "file": "src/components/handheld/BigScreen.jsx",
+          "n": 1
+        },
+        {
           "file": "src/components/hogwarts/rooms/host.js",
           "n": 1
         },
@@ -774,10 +770,15 @@
       ]
     },
     "client-json-kb": {
-      "value": 484,
+      "value": 645,
       "unit": "kB",
       "label": "records over 64 KB parsed as JavaScript",
       "detail": [
+        {
+          "file": "src/data/galaxy/atlas.json",
+          "n": 161,
+          "note": "src/components/galaxy/wilds.js"
+        },
         {
           "file": "src/data/bf2017/damage.json",
           "n": 127,
@@ -842,14 +843,14 @@
         {
           "file": "src/components/galaxy/surface",
           "n": 1,
-          "scan": "src/components/galaxy/surface/detail.js",
+          "scan": "src/components/galaxy/surface/kit.js",
           "ramp": "src/components/rickmorty/portal/meshyCastNodes.js"
         },
         {
           "file": "src/components/albuquerque/world",
           "n": 1,
           "scan": "src/components/albuquerque/casa/scene.js",
-          "ramp": "src/components/rickmorty/portal/toonCore.js"
+          "ramp": "src/components/rickmorty/portal/meshyCast.js"
         },
         {
           "file": "src/components/albuquerque/metherria",
@@ -861,9 +862,39 @@
           "file": "src/components/rickmorty",
           "n": 1,
           "scan": "src/components/galaxy/surface/kit.js",
-          "ramp": "src/components/rickmorty/portal/meshyCast.js"
+          "ramp": "src/components/rickmorty/cruiser3d.js"
         }
       ]
+    },
+    "faceted": {
+      "value": 0,
+      "unit": "sites",
+      "label": "faceted stand-ins: flat shading and polyhedra of no detail",
+      "detail": []
+    },
+    "doc-map": {
+      "value": 0,
+      "unit": "folders",
+      "label": "folders of src/ with no entry in the architecture map (docs/architecture/)",
+      "detail": []
+    },
+    "doc-paths": {
+      "value": 1,
+      "unit": "paths",
+      "label": "files the living docs name that are not there",
+      "detail": [
+        {
+          "file": "docs/superpowers/HANDOFF-the-road.md",
+          "n": 1,
+          "note": "docs/superpowers/plans/2026-10-18-middle-earth-sheet.md"
+        }
+      ]
+    },
+    "doc-size": {
+      "value": 0,
+      "unit": "pages",
+      "label": "living docs over one read (64 KB)",
+      "detail": []
     }
   }
 }

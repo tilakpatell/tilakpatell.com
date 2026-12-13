@@ -53,8 +53,8 @@ describe('the Rick and Morty sector’s big planets', () => {
     expect(planetSite('tatooine')).toBeNull();
   });
 
-  it('have no mission yet (each planet’s own phase gives it one)', () => {
-    expect(planetMission('gazorpazorp')).toBeNull();
+  it('have a mission where the planet’s own phase gave it one, and none elsewhere', () => {
+    expect(planetMission('gazorpazorp').id).toBe('dustwall');
     expect(planetMission('nuptia')).toBeNull();
   });
 
@@ -76,7 +76,7 @@ describe('the Rick and Morty sector’s big planets', () => {
   });
 });
 
-describe('Gazorpazorp, bare', () => {
+describe('Gazorpazorp, from the ground', () => {
   const site = planetSite('gazorpazorp');
 
   it('is land, sky and light the scene can build', () => {

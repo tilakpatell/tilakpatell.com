@@ -2,7 +2,8 @@
 // over the galaxy's (scene.js's ctx.models), never written into it. Every
 // file is one the site already has: the set pieces C-137's dimensions and
 // the universe map's moons stand about (/models/c137/rm/), and the Meshy
-// cast's people (/games/meshy/), rigged on the shared skeleton.
+// cast's people (/games/meshy/), rigged on the shared skeleton, and lane
+// R4's couriers (two of them static, under /models/gen3d/).
 //
 //   url     the file (catalog/index.js's modelUrlFor loads it as it is: no
 //           light or ultra cut is guessed at)
@@ -24,6 +25,9 @@ const person = (kind, tall) => ({ url: `/games/meshy/${kind}.glb`, tall, rigged:
 export const RM_MODELS = {
   // Gazorpazorp: the women's gate (as long as the landing's had it on the
   // surface: the city wall runs off its two ends) and the men's Gazorpazorpfield
+  // Poly Haven’s scanned Namaqualand formations, from the existing games kit.
+  'pit-boulder': { url: '/games/models/boulder.glb', wide: 4.6 },
+  'mesa-outcrop': { url: '/games/models/boulders.glb', wide: 9.5 },
   gazorpgate: piece('gazorpgate', { long: 16 }),
   gazorpazorpfield: piece('gazorpazorpfield', { tall: 1.5 }),
   // Planet Squanch: Squanchy's house, his party's guests, the suckulents
@@ -73,6 +77,12 @@ export const RM_MODELS = {
   flippynips: person('flippynips', 1.5),
   scroopy: person('scroopy', 1.4),
   arthricia: person('arthricia', 1.6),
+  // the site's own couriers (lane R4's models, as town/errands.js has them):
+  // Pim on one wheel and Unit Forty on treads, static; Odalie the moth, whose
+  // walk and idle are clips in files of their own, drifts here as a model sways
+  'courier-wheel': { url: '/models/gen3d/courier-wheel.glb', tall: 1.4 },
+  'courier-crate': { url: '/models/gen3d/courier-crate.glb', tall: 1.25 },
+  'courier-moth': { url: '/games/meshy/courier-moth.glb', tall: 1.7 },
   // (the Cronenbergs came without a skeleton: they lurch in their step, a model's sway)
   cronenberg: { url: '/games/meshy/cronenberg.glb', tall: 1.45 },
 };

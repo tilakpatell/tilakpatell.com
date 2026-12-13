@@ -1,8 +1,9 @@
 // The universe map's sounds: each ship's engine, which follows its speed;
 // a voice for each of the crew under the lines that have no recording of
 // their own (Chewie's real roars and laughs; blips in the rhythm of the line
-// for the rest, and Artoo's chirps); each ship's shot (Han's DL-44, the
-// portal gun, the X-wing's laser, the RV's popping cork); and a sound bite
+// for the rest; Artoo's own phrases from the films, recordings.js's); each
+// ship's shot (the Falcon's quad lasers and the X-wing's cannons from the
+// films, the portal gun, the RV's popping cork); and a sound bite
 // when you reach a world, from the site's own clips where it has one. All
 // through the site's master volume, so the sound setting mutes them. Plain
 // functions: the scene drives the engine each frame and the comms box calls
@@ -11,6 +12,7 @@
 import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
 import { playClip } from '../../lib/clips';
 import { speech } from '../../lib/speech';
+import { CANNON, FLYBY, artooPhrase } from './recordings';
 import { blip, burst, noise, tones, whoosh } from './synth';
 import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 
@@ -20,10 +22,13 @@ import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 // holds three identical periods of its loop and plays the middle one over
 // and over, so the encoder's padding at either end never lands in it. The
 // pitch rises a little with the speed (`rate`, slowest to flat out), the
-// tone opens up (`tone`, a lowpass in Hz) and it gets louder.
+// tone opens up (`tone`, a lowpass in Hz) and it gets louder. The X-wing's
+// and the Falcon's are long runs of the films' engines (6 and 7 s, from the
+// Star Wars SFX Archive), each with the short loop it had before as `was`,
+// which plays if the long one won't.
 const ENGINES = {
-  xwing: { src: '/audio/engines/xwing.mp3', period: 0.85, gain: 0.55, rate: [0.86, 1.18], tone: [2200, 12000] },
-  falcon: { src: '/audio/engines/falcon.mp3', period: 3.45, gain: 0.7, rate: [0.84, 1.1], tone: [900, 5500] },
+  xwing: { src: '/audio/engines/xwing-run.mp3', period: 6, was: { src: '/audio/engines/xwing.mp3', period: 0.85 }, gain: 0.55, rate: [0.86, 1.18], tone: [2200, 12000] },
+  falcon: { src: '/audio/engines/falcon-run.mp3', period: 7, was: { src: '/audio/engines/falcon.mp3', period: 3.45 }, gain: 0.7, rate: [0.84, 1.1], tone: [900, 5500] },
   cruiser: { src: '/audio/engines/cruiser.mp3', period: 4.1, gain: 0.4, rate: [0.88, 1.22], tone: [1400, 7000] },
   rv: { src: '/audio/engines/rv.mp3', period: 6.4, gain: 0.5, rate: [0.8, 1.45], tone: [800, 5000] },
 };
@@ -54,16 +59,19 @@ export function shipEngine(kind) {
     // a low idle when parked, louder as she goes
     master.gain.setTargetAtTime(on ? spec.gain * (0.35 + 0.65 * Math.min(1, Math.abs(speed) / 3)) * (boost ? 1.15 : 1) : 0, now, 0.2);
   };
-  loadBuffer(spec.src)
-    .then((buf) => {
-      if (!alive || !buf) return;
+  // (its recording with its period, or the one it had before)
+  const load = (rec) => loadBuffer(rec.src).then((buf) => buf && { buf, period: rec.period });
+  load(spec)
+    .catch(() => (spec.was ? load(spec.was) : null))
+    .then((got) => {
+      if (!alive || !got) return;
       src = ac.createBufferSource();
-      src.buffer = buf;
+      src.buffer = got.buf;
       src.loop = true;
-      src.loopStart = spec.period;
-      src.loopEnd = spec.period * 2;
+      src.loopStart = got.period;
+      src.loopEnd = got.period * 2;
       src.connect(tone);
-      src.start(ac.currentTime, spec.period);
+      src.start(ac.currentTime, got.period);
       apply(last, 0.01);
     })
     .catch(() => {});
@@ -108,16 +116,13 @@ export function speak(voice, text) {
   if (!ac || !out || speech.busy() || !voicesOn()) return 600 + words * 260;
   const t = ac.currentTime + 0.02;
   if (voice === 'r2') {
-    // Artoo: a run of whistles and chirps
-    const n = 6 + Math.floor(Math.random() * 6);
-    let at = t;
-    for (let i = 0; i < n; i++) {
-      const dur = 0.04 + Math.random() * 0.1;
-      const f = 900 + Math.random() * 1900;
-      blip(ac, out, { type: 'sine', f, at, dur, gain: 0.06, glide: 0.6 + Math.random() * 1.2 });
-      at += dur + Math.random() * 0.05;
-    }
-    return (at - t) * 1000 + 300;
+    // Artoo himself: the phrase of his the line names (a whistle, a beep, a
+    // warble, his scream, babble for a readout), or the made chirps if it
+    // won't play
+    const p = artooPhrase(text);
+    const at = p.clip ? {} : { offset: p.offset, duration: p.length + 0.35 }; // (the fade on the silence after it)
+    playClip(p.clip ?? 'r2Phrases', { voice: true, ...at }).then((h) => h || speech.busy() || chirps(ac, out, t));
+    return (p.length ?? ARTOO_SCREAM) * 1000 + 300;
   }
   if (voice === 'chewie') {
     // Chewie himself: a laugh when it's a laugh, a roar the rest of the time
@@ -138,6 +143,19 @@ export function speak(voice, text) {
     at += v.syl * (1 + Math.random() * 0.4) + (i % 4 === 3 ? 0.06 : 0);
   }
   return (at - t) * 1000 + 450;
+}
+
+// Artoo, made up: a run of whistles and chirps, in case his recording won't play
+const ARTOO_SCREAM = 1.9; // (r2-scream.mp3, in seconds)
+function chirps(ac, out, t) {
+  const n = 6 + Math.floor(Math.random() * 6);
+  let at = t;
+  for (let i = 0; i < n; i++) {
+    const dur = 0.04 + Math.random() * 0.1;
+    const f = 900 + Math.random() * 1900;
+    blip(ac, out, { type: 'sine', f, at, dur, gain: 0.06, glide: 0.6 + Math.random() * 1.2 });
+    at += dur + Math.random() * 0.05;
+  }
 }
 
 // Chewie's growl, made up: in case his recording won't play
@@ -173,8 +191,12 @@ function growl(ac, out, t) {
   });
 }
 
-// A portal opening: a rising swirl
+// A portal opening: the show's own swirl (the portal gun's sound past its
+// shot), or the rising swirl made for it
 export function portalSound() {
+  playClip('portalOpen', { gain: 0.25 }).then((h) => h || madePortal()); // (about a fly-by's level: portals open all round you)
+}
+function madePortal() {
   whoosh(0.8, 250, 1800, 0.14);
   tones(
     [
@@ -295,10 +317,13 @@ export function boostSound(kind, first) {
   else if (BOOST[kind]) playClip(BOOST[kind], { gain: 0.8 });
 }
 
-// A shot: Han's DL-44 from the Falcon, the portal gun from the cruiser, a
-// laser from the X-wing, a cork popping out of a flask from the RV
+// A shot: the Falcon's quad lasers and the X-wing's cannons, from the films
+// (recordings.js's CANNON; if one won't play, Han's DL-44 and the made laser
+// as before), the portal gun from the cruiser, a cork popping out of a
+// flask from the RV
 export function fireSound(kind) {
-  if (kind === 'falcon') playClip('dl44', { gain: 0.8 });
+  if (kind === 'falcon') playClip(CANNON.falcon, { gain: 0.75 }).then((h) => h || playClip('dl44', { gain: 0.8 }));
+  else if (kind === 'xwing') playClip(CANNON.xwing, { gain: 0.7 }).then((h) => h || laser());
   else if (kind === 'cruiser') playClip('portalGun', { gain: 0.8, duration: 1.4 });
   else {
     const ac = audioContext();
@@ -310,9 +335,18 @@ export function fireSound(kind) {
       blip(ac, out, { type: 'triangle', f: 380, at: t + 0.01, dur: 0.12, gain: 0.08, glide: 0.5 });
       return;
     }
-    blip(ac, out, { type: 'sawtooth', f: 1800, at: t, dur: 0.16, gain: 0.07, glide: 0.25, filter: 3000 });
-    blip(ac, out, { type: 'square', f: 1200, at: t + 0.02, dur: 0.12, gain: 0.04, glide: 0.3, filter: 2500 });
+    laser();
   }
+}
+
+// the X-wing's laser as it was made, before its recording
+function laser() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.01;
+  blip(ac, out, { type: 'sawtooth', f: 1800, at: t, dur: 0.16, gain: 0.07, glide: 0.25, filter: 3000 });
+  blip(ac, out, { type: 'square', f: 1200, at: t + 0.02, dur: 0.12, gain: 0.04, glide: 0.3, filter: 2500 });
 }
 
 // Into a planet too fast: a deep boom, the blast and the bits coming down
@@ -439,15 +473,18 @@ export function fallSound() {
 }
 
 // Something going past you: a TIE fighter's scream (falling as it passes),
-// or the rush of anything else
+// a TIE Interceptor's own (recordings.js's FLYBY), or the rush of anything
+// else
 export function flybySound(kind) {
   if (kind === 'meeseeks') return; // he says it himself
-  if (kind !== 'tie' && kind !== 'interceptor') {
+  if (!FLYBY[kind]) {
     whoosh(1.1, 400, 1400, 0.12);
     return;
   }
-  // a TIE's own scream, or one made like it
-  playClip('tieScream', { duration: 2.4, gain: 0.7 }).then((h) => h || tieScream());
+  // its own scream, a TIE's if that won't play, or one made like it
+  const tie = () => playClip('tieScream', { duration: 2.4, gain: 0.7 }).then((h) => h || tieScream());
+  if (kind === 'tie') tie();
+  else playClip(FLYBY[kind], { duration: 3.2, gain: 0.42 }).then((h) => h || tie()); // (at the TIE’s level, each over its whole pass)
 }
 
 function tieScream() {
@@ -483,10 +520,14 @@ export function popSound() {
   tones([[90, 0, 0.25]], { type: 'sine', gain: 0.18 });
 }
 
-// Back after a crash: out of a portal (the cruiser) or out of hyperspace
+// Back after a crash: out of a portal (the cruiser), the RV's engine
+// turning over and catching, from the show (out of hyperspace, as before, if
+// it won't play), or out of hyperspace
 export function respawnSound(kind) {
+  const exit = () => playClip('hyperspaceExit', { duration: 2 });
   if (kind === 'cruiser') portalSound();
-  else playClip('hyperspaceExit', { duration: 2 });
+  else if (kind === 'rv') playClip('rvStart', { gain: 0.55, duration: 3.5 }).then((h) => h || exit());
+  else exit();
 }
 
 // Off the side of a planet
@@ -660,12 +701,13 @@ export function powerSound(id, what) {
   if (what === 'launch') return launchSound(id === 'heisenberg' ? 'rv' : 'xwing');
   if (what === 'blast') return boomSound(true);
   if (what === 'shot') {
-    // a quad laser: a quick falling zap, a little lower than an X-wing's
-    const ac = audioContext();
-    const out = ac ? output() : null;
-    if (!ac || !out) return;
-    const t = ac.currentTime + 0.01;
-    blip(ac, out, { type: 'sawtooth', f: 1300, at: t, dur: 0.13, gain: 0.045, glide: 0.3, filter: 2600 });
+    // Chewie's quad laser: the Falcon's own, from the films, or the quick
+    // falling zap made for it, a little lower than an X-wing's
+    playClip(CANNON.falcon, { gain: 0.55 }).then((h) => {
+      const ac = !h && audioContext();
+      const out = ac ? output() : null;
+      if (out) blip(ac, out, { type: 'sawtooth', f: 1300, at: ac.currentTime + 0.01, dur: 0.13, gain: 0.045, glide: 0.3, filter: 2600 });
+    });
     return;
   }
   if (what !== 'use') return;
@@ -912,4 +954,65 @@ export function entrySound() {
       }, 500);
     },
   };
+}
+
+// Through a planet's ring (ringScene.js): its ice and grit rattling off the hull, a patter of
+// sharp high ticks over a breath of hiss, as many and as loud as the share of the ring met (f,
+// 0 … 1); through the music planet's, its sitar strings plucked as well (the music room's own
+// tanpura, its clip)
+export function ringSound(f = 0.5, { pluck = false } = {}) {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out || !(f > 0)) return;
+  const k = Math.min(1, f);
+  const t = ac.currentTime + 0.005;
+  burst(ac, out, { at: t, dur: 0.5, gain: 0.05 * k, type: 'bandpass', f: 5200, q: 0.6 });
+  const ticks = Math.round(4 + 22 * k);
+  for (let i = 0; i < ticks; i++) {
+    const at = t + Math.random() * (0.15 + 0.35 * k);
+    burst(ac, out, { at, dur: 0.02 + Math.random() * 0.03, gain: (0.03 + Math.random() * 0.06) * (0.4 + 0.6 * k), type: 'bandpass', f: 3000 + Math.random() * 5000, q: 2.5 });
+  }
+  if (pluck) playClip('tanpura');
+}
+
+// ── a home station's bay, shut on a ship and let out round it (homeBay.js; places/dockStates.js) ──
+
+// the bay's klaxon: one low two-tone whoop, rounded (the scene sounds it again while the lamps go round)
+export function bayKlaxon() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.02;
+  blip(ac, out, { type: 'sawtooth', f: 330, at: t, dur: 0.42, gain: 0.03, glide: 1.45, filter: 1400 });
+  blip(ac, out, { type: 'triangle', f: 165, at: t, dur: 0.42, gain: 0.05, glide: 1.45 });
+}
+
+// the blast doors on the move: a deep servo groan and the slam of them meeting (or the clunk of them
+// opening: `shutting` false)
+export function bayDoorSound(shutting = true) {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.02;
+  blip(ac, out, { type: 'sawtooth', f: 52, at: t, dur: 1.15, gain: 0.05, glide: shutting ? 1.25 : 0.8, filter: 380 });
+  burst(ac, out, { at: t, dur: 1.1, gain: 0.025, type: 'lowpass', f: 700, q: 0.5, decay: 0.4 });
+  burst(ac, out, { at: t + 1.15, dur: 0.5, gain: shutting ? 0.16 : 0.07, type: 'lowpass', f: 260, q: 0.8, decay: 2.5 });
+  blip(ac, out, { type: 'sine', f: 70, at: t + 1.15, dur: 0.45, gain: shutting ? 0.14 : 0.06, glide: 0.6 });
+}
+
+// the air coming into the bay (`into`) or let out of it: a long hiss, rising or falling
+export function bayAirSound(into = true) {
+  if (into) whoosh(1.9, 500, 3200, 0.07);
+  else whoosh(1.6, 3600, 380, 0.1);
+}
+
+// the bay's all clear: pressurised, or open and clear to go
+export function bayClearSound() {
+  tones(
+    [
+      [587, 0, 0.18],
+      [880, 0.14, 0.34],
+    ],
+    { type: 'sine', gain: 0.045 },
+  );
 }

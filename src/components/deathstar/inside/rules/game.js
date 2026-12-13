@@ -1,3 +1,4 @@
+import { createConversation } from '../../../../lib/ai/conversation';
 // The game aboard the Death Star: one station walked by you (and, as the
 // cast arrives, the people sharing it), stepped 30 times a second. It owns
 // everything that happens and nothing that is drawn: who stands where,
@@ -54,17 +55,17 @@ import { stepBreach } from './breach';
 import { addPerson, createCrew, stepCrew } from './brains';
 import { createCombat, fire } from './combat';
 import { doubtStep, disguised, FRESH } from './disguise';
-import { clearDoorway, createDoors, passable, stepDoors } from './doors';
+import { clearDoorway, createDoors, passable, stepDoors } from '../../../../lib/rooms/doors';
 import { eggsOn } from './eggs';
 import { furnish } from './furnish';
 import { CAST } from './cast';
-import { buildLayout, offTags } from './layout';
-import { createNav } from './nav';
+import { buildLayout, offTags } from '../../../../lib/rooms/layout';
+import { createNav } from '../../../../lib/rooms/nav';
 import { act, battle, duel, garrison, plot } from './play';
 import { ESCORT } from './story';
 import { STATIONS } from './stations';
 import { WHO } from './talk';
-import { BODY, createBody, stepBody } from './walker';
+import { BODY, createBody, stepBody } from '../../../../lib/rooms/walker';
 
 export const STEP = 1 / 30;
 const MOST = 4; // steps a frame at most: a tab coming back after seconds doesn’t run the station on for them
@@ -111,6 +112,7 @@ export function newGame({ station = 'ds1', side = 'rebel', mode = 'story', hero,
   const rand = seeded(seed);
   const nav = createNav(layout);
   const g = {
+    respond: createConversation(),
     station: id,
     side: own,
     mode: mode === 'roam' ? 'roam' : 'story',
@@ -461,6 +463,7 @@ export function step(g, input = {}, dt = STEP) {
   }
   // E and the number keys: a line picked, someone talked to, a thing used, a lift called
   if (Number.isInteger(input.choice) && g.talk) act.chooseHere(g, input.choice);
+  else if (input.social && !g.talk) act.useHere(g, input.social.action, input.social.target);
   else if (input.use && !act.useHere(g) && !g.lift) {
     const ride = rideFrom(g);
     if (ride) {

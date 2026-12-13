@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEMPER, bend, createMemory, createMood, gone, paceOf, sense } from './temper';
+import { GIVE, TEMPER, bend, createMemory, createMood, gone, paceOf, sense } from './temper';
 
 // How each kind takes a pilot: a mood a group keeps, sensed each frame from
 // where the ship is, how fast it comes and whether it shoots, and how that
@@ -33,6 +33,23 @@ describe('every temper', () => {
       }
     }
   });
+  it('never lets the ship through one: a member it’s flown into is put out of its way', () => {
+    for (const temper of Object.keys(TEMPER)) {
+      // (a calm group and one stirred by a fast ship, each with the ship a unit off a member 10 long)
+      for (const seen of [{}, { near: 1, speed: 30 }]) {
+        const mood = run(createMood(temper), 1, seen);
+        const o = bend(mood, member(1), SHIP, out());
+        const clear = 10 * o.size * GIVE.reach + GIVE.pad;
+        expect(len(o.at, SHIP), temper).toBeGreaterThanOrEqual(clear - 1e-9);
+      }
+      // and one the ship is dead on goes out along the group's up
+      const o = bend(createMood(temper), member(0), SHIP, out());
+      expect(o.at[1], temper).toBeGreaterThan(0);
+    }
+    // one far enough off is where its own steering has it
+    expect(bend(createMood('jumper'), member(20), SHIP, out()).at).toEqual([20, 0, 0]);
+  });
+
   it('remembers a group shot at for the visit, and not one left alone', () => {
     const memory = createMemory();
     const mood = createMood('curious', { id: 'herd:1', memory });

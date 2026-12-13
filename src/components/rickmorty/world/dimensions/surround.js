@@ -61,6 +61,13 @@ export const QUATERNIUS = {
   TrafficLight: ['/models/quaternius/props/street.glb', 4.4],
 };
 
+// Full MegaKit family files include a lighter cut of each named tree.
+const FOREST = {
+  TallThick_2: ['/kit/naturemega/tallthick.glb', 14.933],
+  TallThick_5: ['/kit/naturemega/tallthick.glb', 18.609],
+  DeadTree_3: ['/kit/naturemega/deadtree.glb', 12.945],
+};
+
 const LOOK = { walls: [0xd8d0c0], roofs: [0x8a6a4a], lit: [0xffe08a], trim: 0x4a3a2a };
 const SHIP = 6; // metres a ship stands, if its lane doesn't say
 
@@ -252,14 +259,19 @@ export function surround({ R, d, kit, loader = null, blocks = [] }, world, laid)
   // the props: the town's kit models, by node
   for (const [model, props] of grouped(laid.props, (p) => p.model)) {
     const node = model?.startsWith('q:') ? model.slice(2) : null;
-    if (!node || !QUATERNIUS[node]) continue;
-    const [url, tall] = QUATERNIUS[node];
+    const entry = FOREST[node] ?? QUATERNIUS[node];
+    if (!entry) continue;
+    const [url, tall] = entry;
     jobs.push(
       file(url)
         .then((g) => {
-          const parts = partsOf(g.scene.clone(), { node, tall });
-          // (each at the height it's laid at: the model's own scaled to it)
-          if (parts) stand(model, parts, props.map((p) => ({ x: p.x, z: p.z, turn: p.turn, s: p.s * (p.h ? p.h / tall : 1) })));
+          const low = (kit.fit?.tier ?? kit.tier) === 'low' && FOREST[node];
+          const parts = partsOf(g.scene.clone(), { node: low ? `${node}lod1` : node, tall });
+          if (!parts) return;
+          // Only the close plants cast a shadow. A whole grove shares one draw per material.
+          for (const [shadows, group] of grouped(props, (p) => Boolean(p.planted))) {
+            stand(model, parts, group.map((p) => ({ x: p.x, z: p.z, turn: p.turn, s: p.s * (p.h ? p.h / tall : 1) })), { shadows });
+          }
         })
         .catch(warn(model)),
     );
@@ -319,5 +331,5 @@ export function surround({ R, d, kit, loader = null, blocks = [] }, world, laid)
   const crowd = createCrowd(kit, R, laid, { loader: gltf });
   const ready = Promise.all([...jobs, crowd.ready]).then(() => true);
   kit.track?.(ready);
-  return { ready, actions: { hop: () => crowd.hop(), turn: (to) => crowd.turn(to), show: (key, on) => crowd.show(key, on), crowd: () => crowd.counts() } };
+  return { ready, residents: () => crowd.residents?.() ?? [], actions: { hop: () => crowd.hop(), turn: (to) => crowd.turn(to), show: (key, on) => crowd.show(key, on), crowd: () => crowd.counts() } };
 }

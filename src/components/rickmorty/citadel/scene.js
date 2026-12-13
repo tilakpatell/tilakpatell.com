@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { createStage } from '../stage';
 import { createModels } from '../../../lib/models';
 import { device } from '../../../lib/device';
-import { allOrUndo } from '../../../lib/settle';
+import { POOL, loadCitadel, nearestLamps } from './boot';
 import { createFx } from '../../middleearth/shire/fx';
 import { createGhosts } from '../../middleearth/towns/ghosts';
 import { createAnimBudget } from '../../../lib/three/animBudget';
@@ -116,18 +116,20 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
   scene.fog = new THREE.Fog(0xe0b57a, 80, 360);
 
   // ── light: a cool, even interior light, a key from the dome, and a pool
-  // of lamps lent to the concourse round Rick, or to the room he's in ──
+  // of lamps lent to the concourse round Rick, or to the room he's in. The
+  // lamps and the alarm fall off as real lights do, set as strong as they
+  // were where they land: the floor 4 m under a lamp (5 m in the rooms), the
+  // concourse about 20 m round the alarm ──
   const hemi = new THREE.HemisphereLight(0xffe9c4, 0x4d7a6c, 1.15);
   const key = new THREE.DirectionalLight(0xffe2b4, 1.35);
   key.position.set(-30, 60, 24);
   scene.add(hemi, key, key.target);
-  const POOL = tier === 'high' ? 6 : tier === 'mid' ? 4 : 3;
-  const pool = Array.from({ length: POOL }, () => {
-    const l = new THREE.PointLight(0xffffff, 0, 16, 1.6);
+  const pool = Array.from({ length: POOL[tier] ?? POOL.high }, () => {
+    const l = new THREE.PointLight(0xffffff, 0, 16, 2);
     scene.add(l);
     return l;
   });
-  const alarm = new THREE.PointLight(0xff3040, 0, 60, 1.2);
+  const alarm = new THREE.PointLight(0xff3040, 0, 60, 2);
   alarm.position.set(0, 14, 0);
   scene.add(alarm);
 
@@ -145,18 +147,31 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
   // the Central Finite Curve's words are painted in Orbitron (./curve.js),
   // the face the page loads for itself: waited for (three seconds at most),
   // or the band came out in the fallback whenever the font arrived after the
-  // world began building, which was a matter of which was quicker
-  await fontReady('700 54px Orbitron');
+  // world began building, which was a matter of which was quicker. Only the
+  // concourse waits for it: the rooms, the people, the crowd and the saucer
+  // are fetched beside the wait (./boot.js), the people and the crowd into
+  // groups of their own, on the concourse once it's built.
+  const outdoors = new THREE.Group();
+  const crowdRoot = new THREE.Group();
+  props = createMeshyCast();
+  made.push(props);
   try {
-    [concourse, rooms] = await allOrUndo([buildConcourse(renderer, { models, tier }), buildRooms(renderer, { models, tier })], made);
+    ({ concourse, rooms, people, crowd } = await loadCitadel(
+      {
+        font: () => fontReady('700 54px Orbitron'),
+        concourse: () => buildConcourse(renderer, { models, tier }),
+        rooms: () => buildRooms(renderer, { models, tier }),
+        crowd: () => createCrowd(crowdRoot, { tier }),
+        people: (r) => createPeople({ outdoors, factory: r.factory, council: r.council, places: r.places, tier, look: looks?.rick ?? null }),
+        saucer: () => props.load(null, ['saucer']),
+      },
+      made,
+    ));
+    concourse.group.add(outdoors, crowdRoot);
     scene.add(concourse.group, rooms.factory, rooms.council);
-    [people, crowd] = await allOrUndo([createPeople({ outdoors: concourse.group, factory: rooms.factory, council: rooms.council, places: rooms.places, tier, look: looks?.rick ?? null }), createCrowd(concourse.group, { tier })], made);
     // (the crowd's nearest few, live: figures of the people's cast)
     crowd.live({ make: people.live, free: people.unlive }, LIVE);
     // the cruiser, waiting in the hangar
-    props = createMeshyCast();
-    made.push(props);
-    await props.load(null, ['saucer']);
     concourse.setCruiser(props.prop('saucer', 1.7));
   } catch (e) {
     for (const m of made) m.dispose?.();
@@ -286,7 +301,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
     hemi.intensity = 1.15 * (1 - A.red * 0.35);
     hemi.color.setRGB(1, 0.91 - A.red * 0.3, 0.77 - A.red * 0.25);
     key.intensity = 1.35 * (1 - A.red * 0.45);
-    alarm.intensity = inside || away ? 0 : pulse * 140;
+    alarm.intensity = inside || away ? 0 : pulse * 1540;
     if (away) {
       // under the city: the dome's light comes down dimmer and warmer
       hemi.intensity *= 0.74;
@@ -315,7 +330,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
         if (!v) return (l.intensity = 0);
         l.position.set(v[0], v[1], v[2]);
         l.color.set(v[3]);
-        l.intensity = s.room === 'council' ? (i < 2 ? 22 : 12) : 14;
+        l.intensity = s.room === 'council' ? (i < 2 ? 42 : 23) : 27;
         l.distance = 18;
         return undefined;
       });
@@ -325,18 +340,14 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
       // the nearest of the concourse's lamps to Rick (or Mortytown's), picked now and then
       if (t - A.nearAt > 0.5) {
         A.nearAt = t;
-        A.near = (away ? town.lights : concourse.lights)
-          .map((p) => [p, Math.hypot(p[0] - h.x - ox, p[2] - h.z - oz)])
-          .sort((a, b) => a[1] - b[1])
-          .slice(0, POOL)
-          .map((p) => p[0]);
+        A.near = nearestLamps(away ? town.lights : concourse.lights, h.x + ox, h.z + oz, pool.length);
       }
       pool.forEach((l, i) => {
         const v = A.near[i];
         if (!v) return (l.intensity = 0);
         l.position.set(v[0], v[1], v[2]);
         l.color.set(s.mood === 'red' && !away ? 0xff6a70 : v[3]);
-        l.intensity = away ? 10 : 8;
+        l.intensity = away ? 17 : 14;
         l.distance = away ? 13 : 16;
         return undefined;
       });
@@ -479,8 +490,14 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
 
   // Where someone is on screen, for the speech bubbles: { x, y } in CSS
   // pixels of the canvas, or null when they're off it
-  const screenOf = (kind, id) => {
-    const p = kind === 'town' ? (town?.folk?.headOf(id) ?? null) : people.headOf(kind, id);
+  const socialHead = new THREE.Vector3();
+  const screenOf = (kind, id, resident = null) => {
+    let p = kind === 'town' ? town?.folk?.headOf(id) : people.headOf(kind, id);
+    if (!p && resident) {
+      const district = kind === 'town' ? town?.district.group : concourse.group;
+      const { x, z } = resident.position;
+      p = district?.localToWorld(socialHead.set(x, 2.15, z));
+    }
     if (!p) return null;
     p.project(camera);
     if (p.z > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) return null;
@@ -547,6 +564,7 @@ export async function createCitadelWorld(rt, { looks = null, track = null } = {}
     },
     // where a Mortytown walker is now (Evil Rick, to come up to)
     townAt: (id) => town?.folk?.at(id) ?? null,
+    residents: where => where === 'mortytown' ? town?.folk?.residents ?? [] : [...people.residents, crowd.residents],
     screenOf,
     resize: stage.resize,
     // behind ?debug: the stage's bloom, the shake's numbers, and what the page adds

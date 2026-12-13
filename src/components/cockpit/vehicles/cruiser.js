@@ -2,42 +2,54 @@
 // Morty rides beside you. Drawn the way the show draws it: flat colours with
 // barely a shadow, and a bold dark ink line round everything (Morty's own
 // texture is snapped to his flat colours, so he looks drawn, not painted).
-// Your arms are Rick's, in the lab coat's sleeves: the left hand on the
-// wheel, the right holding the portal gun. The grey hood runs away in front
-// of you with its two orange stripes and the headlights up on their stalks,
-// under the bubble of the glass dome; on the dash, a few big knobs, a little
-// screen of squiggles, a can in the holder and a hank of wires. You're
-// hovering over the street outside the Smiths' house at dusk. Going: you
-// raise the portal gun and fire, the portal opens in the air ahead, Morty
-// panics, you floor it, the houses stream past, the swirl fills the glass,
-// and the green flash.
+// Your arms, in a lab coat's sleeves (./cruiserHands.js): both hands round
+// the wheel's rim at nine and three as you wait; in flight the right round
+// the throttle (the gun in its cradle), each following what it holds as you
+// fly. The grey hood runs away in front of you with its
+// two orange stripes and the headlights up on their stalks, under the bubble
+// of the glass dome; on the dash, a few big knobs, a little screen of
+// squiggles, a can in the holder and a hank of wires, and the finer things
+// of ./cruiserDetail.js: seams and bolts, toggles under guards, lamps, a
+// scope and gauges that read the flight, the throttle between the seats. You're
+// hovering over the street outside the Smiths' house at dusk
+// (./cruiserStreet.js). Going: your right hand drops off the wheel for the
+// portal gun at your hip, raises it and fires, the portal opens in the air
+// ahead, Morty panics, the gun goes back down and you floor it, the houses
+// stream past, the swirl fills the glass, and the green flash; or, with the
+// universe still being made, on through the portal into the flume, the far
+// mouth rushing in for the flash once it's made (./cruiserFlume.js).
 //
 // The cruiser's floor is y = 0, its nose down −z; units are metres.
 
 import * as THREE from 'three';
 import { createMeshyCast } from '../../rickmorty/portal/meshyCast';
-import { toonify } from '../../rickmorty/portal/toon';
-import { SWIRL_GLSL } from '../../rickmorty/swirl';
-import { glowSprite, rng, roundedBox, screen, tubeAlong } from '../kit';
+import { glowSprite, painted, rng, roundedBox, screen, tubeAlong } from '../kit';
 import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
+import { WHEEL, cruiserDetail } from './cruiserDetail';
+import { onRim, riderArms } from './cruiserHands';
+import { cruiserCrew, mateIds, seatMate } from './cruiserMate';
+import { cruiserFlume, flumeAt, portalDisc } from './cruiserFlume';
+import { STREET_FILES, cruiserStreet } from './cruiserStreet';
 
 const INK = 0x1b1424;
 const EYE = [-0.36, 1.42, 0.38];
 const HOVER = 3.4; // how high over the street the cruiser hangs
 const PORTAL_Z = -38; // where the portal opens, ahead
-const KENNEY = '/games/kenney';
-const MODELS = '/games/models';
 
-// Morty's colours, as the show paints him (his texture is snapped to these)
-const MORTY = ['#f6c0a0', '#f4ec6c', '#f1f5f7', '#2a5b86', '#6a4416', '#e9a184'];
 // Rick's, for your own arms
 const COAT = 0xe6eaec;
 const SHIRT = 0x9fd0e6;
 const SKIN = 0xf0d6bf;
+// Morty's, for your arms when he has the wheel
+const TEE = 0xf4e45c;
+const MORTY_SKIN = 0xf6c8a8;
+// where the gun's grip sits from the fist's (./cruiserHands.js's grip; the
+// left hand's place on the wheel is ./cruiserDetail.js's WHEEL.hold)
+const GUN_GRIP = new THREE.Vector3(0.015, 0, -0.015);
 
 export function prefetch() {
-  for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', `${KENNEY}/house-a.glb`, `${KENNEY}/house-c.glb`, `${KENNEY}/house-f.glb`, `${KENNEY}/house-k.glb`, `${KENNEY}/oak.glb`])
+  for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', ...STREET_FILES])
     fetch(f).catch(() => {});
 }
 
@@ -53,6 +65,8 @@ function ink(root, width, { skip = () => false } = {}) {
       {
         #ifdef USE_SKINNING
           vec3 inkN = normalize(transformedNormal);
+        #elif defined( USE_INSTANCING )
+          vec3 inkN = normalize(normalMatrix * (mat3(instanceMatrix) * normal));
         #else
           vec3 inkN = normalize(normalMatrix * normal);
         #endif
@@ -72,6 +86,10 @@ function ink(root, width, { skip = () => false } = {}) {
       h = new THREE.SkinnedMesh(o.geometry, mat);
       h.bind(o.skeleton, o.bindMatrix);
       h.bindMode = o.bindMode;
+    } else if (o.isInstancedMesh) {
+      // (a row of them: the line drawn round every one, in one draw too)
+      h = new THREE.InstancedMesh(inkShape(o.geometry), mat, o.count);
+      h.instanceMatrix = o.instanceMatrix;
     } else h = new THREE.Mesh(inkShape(o.geometry), mat);
     h.userData.ink = true;
     h.frustumCulled = false;
@@ -158,49 +176,6 @@ function drawnSkin(map, palette) {
   return m;
 }
 
-// Two bones, shoulder to wrist: where the elbow goes, bent towards `pole`.
-const _d = new THREE.Vector3();
-const _p = new THREE.Vector3();
-function elbow(S, W, a, b, pole, out) {
-  _d.subVectors(W, S);
-  const len = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, _d.length()));
-  _d.normalize();
-  const x = (a * a - b * b + len * len) / (2 * len);
-  const h = Math.sqrt(Math.max(0, a * a - x * x));
-  _p.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize();
-  return out.copy(S).addScaledVector(_d, x).addScaledVector(_p, h);
-}
-
-// A length of sleeve between two points: a cylinder stood on its end, set
-// between them each frame.
-const UP = new THREE.Vector3(0, 1, 0);
-function setBetween(mesh, a, b) {
-  mesh.position.addVectors(a, b).multiplyScalar(0.5);
-  _d.subVectors(b, a);
-  mesh.scale.set(1, Math.max(0.001, _d.length()), 1);
-  mesh.quaternion.setFromUnitVectors(UP, _d.normalize());
-}
-
-// Rick's hand, a cartoon's: a palm, four fingers curled into a grip, and a
-// thumb; it reaches along +z from the wrist.
-function hand(skin) {
-  const g = new THREE.Group();
-  const palm = new THREE.Mesh(roundedBox(0.07, 0.03, 0.075, 0.012), skin);
-  palm.position.set(0, 0, 0.045);
-  g.add(palm);
-  for (let i = 0; i < 4; i++) {
-    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 8), skin);
-    f.rotation.x = Math.PI / 2 + 0.9;
-    f.position.set(-0.026 + i * 0.0175, -0.018, 0.088);
-    g.add(f);
-  }
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.03, 4, 8), skin);
-  thumb.rotation.set(Math.PI / 2, 0, -0.7);
-  thumb.position.set(-0.04, 0.008, 0.05);
-  g.add(thumb);
-  return g;
-}
-
 // Rick's portal gun, as the show draws it: a chunky grey-white body with a
 // grip, a round glass bulb of green fluid on top, the emitter at the front
 // with its green light, a dial on the side. Points along +z.
@@ -234,71 +209,12 @@ function portalGun(m) {
   return g;
 }
 
-// the show's portal on a disc: `open` grows it from a point
-function portalDisc() {
-  const PAD = 1.22;
-  const u = { t: { value: 0 }, open: { value: 0 }, seed: { value: 3.7 } };
-  const mat = new THREE.ShaderMaterial({
-    transparent: true,
-    premultipliedAlpha: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-    uniforms: u,
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float t, open, seed;
-      varying vec2 vUv;
-      ${SWIRL_GLSL}
-      void main() {
-        vec4 c = portal((vUv * 2.0 - 1.0) * ${PAD.toFixed(2)}, t, open, seed);
-        if (c.a < 0.004) discard;
-        gl_FragColor = c;
-      }`,
-  });
-  const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), mat);
-  return { mesh, u };
-}
-
-// a dusk sky in a few flat bands, as the show paints one, with the first stars
-function duskSky() {
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    toneMapped: false,
-    uniforms: { uNight: { value: 0 } },
-    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      uniform float uNight;
-      varying vec3 vDir;
-      float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-      void main() {
-        float h = vDir.y;
-        // horizon peach, rose, violet, deep indigo: stepped, not smooth
-        vec3 c = vec3(0.98, 0.72, 0.52);
-        c = mix(c, vec3(0.93, 0.52, 0.55), step(0.04, h));
-        c = mix(c, vec3(0.62, 0.38, 0.62), step(0.12, h));
-        c = mix(c, vec3(0.32, 0.24, 0.52), step(0.24, h));
-        c = mix(c, vec3(0.14, 0.12, 0.33), step(0.42, h));
-        // the glow where the sun went down, behind you
-        c += vec3(0.25, 0.12, 0.02) * smoothstep(0.6, 1.0, -vDir.z) * smoothstep(0.3, 0.0, h);
-        // stars, up high
-        vec3 g = floor(vDir * 260.0);
-        float s = step(0.997, hash(g)) * smoothstep(0.18, 0.5, h);
-        c += vec3(s);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), mat);
-  dome.renderOrder = -10;
-  return dome;
-}
-
 // a model from a folder, or null
 const loader = gltfLoader();
 const loadModel = (url) => loader.loadAsync(url).then((g) => g.scene).catch(() => null);
 
-export async function build({ rich, coarse }) {
+export async function build({ rich, coarse, reduced = false, crew: who = null }) {
+  const crew = cruiserCrew(who);
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(13);
@@ -323,6 +239,8 @@ export async function build({ rich, coarse }) {
     coat: cel(COAT),
     shirt: cel(SHIRT),
     skin: cel(SKIN),
+    tee: cel(TEE),
+    mortySkin: cel(MORTY_SKIN),
     gun: cel(0xdfe6e8),
     gunDark: cel(0x8d979e),
     green: new THREE.MeshBasicMaterial({ color: 0x9dff5a, toneMapped: false }),
@@ -502,7 +420,7 @@ export async function build({ rich, coarse }) {
 
   // the wheel, before you: click it to go
   const wheel = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.02, 10, 40), M.black);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 16, 48), M.black);
   wheel.add(ring);
   for (let i = 0; i < 3; i++) {
     const sp = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.022, 0.016), M.hullDark);
@@ -516,12 +434,16 @@ export async function build({ rich, coarse }) {
   hub.rotation.x = Math.PI / 2;
   wheel.add(hub);
   wheel.scale.setScalar(0.8);
-  wheel.position.set(EYE[0], 0.94, -0.3);
-  wheel.rotation.x = -0.85;
+  // (pulled back along its column as the nose comes up: WHEEL_AT, COLUMN)
+  const WHEEL_AT = new THREE.Vector3(EYE[0], WHEEL.y, WHEEL.z);
+  const COLUMN = new THREE.Vector3(0, Math.sin(WHEEL.lean), Math.cos(WHEEL.lean));
+  wheel.position.copy(WHEEL_AT);
+  wheel.rotation.x = -WHEEL.lean;
   ship.add(wheel);
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.34, 10), M.hullDark);
-  column.position.set(EYE[0], 0.86, -0.44);
-  column.rotation.x = -0.85 - Math.PI / 2;
+  // (from behind the hub down into the dash, along the way the wheel faces)
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, WHEEL.column, 16), M.hullDark);
+  column.position.copy(WHEEL_AT).addScaledVector(COLUMN, -(0.02 + WHEEL.column / 2));
+  column.rotation.x = -WHEEL.lean - Math.PI / 2;
   ship.add(column);
 
   // the seats
@@ -542,94 +464,73 @@ export async function build({ rich, coarse }) {
     return g;
   };
   ship.add(seat(0.36), seat(EYE[0]));
+  // the finer things: the dash's seams, switches, lamps, scope and gauges, the throttle, the hood's lines
+  const basic = (o) => new THREE.MeshBasicMaterial(o);
+  const kit = { painted, roundedBox, screen, tubeAlong };
+  const detail = cruiserDetail({ ship, M, cel, basic, kit, ink, dash: { DASH, onDash }, hood: { HOOD, onHood }, wheel, rich });
+  disposers.push(...detail.materials);
 
-  // ── Morty, beside you ──
+  // ── beside you: Morty, or Rick when Morty drives, or a second Rick (./cruiserMate.js) ──
   const cast = createMeshyCast();
-  await cast.load(null, ['morty'], { clips: ['sit', 'walk'] });
-  const morty = cast.make('morty');
-  if (morty) {
-    morty.group.scale.setScalar(1.5 / morty.height);
-    morty.group.rotation.y = Math.PI;
-    for (const [n, a] of Object.entries(morty.act ?? {})) a.setEffectiveWeight(n === 'sit' ? 1 : 0);
-    morty.mixer?.update(0.01);
-    // drawn, not painted: his texture snapped to the show's colours for him
-    morty.group.traverse((o) => {
-      if (!o.isMesh || !o.material?.map) return;
-      const drawn = drawnSkin(o.material.map, MORTY);
-      disposers.push(drawn);
-      o.material = drawn;
-    });
-    ship.add(morty.group);
-    // sat on his seat: his hips just above the cushion
-    ship.updateMatrixWorld(true);
-    const hips = morty.group.getObjectByName('Hips');
-    if (hips) {
-      const at = hips.getWorldPosition(new THREE.Vector3());
-      ship.worldToLocal(at);
-      morty.group.position.add(new THREE.Vector3(0.4, 0.6, 0.5).sub(at));
-    } else morty.group.position.set(0.4, 0.35, 0.4);
-  }
+  if (crew.mate) await cast.load(null, mateIds(crew.mate), { clips: ['sit', 'walk'] });
+  const mate = crew.mate ? seatMate({ ship, cast, id: crew.mate, drawnSkin, disposers }) : null;
   disposers.push({ dispose: () => cast.dispose() });
 
-  // ── your arms: Rick's, in the lab coat ──
-  const SHOULDER = { l: new THREE.Vector3(EYE[0] - 0.21, EYE[1] - 0.29, EYE[2] + 0.02), r: new THREE.Vector3(EYE[0] + 0.21, EYE[1] - 0.29, EYE[2] + 0.02) };
-  const UPPER = 0.3;
-  const FORE = 0.29;
-  const sleeveGeo = new THREE.CylinderGeometry(0.052, 0.058, 1, 14, 1, true);
-  const foreGeo = new THREE.CylinderGeometry(0.046, 0.052, 1, 14, 1, true);
-  const jointGeo = new THREE.SphereGeometry(0.056, 14, 10);
-  const arm = (side) => {
-    const g = new THREE.Group();
-    const upper = new THREE.Mesh(sleeveGeo, M.coat);
-    const fore = new THREE.Mesh(foreGeo, M.coat);
-    const joint = new THREE.Mesh(jointGeo, M.coat);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.044, 0.03, 14), M.shirt);
-    const h = hand(M.skin);
-    g.add(upper, fore, joint, cuff, h);
-    ship.add(g);
-    return { side, upper, fore, joint, cuff, hand: h, e: new THREE.Vector3() };
-  };
-  const arms = { l: arm('l'), r: arm('r') };
+  // ── your arms, in the lab coat (./cruiserHands.js) ──
+  const { arms, grip: closeOn, aim, pose } = riderArms({ ship, M, kit, eye: EYE, who: crew.driver });
   const gun = portalGun(M);
-  arms.r.hand.add(gun);
-  gun.scale.setScalar(1.25);
-  gun.position.set(0, 0.022, 0.03); // the grip in the fist, the body over it
-  // pose an arm: the wrist at `w`, the hand pointing along `dir`
-  const look = new THREE.Vector3();
-  const lean = new THREE.Vector3();
-  const pose = (a, w, dir, pole) => {
-    const S = SHOULDER[a.side];
-    elbow(S, w, UPPER, FORE, pole, a.e);
-    setBetween(a.upper, S, a.e);
-    setBetween(a.fore, a.e, w);
-    a.joint.position.copy(a.e);
-    lean.subVectors(w, a.e).normalize();
-    a.cuff.position.copy(w).addScaledVector(lean, -0.01);
-    a.cuff.quaternion.setFromUnitVectors(UP, lean);
-    a.hand.position.copy(w);
-    a.hand.lookAt(look.copy(w).add(dir));
+  // the gun: in the right hand, its grip in the fist (the barrel along the
+  // knuckles, its top to the thumb); in its cradle on the dash in flight; or
+  // at your hip, out of sight, while both hands are on the wheel
+  let gunAt = null;
+  const holster = (at) => {
+    if (at === gunAt) return;
+    gunAt = at;
+    (at === 'dock' ? detail.dock : arms.r.hand).add(gun);
+    gun.visible = at !== 'hip';
+    gun.scale.setScalar(1.25);
+    gun.rotation.set(0, 0, at === 'dock' ? 0 : -Math.PI / 2);
+    if (at === 'dock') gun.position.set(0, -0.0375, -0.075);
+    else gun.position.copy(arms.r.hand.userData.grip).add(GUN_GRIP);
   };
-  // the left hand on the wheel, at ten to; the right resting with the gun
-  wheel.updateMatrixWorld(true);
-  const GRIP = new THREE.Vector3(-0.155, 0.07, 0.01);
-  const WRIST = new THREE.Vector3(-0.03, -0.02, 0.07);
-  const grip = new THREE.Vector3();
-  const leftWrist = new THREE.Vector3();
-  const leftDir = new THREE.Vector3();
-  const POLE = { l: new THREE.Vector3(-1, -0.6, 0.3), r: new THREE.Vector3(1, -0.7, 0.3) };
-  // (and again whenever the wheel turns: flown from the seat, the map's `fly`, the hand goes round with it)
-  const holdWheel = () => {
-    ship.worldToLocal(grip.copy(GRIP).applyMatrix4(wheel.matrixWorld));
-    leftWrist.copy(grip).add(WRIST);
-    leftDir.subVectors(grip, leftWrist).normalize();
-    pose(arms.l, leftWrist, leftDir, POLE.l);
+  holster('hip');
+  // the hands round the rim, at nine and three, sliding along it half as far
+  // as the wheel turns (a hand that turned all the way with it would come
+  // over the top, its forearm along the rim); the rim's middle there, along
+  // it, and the way the back of the hand faces (./cruiserHands.js's onRim)
+  const barAt = new THREE.Vector3();
+  const barAlong = new THREE.Vector3();
+  const barBack = new THREE.Vector3();
+  const onWheel = (a, at, roll) => {
+    onRim(wheel, at - wheel.rotation.z * 0.5, barAt, barAlong, barBack);
+    closeOn(a, barAt, barAlong, barBack, roll);
   };
-  holdWheel();
-  const REST = { w: new THREE.Vector3(-0.06, 1.0, -0.14), dir: new THREE.Vector3(-0.15, 0.05, -1).normalize() };
+  onWheel(arms.l, WHEEL.hold, 0);
+  // the gun hand's places: at the hip (below the view, where the gun waits),
+  // and up and aimed at the street ahead
+  const HIP = { w: new THREE.Vector3(-0.02, 0.74, 0.1), dir: new THREE.Vector3(0.1, -0.5, -1).normalize() };
   const AIM = { w: new THREE.Vector3(-0.08, 1.16, -0.1), dir: new THREE.Vector3(0.02, 0.05, -1).normalize() };
+  // The right hand's launch, pose to pose (ms): off the wheel and down for
+  // the gun at the hip, up and aimed, fired (its kick at `fire`), held while
+  // the portal opens, down again, and onto the throttle to floor it.
+  const RIGHT = { take: 150, up: 320, fire: 330, lower: 860, stow: 1060, lever: 1380 };
+  // a pose taken of the right arm, and two of them blended (the wrist
+  // between, the hand's turn between, the elbow's way between)
+  const shape = () => ({ w: new THREE.Vector3(), q: new THREE.Quaternion(), pole: new THREE.Vector3() });
+  const take = (a, s) => (s.w.copy(a.hand.position), s.q.copy(a.hand.quaternion), s.pole.copy(a.pole), s);
+  const from = shape();
+  const to = shape();
+  const blendW = new THREE.Vector3();
+  const blend = (a, k) => {
+    a.hand.quaternion.slerpQuaternions(from.q, to.q, k);
+    a.pole.lerpVectors(from.pole, to.pole, k).normalize();
+    pose(a, blendW.lerpVectors(from.w, to.w, k));
+  };
   const rw = new THREE.Vector3();
   const rd = new THREE.Vector3();
   const tipAt = new THREE.Vector3();
+  const sense = { throttle: 0, boost: 0, turn: 0, climb: 0, roll: 0, reduced };
+  let squeeze = 0;
 
   // the dome: a bubble of glass, faintly cyan, white where it turns away
   const domeMat = new THREE.MeshBasicMaterial({ color: 0xc8f4f4, transparent: true, depthWrite: false, side: THREE.DoubleSide });
@@ -663,7 +564,7 @@ export async function build({ rich, coarse }) {
   }
 
   // ink round everything but the glass and the screen
-  const inkMat = ink(ship, 0.0105, { skip: (o) => o.userData.noInk || o === dome || o.material === shine || o === scr.mesh || o.material === M.bulb });
+  const inkMat = ink(ship, 0.0105, { skip: (o) => o.userData.noInk || o.userData.fine || o === dome || o.material === shine || o === scr.mesh || o.material === M.bulb });
   disposers.push(inkMat);
 
   // ── light: dusk ──
@@ -671,109 +572,28 @@ export async function build({ rich, coarse }) {
   const hemi = new THREE.HemisphereLight(0xf2f2ff, 0x6a6478, 1.9);
   const sun = new THREE.DirectionalLight(0xffe6cc, 1.6);
   sun.position.set(1.5, 2.5, 4);
-  const front = new THREE.DirectionalLight(0xc8b8ff, 0.8);
-  front.position.set(-1, 2, -3);
+  // Rick's phosphor scope lights the adjacent knobs and lip of the dash.
+  // The dome still admits the sky, while the footwell stays out of reach.
+  const scopeGlow = new THREE.PointLight(0x94f38b, 0.14, 0.68, 2);
+  scopeGlow.position.copy(scr.mesh.position);
+  scopeGlow.position.y += 0.08;
+  scopeGlow.position.z += 0.11;
   const green = new THREE.PointLight(0x8cff6a, 0, 30, 1.2);
   green.position.set(0, 1.4, -4);
-  inside.add(hemi, sun, front, green);
+  inside.add(hemi, sun, scopeGlow, green);
 
-  // ── outside: the street ──
-  const street = new THREE.Group();
-  street.position.y = -HOVER;
-  outside.add(street);
-  outside.add(duskSky());
-  const grass = cel(0x6fae5a);
-  const tar = cel(0x5a5d66);
-  const walk = cel(0xc9c3b8);
-  const line = cel(0xf2d14a);
-  disposers.push(grass, tar, walk, line);
-  const LEN = 420;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, LEN), grass);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.z = -LEN / 2 + 60;
-  street.add(ground);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(10, LEN), tar);
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.02, ground.position.z);
-  street.add(road);
-  for (const sx of [-1, 1]) {
-    const sw = new THREE.Mesh(new THREE.PlaneGeometry(2.4, LEN), walk);
-    sw.rotation.x = -Math.PI / 2;
-    sw.position.set(sx * 6.4, 0.03, ground.position.z);
-    street.add(sw);
-  }
-  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 2.4), line, 60);
-  for (let i = 0; i < 60; i++) dashes.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.04, 40 - i * 7));
-  street.add(dashes);
-
-  // the houses either side, and their trees and fences
-  const [houses, oak, lamp] = await Promise.all([
-    Promise.all(['house-a', 'house-c', 'house-f', 'house-k'].map((n) => loadModel(`${KENNEY}/${n}.glb`))),
-    loadModel(`${KENNEY}/oak.glb`),
-    loadModel(`${MODELS}/street-lamp.glb`),
-  ]);
-  // Kenney's suburbs in the show's flat light
-  const flat = (root) => {
-    toonify(root);
-    root.traverse((o) => {
-      if (!o.isMesh) return;
-      for (const m of [o.material].flat()) {
-        m.gradientMap = flatRamp();
-        m.needsUpdate = true;
-      }
-    });
-    return root;
-  };
-  const kinds = houses.filter(Boolean).map(flat);
-  if (oak) flat(oak);
-  if (lamp) flat(lamp);
-  const SPACING = 15;
-  const ROWS = coarse ? 10 : 16;
-  for (let i = 0; i < ROWS; i++) {
-    for (const sx of [-1, 1]) {
-      const z = 30 - i * SPACING + (sx > 0 ? 6 : 0);
-      if (kinds.length) {
-        const h = kinds[Math.floor(r() * kinds.length)].clone();
-        h.scale.setScalar(8 + r() * 1.5);
-        h.position.set(sx * (17 + r() * 2), 0, z);
-        h.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
-        street.add(h);
-      }
-      if (oak && r() < 0.7) {
-        const tr = oak.clone();
-        tr.scale.setScalar(6 + r() * 2.5);
-        tr.position.set(sx * (10 + r() * 2), 0, z - 6 - r() * 3);
-        tr.rotation.y = r() * Math.PI * 2;
-        street.add(tr);
-      }
-      if (lamp && i % 2 === 0) {
-        const l = lamp.clone();
-        l.scale.setScalar(1.6);
-        l.position.set(sx * 5.4, 0, z + 3);
-        l.rotation.y = sx > 0 ? Math.PI : 0;
-        street.add(l);
-        const g = glowSprite('#ffe0a0', 3.2, 0.7);
-        g.position.set(sx * 5.4 - sx * 0.4, 6.0, z + 3);
-        street.add(g);
-      }
-    }
-  }
-  // lit windows as the evening comes on: the houses' own, a touch warmer
-  street.traverse((o) => {
-    if (o.isMesh && o.material?.isMeshToonMaterial && /window|glass/i.test(o.material.name ?? '')) o.material.emissive = new THREE.Color(0x553a10);
-  });
-  // ink on the houses, a little heavier for the distance
-  if (rich) disposers.push(ink(street, 0.02, { skip: (o) => o === ground || o === road || o.isInstancedMesh || o.geometry?.type === 'PlaneGeometry' }));
-  const outLight = [new THREE.HemisphereLight(0xffd9e8, 0x4a4060, 1.7), new THREE.DirectionalLight(0xffc49a, 1.8)];
-  outLight[1].position.set(20, 30, 60);
-  outside.add(...outLight);
-
+  // ── outside: the street at dusk (./cruiserStreet.js), and the flume past the portal (./cruiserFlume.js) ──
+  const { street, show: showStreet } = await cruiserStreet({ outside, cel, ramp: flatRamp(), ink, loadModel, glowSprite, rich, coarse, r, disposers, hover: HOVER });
   // the portal, and the shot that opens it
   const portal = portalDisc();
   portal.mesh.position.set(0, 1.4, PORTAL_Z);
   portal.mesh.visible = false;
   outside.add(portal.mesh);
   disposers.push(portal.mesh.material);
+  const flume = cruiserFlume({ y: 1.4 });
+  outside.add(flume.group);
+  disposers.push(flume);
+  const dive = { in: 0, cut: null };
   const shot = glowSprite('#9dff6e', 0.9, 1);
   shot.visible = false;
   outside.add(shot);
@@ -785,8 +605,11 @@ export async function build({ rich, coarse }) {
   return {
     inside,
     outside,
+    // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
+    rig: { key: sun, hemi, practicals: [scopeGlow] },
     eye: EYE,
     rest: [-0.06, -0.24],
+    restShare: 1, // (in flight too, all of the look down: the wheel and your hands above the HUD's middle)
     range: [1.5, 0.5],
     hfov: 90,
     vmin: 56,
@@ -796,53 +619,57 @@ export async function build({ rich, coarse }) {
     glance: -0.8, // over at Morty
     rumble: 0.6,
     triggers: [wheel],
-    resize() {},
     launch() {},
-    update(dt, t, { launching, t: lt, plan, throttle, fly = null }) {
+    update(dt, t, { launching, t: lt, plan, throttle, fly = null, cruise = null, cruised = false }) {
       scr.tick(t);
-      // Morty: sat up, looking over at you now and then (nervously); when
-      // you go, his arms up and his head back
-      if (morty) {
-        morty.update?.(t, 0, 0);
-        morty.mixer?.update(0);
-        const g = morty.group;
-        const spine = g.getObjectByName('Spine01');
-        const head = g.getObjectByName('Head');
-        const panic = launching ? smooth((lt - 250) / 400) : 0;
-        const glance = launching ? 0 : smooth(Math.sin(t * 0.55 + 1) * 2 - 0.4);
-        spine?.rotateX(-0.42 + 0.12 * panic);
-        head?.rotateY(0.6 * glance);
-        head?.rotateX(0.18 - 0.35 * panic + Math.sin(t * 9) * 0.03 * glance);
-        for (const [n, sx] of [
-          ['LeftArm', -1],
-          ['RightArm', 1],
-        ]) {
-          const b = g.getObjectByName(n);
-          if (!b) continue;
-          b.rotateX(-1.6 * panic);
-          b.rotateZ(sx * 0.4 * panic);
+      // beside you: sat up, glancing over, hands on the knees; arms up as you go
+      mate?.update(t, { launching, lt });
+      // flown from the seat (the map's `fly`): the wheel over with the turn
+      // and the roll and back along its column as the nose comes up, the
+      // throttle forward with the speed and past its stop with the boost
+      // (in the launch, the throttle alone, your hand on the gun)
+      if (fly) Object.assign(sense, fly);
+      else Object.assign(sense, { throttle: launching ? throttle : 0, boost: 0, turn: 0, climb: 0, roll: 0 });
+      detail.update(t, sense);
+      wheel.rotation.z = -Math.min(1, Math.max(-1, sense.turn * 0.7 + sense.roll * 0.6)) * 0.6;
+      wheel.position.copy(WHEEL_AT).addScaledVector(COLUMN, sense.climb * 0.03);
+      // your hands on them: a slow settle of each grip round its bar and a
+      // tighter one on the boost (both still with reduced motion)
+      const settle = reduced ? 0 : Math.sin(t * 0.9) * 0.025 + Math.sin(t * 2.3 + 1) * 0.01;
+      squeeze += ((reduced ? 0 : sense.boost) - squeeze) * Math.min(1, dt * 6);
+      onWheel(arms.l, WHEEL.hold, settle - squeeze * 0.1);
+      // the right: on the throttle in flight; in the launch, off the wheel
+      // for the gun, the shot, and onto the throttle; else on the wheel at three
+      const L = launching ? lt : -1;
+      holster(fly ? 'dock' : L > RIGHT.take && L < RIGHT.stow ? 'hand' : 'hip');
+      const kick = launching ? Math.max(0, 1 - Math.abs(lt - RIGHT.fire) / 160) * (lt > RIGHT.fire - 30 ? 1 : 0) : 0;
+      const place = (kind, s) => {
+        if (kind === 'wheel') onWheel(arms.r, Math.PI - WHEEL.hold, -settle * 0.6);
+        else if (kind === 'lever') {
+          detail.lever.handle(barAt, barAlong, barBack);
+          closeOn(arms.r, barAt, barAlong, barBack, squeeze * 0.14 - settle * 0.6);
+        } else if (kind === 'hip') aim(arms.r, HIP.w, HIP.dir);
+        else {
+          rw.copy(AIM.w);
+          rw.z += kick * 0.035;
+          rd.copy(AIM.dir);
+          rd.y += kick * 0.25;
+          aim(arms.r, rw, rd.normalize());
         }
-      }
-      // flown from the seat (the map's): the wheel over with the turn and the roll, your left hand on it
-      if (fly) {
-        const over = -Math.min(1, Math.max(-1, fly.turn * 0.7 + fly.roll * 0.6)) * 0.6;
-        if (Math.abs(over - wheel.rotation.z) > 1e-4) {
-          wheel.rotation.z = over;
-          wheel.updateMatrixWorld(true);
-          holdWheel();
-        }
-      }
-      // your right arm: the gun up and aimed from the start of the launch,
-      // a kick when it fires
-      const up = launching ? smooth(lt / 300) : 0;
-      const kick = launching ? Math.max(0, 1 - Math.abs(lt - 330) / 160) * (lt > 300 ? 1 : 0) : 0;
-      rw.lerpVectors(REST.w, AIM.w, up);
-      rw.z += kick * 0.035;
-      rw.y += Math.sin(t * 1.7) * 0.004 * (1 - up);
-      rd.lerpVectors(REST.dir, AIM.dir, up);
-      rd.y += kick * 0.25;
-      rd.normalize();
-      pose(arms.r, rw, rd, POLE.r);
+        return s && take(arms.r, s);
+      };
+      const step = (a, b, t0, t1) => {
+        place(a, from);
+        place(b, to);
+        blend(arms.r, smooth((L - t0) / (t1 - t0)));
+      };
+      if (fly || L >= RIGHT.lever) place('lever');
+      else if (L < 0) place('wheel');
+      else if (L < RIGHT.take) step('wheel', 'hip', 0, RIGHT.take);
+      else if (L < RIGHT.up) step('hip', 'aim', RIGHT.take, RIGHT.up);
+      else if (L < RIGHT.lower) place('aim');
+      else if (L < RIGHT.stow) step('aim', 'hip', RIGHT.lower, RIGHT.stow);
+      else step('hip', 'lever', RIGHT.stow, RIGHT.lever);
       muzzle.material.opacity = launching ? Math.max(0, 1 - Math.abs(lt - 330) / 120) : 0;
       muzzle.scale.setScalar(0.12 + 0.25 * muzzle.material.opacity);
       if (!launching || lt < 300) {
@@ -859,18 +686,25 @@ export async function build({ rich, coarse }) {
       portal.u.t.value = t;
       const R = 5.2;
       portal.mesh.scale.set(R, R * 1.25, 1);
-      // floor it: the street comes at you, the portal with it
+      // floor it: the street comes at you, the portal with it; and in a
+      // cruise on through it into the flume, its far mouth rushing in for the flash
+      const d = flumeAt(dive, { launching, lt, plan, cruise, cruised });
       let travel = 0;
-      if (launching && lt > plan.spool) {
-        const k = clamp01((lt - plan.spool) / (plan.peak - plan.spool));
-        travel = -PORTAL_Z * Math.pow(k, 2.2);
-      }
+      if (launching && d.at > plan.spool) travel = -PORTAL_Z * Math.pow(clamp01((d.at - plan.spool) / (plan.peak - plan.spool)), 2.2);
+      showStreet(!d.through);
+      flume.update(t, d);
+      if (d.through) portal.mesh.visible = false;
       street.position.z = travel;
       // hovering: a slow bob, settling as you go
       street.position.y = -HOVER + Math.sin(t * 1.3) * 0.07 * (1 - throttle) + Math.sin(t * 0.7) * 0.03;
       portal.mesh.position.z = PORTAL_Z + travel;
-      green.intensity = launching ? 30 * open * (0.3 + 0.7 * throttle) : 0;
-      green.position.z = Math.min(-1.5, PORTAL_Z + travel);
+      // the goo's light on you: the portal's as it comes, the flume's all round
+      // (flickering as the rings go by), the far mouth's as it comes
+      green.intensity = d.through ? 16 + 10 * d.exit * d.exit + (reduced ? 0 : Math.sin(t * 11) * 2.5) : launching ? 30 * open * (0.3 + 0.7 * throttle) : 0;
+      green.position.z = d.through ? -3 : Math.min(-1.5, PORTAL_Z + travel);
+    },
+    resize(w, h) {
+      flume.resize(h);
     },
     dispose() {
       for (const d of disposers) d.dispose?.();

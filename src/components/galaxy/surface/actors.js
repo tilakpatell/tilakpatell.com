@@ -21,6 +21,9 @@
 // motion, from where its brain put it a frame apart: the legs paced to it,
 // no sliding, no walking on the spot), its clips and head through its
 // figure's calls, which do nothing on a figure that can't.
+// A scare frees its place but keeps the unfinished task (actorRoutine.js).
+// Each remembers witnessed encounters across visits (lib/ai/disposition.js),
+// hears without knowing an unseen source and recovers at its own rate.
 //
 // A kind with a model (catalog/*.js) is that model (walking with its own
 // clips, if it came rigged); otherwise figures.js builds it, or props/*.js
@@ -50,10 +53,13 @@
 //
 // place: the world's id, for its everyday people's pool (pools.js)
 // createActors(…) → { group, actors, places, update(dt, you, at), hear({ at,
-//   loudness, t }), setZone, debug, find, hide, hideKinds, talker, say,
+//   loudness, kind, by, zone }), setZone(inZone, zoneId), debug, find, hide,
+//   hideKinds, talker, say, socialOptions, social, greet, engage, helped,
 //   shove, dispose }
-//   hear: a shot or a blast at `at` ([x, z] or { x, z }; loudness 1 a
-//   blaster, 2 a detonator), heard by whoever's in earshot on the next update
+//   hear: a shot or a blast at `at` ([x, z] or { x, y?, z }; loudness 1 a
+//   blaster, 2 a detonator). Only explicit by:'player', with a known height
+//   and clear sight on the same floor and zone, can identify the player.
+//   At most sixteen sounds wait, four handled a frame; nearby repeats merge.
 
 import * as THREE from 'three';
 import { SURFACE_MODELS, lodUrlFor, modelUrlFor } from './catalog';
@@ -68,6 +74,7 @@ import { blocked, drops, firstFrom, footing, lineClear, nearestFloor, overVoid, 
 import { hear, mannerOf, pickWant, placesOf, relate } from './needs';
 import { talkFor } from './talk';
 import { zoneVisibility } from './near';
+import { boltSolids } from './solids';
 import { diveAt } from './floats';
 import { heldBlade } from './heldBlade';
 import { WALKERS, walkerFigure } from './walkers';
@@ -78,6 +85,11 @@ import { breathe, createGait, sway } from '../../../lib/three/gait';
 import { bodyFrom } from '../../../lib/ai/body';
 import { release, reserve, spotOf } from '../../../lib/ai/needs';
 import { createSocial } from '../../../lib/ai/social';
+import { talkTarget } from '../../../lib/ai/talk';
+import { createDisposition } from '../../../lib/ai/disposition';
+import { createDispositionStore } from '../../../lib/ai/dispositionStore';
+import { abandonRoutine, activeThreat, actorKey, interruptRoutine, resumeRoutine, witnesses } from './actorRoutine';
+import { SOCIAL, attentionAt, beginAttention, contextLine, reachable, socialChoices } from './actorSocial';
 import { NO_CALLS, animatorCalls, seedOf } from '../../../lib/three/figureCalls';
 import { atPriority } from '../../../lib/assetLoad';
 import { device } from '../../../lib/device';
@@ -117,6 +129,7 @@ function leave(b) {
   if (w?.slots != null) release(w, b);
   b.use = null;
   b.want = null;
+  b.resumeWait = null;
 }
 // which way it faces using a place: as the place says, else toward its middle from its spot
 const faceAt = (want, spot) => want.face ?? (Math.hypot(want.at[0] - spot[0], want.at[1] - spot[1]) > 0.05 ? Math.atan2(want.at[0] - spot[0], want.at[1] - spot[1]) : null);
@@ -127,6 +140,13 @@ export function think(b, spec, dt, r, { avoid = null, wants = null, t = 0, you =
   if (spec.still) {
     b.speed = 0;
     return;
+  }
+  if ((b.flee?.until ?? -Infinity) > t || (b.chase?.until ?? -Infinity) > t) interruptRoutine(b, spec);
+  if (!activeThreat(b, t) && b.interrupted) {
+    b.flee = null;
+    b.chase = null;
+    b.hold = null;
+    resumeRoutine(b, spec, wants);
   }
   // on the game's creature settings: its mind says where and how fast (a fear or a chase still wins)
   if (b.creature && !b.flee && !b.chase && b.hold == null) {
@@ -155,8 +175,9 @@ export function think(b, spec, dt, r, { avoid = null, wants = null, t = 0, you =
   // after: toward them (needs.js's relate set these; hear, a shot's flight)
   if (b.flee && t < b.flee.until) {
     // (sat: up off the seat first)
-    if (b.use?.want.base) {
-      leave(b);
+    if (b.riseAfter || b.use?.want.base) {
+      b.riseAfter = false;
+      if (b.use) leave(b);
       b.hold = t + RISE;
       return;
     }
@@ -211,15 +232,16 @@ export function think(b, spec, dt, r, { avoid = null, wants = null, t = 0, you =
   const place = b.want?.slots != null; // (to a spot of its own: right up to it)
   if (d < (place ? AT_PLACE : THERE)) {
     b.to = null;
-    b.wait = spec.path ? (spec.pause ?? 0.5) : 2 + r() * 6;
+    b.wait = b.resumeWait ?? (spec.path ? (spec.pause ?? 0.5) : 2 + r() * 6);
     if (b.want) {
       // (there: it stays a while, and remembers; a place, it uses)
-      b.wait = b.want.pause ?? 6;
+      b.wait = b.resumeWait ?? b.want.pause ?? 6;
       (b.visited ??= {})[b.want.id] = t;
       b.last = b.want.id;
       if (place) b.use = { want: b.want, face: faceAt(b.want, spotOf(b.want, b)) };
       b.want = null;
     } else if (spec.needs) b.last = null; // (a wander between: the place it left may draw it again)
+    b.resumeWait = null;
     return;
   }
   b.yaw = turnToward(b.yaw, Math.atan2(dx, dz), 3 * dt);
@@ -233,6 +255,7 @@ export function think(b, spec, dt, r, { avoid = null, wants = null, t = 0, you =
   if (avoid?.(nx, nz)) {
     // something in the way: somewhere else (a want it can't get to, not again next)
     b.to = null;
+    b.resumeWait = null;
     b.wait = 0.5 + r();
     if (b.want) {
       b.last = b.want.id;
@@ -538,7 +561,7 @@ const LEAP = 4; // metres moved between two steps that's no step: put somewhere 
 const EYES = 1.6; // metres: your eyes over your feet, for a head turned to you
 const FLOOR = 4; // metres up or down: someone on another floor isn't greeting you
 
-export function createActors({ parent, world, life = [], wants = [], talk = null, seed = 5, warm = (o) => Promise.resolve(o), small = false, kit = null, fog = () => 0, water = null, figure = null, models = SURFACE_MODELS, only = false, place = null }) {
+export function createActors({ parent, world, life = [], wants = [], talk = null, seed = 5, warm = (o) => Promise.resolve(o), small = false, kit = null, fog = () => 0, water = null, figure = null, models = SURFACE_MODELS, only = false, place = null, memory = createDispositionStore() }) {
   const group = new THREE.Group();
   group.name = 'life';
   parent.add(group);
@@ -555,6 +578,9 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
   const places = placesOf(wants);
   const social = createSocial({ rand: rng(seed + 104729) });
   const heard = []; // (shots and blasts since the last update)
+  const SOUND_LIMIT = 16;
+  const SOUND_STEP = 4;
+  let saveIn = 30;
   let lastYou = null;
   let dead = false;
 
@@ -583,6 +609,8 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
       const d = Math.sqrt(r()) * (spec.spread ?? 0);
       const home = spec.path ? [...spec.path[i % spec.path.length]] : [spec.at[0] + Math.cos(a) * d, spec.at[1] + Math.sin(a) * d];
       const b = brain(spec, home, r);
+      const key = actorKey(place ?? seed, spec, si, i);
+      const disposition = createDisposition({ seed: seedOf(key), saved: memory.read(key), traits: spec.traits });
       if (spec.path) b.leg = (i + 1) % spec.path.length;
       const holder = new THREE.Group();
       holder.visible = false;
@@ -590,6 +618,9 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
       const actor = {
         spec,
         b,
+        key,
+        disposition,
+        feeling: disposition.view({ history: false }),
         holder,
         fig: null,
         said: 0,
@@ -626,9 +657,67 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
         .catch(() => {});
     }
   });
+  const save = () => {
+    for (const a of actors) memory.write(a.key, a.disposition.save());
+    memory.flush();
+  };
+  const saveActor = (a) => { memory.write(a.key, a.disposition.save()); memory.flush(); };
   // whom the people see: the others out and about, as needs.js's relate reads them, and the walls between
   let clock = 0;
+  let currentZone = null;
+  const present = new Set(actors);
   const seesThrough = (a, c) => lineClear(world.solids, a, c);
+  // Recognition needs the actual eye-to-source segment: the walking sight
+  // sampler misses a nearby thin wall and treats an overhead slab as a wall.
+  const sourceRay = boltSolids(world);
+  const seesSource = (a, c) => !sourceRay([a.x, a.eye, a.z], [c.x, c.y, c.z]);
+  const clearEyes = (a, c) => !sourceRay([a.x, a.y, a.z], [c.x, c.y, c.z]);
+  const contextOf = (context) => ({ you: context && Object.hasOwn(context, 'you') ? context.you : lastYou, zone: context && Object.hasOwn(context, 'zone') ? context.zone : currentZone });
+  const danger = (a) => activeThreat(a.b, clock) || Boolean(a.b.interrupted) || (a.heard?.until ?? 0) > clock
+    || heard.some((s) => (a.spec.zone ?? null) === s.zone && Math.hypot(a.b.x - s.at.x, a.b.z - s.at.z, Number.isFinite(s.at.y) ? a.holder.position.y - s.at.y : 0) <= 40 * s.loudness);
+  function canTalk(a, context, reach = SOCIAL.reach) {
+    if (!a || dead || !present.has(a)) return false;
+    const { you, zone } = contextOf(context);
+    if (zone !== currentZone) return false;
+    const y = a.holder.position.y;
+    return reachable({ x: a.b.x, y, z: a.b.z, eye: y + (a.fig?.tall ?? 1.7) * (a.spec.scale ?? 1) * 0.93,
+      zone: a.spec.zone, reach: a.spec.reach,
+      available: Boolean(a.fig && !a.hidden && !a.culled && a.holder.visible && !danger(a) && (talks(a.spec) || a.spec.quest || a.spec.id)),
+    }, you, { zone, reach, clear: clearEyes });
+  }
+  const cancelAttention = (a) => {
+    if (a.attention && a.attention.until !== -Infinity) a.attention = { ...a.attention, until: -Infinity };
+    a.near = false;
+  };
+  function engage(a, context) {
+    if (!canTalk(a, context)) return false;
+    for (const other of actors) if (other !== a && other.near) cancelAttention(other);
+    a.attention = beginAttention(a.attention, clock);
+    a.near = attentionAt(a.attention, clock, true);
+    return true;
+  }
+  function speak(a, out, context) {
+    const own = a.spec.name ?? a.spec.kind;
+    const { you } = contextOf(context);
+    if (a.fig?.react && out.who === own) {
+      if (a.manner.greets === 'cheer') a.fig.play('cheer', { layer: 'upper' });
+      else if (!/^\s*\(/.test(out.text)) a.fig.react('say', { target: eyesOf(you), hold: Math.min(6, Math.max(1.5, out.text.length / 14)) });
+    }
+    return out;
+  }
+  function socialOptions(a, context) {
+    if (!canTalk(a, context)) return [];
+    return socialChoices(a.disposition.view({ history: false }), clock >= (a.replyAt ?? 0));
+  }
+  function converse(a, intent, context) {
+    if (!socialOptions(a, context).some((o) => o.intent === intent)) return null;
+    if (intent !== 'work' && !a.disposition.notice({ kind: intent })) return null;
+    a.feeling = a.disposition.view({ history: false });
+    if (intent !== 'work') saveActor(a);
+    a.replyAt = clock + SOCIAL.reply;
+    engage(a, context);
+    return speak(a, { who: a.spec.name ?? a.spec.kind, text: contextLine(intent, a.spec, a.b, a.feeling), voice: a.spec.voice ?? null }, context);
+  }
   const others = (self) => actors.filter((o) => o !== self && !o.hidden && !o.culled && o.fig).map((o) => ({ kind: o.spec.kind, x: o.b.x, z: o.b.z }));
   // not into each other, or walls and trees
   const avoider = (self) => (x, z) => {
@@ -661,14 +750,14 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     if (!at) return out;
     const people = [];
     for (const a of actors) {
-      if (a.hidden || a.culled || !a.fig || Math.hypot(at.x - a.b.x, at.z - a.b.z) > MINGLE) continue;
+      if (a.hidden || a.culled || !a.fig || (a.spec.zone ?? null) !== currentZone || Math.hypot(at.x - a.b.x, at.z - a.b.z) > MINGLE) continue;
       // (wanting company more as time goes, and none once it's talked)
       const chatty = a.manner.chats && talks(a.spec) && !a.spec.id && !a.spec.quest && !a.group;
       const talking = social.talking(a.n);
       if (a.talked && !talking) a.company = 0;
       a.talked = talking;
       if (chatty) a.company = Math.min(1, a.company + dt / COMPANY);
-      people.push({ id: a.n, x: a.b.x, z: a.b.z, yaw: a.b.yaw, company: chatty ? a.company : 0, busy: busy(a), knows: Boolean(a.spec.named || a.spec.quest || a.spec.id), line: talks(a.spec), group: a.group, leader: a.i === 0 });
+      people.push({ id: a.n, x: a.b.x, z: a.b.z, yaw: a.b.yaw, company: chatty && a.feeling.greets ? a.company : 0, busy: busy(a), knows: a.feeling.greets && Boolean(a.spec.named || a.spec.quest || a.spec.id), line: a.feeling.greets && talks(a.spec), group: a.group, leader: a.i === 0 });
     }
     if (!people.length) return out;
     const me = you ? { x: you.x, z: you.z, yaw: you.yaw ?? 0, speed: Math.abs(you.speed ?? 0) } : null;
@@ -702,13 +791,22 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
   }
 
   // ── what it hears ──
-  function hearIt({ at, loudness = 1 }) {
-    const p = Array.isArray(at) ? at : [at.x, at.z];
-    if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return;
+  function hearIt(event) {
+    const { at, loudness, kind } = event;
+    const p = [at.x, at.z];
     const target = { x: p[0], z: p[1] };
     for (const a of actors) {
-      if (a.hidden) continue;
-      const how = hear(a.b, a.spec, { at: p, loudness }, clock, r2);
+      if (a.hidden || (a.spec.zone ?? null) !== event.zone) continue;
+      const y = a.holder.position.y;
+      if (Math.hypot(a.b.x - at.x, a.b.z - at.z, Number.isFinite(at.y) ? y - at.y : 0) > 40 * loudness || !a.manner.hears) continue;
+      const observer = { x: a.b.x, z: a.b.z, yaw: a.b.yaw, y, eye: y + (a.fig?.tall ?? 1.7) * (a.spec.scale ?? 1) * 0.93, zone: a.spec.zone };
+      a.disposition.notice({ kind, by: event.by, witnessed: witnesses(observer, event, seesSource) });
+      a.feeling = a.disposition.view({ history: false });
+      // Persist witnessed harm and any renewed quiet wait even when this
+      // sustained sound adds no diary entry. The whole bounded batch flushes
+      // once in update(), so reloading cannot erase its last scare.
+      memory.write(a.key, a.disposition.save());
+      const how = hear(a.b, a.spec, { at: p, loudness }, clock, r2, a.feeling);
       if (!how) continue;
       a.heard = { at: target, until: clock + HEARD };
       const fig = a.fig;
@@ -734,6 +832,8 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
   function lookOf(a, e, you) {
     if (a.near && you) return eyesOf(you);
     if (a.heard && clock < a.heard.until) return a.heard.at;
+    const recognises = a.feeling.mood === 'wary' || a.feeling.mood === 'familiar';
+    if (level(a, you) && (a.spec.zone ?? null) === currentZone && Math.hypot(you.x - a.b.x, you.z - a.b.z) < (recognises ? 9 : TALK) && (recognises || talks(a.spec) || a.spec.turn) && clearEyes(headOf(a), eyesOf(you))) return eyesOf(you);
     if (e?.look == null) return null;
     if (typeof e.look === 'number') return actors[e.look]?.fig ? headOf(actors[e.look]) : null;
     return level(a, you) ? eyesOf(you) : null;
@@ -764,7 +864,7 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     else if (a.looking) fig.look(null);
     a.looking = Boolean(look);
     // the first time you come up this time: a wave, or what its kind does instead
-    if (e?.wave && level(a, you) && a.manner.greets) {
+    if (e?.wave && a.feeling.greets && level(a, you) && a.manner.greets && (a.spec.zone ?? null) === currentZone && clearEyes(headOf(a), eyesOf(you))) {
       if (a.manner.greets === 'wave') fig.react('greet', { target: eyesOf(you) });
       else if (!(a.brandished > clock)) {
         fig.play(a.manner.greets, { layer: 'upper' });
@@ -803,7 +903,10 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
   return {
     group,
     // in a zone, its people and not the world's; out, the other way round
-    setZone(inZone) {
+    setZone(inZone, zone = null) {
+      const nextZone = inZone ? zone : null;
+      if (currentZone !== nextZone) for (const a of actors) cancelAttention(a);
+      currentZone = nextZone;
       const v = zoneVisibility(inZone);
       group.visible = v.outdoors;
       rooms.visible = v.zones;
@@ -811,20 +914,35 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     actors,
     places,
     // a shot or a blast (loudness 1 a blaster's, 2 a detonator's), for whoever's in earshot
-    hear({ at, loudness = 1 } = {}) {
-      if (at) heard.push({ at, loudness });
+    hear({ at, loudness = 1, by = null, kind = loudness > 1 ? 'blast' : 'shot', zone = null } = {}) {
+      if (!at || !Number.isFinite(loudness) || loudness <= 0) return;
+      const p = Array.isArray(at) ? { x: at[0], y: at.length > 2 ? at[1] : undefined, z: at.at(-1) } : { x: at.x, y: at.y, z: at.z };
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) return;
+      const event = { at: p, loudness: Math.min(4, loudness), by: by === 'player' ? 'player' : null, kind: kind === 'blast' ? 'blast' : 'shot', zone };
+      const same = heard.find((e) => e.kind === event.kind && e.by === event.by && e.zone === zone && Math.hypot(e.at.x - p.x, e.at.z - p.z) < 2);
+      if (same) { same.at = p; same.loudness = Math.max(same.loudness, event.loudness); }
+      else {
+        if (heard.length === SOUND_LIMIT) heard.shift();
+        heard.push(event);
+      }
     },
     // each frame: on with what they're doing; the ones near `you` turn to you
     // (`at`: where the fog is measured from, you even when you're riding or flying)
     update(dt, you, at = you) {
+      if (!Number.isFinite(dt) || dt <= 0) return;
       clock += dt;
       lastYou = you;
       const cut = fogCutoff(fog());
-      for (const s of heard.splice(0)) hearIt(s);
+      for (const a of actors) { a.disposition.step(dt); a.feeling = a.disposition.view({ history: false }); }
+      const sounds = heard.splice(0, SOUND_STEP);
+      for (const s of sounds) hearIt(s);
+      if (sounds.length) memory.flush();
+      saveIn -= dt;
+      if (saveIn <= 0) { save(); saveIn = 30; }
       const doing = mingle(dt, you, at);
       for (const a of actors) {
         const { b, spec } = a;
-        if (a.hidden) continue;
+        if (a.hidden) { cancelAttention(a); continue; }
         // (lost in the fog: not drawn, and not walked about; they pick up
         // where they were when you come near)
         const d = at ? Math.hypot(at.x - b.x, at.z - b.z) : 0;
@@ -836,11 +954,13 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
           a.holder.visible = !culled && Boolean(a.fig);
           a.prev = null;
         }
-        if (culled) continue;
-        const near = you && Math.hypot(you.x - b.x, you.z - b.z) < Math.max(TALK, spec.reach ?? 0) && Math.abs(you.y - a.holder.position.y) < 4 && (talks(spec) || spec.turn || spec.quest || spec.id);
-        const e = doing.get(a) ?? null;
+        if (culled) { cancelAttention(a); continue; }
+        const urgent = activeThreat(b, clock) || Boolean(b.interrupted);
+        const near = attentionAt(a.attention, clock, Boolean(a.attention && canTalk(a, { you, zone: currentZone })));
+        if (!near) cancelAttention(a);
+        const e = urgent ? null : (doing.get(a) ?? null);
         a.mode = e?.mode ?? null;
-        if (near) {
+        if (near && !b.use) {
           b.speed = Math.max(0, b.speed - dt * 4);
           // (turned to you, unless it's sat or busy at something: then its head alone)
           if (!b.use && !spec.sit) b.yaw = turnToward(b.yaw, Math.atan2(you.x - b.x, you.z - b.z), 4 * dt);
@@ -888,7 +1008,7 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     debug: () =>
       actors
         .filter((a) => !a.hidden)
-        .map((a) => ({ kind: a.spec.kind, id: a.spec.id ?? null, at: [+a.b.x.toFixed(1), +a.b.z.toFixed(1)], y: a.foot.y == null ? null : +a.foot.y.toFixed(2), want: a.b.want?.id ?? null, last: a.b.last, flee: Boolean(a.b.flee), chase: Boolean(a.b.chase), culled: a.culled, use: a.b.use?.want.id ?? null, with: a.mode, fig: Boolean(a.fig), rigged: Boolean(a.fig?.anim) })),
+        .map((a) => ({ kind: a.spec.kind, id: a.spec.id ?? null, key: a.key, mood: a.feeling.mood, stress: a.feeling.stress, grievance: a.feeling.grievance, familiarity: a.feeling.familiarity, resume: a.b.interrupted?.want?.id ?? a.b.interrupted?.to ?? null, at: [+a.b.x.toFixed(1), +a.b.z.toFixed(1)], y: a.foot.y == null ? null : +a.foot.y.toFixed(2), want: a.b.want?.id ?? null, last: a.b.last, flee: Boolean(a.b.flee), chase: Boolean(a.b.chase), culled: a.culled, use: a.b.use?.want.id ?? null, with: a.mode, fig: Boolean(a.fig), rigged: Boolean(a.fig?.anim) })),
     // one by its id (a quest's), where it is now
     find(id) {
       return actors.find((a) => a.spec.id === id && !a.hidden) ?? null;
@@ -899,6 +1019,7 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
       for (const a of actors)
         if (a.spec.id === id) {
           a.hidden = hidden;
+          if (hidden) { abandonRoutine(a.b); cancelAttention(a); }
           a.holder.visible = !hidden && !a.culled && Boolean(a.fig);
         }
     },
@@ -908,43 +1029,48 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
       for (const a of actors)
         if (kinds.includes(a.spec.kind)) {
           a.hidden = hidden;
+          if (hidden) { abandonRoutine(a.b); cancelAttention(a); }
           a.holder.visible = !hidden && !a.culled && Boolean(a.fig);
         }
     },
-    // the nearest one with something to say, within reach of (x, z)
-    talker(x, z, reach = 3, y = null) {
-      let best = null;
-      let bestD = Infinity;
-      for (const a of actors) {
-        if (!(talks(a.spec) || a.spec.quest || a.spec.id) || !a.fig || a.hidden) continue;
-        if (y != null && Math.abs(y - a.holder.position.y) > 3) continue;
-        // (someone big, a Hutt on his dais, can be talked to from further off)
-        const d = Math.hypot(x - a.b.x, z - a.b.z);
-        if (d < (a.spec.reach ?? reach) && d < bestD) {
-          best = a;
-          bestD = d;
-        }
-      }
-      return best;
+    // Face a reachable person, falling back to the nearest. Surface yaw has
+    // +z forward; the shared talk selector has +x forward.
+    talker(x, z, reach = SOCIAL.reach, y = null, { zone = currentZone, yaw } = {}) {
+      const you = { x, y: y ?? lastYou?.y, z, ...(Number.isFinite(yaw) ? { yaw: yaw - Math.PI / 2 } : {}) };
+      const people = actors.filter((a) => canTalk(a, { you, zone }, reach)).map((a) => ({ actor: a, x: a.b.x, y: a.holder.position.y, z: a.b.z, reach: a.spec.reach, lines: 1 }));
+      return talkTarget(people, you, { reach, floor: SOCIAL.floor })?.actor ?? null;
+    },
+    socialOptions,
+    social: converse,
+    greet: (a, context) => converse(a, 'greet', context),
+    engage,
+    // A quest knows its giver. A hidden giver remembers useful help without
+    // an offscreen gesture, a teleported conversation or a guessed recipient.
+    helped(actorId, questId) {
+      if (dead || typeof actorId !== 'string' || !actorId) return false;
+      const a = actors.find((o) => o.spec.id === actorId);
+      if (!a || !a.disposition.notice({ kind: 'help', id: questId })) return false;
+      a.feeling = a.disposition.view({ history: false });
+      saveActor(a);
+      return true;
     },
     // what they say next (round and round their lines), and in whose voice
     // where it isn't their name's (voicelines.js); said with their body (a
     // Tusken's stick held high, anyone else's hands going for the line's
     // length, looking at you; a line that's only what it does, in brackets,
     // it does instead)
-    say(a) {
+    say(a, context) {
+      if (!canTalk(a, context)) return null;
       const lines = talkFor(a.spec.says, talk?.() ?? null);
       if (!lines.length) return null;
+      if (a.disposition.notice({ kind: 'greet' })) saveActor(a);
+      a.feeling = a.disposition.view({ history: false });
+      engage(a, context);
       const line = lines[a.said % lines.length];
       a.said += 1;
       const own = a.spec.name ?? a.spec.kind;
       const out = Array.isArray(line) ? { who: line[0], text: line[1] } : { who: own, text: line, voice: a.spec.voice ?? null };
-      const fig = a.fig;
-      if (fig?.react && out.who === own) {
-        if (a.manner.greets === 'cheer') fig.play('cheer', { layer: 'upper' });
-        else if (!/^\s*\(/.test(out.text)) fig.react('say', { target: lastYou ? eyesOf(lastYou) : null, hold: Math.min(6, Math.max(1.5, out.text.length / 14)) });
-      }
-      return out;
+      return speak(a, out, context);
     },
     // keep `you` out of everyone (they're solid, but they move)
     shove(you, radius) {
@@ -962,7 +1088,10 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     },
     dispose() {
       dead = true;
+      save();
       for (const a of actors) {
+        cancelAttention(a);
+        abandonRoutine(a.b);
         a.fig?.dispose();
         a.saber?.owned.forEach((o) => o.dispose?.());
       }

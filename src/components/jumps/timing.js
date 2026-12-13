@@ -6,8 +6,9 @@
 import { T, clamp, ease } from '../hyperspace3d/timeline';
 
 // The scene has flown most of a crossing already. Keep wall time even on
-// slow frames, with one opaque frame for the move before the exit can play.
-export const crossingStart = (start, now, peaked) => peaked ? start : Math.max(start, now - T.jump - 20);
+// slow frames up to the peak, with one opaque frame there for the move
+// before the exit can play (after it, JumpCanvas.jsx's clock is any jump's).
+export const crossingStart = (start, now) => Math.max(start, now - T.jump - 20);
 
 // a little past full, then back: the goo settling as it opens (rickmorty/PortalSwirl.jsx)
 const settle = (k) => Math.max(0, 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2);
@@ -42,7 +43,7 @@ export function portalAt(t, view, through = false) {
   if (through) return { grow: cover, open: 1, inside: 1, reveal: 1 - (1 - k) ** 2.2 };
   const grow = cover * (1 - ease(k)) ** 1.6;
   const open = 1 - clamp((k - 0.82) / 0.18) ** 2;
-  return { grow, open, inside: 1, reveal: 0 };
+  return { grow, open, inside: 1 - ease(k), reveal: 0 };
 }
 
 // The cook's numbers, t seconds in: haze (the desert heat, 0…1), front (how

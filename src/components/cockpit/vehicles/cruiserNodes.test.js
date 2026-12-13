@@ -40,6 +40,13 @@ describe('Rick’s cruiser as nodes, the twin of ./cruiser', () => {
     const n = await nodes.build({ rich: true, coarse: false });
     expect(Object.keys(n).sort()).toEqual(Object.keys(a).sort());
     for (const k of ['eye', 'rest', 'range', 'hfov', 'vmin', 'vmax', 'exposure', 'toneMapping', 'envIntensity', 'bloom', 'flash', 'glance', 'rumble']) expect(n[k], k).toEqual(a[k]);
+    for (const cab of [a, n]) {
+      const [scope] = cab.rig.practicals;
+      expect(scope.isPointLight).toBe(true);
+      expect(scope.distance).toBeLessThan(1);
+      expect(scope.color.g).toBeGreaterThan(scope.color.r);
+      expect(scope.parent).toBe(cab.inside);
+    }
     for (const side of ['inside', 'outside']) {
       const A = drawn(a[side]);
       const B = drawn(n[side]);

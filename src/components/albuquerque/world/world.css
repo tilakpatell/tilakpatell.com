@@ -76,6 +76,7 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 
 .abq-toast { position: absolute; top: clamp(6.5rem, 18%, 9rem); left: 50%; z-index: 3; max-width: min(30rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--abq-gold); border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 0.95rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); animation: abq-toast 4.5s ease both; } /* (the kit's toast, where the town has always had it) */
 .abq-toast[data-bad] { border-left-color: #ff6b5a; }
+.abq-social-hint { animation: none; pointer-events: none; }
 .abq-run { position: absolute; top: clamp(4.2rem, 11%, 5.4rem); left: 50%; z-index: 3; margin: 0; padding: 0.45rem 0.9rem; border-radius: var(--hud-pill); background: rgba(8, 30, 16, 0.86); color: #d8ffe4; font: 600 0.86rem/1.2 var(--font-mono); white-space: nowrap; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(88, 255, 138, 0.45); }
 .abq-run span, .abq-run b { color: #58ff8a; }
 .abq-door-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }

@@ -62,7 +62,6 @@ function rig({ at = three.at, t = three.t, side = SIDES.starwars, ...more } = {}
   r.cam = { x: at[0], y: at[1], z: at[2] };
   r.skirmishes = fakeSkirmishes();
   r.emit = vi.fn();
-  r.later = [];
   r.deps = {
     skirmishes: r.skirmishes,
     hunters: { count: 0 },
@@ -76,7 +75,6 @@ function rig({ at = three.at, t = three.t, side = SIDES.starwars, ...more } = {}
     camLocal: r.cam,
     expanse: expanseOf([s]),
     side: () => side,
-    later: r.later,
     look: null,
     rand: seeded(5),
     state: () => r.st,
@@ -193,7 +191,13 @@ describe('far fights out, among the generated systems', () => {
     expect(opts).toMatchObject(SIDES.starwars.skirmish);
     expect(len([opts.at.x, opts.at.y, opts.at.z], f.at)).toBeLessThan(400);
     expect(r.st.skirmishFamily).toBe('starwars');
-    expect(r.later).toHaveLength(1); // (the crew's word a moment on)
+    // The pilot can ignore the distant fighting or close in to identify it.
+    r.frame(ship, ctx, 2);
+    expect(r.emit).not.toHaveBeenCalled();
+    const passing = { ...ship, x: opts.at.x + 240, y: opts.at.y, z: opts.at.z };
+    r.frame(passing, ctx);
+    r.frame(passing, ctx);
+    expect(r.emit.mock.calls).toEqual([[{ type: 'event', id: 'skirmish', sub: 'starwars' }]]);
     // its impostor gives way to the real one: seen from afar, the skirmish, named for the system, and not the fight out
     r.cam.x += 10000;
     r.frame(ship, ctx);
@@ -258,7 +262,7 @@ describe('far fights out, among the generated systems', () => {
     r.skirmishes.start.mockReturnValueOnce(false);
     r.frame(ship, r.ctx({ zones }));
     expect(r.skirmishes.start).toHaveBeenCalledTimes(1);
-    expect(r.later).toHaveLength(0);
+    expect(r.emit).not.toHaveBeenCalled();
     r.frame(ship, r.ctx({ zones }));
     expect(r.skirmishes.start).toHaveBeenCalledTimes(2);
     expect(r.skirmishes.active).toBe(true);

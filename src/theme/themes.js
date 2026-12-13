@@ -100,6 +100,7 @@ export const ROUTE_THEMES = {
   '/cybertron': 'optimus',
   '/albuquerque': 'heisenberg',
   '/c-137': 'portal',
+  '/curve': 'portal', // (the Central Finite Curve: Rick and Morty's, as C-137 is)
   '/dot-matrix': 'gameboy',
   '/earth': 'travel',
 };
@@ -122,6 +123,7 @@ export const ROUTE_CORNERS = {
   '/deathstar': 'hairline',
   '/battlefront': 'hairline',
   '/c-137': 'round',
+  '/curve': 'round', // (Rick and Morty's: a cartoon's, as C-137)
   '/cybertron': 'square',
   '/invincible': 'square',
   '/dot-matrix': 'square',

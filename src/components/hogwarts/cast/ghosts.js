@@ -26,6 +26,7 @@ export function createGhost(name, { rt = null, path = [[0, 0]], y = 0.15, speed 
   const mats = [];
   const fig = figure(name, {
     rt,
+    speaker: { id: name },
     seed,
     ink: false,
     material: () => {

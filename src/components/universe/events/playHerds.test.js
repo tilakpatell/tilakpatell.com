@@ -160,6 +160,7 @@ describe('a migration, played', () => {
     r.p.start('migration', r.ship, r.ctx({ species: 'purrgil' }));
     const [back, belly] = r.meshes();
     const built = back.geometry;
+    expect(r.shown()).toHaveLength(0); // (its model not in yet: not drawn as the built body first)
     await settle();
     expect(back.geometry).not.toBe(built);
     expect(back.geometry.getAttribute('color')).toBeTruthy();
@@ -168,6 +169,10 @@ describe('a migration, played', () => {
     expect(back.visible).toBe(true);
     expect(belly.visible).toBe(false);
     expect(r.shown()).toHaveLength(1);
+    // (swimming, each a beat apart)
+    expect(back.geometry.morphAttributes.position).toHaveLength(2);
+    const w = back.morphTexture.source.data.data;
+    expect([w[1], w[2]]).not.toEqual([w[4], w[5]]);
     // (on the low tier, the built body: nothing fetched)
     const low = rig({ loader: modelLoader() });
     low.p.start('migration', low.ship, low.ctx({ species: 'purrgil' }));
@@ -305,24 +310,34 @@ describe('a bloom, played', () => {
     const [run] = r.p.running();
     expect(run).toMatchObject({ kind: 'bloom', name: EVENT.name.bloom, big: false });
     expect(r.p.busy).toBe(false);
-    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.note);
-    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'bloom', species: 'jelly' });
+    expect(r.deps.note).not.toHaveBeenCalled();
+    expect(r.deps.emit).not.toHaveBeenCalled();
     const meshes = r.meshes();
     expect(meshes).toHaveLength(1);
     const [jelly] = meshes;
     expect(jelly.material.isMeshBasicMaterial).toBe(true);
     expect(jelly.material.blending).toBe(THREE.AdditiveBlending);
+    expect(jelly.material.forceSinglePass).toBe(true);
     expect(jelly.count).toBe(r.p.bloom().n);
     expect(jelly.visible).toBe(true);
     expect(r.deps.prepare).toHaveBeenCalledTimes(1);
     // (a dome: the top half of a sphere)
     jelly.geometry.computeBoundingBox();
     expect(jelly.geometry.boundingBox.min.y).toBeGreaterThan(-1e-6);
-    // (its colours hot: some channel over 1)
+    // (unlit as it starts: each jelly lights from nothing, never there in a frame)
     const c = new THREE.Color();
     jelly.getColorAt(0, c);
-    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
+    expect(Math.max(c.r, c.g, c.b)).toBe(0);
     expect(r.run(5)).toBe(true);
+    // (and its colours hot once it's lit: some channel over 1)
+    r.run(BLOOM.light + BLOOM.fade[0] - 5 + 1);
+    jelly.getColorAt(0, c);
+    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
+    expect(r.deps.note).not.toHaveBeenCalled();
+    const [x, y, z] = r.p.bloom().at;
+    r.run(1, () => ({ ...r.ship, x, y, z }));
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.note);
+    expect(r.deps.emit.mock.calls).toEqual([[{ type: 'event', id: 'bloom', species: 'jelly' }]]);
     r.run(BLOOM.life);
     expect(r.p.running()).toEqual([]);
     expect(jelly.visible).toBe(false);
@@ -376,6 +391,8 @@ describe('a bloom, played', () => {
     const [from, to] = bloomTints(regionOf(sectorAt(r.ship.x, r.ship.y, r.ship.z))).map((c) => hot(c, JELLY.glow));
     const [mesh] = r.meshes();
     const c = new THREE.Color();
+    // (once it's lit)
+    r.run(BLOOM.light + BLOOM.fade[0] + 1);
     mesh.getColorAt(0, c);
     const want = from.clone().lerp(to, r.p.bloom().jellies[0].hue);
     expect(Math.abs(c.r - want.r) + Math.abs(c.g - want.g) + Math.abs(c.b - want.b)).toBeLessThan(1e-3);
@@ -388,7 +405,9 @@ describe('a bloom, played', () => {
     const ship = { ...r.ship, x: middle[0], y: middle[1], z: middle[2] };
     const [mesh] = r.meshes();
     const c = new THREE.Color();
-    r.run(4, () => ship);
+    r.run(BLOOM.fade[0], () => ship);
+    expect(r.deps.note.mock.calls).toEqual([[SPECIES.jelly.note]]);
+    r.run(BLOOM.fade[0], () => ship);
     const mood = r.p.mood('bloom');
     expect(mood.temper).toBe('drawn');
     expect(mood.lure).toBeGreaterThan(0.5);
@@ -413,10 +432,21 @@ describe('a bloom, played', () => {
     const r = rig({ tier: 'mid', loader: modelLoader() });
     r.p.start('bloom', r.ship, r.ctx());
     const [mesh] = r.meshes();
+    expect(r.shown()).toHaveLength(0); // (not drawn as the domes first)
+    const [x, y, z] = r.p.bloom().at;
+    r.run(5, () => ({ ...r.ship, x, y, z }));
+    expect(r.deps.note).not.toHaveBeenCalled();
+    expect(r.deps.emit).not.toHaveBeenCalled();
     await settle();
+    r.run(1);
     expect(mesh.geometry.getAttribute('color')).toBeTruthy();
+    expect(mesh.geometry.getAttribute('uv')).toBeTruthy(); // (its ribs)
     expect(mesh.material.vertexColors).toBe(true);
     expect(mesh.material.blending).toBe(THREE.AdditiveBlending);
     expect(r.shown()).toHaveLength(1);
+    // (each pulsing on its own beat: the instanced morph weights differ jelly to jelly)
+    expect(mesh.geometry.morphAttributes.position).toHaveLength(2);
+    const w = mesh.morphTexture.source.data.data;
+    expect([w[1], w[2]]).not.toEqual([w[4], w[5]]);
   });
 });

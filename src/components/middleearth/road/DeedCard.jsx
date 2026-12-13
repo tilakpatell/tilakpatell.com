@@ -11,7 +11,7 @@ export default function DeedCard({ deed, touch = false, api }) {
   const { label, verb, keys, choices, progress, wrong } = deed;
   const press = (name) => ({ onPress: () => api()?.press(name, true), onRelease: () => api()?.press(name, false) });
   return (
-    <section className="road-deed" aria-live="polite" data-verb={verb}>
+    <section className="road-deed" aria-live="polite" data-verb={verb} data-pad-menu={verb === 'choose' ? '' : undefined}>
       <h2 className="road-deed-label">{label}</h2>
       {verb === 'choose' ? (
         <ol className="road-deed-words">
