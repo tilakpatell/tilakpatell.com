@@ -38,6 +38,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `his-world-2026-12-13.md`, `cost-his-world.json`: his world (2026-12-13): his photos through the world from the sealed set, the owner’s `--photos` command, and the trail that joins the places up; the design, the cost before and after, what is left.
 - `his-world-2-2026-12-13.md`, `cost-his-world-2.json`: his world, round two (2026-12-13): his photos in the Tiffin House and among the island’s stills, his sticker on the net centre’s computer, his trail pinned in the scenes; the numbers as far as they were taken, what is left.
 - `gate-island-look-2-2026-12-13.md`, `cost-gate-island-look-2-before.json`, `cost-gate-island-look-2-after.json`: the terraces’ furniture as models, the island on foot and the gopuram (2026-12-13), `main` at `0629ec72` against the branch at low and mid.
+- `tiffin-outside-2026-12-13.md`: the Tiffin House from the court, its doors and its flicker (2026-12-13): the front rebuilt on the gate's Meshy models, the city kit's doors and the `tin` and `slab` scans, doors that open on the world's clock, his photos in six more frames, the flicker's causes (the fans, the party's beat on the glow, the camera through the sunshade) with `scripts/dickansh-tiffin-look.mjs`'s flips before and after at `mid` and `low`, and the cost at `low`.
 
 ## Before and after
 

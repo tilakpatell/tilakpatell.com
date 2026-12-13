@@ -50,7 +50,9 @@ export async function dressTiffin(house, { detail = 'high', renderer = null } = 
     group.add(o);
     return o;
   };
-  const [fan, chair] = await Promise.all([get('fan'), get('chair')]);
+  // (on `low` the chair's and the fan's lighter copies, scripts/dickansh-lods.mjs: thirty-two chairs at 1,200
+  // triangles, not 3,356, and four fans at 3,000, not 8,000)
+  const [fan, chair] = await Promise.all([get(low ? 'lod/fan' : 'fan'), get(low ? 'lod/chair' : 'chair')]);
   for (const a of house.anchors.fans) {
     const f = put(fan, 1.3, 'max', [a.position.x, 0, a.position.z]);
     if (!f) continue;
