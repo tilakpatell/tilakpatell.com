@@ -41,7 +41,12 @@
 //   the shadow sun turned: then at once. A cascade not drawn keeps its map
 //   and its matrix together (three moves a cascade's shadow matrix only when
 //   it draws), so a cached map is read where it was drawn. csm.draws counts
-//   each cascade's draws, for the evidence.
+//   each cascade's draws, for the evidence. A tracked object with no
+//   geometry of its own (a figure's holder, a ride's group) is taken as a
+//   body BODY_RADIUS round its origin. The shadow sun turns only past
+//   TURN_EPS (sunTurned): a world that moves the light with the view
+//   rebuilds its direction each frame from large coordinates, and the
+//   rounding alone made every cached cascade due (the galaxy's surface).
 //
 // readShadowRecord(entry) → { viewDistance: { low, mid, high, ultra }, shadowSun: [x, y] | null }   (pure)
 // cascadesFor(tier, viewDistance, video?) → { n, far, map }   (pure; video: lib/video.js's `shadows` and `shadowDistance` over the tier's,
@@ -50,6 +55,7 @@
 // biasFor(texel, { bias, normalBias }) → { bias, normalBias }   (pure)
 // cadenceFor(n) → { near, far, split } | null; cascadeDue(i, frame, cadence, entered) → boolean   (pure)
 // inCascade(p, r, centre, { right, up, forward }, { half, near, far }) → boolean   (pure)
+// sunTurned(was, now, eps = TURN_EPS) → boolean: a direction moved past rounding   (pure; Vector3s or anything with x, y, z)
 // castCascades(light, entry, { tier, filter, farShadow, cloud, cadence, video }) → Promise<null | { csm, shadowDir, setShadowSun, follow(), track(object), untrack(object), update(camera), dispose }>
 //   (the same cascades on a light a world already has: the galaxy surface's)
 // createSun(entry, { tier, rays, filter, farShadow, cloud, cadence }) → Promise<{ light, rays, csm, shadowDir, cadence, set(params), setShadowSun([x, y] | null), track(object), untrack(object), update(camera), dispose }>
@@ -76,6 +82,10 @@ export const SHADOWS = { off: { n: 0, map: 0 }, low: { n: 2, map: 1024 }, medium
 const RECORD_TIER = { low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra' };
 // frames between draws: the near cascades every frame, the far every fourth (lane N3; the design's §4 "Shadows cached")
 export const CADENCE = { near: 1, far: 4 };
+// a unit direction rebuilt from positions hundreds of metres out differs in
+// its last bits frame to frame; a sun a weather turns moves by far more
+export const TURN_EPS = 1e-9;
+const BODY_RADIUS = 2; // m: a tracked holder with no geometry, a figure standing in it
 
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? undefined : Number(v));
 const field = (o, name, sub) => num(o?.[`${name}.${sub}`] ?? o?.[name]?.[sub]);
@@ -135,6 +145,10 @@ export function cascadeDue(i, frame, cadence, entered) {
   if (!cadence || entered) return true;
   const every = i < cadence.split ? cadence.near : cadence.far;
   return every <= 1 || (frame + i) % every === 0;
+}
+
+export function sunTurned(was, now, eps = TURN_EPS) {
+  return Math.abs(was.x - now.x) > eps || Math.abs(was.y - now.y) > eps || Math.abs(was.z - now.z) > eps;
 }
 
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -258,12 +272,20 @@ async function sunCSM() {
       const d = [now[0] - cached[0], now[1] - cached[1], now[2] - cached[2]];
       if (Math.abs(dot3(d, axes.right)) > slack || Math.abs(dot3(d, axes.up)) > slack) return true;
       for (const o of this.tracked) {
+        if (!o.visible) continue;
         const g = o.geometry;
-        if (!g) continue;
-        if (!g.boundingSphere) g.computeBoundingSphere();
-        const c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
-        const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
-        const p = [c.x, c.y, c.z];
+        let p;
+        let r;
+        if (g) {
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          const c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+          r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+          p = [c.x, c.y, c.z];
+        } else {
+          const e = o.matrixWorld.elements;
+          r = o.userData?.castRadius ?? BODY_RADIUS;
+          p = [e[12], e[13], e[14]];
+        }
         if (inCascade(p, r, now, axes, box) && !inCascade(p, r, cached, axes, box)) return true;
       }
       return false;
@@ -338,6 +360,7 @@ export async function castCascades(light, entry, { tier = 'high', filter = null,
   csm.fade = true;
   light.shadow.shadowNode = csm;
   let projection = '';
+  const now = new THREE.Vector3();
   return {
     csm,
     shadowDir,
@@ -347,7 +370,9 @@ export async function castCascades(light, entry, { tier = 'high', filter = null,
     },
     // (cast along the light: its direction, each frame, unless the record's shadow sun holds it)
     follow() {
-      if (!lockShadow) shadowDir.copy(light.position).sub(light.target.position).normalize();
+      if (lockShadow) return;
+      now.copy(light.position).sub(light.target.position).normalize();
+      if (sunTurned(shadowDir, now)) shadowDir.copy(now);
     },
     // a body whose entering a cached cascade redraws it at once (the cadence)
     track: (object) => csm.tracked.add(object),
