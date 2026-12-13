@@ -9,8 +9,8 @@
 //
 //   node --env-file=.env.local scripts/hogwarts-cast-meshy.mjs <step> NAME…
 //   steps: model (image-to-3D from scripts/gen3d/cache/hogwarts/NAME/concept.png;
-//   with no picture, text-to-3D from the figure's words: a preview in the
-//   A-pose, then its paint), 
+//   with no picture, text-to-3D from the figure's words: one call, the
+//   shape in the A-pose and its paint together), 
 //   rig, fetch (the cuts, the clips, the credit, cast.json), all, balance (idle: Meshy's own, when one's wanted)
 //   beast NAME: a creature that is not on the humanoid skeleton (BEASTS): from its words, no
 //   pose and no rig, cut and credited as a prop into public/models/hogwarts/props/
@@ -42,7 +42,7 @@ const CACHE = join(ROOT, 'scripts', 'gen3d', 'cache', 'hogwarts');
 const API = 'https://api.meshy.ai/openapi';
 export const ACCOUNTS = ['MESHY_API_KEY', 'MESHY_API_KEY_ACC_2', 'MESHY_API_KEY_ACC_3'];
 // what each step costs (credits), so a figure starts on an account that can finish it
-export const COST = { model: 30, rig: 5, idle: 0 }; // (text-to-3D's preview and paint are 20 and 10: 30 too) // (the idle is the library's: the step stays for a figure that wants Meshy's)
+export const COST = { model: 30, rig: 5, idle: 0 }; // (text-to-3D in one call, shape and paint, is 30 too) // (the idle is the library's: the step stays for a figure that wants Meshy's)
 export const OWN_GROUND = { idle: 'each', walk: null, run: 'lowest' };
 export const POLY = 14000; // (Meshy's remesh: the hq cut's size, the others simplified from it)
 
@@ -56,7 +56,7 @@ export const BEASTS = {
       'A stylized vinyl toy figure of a hippogriff, a magical beast: the head, neck, wings and front legs of a great storm-grey eagle with a hooked amber beak, fierce orange eyes and taloned front feet, joined to the body, hind legs, hooves and long tail of a dapple-grey horse. Standing square on all four legs, both wings folded flat along its back, head held high. Soft rounded shapes, matte hand-painted colours, chunky proportions, no base or plinth.',
   },
 };
-export const beastBody = (name) => ({ mode: 'preview', prompt: BEASTS[name].words, ai_model: 'latest', should_remesh: true, topology: 'triangle', target_polycount: BEASTS[name].faces.hq, target_formats: ['glb'] });
+export const beastBody = (name) => ({ prompt: BEASTS[name].words, ai_model: 'latest', should_remesh: true, topology: 'triangle', target_polycount: BEASTS[name].faces.hq, ...PAINT });
 
 // A figure's paint deepened where the world's light washed it out (`tone` in its table entry): each texel of
 // the hues `hue` (°) and under `under` in value has its saturation times `sat` (to 0.85 at most) and its
@@ -114,19 +114,20 @@ export const credit = (name, { words = false } = {}) => ({
   license: words ? 'Meshy paid-plan output, owned by the site owner' : 'Meshy paid-plan output, owned by the site owner; FLUX.1-schnell Apache 2.0',
 });
 
-// What a text-to-3D task is asked: the preview (the shape, in the A-pose the
-// rig reads the joints off), then the paint on it. (pure)
-export const previewBody = (name) => ({
-  mode: 'preview',
+// What a text-to-3D task is asked: the shape, in the A-pose the rig reads
+// the joints off, and its paint, in one call. (Meshy's `mode`, a preview
+// and then a refine of it, stops working on 15 March 2027: one call with a
+// `texture_model` costs what the two did.) (pure)
+export const PAINT = { should_texture: true, texture_model: 'meshy-7', enable_pbr: false, texture_resolution: '2k', target_formats: ['glb'] };
+export const wordsBody = (name) => ({
   prompt: words(name),
   ai_model: 'latest',
   should_remesh: true,
   topology: 'triangle',
   target_polycount: POLY,
   pose_mode: 'a-pose',
-  target_formats: ['glb'],
+  ...PAINT,
 });
-export const refineBody = (preview) => ({ mode: 'refine', preview_task_id: preview, enable_pbr: false, texture_resolution: '2k', target_formats: ['glb'] });
 
 const headers = (acc) => ({ Authorization: `Bearer ${process.env[acc]}`, 'Content-Type': 'application/json' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -193,26 +194,19 @@ const steps = {
     const t = await wait(s[name].acc, '/v1/image-to-3d', s[name].model, `${name} model`);
     console.log(`model    ${name}: ${t.consumed_credits ?? '?'} credits`);
   },
-  // A figure with no concept picture, from its words (text-to-3D): the preview, then its paint,
-  // each kept as it is asked, so a run cut off between them picks up at the paint
+  // A figure with no concept picture, from its words (text-to-3D): shape and paint in one call
   async words(name, s) {
     s[name] ??= {};
     s[name].words = true;
-    if (!s[name].preview) {
+    if (!s[name].model) {
       const acc = account(s[name], await balances());
       if (!acc) throw new Error(`${name}: no account has ${COST.model + COST.rig + COST.idle} credits`);
       s[name].acc = acc;
-      s[name].preview = (await api(acc, 'POST', '/v2/text-to-3d', previewBody(name))).result;
+      s[name].model = (await api(acc, 'POST', '/v2/text-to-3d', wordsBody(name))).result;
       save(s, name);
     }
-    const p = await wait(s[name].acc, '/v2/text-to-3d', s[name].preview, `${name} preview`);
-    console.log(`preview  ${name}: ${p.consumed_credits ?? '?'} credits`);
-    if (!s[name].model) {
-      s[name].model = (await api(s[name].acc, 'POST', '/v2/text-to-3d', refineBody(s[name].preview))).result;
-      save(s, name);
-    }
-    const t = await wait(s[name].acc, '/v2/text-to-3d', s[name].model, `${name} paint`);
-    console.log(`paint    ${name}: ${t.consumed_credits ?? '?'} credits`);
+    const t = await wait(s[name].acc, '/v2/text-to-3d', s[name].model, `${name} model`);
+    console.log(`model    ${name}: ${t.consumed_credits ?? '?'} credits`);
   },
   async rig(name, s) {
     if (!s[name]?.model) throw new Error(`${name}: no model yet`);
@@ -325,16 +319,11 @@ steps.beast = async (name, s) => {
   if (!b) throw new Error(`no beast ${name}`);
   if (b.words.match(NAMES_NEVER)) throw new Error(`${name}'s words name someone`);
   s[name] ??= {};
-  if (!s[name].preview) {
+  if (!s[name].model) {
     const acc = account(s[name], await balances());
     if (!acc) throw new Error(`${name}: no account has the credits`);
     s[name].acc = acc;
-    s[name].preview = (await api(acc, 'POST', '/v2/text-to-3d', beastBody(name))).result;
-    save(s, name);
-  }
-  await wait(s[name].acc, '/v2/text-to-3d', s[name].preview, `${name} preview`);
-  if (!s[name].model) {
-    s[name].model = (await api(s[name].acc, 'POST', '/v2/text-to-3d', refineBody(s[name].preview))).result;
+    s[name].model = (await api(acc, 'POST', '/v2/text-to-3d', beastBody(name))).result;
     save(s, name);
   }
   const t = await wait(s[name].acc, '/v2/text-to-3d', s[name].model, `${name} paint`);
