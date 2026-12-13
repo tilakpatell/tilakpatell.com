@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { REVERSION, REVERSION_END, reversionAt } from './reversion';
+import { T } from './timeline';
+
+const KEYS = ['len', 'points', 'cover', 'flash', 'lurch', 'ship'];
+const PEAK = REVERSION.flash[0] + REVERSION.flash[1];
+const sweep = (fn) => {
+  for (let ms = -50; ms <= REVERSION.end + 50; ms += 5) fn(ms, reversionAt(ms));
+};
+
+describe('the gate’s drop out of hyperspace', () => {
+  it('keeps every part a share', () => {
+    sweep((ms, r) => {
+      for (const k of KEYS) {
+        expect(r[k], `${k} at ${ms}`).toBeGreaterThanOrEqual(0);
+        expect(r[k], `${k} at ${ms}`).toBeLessThanOrEqual(1);
+      }
+    });
+  });
+
+  it('starts as the tunnel left it: its streaks long, all over the page, the ship riding, no flash and no jolt', () => {
+    expect(reversionAt(0)).toEqual({ len: 1, points: 1, cover: 1, flash: 0, lurch: 0, ship: 1 });
+  });
+
+  it('snaps the streaks back to points before the flash peaks, and only ever shorter', () => {
+    let last = 1;
+    sweep((ms, r) => {
+      expect(r.len).toBeLessThanOrEqual(last + 1e-12);
+      last = r.len;
+    });
+    expect(reversionAt(REVERSION.snap).len).toBe(0);
+    expect(REVERSION.snap).toBeLessThan(PEAK);
+    // (a snap: most of the way in the first half of it)
+    expect(reversionAt(REVERSION.snap / 2).len).toBeCloseTo(0.5, 6);
+    expect(REVERSION.snap).toBeLessThanOrEqual(200);
+  });
+
+  it('flashes once, quick and blue-white: up to all of it at its peak, gone by the end', () => {
+    expect(reversionAt(PEAK).flash).toBeCloseTo(1, 9);
+    let rising = true;
+    let last = 0;
+    sweep((ms, r) => {
+      if (ms > PEAK) rising = false;
+      if (rising) expect(r.flash).toBeGreaterThanOrEqual(last - 1e-12);
+      else expect(r.flash).toBeLessThanOrEqual(last + 1e-12);
+      last = r.flash;
+    });
+    expect(reversionAt(REVERSION.end).flash).toBe(0);
+    // (no long white: under 600 ms all told)
+    expect(REVERSION.end).toBeLessThan(600);
+  });
+
+  it('lifts the tunnel off the page only under the flash', () => {
+    sweep((ms, r) => {
+      if (r.cover > 0 && r.cover < 0.9) expect(r.flash, String(ms)).toBeGreaterThan(0.4); // (as it lifts, the white well up over the page)
+    });
+    const [from, over] = REVERSION.cover;
+    expect(reversionAt(from + over).cover).toBe(0);
+    expect(from + over).toBeLessThan(REVERSION.end);
+  });
+
+  it('hands the ship over under the flash: the ride ship gone by its peak, the lurch settled by then, no ship ever doubled in the clear', () => {
+    const [from, over] = REVERSION.ship;
+    expect(from + over).toBeLessThanOrEqual(PEAK);
+    expect(reversionAt(PEAK).ship).toBe(0);
+    expect(REVERSION.lurch).toBeLessThanOrEqual(PEAK);
+    expect(reversionAt(PEAK).lurch).toBe(0);
+    // (while the ride ship fades the page’s own is under it, and the flash over the page)
+    sweep((ms, r) => {
+      if (r.ship > 0 && r.ship < 1) expect(r.flash, String(ms)).toBeGreaterThan(0.3);
+    });
+  });
+
+  it('jolts once: none at either end, all of it half way', () => {
+    expect(reversionAt(REVERSION.lurch / 2).lurch).toBeCloseTo(1, 9);
+    expect(reversionAt(REVERSION.lurch).lurch).toBe(0);
+    expect(reversionAt(REVERSION.end).lurch).toBe(0);
+  });
+
+  it('is over, and the overlay with it, once its flash has gone', () => {
+    expect(REVERSION_END).toBe(T.tunnel + REVERSION.end);
+    const r = reversionAt(REVERSION.end);
+    expect([r.len, r.points, r.cover, r.flash, r.lurch, r.ship]).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(REVERSION.flash.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(REVERSION.end);
+  });
+});
