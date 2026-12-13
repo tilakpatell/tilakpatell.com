@@ -410,7 +410,7 @@ describe('a fight', () => {
     // a cloud of lasers, not a wall, at a ship flying the fight: most miss (the hit budget, lib/npc/pressure.js);
     // a steady circle, which a lead allows for, less so; and sitting still or holding a line is punished
     expect(share.looping, 'looping: accuracy').toBeLessThan(0.4);
-    expect(share.circling, 'circling: accuracy').toBeLessThan(0.5);
+    expect(share.circling, 'circling: accuracy').toBeLessThan(0.6); // (close in, within lib/npc/pressure.js's 20, halves its wait)
     for (const name of ['still', 'cruising', 'spinning']) expect(share[name], name).toBeGreaterThan(share.looping * 3);
   });
 

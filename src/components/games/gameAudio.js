@@ -165,6 +165,31 @@ export const siren = () => {
   tone([440], { type: 'sawtooth', dur: 0.45, gain: 0.05, glide: 1.8 });
   setTimeout(() => tone([792], { type: 'sawtooth', dur: 0.45, gain: 0.05, glide: 0.55 }), 420);
 };
+// a footstep (C-137's walkers, rickmorty/world/feedback.js): a soft, low
+// scuff of filtered noise with a faint thump under it, each foot a little
+// different from the other and every step from its own stretch of the noise
+let foot = 0;
+export const footstep = () => {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  foot ^= 1;
+  const t = ac.currentTime;
+  const src = ac.createBufferSource();
+  src.buffer = noise(ac);
+  const f = ac.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = foot ? 560 : 470;
+  f.Q.value = 0.7;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.05, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  src.connect(f).connect(g).connect(out);
+  src.start(t, Math.random() * 1.5);
+  src.stop(t + 0.12);
+  tone([foot ? 96 : 84], { type: 'sine', dur: 0.07, gain: 0.03, glide: 0.7 });
+};
 // the clock's last seconds, one each
 export const tick = () => tone([1800], { type: 'square', dur: 0.03, gain: 0.03, glide: 0.8 });
 // the clock run out

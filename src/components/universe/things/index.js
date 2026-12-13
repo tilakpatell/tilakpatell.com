@@ -36,7 +36,7 @@
 // A generated planet in orbit range is played too (lib/space/planetPlay.js): surveyed, its anomaly
 // probed, its secret moon searched, its hazard braved low in its orbit.
 
-import { THING_KINDS, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
+import { KINDS, THING_KINDS, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormholeExit } from '../../expanse/shared/gen';
 import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { HOLD, THINGS } from '../words';
@@ -162,7 +162,7 @@ export function createThingPlay({
         const d = len(at, ship) - reach;
         if (d < 0 && d < best) {
           best = d;
-          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * 2 } : null };
+          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * KINDS[THING_KINDS[th.kind[i]].kind].body } : null }; // (its solid's skin, as it's drawn)
         }
       }
     }

@@ -171,7 +171,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         if (dead || !canvas.current) return null;
         return createEdorasWorld(canvas.current, { onLost: () => !dead && setGl('lost') });
       })
-      .then((a) => {
+      .then(async (a) => {
         if (!a) return;
         if (dead) {
           a.dispose();
@@ -180,6 +180,9 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         api.current = a;
         if (import.meta.env.DEV) window.__EDORAS__ = { api: a, sim: sim.current, complete };
         fit();
+        // everything on the graphics chip before Edoras is shown, its inner sets too (../../nodes/stage.js's prepare)
+        await a.prepare?.(null, { alive: () => !dead });
+        if (dead) return;
         setGl('on');
       })
       .catch((e) => {

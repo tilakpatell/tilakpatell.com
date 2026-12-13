@@ -67,12 +67,21 @@ function driveBand(root, scale) {
   root.add(mesh);
   return mesh;
 }
-export async function mountArrival(host, { anchor, arrival, onComplete, onBoard, onLine, signal } = {}) {
+// Options beyond the flight: `still`, the landing already over, drawn once as it
+// ended (a page that keeps its wreck, redrawn after a reload); `onMark`, told in
+// screen px where a crash struck and where she comes to rest, as each phase
+// starts and whenever the spot is chosen again ({ phase: 'flying' | 'struck' |
+// 'down', hit, rest, size }), for the page to draw its own damage to; and the
+// flight's `slide`, 1 to 6 of the usual run along the page after the strike
+// (avengers/page/wreck.js's slideFor), longer by striking further back.
+export async function mountArrival(host, { anchor, arrival, onComplete, onBoard, onLine, onMark, still = false, signal } = {}) {
   const doc = host.ownerDocument,
     win = doc.defaultView;
   const target = anchor ?? doc.querySelector('main [data-page-title]') ?? doc.querySelector('main');
   if (!target || signal?.aborted) throw new Error('Landing page was left');
   const crash = arrival.mode === 'crash';
+  const run = crash ? clamp(Number.isFinite(arrival.slide) ? arrival.slide : 1, 1, 6) : 1;
+  const back = 6.95 * (run - 1);
   const lines = crewArrivalLines(arrival.dress.kind, arrival.mode);
   let caption = null;
   const canvas = doc.createElement('canvas');
@@ -179,13 +188,17 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
     scene.add(receiver);
     const flash = new T.PointLight(0xff9639, 0, 28, 2);
     scene.add(flash);
-    const hit = new T.Vector3(-4.6, 0, -0.3);
+    const hit = new T.Vector3(-4.6 - back, 0, -0.3);
     const hitOrientation = new T.Quaternion().setFromEuler(new T.Euler(0.36, 1.04, -0.21 * Math.sin(3.8) - 0.17, 'YXZ'));
     const firstFoot = new T.Vector3(0, -1, 0).applyQuaternion(hitOrientation.clone().invert());
     const frontPoint = support.reduce((chosen, p) => (p.dot(firstFoot) > chosen.dot(firstFoot) ? p : chosen), support[0]);
     const scar = frontPoint.clone().applyQuaternion(hitOrientation).add(hit);
     scar.y = 0;
-    const path = new T.CubicBezierCurve3(new T.Vector3(-38, 27, -41), new T.Vector3(-32, 20, -23), new T.Vector3(-14, 7, -6), hit);
+    const path = new T.CubicBezierCurve3(new T.Vector3(-38 - back, 27, -41), new T.Vector3(-32 - back, 20, -23), new T.Vector3(-14 - back, 7, -6), hit);
+    const slideAt = (q) => (1 - Math.exp(-q * 2.85)) * (0.99 + 0.01 * smooth(0.8, 1.4, q));
+    const rest = new T.Vector3(hit.x + 6.95 * run * slideAt(END - HIT), 0, hit.z + 1.45 * slideAt(END - HIT));
+    const seen = new T.Vector3();
+    let marked = null;
     const down = new T.Vector3(),
       inv = new T.Quaternion(),
       origin = new T.Vector3(),
@@ -236,11 +249,11 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
       const age = t - HIT,
         u = clamp(t / HIT, 0, 1),
         q = Math.max(0, age);
-      const slide = (1 - Math.exp(-q * 2.85)) * (0.99 + 0.01 * smooth(0.8, 1.4, q));
+      const slide = slideAt(q);
       path.getPoint(crash ? u : 1 - (1 - u) ** 1.85, hull.position);
       const lift = hull.position.y;
       if (crash) {
-        hull.position.x += 6.95 * slide;
+        hull.position.x += 6.95 * run * slide;
         hull.position.z += 1.45 * slide;
       }
       const kick = smooth(0, 0.3, q),
@@ -288,7 +301,7 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
         stagger: 1.05,
       });
       damage(crash ? age : -1, hull, scar);
-      const next = arrivalLineAt(lines, t - EXIT);
+      const next = still ? null : arrivalLineAt(lines, t - EXIT);
       if (next !== caption) {
         caption = next;
         onLine?.(next);
@@ -297,6 +310,18 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
       alignView(t, jolt * Math.sin(q * 70), jolt * Math.sin(q * 82));
       look?.update?.(t);
       renderer.render(scene, camera);
+      if (crash && onMark) {
+        const phase = age < 0 ? 'flying' : t >= END ? 'down' : 'struck';
+        if (marked?.phase !== phase || marked.size !== size || marked.w !== w || marked.h !== h) {
+          marked = { phase, size, w, h };
+          const hostRect = host.getBoundingClientRect();
+          const onScreen = (p) => {
+            seen.copy(p).project(camera);
+            return { x: hostRect.left + ((seen.x + 1) / 2) * w, y: hostRect.top + ((1 - seen.y) / 2) * h };
+          };
+          onMark({ phase, hit: onScreen(scar), rest: onScreen(rest), size });
+        }
+      }
     }
     function frame(now) {
       if (gone) return false;
@@ -334,7 +359,7 @@ export async function mountArrival(host, { anchor, arrival, onComplete, onBoard,
     doc.addEventListener('visibilitychange', visibility);
     function replay() {
       if (gone) return;
-      elapsed = 0;
+      elapsed = still ? END : 0;
       last = 0;
       completed = false;
       queue();

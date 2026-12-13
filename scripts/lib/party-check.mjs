@@ -177,8 +177,10 @@ export async function partyCheck({ a, b, base, check, waitFor, chipText, start, 
     const t = await chipText(b);
     chipSeen = t;
     return t && /ally|allies/i.test(t) ? t : null;
-  }, 150000, `${w}: Bravo’s chip counts Alpha on their side`).catch(saying(a, b, async () => ({ chip: { Bravo: chipSeen, Alpha: await chipText(a) } })));
-  check(/your ally$|1 ally$/.test(chip), `${w}: Bravo’s chip ${JSON.stringify(chip)}, ${secs(into)} after both went (of 150 s)`);
+    // (a town warms its whole scene before it shows, nodes/stage.js's prepare: in software that is its 20 s
+    // wait in each of two browsers on a runner's two cores, so the town is given five minutes, not two and a half)
+  }, 300000, `${w}: Bravo’s chip counts Alpha on their side`).catch(saying(a, b, async () => ({ chip: { Bravo: chipSeen, Alpha: await chipText(a) } })));
+  check(/your ally$|1 ally$/.test(chip), `${w}: Bravo’s chip ${JSON.stringify(chip)}, ${secs(into)} after both went (of 300 s)`);
   const said = await a.evaluate(() => window.dispatchEvent(new CustomEvent('tp:party', { detail: { tab: 'quick' } })));
   await a.locator('.party-dialog').waitFor({ timeout: 60000 });
   check(said, 'the dialog opens over a world (tp:party)');
