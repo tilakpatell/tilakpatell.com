@@ -294,3 +294,19 @@ The run’s log is `tiers/check.txt` and its numbers `tiers/numbers.json`. Two o
 - J at a field with the switch on (the aim took a system).
 
 Both are in the grade step, after this week’s HUD change (“one name on the sky … a lighter aim”, 89c74777 and d7699ff5). The check’s tag and J lines predate it.
+
+## The check brought up to this week’s HUD, and the dust seen
+
+`#2066`’s run had two lines that failed on `main` alone: a lean field’s tag, and J at a field with the switch on. Both now follow from what the HUD shows since 89c74777 and d7699ff5.
+
+- **The lean field’s tag.** The HUD names one place at a time: while the aim is on a star, nothing else is named for being near the nose (`aim.js`’s `nameShows` takes `aimed`). The rich field, the trip’s goal, is still named “Cliphae Belt · rich”. The lean field may go unnamed, so the line no longer waits for its tag. It now holds what the HUD does show: where the lean field is named its tag is its name alone, and no tag says “· lean”. This run: “not named while the aim is on a star (the HUD names one place), and no tag says ‘· lean’”.
+- **J at a field.** The aim takes a field where the nose is truer on it than on any star in the cone, weighed as `aim.js` weighs a system as near. That rule is unchanged, and `aim.js`’s `generated()` hasn’t changed since round five. This week’s `main` lays its fields elsewhere, and from the old line’s one side a system stood nearly behind the field. So the line now flies round the field, 3,000 off, until a side has no star truer, and expects the aim there. This run: “the aim took Cliphae Belt from 3000 off (side 1 of 8), ‘Jump · Cliphae Belt · rich’, and the jump came out at its edge in 4.1 s”.
+
+Neither line was loosened. Each states what the HUD now shows, and the rich tag, the J line and the jump are held as before.
+
+**The dust, seen.** The tiers step now takes the first Mk I press that breaks off nothing with its line on screen, on a desktop and on a 1024×768 tablet. The line stays up its 3.5 s in play, but a picture in software GL takes seconds, so the check holds the note up 10 s more for the picture alone.
+
+- `tiers/mk1-dust.jpg`: “Only dust broke off that time. Try again: a better ship breaks off more.”, in the prompt’s place over the RV.
+- `tiers/mk1-dust-tablet.jpg`: the same on a 1024×768 tablet, where the line stands over the Jump button and the thumbs.
+
+`yields.test.js`’s titanium test held only `units > 0`. It now pins the default tier’s mean, 0.825 a press (Mk I: 1.5 × 0.55), within 0.01.
