@@ -297,11 +297,14 @@ try {
         if (await tab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
       }
       const before = await page.evaluate(() => window.__universeDebug.state.shield);
-      await page.locator('[data-aid="cells"]').click();
+      // (under the menu, the fight frozen, the aids' touch chips hidden: aidPlay.js)
+      const chipsUnder = await page.evaluate(() => [...document.querySelectorAll('.universe-aid')].filter((b) => b.offsetParent !== null).length);
+      check(chipsUnder === 0, `${size.name}: with the menu open, no aid chip shows (${chipsUnder})`);
+      await page.locator('.fm-good-use[data-aid="cells"]').click();
       const after = await page.evaluate(() => window.__universeDebug.state.shield);
       const cellSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
       check(after - before >= 39.5 || after >= 100, `${size.name}: a shield cell put the shields from ${Math.round(before)}% to ${Math.round(after)}%: ${cellSaid}`);
-      await page.locator('[data-aid="ammo"]').click();
+      await page.locator('.fm-good-use[data-aid="ammo"]').click();
       const rack = await page.evaluate(() => ({ ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax }));
       const packSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
       check(rack.ammo === rack.max, `${size.name}: an ammo pack filled the heavy rack, ${rack.ammo} of ${rack.max}: ${packSaid}`);
@@ -323,6 +326,81 @@ try {
       check(low.lock != null && back.lock === low.lock && back.hunters.includes(back.lock), `${size.name}: the fight carried on through the menu, the hunter ${back.hunters.length ? 'still there' : 'gone'} and ${back.lock === low.lock ? 'still locked' : 'the lock lost'}`);
       check(back.gauge === `${back.used}/${back.room}`, `${size.name}: the hold's gauge says ${back.gauge} at once after the aids (${back.used} of ${back.room} aboard)`);
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
+      // (a fight's aid used in the fight, not from a menu, aidPlay.js: 4 on the keys, the chip on a tablet; the fight carries
+      // on, nothing paused; a held key one aid; a refusal, the rack full, spends nothing and says why)
+      const aidRead = () =>
+        page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          return { shield: d.state.shield, clock: d.state.clock, lock: d.state.lock?.id ?? null, hunters: d.hunters.bodies.map((b) => b.id), cells: h.count('cells'), ammo: h.count('ammo'), note: d.state.note?.text ?? '' };
+        });
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        h.add('cells', 2, { sector: [0, 0, 0], pocket: null });
+        h.add('ammo', 1, { sector: [0, 0, 0], pocket: null });
+        d.hurt(50);
+      });
+      await page.waitForTimeout(400);
+      const pre = await aidRead();
+      const tablet = size.name === 'tablet';
+      if (tablet) {
+        const chip = page.locator('.universe-aid[data-aid="cells"]');
+        const shown = await chip.waitFor({ timeout: 5000 }).then(() => true, () => false);
+        const said = (await chip.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+        check(shown && said === `Cell ×${pre.cells}`, `${size.name}: mid-fight, a chip for the shield cells aboard: “${said}”`);
+        // (where it sits: on the powers row, clear of the Jump button, the hold gauge, Scan, the throttle's bar and every other HUD button, portrait and landscape)
+        const clearOf = () =>
+          page.evaluate(() => {
+            const mine = [...document.querySelectorAll('.universe-aid')].map((b) => b.getBoundingClientRect());
+            const others = [...document.querySelectorAll('.universe-jump, .universe-cargo, .survey-scan, .fc-speed, .universe-thumbs button:not(.universe-aid), .hud-power')]
+              .map((el) => ({ el, r: el.getBoundingClientRect() }))
+              .filter((o) => o.r.width && o.r.height);
+            const hits = [];
+            for (const r of mine) for (const o of others) if (r.left < o.r.right && r.right > o.r.left && r.top < o.r.bottom && r.bottom > o.r.top) hits.push(String(o.el.className).slice(0, 40));
+            const inView = mine.every((r) => r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight);
+            return { ok: mine.length > 0 && inView && !hits.length, why: `${mine.length} chips${inView ? '' : ', out of view'}${hits.length ? `, on ${hits.join(', ')}` : ''}`, box: mine.map((r) => [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]) };
+          });
+        const portrait = await clearOf();
+        check(portrait.ok, `${size.name}: the chips sit clear of the Jump button, the gauge, Scan, the throttle's bar and every HUD button (${portrait.why}; ${JSON.stringify(portrait.box)})`);
+        await page.screenshot({ path: join(OUT, `aids-${size.name}.png`) });
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await page.waitForTimeout(800);
+        const landscape = await clearOf();
+        check(landscape.ok, `${size.name} on its side, 1024 × 768: the chips clear of the same (${landscape.why}; ${JSON.stringify(landscape.box)})`);
+        await page.screenshot({ path: join(OUT, `aids-${size.name}-landscape.png`) });
+        await page.setViewportSize(size.viewport);
+        await page.waitForTimeout(800);
+        await chip.tap().catch(() => chip.click());
+      } else {
+        // (held down: the key's repeats use nothing more)
+        await page.keyboard.down('4');
+        await page.keyboard.down('4');
+        await page.keyboard.up('4');
+      }
+      await page.waitForTimeout(500);
+      const post = await aidRead();
+      check(post.cells === pre.cells - 1 && (post.shield - pre.shield >= 39.5 || post.shield >= 99.5), `${size.name}: a shield cell ${tablet ? 'by its chip' : 'by 4, held'}, mid-fight: the shields ${Math.round(pre.shield)}% to ${Math.round(post.shield)}%, one cell spent (${pre.cells} to ${post.cells})`);
+      check(/^Shield cell spent/.test(post.note), `${size.name}: the HUD says so: “${post.note}”`);
+      check(post.clock > pre.clock && post.lock === pre.lock && post.lock !== null && post.hunters.includes(post.lock), `${size.name}: the fight carried on: nothing paused (the clock ${pre.clock.toFixed(1)} to ${post.clock.toFixed(1)} s), the hunter there and still locked`);
+      if (tablet) {
+        const left = await page.locator('.universe-aid[data-aid="cells"]').innerText().catch(() => '');
+        check(left.replace(/\s+/g, ' ').trim() === `Cell ×${post.cells}`, `${size.name}: the chip counts what's left: “${left.replace(/\s+/g, ' ').trim()}”`);
+        await page.screenshot({ path: join(OUT, `aids-${size.name}-used.png`) });
+      } else await page.screenshot({ path: join(OUT, `aids-${size.name}-used.png`) });
+      // (a refusal: the heavy rack already full, an ammo pack spends nothing and says why)
+      if (tablet) await page.locator('.universe-aid[data-aid="ammo"]').tap().catch(() => page.locator('.universe-aid[data-aid="ammo"]').click());
+      else await page.keyboard.press('5');
+      await page.waitForTimeout(400);
+      const refused = await aidRead();
+      check(refused.ammo === post.ammo && /^Already full/.test(refused.note), `${size.name}: a pack with the rack full spends nothing and says why: “${refused.note}” (${refused.ammo} aboard)`);
+      // (what this step put aboard taken off again: the hold as it was for the steps that follow)
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        h.remove('cells', 99);
+        h.remove('ammo', 99);
+      });
       // (the hunter put away, so the rest of the check flies in peace)
       await page.evaluate(() => {
         const d = window.__universeDebug;
