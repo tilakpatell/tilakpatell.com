@@ -16,6 +16,7 @@ import { wayOut } from '../worlds/worlds';
 import { CLOUD_ALT, HOME_V, KM, STAMPS, aroundWorld, kmBetween } from './rules';
 import { stampDate, useFlown, useStamps } from './stamps';
 import earthModule, { KEYS } from './module';
+import { holdsStill } from './still';
 import './earth.css';
 import GuideCue from '../guide/GuideCue';
 
@@ -133,11 +134,14 @@ function World({ attempt, onStatus }) {
     return () => clearInterval(id);
   }, [props, trav.ref]);
 
-  // a dialog up: the flight waits (the menu too)
+  // a dialog up: the flight waits (the menu too); and under the menu with nobody else flying here, the globe
+  // holds still: one more frame, then none until it shuts (./still.js)
+  const still = holdsStill({ menu: menu.open, others: trav.count });
   useEffect(() => {
     api()?.setPaused(Boolean(postcard) || passport || menu.open);
+    api()?.setStill(still);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [postcard, passport, menu.open, status]);
+  }, [postcard, passport, menu.open, still, status]);
 
   const dive = useCallback(() => api()?.dive(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const rise = useCallback(() => api()?.rise(), []); // eslint-disable-line react-hooks/exhaustive-deps
