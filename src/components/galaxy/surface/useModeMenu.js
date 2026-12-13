@@ -1,7 +1,7 @@
 // The surface's mode menu (ModeMenu.jsx draws it): shut as you land, so a
 // world comes down into free roam, and opened from the Menu's Change mode.
 // (It used to open by itself once the title card was done; a world the
-// engine plays asks its way down before the landing, LandChoice.jsx.)
+// engine plays lands in the engine, gameLevels.js, and has no menu here.)
 //
 // useModeMenu({ system }) → { open, setOpen, cards }
 
