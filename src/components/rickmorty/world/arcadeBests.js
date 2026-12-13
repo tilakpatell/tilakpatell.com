@@ -2,7 +2,7 @@
 // the town threw away once said, kept and shown on the arcade's high-score
 // board (./arcadeBoard.js) with a medal each. The chase's time and the
 // sewer's (seconds, the least is best), the pond's most skips and the quiz's
-// most right. A run is kept over what's kept now, read fresh, so another
+// most right, and the Szechuan sauce rush's time to twelve served. A run is kept over what's kept now, read fresh, so another
 // tab's best isn't lost. Pure over a store as lib/hooks.js's `local` is:
 // get(key, fallback), set(key, value). The marks' order (a better run never
 // a lesser medal) and the sewer's gold within reach are proved in
@@ -45,7 +45,14 @@ export const BESTS = Object.freeze({
   // win, gold a run without a life lost
   mortyball: { name: 'MORTYBALL', low: false, unit: 'lives', marks: [1, 2, 3] },
   crush: { name: 'CRUSH', low: false, unit: 'lives', marks: [1, 2, 3] },
+  // the Szechuan sauce rush (./town/sauce.js): seconds from the case opening to
+  // twelve served, bronze any win. Its calls come no faster than one served at
+  // 45.2 s by a player who never has to walk (SAUCE_FLOOR), so silver and gold
+  // are first guesses past that, to be tuned by play
+  sauce: { name: 'SAUCE', low: true, unit: 's', marks: [Infinity, 70, 55] },
 });
+// the rush's fastest win, its calls answered the moment each comes (town/sauce.test.js measures it)
+export const SAUCE_FLOOR = 45.2;
 
 const MEDALS = [null, 'bronze', 'silver', 'gold'];
 

@@ -1,8 +1,9 @@
 // The second test run, for the AI and the models (scripts/ai-e2e/README.md):
 // the pipelines with fake engines, the assets as shipped, the brains
 // scripted and fuzzed, the agent's guards, the galaxy war's balance over
-// whole campaigns. Apart from `npm test` so that one stays fast; `npm run
-// test:ai` runs this.
+// whole campaigns, the ship's fight against the figures the living cast's
+// evidence sets (scripts/ai-e2e/fight-bench.test.mjs). Apart from `npm
+// test` so that one stays fast; `npm run test:ai` runs this.
 import { configDefaults, defineConfig } from 'vitest/config'
 import librarySlice from './scripts/library-slice.mjs'
 import dataSlice from './scripts/data-slice.mjs'

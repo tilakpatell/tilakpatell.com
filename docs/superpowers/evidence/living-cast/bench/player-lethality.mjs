@@ -28,9 +28,19 @@ const PILOTS = {
     const dp = a.pitch - (ctx.ship.pitch || 0);
     return { throttle: 1, turn: clamp(-dh * 3, -1, 1), climb: clamp(dp * 3, -1, 1), fire: true };
   },
+  // the pursuit, broken every 2.4 s by 0.6 s of a hard jink, the stick full over and up or down, side to side in turn
+  // (added by lane B, 2026-12-13: the pilot the design says should win hurt)
+  'pursuit-jink': (ctx) => {
+    const p = PILOTS.pursuit(ctx);
+    const k = Math.floor(ctx.t / 2.4);
+    if (ctx.t - k * 2.4 > 0.6) return p;
+    const side = k % 2 ? 1 : -1;
+    return { ...p, turn: side, climb: (k % 4 < 2 ? 0.7 : -0.7) };
+  },
 };
+export { PILOTS };
 
-function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CADENCE.xwing, faction = 'empire', kinds, size, seconds = SECONDS, lag = 0.2, hull = 1 }) {
+export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CADENCE.xwing, faction = 'empire', kinds, size, seconds = SECONDS, lag = 0.2, hull = 1 }) {
   const d = DIFFICULTY[level];
   const rand = seeded(seed);
   // (`hull` < 1: every kind's size scaled, so the hit ball is nearer what the drawn hull + graze gives in the real scene)
@@ -98,7 +108,7 @@ function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gunsjs.CAD
   return out;
 }
 
-function table(o) {
+export function table(o) {
   const runs = [];
   for (let seed = 1; seed <= SEEDS; seed++) runs.push(fight({ seed, ...o }));
   const won = runs.filter((r) => r.dead === null && (r.clearedAt !== null || r.escapedAt !== null));
@@ -129,7 +139,8 @@ function table(o) {
     'min shield (mean)': mean(runs.map((r) => r.min)).toFixed(0),
   };
 }
-const which = process.argv[2] ?? 'base';
+// (run as a script; the benchmark test imports fight and table: scripts/ai-e2e/fight-bench.test.mjs)
+const which = process.env.VITEST ? null : (process.argv[2] ?? 'base');
 if (which === 'base') {
   for (const level of ['normal', 'hard', 'outlaw']) {
     for (const pilot of ['lazy', 'lazy-parked', 'pursuit']) {

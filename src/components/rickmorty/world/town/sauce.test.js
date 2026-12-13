@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BESTS, SAUCE_FLOOR } from '../arcadeBests';
 import { SAUCE, calling, newSauce, paceOf, sauceGoal, sauceReadout, stepSauce } from './sauce';
 import { SAUCE_SHELF, TABLES } from './szechuan';
 
@@ -98,6 +99,22 @@ describe('the Szechuan sauce rush', () => {
     expect(g.served).toBe(SAUCE.need);
     expect(events.at(-1).type).toBe('won');
     expect(events.at(-1).spare).toBeGreaterThan(0);
+    // its time, for the arcade's board: the clock at the twelfth served, to a tenth
+    expect(events.at(-1).t).toBeCloseTo(g.t, 1);
+    expect(events.at(-1).t + events.at(-1).spare).toBeLessThanOrEqual(SAUCE.time + 1e-9);
+  });
+
+  it('can be won no faster than the arcade board says, its calls answered the moment each comes', () => {
+    for (const seed of [1, 7, 23]) {
+      let g = stepSauce(newSauce(seed), { start: true, at: null }, DT);
+      for (let i = 0; i < 60 * SAUCE.time && g.phase === 'run'; i++) {
+        const goal = sauceGoal(g);
+        g = stepSauce(g, { at: goal ? { x: goal.x, z: goal.z } : null }, DT);
+      }
+      expect(g.phase).toBe('won');
+      expect(g.t).toBeCloseTo(SAUCE_FLOOR, 0);
+      expect(g.t).toBeLessThan(BESTS.sauce.marks[2]); // (gold can be had)
+    }
   });
 
   it('points the map at the shelf with his hands empty, else at the table that has waited longest', () => {
