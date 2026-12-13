@@ -22,7 +22,7 @@
 // it, or turns on you if you shoot at it.
 //
 // createHunters(parent, { small, fleet, factions, kinds, solids, engines, wells }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
-//   update(dt, t, ship) → events,
+//   update(dt, t, ship, draw) → events,
 //   hit(from, to, damage) → hit or null, damage(id, n) → hit or null (a hit
 //   another pilot's shot made, told to you), pull(at, r, speed, secs, daze),
 //   breakOff() and swallow(at, r) (the crews' ship powers: hunterRules.js's,
@@ -75,6 +75,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   let difficulty = null; // (set: the `difficulty` below)
   const shown = new Set(); // the hunters with a model out
   const jumping = new Map(); // hunter → seconds since it dropped out of hyperspace, while it's coming in
+  let undrawn = 0; // the seconds of steps stepped but not drawn (update's `draw`), for the next drawn one
   const flashes = createJumpFlashes(parent, { most: 6 });
   const pose = { k: 1, width: 1, length: 1, back: 0, flash: 0 }; // (hyperIn's, filled in place)
   const way = new THREE.Vector3();
@@ -181,8 +182,14 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
 
     // ship: yours ({ x, y, z, heading, pitch, speed, vy }) or null (not
     // flying: they all leave)
-    update(dt, t, ship) {
+    // (`draw` false: the rules stepped and the models left as they are, a
+    // slow frame's steps but its last: the scene's fightSteps)
+    update(dt, t, ship, draw = true) {
       const events = hunt.update(dt, ship);
+      if (!draw) return (undrawn += dt), events;
+      // (what the drawing ages by: this step's, and the steps' before it that weren't drawn)
+      const drawnDt = dt + undrawn;
+      undrawn = 0;
       // (lookAt takes a point in the world, and the map turns under the
       // camera: each point is the map's, carried into the world first)
       parent.updateWorldMatrix(true, false);
@@ -203,7 +210,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
         // (out of hyperspace: long along its way and behind its place, flashing, then as it is)
         if (jumping.has(h)) {
-          const age = jumping.get(h) + dt;
+          const age = jumping.get(h) + drawnDt;
           hyperIn(age, pose);
           const size = h.type.size;
           g.scale.multiply(look.set(pose.width, pose.width, pose.length));

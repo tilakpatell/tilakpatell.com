@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAchievements } from '../../Achievements';
-import { tellSkills, useWallet, useWalletValue } from '../../universe/shared/wallet';
+import { tellSkills, useWallet, useWalletValue } from '../../universe/shared/walletHooks';
 import { localSaves } from '../../../runtime/local';
 import { LEGEND, canTake, effectsOf, keyMet, legendRank, pointsOf, readSkills, resetCost, withTaken } from './rules';
 import { NODES } from './tree';

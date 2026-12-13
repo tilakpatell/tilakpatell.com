@@ -6,6 +6,7 @@ import * as nodes from './rockNodes';
 describe('rockNodes, the twin of rock', () => {
   it('exports what rock exports; the same rocks, point for point', () => {
     expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    expect(nodes.ROCK_FILL).toBe(glsl.ROCK_FILL); // (the same stone, though nothing on the node renderer reads its fill yet)
     const a = glsl.rng(7);
     const b = nodes.rng(7);
     for (let i = 0; i < 5; i++) expect(b()).toBe(a());

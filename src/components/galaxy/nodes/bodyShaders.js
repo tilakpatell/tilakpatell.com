@@ -21,7 +21,8 @@
 //   surfaceFrag(family, slots, { skin, glow, fine, uniforms, defines }) → the colour node (vec3)
 //     (glow: a number, the skin's wet part glowing that many times its colour,
 //     an orbit map's lava: ../bodySkin.js's withSkin(frag, { glow });
-//     fine: an orbit map's land grained as fine as the pixel, its SKIN_FINE)
+//     fine: an orbit map's land grained as fine as the pixel, its SKIN_FINE;
+//     hd, with fine: High and Ultra's work under the map, its SKIN_HD)
 //   shieldFrag(uniforms) → the colour node (vec3): uShield, uTime, uHit, uHitAt
 //   noiseWith, inscatter: re-exported, as the original re-exported NOISE and ATMO
 //
@@ -32,7 +33,7 @@ import { Fn, If, abs, acos, atan, cameraPosition, clamp, cross, dFdx, dFdy, dot,
 import { noiseWith } from '../../../lib/three/noiseNodes';
 import { inscatter } from '../../../lib/three/atmosphereNodes';
 import { FAMILY_SURFACES, cratersWith, spinY, whirl } from './bodyFamilies';
-import { SKIN_FINE } from '../bodySkin';
+import { SKIN_FINE, SKIN_HD } from '../bodySkin';
 
 export { noiseWith, inscatter };
 
@@ -168,6 +169,63 @@ const skinAt = (t, sk, uv, turn, nRound) => {
   const k = vec2(nRound, 1.0);
   return t.sample(uv.add(vec2(turn, 0.0)).mul(k)).grad(sk.dx.mul(k), sk.dy.mul(k));
 };
+// High and Ultra under an orbit map (../bodySkin.js's SKIN_HD, line for line): the map's
+// alpha moved where it is neither land nor sea by an fbm a texel wide and finer
+function skinCoast(g, P, a) {
+  const out = float(a).toVar();
+  const edge = a.mul(float(1.0).sub(a)).mul(4.0).toVar();
+  const f = float(0.5).div(g.u.uSkinTexel.y.mul(3.14159265)).toVar();
+  const w = g.fade(f).toVar();
+  If(edge.greaterThan(0.0).and(w.greaterThan(0.0)), () => {
+    out.addAssign(g.n.fbm(P.mul(f).add(23.1), g.octs(f)).mul(SKIN_HD.coast).mul(edge).mul(w));
+  });
+  return out;
+}
+// the lookup moved by an fbm about three texels wide and finer (../bodySkin.js's skinWander)
+function skinWander(g, P) {
+  const out = vec2(0.0).toVar();
+  const f = float(0.35).div(g.u.uSkinTexel.y.mul(3.14159265)).toVar();
+  const w = g.fade(f).toVar();
+  If(w.greaterThan(0.0), () => {
+    const o = g.octs(f).toVar();
+    out.assign(vec2(g.n.fbm(P.mul(f).add(3.7), o), g.n.fbm(P.mul(f).add(11.3), o)).mul(w.mul(SKIN_HD.wander)).mul(g.u.uSkinTexel));
+  });
+  return out;
+}
+// the family's relief and tone under the map, and how glossy the pixel is
+function skinUnder(g, s, c, ca, cw, famG, famA, grv, k) {
+  const { u } = g;
+  const H = SKIN_HD;
+  const landK = float(1.0).sub(smoothstep(u.uSkinK.w.sub(cw), u.uSkinK.w.add(cw), ca)).toVar();
+  const under = smoothstep(H.from, H.to, u.uSkinTexel.y.mul(3.14159265).div(g.gFoot)).mul(landK).toVar();
+  grv.addAssign(famG.mul(under.mul(H.relief)));
+  const lumW = vec3(0.2126, 0.7152, 0.0722);
+  const lum = dot(c.rgb, lumW).toVar();
+  s.alb.mulAssign(mix(1.0, clamp(sqrt(dot(famA, lumW).div(max(lum, 0.02))), 0.7, 1.4), under.mul(k).mul(H.tone)));
+  const seaK = float(1.0).sub(landK).toVar();
+  const shore = smoothstep(0.06, 0.3, ca).mul(landK).toVar();
+  const mx = max(c.r, max(c.g, c.b)).toVar();
+  const ice = smoothstep(H.iceLum, H.iceLum + 0.2, lum).mul(float(1.0).sub(smoothstep(0.45, 0.65, mx.sub(min(c.r, min(c.g, c.b))).div(max(mx, 1e-3))))).mul(landK).toVar();
+  // (an ice world's land is ice, whatever its colour: its family's)
+  if (g.icy) ice.assign(max(ice, landK.mul(0.8)));
+  g.gloss.assign(k.mul(seaK.mul(H.gloss.sea).add(max(ice.mul(H.gloss.ice), shore.mul(H.gloss.wet)))));
+  g.rough.assign(mix(mix(H.rough.wet, H.rough.ice, ice.div(ice.add(shore).add(1e-3))), H.rough.sea, seaK));
+}
+// a GGX highlight, a sun's worth (../bodySkin.js's skinGgx)
+function skinGgx(N, L, V, r) {
+  const H = normalize(L.add(V)).toVar();
+  const nl = max(dot(N, L), 0.0).toVar();
+  const nv = max(dot(N, V), 1e-3).toVar();
+  const nh = max(dot(N, H), 0.0).toVar();
+  const a = r.mul(r).toVar();
+  const a2 = a.mul(a).toVar();
+  const d = nh.mul(nh).mul(a2.sub(1.0)).add(1.0).toVar();
+  const vis = float(0.5).div(max(mix(nl.mul(nv).mul(2.0), nl.add(nv), a), 1e-4));
+  const fr = float(0.02).add(float(0.98).mul(pow(float(1.0).sub(max(dot(V, H), 0.0)), 5.0)));
+  return a2.div(d.mul(d).mul(3.14159265)).mul(vis).mul(fr).mul(nl);
+}
+// a cloud's own shade, deeper where more cloud lies toward the sun (../bodySkin.js's skinCloudBody)
+const skinCloudBody = (shade, cloud) => float(1.0).sub(clamp(shade.div(0.7).sub(cloud), 0.0, 1.0).mul(SKIN_HD.cloudShade));
 function skin(g, P, s, sk) {
   const { u, flags } = g;
   const k = u.uSkinMix;
@@ -179,13 +237,21 @@ function skin(g, P, s, sk) {
       const r = P.mul(SKIN_FINE.warpAt);
       const bend = vec2(g.n.noise(r.add(1.3)), g.n.noise(r.add(6.1))).add(vec2(g.n.noise(r.mul(2.7).add(4.4)), g.n.noise(r.mul(2.7).add(8.2))).mul(0.4)).mul(SKIN_FINE.warp);
       uv = sk.uv.add(bend.add(vec2(g.n.noise(q.add(3.1)), g.n.noise(q.add(9.7))).mul(g.fade(SKIN_FINE.at).mul(SKIN_FINE.jitter))).mul(u.uSkinTexel)).toVar();
+      if (g.hd) uv.addAssign(skinWander(g, P));
     }
+    // (High and Ultra: the family's own ground kept before the map takes over, ../bodySkin.js's SKIN_HD)
+    const famG = g.hd ? vec3(s.grad).toVar() : null;
+    const famA = g.hd ? vec3(s.alb).toVar() : null;
     const c = skinAt(u.uSkinColor, sk, uv, 0.0, u.uSkinK.x).toVar();
+    // (and the coast worked fractal at the pixel: skinCoast)
+    const ca = g.hd ? skinCoast(g, P, c.a) : c.a;
+    // (its edge as soft as the alpha's step across the pixel: never a stair)
+    const cw = g.hd ? max(0.06, fwidth(ca).mul(0.75)).toVar() : 0.06;
     s.alb.assign(mix(s.alb, c.rgb, k));
     // (the game’s smoothness, kept in the alpha: its seas are the smooth part)
-    if (flags.SKIN_SEAS) s.wet.assign(mix(s.wet, smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a), k));
+    if (flags.SKIN_SEAS) s.wet.assign(mix(s.wet, smoothstep(u.uSkinK.w.sub(cw), u.uSkinK.w.add(cw), ca), k));
     else s.wet.mulAssign(float(1.0).sub(k));
-    if (typeof g.glow === 'number') s.emit.assign(mix(s.emit, c.rgb.mul(smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a)).mul(g.glow), k));
+    if (typeof g.glow === 'number') s.emit.assign(mix(s.emit, c.rgb.mul(smoothstep(u.uSkinK.w.sub(cw), u.uSkinK.w.add(cw), ca)).mul(g.glow), k));
     else s.emit.mulAssign(float(1.0).sub(k));
     let gr = vec3(0.0);
     if (flags.SKIN_NORMAL) {
@@ -196,7 +262,7 @@ function skin(g, P, s, sk) {
     }
     if (g.fine) {
       // the land under an orbit map's texels, grained as fine as the pixel (../bodySkin.js's SKIN_FINE)
-      const fineK = g.fade(SKIN_FINE.f).mul(float(1.0).sub(smoothstep(u.uSkinK.w.sub(0.06), u.uSkinK.w.add(0.06), c.a))).toVar();
+      const fineK = g.fade(SKIN_FINE.f).mul(float(1.0).sub(smoothstep(u.uSkinK.w.sub(cw), u.uSkinK.w.add(cw), ca))).toVar();
       const grv = vec3(gr).toVar();
       If(fineK.greaterThan(0.0), () => {
         fineK.mulAssign(float(0.7).add(g.n.noise(P.mul(SKIN_FINE.patch).add(4.7)).mul(0.3)));
@@ -204,6 +270,7 @@ function skin(g, P, s, sk) {
         grv.addAssign(fine.yzw.mul(u.uBump.mul(SKIN_FINE.f * SKIN_FINE.relief)).mul(fineK));
         s.alb.mulAssign(float(1.0).add(fine.x.mul(SKIN_FINE.colour).mul(fineK).mul(k)));
       });
+      if (g.hd) skinUnder(g, s, c, ca, cw, famG, famA, grv, k);
       gr = grv;
     }
     s.grad.assign(mix(s.grad, gr, k));
@@ -226,7 +293,7 @@ function skinClouds(g, P, s, thick, sk) {
 
 // relief, clouds, sunlight (one or two suns), the sea’s glint, a faint
 // light on the night side, the look’s own light, then the haze
-export function surfaceFrag(family, slots, { skin: painted = false, glow = null, fine = false, uniforms: u, defines = {} } = {}) {
+export function surfaceFrag(family, slots, { skin: painted = false, glow = null, fine = false, hd = false, uniforms: u, defines = {} } = {}) {
   // (each #define a flag that’s true: the GLSL’s are empty strings)
   const flags = Object.fromEntries(Object.keys(defines).map((k) => [k, true]));
   const n = noiseWith(u.uSeed, { octaves: Number(defines.FBM_OCT ?? FBM_OCT) });
@@ -252,6 +319,9 @@ export function surfaceFrag(family, slots, { skin: painted = false, glow = null,
     // 1 while a pattern of frequency f is resolved here, fading to 0 before it’d alias
     const fade = (f) => float(1.0).sub(smoothstep(0.1, 0.45, gFoot.mul(f)));
     const g = { u, n, pal, palList, flags, gFoot, gNight, gSunObj, octs, fade, craters, glow, fine: Boolean(fine) && Boolean(u.uSkinTexel) };
+    g.hd = g.fine && Boolean(hd) && Boolean(painted);
+    g.icy = family === 'ice';
+    if (g.hd) Object.assign(g, { gloss: float(0.0).toVar(), rough: float(0.5).toVar() });
     // (the slopes a branch reads its textures with, taken out here)
     const sk = painted ? skinUvs(P) : null;
     const at = 'DETAIL' in flags ? detailAt(g, P) : null;
@@ -266,7 +336,7 @@ export function surfaceFrag(family, slots, { skin: painted = false, glow = null,
     if ('CLOUDS' in flags) {
       // (down under them, skimming the ground, they’re overhead: only their shadows show)
       const under = smoothstep(0.03, 0.12, length(cameraPosition.sub(u.uCenter)).div(u.uR).sub(1.0)).toVar();
-      const co = min(octs(u.uCloud.w), select(u.uMaxOct.greaterThan(6.0), 6.0, 4.0)).toVar();
+      const co = min(octs(u.uCloud.w), select(u.uMaxOct.greaterThan(6.0), g.hd ? 7.0 : 6.0, 4.0)).toVar();
       If(under.greaterThan(0.0), () => {
         const c = cloudAt(g, P, co);
         s.cloud.assign(c.cover.mul(under));
@@ -289,11 +359,13 @@ export function surfaceFrag(family, slots, { skin: painted = false, glow = null,
       const H = normalize(L.add(V).add(Ng.mul(1e-4)));
       const nh = max(dot(N, H), 0.0).toVar();
       const spec = pow(nh, 900.0).mul(3.0).add(pow(nh, 90.0).mul(0.25)).add(pow(nh, 12.0).mul(0.015)).mul(float(0.04).add(float(0.96).mul(pow(float(1.0).sub(nv), 5.0))).add(0.3));
-      col.addAssign(sunC.mul(lit).mul(float(1.0).sub(s.shade)).mul(s.alb.mul(ndl).add(s.wet.mul(spec))));
+      const lightOf = s.alb.mul(ndl).add(s.wet.mul(spec));
+      col.addAssign(sunC.mul(lit).mul(float(1.0).sub(s.shade)).mul(g.hd ? lightOf.add(g.gloss.mul(skinGgx(N, L, V, g.rough))) : lightOf));
       ccol.addAssign(sunC.mul(smoothstep(-0.15, 0.45, mu)).mul(float(0.4).add(float(0.6).mul(smoothstep(-0.05, 0.7, mu)))));
     }
     col.addAssign(s.alb.mul(0.018));
-    col.assign(mix(col, u.uCloudCol.mul(ccol.mul(float(0.62).add(float(0.38).mul(thick))).add(0.012)), s.cloud));
+    const body = float(0.62).add(float(0.38).mul(thick));
+    col.assign(mix(col, u.uCloudCol.mul(ccol.mul(g.hd ? body.mul(skinCloudBody(s.shade, s.cloud)) : body).add(0.012)), s.cloud));
     col.addAssign(s.emit.mul(float(1.0).sub(s.cloud.mul(0.75))));
     if (march) {
       const ro = cameraPosition.sub(u.uCenter).div(u.uR).toVar();

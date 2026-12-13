@@ -23,6 +23,8 @@
 import * as THREE from 'three';
 import { ladleMesh, latheOf, soft } from './closefx';
 import { metal } from './foodkit';
+import { budget } from '../../../lib/device';
+import { scanInto, tiledBox } from './scans';
 import { DISHES, SIDES } from './menu';
 import { piece } from './pieces';
 import { BASES, BELL, at, counterAt, frameOf, sideAt, toolRows } from './spots';
@@ -279,8 +281,15 @@ export function createWorktop(food, kind) {
   const inRow = (t) => !t.bin && !t.look.startsWith('take:') && !t.look.startsWith('board') && t.look !== 'davara';
   const rowsOf = (all) => toolRows(kind, all.filter(inRow).map((t) => t.look));
   // the steel shelf under the pourers, the wooden board under the hand tools
+  // (the board the house's wood scan, its grain at its own size: it was one flat brown)
+  const wood = () =>
+    kit.get('mat:worktop:board', () => {
+      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+      scanInto(m, 'wood', { small: budget().tier === 'low' });
+      return m;
+    });
   const matOf = (m) => {
-    const g = new THREE.Mesh(mine(new THREE.BoxGeometry(m.long, MAT, m.deep).translate(0, MAT / 2, 0)), m.kind === 'shelf' ? steel() : flat(0x9a6a3c, 0.8));
+    const g = new THREE.Mesh(mine(tiledBox(m.long, MAT, m.deep, 1.2, [0.3, 0.1]).translate(0, MAT / 2, 0)), m.kind === 'shelf' ? steel() : wood());
     g.receiveShadow = true;
     g.position.set(m.x, 0, m.z);
     g.rotation.y = frame.yaw;

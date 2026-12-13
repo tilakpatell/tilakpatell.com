@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEMS } from './systems';
-import { FAMILIES, LOOKS, buildBody, nearOctaves, pxTall, segmentsFor } from './bodies';
+import { FAMILIES, FINE_PX, LOOKS, buildBody, nearOctaves, pxTall, segmentsFor } from './bodies';
 import { surfaceFrag } from './bodyShaders';
 import { ORBIT_SKIN } from './bodySkin';
 import { createRocks } from './rocks';
@@ -443,6 +443,52 @@ describe('a body wearing an orbit map', () => {
     expect(m.defines).toBe(defines);
     expect(Object.keys(m.defines)).toEqual(keys);
     b.dispose();
+  });
+
+  it('asks for its finer map once it is FINE_PX tall, once, and wears it in place of the first', async () => {
+    const renderer = { getDrawingBufferSize: (v) => v.set(1280, 720) };
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 9000);
+    for (const small of [false, true]) {
+      const asks = [];
+      let answer;
+      const fine = () => {
+        asks.push(1);
+        return new Promise((r) => (answer = r));
+      };
+      const b = buildBody(planetLook(small ? ROWS.moon : ROWS.forest), { r: 40, small, orbit: { map: Promise.resolve(bakedMap()), fine } });
+      const m = surfaceOf(b);
+      await settle();
+      const first = m.uniforms.uSkinColor.value;
+      // (a disc under FINE_PX: no ask)
+      camera.position.set(0, 0, 40 / Math.sin(((FINE_PX * 0.8) / 720) * (Math.PI / 6)));
+      b.surface.onBeforeRender(renderer, null, camera);
+      expect(asks).toHaveLength(0);
+      camera.position.set(0, 0, 40 * 2.4);
+      b.surface.onBeforeRender(renderer, null, camera);
+      b.surface.onBeforeRender(renderer, null, camera);
+      expect(asks).toHaveLength(1);
+      const made = textureCount();
+      answer(bakedMap({ width: 16, height: 8 }));
+      await settle();
+      const colour = m.uniforms.uSkinColor.value;
+      expect(colour).not.toBe(first);
+      expect([colour.image.width, colour.image.height]).toEqual([16, 8]);
+      expect(m.uniforms.uSkinNormal.value.image.width).toBe(16);
+      expect(m.uniforms.uSkinTexel.value.toArray()).toEqual([1 / 16, 1 / 8]);
+      expect(colour.id).toBeGreaterThan(made);
+      b.dispose();
+    }
+    // (none asked for on a body with no fine ask, nor one gone before it came)
+    expect(FINE_PX).toBeGreaterThan(100);
+    let late;
+    const gone = buildBody(planetLook(ROWS.forest), { r: 40, orbit: { map: Promise.resolve(bakedMap()), fine: () => new Promise((r) => (late = r)) } });
+    await settle();
+    gone.surface.onBeforeRender(renderer, null, camera);
+    gone.dispose();
+    const before = textureCount();
+    late(bakedMap({ width: 16, height: 8 }));
+    await settle();
+    expect(textureCount()).toBe(before + 1);
   });
 
   it('fades its map in on the frame’s step where the clock stands still', async () => {

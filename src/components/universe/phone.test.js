@@ -43,7 +43,7 @@ describe('the phone just outside the home system', () => {
   });
 
   it('keeps where it leads to out of everything but its own few files', () => {
-    const allowed = /^src\/(components\/dickansh\/|pages\/Dickansh\.jsx$|App\.jsx$|components\/universe\/online\/where\.js$|components\/universe\/phone\.js$|pages\/Universe\.jsx$)/;
+    const allowed = /^src\/(components\/dickansh\/|pages\/Dickansh\.jsx$|App\.jsx$|components\/universe\/online\/whereKey\.js$|components\/universe\/phone\.js$|pages\/Universe\.jsx$)/;
     const telling = sources().filter(([path, code]) => /dickansh/i.test(code) && !allowed.test(path)).map(([path]) => path);
     expect(telling).toEqual([]);
   });

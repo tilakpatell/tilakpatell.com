@@ -11,12 +11,12 @@ import { tilesFor } from '../../../lib/bf2017/films';
 const card = (system, id, ctx) => modesFor(system, ctx).find((c) => c.id === id);
 
 describe('the modes on a world', () => {
-  it('every landable world has a menu, free roam always live and a story card', () => {
+  it('every landable world has a menu, free roam live but on the engine’s world, and a story card', () => {
     for (const id of LANDABLE) {
       const cards = modesFor(id);
       // (the other modes' cards only where the game fights them)
       expect(cards.map((c) => c.id)).toEqual(MODES.filter((m) => !m.where || (BOOK.worlds[id]?.modes ?? []).includes(m.id)).map((m) => m.id));
-      expect(card(id, 'free').state).toBe('live');
+      expect(card(id, 'free').state).toBe(gameMenuFor(id) ? 'none' : 'live');
       expect(card(id, 'story')).toBeTruthy();
       // (anything not live says why)
       for (const c of cards) if (c.state !== 'live') expect(c.why, `${id} ${c.id}`).toMatch(/\S/);
@@ -26,11 +26,11 @@ describe('the modes on a world', () => {
     expect(MODES.find((m) => m.id === 'galacticAssault').name).toBe(BOOK.names.modes.galacticAssault.text);
     expect(MODES.find((m) => m.id === 'hvv').name).toBe('Heroes vs Villains');
   });
-  it('Hoth: bf2-web’s engine in the lead tile and free roam the rest, the site’s own missions there withheld', () => {
-    // (Hoth's battle is the engine's, gameLevels.js: the 2026-10-29 decision)
+  it('Hoth: bf2-web’s engine in the lead tile and nothing else down there, its ground the engine’s', () => {
+    // (Hoth's battle and its ground are the engine's, gameLevels.js: the 2026-12-08 decision)
     expect(card('hoth', 'galacticAssault')).toMatchObject({ state: 'live', name: 'Play Battlefront', to: gameMenuFor('hoth') });
-    for (const id of ['story', 'hvv', 'blast', 'supremacy']) expect(card('hoth', id), id).toMatchObject({ state: 'none', why: expect.stringMatching(/^Free roam only/) });
-    expect(card('hoth', 'free')).toMatchObject({ state: 'live', to: '/galaxy/hoth/surface?mode=free' });
+    for (const id of ['story', 'hvv', 'blast', 'supremacy']) expect(card('hoth', id), id).toMatchObject({ state: 'none', why: 'Battlefront on Hoth is the engine’s, under Play Battlefront.' });
+    expect(card('hoth', 'free')).toMatchObject({ state: 'none', why: 'Battlefront II plays Hoth: its ground is the engine’s.', to: null });
     // (no space level over Hoth)
     expect(card('hoth', 'starfighter').state).toBe('none');
     // (with no engine there, the site's own rows, as lane H made them; a mode the level has and no mission yet, coming)

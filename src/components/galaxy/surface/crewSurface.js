@@ -20,6 +20,7 @@ import { ktx2Loader } from '../../../lib/three/gltf.js';
 import { recipeMaps, sharpenPack } from './level/levelGltf.js';
 import { tierTexture } from './level/levelPack.js';
 import { gameWordOf } from './level/levelGltf.js';
+import { ledger } from '../../../lib/cacheLedger';
 
 const DIR = '/models/galaxy/bf2017/crew/';
 
@@ -34,8 +35,11 @@ const fetchJson = (url) => {
   return jsons.get(url);
 };
 const textures = new Map();
+// (forgotten with the one world that alone asked, lib/cacheLedger)
+ledger.register('crew-texture', (url) => textures.delete(url));
 // (each map at the tier's anisotropy, as a level pack's: levelGltf.js's sharpenPack)
 const loadTextureFor = (renderer, tier) => (url) => {
+  ledger.note('crew-texture', url);
   if (!textures.has(url))
     textures.set(
       url,

@@ -16,8 +16,9 @@
 // PROPS → { name: { turn, size, look } }: how each model is stood (`turn`, an
 //   Euler, before it's fitted), how big beside the built shape (`size`: its
 //   longest side, as a share of the built one's), and what its material
-//   wants (`look`: { color, emissive, roughness, metalness, envMapIntensity }:
-//   a colour multiplies its map; an emissive glows the model's own map, that strong), or
+//   wants (`look`: { color, albedo, emissive, roughness, metalness, envMapIntensity, fill }:
+//   a colour multiplies its map, and `albedo` that again (a map made too dark); an emissive glows
+//   the model's own map, that strong; `fill`, the space light's fill in its shade: stone's), or
 //   (`paint`, a species: a creature made as a mesh alone) painted in its species' colours
 //   (creatureLook.js). The creatures are stood nose to −z and back to +y (their `turn`), so a
 //   herd, a pod and a migration face their way alike
@@ -54,7 +55,10 @@
 import * as THREE from 'three';
 import { afterFirstFrame } from '../../lib/afterFirstFrame';
 import { loadGLTF } from '../../lib/three/gltfCache';
+import { ROCK_FILL } from '../../lib/three/rock';
 import { creatureMaterial, paint, skin, skinMaps, swim } from './creatureLook';
+
+const ROCK_LOOK = Object.freeze({ albedo: 3, metalness: 0, fill: ROCK_FILL });
 
 export const PROPS = {
   ore: {},
@@ -63,9 +67,11 @@ export const PROPS = {
   canister: { look: { emissive: 0.15 } },
   crystal: { look: { emissive: 0.9 } },
   plate: {},
-  asteroid: {},
+  // (Meshy's rock came near black, its map's mean 0.05 linear against the belt's stone's 0.18: its
+  // albedo raised three times, and stone's light, no metal and the fill in its shade: lib/three/rock.js)
+  asteroid: { look: ROCK_LOOK },
   // (the same rocks cut light, for a field of a hundred of them or the belt's thousands)
-  asteroidlo: {},
+  asteroidlo: { look: ROCK_LOOK },
   icelo: { look: { color: '#cfe4f2', roughness: 0.22, envMapIntensity: 0.6, emissive: 0.08 } },
   // what a crash throws up that is its planet's own (crashFlavour.js's chunks: tinted by the
   // flake's colour, so made pale or in their own colour); energon and the crystal glow their own map.
@@ -232,6 +238,8 @@ function looked(from, look = {}) {
   m.vertexColors = false;
   for (const k of ['roughness', 'metalness', 'envMapIntensity']) if (look[k] != null) m[k] = look[k];
   if (look.color) m.color.set(look.color);
+  if (look.albedo) m.color.multiplyScalar(look.albedo);
+  if (look.fill) m.userData.fill = look.fill;
   if (look.emissive) {
     // (it glows its own colours: the lit band, the crystals' light)
     m.emissive = new THREE.Color(1, 1, 1);

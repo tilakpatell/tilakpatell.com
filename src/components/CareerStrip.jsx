@@ -1,8 +1,19 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { roles, roleLink } from '../data/roles';
 import { education } from '../data/profile';
 import { THEMES } from '../theme/themes';
 import CompanyLogo from './CompanyLogo';
+
+// A hyphenated word ("Co-op") never breaks at its hyphen.
+function Title({ text }) {
+  return text.split(' ').map((w, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      {w.includes('-') ? <span className="whitespace-nowrap">{w}</span> : w}
+    </Fragment>
+  ));
+}
 
 // The horizontal run of the home page's route line: one stop per employer,
 // each lighting in its own company colour as the line passes, then the
@@ -35,7 +46,9 @@ export default function CareerStrip() {
                 <span className="stretch-semi mt-3 block text-base font-semibold text-ink group-hover:underline group-hover:decoration-[color:var(--accent)] group-hover:underline-offset-4 xl:text-lg">
                   {r.short}
                 </span>
-                <span className="mt-1 block text-sm leading-snug text-body">{r.shortTitle}</span>
+                <span className="mt-1 block text-sm leading-snug text-body">
+                  <Title text={r.shortTitle} />
+                </span>
               </Link>
             </li>
           ))}
@@ -45,14 +58,16 @@ export default function CareerStrip() {
       </div>
 
       {/* Phones and tablets: a compact list; the route line runs down the gutter instead */}
-      <ol className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3 lg:hidden">
+      <ol className="mt-6 grid grid-cols-1 gap-x-4 gap-y-5 min-[400px]:grid-cols-2 md:grid-cols-3 lg:hidden">
         {stops.map((r) => (
-          <li key={r.id}>
+          <li key={r.id} className="min-w-0">
             <Link to={r.to} className="flex min-h-11 items-center gap-3">
               <CompanyLogo id={r.id} className="h-10 w-12 flex-none" />
               <span className="min-w-0">
                 <span className="stretch-semi block font-semibold text-ink">{r.short}</span>
-                <span className="block text-xs leading-snug text-muted">{r.shortTitle}</span>
+                <span className="block text-xs leading-snug text-muted">
+                  <Title text={r.shortTitle} />
+                </span>
               </span>
             </Link>
           </li>

@@ -12,8 +12,13 @@
 //     the full light of the world's sun and sky on the same albedo) picks
 //     between three's light and the albedo times the look's shadow colour,
 //     with a soft edge between: a soft terminator, and shadows that go
-//     violet or blue or warm, never grey. Metals keep their own light;
-//     anything glowing is added back as it was.
+//     violet or blue or warm, never grey. In shade the light three worked
+//     out is kept, tinted by the shadow colour against the sky's own light
+//     (the form: its normal map, its occlusion, a highlight), held between a
+//     floor and a cap of the flat albedo-times-shadow, and the look's `form`
+//     mixes that with the flat (0: the flat shade, as it first was; docs/
+//     decisions/2026-12-13-shade-keeps-its-form.md). Metals keep their own
+//     light; anything glowing is added back as it was.
 //   - fog is the sky. Three's fog factor, but its colour is the sky's along
 //     the view ray (the horizon below, a horizon-to-zenith gradient above,
 //     the sun's halo), so far ground melts into the sky exactly.
@@ -23,12 +28,12 @@
 //     under them into their albedo, by how near it they are, so nothing
 //     floats over it (Bruno's light bounce, 1.5 m deep).
 //
-//   createHouse(look) → { uniforms, toneMapping, exposure, material(opts), adopt(root),
+//   createHouse(look) → { uniforms, toneMapping, exposure, material(opts: { standard }), adopt(root),
 //     set(look), light({ sun, hemi }), sky({ low, high, below, sunDir, halo }),
 //     ground(map, { height, strength, offset }) }
 //   houseShader(shader, { fog, ground }, chunks) → { vertexShader, fragmentShader, swapped }
 //
-// A look: { shadow, edge: [from, to], mix, fogLow, fogHigh, fogBelow, halo,
+// A look: { shadow, edge: [from, to], mix, form, formFloor, formCap, fogLow, fogHigh, fogBelow, halo,
 // fogMix, exposure, fog (false: leave the world's own fog as it is) }. All the materials of one world share one set of uniforms, so a
 // frame sets them once. Call adopt() after anything else that patches the
 // world's materials (lib/three/groundwork's groundWorld): its shade then
@@ -42,6 +47,17 @@ export const LOOK = {
   shadow: 0x9d93c4, // the albedo times this, in full shade (sRGB)
   edge: [0.16, 0.82], // where shade turns to light, as a share of full light
   mix: 1, // how much of the look (0: three's own light)
+  // form in shade (docs/decisions/2026-12-13-shade-keeps-its-form.md): how
+  // much a shaded point keeps of the light it still takes (the sky's, with
+  // its normal map and occlusion; a highlight), tinted by the shadow colour
+  // against the sky's own light, in place of the albedo times the shadow
+  // colour alone (0: that flat shade, as before)
+  form: 1,
+  // the least and the most the tinted light may be, as shares of the flat
+  // shade: a corner never goes black (nor a world whose lights dim without
+  // telling light()), a glint never blows a shadow out
+  formFloor: 0.4,
+  formCap: 2,
   fogLow: 0xf6dfb0, // the sky at the horizon, and the haze below it
   fogHigh: 0x3f7ccc, // the sky overhead
   fogBelow: 0.92, // the haze below the horizon, as a share of fogLow
@@ -61,6 +77,8 @@ uniform vec3 uLookRef;
 uniform vec3 uLookShadow;
 uniform vec2 uLookEdge;
 uniform float uLookMix;
+uniform vec3 uLookTint;
+uniform vec3 uLookForm;
 uniform vec3 uLookFogLow;
 uniform vec3 uLookFogHigh;
 uniform float uLookFogBelow;
@@ -75,18 +93,28 @@ vec3 houseSky(vec3 d) {
 }
 `;
 
-const LOOK_GLSL = /* glsl */ `
+const LOOK_GLSL = (form) => /* glsl */ `
 {
   vec3 lkAlbedo = diffuseColor.rgb;
+  vec3 lkFlat = lkAlbedo * uLookShadow;
   vec3 lkLight = outgoingLight - totalEmissiveRadiance;
   float lkLit = lookLuma(lkLight) / max(lookLuma(lkAlbedo * uLookRef), 1e-4);
   float lkShade = (1.0 - smoothstep(uLookEdge.x, uLookEdge.y, lkLit)) * uLookMix;
   #ifdef STANDARD
     lkShade *= 1.0 - metalnessFactor;
   #endif
-  outgoingLight = mix(lkLight, lkAlbedo * uLookShadow, lkShade) + totalEmissiveRadiance;
+  outgoingLight = ${form ? FORMED : FLAT} + totalEmissiveRadiance;
 }
 `;
+// shade, flat: the albedo times the shadow colour (lib/three/light/finish.js
+// hangs its own shade on this line, the albedo-times-shadow part of it)
+const FLAT = 'mix(lkLight, lkAlbedo * uLookShadow, lkShade)';
+// shade with its form: the light the point still takes, tinted by the shadow
+// against the sky's (so its relief, its occlusion and its highlights stay),
+// held between a floor and a cap (shares of the flat), and mixed with the
+// flat by the form; the same blend as mix(light, mix(flat, formed, form),
+// shade), proved in proofs/Proofs/HouseForm.lean
+const FORMED = `mix(${FLAT}, mix(lkLight, clamp(lkLight * uLookTint, lkFlat * uLookForm.y, lkFlat * uLookForm.z), lkShade), uLookForm.x)`;
 
 const FOG_LINE = 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );';
 // (the view ray in the world, from the view-space position every lit shader has)
@@ -122,11 +150,13 @@ const BOUNCE_FS = /* glsl */ `
 // three's ShaderChunk (passed in so this can be tested with stubs). A part
 // whose line isn't where this expects it (another three version) is left
 // out, and says so in `swapped`.
-export function houseShader({ vertexShader, fragmentShader }, { fog = true, ground = false } = {}, chunks = THREE.ShaderChunk) {
+// (`form: false`: the flat shade, for a material whose shade has its form
+// another way: lib/three/light/finish.js's)
+export function houseShader({ vertexShader, fragmentShader }, { fog = true, ground = false, form = true } = {}, chunks = THREE.ShaderChunk) {
   const swapped = { look: false, fog: false, ground: false };
   if (!fragmentShader.includes('#include <opaque_fragment>')) return { vertexShader, fragmentShader, swapped };
   let vs = vertexShader;
-  let fs = fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`).replace('#include <opaque_fragment>', `${LOOK_GLSL}#include <opaque_fragment>`);
+  let fs = fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`).replace('#include <opaque_fragment>', `${LOOK_GLSL(form)}#include <opaque_fragment>`);
   swapped.look = true;
   if (ground && vs.includes('#include <project_vertex>') && fs.includes('#include <color_fragment>')) {
     const nrm = vs.includes('#include <beginnormal_vertex>') ? 'objectNormal' : 'normal';
@@ -144,6 +174,14 @@ export function houseShader({ vertexShader, fragmentShader }, { fog = true, grou
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }
 
+// the standard variant's finish, where it says none
+const STANDARD = { roughness: 0.6, metalness: 0 };
+// a material whose shade has its form another way keeps the flat shade: one
+// lib/three/light/finish.js taught (the probe's tint by its normal,
+// multi-bounce occlusion), and a floor on baked floor light
+// (lib/three/grounding: its mask cuts the sun and the sky, which still says
+// how far into shade it is, and its dark tint is the one the house replaces)
+const ownShade = (m) => Boolean(m.userData.spaceLight || m.userData.floorShadow);
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
@@ -162,10 +200,24 @@ export function createHouse(look = {}) {
     uLookHalo: { value: new THREE.Color() },
     uLookFogMix: { value: 1 },
     uLookBounce: { value: new THREE.Vector3(1.5, 0.5, 0.6) },
+    uLookTint: { value: new THREE.Color(0, 0, 0) },
+    uLookForm: { value: new THREE.Vector3(0, 1, 1) },
   };
   let grounded = false;
   const patched = new Set();
 
+  // the form in shade: the sky's own light on an open face (light() says
+  // it; none yet, or none given: the flat shade, as there's nothing to
+  // measure shade's light against), and the tint that turns that light into
+  // the shadow colour, a channel at a time
+  const form = { amount: 1, floor: 1, cap: 1, sky: new THREE.Color(0, 0, 0) };
+  const retint = () => {
+    const { uLookTint: t, uLookShadow: sh, uLookForm: f } = uniforms;
+    const known = lumOf(form.sky) > 1e-4;
+    f.value.set(known ? form.amount : 0, form.floor, form.cap);
+    if (known) t.value.setRGB(sh.value.r / Math.max(form.sky.r, 1e-4), sh.value.g / Math.max(form.sky.g, 1e-4), sh.value.b / Math.max(form.sky.b, 1e-4));
+    else t.value.setRGB(0, 0, 0);
+  };
   const set = (o = {}) => {
     const u = uniforms;
     if (o.shadow != null) colour(o.shadow, u.uLookShadow.value);
@@ -176,6 +228,10 @@ export function createHouse(look = {}) {
     if (o.fogBelow != null) u.uLookFogBelow.value = o.fogBelow;
     if (o.halo != null) colour(o.halo, u.uLookHalo.value);
     if (o.fogMix != null) u.uLookFogMix.value = o.fogMix;
+    if (o.form != null) form.amount = o.form;
+    if (o.formFloor != null) form.floor = o.formFloor;
+    if (o.formCap != null) form.cap = o.formCap;
+    retint();
   };
   set({ ...LOOK, ...look });
 
@@ -186,12 +242,12 @@ export function createHouse(look = {}) {
     m.onBeforeCompile = (sh, r) => {
       before?.call(m, sh, r);
       Object.assign(sh.uniforms, uniforms);
-      const out = houseShader(sh, { ground: grounded, fog });
+      const out = houseShader(sh, { ground: grounded, fog, form: !ownShade(m) });
       sh.vertexShader = out.vertexShader;
       sh.fragmentShader = out.fragmentShader;
     };
     const key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}`;
+    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${ownShade(m) ? ':flat' : ''}`;
     m.userData.house = uniforms;
     patched.add(m);
     m.needsUpdate = true;
@@ -218,9 +274,13 @@ export function createHouse(look = {}) {
       return n;
     },
     // a new material, already in the look (a Lambert: no specular, the
-    // illustrated finish)
-    material(opts = {}) {
-      const m = new THREE.MeshLambertMaterial(opts);
+    // illustrated finish). `standard` is the opt-in for a surface that
+    // should take a highlight (wet stone, glazed tile, lacquer, metal): a
+    // MeshStandardMaterial, rough 0.6 and not metal unless it says.
+    //   standard: true, or { roughness, metalness }
+    // Without it nothing changes: the same Lambert, the same program.
+    material({ standard = null, ...opts } = {}) {
+      const m = standard ? new THREE.MeshStandardMaterial({ ...STANDARD, ...(standard === true ? {} : standard), ...opts }) : new THREE.MeshLambertMaterial(opts);
       patch(m);
       return m;
     },
@@ -233,12 +293,16 @@ export function createHouse(look = {}) {
     // a face is about that, with no pi to divide by)
     light({ sun = null, hemi = null, ambient = null, env = null } = {}) {
       const ref = uniforms.uLookRef.value.setRGB(0, 0, 0);
-      if (sun) ref.add(tmp.copy(sun.color).multiplyScalar(sun.intensity));
-      if (hemi) ref.add(tmp.copy(hemi.color).multiplyScalar(hemi.intensity));
-      if (ambient) ref.add(tmp.copy(ambient.color).multiplyScalar(ambient.intensity));
-      ref.multiplyScalar(1 / Math.PI);
-      if (env?.level) ref.add(tmp.copy(env.level).multiplyScalar(env.intensity ?? 1));
+      // (the sky's share alone, what an open face takes in shade: the form's measure)
+      const sky = form.sky.setRGB(0, 0, 0);
+      if (hemi) sky.add(tmp.copy(hemi.color).multiplyScalar(hemi.intensity));
+      if (ambient) sky.add(tmp.copy(ambient.color).multiplyScalar(ambient.intensity));
+      sky.multiplyScalar(1 / Math.PI);
+      if (env?.level) sky.add(tmp.copy(env.level).multiplyScalar(env.intensity ?? 1));
+      ref.copy(sky);
+      if (sun) ref.add(tmp.copy(sun.color).multiplyScalar(sun.intensity / Math.PI));
       ref.setRGB(Math.max(ref.r, 1e-3), Math.max(ref.g, 1e-3), Math.max(ref.b, 1e-3));
+      retint();
     },
     // the world's ground map (lib/three/groundmap): its colour bounces up
     // onto everything low that faces down, `height` metres deep, at most

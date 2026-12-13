@@ -178,7 +178,8 @@ export function createScene(rt, { manifest }) {
     sync,
     setRenderDistance,
     render(renderer) {
-      chunks?.flush();
+      // (the columns nearest the eye first)
+      chunks?.flush(camera.position.x, camera.position.z);
       renderer.render(scene, camera);
     },
     resize(w, h) {
