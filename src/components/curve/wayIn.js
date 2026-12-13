@@ -11,6 +11,13 @@
 //   Citadel and the worlds), else the one nearest where the ship came out
 //   (`ship`, map coordinates; places.js's entryFrom: the gun's world, or the
 //   Citadel by the Rift's far end)
+// fromSave(ship, sector) → '/curve?at=…' for a ship saved in the map's old
+//   pocket (`sector`, its map sector: layout.js's mapSectorOf, which the page
+//   hands in) before the Curve was its own universe, by the place nearest;
+//   else null. The map no longer flies its old pocket (pages/Universe.jsx)
+// fromPick(id, sector) → '/curve?at=<id>' for a link to one of the old
+//   pocket's places (/universe/nuptia: a world's way back, a take-off, the
+//   palette's Fly to; `sector`, where the map has it), else null
 
 import { entryFrom, placeById } from './places';
 
@@ -22,3 +29,7 @@ export function wayIn({ ship = null, then = null } = {}) {
   const at = then && placeById(then) ? then : entryFrom(ship);
   return `/curve?at=${encodeURIComponent(at)}`;
 }
+
+export const fromSave = (ship, sector) => (ship && intoCurve(sector) ? wayIn({ ship }) : null);
+
+export const fromPick = (id, sector) => (intoCurve(sector) && placeById(id) ? `/curve?at=${encodeURIComponent(id)}` : null);

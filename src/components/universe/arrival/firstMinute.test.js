@@ -484,16 +484,17 @@ describe('the first minute', () => {
     expect(pick.first.straightIn()).toBe(false);
   });
 
-  it('sets the traffic’s crew for the sector the ship starts in, Rick’s pocket among them', () => {
+  it('sets the traffic’s crew for the sector the ship starts in, Rick’s pocket among them for a pick', () => {
     const rm = SECTORS.rickmorty.origin;
     const pocket = { x: rm[0] + 2500, y: rm[1] + 1800, z: rm[2] + 1500, heading: 0.3 };
     expect(mapSectorOf(pocket.x, pocket.y, pocket.z)).toBe('rickmorty');
-    // (a pilot who left the ship in the pocket resumes there, and meets its side's traffic)
+    // (a pilot who left the ship in the pocket doesn't resume there: the page sends them on to the
+    // Curve, curve/wayIn.js's fromSave, and the map arrives by the home system with its traffic)
     const r = rig({ saved: saveAt(pocket, null) });
     r.spawn();
-    expect(r.first.debug.plan().kind).toBe('resume');
+    expect(r.first.debug.plan().kind).toBe('arrival');
     expect(r.deps.crew).toHaveBeenCalledTimes(1);
-    expect(r.deps.crew).toHaveBeenCalledWith('rickmorty');
+    expect(r.deps.crew).toHaveBeenCalledWith('main');
     // (the arrival, by the home system)
     const a = rig();
     a.spawn();
