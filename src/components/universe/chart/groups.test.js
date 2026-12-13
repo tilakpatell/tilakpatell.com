@@ -17,8 +17,8 @@ describe('the parts of space the hand-made places belong to', () => {
   it('knows the Home system’s six stations, the Core round it, the neighbourhoods and the Curve', () => {
     expect(groupById('chart:home')).toMatchObject({ key: 'home', parent: 'chart:core', sub: '6 stations', levels: ['system'] });
     expect(groupById('chart:home').members).toHaveLength(6);
-    expect(groupById('chart:core')).toMatchObject({ key: 'core', name: 'The Core', parent: null, sub: '6 stations, 5 wonders', levels: null, plain: true });
-    expect(groupById('chart:core').members).toEqual(expect.arrayContaining(['chart:home', 'maw', 'aurelia', 'glacia', 'wanderer', 'graveyard']));
+    expect(groupById('chart:core')).toMatchObject({ key: 'core', name: 'The Core', parent: null, sub: '6 stations, 6 wonders', levels: null, plain: true });
+    expect(groupById('chart:core').members).toEqual(expect.arrayContaining(['chart:home', 'maw', 'aurelia', 'glacia', 'wanderer', 'graveyard', 'vault']));
     expect(groupById('chart:heroes').members).toEqual(expect.arrayContaining(['marvel', 'invincible', 'transformers', 'ember']));
     expect(groupOf('rmportal')).toBe('chart:rift'); // (the portal stands by Dimension C-137, in its neighbourhood)
     expect(groupById('chart:curve')).toMatchObject({ key: 'rickmorty', levels: ['system'] });

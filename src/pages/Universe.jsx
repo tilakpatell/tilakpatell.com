@@ -76,6 +76,9 @@ const PANEL_COVERS_CONTROLS = '(pointer: coarse) and (max-width: 767px) and (min
 // (the page you go into knows you came from the map, so its way out can be
 // back to space: the Citadel's)
 const FROM_MAP = { state: { from: 'universe' } };
+const hasCruiserArrival = (to) => to === '/c-137' || to?.startsWith('/c-137/');
+const groundEntry = (to, ship, approach = 'land') =>
+  hasCruiserArrival(to) ? { state: { from: 'universe', ship, approach } } : FROM_MAP;
 // how long at most the Star Wars gate's hyperspace waits for the galaxy to
 // draw, the tunnel held (past 4 s with the galaxy's loading line in it,
 // hyperspace3d/timeline.js): the crawl that used to cover a slow load is gone
@@ -411,8 +414,9 @@ export default function Universe({ ask = false }) {
   // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
   // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through;
   // `beam`: brought into the Star Wars gate's eye by the Maelstrom's pull (its jump joins at the flash);
-  // `outcome`: 'crash', flown down into a world too fast, which brings the crash down itself (cutscene/wayIn.js)
-  const go = (u, to = u?.to, { colour = null, beam = false, entrySpeed = null, outcome = 'smooth' } = {}) => {
+  // `outcome`: 'crash', flown down into a world too fast, which brings the crash down itself (cutscene/wayIn.js);
+  // into a world with somewhere of its own to come down (universes.js's `lands`: Middle-earth's Hobbiton), there
+  const go = (u, to = u?.lands ?? u?.to, { colour = null, beam = false, entrySpeed = null, outcome = 'smooth' } = {}) => {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
@@ -421,7 +425,7 @@ export default function Universe({ ask = false }) {
     // in its own green, came after the dive it had)
     if (colour && plan.mode === 'portal') plan = { ...plan, mode: 'dive' };
     if (plan.mode === 'now') {
-      navigate(to, FROM_MAP);
+      navigate(to, groundEntry(to, ship));
       return;
     }
     audioContext(); // inside the press, so the way out can sound
@@ -452,7 +456,11 @@ export default function Universe({ ask = false }) {
     pressWorld(to, dress, outcome); // (a world with an entry cutscene: its page and its films fetched from the press, cutscene/wayIn.js)
     timer.current = setTimeout(() => {
       asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
-      const arrival = to === u.to ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
+      const arrival = to === (u.lands ?? u.to) ? arrivalOf(u, { crew }) : null; // (and the next page comes up under its colour till its world has drawn: come down into, or flown into; a page of its own past the main one has no way in of its own)
+      if (hasCruiserArrival(to)) { // (the cruiser's own arrival shot plays over its page: no cover, no cutscene)
+        navigate(to, groundEntry(to, ship));
+        return;
+      }
       if (!cutsceneWay({ to, colour: fadeOf(leave), dress, arrival, outcome })) coverWay(fadeOf(leave), arrival); // (or its entry cutscene plays over it)
       const nav = Number.isFinite(entrySpeed) && arrival?.how === 'page'
         ? homeNavigation(u, to, { dress, mode: 'smooth', speed: entrySpeed })
@@ -479,13 +487,17 @@ export default function Universe({ ask = false }) {
       asked.current = true;
       setLeaving({ id: u.id, mode: 'screen', colour }); // (and the map's HUD off it: none left standing on the page's picture)
       coverWay(colour, { how: 'screen', picture: e.screen ?? null });
-      navigate(to, homeNavigation(u, to, landed));
+      navigate(to, hasCruiserArrival(to) ? { state: { from: 'universe', arrive: 'station' } } : homeNavigation(u, to, landed));
       return;
     }
     const leave = { id: u.id, mode: 'home', colour };
     setLeaving(leave);
     timer.current = setTimeout(() => {
       asked.current = true;
+      if (hasCruiserArrival(to)) {
+        navigate(to, groundEntry(to, ship));
+        return;
+      }
       coverWay(colour, arrivalOf(u, { crew }));
       const mode = e.from === 'runIn' ? (e.crash ? 'crash' : 'smooth') : null;
       navigate(to, homeNavigation(u, to, { ...landed, mode, speed: e.entrySpeed }));
@@ -555,12 +567,16 @@ export default function Universe({ ask = false }) {
     if (!plan) return false;
     const leave = { id: u.id, mode: plan.mode };
     setLeaving(leave);
-    const to = page ?? u.crashTo ?? u.to;
+    const to = page ?? u.crashTo ?? u.lands ?? u.to;
     const dress = map.current.shipDress?.();
-    const arrival = page ? null : arrivalOf(u, { crew });
+    const arrival = page ? null : arrivalOf(u, { crew, crash: true }); // (onto a page of its own where it has one: Marvel's, playAs.js's CRASH_PAGES)
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;
+      if (hasCruiserArrival(to)) {
+        navigate(to, groundEntry(to, ship, 'crash'));
+        return;
+      }
       const colour = fadeOf(leave);
       coverWay(colour, arrival);
       const nav = arrival?.how === 'page' ? homeNavigation(u, to, { mode: 'crash', speed: impact, dress }) : FROM_MAP;
@@ -971,7 +987,7 @@ export default function Universe({ ask = false }) {
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
       {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
-      {!leaving && <HudShift skin={look.skin} corners={look.corners} />}
+      {!leaving && <HudShift skin={look.skin} corners={look.corners} dress={look.dress} />}
       {quiet && !leaving && (
         <FlightMenu
           skin={look.skin}

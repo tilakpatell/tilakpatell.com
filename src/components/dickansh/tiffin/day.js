@@ -6,7 +6,8 @@
 //   tips (₹, all told), best (the best day's average stars), served }.
 //   load(raw) reads one (a string or an object; anything else, a fresh one).
 // planDay(save, seed) → { day, rank, guests, close }: the same for a seed.
-//   A guest is { id, name, look (a seed for their face and clothes), vip,
+//   A guest is { id, name, who (a regular's id, 'king', or null), look (a
+//   seed for their face and clothes), vip,
 //   arrive (s from the day's start), patience (s they'll wait to be served),
 //   order: { items: [{ dish, sides, note? }], drink (a dish id or null),
 //   vip } }.
@@ -96,15 +97,17 @@ export const NAMES = [
   'Bala',
   'Hema',
 ];
-// the party's people, over the road for a tiffin; `temper` scales patience
+// the party's people, over the road for a tiffin; `temper` scales patience;
+// `id` is how the house's book knows them from day to day (./regulars.js)
 export const REGULARS = [
-  { name: 'Ravi uncle', temper: 1.15 },
-  { name: 'DJ Bunny', temper: 0.85 },
-  { name: 'The photographer', temper: 0.9 },
-  { name: 'Lakshmi aunty', temper: 1.1 },
-  { name: 'Chintu, aged nine', temper: 0.75 },
+  { id: 'ravi', name: 'Ravi uncle', temper: 1.15 },
+  { id: 'bunny', name: 'DJ Bunny', temper: 0.85 },
+  { id: 'photo', name: 'The photographer', temper: 0.9 },
+  { id: 'lakshmi', name: 'Lakshmi aunty', temper: 1.1 },
+  { id: 'chintu', name: 'Chintu, aged nine', temper: 0.75 },
 ];
 export const KING = {
+  id: 'king',
   get name() {
     return nameOf('king'); // (../names.js's, read when he comes in)
   },
@@ -165,7 +168,7 @@ export function planDay(save, seed = 1) {
     const asks = order.items.length + (order.drink ? 0.5 : 0);
     // (long enough for the final cooks: a dish cooks on its own for half a minute or more)
     const patience = Math.round(Math.max(90, Math.min(420, (110 + 45 * asks) * hurry * who.temper)));
-    guests.push({ id: `d${s.day}g${i + 1}`, name: who.name, look: Math.floor(r() * 2 ** 31), vip, arrive: Math.round(at * 10) / 10, patience, order });
+    guests.push({ id: `d${s.day}g${i + 1}`, name: who.name, who: who.id ?? null, look: Math.floor(r() * 2 ** 31), vip, arrive: Math.round(at * 10) / 10, patience, order });
     at += gap * (0.75 + r() * 0.5);
   }
   const close = Math.ceil(Math.max(...guests.map((g) => g.arrive + g.patience)) + 15);

@@ -1,3 +1,4 @@
+import { createDesktopSocial, desktopSocialHint } from '../../../lib/ai/desktopSocial';
 import { createSocialFocus } from '../../../lib/ai/socialFocus';
 import { reachable, conversationTarget } from './rules/play/act';
 // Aboard the Death Star as a world module on the runtime: both battle
@@ -117,6 +118,8 @@ export default {
     const latched = new Set();
     let choice = null;
     const focus = createSocialFocus();
+    const desktop = createDesktopSocial();
+    const detachSocial = typeof window !== 'undefined' ? desktop.attach(window) : null;
     let pendingSocial = null;
     let socialHint = '';
     let acc = 0;
@@ -155,15 +158,22 @@ export default {
       post.setSize?.(size.w, size.h);
     }
 
+    // where the scene is drawn: the bloom chain's buffer, or the canvas without one (a shader is made for one or the other)
+    const drawnInto = () => post?.composer?.readBuffer ?? null;
     // a scene for the station the game is on: made again only when the station changes
     function sceneFor(station) {
       if (view?.station === station) return;
+      const later = Boolean(view);
       post?.dispose();
       post = null;
       view?.dispose();
       view = Object.assign(createScene(renderer, { tier, small, station }), { station });
       view.resize(size.w, size.h);
       makePost();
+      // (the first is made ready whole before it is shown: prepare, below. A station gone to later is
+      // on screen at once, so only the fight's effects are compiled, behind its frames: its first shot
+      // doesn't stall one)
+      if (later) Promise.resolve(view.warm?.(drawnInto())).catch(() => {});
     }
 
     function bind(keys) {
@@ -479,6 +489,19 @@ export default {
         return g;
       },
       ready: view.ready,
+      // the first frame with its shaders (the 3D side's design, lane E, 2026-12-13): the scene builds
+      // the rooms round the start and makes everything in it ready (scene/index.js's prepare), for
+      // where this frame draws and through its own draw, behind the page's cover
+      prepare(onProgress, { alive } = {}) {
+        if (!view.prepare) return null;
+        const r = renderer;
+        return view.prepare(g, { yaw: look.yaw, pitch: look.pitch, view: save.settings.view, aim: false, travellers: [] }, {
+          target: drawnInto(),
+          render: () => (post ? post.render() : r.render(view.scene, view.camera)),
+          onProgress,
+          alive: () => !gone && (alive?.() ?? true),
+        });
+      },
       // the ?debug panel's groups: the feel's numbers (runtime/debug.js)
       tune: () => view.tune?.() ?? [],
       resize(w, h) {
@@ -500,15 +523,17 @@ export default {
         snap = gatePad(snap, mode !== 'play' || mapOpen || dialog || (typeof document !== 'undefined' && (document.hidden || !document.hasFocus())));
         const pad = snap?.pad;
         const available = mode === 'play' && !mapOpen && !dialog && !g.talk && !g.scene && !g.lift && g.you.hp > 0;
-        const id = pad && available ? conversationTarget(reachable(g)) : null;
-        const social = focus.step(pad, id, available);
+        const id = available ? conversationTarget(reachable(g)) : null;
+        const keyboard = desktop.step(id, available);
+        const controller = focus.step(pad, id, available && !keyboard.owns);
+        const social = keyboard.owns ? keyboard : controller;
         if (pendingSocial && (!available || id !== pendingSocial.target)) pendingSocial = null;
         if (social.action) pendingSocial = social;
         const ps = pad?.family === 'playstation';
-        socialHint = id == null ? '' : social.target != null
+        socialHint = id == null ? '' : !pad || keyboard.owns ? desktopSocialHint(keyboard.target != null) : social.target != null
           ? (ps ? 'Cross Talk / Square Greet / Triangle Challenge' : 'A Talk / X Greet / Y Challenge')
           : (ps ? 'Hold L2 to focus' : 'Hold LT to focus');
-        if (social.owns) {
+        if (social.owns && pad) {
           const mask = { a: false, x: false, y: false, rt: false, lt: false, rtv: 0, ltv: 0 };
           snap = { ...snap, pad: { ...pad, ...mask }, tapped: { ...snap.tapped, ...mask } };
         }
@@ -634,6 +659,7 @@ export default {
         } else touch.held.delete(name);
       },
       dispose() {
+        detachSocial?.();
         if (gone) return;
         gone = true;
         keep();

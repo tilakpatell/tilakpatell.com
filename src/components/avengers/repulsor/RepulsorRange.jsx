@@ -478,17 +478,17 @@ export default function RepulsorRange({ fallback }) {
                 <StartNote />
                 <ul className="hq-keys">
                   <li>
-                    <kbd>Mouse</kbd> aim, hold to fire
+                    <kbd className="hud-cap">Mouse</kbd> aim, hold to fire
                   </li>
                   <li>
-                    <kbd>A</kbd>
-                    <kbd>D</kbd> strafe
+                    <kbd className="hud-cap">A</kbd>
+                    <kbd className="hud-cap">D</kbd> strafe
                   </li>
                   <li>
-                    <kbd>E</kbd> or right-click: unibeam
+                    <kbd className="hud-cap">E</kbd> or right-click: unibeam
                   </li>
                   <li>
-                    <kbd>Space</kbd> fire, F.R.I.D.A.Y. aims
+                    <kbd className="hud-cap">Space</kbd> fire, F.R.I.D.A.Y. aims
                   </li>
                 </ul>
                 <TouchHelp game="repulsor" />

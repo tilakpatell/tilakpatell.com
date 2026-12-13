@@ -48,6 +48,17 @@
 //   rebuilds its direction each frame from large coordinates, and the
 //   rounding alone made every cached cascade due (the galaxy's surface).
 //
+// - Another view's pass: three draws a shadow map through the layers of the
+//   camera whose pass asked for it (ShadowNode.renderShadow), and the
+//   cascades are fitted to one view. A second camera on layers of its own,
+//   a lake's mirror that draws only what it reflects, asked first in a frame
+//   and so drew every due cascade with only its own layers' casters in it;
+//   the view's pass then found the cascade drawn and, on a cadence, left it:
+//   Hogwarts' castle is not on its mirror's layer, and its far shadows went
+//   out for a frame or two each time the sun turned, ten times a second.
+//   A pass whose camera's layers are not the view's draws no cascade and
+//   counts no frame (otherView); it reads the maps the view drew.
+//
 // readShadowRecord(entry) → { viewDistance: { low, mid, high, ultra }, shadowSun: [x, y] | null }   (pure)
 // cascadesFor(tier, viewDistance, video?) → { n, far, map }   (pure; video: lib/video.js's `shadows` and `shadowDistance` over the tier's,
 //   and `cascades`: at most that many, at the tier's map size: a world near the camera that wants fewer passes, not smaller maps)
@@ -56,6 +67,7 @@
 // cadenceFor(n) → { near, far, split } | null; cascadeDue(i, frame, cadence, entered) → boolean   (pure)
 // inCascade(p, r, centre, { right, up, forward }, { half, near, far }) → boolean   (pure)
 // sunTurned(was, now, eps = TURN_EPS) → boolean: a direction moved past rounding   (pure; Vector3s or anything with x, y, z)
+// otherView(view, pass) → boolean: a pass's camera is not the view's and sees other layers   (pure; cameras, or null)
 // castCascades(light, entry, { tier, filter, farShadow, cloud, cadence, video }) → Promise<null | { csm, shadowDir, setShadowSun, follow(), track(object), untrack(object), update(camera), dispose }>
 //   (the same cascades on a light a world already has: the galaxy surface's)
 // createSun(entry, { tier, rays, filter, farShadow, cloud, cadence }) → Promise<{ light, rays, csm, shadowDir, cadence, set(params), setShadowSun([x, y] | null), track(object), untrack(object), update(camera), dispose }>
@@ -151,6 +163,12 @@ export function sunTurned(was, now, eps = TURN_EPS) {
   return Math.abs(was.x - now.x) > eps || Math.abs(was.y - now.y) > eps || Math.abs(was.z - now.z) > eps;
 }
 
+// a pass through a camera that is not the cascades' view and does not see the view's layers
+export function otherView(view, pass) {
+  if (!view || !pass || view === pass) return false;
+  return view.layers?.mask !== pass.layers?.mask;
+}
+
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 export function inCascade(p, r, centre, axes, { half, near, far }) {
@@ -226,6 +244,14 @@ async function sunCSM() {
 
     // the cascades fitted along the shadow sun; the light keeps its own
     updateBefore(frame) {
+      // (another view's pass, on layers of its own: no cascade is drawn for it, and it is no frame of the cadence)
+      if (otherView(this.camera, frame?.camera)) {
+        for (const lw of this.lights) {
+          lw.shadow.autoUpdate = false;
+          lw.shadow.needsUpdate = false;
+        }
+        return;
+      }
       const light = this.light;
       const was = light.position.clone();
       light.position.copy(light.target.position).addScaledVector(this.shadowDir, SUN_DISTANCE);

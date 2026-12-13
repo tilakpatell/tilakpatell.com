@@ -397,7 +397,8 @@ export default function TrickShot({ fallback }) {
     if (KEYS[k]) aim.current.keys.delete(KEYS[k]);
     if (k === ' ' && aim.current.keyDraw) {
       aim.current.keyDraw = false;
-      draw(game.current, false);
+      if (e.nativeEvent.padCancelled) letDown(game.current);
+      else draw(game.current, false);
     }
   };
   const press = (fn) => ({
@@ -476,7 +477,7 @@ export default function TrickShot({ fallback }) {
                   {TRICK_NAMES[t]}
                 </span>
               ))}
-              {(ui.tricks.length > 0 || ui.nocked) && <kbd className="ts-kbd">Q</kbd>}
+              {(ui.tricks.length > 0 || ui.nocked) && <kbd className="hud-cap">Q</kbd>}
             </div>
           </div>
           <div className="ts-wind">
@@ -484,7 +485,7 @@ export default function TrickShot({ fallback }) {
             <span className="ts-wind-arrow" style={{ '--k': Math.min(1, Math.abs(ui.wind) / 1.6), transform: ui.wind < 0 ? 'scaleX(-1)' : undefined }} />
             <span className="ts-wind-n">{Math.abs(ui.wind).toFixed(1)}</span>
             <span className="ts-draw-mode" data-lob={ui.lob || undefined}>
-              {ui.lob ? 'Half draw' : 'Full draw'} <kbd className="ts-kbd">F</kbd>
+              {ui.lob ? 'Half draw' : 'Full draw'} <kbd className="hud-cap">F</kbd>
             </span>
           </div>
           <p className="ts-message">{ui.message}</p>
@@ -554,21 +555,21 @@ export default function TrickShot({ fallback }) {
                 <StartNote />
                 <ul className="hq-keys">
                   <li>
-                    <kbd>Mouse</kbd> aim, hold to draw, let go
+                    <kbd className="hud-cap">Mouse</kbd> aim, hold to draw, let go
                   </li>
                   <li>
-                    <kbd>Q</kbd> or right-click: trick arrow
+                    <kbd className="hud-cap">Q</kbd> or right-click: trick arrow
                   </li>
                   <li>
-                    <kbd>F</kbd> half draw
+                    <kbd className="hud-cap">F</kbd> half draw
                   </li>
                   <li>
-                    <kbd>Esc</kbd> let down
+                    <kbd className="hud-cap">Esc</kbd> let down
                   </li>
                   <li>
-                    <kbd>←</kbd>
-                    <kbd>→</kbd>
-                    <kbd>Space</kbd> keyboard
+                    <kbd className="hud-cap">←</kbd>
+                    <kbd className="hud-cap">→</kbd>
+                    <kbd className="hud-cap">Space</kbd> keyboard
                   </li>
                 </ul>
                 <TouchHelp game="trickshot" />

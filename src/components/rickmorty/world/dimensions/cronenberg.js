@@ -6,12 +6,13 @@
 // hunting whoever comes close) are placed from ./destinations.js.
 
 import { BALL, fitText } from '../interiors/shell';
-import { specks, stage } from './stage';
+import { stage } from './stage';
+import { surfacePaint } from './surfacePaint';
 
-const LIGHT = { sun: [0xffc8a0, 0.9], hemi: [0x8a7a8a, 0x3a2a2a, 1.3], fog: [0x8a6a6a, 50, 240] };
+const LIGHT = { sun: [0xf3b98a, 1.3], hemi: [0xb2a3b7, 0x483534, 0.94], fog: [0x8a6a6a, 50, 240] };
 
 export async function buildCronenberg(kit) {
-  const S = stage(kit, 'cronenberg', { ground: specks('#7a6a4a', ['#6a5a3e', '#8a7a56', '#5a4a3a'], 37, 1800, 2), groundTile: 6 });
+  const S = stage(kit, 'cronenberg', { ground: surfacePaint('cronenberg'), groundTile: 12 });
   const { R, P, A } = S;
 
   // the road, cracked, across the middle
@@ -32,8 +33,10 @@ export async function buildCronenberg(kit) {
   S.plant('DeadTree_3', -8, 4, 5.1, 2);
   S.plant('DeadTree_3', 26, -4, 4.2, 4.3);
   S.plant('DeadTree_3', -26, 10, 6.1, 0.5);
-  // rubble in the north-east
-  R.frame(...P(22, -16), 0.5).ball(0x6a5a5a, 0, 0, 0, 2.4, 0.6).ball(0x7a6a6a, 1, 0.3, 0.6, 1.2, 0.7);
+  // Fractured rubble at the collapsed road shoulder.
+  S.plant('Rock_Medium_4', 22, -16, 1.7, 0.7);
+  S.plant('Rock_Medium_1', 24.3, -15.6, 0.9, 1.8);
+  S.setPiece('/models/c137/rm/croncar.glb', 31, 11, 1.5, 1.3);
   // a sign, the street's, bent over
   R.cell('cronsign', 160, 48, (g, w, h) => {
     g.fillStyle = '#2a4a2a';

@@ -18,7 +18,7 @@ describe('the heavy worlds the probe measures (lane P0)', () => {
       '/universe',
       '/middle-earth',
       '/c-137',
-      '/avengers',
+      '/avengers/compound',
       '/deathstar',
       '/deathstar/inside',
     ]);

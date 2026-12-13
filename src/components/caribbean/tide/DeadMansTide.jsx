@@ -366,6 +366,7 @@ function Game({ soft, fail }) {
         if (keys.current.fire || m.down || pad?.a) fireAimed(g);
         if (inp.port && !inp.star) glance.current = { side: -1, until: now + 1800 };
         else if (inp.star && !inp.port) glance.current = { side: 1, until: now + 1800 };
+        if (pe.r3) turnView();
         if (pe.start) pause(true);
         if (import.meta.env.DEV && window.__TIDE_BOT__) autopilot(g); // the browser tests' crew
         step(g, ms / 1000);
@@ -445,7 +446,7 @@ function Game({ soft, fail }) {
     };
     // fireAimed reads refs only
      
-  }, [phase, calm, touch, fail, pause, pick, drain, finish, travRef]);
+  }, [phase, calm, touch, fail, pause, pick, drain, finish, travRef, turnView]);
 
   // while the voyage is under way the page knows (html[data-playing]), so the
   // guide's ? steps out from under the fire buttons; paused, on the title or
@@ -718,25 +719,25 @@ function Game({ soft, fail }) {
           ) : (
             <>
               <span>
-                <kbd>A</kbd>
-                <kbd>D</kbd> helm
+                <kbd className="hud-cap">A</kbd>
+                <kbd className="hud-cap">D</kbd> helm
               </span>
               <span>
-                <kbd>W</kbd>
-                <kbd>S</kbd> sails
+                <kbd className="hud-cap">W</kbd>
+                <kbd className="hud-cap">S</kbd> sails
               </span>
               <span>
-                <kbd>Q</kbd> port guns
+                <kbd className="hud-cap">Q</kbd> port guns
               </span>
               <span>
-                <kbd>E</kbd> starboard guns
+                <kbd className="hud-cap">E</kbd> starboard guns
               </span>
-              <span>mouse looks · click or <kbd>Space</kbd> fires that side</span>
+              <span>mouse looks · click or <kbd className="hud-cap">Space</kbd> fires that side</span>
               <span>
-                <kbd>V</kbd> from the helm
+                <kbd className="hud-cap">V</kbd> from the helm
               </span>
               <span>
-                <kbd>P</kbd> pause
+                <kbd className="hud-cap">P</kbd> pause
                 <GuideCue />
               </span>
             </>

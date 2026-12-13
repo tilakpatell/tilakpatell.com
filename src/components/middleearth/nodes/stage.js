@@ -25,6 +25,21 @@
 //   classic renderer's.
 // - No frame guard: the node renderer compiles asynchronously and draws
 //   what's ready.
+// - `occlusion`: the node chain's GTAO (lib/three/light/passes.js's `ao`,
+//   half size, denoised) after the scene and before bloom, on High and Ultra
+//   only (lib/device's tier). No town asks yet: what is see-through (a light
+//   shaft, a pane, smoke) blends into the scene pass's normals the GTAO reads,
+//   and drew dark bands in Rivendell's room (docs/superpowers/
+//   HANDOFF-middle-earth-towns.md). `lit` (the towns), or the occlusion,
+//   climbs LIT_LADDER: the occlusion goes first, then the shadows, both before
+//   any sharpness; its shadows rung calls `onShadows` where one is set (the
+//   town's own shed, no material made again) in place of turning the
+//   renderer's shadow maps off.
+// - A room drawn in place of the scene (`show(room)`): a house's rooms are a
+//   scene of their own, with their own lights, so the candles and the fire
+//   indoors cost nothing outdoors and nothing outdoors is drawn indoors. The
+//   room gets a chain of its own the first time it is shown, kept until
+//   the stage goes; `show(null)` goes back out.
 
 import * as THREE from 'three';
 import { budget } from '../../../lib/device';
@@ -67,8 +82,12 @@ function hasPicture(ctx, canvas, w, h) {
 
 // the ladder lib/stage3d's watchdog climbed, a rung a quality level
 export const LADDER = ['full', 'ratio', 'shadows', 'bloom', 'low'];
+// a stage drawing occlusion: what costs a frame goes before the sharpness
+export const LIT_LADDER = ['full', 'ao', 'shadows', 'ratio', 'bloom', 'low'];
+// the occlusion's numbers for a town (metres: a wall's foot, an eave, a figure on the ground)
+export const OCCLUSION = { radius: 1.6, scale: 1, falloff: 1, power: 1 };
 
-export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, fov = 60, near = 0.1, far = 600, onLost } = {}) {
+export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LOOK.exposure, shadows = false, occlusion = false, lit = false, fov = 60, near = 0.1, far = 600, onLost } = {}) {
   const world = engineNow();
   if (!world) throw new Error('a Middle-earth stage needs its world up (../module.js)');
   const fit = budget();
@@ -120,14 +139,22 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     });
   }
   let useBloom = !soft;
-  let level = soft ? LADDER.indexOf('bloom') : 0;
+  // (High and Ultra share the tier 'high')
+  let useAo = Boolean(occlusion) && !soft && fit.tier === 'high';
+  const ladder = useAo || lit ? LIT_LADDER : LADDER;
+  const ao = { ...OCCLUSION, ...(typeof occlusion === 'object' ? occlusion : {}) };
+  let level = soft ? ladder.indexOf('bloom') : 0;
   let post = null;
-  const build = () => {
-    post?.dispose();
-    post = soft
+  let onShadows = null;
+  let shadowsShed = false;
+  const rooms = new Map(); // a room shown in place of the scene → its chain
+  let shown = scene;
+  const chain = (what) =>
+    soft
       ? null
       : gfx.post([
-          { kind: 'render', scene, camera },
+          { kind: 'render', scene: what, camera },
+          ...(useAo ? [{ kind: 'ao', camera, radius: ao.radius, scale: ao.scale, falloff: ao.falloff, power: ao.power }] : []),
           {
             kind: 'bloom',
             strength: bloomPass.strength * UNREAL,
@@ -138,6 +165,19 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
           { kind: 'grade', node: gradeNode(u) },
           { kind: 'output' },
         ]);
+  const build = () => {
+    post?.dispose();
+    post = chain(scene);
+    for (const [room, c] of rooms) {
+      c?.dispose();
+      rooms.set(room, chain(room));
+    }
+  };
+  const chainOf = (what) => (what === scene ? post : rooms.get(what));
+  const show = (room = null) => {
+    const next = room ?? scene;
+    if (next !== scene && !rooms.has(next)) rooms.set(next, chain(next));
+    shown = next;
   };
   build();
   const grade = (o = {}) => {
@@ -169,10 +209,20 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
 
   let lost = false;
   const setLevel = (name) => {
-    const rung = typeof name === 'number' ? LADDER[Math.max(0, Math.min(LADDER.length - 1, name))] : name;
-    level = Math.max(level, LADDER.indexOf(rung));
-    if (level >= LADDER.indexOf('ratio') && sizing.ratio > 1) sizing.setRatio(1);
-    if (level >= LADDER.indexOf('shadows')) {
+    const rung = typeof name === 'number' ? ladder[Math.max(0, Math.min(ladder.length - 1, name))] : name;
+    level = Math.max(level, ladder.indexOf(rung));
+    let rebuild = false;
+    if (useAo && level >= ladder.indexOf('ao')) {
+      useAo = false;
+      rebuild = true;
+    }
+    if (level >= ladder.indexOf('ratio') && sizing.ratio > 1) sizing.setRatio(1);
+    if (level >= ladder.indexOf('shadows') && onShadows) {
+      if (!shadowsShed) {
+        shadowsShed = true;
+        onShadows();
+      }
+    } else if (level >= ladder.indexOf('shadows')) {
       world.views.enter(canvas);
       if (renderer.shadowMap.enabled) {
         renderer.shadowMap.enabled = false;
@@ -181,11 +231,12 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
         });
       }
     }
-    if (level >= LADDER.indexOf('bloom') && useBloom) {
+    if (level >= ladder.indexOf('bloom') && useBloom) {
       useBloom = false;
-      build();
+      rebuild = true;
     }
-    if (level >= LADDER.indexOf('low') && sizing.ratio > 0.75) sizing.setRatio(0.75);
+    if (rebuild) build();
+    if (level >= ladder.indexOf('low') && sizing.ratio > 0.75) sizing.setRatio(0.75);
   };
   if (soft || !fit.bloom) setLevel('bloom');
 
@@ -195,8 +246,9 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   let presentation = null;
   // (what the view draws: the canvas's corner, its renderer state on)
   const frame = () => {
-    if (post) post.render();
-    else renderer.render(scene, camera);
+    const c = chainOf(shown);
+    if (c) c.render();
+    else renderer.render(shown, camera);
   };
   const whenPresented = (onPresented, onFailed) => {
     const watch = { started: null, nextSample: 0, onPresented, onFailed, ctx: null };
@@ -273,6 +325,9 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (scene.environment?.isTexture) scene.environment.dispose();
     if (scene.background?.isTexture) scene.background.dispose();
     post?.dispose();
+    // (a room's things are its owner's to let go; its chain is the stage's)
+    for (const c of rooms.values()) c?.dispose();
+    rooms.clear();
   };
 
   // the shaders and the chain, compiled by the runtime's renderer
@@ -286,8 +341,12 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     // for its target's kind, and the canvas's isn't the pass's half-float
     // one, so compiled for the canvas each was made again on its first
     // frame, seconds a town in software after it said it was ready)
-    const target = post?.parts?.scenePass?.renderTarget ?? null;
-    await Promise.all([compileView(gfx, root, camera, scene, target), post?.compile?.()]);
+    // (a room is compiled for its own lights, through its own chain)
+    const lit = root?.isScene && root !== scene ? root : scene;
+    if (lit !== scene && !rooms.has(lit)) rooms.set(lit, chain(lit));
+    const c = chainOf(lit);
+    const target = c?.parts?.scenePass?.renderTarget ?? null;
+    await Promise.all([compileView(gfx, root, camera, lit, target), c?.compile?.()]);
   };
   const precompile = (root = scene) => {
     if (lost || disposed) return Promise.resolve();
@@ -341,6 +400,10 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     get composer() {
       return post;
     },
+    show,
+    get shown() {
+      return shown;
+    },
     view,
     prepare,
     whenPresented,
@@ -363,12 +426,20 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
       return disposed;
     },
     get quality() {
-      return LADDER[level];
+      return ladder[level];
     },
     // (its own state's: the renderer is the runtime's)
     get shadows() {
+      if (shadowsShed) return false;
       world.views.enter(canvas);
       return renderer.shadowMap.enabled;
+    },
+    get occlusion() {
+      return useAo;
+    },
+    // what sheds the shadows at their rung, in place of the renderer's maps going off
+    set onShadows(fn) {
+      onShadows = fn;
     },
   };
 }

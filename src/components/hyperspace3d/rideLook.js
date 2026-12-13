@@ -64,6 +64,8 @@ export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
   }
 
   const made = [];
+  let gone = false; // (disposed: nothing more is made, here or in a step still waiting)
+  let priming = null; // (the maker’s links, while they’re in flight)
   return {
     lights,
     // how strongly the page’s scene lights with what it reflects
@@ -75,22 +77,34 @@ export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
     // what its metal reflects, made on `renderer`, if the page gave it any;
     // linked a slice at a time first (its prime), so making it holds nothing up
     async environment(renderer) {
-      if (!page?.environment) return null;
+      if (gone || !page?.environment) return null;
       const sky = ship.look?.sky?.isTexture ? ship.look.sky.clone() : null;
       if (sky) made.push(sky);
       const maker = createSpaceEnvironment(renderer, sky);
       made.push(maker);
-      await maker.prime();
+      priming = maker.prime();
+      await priming.catch(() => {});
+      priming = null;
+      // (the jump stopped while it linked: a sky made now would stay on the
+      // overlay’s renderer, which is kept between jumps)
+      if (gone) return null;
       const target = maker.make({ light: key ? key.position.clone() : undefined });
       made.push(target);
       return target.texture;
     },
     dispose() {
+      gone = true;
       for (const l of lights) {
         l.removeFromParent();
         l.dispose();
       }
-      for (const m of made) m.dispose();
+      // (a maker still linking is freed once it has: freed under it, what it
+      // went on to link and set up stayed on the renderer)
+      const free = () => {
+        for (const m of made.splice(0)) m.dispose();
+      };
+      if (priming) priming.then(free, free);
+      else free();
     },
   };
 }

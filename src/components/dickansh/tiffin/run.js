@@ -22,9 +22,11 @@
 // Sat down or at a station the house has the camera (`holds`): the walk is
 // stood still and the camera eases to the seat's eye or over the station.
 //
-// createTiffin({ house, scene, camera, detail, renderer, reduced, target, earn })
-//   (`target()`: the buffer the party is drawn into, what a day's things are compiled for)
-//   → { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
+// createTiffin({ house, scene, camera, detail, renderer, reduced, target, earn, pause })
+//   (`target()`: the buffer the party is drawn into, what a day's things are compiled for;
+//   `pause()`: awaited between the build's heavy steps, the next frame for ../herostage.js, so
+//   the house is built a slice a frame, not in one long task)
+//   → a Promise of { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
 //   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
@@ -47,6 +49,9 @@ import { createStationSigns } from './stationsigns';
 import { createStationMeters } from './stationmeter';
 import { DISHES, LAST_RANK, RANKS, billOf, dishesFor, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
+import { readBook } from './regulars';
+import { buy, readShop, walletOf, UPGRADES } from './shop';
+import { EVENTS, eventOf } from './events';
 import { createWalled } from './walled';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
@@ -98,15 +103,19 @@ function showing(made, anchors) {
   };
 }
 
-export function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, target = () => null, earn = () => {} }) {
+export async function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, target = () => null, earn = () => {}, pause = () => Promise.resolve() }) {
   const staff = createStaff(scene, { detail });
+  staff.group.visible = false; // (out of sight till the build is done: no one stood unposed between its frames)
+  await pause();
   const sfx = createSfx();
   const food = createFood();
   // (the dishes' pictures for the HUD's tickets and menu, each drawn the first time it's asked for)
   const thumbs = createThumbs(renderer, food);
+  await pause();
   const closeups = showing(createCloseups(food), house.anchors.stations);
   // (every station's things out on its worktop, your tray, and your hands at the one you're at: ./worksets.js)
   const worksets = createWorksets(food, { shadows: detail !== 'low', renderer, lamp: scene.getObjectByName(LAMP_NAME) ?? null });
+  await pause();
   // indoors, the room's own reflections (the scene's environment, ../scene.js's RoomEnvironment,
   // a lit room) brought up from the party's night: the steel shows the room instead of black and
   // one clipped highlight, and nothing in the hall has to glow to look lit. It's the environment's
@@ -117,6 +126,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   // (a sign over each station, lit with the dish wanted or at it, and a meter on each with a dish to watch: ./stationsigns.js, ./stationmeter.js)
   const signs = typeof document === 'undefined' ? null : createStationSigns(house.anchors.stations, { thumb: (id) => thumbs.url(id) });
   const meters = createStationMeters(house.anchors.stations);
+  await pause();
   let signsAt = 0;
   let lit = {}; // (each station's state, as its sign shows it)
   let like = {}; // (what each station's work is most like)
@@ -251,7 +261,11 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     putDown(seat, plate);
     ambient.push({ id, seat, plate });
   };
-  FIRST.forEach((seat, i) => seatGuest(seat, AMBIENT[i]));
+  // (a guest a frame: each one's plate is painted as it's served)
+  for (let i = 0; i < FIRST.length; i++) {
+    seatGuest(FIRST[i], AMBIENT[i]);
+    await pause();
+  }
   const sendHome = () => {
     for (const a of ambient.splice(0)) {
       clear(a.seat, a.plate);
@@ -264,9 +278,21 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   };
 
   // ── the save, the rank's decor and the menu board ──
+  // (the house's book of regulars, ./regulars.js, and what the tips bought, ./shop.js, are kept
+  // in the same save: each write keeps the others)
+  const raw = () => local.get(SAVE_KEY, null);
+  const all = () => ({ ...load(raw()), book: readBook(raw()), shop: readShop(raw()) });
   const save = {
-    get: () => load(local.get(SAVE_KEY, null)),
-    set: (s) => local.set(SAVE_KEY, s),
+    get: () => load(raw()),
+    set: (s) => local.set(SAVE_KEY, { ...all(), ...s }),
+  };
+  const book = {
+    get: () => readBook(raw()),
+    set: (b) => local.set(SAVE_KEY, { ...all(), book: b }),
+  };
+  const shop = {
+    get: () => readShop(raw()),
+    set: (sh) => local.set(SAVE_KEY, { ...all(), shop: sh }),
   };
   const decor = (rank) => house.setDecor(unlockedAt(rank).decor);
   decor(rankOf(save.get().points));
@@ -282,6 +308,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     return idle.works[kind];
   };
   paintMenu(house.anchors.menuMat).catch(() => {});
+  await pause();
 
   // ── the camera, sat or at a station ──
   const eye = new THREE.Vector3();
@@ -317,6 +344,8 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     staff,
     sfx,
     save,
+    book,
+    shop,
     slots,
     seats,
     seatAt: (n) => SEATS[n],
@@ -607,6 +636,16 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       }
       if (id === 'quit') return job.quit(), rev++, true;
       if (id === 'summary') return job.dismiss(), rev++, true;
+      // the tips spent on the shop's shelf, with no day on (./shop.js)
+      if (id === 'buy') {
+        const next = job.on ? null : buy(save.get(), shop.get(), value);
+        if (!next) return false;
+        shop.set(next);
+        sfx.play('till', { gain: 0.6 });
+        say(`${UPGRADES[value].name}: bought`);
+        rev++;
+        return true;
+      }
       if (id === 'again') {
         if (me?.phase !== 'paid') return false;
         me.phase = 'menu';
@@ -646,6 +685,9 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         guest: me && { phase: me.phase, order: me.order, bill: me.order ? billOf(me.order) : 0, left: me.phase === 'eating' ? Math.round((left() / (me.full || 1)) * 100) / 100 : null },
         job: j,
         save: { day: save0.day, points: save0.points, rank, rankName: RANKS[rank].name, next: RANKS[rank + 1]?.points ?? null },
+        // (the shelf, and what the next day holds: ./shop.js, ./events.js)
+        shop: { wallet: walletOf(save0, shop.get()), owned: shop.get().owned },
+        next: eventOf(save0.day) ? EVENTS[eventOf(save0.day)] : null,
       };
     },
     dispose() {
@@ -665,5 +707,6 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       food.dispose();
     },
   };
+  staff.group.visible = true;
   return tiffin;
 }

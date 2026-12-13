@@ -67,7 +67,8 @@
      force (they are all on <html>, so it is worked out there). The roles,
      and where each is read: decisions/2026-12-07-corners-by-character.md */
   --r-row: calc(var(--r-panel) * 2 / 3);
-  --eyebrow-tracking: 0.12em;
+  --eyebrow-tracking-house: 0.12em;
+  --eyebrow-tracking: var(--eyebrow-tracking-house);
   --shadow-card: 0 1px 2px rgba(15, 17, 17, 0.05), 0 6px 20px -12px rgba(15, 17, 17, 0.18);
   /* a thing floating over the page (a notice, the guide's ?) and a thing
      asking for the whole of the visitor's attention (a dialog). Both read
@@ -368,6 +369,12 @@
   --eyebrow-tracking: 0.16em;
 }
 
+/* A colour reached by scrolling changes colours, not type: the house's
+   eyebrow tracking stays, so the words in view don't reflow as the colours
+   change (ThemeProvider.jsx sets data-theme-scroll). A colour picked, or a
+   page's own, keeps its own tracking above. */
+html[data-theme-scroll] { --eyebrow-tracking: var(--eyebrow-tracking-house); }
+
 /* Claude — the Swaminarayan Translator page: cream, terracotta and near-black */
 [data-theme='claude'] {
   --bg: #faf9f5;
@@ -650,7 +657,7 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    padding: 0 1.2rem;
+    padding: 0 1.25rem; /* on the 4px grid: 20, 16 small, 24 large */
     border-radius: var(--r-btn);
     border: 1px solid transparent;
     font-size: var(--fs-md);
@@ -666,26 +673,26 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   .btn-primary:hover { background: color-mix(in srgb, var(--btn-bg) 88%, var(--btn-shade)); }
   .btn-ghost { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
   .btn-ghost:hover { background: var(--surface-2); }
-  .btn-sm { min-height: 36px; padding: 0 0.9rem; font-size: var(--fs-sm); }
+  .btn-sm { min-height: 36px; padding: 0 1rem; font-size: var(--fs-sm); }
   /* (by touch the small button is a full one in height, a thumb's 44px: on
      the pages, in a page's column and the shell's own cards, not in a world's HUD, which is
      laid out round its own sizes) */
   @media (pointer: coarse) { html[data-pages] .btn-sm, .shell .btn-sm, :is(.site-nav, .guide-panel, .palette, .world-gate, .world-unfit-card, .big-screen, .settings-sheet) .btn-sm { min-height: 44px; } }
-  @media (min-width: 640px) { .btn-lg { min-height: 50px; padding: 0 1.45rem; font-size: var(--fs-base); } }
+  @media (min-width: 640px) { .btn-lg { min-height: 50px; padding: 0 1.5rem; font-size: var(--fs-base); } }
   .label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0; color: var(--muted); }
   .chip-accent { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent-text); }
 
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
     min-height: 28px;
-    padding: 0.2rem 0.6rem;
+    padding: 0.25rem 0.5rem;
     border-radius: var(--r-chip);
     border: 1px solid var(--border);
     background: var(--surface-2);
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: var(--fs-xs); /* the floor: nothing in the shell under it */
     line-height: 1.3;
     color: var(--text-body);
   }
@@ -696,7 +703,8 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   button.chip:hover { border-color: var(--border-strong); }
   /* (drawn at 28px: it takes a press on 36, a thumb on 44) */
   button.chip::after { content: ''; position: absolute; inset: -5px 0; }
-  @media (pointer: coarse) { button.chip::after { inset: -9px 0; } }
+  /* by touch a pressable chip is a thumb wide however short its word ("All") */
+  @media (pointer: coarse) { button.chip { min-width: 44px; justify-content: center; } button.chip::after { inset: -9px 0; } }
 
   .card {
     position: relative;
@@ -1182,6 +1190,13 @@ html[data-mode='dark'] .saber-progress .blade { background: #ffffff; box-shadow:
 html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
 .aws-logo .aws-smile { fill: #ff9900; fill-rule: evenodd; transform-box: fill-box; transform-origin: 0 50%; animation: smile-in 0.6s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
 .hero-in { animation: hero-up 0.6s var(--ease-smooth) var(--d, 0ms) backwards; }
+/* The first screen's largest words and its portrait rise into place but are
+   never hidden, so they count as painted the moment they are drawn (LCP);
+   the rest of the stagger still fades in after them */
+.hero-in:is(h1, .lead) { animation-name: hero-rise; }
+@keyframes hero-rise { from { transform: translateY(14px); } to { transform: none; } }
+.home-hero .reveal:is(:has(> h1), :has(> .lead)):not([data-in='true']),
+.reveal:has(> .portrait):not([data-in='true']) { opacity: 1; }
 @keyframes hero-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes logo-in { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes smile-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }

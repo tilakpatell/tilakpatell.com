@@ -2,7 +2,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { RiArrowLeftLine, RiCheckLine, RiHome4Line } from 'react-icons/ri';
 import { homeLink } from '../adventure/ways';
 import { progress } from './rules';
-import { WAY_HOME, hereHint, inLine } from './planetMode';
+import { backLink, hereHint, inLine } from './planetMode';
 import { toastLife } from './toastSlot';
 
 // The world's title (Dimension C-137, or the planet Morty's landed on) and its
@@ -49,7 +49,7 @@ const CARDS = [
 const CARD_LABEL = { cable: 'Watch interdimensional cable', butter: 'Switch on the butter robot', meeseeks: 'Press the Meeseeks box', plumbus: 'Watch a plumbus get made', portalpanic: 'Play Portal panic', quiz: 'Sit the pop quiz', roy: 'Play Roy: A Life Well Lived' };
 const CARD_TASK = { cable: ['cable'], butter: ['butter'], meeseeks: ['meeseeks'], plumbus: ['plumbus'], portalpanic: ['portalpanic'], quiz: ['quiz'], roy: ['roy', 'roy55'] };
 
-export default function Cards({ done, openPlace, three, gl, toast, retry, planet = null }) {
+export default function Cards({ done, openPlace, three, gl, toast, retry, planet = null, back = backLink(planet) }) {
   const prog = progress(done);
   // (the neighbourhood, or the planet: what it is in 3D, and what it is here)
   const here = planet ? inLine(planet.name) : 'the neighbourhood';
@@ -107,8 +107,8 @@ export default function Cards({ done, openPlace, three, gl, toast, retry, planet
               </p>
             ))}
             <div className="rm-card-acts">
-              <RouterLink to={`/universe/${planet.id}`} replace className="rm-card-btn">
-                <RiArrowLeftLine aria-hidden="true" /> {WAY_HOME}
+              <RouterLink to={back.to} replace={back.replace} className="rm-card-btn">
+                <RiArrowLeftLine aria-hidden="true" /> {back.label}
               </RouterLink>
               <RouterLink to={homeLink(planet).to} state={homeLink(planet).state} className="rm-card-btn">
                 <RiHome4Line aria-hidden="true" /> {homeLink(planet).label}

@@ -1,4 +1,4 @@
-import { useCastConversation } from '../../../runtime/useCastConversation';
+import { useCastConversation } from '../../games/useCastConversation';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { audioContext } from '../../../lib/audio';
@@ -25,6 +25,7 @@ import compound from './module';
 import { HQ_HOME, backTarget, hqState, linkOf, placeOf } from './links';
 import { doorNear, warmDoor } from './warm';
 import { returnVeil, welcomeFor } from './welcome';
+import { holdsStill } from './still';
 import OpsBoard from '../board/OpsBoard';
 import { GAME_AT, writeLocal3D } from '../hq/gameScreen';
 import { jumpTo } from '../../../lib/anchors';
@@ -38,7 +39,7 @@ import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 // shows as a hologram (as in the Middle-earth towns). The rules are in
 // ./rules.js, the drawing in ./scene.js; this is the walking, the HUD and the
 // doors. Each game opens over the page (./Place.jsx) at its own address
-// (./links.js: /avengers/gate and so on); Back, Esc or the button closes it,
+// (./links.js: /avengers/compound/gate and so on); Back, Esc or the button closes it,
 // and you're back outside its door. Without 3D, the compound is the drawing from the
 // air, and its pins find their buildings on the ops board (../board/OpsBoard.jsx),
 // which sits under the compound in both modes.
@@ -81,7 +82,7 @@ export default function CompoundWorld({ onPortal }) {
   const [heist, setHeist] = useState(readHeist);
   const { unlocked } = useAchievements();
   const prog = progress(heist, unlocked);
-  // the building open is the route's (/avengers/<slug>), so a link opens it and Back closes it
+  // the building open is the route's (/avengers/compound/<slug>), so a link opens it and Back closes it
   const { place: slug } = useParams();
   const inside = placeOf(slug);
   const navigate = useNavigate();
@@ -380,6 +381,21 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
   const menu = useWorldMenu({ enabled: live });
   const [conversation, socialHint] = useCastConversation(live && !list && !tuning && !photo && !menu.open);
   const toMenu = menu.escape; // (stable: the keys' listener isn't made again for it)
+  // under that menu with nobody else here, the compound holds still (./still.js): no step, no frame asked for.
+  // Coming back, what was pressed to shut the menu (a pad's button still down, a key that latched under it)
+  // isn't a press in the world
+  const still = holdsStill({ menu: menu.open, others: trav.count });
+  useEffect(() => {
+    if (!still) return undefined;
+    return () => {
+      const s = sim.current;
+      s.padBefore = readPad() ?? {};
+      s.jump = false;
+      s.zip = false;
+      s.perch = false;
+      s.trick = false;
+    };
+  }, [still]);
   const panels = useRef({ list, tuning }); // (for the keys' listener, which isn't made again for them)
   panels.current = { list, tuning };
 
@@ -677,7 +693,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
     if (++s.frame % 4 === 0) drawMap(map.current, mapBox.current, s.h, p, others, s.found, s.tour);
     if (s.frame % 120 === 0 && s.h.mode === 'ground') local.set(AT, keep(s.h));
   };
-  useStageFrame(stage, tick, live);
+  useStageFrame(stage, tick, live && !still);
 
   // drag to look round
   const drag = useRef(null);

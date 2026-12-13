@@ -54,6 +54,9 @@ export const SCARECROW = { x: -38, z: 31 };
 export const HOLLOW = { x: 53, z: 7.8, r: 1.3 };
 export const ROOT_TREE = { x: 53, z: 9.8, r: 1.2 };
 export const PASTURE = { x: 38, z: -32, r: 10 };
+// the meadow south of the stream that a ship from the universe map comes down in (./landing.js): the
+// line it ploughs or sets down along, kept clear of oaks `r` m either side
+export const LANDING_LANE = { line: [[66, 52], [34, 26]], r: 11 };
 
 // The lanes and paths, as segments with a width. The lane runs through
 // Hobbiton east to west; the East Road leaves it for Bree.
@@ -184,7 +187,7 @@ export const TREES = (() => {
     const r = 12 + Math.sqrt(rand()) * (WORLD.radius - 10);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (!clearOf(x, z, 4)) continue;
+    if (!clearOf(x, z, 4) || toSeg(x, z, ...LANDING_LANE.line) < LANDING_LANE.r) continue;
     if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 5.5)) continue;
     out.push({ x, z, s: 0.8 + rand() * 0.55, kind: Math.floor(rand() * 3), turn: rand() * Math.PI * 2 });
   }
@@ -238,10 +241,25 @@ export const COLLIDERS = [...BUILT, ...TREES.map((t, i) => circle(`oak${i}`, t.x
 // ── walking ──
 
 export const HOBBIT = { radius: 0.4, walk: 3.4, run: 6.2, accel: 16, turn: 11 };
+// the walk’s camera (scene.js): over and behind the hobbit’s head (`eye` over his feet) at `pitch`,
+// `dist` m back through the wide lens, so `back` times that through the walk’s own (the same picture
+// of him through either), the lenses’ fields of view in degrees
+const LENS = { walk: 38, wide: 50 };
+export const WALK_CAM = { pitch: 0.36, dist: 6.4, eye: 1.15, lens: LENS, back: Math.tan((LENS.wide * Math.PI) / 360) / Math.tan((LENS.walk * Math.PI) / 360) };
 export const START = { x: 4, z: -4.5, face: Math.PI };
 
-// Push a circle at (x, z) out of everything; returns the new spot.
-function push(x, z, rad) {
+// Push a circle at (x, z) out of everything (and out of `more`: { at: [x, z], r } circles, a ship
+// come down in the meadow); returns the new spot.
+function push(x, z, rad, more = []) {
+  for (const m of more) {
+    const dx = x - m.at[0];
+    const dz = z - m.at[1];
+    const d = Math.hypot(dx, dz);
+    if (d < m.r + rad && d > 1e-6) {
+      x = m.at[0] + (dx / d) * (m.r + rad);
+      z = m.at[1] + (dz / d) * (m.r + rad);
+    }
+  }
   for (const c of COLLIDERS) {
     if (c.kind === 'circle') {
       const dx = x - c.x;
@@ -292,8 +310,9 @@ function push(x, z, rad) {
 
 // One step of walking. `move` is where the visitor wants to go, already
 // turned to the world (the camera does that): { x, z } up to length 1, and
-// `run`. Returns the hobbit: where, facing, how fast.
-export function stepHobbit(h, { x: mx = 0, z: mz = 0, run = false } = {}, dt) {
+// `run`; `solids`, more to keep out of (the ship you came in on: push's
+// `more`). Returns the hobbit: where, facing, how fast.
+export function stepHobbit(h, { x: mx = 0, z: mz = 0, run = false } = {}, dt, solids = []) {
   const len = Math.hypot(mx, mz);
   const k = len > 1 ? 1 / len : 1;
   const top = run ? HOBBIT.run : HOBBIT.walk;
@@ -318,7 +337,7 @@ export function stepHobbit(h, { x: mx = 0, z: mz = 0, run = false } = {}, dt) {
       z = h.z;
     }
   }
-  [x, z] = push(x, z, HOBBIT.radius);
+  [x, z] = push(x, z, HOBBIT.radius, solids);
   if (inWater(x, z)) {
     x = h.x;
     z = h.z;
@@ -763,6 +782,8 @@ export const INSIDE_TEXT = {
   fire: { say: 'A plain gold ring. Gandalf says, “Throw it in the fire.”', act: 'Throw it in the fire', who: 'gandalf' },
   letters: { say: 'Letters in a fiery script come up round the band, and Gandalf goes very still.', act: 'Take it out with the tongs' },
   safe: { say: 'Gandalf: “Keep it secret. Keep it safe.”', act: null, who: 'gandalf' },
+  // any other time it is Bilbo’s study, his book on the desk: the Red Book, read where it lies (./bagend/)
+  book: { say: 'On Bilbo’s desk, between the candles, lies his book, bound in red leather and tooled in gold: There and Back Again, a Hobbit’s Tale.', act: 'Sit down and read it', out: 'Back outside' },
 };
 
 // Wearing the Ring: the longer it's on, the nearer the Eye. At the top it
