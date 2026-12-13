@@ -443,3 +443,112 @@ describe('what compileUnder leans on in the installed three', async () => {
     expect(PASS_DEPTH).toBe(1);
   });
 });
+
+describe('the node renderer’s own loop, rested while nothing draws (restWhenIdle)', async () => {
+  const { restWhenIdle } = await import('./webgpu');
+  // three's Animation, as r186 has it: start() steps at once and asks its context for the next
+  const make = () => {
+    const frames = new Map();
+    let next = 1;
+    const raf = {
+      requestAnimationFrame: (cb) => (frames.set(next, cb), next++),
+      cancelAnimationFrame: (id) => frames.delete(id),
+    };
+    const anim = {
+      ctx: raf,
+      id: null,
+      steps: 0,
+      loop: null,
+      start: vi.fn(() => {
+        const update = () => {
+          anim.id = anim.ctx.requestAnimationFrame(update);
+          anim.steps += 1;
+        };
+        update();
+      }),
+      stop: vi.fn(() => {
+        anim.ctx.cancelAnimationFrame(anim.id);
+        anim.id = null;
+      }),
+      getContext: () => anim.ctx,
+      setContext: (c) => (anim.ctx = c),
+      getAnimationLoop: () => anim.loop,
+    };
+    anim.start();
+    const drawn = [];
+    const renderer = {
+      _animation: anim,
+      render: vi.fn(function (s) {
+        drawn.push([s, anim.id !== null]);
+        return 'drawn';
+      }),
+      compute: vi.fn(),
+    };
+    const beat = (n = 1) => {
+      for (let i = 0; i < n; i++) {
+        const now = [...frames.values()];
+        frames.clear();
+        for (const cb of now) cb(0);
+      }
+    };
+    return { anim, renderer, beat, drawn, frames };
+  };
+
+  it('stops three’s loop after its idle frames with no draw, and starts it before the next draw', () => {
+    const { anim, renderer, beat, drawn, frames } = make();
+    const rest = restWhenIdle(renderer, { idle: 3 });
+    beat(1); // (the frame three asked for before it was watched)
+    beat(2);
+    expect(anim.stop).not.toHaveBeenCalled();
+    beat(1);
+    expect(anim.stop).toHaveBeenCalledTimes(1);
+    expect(rest.resting).toBe(true);
+    expect(frames.size).toBe(0);
+    const steps = anim.steps;
+    expect(renderer.render('scene')).toBe('drawn');
+    expect(drawn).toEqual([['scene', true]]);
+    expect(anim.steps).toBe(steps + 1); // (the clock stepped before the draw)
+    expect(rest.resting).toBe(false);
+  });
+
+  it('asks for no frame of its own: one callback a beat, three’s', () => {
+    const { renderer, beat, frames } = make();
+    restWhenIdle(renderer, { idle: 100 });
+    for (let i = 0; i < 5; i++) {
+      beat(1);
+      expect(frames.size).toBe(1);
+    }
+  });
+
+  it('never stops it while a world draws each frame, nor while three has a loop of its own set', () => {
+    const { anim, renderer, beat } = make();
+    restWhenIdle(renderer, { idle: 3 });
+    for (let i = 0; i < 10; i++) {
+      renderer.render('scene');
+      beat(1);
+    }
+    expect(anim.stop).not.toHaveBeenCalled();
+    anim.loop = () => {};
+    beat(10);
+    expect(anim.stop).not.toHaveBeenCalled();
+  });
+
+  it('gives the renderer back its draws and three its context on dispose', () => {
+    const { anim, renderer } = make();
+    const own = renderer.render;
+    const ctx = anim.ctx;
+    const rest = restWhenIdle(renderer, { idle: 2 });
+    rest.dispose();
+    expect(renderer.render).toBe(own);
+    expect(anim.ctx).toBe(ctx);
+  });
+
+  it('leans on what three r186 has: a renderer’s _animation with start, stop, its context and its loop', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const src = await readFile(new URL('../../node_modules/three/src/renderers/common/Animation.js', import.meta.url), 'utf8');
+    for (const m of ['start()', 'stop()', 'getContext()', 'setContext( context )', 'getAnimationLoop()', 'this._requestId = this._context.requestAnimationFrame( update );', 'this._context.cancelAnimationFrame( this._requestId );', 'this.nodes.nodeFrame.update();']) expect(src).toContain(m);
+    const r = await readFile(new URL('../../node_modules/three/src/renderers/common/Renderer.js', import.meta.url), 'utf8');
+    expect(r).toContain('this._animation = new Animation( this, this._nodes, this.info );');
+    expect(r).toContain('this._animation.start();');
+  });
+});

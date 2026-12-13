@@ -9,7 +9,7 @@ import { ownedModules } from '../shop';
 import { buildCode } from './build';
 import { coreOf } from '../ships/tiers';
 import { draftKeys, hullName, pasteDraft, sellable, setModule, setPart } from '../yardRules';
-import { createShowroom } from './showroom';
+import { keptShowroom } from './showroom';
 import YardList from './YardList';
 import YardStats from './YardStats';
 import YardCart from './YardCart';
@@ -32,7 +32,10 @@ import { priced } from '../../../lib/money';
 // `onApplied` is told when Apply has fitted the lot (the dialog shuts then).
 
 export default function ShipyardBody({ ship, shipName = '', live, lastBuild = null, saves, dropped = null, onSell, onCrew = null, hint = null, yard, slot, onSlot, onApplied = null }) {
-  const canvas = useRef(null);
+  const canvas = useRef(null); // (the box the page's showroom canvas is put in)
+  // (what the canvas says it shows, kept up as the ship changes)
+  const label = useRef('');
+  label.current = `${shipName}, as staged: drag or use the arrow keys to turn it`;
   const room = useRef(null);
   const [still, setStill] = useState(false); // no WebGL: a card in the showroom's place
   const [note, setNote] = useState(null);
@@ -50,17 +53,25 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
   const aim = looking?.slot ?? (slot === 'sell' ? null : slot);
   latest.current = { show: ship ? { kind: ship, build: draft.build, loadout: draft.loadout } : null, focus: aim };
 
-  // the showroom: made with the body, gone with it. Made a moment after
-  // the body mounts, not as it does: a mount that's undone at once (React's
-  // checks in development do it) would have released the canvas's context
-  // before the next one could draw on it
+  // the showroom: the page's one (showroom.js's keptShowroom), put in this
+  // box with the body and taken out with it, made the first time only: a
+  // renderer made at every opening was a new context and its programs
+  // linked again each time. Put in a moment after the body mounts, not as
+  // it does: a mount that's undone at once (React's checks in development
+  // do it) is put in and taken out again for nothing
   useEffect(() => {
     if (!canvas.current) return undefined;
     let gone = false;
-    let r = null;
+    let held = null;
     queueMicrotask(() => {
       if (gone || !canvas.current) return;
-      r = createShowroom(canvas.current, { reduced });
+      held = keptShowroom.adopt(canvas.current, { reduced });
+      const r = held?.view ?? null;
+      if (held) {
+        held.canvas.className = 'yard-canvas';
+        held.canvas.tabIndex = 0;
+        held.canvas.setAttribute('aria-label', label.current);
+      }
       room.current = r;
       setStill(!r);
       if (r && latest.current.show) r.show(latest.current.show);
@@ -68,10 +79,13 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
     });
     return () => {
       gone = true;
-      r?.dispose();
+      held?.release();
       room.current = null;
     };
   }, [reduced]);
+  useEffect(() => {
+    canvas.current?.querySelector('canvas')?.setAttribute('aria-label', label.current);
+  }, [shipName]);
   // the try-on, as a garage's: the ship as it'd be with what's pointed at on it (a part, a paint, a build's
   // module; locked ones too, to see what's to be had), the draft again once nothing is
   const tried = useMemo(() => (looking ? (looking.module ? setModule(draft, looking.slot, looking.id) : setPart(draft, looking.slot, looking.id)) : draft), [draft, looking]);
@@ -146,7 +160,7 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
             <span>{draft.build ? 'Garage build' : hullName(draft)}</span>
           </div>
         ) : (
-          <canvas ref={canvas} className="yard-canvas" tabIndex={0} aria-label={`${shipName}, as staged: drag or use the arrow keys to turn it`} />
+          <div ref={canvas} className="yard-canvas-box" />
         )}
         {hint && ['secondary', 'ordnance'].includes(looking?.slot ?? slot) && (
           <p className="yard-hint" role="note">
