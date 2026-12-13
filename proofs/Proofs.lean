@@ -77,3 +77,4 @@ public import Proofs.TiffinShop
 public import Proofs.PhotoFit
 public import Proofs.WallsNear
 public import Proofs.Pressure
+public import Proofs.IslandLanding

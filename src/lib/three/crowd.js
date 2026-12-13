@@ -50,7 +50,11 @@
 //   crowdShader({ vertexShader, fragmentShader }) → the same, skinned and dressed;
 //   recolourWeight([r, g, b]) → 0…1, how much of a texel `cloth` takes;
 //   layerSpan(lower, upper) → { total, lowerLoops, upperLoops }: how long a
-//   layered clip runs so both its parts loop whole in it
+//   layered clip runs so both its parts loop whole in it;
+//   closeOf(d2, near, was) → whether a copy `d2` (squared metres) from the eye
+//   is drawn near: past `near` by NEAR_BAND either way before it changes from
+//   what it `was` (first seen: at `near` itself), so a camera bobbing at the
+//   cut doesn't swap someone between the two models every frame
 // A clip may be two, `<legs>|<arms>` (LAYER): the legs, the hips and their
 // travel from the first, the back, the arms and the head from the second,
 // both looped whole over one length (layerSpan), so a walk can carry a
@@ -441,6 +445,12 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
   };
 }
 
+export const NEAR_BAND = 0.5; // metres: how far past the near cut a copy goes before it's swapped
+export function closeOf(d2, near, was) {
+  const r = was == null ? near : was ? near + NEAR_BAND : near - NEAR_BAND;
+  return d2 < r * r;
+}
+
 export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true, bones = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'crowd';
@@ -646,6 +656,8 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
     return out;
   };
 
+  const wasClose = []; // (each copy's last near or far, for closeOf)
+
   return {
     group,
     ready,
@@ -670,12 +682,13 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
           if (s <= 0 || p.hidden) {
             // (out of sight: back in its own clip at once when it's next seen, nothing to fade from)
             if (state[i]) state[i].fresh = true;
+            wasClose[i] = undefined;
             continue;
           }
           const dx = eye.x - p.x;
           const dy = eye.y - (p.y ?? 0);
           const dz = eye.z - p.z;
-          const close = !b.far || dx * dx + dy * dy + dz * dz < near * near;
+          const close = !b.far || (wasClose[i] = closeOf(dx * dx + dy * dy + dz * dz, near, wasClose[i]));
           const im = close ? b.near : b.far;
           const k = im.count++;
           mx.compose(pos.set(p.x, p.y ?? 0, p.z), q.setFromEuler(e.set(0, p.face ?? 0, 0)), sc.setScalar(s));
