@@ -32,8 +32,12 @@
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { gltfLoader } from './gltf';
 import { sharpenTree } from './textures';
+import { ledger } from '../cacheLedger';
 
 const cache = new Map(); // url → Promise<GLTF | null>
+// (noted under the world in front, and forgotten, the entry alone, when it
+// alone asked: lib/cacheLedger; forgetGLTF below also frees the pictures)
+ledger.register('gltfCache', (url) => cache.delete(url));
 
 // What every copy shares with the cached original, its geometry and its
 // textures, marked (userData.shared) so a copy freed with lib/three/
@@ -51,6 +55,7 @@ const stats = { requests: 0, parses: 0 };
 
 export function loadGLTF(url, { loader } = {}) {
   if (import.meta.env.DEV) stats.requests++;
+  ledger.note('gltfCache', url);
   if (cache.has(url)) return cache.get(url);
   if (import.meta.env.DEV) stats.parses++;
   const p = Promise.resolve()
