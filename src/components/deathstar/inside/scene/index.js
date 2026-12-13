@@ -25,7 +25,7 @@
 //   roomsOf(stream) → { shown(roomId), built(roomId), dt }   what people.js is told of the rooms: drawn
 //     while the stream shows them, standing from when they are built until the stream frees them (a
 //     body is let go only then, so the two mustn’t be swapped: a door shut on the dead would take them)
-//   createScene(renderer, { tier, small, station }) → { scene, camera, layout, ready, sync, hear, warm, resize, render, timeScale, tune, dispose }
+//   createScene(renderer, { tier, small, station }) → { scene, camera, layout, ready, sync, hear, warm, prepare, resize, render, timeScale, tune, dispose }
 //     sync(g, alpha, look?)   once a frame, after the game’s steps: g as rules/game.js keeps it
 //       ({ side, you: body & { room, crouch, hp, gun, armour, hero, pitch? }, doors, time, crew?, combat? }),
 //       alpha how far the frame is from the last step to the next; look: { yaw, pitch, view, aim, travellers } as
@@ -36,6 +36,11 @@
 //     ready: settles once the rooms’ builders are in hand
 //     warm(target?) → Promise   compiles the fight’s effects for where the scene is drawn (the bloom
 //       chain’s buffer, or the screen without one), so the first shot doesn’t stall a frame
+//     prepare(g, look, { target, render, onProgress, alive }) → Promise   the first frame with its shaders:
+//       the rooms round the start built out of sight (./ahead.js), then every picture sent, every shader
+//       compiled for `target` and the whole scene drawn once by `render` into one pixel, hidden things
+//       too (lib/three/gpuWork’s prepareScene), so the frame guard holds nothing of the first frame back
+//       and the first bolt and the first blade draw in the frame they are fired
 //     resize(w, h), render(), dispose() (puts the renderer’s tone mapping back as it found it)
 
 import * as THREE from 'three';
@@ -55,6 +60,9 @@ import { createKit } from './kit';
 import { createPeople } from './people';
 import { createShow } from './show';
 import { createStream } from './stream';
+import { buildAhead } from './ahead';
+import { createLoads } from './loads';
+import { nextFrame, prepareScene } from '../../../../lib/three/gpuWork';
 import { createFeel, feelGroups } from '../../../../lib/three/feel';
 import { createSpring } from '../../../../lib/spring';
 import { prefersReducedMotion } from '../../../../lib/hooks';
@@ -168,10 +176,12 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
   renderer.toneMappingExposure = 1;
   const house = houseOn({ renderer, scene, hemi, look: { fog: false } });
   const kit = createKit(renderer, { tier, small });
-  const stream = createStream(kit, layout, scene, { renderer, tier, small });
+  // the models on their way (the player’s figure, the crew’s, the bay’s freighter): prepare waits for them
+  const loads = createLoads();
+  const stream = createStream(kit, layout, scene, { renderer, tier, small, track: loads.track });
   const rooms = roomsOf(stream);
   // (each figure and gun takes the house look as it comes into the scene, before it is first drawn)
-  const people = createPeople(scene, kit, { tier, renderer, adopt: house.adopt, layout });
+  const people = createPeople(scene, kit, { tier, renderer, adopt: house.adopt, layout, track: loads.track });
   const fx = createFx(scene, { small });
   const show = createShow(scene, { renderer, tier, layout, people, fx });
   // (the stories' scenes: `person` is the player's figure as it is when one plays)
@@ -230,7 +240,7 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
   function becomes(kind) {
     if (kind === wanted) return;
     wanted = kind;
-    loadPerson(kind, { renderer })
+    const landed = loadPerson(kind, { renderer })
       .then((p) => {
         if (disposed || wanted !== kind) return p.dispose();
         person?.dispose();
@@ -242,6 +252,7 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
         house.adopt(p.object);
       })
       .catch((err) => console.error(`Aboard the Death Star: the player’s figure (${kind}) didn’t load`, err));
+    loads.track(landed);
   }
 
   // ── the doors’ leaves ──
@@ -475,6 +486,29 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
   }
 
   const warm = (target = null) => Promise.all([fx.warm(renderer, camera, target), show.warm(renderer, camera, target)]);
+  // The first frame with its shaders (the 3D side’s design, lane E, 2026-12-13). The world was shown
+  // standing in one room: the stream built the rest a frame at a time after it, and the frame guard
+  // held each new room’s draws back while its shaders were made (9 programs in the first second, 24
+  // draws held at once, in software); the fight’s effects were hidden until fired, so the first bolt
+  // met the renderer in the frame it was shot. Here the rooms round the start are built by the
+  // frames’ own sync, out of sight, until a frame builds no room and asks for no figure (the people
+  // are given theirs a couple a frame), and then everything standing, the effects’ pools and the blades
+  // among it, is sent, compiled for where the frame draws and drawn once whole into one pixel. The
+  // models the first frames ask for (the player’s figure, the crew’s, the bay’s freighter) landed
+  // just after the world was shown, six programs more: they are waited for too, a moment at most.
+  const prepare = async (g, look = {}, { target = null, render = () => renderer.render(scene, camera), onProgress = null, alive = () => true, frame = nextFrame } = {}) => {
+    const on = () => alive() && !disposed;
+    await stream.ready;
+    await buildAhead({ step: () => sync(g, 1, look), count: () => stream.built.size + loads.started, frame, alive: on });
+    // (and the models those frames asked for, a moment at most: ./loads.js; then a frame's sync
+    // again, which stands each figure in its place)
+    await loads.idle();
+    if (!on()) return;
+    sync(g, 1, look);
+    // (the rooms’ materials in the house look before they are compiled: the shader made is the one drawn)
+    house.adopt(scene);
+    await prepareScene({ renderer, roots: [scene], scene, camera, render, onProgress, frame, alive: on, target });
+  };
   // the game’s events since the last frame, for the flashes, sparks and clashes they make
   const hear = (events) => {
     if (disposed) return;
@@ -495,5 +529,5 @@ export function createScene(renderer, { tier = 'high', small = false, station = 
 
   // timeScale(dt): the share of a frame the game runs (the module's loop takes it, once a frame: a
   // hitstop slows the steps); tune(): the ?debug panel's groups
-  return { scene, camera, layout, ready: stream.ready, sync, hear, warm, resize, render: () => renderer.render(scene, camera), timeScale: (dt) => feel.timeScale(dt), tune: () => feelGroups(feel), dispose };
+  return { scene, camera, layout, ready: stream.ready, sync, hear, warm, prepare, resize, render: () => renderer.render(scene, camera), timeScale: (dt) => feel.timeScale(dt), tune: () => feelGroups(feel), dispose };
 }
