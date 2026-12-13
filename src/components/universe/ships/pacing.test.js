@@ -92,6 +92,9 @@ describe('the pace of the ships’ tiers', () => {
         const least = Math.min(p.combat, p.explore, p.trade);
         expect(p.mine, `${ship} Mk ${t}`).toBeLessThanOrEqual(3 * least);
         expect(p.mineRich, `${ship} Mk ${t} rich`).toBeLessThanOrEqual(3 * least);
+        // (a lone rock of the lattice, the scan's nearest: parked in reach, LONE_CAP presses, the same jump)
+        expect(p.mineLone, `${ship} Mk ${t} lone`).toBeLessThanOrEqual(3 * least);
+        expect(p.mineLoneRich, `${ship} Mk ${t} lone rich`).toBeLessThanOrEqual(3 * least);
       }
   });
 

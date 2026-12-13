@@ -1,11 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { meshyRig, withHands } from '../../../lib/three/meshyRig.fixture';
+
+// (the clip library, stood in by the fixture’s clips: nothing is fetched in a test)
+vi.mock('../../../lib/three/clipLibrary', async (actual) => {
+  const lib = await actual();
+  const rig = withHands(meshyRig());
+  return { ...lib, forFigure: async (name) => (name === 'walk.ual' ? rig.clips.walk : rig.clips.idle).clone() };
+});
 import { FOLK, LIVE } from './homeCast';
 import { createHomeFolk } from './homeFolk';
 import { homeThingsOf, planOf } from './homePlan';
 
-// A station of the universe’s own aliens (their clips are files of their own, so the clip library is
-// never asked and nothing is fetched): each load a fresh figure on Meshy’s skeleton, as a file’s parse is.
+// A station of the universe’s own aliens (their walks are files of their own; their idles the library’s,
+// stood in above): each load a fresh figure on Meshy’s skeleton, as a file’s parse is.
 const station = (cast) => ({ id: 'home', hall: { kind: 'atrium', w: 24, d: 16, h: 9 }, things() {}, cast });
 const load = async (url) => {
   const rig = withHands(meshyRig());
@@ -53,6 +60,35 @@ describe('the people in a home station, drawn', () => {
     expect(folk.root.children.filter((o) => o.name.startsWith('home-folk-live-') && o.visible)).toHaveLength(live.length);
     // (out of the hall’s sight: nobody)
     frames(folk, null);
+    folk.dispose();
+  });
+
+  it('has two stood face to face take turns, one talking while the other listens', async () => {
+    const folk = await make(Array.from({ length: 8 }, () => ({ who: 'quill' })), 'ultra');
+    const pair = folk.debug().people.find((p) => p.mate);
+    expect(pair).toBeTruthy();
+    // (stood well off, so neither turns to you)
+    const me = { x: pair.x + 6, z: pair.z, yaw: 0, room: 'hall' };
+    const turn = () => {
+      const all = folk.debug().people;
+      const a = all.find((p) => p.id === pair.id);
+      const b = all.find((p) => p.id === pair.mate);
+      return [a.upper, b.upper];
+    };
+    for (let i = 0; i < 40; i++) {
+      frames(folk, me, 1);
+      await Promise.resolve();
+    }
+    const first = turn();
+    expect(first.sort()).toEqual(['listen', 'talk']);
+    // (after a turn, the other speaks)
+    const said = turn().indexOf('talk');
+    for (let i = 0; i < 30 * 5; i++) {
+      frames(folk, me, 1);
+      if (i % 10 === 0) await Promise.resolve();
+    }
+    expect(turn().indexOf('talk')).not.toBe(-1);
+    expect(turn()[said]).toBe('listen');
     folk.dispose();
   });
 

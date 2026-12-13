@@ -7,8 +7,10 @@
 // (lib/three/animator.js, its legs lib/three/locomotion.js’s), the clip
 // library’s calm idle and walk (lib/three/clipLibrary.js) or the figure’s
 // own, stepped as often as lib/three/animBudget.js says for how far off
-// they are. Someone alive turns to you as you come up, looks at you and
-// waves the first time; two stood face to face talk with their hands; a
+// they are (homeBody.js the body, homeMoves.js what it plays). Someone alive
+// turns to you as you come up, looks at you and waves the first time; two
+// stood face to face take turns, one talking, one listening; a walker
+// reaches for what is at each stop of its round; a
 // worker reaches for what it works at; a walker goes its round by the rooms
 // library’s ways (src/lib/rooms/nav.js), round whoever is in its way,
 // and waits where it is once it is no longer one of the nearest. A figure
@@ -25,7 +27,7 @@
 //       next line and has them talk, and reports it (homeDo.at(id).happen({ by: 'talk', id: who }))
 //     bodies() → [{ x, z, r }] whoever walks (the doors open for them as for you)
 //     solids() → the walker’s circles for whoever stays where they are, so you walk round them
-//     debug() → { people: [{ id, who, room, x, z, does, alive }], live }
+//     debug() → { people: [{ id, who, room, x, z, does, alive, mate, upper (the clip on its arms and back) }], live }
 
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -33,10 +35,10 @@ import { buildLayout } from '../../../lib/rooms/layout';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { createAnimator } from '../../../lib/three/animator';
 import { createAnimBudget } from '../../../lib/three/animBudget';
-import { bakePose } from '../../../lib/three/bakePose';
-import { faceAhead, forFigure, restOf } from '../../../lib/three/clipLibrary';
 import { stationOf } from './home';
-import { LIVE, TALK, castOf, createWalk, easeYaw, folkUrl, greetStep, pickLive, stepWalk, talkNear } from './homeCast';
+import { bakeParts, clipsFor, templateOf } from './homeBody';
+import { MOVES, chatTurn, idleOf, talkOf } from './homeMoves';
+import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk, talkNear } from './homeCast';
 import { homeDo } from './homeDo';
 import { partsOf } from './insideDress';
 
@@ -45,42 +47,6 @@ const PICK = 0.25; // seconds between choosing who is alive
 const BODY_R = 0.38;
 const UP = new THREE.Vector3(0, 1, 0);
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-
-// a figure’s template: its scene, its scale to its height, its clips, and what its still copy is drawn from
-async function templateOf(spec, tier, load) {
-  const gltf = await load(folkUrl(spec, tier)).catch(() => null);
-  if (!gltf?.scene) return null;
-  const scene = gltf.scene;
-  scene.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(scene);
-  if (box.isEmpty()) return null;
-  const k = spec.tall / Math.max(box.max.y - box.min.y, 1e-3);
-  const t = { spec, scene, k, ground: box.min.y, rig: spec.rig, clips: {}, stills: new Map() };
-  const hips = spec.rig === 'meshy' ? scene.getObjectByName('Hips') : null;
-  if (spec.rig === 'meshy' && !hips) t.rig = 'still';
-  if (t.rig === 'meshy') {
-    t.up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
-    t.hipsY = hips.position.y;
-    t.rest = restOf(scene);
-    t.key = `homefolk:${spec.url}`;
-    const lib = (name) => forFigure(name, { hipsY: t.hipsY, up: t.up, key: t.key, rest: t.rest }).catch(() => null);
-    const file = (url) => load(url).then((g) => g?.animations?.[0] ?? null, () => null);
-    const [idle, walk] = await Promise.all([spec.clips?.idle ? file(spec.clips.idle) : lib('idle.calm'), spec.clips?.walk ? file(spec.clips.walk) : lib('walk.ual')]);
-    // (a file of its own that will not load gives way to the library’s)
-    t.clips.idle = idle ?? (await lib('idle.calm'));
-    t.clips.walk = walk ?? (await lib('walk.ual'));
-    if (!t.clips.idle) t.rig = 'still';
-    else if (t.clips.walk) faceAhead(t.clips, t.up);
-    t.lib = lib;
-  } else if (t.rig === 'own') {
-    for (const [as, name] of Object.entries(spec.clips ?? {})) {
-      const clip = gltf.animations?.find((a) => a.name === name);
-      if (clip) t.clips[as] = clip;
-    }
-    if (!t.clips.idle) t.rig = 'still';
-  }
-  return t;
-}
 
 // a soft dark spot for under everyone: one texture
 function blobTexture() {
@@ -117,6 +83,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
   const v = new THREE.Vector3();
   const s3 = new THREE.Vector3();
   const eye = new THREE.Vector3();
+  const mateEye = new THREE.Vector3();
   const here = { x: 0, y: 0, z: 0 };
   const camera = { position: { x: 0, y: 0, z: 0 } };
   const rooms = new Map(); // room → [Object3D]
@@ -166,10 +133,9 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       } else {
         if (!t.stills.has(g.pose)) {
           const clip = g.pose === 'sit' ? (t.clips.sit ?? t.clips.idle) : t.clips.idle;
-          const geometry = bakePose(t.scene, clip, 0);
-          let material = null;
-          t.scene.traverse((o) => o.isSkinnedMesh && !material && (material = [o.material].flat()[0]));
-          t.stills.set(g.pose, geometry && material ? { parts: [{ geometry: keep(geometry), material }] } : null);
+          // (a part a material: Leia’s, the Rodian’s and the Mandalorian’s each wore their first alone)
+          const baked = bakeParts(t.scene, clip);
+          t.stills.set(g.pose, baked.length ? { parts: baked.map((x) => ({ geometry: keep(x.geometry), material: x.material })) } : null);
         }
         parts = t.stills.get(g.pose);
       }
@@ -230,8 +196,9 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     model.traverse((o) => o.isSkinnedMesh && (o.frustumCulled = false));
     const seed = [...p.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
     if (t.rig === 'meshy') {
-      const clips = { idle: p.seat ? (t.clips.sit ?? t.clips.idle) : t.clips.idle, ...(t.clips.walk ? { walk: t.clips.walk } : {}) };
-      const anim = createAnimator(model, { clips, hipsY: t.hipsY, up: t.up, rest: t.rest, key: `${t.key}:${t.k.toFixed(3)}:${p.seat ? 'sit' : 'stand'}`, seed, unit: t.k });
+      const idle = p.seat ? 'sit' : idleOf(p.id);
+      const clips = clipsFor(t, { seat: p.seat, idle });
+      const anim = createAnimator(model, { clips, hipsY: t.hipsY, up: t.up, rest: t.rest, key: `${t.key}:${t.k.toFixed(3)}:${idle}`, seed, unit: t.k });
       st.rig = { holder, anim };
     } else {
       const mixer = new THREE.AnimationMixer(model);
@@ -261,11 +228,29 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
   let pickIn = 0;
   let clock = 0;
   const settle = (r) => r?.catch?.(() => {});
-  // talking with the hands, for a while (the library’s talk, on the arms and back)
+  // talking with the hands, for a while (the library’s talk, on the arms and back; a broad body’s with open
+  // hands, homeMoves.js’s talkOf)
   const talks = new Map(); // animator → when its talk stops, by the folk’s clock
-  const gesture = (anim, lasts) => {
-    settle(anim.play('talk', { layer: 'upper', loop: true }));
+  const gesture = (st, lasts) => {
+    const anim = st.rig.anim;
+    settle(anim.play(talkOf(st.t.wide), { layer: 'upper', loop: true }));
     talks.set(anim, clock + lasts);
+  };
+  // two face to face, both alive: one talks while the other listens, and they swap (homeMoves.js’s chatTurn)
+  const chatting = new Set([MOVES.talk, MOVES.talkWide, MOVES.listen]);
+  const chat = (st, mate, quiet) => {
+    const anim = st.rig.anim;
+    const now = anim.playing('upper');
+    if (quiet || !mate?.alive || !mate.rig?.anim) {
+      if (chatting.has(now) && !talks.has(anim)) anim.stop('upper', 0.4);
+      return false;
+    }
+    if (talks.has(anim) || (now && !chatting.has(now))) return true; // (talking to you, or waving: let it be)
+    const pair = [st.p.id, mate.p.id].sort();
+    const speaks = chatTurn(clock, (pair[0].length % 7) / 7) === (pair[0] === st.p.id ? 0 : 1);
+    const want = speaks ? talkOf(st.t.wide) : MOVES.listen;
+    if (now !== want) settle(anim.play(want, { layer: 'upper', loop: true, fade: 0.5 }));
+    return true;
   };
 
   return {
@@ -311,7 +296,10 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
         if (st.walk) {
           const others = [{ x: me.x, z: me.z }];
           for (const o of state.values()) if (o !== st && o.p.room === p.room) others.push(o.p);
+          const going = Boolean(st.walk.path);
           stepWalk(st.walk, dt, { way, bodies: others, hold: talking || (g.turn && d < TALK) });
+          // (come to a stop on its round: it reaches for what is there)
+          if (going && !st.walk.path && st.walk.wait > 2 && rig.anim && !g.turn) settle(rig.anim.play(MOVES.reach, { layer: 'upper' }));
           if (st.walk.room !== p.room) {
             // (through a door: drawn with the room it is in now)
             const from = rooms.get(p.room);
@@ -333,14 +321,16 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
         here.z = p.z;
         const lodRate = budget.rate(here, camera);
         if (rig.anim) {
-          rig.anim.look(g.turn ? eye : null, { rate: 5 });
-          if (g.wave) settle(rig.anim.play('wave', { layer: 'upper' }));
-          // (now and then: two face to face talk with their hands, a worker reaches for its work)
+          const mate = p.mate ? state.get(p.mate) : null;
+          const paired = p.mate && !g.wave ? chat(st, mate, g.turn || talking) : false;
+          rig.anim.look(g.turn ? eye : paired ? mateEye.set(mate.p.x, EYES * (mate.p.spec.tall / 1.8), mate.p.z) : null, { rate: 5 });
+          if (g.wave) settle(rig.anim.play(MOVES.wave, { layer: 'upper' }));
+          // (now and then: one stood with a mate not alive talks with its hands, a worker reaches for its work)
           st.next -= dt;
           if (st.next <= 0 && !talking && speed < 0.08) {
             st.next = 7 + Math.random() * 9;
-            if (p.mate && !g.turn) gesture(rig.anim, 3.2);
-            else if (p.does === 'work') settle(rig.anim.play('interact', { layer: 'upper' }));
+            if (p.mate && !paired && !g.turn) gesture(st, 3.2);
+            else if (p.does === 'work') settle(rig.anim.play(MOVES.reach, { layer: 'upper' }));
           }
           rig.anim.locomote({ move: speed > 0.08 ? Math.min(1, speed / 1.4) * 0.5 : 0, speed, side: 0, turn, down: 0, air: 0 });
           rig.anim.update(dt, { lodRate });
@@ -373,7 +363,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
           const line = p.lines[st.n ?? 0];
           st.n = ((st.n ?? 0) + 1) % p.lines.length;
           st.said = clock + Math.max(2.5, line.length * 0.06);
-          if (st.rig?.anim) gesture(st.rig.anim, Math.max(2.5, line.length * 0.06));
+          if (st.rig?.anim) gesture(st, Math.max(2.5, line.length * 0.06));
           // (talked to: a station’s `talk` row counts who, homeDo.js)
           homeDo.at(id).happen({ by: 'talk', id: p.who });
           return { name: p.name, line };
@@ -382,7 +372,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     },
     bodies: () => [...state.values()].filter((st) => st.walk && st.alive).map((st) => ({ x: st.p.x, z: st.p.z, r: BODY_R })),
     solids: () => [...state.values()].filter((st) => !st.walk).map((st) => ({ room: st.p.room, circle: { x: st.p.x, z: st.p.z, r: BODY_R, y0: 0, y1: st.p.spec.tall } })),
-    debug: () => ({ live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive })) }),
+    debug: () => ({ live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive, mate: st.p.mate ?? null, upper: st.rig?.anim?.playing('upper') ?? null })) }),
     dispose() {
       gone = true;
       for (const st of state.values()) {

@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -20,6 +20,7 @@
 // course; at 1280 × 800, 1024 × 768 and 744 × 1133)
 // --only workings: a mined-out moon's workings alone (where a press's pieces break loose, their speed, the draws
 // and triangles before and after: it runs on main's checkout too, with --url)
+// --only lone-scan: the scan finds a rich lone rock at Mk I, its course parks in E's reach, its mark on the map, a pulse's time
 // --only lone: a lone rock flown at nose-on, the ship stopped at its drawn skin, and a picture from just off it
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
@@ -273,7 +274,7 @@ async function tiers() {
   await tab.ctx.close();
 }
 
-const { gradedSpot, navmap, workings, loneRock } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const { gradedSpot, navmap, workings, loneRock, loneScan } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
 
 async function grades() {
   const { ctx, page } = await open({ width: 1280, height: 800 });
@@ -290,8 +291,9 @@ async function grades() {
   const read = await until(page, () => document.querySelector('.survey-ore'), null, 30000);
   const line = await page.locator('.survey-ore').innerText().catch(() => '');
   await page.screenshot({ path: join(OUT, 'scan-grades.png') });
-  if (read && line.includes(`${pick.rich.name} · rich`) && line.includes(`${pick.lean.name} · lean`)) pass(`the scan's readout: “${line}”`);
-  else fail(`the scan's readout “${line}”, wanted ${pick.rich.name} · rich and ${pick.lean.name} · lean`);
+  // (a lean one by its name alone, never “· lean”; the lattice's lone rocks among them, so the lean field may be past the four)
+  if (read && line.includes(`${pick.rich.name} · rich`) && !line.includes('· lean')) pass(`the scan's readout: “${line}” (${line.includes(pick.lean.name) ? `${pick.lean.name}, lean, by its name alone` : `${pick.lean.name}, lean, past the four`}, no “· lean”)`);
+  else fail(`the scan's readout “${line}”, wanted ${pick.rich.name} · rich and no “· lean”`);
   numbers.grades = { scan: line };
   // the lead: the rich field's course in the readout (a lean one has none), pressed, the autopilot there
   const lean = await page.locator(`[aria-label="Set course to ${pick.lean.name}, rich ore"]`).count();
@@ -666,6 +668,8 @@ try {
     await workings(w.page);
     await w.ctx.close();
   }
+  // the scan finds the lone rocks: named, a course that parks in E's reach, a mark on the map, a pulse's time
+  if (!BEFORE && (!ONLY || ONLY === 'lone-scan')) await loneScan();
   // a lone rock flown at nose-on: the ship stops at the skin it's drawn with
   if (!BEFORE && (!ONLY || ONLY === 'lone')) await loneRock();
   // the nav map's rich fields: marked after a scan, never a lean one, and a course from the list
