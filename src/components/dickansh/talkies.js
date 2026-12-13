@@ -13,15 +13,17 @@
 
 import * as THREE from 'three';
 import { budget } from '../../lib/device';
+import { grain } from '../../lib/three/grain';
 import { sharpen } from '../../lib/three/textures';
 import { bamboo, bench, box, rod, stood } from './craft';
 import { buildFoyer } from './foyer';
-import { ROWS, RADIUS, RAIL, SEATS, reelAt } from './hall';
+import { HALL, ROWS, RADIUS, RAIL, SEATS, reelAt } from './hall';
 import { buildSeats } from './seats';
 import { WORDS, catenary, paintSign, say } from './signs';
 import { buildStage } from './stage';
+import { SCANS, scanned } from './scans';
 import { carpet, surfaces, weaveNormal } from './surfaces';
-import { buildTerrace, bulbFrame, edgeRail, worldPose } from './terrace';
+import { buildTerrace, bulbFrame, contactShade, edgeRail, solidShade, worldPose } from './terrace';
 import { rng } from './textures';
 
 const SCREEN = { w: 11, h: 11 * (9 / 16), y: 4.7, z: -6.4 };
@@ -79,14 +81,26 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
   const mats = surfaces({ keep });
+  // the projector's hammered green: paint, not the metal plate's scan the
+  // rest of its iron wears (whose rust and stains read on it as blotches), a
+  // hammer's dimples in a smooth, half-gloss coat (./foyer.js)
+  mats.enamel = grain(keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2 })), 'metal', { repeat: 6, strength: 0.35, tier: budget().tier });
   const b = bench(mats.sizes);
   const weave = budget().tier === 'low' ? null : keep(weaveNormal());
-  // a cinema's carpet, wall to wall: the island's polished stone ends at the stair
+  // a cinema's carpet, wall to wall: the island's polished stone ends at the
+  // stair. Its pattern is woven (a gold lattice, a flower at each crossing, on
+  // wine red: ./surfaces.js's, a tile 1.6 m across) and its pile, its matting
+  // and the light lost down into it are a scan's (./scans.js), where the
+  // pattern had a relief guessed from its own picture and no occlusion
   const rug = carpet();
   keep(rug.map);
-  if (rug.normalMap) keep(rug.normalMap);
-  const carpetMat = keep(new THREE.MeshStandardMaterial({ map: rug.map, normalMap: rug.normalMap, vertexColors: true, roughness: 0.96 }));
-  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: carpetMat, metres: rug.metres, shade: wornCarpet() } });
+  rug.normalMap?.dispose();
+  rug.map.repeat.setScalar(SCANS.carpet.metres / rug.metres);
+  const carpetMat = scanned('carpet', { keep, map: rug.map, roughness: 1, normalScale: 0.9 });
+  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: carpetMat, metres: SCANS.carpet.metres, shade: wornCarpet() } });
+  // (the seats, the stage, the booth, the boards and the logs, each darkening
+  // the carpet under it; the screen's frame is the first solid, and stands off it)
+  group.add(contactShade(solidShade(HALL.solids.slice(1), 0.5), keep));
   let beamMat = null;
 
   // the screen, on its stage, in its masking
@@ -275,6 +289,7 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   const both = (a, b) => ({ te: `${a.te}  ·  ${b.te}`, en: `${a.en}  ·  ${b.en}` });
   const ready = Promise.all([
     mats.ready,
+    carpetMat.userData.ready,
     foyer.ready,
     paintSign({
       w: 1280,
