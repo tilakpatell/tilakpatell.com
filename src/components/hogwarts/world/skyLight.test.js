@@ -47,18 +47,23 @@ describe('createSkyLight', () => {
       expect(s.bake(light, { day: 0.5 + SKY_LIGHT.step + 2 * SKY_LIGHT.big, now: 5001 })).toBe(true);
       expect(s.bake({ cloud: 0.9, murk: 0 }, { day: 0.5 + SKY_LIGHT.step + 2 * SKY_LIGHT.big, now: 5002 })).toBe(true);
       expect(baked.length).toBe(4);
+      // (a room: the strength to nothing, the texture kept, so no material links again; a bake meanwhile keeps it so)
       s.indoors(true);
-      expect(scene.environment).toBeNull();
-      s.bake({ cloud: 0.1, murk: 0 }, { day: 0.9, now: 99999 });
-      expect(scene.environment).toBeNull();
-      s.indoors(false);
       expect(scene.environment).toBe(s.texture);
-      // (another's environment is left alone)
+      expect(scene.environmentIntensity).toBe(0);
+      s.bake({ cloud: 0.1, murk: 0 }, { day: 0.9, now: 99999 });
+      expect(scene.environmentIntensity).toBe(0);
+      s.indoors(false);
+      expect(scene.environmentIntensity).toBe(SKY_LIGHT.intensity);
+      // (another's environment is left alone, and its strength)
       const other = new THREE.Texture();
       scene.environment = other;
+      scene.environmentIntensity = 0.7;
       s.indoors(true);
+      s.bake({ cloud: 0.5, murk: 0 }, { day: 0.1, now: 199999 });
       s.indoors(false);
       expect(scene.environment).toBe(other);
+      expect(scene.environmentIntensity).toBe(0.7);
       scene.environment = s.texture;
       s.dispose();
       expect(scene.environment).toBeNull();

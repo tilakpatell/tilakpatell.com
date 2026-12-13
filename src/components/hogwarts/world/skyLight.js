@@ -15,9 +15,11 @@
 // (PMREMNode, as lib/three/light/sky.js's envTexture has it), so the bake is
 // that, throttled by skyEnv.js's own rule (skyEnvDue: a step of the day and
 // a wait between, at once for a jump), and at once when the weather's cover
-// or murk moves. Never every frame. A room going in takes the environment
-// away (a room is lit by its own lamps); coming out puts it back, unless
-// something else set one meanwhile.
+// or murk moves. Never every frame. A room going in turns the environment's
+// strength to nothing (a room is lit by its own lamps; the strength is a
+// uniform, so no material links again, where taking the texture away would
+// have re-made every standard material's program under the room's veil);
+// coming out turns it back up. Another's environment is left alone.
 //
 //   SKY_LIGHT: { size, intensity, step, minMs, big, weather }
 //   skyLightFor(tier) → whether the tier takes it (High and Ultra)
@@ -80,19 +82,13 @@ export function createSkyLight({ renderer, scene, sky, tier = 'high' } = {}) {
       last = { value: day, at: now };
       lastWeather = { cloud: light.cloud ?? 0, murk: light.murk ?? 0 };
       bakes += 1;
-      if (!inside && (scene.environment == null || scene.environment === texture)) {
-        scene.environment = texture;
-        scene.environmentIntensity = SKY_LIGHT.intensity;
-      }
+      if (scene.environment == null) scene.environment = texture;
+      if (scene.environment === texture) scene.environmentIntensity = inside ? 0 : SKY_LIGHT.intensity;
       return true;
     },
     indoors(on) {
       inside = Boolean(on);
-      if (inside && scene.environment === texture) scene.environment = null;
-      else if (!inside && scene.environment == null && bakes > 0) {
-        scene.environment = texture;
-        scene.environmentIntensity = SKY_LIGHT.intensity;
-      }
+      if (scene.environment === texture) scene.environmentIntensity = inside ? 0 : SKY_LIGHT.intensity;
     },
     info: () => ({ bakes }),
     dispose() {

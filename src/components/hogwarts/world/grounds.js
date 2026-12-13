@@ -88,6 +88,7 @@ const offTurf = {
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 // the pace’s steps at which a part of the grounds is let go of (grounds.lower)
 export const SHED = { far: 1, mirror: 2, blades: 3 };
+const FAR_GROUND_SINK = 2; // m the far ground stands under itself in the far shadow's map
 
 // The kit’s models with every packed vertex attribute widened to floats:
 // the MegaKit’s files are meshopt-quantized (positions as 16-bit triples,
@@ -273,9 +274,12 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   let cascades = null;
   let unlit = false;
   // (past the cascades, on high and ultra, the castle's and the grounds' own shadows from a map of a box round them:
-  // farShadow.js. What is drawn into it is the far castle, the far ground and the forest's roof, standing still)
+  // farShadow.js. What is drawn into it is the far castle, the far ground and the forest's roof, standing still;
+  // the far ground a little under itself, FAR_GROUND_SINK: its ten-metre cells stand over the near cells' two-metre
+  // ones on a bank, and drawn where they are they laid stepped shadows down every bank. Hills and cliffs still cast)
   castle.mirror.updateMatrixWorld(true);
-  const far = T.shadows >= 60 ? createFarShadow(renderer, { tier, proxies: [castle.mirror, farMesh, canopy.mesh] }) : null;
+  const sunk = { geometry: farMesh.geometry, matrixWorld: new THREE.Matrix4().makeTranslation(0, -FAR_GROUND_SINK, 0) };
+  const far = T.shadows >= 60 ? createFarShadow(renderer, { tier, proxies: [castle.mirror, sunk, canopy.mesh] }) : null;
   if (far) canopy.mesh.receiveShadow = true;
   if (T.shadows > 0 && renderer?.shadowMap) {
     renderer.shadowMap.enabled = true;
@@ -505,7 +509,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       return { prompt: door.prompt ?? marks.prompt, enter: door.enter ?? marks.enter, toast: door.toast ?? marks.toast, events: marks.events, throw: marks.throw, turn: marks.turn };
     },
     stats() {
-      return { timings, cells: cells.built, wanted: cells.wanted, scatter: scatter.stats, castle: { ...castle.stats, near: castle.near }, canopy: canopy.triangles, weather: weather.stats(), ambience: ambience.stats(), hour: hourOf(clock), week: termWeek };
+      return { timings, cells: cells.built, wanted: cells.wanted, scatter: scatter.stats, castle: { ...castle.stats, near: castle.near }, canopy: canopy.triangles, weather: weather.stats(), ambience: ambience.stats(), far: far?.info() ?? null, sky: skyLight?.info() ?? null, hour: hourOf(clock), week: termWeek };
     },
     dispose() {
       unlit = true;
