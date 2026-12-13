@@ -45,13 +45,14 @@ import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
 import { ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
 import { precompile } from '../../lib/three/renderer';
-import { nextFrame, prepareScene } from '../../lib/three/gpuWork';
+import { nextFrame, prepareScene, warmDraw } from '../../lib/three/gpuWork';
 import { binLamp } from './tiffin/lamp';
 import { clockAt, readMap, synthMap } from './beatclock';
 import { share } from './pacing';
 import BEATS from './beats.json';
 
 export const AWAY = 30000;
+export const WARM_PARTS = 8; // the venue's first draw, out of sight, in about this many parts a frame apart
 export const MODELS_WAIT = 3000; // ms the party's build waits, at most, for its models and scans before it's prepared without the rest
 const BLOOM = 0.32;
 const WARP = 2.2;
@@ -145,7 +146,18 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         // effects and every hidden thing too: the boom's frame was the party's first draw, every
         // picture sent and every buffer made in it (docs/superpowers/evidence/dickansh/entry-2026-12-13.md)
         loading('shaders');
-        await prepareScene({ renderer, roots: [v.scene], scene: v.scene, camera, target: target(), render: warm ? () => warm(v.scene) : null, onProgress: (k) => loading('shaders', k), alive: () => !stale() });
+        // (the wall's hole, its material while the page's player is laid under it, made with the
+        // rest: it was first drawn as the reveal showed the wall, a shader made in that frame)
+        const spare = v.screen?.hole ? new THREE.Mesh(v.screen.mesh.geometry, v.screen.hole) : null;
+        if (spare) {
+          spare.visible = false;
+          v.screen.mesh.add(spare);
+        }
+        await prepareScene({ renderer, roots: [v.scene], scene: v.scene, camera, target: target(), onProgress: (k) => loading('shaders', k * 0.8), alive: () => !stale() });
+        // the first draw a part at a time, a frame between: the whole venue drawn at once was one
+        // frame of 4.5 s in software GL and a 415 ms run of the script's own
+        if (warm && !stale()) await warmParts(v, () => !stale(), (k) => loading('shaders', 0.8 + k * 0.2));
+        spare?.removeFromParent();
         if (stale()) {
           v.dispose();
           return null;
@@ -159,6 +171,49 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     made.then(over, over);
     building = made;
     return made;
+  };
+  // The venue drawn once out of sight in WARM_PARTS parts of about as many things each, a frame
+  // between: every other part's drawn things hidden (never a light, nor a group that holds one: a
+  // light hidden and shown would make every material's shader again) and that part's own hidden
+  // things shown, by gpuWork's warmDraw
+  const warmParts = async (v, alive, onStep) => {
+    const parts = v.scene.children.filter((o) => !o.isLight);
+    const weight = (o) => {
+      let n = 0;
+      o.traverse((c) => (c.isMesh || c.isPoints || c.isLine || c.isSprite) && (n += 1));
+      return n;
+    };
+    const total = parts.reduce((a, o) => a + weight(o), 0) || 1;
+    const groups = [[]];
+    let inGroup = 0;
+    for (const o of parts) {
+      const w = weight(o);
+      if (inGroup > 0 && inGroup + w > total / WARM_PARTS) {
+        groups.push([]);
+        inGroup = 0;
+      }
+      groups.at(-1).push(o);
+      inGroup += w;
+    }
+    const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+    for (let i = 0; i < groups.length && alive(); i++) {
+      const group = new Set(groups[i]);
+      // (the rest's drawn things hidden, never a group: the lights in a group stay, and shown
+      // again inside the draw itself, never across a frame: a model that comes in meanwhile sets
+      // its own and its stand-in's)
+      const draw = () => {
+        const hidden = [];
+        for (const o of parts) if (!group.has(o)) o.traverse((c) => drawn(c) && c.visible && hidden.push(c));
+        for (const o of hidden) o.visible = false;
+        try {
+          warm(v.scene);
+        } finally {
+          for (const o of hidden) o.visible = true;
+        }
+      };
+      await warmDraw(renderer, draw, groups[i]);
+      onStep((i + 1) / groups.length);
+    }
   };
   // at a station in the Tiffin House the close-up looks down at its worktop: the party's own
   // things outside (its buildings, crowd, elephants, hero, strings, sparks) are put away till

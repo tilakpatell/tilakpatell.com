@@ -169,6 +169,10 @@ async function measureTier(browser, tier) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 300)));
+  // (the frame guard's word, in development, of a shader made in a frame: which, and on what)
+  const midFrame = [];
+  let measuring = false;
+  page.on('console', (m) => measuring && m.text().includes('[frameGuard]') && midFrame.push(m.text().replace(/^\[frameGuard\] /, '').slice(0, 200)));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
@@ -181,6 +185,7 @@ async function measureTier(browser, tier) {
   const from = await d(() => performance.now());
   await cdp.send('Profiler.start');
   await d(() => (window.__entry.on = true));
+  measuring = true;
   const pressed = await d(() => performance.now());
   await page.keyboard.press('h');
   const shotAt = new Set();
@@ -236,7 +241,8 @@ async function measureTier(browser, tier) {
   const windows = rec.tasks.map(([t, ms]) => [t - from, ms]);
   const builds = Object.fromEntries(WATCH.map((name) => [name, under(profile, windows, name)]).filter(([, u]) => u.ms > 0).map(([name, u]) => [name, { ms: Math.round(u.ms), run: Math.round(u.run) }]));
   await ctx.close();
-  return { tier, rows, stalls, builds, iframes: rec.iframes.map(([t, host]) => [Math.round(t - pressed), host]), errors };
+  measuring = false;
+  return { tier, rows, stalls, builds, midFrame, iframes: rec.iframes.map(([t, host]) => [Math.round(t - pressed), host]), errors };
 }
 
 function report(runs) {
@@ -250,6 +256,7 @@ function report(runs) {
     L.push('', '| stall at ms | ms | phase | compiles | new pictures (MB) | ours | took it |', '| ---: | ---: | --- | ---: | ---: | --- | --- |');
     for (const s of r.stalls) L.push(`| ${s.at} | ${s.ms} | ${s.phase} | ${s.compiles} | ${s.textures} (${s.textureMB}) | ${s.ours.map(([k, ms]) => `${k} ${Math.round(ms)}`).join('; ')} | ${s.self.map(([k, ms]) => `${k} ${Math.round(ms)}`).join('; ')} |`);
     L.push('', `Under the build and the warm-up (ms in all, its longest unbroken run): ${Object.entries(r.builds).map(([n, b]) => `${n} ${b.ms} (${b.run})`).join(', ') || 'none seen'}.`);
+    L.push('', `Shaders made in a frame after the press (the frame guard's word): ${r.midFrame.length ? r.midFrame.map((m) => `“${m}”`).join('; ') : 'none'}.`);
     L.push('', `Iframes made: ${r.iframes.map(([t, h]) => `${h} at ${t} ms`).join(', ') || 'none'}.`, '');
     if (r.errors.length) L.push(`Errors: ${r.errors.length}, the first “${r.errors[0]}”.`, '');
   }
@@ -266,6 +273,7 @@ try {
     runs.push(r);
     for (const p of r.rows) console.log(`  ${p.phase.padEnd(8)} ${String(p.s).padStart(6)} s, ${String(p.frames).padStart(4)} frames, longest ${String(p.longest).padStart(5)} ms, ${p.over50} over 50 ms, ${p.compiles} compiles, ${p.links} links, ${p.textures} new pictures (${p.textureMB} MB), ${p.updates} written again (${p.updateMB} MB), ${p.buffers} buffers (${p.bufferMB} MB), ${p.commits} commits`);
     console.log(`  under: ${Object.entries(r.builds).map(([n, b]) => `${n} ${b.ms} ms (longest run ${b.run})`).join(', ')}`);
+    for (const m of r.midFrame) console.log(`  made in a frame: ${m}`);
     for (const s of r.stalls) console.log(`  stall ${s.ms} ms at ${s.at} (${s.phase}): ${s.ours.map(([k]) => k).join(' < ') || s.self.map(([k]) => k).join(', ')}`);
     report(runs);
   }

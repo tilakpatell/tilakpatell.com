@@ -237,11 +237,12 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   useEffect(() => {
     if (phase === 'count') beat.current?.count(n);
     if (phase === 'boom' || phase === 'slowmo' || phase === 'reveal') setBoomed(true);
+    if (!phase && mode === 'party') setBoomed(true); // (at the party with no boom seen: never left cued, holding the music)
     if (phase === 'boom') {
       beat.current?.boom();
       if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'ours'));
     }
-  }, [phase, n]);
+  }, [phase, n, mode]);
   // the real entry over (played, skipped, or the party come by another way): the music
   const reelOver = () => {
     if (!reel.current) return;

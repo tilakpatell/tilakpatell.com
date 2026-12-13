@@ -242,6 +242,8 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   // whoever stands in front of it, as the hall's screen does, ./talkies.js)
   const holeMat = kit.keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
   const wall = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(WALL.w, WALL.h)), wallMat);
+  wall.name = 'video wall'; // (named, so the frame guard's word of a shader made in a frame says where)
+  holeMat.name = 'video wall hole';
   wall.position.set(WALL.x, WALL.y, WALL.z);
   wall.rotation.y = Math.PI / 2;
   scene.add(wall);
