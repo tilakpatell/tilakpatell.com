@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useDialog } from '../../../lib/useDialog';
 import { binder, foundCount, CARDS } from '../rules/cards';
 import './binder.css';
 
@@ -32,18 +33,9 @@ function Face({ c }) {
 
 export default function Binder({ found = [], card = null, onClose = null }) {
   const close = useRef(null);
-  useEffect(() => {
-    if (!onClose) return undefined;
-    close.current?.focus();
-    const key = (e) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
-  }, [onClose]);
+  // the house's one dialog behaviour: focus to Close, Tab kept inside, Esc
+  // for the topmost only, focus back to what opened it (no page to lock)
+  const sheet = useDialog({ open: !!onClose, onClose, modal: true, lock: false, focus: close });
 
   // the one just found, on its own
   if (card) {
@@ -59,7 +51,7 @@ export default function Binder({ found = [], card = null, onClose = null }) {
 
   const rows = binder(found);
   return (
-    <div className="hogwarts-binder" role="dialog" data-pad-menu aria-label="Chocolate Frog cards">
+    <div ref={sheet} className="hogwarts-binder" role="dialog" aria-modal="true" data-pad-menu aria-label="Chocolate Frog cards">
       <div className="hogwarts-binder-head">
         <p className="hogwarts-binder-title">Chocolate Frog cards</p>
         <p className="hogwarts-binder-count">

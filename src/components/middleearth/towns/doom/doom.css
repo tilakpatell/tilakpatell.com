@@ -10,7 +10,7 @@
 .doom-stage[data-mode='talk'] .shire-canvas, .doom-stage[data-mode='march'] .shire-canvas, .doom-stage[data-mode='carry'] .shire-canvas, .doom-stage[data-mode='hang'] .shire-canvas, .doom-stage[data-mode='flight'] .shire-canvas, .doom-stage[data-mode='end'] .shire-canvas { cursor: default; touch-action: none; }
 
 .doom-game { top: clamp(0.7rem, 2vw, 1.2rem); bottom: auto; left: 50%; transform: translateX(-50%); width: min(26rem, calc(100% - 1.4rem)); }
-.doom-stage .shire-hud-top ~ .doom-game { top: auto; bottom: clamp(5rem, 12vh, 7rem); }
+.doom-stage .shire-hud-top ~ .doom-game { top: auto; bottom: clamp(5rem, 12svh, 7rem); }
 .doom-game .shire-meter { width: 100%; box-sizing: border-box; }
 .doom-game[data-seen], .doom-game[data-drift], .doom-game[data-tremor] { border-color: rgba(255, 140, 60, 0.8); animation: shire-tempt 0.4s ease-in-out infinite alternate; }
 .doom-game[data-reach] { border-color: rgba(255, 230, 150, 0.9); animation: shire-tempt 0.3s ease-in-out infinite alternate; }
