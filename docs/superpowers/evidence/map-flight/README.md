@@ -126,3 +126,18 @@ The focus ring on a tab, a chip and a slider: [desktop tab](menu-pad-desktop-tab
 - the bumpers’ step and the way back by B.
 
 Its earlier tests keep passing.
+
+## A dock’s Market in the flight menu (2026-12-13)
+
+Parked at a station with a market, the flight menu’s Cargo tab opens on Trade here, the side panel’s own Market for that station, where a controller walks it. `scripts/menu-pad-check.mjs`, docked at home with three iron aboard and no money, at a desktop’s size and the tablet’s three, checks that:
+- Trade here is first in the tab;
+- the D-pad reaches the iron’s Sell and A sells one (iron 3 → 2);
+- every Buy is disabled with no money, the Market’s own no, and the walk never stands on one;
+- on touch, every press of it is 44 px or taller and none of it is clipped across the tab;
+- B shuts the menu;
+- by the keys, I opens Cargo on the same Trade here, and the side panel’s Market is there as it was (on a tablet, shown from its chip).
+
+The walks to a control are steered each press (`walkTo`: down while above it, up past it, along its row), since a press held till heard can outlast the walker’s repeat on a slow frame. The whole check passes 87 of 88, the portrait slider’s first miss the lazily loaded Settings tab, now waited for. The pictures: [portrait](menu-pad-tablet-portrait-market.jpg), [1024 × 768](menu-pad-tablet-1024-market.jpg), [desktop](menu-pad-desktop-market.jpg). In Node, `CargoTab.test.jsx` checks that:
+- Trade here is first when docked;
+- there is none when not docked, or with no ship;
+- the ground menu’s CargoBody has none.
