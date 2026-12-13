@@ -26,14 +26,19 @@ export function Logo() {
 export function DayBar({ j, act, pic }) {
   return (
     <div className="tf-card tf-day" aria-label={`Day ${j.day}, ${j.rank.name}`}>
+      {/* (the day's event on the rank's line, so the card keeps its height and the toast under it shows) */}
       <span className="tf-day-name">
-        Day {j.day} <small>{j.rank.name}</small>
+        Day {j.day}{' '}
+        <small>
+          {j.rank.name}
+          {j.event && EVENTS[j.event] && (
+            <span className="tf-event" title={EVENTS[j.event].say}>
+              {' · '}
+              <RiCalendarEventLine aria-hidden="true" /> {EVENTS[j.event].name}
+            </span>
+          )}
+        </small>
       </span>
-      {j.event && EVENTS[j.event] && (
-        <p className="tf-event" title={EVENTS[j.event].say}>
-          <RiCalendarEventLine aria-hidden="true" /> {EVENTS[j.event].name}
-        </p>
-      )}
       <ol className="tf-dots" aria-label={`${j.guests.filter((g) => g === 'served').length} of ${j.guests.length} guests served`}>
         {j.guests.map((g, i) => (
           <li key={i} data-g={g} />

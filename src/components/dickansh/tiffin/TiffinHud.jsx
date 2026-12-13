@@ -192,6 +192,8 @@ export default function TiffinHud({ party, onBusy }) {
 
       {/* (the foot, one column: what's in reach over the dock, or the seat's or the station's panel) */}
       <div className="tf-foot">
+        {/* (at the manager with no day on, the shelf the tips buy from, over the prompt) */}
+        {p.mode === 'walk' && p.near?.id === 'manager' && !j && <Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />}
         {r && (
           <div className="tf-reach">
             <button type="button" className="tf-prompt" data-wait={r.wait || undefined} aria-disabled={r.wait || undefined} onClick={() => !r.wait && act('near')}>
@@ -213,7 +215,6 @@ export default function TiffinHud({ party, onBusy }) {
         {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
         {p.mode === 'station' && j?.station && <Station j={j} hover={p.hover ?? null} act={act} />}
       </div>
-      {p.mode === 'walk' && p.near?.id === 'manager' && !j && <Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />}
       {j?.summary && <Summary s={j.summary} act={act} pic={pic} shelf={<Shop shop={p.shop} next={p.next} day={p.save.day} act={act} />} />}
     </div>
   );

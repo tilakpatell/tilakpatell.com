@@ -600,11 +600,12 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-streak { display: inline-flex; flex: none; align-self: center; align-items: center; gap: 0.2rem; padding: 0.35rem 0.65rem; border: 3px solid var(--tf-outline); border-radius: 14px; background: linear-gradient(180deg, #ffe066, #ff9a1c); box-shadow: 0 3px 0 var(--tf-outline); color: var(--tf-ink); font: 400 1.2rem / 1 var(--tf-display); animation: tf-hang 340ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 .tf-streak svg { color: var(--tf-chilli); }
 .tf-pass { margin-top: 0.35rem; }
-.tf-event { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.3rem; margin: 0; color: var(--tf-chilli); font: 400 0.95rem / 1 var(--tf-display); }
+.tf-event { color: var(--tf-chilli); white-space: nowrap; }
+.tf-event svg { vertical-align: -0.12em; }
 
-/* The shelf the tips buy from (./shop.js, ./hud/Shop.jsx): at the manager on the right, under the
-   prompt's row; on the day's end, laid in the card itself. */
-.tf-shop { position: absolute; top: var(--tf-top); right: var(--hud-pad-r, 12px); display: grid; gap: 0.4rem; width: min(340px, calc(100vw - 2 * var(--hud-pad-r, 12px))); padding: 0.6rem 0.7rem; pointer-events: auto; }
+/* The shelf the tips buy from (./shop.js, ./hud/Shop.jsx): at the manager in the foot's column, over
+   the prompt; on the day's end, laid in the card itself. */
+.tf-shop { display: grid; gap: 0.4rem; width: min(340px, calc(100vw - 2 * var(--hud-pad-r, 12px))); padding: 0.6rem 0.7rem; pointer-events: auto; }
 .tf-summary .tf-shop { position: static; width: auto; margin-top: 0.6rem; padding: 0.5rem 0 0; border: 0; border-top: 2px dashed var(--tf-outline); border-radius: 0; background: none; box-shadow: none; text-align: left; }
 .tf-shop-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0; }
 .tf-shop-wallet { color: var(--tf-ink); font: 400 1.3rem / 1 var(--tf-display); }
