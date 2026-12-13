@@ -20,6 +20,8 @@ Round the island, `logs.js` is the red sandalwood (a fissured, bent trunk in the
 
 The terraces under the rim and the ground beyond the gate wear `scans.js`’s CC0 scans (`public/dickansh/tex/`, fetched by `scripts/dickansh-textures.mjs`, `-sm` copies on `low`): the net centre’s plywood, its marble-chip mosaic floor and its galvanised awning, the picture hall’s carpet pile under its woven pattern (`surfaces.js`’s), and the laterite past the courtyard, its drifts coloured corner by corner so its 3 m repeat doesn’t show; `terrace.js`’s `contactShade` (one instanced draw a place, the gate’s courtyard’s too) darkens the floor under whatever a walker goes round (`solidShade` of the place’s solids).
 
+The towel area’s cement, the stage’s curtains (the museum’s velvet) and the island’s red carpet ring wear the same scans. Above `low`, CC0 and CC Attribution models stand in for the net centre’s chair, stools and water cooler and the towel stall’s stool and treadle machine (`terrace.js`’s `standModel`; `scripts/dickansh-terrace-models.mjs`, Poly Haven and Sketchfab, credited in `public/models/dickansh/terrace/credits.json` and `src/data/modelCredits.json`; the chair the Tiffin House’s), the code-built shapes staying the low tier’s; the projector and the monitors wait on Meshy (`scripts/meshy-terraces.mjs`, written and not yet run). On the island a soft shade stands under each lectern and a tighter one at each plinth’s foot (`museum.js`).
+
 The shell handles a phone link to the tribute before this page opens. `hall.js`, `browse.js`, `films.js`, `watch.js`, `party.js`, `crew.js` and `achievements.js` are the terraces’ rules, tested; the party’s voice is `src/lib/voice/`.
 
 ## Online
