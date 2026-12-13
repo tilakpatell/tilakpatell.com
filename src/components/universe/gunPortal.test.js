@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CROSS, GUN, gunHit, gunOpen, gunSpot, gunTransit, worldSpot } from './gunPortal';
+import { CROSS, GUN, gunHit, gunOpen, gunSpot, gunTransit } from './gunPortal';
 import { T } from '../hyperspace3d/timeline';
 import { portalAt } from '../jumps/timing';
 import { POSITIONS, inSector, sectorOf } from './layout';
-import { SHIP, SOLIDS, noseOf } from './ship';
+import { noseOf } from './ship';
 import { MOONS } from './universes';
-import { WONDERS } from './deep';
 
 const ship = (over = {}) => ({ x: 0, y: 0, z: 300, heading: 0, pitch: 0, bank: 0, speed: 3, vy: 0, ...over });
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -49,42 +48,24 @@ describe('the portal gun', () => {
     expect(gunHit({ x, y, z: z + 1 }, { x, y, z: z - 1 }, null, open)).toBe(false);
   });
 
-  it('from anywhere at home, goes to Rick’s dimension and comes out beside one of its worlds, nose on it', () => {
+  it('from anywhere at home, opens on the Curve at one of its worlds, the ship held where it went in', () => {
     const s = ship({ x: 2400, z: -900, heading: 2.2, speed: 40 });
     expect(sectorOf(s.x, s.y, s.z)).toBe('main');
     const seen = new Set();
     for (let i = 0; i < MOONS.length; i++) {
       const t = gunTransit(s, () => (i + 0.5) / MOONS.length);
       expect(t.via).toBe('rmportal');
-      expect(t.out.sector).toBe('rickmorty');
+      expect(t.out.curve).toBe(true);
+      expect(t.out.sector).toBeUndefined();
+      expect(t.out.label).toBe(MOONS.find((m) => m.id === t.out.world).label);
       seen.add(t.out.world);
+      // (not put anywhere on the map: where it went in, still)
       const o = t.out.ship;
-      expect(sectorOf(o.x, o.y, o.z)).toBe('rickmorty');
-      const at = POSITIONS[t.out.world];
-      const [fx, , fz] = noseOf(o);
-      const to = [at[0] - o.x, at[2] - o.z];
-      expect((fx * to[0] + fz * to[1]) / Math.hypot(...to)).toBeGreaterThan(0.99);
-      // near enough to see it whole, clear of it and of everything solid, coming out slowly
-      const u = MOONS.find((m) => m.id === t.out.world);
-      expect(apart([o.x, o.y, o.z], at)).toBeLessThan(u.size * 6);
-      for (const so of SOLIDS) expect(apart([o.x, o.y, o.z], so.at)).toBeGreaterThan(so.reach);
-      expect(o.speed).toBeGreaterThan(0);
-      expect(o.speed).toBeLessThanOrEqual(SHIP.cruise);
+      expect([o.x, o.y, o.z]).toEqual([s.x, s.y, s.z]);
+      expect(o.speed).toBe(0);
     }
     // every one of them, by the roll
     expect(seen.size).toBe(MOONS.length);
-  });
-
-  it('shows each world from its day side, the sun at your back', () => {
-    const sun = WONDERS.find((w) => w.id === 'curvesun').at;
-    for (const m of MOONS) {
-      const o = worldSpot(m.id);
-      const at = POSITIONS[m.id];
-      const out = [o.x - at[0], o.z - at[2]];
-      const lit = [sun[0] - at[0], sun[2] - at[2]];
-      const cos = (out[0] * lit[0] + out[1] * lit[1]) / (Math.hypot(...out) * Math.hypot(...lit));
-      expect(cos).toBeGreaterThan(0.5);
-    }
   });
 
   it('from Rick’s dimension, goes home and comes out facing the C-137 planet', () => {

@@ -6,7 +6,9 @@
 // frames a second) and the WebGL contexts the page made (getContext
 // counted: before, the plane's own; after, the runtime's).
 //
-//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built]
+// `--scene cartridges` does the same with the projects page's cartridges.
+//
+//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges]
 // (`--built`: the checkout's built site, its dist/, served as the deploy serves it)
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +20,9 @@ const root = resolve(arg('root', ROOT));
 const tiers = String(arg('tiers', 'low,high')).split(',');
 const seconds = Number(arg('seconds', 10));
 const built = argv.includes('--built');
+// a scene: its page, and its box (useScene's wrap, which carries data-gl)
+const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' } };
+const scene = SCENES[arg('scene', 'plane')];
 
 const vite = await import('vite');
 const server = built
@@ -47,8 +52,8 @@ try {
       };
     }, tier);
     const t0 = Date.now();
-    await page.goto(`${base}/?quality=${tier}&calibrate=off#/contact`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-    await page.waitForFunction(() => document.querySelector('.paper-plane')?.dataset.gl === 'on', null, { timeout: 180000, polling: 100 });
+    await page.goto(`${base}/?quality=${tier}&calibrate=off#${scene.route}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.waitForFunction((box) => document.querySelector(box)?.dataset.gl === 'on', scene.box, { timeout: 180000, polling: 100 });
     const ready = Date.now() - t0;
     const gaps = await page.evaluate(
       (ms) =>

@@ -210,6 +210,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         // (its side by the bracket's shape as well as its colour: flight.css)
         flag(e.lock, 'data-friend', lock.side === 'friend');
         flag(e.lock, 'data-neutral', lock.side === 'neutral');
+        // (the missile lock's ring: filling as it acquires, whole and bright once locked: flight.css)
+        flag(e.lock, 'data-acquiring', lock.missile === 'acquiring');
+        flag(e.lock, 'data-missile', lock.missile === 'locked');
+        if (lock.missile !== 'none') prop(e.lock, '--acq', Math.round(lock.acq * 1000), share);
         text(e.lockName, lock.name);
         dist(e.lockDist, lock);
         if (lock.tough !== null) {

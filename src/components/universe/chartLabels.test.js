@@ -86,7 +86,7 @@ describe('placeLabels', () => {
     expect(at.get('a').side).not.toBe('right'); // (right would cover b's dot)
   });
 
-  for (const [view, size] of [['all', 760], ['all', 366], ['home', 760], ['rickmorty', 760], ['rickmorty', 366]]) {
+  for (const [view, size] of [['all', 760], ['all', 366], ['home', 760]]) {
     it(`on the ${view} chart at ${size} px: no two names meet, none covers a dot, none is clipped`, () => {
       const items = chartItems(view, size);
       const at = placeLabels(items, { size, measure, height: H });
