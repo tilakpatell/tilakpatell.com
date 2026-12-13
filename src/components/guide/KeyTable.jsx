@@ -2,7 +2,7 @@ import { KeyCap } from './KeyCap';
 import { keyTokens } from './keys';
 
 // A control's keys as the guide draws them, and a table of them: the guide's
-// panel and a world's basics (components/tour) both show them.
+// panel and the tour's cards (components/tour) both show them.
 
 // 'hold F' → hold [F]
 export function Keys({ keys }) {
