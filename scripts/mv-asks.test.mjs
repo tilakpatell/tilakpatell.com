@@ -97,7 +97,7 @@ describe('the Citadel’s asks', () => {
 
   it('asks again only what came back and did not pass, rewrites only what is queued, releases only what is held', () => {
     const shelf = MODELS.find((m) => m.name === 'mv-shelf');
-    const as = (ask) => [{ ...shelf, ask }];
+    const as = (ask) => [{ ...shelf, made: null, ask }];
     const retry = plan('retry', ['mv-shelf'], { md, models: as({ issue: 7, pr: 8, back: true }) });
     expect(retry).toEqual([expect.objectContaining({ do: 'open', name: 'mv-shelf', title: 'mv-shelf' })]);
     expect(retry[0].body).toContain('try 2, the issues before it #7');
@@ -106,7 +106,7 @@ describe('the Citadel’s asks', () => {
     expect(() => plan('retry', ['mv-nothing'], { md, models: as(null) })).toThrow(/no model/);
     expect(plan('rewrite', ['mv-shelf'], { md, models: as({ issue: 7 }) })).toEqual([expect.objectContaining({ do: 'edit', issue: 7 })]);
     expect(() => plan('rewrite', ['mv-shelf'], { md, models: as({ issue: 7, pr: 8, back: true }) })).toThrow(/is answered/);
-    const held = MODELS.filter((m) => m.batch === 2).map((m, i) => ({ ...m, ask: { issue: 100 + i, held: true } }));
+    const held = MODELS.filter((m) => m.batch === 2).map((m, i) => ({ ...m, made: null, ask: { issue: 100 + i, held: true } }));
     const released = plan('release', 2, { md, models: held });
     expect(released.map((s) => s.do)).toEqual(Array(8).fill('release'));
     expect(released.map((s) => s.issue)).toEqual(held.map((m) => m.ask.issue));

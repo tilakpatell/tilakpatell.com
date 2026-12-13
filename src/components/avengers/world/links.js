@@ -7,6 +7,8 @@
 
 export const PAGE_HOME = '/avengers';
 export const HQ_HOME = '/avengers/compound';
+// the Citadel at the End of Time, the Marvel world's own land (lane M4)
+export const CITADEL_HOME = '/avengers/citadel';
 
 // in the compound's order (rules.js PLACES)
 export const LINKS = [
@@ -35,6 +37,7 @@ export const gameOf = (id) => byId(id)?.game ?? null;
 export const HQ_PALETTE = [
   { id: 'w-av', label: 'Avengers HQ', keywords: 'marvel avengers compound tower iron man stark arc reactor thor mjolnir captain america shield hawkeye black widow hulk banner tesseract thanos infinity gauntlet snap spider-man spiderman peter parker queens web swing world', to: HQ_HOME },
   ...LINKS.map((l) => ({ id: `w-av-${l.slug}`, label: `Avengers HQ · ${l.game}`, keywords: `marvel avengers hq game ${l.words}`, to: `${HQ_HOME}/${l.slug}` })),
+  { id: 'w-av-citadel', label: 'The Citadel at the End of Time', keywords: 'marvel avengers citadel end of time doomsday clock dial pendulum asteroid causeway doors hall spider-man world', to: CITADEL_HOME },
   { id: 'w-av-page', label: 'Avengers: Doomsday', keywords: 'marvel avengers doomsday doom multiverse incursion clock saga timeline stones 616 828 10005 page', to: PAGE_HOME },
 ];
 
@@ -53,9 +56,9 @@ export const inHq = (pathname) => typeof pathname === 'string' && /^\/avengers\/
 
 // Where an address the compound had before it moved goes now: a building's
 // (/avengers/gate) to its new one, anything else under the page to the page;
-// null for the page itself, the compound's own addresses and everywhere else.
+// null for the page itself, the compound's own addresses, the Citadel's and everywhere else.
 export const movedTo = (pathname) => {
-  if (typeof pathname !== 'string' || inHq(pathname)) return null;
+  if (typeof pathname !== 'string' || inHq(pathname) || /^\/avengers\/citadel\/?$/i.test(pathname)) return null;
   const rest = /^\/avengers\/(.+?)\/?$/i.exec(pathname)?.[1];
   if (!rest) return null;
   const slug = rest.toLowerCase();

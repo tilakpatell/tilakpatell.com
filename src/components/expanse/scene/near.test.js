@@ -5,7 +5,7 @@ import { beltOf } from '../gen/belts';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { LOOKS } from '../../galaxy/bodies';
 import { PLANET_TYPES } from '../gen/tables';
-import { AHEAD, STAR_STRENGTH, TYPE_LOOK, axisOf, buildReach, createNear } from './near';
+import { AHEAD, FORM, STAR_STRENGTH, TYPE_LOOK, axisOf, buildReach, createNear } from './near';
 import { STARLIGHT, fullOf, lightShare } from '../../../lib/space/starlight';
 import { SPIN_CYCLE } from '../../../lib/space/spin';
 import { FINE, ORBIT_CYCLE, REV_K, revsFor } from '../gen/orbits';
@@ -382,6 +382,24 @@ describe('the nearest systems, built whole', () => {
     expect(body.group.visible).toBe(true);
     expect(ring.visible).toBe(true);
     expect(near.solids().some((s) => s.id === ringed.id)).toBe(true);
+    // (re-formed: it, its ring and its solid swell from nothing to its size over FORM seconds, and its ring is
+    // no ring to fly through till it has)
+    const solid = () => near.solids().find((s) => s.id === ringed.id);
+    expect(body.group.scale.x).toBeLessThan(0.05);
+    expect(ring.scale.x).toBe(body.group.scale.x);
+    expect(solid().r).toBeLessThan(ringed.radius * 0.05);
+    expect(near.rings().some((r) => r.id === `ring:${ringed.id}`)).toBe(false);
+    near.update(SECTOR.systems, cam, 7, null, FORM / 2);
+    expect(body.group.scale.x).toBeCloseTo(0.5, 5);
+    expect(solid().r).toBeCloseTo(ringed.radius * 0.5, 5);
+    near.update(SECTOR.systems, cam, 7, null, FORM);
+    expect(body.group.scale.x).toBe(1);
+    expect(ring.scale.x).toBe(1);
+    expect(solid().r).toBe(ringed.radius);
+    expect(near.rings().some((r) => r.id === `ring:${ringed.id}`)).toBe(true);
+    // (one never gone is its size from the start)
+    const other = made.find((b) => b.opts.of.id !== ringed.id && b.opts.of.planet == null);
+    expect(other.group.scale.x).toBe(1);
   });
 
   it('swells a star something heats, and hides a gone one: no light, no solid, its worlds in the dark', async () => {

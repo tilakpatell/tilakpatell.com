@@ -362,8 +362,9 @@ describe('a controller’s other buttons', () => {
   const pad = (o = {}) => ({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, b: false, x: false, y: false, lb: false, rb: false, lt: false, rt: false, ltv: 0, rtv: 0, start: false, up: false, down: false, left: false, right: false, ...o });
 
   it('act on the press, once, not while held', () => {
-    expect(padPresses(pad({ rb: true }), pad())).toEqual(['nextTarget']);
-    expect(padPresses(pad({ rb: true }), pad({ rb: true }))).toEqual([]);
+    expect(padPresses(pad({ lb: true }), pad())).toEqual(['prevTarget']);
+    expect(padPresses(pad({ lb: true }), pad({ lb: true }))).toEqual([]);
+    expect(padPresses(pad({ rb: true }), pad())).toEqual([]); // (RB's a tap or a hold now: controls.target.test.js)
     expect(padPresses(pad({ lb: true, y: true }), null)).toEqual(['prevTarget', 'weapon']);
     expect(padPresses(null, pad())).toEqual([]);
   });

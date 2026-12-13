@@ -34,7 +34,7 @@ describe('who you play as a place’s page opens', () => {
   it('comes down gently into the Marvel world as a world, and crashes onto its flat page', () => {
     const marvel = byId('marvel');
     expect(marvel.crashTo).toBe('/avengers');
-    expect(marvel.to).toBe('/avengers/compound');
+    expect(marvel.to).toBe('/avengers/citadel');
     expect(arrivalOf(marvel, { crew: crewById('falcon') }).how).toBe('world');
     expect(arrivalOf(marvel, { crew: crewById('falcon'), crash: true }).how).toBe('page');
     // (a crash changes nothing for a world with no page of its own to crash on)
