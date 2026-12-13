@@ -1,14 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STEP_TYPES, spawnProblems, standable } from '../../../galaxy/shared/surface';
+import { STEP_TYPES, WALK, roamGround, spawnProblems, standable } from '../../../galaxy/shared/surface';
+import { makeHeight } from '../../../galaxy/shared/ground';
 import { planetMission, planetSite } from '..';
 import { PROPS } from '../props';
 import { RM_RIDES } from '../rides';
 import { RM_MODELS } from '../catalog';
 import { LINES } from '../lines';
-import { makeHeight } from '../../../galaxy/surface/terrain';
-import { roamGround } from '../../../galaxy/surface/roam';
-import { WALK } from '../../../galaxy/surface/walker';
 
 const site = planetSite('gazorpazorp');
 // Leave enough margin at the edge of the authored region for a sled to turn.

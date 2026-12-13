@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MOONS } from '../universe/universes';
+import { MOONS } from '../universe/shared/places';
 import { useReducedMotion } from '../../lib/hooks';
 import CruiserArrival from './CruiserArrival';
 

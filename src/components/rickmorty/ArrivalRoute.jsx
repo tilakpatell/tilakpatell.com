@@ -2,7 +2,7 @@ import { Suspense, useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Outlet, useLocation } from 'react-router-dom';
 import { use3D } from '../../lib/gpu';
-import { byId } from '../universe/universes';
+import { byId } from '../universe/shared/places';
 import CruiserArrival from './CruiserArrival';
 import { GroundArrival } from './arrivalContext';
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePageVisible, useReducedMotion } from '../../lib/hooks';
-import { byId } from '../universe/universes';
+import { byId } from '../universe/shared/places';
 import { arrivalArt } from './shared/arrivalArt';
 import './cruiserArrival.css';
 
