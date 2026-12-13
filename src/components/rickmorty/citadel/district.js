@@ -3,7 +3,7 @@
 // and green light strips on their faces, red lamps over doors, pipes and
 // round air-con drums, boarded windows, neon over the shops, and the city's
 // towers rising pale behind the rooftops. Morty Mart and The Creepy Morty
-// are the Meshy models (scripts/meshy-rm-local.mjs, Phase 3), fitted to
+// are the Meshy models (scripts/meshy.mjs, phase3), fitted to
 // their blocks; everything else is built here in the show's toon look, every
 // size from ./mortytown.js, so what you see is what you bump into.
 //
