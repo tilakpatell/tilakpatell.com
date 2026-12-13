@@ -98,6 +98,17 @@ describe('far fights out in every direction', () => {
     }
   });
 
+  it('burns nowhere `gone` names: where the Maw has torn, or past a black hole’s point of no return', () => {
+    const p = [0, 0, 0];
+    const got = fightsAround(systems, p, 0, { far: FAR });
+    const first = got[0];
+    const without = fightsAround(systems, p, 0, { far: FAR, gone: (at) => at === first.at || (at[0] === first.at[0] && at[1] === first.at[1] && at[2] === first.at[2]) });
+    expect(without.map((f) => f.id)).not.toContain(first.id);
+    expect(without[0].id).toBe(got[1].id); // (the next nearest steps up)
+    expect(fightsAround(systems, p, 0, { far: FAR, gone: () => false })).toEqual(got);
+    expect(fightsAround(systems, p, 0, { far: FAR, gone: () => true })).toEqual([]);
+  });
+
   it('leaves out a fight within FAR of the camera: the real one is drawn there', () => {
     const f = onAt(0)[0];
     const near = [f.at[0], f.at[1] + FAR - 10, f.at[2]];

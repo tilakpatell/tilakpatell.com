@@ -153,7 +153,7 @@ describe('the Terminal, a mainframe', () => {
     expect(people.find((p) => p.who === 'lobot').room).toBe('den');
     // (low keeps the core rows and every second of the rest: never the heavy ones, seen from the plant’s door)
     const low = castOf(terminal, plan, things, { tier: 'low' }).map((p) => p.who);
-    for (const heavy of ['soundwave', 'ugnaught', 'gonk', 'rick', 'gearhead']) expect(low).not.toContain(heavy);
+    for (const heavy of ['soundwave', 'ugnaught', 'gonk', 'quill', 'gearhead']) expect(low).not.toContain(heavy);
     expect(low).toEqual(expect.arrayContaining(['astromech', 'lobot', 'tikk']));
   });
 

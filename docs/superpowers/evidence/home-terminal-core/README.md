@@ -1,6 +1,6 @@
 # Evidence: the Terminal station’s core, part two (lane H6)
 
-What was looked at and measured for the Terminal’s part two ([its section of the map](../../../architecture/universe-home.md#the-terminal-the-core); part one’s numbers are [here](../home-terminal/README.md)), 2026-12-13, in this container’s Chromium, which draws in software GL (SwiftShader, 1280 × 800). The counts are the whole frame’s, every pass; the frame times beside them are software GL’s and say nothing of a real chip’s. **Frame times on a real chip, and the shell and the breakers by touch on a supported tablet, are owed.**
+What was looked at and measured for the Terminal’s part two ([its section of the map](../../../architecture/universe-home-stations.md#the-terminal-the-core); part one’s numbers are [here](../home-terminal/README.md)), 2026-12-13, in this container’s Chromium, which draws in software GL (SwiftShader, 1280 × 800). The counts are the whole frame’s, every pass; the frame times beside them are software GL’s and say nothing of a real chip’s. **Frame times on a real chip, and the shell and the breakers by touch on a supported tablet, are owed.**
 
 ## The commands
 
@@ -46,3 +46,16 @@ Balance 8,026 before (19:55 UTC), 7,444 after (20:06 UTC; the other stations dra
 | chiller | 6,895, 6,895, 6,108 | 967,872, 426,004, 243,228 |
 
 A visit to the Terminal at mid fetches about 1.04 MB more for them, and 224 KB for Soundwave: less than a visit to Contact adds, so `/universe`’s `WORLD_MB` is unchanged.
+
+## The rain of code, and the shell as a CRT (2026-12-13, later)
+
+The owner asked for the Terminal to look like a finished Matrix terminal. Our own code throughout; another student’s Matrix site was looked at for the level of finish (dense rain with depth, a white-hot head, a CRT in its bezel), and nothing was taken from it.
+
+```
+node scripts/home-do-check.mjs --station terminal --quality high --type logs --out lab/home-do-high --at "-29.5,-20,1.5708;-36,-27,0.785;-21,-20,1.5708"
+node scripts/home-inside-check.mjs --station terminal --quality low --out lab/home-rain-low --at "-21,-20,1.5708;-29.5,-20,1.5708;20,-26,-1.5708;20,-14,-1.5708;22,-20,-1.5708"
+```
+
+`rain-do-high.json` and `rain-low.json` are their rows. High, the core down and up and the shell: at most 99 calls (the chamber from its door, the core up) and 543,107 triangles (half the row 350, 1,500,000); every row done, the prize once. Low: at most 66 calls and 394,805 triangles (175, 400,000): the rain is a few planes and adds next to nothing in triangles, but its fragments cost in software GL, where low’s slowest frame went from 819 to 1,047 ms. A real chip’s frame time with the rain is owed.
+
+Fixed by looking: the curtain at half its brightness was lost behind the chamber’s pipe frames; the core’s halo and sheath, up, washed the column’s glyphs into one block (both turned down); a printed line that wrapped started at the screen’s edge, not under its text; Rick, in the den, stood in a T-pose (a Quill archivist stands there now). Soundwave, looked at for the same, stands upright.

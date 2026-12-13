@@ -20,6 +20,10 @@ again if they are not (`src/components/universe/places/home/terminal.js`’s `co
   beat never less for more power (`light_mono`, `beat_mono`), the alarm never more
   (`alarm_anti`), the beat nothing until `from` (`beat_none`) and all of it at full power
   (`beat_full`).
+* `trail len d = (1 - d / len)²` on a stream of code `len` rows long, `d` rows behind its
+  head (`terminalRain.js`’s `trail`, nothing outside [0, len]): all of it at the head
+  (`trail_head`), nothing at the end (`trail_end`), a share (`trail_bounds`), and never
+  brighter further back (`trail_anti`).
 -/
 
 namespace HomeTerminal
@@ -116,6 +120,33 @@ theorem beat_mono {f a b : ℝ} (hf : f < 1) (hab : a ≤ b) : beat f a ≤ beat
   have hpos : 0 < 1 - f := by linarith
   apply max_le_max le_rfl
   exact div_le_div_of_nonneg_right (by linarith) hpos.le
+
+
+/-- The light `d` rows behind a stream’s head, on the stream (0 ≤ d ≤ len). -/
+noncomputable def trail (len d : ℝ) : ℝ := (1 - d / len) ^ 2
+
+theorem trail_head (len : ℝ) : trail len 0 = 1 := by
+  unfold trail; simp
+
+theorem trail_end {len : ℝ} (hl : 0 < len) : trail len len = 0 := by
+  unfold trail; rw [div_self hl.ne']; ring
+
+theorem trail_bounds {len d : ℝ} (hl : 0 < len) (h0 : 0 ≤ d) (h1 : d ≤ len) :
+    0 ≤ trail len d ∧ trail len d ≤ 1 := by
+  unfold trail
+  have a : 0 ≤ d / len := div_nonneg h0 hl.le
+  have b : d / len ≤ 1 := (div_le_one hl).mpr h1
+  constructor
+  · exact sq_nonneg _
+  · nlinarith
+
+theorem trail_anti {len a b : ℝ} (hl : 0 < len) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ len) :
+    trail len b ≤ trail len a := by
+  unfold trail
+  have x : a / len ≤ b / len := div_le_div_of_nonneg_right hab hl.le
+  have y : b / len ≤ 1 := (div_le_one hl).mpr hb
+  have z : 0 ≤ a / len := div_nonneg ha hl.le
+  nlinarith
 
 end
 

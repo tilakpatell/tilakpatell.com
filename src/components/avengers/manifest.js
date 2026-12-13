@@ -53,8 +53,8 @@ export const MODELS = Object.freeze([
   row('mv-hall-column', 'a tessellated column, alone', 30000, { made: 'meshy', hero: true, group: 'hall', batch: 2, ask: { issue: 2148, held: true } }),
   row('mv-dial', 'the floor’s clock, inlaid', 40000, { made: 'meshy', hero: true, group: 'hall', batch: 2, ask: { issue: 2149, held: true } }),
   row('mv-pendulum', 'the pendulum’s bob and rod', 20000, { made: 'meshy', group: 'hall', batch: 2, ask: { issue: 2150, held: true } }),
-  row('mv-lift-car', 'the lift’s car', 40000, { group: 'hall', batch: 2, ask: { issue: 2151, held: true } }),
-  row('mv-lift-gate', 'the lift’s gate', 15000, { group: 'hall', batch: 2, ask: { issue: 2152, held: true } }),
+  row('mv-lift-car', 'the lift’s car', 40000, { made: 'meshy', group: 'hall', batch: 2, ask: { issue: 2151, held: true } }),
+  row('mv-lift-gate', 'the lift’s gate', 15000, { made: 'meshy', group: 'hall', batch: 2, ask: { issue: 2152, held: true } }),
 
   // batch 3: the rest of the boot stretch, the rocks and the sentinels
   row('mv-rock-b', 'a low ledge of the asteroid’s body', 20000, { made: 'meshy', group: 'boot', batch: 3 }),
@@ -67,38 +67,38 @@ export const MODELS = Object.freeze([
   row('mv-sentinel-fallen', 'the fourth figure, broken across the stair', 30000, { made: 'meshy', group: 'boot', batch: 3 }),
 
   // batch 4: the study
-  row('mv-study', 'the study’s shell and window frame', 80000, { group: 'study', batch: 4 }),
-  row('mv-fireplace', 'the study’s fireplace', 40000, { hero: true, group: 'study', batch: 4 }),
-  row('mv-desk', 'the study’s desk', 40000, { hero: true, group: 'study', batch: 4 }),
-  row('mv-chair', 'a chair before the desk', 30000, { hero: true, group: 'study', batch: 4 }),
-  row('mv-curio-a', 'an hourglass', 10000, { group: 'study', batch: 4 }),
-  row('mv-curio-b', 'an astrolabe', 10000, { group: 'study', batch: 4 }),
-  row('mv-curio-c', 'a sextant', 10000, { group: 'study', batch: 4 }),
-  row('mv-curio-d', 'an armillary sphere', 10000, { group: 'study', batch: 4 }),
+  row('mv-study', 'the study’s shell and window frame', 80000, { made: 'meshy', group: 'study', batch: 4 }),
+  row('mv-fireplace', 'the study’s fireplace', 40000, { made: 'meshy', hero: true, group: 'study', batch: 4 }),
+  row('mv-desk', 'the study’s desk', 40000, { made: 'meshy', hero: true, group: 'study', batch: 4 }),
+  row('mv-chair', 'a chair before the desk', 30000, { made: 'meshy', hero: true, group: 'study', batch: 4 }),
+  row('mv-curio-a', 'an hourglass', 10000, { made: 'meshy', group: 'study', batch: 4 }),
+  row('mv-curio-b', 'an astrolabe', 10000, { made: 'meshy', group: 'study', batch: 4 }),
+  row('mv-curio-c', 'a sextant', 10000, { made: 'meshy', group: 'study', batch: 4 }),
+  row('mv-curio-d', 'an armillary sphere', 10000, { made: 'meshy', group: 'study', batch: 4 }),
 
   // batch 5: the last curios and the clock’s fixed and turning parts
-  row('mv-curio-e', 'a stack of pages', 10000, { group: 'study', batch: 5 }),
-  row('mv-curio-f', 'a small bell', 10000, { group: 'study', batch: 5 }),
-  row('mv-clock-base', 'the clock’s movement and frame', 60000, { hero: true, group: 'study', batch: 5 }),
-  row('mv-clock-dial', 'the clock’s dial', 20000, { hero: true, group: 'study', batch: 5 }),
-  row('mv-clock-hand', 'the clock’s one hand', 10000, { hero: true, group: 'study', batch: 5 }),
-  row('mv-clock-arm-a', 'the clock’s first arm', 15000, { hero: true, group: 'study', batch: 5 }),
-  row('mv-clock-arm-b', 'the clock’s second arm', 15000, { hero: true, group: 'study', batch: 5 }),
-  row('mv-clock-globe-here', 'this Earth, on its arm', 20000, { hero: true, group: 'study', batch: 5 }),
+  row('mv-curio-e', 'a stack of pages', 10000, { made: 'meshy', group: 'study', batch: 5 }),
+  row('mv-curio-f', 'a small bell', 10000, { made: 'meshy', group: 'study', batch: 5 }),
+  row('mv-clock-base', 'the clock’s movement and frame', 60000, { made: 'meshy', hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-dial', 'the clock’s dial', 20000, { made: 'meshy', hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-hand', 'the clock’s one hand', 10000, { made: 'meshy', hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-arm-a', 'the clock’s first arm', 15000, { made: 'meshy', hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-arm-b', 'the clock’s second arm', 15000, { made: 'meshy', hero: true, group: 'study', batch: 5 }),
+  row('mv-clock-globe-here', 'this Earth, on its arm', 20000, { made: 'meshy', hero: true, group: 'study', batch: 5 }),
 
   // batch 6: the other Earth, and the fallen north end
-  row('mv-clock-globe-other', 'the other Earth, on its arm', 20000, { hero: true, group: 'study', batch: 6 }),
-  row('mv-ruin-wall-a', 'a fallen wall with a broken window', 60000, { group: 'ruin', batch: 6 }),
-  row('mv-ruin-wall-b', 'a broken buttress and wall corner', 60000, { group: 'ruin', batch: 6 }),
-  row('mv-ruin-wall-c', 'a broken arcade', 60000, { group: 'ruin', batch: 6 }),
-  row('mv-ruin-stair', 'the broken stair to the throne', 40000, { group: 'ruin', batch: 6 }),
-  row('mv-throne', 'the gold throne, empty', 120000, { hero: true, group: 'ruin', batch: 6 }),
-  row('mv-rubble-a', 'fallen stone: a piece of moulding', 4000, { group: 'ruin', batch: 6 }),
-  row('mv-rubble-b', 'fallen stone: a column’s drum', 6000, { group: 'ruin', batch: 6 }),
+  row('mv-clock-globe-other', 'the other Earth, on its arm', 20000, { made: 'meshy', hero: true, group: 'study', batch: 6 }),
+  row('mv-ruin-wall-a', 'a fallen wall with a broken window', 60000, { made: 'meshy', group: 'ruin', batch: 6 }),
+  row('mv-ruin-wall-b', 'a broken buttress and wall corner', 60000, { made: 'meshy', group: 'ruin', batch: 6 }),
+  row('mv-ruin-wall-c', 'a broken arcade', 60000, { made: 'meshy', group: 'ruin', batch: 6 }),
+  row('mv-ruin-stair', 'the broken stair to the throne', 40000, { made: 'meshy', group: 'ruin', batch: 6 }),
+  row('mv-throne', 'the gold throne, empty', 120000, { made: 'meshy', hero: true, group: 'ruin', batch: 6 }),
+  row('mv-rubble-a', 'fallen stone: a piece of moulding', 4000, { made: 'meshy', group: 'ruin', batch: 6 }),
+  row('mv-rubble-b', 'fallen stone: a column’s drum', 6000, { made: 'meshy', group: 'ruin', batch: 6 }),
 
   // batch 7: the last of the rubble
-  row('mv-rubble-c', 'fallen stone: a broken slab', 8000, { group: 'ruin', batch: 7 }),
-  row('mv-rubble-d', 'fallen stone: a block with part of an arch', 10000, { group: 'ruin', batch: 7 }),
+  row('mv-rubble-c', 'fallen stone: a broken slab', 8000, { made: 'meshy', group: 'ruin', batch: 7 }),
+  row('mv-rubble-d', 'fallen stone: a block with part of an arch', 10000, { made: 'meshy', group: 'ruin', batch: 7 }),
 ]);
 
 export const modelOf = (name) => MODELS.find((m) => m.name === name) ?? null;

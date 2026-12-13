@@ -1,0 +1,236 @@
+{
+  "quality": "high",
+  "half": {
+    "tris": 1500000,
+    "calls": 350
+  },
+  "summary": [
+    {
+      "station": "terminal",
+      "rows": 3,
+      "done": 3,
+      "uses": 5,
+      "paid": 240,
+      "prizes": 4,
+      "each": 60
+    }
+  ],
+  "rows": [
+    {
+      "station": "terminal",
+      "name": "view-1-before",
+      "calls": 98,
+      "triangles": 338844,
+      "textures": 395,
+      "geometries": 739,
+      "at": [
+        -29.5,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-1-before.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-2-before",
+      "calls": 73,
+      "triangles": 325564,
+      "textures": 395,
+      "geometries": 739,
+      "at": [
+        -36,
+        -27,
+        0.785
+      ],
+      "shot": "terminal-view-2-before.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-3-before",
+      "calls": 75,
+      "triangles": 336730,
+      "textures": 395,
+      "geometries": 739,
+      "at": [
+        -21,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-3-before.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-a-at",
+      "calls": 77,
+      "triangles": 543089,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "hall-use-breaker-a",
+      "shot": "terminal-breaker-a-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-a-used",
+      "calls": 77,
+      "triangles": 543089,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "hall-use-breaker-a",
+      "shot": "terminal-breaker-a-used.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-b-at",
+      "calls": 76,
+      "triangles": 543107,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "hall-use-breaker-b",
+      "shot": "terminal-breaker-b-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-b-used",
+      "calls": 76,
+      "triangles": 543107,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "hall-use-breaker-b",
+      "shot": "terminal-breaker-b-used.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-c-at",
+      "calls": 74,
+      "triangles": 541926,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "hall-use-breaker-c",
+      "shot": "terminal-breaker-c-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "breaker-c-used",
+      "calls": 74,
+      "triangles": 541926,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "hall-use-breaker-c",
+      "shot": "terminal-breaker-c-used.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "shell-at",
+      "calls": 76,
+      "triangles": 129621,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "den-use-shell",
+      "shot": "terminal-shell-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "shell-sheet",
+      "calls": 76,
+      "triangles": 129621,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "den-use-shell",
+      "sheet": "shell",
+      "shot": "terminal-shell-sheet.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "board-at",
+      "calls": 59,
+      "triangles": 14598,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "lobby-use-board",
+      "shot": "terminal-board-at.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "board-list",
+      "calls": 59,
+      "triangles": 14598,
+      "textures": 395,
+      "geometries": 739,
+      "spot": "lobby-use-board",
+      "shot": "terminal-board-list.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-1-after",
+      "calls": 99,
+      "triangles": 338908,
+      "textures": 395,
+      "geometries": 739,
+      "at": [
+        -29.5,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-1-after.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-2-after",
+      "calls": 73,
+      "triangles": 325564,
+      "textures": 395,
+      "geometries": 739,
+      "at": [
+        -36,
+        -27,
+        0.785
+      ],
+      "shot": "terminal-view-2-after.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "view-3-after",
+      "calls": 75,
+      "triangles": 336730,
+      "textures": 395,
+      "geometries": 739,
+      "at": [
+        -21,
+        -20,
+        1.5708
+      ],
+      "shot": "terminal-view-3-after.jpg",
+      "over": false
+    },
+    {
+      "station": "terminal",
+      "name": "all-done",
+      "calls": 77,
+      "triangles": 543089,
+      "textures": 395,
+      "geometries": 739,
+      "done": 3,
+      "of": 3,
+      "paid": 240,
+      "prizes": 4,
+      "shot": "terminal-all-done.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}

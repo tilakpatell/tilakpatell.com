@@ -82,7 +82,9 @@
 // targeting HUD's box: the reticle, the lock, the lead and the nav bracket
 // are its children), net (online/client.js's link to the other pilots, or
 // null), tags (a ref to the box their callsigns go in), frozen (the page
-// is leaving: stop drawing), onPick(id), onOpen(id) (a station's sign was
+// is leaving: stop drawing), covered (the menu's opaque still is over the
+// whole page: stepped, not drawn, ./underStill.js; the 'uncovered' event
+// says a fresh frame is drawn under it), onPick(id), onOpen(id) (a station's sign was
 // clicked: go to its page), onEvent(event), onLand(), onCrash(id, page) (the ship
 // went into a planet or a station too fast and the impact has played, or
 // fell into the black hole and is gone: true if the page goes on into its
@@ -212,6 +214,7 @@ import { createGunPortal } from './gunPortalFx';
 import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
 import { createArrivalHold } from './arrivalHold';
+import { createUnderStill } from './underStill';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
@@ -275,7 +278,7 @@ import { AIM, aimHand, nose, sideOf as sideToYou } from './targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, targetMem, throttleMem, throttleOff } from './controls';
 import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
 import { createPilotRadio } from './npcs/radio';
@@ -626,6 +629,9 @@ export async function create(canvas, ctx) {
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
   const arrival = createArrivalHold();
   const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
+  const underStill = createUnderStill(); // (the menu's still over the map, props.covered: stepped, not drawn, ./underStill.js)
+  const stillCover = {}; // (and lib/screenCover's owner for it: a beat not drawn is not judged)
+  let sized = false; // the drawing buffer sized again since the last beat (cleared: drawn even under the still)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
@@ -1512,7 +1518,7 @@ export async function create(canvas, ctx) {
   const riftFeed = createRiftFeed({ meteors, hunters, traffic, side: () => sideHere() ?? undefined, reduced });
   // what the director sets going, played (events/playExisting.js, with the escort, the eclipse and what's due a moment on, `play.later`; the far fights and the battle, playFar.js; the signals, playSignals.js; the waylay, the smuggler and the derelict, playFights.js; the storm front, the comet's pass and the tide, playSweeps.js), and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
-  const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT });
+  const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT, gone: (at) => mawEats.eaten(at) || wellAt(at[0], at[1], at[2])?.k >= 1 }); // (no fight out burns where the Maw has torn, or past a black hole's point of no return: a pull's k is 1 there, maw.js's pullAt)
   const work = createWorkPlay({ group: map, fleet, reduced, prepare: sendAndWarm, spaceT: () => state.spaceT, note: (text) => (state.note = { text, until: wall() + 4 }) });
   const events = createSceneEvents({ play, players: [far, work, createSignalsPlay({ group: map, hunters, traffic, npcs, pieces, universe, burn, reduced, side: sideHere, emit: (e) => emit(e), deed, pay, note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow, pick: (id) => { if (state.auto || state.jump || props.selected) return false; state.sel = id; props.onPick?.(id); return true; }, setCameFrom: (o) => events.setCameFrom(o), stowCache, deal: dealHere }), createFightsPlay({ hunters, traffic, places, side: sideHere, state: () => state, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), flash: (p) => crashFx.arrive({ point: new THREE.Vector3(p.x, p.y, p.z), kind: state.kind, heading: p.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) }), spaceT: () => state.spaceT, solids: () => solidsNow, group: map, bolts: () => powerBolts, hurt: (n) => hurt(n), burn, deed, prepare: (o) => sendAndWarm(o), reduced }), createSweepsPlay({ group: map, pieces, meteors, traffic, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow }), createHerdsPlay({ group: map, small, reduced, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow })], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
   const first = createFirstMinute({ saves: ctx.rt?.saves ?? null, shared: universe === UNIVERSE, places, traffic, events, charted, note: (text, secs) => (state.note = { text, until: wall() + secs }), invalidate: () => ctx.invalidate(), travel: (id, drive) => travel(id, drive), crew: (sector) => traffic?.setCrew(crewAt(state.kind, sector)), bodies: () => expanse.solids(), onFoot, frozen: () => props.frozen, here: () => places.here()?.id ?? null, shown: () => renderer.domElement.parentElement?.dataset.gl === 'on', wall: () => wall(), now: () => state.spaceT, worldT: () => state.worldT, view: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect }) }); // (the first minute and the saves: arrival/firstMinute.js; state, size, wall and travel are declared further down, and making it calls none of its thunks)
@@ -2807,6 +2813,16 @@ export async function create(canvas, ctx) {
   let padBefore = null;
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   const padOut = [];
+  // the target button, a key's (T), a pad's (RB) or the touch Target button's: a tap the next target, held what's on you
+  // (lane 2, slice 4: targeting.js's onYou)
+  const targetSays = (k) => {
+    heard();
+    state.cycle = k === 'hold' ? 'threat' : 1;
+    ctx.invalidate();
+  };
+  const targetKey = createTargetButton(targetSays);
+  const touchTarget = createTargetButton(targetSays);
+  const rbHold = targetMem();
   const padDo = (does) => {
     heard();
     if (does === 'prevTarget' || does === 'nextTarget') {
@@ -5097,6 +5113,9 @@ export async function create(canvas, ctx) {
       padRead = { ...padRead, a: false, x: false, y: false, lt: false, ltv: 0, rt: false, rtv: 0 };
     }
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
+    // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
+    const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
+    if (rbSays) targetSays(rbSays);
     aidPlay.pads(padRead, padBefore); // (L3 a shield cell, R3 an ammo pack: aidPlay.js)
     if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
@@ -6748,7 +6767,11 @@ export async function create(canvas, ctx) {
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
-    drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
+    sized = false;
+    setScreenCover(stillCover, !under.draw);
+    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
@@ -6889,12 +6912,18 @@ export async function create(canvas, ctx) {
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
       return;
     }
-    if (key === 't' || key === 'q') {
-      // the next target round the nose (Q, or Shift+T, the one before)
+    if (key === 'q' || (key === 't' && e.shiftKey)) {
+      // the target before, round the nose (Q, or Shift+T)
       e.preventDefault();
       heard();
-      state.cycle = key === 'q' || e.shiftKey ? -1 : 1;
+      state.cycle = -1;
       ctx.invalidate();
+      return;
+    }
+    if (key === 't') {
+      // T: a tap the next target round the nose, on its release; held, what's on you (controls.js's createTargetButton)
+      e.preventDefault();
+      targetKey.down(e.timeStamp);
       return;
     }
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at === 'citadel' && siegeSt.down) {
@@ -7015,6 +7044,7 @@ export async function create(canvas, ctx) {
   const onKeyUp = (e) => {
     if (state.parked) return;
     const key = e.key.toLowerCase();
+    if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     if (ride.key(e, false)) return;
     // (Z let go on foot: the emote pointed at, or a tap's last)
@@ -7032,6 +7062,7 @@ export async function create(canvas, ctx) {
     }
   };
   const onBlur = () => {
+    targetKey.cancel();
     pilotRadio.reset();
     radioHint = null;
     held.clear();
@@ -7608,6 +7639,7 @@ export async function create(canvas, ctx) {
     resize(w, h) {
       size.w = Math.max(1, w);
       size.h = Math.max(1, h);
+      sized = true;
       followDrawn();
       measure(true);
       watchPanel();
@@ -7698,6 +7730,7 @@ export async function create(canvas, ctx) {
     // passes go and the map stills, as its watchdog's onSlow had it (once:
     // the floor is the runtime's to reach once a world)
     lowerQuality(level) {
+      sized = true; // (a new level may size the buffer again)
       const at = paceTo(level);
       followDrawn();
       if (at.floor && !state.low) {
@@ -7848,6 +7881,11 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
     },
     // the phone's climb and dive buttons: 1 held to climb, −1 to dive, 0 let go
+    // the touch Target button: down and up (a tap the next target; held, what's on you)
+    target(down, at) {
+      if (down) touchTarget.down(at);
+      else touchTarget.up(at);
+    },
     climb(way) {
       heard();
       state.climbBtn = way;
@@ -7951,6 +7989,7 @@ export async function create(canvas, ctx) {
       disposed = true;
       detachSocial();
       setScreenCover(arrivalCover, false);
+      setScreenCover(stillCover, false);
       unsetJumpShip();
       portalShot.dispose();
       emergeShot.dispose();
