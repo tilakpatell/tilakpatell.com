@@ -6926,5 +6926,231 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "polyhaven/universe/home/home/stool": {
+    "source": "https://polyhaven.com/a/metal_stool_01",
+    "id": "metal_stool_01",
+    "files": [
+      "public/models/universe/home/home/stoolhq.glb",
+      "public/models/universe/home/home/stool.glb",
+      "public/models/universe/home/home/stoollo.glb"
+    ],
+    "name": "Poly Haven’s metal_stool_01: the cantina’s stools, at the bar and round its tables, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/table": {
+    "source": "https://polyhaven.com/a/round_wooden_table_01",
+    "id": "round_wooden_table_01",
+    "files": [
+      "public/models/universe/home/home/tablehq.glb",
+      "public/models/universe/home/home/table.glb",
+      "public/models/universe/home/home/tablelo.glb"
+    ],
+    "name": "Poly Haven’s round_wooden_table_01: the cantina’s round tables, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/barrel": {
+    "source": "https://polyhaven.com/a/wine_barrel_01",
+    "id": "wine_barrel_01",
+    "files": [
+      "public/models/universe/home/home/barrelhq.glb",
+      "public/models/universe/home/home/barrel.glb",
+      "public/models/universe/home/home/barrello.glb"
+    ],
+    "name": "Poly Haven’s wine_barrel_01: the barrels by the cantina’s bar, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/lamp": {
+    "source": "https://polyhaven.com/a/hanging_industrial_lamp",
+    "id": "hanging_industrial_lamp",
+    "files": [
+      "public/models/universe/home/home/lamphq.glb",
+      "public/models/universe/home/home/lamp.glb",
+      "public/models/universe/home/home/lamplo.glb"
+    ],
+    "name": "Poly Haven’s hanging_industrial_lamp: the lamps hung over the bar and the tables, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/lounger": {
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "id": "mid_century_lounge_chair",
+    "files": [
+      "public/models/universe/home/home/loungerhq.glb",
+      "public/models/universe/home/home/lounger.glb",
+      "public/models/universe/home/home/loungerlo.glb"
+    ],
+    "name": "Poly Haven’s mid_century_lounge_chair: the observation gallery’s chairs, turned to its windows, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/sidetable": {
+    "source": "https://polyhaven.com/a/side_table_01",
+    "id": "side_table_01",
+    "files": [
+      "public/models/universe/home/home/sidetablehq.glb",
+      "public/models/universe/home/home/sidetable.glb",
+      "public/models/universe/home/home/sidetablelo.glb"
+    ],
+    "name": "Poly Haven’s side_table_01: the small table between two of the gallery’s chairs, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/bench": {
+    "source": "https://polyhaven.com/a/painted_wooden_bench",
+    "id": "painted_wooden_bench",
+    "files": [
+      "public/models/universe/home/home/benchhq.glb",
+      "public/models/universe/home/home/bench.glb",
+      "public/models/universe/home/home/benchlo.glb"
+    ],
+    "name": "Poly Haven’s painted_wooden_bench: the garden’s benches, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Kirill Sannikov"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/planter": {
+    "source": "https://polyhaven.com/a/planter_box_01",
+    "id": "planter_box_01",
+    "files": [
+      "public/models/universe/home/home/planterhq.glb",
+      "public/models/universe/home/home/planter.glb",
+      "public/models/universe/home/home/planterlo.glb"
+    ],
+    "name": "Poly Haven’s planter_box_01: the planters along the garden’s paths and by the atrium’s doors, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/plant": {
+    "source": "https://polyhaven.com/a/potted_plant_02",
+    "id": "potted_plant_02",
+    "files": [
+      "public/models/universe/home/home/planthq.glb",
+      "public/models/universe/home/home/plant.glb",
+      "public/models/universe/home/home/plantlo.glb"
+    ],
+    "name": "Poly Haven’s potted_plant_02: the potted plants in the atrium and the cantina, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/palm": {
+    "source": "https://polyhaven.com/a/potted_plant_01",
+    "id": "potted_plant_01",
+    "files": [
+      "public/models/universe/home/home/palmhq.glb",
+      "public/models/universe/home/home/palm.glb",
+      "public/models/universe/home/home/palmlo.glb"
+    ],
+    "name": "Poly Haven’s potted_plant_01: the tall potted plants by the atrium’s doors, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/fern": {
+    "source": "https://polyhaven.com/a/fern_02",
+    "id": "fern_02",
+    "files": [
+      "public/models/universe/home/home/fernhq.glb",
+      "public/models/universe/home/home/fern.glb",
+      "public/models/universe/home/home/fernlo.glb"
+    ],
+    "name": "Poly Haven’s fern_02: the garden’s ferns, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/shrub": {
+    "source": "https://polyhaven.com/a/shrub_03",
+    "id": "shrub_03",
+    "files": [
+      "public/models/universe/home/home/shrubhq.glb",
+      "public/models/universe/home/home/shrub.glb",
+      "public/models/universe/home/home/shrublo.glb"
+    ],
+    "name": "Poly Haven’s shrub_03: the garden’s shrubs, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/tree": {
+    "source": "https://polyhaven.com/a/tree_small_02",
+    "id": "tree_small_02",
+    "files": [
+      "public/models/universe/home/home/treehq.glb",
+      "public/models/universe/home/home/tree.glb",
+      "public/models/universe/home/home/treelo.glb"
+    ],
+    "name": "Poly Haven’s tree_small_02: the garden’s trees, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/rocks": {
+    "source": "https://polyhaven.com/a/rock_moss_set_01",
+    "id": "rock_moss_set_01",
+    "files": [
+      "public/models/universe/home/home/rockshq.glb",
+      "public/models/universe/home/home/rocks.glb",
+      "public/models/universe/home/home/rockslo.glb"
+    ],
+    "name": "Poly Haven’s rock_moss_set_01: the mossy rocks in the garden’s beds, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Kless Gyzen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/statue": {
+    "source": "https://polyhaven.com/a/bronze_whale_statue",
+    "id": "bronze_whale_statue",
+    "files": [
+      "public/models/universe/home/home/statuehq.glb",
+      "public/models/universe/home/home/statue.glb",
+      "public/models/universe/home/home/statuelo.glb"
+    ],
+    "name": "Poly Haven’s bronze_whale_statue: the bronze in the middle of the garden’s pool, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "Tina"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "polyhaven/universe/home/home/flowers": {
+    "source": "https://polyhaven.com/a/flower_gazania",
+    "id": "flower_gazania",
+    "files": [
+      "public/models/universe/home/home/flowershq.glb",
+      "public/models/universe/home/home/flowers.glb",
+      "public/models/universe/home/home/flowerslo.glb"
+    ],
+    "name": "Poly Haven’s flower_gazania: the flowers in the garden’s beds, in the Home station’s concourse (its high cut, its full one and its light one), at 1K, welded, simplified and meshopt-compressed by scripts/home-home-models.mjs",
+    "authors": [
+      "James Ray Cock",
+      "Jenelle van Heerden"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   }
 }

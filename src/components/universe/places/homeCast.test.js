@@ -68,6 +68,12 @@ describe('where everyone is', () => {
       for (const q of a) if (q !== p) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} and ${q.id}`).toBeGreaterThan(1.1);
     }
   });
+  it('keeps clear of round furniture too', () => {
+    const round = { ...things, solids: [{ room: 'lobby', circle: { x: 3.5, z: -4, r: 2.2 } }] };
+    const a = castOf(station(Array.from({ length: 6 }, () => ({ who: 'tikk', room: 'lobby' }))), plan, round);
+    expect(a.length).toBeGreaterThan(0);
+    for (const p of a) expect(Math.hypot(p.x - 3.5, p.z + 4)).toBeGreaterThan(2.2 + 0.7);
+  });
   it('stands some face to face, talking', () => {
     const a = castOf(station(dozen), plan, things);
     const pair = a.find((p) => p.mate);

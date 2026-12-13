@@ -138,9 +138,12 @@ export const DOCK_WORDS = {
   dock: (station) => `Dock · ${station}`,
   docking: (station) => `Docking · ${station}`,
   wait: 'The berth is opening',
+  // (a lift's ride in and back out, by which way it goes: dockStates.js's liftGoes)
   down: (station) => `Going down · ${station}`,
+  upTo: (station) => `Going up · ${station}`,
   ready: 'Making the station ready',
   up: 'Going up',
+  downOut: 'Going down',
   failed: 'The berth closed: back out you go',
   leave: 'Leave the station',
   // (walking it: a stall's or the exchange's, places/spots.js's sign)
@@ -167,8 +170,8 @@ export const HOME_WORDS = {
   into: (page) => `Into the ${page} page`,
   // its bay's doors and air, as the ship comes in and goes out (places/BayFilm.jsx, dockStates.js's bayAt)
   bay: (station) => `${station} · Landing bay`,
-  // (its last step in is the deck lift taking the ship below, seen from the bay: bayFx.js's well)
-  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Lift down', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
+  // (its last step in is the deck lift taking the ship up into the station, seen from the bay: bayFx.js's hoist)
+  stage: { shutting: 'Bay doors closing', pressurising: 'Pressurising', pressurised: 'Pressurised · Lift up', venting: 'Depressurising', opening: 'Bay doors opening', open: 'Clear to launch' },
   steps: { in: ['Doors', 'Air', 'Lift'], out: ['Air', 'Doors', 'Clear'] },
   // (how it came in, past the cruise: bayEntry.js's fast and hot; and out between doors still opening, its burst)
   rough: { fast: 'Hard landing · Retros on the deck', hot: 'Crash landing · Hull on the deck', burst: 'Through the doors · Full burn' },

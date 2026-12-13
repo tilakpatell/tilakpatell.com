@@ -202,7 +202,7 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
       parts.push(g);
     };
     for (const side of [-1, 1]) bar(0.3 * k, 0.05 * k, deep - 1.4 * k, side * 1.9 * k, T.y1 - 0.04 * k, (T.z0 + T.z1) / 2 - 0.2 * k, WHITE, 2.4);
-    for (let z = T.z0 + 0.8 * k; z < T.z1 - 0.3 * k; z += 1.3 * k) for (const side of [-1, 1]) bar(0.22 * k, 0.05 * k, 0.22 * k, side * (T.x - 0.35 * k), T.y0 + 0.03 * k, z, u.accent, 1.8);
+    for (let z = T.z0 + 0.8 * k; z < T.z1 - 0.3 * k; z += 1.3 * k) for (const side of [-1, 1]) bar(0.09 * k, 0.03 * k, 0.09 * k, side * (T.x - 0.35 * k), T.y0 + 0.02 * k, z, u.accent, 1.25); // (small: at 0.22 each bloomed to a glare larger than a ship lying by it)
     for (const y of [mid + 0.9 * k, mid + 0.45 * k, mid]) bar(T.x * 0.8, 0.05 * k, 0.04 * k, 0, y, T.z0 + 0.05 * k, new THREE.Color('#cfdcf2').lerp(new THREE.Color(u.accent), 0.35), 0.5);
     const lip = 0.07 * k;
     bar(2 * T.x + 0.3 * k, lip, lip, 0, T.y1 + 0.12 * k, T.z1 + 0.03 * k, u.accent, 1.3);

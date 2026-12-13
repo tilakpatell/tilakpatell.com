@@ -115,13 +115,13 @@ import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { CAM, METRE, chaseView, easeView } from '../foot';
-import { SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf, inBay, inField, launchShot, sealShot, sideOf, ventShot } from './dockRun';
+import { SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf, hoistShot, inBay, inField, launchShot, sealShot, sideOf, ventShot } from './dockRun';
 import { launchOut, launchPose, launchStep, launchWay, liftRest, restOf, scrapeAt, wrecked } from './bayEntry';
 import { SHIP, headingTo } from '../ship';
 import { SINK } from '../gunPull';
-import { SEAL, VENT, bayAt, docking, dockStep, launching, liftLamps, liftTime, venting } from './dockStates';
+import { SEAL, VENT, bayAt, docking, dockStep, launching, liftGoes, liftLamps, liftTime, venting } from './dockStates';
 import { REST } from './homeBays';
-import { WELL, createBayFx } from './bayFx';
+import { HOIST, createBayFx } from './bayFx';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
 import { SHAFT } from './liftShaft';
@@ -148,10 +148,12 @@ const SLED_R = 0.8; // a loader's reach, for the doors: they open for it and don
 const PAGE_HOLD = 10; // seconds the dock waits on the page once it has gone into it, before giving the ship back (a page that never came)
 const LIE = 0.5; // how far off the lift's middle a ship that slid is left, at most, in its own radius
 const DECK = 9; // metres, the lift's deck (insideScene.js's)
-const SHUT = Object.freeze({ key: 0.7, roof: 0.35 }); // behind a home bay's shut doors: the share of the sun's light gone, and what the roof's strips add
+const SHUT = Object.freeze({ key: 0.7, roof: 0.35, turn: 0.92 }); // behind a home bay's shut doors: the share of the sun's light gone, what the roof's strips add, and how far round to the roof what is left of the key comes
+const ROOF = new THREE.Vector3(0, 50, 0);
 const GEAR = 0.4; // the share of its standing height a wreck has lost: its hull on the deck
 const SMOKE = 24; // seconds a wreck goes on smoking on its pad, thinning
-const Z = SHIP.radius; // the ship's size on the map: a home bay's shots and its deck lift's well are measured in it
+const RIDE = { least: 0.9, low: 0.45, over: 0.55, up: 1.5, down: 0.9 }; // the lift's camera: metres, and shares of the ship's height on its deck (its radius, for `over`)
+const Z = SHIP.radius; // the ship's size on the map: a home bay's shots and its deck lift are measured in it
 const NO_SOLIDS = [];
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -176,7 +178,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let side = 1; // the side of the bay its cameras stand on (the side the ship came in from)
   let shot = null; // the shot the last view was: where it changes, a cut
   let smoking = null; // a wreck's smoke in the bay: { at, size, heat } once it has hit the deck
-  const fx = createBayFx({ map, reduced }); // (the skid's sparks, the lift's well in the bay, a wreck's smoke and marks)
+  const fx = createBayFx({ map, reduced }); // (the skid's sparks, the deck lift in the bay, a wreck's smoke and marks)
   let model = null;
   let kind = null;
   let built = null; // { layout, inside, doors, ship: { r, y } }
@@ -488,9 +490,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       fx.wreck(null, null);
       smoking = null;
     }
-    // (back up from below: on the deck's middle, where the lift squared it, not off it where it slid to)
+    // (back from the station: on the deck's middle, where the lift squared it, not off it where it slid to)
     if (p === 'vent' && was === 'rise' && parked && mouth) {
-      const off = wellOff();
+      const off = seatOff();
       parked = { ...parked, x: parked.x - off[0], z: parked.z - off[2] };
     }
     if (!p) {
@@ -664,9 +666,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     return v;
   };
 
-  // the lift's shot: off the ship's quarter from a little over it, coming round it slowly, near enough that the
-  // ship is what it shows (from a corner of the shaft, high, it showed the deck); a ship that came in hard from
-  // the side it lists to, where it lies and what it left on the deck in the picture
+  // the lift's shot: off the ship's quarter, coming round it slowly, near enough that the ship is what it shows
+  // (from a corner of the shaft, high, it showed the deck); a ship that came in hard from the side it lists to,
+  // where it lies and what it left on the deck in the picture. Which way it goes is in where the camera is as
+  // well as in what runs past: going up it is low by the deck and looks up the shaft past the ship, going down
+  // it is over the ship and looks down on it
   const liftView = (dt) => {
     const pad = built.inside.pieces.pad ?? { x: 0, z: 0 };
     const r = built.ship?.r ?? 5;
@@ -674,7 +678,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const from = (pad.yaw ?? 0) + (wrecked(rest) > 0 ? Math.sign(l.x || l.bank || 1) * (Math.PI / 2 + 0.45) : 0.7);
     const a = from + (reduced ? 0 : (clock - (s?.since ?? clock)) * 0.07);
     const d = Math.min(SHAFT.half - 1.2, r * 1.5 + 3.5);
-    const want = { pos: [pad.x + Math.sin(a) * d, (built.ship?.y ?? 2) + r * 0.55, pad.z + Math.cos(a) * d], look: [pad.x + l.x * 0.5, (built.ship?.y ?? 2) * 0.9, pad.z], up: [0, 1, 0] };
+    const y = built.ship?.y ?? 2;
+    const up = liftGoes(s) === 'up';
+    const want = { pos: [pad.x + Math.sin(a) * d, up ? Math.max(RIDE.least, y * RIDE.low) : y + r * RIDE.over, pad.z + Math.cos(a) * d], look: [pad.x + l.x * 0.5, y * (up ? RIDE.up : RIDE.down), pad.z], up: [0, 1, 0] };
     eased = easeView(eased, want, dt, EASE, reduced);
     return eased;
   };
@@ -697,27 +703,42 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     return { ...parked, ...pose, heading: Math.hypot(f[0], f[2]) > 1e-4 ? headingTo(f[0], f[2]) : (parked.heading ?? 0), slip: [0, 0, 0], lift: 0, rate: 0, tipRate: 0, rollRate: 0, touch: null, shake: 0 };
   };
 
-  // a home bay's deck lift, seen from the bay (bayFx.js's well): the deck under the ship ringed in the station's
-  // light while the bay has air, the ship going down through it as the seal ends and coming up out of it as the
-  // vent starts (dockStates.js's sink), so the shaft is somewhere the ship was seen to go. `ship` as it stands
-  // on the deck → as it is now, lowered. No deck (a trader's goo), or not a home's: as it stands
+  // a home bay's deck lift, seen from the bay (bayFx.js's hoist): the deck under the ship ringed in the station's
+  // light while the bay has air, the ship going up on it as the seal ends and coming back down on it as the
+  // vent starts (dockStates.js's hoist), so the shaft is somewhere the ship was seen to go. `ship` as it stands
+  // on the deck → as it is now, lifted. No deck (a trader's goo), or not a home's: as it stands
   const decked = () => Boolean(mouth && (mouth.deck ?? 0) > 0 && s?.station?.type === 'home');
-  // (how far off the well's middle it lies, map units: the lift's share, liftRest's, across the way in)
-  const wellOff = () => {
+  // (how far off the deck's middle it lies, map units: the lift's share, liftRest's, across the way in)
+  const seatOff = () => {
     const f = mouth.face;
     const l = Math.hypot(f[0], f[2]) || 1;
     const x = liftRest(rest, { phase: 'lift', room: lieRoom(Z / METRE) }).x * METRE;
     return [(f[2] / l) * x, 0, (-f[0] / l) * x];
   };
-  const onWell = (ship) => {
+  // nose out for the launch. Back from the station the lift has turned it; a seal that failed has it nose in
+  // still, as it lay, and its deck turns it round as it lets it down (never round in one frame)
+  const turnedOut = () => {
+    const to = outPose({ t: 0, s: 0, v: 0, way: 'slow' });
+    if (!s?.failed || s.phase !== 'vent') return to;
+    const k = Math.min(1, Math.max(0, (clock - s.since - VENT.lower[0]) / (VENT.lower[1] - VENT.lower[0])));
+    const e = k * k * (3 - 2 * k);
+    if (e >= 1) return to;
+    const round = Math.atan2(Math.sin(to.heading - parked.heading), Math.cos(to.heading - parked.heading));
+    const mix = (a, b) => (a ?? 0) + ((b ?? 0) - (a ?? 0)) * e;
+    return { ...to, x: mix(parked.x, to.x), y: mix(parked.y, to.y), z: mix(parked.z, to.z), heading: parked.heading + round * e, pitch: mix(parked.pitch, to.pitch), bank: mix(parked.bank, to.bank) };
+  };
+  // (how far up the bay's floor its deck has the ship, map units)
+  const hoisted = () => (decked() && (s.phase === 'seal' || s.phase === 'vent') ? bayAt(s, clock).hoist * HOIST.up * Z : 0);
+  const onHoist = (ship) => {
     const b = decked() && (s.phase === 'seal' || s.phase === 'vent') ? bayAt(s, clock) : null;
     if (!b) {
-      fx.well(null);
+      fx.hoist(null);
       return ship;
     }
-    const off = s.phase === 'seal' ? wellOff() : [0, 0, 0];
-    fx.well({ at: [ship.x - off[0], ship.y - REST, ship.z - off[2]], size: Z, sink: b.sink, lit: b.air, colour: s.station.colour });
-    return b.sink > 0 ? { ...ship, y: ship.y - b.sink * WELL.deep * Z } : ship;
+    // (a seal that failed keeps the way it lay; back from the station it is on the deck's middle)
+    const off = s.phase === 'seal' || s.failed ? seatOff() : [0, 0, 0];
+    fx.hoist({ at: [ship.x - off[0], ship.y - REST, ship.z - off[2]], size: Z, up: b.hoist, lit: b.air, colour: s.station.colour });
+    return b.hoist > 0 ? { ...ship, y: ship.y + b.hoist * HOIST.up * Z } : ship;
   };
   // sparks off the deck under a ship that skids in, and off the doors one clips going out (bayFx.js's, carried
   // with the bay): `was` where it was a frame ago, for the way it goes
@@ -823,8 +844,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const inset = (m.deck ?? 0) > 0 ? m.r * 0.6 : SINK;
       parked = { ...parked, x: m.at[0] - m.face[0] * inset, y: m.at[1] - m.face[1] * inset - Math.max(0, m.deck ?? 0), z: m.at[2] - m.face[2] * inset };
       // (a home station's bay: shut, its air let out and its doors opened first)
-      // (back from its page, not from below: on the deck as it is, `flat`)
-      s = station.type === 'home' ? { ...venting(station, clock), flat: true } : launching(station, clock);
+      // (back from its page, not from the station's lift: on the bay's floor as it is, venting's `from: 0`)
+      s = station.type === 'home' ? venting(station, clock) : launching(station, clock);
       changed();
       return true;
     },
@@ -863,9 +884,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         // (the boost held as the doors open: out between them before they are, bayEntry.js's burst)
         if (s?.phase === 'vent' && input.boost) send('burst');
         if (s?.phase === 'launch') return this.shipStep(0, input);
-        // (shut on it: where it settled, nose in; let out: turned nose out where the launch starts; and down
-        // through the deck lift's well or up out of it)
-        flown = onWell(s?.phase === 'seal' ? parked : outPose({ t: 0, s: 0, v: 0, way: 'slow' }));
+        // (shut on it: where it settled, nose in; let out: turned nose out where the launch starts; and up on
+        // the deck lift's plate or back down on it)
+        flown = onHoist(s?.phase === 'seal' ? parked : turnedOut());
         if (smoking) fx.wreck(null, s?.phase === 'seal' ? { ...smoking, at: [flown.x, flown.y, flown.z] } : null);
         return carried(flown);
       }
@@ -879,7 +900,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         scrape = doors ? scrapeAt(mouth, gone, doors.shut) : null;
         if (scrape) flown = { ...flown, touch: 'bay', shake: 0.5 * scrape.k };
         sparks(flown, null, dt);
-        fx.well(null);
+        fx.hoist(null);
         const ship = flown;
         if (gone >= fieldOf(mouth)) send('clear'); // (which lets it go: flown, null)
         return carried(ship);
@@ -914,8 +935,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (model && model.group.parent !== holds) lend(holds);
       if (s.phase === 'inside') walkFrame(dt, input);
       else {
-        built.inside.liftAt(dt, liftLamps(s, clock), s.phase === 'lift' ? 1 : -1);
-        lie(); // (squared as it comes back up)
+        built.inside.liftAt(dt, liftLamps(s, clock), liftGoes(s) === 'down' ? 1 : -1);
+        lie(); // (squared on the way back to the bay)
       }
       wreckage();
       model?.update?.(clock);
@@ -939,8 +960,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       }
       // (the doors shut on it, drawn back out of the doorway; and opened on it, eased in to the launch's own shot;
       // deep in the bay, over the ship at the doors both times: dockRun.js's doorsShot)
-      if (s?.phase === 'seal' && path && mouth) return film(shot ?? 'door', carriedView({ ...sealShot(path, mouth, (clock - s.since) / SEAL.time), map: true }));
-      if (s?.phase === 'vent' && mouth && parked) return film('out', carriedView({ ...(deepIn() ? doorsShot(outPose(null), mouth, { size: Z, side }) : ventShot(outPose(null), mouth, (clock - s.since) / VENT.time)), map: true }));
+      // (and gone up with the ship as its deck takes it up, back down with it as it comes: hoistShot)
+      if (s?.phase === 'seal' && path && mouth) {
+        const v = sealShot(path, mouth, (clock - s.since) / SEAL.time);
+        return film(v.cut ?? shot ?? 'door', carriedView({ ...hoistShot(v, hoisted()), map: true }));
+      }
+      if (s?.phase === 'vent' && mouth && parked) return film('out', carriedView({ ...hoistShot(deepIn() ? doorsShot(outPose(null), mouth, { size: Z, side }) : ventShot(outPose(null), mouth, (clock - s.since) / VENT.time), hoisted()), map: true }));
       if (s?.phase === 'page' && pageFrom === 'inside') return through;
       if (s?.phase === 'inside' && body) return film('walk', walkView(dt));
       if ((s?.phase === 'lift' || s?.phase === 'rise') && built) return film('lift', liftView(dt));
@@ -951,7 +976,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
       const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
+      return { phase: s.phase, station: s.station, failed: s.failed, goes: liftGoes(s), lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
     },
     board() {
       if (s?.phase !== 'inside' || !this.info().near) return false;
@@ -976,10 +1001,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         envOut();
         // (a home bay shut on a ship deep in it, the camera in with it: the sun is the other side of its doors, and
         // its glare on the deck went on as if they were open. Most of the key goes as they shut, and the roof's
-        // strips light the bay a little more; nothing outside the bay is in the picture to be dimmed with it)
+        // strips light the bay a little more; nothing outside the bay is in the picture to be dimmed with it. What
+        // is left of the key comes round to the roof, where the strips are: left where the sun is, low through a
+        // mouth that faced it, even a third of it glinted off the deck into a camera looking at the doors, a white
+        // ball over the ship)
         const shut = decked() && (s.phase === 'seal' || s.phase === 'vent') && deepIn() ? bayAt(s, clock).shut : 0;
         if (shut > 0) {
           key.intensity *= 1 - SHUT.key * shut;
+          key.position.lerp(ROOF, SHUT.turn * shut);
           ambient.intensity *= 1 + SHUT.roof * shut;
         }
         return;

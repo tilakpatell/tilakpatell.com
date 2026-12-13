@@ -230,7 +230,11 @@ export function castOf(station, plan, things = { props: [], panels: [], spots: [
     if (!b || !inBox(b, x, z, -WALL)) return false;
     if (spine.has(room) && Math.abs(x) < AISLE) return false;
     if (room === 'bay' && pad && Math.hypot(x - pad.x, z - pad.z) < PAD) return false;
-    for (const s of things.solids ?? []) if (s.room === room && s.box && inBox(s.box, x, z, solid)) return false;
+    for (const s of things.solids ?? []) {
+      if (s.room !== room) continue;
+      if (s.box && inBox(s.box, x, z, solid)) return false;
+      if (s.circle && Math.hypot(x - s.circle.x, z - s.circle.z) < s.circle.r + solid) return false;
+    }
     for (const s of things.spots ?? []) if (s.room === room && Math.hypot(x - s.x, z - s.z) < READ) return false;
     for (const d of plan.doors) if ((d.a === room || d.b === room) && Math.hypot(x - d.x, z - d.z) < DOORWAY) return false;
     for (const p of placed) if (p.room === room && Math.hypot(x - p.x, z - p.z) < apart) return false;
