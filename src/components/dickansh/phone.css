@@ -6,7 +6,7 @@
   position: relative;
   width: min(340px, calc(100vw - 40px));
   aspect-ratio: 9 / 19.5;
-  max-height: calc(100svh - 40px);
+  max-height: calc(100svh - 7rem); /* (the room under the view switch and over the way out: on a 720 px screen Unlock was on the fold) */
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #fff;
 }
