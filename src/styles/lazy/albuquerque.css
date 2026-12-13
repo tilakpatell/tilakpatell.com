@@ -95,7 +95,7 @@
 .wm-rail { display: flex; align-items: center; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--wm-line); scrollbar-width: thin; }
 .wm-rail-ticket { display: inline-flex; flex: none; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.25rem 0.75rem 0.25rem 0.3rem; border: 1px solid var(--wm-line); border-radius: var(--r-btn); background: var(--wm-panel); color: var(--wm-ink); font-weight: 700; font-size: 0.85rem; text-align: left; }
 .wm-rail-ticket[data-on] { border-color: var(--wm-hi); box-shadow: inset 0 0 0 1px var(--wm-hi); }
-.wm-rail-ticket small { display: block; color: var(--wm-dim); font: 600 0.66rem/1.2 var(--font-mono); text-transform: uppercase; }
+.wm-rail-ticket small { display: block; color: var(--wm-dim); font: 600 var(--hud-min)/1.2 var(--font-mono); text-transform: uppercase; }
 .wm-rail-empty { color: var(--wm-dim); font-size: 0.85rem; }
 .wm-rail-left { margin-left: auto; flex: none; color: var(--wm-dim); font: 500 0.75rem/1 var(--font-mono); }
 
@@ -143,7 +143,7 @@
 .wm-scores li { display: grid; min-width: 3.4rem; padding: 0.3rem 0.45rem; border-radius: var(--r-row); background: var(--wm-panel); text-align: center; }
 .wm-scores li[data-tone='great'] b { color: var(--wm-good); }
 .wm-scores li[data-tone='bad'] b { color: var(--wm-bad); }
-.wm-scores span { color: var(--wm-dim); font: 600 0.62rem/1.2 var(--font-mono); text-transform: uppercase; }
+.wm-scores span { color: var(--wm-dim); font: 600 var(--hud-min)/1.2 var(--font-mono); text-transform: uppercase; }
 .wm-scores b { font: 700 1.05rem/1.2 var(--font-mono); }
 .wm-total { margin-top: 0.7rem; font: 800 2rem/1 var(--font-mono); }
 .wm-pay { margin-left: 0.5rem; color: var(--wm-good); font-size: 1.2rem; animation: wm-pay 0.9s ease-out both; }
@@ -187,7 +187,7 @@
 .wm-tabs button + button { border-left: 1px solid var(--wm-line); }
 .wm-tabs button[aria-current='true'] { background: var(--wm-hi); color: #1a1708; }
 .wm-tabs button:disabled { opacity: 0.4; }
-.wm-tabs b { position: absolute; top: 0.3rem; right: 0.4rem; display: grid; place-items: center; min-width: 1.15rem; height: 1.15rem; border-radius: var(--r-chip); background: #e04a3a; color: #fff; font: 700 0.66rem/1 var(--font-mono); }
+.wm-tabs b { position: absolute; top: 0.3rem; right: 0.4rem; display: grid; place-items: center; min-width: 1.15rem; height: 1.15rem; border-radius: var(--r-chip); background: #e04a3a; color: #fff; font: 700 var(--hud-min)/1 var(--font-mono); }
 
 /* the ticket */
 .wm-ticket { position: relative; min-width: 10rem; padding: 0.6rem 0.8rem 0.7rem; border-radius: var(--r-panel); background: #f6efdc; color: #2b2418; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), 0 10px 24px rgba(0, 0, 0, 0.3); font: 600 0.76rem/1.4 var(--font-mono); }
@@ -244,7 +244,7 @@
   .wm-result .wm-quote { font-size: 1rem; }
   .wm-scores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; margin-top: 0.55rem; }
   .wm-scores li { min-width: 0; padding: 0.25rem 0.1rem; }
-  .wm-scores span { font-size: 0.52rem; }
+  .wm-scores span { font-size: var(--hud-min); }
   .wm-scores b { font-size: 0.92rem; }
   .wm-result .wm-total { margin-top: 0.5rem; font-size: 1.35rem; }
   .wm-result .wm-row { margin-top: 0.65rem; }

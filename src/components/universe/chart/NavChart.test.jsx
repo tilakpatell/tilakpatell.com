@@ -107,19 +107,19 @@ describe('the nav map’s chart', () => {
   it('names a part of space or its places, never some of each: closed, its members are lights; open, every one is named', () => {
     const names = (html, ids) => ids.filter((id) => li(html, id) && !li(html, id).includes('data-quiet'));
     const stations = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
-    const wonders = ['aurelia', 'glacia', 'maw', 'wanderer', 'graveyard'];
+    const wonders = ['aurelia', 'glacia', 'maw', 'wanderer', 'graveyard', 'vault'];
     // (the Home system from a little way out: one name and what's in it, its six stations lights with no names)
     const out = draw({ view: stageView({ range: 6000 }) });
     expect(names(out, stations)).toEqual([]);
     expect(stations.every((id) => li(out, id).includes('data-quiet'))).toBe(true);
     expect(li(out, 'chart:home')).not.toContain('data-quiet');
-    // (the Core open: its five wonders all named, on a side or set off on a leader)
+    // (the Core open: its wonders all named, on a side or set off on a leader)
     const core = draw({ view: stageView({ range: 60000 }) });
     expect(names(core, wonders)).toEqual(wonders);
     // (everything: the Core one name, each neighbourhood one name, no world's name among them)
     const all = draw({ view: stageView({ range: 437000 }) });
     expect(li(all, 'chart:core')).not.toContain('data-quiet');
-    expect(all).toMatch(/The Core<small class="navmap-sub">6 stations, 5 wonders<\/small>/);
+    expect(all).toMatch(/The Core<small class="navmap-sub">6 stations, 6 wonders<\/small>/);
     expect(names(all, [...wonders, 'marvel', 'potter', 'travel', 'gaming'])).toEqual([]);
     for (const id of ['chart:heroes', 'chart:oldroads', 'chart:earthside', 'chart:arcade']) expect(li(all, id), id).not.toContain('data-quiet');
     // (a member picked is named all the same)

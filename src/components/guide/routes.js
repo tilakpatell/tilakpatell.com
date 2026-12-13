@@ -25,7 +25,8 @@ export const GUIDES = {
   '/middle-earth': { title: 'Middle-earth' },
   '/middle-earth/place': { title: 'A stop on the road' },
   '/middle-earth/road': { title: 'The Road' },
-  '/avengers': { title: 'Avengers HQ' },
+  '/avengers': { title: 'Avengers: Doomsday' },
+  '/avengers/compound': { title: 'Avengers HQ' },
   '/scranton': { title: 'Scranton' },
   '/cybertron': { title: 'Cybertron' },
   '/albuquerque': { title: 'Albuquerque' },
@@ -52,7 +53,7 @@ const RULES = [
   [/^\/fly\/[^/]+$/, '/fly'], // planet flight
   [/^\/middle-earth\/road$/, '/middle-earth/road'], // (the Road is a ride of its own, not a place on it)
   [/^\/middle-earth\/[^/]+$/, '/middle-earth/place'],
-  [/^\/avengers\/[^/]+$/, '/avengers'], // a building's game opens over the compound, so it's the compound's guide
+  [/^\/avengers\/compound\/[^/]+$/, '/avengers/compound'], // a building's game opens over the compound, so it's the compound's guide
   [/^\/c-137\/(?!citadel$)[a-z0-9-]+$/, '/c-137/planet'],
 ];
 

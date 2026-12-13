@@ -33,7 +33,7 @@
 //   wanted is let go), lost(sectors): an ask that came back empty, to be asked again in its turn (still nearest first),
 //   settled() → nothing left to ask for or wait on,
 //   seenAt(v, point) → { dir, bright, size, big, dist (sectors) } | null: star v from a point (the shader's sums),
-//   idOf(v) → the system's id, vertexOf(id) → v | -1,
+//   idOf(v) → the system's id, vertexOf(id) → v | -1, holds(v, id) → whether v is that star's place, lit or not,
 //   targets(point, { least, max }) → [{ id, at: [x, y, z], gen: true, sky: true, seen }]: the stars bright enough
 //   from there to put the nose on, the brightest `max` of them (kept and written over from call to call) }
 
@@ -210,13 +210,19 @@ export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
     return (ids[v] ??= spaceId([cell[v * 3], cell[v * 3 + 1], cell[v * 3 + 2]], v % most));
   };
 
-  const vertexOf = (id) => {
+  // (where a star's place is in the book, lit or not)
+  const placeOf = (id) => {
     const p = parseSpaceId(id);
     if (!p || p.system === undefined || p.planet !== undefined || p.system >= most) return -1;
     const b = blockOf(p.sx, p.sy, p.sz);
     const v = b * most + p.system;
-    return state[b] === 2 && cell[v * 3] === p.sx && cell[v * 3 + 1] === p.sy && cell[v * 3 + 2] === p.sz && look[v * 4 + 3] > 0 ? v : -1;
+    return state[b] === 2 && cell[v * 3] === p.sx && cell[v * 3 + 1] === p.sy && cell[v * 3 + 2] === p.sz ? v : -1;
   };
+  const vertexOf = (id) => {
+    const v = placeOf(id);
+    return v >= 0 && look[v * 4 + 3] > 0 ? v : -1;
+  };
+  const holds = (v, id) => placeOf(id) === v;
 
   const pool = [];
   const list = [];
@@ -257,5 +263,5 @@ export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
     return list;
   };
 
-  return { reach, most, side, blocks, verts, cell, at, look, far, centre, next, take, lost, settled: () => !queue.length && asked <= 0, seenAt, idOf, vertexOf, targets };
+  return { reach, most, side, blocks, verts, cell, at, look, far, centre, next, take, lost, settled: () => !queue.length && asked <= 0, seenAt, idOf, vertexOf, holds, targets };
 }
