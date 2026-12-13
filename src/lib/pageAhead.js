@@ -5,8 +5,11 @@
 // imports, which for a world is its module, and the route finds it all there when it comes.
 //
 //   setPageLoaders({ [path]: () => import(…) }) → adds them (App.jsx, once)
-//   pageAhead(path) → Promise: the page’s code fetched, or at once for a path with no loader;
-//     a loader that fails is let go (the route will ask again, and say so itself)
+//     a loader may name a page’s deep parts too (the design’s lane C, 2026-12-13): it returns a list,
+//     [import(page), import(world), () => import(scene)], each an import or a function that makes one,
+//     all asked for at once, so they come together rather than one after another as each imports the next
+//   pageAhead(path) → Promise: the page’s code fetched (every part a loader names), or at once for a
+//     path with no loader; a loader or a part that fails is let go (the route will ask again, and say so)
 
 const loaders = new Map();
 
@@ -19,6 +22,7 @@ export function pageAhead(path) {
   if (!load) return Promise.resolve();
   return Promise.resolve()
     .then(load)
+    .then((got) => (Array.isArray(got) ? Promise.allSettled(got.map((part) => (typeof part === 'function' ? new Promise((done) => done(part())) : part))) : got))
     .then(
       () => undefined,
       () => undefined,
