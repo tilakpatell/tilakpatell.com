@@ -2,50 +2,117 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PHONE, createPhonePicker } from './phone';
-import { HOME_RADIUS } from './layout';
-import { SOLIDS, ceilingAt } from './ship';
-import { DEEP, PLACES, WONDERS } from './deep';
+import { BAND } from './vault';
+import { HOME_RADIUS, RIM, sectorOf } from './layout';
+import { SHIP, SOLIDS, ceilingAt, parkAt } from './ship';
+import { DEEP, PLACES, wonderById } from './deep';
+import { MAW } from './maw';
 import { UNIVERSES } from './universes';
 import { DESTINATIONS } from './nav';
+import { regionAt } from './regions';
+import { KEEP_OUTS, keepGap } from '../expanse/gen/keepOuts';
 
 const at = (path) => new URL(`../../../${path}`, import.meta.url);
 // every .js and .jsx under src, by path
 const sources = (dir = 'src') =>
   readdirSync(at(dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(`${dir}/${e.name}`) : /\.jsx?$/.test(e.name) && !e.name.includes('.test.') ? [[`${dir}/${e.name}`, readFileSync(at(`${dir}/${e.name}`), 'utf8')]] : []));
 
-describe('the phone just outside the home system', () => {
+describe('the phone in the Vault, far out in the Core', () => {
   const [x, y, z] = PHONE.at;
-  const half = PHONE.scale * 1.15; // half its height
+  const out = Math.hypot(x, z);
+  const vault = wonderById(PHONE.id);
+  const reach = PLACES.find((p) => p.id === PHONE.id).reach;
+  const keep = 3 * reach; // (what the generator keeps clear round it: expanse/gen/keepOuts.js's PLACE_KEEP)
 
-  it('floats clear of the home system, every solid and the ceiling, where the ship can reach it', () => {
-    const distance = Math.hypot(x, z);
-    expect(distance).toBeGreaterThan(HOME_RADIUS + half);
-    expect(distance + half).toBeLessThan(DEEP.open);
-    expect(y + half + 2).toBeLessThan(ceilingAt(x, z));
-    for (const s of SOLIDS) expect(Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]), s.id).toBeGreaterThan(s.reach + half + PHONE.reach);
+  it('is far from home: thirty times and more the way out it was, where the drive is open and the ceiling lifted', () => {
+    // (it floated 990 out, a third of a reach past the belt, till 2026-12-13)
+    expect(out).toBeGreaterThan(30 * 990);
+    expect(out).toBeGreaterThan(25 * HOME_RADIUS);
+    expect(out - PHONE.reach).toBeGreaterThan(DEEP.open + DEEP.ramp);
+    expect(ceilingAt(x, z)).toBeCloseTo(DEEP.ceiling, 6);
+    expect(Math.abs(y) + PHONE.reach).toBeLessThan(DEEP.ceiling);
+  });
+
+  it('is in the Core’s own space, and unmakes nothing: clear of every place’s keep-out, ring and sphere, by its own', () => {
+    expect(sectorOf(x, y, z)).toBe('main');
+    expect(out + keep).toBeLessThan(RIM.inner);
+    // (the home sphere, every hand-made place where it stands or the band it sweeps going round its star, Glacia's
+    // and the Wanderer's rings among them, and the Curve's pocket; expanse/shared/links.test.js holds the rest: no
+    // generated system, station or thing is inside the Vault's own keep-out, so its digests stand as main made them)
+    const own = KEEP_OUTS.filter((k) => k.id === PHONE.id);
+    expect(own).toEqual([{ id: PHONE.id, at: [x, y, z], r: keep }]);
+    for (const k of KEEP_OUTS.filter((o) => o.id !== PHONE.id)) expect(keepGap(k, PHONE.at), k.id).toBeGreaterThan(keep + 2000);
   });
 
   it('is off every way out to the worlds and the wonders, so no trip goes through it', () => {
-    // (the straight line from the home system's middle out to each, past its edge)
-    for (const p of PLACES.filter((q) => q.kind !== 'station')) {
+    // (the straight line from the home system's middle out to each, past its edge: five thousand and more clear of
+    // it, eight degrees at the Vault's distance; the nearest way is twenty off)
+    for (const p of PLACES.filter((q) => q.kind !== 'station' && q.id !== PHONE.id)) {
       const len = Math.hypot(p.at[0], p.at[2]);
       const [ux, uz] = [p.at[0] / len, p.at[2] / len];
       const along = Math.max(0, Math.min(len, x * ux + z * uz));
       const off = Math.hypot(x - ux * along, z - uz * along);
-      expect(off, p.id).toBeGreaterThan(PHONE.touch + half);
+      expect(off, p.id).toBeGreaterThan(5000);
     }
   });
 
-  it('is on no list: not a universe, a wonder or anywhere to fly to', () => {
-    const ids = [...UNIVERSES.map((u) => u.id), ...WONDERS.map((w) => w.id), ...DESTINATIONS.map((d) => d.id)];
-    expect(ids).not.toContain('phone');
+  it('stands well clear of every other solid, and of the Maw’s pull wherever it roams', () => {
+    for (const s of SOLIDS.filter((o) => o.id !== PHONE.id)) expect(Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]), s.id).toBeGreaterThan(s.reach + PHONE.reach + 5000);
+    expect(Math.hypot(x - MAW.at[0], y - MAW.at[1], z - MAW.at[2])).toBeGreaterThan(MAW.reach + 30000);
+  });
+
+  it('is a wonder, solid as a world is, and a place to go; in no region, and with no page of its own', () => {
+    expect(vault).toMatchObject({ kind: 'vault', name: 'The Vault' });
+    expect(PHONE.at).toBe(vault.at);
+    expect(SOLIDS.find((s) => s.id === PHONE.id)).toMatchObject({ r: PHONE.skin, deep: true });
+    expect(DESTINATIONS.find((d) => d.id === PHONE.id)).toMatchObject({ kind: 'wonder', type: 'Sealed pocket', to: null, sector: 'main' });
+    expect(regionAt(x, y, z)).toBeNull();
+    expect(UNIVERSES.map((u) => u.id)).not.toContain(PHONE.id);
     expect(UNIVERSES.some((u) => u.to === '/dickansh')).toBe(false);
+  });
+
+  it('hangs the handset inside the skin, with room to turn and to bob', () => {
+    // (the handset in its case, as galaxyPhone.js builds it: 1.08 wide and 2.21 tall for a scale of 1, and its glow
+    // out to 1.7 of that; it bobs 1.6 either way)
+    const corner = PHONE.scale * Math.hypot(1.08 / 2, 2.21 / 2) + 1.6;
+    expect(corner).toBeLessThan(PHONE.skin * 0.6);
+    expect(PHONE.scale * 1.7 + 1.6).toBeLessThan(PHONE.skin);
+  });
+
+  it('asks a ship parked at the Vault for its key, from whichever side it came', () => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const park = parkAt(PHONE.id, [x + Math.cos(a) * 9000, z + Math.sin(a) * 9000]);
+      const d = Math.hypot(park.x - x, park.y - y, park.z - z);
+      expect(d, `from ${i}`).toBeLessThan(PHONE.reach);
+      // (and parked is not flown into it: the key is asked for, the lock does not open by itself)
+      expect(d, `from ${i}`).toBeGreaterThan(PHONE.touch);
+    }
+  });
+
+  it('asks before a ship meets the skin, and again once it has backed off', () => {
+    expect(PHONE.touch).toBeGreaterThan(PHONE.skin + SHIP.radius + 10);
+    // (scene.js un-asks at 0.6 of the reach)
+    expect(PHONE.reach * 0.6).toBeGreaterThan(PHONE.touch);
+    // (and what is drawn of it, the hoops and their lamps, is inside where it asks)
+    expect(PHONE.skin + BAND.off + BAND.tube + BAND.lamp).toBeLessThan(PHONE.touch);
+  });
+
+  it('is drawn only from where it is more than a point, and that is well inside the far plane', () => {
+    expect(PHONE.show).toBeGreaterThan(PHONE.reach * 8);
+    expect(PHONE.show).toBeLessThan(45000 / 4);
   });
 
   it('keeps where it leads to out of everything but its own few files', () => {
     const allowed = /^src\/(components\/dickansh\/|pages\/Dickansh\.jsx$|App\.jsx$|components\/universe\/online\/where\.js$|components\/universe\/phone\.js$|pages\/Universe\.jsx$)/;
     const telling = sources().filter(([path, code]) => /dickansh/i.test(code) && !allowed.test(path)).map(([path]) => path);
     expect(telling).toEqual([]);
+  });
+
+  it('says only that it is sealed: the Vault’s words on the map name no one and nowhere', () => {
+    const d = DESTINATIONS.find((q) => q.id === PHONE.id);
+    expect(d.about).toMatch(/sealed/i);
+    expect(d.about).toMatch(/password/i);
   });
 });
 

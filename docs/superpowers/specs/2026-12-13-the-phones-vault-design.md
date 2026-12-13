@@ -39,18 +39,18 @@ What it leads to stays told nowhere. `phone.test.js` still fails on any file out
 Drawn in code, no new asset, by a new `universe/vault.js` that `phone.js` puts round the handset (so `scene.js` still makes and steps one thing):
 
 - **The skin**: one sphere, its radius the solid’s. A shader: almost clear face-on, so the handset inside reads from any side, brightening to an amber rim at the grazing edge, with a slow drift of the same fire the lock screen swirls. Additive, no depth written, one draw.
-- **The hoops**: three bands of dark iron hugging the skin at three tilts, each turning slowly on its own axis, studded with small warm lamps. One instanced draw for the bands, one for the lamps.
+- **The hoops**: three bands of dark iron hugging the skin at three tilts, each turning slowly on its own axis, studded with small warm lamps. One instanced draw for the bands, one for the lamps, which are what is seen to go round: the hoops’ planes stand, so two never close on each other.
 - **The handset**: as it is (`galaxyPhone.js`, untouched), at the middle, turning and bobbing as it did.
-- **Far off**: the map’s own far star for a wonder. The Vault’s own group is drawn only within 6,000 of the eye, so it costs nothing from home.
+- **Far off**: the map’s own far star for a wonder. The Vault’s own group is drawn only within 7,000 of the eye, so it costs nothing from home.
 
-Three draws and about 9,000 triangles more than the handset alone, only while near; measured with `renderer.info` and given in the pull request. With motion reduced the hoops and the skin’s drift stand still.
+Three draws and about 9,000 triangles more than the handset alone, only while near; measured with `renderer.info` and given in the pull request. With motion reduced the hoops and the handset stand still.
 
 ### The lock
 
-`PHONE` keeps its shape, `{ at, scale, reach, touch }`, read from the Vault’s row:
+`PHONE` keeps its shape, `{ at, scale, reach, touch }`, read from the Vault’s row, and gains `skin` (the solid’s radius) and `show` (how near it is drawn at all):
 
-- `reach` (1.9 of the skin’s radius, 228): inside it the prompt reads “Unlock the phone” and E, G or Enter asks for the password. A ship the autopilot or a jump parks at the Vault (184 out) is inside it, so arriving is enough.
-- `touch` (the skin’s radius and 4 more): a ship that comes up against the skin is asked once, as it was when flown into the handset.
+- `reach` (seven of the skin’s radius, 840): inside it the prompt reads “Unlock the phone” and E, G or Enter asks for the password. A ship the autopilot or a jump parks at the Vault is inside it, so arriving is enough. The park is six radii out, 720 (`deep.js`’s `VAULT_PARK`, which `ship.js`’s `parkAt` reads from the solid), because from a wonder’s own park the ship sat under the hoops with the skin past every edge of the view (seen in the browser, and moved). Its reach, where the drive comes down, is three radii: 20 s at the boost from there to the skin.
+- `touch` (a quarter of the skin’s radius past it, 150): a ship flown at the skin is asked once before it meets it, as it was when flown into the handset.
 - A click picks the handset only from inside `reach`; from further off a click on the Vault is a click on a wonder, and flies there. (Today a click within 22 px of the handset’s middle opens the lock from anywhere on the map, which was right for a thing found by accident beside home and is wrong for a destination.)
 
 The dialog (`PhoneOverlay.jsx`, `PhoneLock.jsx`), the password’s keeping, the saffron way through and the page behind it are unchanged.
@@ -67,7 +67,7 @@ One short exchange a crew (`crews.js`: the cruiser, the X-wing, the Falcon, the 
 
 - `phone.test.js`, rewritten: each rule under “Where it is” as its own test; the handset fits inside the skin; a parked ship is inside `reach`; `touch` is outside the skin and inside what un-asks it; the Vault is a wonder and a destination, and still no universe, no tour stop of its own page, and named in no file but its own few.
 - `vault.test.js`, new: the hoops’ plan (three, distinct tilts, hugging the skin, inside the solid’s reach), pure numbers.
-- `lanes.test.js`, `waypoints.test.js` and `links.test.js` pass unchanged: that is the proof nothing moved.
+- `waypoints.test.js` and `links.test.js` pass unchanged, and `lanes.test.js` with the Vault named among the places added since its fingerprint was taken: that is the proof nothing moved. `ship.test.js`’s flight to every wonder parks at the Vault’s own distance.
 - `nav.test.js`, `chart/groups.test.js`, `chart/NavChart.test.jsx`, `crews.test.js`: the lists that name every wonder gain one.
 - In a browser, `/universe` on a desktop and a tablet: jump to the Vault, see it from the park, bump the skin, open the lock by key and by click, wrong password, and the ship flown away again. Screenshots looked at; draw calls and triangles read near and far.
 - The five gates of `docs/SESSION.md`.

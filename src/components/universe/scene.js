@@ -627,8 +627,8 @@ export async function create(canvas, ctx) {
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
-  // and a phone outside the home system that nothing mentions (phone.js)
-  const phone = createPhone();
+  // and the Vault far out in the Core, a phone hung inside it as its lock (phone.js)
+  const phone = createPhone({ small, reduced });
   map.add(phone.group);
   // the supernovas, when the director sets one off
   const novae = createSupernovae({ small });
@@ -1623,7 +1623,7 @@ export async function create(canvas, ctx) {
     // once each: down is only our guess, and a ghost of one can come back
     // and go down again
     helped: createPayLedger(),
-    phoneNear: false, // at the phone outside the home system (phone.js)
+    phoneNear: false, // at the phone in the Vault (phone.js)
     phoneIn: false, // flown right into it (it asks once, until you back off)
     deepSaid: false,
     trench: 0, // seconds down in the Death Star's trench
@@ -2118,7 +2118,8 @@ export async function create(canvas, ctx) {
     for (const s of wscreen) if (s.z > 0.3 && Math.hypot(px - s.x, py - s.y) <= Math.max(Math.min(s.r, 160), 24) && (!best || s.z < best.z)) best = s;
     return best?.id ?? null;
   };
-  const pickPhone = (px, py) => !onFoot() && phone.pick(px, py, size, camera);
+  // (from beside it alone: from further off a click on the Vault is a click on a wonder, and flies there)
+  const pickPhone = (px, py) => !onFoot() && state.phoneNear && phone.pick(px, py, size, camera);
   // (a tap's projection, kept: the picks below; a target under the point, or
   // near it, is the sight's pickAt)
   const tapped = { x: 0, y: 0, z: 0 };
@@ -2879,7 +2880,7 @@ export async function create(canvas, ctx) {
   const charge = (hh) => powers.gain(chargeFor(hh, { ace: FACTIONS_ALL[hh.faction]?.ace === hh.kind }), `hunters:${hh.id}`);
   // G or X: on, if a power may be played now (in flight only), and whether it went
   const power = (slot) => {
-    if (!canPower({ flying: flying(), onFoot: onFoot(), crash: state.crash, dive: state.dive, jump: state.jump, frozen: props.frozen, view: state.view, phoneNear: state.phoneNear && !state.landable && !state.at })) return false;
+    if (!canPower({ flying: flying(), onFoot: onFoot(), crash: state.crash, dive: state.dive, jump: state.jump, frozen: props.frozen, view: state.view, phoneNear: state.phoneNear && !state.landable && (!state.at || state.at === PHONE.id) })) return false;
     const r = powers.press(slot);
     if (r.ok) takeover();
     return r.ok;
@@ -6682,8 +6683,8 @@ export async function create(canvas, ctx) {
     // control took them itself (preventDefault: the planet labels, the
     // guide's tabs); taken here, Space's keydown is prevented, so no click
     const onControl = el instanceof HTMLElement && el !== document.body && el.closest('button, a, [role="button"], [tabindex]:not([tabindex="-1"])');
-    if ((key === 'g' || key === 'e' || (key === 'enter' && !onControl)) && state.phoneNear && !onFoot() && !state.landable && !state.at) {
-      // at the phone: it asks for its password
+    if ((key === 'g' || key === 'e' || (key === 'enter' && !onControl)) && state.phoneNear && !onFoot() && !state.landable && (!state.at || state.at === PHONE.id)) {
+      // at the phone (parked at the Vault, or flown up to it): it asks for its password
       e.preventDefault();
       emit({ type: 'phone', what: 'open' });
       return;

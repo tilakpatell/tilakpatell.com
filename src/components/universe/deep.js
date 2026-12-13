@@ -153,6 +153,12 @@ export const WONDERS = [
   // `star` names whose it is, 2026-12-06: it was a rogue of no star's. color: its auroras, for the chart and its name;
   // colors: its rock, its accent, its auroras)
   { id: 'wanderer', kind: 'rogue', name: 'The Wanderer', at: [-900, -700, -6600], r: 55, ring: true, star: 'sun', color: '#7fd8c8', colors: ['#1a2238', '#3a4a70', '#7fd8c8'] },
+  // (the Vault: a pocket of space sealed shut, a dark skin bound in three hoops with a phone hung at its middle, its lock
+  // (phone.js, vault.js). Solid, as a world is: the ship glances off it, and what is inside is not on this map. Laid in
+  // the emptiest bearing the Core has, 34,500 out, 35° round: 20° off every straight way out from home, past Glacia's
+  // ring and short of the Wanderer's, 41,000 from the Maw, and 7,600 from the nearest thing the generator lays, so its
+  // keep-out unmakes nothing (phone.test.js holds each). In no region and on no lane: regions.js leaves it out)
+  { id: 'vault', kind: 'vault', name: 'The Vault', at: [4710, 300, 3298], r: 120, color: '#ffb347' },
   { id: 'graveyard', kind: 'graveyard', name: 'The Graveyard', at: [-6400, 160, -1600], r: 14, color: '#dfe8ff', field: 190 },
 ].map(spread).map(grown);
 
@@ -205,6 +211,11 @@ export function planetAt(star, p, t = 0, out = [0, 0, 0]) {
   return out;
 }
 
+// How far out a ship parks at the Vault, in its radii: where it fills the
+// view, all of it but the crown of its skin. At a wonder's own park (its reach and four parks) the ship
+// sat under the hoops, the skin past every edge of the view.
+export const VAULT_PARK = 6;
+
 // how far a wonder's things reach out from its middle (its rings, its disk,
 // its planets): nothing else is placed inside this
 export function reachOf(w) {
@@ -215,6 +226,7 @@ export function reachOf(w) {
   if (w.kind === 'graveyard') return w.field; // (the hulls)
   if (w.ring) return w.r * 2.3;
   if (w.kind === 'citadel') return w.r * 1.9; // (its arms and its crystal: CITADEL_PARTS)
+  if (w.kind === 'vault') return w.r * 3; // (its hoops, and room round it: the drive is down from here in, 20 s at the boost to its skin, and a crew sees it from where the ship parks: scene.js's first sight of a wonder is 1.6 reaches and 250, past VAULT_PARK)
   return w.r;
 }
 
@@ -256,6 +268,7 @@ const partsOf = (w) => (w.kind === 'citadel' ? [...CITADEL_PARTS, ...RIM].map(([
 // past its shadow, a pulsar's out into its glare
 function bodyOf(w) {
   if (w.kind === 'citadel') return { ...solid(w.id, w.at, (CITADEL_DOME.core * w.r) / 18), reach: w.r * 1.4 };
+  if (w.kind === 'vault') return { ...solid(w.id, w.at, w.r), reach: reachOf(w), park: w.r * VAULT_PARK }; // (solid at its skin; parked at further out than its reach, where it fills the view: ship.js's parkAt)
   return solid(w.id, w.at, w.kind === 'black-hole' ? w.r * 1.5 : w.kind === 'pulsar' ? w.r * 10 : w.r, w.kind === 'black-hole');
 }
 // (a binary's two suns are two solids: the first is the Twins, the place to
