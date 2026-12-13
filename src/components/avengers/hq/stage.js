@@ -8,11 +8,16 @@
 // (./tiers.js) through lowerQuality. Loaded only with a game’s scene, so
 // nobody without 3D downloads three.js.
 //
-// createStage(rt, { exposure, toneMapping, bloom, fov, near, far, tier })
+// createStage(rt, { exposure, toneMapping, bloom, fov, near, far, tier, occlusion })
 //   → the face hq/engine’s createEngine had (renderer, scene, camera, sun,
 //   hemi, bloom, setSky, setShadowBox, setCamera, resize, render,
 //   renderOnce, project, info, dispose, precompile, prepare, tune, size,
 //   lost, tier, small), and lowerQuality(level), tuneGroups()
+// `occlusion`: false (the default), true or lib/three/stageOcclusion's
+// { radius, intensity, … } for a world that asks for contact shade: its
+// pass after the scene's, before the glow, made only on High and Ultra
+// with the stage starting on its high tier, and off from the governor's
+// first step down (back on if it climbs back)
 //
 // The renderer is shared, so the stage keeps what it sets on it (the tone
 // mapping and exposure the house look leaves, the shadows, the clear, the
@@ -31,6 +36,8 @@ import { LOOK } from './look';
 import { houseGroups } from '../../../lib/three/houseTuning';
 import { precompile as compileFor, precompilePasses } from '../../../lib/three/renderer';
 import { TIERS, startTier, tierAt } from './tiers';
+import { createOcclusion } from '../../../lib/three/stageOcclusion';
+import { device } from '../../../lib/device';
 
 export { tierOfDetail, startTier } from './tiers';
 
@@ -127,6 +134,18 @@ export function createStage(rt, opts = {}) {
   const renderPass = post.passes[0];
   const bloomPass = bloom ? post.passes[1] : null;
   const output = post.passes.at(-1);
+  // the contact shade, where asked and afforded (the runtime chain's own
+  // 'ao' is three's pass, which draws a leaf card or a blade of grass
+  // solid: lib/three/stageOcclusion leaves them out)
+  const detail = (() => {
+    try {
+      return device().detail;
+    } catch {
+      return 'high';
+    }
+  })();
+  const occlusion = opts.occlusion && startName === 'high' && (detail === 'high' || detail === 'ultra') ? createOcclusion(scene, camera, opts.occlusion === true ? {} : opts.occlusion) : null;
+  if (occlusion) composer.insertPass(occlusion, 1);
   const sampled = (n) => {
     for (const t of [composer.renderTarget1, composer.renderTarget2]) {
       if (t.samples === n) continue;
@@ -191,6 +210,7 @@ export function createStage(rt, opts = {}) {
   const lowerQuality = (level) => {
     const at = tierAt(startName, level);
     setTier(at.tier);
+    if (occlusion) occlusion.enabled = !(level > 0);
     if (at.slow && !told) {
       told = true;
       onSlow?.();
@@ -260,6 +280,7 @@ export function createStage(rt, opts = {}) {
   const setCamera = (cam) => {
     view = cam;
     renderPass.camera = cam;
+    if (occlusion) occlusion.camera = cam;
     fitted = ''; // (the new camera's aspect)
     resize(size.w, size.h);
   };
@@ -299,6 +320,7 @@ export function createStage(rt, opts = {}) {
     const i = renderer.info;
     return {
       tier: tierName,
+      occlusion: !!occlusion?.enabled,
       calls: i.render.calls,
       triangles: i.render.triangles,
       geometries: i.memory.geometries,
@@ -342,6 +364,7 @@ export function createStage(rt, opts = {}) {
     skyAssets?.env?.dispose();
     pmrem.dispose();
     post.dispose();
+    occlusion?.dispose();
     composer.renderTarget1.dispose();
     composer.renderTarget2.dispose();
     sun.shadow.map?.dispose();

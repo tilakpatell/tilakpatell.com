@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { HOUSE, LEVEL, ROOMS, STAIRS } from './granbyplan';
 import { createKit } from './herokit';
+import { createPhotoWall } from './photowall';
 import { cellOf, floorPlane, kolamMaterial, marbleTexture, photoCell, photoTexture, rugTexture, toran } from './housekit';
 import { furnish } from './mansionrooms';
 import { catenary } from './signs';
@@ -54,7 +55,9 @@ export function buildInside(kit, scene, { detail = 'high' } = {}) {
   const leafMat = kit.mat('leafPlate', { color: 0x3f9a2e, roughness: 0.45, emissive: 0x0a1a06, side: THREE.DoubleSide });
   const cove = kit.glow('cove', 0xffcf8a, 1.3);
   const kolam = kolamMaterial(kit);
-  const photoTex = kit.keep(photoTexture());
+  // (his photos, once they've opened, in the frames' one picture: ./photowall.js)
+  const wall = kit.keep(createPhotoWall({ slots: low ? 9 : 20, use: ['portrait', 'standing', 'wall'], standIn: photoTexture(), standInCell: (i) => photoCell(i % 8), tier: ['low', 'mid', 'high', 'high'][tier] }));
+  const photoTex = wall.texture;
   const photos = kit.mat('photos', { map: photoTex, roughness: 0.55, emissive: 0xffffff, emissiveMap: photoTex, emissiveIntensity: 0.22 });
 
   const box = (m, [x0, x1, z0, z1], y0, y1) => kit.add('box', m, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], s: [x1 - x0, y1 - y0, z1 - z0] });
@@ -337,10 +340,10 @@ export function buildInside(kit, scene, { detail = 'high' } = {}) {
       catenary(a, b, 0, Math.round(a.distanceTo(b) / 0.18)).forEach((p, i) => put('fairy', p, [0xfff1c4, 0xffc86a][i % 2]));
 
   // photos in gilt frames: up the stairs, over the landing, round the rooms
-  const frame = (x, y, z, yaw, w, h, i) => {
+  const frame = (x, y, z, yaw, w, h) => {
     const [nx, nz] = [Math.sin(yaw), Math.cos(yaw)];
     kit.add('box', gilt, { p: [x + nx * 0.025, y, z + nz * 0.025], r: [0, yaw, 0], s: [w + 0.16, h + 0.16, 0.05] });
-    kit.addGeo(cellOf(new THREE.PlaneGeometry(w, h), photoCell(i % 8)), photos, { p: [x + nx * 0.053, y, z + nz * 0.053], r: [0, yaw, 0] });
+    kit.addGeo(cellOf(new THREE.PlaneGeometry(w, h), wall.cell(w, h)), photos, { p: [x + nx * 0.053, y, z + nz * 0.053], r: [0, yaw, 0] });
   };
   const E = Math.PI / 2;
   const frames = [
@@ -364,7 +367,7 @@ export function buildInside(kit, scene, { detail = 'high' } = {}) {
     [14, G + 2.3, -34.3, Math.PI, 1.1, 0.8],
     [18, G + 2.3, -34.3, Math.PI, 1.1, 0.8],
   ];
-  frames.slice(0, low ? 9 : frames.length).forEach(([x, y, z, yaw, w, h], i) => frame(x, y, z, yaw, w, h, i));
+  frames.slice(0, low ? 9 : frames.length).forEach(([x, y, z, yaw, w, h]) => frame(x, y, z, yaw, w, h));
 
   // the ceiling fans, going round (the living hall’s and the kitchen’s)
   const fans = [];

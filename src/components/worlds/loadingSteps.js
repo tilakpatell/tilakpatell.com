@@ -9,6 +9,8 @@ export const STEP_WORDS = {
   bake: 'Baking the light',
   tune: 'Tuning for this screen',
 };
+// (over a world whose 3D is held until the visitor says: nothing is fetching)
+export const HELD_WORDS = 'Waiting for you';
 
 // The stages a veil draws under its bar, a world's own ([{ id, label, at }]:
 // `at` where on the bar, 0…1, each starts, rising): the one the bar is in,

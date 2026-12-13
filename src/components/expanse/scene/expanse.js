@@ -26,7 +26,8 @@
 //   dress: near.js's, each built planet and moon handed through it (null: built as they are)
 //   space(at) → { colour, k } | null: the light of space at a point (the universe map's sky/place.js),
 //   which a world with no star shows by (rogues.js; none: the plain night sky's)
-//   disturb: where a world something has disturbed is, near.js's and discs.js's (universe/cataclysm/cosmos.js; null, none)
+//   disturb: where a world something has disturbed is, near.js's and discs.js's (universe/cataclysm/cosmos.js, and the
+//   Maw's tearing, universe/mawEats.js; null, none); a star it calls gone has its far speck put out too (far.setSpeck)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
 //       nearestSystem(at), things(), stars(), solids(), bodies(), rings(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   bodies() → near.js's: the built planets and moons, each with its body, row and system
@@ -58,6 +59,7 @@ export const LEAD_POOL = 'expanse-lead';
 const NEAR_SLOTS = 54; // (the far layer's first 54 slots: the 27 shown and the 27 a crossing stages)
 const BEYOND_SLOTS = 5; // (and two sets of 5 for the beyond, the one shown and the one staged)
 const FADE_IN = 0.5;
+const GONE_EVERY = 0.5; // (seconds between looks for a gone star's speck)
 const HALF = SECTOR / 2;
 const MOST_REACH = 9500; // (no generated system is built further from its star: the widest system's reach now its planets stand a whole reach apart, systems.js's WIDE_MAX of 6,500, and near.js's AHEAD of its biggest body, seven times a star of 420)
 const FAR = 45000; // (the far plane: levels.js's)
@@ -199,10 +201,32 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     loaded.delete(key);
     grid.unload(key);
   };
+  // A star gone (blown by the planet powers, torn up by the Maw: `disturb`'s star) has no disc and no body
+  // (near.js, discs.js), and no speck past them either: its sector's slot holds a speck a system, in the
+  // sector's own order (gen/job.js's starsOf), each put out while its star is gone, looked at every GONE_EVERY s
+  let goneIn = 0;
+  const dimGone = (dt) => {
+    if (!disturb?.star || !far?.setSpeck) return;
+    goneIn -= dt;
+    if (goneIn > 0) return;
+    goneIn = GONE_EVERY;
+    for (const rec of loaded.values()) {
+      if (rec.slot < 0) continue;
+      const systems = rec.sector.systems;
+      const out = rec.out ?? (rec.out = new Uint8Array(systems.length));
+      for (let j = 0; j < systems.length; j++) {
+        const gone = disturb.star(systems[j])?.gone ? 1 : 0;
+        if (gone === out[j]) continue;
+        out[j] = gone;
+        far.setSpeck(rec.slot, j, !gone);
+      }
+    }
+  };
   const giveSlot = (rec) => {
     if (rec.slot >= 0 || !freeNear.length || !far) return;
     rec.slot = freeNear.shift();
     far.setSlot(rec.slot, { centre: rec.sector.origin, ...rec.stars });
+    rec.out = null; // (every speck lit again: dimGone puts a gone star's out)
     rec.staged = true;
     if (drawNebula) {
       for (const w of rec.sector.wonders) {
@@ -368,6 +392,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
           far.discs.end();
         } else discs.feed(nearSectors, cam, orbitT, near.built(), sectorAt, shownOf, dt, giants);
       }
+      dimGone(dt);
       solidList.length = 0;
       for (const so of near.solids()) solidList.push(so);
       for (const so of things.solids()) solidList.push(so);

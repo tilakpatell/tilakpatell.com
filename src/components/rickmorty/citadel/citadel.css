@@ -16,6 +16,8 @@
    the page showed in a band under it at every laptop size. Its own height,
    as Scranton's: office/world/world.css) */
 .shire-stage.citadel-stage { height: clamp(30rem, calc(100svh - var(--nav-h, 64px)), 66rem); }
+/* (by touch the stage is the screen under the bar, however tall: a tablet upright is taller than the 66rem cap, and a band of the page showed under the world) */
+@media (pointer: coarse) { .shire-stage.citadel-stage { height: max(30rem, calc(100svh - var(--nav-h, 64px))); } }
 .citadel-stage { background: radial-gradient(120% 80% at 50% 20%, #33406a 0%, #141c34 55%, #070a14 100%); }
 .citadel-stage .shire-loading { color: #cfefff; font-family: 'Orbitron', var(--font-sans); font-size: 1rem; }
 .citadel-stage .shire-title,
@@ -100,3 +102,6 @@
 .citadel-stage > .citadel-canvas { position: absolute; inset: 0; }
 /* (the box fades in, as the canvas did: the runtime canvas's own fade-in would fade it twice) */
 .citadel-stage > .citadel-canvas > .world-canvas { transition: none; }
+
+/* (the shell's scroll sprite, the bar along the screen's foot, is put away in a world: its hilt sat on the stick's ring) */
+html[data-world] .saber-progress { display: none; }

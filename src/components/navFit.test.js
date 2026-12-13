@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DROPS, dropped, nextFit } from './navFit';
+import { DROPS, dropped, nextFit, refitFrom } from './navFit';
 
 describe('the nav fitting its bar', () => {
   it('keeps everything while it fits', () => {
@@ -48,5 +48,27 @@ describe('the nav fitting its bar', () => {
     expect(nextFit(0, true)).toBe(1);
     expect(nextFit(3, true)).toBe(4);
     expect(nextFit(DROPS.length, true)).toBe(DROPS.length);
+  });
+
+  describe('a new colour (the bar’s contents another width, its name most of all)', () => {
+    it('goes straight to the fit that held for that colour at this width, and nowhere when it is the one on', () => {
+      expect(refitFrom(0, { before: 600, now: 630, held: 2 })).toBe(2);
+      expect(refitFrom(2, { before: 600, now: 570, held: 0 })).toBe(0);
+      expect(refitFrom(2, { before: 600, now: 630, held: 2 })).toBe(null);
+      expect(refitFrom(2, { before: 600, now: 600, held: 3 })).toBe(3);
+    });
+
+    it('a colour not held before: the same width does nothing', () => {
+      expect(refitFrom(4, { before: 600, now: 600 })).toBe(null);
+    });
+
+    it('a wider bar measures on from what is let go of now (everything before it overflowed with less)', () => {
+      expect(refitFrom(2, { before: 600, now: 630 })).toBe(2);
+      expect(refitFrom(0, { before: 600, now: 630 })).toBe(0);
+    });
+
+    it('a narrower one may let things back: it starts over from all', () => {
+      expect(refitFrom(2, { before: 630, now: 600 })).toBe(0);
+    });
   });
 });

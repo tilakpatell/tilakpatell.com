@@ -1,9 +1,10 @@
 import { Suspense, lazy, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
 import { useInWorld } from '../components/universe/online/useOnline';
+import { wayOut } from '../components/worlds/worlds';
 
 const Minecraft = lazy(() => import('../components/minecraft/Minecraft'));
 const Eaglercraft = lazy(() => import('../components/eagler/Eaglercraft'));
@@ -13,6 +14,7 @@ const Eaglercraft = lazy(() => import('../components/eagler/Eaglercraft'));
 // everyone else the fan tribute built here (../components/minecraft/).
 // Reached from the island, the command palette, or this address.
 export default function MinecraftPage() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Minecraft');
   const navigate = useNavigate();
   const three = use3D();
@@ -54,8 +56,8 @@ export default function MinecraftPage() {
           <Link to="/dot-matrix" className="btn btn-primary">
             Back to Dot Matrix island
           </Link>
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
         <WorldSwitcher className="mt-8" />

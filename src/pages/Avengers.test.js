@@ -1,42 +1,46 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const page = readFileSync(new URL('./Avengers.jsx', import.meta.url), 'utf8');
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const page = read('./Avengers.jsx');
+const PARTS = ['Masthead', 'Premise', 'Ledger', 'Stones', 'Archive', 'ClockFace', 'Sky'];
+const parts = Object.fromEntries(PARTS.map((name) => [name, read(`../components/avengers/page/${name}.jsx`)]));
+const all = [page, ...Object.values(parts)].join('\n');
 
-describe('the Avengers page', () => {
-  it('orders the page: the compound and its board, the worlds, Titan, a closed Archive, then the credits', () => {
-    const at = ['<CompoundWorld', '<WorldSwitcher', 'id="thanos"', '<details className="hq-archive', '<ClipBoard', '<Scenes', '<WorldPhotos', '</details>', '<ModelCredits'].map((s) => page.indexOf(s));
+describe('the Doomsday page', () => {
+  it('runs top to bottom: the masthead, the ways in, the premise, the ledger, the stones, a closed archive, the worlds', () => {
+    const at = ['<Masthead', 'id="dd-ways"', '<Premise', '<Ledger', '<Stones', '<Archive', '<WorldSwitcher'].map((s) => page.indexOf(s));
     expect(at.every((i) => i > -1), String(at)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
-    expect(page).not.toMatch(/<details className="hq-archive[^>]*\sopen/);
-    expect(page.lastIndexOf('<section')).toBe(page.indexOf('<section id="av-credits"'));
+    expect(parts.Archive).toMatch(/<details id="dd-archive" className="dd-archive[^>]*>/);
+    expect(parts.Archive).not.toMatch(/<details[^>]*\sopen/);
   });
-  it('has no second intro: the board is the first thing under the compound', () => {
-    expect(page).not.toContain('About the compound');
-    expect(page).not.toContain('playIntro');
-    const next = page.indexOf('<section', page.indexOf('<CompoundWorld'));
-    expect(page.slice(next, page.indexOf('</section>', next))).toContain('<WorldSwitcher');
+  it('has one title, which a crashed ship can find', () => {
+    expect(all.match(/<h1\b/g)).toHaveLength(1);
+    expect(parts.Masthead).toMatch(/<h1 className="dd-title" data-page-title/);
   });
-  it('earns the snap: nothing set by hand, and Next keeps the page behind its game', () => {
-    const page = readFileSync(new URL('./Avengers.jsx', import.meta.url), 'utf8');
-    const titan = readFileSync(new URL('../components/avengers/titan/Titan.jsx', import.meta.url), 'utf8');
-    expect(page).toMatch(/<Link\s+to=\{gate\.next\.to\}\s+state=\{hqState\}/);
-    expect(page).toMatch(/disabled=\{!gate\.ready\}/);
-    for (const gone of ['toggleStone', 'setHave', 'onSet=', 'Take them out', 'useFun', 'playClip(heist']) expect(page).not.toContain(gone);
-    expect(titan).not.toMatch(/onSet|titan-socket|<button/);
+  it('moves the clock only by what the visitor holds', () => {
+    expect(page).toContain('const state = reading(stoneDeeds(earned));');
+    expect(page).toContain('const earned = useStones();');
+    expect(all).not.toMatch(/new Date|Date\.now|setInterval/);
   });
-  it('plays the snap where it can be seen, and ends it at once where nothing would play it', () => {
-    const titan = readFileSync(new URL('../components/avengers/titan/Titan.jsx', import.meta.url), 'utf8');
-    // the stage, below the fold on a phone, comes into view before the snap
-    // (its frames only run while it's on screen)
-    const snap = page.slice(page.indexOf('const doSnap'), page.indexOf('titan.current?.snap('));
-    expect(snap).toMatch(/if \(box && \(box\.top < 0 \|\| box\.bottom > window\.innerHeight\)\) stageEl\.current\.scrollIntoView\(\{ block: 'center', behavior: prefersReducedMotion\(\) \? 'auto' : 'smooth' \}\)/);
-    expect(page).toMatch(/<div ref=\{stageEl\} className="stones-panel gauntlet-stage"/);
-    // with reduced motion there's no loop to play it: the page does it itself
-    expect(titan).toMatch(/if \(status !== 'on' \|\| !v \|\| calm\.current\) return false;/);
+  it('draws no 3D and loads no model: HTML, SVG and one 2D canvas', () => {
+    expect(all).not.toMatch(/from 'three|@react-three|\.glb|useGLTF|ModelCredits/);
+    expect(parts.Sky).toContain("getContext('2d')");
+    expect(all.match(/<canvas\b/g)).toHaveLength(1);
   });
-  it('shows the locked snap as locked, as the interests card does', () => {
-    const css = readFileSync(new URL('../styles/lazy/avengers.css', import.meta.url), 'utf8');
-    expect(css).toContain('#thanos .btn[disabled] { opacity: 0.45; cursor: not-allowed; }');
+  it('runs its sky only while it is on screen, and holds it still for less motion', () => {
+    expect(parts.Sky).toContain('const loop = reduced ? null : shownLoop(el, frame');
+    const css = read('../styles/lazy/doomsday.css');
+    expect(css.match(/@media \(prefers-reduced-motion: reduce\)/g)).toHaveLength(1);
+    for (const moving of ['dd-flow', 'dd-ring']) expect(css).toContain(`@keyframes ${moving}`);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.dd-strand, \.dd-meet-ring \{ animation: none; \}/);
+  });
+  it('opens one way in, the compound: a wing not built has no panel', () => {
+    expect(page.match(/className="dd-way"/g)).toHaveLength(1);
+    expect(page).toContain('<Link to={HQ_HOME} className="btn btn-primary">');
+  });
+  it('sizes by the small viewport, never vh', () => {
+    expect(read('../styles/lazy/doomsday.css')).not.toMatch(/\d(vh)\b/);
   });
 });

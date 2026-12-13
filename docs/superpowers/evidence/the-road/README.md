@@ -763,3 +763,25 @@ Before, of the main thread’s 3,789 ms busy over the seam, three’s node build
 ### The first load
 
 The JavaScript `dist/index.html` names, gzipped: 297,154 bytes before, 255,543 after (the crews’ module out of it: `universe/crewIds.js`).
+
+## The arrival, and what shimmers (2026-12-13)
+
+Toward the owner’s “reduce flickering”. In software GL (the node renderer on WebGL 2), 1440 × 900, high.
+
+### The arrival (`node lab/road/probe-grain.mjs hobbiton:40`: six frames 400 ms apart, 8 s after the veil, the walk stopped)
+
+| | mean change | pixels over 6 | what changes |
+| --- | --- | --- | --- |
+| before | 1.94 | 6.52 % | the wind, Frodo, and whole models arriving: two bushes, a hole’s turf, the reeds |
+| after | 1.32 | 4.02 % | the wind in the leaves and the grass, Frodo |
+
+Before, the boot waited for the stage’s scene and the company, and the kit’s models came in after the veil. With 20 s of settling instead of 8 the same place read as the after row does, so those were arrivals, not a flicker that goes on. The boot waits for the opening stage’s scatter now (`module.js`’s `boot`, `scatter.ready`).
+
+### What shimmers walking (`node lab/road/probe-shimmer.mjs <stage:metres>`: the world stopped, eight pictures each a fraction of a pixel apart, each pixel’s spread)
+
+| | mean spread | pixels over 8 | where |
+| --- | --- | --- | --- |
+| Hobbiton, 40 m | 1.30 | 2.13 % | the trees and the Hill against the sky, the fence, the figure’s outline |
+| Bree, 60 m | 0.97 | 2.26 % | the timbers, the lit windows’ bars, the stars |
+
+Every hot pixel is on a hard edge, where a picture that moved a fraction of a pixel must change. The ground, the track, the photo scans, the thatch and the plaster are still: nothing on them is finer than a pixel. Frozen and not moved, two frames are the same to the bit. The WebGPU rows are the owner’s machines’, and are not taken.

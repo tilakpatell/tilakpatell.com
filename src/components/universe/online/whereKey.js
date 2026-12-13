@@ -23,7 +23,8 @@ export function whereOf(pathname) {
   // a building's game opens over the compound, so the others still see you at
   // Avengers HQ (gone indoors), and the roster doesn't say you left each time a
   // game opens; matched here because universe/ may not import avengers/world/links.js
-  if (pathname.startsWith('/avengers/')) return '/avengers';
+  // (the compound is /avengers/compound; the fandom's page, /avengers, is its own place)
+  if (pathname.startsWith('/avengers/compound/')) return '/avengers/compound';
   return pathname;
 }
 
