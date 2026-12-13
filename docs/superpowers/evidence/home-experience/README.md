@@ -1,6 +1,6 @@
 # Evidence: Experience’s hall of roles (home insides, H2)
 
-What was looked at and measured for the Experience station’s inside ([its section](../../../architecture/universe-home.md#experience-the-hall-of-roles), [the decision](../../../decisions/2026-12-13-the-hall-of-roles-is-a-nave-with-aisles.md)), part one, 2026-12-13, by `node scripts/home-inside-check.mjs --station experience` in this container’s Chromium drawing in software (1280 × 800). A frame’s time here says nothing of a real chip’s: frame times on the owner’s laptop and touch on a supported tablet are owed.
+What was looked at and measured for the Experience station’s inside ([its section](../../../architecture/universe-home-stations.md#experience-the-hall-of-roles), [the decision](../../../decisions/2026-12-13-the-hall-of-roles-is-a-nave-with-aisles.md)), part one, 2026-12-13, by `node scripts/home-inside-check.mjs --station experience` in this container’s Chromium drawing in software (1280 × 800). A frame’s time here says nothing of a real chip’s: frame times on the owner’s laptop and touch on a supported tablet are owed.
 
 ## The size
 
