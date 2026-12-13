@@ -141,10 +141,13 @@ export function barkFor(g, person, when, rand) {
   return hit ? hit.say[0][1] : null;
 }
 
+// one greeting a person a visit, whichever of the rules says it
 export function greetFor(g, person, rand) {
   const facts = recall(g, person);
-  if (!facts.known) return null;
-  const hit = LINES.ask({ ...facts, concept: 'greet', who: person.kind }, { rand, memory: memoryOf(g, person), now: g.time ?? 0 });
+  const memory = memoryOf(g, person);
+  if (!facts.known || memory.greeted) return null;
+  const hit = LINES.ask({ ...facts, concept: 'greet', who: person.kind }, { rand, memory, now: g.time ?? 0 });
+  if (hit) memory.greeted = true;
   return hit ? hit.say[0][1] : null;
 }
 

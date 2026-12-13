@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { projects } from '../../../../data/projects';
 import { buildLayout } from '../../../../lib/rooms/layout';
 import { homeInteriorOf, homeThingsOf } from '../homePlan';
+import { lampsOf, lightProblems } from '../homeLights';
 import station, { SET } from './projects';
 import { ARM, BELT, CRANE, armAt, armTip, beltAt, craneAt, pressAt, printAt, targetAt } from './projectsMoves';
 
@@ -50,6 +51,21 @@ describe('the foundry’s plan', () => {
     }
     // (the hook comes down clear of the catwalk)
     expect(SET.crane.pick[1] - 0.5).toBeGreaterThan(SET.catwalk.z1);
+  });
+});
+
+describe('the foundry’s light', () => {
+  it('is rows the light system takes: every lamp in its room, under its roof', () => {
+    expect(lightProblems(station, plan, things)).toEqual([]);
+  });
+
+  it('puts a spot on every project’s bench and on each big machine, cold, with the welders’ orange at the cell', () => {
+    const lamps = lampsOf(station, plan, things);
+    const spots = lamps.filter((l) => l.kind === 'spot' && l.room === 'hall');
+    for (const s of things.spots.filter((x) => /^(project|other)\d+$/.test(x.slot))) expect(spots.some((l) => Math.hypot(l.focus.x - s.px, l.focus.z - s.pz) < 0.5), s.slot).toBe(true);
+    for (const m of [SET.cell, SET.stack, SET.press]) expect(spots.some((l) => Math.hypot(l.focus.x - m.x, l.focus.z - m.z) < 1)).toBe(true);
+    expect(lamps.filter((l) => l.kind === 'point' && Math.hypot(l.at[0] - SET.cell.x, l.at[2] - SET.cell.z) < SET.cell.r)).toHaveLength(2);
+    for (const room of ['range', 'arcade', 'fab']) expect(lamps.some((l) => l.room === room), room).toBe(true);
   });
 });
 

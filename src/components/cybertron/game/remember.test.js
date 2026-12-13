@@ -31,6 +31,12 @@ describe('Cybertron on the cast', () => {
     expect(greetLine(person('base', 'ratchet'), 'base', AGAIN, memory)).toBe('Good to have you back, Optimus.');
     expect(greetLine(person('base', 'ratchet'), 'base', AGAIN, memory)).toBeNull();
     expect(greetLine(person('iacon', 'grimlock'), 'iacon', AGAIN, {})).toMatch(/Me Grimlock remember/);
+    // the side's greeting for each of them, once each
+    const one = {};
+    expect(greetLine(person('base', 'ratchet'), 'base', AGAIN, one)).toBe('Good to have you back, Optimus.');
+    expect(greetLine(person('base', 'bulkhead'), 'base', AGAIN, one)).toBe('Good to have you back, Optimus.');
+    expect(greetLine(person('iacon', 'grimlock'), 'iacon', AGAIN, one)).toMatch(/Me Grimlock remember/);
+    expect(greetLine(person('iacon', 'grimlock'), 'iacon', AGAIN, one)).toBeNull();
     expect(greetLine(person('kaon', 'soundwave'), 'kaon', AGAIN, {})).toMatch(/Lord Megatron returns/);
     expect(greetLine(person('kaon', 'starscream'), 'kaon', AGAIN, {})).toMatch(/throne warm/);
   });

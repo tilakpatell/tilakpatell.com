@@ -1,0 +1,222 @@
+{
+  "quality": "high",
+  "half": {
+    "tris": 1500000,
+    "calls": 350
+  },
+  "rows": [
+    {
+      "station": "projects",
+      "name": "bay-arrival",
+      "calls": 54,
+      "triangles": 17821,
+      "ms": 54.3,
+      "textures": 369,
+      "geometries": 724,
+      "shot": "projects-bay-arrival.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "bay-north",
+      "calls": 57,
+      "triangles": 29317,
+      "ms": 41.1,
+      "textures": 369,
+      "geometries": 724,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "projects-bay-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "bay-south",
+      "calls": 58,
+      "triangles": 34781,
+      "ms": 43.1,
+      "textures": 369,
+      "geometries": 724,
+      "room": "bay",
+      "kind": "bay",
+      "shot": "projects-bay-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "lobby-north",
+      "calls": 54,
+      "triangles": 17821,
+      "ms": 50.7,
+      "textures": 369,
+      "geometries": 724,
+      "room": "lobby",
+      "kind": "lobby",
+      "shot": "projects-lobby-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "hall-north",
+      "calls": 141,
+      "triangles": 240088,
+      "ms": 259.3,
+      "textures": 371,
+      "geometries": 725,
+      "room": "hall",
+      "kind": "shopfloor",
+      "shot": "projects-hall-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "hall-south",
+      "calls": 136,
+      "triangles": 261892,
+      "ms": 306.4,
+      "textures": 371,
+      "geometries": 725,
+      "room": "hall",
+      "kind": "shopfloor",
+      "shot": "projects-hall-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "screen-north",
+      "calls": 50,
+      "triangles": 21125,
+      "ms": 228.2,
+      "textures": 371,
+      "geometries": 725,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "projects-screen-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "screen-south",
+      "calls": 51,
+      "triangles": 21127,
+      "ms": 354.6,
+      "textures": 371,
+      "geometries": 725,
+      "room": "screen",
+      "kind": "screen",
+      "shot": "projects-screen-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "range-north",
+      "calls": 60,
+      "triangles": 30031,
+      "ms": 357.4,
+      "textures": 371,
+      "geometries": 729,
+      "room": "range",
+      "kind": "range",
+      "shot": "projects-range-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "range-south",
+      "calls": 82,
+      "triangles": 33961,
+      "ms": 405.6,
+      "textures": 371,
+      "geometries": 729,
+      "room": "range",
+      "kind": "range",
+      "shot": "projects-range-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "arcade-north",
+      "calls": 60,
+      "triangles": 136326,
+      "ms": 350.5,
+      "textures": 371,
+      "geometries": 730,
+      "room": "arcade",
+      "kind": "arcade",
+      "shot": "projects-arcade-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "arcade-south",
+      "calls": 61,
+      "triangles": 136328,
+      "ms": 378.2,
+      "textures": 371,
+      "geometries": 730,
+      "room": "arcade",
+      "kind": "arcade",
+      "shot": "projects-arcade-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "fab-north",
+      "calls": 59,
+      "triangles": 21825,
+      "ms": 299.4,
+      "textures": 371,
+      "geometries": 731,
+      "room": "fab",
+      "kind": "fabricator",
+      "shot": "projects-fab-north.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "fab-south",
+      "calls": 60,
+      "triangles": 24065,
+      "ms": 200.3,
+      "textures": 371,
+      "geometries": 731,
+      "room": "fab",
+      "kind": "fabricator",
+      "shot": "projects-fab-south.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "view-1",
+      "calls": 91,
+      "triangles": 127482,
+      "ms": 153,
+      "textures": 371,
+      "geometries": 732,
+      "at": [
+        10,
+        -17,
+        0
+      ],
+      "shot": "projects-view-1.jpg",
+      "over": false
+    },
+    {
+      "station": "projects",
+      "name": "view-2",
+      "calls": 174,
+      "triangles": 364850,
+      "ms": 396.9,
+      "textures": 371,
+      "geometries": 732,
+      "at": [
+        -22,
+        -12,
+        -1.2
+      ],
+      "shot": "projects-view-2.jpg",
+      "over": false
+    }
+  ],
+  "errors": []
+}

@@ -23,3 +23,18 @@ Sixteen models from [Poly Haven](https://polyhaven.com), all CC0 1.0 ([its licen
 | `statue` | `bronze_whale_statue` | the garden’s pool |
 
 `node scripts/home-home-models.mjs [name …] [--again]` fetches each one’s 1K glTF into `lab/home-home-src/` (git-ignored), stands it on the origin, welds and simplifies it to a budget and writes three cuts into `public/models/universe/home/home/`: `<name>hq.glb` (high and ultra), `<name>.glb` (mid) and `<name>lo.glb` (low), WebP maps, meshopt-compressed, 11 MB the lot; `index.json` there has each cut’s triangles and bytes. Nothing is fetched from Poly Haven at run time.
+
+## Contact: the comms array
+
+Six models from [Poly Haven](https://polyhaven.com), all CC0 1.0, credited in `public/games/credits.json` as `polyhaven/universe/home/contact/<name>`.
+
+| name | Poly Haven’s | where |
+| --- | --- | --- |
+| `parcel` | `cardboard_box_01` | under each mail drone, and stacked by the post room’s bench |
+| `postcards` | `postcard_set_01` | on each tube head’s shelf, on the listening post’s desk |
+| `desk` | `metal_office_desk` | the listening post, along its east wall |
+| `radio` | `vintage_radio_transceiver` | on that desk |
+| `desklamp` | `desk_lamp_arm_01` | on that desk |
+| `binoculars` | `vintage_binocular` | on the observation deck’s rail |
+
+`NODE_USE_ENV_PROXY=1 node scripts/home-contact-models.mjs [name …] [--again]` fetches and makes them as `scripts/home-home-models.mjs` does Home’s, into `public/models/universe/home/contact/` (3.9 MB the lot; `index.json` has each cut’s triangles and bytes); a visit at mid fetches 1.38 MB of them.
