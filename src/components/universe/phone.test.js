@@ -10,7 +10,7 @@ import { MAW } from './maw';
 import { UNIVERSES } from './universes';
 import { DESTINATIONS } from './nav';
 import { regionAt } from './regions';
-import { KEEP_OUTS, keepGap } from '../expanse/gen/keepOuts';
+import { KEEP_OUTS, keepGap } from '../expanse/shared/gen';
 
 const at = (path) => new URL(`../../../${path}`, import.meta.url);
 // every .js and .jsx under src, by path
