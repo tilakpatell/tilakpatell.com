@@ -82,6 +82,7 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
                 </button>
               </li>
             ))}
+            {stop('party:games', 'The mela’s games', 'Metre coffee, the pot, the board, the auto and the parrot')}
             {stop('tiffin', 'The Tiffin Room', 'Eat there, or cook a day in its kitchen')}
           </ul>
         </section>

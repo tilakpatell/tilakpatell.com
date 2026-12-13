@@ -17,6 +17,7 @@ import { ISLAND } from './island';
 import { STAIRS, doorsOf } from './routes';
 import { WORDS, paintSign } from './signs';
 import { marble } from './surfaces';
+import { SCANS, scanned } from './scans';
 import { edgeRail } from './terrace';
 
 const RISE = 0.2; // a step's height
@@ -184,7 +185,7 @@ export function build({ kit }) {
   group.add(stone, brass);
 
   // the carpet: a ring, and a runner out to each gate
-  const cloth = [new THREE.RingGeometry(CARPET.r0, CARPET.r1, 96).rotateX(-Math.PI / 2)];
+  const cloth = [new THREE.RingGeometry(CARPET.r0, CARPET.r1, 96, 3).rotateX(-Math.PI / 2)];
   const trim = [];
   for (const r of [CARPET.r0, CARPET.r1]) trim.push(new THREE.RingGeometry(r - 0.06, r + 0.06, 96).rotateX(-Math.PI / 2));
   for (const s of STAIRS) {
@@ -198,7 +199,26 @@ export function build({ kit }) {
     }
   }
   const lay = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
-  const carpet = new THREE.Mesh(keep(mergeGeometries(cloth)), keep(new THREE.MeshStandardMaterial({ color: 0x8a1018, roughness: 0.95, ...lay })));
+  // (its pile and matting the picture hall's scan, ./scans.js, laid in metres,
+  // where it was one flat red; a little paler down the middle of the ring and
+  // the runners, where the feet go)
+  const laid = mergeGeometries(cloth);
+  {
+    const pos = laid.attributes.position;
+    const uv = laid.attributes.uv;
+    const col = new Float32Array(pos.count * 3);
+    const mid = (CARPET.r0 + CARPET.r1) / 2;
+    for (let i = 0; i < pos.count; i++) {
+      const [x, z] = [pos.getX(i), pos.getZ(i)];
+      uv.setXY(i, x / SCANS.carpet.metres, z / SCANS.carpet.metres);
+      const r = Math.hypot(x, z);
+      const worn = r > CARPET.r1 + 0.01 ? 0.5 : Math.exp(-(((r - mid) / 0.6) ** 2));
+      const k = 0.92 + 0.12 * worn + 0.04 * Math.sin(x * 0.7) * Math.sin(z * 0.9);
+      col.set([k, k * (1 + 0.04 * worn), k * (1 + 0.06 * worn)], i * 3);
+    }
+    laid.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
+  const carpet = new THREE.Mesh(keep(laid), scanned('carpet', { keep, color: 0x8a1018, roughness: 1, normalScale: 0.9, ...lay }));
   carpet.position.y = CARPET.lift;
   carpet.receiveShadow = true;
   const gilt = new THREE.Mesh(keep(mergeGeometries(trim)), keep(new THREE.MeshStandardMaterial({ color: 0xe6b04a, metalness: 0.6, roughness: 0.4, ...lay })));

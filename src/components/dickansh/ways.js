@@ -22,8 +22,8 @@
 //   from here (crossing over, or the hero's entry under way). `to`: 'gate',
 //   'island', 'doc', 'friends', a terrace's name, an exhibit's index,
 //   'hero' (the entry), 'party', 'party:<place>' (one of PARTY_PLACES),
-//   'party:walk' (on foot at the party) or 'tiffin' (on foot at the Tiffin
-//   House's door)
+//   'party:walk' (on foot at the party), 'party:games' (the mela's games,
+//   listed) or 'tiffin' (on foot at the Tiffin House's door)
 // THINGS: the menu's To do, a place at a time: each row an achievement a
 //   visitor can earn, and where it's earned (`to`, for wayTo)
 // PARTY_PLACES: [[id, name, colour]] where the party's camera goes
@@ -148,6 +148,7 @@ const ROWS = [
   ['The picture hall', [['talkies', 'talkies'], ['seat', 'talkies'], ['party', 'talkies']]],
   ['The net centre', [['pc', 'net'], ['crash', 'net']]],
   ['Granby Ct', [['granby', 'party'], ['afoot', 'party:walk'], ['rounds', 'party'], ['mass', 'party:floor'], ['mela', 'party:mela']]],
+  ['The mela’s games', [['games', 'party:games'], ['metre', 'party:games'], ['meter', 'party:games']]],
   ['The Tiffin Room', [['tiffin', 'tiffin'], ['cook', 'tiffin'], ['dosa', 'tiffin'], ['owner', 'tiffin']]],
   ['His trail', [['trail', 'friends']]],
 ];

@@ -13,9 +13,12 @@
 // for the last rank; 'entry' for
 // the hero's entry watched through, 'granby' for getting there, 'afoot' for
 // walking it, 'rounds' for every one of its places, 'mass' for the mass
-// meter filled: ./mass.js, and 'mela' for the fair down the street; and
-// 'at:<place>' for each place at the party arrived at, for his trail:
-// ./trail.js, whose stamps it keeps here too, with 'trail' once they're all)
+// meter filled: ./mass.js, 'mela' for the fair down the street, and the
+// mela's games' three, ./melagames/MelaGames.jsx: 'games' for playing every
+// one, 'metre' for a metre of coffee kept, 'meter' for the auto gone by the
+// meter; and 'at:<place>' for each place at the party arrived at, for his
+// trail: ./trail.js, whose stamps it keeps here too, with 'trail' once
+// they're all)
 
 import { nameOf } from './names';
 import { progress, stampNews, stampsFor } from './trail';
@@ -49,6 +52,9 @@ export const ACHIEVEMENTS = [
   { id: 'rounds', name: 'Everywhere at once', how: 'Go to every place at the party.' },
   { id: 'mass', name: 'Full mass', how: 'Fill the party’s mass meter by setting things off.' },
   { id: 'mela', name: 'Round and round', how: 'Find the mela at the end of the street.' },
+  { id: 'games', name: 'Jatara regular', how: 'Play every one of the mela’s games.' },
+  { id: 'metre', name: 'A full metre', how: 'Pull a metre of filter coffee at the mela and keep it in the tumbler.' },
+  { id: 'meter', name: 'Meter pe chalo', how: 'Get the mela’s auto to go by the meter.' },
   { id: 'trail', name: 'All of him', how: 'Follow his trail to every stop: the menu’s His trail.' },
   { id: 'chopped', name: 'Not looking super chopped', how: 'His to earn.', his: true },
   { id: 'cruise', name: 'Finally coming on a double cruise with friends', how: 'His to earn.', his: true },

@@ -25,6 +25,10 @@
 //   strings: [[x0, z0, x1, z1]] the bulbs’ strings over the street
 //   start: { x, z, yaw } where a walk at the mela starts (under the arch,
 //     facing in)
+//   games: [{ id, x, z, r, face }] the games' stands on the maidan behind the
+//     stalls and by the arch (r: how far round it a walker is kept off;
+//     face: the way its board looks, toward the street): ./melagames/games.js
+//     names them, ./melagames/stands.js draws them
 // MELA_SOLIDS: the walk’s solids, in ./granbyplan.js’s shape
 // inMela(x, z) → whether that’s the fair’s ground (the street through it too)
 // wheelCar(i, t) → [y, z] the i-th car’s seat on the wheel at time t (it
@@ -42,6 +46,13 @@ export const MELA = {
   start: { x: 0, z: 179, yaw: Math.PI },
   stalls: [],
   strings: [],
+  games: [
+    { id: 'josyam', x: 10.8, z: 181, r: 1.1, face: '-x' },
+    { id: 'coffee', x: 31, z: 190, r: 1.8, face: '-x' },
+    { id: 'utti', x: -31, z: 190, r: 0.5, face: '+x' },
+    { id: 'guntalu', x: 31, z: 230, r: 1.8, face: '-x' },
+    { id: 'auto', x: -31, z: 230, r: 1.9, face: '+x' },
+  ],
 };
 
 MELA.wheel.feet = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => [MELA.wheel.x + sx * 2.4, MELA.wheel.z + sz * 8]));
@@ -50,8 +61,8 @@ MELA.wheel.feet = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => [MELA.wheel.x + sx
 // turn, with a gap in each row where the wheel and the merry-go-round stand
 // behind it, so the way to them is straight off the street
 export const GAP = 210;
-export const STALL_KINDS = ['bangles', 'balloons', 'pani puri', 'cotton candy', 'jalebi', 'toys', 'mirchi bajji', 'ring toss'];
-const HUES = [0.95, 0.08, 0.14, 0.55, 0.78, 0.33, 0.02, 0.62];
+export const STALL_KINDS = ['bangles', 'balloons', 'pani puri', 'cotton candy', 'jalebi', 'toys', 'mirchi bajji', 'ring toss', 'jasmine', 'tender coconut', 'sugarcane juice', 'goli soda'];
+const HUES = [0.95, 0.08, 0.14, 0.55, 0.78, 0.33, 0.02, 0.62, 0.88, 0.4, 0.24, 0.5];
 for (let i = 0, z = 186; z <= 234; z += 8)
   for (const s of [-1, 1]) {
     if (z === GAP) continue;
@@ -80,6 +91,8 @@ export const MELA_SOLIDS = [
   // the stalls, and the fireworks’ pad behind its rope
   ...MELA.stalls.map((s) => box(s.x - s.d / 2, s.x + s.d / 2, s.z - s.w / 2, s.z + s.w / 2, 3)),
   round(MELA.pad.x, MELA.pad.z, 2.5, 1.2),
+  // the games' stands
+  ...MELA.games.map((g) => round(g.x, g.z, g.r, 2.4)),
 ];
 
 export const inMela = (x, z) => z >= MELA.z0 && z <= MELA.z1 && Math.abs(x) <= MELA.x;

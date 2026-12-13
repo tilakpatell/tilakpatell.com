@@ -7,7 +7,7 @@ describe('the world’s achievements', () => {
     const a = earn([], 'towels');
     expect(a).toEqual(['towels', 'trail:towels']);
     expect(earn(a, 'towels')).toBe(a);
-    expect(count(earn(a, 'pc'))).toEqual({ got: 2, of: 21 });
+    expect(count(earn(a, 'pc'))).toEqual({ got: 2, of: 24 });
   });
 
   it('earns the tour only when every exhibit has been stood at', () => {
@@ -16,13 +16,13 @@ describe('the world’s achievements', () => {
     expect(have).not.toContain('tour');
     have = earn(have, 2, 3);
     expect(have).toContain('tour');
-    expect(count(have)).toEqual({ got: 1, of: 21 });
+    expect(count(have)).toEqual({ got: 1, of: 24 });
   });
 
   it('earns the party’s by what’s done there', () => {
     let have = [];
-    for (const id of ['entry', 'granby', 'afoot', 'rounds', 'mass', 'mela']) have = earn(have, id);
-    expect(count(have).got).toBe(6);
+    for (const id of ['entry', 'granby', 'afoot', 'rounds', 'mass', 'mela', 'games', 'metre', 'meter']) have = earn(have, id);
+    expect(count(have).got).toBe(9);
   });
 
   it('earns the Tiffin House’s four: a meal, a day, a good day and the last rank', () => {
@@ -58,7 +58,7 @@ describe('the world’s achievements', () => {
   });
 
   it('keeps a stamp out of the count, and a party place that is not a stop unstamped', () => {
-    expect(count(earn([], 'at:pool'))).toEqual({ got: 0, of: 21 });
+    expect(count(earn([], 'at:pool'))).toEqual({ got: 0, of: 24 });
     expect(earn([], 'at:pool')).toEqual([]);
   });
 });
