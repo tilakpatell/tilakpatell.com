@@ -17,8 +17,9 @@ html[data-ambience] body { background: transparent; }
 /* Every piece has its corner at the backdrop's, whatever the colour, and is
    moved to its place by translate: a box that moved when the colours changed
    under a scroll counted as the page shifting (CLS), and a transform does not.
-   (Each translate is written twice: in the viewport's units for a browser
-   without container units, then in the backdrop's.) */
+   (Each translate is written three times: in the viewport's units for a
+   browser without container units, in the backdrop's, and rounded to the
+   pixel, where a box in place would have landed.) */
 .site-backdrop::before,
 .site-backdrop::after {
   content: '';
@@ -41,11 +42,13 @@ html[data-ambience] body { background: transparent; }
 .site-backdrop[data-motif='aws']::after {
   width: 58vw;
   height: 30vh;
-  translate: calc(100vw - 54vw) calc(100vh - 34vh);
-  translate: calc(100cqw - 54vw) calc(100cqh - 34vh);
   border-radius: 50%;
   border-bottom: 3px solid color-mix(in srgb, var(--accent) 38%, transparent);
-  transform: rotate(-6deg);
+  /* (placed in the transform itself: the build drops a translate written
+     beside a transform) */
+  transform: translate(calc(100vw - 54vw), calc(100vh - 34vh)) rotate(-6deg);
+  transform: translate(calc(100cqw - 54vw), calc(100cqh - 34vh)) rotate(-6deg);
+  transform: translate(round(100cqw - 54vw, 1px), round(100cqh - 34vh, 1px)) rotate(-6deg);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
 }
@@ -98,6 +101,7 @@ html[data-ambience] body { background: transparent; }
   height: 150px;
   translate: 0 calc(100vh - 150px);
   translate: 0 calc(100cqh - 150px);
+  translate: 0 round(100cqh - 150px, 1px);
   -webkit-mask: url('/ambience/spectrum.svg') bottom / 100% 100% no-repeat;
   mask: url('/ambience/spectrum.svg') bottom / 100% 100% no-repeat;
   background: linear-gradient(90deg, #6a4cff, #2f8cff 18%, #18c6d6 34%, #34d27a 50%, #d9d23a 66%, #ff9a3a 82%, #ff4a5a);
@@ -108,6 +112,7 @@ html[data-ambience] body { background: transparent; }
   height: 1px;
   translate: 0 calc(100vh - 1px);
   translate: 0 calc(100cqh - 1px);
+  translate: 0 round(100cqh - 1px, 1px);
   background: color-mix(in srgb, var(--saber) 60%, transparent);
 }
 
@@ -118,6 +123,7 @@ html[data-ambience] body { background: transparent; }
   height: min(460px, 40vw);
   translate: calc(100vw - min(460px, 40vw)) calc(100vh - min(460px, 40vw));
   translate: calc(100cqw - min(460px, 40vw)) calc(100cqh - min(460px, 40vw));
+  translate: round(100cqw - min(460px, 40vw), 1px) round(100cqh - min(460px, 40vw), 1px);
   -webkit-mask: url('/ambience/network.svg') right bottom / contain no-repeat;
   mask: url('/ambience/network.svg') right bottom / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 34%, transparent);
@@ -139,6 +145,10 @@ html[data-ambience] body { background: transparent; }
   height: min(720px, 68vw);
   translate: calc(-1 * min(360px, 34vw)) calc(100vh + min(360px, 34vw) - min(720px, 68vw));
   translate: calc(-1 * min(360px, 34vw)) calc(100cqh + min(360px, 34vw) - min(720px, 68vw));
+  /* (each edge on the pixel it would have landed on in place) */
+  width: calc(round(min(360px, 34vw), 1px) - round(-1 * min(360px, 34vw), 1px));
+  height: calc(round(100cqh + min(360px, 34vw), 1px) - round(100cqh - min(360px, 34vw), 1px));
+  translate: round(-1 * min(360px, 34vw), 1px) round(100cqh - min(360px, 34vw), 1px);
   border-radius: 50%;
   -webkit-mask-image: none;
   mask-image: none;
@@ -152,6 +162,10 @@ html[data-ambience] body { background: transparent; }
   height: min(720px, 68vw);
   translate: calc(-1 * min(360px, 34vw)) calc(100vh + min(360px, 34vw) - min(720px, 68vw));
   translate: calc(-1 * min(360px, 34vw)) calc(100cqh + min(360px, 34vw) - min(720px, 68vw));
+  /* (each edge on the pixel it would have landed on in place) */
+  width: calc(round(min(360px, 34vw), 1px) - round(-1 * min(360px, 34vw), 1px));
+  height: calc(round(100cqh + min(360px, 34vw), 1px) - round(100cqh - min(360px, 34vw), 1px));
+  translate: round(-1 * min(360px, 34vw), 1px) round(100cqh - min(360px, 34vw), 1px);
   border-radius: 50%;
   background: conic-gradient(from 0deg, transparent 0 290deg, color-mix(in srgb, var(--saber) 26%, transparent) 360deg);
   animation: site-sweep 7s linear infinite;
@@ -172,6 +186,7 @@ html[data-ambience] body { background: transparent; }
   height: 360px;
   translate: calc(100vw - 250px) calc(100vh - 250px);
   translate: calc(100cqw - 250px) calc(100cqh - 250px);
+  translate: round(100cqw - 250px, 1px) round(100cqh - 250px, 1px);
   -webkit-mask: url('/ambience/spark.svg') center / contain no-repeat;
   mask: url('/ambience/spark.svg') center / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 26%, transparent);
@@ -185,6 +200,7 @@ html[data-ambience] body { background: transparent; }
   height: 100%;
   translate: calc(100vw - 106px) 0;
   translate: calc(100cqw - 106px) 0;
+  translate: round(100cqw - 106px, 1px) 0;
   -webkit-mask: url('/ambience/minimap.svg') top / 100% auto repeat-y;
   mask: url('/ambience/minimap.svg') top / 100% auto repeat-y;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -197,6 +213,7 @@ html[data-ambience] body { background: transparent; }
   aspect-ratio: 361 / 95;
   translate: 24px calc(100vh - 24px - min(380px, 40vw) * 95 / 361);
   translate: 24px calc(100cqh - 24px - min(380px, 40vw) * 95 / 361);
+  translate: 24px round(100cqh - 24px - min(380px, 40vw) * 95 / 361, 1px);
   -webkit-mask: url('/ambience/contrib.svg') center / contain no-repeat;
   mask: url('/ambience/contrib.svg') center / contain no-repeat;
   background: color-mix(in srgb, #2da44e 55%, transparent);
@@ -210,6 +227,7 @@ html[data-ambience] body { background: transparent; }
   content: 'tilak@neu:~$\00a0';
   translate: 24px calc(100vh - 22px - 0.82rem);
   translate: 24px calc(100cqh - 22px - 0.82rem);
+  translate: 24px round(100cqh - 22px - 0.82rem, 1px);
   font: 500 0.82rem/1 var(--font-mono);
   color: color-mix(in srgb, var(--accent) 70%, transparent);
   border-right: 0.62em solid color-mix(in srgb, var(--accent) 70%, transparent);
@@ -223,6 +241,7 @@ html[data-ambience] body { background: transparent; }
   height: 470px;
   translate: calc(100vw - 210px) calc(var(--nav-h, 72px) + 120px);
   translate: calc(100cqw - 210px) calc(var(--nav-h, 72px) + 120px);
+  translate: round(100cqw - 210px, 1px) round(var(--nav-h, 72px) + 120px, 1px);
   -webkit-mask: url('/ambience/tree.svg') top left / contain no-repeat;
   mask: url('/ambience/tree.svg') top left / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -234,6 +253,7 @@ html[data-ambience] body { background: transparent; }
   height: 150px;
   translate: 0 calc(100vh - 150px);
   translate: 0 calc(100cqh - 150px);
+  translate: 0 round(100cqh - 150px, 1px);
   -webkit-mask: url('/ambience/candles.svg') bottom / 100% 100% no-repeat;
   mask: url('/ambience/candles.svg') bottom / 100% 100% no-repeat;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -245,6 +265,7 @@ html[data-ambience] body { background: transparent; }
   height: 400px;
   translate: calc(100vw - 300px) calc(50vh - 200px);
   translate: calc(100cqw - 300px) calc(50cqh - 200px);
+  translate: round(100cqw - 300px, 1px) round(50cqh - 200px, 1px);
   -webkit-mask: url('/ambience/nn.svg') center / contain no-repeat;
   mask: url('/ambience/nn.svg') center / contain no-repeat;
   background: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -258,6 +279,7 @@ html[data-ambience] body { background: transparent; }
   height: min(520px, 45vw);
   translate: calc(100vw - min(520px, 45vw)) 0;
   translate: calc(100cqw - min(520px, 45vw)) 0;
+  translate: round(100cqw - min(520px, 45vw), 1px) 0;
   background-image: conic-gradient(from 90deg at 2px 2px, transparent 25%, color-mix(in srgb, var(--saber) 26%, transparent) 0);
   background-size: 12px 12px;
   -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0, transparent 70%);
