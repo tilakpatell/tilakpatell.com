@@ -32,8 +32,8 @@ Left by the pass of 2026-12-12 ([the decision](../decisions/2026-12-12-a-glow-is
 - The house look’s shade step (`lib/three/houseNodes.js`’s `edge`) bends a real lamp’s falloff into a rim, so lamps in the Shire, the towns, the Road and Hogwarts still read as lit discs: the owner’s call ([the house style](../decisions/2026-12-06-the-house-style.md)).
 - Not seen on a real chip: Albuquerque’s six pooled street lights, the Red Book’s three, the towns’ softer bloom from 1; Hogwarts’ multiplying pools (bank 2.4, station 1.6) at 13:00 and at night; Earth’s sun at ×1.
 - Not seen in a browser: the Death Star’s, the 64’s and Cybertron’s bloom from 1 and their lifted emitters (the 64 outdoors under its sun, the trench’s boom and torpedo blasts, the beacon at 40 m, Cybertron’s base under decay-2 strips).
-- Decays under 2, or lights made per room: Dickansh’s fx light and boom flash (`heroset.js`, 1.4), Cybertron’s hero light (1.4), Hogwarts’ rooms (a fixed pool for rooms and grounds). Doom’s summit light, at decay 2 for 80 m, is dimmer from the far plain: look at it.
-- Flat round windows in the Shire (`shire/build.js`, `props.js`) and Rivendell’s `pane` (`road/townKit.js`); metals with no environment (the Shire’s: `lib/three/light/wornEnv.js`’s `openScene` is the way); the station’s canvas glows (`DeathStar3D.js`).
+- Lights made per room: Hogwarts’ rooms (a fixed pool for rooms and grounds). Not seen: Dickansh’s party lights and Cybertron’s hero light at decay 2. Doom’s summit light, at decay 2 for 80 m, is dimmer from the far plain: look at it.
+- Flat round windows in the Shire (`shire/build.js`, `props.js`); metals with no environment (the Shire’s: `lib/three/light/wornEnv.js`’s `openScene` is the way); the station’s canvas glows (`DeathStar3D.js`).
 
 ### Albuquerque
 
