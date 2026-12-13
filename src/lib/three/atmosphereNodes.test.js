@@ -52,11 +52,20 @@ describe('atmosphereNodes, the twin of atmosphere', () => {
   });
 
   it('marches the steps it is told, flat or not, and inscatter composes into another graph', () => {
-    expect(nodes.createAtmosphere({ radius: 1, colour: '#ffffff', steps: 5 }).mesh.material.userData.atmosphere).toEqual({ steps: 5, flat: false });
-    expect(nodes.createAtmosphere({ radius: 1, colour: '#b8ff5a', flat: true }).mesh.material.userData.atmosphere).toEqual({ steps: 7, flat: true });
+    expect(nodes.createAtmosphere({ radius: 1, colour: '#ffffff', steps: 5 }).mesh.material.userData.atmosphere).toEqual({ steps: 5, flat: false, scatter: false });
+    expect(nodes.createAtmosphere({ radius: 1, colour: '#b8ff5a', flat: true }).mesh.material.userData.atmosphere).toEqual({ steps: 7, flat: true, scatter: false });
     const p = nodes.atmosphereParams({ colour: '#ffffff' });
     const u = { uAtmo: uniform(p.uAtmo), uAtmoP: uniform(p.uAtmoP), uSunset: uniform(p.uSunset), uSunDir: [uniform(new THREE.Vector3(0, 1, 0)), uniform(new THREE.Vector3())], uSunCol: [uniform(new THREE.Color(1, 1, 1)), uniform(new THREE.Color(0, 0, 0))] };
     const out = nodes.inscatter(u, { steps: 4 })(vec3(0, 0, 3), vec3(0, 0, -1), 10);
     expect(out.isNode).toBe(true);
+    expect(nodes.inscatter(u, { steps: 4, scatter: true })(vec3(0, 0, 3), vec3(0, 0, -1), 10).isNode).toBe(true);
+  });
+
+  it('scatters where the GLSL defines SCATTER, and a flat air never does', () => {
+    const opts = { radius: 1, colour: '#9fc4ff', scatter: true };
+    expect(nodes.createAtmosphere(opts).mesh.material.userData.atmosphere.scatter).toBe(true);
+    expect(glsl.createAtmosphere(opts).mesh.material.defines.SCATTER).toBe(1);
+    expect(nodes.createAtmosphere({ ...opts, flat: true }).mesh.material.userData.atmosphere.scatter).toBe(false);
+    expect(glsl.createAtmosphere({ ...opts, flat: true }).mesh.material.defines.SCATTER).toBeUndefined();
   });
 });
