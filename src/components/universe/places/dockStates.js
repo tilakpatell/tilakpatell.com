@@ -25,10 +25,19 @@
 // (`vent`), before the launch. A trader's bay has none: the lift straight
 // from the run in, and the launch straight from the lift.
 //
+// The lift is seen to start in the bay and to end there, so the cut to its
+// shaft and back says where the ship went: once the bay has its air, the
+// deck under the ship goes down with it into its well (the seal's last
+// SEAL.sink seconds, `sink` 0 … 1), and back from below it comes up out of
+// the well as the air starts to go (VENT.rise). A seal that failed never
+// went down: its vent starts with the ship on the deck.
+// (proofs/Proofs/BayLift.lean: `sink_down`, `rise_starts_down`, `rise_up`)
+//
 // DOCK_PHASES: 'runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page'
-// SEAL = { time, shut: [from, to], air: [from, to] }: the seconds the seal takes, the doors shutting and
-//   the air coming in, in its seconds; VENT = { time, air, open, burst, jam }: the air going out, then the doors
-//   opening; from `burst` seconds in the boost takes the ship out through them, and they open at `jam` of the pace
+// SEAL = { time, shut: [from, to], air: [from, to], sink: [from, to] }: the seconds the seal takes, the doors
+//   shutting, the air coming in and the deck going down, in its seconds; VENT = { time, rise, air, open, burst,
+//   jam }: the deck coming up, the air going out, then the doors opening; from `burst` seconds in the boost takes
+//   the ship out through them, and they open at `jam` of the pace
 // LIFT = { small, middle, big, hold, lamps, round }: the seconds the lift takes
 //   down (and up) at each station size, the most it is held past that before
 //   it gives up, its lamps, and how many lamps a second the held one goes round
@@ -62,8 +71,9 @@
 // launching(station, now) → a state already launching: the ship out of the bay's mouth
 // venting(station, now) → a state letting the air out of a home station's bay, the launch after it
 //   (come back from its page)
-// bayAt(s, now) → { shut, air, stage, alarm } in seal and vent (null otherwise): the doors, 0 open … 1
-//   shut, eased; the air in the bay, 0 … 1; stage: 'shutting', 'pressurising', 'pressurised' (seal) or
+// bayAt(s, now) → { shut, air, sink, stage, alarm } in seal and vent (null otherwise): the doors, 0 open … 1
+//   shut, eased; the air in the bay, 0 … 1; sink: the deck under the ship, 0 level with the bay's … 1 down in
+//   its well, eased; stage: 'shutting', 'pressurising', 'pressurised' (seal) or
 //   'venting', 'opening', 'open' (vent); alarm: the lamps going round (the doors or the air on the move).
 //   A launch that burst out of the vent goes on opening its doors, at VENT.jam of the vent's pace (the ship
 //   shoving through them), null once they're open
@@ -75,8 +85,8 @@
 
 export const DOCK_PHASES = Object.freeze(['runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page']);
 export const LIFT = Object.freeze({ small: 2, middle: 3, big: 4, hold: 30, lamps: 8, round: 6 });
-export const SEAL = Object.freeze({ time: 3.4, shut: Object.freeze([0.3, 1.5]), air: Object.freeze([1.1, 3.1]) });
-export const VENT = Object.freeze({ time: 3.4, air: Object.freeze([0.2, 1.8]), open: Object.freeze([1.9, 3.1]), burst: 2.15, jam: 0.5 });
+export const SEAL = Object.freeze({ time: 4.3, shut: Object.freeze([0.3, 1.5]), air: Object.freeze([1.1, 3.1]), sink: Object.freeze([3.3, 4.2]) });
+export const VENT = Object.freeze({ time: 3.4, rise: Object.freeze([0.1, 1]), air: Object.freeze([0.2, 1.8]), open: Object.freeze([1.9, 3.1]), burst: 2.15, jam: 0.5 });
 
 // (a home station's bay has doors: its going in and out filmed)
 const doors = (s) => s?.station?.type === 'home';
@@ -114,7 +124,7 @@ export function dockStep(s, ev) {
       return s;
     case 'seal':
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
-      if (ev.type === 'fail') return to(s, 'vent', now, { failed: true });
+      if (ev.type === 'fail') return to(s, 'vent', now, { failed: true, flat: true }); // (flat: it never went down)
       if (ev.type === 'tick' && t >= SEAL.time) return to(s, 'lift', now);
       return s;
     case 'lift':
@@ -168,11 +178,11 @@ export function bayAt(s, now) {
   if (s.phase === 'seal') {
     const shut = ease(span(t, SEAL.shut));
     const air = span(t, SEAL.air);
-    return { shut, air, stage: shut < 1 ? 'shutting' : air < 1 ? 'pressurising' : 'pressurised', alarm: air < 1 };
+    return { shut, air, sink: ease(span(t, SEAL.sink)), stage: shut < 1 ? 'shutting' : air < 1 ? 'pressurising' : 'pressurised', alarm: air < 1 };
   }
   const air = 1 - span(t, VENT.air);
   const shut = 1 - ease(span(t, VENT.open));
-  return { shut, air, stage: air > 0 ? 'venting' : shut > 0 ? 'opening' : 'open', alarm: shut > 0 };
+  return { shut, air, sink: s.flat ? 0 : 1 - ease(span(t, VENT.rise)), stage: air > 0 ? 'venting' : shut > 0 ? 'opening' : 'open', alarm: shut > 0 };
 }
 
 export const walkable = (s) => s?.phase === 'inside';

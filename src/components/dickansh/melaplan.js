@@ -39,7 +39,7 @@ export const MELA = {
   z1: 246,
   x: 62,
   arch: { z: 176, x: 8.4, h: 9 },
-  wheel: { x: -26, z: 210, r: 11, hub: 14, cars: 16, turn: 0.12, hang: 1.6, deck: 0.8, feet: [] },
+  wheel: { x: -26, z: 210, r: 11, hub: 14, cars: 16, turn: 0.12, hang: 1.85, deck: 0.8, feet: [] },
   round: { x: 26, z: 210, r: 6, horses: 12, turn: 0.55 },
   pad: { x: 0, z: 241 },
   sky: [0, 34, 214],
