@@ -1,0 +1,267 @@
+// The gate's ring (gateway.js's buildMouth hangs it round the mouth): an
+// Imperial hyperspace gate, built in the films' industrial way as the Star
+// Destroyers beside it are, an original design and no ship's copy. A massive
+// ring of grey hull in armoured sections, a trench recessed round its face
+// and joints between the sections, greeble panels on the plates; four heavy
+// emitter pylons on the diagonals, out past the ring and forward over the
+// mouth, an emitter at each one's head; emitter nodes round the inner rim,
+// glowing blue-white, that the field's crackle runs between
+// (gatewayGlsl.js's CRACKLE_FRAG, at the same angles: NODE_AT); and small red
+// and white running lights round the outer rim, blinking in sequence.
+//
+// Everything is in mouth radii, in the mouth's own face (gateway.js's
+// `face`: the ring in its x–y plane, +z the way it looks, toward the camera),
+// the inner rim at 1 so the field (drawn out to MOUTH_EDGE, 1.07) has its
+// edge behind the hull. Four draws: the sections (one section, instanced
+// round), the pylons (one, instanced four times), the lights (one sphere,
+// instanced for every node, emitter and running light) and nothing else; a
+// small device has fewer sections, plainer, and fewer lights.
+//
+// RING, PYLON, CHASE: its numbers. NODE_AT: the inner rim's radius the nodes
+// stand at. sectionsOf(small) → how many sections. lightsOf(n) → [{ kind:
+// 'node' | 'tip' | 'red' | 'white', at: [x, y, z], size, seq }]: where every
+// light is (seq: 0 … 1, its place in the running lights' sequence).
+// blinkAt(seq, t) → 0 … 1: a running light, lit as the sequence passes it.
+// chargeOf(pulse, surge) → how hard the emitters burn (1 at rest).
+// reachOf(n) → how far from the middle any of it comes, in mouth radii.
+//
+// buildRing({ small, node, glow }) → { group, light(t, pulse, surge), dispose() }
+//   node: the emitters' colour (linear, over 1 to bloom); glow: the hull's
+//   faint light from the field (the gate home's are gold); light(): the
+//   lights and the hull's glow by the clock and the show (gateway.js's
+//   aim calls it each frame the mouth is seen).
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creased, grain } from '../../lib/three/grain';
+
+export const RING = Object.freeze({
+  inner: 1, // the inner rim, where the field's edge goes behind it
+  outer: 1.42, // the outer rim
+  depth: 0.12, // half its thickness, front to back
+  trench: Object.freeze([1.17, 1.235]), // the trench recessed round its face
+  gap: 0.012, // half a joint between two sections, in radians
+});
+// the emitter pylons: on the diagonals, out past the outer rim, forward over the mouth to a head
+export const PYLON = Object.freeze({ angles: Object.freeze([1, 3, 5, 7].map((k) => (k * Math.PI) / 4)), out: 1.84, fore: 0.56, head: 1.05 });
+// the running lights' sequence: once round in `lap` seconds, each lit for `tail` of it
+export const CHASE = Object.freeze({ lap: 2.4, tail: 0.14 });
+export const NODE_AT = 0.97;
+
+export const sectionsOf = (small) => (small ? 12 : 16);
+
+export function lightsOf(n) {
+  const out = [];
+  const step = (Math.PI * 2) / n;
+  // the nodes, one a section, at its middle on the inner rim (the crackle runs between them)
+  for (let k = 0; k < n; k++) {
+    const a = k * step;
+    out.push({ kind: 'node', at: [Math.cos(a) * NODE_AT, Math.sin(a) * NODE_AT, 0.03], size: 0.032, seq: 0 });
+  }
+  // an emitter at each pylon's head, facing in over the mouth
+  for (const a of PYLON.angles) out.push({ kind: 'tip', at: [Math.cos(a) * PYLON.head, Math.sin(a) * PYLON.head, PYLON.fore - 0.1], size: 0.045, seq: 0 });
+  // the running lights, two a section on the outer rim's front edge, red and white by turns, in sequence round it
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i + 0.5) * (step / 2);
+    const r = RING.outer - 0.03;
+    out.push({ kind: i % 2 ? 'white' : 'red', at: [Math.cos(a) * r, Math.sin(a) * r, RING.depth - 0.005], size: 0.016, seq: i / (n * 2) });
+  }
+  return out;
+}
+
+export function blinkAt(seq, t) {
+  // how long since the sequence last passed it, as a share of a lap
+  const since = (((t / CHASE.lap - seq) % 1) + 1) % 1;
+  return since < CHASE.tail ? (1 - since / CHASE.tail) ** 2 : 0;
+}
+
+export const chargeOf = (pulse, surge) => 1 + 0.25 * Math.max(0, pulse - 0.5) + 1.6 * surge;
+
+export function reachOf(n) {
+  const lights = lightsOf(n).map(({ at }) => Math.hypot(...at));
+  // (the pylon's fin, its furthest out, and its head, its furthest forward: pylonGeometry's corners)
+  return Math.max(Math.hypot(PYLON.out + 0.015, 0.12, 0.1), Math.hypot(1.45, 0.12, PYLON.fore), ...lights);
+}
+
+// ── Building it ──
+
+// a piece's corners all the one shade (the hull's vertex colours: plates pale, the trench and joints dark)
+function shaded(geo, shade) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose();
+  const n = g.getAttribute('position').count;
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(shade), 3));
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+  g.clearGroups();
+  return g;
+}
+
+// a section of the ring's hull swept round a0 … a1 from its profile, [r, z]
+// corners going round anticlockwise (so it faces out), its chamfers catching
+// the light where it turns
+function swept(profile, a0, a1, segs) {
+  const g = new THREE.LatheGeometry(
+    profile.map(([r, z]) => new THREE.Vector2(r, z)),
+    segs,
+    a0 + Math.PI / 2,
+    a1 - a0,
+  );
+  g.rotateX(Math.PI / 2); // (the lathe turns round its y; the ring round the face's z, its profile's z the face's)
+  return g;
+}
+
+// a block in the ring's own frame: `r` out and `a` round, its sides along and across the radius
+function block(r, a, z, [dr, dt, dz]) {
+  const g = new THREE.BoxGeometry(dr, dt, dz);
+  g.rotateZ(a);
+  g.translate(Math.cos(a) * r, Math.sin(a) * r, z);
+  return g;
+}
+
+// the same throws of the dice every visit
+function dice(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
+
+// one section, round its middle (angle 0): the core under the joints and the
+// trench, the inner plate with its lip, the outer plate with its chamfered
+// rim, the node's housing, and its greebles
+function sectionGeometry(n, small) {
+  const h = Math.PI / n;
+  const g = RING.gap;
+  const { inner, outer, depth, trench } = RING;
+  const segs = small ? 3 : 6;
+  const [t0, t1] = trench;
+  const floor = depth * 0.55;
+  const parts = [
+    // (the core, dark in the joints and the trench's floor)
+    shaded(swept([[inner + 0.01, -depth * 0.7], [outer - 0.02, -depth * 0.7], [outer - 0.02, floor], [inner + 0.01, floor], [inner + 0.01, -depth * 0.7]], -h, h, segs), 0.32),
+    shaded(swept([[inner, -depth * 0.85], [t0, -depth * 0.85], [t0, depth * 0.62], [t0 - 0.025, depth], [inner + 0.05, depth], [inner, depth * 0.6], [inner, -depth * 0.85]], -h + g, h - g, segs), 0.84),
+    shaded(swept([[t1, -depth * 0.8], [outer, -depth * 0.8], [outer, depth * 0.3], [outer - 0.045, depth * 0.84], [t1 + 0.02, depth * 0.84], [t1, depth * 0.6], [t1, -depth * 0.8]], -h + g, h - g, segs), 0.72),
+    // the node's housing, at the section's middle, standing in off the inner rim
+    shaded(block(inner - 0.012, 0, 0.0, [0.05, 0.085, depth * 1.4]), 0.5),
+  ];
+  if (!small) {
+    const roll = dice(66 * n);
+    // in the trench: machinery, boxes of all sizes along its floor
+    for (let i = 0; i < 5; i++) {
+      const a = -h + (2 * h * (i + 0.2 + roll() * 0.6)) / 5;
+      parts.push(shaded(block((trench[0] + trench[1]) / 2, a, floor + 0.012, [0.035 + roll() * 0.02, 0.03 + roll() * 0.05, 0.02 + roll() * 0.03]), 0.42 + roll() * 0.2));
+    }
+    // on the outer plate: raised panels, and a heavier block or two
+    for (let i = 0; i < 4; i++) {
+      const a = -h + (2 * h * (i + 0.15 + roll() * 0.7)) / 4;
+      const big = roll() < 0.3;
+      parts.push(shaded(block(trench[1] + 0.04 + roll() * 0.1, a, depth * 0.86 + (big ? 0.022 : 0.008), big ? [0.07, 0.06, 0.045] : [0.05 + roll() * 0.05, 0.03 + roll() * 0.04, 0.016]), 0.6 + roll() * 0.25));
+    }
+    // on the inner plate: a row of vents either side of the node
+    for (const s of [-1, 1]) parts.push(shaded(block(inner + 0.09, s * h * 0.5, depth + 0.006, [0.06, 0.1, 0.012]), 0.55));
+    // and the back: plainer, a few ribs
+    for (let i = 0; i < 2; i++) parts.push(shaded(block((inner + outer) / 2, -h * 0.5 + i * h, -depth - 0.01, [outer - inner - 0.08, 0.025, 0.02]), 0.45));
+  }
+  const geo = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return creased(geo);
+}
+
+// one pylon, along +x, from its side: its root clamped over the rim, a fin
+// out past it, an arm forward and a head reaching in over the mouth, its
+// emitter under the head's end (lightsOf's 'tip'); then its conduits and hatches
+function pylonGeometry(small) {
+  const { out, fore } = PYLON;
+  const side = new THREE.Shape(
+    [
+      [1.3, -0.16],
+      [out, -0.07],
+      [out, 0.06],
+      [1.6, 0.17],
+      [1.47, 0.19],
+      [1.45, fore],
+      [1.07, fore],
+      [1.04, fore - 0.08],
+      [1.3, fore - 0.12],
+    ].map(([x, y]) => new THREE.Vector2(x, y)),
+  );
+  const w = 0.2;
+  const b = small ? 0 : 0.012;
+  const body = new THREE.ExtrudeGeometry(side, { depth: w - 2 * b, bevelEnabled: Boolean(b), bevelThickness: b, bevelSize: b, bevelSegments: 1 });
+  body.translate(0, 0, -w / 2 + b);
+  body.rotateX(Math.PI / 2); // (its side's y the face's z, forward; its width across)
+  const box = (x, y, z, size, shade) => {
+    const g = new THREE.BoxGeometry(...size);
+    g.translate(x, y, z);
+    return shaded(g, shade);
+  };
+  const parts = [shaded(body, 0.56)];
+  if (!small) {
+    parts.push(
+      box(1.47, 0.07, (0.19 + fore) / 2, [0.02, 0.025, fore - 0.24], 0.36), // conduits up the arm
+      box(1.47, -0.07, (0.19 + fore) / 2, [0.02, 0.025, fore - 0.24], 0.36),
+      box(1.55, 0, 0.18, [0.12, 0.14, 0.03], 0.5), // a hatch on the root
+      box(1.75, 0, 0.07, [0.08, 0.1, 0.03], 0.45), // and a block on the fin
+      box(1.25, 0, fore + 0.008, [0.24, 0.1, 0.016], 0.55), // a panel on the head
+    );
+  }
+  const geo = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return creased(geo);
+}
+
+const RED = new THREE.Color(2.6, 0.16, 0.1);
+const WHITE = new THREE.Color(2.3, 2.3, 2.4);
+const DIM = 0.12; // (a running light between its blinks: there, but dark)
+
+export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05, 0.12, 0.3] } = {}) {
+  const n = sectionsOf(small);
+  const group = new THREE.Group();
+  group.name = 'gate-ring';
+  const made = [];
+  const own = (x) => (made.push(x), x);
+  // the hull: Imperial grey, as the Star Destroyers beside it, lit by the place's own lights, with a faint glow off the field
+  const hull = own(grain(new THREE.MeshStandardMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, emissive: new THREE.Color(...glow), emissiveIntensity: 1 }), 'metal', { repeat: 3, tier: small ? 'low' : 'high' }));
+  const placed = (geo, angles, name) => {
+    const mesh = new THREE.InstancedMesh(own(geo), hull, angles.length);
+    mesh.name = name;
+    const m = new THREE.Matrix4();
+    angles.forEach((a, i) => mesh.setMatrixAt(i, m.makeRotationZ(a)));
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+    return mesh;
+  };
+  placed(sectionGeometry(n, small), Array.from({ length: n }, (_, k) => (k * Math.PI * 2) / n), 'gate-sections');
+  placed(pylonGeometry(small), PYLON.angles, 'gate-pylons');
+
+  // every light the one sphere, instanced: the nodes, the emitters at the pylons' heads and the running lights
+  const all = lightsOf(n);
+  const lit = new THREE.InstancedMesh(own(new THREE.SphereGeometry(1, 16, 12)), own(new THREE.MeshBasicMaterial({ toneMapped: false })), all.length);
+  lit.name = 'gate-lights';
+  const m = new THREE.Matrix4();
+  all.forEach(({ at, size }, i) => lit.setMatrixAt(i, m.makeScale(size, size, size).setPosition(...at)));
+  lit.computeBoundingSphere();
+  group.add(lit);
+  const nodeHue = new THREE.Color(...node);
+  const glowHue = new THREE.Color(...glow);
+  const c = new THREE.Color();
+  const light = (t = 0, pulse = 0.5, surge = 0) => {
+    const charge = chargeOf(pulse, surge);
+    all.forEach(({ kind, seq }, i) => {
+      if (kind === 'node') c.copy(nodeHue).multiplyScalar(charge);
+      else if (kind === 'tip') c.copy(nodeHue).multiplyScalar(charge * (1.2 + surge * 0.8));
+      else c.copy(kind === 'red' ? RED : WHITE).multiplyScalar(DIM + (1 - DIM) * blinkAt(seq, t));
+      lit.setColorAt(i, c);
+    });
+    lit.instanceColor.needsUpdate = true;
+    // (the hull lit a little more by the field as it surges)
+    hull.emissive.copy(glowHue).multiplyScalar(1 + 1.2 * surge + 0.2 * Math.max(0, pulse - 1));
+  };
+  light();
+  return {
+    group,
+    light,
+    dispose() {
+      group.traverse((o) => o.isInstancedMesh && o.dispose());
+      for (const x of made) x.dispose();
+    },
+  };
+}

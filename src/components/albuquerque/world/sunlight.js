@@ -117,6 +117,10 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false,
   if (plan) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    // (drawn once a frame, as the map's fitted round the view: three's own
+    // updates it at every render of the scene, the sky's bake and any pass
+    // that draws the scene again included)
+    renderer.shadowMap.autoUpdate = false;
     sun.castShadow = true;
     sun.shadow.mapSize.set(plan.size, plan.size);
     const c = sun.shadow.camera;
@@ -217,6 +221,7 @@ export function createSunlight({ renderer, scene, sun, sky, fit, coarse = false,
       centre.copy(right).multiplyScalar(u).addScaledVector(up, v).addScaledVector(key, w);
       sun.target.position.copy(centre);
       sun.position.copy(centre).addScaledVector(key, D);
+      renderer.shadowMap.needsUpdate = true;
     },
     // frames running long: the shadows go first
     watch(ms) {
