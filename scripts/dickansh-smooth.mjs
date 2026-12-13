@@ -357,17 +357,22 @@ async function measureTier(browser, tier) {
         t += ms / 1000;
         v.step(ms, now, { draw: false });
         const w = v.party.where();
-        head.set(w.x, (w.y ?? 0) + 1.6, w.z).project(v.camera);
-        if (t > 0.8) out.push({ t, x: ((head.x + 1) / 2) * 1280, y: ((1 - head.y) / 2) * 800 });
+        head.set(w.x, (w.y ?? 0) + 1.6, w.z);
+        const reach = head.distanceTo(v.camera.position);
+        head.project(v.camera);
+        if (t > 0.8) out.push({ t, x: ((head.x + 1) / 2) * 1280, y: ((1 - head.y) / 2) * 800, reach });
       }
       v.party.stick(0, 0);
       v.manual(false);
       return out;
     });
     const w = wobble(track);
-    const row = { id: 'party-walk', what: 'a walk and a turn on the lawn at 45 to 80 frames a second', maxPx: round(w.max, 100), rmsPx: round(w.rms, 100) };
+    // (and how far the camera stood from the head: a camera pulled in front of something changes it
+    // in a jump, a wobble of its own that no clock makes)
+    const reaches = track.map((p) => p.reach);
+    const row = { id: 'party-walk', what: 'a walk and a turn on the lawn at 45 to 80 frames a second', maxPx: round(w.max, 100), rmsPx: round(w.rms, 100), reach: [round(Math.min(...reaches), 1000), round(Math.max(...reaches), 1000)], track: track.map((p) => [round(p.t, 1000), round(p.x, 100), round(p.y, 100), round(p.reach, 1000)]) };
     result.jitter.push(row);
-    console.log(`  ${tier} jitter ${row.id}: ${row.maxPx} px at most, ${row.rmsPx} px rms`);
+    console.log(`  ${tier} jitter ${row.id}: ${row.maxPx} px at most, ${row.rmsPx} px rms; the camera ${row.reach.join(' to ')} m from the head`);
     if (shots) {
       // a strip of its frames, drawn on the held clock
       await d(async () => {
