@@ -24,7 +24,7 @@ export function GameBar({ name, onBack, backRef, children }) {
         <button ref={backRef} type="button" className="btn btn-ghost btn-sm hq-bar-back" onClick={onBack}>
           Back<span className="hq-bar-more"> to the compound</span>{' '}
           <span className="hq-bar-key">
-            <kbd>Esc</kbd>
+            <kbd className="hud-cap">Esc</kbd>
           </span>
         </button>
       </div>

@@ -2882,7 +2882,7 @@ export async function create(canvas, ctx) {
     state.fireBtn = false;
   };
   // While a controller's plugged in, a timer looks at it (PAD_POLL ms, drawing nothing): it hears Start, the
-  // flight menu's, opened and shut, and B shutting it, since the menu holds the scene and no frame reads it then
+  // flight menu's, opened and shut, since the menu holds the scene and no frame reads it then
   const PAD_POLL = 100;
   let padPoll = null;
   let pollBefore = null;
@@ -2897,9 +2897,12 @@ export async function create(canvas, ctx) {
       const r = readPad();
       for (const does of padPresses(r, pollBefore, pollOut, GALAXY_PRESSES)) {
         if (does === 'menu') emit({ type: 'menu' });
-        else if (does === 'power' && props.frozen) emit({ type: 'menu', what: 'close' });
       }
       pollBefore = r;
+      // (while the menu holds the map, the flight's last reading kept up: what's still down as it shuts, the B or
+      // the A that shut it, isn't a press to the flight; B backing out of the menu is the page's controller focus's,
+      // games/PadNavigation.jsx: its Escape to the menu, a sub-page first)
+      if (props.frozen) padBefore = r;
       if (padActive(r) && !props.frozen) ctx.invalidate();
     }, PAD_POLL);
   };
