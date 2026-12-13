@@ -1,0 +1,86 @@
+{
+  "seconds": 60,
+  "seeds": 12,
+  "rows": [
+    {
+      "fps": 60,
+      "clock": "before",
+      "hunterSpeed": 6.432,
+      "shotsPerS": 0.715,
+      "wingShotsPerS": 0.544,
+      "speedShare": 1,
+      "shotsShare": 1,
+      "wingShare": 1
+    },
+    {
+      "fps": 60,
+      "clock": "after",
+      "hunterSpeed": 6.432,
+      "shotsPerS": 0.715,
+      "wingShotsPerS": 0.544,
+      "speedShare": 1,
+      "shotsShare": 1,
+      "wingShare": 1
+    },
+    {
+      "fps": 20,
+      "clock": "before",
+      "hunterSpeed": 6.396,
+      "shotsPerS": 0.706,
+      "wingShotsPerS": 0.529,
+      "speedShare": 0.994,
+      "shotsShare": 0.986,
+      "wingShare": 0.972
+    },
+    {
+      "fps": 20,
+      "clock": "after",
+      "hunterSpeed": 6.396,
+      "shotsPerS": 0.706,
+      "wingShotsPerS": 0.529,
+      "speedShare": 0.994,
+      "shotsShare": 0.986,
+      "wingShare": 0.972
+    },
+    {
+      "fps": 15,
+      "clock": "before",
+      "hunterSpeed": 5.067,
+      "shotsPerS": 0.482,
+      "wingShotsPerS": 0.39,
+      "speedShare": 0.788,
+      "shotsShare": 0.674,
+      "wingShare": 0.717
+    },
+    {
+      "fps": 15,
+      "clock": "after",
+      "hunterSpeed": 6.42,
+      "shotsPerS": 0.696,
+      "wingShotsPerS": 0.556,
+      "speedShare": 0.998,
+      "shotsShare": 0.973,
+      "wingShare": 1.02
+    },
+    {
+      "fps": 10,
+      "clock": "before",
+      "hunterSpeed": 3.911,
+      "shotsPerS": 0.357,
+      "wingShotsPerS": 0.228,
+      "speedShare": 0.608,
+      "shotsShare": 0.499,
+      "wingShare": 0.418
+    },
+    {
+      "fps": 10,
+      "clock": "after",
+      "hunterSpeed": 6.403,
+      "shotsPerS": 0.694,
+      "wingShotsPerS": 0.542,
+      "speedShare": 0.996,
+      "shotsShare": 0.971,
+      "wingShare": 0.995
+    }
+  ]
+}

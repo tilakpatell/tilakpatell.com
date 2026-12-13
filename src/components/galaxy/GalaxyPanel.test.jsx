@@ -22,15 +22,21 @@ describe('the system’s card', () => {
       expect(html, id).not.toContain('planets.svg');
     }
   });
-  it('lands on Hoth as on any world, and says the two ways down Land asks between; a district is its open world', () => {
+  it('lands on Hoth in the engine, with no choice and no district; a closed world says when it opens', () => {
     const hoth = panel('hoth', { ship: 'xwing', onLand: noop, districts: [{ id: 'base', name: 'Echo Base' }] });
     expect(hoth).toContain('Land on Hoth');
-    expect(hoth).toContain('Down there: Battlefront II or the open world');
-    expect(hoth).toContain('Free roam at Echo Base');
-    expect(hoth).not.toContain('Play Battlefront on Hoth');
-    const endor = panel('endor', { ship: 'xwing', onLand: noop });
-    expect(endor).toContain('Land on Endor');
-    expect(endor).not.toContain('Battlefront II or the open world');
+    expect(hoth.match(/Land on|Land at|Free roam at/g)).toEqual(['Land on']);
+    expect(hoth).toContain('Down there: Battlefront II, in its engine');
+    expect(hoth).not.toContain('the open world');
+    for (const id of ['endor', 'scarif']) {
+      const closed = panel(id, { ship: 'xwing', onLand: null });
+      expect(closed, id).toContain('Coming with Battlefront II');
+      expect(closed, id).not.toContain('Land on');
+      expect(closed, id).not.toMatch(new RegExp(`/galaxy/${id}/surface`));
+    }
+    const yavin = panel('yavin', { ship: 'xwing', onLand: noop });
+    expect(yavin).toContain('Land on Yavin');
+    expect(yavin).not.toContain('Coming with Battlefront II');
   });
   it('keeps the system’s port market while you’re at one of its places, and only then', () => {
     // (the universe's Market tab, its wallet not loaded in a test: it says the market's opening)
