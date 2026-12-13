@@ -7,7 +7,13 @@
 // flareWeight({ ndc, occluded, size }) → 0…1: how strong, from where the star
 //   is on the canvas (normalised device coordinates, −1…1 across and up):
 //   full well inside the frame, gone 0.15 past its edge; times what isn't
-//   hidden
+//   hidden; times pointLike(size)
+// pointLike(size) → 0…1: how much of a point the star is, by its disc's size
+//   (half-heights). A lens's spikes, streak and ghosts are a point's picture;
+//   a disc is that picture summed over every point of it, which smears them
+//   into the even glow the bloom already draws. Whole to 0.06 (a star a few
+//   degrees across), a quarter from 3.8 of a sun's radii, a tenth from 2.6
+// PARTS: the flare's parts (the test holds them to a trace)
 // occluded({ from, to, solids, soften }) → 0…1: how hidden the star at `to`
 //   is from `from` by `solids` ([{ at: [x, y, z], r }]): 1 when the line
 //   passes within a solid's radius, easing to 0 over the last `soften` of it
@@ -28,7 +34,12 @@ export function flareWeight({ ndc, occluded: hidden = 0, size = 0.05 } = {}) {
   const edge = Math.max(Math.abs(ndc[0]), Math.abs(ndc[1]));
   // (a big disc starts going a little sooner: its glare reaches the edge first)
   const k = 1 - smooth(0.85 - Math.min(size, 0.3), 1.15, edge);
-  return Math.max(0, Math.min(1, k * (1 - hidden)));
+  return Math.max(0, Math.min(1, k * (1 - hidden) * pointLike(size)));
+}
+
+export function pointLike(size = 0) {
+  const over = Math.max(0, size - 0.06) / 0.22;
+  return 1 / (1 + over * over);
 }
 
 export function occluded({ from, to, solids = [], soften = 0.1 } = {}) {
@@ -125,14 +136,19 @@ const burst = (n) =>
   });
 
 // [texture, where along the line from the star (1) through the middle (0), size (half-heights), [w, h] stretch, strength]
-const PARTS = [
-  ['halo', 1, 0.35, [1, 1], 0.9],
-  ['burst', 1, 0.5, [1, 1], 0.55],
-  ['streak', 1, 1.2, [1, 0.025], 0.7],
-  ['ghost', 0.7, 0.06, [1, 1], 0.18],
-  ['ghost', 0.3, 0.1, [1, 1], 0.14],
-  ['ghost', -0.15, 0.05, [1, 1], 0.2],
-  ['ghost', -0.4, 0.16, [1, 1], 0.1],
+// (a trace, as a coated lens leaves: the glow round the star is the bloom's,
+// worked out from the star's own light, so the painted halo is a little over
+// it and not a second sun; the streak is a short glint, not a bar across the
+// frame; the ghosts are barely there. It was 0.9, 0.55 and 0.7 with a streak
+// 1.2 across, which read as a filter laid over the picture)
+export const PARTS = [
+  ['halo', 1, 0.3, [1, 1], 0.4],
+  ['burst', 1, 0.36, [1, 1], 0.26],
+  ['streak', 1, 0.5, [1, 0.02], 0.2],
+  ['ghost', 0.7, 0.05, [1, 1], 0.07],
+  ['ghost', 0.3, 0.08, [1, 1], 0.05],
+  ['ghost', -0.15, 0.04, [1, 1], 0.08],
+  ['ghost', -0.4, 0.13, [1, 1], 0.04],
 ];
 
 export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } = {}) {
