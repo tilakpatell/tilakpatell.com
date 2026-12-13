@@ -74,6 +74,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const stick = useRef(null);
   const abilitiesEl = useRef(null); // the crew member's abilities on foot, as a touch screen's buttons (in the cluster on a desktop)
   const powers = useRef(null); // the crew's two powers' tiles in it (PowerBar.jsx; the scene writes them: powers.js)
+  const aids = useRef(null); // a fight's aids' touch chips in it, on the powers row (the scene writes them: aidPlay.js)
   const touch = useMediaQuery('(pointer: coarse)');
   const { economy, market, record } = useWallet({ ask: false }); // (the wallet a bounty's paid off from, and the market beside it)
   // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js): Mk I everywhere till it's loaded
@@ -166,6 +167,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       stick,
       abilities: abilitiesEl,
       powers,
+      aids,
       wallet: economy,
       market,
       record,
@@ -485,6 +487,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 thumbs={
                   <>
                     {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
+                    {!onFoot && touch && <div ref={aids} className="universe-aids" hidden />}
                     {onFoot && !inStation && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>

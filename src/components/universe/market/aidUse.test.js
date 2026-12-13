@@ -19,9 +19,9 @@ describe('a fight’s aids, used in the fight', () => {
   });
 
   it('reads the stick clicks as the aids, on the press only', () => {
-    expect(aidPads({ r3: true }, {})).toEqual(['cells']);
-    expect(aidPads({ l3: true, r3: true }, { r3: true })).toEqual(['ammo']);
-    expect(aidPads({ r3: true }, { r3: true })).toEqual([]);
+    expect(aidPads({ l3: true }, {})).toEqual(['cells']);
+    expect(aidPads({ l3: true, r3: true }, { l3: true })).toEqual(['ammo']);
+    expect(aidPads({ l3: true }, { l3: true })).toEqual([]);
     expect(aidPads(null, {})).toEqual([]);
   });
 

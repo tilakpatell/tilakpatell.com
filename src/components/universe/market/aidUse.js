@@ -6,7 +6,7 @@
 // works, a refusal spending nothing; and what's said after. Pure: the hold,
 // the ship and the presses come in.
 //
-// AID_KEYS { key: good }, AID_PAD { button: good }, AID_FIGHT (seconds a hit keeps a fight on)
+// AID_KEYS { key: good }, AID_PAD { button: good } (the stick clicks: L3 a cell, R3 a pack), AID_FIGHT (seconds a hit keeps a fight on)
 // aidKey(key, repeat) → good | null: a key's aid, none for a key held down (repeat)
 // aidPads(now, before) → [good]: the aids whose buttons went down since `before`
 // fightOn({ hunting, hitAt, clock }) → whether a fight is on (hunters after you, or hit lately)
@@ -19,7 +19,7 @@ import { applyAid } from './aids';
 import { AIDS as SAID } from '../words';
 
 export const AID_KEYS = Object.freeze({ 4: 'cells', 5: 'ammo' });
-export const AID_PAD = Object.freeze({ r3: 'cells', l3: 'ammo' });
+export const AID_PAD = Object.freeze({ l3: 'cells', r3: 'ammo' });
 export const AID_FIGHT = 10;
 const ORDER = ['cells', 'ammo'];
 

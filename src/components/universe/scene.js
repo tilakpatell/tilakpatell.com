@@ -152,7 +152,7 @@ import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
 import { regenOf, wearAfter } from './ships/repairs';
-import { applyAid } from './market/aids';
+import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { createHomeLanding } from './homeLanding';
@@ -2873,6 +2873,9 @@ export async function create(canvas, ctx) {
   // (the room a portal's way out needs: the map's solids as this frame has them; no wall at the edge and none above or below, the universe goes on)
   Object.defineProperty(state, 'space', { get: () => ({ solids: solidsNow, edge: Infinity }) });
   const powers = createGalaxyPowers({ parent: map, reduced, hunters, war: null, bolts: powerBolts, flashes: powerFlashes, crashFx, pops, post: powerPost, state, emit, controls, strike: (...a) => powerStrike(...a), scored: (...a) => powerScored(...a), teleport: (pose) => powerTeleport(pose), refuse: (id) => heldBySeat(id, ride.seated()) }); // (no AI Chewie on the quad guns with a player on them: ride/rideRules.js)
+  // a fight's aids used in the fight: the Cargo tab's, 4 and 5, L3 and R3, and the touch chips (aidPlay.js; only what
+  // market/aids.js's applyAid says is applied, an aid spent only where it works)
+  const aidPlay = createAidPlay({ state, hold: () => crewHold(), arms: () => arms(), live: () => flying() && !onFoot() && !state.crash && !state.dive && !state.jump && !props.frozen && !ride.gunner() && state.view !== 'map', onFoot: () => onFoot(), hunting: () => Boolean(hunters?.active), docked: () => Boolean(state.at && byId(state.at)?.kind === 'core'), emit, note: (text) => (state.note = { text, until: wall() + 3 }), invalidate: () => ctx.invalidate() });
   // the skill tree's four ship weapons (uniqueArms.js): fired as the guns are, played out beside the powers
   const unique = createUniqueArms({ parent: map, reduced, foes: () => sight.foes, bolts: powerBolts, flashes: powerFlashes, state, emit, strike: (from, to, shot) => guns.strike(from, to, shot, UNIQUE_HITS) });
   // the big one charged by what the guns hit (a power's own hits, `by` it, charge nothing)
@@ -4521,6 +4524,7 @@ export async function create(canvas, ctx) {
     fillCluster();
     fillRadar();
     powers.place(props.powers?.current ?? null, flying() && !onFoot() && !state.crash && !state.dive && !state.jump && !props.frozen && state.view !== 'map');
+    aidPlay.place(props.aids?.current ?? null); // (the touch chips, an aid aboard in a fight: aidPlay.js)
     fillWanted();
     return busy || Boolean(hunters?.count) || play.later.length > 0;
   };
@@ -5023,6 +5027,7 @@ export async function create(canvas, ctx) {
       padRead = { ...padRead, a: false, x: false, y: false, lt: false, ltv: 0, rt: false, rtv: 0 };
     }
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
+    aidPlay.pads(padRead, padBefore); // (L3 a shield cell, R3 an ammo pack: aidPlay.js)
     if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align' || approach || docking) && padSticks(padRead)) takeover();
@@ -6781,6 +6786,12 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
       return;
     }
+    if (aidPlay.key(key, e.repeat)) {
+      // a fight's aids: 4 a shield cell, 5 an ammo pack (aidPlay.js; one a press, nothing where they can't be used)
+      e.preventDefault();
+      heard();
+      return;
+    }
     if (key === 'r' || key === '1' || key === '2' || key === '3') {
       // the weapons (weapons.js): R on to the next (Shift+R back), or 1 2 3
       e.preventDefault();
@@ -7494,19 +7505,9 @@ export async function create(canvas, ctx) {
   const handle = {
     // every shader made (the page waits for it before the first frame)
     ready,
-    // a fight's aid from the hold, the Cargo tab's (market/aids.js's applyAid says whether and what; only that's applied here)
+    // a fight's aid from the hold, the Cargo tab's (aidPlay.js: market/aids.js's applyAid says whether and what; only that's applied)
     useAid(good) {
-      const arm = state.ship ? arms() : null;
-      // (the shields' most is 100 at every tier, as the recharge caps them in the frame: a tier's shields armour and recharge)
-      const r = applyAid(good, { shield: state.shield, shieldMax: 100, ammo: arm?.ammo ?? 0, ammoMax: arm?.ammoMax ?? 0, heavy: Boolean(arm?.ammoMax), onFoot: onFoot(), crashed: Boolean(state.crash), diving: Boolean(state.dive), spooling: Boolean(state.jump), docked: Boolean(state.at && byId(state.at)?.kind === 'core') });
-      if (!r.ok) return r;
-      // (taken from the hold first, so an aid that isn't aboard does nothing; the hold's gauge follows it at once, followHold)
-      if (!props.market?.hold(state.kind, state.core?.hold ?? 0).remove(good, 1).length) return { ok: false, why: 'unknown' };
-      if (Number.isFinite(r.shield)) state.shield = r.shield;
-      if (Number.isFinite(r.ammo)) arm.reload();
-      emit({ type: 'aid', good });
-      ctx.invalidate();
-      return r;
+      return aidPlay.spend(good);
     },
     // (the canvas is sized already: the runtime's, before it tells the map)
     resize(w, h) {
