@@ -101,6 +101,8 @@ export const KEY_ROWS = [
   { where: 'The picture hall', rows: [['F', 'Sit down and get up; away from a seat, a handful of popcorn'], ['Tap', 'A handful of popcorn']] },
   { where: 'In a seat', rows: [['A D', 'A seat along'], ['W S', 'A row forward or back'], ['Drag', 'Turn your head'], ['F', 'Get up']] },
   { where: 'The net centre', rows: [['C', 'Use the computer'], ['Esc', 'Leave it']] },
+  { where: 'The Tiffin Room', rows: [['F', 'What’s in reach: sit, take the order, work a station'], ['1–9', 'A ticket off the line'], ['Drag', 'At a station, cook by hand'], ['Enter', 'Serve, at the plating table'], ['Backspace', 'Throw it away and start the station again'], ['Esc', 'Step away from the station']] },
+  { where: 'Controller, a Tiffin Room station', rows: [['Left stick', 'Aim'], ['A / Cross', 'Hold and move'], ['LB / RB', 'The ticket before, the ticket after'], ['X / Square', 'Pick the ticket'], ['Y / Triangle', 'Serve, at the plating table'], ['View / Share', 'Start the station again'], ['B / Circle', 'Step away']] },
   { where: 'Granby Ct', rows: [['W S', 'On foot: walk'], ['A D', 'Step aside'], ['Shift', 'Run'], ['Space', 'Jump'], ['V', 'Your own eyes'], ['Esc', 'Put a card away, stop walking, then back to the gateway']] },
 ];
 
@@ -148,7 +150,7 @@ const ROWS = [
   ['The net centre', [['pc', 'net'], ['crash', 'net']]],
   ['Granby Ct', [['granby', 'party'], ['afoot', 'party:walk'], ['rounds', 'party'], ['mass', 'party:floor'], ['mela', 'party:mela']]],
   ['The mela’s games', [['games', 'party:games'], ['metre', 'party:games'], ['meter', 'party:games']]],
-  ['The Tiffin Room', [['tiffin', 'tiffin'], ['cook', 'tiffin'], ['dosa', 'tiffin'], ['owner', 'tiffin']]],
+  ['The Tiffin Room', [['tiffin', 'tiffin'], ['cook', 'tiffin'], ['dosa', 'tiffin'], ['usual', 'tiffin'], ['streak', 'tiffin'], ['owner', 'tiffin']]],
 ];
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 export const THINGS = ROWS.map(([where, rows]) => ({ where, rows: rows.map(([id, to]) => ({ id, to, name: BY_ID.get(id).name, how: BY_ID.get(id).how })) }));
