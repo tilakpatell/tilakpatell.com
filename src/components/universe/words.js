@@ -436,7 +436,7 @@ export const MARKET = {
   soldKind: (n, got, kept, moved = false) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}${moved ? '; the price moved' : ''}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
   kinds: 'All at once',
   dump: 'Dump one',
-  bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
+  bought: (name, p, moved = false) => `Bought one ${name.toLowerCase()} for ${credits(p)}${moved ? '; the price moved' : ''}.`,
   sold: (n, name, got, moved = false) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}${moved ? '; the price moved' : ''}.`,
   dumped: (name) => `Dumped one ${name.toLowerCase()}.`,
   // a trader's hail (market/events.js's dealAt): the station it points you to pays well for one good a while

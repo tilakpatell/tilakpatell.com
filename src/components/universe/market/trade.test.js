@@ -3,6 +3,7 @@ import { createEconomy } from '../economy';
 import { createMarket } from './store';
 import { MARKET } from '../words';
 import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, placeMarkets, priceAt, priceMoved, quoteKind, sellGood, sellKind, stationFor } from './trade';
+import { GOODS } from './goods';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -246,6 +247,24 @@ describe('a family’s sale quoted ahead', () => {
     expect(MARKET.soldKind(now.n, now.got, now.kept, false)).not.toContain('moved');
     // (and never for a figure that wasn't quoted)
     expect(priceMoved(undefined, 40)).toBe(false);
+  });
+
+  it('buys at the press’s price too, and says the price moved where it’s drifted since the button was drawn', () => {
+    // (the row drawn at a station whose prices drift, the press an hour and a half later)
+    const drawn = setup(1000);
+    const row = boardOf({ ...drawn, station }).find((x) => x.buy);
+    expect(row).toBeTruthy();
+    const pressed = { ...drawn, t: drawn.t + 90 * 60 * 1000 };
+    const b = buyGood({ ...pressed, station, good: row.id, n: 1 });
+    expect(b.ok).toBe(true);
+    expect(b.paid).toBe(boardOf({ ...setup(1000), t: pressed.t, station }).find((x) => x.id === row.id).buy); // (the press's moment's price)
+    expect(b.paid).not.toBe(row.buy);
+    expect(MARKET.bought(GOODS[row.id].name, b.paid, priceMoved(row.buy, b.paid))).toBe(`Bought one ${GOODS[row.id].name.toLowerCase()} for ${b.paid.toLocaleString('en-GB')} ¢; the price moved.`);
+    // (pressed at the moment it was drawn: the button's figure, and nothing said)
+    const same = setup(1000);
+    const now = buyGood({ ...same, station, good: row.id, n: 1 });
+    expect(now.paid).toBe(row.buy);
+    expect(MARKET.bought(GOODS[row.id].name, now.paid, priceMoved(row.buy, now.paid))).not.toContain('moved');
   });
 
   it('says a single unit’s sale moved off its button’s price the same way', () => {

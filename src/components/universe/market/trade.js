@@ -192,7 +192,7 @@ export function sellKind({ market, economy, station, crew, room, family, t }) {
   return { ok: true, why: null, n, got: sold.reduce((k, g) => k + g.got, 0), sold, kept };
 }
 
-// whether a press sold at another price than its button quoted (the Market tab sells at the press's moment, so a
+// whether a press bought or sold at another price than its button quoted (the Market tab trades at the press's moment, so a
 // price that drifted since the render, or your own selling elsewhere, shows here): never for a figure not quoted
 export const priceMoved = (quoted, got) => Number.isFinite(quoted) && Number.isFinite(got) && got !== quoted;
 
