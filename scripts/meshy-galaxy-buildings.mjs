@@ -73,6 +73,7 @@ import { BUILDINGS as UNIVERSE_LANE } from './meshy-universe.mjs';
 import { BUILDINGS as STATIONS_LANE } from './meshy-stations.mjs';
 import { BUILDINGS as INSIDE_LANE } from './meshy-interiors.mjs';
 import { BUILDINGS as HOME_LANE } from './meshy-home.mjs';
+import { BUILDINGS as HOME_RESUME_LANE } from './meshy-home-resume.mjs';
 import { BUILDINGS as GATE_LANE } from './meshy-gate.mjs';
 import { BUILDINGS as TIFFIN_LANE } from './meshy-tiffin.mjs';
 import { BUILDINGS as TERRACE_LANE } from './meshy-terraces.mjs';
@@ -160,6 +161,8 @@ Object.assign(BUILDINGS, STATIONS_LANE);
 Object.assign(BUILDINGS, INSIDE_LANE);
 // and the six home stations' insides, their own things a page (scripts/meshy-home.mjs)
 Object.assign(BUILDINGS, HOME_LANE);
+// the Résumé station’s archive (scripts/meshy-home-resume.mjs)
+Object.assign(BUILDINGS, HOME_RESUME_LANE);
 // and Dickansh's temple gate's props (scripts/meshy-gate.mjs)
 Object.assign(BUILDINGS, GATE_LANE);
 // and the Tiffin House's kitchen props (scripts/meshy-tiffin.mjs)

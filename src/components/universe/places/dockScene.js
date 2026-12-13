@@ -537,7 +537,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // you, put down somewhere else in the station (behind the blink): standing, facing on, the camera with you
   const jumpTo = (at) => {
     if (!built || !body) return;
-    const floor = built.layout.rooms.get(at.room)?.y ?? body.y;
+    // (the floor there: a room of several decks has more than its own, home/resume.js’s galleries)
+    const floor = built.layout.floorAt(at.room, at.x, at.z) ?? built.layout.rooms.get(at.room)?.y ?? body.y;
     body.x = at.x;
     body.z = at.z;
     body.y = floor;
@@ -632,7 +633,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (lineClear(built.layout, open, a, { x: a.x + (b.x - a.x) * m, y: a.y + (b.y - a.y) * m, z: a.z + (b.z - a.z) * m })) lo = m;
         else hi = m;
       }
-      const k = Math.max(0, lo - 0.08);
+      // (short of the wall by what stands on it: the kit’s units are 0.8 m deep, and a camera in one sees its inside)
+      const k = Math.max(0, lo - Math.max(0.08, 0.95 / Math.max(1e-6, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z))));
       want.pos = [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k];
     }
     const top = built.layout.rooms.get(room);
@@ -998,7 +1000,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // where you are and which way you face, and the rooms (the checks' and the probe's)
     debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul) } : null),
     put({ x, z, yaw: to = yaw } = {}) {
-      const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? built.layout.roomAt(x, 0, z) : null;
+      // (the room there on the ground, else one on a deck above it: a home station’s upper rooms)
+      const over = () => [...built.layout.rooms.values()].find((r) => built.layout.roomAt(x, r.y, z) === r.id)?.id ?? null;
+      const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? (built.layout.roomAt(x, 0, z) ?? over()) : null;
       if (!into) return false;
       step.cancel();
       jumpTo({ x, z, room: into, yaw: to });
