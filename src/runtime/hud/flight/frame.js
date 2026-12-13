@@ -33,7 +33,7 @@
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
 //   BRACKET      the lock's bracket in flight: ×2.6 its size on screen, 30 to 140 px
 
-import { nose, onScreen } from '../../../lib/combat/flight/targeting.js';
+import { nose, onScreen, sideOf } from '../../../lib/combat/flight/targeting.js';
 
 export const BRACKET = { k: 2.6, min: 30, max: 140 };
 const THREATS = 3;
@@ -52,7 +52,7 @@ export function createFrame() {
     rect: null,
     reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
     path: { on: false, x: 0, y: 0, danger: false },
-    lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0 },
+    lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe' },
     lead: { on: false, x: 0, y: 0, hot: false },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
     mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '' })) },
@@ -119,7 +119,7 @@ function arrows(out, max, rect, project, named) {
 }
 
 export function fillFlight(frame, v, project) {
-  if (!kept.has(frame)) kept.set(frame, { threats: frame.threats, mates: frame.mates, target: { name: '', dist: 0, tough: false, hp: 0 } });
+  if (!kept.has(frame)) kept.set(frame, { threats: frame.threats, mates: frame.mates, target: { name: '', dist: 0, tough: false, hp: 0, side: 'foe', law: false, onYou: false } });
   const arrowsOf = kept.get(frame);
   const s = v.ship;
   frame.on = v.on;
@@ -171,6 +171,7 @@ export function fillFlight(frame, v, project) {
     // (what it has left, for the ones that take a few hits; on foot, not said)
     lock.tough = v.foot ? null : (t.hpMax ?? 1) > 1;
     lock.hp = lock.tough ? t.hp / t.hpMax : 0;
+    lock.side = sideOf(t); // (its side to you, by the bracket's shape: lane 2, slice 3)
   }
   // the target's card in the cluster: the lock it brackets, while the cluster shows
   if (t && frame.cluster?.on) {
@@ -180,6 +181,10 @@ export function fillFlight(frame, v, project) {
     // (a number always, as the lock's: a field that holds a number or null is handed a new one each frame)
     card.tough = (t.hpMax ?? 1) > 1;
     card.hp = card.tough ? t.hp / t.hpMax : 0;
+    // (its side, the law's own, and whether it's after you: never a friend)
+    card.side = lock.side;
+    card.law = Boolean(t.law);
+    card.onYou = card.side !== 'friend' && (t.threat || 0) > 0;
     frame.target = card;
   } else frame.target = null;
   // the ones coming at you that you can't see, and your allies: arrows at
@@ -211,7 +216,7 @@ export function fillFlight(frame, v, project) {
   // the lead pip, where a shot would meet the lock, while a shot reaches it
   const lead = frame.lead;
   lead.on = false;
-  if (t && v.lead && v.lead.t <= v.life) {
+  if (t && v.lead && v.lead.t <= v.life && lock.side !== 'friend') { // (none for a friend: nowhere to aim)
     project(v.lead.x, v.lead.y, v.lead.z, pt);
     lead.on = onScreen(pt, v.rect, 8);
     lead.x = pt.x;

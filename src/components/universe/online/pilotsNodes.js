@@ -490,7 +490,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
             aim.set(e.x + e.vx * ahead, e.y + e.vy * ahead, e.z + e.vz * ahead);
             if (!g) {
               g = { owner: p.id, hunter: e.id, kind: e.kind, type, model: takeModel(e.kind), at: aim.clone(), prev: aim.clone(), vel: new THREE.Vector3(), hp: e.hp, told: e.hp, hurt: 0, hitAt: -Infinity, goneUntil: -Infinity, seen: tick, target: null };
-              g.target = { id: `h:${key}`, owner: p.id, hunter: e.id, at: g.at, vel: g.vel, size: type.size, kind: e.kind, hp: e.hp, hpMax: Math.max(type.hp, e.hp), threat: 0 };
+              g.target = { id: `h:${key}`, owner: p.id, hunter: e.id, at: g.at, vel: g.vel, size: type.size, kind: e.kind, hp: e.hp, hpMax: Math.max(type.hp, e.hp), threat: 0, side: 'neutral' }; // (another pilot's: after them, not you)
               ghosts.set(key, g);
             } else {
               // on along its way, and eased onto where it's said to be
@@ -611,7 +611,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     // just back), and the hunters after any of them
     get targets() {
       const out = [];
-      for (const [id, sh] of ships) if (sh.shown && !sh.ally && !sh.safe) out.push({ id: `p:${id}`, peer: id, at: sh.at, vel: sh.vel, size: SIZE, kind: sh.kind, loadout: sh.loadout, name: sh.name, threat: sh.threat });
+      for (const [id, sh] of ships) if (sh.shown && !sh.ally && !sh.safe) out.push({ id: `p:${id}`, peer: id, at: sh.at, vel: sh.vel, size: SIZE, kind: sh.kind, loadout: sh.loadout, name: sh.name, threat: sh.threat, side: sh.threat ? 'foe' : 'neutral' }); // (side: a foe while after you, targeting.js's sideOf)
       for (const g of ghosts.values()) if (clock >= g.goneUntil) out.push(g.target);
       return out;
     },
