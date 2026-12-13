@@ -18,7 +18,8 @@
 // story; its patch takes the wear down; docked at the Core's exchange, the
 // Market tab's goods have their icons and its works turn the scrap into
 // components. --before only takes the pictures (main, before the change);
-// --only desktop (or tablet) checks the one size.
+// --only desktop (or laptop, tablet) checks the one size; --only pad the
+// controller's stick clicks alone (materials-pad-aids.mjs, its own context).
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -29,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
+import { checkPadAids } from './materials-pad-aids.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -228,6 +230,15 @@ try {
     check(cards >= 6, `${size.name}: the Cargo tab draws ${cards} cards`);
     const story = await page.locator('.fm-good[data-good="voidcrystal-pure"] .fm-good-story').innerText().catch(() => '');
     check(/31 sectors out/.test(story), `${size.name}: the pure void crystal’s story: ${story}`);
+    if (!BEFORE) {
+      // (where a good is paid more, the nearest station you know that pays it, wanted.js's bestKnown: a way there, a finger's size)
+      const ways = await page.evaluate(() =>
+        [...document.querySelectorAll('.fm-good-way')].map((p) => ({ good: p.closest('.fm-good')?.dataset.good, text: p.querySelector('span')?.textContent ?? '', to: p.dataset.to ?? null, go: p.querySelector('.fm-good-go')?.getBoundingClientRect().height ?? 0 })),
+      );
+      const iron = ways.find((w) => w.good === 'iron');
+      check(iron && (iron.to ? /^Nearest you know: .+/.test(iron.text) && iron.go >= 44 : iron.text === 'Nearest you know: not charted yet'), `${size.name}: the iron card says the nearest station you know that pays more: “${iron?.text}”${iron?.to ? `, Fly there ${Math.round(iron.go)} px tall (${iron.to})` : ''}`);
+      check(ways.length > 0 && ways.every((w) => !w.to || w.go >= 44), `${size.name}: every way there on a card is at least 44 px (${ways.map((w) => `${w.good} ${Math.round(w.go)}`).join(', ')})`);
+    }
     const wide = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check(wide, `${size.name}: no sideways scroll`);
     // the hold's head at rest: the body opens at its top, no fade over it
@@ -494,7 +505,9 @@ try {
         await compWant.waitFor({ timeout: 5000 }).catch(() => {});
         await until(page, () => /sectors? off|this sector/.test(document.querySelector('.universe-market-rows li[data-good="components"] .universe-market-wanted')?.textContent ?? ''), null, 5000);
         const compSaid = (await compWant.innerText().catch(() => '')).trim();
-        check(/^Paid 1\.4× in .+, (this sector|\d+ sectors? off)$/.test(compSaid), `${size.name}: the components’ row says where they’re paid more: “${compSaid}”`);
+        // (and the nearest station you know that pays more, or not charted yet: said, no Fly there from a dock, wanted.js's bestKnown)
+        check(/^Paid 1\.4× in .+?, (this sector|\d+ sectors? off) · Nearest you know: (not charted yet|.+?(, this sector|, \d+ sectors? off)?)$/.test(compSaid), `${size.name}: the components’ row says where they’re paid more, and the nearest station you know: “${compSaid}”`);
+        check((await market.locator('.universe-market-rows .fm-good-go, .universe-market-rows li[data-good="components"] .universe-market-wanted button').count()) === 0, `${size.name}: no Fly there on a dock’s row`);
         const ironRow = await market.locator('.universe-market-rows li[data-good="iron"] .universe-market-wanted').count();
         check(ironRow === 0, `${size.name}: the iron’s row says nothing of elsewhere, the exchange needing it`);
         await compWant.scrollIntoViewIfNeeded().catch(() => {});
@@ -753,6 +766,8 @@ try {
     check(!errors.length, `${size.name}: no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
     await ctx.close();
   }
+  // (a controller's stick clicks, in a context of its own so the rest stays out of pad mode: materials-pad-aids.mjs)
+  if (!BEFORE && (!args.only || args.only === 'pad')) await checkPadAids({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
 } catch (e) {
   fail(String(e.message ?? e));
 } finally {

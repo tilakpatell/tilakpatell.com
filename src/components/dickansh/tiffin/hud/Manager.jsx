@@ -4,9 +4,11 @@ import Shop from './Shop';
 // The manager's card, down the right while you stand by him (../tiffin.css,
 // “the regions”: the main ticket's column, free of the party's rail then),
 // so the manager and his counter stay in sight in the middle. With no day
-// on: the day to work and what it holds, Start (F, or A/Cross), Start as
+// on: the day to work and what it holds, Start (F, or X/Square), Start as
 // Owner (Y, or Y/Triangle) while there are ranks to climb, and the shelf the
 // tips buy from (./Shop.jsx). With a day on: the apron to hang up (Y).
+// Not a menu for the controller's focus (no data-pad-menu): you walk up to
+// him and away, the stick still yours; X starts the day, Y as the Owner.
 //
 // <Manager p act /> — `p`: the house's peek; `act(id, value)`: its act.
 
@@ -23,7 +25,7 @@ export default function Manager({ p, act, owner }) {
       </section>
     );
   return (
-    <section className="tf-card tf-manager" aria-label="The manager" data-pad-menu>
+    <section className="tf-card tf-manager" aria-label="The manager">
       <p className="tf-kicker">The manager</p>
       <h2 className="tf-title">{p.save.day > 1 ? `Day ${p.save.day}` : 'Ask for a job'}</h2>
       <div className="tf-manager-go">
