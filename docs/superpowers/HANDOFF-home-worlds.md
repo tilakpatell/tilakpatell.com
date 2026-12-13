@@ -1,6 +1,6 @@
 # Hand-off: the home worlds’ air and faces
 
-The hand-made fandom planets of the home systems, the stars of the universe map’s first screen, as the high-definition audit asked them to look: a film’s planet when one fills a third of the frame on high, a thin bright limb, a terminator with colour in it, seas that glint and land that does not. A lane of `HANDOFF-universe.md`’s area, kept apart so that page stays one read. The air scatters (2026-12-13); the faces and the station signs are next.
+The hand-made fandom planets of the home systems, the stars of the universe map’s first screen, as the high-definition audit asked them to look: a film’s planet when one fills a third of the frame on high, a thin bright limb, a terminator with colour in it, seas that glint and land that does not. A lane of `HANDOFF-universe.md`’s area, kept apart so that page stays one read. The air scatters, and the faces and the stations’ signs answer the light (2026-12-13).
 
 ## The designs
 
@@ -14,9 +14,8 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 ## Left
 
-- **The faces.** A roughness for the worlds that have none (Music; Cybertron’s plating is one value), derived ahead from the maps each has, small and committed, with its bytes; the relief brought back toward 1 (it is 1.1 to 1.35 in `planets.js` and `planetSkins.js`) with a detail normal near; the cloud layers shaded toward the terminator; the swap from the standard to the near maps at twelve radii cross-faded (`nearMaps.js`, `planetMaps.js`’s `mapSwapper`).
-- **`bigSign`** (`planets.js`): the stations’ signs in the house’s face (Archivo), drawn at the size they are seen and mipmapped, a thin lit edge in place of the glow stroke.
 - Owed: frame times on a real chip (`scripts/perf-probe.mjs universeStress`). Everything here was seen in software GL only.
+- The near set’s normal, roughness and cloud maps still swap at once (only the colour map is cross-faded: the one whose change the eye catches); the Office and Caribbean seas’ glint wants checking on a real screen against the sun.
 - Ozone was left out of the air: a thin band of colour at a limb this scale draws a pixel or two across, not worth a third extinction in every step.
 
 ## Checks

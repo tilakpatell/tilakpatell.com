@@ -7,6 +7,8 @@
 //     onStep(k) hears the share of them in, 0 to 1, for the map's loading screen)
 //   mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near
 //   mapSwapper(group, T, names) → swap(T2 | null)
+//   mapFade(mat) → { uFadeMap, uFadeMix } | null: a colour map faded from the
+//     one it wore, as the near one goes on (fadeStep says how far by when)
 
 import * as THREE from 'three';
 import { MAP_SLOTS, loadTexture } from '../../lib/three/textures';
@@ -46,7 +48,7 @@ const MAPS = Object.fromEntries([
   ...map(['sky-glow'], { sm: true, hq: false, half: true, colour: true }),
   ...map(['breakingbad-clouds', 'invincible-clouds'], { sm: true, hq: false, colour: false }),
   ...map(['middleearth-glow', 'caribbean-night', 'rickmorty-night', 'invincible-glow', 'potter-night', 'potter-glow', 'marvel-night', 'office-night', 'plates', 'hull'], { sm: false, hq: false, colour: true }),
-  ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough', 'transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough', 'potter-rough', 'marvel-rough', 'cronenberg-land'], { sm: false, hq: false, colour: false }),
+  ...map(['plates-normal', 'plates-rough', 'hull-normal', 'hull-rough', 'transformers-glow-sm', 'middleearth-rough', 'office-rough', 'breakingbad-rough', 'caribbean-rough', 'earth-rough', 'rickmorty-rough', 'invincible-rough', 'potter-rough', 'marvel-rough', 'music-rough', 'transformers-rough', 'cronenberg-land'], { sm: false, hq: false, colour: false }),
 ]);
 
 export const MAP_NAMES = Object.keys(MAPS);
@@ -185,4 +187,42 @@ export function mapSwapper(group, T, names) {
       }
     });
   };
+}
+
+// The swap to the near maps cross-faded on the colour map, the one the eye
+// catches change (at twelve radii a 1024 map gives way to a 2048: the land
+// sharpens and a coast moves a texel). The ground's colour reads both maps
+// while uFadeMix runs 0 to 1, the old one in uFadeMap; then the one alone.
+// Hooked last, outside every other hook on the ground, so what those multiply
+// in after the map (the clouds' shadows, the detail) still comes after it.
+// Only swapping in: going out the near set is freed at once, and the planet is
+// fifteen radii off, too far for the change to be seen.
+export const FADE_S = 0.6;
+// how far a fade begun at `start` (s) is at `now`: 0 to 1, eased
+export function fadeStep(start, now, len = FADE_S) {
+  const k = Math.min(1, Math.max(0, (now - start) / len));
+  return k * k * (3 - 2 * k);
+}
+export function mapFade(mat) {
+  if (!mat?.map) return null;
+  const u = { uFadeMap: { value: mat.map }, uFadeMix: { value: 1 } };
+  mat.userData.fade = u;
+  const prev = mat.onBeforeCompile;
+  const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev?.call(mat, shader, renderer);
+    Object.assign(shader.uniforms, u);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFadeMap;\nuniform float uFadeMix;').replace(
+      '#include <map_fragment>',
+      `#ifdef USE_MAP
+      {
+        vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+        if (uFadeMix < 1.0) sampledDiffuseColor = mix(texture2D(uFadeMap, vMapUv), sampledDiffuseColor, uFadeMix);
+        diffuseColor *= sampledDiffuseColor;
+      }
+      #endif`,
+    );
+  };
+  mat.customProgramCacheKey = () => `fade${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  return u;
 }
