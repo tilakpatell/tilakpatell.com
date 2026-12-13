@@ -1019,6 +1019,12 @@ html[data-menu] .guide-btn, .crawl ~ .guide-btn { visibility: hidden; }
    buttons sit in the ?'s corner, so the ? steps aside until the game stops */
 :root[data-playing] .guide-btn { visibility: hidden; pointer-events: none; }
 .guide-panel { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); z-index: var(--z-dialog); display: flex; flex-direction: column; width: min(28.75rem, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-top, 0px) - var(--nav-h) - 86px - env(safe-area-inset-bottom)); /* (from over the ? up to under the bar, on a short laptop too) */ padding: 0; background: var(--surface); box-shadow: var(--shadow-dialog); outline: none; overflow: hidden; }
+/* (narrowed over the map to clear the flight cluster: the head as a phone's,
+   the panel's name kept for screen readers so the three tabs and the × fit) */
+.guide-panel[data-narrow] .guide-head { gap: 0.5rem; }
+.guide-panel[data-narrow] .guide-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* over the map: the map's dark glass, solid, in either mode (as the tour's card) */
+.guide-panel[data-map] { border-color: var(--border-strong); background: var(--glass-solid); }
 .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: var(--dialog-head); border-bottom: 1px solid var(--border); }
 .guide-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--dialog-pad); }
 .guide-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.65rem var(--dialog-pad); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }

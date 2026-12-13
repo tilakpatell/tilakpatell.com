@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   RiArrowRightLine,
   RiBriefcaseLine,
@@ -51,6 +51,7 @@ import { HQ_PALETTE } from './avengers/world/links';
 import { goOrAsk } from './handheld/go';
 import { useMediaQuery } from '../lib/hooks';
 import { useDialog } from '../lib/useDialog';
+import { isMapPath } from '../lib/view';
 import '../styles/lazy/commandpalette.css';
 
 // ⌘K / Ctrl+K: jump anywhere on the site, or run one of its tricks.
@@ -114,6 +115,8 @@ export default function CommandPalette({ onClose }) {
     unlock('palette');
   }, [unlock]);
   const narrow = useMediaQuery('(max-width: 479px)');
+  // (over the map, the map's dark glass in either mode: the owner's yes, the UX audit's question 1)
+  const onMap = isMapPath(useLocation().pathname);
 
   const items = useMemo(() => {
     // (a place only a bigger screen has, on a phone: asked for through its card, the page under it kept)
@@ -248,7 +251,7 @@ export default function CommandPalette({ onClose }) {
   return (
     <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       {/* (a press in it, off the field and its ×, keeps focus in the field, so the keys still drive the list) */}
-      <div ref={box} className="palette card" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(e) => e.target.closest('input, button') || e.preventDefault()}>
+      <div ref={box} className={`palette card${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(e) => e.target.closest('input, button') || e.preventDefault()}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <RiSearchLine className="h-5 w-5 flex-none text-muted" aria-hidden="true" />
           <input
