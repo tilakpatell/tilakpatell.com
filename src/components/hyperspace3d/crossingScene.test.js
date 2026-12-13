@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { RIFT_OVAL, crossingScene } from './crossingScene';
-import { FLYOVER } from './crossingFlyover';
+import { REVERSION, REVERSION_END, reversionAt } from './reversion';
 import { GATE_FRAG } from './crossingGate';
 import { RIFT_FRAG } from './crossingRift';
 import { COVER_PAST, CROSS_JOIN, END, SEE, cornerOf, crossCovered, eyeAt, frameOf, joinIn, mouthAt, outAt } from './crossing';
@@ -191,21 +191,28 @@ describe('a crossing’s scene', () => {
     for (const look of ['rift', 'rifthome']) expect(make(look).hyperAt(T.flash)).toBe(0);
   });
 
-  it('flies over the galaxy into it, out of the gate’s tunnel, and tells the page as the white peaks', () => {
+  it('drops out of hyperspace into the galaxy as its way out begins, under one quick flash', () => {
     const c = make('gate');
-    expect(c.emergesLate).toBe(true);
-    expect(c.scenes).toHaveLength(1);
-    expect(c.end).toBeGreaterThan(T.tunnel + FLYOVER.fly);
-    expect(c.below(T.tunnel)).not.toBeNull();
-    expect(c.covered(T.tunnel + 2000)).toBe(true); // (the galaxy flown over hides the page whole)
-    expect(c.emerged(T.tunnel + FLYOVER.fly - 1)).toBe(false);
-    expect(c.emerged(T.tunnel + FLYOVER.fly)).toBe(true);
-    expect(c.covered(T.tunnel + FLYOVER.fly)).toBe(false);
-    expect(c.whiteAt(T.tunnel + FLYOVER.fly)).toBeCloseTo(1, 6);
+    const holders = c.objects.filter((o) => o.isObject3D && !o.isMesh && !o.isLight);
+    expect(c.end).toBe(REVERSION_END);
+    expect(c.reversion(T.tunnel - 1)).toBeNull(); // (the tunnel as ever till then)
+    expect(c.shipAt(T.tunnel - 1)).toBeNull();
+    expect(c.reversion(T.tunnel + 100)).toEqual(reversionAt(100));
+    // (covered till the tunnel lifts, under the flash; the ride ship held and jolted, then gone onto the page’s own)
+    expect(c.covered(T.tunnel)).toBe(true);
+    expect(c.covered(T.tunnel + REVERSION.cover[0] + REVERSION.cover[1])).toBe(false);
+    expect(c.shipAt(T.tunnel + REVERSION.lurch / 2)).toEqual({ fade: 1, lurch: 1 });
+    expect(c.shipAt(T.tunnel + REVERSION.ship[0] + REVERSION.ship[1]).fade).toBe(0);
+    // (the lurch shakes the view)
+    c.update(T.tunnel + REVERSION.lurch / 2, 4);
+    expect(c.shake()).toBeCloseTo(REVERSION.shake, 6);
+    // (and the traffic and the foes stay in hyperspace, gone with it behind the flash)
+    c.update(T.tunnel + REVERSION.flash[0] + REVERSION.flash[1], 4.2);
+    for (const h of holders) expect(h.visible).toBe(false);
     c.dispose();
-    // the other three tell it as their tunnel opens
+    // the other three open their way out as ever
     const home = make('gatehome');
-    expect([home.emergesLate, home.end, home.below(T.tunnel), home.emerged(T.tunnel), home.whiteAt(T.tunnel)]).toEqual([false, END, null, true, 0]);
-    expect(home.shipAt(T.tunnel)).toBeNull();
+    expect([home.end, home.reversion(T.tunnel), home.shipAt(T.tunnel)]).toEqual([END, null, null]);
+    expect(home.covered(T.tunnel)).toBe(false);
   });
 });

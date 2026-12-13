@@ -509,9 +509,9 @@ export async function create(canvas, ctx) {
   const flying = () => Boolean(state.ship);
   // (the ship the crossing home takes with it, through the gate home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines } : null));
-  // come in by the map's great portal, the overlay flies its own way in over the disc to the system
-  // (hyperspace3d/crossingFlyover.js): the first ship waits for it to hand over (lib/emerge.js), its
-  // arrival out of hyperspace the end of that flight
+  // come in by the map's great portal, the overlay drops out of hyperspace into the system
+  // (hyperspace3d/reversion.js): the first ship waits for it to hand over (lib/emerge.js), and comes
+  // out under its flash where its ride ship was, the gate behind it, with no drop out of its own
   const comeIn = takeEmerge('gate');
   let comeOut = !comeIn;
   const unhearOut = comeIn?.onOut(() => {
@@ -566,7 +566,6 @@ export async function create(canvas, ctx) {
     state.world?.dispose();
     state.world = null;
     state.sys = sys;
-    if (!comeOut) comeIn?.tell(sys.id); // (the flyover flies there: crossingFlyover.js)
     sky.setSystem(sys);
     const world = buildSystem(sys, { models, bolts, flashes, small, ratio: post.ratio });
     world.setDetail(detail);
@@ -2559,7 +2558,9 @@ export async function create(canvas, ctx) {
       camQOn = false;
       if (launched) emit({ type: 'launch' });
       else if (!reduced) {
-        state.jump = { to: state.sys, from: null, phase: 'exit', age: 0, dir: [0, 0, -1], dur: 0, built: true, dressed: true, ready: true };
+        // (out of the gate's crossing the overlay has played the drop out of hyperspace: no lens kick of
+        // the page's own, so the ship it hands over is the size it was; only the rush eased off)
+        state.jump = { to: state.sys, from: null, phase: 'exit', age: 0, dir: [0, 0, -1], dur: 0, built: true, dressed: true, ready: true, crossed: Boolean(comeIn) };
       }
     }
     let moving = false;
@@ -2620,7 +2621,7 @@ export async function create(canvas, ctx) {
     const spool = state.jump && state.jump.phase !== 'align' ? 1 : 0;
     // (and going in after the ship into a black hole, it widens as it goes; breaking free of one, its own: escape.js)
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
-    const fov = state.fovBase + (state.dive ? 34 * diveAt(state.dive, state.dive.age).k ** 2 : 0) + (reduced || !flying() ? 0 : lensOf({ look: speedFeel.look, kick: state.kick, esc: state.escFov, plunge: plunging }) + 14 * spool * (jumpRun.launching && state.jump?.phase === 'spool' ? jumpRun.look.fov / 14 : state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : state.jump?.phase === 'tunnel' ? 1 : 1 - clamp01((state.jump?.age ?? 0) / JUMP.exit)));
+    const fov = state.fovBase + (state.dive ? 34 * diveAt(state.dive, state.dive.age).k ** 2 : 0) + (reduced || !flying() ? 0 : lensOf({ look: speedFeel.look, kick: state.kick, esc: state.escFov, plunge: plunging }) + 14 * spool * (jumpRun.launching && state.jump?.phase === 'spool' ? jumpRun.look.fov / 14 : state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : state.jump?.phase === 'tunnel' ? 1 : state.jump?.crossed ? 0 : 1 - clamp01((state.jump?.age ?? 0) / JUMP.exit)));
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
