@@ -102,3 +102,27 @@ Measured before choosing it, on the strafe round’s branch: with W let go at cr
 | 10 | 0.608 → 0.996 | 0.499 → 0.971 | 0.418 → 0.995 |
 
 `--cost`: one step of the fight’s rules (six hunters and an ace, a wing of three, a skirmish) is 0.043 ms at the middle, 0.092 ms at the 95th in a hundred, on this container’s 2.1 GHz processor. In a browser in software GL at mid (6 to 10 frames a second, so three steps), with a pack of six and an ace, a wing of three and a skirmish on, `main` against this branch: a hunters’ call 0.2 ms (0.4 at the 95th) drawn every time, against 0.1 ms (0.2) undrawn on all but the last step; the skirmish’s the same; the frames, 100 to 183 ms at the middle on both, too spread from run to run to show a difference that small. `map-flight-feel.mjs`’s rows are byte for byte as in `after-strafe.json`. In Node: `handling.test.js` (`fightSteps`: one step at full speed, the wall clock’s in steps no longer than the ship’s, at most three, frames of no time and no number; a pack at 15 a second flying and firing as at 60), `hunters.test.js` (stepped and not drawn), `playFar.test.js` (the skirmish’s steps, drawn on the last). After a week of `main` (the galaxy now on the universe’s rig, the hunters dropping out of hyperspace), the galaxy steps its hunters, escort, bolts and rounds the same way, and a hunter’s drop-in animation ages by the steps not drawn as well (`hunters.test.js`: settled in the same seconds in one step or two).
+
+## A controller inside the flight menu (2026-12-13)
+
+The page’s controller focus (`games/PadNavigation.jsx`) already took the pad in any dialog, the flight menu’s too, so the D-pad moved focus and A pressed. Walked with a pad on today’s `main`, it fell short in five ways:
+- the bumpers did nothing;
+- right from a Hangar chip went down to the foot’s Back to flying, and right from a full-width line went up to a tab;
+- down passed a row’s right-hand chip for one further down in the same column;
+- B from a Hangar page shut the whole menu, the scenes’ own poll shutting it under the page’s Escape;
+- a control a press took away left focus outside the dialog.
+
+`scripts/menu-pad-check.mjs`, at a desktop’s size (960 × 600) and a tablet’s by touch (1180 × 820), docked at home with its exchange’s order known, now passes 14 of 14 at each:
+- Start opens the menu; RB and LB change tab, round the ends.
+- The D-pad walks down the Cargo tab, past the fold on the tablet, to the order’s Take, in view, and A takes it (a delivery now).
+- The D-pad and A open a Hangar page, and B backs out to the overview, the menu still open.
+- On Settings, the D-pad lands on a slider and turns it a step.
+- B shuts the menu, the keys work after, and there are no page errors.
+
+The focus ring on a tab, a chip and a slider: [desktop tab](menu-pad-desktop-tab.jpg), [chip](menu-pad-desktop-chip.jpg), [slider](menu-pad-desktop-slider.jpg); [tablet tab](menu-pad-tablet-tab.jpg), [chip](menu-pad-tablet-chip.jpg), [slider](menu-pad-tablet-slider.jpg). `galaxy-pad-check.mjs` adds RB inside the menu and B shutting it (14 of 14). In Node, `padFocusNavigation.test.js` covers:
+- rows, a grid, ragged rows, round a row, up into the tabs;
+- down to the next row’s right-hand chip, and one alone in its row taken only to a column wholly past it;
+- past the fold;
+- the bumpers’ step and the way back by B.
+
+Its earlier tests keep passing.
