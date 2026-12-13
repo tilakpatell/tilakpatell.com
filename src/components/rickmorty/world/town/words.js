@@ -11,7 +11,7 @@ export const TOWN_SAY = {
   szechuan: { who: null, text: 'Szechuan Palace. The sauce is behind the counter in a locked case, with a guard. The guard looks tired.' },
   fleeb: { who: null, text: 'Fleeb Juice. Freshly squeezed, the menu says, and doesn’t say what from. Four stars from a reviewer called Grumbo.' },
   pawn: { who: null, text: 'Pawn & Loan. In the window: a used portal gun (doesn’t work), a box of Meeseeks boxes (do work, don’t), and a Plumbus with a sign that says AS IS.' },
-  cinema: { who: null, text: 'The Herpson. One for Ball Fondlers, please. The girl in the booth says it’s sold out, and has been since it came out, and that nobody’s ever seen it.' },
+  cinema: { who: null, text: 'The Herpson. One for Ball Fondlers, please. The girl in the booth says it’s sold out, and has been since it came out, and that nobody’s ever seen it. Screen two’s open, though, and free: the door on the right.' },
   watertower: { who: null, text: 'The water tower, painted in the school’s colours. Someone’s climbed up and changed one word. Nobody’s climbed up to change it back.' },
   cinemaagent: { who: 'Federation agent', text: 'Two tickets for Ball Fondlers, citizen. One for me, and one for my loyalty to the Federation. Move along.' },
   poster1: { who: null, text: 'MISSING: one cat. Talks. Do not listen. Call Jerry. Under it, in different handwriting: “I listened. I can’t unlisten.”' },

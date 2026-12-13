@@ -383,3 +383,43 @@ The check flies at cruise: 3.37 a second at its fastest, over `SHIP.crash` (2.4:
 **Mining near it.** E’s prompt comes up 0.3 sizes and 22 off the skin (31.3 off it for this rock), as before. A pilot who stops at the prompt touches nothing, on `main` or here. One who drifts on past it now meets the rock at its drawn skin, where on `main` they’d have flown 31 units into it first: under 2.4 a second that is a bump at the skin where `main` had nothing at all, and over it a crash at the skin where `main` crashed deeper in. The press and the pieces don’t need the ship any nearer than the prompt.
 
 `depth/lone-skin.jpg`: taken before the flight, the ship whole and at rest 4 off the drawn skin, nose on, the prompt “E Mine · Alosiselia” up. The drawing is unchanged, so no draw or triangle changes.
+
+## The scan finds the lone rocks
+
+The scan’s pulse (Z) read the asteroid and ice fields in reach, never the lattice’s lone rocks and ice shards, though they have been mined since 12-05. It now lists them among the ore: the nearest 64 to the ship (`LONE_NEAREST`) found by the lattice’s cells and graded, the readout four in all (`ORE_SHOWN`): rich first, among the rich a field before a lone rock (a field gives five presses a visit, a lone rock two), then nearest. The full check found why: with the rich first and then the nearest alone, at Mk III four rich lone rocks took the four places and the rich field the grades step leads to was past them (“Ore: Selitheros · rich, Clesaevi · rich, Doe · rich, Thaxto · rich”); at Mk II and up some 40 rich lone rocks are in reach, so the readout would nearly always have been lone rocks. The readout says “· rich”, a lean one by its name alone, never “· lean” (the coordinator’s rule for this round, the readout’s line before said “· lean”), and a lone ice shard “· ice”. A rich lone rock gets a course as a rich field does, and its gold mark on the nav map for the visit (`cargo/richFields.js`’s `createHeldOre`: never saved, as a lone rock isn’t recorded as scanned).
+
+**How many there are.** Sector (1, 0, 0) has 4,319 lone rocks and 1,465 ice shards. Within a Mk I scan’s reach (10,000) of four points in it: 13 to 16; within Mk II’s (25,000): 199 to 228; from Mk III up the reach is the whole sector, about 5,800. A fifth of the rocks are rich.
+
+**How near a rich one is.** Method: in each of three sectors, (1, 0, 0), (2, 0, 1) and (−1, 0, 2), from three points (the sector’s middle, 20,000 out in x and z, and −30,000 in x, 10,000 in z), the nearest rich asteroid field (a list row, `gradeOf('field', id)`) and the nearest rich lone rock (a lattice rock, graded by its own id), in that sector:
+
+| sector | nearest rich field | nearest rich lone rock | ratio |
+| --- | --- | --- | --- |
+| (1, 0, 0) | 34,121 | 9,388 | 3.63 |
+| (1, 0, 0) | 34,652 | 5,645 | 6.14 |
+| (1, 0, 0) | 26,821 | 3,643 | 7.36 |
+| (2, 0, 1) | 15,012 | 8,932 | 1.68 |
+| (2, 0, 1) | 20,865 | 9,744 | 2.14 |
+| (2, 0, 1) | 23,626 | 13,695 | 1.73 |
+| (−1, 0, 2) | 40,240 | 3,582 | 11.23 |
+| (−1, 0, 2) | 25,690 | 4,608 | 5.58 |
+| (−1, 0, 2) | 36,010 | 5,046 | 7.14 |
+
+The median rich field is 26,821 off, the median rich lone rock 5,645 (4.6× nearer); the median of the ratios is 5.58.
+
+**What nearness changes, measured.** The scan’s course (`travel(id, 'hyper')`) from the check’s start, timed by the game’s clock (`state.clock`), to rich lone rocks 6,602, 9,011, 9,745 and 10,242 off and to a rich field 34,791 off: 0.75, 0.75, 0.55 and 0.65 game seconds to the rocks, 0.65 to 0.70 to the field. Software GL draws a frame in a second or more and the game holds each frame’s step short, so its clock runs slow and these seconds are short in absolute terms; but they are the same for both, so a jump’s time doesn’t fall with how far it goes. The model keeps the course’s 7 s for both. What nearness does change is the approach: the course parked a lone rock 1.2 × its drawn radius off its middle, 2.8 to 3.0 units outside E’s reach (227.7 against 224.9, 232.6 against 229.6, 228.7 against 225.9; one, a small rock, inside), a second at most, where a field takes 11 s from its edge to a rock. This round parks a lone rock 4 off its drawn skin (`places/park.js`, `PARK_GAP.near`), inside the reach: the check’s course parked 221.4 off the middle of a rock whose reach is 272 and skin 217.4.
+
+**The pacing, four ways.** A rich lone rock’s minute on the RV, against 3× the least of the other three kinds of play (`ships/pacing.js`, `pacing.test.js`):
+
+| RV, Mk | I | II | III | IV | V |
+| --- | --- | --- | --- | --- | --- |
+| 3× the least | 123 | 207 | 255 | 366 | 524 |
+| a rich field, as shipped | 118 | 202 | 252 | 305 | 357 |
+| a lone rock, the trip halved, 3 presses (the first guess) | 103 | 176 | 218 | 263 | 307 |
+| a lone rock, measured, 3 presses | 134 | 229 | 286 | 348 | 408 |
+| a lone rock, measured, 2 presses (`LONE_CAP`, shipped) | 113 | 193 | 240 | 290 | 339 |
+
+Measured: a second’s approach, the field’s 7 s jump, the work 16 s × presses/5, the sale’s share by units. The halved trip was the wrong model: the jump doesn’t shorten with distance, the approach does, and that is the larger term. At 3 presses the measured line passes the bound at Mk I to III on the RV (and Mk III on the neutral ship, 262 against 255); over all five ships and five tiers the worst is 1.118 of it. At 2 presses the worst is 0.938 of it, so a lone rock or ice shard now gives 2 presses a visit (`things/rules.js`’s `LONE_CAP`), down from 5: that includes the lone rocks found by eye. It is one constant, and reversible. With it, the closest any mining comes to the bound is a rich field on the RV at Mk III, 0.986, as shipped.
+
+**A pulse’s time.** Walking every lone rock and shard of the sector and grading them all cost 2.3 ms a pulse in Node (worst 4.2), and in the browser the walk over every loaded sector took 8.6 ms at Mk I’s reach. The walk now goes by the lattice’s cells, shell by shell out from the ship’s, and stops once the next shell can’t hold one nearer than the 64th (`scan.test.js` holds it to the full walk at five points, either reach). In the browser, a pulse’s own time, the whole sweep: 0.8 ms at Mk I’s reach, 1.0 ms at the whole sector’s (worst 2.0).
+
+The check’s new step, `--only lone-scan`, at Mk I beside a rich lone rock, at 1280 × 800 and by touch at 1024 × 768 and 744 × 1133: the readout “Ore: Linphaemi · rich, Misae · rich, Buri · ice, Mussera”, its course, the mark “Linphaemi · rich” gold and named on the map (44 × 44 to a finger), and the course parked 221.4 off its middle, inside E’s reach. Pictures in `lone-scan/`: `lone-scan-*.jpg` (the readout), `lone-map-*.jpg` (the map after the scan, before the course: parked at it, its name gives way to the ship’s own, as every place’s does) and `lone-arrived-*.jpg` (taken once the jump’s overlay has cleared: the first pictures caught its tunnel fading out, read at that moment as no crash, the ship at rest 4.0 off the skin, the hull’s radius 0.15, the camera 4.93 off it, E’s prompt up; the step now waits for it and asserts all of that).

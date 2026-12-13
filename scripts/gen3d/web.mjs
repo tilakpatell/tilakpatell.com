@@ -140,7 +140,8 @@ const permissive = (tris) => async (doc) => {
 // numbers, and every cut's under `cuts`.
 // `top` ({ faces, tex }) scales the three cuts down for a model asked to be smaller (budget.mjs cutsFor).
 // `ultra` adds the ultra cut (budget.mjs ULTRA), first, at the size the bake was made at.
-export async function publish(raw, name, { what, engine = 'TRELLIS.2', acrossSeams = false, match, ultra = false, tiers, tris, tex, top }) {
+// `credit` replaces the desktop's credit line, for a model made elsewhere (scripts/meshy-citadel.mjs).
+export async function publish(raw, name, { what, engine = 'TRELLIS.2', acrossSeams = false, match, ultra = false, tiers, tris, tex, top, credit }) {
   const nio = await io();
   await mkdir(out(), { recursive: true });
   const scaled = cutsFor(top?.faces, top?.tex, { ultra });
@@ -166,7 +167,7 @@ export async function publish(raw, name, { what, engine = 'TRELLIS.2', acrossSea
   }
   const creditsFile = join(root(), 'public', 'games', 'credits.json');
   const credits = JSON.parse(await readFile(creditsFile, 'utf8'));
-  credits[`gen3d/${name}`] = { source: 'https://github.com/microsoft/TRELLIS.2', name: `${what}, made for this site with ${engine} on the site owner's machine (scripts/gen3d)`, authors: ['Tilak Patel, with Microsoft TRELLIS.2'], license: 'Generated for this site; TRELLIS.2 is MIT' };
+  credits[`gen3d/${name}`] = credit ?? { source: 'https://github.com/microsoft/TRELLIS.2', name: `${what}, made for this site with ${engine} on the site owner's machine (scripts/gen3d)`, authors: ['Tilak Patel, with Microsoft TRELLIS.2'], license: 'Generated for this site; TRELLIS.2 is MIT' };
   await writeFile(creditsFile, `${JSON.stringify(credits, null, 2)}\n`);
   return { ...Object.values(results)[0], cuts: results };
 }

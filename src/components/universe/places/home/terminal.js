@@ -18,6 +18,8 @@
 //   coreRing(cx, cz) → { desks: [{ i, a, x, z }], pipes: [{ a, x, z }] }   what stands round the chamber’s wall
 //   DEN, PLANT: the den’s and the cooling plant’s own things, where each stands
 
+import { roles } from '../../../../data/roles';
+
 const RACK = Object.freeze({ w: 1.25, d: 1.7, h: 2.2 }); // a rack’s pitch along its row, its depth, its height
 const ROWS = Object.freeze([
   { x: -14.2, face: 1 },
@@ -73,6 +75,14 @@ export const DEN = Object.freeze({
     [4.7, -4.9],
     [-4.7, 4.9],
   ]),
+});
+// the Meshy pieces a visitor stops at (scripts/meshy-home-terminal.mjs), each the footprint it is fitted to
+// (metres: w across its front, d front to back), so what the walker meets is what is drawn: the core’s
+// housing round the column’s foot, an operator’s desk at each of the den’s consoles, a chiller each in the plant
+export const MADE = Object.freeze({
+  housing: Object.freeze({ w: 3 }),
+  desk: Object.freeze({ w: 2.4, d: 1.6 }),
+  chiller: Object.freeze({ w: 2.3, d: 3 }),
 });
 export const PLANT = Object.freeze({
   // the chillers, a tank each with its fan on top, metres from the plant’s north-west corner
@@ -151,6 +161,9 @@ export default Object.freeze({
     const C = B.core;
     const [cx, cz] = [(C.x0 + C.x1) / 2, (C.z0 + C.z1) / 2];
     solids.push({ room: 'core', box: { x0: cx - CORE.column, x1: cx + CORE.column, z0: cz - CORE.column, z1: cz + CORE.column, y0: 0, y1: CORE.h } });
+    // (and the housing round its foot)
+    const hw = MADE.housing.w / 2;
+    solids.push({ room: 'core', box: { x0: cx - hw, x1: cx + hw, z0: cz - hw, z1: cz + hw, y0: 0, y1: 1.6 } });
     const ring = coreRing(cx, cz);
     for (const c of ring.desks) solids.push({ room: 'core', box: { x0: c.x - 0.55, x1: c.x + 0.55, z0: c.z - 0.55, z1: c.z + 0.55, y0: 0, y1: 2 } });
     for (const c of ring.pipes) solids.push({ room: 'core', box: { x0: c.x - 0.6, x1: c.x + 0.6, z0: c.z - 0.6, z1: c.z + 0.6, y0: 0, y1: CORE.h } });
@@ -167,7 +180,8 @@ export default Object.freeze({
     prop('crt', 'den', ['e', dz - 3.4], 0, 1.8, [1.8, 1.4], { h: 1.4 });
     prop('crt', 'den', ['e', dz + 3.4], 0, 1.8, [1.8, 1.4], { h: 1.4 });
     panel('crt', 'den', 'n', (D.x0 + D.x1) / 2, { y: 2.7, w: 5, h: 3.1, style: 'crt', read: false });
-    for (const [dx, ddz] of DEN.desks) solids.push({ room: 'den', box: { x0: (D.x0 + D.x1) / 2 + dx - 0.4, x1: (D.x0 + D.x1) / 2 + dx + 0.45, z0: dz + ddz - 0.5, z1: dz + ddz + 0.5, y0: 0, y1: 2 } });
+    // (the operators’ desks, turned to face into the room: their depth across x, their width along z)
+    for (const [dx, ddz] of DEN.desks) solids.push({ room: 'den', box: { x0: (D.x0 + D.x1) / 2 + dx - MADE.desk.d / 2, x1: (D.x0 + D.x1) / 2 + dx + MADE.desk.d / 2, z0: dz + ddz - MADE.desk.w / 2, z1: dz + ddz + MADE.desk.w / 2, y0: 0, y1: 2 } });
     panel('help', 'den', 's', D.x0 + 3.3, { y: 2.7, w: 3.6, h: 2.4, style: 'crt' });
     panel('fetch', 'den', 's', D.x1 - 3.3, { y: 2.7, w: 3.6, h: 2.4, style: 'crt' });
 
@@ -175,7 +189,7 @@ export default Object.freeze({
     const P = B.plant;
     panel('cooling', 'plant', 'e', (P.z0 + P.z1) / 2, { y: 3, w: 4, h: 2.6, style: 'crt' });
     for (const [px, pz] of PLANT.drums) solids.push({ room: 'plant', box: { x0: P.x0 + px - 0.35, x1: P.x0 + px + 0.35, z0: P.z0 + pz - 0.35, z1: P.z0 + pz + 0.35, y0: 0, y1: 1.4 } });
-    for (const [px, pz] of PLANT.chillers) solids.push({ room: 'plant', box: { x0: P.x0 + px - 0.95, x1: P.x0 + px + 0.95, z0: P.z0 + pz - 0.95, z1: P.z0 + pz + 0.95, y0: 0, y1: 3 } });
+    for (const [px, pz] of PLANT.chillers) solids.push({ room: 'plant', box: { x0: P.x0 + px - MADE.chiller.w / 2, x1: P.x0 + px + MADE.chiller.w / 2, z0: P.z0 + pz - MADE.chiller.d / 2, z1: P.z0 + pz + MADE.chiller.d / 2, y0: 0, y1: 3 } });
   },
   // its things to do (places/homeDo.js): three breakers on the walls that bring the core up, the site’s
   // shell at the old terminal, and the logs on the walls (the things-to-do lane’s showing; the core’s
@@ -195,14 +209,106 @@ export default Object.freeze({
       { id: 'logs', name: 'Read the logs', where: 'The hall’s and the den’s walls', blurb: 'The session, the help and the rack', by: 'read', of: ['crt', 'help', 'rack'], need: 2 },
     ];
   },
+  // ── who is in it (places/homeCast.js says the shape): droids, Soundwave by the core, a hacker or two at
+  // the den’s desks, an engineer on the chillers; what each says is true of the place, or of the owner’s
+  // work as src/data/ has it ──
+  cast({ B }) {
+    const C = B.core;
+    const [cx, cz] = [(C.x0 + C.x1) / 2, (C.z0 + C.z1) / 2];
+    const ring = (CORE.well + CORE.w / 2) / 2; // (the middle of the deck round the well)
+    const now = roles.find((r) => !r.end) ?? roles[0];
+    return [
+      // (the core chamber: placed by hand, on the deck, since the well is a hole the seed would not see. The low
+      // tier keeps the core rows and every second of the rest, so the heavy ones stand at odd places: the plant’s
+      // door looks through the hall into the chamber, and low’s row is met only without them)
+      { who: 'astromech', room: 'core', at: [cx - 4, cz - ring - 0.6], yaw: 0 },
+      { who: 'soundwave', room: 'core', at: [cx - ring, cz], yaw: Math.PI / 2, line: ['Soundwave: superior.', 'Three breakers on the hall’s walls. All three in, and the core comes up.'] },
+      { who: 'astromech', core: true },
+      { who: 'gearhead', line: ['Sixty racks in six rows, hot aisles shut in under glass.', 'The middle aisle is cold and clear: the screen is straight down it.'] },
+      { who: 'lobot', room: 'den', does: 'work', core: true, line: [`He is ${now.shortTitle} at ${now.company} now.`, 'The shell on that desk reads the same data as every page. Type experience.'] },
+      { who: 'rick', room: 'den', line: ['Every fact on this site lives once, as data. The pages and the stations read the same files.', 'Type logs at the shell. His roles, as a log.'] },
+      { who: 'mousedroid', room: 'den' },
+      { who: 'ugnaught', room: 'plant', does: 'work', line: 'Six chillers, and the site is static: built once, served as files. Nothing here runs hot.' },
+      { who: 'tikk', does: 'walk', to: ['hall', 'den', 'hall', 'plant'], line: 'The core is west, the den and the plant east. I check them all, every round.' },
+      { who: 'gonk', room: 'plant' },
+    ];
+  },
+  // ── its light (places/homeLights.js says the shape): dark, green and amber from the racks, the core’s own
+  // glow, warm lamps over the operators’ desks, cold over the chillers. Rows are still: the red strips that
+  // say the core is down, and its pulse, are the scene’s own glow (terminalScene.js) ──
+  lights({ B, H }) {
+    const rows = [];
+    // the cold aisles: a green strip along each one’s middle; the hot aisles, amber, under their glass
+    for (const [x0, x1] of AISLES.cold) if (x1 - x0 < 5) rows.push({ kind: 'strip', room: 'hall', from: [(x0 + x1) / 2, H.z0 + 1.5], to: [(x0 + x1) / 2, H.z1 - 1.5], colour: '#39ff6a', strength: 2.4, reach: 5, spill: 1.4 });
+    for (const [x0, x1] of AISLES.hot) rows.push({ kind: 'strip', room: 'hall', from: [(x0 + x1) / 2, H.z0 + 1.5], to: [(x0 + x1) / 2, H.z1 - 1.5], colour: '#ffb347', strength: 2.2, reach: 4.5, spill: 1.2 });
+    // (and the way to the screen, down the middle aisle: two cool spots from the roof)
+    for (const f of [0.3, 0.7]) rows.push({ kind: 'spot', room: 'hall', at: [0, H.h - 0.4, H.z0 + (H.z1 - H.z0) * f], to: [0, 0, H.z0 + (H.z1 - H.z0) * f], colour: '#bfe9ff', strength: 120, reach: 12, angle: 0.5, soft: 0.8, cone: 0.6 });
+    // the core: a low green glow on the deck round the well (low, since a row is still and the core is down
+    // till its breakers are in: its own glow says which), and a work light on the bridge to the platform
+    const C = B.core;
+    const [cx, cz] = [(C.x0 + C.x1) / 2, (C.z0 + C.z1) / 2];
+    rows.push({ kind: 'point', room: 'core', at: [cx, 4.5, cz], colour: '#4dff86', strength: 40, reach: 14, glow: 0, pool: 0.35 });
+    rows.push({ kind: 'spot', room: 'core', at: [cx + CORE.well + 2, C.h - 0.6, cz], to: [cx + CORE.platform, 0, cz], colour: '#e8f4ff', strength: 90, reach: 16, angle: 0.36, soft: 0.7, cone: 0.6 });
+    // the den: a warm lamp over each operator’s desk and one over the old terminal
+    const D = B.den;
+    const [dx, dz] = [(D.x0 + D.x1) / 2, (D.z0 + D.z1) / 2];
+    for (const [x, z] of DEN.lamps) rows.push({ kind: 'spot', room: 'den', at: [dx + x * 0.8, 4.6, dz + z * 0.8], to: [dx + x, 0.9, dz + z], colour: '#ffcf8a', strength: 45, reach: 7, angle: 0.55, soft: 0.8, cone: 0.5 });
+    // the plant: cold from over the chillers
+    const P = B.plant;
+    for (const pz of [3.2, 8.8]) rows.push({ kind: 'spot', room: 'plant', at: [P.x0 + 7, 6.5, P.z0 + pz], to: [P.x0 + 7, 0, P.z0 + pz], colour: '#9fd4ff', strength: 110, reach: 10, angle: 0.62, soft: 0.8, cone: 0.7 });
+    return rows;
+  },
+  grade: Object.freeze({
+    base: Object.freeze({ key: 0.42, keyColour: '#cfe8ff', fill: 0.18, fillColour: '#3d7a52', ambient: 0.09, ambientColour: '#4d6b5a', haze: 0.55, hazeColour: '#a8ffc6', strips: 0.05, reflections: 0.22 }),
+    rooms: Object.freeze({
+      hall: Object.freeze({ key: 0.4, keyColour: '#cfe8ff', fill: 0.2, fillColour: '#2f6b46', ambient: 0.09, ambientColour: '#4d6b5a', haze: 0.55, hazeColour: '#a8ffc6', strips: 0.05, reflections: 0.22 }),
+      core: Object.freeze({ key: 0.2, keyColour: '#b8ffd2', fill: 0.14, fillColour: '#2a6a44', ambient: 0.06, ambientColour: '#3c5a4e', haze: 0.45, hazeColour: '#cfe8dc', exposure: 1.05, strips: 0.02, reflections: 0.14 }),
+      den: Object.freeze({ key: 0.3, keyColour: '#ffdcae', fill: 0.16, fillColour: '#3d7a52', ambient: 0.08, ambientColour: '#6b5a44', haze: 0.4, hazeColour: '#ffcf8a', strips: 0.04, reflections: 0.18 }),
+      plant: Object.freeze({ key: 0.5, keyColour: '#cfe6ff', fill: 0.22, fillColour: '#3f6f9a', ambient: 0.1, ambientColour: '#4a6070', haze: 0.6, hazeColour: '#bfe2ff', strips: 0.05, reflections: 0.24 }),
+    }),
+    reflect: Object.freeze({ walls: '#070b09', deck: '#050806', strips: '#a8ffc6', band: '#39ff6a' }),
+  }),
 });
 
-// the breakers: each its letter, its wall and how far along it from the hall’s north end, metres (clear of
-// the racks, so nothing stands between it and whoever looks over your shoulder)
-// (and how far along the wall from it you stand: north of it, clear of the hall’s south wall)
+// the breakers: each its letter, its wall and how far along it from the hall’s north end, metres: each at
+// the end of a cross aisle where no wing’s door is (the west wall’s two, the east wall’s middle one), so no
+// run of racks stands between it and whoever looks over your shoulder, and it is seen down the aisle
+// (and how far along the wall from it you stand: north of it)
 export const ASIDE = -0.8;
 export const BREAKERS = Object.freeze([
-  ['a', 'w', 22.2],
-  ['b', 'e', 22.2],
-  ['c', 'w', 10],
+  ['a', 'w', 18],
+  ['b', 'e', 12],
+  ['c', 'w', 6.2],
 ]);
+
+// ── the core, down and up: the three breakers in (homeDo.js’s row `breakers`) bring it up ──
+//   UP_TIME: seconds the core takes to come up, or to go down again
+//   coreToward(p, up, dt) → its power a frame on: p (0 down … 1 up) moved dt / UP_TIME toward up or down,
+//     never past it (proofs/Proofs/HomeTerminal.lean)
+//   coreLook(p) → { light, spin, beat, alarm }, each 0 … 1: how bright its inner light and its rings, how fast
+//     they turn, how strong the pulse falling down it (none until it is two thirds up), how red the strips
+//     round the hall and the chamber (all of it down, none up)
+export const UP_TIME = 3.2;
+const DIM = 0.08; // a core that is down still glows this much: you can see there is one
+const SLOW = 0.1; // and turns this fast
+const BEAT_FROM = 2 / 3;
+export function coreToward(p, up, dt) {
+  const step = Math.max(0, dt) / UP_TIME;
+  return up ? Math.min(1, p + step) : Math.max(0, p - step);
+}
+export function coreLook(p) {
+  const k = Math.min(1, Math.max(0, p));
+  return { light: DIM + (1 - DIM) * k, spin: SLOW + (1 - SLOW) * k, beat: Math.max(0, (k - BEAT_FROM) / (1 - BEAT_FROM)), alarm: 1 - k };
+}
+
+// ── the logs: the roles in src/data/roles.js, as a log ──
+//   roleLog(roles) → [{ ym, what: 'start' | 'end', short, title }], newest first (on one month, a start after
+//     an end, so it reads as a hand-over)
+export function roleLog(list) {
+  const out = [];
+  for (const r of list) {
+    out.push({ ym: r.start, what: 'start', short: r.short, title: r.shortTitle });
+    if (r.end) out.push({ ym: r.end, what: 'end', short: r.short, title: r.shortTitle });
+  }
+  return out.sort((a, b) => (a.ym === b.ym ? (a.what === b.what ? 0 : a.what === 'start' ? -1 : 1) : a.ym < b.ym ? 1 : -1));
+}

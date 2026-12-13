@@ -23,7 +23,10 @@
 // sight draws none of it, and nothing here is stepped while its room is not
 // shown.
 //
-//   createScene({ tier, plan, inRoom, keep, load, shows }) → { ready, update(dt, me), dispose() }
+// The things to do (home.js’s todo): the postcards from the worlds lie on the tables, a card each, and E at
+// one says what it says.
+//
+//   createScene({ tier, plan, inRoom, keep, load, shows }) → { ready, update(dt, me), use(spot), dispose() }
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -31,7 +34,7 @@ import { partsOf } from '../insideDress';
 import { SYSTEMS, systemOf, worldAt } from '../../systems';
 import { worldsTime } from '../../worldsNow';
 import { byId } from '../../universes';
-import { ATRIUM, BAR, BED, GLOBE, ORRERY, POOL, barOf, bedsOf, furnitureOf, orreryPlace } from './home';
+import { ATRIUM, BAR, BED, GLOBE, ORRERY, POOL, barOf, bedsOf, furnitureOf, orreryPlace, postcardsOf } from './home';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const WARM = [1.9, 1.5, 0.95];
@@ -461,10 +464,25 @@ export function createScene({ tier = 'high', plan, inRoom, keep, load, shows }) 
     }),
   );
 
+  // ── the postcards (home.js’s postcardsOf): a card flat on its table, a little askew, its face the colour
+  // of its world’s side of the card ──
+  const cards = postcardsOf(B);
+  const lines = new Map(cards.map((c) => [c.id, c.line]));
+  const cardGeo = keep(new THREE.BoxGeometry(0.16, 0.006, 0.11));
+  const cardMat = keep(new THREE.MeshStandardMaterial({ color: '#f1e6cf', roughness: 0.8, emissive: '#3a2f1c', emissiveIntensity: 0.6 }));
+  const cardRooms = new Map();
+  cards.forEach((c, i) => {
+    if (!cardRooms.has(c.room)) cardRooms.set(c.room, []);
+    cardRooms.get(c.room).push({ x: c.x, y: c.y, z: c.z, yaw: 0.4 + i * 1.1 });
+  });
+  for (const [room, list] of cardRooms) many(cardGeo, cardMat, list, room, 'home-postcards');
+
   let clock = 0;
   turnOrrery(worldsTime(), 0);
   return {
     ready: Promise.all([furnished, barIn]).then(() => undefined),
+    // E at a postcard: what it says (the course and the bar open their sheets, homeSheets.jsx)
+    use: (spot) => (lines.has(spot.use) ? { say: lines.get(spot.use) } : undefined),
     update(dt) {
       clock += dt;
       if (shows('hall')) {

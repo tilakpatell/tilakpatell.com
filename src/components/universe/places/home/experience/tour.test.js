@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { homeInteriorOf, homeThingsOf } from '../../homePlan';
 import experience, { MUSEUM, ROLES, museumOf } from '../experience';
-import { DOCENT, startTour, stepTour, tourOf, yawTo } from './tour';
+import { DOCENT, WATCH, shownTo, startTour, stepTour, tourOf, yawTo } from './tour';
 
 const plan = homeInteriorOf('experience');
 const boxOf = (id) => {
@@ -106,5 +106,39 @@ describe('the docent’s round', () => {
       stepTour(s, DT, stops, me);
       expect(Math.hypot(me.x - s.x, me.z - s.z)).toBeGreaterThan(DOCENT.clear);
     }
+  });
+
+  it('says which alcove it is showing you: at its stop, you in the hall and within sight of it', () => {
+    const s = startTour(stops);
+    const near = { x: s.x + 3.5, z: s.z, room: 'hall' };
+    expect(shownTo(s, stops, near)).toBe(0);
+    // (not you: too far off, in another room, or nobody walking)
+    expect(shownTo(s, stops, { x: s.x + WATCH + 0.5, z: s.z, room: 'hall' })).toBe(-1);
+    expect(shownTo(s, stops, { ...near, room: 'rotunda' })).toBe(-1);
+    expect(shownTo(s, stops, null)).toBe(-1);
+    // (close enough that it turns to you, at its stop: still shown)
+    for (let n = 0; n < 30; n++) stepTour(s, DT, stops, { x: s.x + 1.5, z: s.z, room: 'hall' });
+    expect(s.phase).toBe('greet');
+    expect(shownTo(s, stops, { x: s.x + 1.5, z: s.z, room: 'hall' })).toBe(0);
+    // (on its way between two: nothing)
+    const t = startTour(stops);
+    for (let n = 0; n < 30 * 9; n++) stepTour(t, DT, stops);
+    expect(t.phase).toBe('go');
+    expect(shownTo(t, stops, { x: t.x + 3, z: t.z, room: 'hall' })).toBe(-1);
+  });
+
+  it('shows you three alcoves in a few minutes if you walk along a few steps behind it', () => {
+    const s = startTour(stops);
+    const shown = new Set();
+    let secs = 0;
+    for (; secs < 240 && shown.size < 3; secs += DT) {
+      // (you keep 4 m off, on the spine’s side of it)
+      const me = { x: s.x - Math.sign(s.x || 1) * 4, z: s.z, room: 'hall' };
+      stepTour(s, DT, stops, me);
+      const i = shownTo(s, stops, me);
+      if (i >= 0) shown.add(i);
+    }
+    expect(shown.size).toBe(3);
+    expect(secs).toBeLessThan(120);
   });
 });

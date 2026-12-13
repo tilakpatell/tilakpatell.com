@@ -61,3 +61,34 @@ None spent: 0 of the lane’s 900 credits. The session could not write the owner
 | `12-high-lit-the-garden.jpg` | the garden under its grow lamps, the bronze lit |
 | `13-high-lit-the-gallery.jpg` | the gallery cool, the blue strip under its windows |
 
+## Its own pieces, 2026-12-13
+
+The five pieces made with Meshy (`scripts/meshy-home-home.mjs`): 180 credits, the balance 9,124 before and 8,944 after. Each piece’s triangles at low, mid and high: the crown 5,400, 9,000, 9,000; the console 5,234, 6,648, 6,648; the bar back 6,000, 10,000, 10,000; the bronze 4,799, 7,999, 7,999; the telescope 5,088, 6,000, 6,000. Drawn in software (SwiftShader), so no frame time here is a real chip’s.
+
+The cantina’s worst view (`--at "-25.5,-16,1.5708"`), the whole frame, calls and triangles, measured twice on `main` and twice with the pieces in, at low:
+
+| | first | second |
+| --- | --- | --- |
+| `main` | 107, 345,192 | 111, 438,542 |
+| with the pieces | 117, 460,010 | 113, 354,168 |
+
+The frame swings by about 100,000 triangles between two runs of the same tree: who of the regulars is in it when the shot is taken (the walker’s round goes through the cantina) decides it, and both trees go over half low’s row (400,000) in one of their two runs. The pieces add about 6,000 there (the bar back’s light cut). At high the same view is 129 calls and 577,111 triangles, under half its row.
+
+| | |
+| --- | --- |
+| `15-high-the-bronze.jpg` | the garden’s bronze in its pool, a figure holding up a ringed world |
+| `16-high-the-telescope.jpg` | the gallery’s brass telescope at its windows |
+| `17-high-the-bar-back.jpg` | the cantina’s bar back behind the bar |
+| `18-mid-the-course-console.jpg` | the course console on the atrium’s floor by the orrery |
+| `19-mid-the-crown-over-the-orrery.jpg` | the orrery under the dome, its crown over its sun |
+
+## Its things to do, 2026-12-13
+
+`node scripts/home-do-check.mjs --station home --quality mid`, drawn in software (SwiftShader), so no frame time here is a real chip’s: every use spot stood at and E pressed, 19 frames, none over half mid’s row (the busiest, the bar’s sheet over the cantina: 107 calls, 231,670 triangles), no page error. The six postcards and the board are done by it; it fails on two rows, the course and the bar, because it shuts a sheet unplayed (its sheets are played by a station’s own moves only once pull request 2303 is on `main`). That each sheet’s report finishes its row is held by `home/homeSheets.test.jsx`. “Meet the regulars” is a `talk` row, which counts once `homeFolk.js` reports a word with someone (2303 again).
+
+| | |
+| --- | --- |
+| `20-mid-the-course-console-sheet.jpg` | the course console’s sheet: the five stations and the three worlds of the home system |
+| `21-mid-the-bar-sheet.jpg` | the bar’s sheet, a drink a world and the house’s own |
+| `22-mid-a-postcard-read.jpg` | E at the postcard from Hogwarts in the gallery, its words over the HUD |
+| `23-mid-the-things-to-do.jpg` | the board in the lobby and the list, the postcards found |

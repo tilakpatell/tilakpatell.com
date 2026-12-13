@@ -17,7 +17,7 @@
 // With nobody left to fight it forms up on you a while, then peels away,
 // climbing, and goes.
 //
-// createWing({ rand, solids }) → { join(kind, ship, n), update(dt, ship, targets, { grudge }) →
+// createWing({ rand, solids, wells }) → { join(kind, ship, n), update(dt, ship, targets, { grudge }) →
 //   { hits: [{ id, damage, at, normal? }], events }, down(id), live, bolts, active,
 //   leaving, fired, clear() }
 // `ship` is yours ({ x, y, z, heading, pitch, speed, vy }); `targets` the
@@ -25,13 +25,18 @@
 // `meet(from, to, r)` the hit is put on its hull, `at` and `normal`); `grudge` the
 // id of the hunter that hit you last, which a wingman goes for first when
 // it's near enough to be a choice (people read revenge as sense). Events:
-// { type: 'joined', kind }, { type: 'leaving' }, { type: 'gone' }.
+// { type: 'joined', kind }, { type: 'leaving' }, { type: 'gone' }, { type: 'swallowed', id, kind }.
+// `wells` (wellFall.js's pullFrom, the black holes' pulls), when given, carries a
+// wingman in as it flies, as it does a hunter; past the point of no return it falls
+// (`falling`, drawn by wingmen.js), flying and firing no more, and at the horizon it's
+// gone, `swallowed`.
 
 import { clearOf, fightSpeed, shipVelocity, turnToward } from './hunterRules';
 import { RIGHT, UP, fromAngles, rotate } from './orient';
 import { intercept, nose, sweptHit } from './targeting';
 import { PLATING, alliesOf } from './sides';
 import { pacedAll } from './ship';
+import { wellStep } from './wellFall';
 
 // how each kind of friend flies (sides.js's allies, every side's): top
 // speed, how quick its nose is, seconds between shots (a range), how true
@@ -75,7 +80,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const HERE = { at: null, normal: null }; // (a hit with no hull to place it on: where the bolt is)
 const between = (rand, [a, b]) => a + rand() * (b - a);
 
-export function createWing({ rand = Math.random, bolts: boltCount = 16, solids = [] } = {}) {
+export function createWing({ rand = Math.random, bolts: boltCount = 16, solids = [], wells = null } = {}) {
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   const near = []; // the solids near the wing this frame (it's kept out of them)
   const live = [];
@@ -224,6 +229,15 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
         w.prev.x = pos.x;
         w.prev.y = pos.y;
         w.prev.z = pos.z;
+        // a black hole's pull (wellFall.js): carried in as it flies, and past the point of no return, falling
+        const fate = wells ? wellStep(w, wells, dt) : null;
+        if (fate === 'falling' || fate === 'gone') {
+          if (fate === 'gone') {
+            w.alive = false;
+            ev.push({ type: 'swallowed', id: w.id, kind: w.kind });
+          }
+          continue;
+        }
         const s0 = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
         if (s0 > 1e-4) {
           dir[0] = vel.x / s0;

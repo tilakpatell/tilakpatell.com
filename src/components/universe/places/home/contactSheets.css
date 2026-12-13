@@ -1,0 +1,33 @@
+/* Contact’s sheets (contactSheets.jsx), inside the counter’s frame in the station’s colour (--look): the
+   listening post’s dial, and the post room’s channels. */
+
+.contact-dish { --signal: var(--look); display: grid; gap: 12px; }
+.contact-dish-read { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin: 0; color: rgb(233 237 242 / 0.88); font-size: var(--fs-sm); }
+.contact-dish-mhz { color: #fff; font: 600 var(--fs-lg)/1 var(--font-mono); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.contact-dish-scope { display: block; width: 100%; height: auto; aspect-ratio: 320 / 96; border: 1px solid rgb(160 190 230 / 0.18); border-radius: var(--r-panel); background: #05070c; /* the scopes’ own black, as the listening post’s wall */ }
+.contact-dish-scope line { stroke: rgb(160 190 230 / 0.12); stroke-width: 1; }
+.contact-dish-scope path { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linejoin: round; opacity: 0.9; }
+.contact-dish-scope path[data-on] { stroke-width: 2.6; filter: drop-shadow(0 0 4px var(--signal)); }
+.contact-dish-meter { height: 6px; border-radius: var(--r-chip); background: rgb(255 255 255 / 0.08); overflow: hidden; }
+.contact-dish-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--signal); transition: width 120ms linear; }
+.contact-dish-knobs { display: grid; grid-template-columns: auto auto 1fr auto auto; align-items: center; gap: 8px; }
+.contact-dish-knobs .home-card-link { justify-content: center; min-width: 40px; padding: 0 10px; font-size: var(--fs-lg); /* a knob a thumb’s width */ }
+.contact-dish-knobs input[type='range'] { width: 100%; min-width: 0; accent-color: var(--signal); }
+.contact-dish-note { margin: 0; color: rgb(233 237 242 / 0.7); font-size: var(--fs-xs); }
+.contact-dish-worlds { display: flex; flex-wrap: wrap; gap: 6px; }
+.contact-dish-worlds .home-card-link { --look: var(--signal); min-height: 36px; padding: 0 12px; font-size: var(--fs-xs); }
+.contact-dish-worlds .home-card-link[aria-pressed='true'] { background: color-mix(in srgb, var(--signal) 30%, transparent); border-color: var(--signal); }
+.contact-dish-worlds .home-card-link[data-tuned] { color: var(--signal); }
+
+.contact-send { display: grid; gap: 12px; }
+.contact-send-note { margin: 0; color: rgb(233 237 242 / 0.82); font-size: var(--fs-sm); line-height: 1.5; text-wrap: pretty; }
+.contact-send-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.contact-send-list > li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 10px 12px; border: 1px solid rgb(255 255 255 / 0.08); border-radius: var(--r-row); }
+.contact-send-list > li[data-picked] { border-color: color-mix(in srgb, var(--look) 55%, transparent); background: color-mix(in srgb, var(--look) 7%, transparent); }
+.contact-send-name { color: #fff; font-weight: 600; font-size: var(--fs-sm); }
+.contact-send-to { grid-row: 2; color: rgb(233 237 242 / 0.7); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.contact-send-list .home-card-link { grid-row: 1 / span 2; grid-column: 2; }
+@media (pointer: coarse) {
+  .contact-dish-knobs .home-card-link { min-width: 44px; }
+  .contact-dish-worlds .home-card-link { min-height: 44px; }
+}

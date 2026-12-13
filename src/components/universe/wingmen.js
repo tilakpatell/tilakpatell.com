@@ -5,7 +5,7 @@
 // banked into its turns, and its shots are bolts in its own colour (a
 // Rebel's red, Birdperson's green, Saul's gold).
 //
-// createWingmen(parent, { fleet, solids }) → { join(kind, ship, n), update(dt, t,
+// createWingmen(parent, { fleet, solids, wells }) → { join(kind, ship, n), update(dt, t,
 //   ship, targets, opts, draw) → { hits, events }, active, clear(), dispose(), bodies
 //   (shipHits.js's: friends, to bounce off, never hurt) }
 // Everything is in `parent`'s space (the map's).
@@ -15,13 +15,14 @@ import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
 import { createFleet } from './glbFleet';
 import { createWing } from './wingRules';
+import { fallShape } from './wellFall';
 import { alliesOf } from './sides';
 
 const BOLT = { length: 0.34, radius: 0.01 };
 const COLOUR = Object.fromEntries(Object.entries(alliesOf(null)).map(([k, a]) => [k, a.colour ?? [5.5, 0.6, 0.5]]));
 
-export function createWingmen(parent, { fleet = createFleet(), solids = [] } = {}) {
-  const wing = createWing({ solids });
+export function createWingmen(parent, { fleet = createFleet(), solids = [], wells = null } = {}) {
+  const wing = createWing({ solids, wells });
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a wingman → its model
   const boltGeo = boltGeometry(BOLT.radius, BOLT.length); // (lib/three/bolts: a hot core in its own glow)
@@ -85,6 +86,9 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [] } = {
         if (x * x + y * y + z * z > 1e-6) g.lookAt(parent.localToWorld(look.set(w.pos.x + x, w.pos.y + y, w.pos.z + z)));
         g.rotateZ(-w.bank);
         g.scale.setScalar(w.type.size * model.fit);
+        // (falling into a black hole: drawn out along its nose, and smaller as it fades at the horizon, wellFall.js)
+        const fall = fallShape(w.falling);
+        if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
         model.update(t);
       }
       for (let i = 0; i < wing.bolts.length; i++) {

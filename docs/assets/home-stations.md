@@ -20,9 +20,10 @@ Sixteen models from [Poly Haven](https://polyhaven.com), all CC0 1.0 ([its licen
 | `palm` | `potted_plant_01` | by every door |
 | `fern`, `shrub`, `flowers`, `rocks` | `fern_02`, `shrub_03`, `flower_gazania`, `rock_moss_set_01` | the garden’s beds |
 | `tree` | `tree_small_02` | a tree a bed |
-| `statue` | `bronze_whale_statue` | the garden’s pool |
 
 `node scripts/home-home-models.mjs [name …] [--again]` fetches each one’s 1K glTF into `lab/home-home-src/` (git-ignored), stands it on the origin, welds and simplifies it to a budget and writes three cuts into `public/models/universe/home/home/`: `<name>hq.glb` (high and ultra), `<name>.glb` (mid) and `<name>lo.glb` (low), WebP maps, meshopt-compressed, 11 MB the lot; `index.json` there has each cut’s triangles and bytes. Nothing is fetched from Poly Haven at run time.
+
+The garden’s bronze was Poly Haven’s `bronze_whale_statue` until the station’s own was made (2026-12-13). Five pieces in the same folder are the owner’s, made with Meshy for this site (`scripts/meshy-home-home.mjs`, credited in `public/games/credits.json` as `meshy/universe/home/home/<name>`): `crown`, `console`, `backbar`, `bronze`, `telescope`.
 
 ## Contact: the comms array
 

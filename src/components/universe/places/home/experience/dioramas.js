@@ -2,9 +2,12 @@
 // alcoves, src/data/roles through homeWords.js): what that work was, as a
 // thing that moves on its dais. What stands still goes into the hall’s bags
 // (kit.js); what moves is a few meshes under the alcove’s own group; the
-// thing you stop at is a model (the home stations’ own pieces, and the CC0
-// and CC BY ones scripts/home-experience-models.mjs fetched). No words: the
-// plaque beside each says what it was.
+// thing you stop at is a model: a matched set made on Meshy for this hall
+// (scripts/meshy-home-experience.mjs: the radar, the desk, the spectrometer,
+// the headphones, the engine, the rack, `experience/m-<piece>`), and beside
+// them the CC0 and CC BY ones scripts/home-experience-models.mjs fetched and
+// the home stations’ own cabinet. No words: the plaque beside each says what
+// it was.
 //
 //   0 SRC         a radar turning over its documents, their pages rising into a knowledge graph
 //   1 Empowerreg  an analyst’s desk, a device under review, its dashboards and the assistant
@@ -55,7 +58,7 @@ function radar(ctx, a, g) {
   const spin = new THREE.Group();
   spin.position.set(-0.75, 0, -0.55);
   g.add(spin);
-  ctx.model('dish', { h: 3.1 }).then((m) => m && spin.add(m.group));
+  ctx.model('experience/m-radar', { h: 3.1 }).then((m) => m && spin.add(m.group));
   // the scope on the floor round it: range rings, and the sweep going round
   for (const r of [0.7, 1.3, 1.9]) ctx.glow.add(band(r, r + 0.025, 64), GREEN, { at: [-0.75, 0.012, -0.55], k: 0.9 });
   const sweep = new THREE.Mesh(ctx.keep(band(0.2, 1.9, 24, 0, 0.7)), ctx.light(GREEN, 0.28));
@@ -110,7 +113,7 @@ function radar(ctx, a, g) {
 // ── 1. Empowerreg: dashboards, observability and an assistant for regulatory analysts ──
 function regulatory(ctx, a, g) {
   const top = { y: 0.78 };
-  ctx.model('experience/desk', { w: 1.9 }).then((m) => {
+  ctx.model('experience/m-desk', { w: 1.9 }).then((m) => {
     if (!m) return;
     m.group.position.set(0, 0, -0.35);
     g.add(m.group);
@@ -198,7 +201,7 @@ function laser(ctx, a, g) {
     halo.setMatrixAt(i, between(m4, at, path[i + 1], 0.07));
   });
   // the spectrometer the beam ends in, and the oscilloscope beside it
-  ctx.model('experience/spectrometer', { h: 0.8 }).then((m) => m && (m.group.position.set(-0.55, T.y, -0.3), m.group.rotation.set(0, Math.PI / 2, 0), g.add(m.group)));
+  ctx.model('experience/m-spectrometer', { h: 0.8 }).then((m) => m && (m.group.position.set(-0.55, T.y, -0.3), m.group.rotation.set(0, Math.PI / 2, 0), g.add(m.group)));
   ctx.model('experience/scope', { h: 0.6 }).then((m) => m && (m.group.position.set(-1.15, T.y, -0.25), m.group.rotation.set(0, 0.3, 0), g.add(m.group)));
   // the trace, live over the bench: a frame and its bars
   const F = { x: 0.1, y: 2.2, z: -0.7, w: 2.2, h: 1.0 };
@@ -235,7 +238,7 @@ function audio(ctx, a, g) {
   const turn = new THREE.Group();
   turn.position.set(1.0, 1.3, 0.55);
   g.add(turn);
-  ctx.model('experience/headphones', { w: 0.9 }).then((m) => m && turn.add(m.group));
+  ctx.model('experience/m-headphones', { w: 0.9 }).then((m) => m && turn.add(m.group));
   // what the speaker plays, going out as rings
   const rings = many(ctx, g, hoop(1, 0.012, 48).rotateX(Math.PI / 2), ctx.light('#ffffff', 1), 5, 'exp-sound');
   // the logs: a waterfall of lines behind, most of them fine, and the one that is not, found
@@ -283,7 +286,7 @@ function audio(ctx, a, g) {
 // ── 4. RTX: the modernisation roadmap, workloads moved onto the cloud ──
 function engine(ctx, a, g) {
   // the engine on its own stand, side on to the nave
-  ctx.model('experience/engine', { w: 2.8 }).then((m) => m && (m.group.position.set(0.2, 0, 0.5), m.group.rotation.set(0, Math.PI / 2, 0), g.add(m.group)));
+  ctx.model('experience/m-engine', { w: 2.8 }).then((m) => m && (m.group.position.set(0.2, 0, 0.5), m.group.rotation.set(0, Math.PI / 2, 0), g.add(m.group)));
   // the old estate at the back: a cabinet of applications
   ctx.model('cabinet', { h: 1.7 }).then((m) => m && (m.group.position.set(-1.3, 0, -1.3), m.group.rotation.set(0, 0.35, 0), g.add(m.group)));
   // the cloud over it
@@ -333,7 +336,7 @@ function capacity(ctx, a, g) {
   const rows = [-0.85, 0.85];
   const at = [];
   for (const x of rows) for (let i = 0; i < 3; i++) at.push([x, -1.05 + i * 0.86, x < 0 ? Math.PI / 2 : -Math.PI / 2]);
-  ctx.model('rack', { h: 2.2 * K }).then((m) => {
+  ctx.model('experience/m-rack', { h: 2.2 * K }).then((m) => {
     if (!m) return;
     for (const part of m.parts) {
       const racks = many(ctx, g, part.geometry, part.material, at.length, 'exp-racks');
@@ -344,12 +347,12 @@ function capacity(ctx, a, g) {
   // the raised floor and the cold aisle’s line of light
   ctx.lit.add(box(2.9, 0.04, 2.9), INK, { at: [0, 0, -0.2] });
   ctx.glow.add(box(0.05, 0.012, 2.6), CYAN, { at: [0, 0.04, -0.2], k: 1.5 });
-  // their lights
+  // their lights, blinking on each one’s front (its open front 0.31 m out from its middle, in small)
   const PER = 10;
   const leds = many(ctx, g, new THREE.PlaneGeometry(0.03, 0.03), ctx.solid('#ffffff', 1), at.length * PER, 'exp-leds');
   at.forEach(([x, z, yaw], r) => {
     for (let i = 0; i < PER; i++) {
-      set(leds, r * PER + i, x + Math.sin(yaw) * 0.53, 0.3 + Math.floor(i / 2) * 0.2, z + ((i % 2) - 0.5) * 0.2, 1, 1, 1, yaw);
+      set(leds, r * PER + i, x + Math.sin(yaw) * 0.33, 0.3 + Math.floor(i / 2) * 0.2, z + ((i % 2) - 0.5) * 0.2, 1, 1, 1, yaw);
       leds.setColorAt(r * PER + i, c.set(GREEN).multiplyScalar(2));
     }
   });
