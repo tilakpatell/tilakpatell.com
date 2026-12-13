@@ -306,6 +306,20 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
         }
       }
   })();
+  // The fire drill's runners on their feet ahead, hidden, one a turn of the
+  // event loop once the cast is in: a standing copy clones its rig, skins its
+  // vertices and retargets its clips (../people.js), and the drill asks for
+  // all eight in the frame it begins. Their meshes and materials are the
+  // cast's; each holds its own skeleton from the start.
+  loading
+    .then(async () => {
+      for (const id of RUNNERS) {
+        if (gone) return;
+        stand(id);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    })
+    .catch(() => {});
   const was = new Map(); // who → the day's state for them last frame, and their talk
   // The chair's hand-over. The one at the desk sits forward, over the keys,
   // and up on the seat; the clips' sat hips are further back and lower, so
