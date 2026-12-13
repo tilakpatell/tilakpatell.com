@@ -160,27 +160,32 @@ export function tubeMen(kit, scene, spots) {
   const step = new THREE.Matrix4();
   const arm = new THREE.Matrix4();
   const e = new THREE.Euler();
+  // (kept, so a frame's sway makes no garbage: it ran to about 60 KB a step, a new matrix every joint)
+  const turn = new THREE.Matrix4();
+  const UP_SEG = new THREE.Matrix4().makeTranslation(0, 0.6, 0);
+  const UP_ARM = new THREE.Matrix4().makeTranslation(0, 0.55, 0);
   return {
     update(dt, t) {
-      spots.forEach(([x, z], k) => {
+      for (let k = 0; k < spots.length; k++) {
+        const [x, z] = spots[k];
         m.makeTranslation(x, 0.7, z);
         let i = k * per;
         for (let s = 0; s < SEG; s++) {
           const bend = Math.sin(t * 5 + s * 0.7 + k * 2) * 0.16 + Math.sin(t * 2.3 + k) * 0.08;
           im.setMatrixAt(i++, m);
           step.makeRotationFromEuler(e.set(bend * 0.6, 0, bend));
-          m.multiply(new THREE.Matrix4().makeTranslation(0, 0.6, 0)).multiply(step);
+          m.multiply(UP_SEG).multiply(step);
           if (s === SEG - 3) {
-            for (const side of [-1, 1]) {
-              arm.copy(m).multiply(new THREE.Matrix4().makeRotationZ(side * (1.3 + Math.sin(t * 7 + k + side) * 0.7)));
+            for (let side = -1; side <= 1; side += 2) {
+              arm.copy(m).multiply(turn.makeRotationZ(side * (1.3 + Math.sin(t * 7 + k + side) * 0.7)));
               for (let a = 0; a < ARM; a++) {
                 im.setMatrixAt(i++, arm);
-                arm.multiply(new THREE.Matrix4().makeTranslation(0, 0.55, 0)).multiply(new THREE.Matrix4().makeRotationZ(Math.sin(t * 9 + a + k) * 0.5));
+                arm.multiply(UP_ARM).multiply(turn.makeRotationZ(Math.sin(t * 9 + a + k) * 0.5));
               }
             }
           }
         }
-      });
+      }
       im.instanceMatrix.needsUpdate = true;
     },
   };
