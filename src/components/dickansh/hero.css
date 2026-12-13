@@ -333,6 +333,7 @@
   z-index: 4; /* (over the entry's bars and cards, under the interval) */
   width: 333px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* (never wider than its width: an iframe's own 300 px is no floor) */
   border: 1px solid var(--px-line-hi);
   border-radius: 12px;
   background: var(--px-glass-solid);

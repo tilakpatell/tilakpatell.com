@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLIP } from './hero';
-import { FAULT_FOR, LONG, MUTED_AFTER, SILENT_FOR, STRIP, STUCK_AFTER, clipAfter, clipStart, cornerOf } from './clipplay';
+import { FAULT_FOR, LONG, MUTED_AFTER, SILENT_FOR, STRIP, STUCK_AFTER, TOUCH_STRIP, clipAfter, clipStart, cornerOf } from './clipplay';
 import { newsOf } from './watch';
 
 // (a stand-in for YouTube's player: what it would post, as ./watch.js newsOf reads it)
@@ -27,6 +27,12 @@ describe('the birthday clip in its corner', () => {
     expect(r.state.want).toBe(true);
     // (a second boom asks nothing more)
     expect(clipAfter(r.state, { type: 'play', t: 6 }).send).toEqual([]);
+  });
+
+  it('plays muted, and asks nothing of the browser, with the site’s sound off', () => {
+    const r = run([{ type: 'loaded' }, { type: 'play', t: 0 }, { type: 'tick', t: 10 }], clipStart({ muted: true }));
+    expect(r.sent).toEqual(['mute', 'playVideo']);
+    expect(r.state.quiet).toBe(false);
   });
 
   it('plays as soon as its page is up when the boom came first', () => {
@@ -101,7 +107,7 @@ describe('the corner it stands in', () => {
     it(`keeps off the count, the titles, the rail and the jump at ${w} × ${h}`, () => {
       const entry = cornerOf({ w, h, at: 'entry', touch });
       const box = boxOf(entry, w);
-      expect(entry.height).toBe(Math.round((entry.width * 9) / 16) + STRIP);
+      expect(entry.height).toBe(Math.round(((entry.width - 2) * 9) / 16) + (touch ? TOUCH_STRIP : STRIP) + 2);
       expect(entry.width).toBeGreaterThanOrEqual(240);
       expect(entry.width).toBeLessThanOrEqual(400);
       // (under the slow motion's bar and the site's bar, on the screen)

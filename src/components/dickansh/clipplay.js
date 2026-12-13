@@ -4,6 +4,7 @@
 // in sight; it's made behind the count, cued at 2:30 and paused, told to play
 // at the boom, and its sound is the entry's.
 //
+// clipStart({ muted }) → the state before anything's happened (muted: the site's sound off)
 // clipAfter(state, event) → { state, send: [func, …], gone }: what the clip
 //   does next. `send` is the player's commands to post (its own API's names:
 //   'playVideo', 'mute', 'unMute', 'pauseVideo'), in order; `gone` true once
@@ -36,7 +37,7 @@ export const STUCK_AFTER = 12;
 export const FAULT_FOR = 9;
 export const SILENT_FOR = 20;
 
-export const clipStart = () => ({ turn: 0, loaded: false, want: false, askedAt: null, moved: false, muted: false, quiet: false, at: 0, fault: null, stuck: false, faultAt: null, over: false });
+export const clipStart = ({ muted = false } = {}) => ({ turn: 0, loaded: false, want: false, askedAt: null, moved: false, muted, quiet: false, at: 0, fault: null, stuck: false, faultAt: null, over: false });
 
 const done = (state) => ({ state: { ...state, over: true }, send: [], gone: true });
 
@@ -51,7 +52,7 @@ export function clipAfter(s, ev) {
     case 'play': {
       if (s.want) return { state: s, send: [], gone: false };
       const state = { ...s, want: true, askedAt: ev.t };
-      return { state, send: s.loaded ? ['unMute', 'playVideo'] : [], gone: false };
+      return { state, send: s.loaded ? (s.muted ? ['mute', 'playVideo'] : ['unMute', 'playVideo']) : [], gone: false };
     }
     case 'news': {
       const n = ev.news;
@@ -95,13 +96,15 @@ export function clipAfter(s, ev) {
 // Where the corner player stands and how big, on a screen w × h (CSS px): in
 // the entry the top right, under the slow motion's bar; at the party the
 // bottom right, over the jump on a touch screen while walking; `big` its
-// enlarged size. → { width, height, right, top } (the player's 16:9 and its
-// strip of controls, STRIP px). Pure, so the corners are tested at the sizes
-// the site supports.
+// enlarged size. → { width, height, right, top } (the player's 16:9, its
+// strip of controls, STRIP px or TOUCH_STRIP on a touch screen, and its
+// border). Pure, so the corners are tested at the sizes the site supports.
 export const STRIP = 40;
+export const TOUCH_STRIP = 44;
+const BORDER = 2;
 export function cornerOf({ w, h, at = 'entry', big = false, touch = false, walking = false, nav = 68 }) {
   const width = Math.round(big ? Math.min(880, w * 0.56, ((h - nav - 48) * 16) / 9) : Math.min(400, Math.max(240, w * 0.26)));
-  const height = Math.round((width * 9) / 16) + STRIP;
+  const height = Math.round(((width - BORDER) * 9) / 16) + (touch ? TOUCH_STRIP : STRIP) + BORDER;
   const right = 16;
   const bar = h * 0.12; // (the slow motion's black bar: ./hero.css .hx-bar)
   const top = at === 'entry' ? Math.round(Math.max(nav, bar) + 12) : Math.round(h - height - (touch && walking ? 112 : 16));

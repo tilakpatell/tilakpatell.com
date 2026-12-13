@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { RiCloseLine, RiContractLine, RiExpandDiagonalLine, RiVolumeMuteLine, RiVolumeUpLine } from 'react-icons/ri';
+import { RiCloseLine, RiVolumeMuteLine, RiVolumeUpLine, RiZoomInLine, RiZoomOutLine } from 'react-icons/ri';
 import { CLIP, embedFor } from './hero';
 import { PLAYERS, newsOf, onYouTube } from './watch';
 import { LONG, clipAfter, clipStart, cornerOf } from './clipplay';
@@ -22,9 +22,10 @@ import { useMediaQuery } from '../../lib/hooks';
 // refs, never React's state. M is its sound, B its size, the controller's
 // cross its sound, size and close (./pad.js clipPadAction).
 //
-// <HeroClip ref origin playing at walking onGone /> — ref.current:
+// <HeroClip ref origin sound playing at walking onGone /> — ref.current:
 // { sound(), big(), close(), small() → whether it was big (Esc's first
-// step) }; `at` 'entry' or 'party'; onGone(): over, closed or won't play.
+// step) }; `sound` false (the site's sound off) starts it muted; `at` 'entry'
+// or 'party'; onGone(): over, closed or won't play.
 
 const SAYS = {
   gone: 'The birthday video is gone from YouTube.',
@@ -35,18 +36,18 @@ const ON_YOUTUBE = `${onYouTube(CLIP.id)}&t=${CLIP.start}s`;
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const now = () => performance.now() / 1000;
 
-export default function HeroClip({ ref, origin, playing = false, at = 'entry', walking = false, onGone }) {
+export default function HeroClip({ ref, origin, sound: loud = true, playing = false, at = 'entry', walking = false, onGone }) {
   const touch = useMediaQuery('(pointer: coarse)');
   const frame = useRef(null);
   const box = useRef(null);
   const bar = useRef(null);
   const time = useRef(null);
-  const st = useRef(clipStart());
+  const st = useRef(clipStart({ muted: !loud }));
   const gone = useRef(onGone);
   gone.current = onGone;
   const ended = useRef(false);
   // (what's drawn of the state: changed only when it does, a handful of times in all)
-  const [shown, setShown] = useState({ turn: 0, muted: false, quiet: false, fault: null, stuck: false });
+  const [shown, setShown] = useState({ turn: 0, muted: !loud, quiet: false, fault: null, stuck: false });
   const [big, setBig] = useState(false);
 
   const post = (func) => {
@@ -146,7 +147,7 @@ export default function HeroClip({ ref, origin, playing = false, at = 'entry', w
           referrerPolicy="strict-origin-when-cross-origin"
           onLoad={listen}
         />
-        {quiet && !fault && (
+        {quiet && !fault && !stuck && (
           <button type="button" className="hx-clip-tap" onClick={sound}>
             <RiVolumeUpLine aria-hidden="true" /> Tap for sound
           </button>
@@ -172,7 +173,7 @@ export default function HeroClip({ ref, origin, playing = false, at = 'entry', w
           {muted ? <RiVolumeMuteLine aria-hidden="true" /> : <RiVolumeUpLine aria-hidden="true" />}
         </button>
         <button type="button" className="hx-clip-btn" aria-pressed={big} aria-label={big ? 'Make it small (B)' : 'Make it bigger (B)'} title={big ? 'Make it small (B)' : 'Make it bigger (B)'} onClick={() => setBig((b) => !b)}>
-          {big ? <RiContractLine aria-hidden="true" /> : <RiExpandDiagonalLine aria-hidden="true" />}
+          {big ? <RiZoomOutLine aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
         </button>
         <button type="button" className="hx-clip-btn" aria-label="Close the clip" title="Close the clip" onClick={close}>
           <RiCloseLine aria-hidden="true" />

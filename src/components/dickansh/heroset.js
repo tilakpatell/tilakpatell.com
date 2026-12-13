@@ -464,8 +464,8 @@ export async function buildVenue({ detail = 'high', reduced = false, progress } 
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = Promise.all([mansion.ready, crowdOf.ready, groundWorn, propsWorn, roofsWorn]).catch(() => {});
   // (and the models still coming, for the stage to wait on a moment before the boom: his, the
-  // elephants', the bulls'; ./herogen.js's loads are the same downloads, parsed once)
-  const models = Promise.all([ready, figure.ready, loadGltf(gen3dUrl('party-elephant', detail)), loadGltf(gen3dUrl('party-bull', detail))]).catch(() => {});
+  // showmen's, the elephants', the bulls'; ./herogen.js's loads are the same downloads, parsed once)
+  const models = Promise.all([ready, figure.ready, meshyPeople.ready, loadGltf(gen3dUrl('party-elephant', detail)), loadGltf(gen3dUrl('party-bull', detail))]).catch(() => {});
 
   progress?.(1);
 

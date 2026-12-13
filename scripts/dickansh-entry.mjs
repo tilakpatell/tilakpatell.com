@@ -11,8 +11,9 @@
 //   node scripts/dickansh-entry.mjs [--tiers low,mid] [--reel 3] [--out <dir>] [--shots <dir>]
 //
 // --reel: seconds the birthday clip is left before "On to the carpet" is
-// pressed (in the container YouTube refuses the clip's video, so it would
-// otherwise wait out its stall). --shots: a picture at each phase.
+// pressed where the clip holds the entry (in the container YouTube refuses the
+// clip's video, so it would otherwise wait out its stall); the corner player
+// holds nothing. --shots: a picture at each phase.
 // It seals a made-up museum as scripts/dickansh-cost.mjs does and puts
 // src/components/dickansh/sealed.json back however it ends; with BASE unset it
 // starts its own Vite (on 5199). --out gets entry.json and entry.md.
@@ -23,7 +24,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { findChromium, launchArgs } from './lib/chromium.mjs';
-import { busiest, within } from './lib/smooth.mjs';
+import { busiest, under, within } from './lib/smooth.mjs';
 import { phaseRows } from './lib/entry.mjs';
 
 const args = process.argv.slice(2);
@@ -83,7 +84,7 @@ function recorder(pass) {
   const tick = (t) => {
     if (rec.on && last) {
       const el = document.querySelector('.hx-entry');
-      rec.frames.push([t, t - last, el?.dataset.phase ?? window.__dickansh?.mode ?? '', document.querySelector('.hx-reel, .hx-pip') ? 1 : 0]);
+      rec.frames.push([t, t - last, el?.dataset.phase ?? window.__dickansh?.mode ?? '', document.querySelector('.hx-reel, .hx-clip') ? 1 : 0]);
     }
     last = t;
     requestAnimationFrame(tick);
@@ -194,18 +195,20 @@ async function measureTier(browser, tier) {
   await shoot('count');
   await page.waitForFunction(() => ['slowmo', 'reveal'].includes(document.querySelector('.hx-entry')?.dataset.phase), null, { timeout: 300000 });
   await shoot('slowmo');
-  const reel = await page.waitForSelector('.hx-reel, .hx-pip', { timeout: 15000 }).catch(() => null);
+  const reel = await page.waitForSelector('.hx-reel, .hx-clip', { timeout: 15000 }).catch(() => null);
   let reelAt = null;
   if (reel) {
     reelAt = await d(() => performance.now());
     await page.waitForTimeout(REEL * 1000);
     await shoot('clip');
-    // (on to the carpet: the reel's own button, by its words)
-    await page.getByRole('button', { name: /on to the carpet/i }).first().click({ timeout: 10000 }).catch(() => {});
+    // (on to the carpet, where the clip held the entry: the reel's own button, by its words; the
+    // corner player holds nothing)
+    const on = page.getByRole('button', { name: /on to the carpet/i }).first();
+    if (await on.count()) await on.click({ timeout: 10000 }).catch(() => {});
   }
-  await page.waitForFunction(() => document.querySelector('.hx-entry')?.dataset.phase === 'reveal', null, { timeout: 120000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.hx-entry')?.dataset.phase === 'reveal', null, { timeout: 900000 }).catch(() => {});
   await shoot('reveal');
-  await page.waitForFunction(() => window.__dickansh.mode === 'party', null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__dickansh.mode === 'party', null, { timeout: 900000 });
   const partyAt = await d(() => performance.now());
   await page.waitForTimeout(1000);
   await shoot('party');
@@ -227,8 +230,13 @@ async function measureTier(browser, tier) {
       const gl = rec.gl.filter(([g]) => g >= t && g <= t + ms);
       return { at: Math.round(t - pressed), ms: Math.round(ms), phase, compiles: gl.filter((g) => g[1] === 'compile').length, textures: gl.filter((g) => g[1] === 'texture').length, textureMB: Math.round(gl.filter((g) => g[1] === 'texture').reduce((a, g) => a + g[2], 0) / 104857.6) / 10, ours: b.ours.slice(0, 3), self: b.self.slice(0, 3) };
     });
+  // the builds and the warm-up: their time in all and their longest unbroken run (the JS a chip's
+  // machine pays as well: software GL emulates the chip, not the script)
+  const WATCH = ['buildVenue', 'uploadSlices', 'compileSlices', 'warmDraw', 'commitRoot'];
+  const windows = rec.tasks.map(([t, ms]) => [t - from, ms]);
+  const builds = Object.fromEntries(WATCH.map((name) => [name, under(profile, windows, name)]).filter(([, u]) => u.ms > 0).map(([name, u]) => [name, { ms: Math.round(u.ms), run: Math.round(u.run) }]));
   await ctx.close();
-  return { tier, rows, stalls, iframes: rec.iframes.map(([t, host]) => [Math.round(t - pressed), host]), errors };
+  return { tier, rows, stalls, builds, iframes: rec.iframes.map(([t, host]) => [Math.round(t - pressed), host]), errors };
 }
 
 function report(runs) {
@@ -241,6 +249,7 @@ function report(runs) {
     for (const p of r.rows) L.push(`| ${p.phase} | ${p.s} | ${p.frames} | ${p.longest} | ${p.over50} | ${p.tasks} (${p.taskMs}) | ${p.compiles} | ${p.links} | ${p.textures} (${p.textureMB}) | ${p.updates} (${p.updateMB}) | ${p.buffers} (${p.bufferMB}) | ${p.commits} |`);
     L.push('', '| stall at ms | ms | phase | compiles | new pictures (MB) | ours | took it |', '| ---: | ---: | --- | ---: | ---: | --- | --- |');
     for (const s of r.stalls) L.push(`| ${s.at} | ${s.ms} | ${s.phase} | ${s.compiles} | ${s.textures} (${s.textureMB}) | ${s.ours.map(([k, ms]) => `${k} ${Math.round(ms)}`).join('; ')} | ${s.self.map(([k, ms]) => `${k} ${Math.round(ms)}`).join('; ')} |`);
+    L.push('', `Under the build and the warm-up (ms in all, its longest unbroken run): ${Object.entries(r.builds).map(([n, b]) => `${n} ${b.ms} (${b.run})`).join(', ') || 'none seen'}.`);
     L.push('', `Iframes made: ${r.iframes.map(([t, h]) => `${h} at ${t} ms`).join(', ') || 'none'}.`, '');
     if (r.errors.length) L.push(`Errors: ${r.errors.length}, the first “${r.errors[0]}”.`, '');
   }
@@ -256,6 +265,7 @@ try {
     const r = await measureTier(browser, tier);
     runs.push(r);
     for (const p of r.rows) console.log(`  ${p.phase.padEnd(8)} ${String(p.s).padStart(6)} s, ${String(p.frames).padStart(4)} frames, longest ${String(p.longest).padStart(5)} ms, ${p.over50} over 50 ms, ${p.compiles} compiles, ${p.links} links, ${p.textures} new pictures (${p.textureMB} MB), ${p.updates} written again (${p.updateMB} MB), ${p.buffers} buffers (${p.bufferMB} MB), ${p.commits} commits`);
+    console.log(`  under: ${Object.entries(r.builds).map(([n, b]) => `${n} ${b.ms} ms (longest run ${b.run})`).join(', ')}`);
     for (const s of r.stalls) console.log(`  stall ${s.ms} ms at ${s.at} (${s.phase}): ${s.ours.map(([k]) => k).join(' < ') || s.self.map(([k]) => k).join(', ')}`);
     report(runs);
   }

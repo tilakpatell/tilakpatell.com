@@ -262,9 +262,10 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     clipView.current?.close();
     view.current?.party.skip();
   };
+  // (gone from the party with it up: put away, and the music, which goes wherever you go, may start)
   useEffect(() => {
-    if (mode !== 'hero' && mode !== 'party') setClip(false);
-  }, [mode]);
+    if (mode !== 'hero' && mode !== 'party' && clip) clipGone();
+  });
 
   // The active overlay owns the controller. Keep held controls latched until
   // released when returning to the party, and release only movement we set.
@@ -555,7 +556,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
         </div>
       )}
 
-      {clip && (mode === 'hero' || mode === 'party') && <HeroClip key={entries} ref={clipView} origin={origin} playing={boomed} at={mode === 'party' ? 'party' : 'entry'} walking={walking} onGone={clipGone} />}
+      {clip && (mode === 'hero' || mode === 'party') && <HeroClip key={entries} ref={clipView} origin={origin} sound={soundOn()} playing={boomed} at={mode === 'party' ? 'party' : 'entry'} walking={walking} onGone={clipGone} />}
 
       {mode === 'party' && (
         <PartyHud
