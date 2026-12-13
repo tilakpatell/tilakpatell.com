@@ -3,7 +3,7 @@ import { LINES, lineFor } from './lines';
 
 describe('what Rick and Morty say in the Curve', () => {
   it('has at least two of each kind', () => {
-    for (const kind of ['arrive', 'wall', 'portal', 'home', 'land']) expect(LINES[kind].length).toBeGreaterThanOrEqual(2);
+    for (const kind of ['arrive', 'wall', 'portal', 'home', 'land', 'hunt-come', 'hunt-lost', 'hunt-gave']) expect(LINES[kind].length).toBeGreaterThanOrEqual(2);
   });
   it('is said by Rick or Morty, in curly quotes, short enough for a toast', () => {
     for (const rows of Object.values(LINES))

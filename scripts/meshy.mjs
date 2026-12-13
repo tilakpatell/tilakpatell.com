@@ -26,7 +26,7 @@
 //
 // The Rick and Morty multiverse's set (`rm`, scripts/meshy/rm.mjs): the
 // people, buildings and ships of the places the garage's portal dials, a
-// table a phase (`phase1` to `phase16` on the command line). Its figures go
+// table a phase (`phase1` to `phase17` on the command line). Its figures go
 // to public/games/meshy/ beside the rest, its crowd-only figures full size to
 // node_modules/.cache/meshy-full/ for scripts/crowd.mjs, its other things to
 // public/models/c137/rm/. scripts/rm-models.json is the ledger every session
