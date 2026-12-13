@@ -48,12 +48,16 @@ export const stepOf = (k) => {
 };
 
 // The tier's chain with the surface's bloom and its FINAL as the grade
-export function chainPasses(tier, entry, backend, refs, { bloom = HOUSE_BLOOM, grade = null } = {}) {
-  const passes = passesFor(tier, entry, backend, refs).map((p) => (p.kind === 'bloom' && !p.gaussians ? { ...p, strength: bloom.strength * UNREAL, radius: bloom.radius, threshold: bloom.threshold } : p));
+export function chainPasses(tier, entry, backend, refs, { bloom = HOUSE_BLOOM, grade = null, softwareRaster = false } = {}) {
+  let passes = passesFor(tier, entry, backend, refs);
+  // On a software rasterizer bloom would still run its blur passes at zero
+  // strength. Remove the pass and resolve the scene once ahead of its grade.
+  if (softwareRaster) passes = passes.filter((p) => p.kind !== 'bloom').map((p) => p.kind === 'render' ? { ...p, antialias: false } : p);
+  passes = passes.map((p) => (p.kind === 'bloom' && !p.gaussians ? { ...p, strength: bloom.strength * UNREAL, radius: bloom.radius, threshold: bloom.threshold } : p));
   return grade ? headroom([...passes, { kind: 'grade', node: grade }], { scale: 1, shed: 0 }) : passes;
 }
 
-export function createChainPost(renderer, scene, camera, { small = false, tier = 'high', backend = 'webgpu', bloom: look = null } = {}) {
+export function createChainPost(renderer, scene, camera, { small = false, tier = 'high', backend = 'webgpu', bloom: look = null, softwareRaster = false } = {}) {
   const BLOOM = { ...HOUSE_BLOOM, ...look };
   const { u, tNoise, noiseSize } = finalUniforms({ small });
   const grade = (tex) => finalGrade(u, (at) => finite(tex.sample(at).rgb), { tNoise });
@@ -92,7 +96,7 @@ export function createChainPost(renderer, scene, camera, { small = false, tier =
     if (!refs || disposed || !on) return building;
     const pixels = renderer.domElement ? renderer.domElement.width * renderer.domElement.height : 0;
     const room = headroomAt(stepOf(sharp), { tier, pixels });
-    const passes = headroom(chainPasses(tier, refs.entry, backend, refs, { bloom: BLOOM, grade }), room);
+    const passes = headroom(chainPasses(tier, refs.entry, backend, refs, { bloom: BLOOM, grade, softwareRaster }), room);
     const key = passes.map((p) => `${p.kind}${p.scale ?? ''}`).join(',');
     if (key === builtFor) return building;
     builtFor = key;

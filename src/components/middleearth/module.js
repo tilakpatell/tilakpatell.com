@@ -71,6 +71,11 @@ function publish(world) {
 // WebGPU builds pipelines during the view's real draws. Three's compileAsync
 // yields between objects while retaining their attachment context. Another
 // view can resize or dispose those textures before the next pipeline build.
+// So nothing is compiled here on WebGPU; a stage's first frame has its
+// shaders all the same where its page awaits the stage's `prepare`
+// (nodes/stage.js), which draws the whole scene out of sight through the
+// pipeline guard until nothing is held back (lib/three/warmNodes), on
+// either backend.
 export function compileView(gfx, root, camera, scene, target = null) {
   if (gfx.backend === 'webgpu') return;
   if (!target) return gfx.compile?.(root, camera, scene);

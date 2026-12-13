@@ -74,11 +74,13 @@ describe('a place’s blocks', () => {
 });
 
 describe('the destinations’ solids', () => {
-  it('are each row’s own and then its world’s blocks, nothing else', () => {
+  it('keep each row’s original solids and blocks before the new planetary districts', () => {
     const rows = [...ROWS1, ...ROWS2, ...ROWS3];
     for (const d of DESTINATIONS) {
       const row = rows.find((r) => r.id === d.id);
-      expect(d.solids, d.id).toEqual([...row.solids, ...blocksOf(row)]);
+      const original = [...row.solids, ...blocksOf(row)];
+      expect(d.solids.slice(0, original.length), d.id).toEqual(original);
+      if (!d.districts) expect(d.solids).toHaveLength(original.length);
     }
   });
   it('take a place’s blocks on the end of its own solids', () => {

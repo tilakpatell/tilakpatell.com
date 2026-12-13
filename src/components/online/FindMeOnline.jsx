@@ -7,10 +7,15 @@ import { profile } from '../../data/profile';
 import { roles } from '../../data/roles';
 import { local } from '../../lib/hooks';
 import '../../styles/lazy/online.css';
+// (the build's snapshot comes with the card, under a kilobyte gzipped: the
+// card is drawn whole the first time, not as a skeleton the data then grows)
+import snapshot from '../../../public/github.json';
 
 // GitHub, LinkedIn and the résumé side by side. GitHub numbers come from the
 // snapshot saved at build time (public/github.json) and are refreshed from the
-// live API when the cached copy is older than six hours.
+// live API when the cached copy is older than six hours. A refresh is put in
+// while the card is out of sight: the new numbers may be a line longer or
+// shorter, and the page must not move under the reader for them.
 
 const CACHE = 'tp-gh-v2';
 const SIX_HOURS = 6 * 3600 * 1000;
@@ -42,36 +47,48 @@ async function live(base) {
   return [u, r, c].some((x) => x.status === 'fulfilled') ? next : null;
 }
 
-function useGitHub() {
-  const [data, setData] = useState(() => local.get(CACHE)?.data ?? null);
+const usable = (d) => (d && (d.user || d.repos?.length) ? d : null);
+
+function useGitHub(card) {
+  const [data, setData] = useState(() => usable(local.get(CACHE)?.data) ?? usable(snapshot));
   const [state, setState] = useState(data ? 'ready' : 'loading');
   useEffect(() => {
     let alive = true;
+    let io = null;
     const cached = local.get(CACHE);
-    (async () => {
-      let base = cached?.data ?? null;
-      if (!base) {
-        base = await fetch('/github.json')
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null);
-        if (alive && base) {
-          setData(base);
-          setState('ready');
+    if (cached && Date.now() - cached.t < SIX_HOURS) return undefined;
+    // the card in sight or not, kept up to date by an observer
+    let seen = false;
+    let waiting = null;
+    const put = (next) => {
+      setData(next);
+      setState('ready');
+    };
+    if (card.current && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(([e]) => {
+        seen = e.isIntersecting;
+        if (!seen && waiting) {
+          put(waiting);
+          waiting = null;
         }
-      }
-      if (cached && Date.now() - cached.t < SIX_HOURS) return;
+      });
+      io.observe(card.current);
+    }
+    (async () => {
+      const base = usable(cached?.data) ?? usable(snapshot);
       const fresh = await live(base).catch(() => null);
       if (!alive) return;
       if (fresh) {
-        setData(fresh);
-        setState('ready');
         local.set(CACHE, { t: Date.now(), data: fresh });
+        if (seen) waiting = fresh;
+        else put(fresh);
       } else if (!base) setState('error');
     })();
     return () => {
       alive = false;
+      io?.disconnect();
     };
-  }, []);
+  }, [card]);
   return [data, state];
 }
 
@@ -149,10 +166,15 @@ function Calendar({ contributions }) {
 }
 
 function GitHubPanel() {
-  const [data, state] = useGitHub();
+  const card = useRef(null);
+  const [data, state] = useGitHub(card);
+  return <GitHubCard data={data} state={state} card={card} />;
+}
+
+function GitHubCard({ data, state, card }) {
   if (state === 'loading') {
     return (
-      <div className="card gh-panel p-6" aria-busy="true">
+      <div ref={card} className="card gh-panel p-6" aria-busy="true">
         <div className="skeleton h-10 w-48" />
         <div className="skeleton mt-6 h-28 w-full" />
         <div className="skeleton mt-6 h-24 w-full" />
@@ -161,7 +183,7 @@ function GitHubPanel() {
   }
   if (!data) {
     return (
-      <a className="card card-lift gh-panel flex items-center gap-4 p-6" href={profile.github.url} target="_blank" rel="noopener noreferrer">
+      <a ref={card} className="card card-lift gh-panel flex items-center gap-4 p-6" href={profile.github.url} target="_blank" rel="noopener noreferrer">
         <RiGithubFill className="h-8 w-8 text-ink" aria-hidden="true" />
         <span>
           <span className="block font-semibold text-ink">github.com/{profile.github.handle}</span>
@@ -174,7 +196,7 @@ function GitHubPanel() {
   const langs = (data.languages ?? []).slice(0, 5);
   const langTotal = langs.reduce((n, [, c]) => n + c, 0);
   return (
-    <div className="card gh-panel p-5 sm:p-7">
+    <div ref={card} className="card gh-panel p-5 sm:p-7">
       <div className="flex flex-wrap items-center gap-4">
         {data.user?.avatar && <img src={data.user.avatar} alt="" width="56" height="56" className="h-14 w-14 rounded-[14px] border border-line" loading="lazy" />}
         <div className="min-w-0 flex-1">

@@ -1,0 +1,11 @@
+world,build,cache,ready_seconds,requests,mb,glbs,glb_mb,loading_p95_ms,steady_median_ms,steady_p95_ms,steady_frames
+pluto,matched-before,cold,10.22,566,14.726,70,11.471,466.7,150,583.3,102
+pluto,matched-before,warm,7.49,566,0.002,70,0.001,283.3,150,283.4,126
+pluto,matched-after,cold,8.75,516,8.349,23,5.613,283.4,83.4,166.6,215
+pluto,matched-after,warm,4.94,516,0.001,23,0.0,166.6,99.9,183.3,204
+gazorpazorp,matched-before,cold,166.48,685,25.793,46,11.575,1116.6,816.6,950.1,25
+gazorpazorp,matched-before,warm,149.99,688,0.002,48,0.0,1049.8,733.3,966.6,27
+gazorpazorp,bloom-control,cold,19.65,673,21.107,31,6.94,633.3,399.9,883.3,46
+gazorpazorp,bloom-control,warm,16.92,671,0.002,29,0.0,949.9,383.3,666.7,51
+gazorpazorp,final,cold,18.93,672,21.104,33,6.94,1633.2,333.4,516.6,55
+gazorpazorp,final,warm,16.03,668,0.002,29,0.0,1033.2,350,649.9,53

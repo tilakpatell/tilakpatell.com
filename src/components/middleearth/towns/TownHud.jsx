@@ -6,7 +6,7 @@ import { Bubble as KitBubble, Exit, Menu, MenuItem, QuestList as KitQuestList, S
 import { wayOut } from '../../worlds/worlds';
 import { MAP, bookPageFor, walkFor } from '../redbook/routes';
 import { nodeVoice, personVoice } from './talk';
-import { useTownMenu } from './townMenu';
+import { useTownList, useTownMenu } from './townMenu';
 import { WorldMenuItem } from '../../universe/shared/menu';
 import '../../../styles/lazy/middleearth.css';
 
@@ -43,6 +43,7 @@ export function TownMenu({ chapter }) {
 // "Things to do" in every town. It hangs under the map and the chips, as
 // many as there are (measured).
 export function QuestList({ title, ...rest }) {
+  useTownList(rest.onClose); // (Esc closes it before it opens the menu: ./townMenu.js)
   return <KitQuestList padMenu className="shire-list" label={title} under=".shire-side" {...rest} />;
 }
 

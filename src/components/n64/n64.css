@@ -77,20 +77,51 @@
   outline-offset: -12px;
 }
 .n64-card {
+  /* the console's own face, in CSS alone: charcoal moulded plastic with its
+     round shoulders (the tribute's corners, not the page's: 22 px above, 10
+     below), the ridged vent across the top and the power lamp; no mark of
+     the maker's */
+  position: relative;
   width: min(560px, 100%);
-  padding: 1.5rem;
-  border: 1px solid #2b2f40;
-  border-radius: 18px;
-  background: rgba(16, 18, 26, 0.92);
-  box-shadow: 0 30px 60px -30px #000;
+  padding: 0 1.5rem 1.5rem;
+  border: 1px solid #141518;
+  border-radius: 22px 22px 10px 10px;
+  background: linear-gradient(180deg, #45464d 0%, #37383e 18%, #2b2c31 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 -3px 0 rgb(0 0 0 / 0.28),
+    0 30px 60px -30px #000;
   /* never taller than the room under the view switch’s row, less the 1.25rem round it: the card scrolls, not the page */
   max-height: calc(100svh - var(--world-row, 0px) - 2.5rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* the vent: nine dark ridges across the top deck */
+.n64-card::before {
+  content: '';
+  display: block;
+  height: 26px;
+  margin: 14px 3.25rem 1.1rem 0;
+  border-radius: 3px;
+  background: repeating-linear-gradient(180deg, #1b1c20 0 2px, #3d3e45 2px 3px);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+}
+/* the power lamp, lit */
+.n64-card::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  right: 1.75rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a80, var(--n64-red) 55%, #8f1512);
+  box-shadow: 0 0 0 3px #1b1c20, 0 0 10px rgb(229 37 33 / 0.6);
+}
 .n64-kicker {
   margin: 0;
-  color: var(--n64-red);
+  /* (the lamp's red, lightened: 5.6:1 on the plastic) */
+  color: #ff8f85;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -109,7 +140,7 @@
 .n64-card code {
   padding: 0 0.25rem;
   border-radius: 4px;
-  background: #22263a;
+  background: #1b1c20;
   font-size: 0.9em;
 }
 .n64-actions {
@@ -132,9 +163,11 @@
   opacity: 0.5;
   cursor: default;
 }
+/* (a key on the console's deck: a shade darker than the plastic, lit along its top) */
 .n64-btn-ghost {
-  border: 1px solid #3a3d4b;
-  background: transparent;
+  border: 1px solid #17181c;
+  background: #232429;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
   color: inherit;
   font-weight: 600;
 }

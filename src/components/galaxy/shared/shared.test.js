@@ -20,7 +20,7 @@ const FACE = [
   [arms, ['HAND_WEAPONS', 'HERO_KEY', 'HILTS', 'PICKABLE', 'SABER_COLORS', 'heroById', 'pickableWith', 'readCrewStyle', 'skinsOf']],
   [hud, ['WorldTab']],
   [hunters, ['FACTIONS']],
-  [surface, ['STEP_TYPES', 'box', 'dome', 'part', 'passengerSeat', 'rockGeometry', 'spawnProblems', 'standable']],
+  [surface, ['STEP_TYPES', 'WALK', 'box', 'dome', 'part', 'passengerSeat', 'roamGround', 'rockGeometry', 'spawnProblems', 'standable']],
 ];
 
 describe('galaxy/shared', () => {

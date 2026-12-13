@@ -15,19 +15,20 @@
 // TASKS; RmWorld.jsx takes the names, what people say and what talking to
 // them does.
 
-import { GARAGE_BACK } from './place';
+import { GARAGE_BACK, destArea } from './place';
 import { ROWS as ROWS1 } from './rows1';
 import { ROWS as ROWS2 } from './rows2';
 import { ROWS as ROWS3 } from './rows3';
 import { withBlocks } from './blocks';
 import { withHold } from './holds';
+import { expandPlanet, planetShift } from './districts';
 
 export { DEST_COL, DEST_X, GARAGE_BACK, destArea, destZ } from './place';
 
 // every place, in the dial's order (the rows' files, ./place.js's shape; the planets are off the dial),
 // each with its world's blocks among its solids (./blocks.js: what a gathering stands on), and, at
 // the places reached past hunters, a ring to hold (./holds.js)
-export const DESTINATIONS = withBlocks([...ROWS1, ...ROWS2, ...ROWS3]).map(withHold);
+export const DESTINATIONS = withBlocks([...ROWS1, ...ROWS2, ...ROWS3]).map(withHold).map(expandPlanet);
 
 export const destinationById = (id) => DESTINATIONS.find((d) => d.id === id) ?? null;
 
@@ -128,5 +129,12 @@ export function linkTarget(link, dial) {
 export function validArrive(saved, areas) {
   const a = saved && areas[saved.area];
   if (a && saved.x >= a.x0 && saved.x <= a.x1 && saved.z >= a.z0 && saved.z <= a.z1) return { area: saved.area, x: saved.x, z: saved.z, face: saved.face ?? 0 };
+  const d = saved && destinationById(saved.area);
+  if (d?.districts && a) {
+    const old = destArea(d.i, 50, 70);
+    if (saved.x >= old.x0 && saved.x <= old.x1 && saved.z >= old.z0 && saved.z <= old.z1) {
+      return { area: d.id, x: saved.x + planetShift(d.id, d.i), z: saved.z, face: saved.face ?? 0 };
+    }
+  }
   return { area: 'garage', ...GARAGE_BACK };
 }
