@@ -68,7 +68,8 @@ describe('the incursion module', () => {
     const rt = fakeRt();
     const world = await incursion.create(rt, { sep: 1 });
     run(world, APPROACH + 1);
-    const flash = { current: { style: { opacity: '', background: '' } } };
+    const flash = { current: { style: { opacity: '', background: '' }, dataset: {} } };
+    const inked = [];
     world.update({ sep: 1, midnight: 1, flash });
     expect(world.showing).toBe('in');
     let whitest = 0;
@@ -78,6 +79,7 @@ describe('the incursion module', () => {
       world.step(0.05);
       world.draw({ dt: 0.05 });
       whitest = Math.max(whitest, last().veil);
+      if (flash.current.dataset.veil === 'white') inked.push(last().veil);
       blackest = Math.max(blackest, last().black);
       deepest = Math.min(deepest, last().gap);
     }
@@ -88,6 +90,9 @@ describe('the incursion module', () => {
     expect(world.showing).toBe(null);
     expect(flash.current.style.opacity).toBe('');
     expect(flash.current.style.background).toBe('');
+    expect(inked.length).toBeGreaterThan(0);
+    expect(Math.min(...inked)).toBeGreaterThan(0.45);
+    expect(flash.current.dataset.veil).toBeUndefined();
     const phases = rt.emitted.filter((e) => e.type === 'showing').map((e) => e.phase);
     expect(phases).toEqual(['in', 'grind', 'burst', 'white', 'hold', 'dark', 'back', 'done']);
     world.dispose();

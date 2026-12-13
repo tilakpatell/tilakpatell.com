@@ -31,7 +31,7 @@
 .dd-sky-still { z-index: 1; object-fit: cover; object-position: 50% 30%; /* over the stage: the end's still is shown over a scene that can't play it */ }
 /* (the type's ground: the sky dims under the words, so they never sit bare on a planet) */
 .dd-sky::after { content: ''; position: absolute; inset: 40% 0 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.6) 45%, rgb(0 0 0 / 0.9)); }
-.dd-sky::before { content: ''; position: absolute; inset: 0 45% 0 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent); }
+.dd-sky::before { content: ''; position: absolute; inset: 0 40% 0 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.5) 55%, transparent); /* the words' side kept dark whatever the sky's mood */ }
 /* the showing's white-out and then its black, over the scrims: the scene writes its opacity and colour each frame */
 .dd-sky-white { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: #fff; }
 .dd-mast-inner { position: relative; }
@@ -63,6 +63,9 @@
 .dd-mast .dd-midnight:disabled { opacity: 1; color: rgb(241 234 216 / 0.7); cursor: progress; /* dimmed by colour, not by fading */ }
 .dd-opens { margin-top: 1.25rem; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.12em; text-transform: uppercase; color: rgb(241 234 216 / 0.72); }
 .dd-mast-note { min-height: 1.5em; margin-top: 0.5rem; font-size: var(--fs-sm); color: rgb(241 234 216 / 0.8); }
+/* while the showing's white covers the sky, the words go dark ink so they read through it (the scene marks the veil) */
+.dd-mast:has(.dd-sky-white[data-veil='white']) :is(.dd-eyebrow, .dd-title, .dd-time, .dd-held, .dd-opens, .dd-mast-note) { color: #1c1408; text-shadow: none; }
+.dd-mast:has(.dd-sky-white[data-veil='white']) .dd-title-doom { background-image: linear-gradient(180deg, #6e4c0c, #3b2905); filter: none; }
 
 /* ── the sections' lettering ─────────────────────────────────────────────── */
 .dd-h2 { margin-top: 0.5rem; font-size: clamp(2.4rem, 1.5rem + 3.2vw, 4.4rem); line-height: 0.92; letter-spacing: 0.015em; }

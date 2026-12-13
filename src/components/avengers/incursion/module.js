@@ -52,6 +52,9 @@ export default {
       if (!el) return;
       el.style.opacity = k > 0.001 ? String(k) : '';
       el.style.background = black > 0.001 ? `rgb(${Math.round(255 * (1 - black))} ${Math.round(246 * (1 - black))} ${Math.round(230 * (1 - black))})` : '';
+      // (the page inks its words dark while the veil is white, so they stay readable through it)
+      if (k > 0.45 && black < 0.5) el.dataset.veil = 'white';
+      else delete el.dataset.veil;
     };
     const beat = (phase) => {
       if (s.show?.phase === phase) return;
