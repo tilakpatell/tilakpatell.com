@@ -140,6 +140,7 @@ import { WALK, createSolids, groundAt, leftAt, lineClear, pushOut, putDown, rese
 import { aimDir, lookFriction } from './aimShot';
 import { camRoom } from './camRoom';
 import { createSurfaceLockOn } from './surfaceLockOn';
+import { createFootPressure } from './footPressure';
 import { surfaceLook } from './surfaceLook';
 import { coneFor } from '../../../lib/combat/aim';
 import { rng } from './noise';
@@ -693,7 +694,8 @@ export async function create(canvas, ctx) {
   const blaster = createBlaster({ parent: scene, world, pool: BATTLES.has(mission?.kind) ? 72 : undefined });
   // the ground war: who holds which turf, and its soldiers, made round you as you go (ground/)
   const groundWar = createGround({ parent: scene, world, site, effects: mission ? null : ctx.effects, tier, kit, warm, blaster, sparks: (at, c) => fx.sparks(new V(...at), UP, c, 8), standable: (p) => standable(site, p), seesThrough: (a, b) => lineClear(world.solids, a, b), cast: activity.people });
-  const boltPlay = createBoltPlay({ blaster, ground: groundWar });
+  // (whether a bolt at you is true is the living cast's hit budget, read off how you move: footPressure.js)
+  const boltPlay = createBoltPlay({ blaster, ground: groundWar, pressure: createFootPressure('normal') });
   // what a shot does round the gun and where it lands (universe/gunfx.js),
   // and a light that flares with each muzzle flash: in the scene from the
   // start and dark between shots, so the count of lights never changes and
@@ -2780,6 +2782,7 @@ export async function create(canvas, ctx) {
     const p = me();
     boltPlay.step(dt, {
       you: up && !state.safe ? p.st : null,
+      boosting: state.t < state.sprint || Boolean(state.dodge), // (the hit budget's: a sprint or a dodge is hard to read)
       mate: state.phase === 'walk' && mateFight.down === 0 ? other().st : null,
       allies: ctx.effects?.side ? [ctx.effects.side] : [],
       targets: assaultOn() ? assault.targets : activity.targets,
@@ -2871,6 +2874,7 @@ export async function create(canvas, ctx) {
     // (downed by someone who is somebody: remembered, and it has its line)
     const said = who ? activity.downedYou(who) : null;
     if (said) say([said]);
+    boltPlay.fresh(state.t); // (back on your feet: the first shots at you go wide again)
     // in a battle: down where you fell, and the HUD asks where to deploy
     if (assaultOn() && !state.off) {
       state.off = 'down';
@@ -3744,7 +3748,8 @@ export async function create(canvas, ctx) {
       state.lock = null;
       emit({ type: 'lock', name: null });
     }
-    lockOn.step(state, me().st, dt);
+    // (a hand that's aiming: firing, down the sights, or just fired; the lock-on that came on by itself turns only for it)
+    lockOn.step(state, me().st, dt, { aiming: Boolean(state.keys.fire || state.buttons.fire || state.pad.fire || state.ads || state.t - state.firedAt < 0.6) });
     stepLockRing(dt);
     stepHud();
     // the chase: on with it, and a shove when you ride into one
@@ -4125,6 +4130,14 @@ export async function create(canvas, ctx) {
           const t = groundWar.targets.find((x) => x.cast);
           if (t) groundWar.near(t);
           return Boolean(t);
+        },
+        // (the lock-on's check on a touch tablet: the camera's heading, turned by hand, whether the lock-on is on, an aiming hand)
+        cam: () => ({ yaw: state.cam.yaw, lockOn: lockOn.on, lock: state.lock?.spec?.kind ?? null }),
+        turn(rad) {
+          state.cam.yaw += rad;
+        },
+        aim() {
+          state.firedAt = state.t;
         },
         warHit(n = 1) {
           const t = groundWar.targets.find((x) => x.cast);
