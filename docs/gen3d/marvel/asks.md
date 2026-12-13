@@ -2,7 +2,7 @@
 
 The words of the fifty asks to the owner’s desktop for the Citadel at the End of Time ([the design](../../superpowers/specs/2026-12-13-marvel-citadel-design.md), §4.4 and §4.6; the facts in [the research note](../../research/2026-12-13-mcu-citadel-and-doomsday.md)). The list of models, their faces, heroes, stream groups and where each ask stands is `src/components/avengers/manifest.js`; this page holds only what each ask says. `node scripts/mv-asks.mjs` reads both and opens the issues, labelled `gen3d`: `--batch <n>` a batch’s first tries, `--retry <names>` a new try of models already answered, `--rewrite <names>` a queued issue’s words brought up to date, `--release <n>` a held batch put back in the queue (each with `--dry-run`).
 
-Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
+An ask’s block may also give `faces:`, below the design’s figure, never above, where a cut came out over its budget. Each ask is a prompt, not a picture: the desktop draws the concept picture from it (`scripts/gen3d/picture.mjs`, which adds a single object, centred, on plain white, in a three-quarter view from slightly above) and makes the model from that picture. The runner’s pull request carries the picture and the judging sheet, under `docs/gen3d/`, so each concept picture is seen beside its model before it merges. No film still, wiki picture or other frame is passed as an image.
 
 ## The rules every ask keeps
 
@@ -35,12 +35,15 @@ Which try each model is on is its row’s `ask` in the manifest (`try`, the issu
 
 **The rock’s first answer** (#2144, made from the rewritten words; 5/10): matte rock with good fractured faces, but its gold vein glowed like lava and it stood squat, not tall. The vein is the scene’s own material, a mask that lifts gold out of every rock (the design, §4.4), so the rock look now asks for one even colour with no vein, and the rocks give their proportions.
 
+**Two second tries stopped on the desktop** (2026-12-13): the stair’s (#2211) in the picture step, the GPU’s diffusion model failing, so it was let run again as it was; the shelf’s (#2210) at the cut, its light cut 5,328 triangles over its budget of 5,000 (`scripts/gen3d/budget.mjs`, which allows 5 per cent). An ask may now give its own `faces:` below the design’s figure, never above (`scripts/mv-asks.mjs`); the shelf asks for 28,000, which puts its light cut under the budget with room.
+
 Batch 2 (#2145 to #2152) is held, its `gen3d` label taken off, until the boot stretch’s second tries show the new words work; then its words are brought to the same direction and the label put back (`node scripts/mv-asks.mjs --release 2`).
 
 ## Batch 1: the boot stretch
 
 ### mv-shelf
 - look: rock
+- faces: 28000
 - what: a floating island of black rock: a flat, level, oval top you could walk on, over an underside that tapers down to one jagged point, deeper than it is wide
 - prompt: a floating island of rock shaped like an upside-down cone, its top a flat, level, walkable oval platform of worn rock, its underside tapering down to a single jagged point far below, deeper than it is wide, broken into sharp hanging crags
 
