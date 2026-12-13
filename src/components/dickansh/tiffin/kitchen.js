@@ -16,7 +16,7 @@
 // the house's kit: still, so one draw a material.
 //
 // dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, t, ktile, scan })
-//   scan(mat, set): lays a scanned set on one of its materials (./scans.js scanInto, the house's)
+//   scan(mat, set, { scale }): lays a scanned set on one of its materials (./scans.js scanInto, the house's)
 
 import * as THREE from 'three';
 import { STATIONS, TIFFIN } from './plan';
@@ -119,7 +119,7 @@ export function dressKitchen(k, { steel, counter, brass, F, C, X1, Z0, Z1, MID, 
 
   // ── the kitchen's ceiling: warm distemper, under the house's own ──
   const kceiling = mat('ceiling', 0xfff3da, { roughness: 0.95, emissive: 0x16130d });
-  scan(kceiling, 'ceiling');
+  scan(kceiling, 'ceiling', { scale: 0.3 });
   scanned(kceiling, [MID + t, X1 - t, Z0 + t, Z1 - t], C - 0.012, C - 0.002);
 
   // ── on the wall by the pass, past it: a steel shelf of big pots and a brass lota ──

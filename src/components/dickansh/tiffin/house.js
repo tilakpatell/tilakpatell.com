@@ -61,20 +61,20 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const band = k.mat('tf-band', { color: 0x8e1420, roughness: 0.7 });
   // (the hall's mint and the kitchen's butter yellow: distemper over plaster, its stains and patches the scan's)
   const mint = k.mat('tf-mint', { color: 0xc2ecd0, roughness: 0.9 });
-  const hallTile = k.mat('tf-halltile', { color: 0xf4f3ee, roughness: 0.25 });
+  const hallTile = k.mat('tf-halltile', { color: 0xf4f3ee, roughness: 3 });
   const kitchenTile = k.mat('tf-ktile', { color: 0xeef0ee, roughness: 0.2 });
   const ceiling = k.mat('tf-ceiling', { color: 0xfaf3e2, roughness: 0.95, emissive: 0x16140f });
-  const hallFloor = k.mat('tf-hallfloor', { color: 0xe6dccb, roughness: 0.4 });
-  const kitchenFloor = k.mat('tf-kfloor', { color: 0xffffff, roughness: 0.6 });
-  const granite = k.mat('tf-granite', { color: 0x3a3a3c, roughness: 0.25, metalness: 0.05 });
-  const steel = k.mat('tf-steel', { color: 0xd8dade, roughness: 0.28, metalness: 1 });
+  const hallFloor = k.mat('tf-hallfloor', { color: 0xe6dccb, roughness: 1 });
+  const kitchenFloor = k.mat('tf-kfloor', { color: 0xffffff, roughness: 0.9 });
+  const granite = k.mat('tf-granite', { color: 0x3a3a3c, roughness: 2.5, metalness: 0.05 });
+  const steel = k.mat('tf-steel', { color: 0xd8dade, roughness: 0.8, metalness: 1 });
   // (the kitchen's worktops: brushed steel, its grain the scan's, reflecting the room rather than glowing)
-  const counter = k.mat('tf-counter', { color: 0xcfd3d8, roughness: 0.42, metalness: 1 });
+  const counter = k.mat('tf-counter', { color: 0xd6dade, roughness: 1, metalness: 1 });
   const kpaint = k.mat('tf-kpaint', { color: 0xfbe2a0, roughness: 0.9 });
   // (the kitchen's walls over the tiles: cream glazed tiles, a kolam diamond now and then, ./splash.js)
   const painted = paintOver(kitchenTile);
   if (painted) keep(painted), keep(kitchenTile.normalMap), keep(kitchenTile.roughnessMap);
-  const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 0.55 });
+  const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 1.6 });
   const frame = k.mat('tf-frame', { color: 0x3b2a1e, roughness: 0.5 });
   const glass = k.mat('tf-glass', new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.18, depthWrite: false }));
   const black = k.mat('tf-black', { color: 0x141416, roughness: 0.6 });
@@ -91,7 +91,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     lay(outside, 'plaster'),
     lay(mint, 'paint', { normal: !low }),
     lay(kpaint, 'paint', { normal: !low }),
-    lay(ceiling, 'ceiling', { normal: !low }),
+    lay(ceiling, 'ceiling', { normal: !low, scale: 0.3 }),
     lay(hallTile, 'walltile'),
     painted ? null : lay(kitchenTile, 'walltile'),
     lay(hallFloor, 'hallfloor'),
@@ -101,6 +101,9 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     lay(counter, 'steel'),
     lay(wood, 'wood'),
   ]);
+  // (the roughness above multiplies each scan's own: the steel's is about 0.47, the floor's 0.5, the
+  // granite's 0.1, the tiles' 0.05, the wood's 0.25; so the granite and the tiles' 2.5 and 3 are
+  // polished and glazed, not the mirrors they were at a quarter)
   // each scan's tile as big as it is in the world (the metres one repeat covers): the hall's floor
   // 40 cm squares (its scan is four by four), the tiles 21 cm, the terracotta 26 cm
   const SIZE = { floor: 1.6, kfloor: 2.08, tile: 1.5, paint: 2, ceiling: 2, granite: 1.2, wood: 1.2 };
@@ -562,7 +565,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   }
   // the rest of a working kitchen: the cupboards, the hood, the utensil rail, the spice shelf, the masala dabba, the mats… (./kitchen.js)
   const kitchenScans = [];
-  const scan = (mat, set) => kitchenScans.push(lay(mat, set, { normal: !low }));
+  const scan = (mat, set, o = {}) => kitchenScans.push(lay(mat, set, { normal: !low, ...o }));
   dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE, scan });
   // the ticket rail over the pass (the kitchen's side), the orders' clips
   boxAt(steel, [MID + 0.15, MID + 0.2, TIFFIN.pass[0], TIFFIN.pass[1]], F + 2.0, F + 2.04, 1);
@@ -668,14 +671,16 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
 
   k.build(group);
 
-  // the lights inside: one warm over the hall, one over the kitchen's worktop; on while you're near
-  const lights = [new THREE.PointLight(0xfff1dc, 18, 11, 1.4), new THREE.PointLight(0xfff6ea, 16, 9, 1.4)];
+  // the lights inside: one warm over the hall, one over the kitchen's worktop; lit while you're near.
+  // Never hidden, only dimmed to nought: a light shown or hidden has every material in the scene
+  // built again (the decision of 2026-12-12, a glow is a glare and the light is a light). Decay 2,
+  // as light falls off, each as strong as it was at decay 1.4 where it works (old × d^0.6: the
+  // hall's tables 4 m below, the kitchen's worktop 3 m)
+  const POWER = [41, 31];
+  const lights = [new THREE.PointLight(0xfff1dc, 0, 11, 2), new THREE.PointLight(0xfff6ea, 0, 9, 2)];
   lights[0].position.set((X0 + MID) / 2, C - 0.4, ZC);
   lights[1].position.set(36, C - 0.4, 77.5);
-  for (const l of lights) {
-    l.visible = false;
-    group.add(l);
-  }
+  for (const l of lights) group.add(l);
 
   let gone = false;
   return {
@@ -688,7 +693,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
       for (const [id, d] of Object.entries(decor)) d.group.visible = on.has(id);
     },
     lit(on) {
-      for (const l of lights) l.visible = Boolean(on);
+      lights.forEach((l, i) => (l.intensity = on ? POWER[i] : 0));
     },
     update() {},
     dispose() {
