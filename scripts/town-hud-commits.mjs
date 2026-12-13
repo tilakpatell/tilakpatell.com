@@ -91,7 +91,8 @@ for (const town of towns.length ? towns : Object.keys(inner ? INNER : TOWNS)) {
     const r = await page.evaluate(
       async ({ g, to }) => {
         const { guardOf } = await import('/src/lib/three/pipelineGuard.js');
-        const guard = guardOf(window[g].api.renderer);
+        const rt = window.__RUNTIME__;
+    const guard = [window[g].api.renderer, rt?.renderer, rt?.gfx?.renderer, rt?.current?.gfx?.renderer, rt?.gfx].map(guardOf).find(Boolean) ?? null;
         const s = window[g].sim;
         const links = window.__links;
         Object.assign(s, { talk: null, talking: null, mode: to }, to === 'inside' ? { beat: 'room' } : {});
