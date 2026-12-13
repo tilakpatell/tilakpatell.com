@@ -9,9 +9,9 @@ export const FILM = Object.freeze({
   title: 'Avengers: Doomsday',
   opens: '18 December 2026',
   // the studio's whole premise, in the site's words
-  premise: 'Heroes from three universes are set on a collision course, against one threat to all of them.',
+  premise: 'Heroes from three distinct universes are set on a deadly collision course.',
   // what the studio has not said, and who has
-  caveat: 'The studio has not said which three. The encyclopaedias name these.',
+  caveat: 'The studio names no numbers. These are the universes the three teams come from, as the encyclopaedias give them; which worlds collide, it has not said.',
 });
 
 // The three strands, top to bottom as they are drawn. `colour` is the
