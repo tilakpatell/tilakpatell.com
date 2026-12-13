@@ -1,0 +1,86 @@
+{
+  "sha": "c225729558",
+  "ref": "HEAD",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 20046,
+          "canvases": 1
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "high": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1321,
+          "canvases": 1
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "low-still": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1293,
+          "canvases": 1
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "high-still": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1346,
+          "canvases": 1
+        }
+      },
+      "errors": [
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+        "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+      ]
+    },
+    "phone-on": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": true,
+          "tookMs": 1229,
+          "canvases": 1
+        }
+      },
+      "errors": []
+    },
+    "phone-auto": {
+      "shots": {
+        "plane": {
+          "box": ".paper-plane",
+          "drawn": false,
+          "tookMs": 1793,
+          "canvases": 0
+        }
+      },
+      "errors": []
+    }
+  }
+}
