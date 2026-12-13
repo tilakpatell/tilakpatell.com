@@ -112,9 +112,13 @@
   right: max(var(--gutter-r), calc((100% - var(--shell-w)) / 2 + var(--gutter-r)));
   bottom: 14%;
   margin: 0;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  /* where it sits the photograph has faded toward the page, so white words
+     there read at well under 3:1: they take a plate of the photo's own dark */
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--r-chip);
+  background: rgb(8 9 12 / 0.72);
+  font-size: var(--fs-xs);
+  color: #fff;
 }
 .photo-credit a { text-decoration: underline; text-underline-offset: 2px; }
 .band-fact { border-top: 1px solid rgba(255, 255, 255, 0.45); padding-top: 1rem; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
@@ -256,7 +260,9 @@ html[data-mode='dark'] .jali-pattern { opacity: 0.12; }
 .heritage-zoom-icon { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: rgba(8, 9, 12, 0.6); color: #ffffff; opacity: 0; transition: opacity 0.2s ease; }
 .heritage-zoom:hover .heritage-zoom-icon,
 .heritage-zoom:focus-visible .heritage-zoom-icon { opacity: 1; }
-.temple-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
+/* a figure never runs past its card: the columns fold before "20,000" is cut, and the figure steps down on a phone */
+.temple-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 1rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
+.temple-stats dd > span:first-child { font-size: clamp(1.25rem, 6vw, 2rem); }
 .akd-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-photo); background: #10131a; box-shadow: var(--shadow-card); outline: none; touch-action: pan-y; }
 /* (its own outline is off for the pointer: the ring comes back for the keyboard) */
 .akd-stage:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
