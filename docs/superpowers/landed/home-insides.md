@@ -28,4 +28,6 @@ The record of what has landed in the home stations’ insides since it got a rec
 
 ## H5, Contact: the comms array
 
+- **Contact’s night watch: the home stations’ insides, lane H5, part two’s light** (2026-12-13, `claude/home-contact-night-watch`, #2231; [the evidence](../evidence/home-contact/README.md), “Part two”). On the light lane F3 landed (`places/homeLights.js`): `home/contact.js` says its lamps (the sun in through the hall’s east glass in two shafts and through the deck’s, a glow a console, a spot on the array’s model and one a booth, the post room’s working lamps, a lamp over the lounge’s table) and a grade a room (blue under a low roof light, the kit’s strips down, the listening post all but dark); `home/contactScene.js` draws the dish’s beacon as a band across the hall’s floor each time a beam comes round. The most in any frame, in software: low 132 calls (view-2), 264,010 triangles (view-2); mid 137 calls (row-south), 333,644 triangles (row-north); high 147 calls (row-south), 337,561 triangles (row-north); each inside half its row. The envoys and the things to do wait on F1 and F2; the Meshy pieces on the key.
+
 ## H6, the Terminal: the core
