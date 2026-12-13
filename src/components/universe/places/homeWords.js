@@ -88,6 +88,19 @@ function experience() {
   const out = {};
   [...roles].reverse().forEach((r, i) => (out[`role${i}`] = roleWords(r)));
   out.timeline = { panel: { title: 'Timeline', lines: [...roles].reverse().map((r) => `${r.start.slice(0, 4)} · ${r.short}`) }, card: null };
+  // (the rotunda: the timeline whole, and each role’s mark on its walls; the instrument room: each role’s tools)
+  const line = [...roles].reverse();
+  out.rotunda = {
+    panel: { title: 'The timeline', sub: `${line[0].start.slice(0, 4)} to ${line.at(-1).start.slice(0, 4)}` },
+    card: { title: 'The timeline', sub: `${line.length} roles, oldest first`, lines: line.map((r) => `${fmtRange(r)} · ${r.company} · ${r.shortTitle ?? r.title}`), links: [{ label: 'The Experience page', href: '/experience', page: true }] },
+  };
+  line.forEach((r, i) => {
+    out[`mark${i}`] = { panel: r.result ? { title: r.result.value, sub: r.result.label, foot: `${r.company} · ${fmtRange(r)}` } : { title: r.short, sub: r.shortTitle ?? r.title, foot: `${r.company} · ${fmtRange(r)}` }, card: null };
+    out[`tools${i}`] = {
+      panel: { title: r.short, sub: r.sector, lines: [r.stack.join(' · ')], foot: fmtRange(r) },
+      card: { title: `${r.company}: the tools`, sub: r.shortTitle ?? r.title, lines: r.stack.map((t) => `• ${t}`), links: [{ label: `${r.short} on the Experience page`, href: roleLink(r.id), page: true }] },
+    };
+  });
   return out;
 }
 
