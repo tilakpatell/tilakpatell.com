@@ -972,7 +972,7 @@ export default function Universe({ ask = false }) {
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
       {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
-      {!leaving && <HudShift skin={look.skin} corners={look.corners} />}
+      {!leaving && <HudShift skin={look.skin} corners={look.corners} dress={look.dress} />}
       {quiet && !leaving && (
         <FlightMenu
           skin={look.skin}
