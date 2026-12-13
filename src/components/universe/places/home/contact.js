@@ -161,13 +161,13 @@ export default Object.freeze({
     return rows;
   },
   grade: Object.freeze({
-    base: Object.freeze({ key: 0.95, keyColour: '#b9caff', fill: 0.4, ambient: 0.16, ambientColour: '#56689a', haze: 0.5, hazeColour: '#a9c0ff', strips: 0.22, reflections: 0.4 }),
+    base: Object.freeze({ key: 1.05, keyColour: '#b9caff', fill: 0.5, ambient: 0.24, ambientColour: '#56689a', haze: 0.5, hazeColour: '#a9c0ff', strips: 0.22, reflections: 0.4 }),
     rooms: Object.freeze({
       hall: Object.freeze({ key: 0.7, haze: 0.65 }),
-      row: Object.freeze({ key: 0.8, keyColour: '#c9d2ff', haze: 0.55 }),
+      row: Object.freeze({ key: 1.05, keyColour: '#c9d2ff', haze: 0.55 }),
       post: Object.freeze({ key: 0.85, keyColour: '#ffe8cc', ambientColour: '#7a7384', haze: 0.4 }),
       lounge: Object.freeze({ key: 0.5, keyColour: '#ffe0bd', ambientColour: '#75697a', strips: 0.1 }),
-      listen: Object.freeze({ key: 0.22, fill: 0.2, ambient: 0.07, strips: 0.03, reflections: 0.15, haze: 0.3 }),
+      listen: Object.freeze({ key: 0.24, fill: 0.22, ambient: 0.1, strips: 0.03, reflections: 0.15, haze: 0.3 }),
       deck: Object.freeze({ key: 0.3, fill: 0.25, ambient: 0.1, strips: 0.06, reflections: 0.25, haze: 0.7, hazeColour: '#ffe2b8' }),
     }),
     reflect: Object.freeze({ walls: '#080b13', deck: '#06080e', strips: '#cfe0ff' }),
