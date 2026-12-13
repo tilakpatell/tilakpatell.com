@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BLOOM } from '../../lib/three/bloom';
-import { freeRoamOnly } from '../galaxy/gameLevels';
+import { freeRoamOnly, groundOpen } from '../galaxy/gameLevels';
 import { LOOK_FOLDERS, oklabDistance, validateLook } from './looks';
 
 const COMPONENTS = fileURLToPath(new URL('..', import.meta.url));
@@ -89,6 +89,7 @@ describe('every world says its art', () => {
       for (const r of routes) {
         const system = /^\/galaxy\/([^/?]+)\/surface/.exec(r)?.[1];
         if (system && freeRoamOnly(system)) expect(r, `${folder}: ${r}`).not.toMatch(/[?&](mission|mode)=(?!free\b)/);
+        expect(groundOpen(r), `${folder}: ${r} (a surface the galaxy lands on)`).toBe(true);
       }
     }
     expect([...EXPECTED_MISSING].sort()).toEqual([...new Set(EXPECTED_MISSING)].sort());
