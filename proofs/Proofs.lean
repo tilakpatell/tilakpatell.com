@@ -50,6 +50,7 @@ public import Proofs.Shadow
 public import Proofs.CrashSmoke
 public import Proofs.PlanetAir
 public import Proofs.Cruise
+public import Proofs.Pacing
 public import Proofs.OrbitSkin
 public import Proofs.HouseForm
 public import Proofs.FlightLight
@@ -60,3 +61,5 @@ public import Proofs.Ladder
 public import Proofs.PartyLight
 public import Proofs.Pace
 public import Proofs.LandingSpot
+public import Proofs.FarShadow
+public import Proofs.Broom
