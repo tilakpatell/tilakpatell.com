@@ -5,7 +5,9 @@
 // colour everything is lit; `createSky()` is the dome that draws it: the
 // gradient, the sun and its glow, the belt of pink opposite a low sun, the
 // stars and the moon, an aurora (once it's earned) and the clouds, which
-// cross the sky fast, the way the shows' time-lapses have them.
+// cross the sky fast, the way the shows' time-lapses have them. Its
+// `envMaterial` is the same sky without the sun's disc, for the light the
+// town takes from it (./sunlight.js).
 
 import * as THREE from 'three';
 import { noiseAtlas } from '../../../lib/texture';
@@ -116,7 +118,10 @@ const FRAG = /* glsl */ `
     float s = max(dot(d, uSun), 0.0);
     float upS = smoothstep(-0.07, 0.015, e);
     vec3 sunCol = mix(vec3(1.0, 0.42, 0.15), vec3(1.0, 0.93, 0.80), smoothstep(0.0, 0.5, e));
-    c += sunCol * upS * (pow(s, 7.0) * (0.16 + 0.42 * dusk) + pow(s, 110.0) * 0.7 + smoothstep(0.99935, 0.9997, s) * 11.0);
+    c += sunCol * upS * (pow(s, 7.0) * (0.16 + 0.42 * dusk) + pow(s, 110.0) * 0.7);
+    #ifndef SKY_ENV
+    c += sunCol * upS * smoothstep(0.99935, 0.9997, s) * 11.0;
+    #endif
 
     // the clouds, on a flat ceiling, drifting fast
     vec2 uv = d.xz / (d.y + 0.14);
@@ -190,6 +195,9 @@ export function createSky({ radius = 1300 } = {}) {
     vertexShader: VERT,
     fragmentShader: FRAG,
   });
+  // the same sky as a light (lib/three/skyEnv): its uniforms shared, without
+  // the sun's disc, whose light the sun itself gives
+  const envMaterial = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: material.uniforms, defines: { SKY_ENV: 1 }, vertexShader: VERT, fragmentShader: FRAG });
   const geometry = new THREE.SphereGeometry(radius, 48, 24);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 2;
@@ -198,9 +206,11 @@ export function createSky({ radius = 1300 } = {}) {
     mesh,
     noise,
     uniforms: material.uniforms,
+    envMaterial,
     dispose() {
       geometry.dispose();
       material.dispose();
+      envMaterial.dispose();
       noise.dispose();
     },
   };

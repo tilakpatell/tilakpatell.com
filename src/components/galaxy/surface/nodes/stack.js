@@ -8,8 +8,11 @@
 //   on high and ultra, two on mid), filtered by PCSS on high and ultra and
 //   PCF on mid (shadows.js), under the record's cloud shadows where the
 //   record has them (clouds.js), in place of its old 2,048² map and its
-//   snapping.
-// - Contact shadows under you and your crew (contact.js).
+//   snapping. On the engine's cadence (sun.js): the near cascades every
+//   frame, the far every fourth, and at once for a body (`track`) that
+//   walks into a cached one.
+// - Contact shadows under you and your crew (contact.js), whom `track` also
+//   hands the cascades.
 // - The level's volumetric glows and cones (volumes.json beside the pack,
 //   lane V's volumetrics.js), on high and ultra, in the chain.
 // - A shadow-casting `rays` light round the camera for the god rays on
@@ -152,7 +155,10 @@ export async function createSurfaceStack({ scene, renderer, camera, sun, site, t
   const soft = filterFor(tier, readPcss(entry));
   const filter = soft.kind === 'pcss' ? await pcssFilter(soft) : null;
   const clouds = await cloudShadowNode(entry, null, cloudTex ? { texture: cloudTex, offset: pic.cloudShadow.offset, rgbm: pic.cloudShadow.rgbm } : {});
-  const cascades = await castCascades(sun, entry, { tier, filter, cloud: clouds?.node ?? null });
+  // (on the engine's cadence, as Hogwarts' grounds are: the near half of the
+  // cascades every frame, the far half every fourth, and at once when a
+  // tracked body walks into a cached one or the sun turns: sun.js)
+  const cascades = await castCascades(sun, entry, { tier, filter, cloud: clouds?.node ?? null, cadence: true });
   if (cascades && soft.kind === 'vsm') vsmFallback(renderer, sun, soft.samples);
 
   // the god rays' light on ultra: casts round the camera, adds no light
@@ -176,8 +182,16 @@ export async function createSurfaceStack({ scene, renderer, camera, sun, site, t
   const dir = new THREE.Vector3();
   return {
     parts: { entry, soft, clouds, cascades, rays, contact, volumetrics: vols, sky: painted, fog: recordFog, placed, picture: pic ? { grade: Boolean(pic.grade), lut: Boolean(lut), panorama: Boolean(panoTex), gradient: Boolean(gradTex), cloudShadow: Boolean(cloudTex), lights: Boolean(placed) } : null },
-    track: (object) => contact.track(object),
-    untrack: (object) => contact.untrack(object),
+    // (the bodies that move: the player, the mate, a ride; each also redraws
+    // a cached cascade it walks into)
+    track: (object) => {
+      contact.track(object);
+      cascades?.track(object);
+    },
+    untrack: (object) => {
+      contact.untrack(object);
+      cascades?.untrack(object);
+    },
     update(dt, view = camera) {
       clouds?.update(dt);
       cascades?.follow();
