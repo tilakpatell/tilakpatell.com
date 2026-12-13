@@ -36,9 +36,11 @@ const [D0, D1] = TIFFIN.door;
 const ZC = (D0 + D1) / 2;
 const FACE = X0 - t; // (the front wall's outside face)
 // the sunshade: its sheet at the wall and at its lip, how far out it reaches
+// (its fascia's foot at 3.07 m, clear of the camera that follows you on foot at about 2.75 m: lower,
+// the camera ran through the fascia as you walked out and the screen went red)
 export const SHADE = {
-  at: F + 2.86,
-  lip: F + 2.62,
+  at: F + 3.14,
+  lip: F + 2.92,
   out: 1.45,
   z0: Z0 - 0.25,
   z1: Z1 + 0.25,
