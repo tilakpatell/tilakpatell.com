@@ -5,7 +5,8 @@ import { homeInteriorOf, homeThingsOf } from '../homePlan';
 import { homeCards } from '../homeWords';
 import { FOLK, castOf } from '../homeCast';
 import { homeDo } from '../homeDo';
-import contact, { BOOTH, ENVOYS, LOW_ENVOYS, TUBES, WORLDS, boothsOf, coordsOf, envoyAt, tubesOf } from './contact';
+import contact, { BOOTH, ENVOYS, LOW_ENVOYS, TUBES, WORLDS, beaconAt, beamTurn, boothsOf, coordsOf, envoyAt, tubesOf } from './contact';
+import { lampNow, lampsOf, lightProblems } from '../homeLights';
 
 const plan = homeInteriorOf('contact');
 const layout = buildLayout(plan);
@@ -160,5 +161,36 @@ describe('the comms array’s things to do', () => {
     expect(s.x > N.x0 && s.x < N.x1 && s.z > N.z0 && s.z < N.z1).toBe(true);
     expect(s.pz).toBeLessThan(s.z);
     for (const d of things.solids.filter((x) => x.room === 'listen')) expect(s.x < d.box.x0 - 0.3 || s.x > d.box.x1 + 0.3 || s.z < d.box.z0 - 0.3 || s.z > d.box.z1 + 0.3).toBe(true);
+  });
+});
+
+describe('the dish’s beacon, a light', () => {
+  const H = homeInteriorOf('contact').rooms.find((r) => r.id === 'hall');
+  const B = { x0: H.x - H.w / 2, x1: H.x + H.w / 2, z0: H.z - H.d / 2, z1: H.z + H.d / 2 };
+  it('comes in through the glass as the beam comes round, and is gone while it points away', () => {
+    let on = 0;
+    let off = 0;
+    for (let t = 0; t < 120; t += 0.05) {
+      const b = beaconAt(t, B);
+      expect(b.k).toBeGreaterThanOrEqual(0);
+      expect(b.k).toBeLessThanOrEqual(1);
+      if (Math.abs(beamTurn(t)) > 0.6) expect(b.k).toBe(0);
+      if (b.k > 0.5) on++;
+      else off++;
+      // (from the glass, down onto the hall’s floor, inside the hall)
+      expect(b.at[0]).toBeLessThan(B.x1);
+      expect(b.to[0]).toBeGreaterThan(B.x0);
+      expect(b.to[1]).toBe(0);
+    }
+    expect(on).toBeGreaterThan(100);
+    expect(off).toBeGreaterThan(on);
+  });
+  it('is one of the hall’s rows, sound, going round on the scene’s clock', () => {
+    expect(lightProblems('contact')).toEqual([]);
+    const row = lampsOf('contact').find((l) => l.path);
+    expect(row.room).toBe('hall');
+    expect(row.fitting).toBe(false);
+    const seen = new Set(Array.from({ length: 40 }, (_, i) => lampNow(row, i * 0.1).to[2].toFixed(1)));
+    expect(seen.size).toBeGreaterThan(3);
   });
 });
