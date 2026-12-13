@@ -33,3 +33,5 @@ The party-look lane of the work on Dickansh’s world: the ground, the light in 
 - The lawn is lit by glows (the pools, the lamps’ pools in `herolights.js`), which light no normal, and by the moon and four point lights: its grain shows near the eye only. A real light on it would rebuild every material; a brighter stripe would change the owner’s design.
 - The mansion already wore its plaster, stone and tile relief (`mansionfacade.js`), and its front at `mid` read the same before and after; its roof tiles are still a picture made in code, the neighbours still boxes in the kit’s draws.
 - No new maths: the shaders’ changes retune fades and constants the beams and the points already had, and add one `smoothstep` of the same kind, so nothing is proved in Lean.
+- The white boards along the carpet show blank under the made-up museum the measures seal: look at them with the owner’s.
+- `heroset.js` is 835 lines, over the 800 a file keeps to (it was 829): its fx rows (paper, petals, sparks) are the part to move out next.
