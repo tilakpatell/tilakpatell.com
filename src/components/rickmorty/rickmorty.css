@@ -147,7 +147,7 @@
 @keyframes rm-pf-twinkle { to { transform: scale(0.8) rotate(20deg); } }
 .rm-pf-empty { font: 600 13px var(--font-sans); fill: var(--muted); }
 .rm-pf-steps { display: grid; gap: 0.3rem; counter-reset: none; list-style: none; padding: 0; }
-.rm-pf-step { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.5rem; border-radius: 10px; text-align: left; font-size: 0.92rem; color: var(--muted); transition: background-color 0.15s ease, color 0.15s ease; }
+.rm-pf-step { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 44px; padding: 0.35rem 0.5rem; border-radius: 10px; text-align: left; font-size: 0.92rem; color: var(--muted); transition: background-color 0.15s ease, color 0.15s ease; }
 .rm-pf-step:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
 .rm-pf-step:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 1px; }
 .rm-pf-step[data-done] { color: var(--text); }
