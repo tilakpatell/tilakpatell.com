@@ -5,7 +5,7 @@
 // callout as she rises remembers it (tide/remember.js's ARRIVALS).
 export const route = '#/caribbean';
 // (the check draws in software: past the games' hardware gate, as “play anyway” is, GpuGate.jsx)
-export const before = () => window.localStorage.setItem('tp-gl-anyway', 'true');
+export const before = () => window.sessionStorage.setItem('tp-gl-anyway', 'true');
 export const enter = async (page) => {
   await page.locator('.dt-go').first().click({ timeout: 600000 });
 };
