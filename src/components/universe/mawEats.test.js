@@ -27,6 +27,38 @@ describe('the Maw eats what it passes over (mawEats.js)', () => {
     expect(clear).not.toBeNull();
   });
 
+  it('answers as its whole path does, asking only the cells near a point', () => {
+    const m = createMawEats({ now: () => T });
+    // (the path as eaten samples it: every EAT.step of the last day, and where it is now)
+    const path = [];
+    for (let s = Math.floor((T - EAT.wake) / EAT.step) + 1; s <= Math.floor(T / EAT.step); s++) path.push(mawAt(s * EAT.step));
+    path.push(mawAt(T));
+    const near = (p) => {
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1];
+        const u = path[i].map((v, j) => v - a[j]);
+        const w = p.map((v, j) => v - a[j]);
+        const uu = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+        const k = uu > 0 ? Math.max(0, Math.min(1, (w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) / uu)) : 0;
+        if (Math.hypot(w[0] - u[0] * k, w[1] - u[1] * k, w[2] - u[2] * k) <= EAT.tear) return true;
+      }
+      return false;
+    };
+    let seed = 7;
+    const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32 - 0.5) * 2;
+    let eaten = 0;
+    for (let n = 0; n < 3000; n++) {
+      const c = path[n % path.length];
+      const p = [c[0] + rnd() * 3 * EAT.tear, c[1] + rnd() * 3 * EAT.tear, c[2] + rnd() * 3 * EAT.tear];
+      const want = near(p);
+      eaten += want ? 1 : 0;
+      expect(m.eaten(p)).toBe(want);
+    }
+    // (both answers are asked: some in its wake, some clear of it)
+    expect(eaten).toBeGreaterThan(100);
+    expect(eaten).toBeLessThan(2900);
+  });
+
   it('re-forms it once it has gone on by a day', () => {
     // (where it was a little over a day ago, and not near where it has been since)
     let t0 = null;
@@ -70,6 +102,11 @@ describe('the Maw eats what it passes over (mawEats.js)', () => {
     const alone = m.wrap(null);
     expect(alone.place({ id: 'w' }, null, { at: far }, [...here], T)).toBe(GONE);
     expect(alone.star({ id: 's', at: far })).toBeNull();
+    // (a thing, a rogue or a gargantuan where it has torn: eaten, as is one its disturb's own eaten names)
+    expect(alone.eaten([...here])).toBe(true);
+    expect(alone.eaten(far)).toBe(false);
+    expect(d.eaten(far)).toBe(false);
+    expect(m.wrap({ eaten: (p) => p === far }).eaten(far)).toBe(true);
   });
 
   it('eats nothing while the worlds stand where they were laid (a pose’s time, 0)', () => {

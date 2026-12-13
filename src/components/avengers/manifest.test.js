@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUPS, MODELS, askState, batchOf, modelOf, texOf } from './manifest';
+import { GROUPS, MODELS, askState, batchOf, modelOf, texOf, tryOf } from './manifest';
 
 // The design’s table (§4.6), written out again here so the manifest is held to
 // it rather than to itself: name → [top cut’s faces, hero]. The clock’s parts
@@ -78,16 +78,21 @@ describe('the Citadel’s manifest', () => {
     for (const n of ['mv-door-left', 'mv-door-right', 'mv-pendulum', 'mv-clock-hand', 'mv-clock-arm-a', 'mv-clock-arm-b', 'mv-clock-globe-here', 'mv-clock-globe-other']) expect(modelOf(n), n).not.toBeNull();
   });
 
-  it('says where each ask stands, an issue at most once', () => {
+  it('says where each ask stands and which try it is on, an issue at most once', () => {
     const issues = [];
+    const whole = (n) => Number.isInteger(n) && n > 0;
     for (const m of MODELS) {
-      const state = askState(m);
-      expect(['waiting', 'asked', 'made']).toContain(state);
-      if (m.ask) {
-        expect(Number.isInteger(m.ask.issue) && m.ask.issue > 0, m.name).toBe(true);
-        if (m.ask.pr !== undefined) expect(Number.isInteger(m.ask.pr) && m.ask.pr > 0, m.name).toBe(true);
-        issues.push(m.ask.issue);
-      }
+      expect(['waiting', 'held', 'asked', 'answered', 'made']).toContain(askState(m));
+      if (!m.ask) continue;
+      expect(whole(m.ask.issue), m.name).toBe(true);
+      if (m.ask.pr !== undefined) expect(whole(m.ask.pr), m.name).toBe(true);
+      const earlier = m.ask.earlier ?? [];
+      expect(earlier.every(whole), m.name).toBe(true);
+      // a try n has n − 1 issues before it, and a second try has come back once already (its pull request)
+      expect(tryOf(m), m.name).toBe(earlier.length + 1);
+      if (tryOf(m) > 1) expect(m.ask.pr, m.name).toBeDefined();
+      if (m.ask.merged) expect(m.ask.pr, m.name).toBeDefined();
+      issues.push(m.ask.issue, ...earlier);
     }
     expect(new Set(issues).size).toBe(issues.length);
     // nothing is sent out of order: a batch is asked only once every earlier one is
@@ -98,7 +103,13 @@ describe('the Citadel’s manifest', () => {
   it('reads plainly', () => {
     expect(askState({ ask: null })).toBe('waiting');
     expect(askState({ ask: { issue: 3 } })).toBe('asked');
-    expect(askState({ ask: { issue: 3, pr: 4 } })).toBe('made');
+    expect(askState({ ask: { issue: 3, held: true } })).toBe('held');
+    expect(askState({ ask: { issue: 3, pr: 4, back: true } })).toBe('answered');
+    expect(askState({ ask: { issue: 5, try: 2, earlier: [3], pr: 4 } })).toBe('asked');
+    expect(askState({ ask: { issue: 3, pr: 4, back: true, merged: true } })).toBe('made');
+    expect(tryOf({ ask: null })).toBe(0);
+    expect(tryOf({ ask: { issue: 3 } })).toBe(1);
+    expect(tryOf({ ask: { issue: 5, try: 2 } })).toBe(2);
     expect(modelOf('mv-nothing')).toBeNull();
     expect(Object.isFrozen(MODELS) && MODELS.every(Object.isFrozen)).toBe(true);
   });

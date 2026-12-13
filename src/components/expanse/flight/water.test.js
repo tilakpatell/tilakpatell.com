@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { FOAM_FROM, TILE, createWater, waveScale } from './water';
+import { CLUMP, DRIFT, FOAM_FROM, TEAR, TILE, createWater, waveScale } from './water';
 import { waveMap } from './waveMap';
 import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
@@ -93,7 +93,29 @@ describe('the planet flight’s water', () => {
     expect(waveMap().offset.equals(a)).toBe(true);
     w.place({ x: 0, z: 0 }, [0, 0, 0], 1e7);
     expect(waveMap().offset.x).toBeGreaterThanOrEqual(0);
-    expect(waveMap().offset.x).toBeLessThan(1);
+    expect(waveMap().offset.x).toBeLessThan(25);
+    w.dispose();
+  });
+
+  it('never moves the whitecaps’ readings at the sheet’s snap or the drift’s wrap: whole tiles each', () => {
+    // (the larger and finer readings, turned by their 3-4-5 rotations, as the shader reads them)
+    const turned = ([u, v], k, [a, b, c, d]) => [(a * u + c * v) * k, (b * u + d * v) * k];
+    const whole = (x) => Math.abs(x - Math.round(x)) < 1e-9;
+    // the snap moves the sheet's uv 25 tiles either way; the drift wraps at 25
+    for (const jump of [[25, 0], [0, 25], [-25, 25]]) {
+      for (const [k, m] of [[CLUMP, [0.8, -0.6, 0.6, 0.8]], [TEAR, [0.6, 0.8, -0.8, 0.6]]]) {
+        const moved = turned(jump, k, m);
+        expect(moved.every(whole), `${k} ${jump}`).toBe(true);
+      }
+    }
+    const scene = new THREE.Scene();
+    const w = createWater(scene, generated[0], { tier: 'mid' });
+    // (just before and after the drift's wrap: the offset steps back 25 whole tiles, no less)
+    const wrapAt = 25 / DRIFT[0];
+    w.place({ x: 0, z: 0 }, [0, 0, 0], wrapAt - 1e-3);
+    const before = waveMap().offset.x;
+    w.place({ x: 0, z: 0 }, [0, 0, 0], wrapAt + 1e-3);
+    expect(before - waveMap().offset.x).toBeCloseTo(25 - 2e-3 * DRIFT[0], 6);
     w.dispose();
   });
 

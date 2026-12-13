@@ -181,9 +181,39 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     if (!low) beacon.add(one([new THREE.ConeGeometry(0.9, 9, 20, 1, true).rotateZ(Math.PI / 2).translate(4.5, 0, 0), new THREE.ConeGeometry(0.9, 9, 20, 1, true).rotateZ(-Math.PI / 2).translate(-4.5, 0, 0)], beam(accent, 0.05), 'beams'));
     az.add(beacon);
     inRoom('hall', dish);
+    // (the beacon’s beam coming in through the glass: a band of its light across the hall’s floor, from
+    // the window to the far wall, where the beam points as it goes round)
+    const washGeo = keep(new THREE.BufferGeometry());
+    const washAt = new THREE.BufferAttribute(new Float32Array(12), 3);
+    washGeo.setAttribute('position', washAt);
+    washGeo.setIndex([0, 1, 2, 2, 1, 3]);
+    const wash = new THREE.Mesh(washGeo, beam(accent, 0.16));
+    wash.name = 'contact-beacon-wash';
+    wash.frustumCulled = false;
+    wash.renderOrder = 1;
+    inRoom('hall', wash);
+    const [wx0, wx1, wz0, wz1] = [H.x0 + 0.9, H.x1 - 1.3, H.z0 + 0.9, H.z1 - 0.9];
+    const sweep = (angle) => {
+      // (the beam’s two arms are a half turn apart: the one pointing at the hull)
+      let a = angle % Math.PI;
+      if (a < 0) a += Math.PI;
+      a -= Math.PI / 2; // (0: straight at the glass)
+      const zAt = (x, da) => at.z + (at.x - x) * Math.tan(a + da);
+      const mid0 = zAt(wx1, 0);
+      wash.visible = Math.abs(a) < 0.6 && mid0 > wz0 && mid0 < wz1;
+      if (!wash.visible) return;
+      const clamp = (z) => Math.min(wz1, Math.max(wz0, z));
+      washAt.setXYZ(0, wx1, 0.045, clamp(zAt(wx1, -0.035)));
+      washAt.setXYZ(1, wx1, 0.045, clamp(zAt(wx1, 0.035)));
+      washAt.setXYZ(2, wx0, 0.045, clamp(zAt(wx0, -0.035)));
+      washAt.setXYZ(3, wx0, 0.045, clamp(zAt(wx0, 0.035)));
+      washAt.needsUpdate = true;
+    };
     const white = new THREE.Color('#ffffff');
     steps.push((dt, t) => {
       dish.visible = shows('hall') || shows('deck') || shows('post');
+      if (!shows('hall')) wash.visible = false;
+      else sweep(t * 1.1 + az.rotation.y);
       if (!dish.visible) return;
       // (its bowl turned toward the hull and up, so the control room looks into it as it tracks)
       az.rotation.y = 1.15 + Math.sin(t * 0.11) * 0.6;

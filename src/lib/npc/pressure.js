@@ -14,7 +14,8 @@
 // createPressure({ level?, tokens?, settle?, base? }) → {
 //   want(id, now) → whether it holds a token now (asking queues it),
 //   drop(id), holds(id), holders(),
-//   shot(id, now, you) → 'hit' | 'miss' (a miss is aimed where you will see it go by),
+//   shot(id, now, you, k = 1) → 'hit' | 'miss' (a miss is aimed where you will see it go by;
+//     `k`, the shooter's own factor on the wait, a better shot's under 1: lane B's hunters),
 //   fresh(now) → a new target: the first burst misses again, the wait starts over }
 
 export const PRESSURE = Object.freeze({
@@ -79,10 +80,10 @@ export function createPressure({ level = 'normal', ...over } = {}) {
     drop,
     holds: (id) => holding.has(id),
     holders: () => [...holding],
-    shot(id, now, you = {}) {
+    shot(id, now, you = {}, k = 1) {
       if (since === null) since = now;
       if (!holding.has(id) || now - since < settle || now < ready) return 'miss';
-      ready = now + waitFor(base, you);
+      ready = now + waitFor(base, you) * (pos(k, 0) > 0 ? k : 1);
       // the token passes on, so the pressure comes from more than one gun
       if (queue.length) {
         holding.delete(id);

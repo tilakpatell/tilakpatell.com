@@ -5,8 +5,9 @@
 // the counter's end by walking up to it (three packets at most) and serves a
 // calling table by walking up to it with one. A call left too long is a diner
 // who riots: three riots and the guard locks the case, twelve served and it's won (the
-// `sauce` thing done). Pure, stepped every frame by ../interiors/szechuan.js;
-// tested in Node.
+// `sauce` thing done). A win's time (its event's `t`, seconds from the case
+// opening) is kept on the arcade's board (../arcadeBests.js's `sauce`).
+// Pure, stepped every frame by ../interiors/szechuan.js; tested in Node.
 //
 //   newSauce(seed) → rush
 //   stepSauce(rush, { start, at }, dt) → rush   at: Morty's { x, z } in the room, or null
@@ -118,7 +119,7 @@ export function stepSauce(prev, { start = false, at = null } = {}, dt = 1 / 60) 
   }
   if (r.served >= SAUCE.need) {
     r.phase = 'won';
-    r.events.push({ type: 'won', spare: Math.floor(timeLeft(r)) });
+    r.events.push({ type: 'won', spare: Math.floor(timeLeft(r)), t: Math.round(r.t * 10) / 10 });
   } else if (r.riots >= SAUCE.riots) {
     r.phase = 'lost';
     r.events.push({ type: 'lost', served: r.served });

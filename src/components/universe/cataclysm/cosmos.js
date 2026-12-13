@@ -68,6 +68,7 @@ const KEEP_MOST = 48;
 const CATCH = 600; // (seconds of a loose world's going caught up, at most, when it's seen again)
 const H_MOST = 1 / 30;
 const H_CATCH = 0.2;
+const NO_COMPANIONS = Object.freeze([]);
 
 const famOf = (row) => (row?.type === 'gas' || row?.type === 'ringed' ? 'gas' : row?.type === 'ice' || row?.type === 'icy' ? 'ice' : 'rock');
 const massOf = (r, fam) => DENSITY[fam] * r * r * r;
@@ -534,7 +535,8 @@ export function createCosmos({ warp = WARP, companions = companionsLaw, companio
     const S = s.star.size;
     const dead = sunGone(s.id);
     if (!dead && sd < S + rec.r * 0.5) return swallow(rec, s.id, s.at, S, t);
-    for (const c of companions(s)) {
+    // (a gone star's companions went with it: inside its vapour line, stars.js)
+    for (const c of dead ? NO_COMPANIONS : companions(s)) {
       const ca = companionAt(c, s, t);
       if (len(rec.pos[0] - ca[0], rec.pos[1] - ca[1], rec.pos[2] - ca[2]) < c.size + rec.r * 0.5) return swallow(rec, `${s.id}:c${c.k}`, ca, c.size, t);
     }

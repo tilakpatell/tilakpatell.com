@@ -86,6 +86,21 @@ describe('the cosmos: worlds off the shared clock', () => {
     expect(c.place(p, null, s, [0, 0, 0], T + 400)).toBe(GONE);
   });
 
+  it('lets a binary’s companion take a world thrown into it, and a gone star’s companions none: they went with it', () => {
+    const one = { companions: () => [{ k: 0, size: 60 }], companionAt: () => [450, 0, 0] };
+    const thrown = (gone) => {
+      const c = createCosmos(one);
+      const s = make();
+      const p = s.planets[0];
+      if (gone) c.load({ v: 1, recs: [], suns: [{ id: s.id, mode: 'gone', age: 0 }] });
+      c.loosen(p, null, s, T);
+      c.release(p.id, [-200, 0, 0]);
+      return run(c, 20).filter((e) => e.type === 'swallow' && e.star === `${s.id}:c0`);
+    };
+    expect(thrown(false)).toHaveLength(1);
+    expect(thrown(true)).toHaveLength(0);
+  });
+
   it('tears a world apart inside its star’s Roche line', () => {
     const c = createCosmos(NONE);
     const s = make();

@@ -9,7 +9,9 @@ import { reachable, conversationTarget } from './rules/play/act';
 // direction in the station; draws it through the scene (scene/index.js,
 // loaded only when a world is made, so Node can read this file) on the
 // frame’s renderer, through bloom on a high tier; keeps the save
-// (rules/save.js) through the runtime’s saves; and tells the page what
+// (rules/save.js) through the runtime’s saves, and the living cast’s memory
+// of who aboard you met (rules/remember.js, lib/npc/world.js, written as a
+// game ends, the world is left or the page goes); and tells the page what
 // to show through rt.events: 'ui' (mode, the game’s choices, the story’s
 // objective, prompt, talk, map, settings, saved stories), 'hud' (health,
 // heat, gun, blade, the section’s security, the doubt on a disguise, where
@@ -35,6 +37,8 @@ import { reachable, conversationTarget } from './rules/play/act';
 
 import { STEP, alertOf, drain, newGame, objectiveOf, promptOf, step, teleport, ticksFor } from './rules/game';
 import { SAVE, SAVE_VERSION, blank, clean } from './rules/save';
+import { notesOf, WORLD } from './rules/remember';
+import { createWorldCast } from '../../../lib/npc/world';
 import { STATIONS } from './rules/stations';
 import { WHO } from './rules/talk';
 import { routeTo, targetOf } from './rules/route';
@@ -105,6 +109,18 @@ export default {
     rt.saves?.register({ key: SAVE, version: SAVE_VERSION, migrate: (old) => clean(old) });
     const save = clean(rt.saves?.get(SAVE, null) ?? blank());
     const persist = () => rt.saves?.set(SAVE, save);
+    // The living cast: who aboard remembers you from an earlier visit, and what this one
+    // writes for the next (rules/remember.js). A game begun is a visit; it is written
+    // when the next begins, when the world is left and when the page goes.
+    let cast = createWorldCast({ world: WORLD });
+    let met = { hitBy: new Set(), known: cast.known };
+    const remember = (e) => {
+      for (const [id, who, event] of notesOf(g, e, met)) cast.note(id, who, event);
+    };
+    const visitOver = () => cast.flush();
+    // the last lines said, for the checks to read (a subtitle shows one at a time)
+    const said = [];
+    if (typeof window !== 'undefined') window.addEventListener?.('pagehide', visitOver);
 
     let mode = 'start'; // 'start' | 'play' | 'pause'
     let mapOpen = false;
@@ -184,13 +200,16 @@ export default {
 
     // The game behind the start screen stands on the bay’s deck, where an
     // Imperial begins, so the station is there to see before you choose.
-    let g = newGame({ station: props.station ?? 'ds1', side: 'imperial', mode: 'roam', seed: freshSeed(), save });
+    let g = newGame({ station: props.station ?? 'ds1', side: 'imperial', mode: 'roam', seed: freshSeed(), save, cast });
 
     function begin({ station = 'ds1', side = 'rebel', hero = null, mode: play = 'story', fresh = false } = {}) {
       const id = station in STATIONS ? station : 'ds1';
       const own = side === 'imperial' ? 'imperial' : 'rebel';
       if (fresh && play === 'story') save[id].story[own] = null;
-      g = newGame({ station: id, side: own, mode: play, hero, seed: freshSeed(), save });
+      visitOver();
+      cast = createWorldCast({ world: WORLD });
+      met = { hitBy: new Set(), known: cast.known };
+      g = newGame({ station: id, side: own, mode: play, hero, seed: freshSeed(), save, cast });
       sceneFor(g.station);
       look.yaw = g.you.yaw;
       look.pitch = 0;
@@ -564,6 +583,8 @@ export default {
           for (const e of events) {
             if (e.type === 'room') grew = true;
             news(e);
+            remember(e);
+            if (e.type === 'say' && said.push({ who: e.name ?? e.who, text: e.text, id: e.id ?? null }) > 40) said.shift();
           }
           if (grew && g.seen.size !== save[g.station].seen.length) keep();
           others?.()?.pose(...stepOf(g.you, g.station, dt, floorOf(view.layout.rooms.get(g.you.room))));
@@ -663,6 +684,8 @@ export default {
         if (gone) return;
         gone = true;
         keep();
+        visitOver();
+        if (typeof window !== 'undefined') window.removeEventListener?.('pagehide', visitOver);
         silence();
         rt.input.unbind();
         post?.dispose();
@@ -678,12 +701,18 @@ export default {
         get g() {
           return g;
         },
+        // the living cast's memory, for the checks (scripts/cast-world-check.mjs)
+        get cast() {
+          return cast;
+        },
+        remember,
+        said: () => [...said],
         // the scene drawn (scene, camera), for the checks to look inside
         get view() {
           return view;
         },
-        teleport(where, x, z) {
-          const ok = teleport(g, where, x, z);
+        teleport(where, x, z, yaw) {
+          const ok = teleport(g, where, x, z, yaw);
           if (ok) look.yaw = g.you.yaw;
           return ok;
         },

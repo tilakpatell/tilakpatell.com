@@ -802,5 +802,9 @@
   "suburb-split": {
     "status": "done",
     "by": "local"
+  },
+  "gazorp-ship": {
+    "status": "done",
+    "by": "local"
   }
 }

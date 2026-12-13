@@ -1,7 +1,9 @@
 // What Rick and Morty say in the Curve: the site's own words, a line at a
 // time in the HUD's one toast. `arrive` coming out by the Citadel, `wall`
 // the first time the ship meets the Curve, `portal` as the gun opens one,
-// `home` on the way back out, `land` as a place's landing comes up.
+// `home` on the way back out, `land` as a place's landing comes up; the
+// Gazorpians' hunt (hunt.js): `hunt-come` as they come out round you, `hunt-lost`
+// as you shake them, `hunt-gave` as they give up.
 //
 // LINES: { [kind]: [[who, text]] }; lineFor(kind, n) → [who, text] | null (round the kind)
 
@@ -27,6 +29,18 @@ export const LINES = Object.freeze({
   land: [
     ['rick', 'Set her down, Morty. Gently. Like you’ve flown a ship before.'],
     ['morty', 'I-I think I can land it. Probably. Mostly.'],
+  ],
+  'hunt-come': [
+    ['morty', 'Rick! Gazorpians, all round us! Are they still mad about the baby thing?'],
+    ['rick', 'Gazorpian patrol, Morty. Open her up, they can’t keep up with a boost. Nobody can.'],
+  ],
+  'hunt-lost': [
+    ['rick', 'And that’s how you lose a tail, Morty. Speed. And not stopping to apologise.'],
+    ['morty', 'We lost them! Oh man, my heart’s going a mile a minute.'],
+  ],
+  'hunt-gave': [
+    ['morty', 'They’re going! They just… gave up, Rick?'],
+    ['rick', 'Gazorpians, Morty. Big on chasing, short on stamina. Like your dad on a treadmill.'],
   ],
 });
 
