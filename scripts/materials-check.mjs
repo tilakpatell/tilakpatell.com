@@ -248,6 +248,8 @@ try {
       // at idle; in view, on top, clear of the HUD's hold gauge and the panel's exits)
       const want = page.locator('.fm-good[data-good="iron"] .fm-good-wanted');
       await want.waitFor({ timeout: 5000 }).catch(() => {});
+      // (the nearest is worked out at idle and said when ready: the line names the area first, its distance after)
+      await until(page, () => /sectors? off|this sector/.test(document.querySelector('.fm-good[data-good="iron"] .fm-good-wanted')?.textContent ?? ''), null, 5000);
       const wantSaid = (await want.innerText().catch(() => '')).trim();
       check(/^Paid 1\.4× in .*Forge.*, \d+ sectors? off · 1\.25× at industry stations$/i.test(wantSaid), `${size.name}: the iron’s card says where it’s paid more: “${wantSaid}”`);
       await want.scrollIntoViewIfNeeded().catch(() => {});
@@ -410,6 +412,7 @@ try {
         // (a held good the exchange doesn't pay more for says where it's paid more: the components, wanted in a reef)
         const compWant = market.locator('.universe-market-rows li[data-good="components"] .universe-market-wanted');
         await compWant.waitFor({ timeout: 5000 }).catch(() => {});
+        await until(page, () => /sectors? off|this sector/.test(document.querySelector('.universe-market-rows li[data-good="components"] .universe-market-wanted')?.textContent ?? ''), null, 5000);
         const compSaid = (await compWant.innerText().catch(() => '')).trim();
         check(/^Paid 1\.4× in .+, (this sector|\d+ sectors? off)$/.test(compSaid), `${size.name}: the components’ row says where they’re paid more: “${compSaid}”`);
         const ironRow = await market.locator('.universe-market-rows li[data-good="iron"] .universe-market-wanted').count();
