@@ -14,6 +14,7 @@ import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
 import { meter } from '../gauges';
 import { useGauges } from '../useGauges';
+import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
@@ -194,7 +195,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         if (import.meta.env.DEV) window.__AMONHEN__ = { api: a, sim: sim.current, complete };
         fit();
         // everything on the graphics chip before Parth Galen is shown, its inner sets too (../../nodes/stage.js's prepare)
-        await a.prepare?.(null, { alive: () => !dead });
+        await a.prepare?.(null, { alive: warmBudget(() => !dead) }); // (for a few seconds: ../warmBudget.js)
         if (dead) return;
         setGl('on');
       })
