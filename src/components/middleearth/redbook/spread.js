@@ -37,6 +37,7 @@
 import * as THREE from 'three';
 import { brush, cutout, rand } from './brush';
 import { rise } from './popup';
+import { gutter } from './binding';
 import { BACK, PAGES } from './pages';
 import { BACK_SCENES, SCENES } from './scenes/index';
 import { canvasMap } from './mats';
@@ -83,12 +84,25 @@ function onPiece(st, u, v) {
 }
 
 // a page’s plane, lying on its face, with its UVs the spread’s half
-export function halfGeometry(side, { segments = 1 } = {}) {
-  const g = new THREE.PlaneGeometry(PW, PD, segments, 1);
+export function halfGeometry(side, { segments = 1, rows = 1, bend = false } = {}) {
+  const g = new THREE.PlaneGeometry(PW, PD, segments, rows);
   g.rotateX(-Math.PI / 2);
   g.translate(side < 0 ? -PW / 2 : PW / 2, 0, 0);
   const uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setX(i, side < 0 ? uv.getX(i) * 0.5 : 0.5 + uv.getX(i) * 0.5);
+  // (a page curves down into the gutter where it is sewn: ./binding.js;
+  // its columns crowd toward the spine, where the curve is)
+  if (bend) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const k = Math.abs(pos.getX(i)) / PW;
+      const x = Math.sign(pos.getX(i) || side) * PW * k ** 1.5;
+      pos.setX(i, x);
+      pos.setY(i, -gutter(x));
+      uv.setX(i, 0.5 + (0.5 * x) / PW);
+    }
+    g.computeVertexNormals();
+  }
   return g;
 }
 
@@ -172,7 +186,7 @@ export function buildSpread(index, { mats, size = 1 }) {
   const left = new THREE.Group();
   const right = new THREE.Group();
   const halves = { left, right };
-  const sideGeo = { left: keep(halfGeometry(-1)), right: keep(halfGeometry(1)) };
+  const sideGeo = { left: keep(halfGeometry(-1, { segments: 12, bend: true })), right: keep(halfGeometry(1, { segments: 12, bend: true })) };
   const moonMeshes = [];
   for (const [name, half] of Object.entries(halves)) {
     const g = new THREE.Mesh(sideGeo[name], groundMat);
