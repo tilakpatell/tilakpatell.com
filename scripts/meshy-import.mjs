@@ -28,11 +28,7 @@ const OUT = join(ROOT, 'public', 'models', 'meshy');
 export const MODELS = {
   'optimus-prime': [24000, 1024, 'Optimus Prime, robot mode'],
   megatron: [24000, 1024, 'Megatron, robot mode, with the fusion cannon'],
-  'x-wing-fighter': [16000, 1024, 'an X-wing starfighter'],
-  'slave-i': [12000, 1024, 'Slave I, Boba Fett\'s ship'],
-  'republic-attack-cruiser': [12000, 1024, 'a Republic attack cruiser'],
   mario: [12000, 1024, 'Mario'],
-  'piranha-plant': [8000, 512, 'a Piranha Plant in its pipe'],
 };
 
 async function main() {
