@@ -4,11 +4,12 @@
 // imported, only its models: docs/health/RULES.md); till it is in, and where
 // it never comes, only its lamp is seen.
 //
-//   buildDocent(ctx) → update(t, dt, me)   ctx the scene’s ({ M, keep, inRoom, load, solid, light })
+//   buildDocent(ctx) → update(t, dt, me) → the alcove it is showing you, or −1 (tour.js’s shownTo)
+//   ctx the scene’s ({ M, keep, inRoom, load, solid, light })
 
 import * as THREE from 'three';
 import { WARM, ball, cone, lifted, stood } from './kit';
-import { startTour, stepTour, tourOf } from './tour';
+import { shownTo, startTour, stepTour, tourOf } from './tour';
 
 const URL = '/models/galaxy/surface/r2d2.glb';
 const TALL = 1.1;
@@ -39,7 +40,8 @@ export function buildDocent(ctx) {
   ctx.inRoom('hall', root);
   let lean = 0;
   return (t, dt, me) => {
-    stepTour(state, dt, stops, me && me.room === 'hall' ? me : null);
+    const here = me && me.room === 'hall' ? me : null;
+    stepTour(state, dt, stops, here);
     root.position.set(state.x, 0, state.z);
     root.rotation.y = state.yaw;
     // (it leans into its roll, and bobs a little as it stands)
@@ -48,5 +50,6 @@ export function buildDocent(ctx) {
     body.position.y = state.moving ? 0 : Math.sin(t * 2.2) * 0.008;
     beam.visible = state.phase === 'wait';
     eye.scale.setScalar(state.phase === 'greet' ? 1.3 + Math.sin(t * 8) * 0.3 : 1);
+    return shownTo(state, stops, here);
   };
 }

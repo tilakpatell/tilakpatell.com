@@ -347,3 +347,40 @@ Until then the model stays as it was, and the hand-off states these figures.
 | `answer-tablet.jpg`, `answer-tablet-last.jpg`, `kinds-tablet.jpg`, `kinds-tablet-sold.jpg`, `orders-tablet.jpg`, `wanted-market-tablet.jpg`, `ways-market-tablet.jpg`, `yours-tablet-sold.jpg` | earlier rounds’ tablet pictures of the Market tab, taken again with the taller buttons |
 
 The galaxy ports’ tablet pictures (`port-*-tablet.jpg`) show the same Market tab and were not taken again here: their works’ buttons were 44 px already, and their rows change the same way.
+## Materials in depth: a far fight’s shortage (item 1a)
+
+2026-12-13. A station is short of war goods (munitions, medicine, fuel cells, hull patches, shield cells, ammo packs) while its own system’s far fight is on, for three cycles in four (`market/shortage.js`). The shortage is worked out on the shared clock and never stored.
+
+**The duty.** This is the share of a day of the shared clock a station is short, measured with `fightOf` in 30 s steps. It covers 260 stations within 12 rings of the Core, each following its own system’s fight. 23 of them (8.8 %) are in a system that fights at all.
+
+| rule | a fighting system’s station, mean | the worst such station | every station |
+| --- | --- | --- | --- |
+| on only | 26.7 % | 26.7 % | 2.4 % |
+| on + 10 min | 93.1 % | 93.3 % | 8.2 % |
+| on + 3 min, half the fights | 22.9 % | 26.7 % | 2.0 % |
+| on + 2 min, 3 fights in 4 | 29.9 % | 32.5 % | 2.6 % |
+| **on only, 3 fights in 4 (taken)** | **19.9 %** | **21.7 %** | **1.8 %** |
+
+The rule taken is the only one whose worst station stays within 15–25 %. A 10-minute tail made it the price, not a shortage. `shortage.test.js` holds the stations within 4 rings of the Core to the band over a day, and a station whose system never fights to 0 %.
+
+**The multiplier.** `ships/pacing.js`’s `shortageGain` is the trade’s own takings raised by the shortage for the most of a day a station is short, `SHORT_DUTY`: trade × (mul − 1) × 0.25. A single day’s duty varies around its mean of 20 %. A day holds about 96 fights, three in four of them short, so the spread is about ±1.2 %. The test’s own day across the stations within 4 rings had a worst of 22.5 %, so the bound is the band’s top, 25 %, which `shortage.test.js` holds every station to and imports from `pacing.js`, so the two can’t drift apart. (The first version used the 21.7 % worst of one day, 0.217, which another day passed.) That is an upper bound: a pilot camped where a system fights, every sale a war good. The pacing test holds every kind of play within three times the least, for every ship at every tier. The worst ratio by multiplier:
+
+| multiplier | the worst ratio | where |
+| --- | --- | --- |
+| none | 2.84 | RV, Mk III |
+| ×1.35 | 3.07 | RV, Mk III |
+| ×1.25 | 3.016 | RV, Mk III |
+| **×1.20 (taken)** | **2.981** | RV, Mk III |
+| ×1.15 | 2.945 | RV, Mk III |
+
+The RV at Mk III is the binding case: its trade is already 2.84 times its fighting.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `short-laptop.jpg`, `short-tablet.jpg` | docked at the Core’s exchange, a shield cell aboard, and the exchange handed a system short now: “Short here · ×1.2 · n min” on a line of its own under the name, Sell up by a fifth, the row no wider (298 → 298 px on the laptop, 702 → 702 on the tablet) |
+
+`scripts/materials-shortage.mjs`, in the main run: the laptop 76 of 76, the tablet and the desktop clean. A stand-in system short now is found by the app’s own `shortage.js`, served to the page, and handed to the market’s own `setSystems`. With the shortage taken off, the row says nothing of one.
+
+The Market rows’ Sell, Buy and Dump buttons were 28 px tall on the tablet, before the badge and after it: `market.css` gave 44 px to the works’ buttons alone. That predated this, and is fixed by the section above (#2297).

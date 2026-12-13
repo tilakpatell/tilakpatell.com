@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { UNIVERSE, fullSector, universeOf } from '../../expanse/shared/gen';
 import { FAR, pickFightNode } from '../farFights';
-import { FIGHTS_OUT, fightNode, fightOf, fightsAround } from './fightsOut';
+import { FIGHTS_OUT, fightCycle, fightNode, fightOf, fightsAround } from './fightsOut';
 import { zonesAround } from './zones';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -155,5 +155,47 @@ describe('far fights out in every direction', () => {
     // (where a system of the same number fights, it isn't where the shared one does)
     const shared0 = new Set(round(shared).map((f) => f.at.join()));
     expect(round(pocket).every((f) => !shared0.has(f.at.join()))).toBe(true);
+  });
+});
+
+describe('a fight’s cycle on the shared clock', () => {
+  // (a system that fights, found among pirate ones: the share's seeded, so the first that fights)
+  const fighter = () => {
+    for (let i = 0; i < 200; i++) {
+      const sys = { id: `cyc-${i}`, hazard: 'pirates', at: [0, 0, 0], reach: 100 };
+      for (let t = 0; t < FIGHTS_OUT.every; t += 10) if (fightOf(sys, t)) return sys;
+    }
+    return null;
+  };
+
+  it('is there exactly while fightOf says the fight is on, and says when it goes out', () => {
+    const sys = fighter();
+    expect(sys).toBeTruthy();
+    for (let t = 0; t < 3 * FIGHTS_OUT.every; t += 7) {
+      const c = fightCycle(sys, t);
+      expect(Boolean(c), `t ${t}`).toBe(Boolean(fightOf(sys, t)));
+      if (c) {
+        expect(c.until).toBeGreaterThan(t);
+        expect(c.until - t).toBeLessThanOrEqual(FIGHTS_OUT.on + 1e-6);
+        expect(fightOf(sys, c.until + 1)).toBe(null);
+      }
+    }
+  });
+
+  it('counts a new cycle each time the fight comes round, the same for one fight all through', () => {
+    const sys = fighter();
+    const seen = new Map();
+    for (let t = 0; t < 4 * FIGHTS_OUT.every; t += 5) {
+      const c = fightCycle(sys, t);
+      if (c) seen.set(c.cycle, [...(seen.get(c.cycle) ?? []), c.until]);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(3);
+    for (const untils of seen.values()) expect(Math.max(...untils) - Math.min(...untils)).toBeLessThan(1e-6);
+  });
+
+  it('is never there for a system that never fights', () => {
+    const calm = Array.from({ length: 200 }, (_, i) => ({ id: `calm-${i}`, hazard: 'none' })).find((s) => !Array.from({ length: 90 }, (_, k) => fightOf({ ...s, at: [0, 0, 0], reach: 1 }, k * 10)).some(Boolean));
+    expect(calm).toBeTruthy();
+    for (let t = 0; t < FIGHTS_OUT.every; t += 10) expect(fightCycle(calm, t)).toBe(null);
   });
 });
