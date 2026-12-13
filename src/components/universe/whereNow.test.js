@@ -39,8 +39,17 @@ describe('where(), for the nav map', () => {
       cameFrom: null,
       traffic: [{ id: 3, kind: 'freighter', x: 1, y: 2, z: 3 }],
       generated: [],
+      ore: [],
       law: null,
     });
+  });
+
+  it('hands on the rich fields scanned round the ship from its dep, read at each ask', () => {
+    let rows = [{ id: 'E:1,0:f3', name: 'Ost Belt · rich', type: 'Asteroid field', at: [1, 2, 3] }];
+    const where = createWhere(fakes({ ore: () => rows }));
+    expect(where().ore).toEqual(rows);
+    rows = null;
+    expect(where().ore).toEqual([]);
   });
 
   it('hands on what the law has on you where the ship is, read at each ask', () => {

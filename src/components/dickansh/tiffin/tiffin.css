@@ -95,6 +95,7 @@
   overflow: hidden;
   pointer-events: none;
 }
+.tf-hud > .tf-notes[hidden] { display: none; }
 .tf-notes > * { flex: none; }
 /* (at a station the top of the free part is the work's: the notes stand on the work strip instead,
    by the step line the eye is on, the newest nearest it) */
@@ -476,6 +477,10 @@
 .tf-guide-word, .tf-guide-cue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tf-guide-word { font: 400 1.3rem / 1.05 var(--tf-display); }
 .tf-guide-cue { min-height: 1.1em; color: var(--tf-body); font-size: 0.85rem; font-weight: 800; line-height: 1.1; }
+/* (the first time at a station: a hand for the step's number, nudging, and how the hands start for its cue) */
+.tf-guide[data-how] .tf-guide-n { font-size: 1.15rem; animation: tf-nudge 1.4s ease-in-out infinite; }
+.tf-guide[data-how] .tf-guide-cue { color: var(--tf-chilli); }
+@keyframes tf-nudge { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(4px) rotate(-8deg); } }
 .tf-guide-dots { display: flex; flex: none; gap: 0.3rem; }
 .tf-guide-dots i { width: 0.6rem; height: 0.6rem; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; }
 .tf-guide-dots i[data-done] { background: var(--tf-outline); }
@@ -596,6 +601,8 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-bill li b { color: var(--tf-ink); font: 400 1rem / 1 var(--tf-display); }
 .tf-tips .tf-tab { font-family: var(--tf-display); }
 .tf-summary { width: min(440px, 100%); align-items: center; overflow-y: auto; text-align: center; overscroll-behavior: contain; }
+/* (on a short screen the card scrolls, and its buttons stay at its foot, the first action always in sight) */
+.tf-summary > .tf-controls { position: sticky; bottom: -1rem; align-self: stretch; margin: 0.8rem -1rem -1rem; padding: 0.6rem 1rem 0.8rem; border-top: 2px dashed rgb(59 29 16 / 0.25); background: var(--tf-paper); }
 .tf-grade { margin: 0; color: var(--tf-sun); font: 400 5rem / 1 var(--tf-display); -webkit-text-stroke: 3px var(--tf-outline); paint-order: stroke fill; text-shadow: 0 5px 0 var(--tf-outline); animation: tf-stamp-in 420ms cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes tf-stamp-in { from { opacity: 0; transform: scale(1.8); } }
 .tf-grade:is([data-grade='D'], [data-grade='C']) { color: #d8c8b4; }
@@ -684,7 +691,7 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-pass li[data-pass='streak'] svg, .tf-pass li[data-pass='usual'] svg { color: var(--tf-chilli); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-hovertag, .tf-streak, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
+  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-hovertag, .tf-guide[data-how] .tf-guide-n, .tf-streak, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }
 
 /* Controller cursor follows the canvas and never intercepts touch or mouse; its help sits over the work strip. */

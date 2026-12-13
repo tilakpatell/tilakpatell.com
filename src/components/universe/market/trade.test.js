@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
 import { createMarket } from './store';
 import { MARKET } from '../words';
-import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, priceAt, quoteKind, sellGood, sellKind, stationFor } from './trade';
+import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, placeMarkets, priceAt, priceMoved, quoteKind, sellGood, sellKind, stationFor } from './trade';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -67,6 +67,7 @@ describe('the markets at hand-made places', () => {
     expect(Object.keys(PLACE_MARKETS)).toEqual(['home', 'starwars', 'rmportal', 'citadel']);
     expect(placeMarket('home')).toMatchObject({ stationId: 'home', label: 'The Core’s exchange', area: { id: 'core' }, type: 'industry', sector: [0, 0, 0] });
     expect(placeMarket('starwars')).toMatchObject({ area: { id: 'maelstrom' }, type: 'frontier' });
+    expect(placeMarkets().map((m) => m.stationId)).toEqual(Object.keys(PLACE_MARKETS));
     expect(placeMarket('citadel')).toMatchObject({ area: { id: 'curve' }, pocket: 'curve' });
     expect(placeMarket('resume')).toBe(null);
     expect(placeMarket(undefined)).toBe(null);
@@ -218,6 +219,43 @@ describe('a family’s sale quoted ahead', () => {
     const r = sellKind({ ...b, station: HOME, family: 'raw' });
     expect(MARKET.sellKind('Raw', q.n, q.got)).toBe(`Sell all raw · 11 · ${q.got.toLocaleString('en-GB')} ¢`);
     expect(MARKET.soldKind(r.n, r.got, r.kept)).toBe(`Sold 11 units for ${q.got.toLocaleString('en-GB')} ¢.`);
+  });
+
+  it('sells at the press’s price, and says the price moved where it’s drifted since the chip was drawn', () => {
+    // (the chip drawn at a station whose prices drift, the press an hour and a half later: the price has moved)
+    expect(station.area.id).not.toBe('core');
+    const drawn = setup(0);
+    const pressed = { ...setup(0), t: drawn.t + 90 * 60 * 1000 };
+    load(drawn);
+    load(pressed);
+    const q = quoteKind({ ...drawn, station, family: 'raw' });
+    const r = sellKind({ ...pressed, station, family: 'raw' });
+    expect(r.n).toBe(q.n);
+    const atPress = { ...setup(0), t: pressed.t };
+    load(atPress);
+    expect(r.got).toBe(quoteKind({ ...atPress, station, family: 'raw' }).got); // (what the press's moment quotes)
+    expect(r.got).not.toBe(q.got);
+    expect(priceMoved(q.got, r.got)).toBe(true);
+    expect(MARKET.soldKind(r.n, r.got, r.kept, priceMoved(q.got, r.got))).toBe(`Sold ${r.n} units for ${r.got.toLocaleString('en-GB')} ¢; the price moved.`);
+    // (pressed at the moment it was drawn: the chip's figure, to the credit, and nothing said)
+    const same = setup(0);
+    load(same);
+    const now = sellKind({ ...same, station, family: 'raw' });
+    expect(now.got).toBe(q.got);
+    expect(priceMoved(q.got, now.got)).toBe(false);
+    expect(MARKET.soldKind(now.n, now.got, now.kept, false)).not.toContain('moved');
+    // (and never for a figure that wasn't quoted)
+    expect(priceMoved(undefined, 40)).toBe(false);
+  });
+
+  it('says a single unit’s sale moved off its button’s price the same way', () => {
+    const drawn = setup(0);
+    drawn.market.hold('rv', 16).add('iron', 1, { sector: [4, 0, 2] });
+    const quote = boardOf({ ...drawn, station }).find((x) => x.id === 'iron').sell;
+    const pressed = { ...drawn, t: drawn.t + 90 * 60 * 1000 };
+    const s = sellGood({ ...pressed, station, good: 'iron', n: 1 });
+    expect(s.got).not.toBe(quote);
+    expect(MARKET.sold(s.n, 'Iron ore', s.got, priceMoved(quote, s.got))).toBe(`Sold 1 iron ore for ${s.got.toLocaleString('en-GB')} ¢; the price moved.`);
   });
 
   it('leaves out what a delivery taken on needs, as the sale does', () => {

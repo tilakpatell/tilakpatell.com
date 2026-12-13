@@ -299,6 +299,11 @@ html[data-world] .me-bar + .shire-world[data-mode='3d'] .shire-stage { height: c
 .me-bar-where { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 auto 0 0.25rem; padding: 0.35rem 0.8rem; border-radius: var(--r-chip); background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .me-bar-where b { font: 700 1rem/1 'Cinzel', Georgia, serif; letter-spacing: 0.04em; color: var(--text); }
 .me-bar .btn { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+/* (a tablet upright: “Chapter 2 of 11” wrapped the chip to two lines and pushed
+   “On to …” to the edge; the name alone says where you are) */
+@media (max-width: 899px) {
+  .me-bar-where .eyebrow { display: none; }
+}
 @media (max-width: 639px) {
   .me-bar-next { display: none; }
   /* (the ways back fill the bar; the town's HUD names the place, so a long
