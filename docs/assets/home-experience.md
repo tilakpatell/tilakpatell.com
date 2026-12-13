@@ -22,4 +22,17 @@ Each is saved in three cuts: `<name>hq.glb` (high and ultra: the triangles below
 
 The credits are in `public/games/credits.json` under `home-experience/<name>`. The four CC BY models (the monitor, the oscilloscope, the headphones and the engine) must keep theirs: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) asks for the maker’s name, the licence and a note of what was changed, which each entry’s `name` says (welded, simplified, meshopt-compressed). [Poly Haven’s licence](https://polyhaven.com/license) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
-No model here was made on Meshy: the lane’s share of the credits is unspent ([the decision](../decisions/2026-12-13-the-hall-of-roles-is-a-nave-with-aisles.md)).
+## The matched set, made on Meshy
+
+Part two (2026-12-13) made one set of six in one look for the daises, a piece a role, on the owner’s Meshy account by `scripts/meshy-home-experience.mjs` (a concept image from words, then a textured model; its task ids in `scripts/meshy-home-experience-tasks.json`), and each took the place of a found piece or a station piece: the radar (SRC, where the station’s dish stood), the desk (Empowerreg, where `desk` stood), the spectrometer (Pendar, where `spectrometer` stood), the headphones (Bose, where `headphones` stood), the engine (RTX, where `engine` stood) and the rack (AWS, where the station’s rack stood). They are saved beside the found ones as `m-<piece>hq.glb` (2,048 px maps), `m-<piece>.glb` (1,024) and `m-<piece>lo.glb` (512, three-fifths the triangles), credited in `public/games/credits.json` as `meshy/universe/home/experience/<piece>`: Meshy paid-plan output, owned by the site owner. 216 credits: 6 an image, 30 a model. The balance read 8,026 before and 7,768 after, other stations drawing on it at the same time.
+
+| piece | triangles (mid) | kB: high / mid / low |
+| --- | --- | --- |
+| `m-radar` | 7,864 | 1,152 / 418 / 215 |
+| `m-desk` | 3,536 | 475 / 191 / 111 |
+| `m-spectrometer` | 6,000 | 883 / 285 / 130 |
+| `m-headphones` | 6,000 | 696 / 265 / 123 |
+| `m-engine` | 9,000 | 1,010 / 425 / 202 |
+| `m-rack` | 4,918 | 787 / 267 / 125 |
+
+The found `desk`, `spectrometer`, `headphones` and `engine` are kept in the repository and in the credits, no longer drawn, so a cut can be put back by its name in `home/experience/dioramas.js`.

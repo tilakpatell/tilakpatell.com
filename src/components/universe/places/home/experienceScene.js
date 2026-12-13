@@ -7,15 +7,19 @@
 // (experience/docent.js, experience/tour.js). A room’s standing pieces are
 // three meshes (experience/kit.js’s bags); each room’s moving ones are
 // stepped only while it is drawn. It adds no light to the scene: its lamps
-// are their glow, their cone and their pool (the light’s own lane, F3, gives
-// a station real ones).
+// are their glow, their cone and their pool, and the real light under them
+// is the station’s `lights` rows (home/experience.js), drawn by
+// places/homeLamps.js. Two of the station’s things to do are reported here
+// (places/homeDo.js, given as `doing`): each alcove the docent shows you
+// (`find`, `tour-<i>`), and the passport’s stamp, lit on a case’s top once
+// its card has been read.
 //
-//   createScene({ id, tier, accent, plan, things, words, inRoom, keep, load, shows }) → { ready, update(dt, me) }
+//   createScene({ id, tier, accent, plan, things, words, inRoom, keep, load, shows, doing }) → { ready, update(dt, me) }
 //   (homeDress.js’s header says each)
 
 import * as THREE from 'three';
-import { MUSEUM, museumOf } from './experience';
-import { bag, labels, lifted, looksOf, stood, WARM } from './experience/kit';
+import { MUSEUM, ROLES, museumOf } from './experience';
+import { bag, hoop, labels, lifted, looksOf, stood, WARM } from './experience/kit';
 import { buildNave } from './experience/nave';
 import { buildDioramas } from './experience/dioramas';
 import { buildInstruments, buildRotunda } from './experience/wings';
@@ -23,7 +27,7 @@ import { buildDocent } from './experience/docent';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 
-export function createScene({ tier, accent, plan, words, inRoom, keep, load, shows }) {
+export function createScene({ tier, accent, plan, things, words, inRoom, keep, load, shows, doing = null }) {
   const boxes = Object.fromEntries(plan.rooms.map((r) => [r.id, { x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2, h: r.h }]));
   const M = museumOf(boxes);
   const looks = looksOf({ keep, tier, accent });
@@ -82,6 +86,20 @@ export function createScene({ tier, accent, plan, words, inRoom, keep, load, sho
   const instruments = M.instruments ? buildInstruments(base, study) : null;
   study.done();
 
+  // the passport’s stamps: a ring of light over each case (where its badge is), lit once its card has been read
+  const ring = keep(hoop(0.24, 0.02, 40));
+  const stamps = (things?.panels ?? [])
+    .filter((p) => p.style === 'badge' && p.room === 'hall' && p.slot)
+    .map((c) => {
+      const m = new THREE.Mesh(ring, solid(accent, 1.8));
+      m.position.set(c.x, 1.95, c.z);
+      m.visible = false;
+      m.name = `exp-stamp-${c.slot}`;
+      inRoom('hall', m);
+      return { slot: c.slot, m };
+    });
+  let looked = Infinity; // (the stamps are looked at again a few times a second, not every frame)
+
   let t = 0;
   return {
     ready: Promise.all(waits).then(() => undefined),
@@ -89,7 +107,13 @@ export function createScene({ tier, accent, plan, words, inRoom, keep, load, sho
       t += dt;
       if (shows('hall')) {
         dioramas(t, dt);
-        docent(t, dt, me);
+        const shown = docent(t, dt, me);
+        if (doing && shown >= 0 && shown < ROLES && !doing.seen('find', `tour-${shown}`)) doing.happen({ by: 'find', id: `tour-${shown}` });
+        looked += dt;
+        if (doing && looked > 0.25) {
+          looked = 0;
+          for (const s of stamps) s.m.visible = doing.seen('read', s.slot);
+        }
       }
       if (rotunda && shows('rotunda')) rotunda(t, dt, me);
       if (instruments && shows('instruments')) instruments(t, dt);

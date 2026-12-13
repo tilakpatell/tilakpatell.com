@@ -1,0 +1,74 @@
+{
+  "home-experience-radar": {
+    "image": "01a270f9-e701-7151-8737-4d0916f7c1c9",
+    "model": "01a270fa-7492-704c-87ab-0cf93ef15101"
+  },
+  "home-experience-desk": {
+    "image": "01a270f9-e823-7412-920b-eda77ca1d28e",
+    "model": "01a270fa-7c27-7272-9241-cf99590b7f4f"
+  },
+  "home-experience-spectrometer": {
+    "image": "01a270f9-e98a-75de-adef-c8b69d2f3053",
+    "model": "01a270fa-82f3-737e-b253-dd22c746ae6b"
+  },
+  "home-experience-headphones": {
+    "image": "01a270f9-eaa9-73c7-93a0-d0b0a5c09a08",
+    "model": "01a270fa-89c1-746c-9287-6eff5184c791"
+  },
+  "home-experience-engine": {
+    "image": "01a270f9-ec04-73af-8146-ec03cf83fe40",
+    "model": "01a270fa-91aa-74dd-bb7b-68ae4b533a23"
+  },
+  "home-experience-rack": {
+    "image": "01a270f9-ed4c-7705-b565-bd55610f5be2",
+    "model": "01a270fa-9977-74dd-a452-5b7346017293"
+  },
+  "home-experience-radarlo": {
+    "image": "01a270f9-e701-7151-8737-4d0916f7c1c9",
+    "model": "01a270fa-7492-704c-87ab-0cf93ef15101"
+  },
+  "home-experience-radarhq": {
+    "image": "01a270f9-e701-7151-8737-4d0916f7c1c9",
+    "model": "01a270fa-7492-704c-87ab-0cf93ef15101"
+  },
+  "home-experience-desklo": {
+    "image": "01a270f9-e823-7412-920b-eda77ca1d28e",
+    "model": "01a270fa-7c27-7272-9241-cf99590b7f4f"
+  },
+  "home-experience-deskhq": {
+    "image": "01a270f9-e823-7412-920b-eda77ca1d28e",
+    "model": "01a270fa-7c27-7272-9241-cf99590b7f4f"
+  },
+  "home-experience-spectrometerlo": {
+    "image": "01a270f9-e98a-75de-adef-c8b69d2f3053",
+    "model": "01a270fa-82f3-737e-b253-dd22c746ae6b"
+  },
+  "home-experience-spectrometerhq": {
+    "image": "01a270f9-e98a-75de-adef-c8b69d2f3053",
+    "model": "01a270fa-82f3-737e-b253-dd22c746ae6b"
+  },
+  "home-experience-headphoneslo": {
+    "image": "01a270f9-eaa9-73c7-93a0-d0b0a5c09a08",
+    "model": "01a270fa-89c1-746c-9287-6eff5184c791"
+  },
+  "home-experience-headphoneshq": {
+    "image": "01a270f9-eaa9-73c7-93a0-d0b0a5c09a08",
+    "model": "01a270fa-89c1-746c-9287-6eff5184c791"
+  },
+  "home-experience-enginelo": {
+    "image": "01a270f9-ec04-73af-8146-ec03cf83fe40",
+    "model": "01a270fa-91aa-74dd-bb7b-68ae4b533a23"
+  },
+  "home-experience-enginehq": {
+    "image": "01a270f9-ec04-73af-8146-ec03cf83fe40",
+    "model": "01a270fa-91aa-74dd-bb7b-68ae4b533a23"
+  },
+  "home-experience-racklo": {
+    "image": "01a270f9-ed4c-7705-b565-bd55610f5be2",
+    "model": "01a270fa-9977-74dd-a452-5b7346017293"
+  },
+  "home-experience-rackhq": {
+    "image": "01a270f9-ed4c-7705-b565-bd55610f5be2",
+    "model": "01a270fa-9977-74dd-a452-5b7346017293"
+  }
+}
