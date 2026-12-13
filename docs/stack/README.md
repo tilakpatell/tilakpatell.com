@@ -16,9 +16,9 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 <!-- census:start -->
 | package | version | page | files |
 | --- | --- | --- | --- |
-| `three` | ^0.186.1 | [three.md](three.md) | 1389 |
+| `three` | ^0.186.1 | [three.md](three.md) | 1390 |
 | `react` | ^19.3.0 | [react.md](react.md) | 463 |
-| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 153 |
+| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 154 |
 | `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 119 |
 | `react-router-dom` | ^7.18.4 | [react.md](react.md) | 108 |
 | `react-icons` | ^5.7.0 | [react.md](react.md) | 99 |
