@@ -221,7 +221,7 @@ export function createTownKit(road, renderer, { wild = false, elven = false } = 
       tracery: M({ map: tex.tracery, color: 0xf2e4c8, ...traced }),
       stoneFill: M({ map: tex.archFill, color: 0xf2e4c8, ...traced }),
       giltTracery: M({ map: tex.archFill, color: 0xf0c468, ...traced }),
-      pane: M({ map: tex.glass, color: 0x56656e, emissive: hot(0xffb060, 2.4), emissiveIntensity: 0 }),
+      pane: M({ map: tex.glass, color: 0x56656e, emissive: hot(0xffb060, 1.6), emissiveIntensity: 0 }),
       sunpane: M({ map: tex.glass, color: 0xfff0d0, emissive: hot(0xfff0d0, 1.2), emissiveIntensity: 1 }),
       shaft: new MeshBasicNodeMaterial({ map: tex.puff, color: hot(0xffd49a, 1), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
       glow: M({ color: 0xffe6b0, emissive: hot(0xffb04a, 2.8), emissiveIntensity: 0.25 }),
@@ -250,6 +250,8 @@ export function createTownKit(road, renderer, { wild = false, elven = false } = 
       leather: M({ map: tex.planks, color: 0x3a2214 }),
     });
     made.push(mats.shaft, mats.flame);
+    // (the elves' leaded arches are lit rooms too: brightest in the middle)
+    mats.pane.emissiveNode = paneGlow();
   }
   // the site’s scanned surfaces worn over the builders’ own pictures, as the
   // chapters wear them (shire/dress.js; lib/three/coreNodes, on stand-ins

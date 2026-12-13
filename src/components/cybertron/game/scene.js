@@ -175,7 +175,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
   });
   // the hero's light: a soft key from over the camera's shoulder, so the
   // one you play reads against a city at night, as a third-person game lights him
-  const heroLight = tier === 'low' ? null : new THREE.PointLight('#e6eeff', 0, 46, 1.4);
+  const heroLight = tier === 'low' ? null : new THREE.PointLight('#e6eeff', 0, 46, 2);
   if (heroLight) scene.add(heroLight);
   const muzzleAt = new THREE.Vector3();
   const foeMuzzle = new THREE.Vector3();
