@@ -297,7 +297,7 @@ async function measureTier(browser, tier) {
     console.log(`  ${tier} ${id.padEnd(14)} ${String(row.calls).padStart(4)} draws ${String(Math.round(row.triangles / 1000)).padStart(5)}k tris ${String(row.textures).padStart(4)} tex ${String(row.geometries).padStart(4)} geo  +${row.newKB} KB`);
   };
 
-  await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded', timeout: 240000 }); // (a dev server's first load can take a while)
   await page.waitForFunction(() => window.__dickansh && window.__dickansh.frames > 3, null, { timeout: 240000 });
   await record('gate', 'the temple gate, as the world opens');
 

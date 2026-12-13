@@ -61,11 +61,17 @@ import { buildGround, buildWoods } from './scene/terrain';
 import { buildDoors, buildMarkers, buildSpacePortal } from './scene/doors';
 import { createEvents } from './scene/fx';
 
+// The compound's contact shade (lib/three/stageOcclusion, through
+// hq/stage's `occlusion`): under a person and a parked jet, where a wall
+// meets the lawn, in a doorway; on High and Ultra only.
+const OCCLUSION = { radius: 1.4, intensity: 1, thickness: 1.5, samples: 12 };
+
 export async function createCompoundWorld(rt, { calm = false } = {}) {
   // (the glow only for what's past lit paint: a white wall full in the sun
   // comes to about 1.3, and at the old 1.2 the training center's front was a
   // slab of light; the glows, the lintels and the beams are well over)
-  const engine = createStage(rt, { exposure: 1, fov: 52, near: 0.15, far: 2400, bloom: LOOK.bloom });
+  // (contact shade on High and Ultra, a person's and a doorway's: hq/stage's occlusion)
+  const engine = createStage(rt, { exposure: 1, fov: 52, near: 0.15, far: 2400, bloom: LOOK.bloom, occlusion: OCCLUSION });
   const { scene, sun, camera, renderer } = engine;
   const small = engine.small;
   const sets = ['grass', 'forest-floor', 'concrete-floor', 'concrete-worn', 'corrugated', 'rock', 'asphalt', 'leather', 'carbon', 'painted-metal', 'planks'];

@@ -4,7 +4,7 @@
 // floor); near, many more, a finer tap of the gas and its young stars;
 // inside, ./fog.js's layers round the ship. Every cloud is one instance of
 // one draw, far to near; the fog is a second draw, only while you are in
-// one. The pure rules are ./rules.js, the rows ./budget.js, the gas
+// one. The pure rules are ./rules.js, the rows ../budget.js's, the gas
 // ./volume.js's noise, made in code.
 //
 // The clouds' state is absolute (the map's own doubles); each frame they
@@ -20,7 +20,7 @@
 //   prepare compiles them before the first frame.
 
 import * as THREE from 'three';
-import { nebulaAtStep, nebulaBudget } from './budget';
+import { nebulaAtStep, nebulaBudget } from '../budget';
 import { FORM_INDEX, LIMIT, PAINT_IN, PAINT_OUT, checkDesc, detailAt, fogLayers, insideOf, placement, seedOf, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { createFog } from './fog';
@@ -233,7 +233,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       if (e) e.desc.at = [at[0], at[1], at[2]];
     },
     update,
-    // lib/three/pace's quality step: fewer steps near (budget.js's nebulaAtStep)
+    // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep)
     setLevel(step) {
       paced = nebulaAtStep(row, step);
     },

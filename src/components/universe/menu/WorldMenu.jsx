@@ -69,10 +69,7 @@ export default function WorldMenu({ menu, title = '', sub = '', where, only = nu
   };
   const world = (
     <div className="fm-world">
-      <section className="fm-set" aria-label="Where you are">
-        <h3 className="fm-h">{title}</h3>
-        {sub && <p className="fm-text fm-muted">{sub}</p>}
-      </section>
+      {/* (where you are is the panel's head, `title` and `sub`: the tab is the ways on, said once) */}
       {list.length > 0 && (
         <section className="fm-set" aria-label="Ways on">
           <h3 className="fm-h">Ways on</h3>
