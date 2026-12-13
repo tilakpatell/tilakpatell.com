@@ -44,10 +44,10 @@ export const KEYS = {
 };
 
 // which part of the stretch you are on, by the plan's piece
-// The cut a tier loads, Hogwarts' rule (hogwarts/cast/figures.js): the top one
-// on ultra alone, the plain one on high and mid, the light one on low, so a
-// visit on High stays inside WORLD_MB's 30 (the design's §4.9).
-export const cutFor = (detail) => (detail === 'ultra' ? 'high' : detail === 'low' ? 'low' : 'mid');
+// The cut a tier loads: the top one on high and ultra (4096 maps for a hero),
+// the plain one on mid, the light one on low (the owner's word:
+// docs/decisions/2026-12-13-the-citadel-loads-its-top-cuts-on-high.md).
+export const cutFor = (detail) => (detail === 'ultra' || detail === 'high' ? 'high' : detail === 'low' ? 'low' : 'mid');
 
 export const placeName = (x, z) => {
   if (inHall(x, z)) return 'The hall';
