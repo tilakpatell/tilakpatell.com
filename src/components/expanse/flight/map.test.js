@@ -135,9 +135,9 @@ describe('the minimap', () => {
     expect(labels.map((c) => c.args[0])).toEqual(expect.arrayContaining(['Echo Base', 'N']));
     for (const c of labels) expect(c.turn).toBe(0);
   });
-  it('gives the cell address under it', () => {
+  it('puts no caption under it', () => {
     const map = createMap({ spec, workers: fakeWorkers(), makeCanvas });
-    expect(map.drawMini(fakeCtx(), state(false))).toBe('Cell 0,-1');
+    expect(map.drawMini(fakeCtx(), state(false))).toBe('');
   });
 });
 

@@ -650,7 +650,7 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    padding: 0 1.2rem;
+    padding: 0 1.25rem; /* on the 4px grid: 20, 16 small, 24 large */
     border-radius: var(--r-btn);
     border: 1px solid transparent;
     font-size: var(--fs-md);
@@ -666,26 +666,26 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   .btn-primary:hover { background: color-mix(in srgb, var(--btn-bg) 88%, var(--btn-shade)); }
   .btn-ghost { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
   .btn-ghost:hover { background: var(--surface-2); }
-  .btn-sm { min-height: 36px; padding: 0 0.9rem; font-size: var(--fs-sm); }
+  .btn-sm { min-height: 36px; padding: 0 1rem; font-size: var(--fs-sm); }
   /* (by touch the small button is a full one in height, a thumb's 44px: on
      the pages, in a page's column and the shell's own cards, not in a world's HUD, which is
      laid out round its own sizes) */
   @media (pointer: coarse) { html[data-pages] .btn-sm, .shell .btn-sm, :is(.site-nav, .guide-panel, .palette, .world-gate, .world-unfit-card, .big-screen, .settings-sheet) .btn-sm { min-height: 44px; } }
-  @media (min-width: 640px) { .btn-lg { min-height: 50px; padding: 0 1.45rem; font-size: var(--fs-base); } }
+  @media (min-width: 640px) { .btn-lg { min-height: 50px; padding: 0 1.5rem; font-size: var(--fs-base); } }
   .label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0; color: var(--muted); }
   .chip-accent { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent-text); }
 
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
     min-height: 28px;
-    padding: 0.2rem 0.6rem;
+    padding: 0.25rem 0.5rem;
     border-radius: var(--r-chip);
     border: 1px solid var(--border);
     background: var(--surface-2);
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: var(--fs-xs); /* the floor: nothing in the shell under it */
     line-height: 1.3;
     color: var(--text-body);
   }
@@ -696,7 +696,8 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   button.chip:hover { border-color: var(--border-strong); }
   /* (drawn at 28px: it takes a press on 36, a thumb on 44) */
   button.chip::after { content: ''; position: absolute; inset: -5px 0; }
-  @media (pointer: coarse) { button.chip::after { inset: -9px 0; } }
+  /* by touch a pressable chip is a thumb wide however short its word ("All") */
+  @media (pointer: coarse) { button.chip { min-width: 44px; justify-content: center; } button.chip::after { inset: -9px 0; } }
 
   .card {
     position: relative;
@@ -904,12 +905,12 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
    so it reads on any world's colours (src/runtime/hud). Also the kit's
    prompt key and a .hud-cap where a world uses the kit's parts without its
    frame (Cybertron), so a world sets the colour and never draws a cap of its
-   own. Weighs (0,0,1), like the kit's own rules, so a world's class still
+   own. Weighs (0,0,2), like the kit's own rules, so a world's class still
    wins. A world skins it through variables, never a cap rule of its own:
    --hud-key-face, --hud-key-weight, --hud-key-border, --hud-key-radius (its
    ink is the colour it sits in). Its corner is the HUD's, at most 4px, so a
    square look squares it. */
-:where(.hud kbd, kbd.hud-prompt-key, kbd.hud-cap):not(hud-none) { display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border: var(--hud-key-border, 1px) solid currentColor; border-radius: var(--hud-key-radius, min(4px, var(--hud-radius, var(--r-chip)))); font: var(--hud-key-weight, 600) 0.7rem/1.4 var(--hud-key-face, var(--font-mono)); text-align: center; }
+:where(.hud kbd, kbd.hud-prompt-key, kbd.hud-cap):not(hud-none):not(hud-nil) { display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border: var(--hud-key-border, 1px) solid currentColor; border-radius: var(--hud-key-radius, min(4px, var(--hud-radius, var(--r-chip)))); font: var(--hud-key-weight, 600) 0.7rem/1.4 var(--hud-key-face, var(--font-mono)); text-align: center; }
 
 /* A pill of two to four choices in a track: the view switch, the guide's
    tabs and its keyboard/touch toggle. The one you're on is lifted out of the

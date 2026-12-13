@@ -820,7 +820,7 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-place-name { font: 700 1.5rem/1.1 var(--pause-display); }
 .fm .navmap[data-embedded] .navmap-about { color: color-mix(in srgb, var(--pause-ink) 86%, transparent); font-size: 0.88rem; }
 .fm .navmap[data-embedded] .navmap-stats { margin: 0.6rem 0 0.5rem; padding: 0.6rem 0.7rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); }
-.fm .navmap[data-embedded] .navmap-stats dt { color: var(--pause-muted); font: 600 0.68rem/1.2 var(--pause-display); letter-spacing: 0.12em; }
+.fm .navmap[data-embedded] .navmap-stats dt { color: var(--pause-muted); font: 600 0.7rem/1.2 var(--pause-display); letter-spacing: 0.12em; }
 .fm .navmap[data-embedded] .navmap-stats dd { margin-top: 0.2rem; color: var(--pause-ink); font: 600 0.95rem/1.2 var(--pause-num); }
 .fm .navmap[data-embedded] .navmap-side :is(.navmap-go, .navmap-enter) { min-height: 46px; border-radius: var(--pause-btn-radius); box-shadow: none; font: 700 0.92rem/1.2 var(--pause-body); }
 .fm .navmap[data-embedded] .navmap-side .navmap-go { position: sticky; z-index: 1; bottom: 0; border: 1px solid var(--pause-accent); background: var(--pause-accent); color: var(--pause-accent-ink); letter-spacing: 0.05em; text-transform: uppercase; box-shadow: 0 0 0 5px var(--pause-bg); }

@@ -1,5 +1,5 @@
 /* global window, document */
-// A browser check of Avengers HQ’s addresses (components/avengers/world/links.js):
+// A browser check of Avengers HQ’s addresses (components/avengers/compound/world/links.js):
 // each opens its building’s game, cold, and every way back (the button, Esc,
 // the browser) closes it without leaving the page. Spec 2026-10-18 §4 and §12;
 // every Avengers HQ PR from the links on runs it. With the dev server up
@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { noisy } from './lib/noise.mjs';
-import { HQ_HOME, LINKS, linkOf } from '../src/components/avengers/world/links.js';
+import { HQ_HOME, LINKS, linkOf } from '../src/components/avengers/compound/world/links.js';
 
 const BASE = 'http://localhost:5173/?quality=low#';
 const OUT = process.env.OUT ?? '.';
@@ -99,9 +99,9 @@ if (!THREE_D) {
     check(opened && a.title === NAME[l.id] && theme === 'stark', `cold ${linkOf(l.id)} opens “${NAME[l.id]}” in Stark’s colours (got “${a.title}”, ${theme})`);
     if (!i) await page.screenshot({ path: `${OUT}/hq-links-cold.png` });
     await page.keyboard.press('Escape');
-    const closed = await until(page, '#/avengers', false);
+    const closed = await until(page, '#/avengers/compound', false);
     const b = await at(page);
-    check(closed && b.length === a.length && b.idx === a.idx, `cold ${l.slug}: Esc replaces the game with /avengers`);
+    check(closed && b.length === a.length && b.idx === a.idx, `cold ${l.slug}: Esc replaces the game with /avengers/compound`);
     await page.context().close();
   }
 
@@ -110,18 +110,18 @@ if (!THREE_D) {
     const page = await fresh();
     const { before, opened } = await openFromCard(page, 'cap');
     const a = await at(page);
-    check(opened && a.idx === before.idx + 1 && a.length === before.length + 1 && Math.abs(a.y - before.y) <= 4, 'door: the card pushes /avengers/training and keeps the scroll');
+    check(opened && a.idx === before.idx + 1 && a.length === before.length + 1 && Math.abs(a.y - before.y) <= 4, 'door: the card pushes /avengers/compound/training and keeps the scroll');
     for (const [how, act] of [
       ['the browser’s Back', () => page.goBack()],
       ['Esc', () => page.keyboard.press('Escape')],
       ['the Back button', () => backButton(page).click()],
     ]) {
       await act();
-      const closed = await until(page, '#/avengers', false);
+      const closed = await until(page, '#/avengers/compound', false);
       const b = await at(page);
       check(closed && b.idx === before.idx && Math.abs(b.y - before.y) <= 4, `door: ${how} goes back in the page`);
       await page.locator(`${CARD('cap')} ${PLAY}`).first().click();
-      await until(page, '#/avengers/training', true);
+      await until(page, '#/avengers/compound/training', true);
     }
     await page.context().close();
   }
@@ -136,7 +136,7 @@ if (!THREE_D) {
     });
     await page.waitForTimeout(1000);
     const b = await at(page);
-    check(b.hash === '#/avengers' && !b.open && b.idx === before.idx, `double-esc: one step back (at ${b.hash}, idx ${b.idx} of ${before.idx})`);
+    check(b.hash === '#/avengers/compound' && !b.open && b.idx === before.idx, `double-esc: one step back (at ${b.hash}, idx ${b.idx} of ${before.idx})`);
     await page.context().close();
   }
 
@@ -145,13 +145,13 @@ if (!THREE_D) {
     const page = await fresh();
     const { before } = await openFromCard(page, 'cap');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    const opened = await until(page, '#/avengers/training', true, 60000);
+    const opened = await until(page, '#/avengers/compound/training', true, 60000);
     const a = await at(page);
     check(opened && a.title === NAME.cap, 'reload: the game opens again');
     await page.keyboard.press('Escape');
-    const closed = await until(page, '#/avengers', false);
+    const closed = await until(page, '#/avengers/compound', false);
     const b = await at(page);
-    check(closed && b.idx === before.idx, 'reload: Esc returns to the /avengers entry behind it');
+    check(closed && b.idx === before.idx, 'reload: Esc returns to the /avengers/compound entry behind it');
     await page.context().close();
   }
 
@@ -161,7 +161,7 @@ if (!THREE_D) {
     await openFromCard(page, 'hawkeye');
     await page.evaluate(() => window.localStorage.setItem('tp-hq-stones', '["soul-clint"]'));
     await page.goBack();
-    await until(page, '#/avengers', false);
+    await until(page, '#/avengers/compound', false);
     let shown = false;
     for (let i = 0; i < 20 && !shown; i++) {
       shown = /Clint’s half of the Soul Stone: won/.test(await page.locator(CARD('hawkeye')).innerText());
@@ -174,11 +174,11 @@ if (!THREE_D) {
   // unknown: an address that is no building is the compound
   {
     const page = await fresh();
-    await page.goto(`${BASE}/avengers/nowhere`, { waitUntil: 'domcontentloaded' });
-    const back = await until(page, '#/avengers', false, 30000);
+    await page.goto(`${BASE}/avengers/compound/nowhere`, { waitUntil: 'domcontentloaded' });
+    const back = await until(page, '#/avengers/compound', false, 30000);
     await page.waitForTimeout(1000);
     const a = await at(page);
-    check(back && !a.open, 'unknown: /avengers/nowhere becomes /avengers');
+    check(back && !a.open, 'unknown: /avengers/compound/nowhere becomes /avengers/compound');
     await page.context().close();
   }
 
@@ -186,7 +186,7 @@ if (!THREE_D) {
   {
     let page = await fresh();
     await page.goto(BASE + linkOf('vault'), { waitUntil: 'domcontentloaded' });
-    await until(page, '#/avengers/hangar', true, 60000);
+    await until(page, '#/avengers/compound/hangar', true, 60000);
     const space = page.locator('.cw-place button').filter({ hasText: /^\s*Space\s*$/ }).first();
     const disabled = await space.isDisabled();
     const text = await page.locator('.cw-place').innerText();
@@ -194,9 +194,9 @@ if (!THREE_D) {
     await page.context().close();
     page = await fresh({ stones: ['space'] });
     await page.goto(BASE + linkOf('vault'), { waitUntil: 'domcontentloaded' });
-    await until(page, '#/avengers/hangar', true, 60000);
+    await until(page, '#/avengers/compound/hangar', true, 60000);
     await page.locator('.cw-place button').filter({ hasText: /^\s*Space\s*$/ }).first().click();
-    const closed = await until(page, '#/avengers', false);
+    const closed = await until(page, '#/avengers/compound', false);
     let top = null;
     for (let i = 0; i < 50; i++) {
       top = await page.evaluate(() => document.getElementById('thanos')?.getBoundingClientRect().top ?? null);
@@ -230,12 +230,12 @@ if (!THREE_D) {
     check(picked === 'true' && (await groupOf(page, 'pal-w-av-training')) === 'Worlds', 'palette: “ricochet” picks Avengers HQ · Ricochet, under Worlds');
     await page.screenshot({ path: `${OUT}/hq-links-palette.png` });
     await page.keyboard.press('Enter');
-    const opened = await until(page, '#/avengers/training', true, 60000);
+    const opened = await until(page, '#/avengers/compound/training', true, 60000);
     const a = await at(page);
     check(opened && a.title === NAME.cap, 'palette: Enter opens the training center’s game');
     await page.keyboard.press('Escape');
-    const closed = await until(page, '#/avengers', false);
-    check(closed && (await at(page)).length === a.length, 'palette: Esc replaces the game with /avengers');
+    const closed = await until(page, '#/avengers/compound', false);
+    check(closed && (await at(page)).length === a.length, 'palette: Esc replaces the game with /avengers/compound');
     await page.goBack();
     await page.waitForTimeout(800);
     check((await at(page)).hash === '#/home', 'palette: the browser’s Back returns to /home');
@@ -256,23 +256,23 @@ if (!THREE_D) {
     await page.keyboard.type('thwip');
     await page.waitForTimeout(400);
     await page.keyboard.press('Enter');
-    const opened = await until(page, '#/avengers/gate', true, 60000, NAME.spidey);
+    const opened = await until(page, '#/avengers/compound/gate', true, 60000, NAME.spidey);
     check(opened, 'jump: the palette opens the gate’s game in place of the training center’s');
     await page.keyboard.press('Escape');
-    check(await until(page, '#/avengers', false), 'jump: Esc puts the compound in its place');
+    check(await until(page, '#/avengers/compound', false), 'jump: Esc puts the compound in its place');
     await page.context().close();
   }
 } else {
   const page = await fresh({ three: true });
   // 3d-cold: the game opens at once, before the compound is built; the compound builds when it closes
   await page.goto(BASE + linkOf('spidey'), { waitUntil: 'domcontentloaded' });
-  const opened = await until(page, '#/avengers/gate', true, 30000);
+  const opened = await until(page, '#/avengers/compound/gate', true, 30000);
   const built = await page.evaluate(() => !!document.querySelector('.cw-canvas[data-on]'));
   check(opened && !built, '3d-cold: the gate’s game opens before the compound is built');
   const n = (await at(page)).length;
   await backButton(page).click();
-  const closed = await until(page, '#/avengers', false);
-  check(closed && (await at(page)).length === n, '3d-cold: Back replaces the game with /avengers');
+  const closed = await until(page, '#/avengers/compound', false);
+  check(closed && (await at(page)).length === n, '3d-cold: Back replaces the game with /avengers/compound');
   const up = await page.waitForSelector('.cw-canvas[data-on]', { timeout: 240000 }).then(
     () => true,
     () => false,
@@ -282,11 +282,11 @@ if (!THREE_D) {
   // 3d-hook: the dev hook pushes the address, and Back leaves him outside the gate
   const i0 = (await at(page)).idx;
   await page.evaluate(() => window.__HQWORLD__.enter('spidey'));
-  const hooked = await until(page, '#/avengers/gate', true);
-  check(hooked && (await at(page)).idx === i0 + 1, '3d-hook: __HQWORLD__.enter pushes /avengers/gate');
+  const hooked = await until(page, '#/avengers/compound/gate', true);
+  check(hooked && (await at(page)).idx === i0 + 1, '3d-hook: __HQWORLD__.enter pushes /avengers/compound/gate');
   await page.goBack();
-  const left = await until(page, '#/avengers', false);
-  check(left && (await at(page)).idx === i0, '3d-hook: Back pops to /avengers');
+  const left = await until(page, '#/avengers/compound', false);
+  check(left && (await at(page)).idx === i0, '3d-hook: Back pops to /avengers/compound');
   const near = await page.waitForFunction(() => window.__HQWORLD__?.sim?.near === 'spidey', null, { timeout: 120000 }).then(
     () => true,
     () => false,

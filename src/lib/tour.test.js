@@ -142,6 +142,26 @@ describe('where the card goes', () => {
     expect(placeCard(rect(0, 10, 844, 370), tall, side).maxH).toBe(120);
   });
 
+  it('asks only for an edge the page can scroll to (the top of a page can’t go further up)', () => {
+    const side = { w: 844, h: 342 };
+    const tall = { w: 360, h: 234 };
+    const target = rect(34, 147, 702, 78); // more room above, but the page is at its top
+    expect(placeCard(target, tall, side).scroll).toBe('end');
+    const at = placeCard(target, tall, side, { reach: { up: 0, down: 4800 } });
+    expect(at.scroll).toBe('start');
+    expect(at.side).toBe('bottom');
+    // neither way: the side with the most room, as before
+    expect(placeCard(target, tall, side, { reach: { up: 0, down: 0 } }).scroll).toBe('end');
+  });
+
+  it('cuts the card to the room it has once the page will scroll no further (a heading held under the nav)', () => {
+    const side = { w: 844, h: 342 };
+    const at = placeCard(rect(34, 78, 702, 78), { w: 360, h: 234 }, side, { reach: { up: 0, down: 0 } });
+    expect(at.side).toBe('bottom');
+    expect(at.maxH).toBe(342 - 156 - 14 - 16);
+    expect(at.top).toBeGreaterThanOrEqual(156 + 14);
+  });
+
   it('says nothing of scrolling when a side fits', () => {
     const at = placeCard(rect(600, 10, 80, 40), card, view);
     expect(at.scroll).toBeUndefined();

@@ -37,7 +37,7 @@
 .riv-riddles { width: min(30rem, calc(100% - 1.4rem)); }
 .riv-riddle { font-family: 'Cinzel', Georgia, serif; font-style: italic; line-height: 1.45; }
 .riv-meter-candle .shire-meter-bar span { background: linear-gradient(90deg, #ff9a2a, #ffe6a0); }
-.riv-meter-candle .shire-meter-time { min-width: auto; font-size: 0.66rem; letter-spacing: 0.02em; }
+.riv-meter-candle .shire-meter-time { min-width: auto; font-size: var(--hud-min, 0.7rem); letter-spacing: 0.02em; }
 .riv-answers { grid-template-columns: 1fr 1fr; }
 @media (max-width: 639px) {
   .riv-answers { grid-template-columns: 1fr; }

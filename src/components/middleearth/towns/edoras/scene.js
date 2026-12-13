@@ -26,7 +26,7 @@ import { sit } from '../../shire/people';
 import { lookFrom, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { makeTerrain } from '../../nodes/towns/ground';
-import { FIGURE, groundTown } from '../grounded';
+import { FIGURE, groundTown, townStage } from '../grounded';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { gallop } from '../weathertop/props';
 import { createEdorasKit } from './props';
@@ -106,7 +106,7 @@ const SEATS = [
 export function createEdorasWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 50, near: 0.1, far: 6000, bloom: BLOOMS.edoras, onLost });
+  const stage = createStage(canvas, { ...townStage(), fov: 50, near: 0.1, far: 6000, bloom: BLOOMS.edoras, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
@@ -718,7 +718,7 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
       shadow: moodKey === 'night' ? [0, 0.01, 0.04] : [0, 0, 0],
       high: moodKey === 'hall' || moodKey === 'evening' ? [0.03, 0.015, 0] : [0, 0, 0],
     });
-    ground.update();
+    ground.update(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -742,7 +742,7 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked when the town is first drawn ──
-  const ground = groundTown({ renderer, scene, terrain, outdoors: zones.hill, sun, height: groundAt, people: movers, skip: [sky.dome, ghosts.group, flames.mesh, embers.mesh, smoke.mesh, dust.mesh, light.mesh], tier, centre: [-12, 0], radius: 115, shade: 0x3a2e1e });
+  const ground = groundTown({ renderer, scene, terrain, outdoors: zones.hill, sun, height: groundAt, people: movers, skip: [sky.dome, ghosts.group, flames.mesh, embers.mesh, smoke.mesh, dust.mesh, light.mesh], tier, centre: [-12, 0], radius: 115, shade: 0x3a2e1e, stage, sky, hemi });
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
 

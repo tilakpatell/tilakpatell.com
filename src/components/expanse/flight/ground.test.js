@@ -29,6 +29,11 @@ describe('an answer the ground takes', () => {
     far.indices[0] = 1e6;
     expect(wholeAnswer(far, 9)).toBe(false);
     expect(wholeAnswer(null, 9)).toBe(false);
+    // (High's leaf, with its own shade: two bytes a vertex, or it is not whole)
+    const verts = 9 * 9 + 4 * 9 - 4;
+    expect(wholeAnswer({ ...answerFor(msg), light: new Uint8Array(verts * 2) }, 9)).toBe(true);
+    expect(wholeAnswer({ ...answerFor(msg), light: new Uint8Array(verts) }, 9)).toBe(false);
+    expect(wholeAnswer({ ...answerFor(msg), light: new Float32Array(verts * 2) }, 9)).toBe(false);
   });
 
   it('is whole with its tints: four bytes a vertex, or none', () => {

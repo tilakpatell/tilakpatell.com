@@ -10,9 +10,9 @@ vi.mock('../cast/figures', () => ({
   },
   studentFor: (seed) => `student-${'abcdef'[seed % 6]}`,
 }));
-vi.mock('./props', () => ({ makeProp: () => new THREE.Group() }));
+vi.mock('./props', async (real) => ({ ...(await real()), makeProp: () => new THREE.Group() }));
 
-const { createOthers, makeStudent, sway } = await import('./others');
+const { createOthers, makeStudent, seated, sway } = await import('./others');
 
 describe('a student, to the others', () => {
   it('is one of the cast’s students in their house, with a broom under one who flies, sat on it', () => {
@@ -26,8 +26,11 @@ describe('a student, to the others', () => {
     expect(f.broom.visible).toBe(false);
     sway(f, { ride: true, moving: true, speed: 12 });
     expect(f.broom.visible).toBe(true);
-    expect(f.fig.set).toHaveBeenLastCalledWith({ base: 'sit.idle', speed: 0, side: 0 });
+    expect(f.fig.set).toHaveBeenLastCalledWith({ base: 'drive', speed: 0, side: 0 });
     expect(f.fig.group.position.y).toBeLessThan(0);
+    // (a figure not yet loaded is left where sway put it, to be sat once it can be measured)
+    expect(seated(f, { ride: true })).toBe(null);
+    expect(seated(f, { ride: false })).toBe(null);
     sway(f, { moving: true, speed: 2.4 });
     expect(f.broom.visible).toBe(false);
     expect(f.fig.set).toHaveBeenLastCalledWith({ base: null, speed: 2.4, side: 0 });

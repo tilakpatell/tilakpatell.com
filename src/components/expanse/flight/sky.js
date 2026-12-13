@@ -16,7 +16,9 @@
 //
 //   skyDefines(look, tier) → the shader's defines: what this sky has, and how fine (pure)
 //   createSky(look, { tier }) → { mesh, air: { low, high, below, halo } (the house's fog sky),
-//     sunDir (Vector3: the sun's way, the light's on a world with none), tick(clock) }
+//     sunDir (Vector3: the sun's way, the light's on a world with none), tick(clock),
+//     envMaterial (the same sky on the same uniforms, without the sun's disc, whose light the
+//       sun gives, in linear light: what ./flightLight.js bakes into the environment) }
 //   shownOf('#rrggbb') → the colour as the screen shows it, its numbers unconverted: what the
 //     house's fog mixes with (./scene.js hands the fifty's two colours through it as well)
 
@@ -230,8 +232,15 @@ const FRAG = /* glsl */ `
         c = mix(c, low, uNight.y * 0.3 * (1.0 - smoothstep(0.0, 0.45, y)) * step(0.0, y));
         // (a grain under the eye's notice, so the long gradients don't band)
         c += (skyHash(gl_FragCoord.xy) - 0.5) / 255.0;
+        #ifdef SKY_ENV
+        // (baked as light: the screen's numbers back to the scene's)
+        c = max(c, vec3(0.0));
+        c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+        #endif
         gl_FragColor = vec4(c, 1.0);
       }`;
+// the sun's disc and its limb, left out of the sky baked as light (the sun's own light gives it)
+const DISC = 'c = mix(c, max(face, c + 0.06), disc * over * (0.35 + 0.65 * uSun.y));';
 
 // what a tier draws: the noise's octaves, whether the clouds are lit by a second look
 // toward the sun, and the veil over them
@@ -295,8 +304,19 @@ export function createSky(look, { tier = 'mid' } = {}) {
   mesh.frustumCulled = false;
   mesh.renderOrder = -1;
   mesh.name = 'flight-sky';
+  const envMaterial = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    uniforms,
+    defines: { ...skyDefines(look, tier), SKY_ENV: '' },
+    vertexShader: VERT,
+    fragmentShader: FRAG.replace(DISC, '#ifndef SKY_ENV\n        ' + DISC + '\n        #endif'),
+  });
   return {
     mesh,
+    envMaterial,
     air: { low: shownOf(look.low), high: shownOf(look.high), below: look.below, halo },
     sunDir,
     // the clouds' drift and the stars' twinkle

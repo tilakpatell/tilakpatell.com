@@ -9,12 +9,12 @@
 .hogwarts-map {
   position: absolute;
   left: 50%;
-  top: max(var(--hud-under, 54px), calc(50% - 31vh));
+  top: max(var(--hud-under, 54px), calc(50% - 31svh));
   z-index: 3;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(78vw, 830px);
-  height: min(62vh, 620px, calc(100% - var(--hud-under, 54px) - 12px));
+  height: min(62svh, 620px, calc(100% - var(--hud-under, 54px) - 12px));
   overflow: hidden;
   border: 1px solid #927448;
   border-radius: var(--r-card);

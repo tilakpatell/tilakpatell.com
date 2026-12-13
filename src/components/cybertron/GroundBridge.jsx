@@ -160,6 +160,7 @@ function Bridge({ side }) {
     audioContext(); // in the click, so the bridge can be heard
     const el = stage.current;
     if (!el) return;
+    el.focus({ preventScroll: true });
     cancelAnimationFrame(game.current?.raf ?? 0);
     const plan = makePlan(cfg);
     game.current = { plan, t: 0, next: 0, live: [], home: 0, out: 0, strikes: 0, last: performance.now(), over: false, raf: 0, visible: true };
@@ -283,12 +284,12 @@ function Bridge({ side }) {
     const isKey = (e) => e.key === ' ' || e.key === 'Enter';
     const down = (e) => {
       const t = e.target;
-      if (!isKey(e) || (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (!(stage.current?.contains(t) || (stage.current?.parentElement?.contains(t) && t.matches?.('.gbr-hold'))) || !isKey(e) || (t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       e.preventDefault();
       if (!e.repeat) setBridge(true);
     };
     const up = (e) => {
-      if (!isKey(e)) return;
+      if (!isKey(e) || !held.current) return;
       e.preventDefault();
       setBridge(false);
     };
@@ -318,7 +319,7 @@ function Bridge({ side }) {
 
   return (
     <div className="gbr" data-side={side}>
-      <div ref={stage} className="gbr-stage" data-open={open || undefined} data-phase={phase} {...hold}>
+      <div ref={stage} className="gbr-stage" tabIndex={0} aria-label="Ground Bridge" data-pad-keys={phase === 'run' ? '{"a":" ","rt":" "}' : undefined} data-open={open || undefined} data-phase={phase} {...hold}>
         <svg className="gbr-scene" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <defs>
             <linearGradient id="gbr-sky" x1="0" y1="0" x2="0" y2="1">
@@ -392,10 +393,10 @@ function Bridge({ side }) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" className="btn btn-ghost gbr-hold" disabled={phase !== 'run'} aria-pressed={open} {...hold}>
+        <button type="button" className="btn btn-ghost gbr-hold" data-pad-hold disabled={phase !== 'run'} aria-pressed={open} {...hold}>
           {open ? 'Bridge open' : 'Hold to open the bridge'}
         </button>
-        <p className="text-sm text-muted">{touch ? 'Or press and hold the scene.' : 'Or hold Space, or press and hold the scene.'}</p>
+        <p className="text-sm text-muted">{touch ? 'Or press and hold the scene.' : 'Hold Space, A/Cross or the right trigger, or press and hold the scene.'}</p>
       </div>
       <p className="mt-3 min-h-[1.5em] text-sm text-body" role="status" aria-live="polite">
         {phase === 'run' ? say : ''}

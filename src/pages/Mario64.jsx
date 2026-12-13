@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import ModelCredits from '../components/ModelCredits';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
 import { useInWorld } from '../components/universe/online/useOnline';
+import { wayOut } from '../components/worlds/worlds';
 
 const Mario64 = lazy(() => import('../components/mario64/Mario64'));
 const N64 = lazy(() => import('../components/n64/N64'));
@@ -15,6 +16,7 @@ const N64 = lazy(() => import('../components/n64/N64'));
 // (../components/mario64/). Reached from the island, the command palette,
 // or this address.
 export default function Mario64Page() {
+  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Super Mario 64 on the N64');
   const navigate = useNavigate();
   const three = use3D();
@@ -64,8 +66,8 @@ export default function Mario64Page() {
           <Link to="/dot-matrix" className="btn btn-primary">
             Back to Dot Matrix island
           </Link>
-          <Link to="/" className="btn btn-ghost">
-            Back to the site
+          <Link to={way.to} className="btn btn-ghost">
+            {way.label}
           </Link>
         </div>
         <WorldSwitcher className="mt-8" />

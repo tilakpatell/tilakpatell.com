@@ -28,7 +28,7 @@
 // made, shows no edge; a long flight on the pulse drive ends under another
 // band with no frame having paid for it.
 //
-// createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead }) → {
+// createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead, out }) → {
 //   sky, followDrawn() → the post's ratio,
 //   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
@@ -37,6 +37,8 @@
 //   nameOf(id) → the galaxy's name, where a target's id is the way into one, galaxy() → the id of the one you are in,
 //   tintOf(id) → a star of the sky's tint ([r, g, b], linear) | null,
 //   lead(msg): the Expanse's asker for the far stars (expanse/shared/space.js's leadAsk; null until there is one),
+//   out({ id, at }) → whether a star of the sky is gone (blown, or torn up by the Maw: the scene's, the expanse's own
+//   disturb; null, none): its light is put out (./sky/starField.js's stepOut),
 //   setStep(step) (the pace's quality step, 0 full: each step down, the makings in the open
 //   take a strip more a face, so a chip that is behind pays less of them a frame), dispose() }
 
@@ -70,12 +72,13 @@ export const SKY_DEEP = 0;
 
 const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0], lead = null }) {
+export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0], lead = null, out = null }) {
   const sky = createSky({ small, level, renderer, beacons: false, clouds: false, band: false, stars: false });
   sky.setSystem({ ...SYSTEMS.find((s) => s.id === 'kashyyyk'), suns: [] });
   const band = createBand({ renderer, small, level, seed: sky.seed, noise: sky.noise });
   const gas = createGasPass({ renderer, small, level });
   const stars = createStarField({ small, level, ask: lead });
+  stars.setOut(out);
   const galaxies = createGalaxyField({ small, level });
   const deep = createDeepField({ small, level });
   // (as the galaxy draws it: its faint glow between and its warmth kept, not
@@ -188,6 +191,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       // (the stars need no making: they are where they are from here; a jump's far end asked for while its tunnel plays)
       clock += Math.max(0, dt);
       stars.setTime(clock, !reduced);
+      stars.stepOut(dt);
       stars.setPlace(cam, jump ? jump.point : cam);
       galaxies.setTime(clock, !reduced);
       galaxies.setPlace(cam);

@@ -21,6 +21,8 @@ class ShadowNode {
 vi.mock('three/webgpu', () => ({
   NodeMaterialObserver,
   ShadowNode,
+  // (no model node: three/tsl's shared ones are webgpu.three.test.js's)
+  ModelNode: undefined,
   WebGPURenderer: class {
     constructor(options) {
       this.options = options;
@@ -550,5 +552,107 @@ describe('the node renderer’s own loop, rested while nothing draws (restWhenId
     const r = await readFile(new URL('../../node_modules/three/src/renderers/common/Renderer.js', import.meta.url), 'utf8');
     expect(r).toContain('this._animation = new Animation( this, this._nodes, this.info );');
     expect(r).toContain('this._animation.start();');
+  });
+});
+
+describe('what the node renderer keeps of a world after it’s gone (leftBehind)', async () => {
+  const { leftBehind } = await import('./webgpu');
+  const drawOf = (scene) => {
+    const o = { scene, dispose: vi.fn(() => set.delete(o)) };
+    return o;
+  };
+  let set;
+  const renderer = () => ({ _objects: { _renderObjects: set } });
+
+  it('lets go, after the next world’s first frame, of what was drawn for a scene it doesn’t draw', () => {
+    set = new Set();
+    const old = {};
+    const a = drawOf(old);
+    const b = drawOf(old);
+    set.add(a).add(b);
+    const behind = leftBehind(renderer());
+    behind.leave();
+    expect(a.dispose).not.toHaveBeenCalled();
+    const next = drawOf({});
+    set.add(next);
+    expect(behind.sweep()).toBe(2);
+    expect(a.dispose).toHaveBeenCalled();
+    expect(b.dispose).toHaveBeenCalled();
+    expect(next.dispose).not.toHaveBeenCalled();
+    expect([...set]).toEqual([next]);
+    // (once: nothing noted until the next leave)
+    expect(behind.sweep()).toBe(0);
+  });
+
+  it('keeps what was drawn for a scene the next world draws again', () => {
+    set = new Set();
+    const kept = {};
+    const a = drawOf(kept);
+    set.add(a);
+    const behind = leftBehind(renderer());
+    behind.leave();
+    set.add(drawOf(kept));
+    expect(behind.sweep()).toBe(0);
+    expect(a.dispose).not.toHaveBeenCalled();
+  });
+
+  it('empties the render lists as the world goes, and after the sweep lets go of the builds and geometries no draw uses', () => {
+    set = new Set();
+    const old = {};
+    const a = drawOf(old);
+    const kept = drawOf({});
+    const oldBuild = {};
+    const keptBuild = {};
+    const states = new Map([
+      [a, { nodeBuilderState: oldBuild }],
+      [kept, { nodeBuilderState: keptBuild }],
+    ]);
+    a.geometry = { id: 'old' };
+    kept.geometry = { id: 'kept' };
+    set.add(a);
+    const list = { clear: vi.fn() };
+    const lists = new Set([list]);
+    const freeOld = vi.fn();
+    const freeKept = vi.fn();
+    const r = {
+      _objects: { _renderObjects: set },
+      _renderLists: { _activeLists: lists },
+      _nodes: { get: (o) => states.get(o) ?? {}, nodeBuilderCache: new Map([['old', oldBuild], ['kept', keptBuild]]) },
+      _geometries: { _geometryDisposeListeners: new Map([[a.geometry, freeOld], [kept.geometry, freeKept]]) },
+    };
+    const behind = leftBehind(r);
+    behind.leave();
+    expect(list.clear).toHaveBeenCalled();
+    expect(lists.size).toBe(0);
+    set.add(kept);
+    behind.sweep();
+    expect([...r._nodes.nodeBuilderCache.keys()]).toEqual(['kept']);
+    expect(freeOld).toHaveBeenCalled();
+    expect(freeKept).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on a renderer without three’s render objects', () => {
+    const behind = leftBehind({});
+    behind.leave();
+    expect(behind.sweep()).toBe(0);
+  });
+
+  it('leans on what three r186 has: the renderer’s _objects, a Set of render objects each with its scene and a dispose', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const src = await readFile(new URL('../../node_modules/three/src/renderers/common/RenderObjects.js', import.meta.url), 'utf8');
+    for (const m of ['this._renderObjects = new Set();', 'this._renderObjects.delete( renderObject );', 'this._renderObjects.add( renderObject );']) expect(src).toContain(m);
+    const one = await readFile(new URL('../../node_modules/three/src/renderers/common/RenderObject.js', import.meta.url), 'utf8');
+    for (const m of ['this.scene = scene;', 'dispose() {', 'this.onDispose();']) expect(one).toContain(m);
+    const r = await readFile(new URL('../../node_modules/three/src/renderers/common/Renderer.js', import.meta.url), 'utf8');
+    expect(r).toContain('this._objects = new RenderObjects(');
+    expect(r).toContain('this._nodes = new NodeManager(');
+    expect(r).toContain('this._geometries = new Geometries(');
+    expect(r).toContain('this._renderLists = new RenderLists(');
+    const nodes = await readFile(new URL('../../node_modules/three/src/renderers/common/nodes/NodeManager.js', import.meta.url), 'utf8');
+    for (const m of ['this.nodeBuilderCache = new Map();', 'renderObjectData.nodeBuilderState = nodeBuilderState;']) expect(nodes).toContain(m);
+    const geometries = await readFile(new URL('../../node_modules/three/src/renderers/common/Geometries.js', import.meta.url), 'utf8');
+    for (const m of ['this._geometryDisposeListeners = new Map();', 'this._geometryDisposeListeners.set( geometry, onDispose );']) expect(geometries).toContain(m);
+    const lists = await readFile(new URL('../../node_modules/three/src/renderers/common/RenderLists.js', import.meta.url), 'utf8');
+    for (const m of ['this._activeLists = new Set();', 'list.clear();']) expect(lists).toContain(m);
   });
 });
