@@ -6,7 +6,11 @@
 // createKit({ bead, few, exact, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
 //   add(shape, mat, at), addGeo(geo, mat, at), beads(points, hexes, r, glow),
 //   shade(x, z, w, d, turn, y) (a soft dark oval on the ground under a thing:
-//   every one in one draw at build()), near(eye, reach), build(parent), keep, dispose }
+//   every one in one draw at build()), near(eye, reach), setView(px), build(parent), keep, dispose }
+//   (setView: the screen's pixels a metre at a metre, each frame, so a lit
+//   bead is never drawn smaller than BEAD_MIN_PX across: one grown to it is
+//   dimmed by the area it grew, its light the same, so a bulb far off stays a
+//   steady dot rather than blinking as it crosses the pixels; beadGrow is the rule, pure)
 // shadeTexture(), shadeMesh(n) → the ovals' picture (made in code) and n of them in one instanced draw
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
 //   triangles; 0, twenty; -1, an octahedron's eight, for the party on low
@@ -150,6 +154,43 @@ export function shadeMesh(n, { opacity = 0.62, texture = shadeTexture() } = {}) 
   return im;
 }
 
+export const BEAD_MIN_PX = 1.5;
+// how much a lit bead of `radius` metres, `depth` metres off, is grown so it's
+// at least minPx across on a screen of `focal` pixels a metre at a metre, and
+// how much its light is dimmed for it (by the area: the same light in all)
+export function beadGrow(radius, focal, depth, minPx = BEAD_MIN_PX) {
+  const px = (2 * radius * focal) / Math.max(depth, 1e-3);
+  const grow = Math.max(1, minPx / Math.max(px, 1e-6));
+  return { grow, dim: 1 / (grow * grow) };
+}
+
+// the same rule in the bead's shader (an instanced unit bead, scaled by its instance's matrix)
+function steadyBead(material, view) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.beadView = view;
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', `uniform float beadView;\nvarying float vBeadDim;\nvoid main() {`)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+        {
+          float beadDepth = max(-(modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).z, 1e-3);
+          float beadPx = 2.0 * length(instanceMatrix[0].xyz) * beadView / beadDepth;
+          float beadGrow = max(1.0, ${BEAD_MIN_PX.toFixed(2)} / max(beadPx, 1e-6));
+          transformed *= beadGrow;
+          vBeadDim = 1.0 / (beadGrow * beadGrow);
+        }
+        #else
+        vBeadDim = 1.0;
+        #endif`,
+      );
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vBeadDim;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vBeadDim;');
+  };
+  material.customProgramCacheKey = () => 'steady-bead';
+  return material;
+}
+
 export function createKit({ bead = 1, few = false, exact = false, coarse = false } = {}) {
   const live = new Set();
   const own = [];
@@ -167,6 +208,7 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
   const every = []; // (and every string, for build() to put the long ones together, `few`)
   const sphere = new THREE.Sphere();
   const box = new THREE.Box3();
+  const beadView = { value: 900 }; // (the screen's pixels a metre at a metre, until setView says)
   const matrixOf = (at = {}) => {
     const s = at.s ?? 1;
     const r = at.r ?? [0, 0, 0];
@@ -233,7 +275,7 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
     beads(points, hexes, r = 0.08, glowK = 0) {
       // faceted: the cheapest tier's bead, a few pixels and thousands of them; those near the eye take `fine`
       unit.bead ??= keep(bead < 0 ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, bead));
-      const m = glowK ? keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })) : keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+      const m = glowK ? keep(steadyBead(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), beadView)) : keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
       const im = new THREE.InstancedMesh(unit.bead, m, points.length);
       const c = new THREE.Color();
       points.forEach((p, i) => {
@@ -258,6 +300,10 @@ export function createKit({ bead = 1, few = false, exact = false, coarse = false
         sphere.copy(im.boundingSphere).applyMatrix4(im.matrixWorld);
         im.geometry = sphere.distanceToPoint(eye) < reach ? unit.fine : unit.bead;
       }
+    },
+    // the screen's pixels a metre at a metre, for the lit beads' least size
+    setView(px) {
+      beadView.value = px;
     },
     // a soft dark oval on the ground under a thing, w by d metres, turned about y
     shade(x, z, w, d = w, turn = 0, y = 0.02) {

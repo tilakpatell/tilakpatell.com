@@ -112,7 +112,6 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
   const lawn = kit.mat('lawn', { color: 0x1e3a1c, roughness: 1 });
   const stone = kit.mat('stone', { color: 0xc9bca4, roughness: 0.85 });
   const frame = kit.mat('frame', { color: 0x1d1714, roughness: 0.5 });
-  const teak = kit.mat('teak', { color: 0x5a3216, roughness: 0.55 });
   const steel = kit.mat('steel', { color: 0xd4d8dc, metalness: 1, roughness: 0.28 });
   const night = kit.mat('nightGlass', { color: 0x0b1424, roughness: 0.08, metalness: 0.6, emissive: 0x060a18 });
   const windowLit = kit.glow('windowLit', 0xffc27a, 1.6);
@@ -325,13 +324,11 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
       for (const dx of [-2.5, 2.5]) for (const zz of [hz0, hz1]) win(lot.house[0] + 5 + dx, zz, y, true, zz === hz0 ? -1 : 1);
       if (!low) for (const dz of [-4, 0, 4]) win(back, h.z + dz, y, false, -s);
     }
-    // the front door, its steps and a lamp by it; a balcony over it
+    // the front door (the city kit’s, in its frame: ./granbydress.js), its steps and a lamp by it; a balcony over it
     const [dx, dz] = lot.door;
-    box(teak, [dx + s * 0.02 - 0.04, dx + s * 0.02 + 0.04, dz - 0.6, dz + 0.6], SILL, SILL + 2.3);
-    box(frame, [dx + s * 0.02 - 0.05, dx + s * 0.02 + 0.05, dz - 0.72, dz + 0.72], SILL + 2.3, SILL + 2.42);
     for (let k = 0; k < 2; k++) box(stone, s > 0 ? [dx, dx + 0.9 - k * 0.45, dz - 1, dz + 1] : [dx - 0.9 + k * 0.45, dx, dz - 1, dz + 1], 0, (k + 1) * 0.3);
-    kit.add('box', globe, { p: [dx + s * 0.12, SILL + 2.0, dz + 0.95], s: [0.16, 0.24, 0.16] });
-    toran(kit, dz - 0.7, dz + 0.7, SILL + 2.55, dx + s * 0.1, true);
+    kit.add('box', globe, { p: [dx + s * 0.12, SILL + 2.0, dz + 1.45], s: [0.16, 0.24, 0.16] });
+    toran(kit, dz - 0.9, dz + 0.9, SILL + 2.55, dx + s * 0.32, true);
     box(stone, s > 0 ? [dx, dx + 1.3, dz - 1.4, dz + 1.4] : [dx - 1.3, dx, dz - 1.4, dz + 1.4], SILL + STOREY - 0.1, SILL + STOREY + 0.06);
     for (const y of [0.35, 0.7, 1.0]) box(iron, s > 0 ? [dx + 1.24, dx + 1.3, dz - 1.4, dz + 1.4] : [dx - 1.3, dx - 1.24, dz - 1.4, dz + 1.4], SILL + STOREY + y, SILL + STOREY + y + 0.04);
     box(night, [dx + s * 0.02 - 0.03, dx + s * 0.02 + 0.03, dz - 0.55, dz + 0.55], SILL + STOREY + 0.1, SILL + STOREY + 2.2);

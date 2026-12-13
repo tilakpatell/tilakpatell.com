@@ -46,9 +46,11 @@ describe('the grounds', () => {
         expect(p, `the palm at ${x}, ${z}`).toBeTruthy();
         expect(p.scale * 5.11).toBeCloseTo(h, 1);
         expect(PALM_KINDS).toContain(p.name);
-        if (i) expect(p.name).not.toBe(palms.find((q) => q.x === PALMS[i - 1].x && q.z === PALMS[i - 1].z).name);
+        if (i && d !== 'low') expect(p.name).not.toBe(palms.find((q) => q.x === PALMS[i - 1].x && q.z === PALMS[i - 1].z).name);
       }
     }
+    const kinds = (d) => new Set(all(planGrounds(d)).filter((p) => p.name.startsWith('PalmTree_')).map((p) => p.name)).size;
+    expect([kinds('low'), kinds('mid'), kinds('high')]).toEqual([1, 2, 3]);
     expect(kitOf('PalmTree_3')).toBe('nature');
     expect(kitOf('CommonTree_3')).toBe('naturemega');
   });

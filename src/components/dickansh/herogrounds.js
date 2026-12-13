@@ -108,13 +108,13 @@ export function clear(x, z, pad = 0) {
   return true;
 }
 
-// how much is planted, by detail: trees, cherry blossoms, the border's
+// how much is planted, by detail: the palms' kinds, trees, cherry blossoms, the border's
 // spacing in metres, clumps of grass, little flowers in the lawn
 const LEVELS = {
-  low: { trees: 10, blossoms: 0, border: 7, clumps: 70, daisies: 50 },
-  mid: { trees: 16, blossoms: 2, border: 4.6, clumps: 160, daisies: 120 },
-  high: { trees: 22, blossoms: 4, border: 3.4, clumps: 280, daisies: 220 },
-  ultra: { trees: 28, blossoms: 4, border: 2.8, clumps: 420, daisies: 320 },
+  low: { palms: 1, trees: 10, blossoms: 0, border: 7, clumps: 70, daisies: 50 },
+  mid: { palms: 2, trees: 16, blossoms: 2, border: 4.6, clumps: 160, daisies: 120 },
+  high: { palms: 3, trees: 22, blossoms: 4, border: 3.4, clumps: 280, daisies: 220 },
+  ultra: { palms: 5, trees: 28, blossoms: 4, border: 2.8, clumps: 420, daisies: 320 },
 };
 const TREES = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5'];
 const BORDER = ['Bush_Common_Flowers', 'Bush_Common', 'Bush_Common_Flowers', 'Bush_Long_1'];
@@ -146,7 +146,9 @@ export function planGrounds(detail = 'high') {
   const pick = (list) => list[Math.floor(rand() * list.length)];
 
   // the coconut palms where ./mansion.js stands them, each its height (and no two the same kind side by side)
-  PALMS.forEach(({ x, z, h, a }, i) => put(PALM_KINDS[i % PALM_KINDS.length], x, z, h / PALM_HEIGHT, a));
+  // (one kind on low, more above: each kind is two draws, or four where its lighter cut shows too)
+  const kinds = PALM_KINDS.slice(0, L.palms);
+  PALMS.forEach(({ x, z, h, a }, i) => put(kinds[i % kinds.length], x, z, h / PALM_HEIGHT, a));
 
   // the court's neems (the common tree's round crown): on the island, and at the back of each yard, its tulsi on its stand by the door
   put('CommonTree_2', COURT.circle.x, COURT.circle.z, 1.15, 0.6, 0.4);

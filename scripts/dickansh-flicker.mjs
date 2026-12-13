@@ -75,6 +75,7 @@ const PLACES = [
   { id: 'side', what: 'the overview from the west lawn, the horizon behind', yaw: -1.2 },
   { id: 'foot', what: 'on foot on the carpet, toward the house', at: { x: 0, z: 30, yaw: 0 } },
   { id: 'lawn', what: 'on foot on the east lawn, toward the hedge and the palms', at: { x: 30, z: 20, yaw: -Math.PI / 2 } },
+  { id: 'house', what: 'on foot in the court, before the west house’s door', at: { x: -21, z: 81.5, yaw: Math.PI / 2 } },
   { id: 'court', what: 'on foot in the court, toward the neighbours', at: { x: 0, z: 70, yaw: Math.PI } },
   { id: 'street', what: 'on foot in the street, toward the mela', at: { x: 2, z: 120, yaw: Math.PI } },
   { id: 'back', what: 'on foot in the street, back toward the gate', at: { x: 2, z: 140, yaw: 0 } },
