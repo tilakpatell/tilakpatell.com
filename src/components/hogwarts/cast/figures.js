@@ -458,7 +458,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
       const speed = base ? 0 : want.speed;
       const side = base ? 0 : want.side;
       const pace = Math.hypot(speed, side);
-      const motion = { move: moveFor(pace, st.walkV, st.runV), speed, side, turn: 0, down: 0, air: 0 };
+      const motion = { move: moveFor(pace, st.walkV, st.runV), speed, side, turn: base ? 0 : (want.turn ?? 0), down: 0, air: 0 };
       st.anim.locomote(motion);
       st.anim.update(dt, { lodRate: budget ? budget.rate(group, height ?? heightOf(name), playing > 0 || looking) : 1 });
       group.getWorldQuaternion(q);

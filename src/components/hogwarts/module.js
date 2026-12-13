@@ -521,7 +521,7 @@ export default {
     let arriveAfter = Boolean(landing) && !known(props.at) && landsInArrival(arrival.save);
     if (!landing && (known(props.at) || landsInArrival(arrival.save))) arrival.start(known(props.at) ? props.at : null, { held: cued });
     // you, from behind (play/you.js): kept up in a room, as the others are
-    const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
+    const you = createYou({ rt, scene, camera, house: () => school.house ?? null, wand: wand.carried });
     carried.add(you.group);
     let eyeNow = null; // what the step left the camera as, for the draw: you.frame's `on`
     let drawDt = 0;

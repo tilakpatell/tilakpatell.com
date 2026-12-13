@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dialogStack } from './useDialog';
+import { covered, dialogStack } from './useDialog';
 
 // a window and a document just big enough for the stack
 const room = () => {
@@ -9,8 +9,8 @@ const room = () => {
   const body = { isConnected: true, focus() {} };
   const doc = { documentElement: { style: { overflow: 'auto' } }, body, activeElement: body, addEventListener: on, removeEventListener: off };
   const win = { addEventListener: on, removeEventListener: off };
-  const press = (key, shiftKey = false) => {
-    const e = { key, shiftKey, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
+  const press = (key, shiftKey = false, mods = {}) => {
+    const e = { key, shiftKey, ...mods, preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
     for (const fn of [...listeners.keydown]) fn(e);
     return e;
   };
@@ -109,5 +109,46 @@ describe('the dialogs’ stack', () => {
     s.remove(d);
     s.remove(pop);
     expect(s.top()).toBe(null);
+  });
+
+  it('says the page is covered by a modal on the stack, one with its own keys, or the phone menu', () => {
+    const { win, doc } = room();
+    const s = dialogStack(win, doc);
+    const page = (modal, menu) => ({ ...doc, documentElement: { dataset: menu ? { menu: '' } : {} }, querySelector: () => (modal ? {} : null) });
+    expect(covered(page(false, false), s)).toBe(false);
+    expect(covered(page(true, false), s)).toBe(true);
+    expect(covered(page(false, true), s)).toBe(true);
+    const d = s.push({ el: () => null, modal: true });
+    expect(covered(page(false, false), s)).toBe(true);
+    s.remove(d);
+    s.push({ el: () => null, modal: false });
+    expect(covered(page(false, false), s)).toBe(false);
+  });
+
+  it('keeps the palette’s key from the page under a modal dialog, but not from the palette itself', () => {
+    const { win, doc, press } = room();
+    const s = dialogStack(win, doc);
+    const settings = s.push({ el: () => null, modal: true, onClose: vi.fn() });
+    const held = press('k', false, { ctrlKey: true });
+    expect(held.stopImmediatePropagation).toHaveBeenCalled();
+    expect(settings.onClose).not.toHaveBeenCalled();
+    expect(press('k').stopImmediatePropagation).not.toHaveBeenCalled(); // (a plain k is typing)
+    const palette = s.push({ el: () => null, modal: true, paletteKey: true, onClose: vi.fn() });
+    expect(press('k', false, { metaKey: true }).stopImmediatePropagation).not.toHaveBeenCalled();
+    s.remove(palette);
+    s.remove(settings);
+  });
+
+  it('tells whoever listens as dialogs open and close', () => {
+    const { win, doc } = room();
+    const s = dialogStack(win, doc);
+    const heard = vi.fn();
+    const off = s.subscribe(heard);
+    const d = s.push({ el: () => null, modal: true });
+    s.remove(d);
+    expect(heard).toHaveBeenCalledTimes(2);
+    off();
+    s.remove(s.push({ el: () => null, modal: true }));
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 });

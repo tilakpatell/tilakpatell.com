@@ -75,6 +75,7 @@ import { BUILDINGS as INSIDE_LANE } from './meshy-interiors.mjs';
 import { BUILDINGS as HOME_LANE } from './meshy-home.mjs';
 import { BUILDINGS as GATE_LANE } from './meshy-gate.mjs';
 import { BUILDINGS as TIFFIN_LANE } from './meshy-tiffin.mjs';
+import { BUILDINGS as TERRACE_LANE } from './meshy-terraces.mjs';
 import { BUILDINGS as WONDERS_LANE } from './meshy-wonders.mjs'; // planet flight (scripts/flight-island.mjs removes this row)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -163,6 +164,8 @@ Object.assign(BUILDINGS, HOME_LANE);
 Object.assign(BUILDINGS, GATE_LANE);
 // and the Tiffin House's kitchen props (scripts/meshy-tiffin.mjs)
 Object.assign(BUILDINGS, TIFFIN_LANE);
+// and the terraces' furniture under Dickansh's island (scripts/meshy-terraces.mjs)
+Object.assign(BUILDINGS, TERRACE_LANE);
 Object.assign(BUILDINGS, WONDERS_LANE); // planet flight (scripts/flight-island.mjs removes this row)
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);

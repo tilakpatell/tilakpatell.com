@@ -45,12 +45,12 @@ import { replayIntro } from '../lib/visit';
 import { openGuide, openParty, openSettings } from '../lib/palette';
 import { WORDS } from '../lib/words';
 import { TOUR_TIMES, openTour } from '../lib/tour';
-import { DESTINATIONS } from './universe/nav';
 import { byId as universeById } from './universe/universes';
-import { EXPANSIONS } from './universe/shared/online';
 import { IconDownload, IconSound, IconUniverse } from './icons';
 import { HQ_PALETTE } from './avengers/world/links';
 import { goOrAsk } from './handheld/go';
+import { useMediaQuery } from '../lib/hooks';
+import { useDialog } from '../lib/useDialog';
 import '../styles/lazy/commandpalette.css';
 
 // ⌘K / Ctrl+K: jump anywhere on the site, or run one of its tricks.
@@ -74,6 +74,14 @@ const VIEW_ROWS = [
   { to: 'classic', id: 's-home', go: `Switch to ${WORDS.classic}`, back: WORDS.backToClassic, keywords: 'view mode plain pages front door start page landing home classic simple 2d back', icon: RiLayoutGridLine },
 ];
 
+// (kept for the visit: a second ⌘K has them at once)
+let placesCache = null;
+const loadPlaces = () =>
+  Promise.all([import('./universe/nav'), import('./universe/online/expansions/registry')]).then(([nav, packs]) => {
+    placesCache = { destinations: nav.DESTINATIONS, expansions: packs.EXPANSIONS };
+    return placesCache;
+  });
+
 export default function CommandPalette({ onClose }) {
   const navigate = useNavigate();
   const { pin, toggleMode, mode } = useTheme();
@@ -84,20 +92,28 @@ export default function CommandPalette({ onClose }) {
   const [active, setActive] = useState(0);
   const input = useRef(null);
   const list = useRef(null);
-  const returnTo = useRef(null);
-
+  // The map's places and the party's games, fetched as the palette first
+  // opens, not with it: their modules bring the Universe's tables (the
+  // crews, the games' rules), which a visit that never opens ⌘K, and every
+  // phone's, never needs. Their rows join the list when they come.
+  const [universe, setUniverse] = useState(placesCache);
   useEffect(() => {
-    returnTo.current = document.activeElement;
-    input.current?.focus();
-    unlock('palette');
-    const html = document.documentElement;
-    const prev = html.style.overflow;
-    html.style.overflow = 'hidden';
+    if (placesCache) return undefined;
+    let live = true;
+    loadPlaces().then((got) => live && setUniverse(got), () => {});
     return () => {
-      html.style.overflow = prev;
-      if (returnTo.current instanceof HTMLElement) returnTo.current.focus({ preventScroll: true });
+      live = false;
     };
+  }, []);
+
+  // focus in (the field), kept in, given back on the way out; Escape from
+  // anywhere in it closes it, and only it (the topmost); the page held still
+  // by a count (lib/useDialog). Its own key shuts it, as it opened it.
+  const box = useDialog({ onClose, focus: input, paletteKey: true });
+  useEffect(() => {
+    unlock('palette');
   }, [unlock]);
+  const narrow = useMediaQuery('(max-width: 479px)');
 
   const items = useMemo(() => {
     // (a place only a bigger screen has, on a phone: asked for through its card, the page under it kept)
@@ -111,7 +127,7 @@ export default function CommandPalette({ onClose }) {
       // the party's dialog (universe/online/PartyHost.jsx hears it), on its first tab or on quick chat; offline it offers the way online
       { id: 'a-party', group: 'Actions', label: WORDS.party, hint: 'Invite, chat, summon', keywords: 'party group team squad friends mates multiplayer online pilots players invite join leave leader summon follow chat message talk', icon: RiTeamLine, run: openParty },
       // the things to do together, one entry a pack in the registry (universe/online/expansions/): each opens the party's Play tab
-      ...EXPANSIONS.map((x) => ({ id: `a-play-${x.id}`, group: 'Actions', label: `${WORDS.play}: ${x.name}`, hint: 'With whoever’s online', keywords: `play together game multiplayer online party friends ${x.name} ${x.blurb}`.toLowerCase(), icon: RiTeamLine, run: () => openParty({ tab: 'play' }) })),
+      ...(universe?.expansions ?? []).map((x) => ({ id: `a-play-${x.id}`, group: 'Actions', label: `${WORDS.play}: ${x.name}`, hint: 'With whoever’s online', keywords: `play together game multiplayer online party friends ${x.name} ${x.blurb}`.toLowerCase(), icon: RiTeamLine, run: () => openParty({ tab: 'play' }) })),
       { id: 'a-quip', group: 'Actions', label: WORDS.quickChat, hint: 'A line over your ship', keywords: 'quick chat quip say emote hello thanks wave message multiplayer online bubble', icon: RiChat3Line, run: () => openParty({ tab: 'quick' }) },
       // the three tours, the same words kept so "tour" still finds them
       { id: 'a-tour-r', group: 'Actions', label: 'Take the hiring tour', hint: TOUR_TIMES.recruiter, keywords: 'tour help onboarding walkthrough new here first time show around how to get about start recruiter hire hiring work engineering', icon: RiCompass3Line, run: () => openTour({ audience: 'recruiter' }) },
@@ -178,7 +194,7 @@ export default function CommandPalette({ onClose }) {
       // Avengers HQ, and each building’s game by its own address (avengers/world/links.js)
       ...HQ_PALETTE.map((r) => ({ ...r, group: 'Worlds', icon: RiArrowRightLine, run: go(r.to) })),
       // everywhere on the universe map, by name: a station, a world, a wonder or a star system through the gate
-      ...DESTINATIONS.map((d) => ({ id: `fly-${d.id}`, group: 'Fly to', label: `Fly to ${d.name}`, hint: d.via ? 'through the gate' : d.type, keywords: `universe map fly ${d.type} ${d.kind} ${universeById(d.id)?.label ?? ''} ${d.via ? 'star wars galaxy system' : ''}`, icon: RiRocket2Line, run: go(d.via ? d.to : `/universe/${d.id}`) })),
+      ...(universe?.destinations ?? []).map((d) => ({ id: `fly-${d.id}`, group: 'Fly to', label: `Fly to ${d.name}`, hint: d.via ? 'through the gate' : d.type, keywords: `universe map fly ${d.type} ${d.kind} ${universeById(d.id)?.label ?? ''} ${d.via ? 'star wars galaxy system' : ''}`, icon: RiRocket2Line, run: go(d.via ? d.to : `/universe/${d.id}`) })),
       { id: 'e-jump', group: 'Easter eggs', label: 'Jump to lightspeed', keywords: 'hyperspace star wars falcon', icon: RiSparkling2Line, run: () => window.dispatchEvent(new Event('tp:hyperspace')) },
       { id: 'e-cockpit', group: 'Easter eggs', label: 'Back to the cockpit', keywords: 'cockpit first person pilot seat falcon chewie x-wing red five rick cruiser portal rv walt jesse breaking bad drive launch wings fly', icon: RiSparkling2Line, run: () => window.dispatchEvent(new CustomEvent('tp:cockpit')) },
       { id: 'e-rollout', group: 'Easter eggs', label: 'Autobots, roll out', keywords: 'transformers optimus prime megatron bumblebee', icon: RiSparkling2Line, run: () => fun.rollOut('optimus') },
@@ -194,7 +210,7 @@ export default function CommandPalette({ onClose }) {
       { id: 'l-mail', group: 'Links', label: 'Email', hint: profile.email, icon: RiMailLine, run: () => (window.location.href = `mailto:${profile.email}`) },
     ];
     return all;
-  }, [fun, mode, navigate, notify, pin, switchTo, toggleMode, unlocked, view]);
+  }, [fun, mode, navigate, notify, pin, switchTo, toggleMode, universe, unlocked, view]);
 
   const shown = useMemo(() => {
     const scored = items.map((it, i) => [score(it, q), i, it]).filter(([s]) => s > 0);
@@ -225,18 +241,14 @@ export default function CommandPalette({ onClose }) {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       run(shown[active]);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === 'Tab') {
-      e.preventDefault(); // focus stays in the palette
     }
   };
 
   let lastGroup = null;
   return (
     <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="palette card" role="dialog" aria-modal="true" aria-label="Command palette">
+      {/* (a press in it, off the field and its ×, keeps focus in the field, so the keys still drive the list) */}
+      <div ref={box} className="palette card" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(e) => e.target.closest('input, button') || e.preventDefault()}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <RiSearchLine className="h-5 w-5 flex-none text-muted" aria-hidden="true" />
           <input
@@ -244,7 +256,7 @@ export default function CommandPalette({ onClose }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search pages, projects, places or try “snap”"
+            placeholder={narrow ? 'Search' : 'Search pages, projects, places or try “snap”'}
             className="palette-input"
             role="combobox"
             aria-expanded="true"

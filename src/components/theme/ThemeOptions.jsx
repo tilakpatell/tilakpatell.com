@@ -11,11 +11,11 @@ import { useAmbienceSetting } from '../ambience/setting';
 
 // Your own colour: a few presets, or any colour at all. The text drawn in it
 // and on it is kept readable (see theme/custom.js).
-export function CustomColor({ onPick }) {
+export function CustomColor({ onPick, style }) {
   const { pinned, customColor, setCustomColor } = useTheme();
   const on = pinned === 'custom';
   return (
-    <div className="color-pick" role="group" aria-label="Your own colour">
+    <div className="color-pick" style={style} role="group" aria-label="Your own colour">
       {CUSTOM_PRESETS.map(([hex, name]) => (
         <button
           key={hex}
@@ -87,14 +87,16 @@ export default function ThemeOptions({ onPick, compact = false, backgrounds = tr
           {THEME_ORDER.map((id) => chip(id, THEMES[id].label, THEMES[id].swatch))}
           {fans.map((f) => chip(f.id, THEMES[f.id].label, THEMES[f.id].swatch))}
         </div>
-        <p className="label mt-4">Your colour</p>
-        <CustomColor onPick={onPick} />
-        {backgrounds && <AmbienceToggle compact />}
+        {/* (the note under the chips it's about; the dots under their label,
+            in line with the chips: no inset of their own here) */}
         {locked > 0 && (
-          <p className="mt-3 text-xs text-muted">
+          <p className="mt-3 text-[length:var(--fs-xs)] text-muted">
             {locked} more {locked === 1 ? 'unlocks' : 'unlock'} through easter eggs.
           </p>
         )}
+        <p className="label mt-4">Your colour</p>
+        <CustomColor onPick={onPick} style={{ paddingInline: 0 }} />
+        {backgrounds && <AmbienceToggle compact />}
       </div>
     );
   }

@@ -9,7 +9,7 @@
 // Each is the house’s Lambert (houseNodes, through `house`) with the part’s
 // tone in its vertex colours (mesh.js); on mid and up the slate, the lead,
 // the iron, the glass and the stones are physically based (the house’s
-// `pbr`: three’s standard material, its diffuse the same Lambert), each with
+// `standard`: three’s standard material, its diffuse the same Lambert), each with
 // a roughness and a metalness of its own, so each answers the sun and the
 // moon as itself: glass a hard glint in a quarry and the sky at a glance,
 // iron a tight one its rust puts out, lead a soft metal’s, slate a broad
@@ -147,7 +147,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
     const own = scans ? pbr : null;
     const all = { vertexColors: true, ...opts };
     let m;
-    if (house) m = house.material({ ...all, pbr: own });
+    if (house) m = house.material({ ...all, standard: own });
     else if (own) {
       m = new MeshStandardNodeMaterial(all);
       m.roughnessNode = own.roughness;

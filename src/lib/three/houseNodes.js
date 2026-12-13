@@ -1,13 +1,12 @@
 // house.js on the node renderer: the one look every world wears, its
-// shade a colour and its fog the sky, as node hooks (./hookNodes.js) on
+// shade a colour with its form kept and its fog the sky, as node hooks (./hookNodes.js) on
 // node materials, with the same names, arguments and uniforms (uniform
 // nodes under the GLSL's names). LOOK, shadowFor, envLevel and
 // shadowFromEnv are house.js's, copied: importing them would bring its
 // GLSL into a 'nodes' world's closure.
 //
 //   createHouse(look) → { uniforms, toneMapping, exposure, material(opts) (a
-//     MeshLambertNodeMaterial; with `sheen`, a MeshPhongNodeMaterial; with `pbr`, a
-//     MeshStandardNodeMaterial: below), adopt(root) (a classic lit material met is
+//     MeshLambertNodeMaterial; with `sheen`, a MeshPhongNodeMaterial; with `standard`, a MeshStandardNodeMaterial: below), adopt(root) (a classic lit material met is
 //     swapped on its object for its node twin), set(look), light(...), sky(...),
 //     ground(map: groundmapNodes', opts) }
 //   houseOn({ renderer, scene, ... }) → the house, following the world's light
@@ -25,6 +24,17 @@ export const LOOK = {
   shadow: 0x9d93c4, // the albedo times this, in full shade (sRGB)
   edge: [0.16, 0.82], // where shade turns to light, as a share of full light
   mix: 1, // how much of the look (0: three's own light)
+  // form in shade (docs/decisions/2026-12-13-shade-keeps-its-form.md): how
+  // much a shaded point keeps of the light it still takes (the sky's, with
+  // its normal map and occlusion; a highlight), tinted by the shadow colour
+  // against the sky's own light, in place of the albedo times the shadow
+  // colour alone (0: that flat shade, as before)
+  form: 1,
+  // the least and the most the tinted light may be, as shares of the flat
+  // shade: a corner never goes black (nor a world whose lights dim without
+  // telling light()), a glint never blows a shadow out
+  formFloor: 0.4,
+  formCap: 2,
   fogLow: 0xf6dfb0, // the sky at the horizon, and the haze below it
   fogHigh: 0x3f7ccc, // the sky overhead
   fogBelow: 0.92, // the haze below the horizon, as a share of fogLow
@@ -53,15 +63,21 @@ function sheened(opts, { specular = 0x111111, shininess = 30 } = {}) {
   return m;
 }
 
-// a standard material with its roughness and metalness: numbers, or nodes that vary them
-function physical(opts, { roughness = 0.8, metalness = 0 } = {}) {
-  const node = (v) => v != null && typeof v === 'object' && v.isNode;
-  const m = new MeshStandardNodeMaterial({ ...opts, ...(node(roughness) ? {} : { roughness }), ...(node(metalness) ? {} : { metalness }) });
-  if (node(roughness)) m.roughnessNode = roughness;
-  if (node(metalness)) m.metalnessNode = metalness;
+// the standard variant's finish, where it says none (house.js's)
+const STANDARD = { roughness: 0.6, metalness: 0 };
+// the standard variant: its roughness and its metalness are numbers, or
+// nodes that vary them over the surface (a scan's packed map, a wet stone)
+function finished(opts, standard) {
+  const { roughness, metalness, ...rest } = { ...STANDARD, ...(standard === true ? {} : standard) };
+  const m = new MeshStandardNodeMaterial({ ...rest, ...(roughness?.isNode ? {} : { roughness }), ...(metalness?.isNode ? {} : { metalness }), ...opts });
+  if (roughness?.isNode) m.roughnessNode = roughness;
+  if (metalness?.isNode) m.metalnessNode = metalness;
   return m;
 }
-
+// a material whose shade has its form another way keeps the flat shade
+// (house.js's): a floor on baked floor light (lib/three/groundingNodes), or
+// one the space light's finish taught
+const ownShade = (m) => Boolean(m.userData.spaceLight || m.userData.floorShadow);
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
@@ -80,12 +96,26 @@ export function createHouse(look = {}) {
     uLookHalo: uniform(new THREE.Color()),
     uLookFogMix: uniform(1),
     uLookBounce: uniform(new THREE.Vector3(1.5, 0.5, 0.6)),
+    uLookTint: uniform(new THREE.Color(0, 0, 0)),
+    uLookForm: uniform(new THREE.Vector3(0, 1, 1)),
   };
   let grounded = null; // the ground map's functions, once ground(map)
   const patched = new Set();
   const twins = new WeakMap(); // a classic material → its node twin, so one shared stays shared
   const own = { ...uniforms };
 
+  // the form in shade: the sky's own light on an open face (light() says
+  // it; none yet, or none given: the flat shade, as there's nothing to
+  // measure shade's light against), and the tint that turns that light into
+  // the shadow colour, a channel at a time
+  const form = { amount: 1, floor: 1, cap: 1, sky: new THREE.Color(0, 0, 0) };
+  const retint = () => {
+    const { uLookTint: t, uLookShadow: sh, uLookForm: f } = uniforms;
+    const known = lumOf(form.sky) > 1e-4;
+    f.value.set(known ? form.amount : 0, form.floor, form.cap);
+    if (known) t.value.setRGB(sh.value.r / Math.max(form.sky.r, 1e-4), sh.value.g / Math.max(form.sky.g, 1e-4), sh.value.b / Math.max(form.sky.b, 1e-4));
+    else t.value.setRGB(0, 0, 0);
+  };
   const set = (o = {}) => {
     const u = uniforms;
     if (o.shadow != null) colour(o.shadow, u.uLookShadow.value);
@@ -96,6 +126,10 @@ export function createHouse(look = {}) {
     if (o.fogBelow != null) u.uLookFogBelow.value = o.fogBelow;
     if (o.halo != null) colour(o.halo, u.uLookHalo.value);
     if (o.fogMix != null) u.uLookFogMix.value = o.fogMix;
+    if (o.form != null) form.amount = o.form;
+    if (o.formFloor != null) form.floor = o.formFloor;
+    if (o.formCap != null) form.cap = o.formCap;
+    retint();
   };
   set({ ...LOOK, ...look });
 
@@ -126,8 +160,12 @@ export function createHouse(look = {}) {
       const k = lookLuma(lit).div(max(lookLuma(albedo.mul(u.uLookRef)), 1e-4));
       let shade = smoothstep(u.uLookEdge.x, u.uLookEdge.y, k).oneMinus().mul(u.uLookMix);
       if (m.isMeshStandardMaterial) shade = shade.mul(metalness.oneMinus());
-      return mix(lit, albedo.mul(u.uLookShadow), shade).add(emissive);
-    }, 'house:look');
+      // (the form in shade: the flat shade, or the light still taken, tinted, held between a floor and a cap)
+      const flat = albedo.mul(u.uLookShadow);
+      if (ownShade(m)) return mix(lit, flat, shade).add(emissive);
+      const formed = clamp(lit.mul(u.uLookTint), flat.mul(u.uLookForm.y), flat.mul(u.uLookForm.z));
+      return mix(lit, mix(flat, formed, u.uLookForm.x), shade).add(emissive);
+    }, () => (ownShade(m) ? 'house:look:flat' : 'house:look'));
     // the fog the sky's colour along the view ray (FOG_SKY)
     if (fog) onFog(m, (fogColor) => mix(fogColor, houseSky(u, viewRay()), u.uLookFogMix), 'house:fog');
     patched.add(m);
@@ -171,15 +209,12 @@ export function createHouse(look = {}) {
     // glints off it in a Blinn highlight; the look's shade takes the glint
     // away where the face is in shadow, as it takes the light.
     //   sheen: { specular (a colour, or a node), shininess (a number, or a node) }
-    // `pbr` is the opt-in for a surface with a roughness and a metalness of
-    // its own (a scan’s, a wet stone’s): three’s standard material, whose
-    // diffuse is the same Lambert and whose highlight is the microfacet
-    // one, in the look as an adopted model’s standard material is (a metal
-    // keeps its light in the shade by its metalness).
-    //   pbr: { roughness (a number, or a node), metalness (a number, or a node) }
-    // Without either nothing changes: the same Lambert, the same program.
-    material({ sheen = null, pbr = null, ...opts } = {}) {
-      const m = pbr ? physical(opts, pbr) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
+    // Without it nothing changes: the same Lambert, the same program.
+    // `standard` (house.js's): a MeshStandardNodeMaterial for a surface that
+    // should take a highlight, rough 0.6 and not metal unless it says.
+    // Its roughness and metalness may be nodes.
+    material({ sheen = null, standard = null, ...opts } = {}) {
+      const m = standard ? finished(opts, standard) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
       patch(m);
       return m;
     },
@@ -192,12 +227,16 @@ export function createHouse(look = {}) {
     // a face is about that, with no pi to divide by)
     light({ sun = null, hemi = null, ambient = null, env = null } = {}) {
       const ref = uniforms.uLookRef.value.setRGB(0, 0, 0);
-      if (sun) ref.add(tmp.copy(sun.color).multiplyScalar(sun.intensity));
-      if (hemi) ref.add(tmp.copy(hemi.color).multiplyScalar(hemi.intensity));
-      if (ambient) ref.add(tmp.copy(ambient.color).multiplyScalar(ambient.intensity));
-      ref.multiplyScalar(1 / Math.PI);
-      if (env?.level) ref.add(tmp.copy(env.level).multiplyScalar(env.intensity ?? 1));
+      // (the sky's share alone, what an open face takes in shade: the form's measure)
+      const sky = form.sky.setRGB(0, 0, 0);
+      if (hemi) sky.add(tmp.copy(hemi.color).multiplyScalar(hemi.intensity));
+      if (ambient) sky.add(tmp.copy(ambient.color).multiplyScalar(ambient.intensity));
+      sky.multiplyScalar(1 / Math.PI);
+      if (env?.level) sky.add(tmp.copy(env.level).multiplyScalar(env.intensity ?? 1));
+      ref.copy(sky);
+      if (sun) ref.add(tmp.copy(sun.color).multiplyScalar(sun.intensity / Math.PI));
       ref.setRGB(Math.max(ref.r, 1e-3), Math.max(ref.g, 1e-3), Math.max(ref.b, 1e-3));
+      retint();
     },
     // the world's ground map (lib/three/groundmap): its colour bounces up
     // onto everything low that faces down, `height` metres deep, at most
