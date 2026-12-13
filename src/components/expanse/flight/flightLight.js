@@ -24,10 +24,11 @@
 // The sky: the planet's own dome (a generated planet's sky without its
 // sun's disc, ./sky.js's envMaterial; the fifty's gradient, ./dome.js)
 // baked into the environment every lit material reflects and takes its
-// ambient from (lib/three/skyEnv), in place of the sky light, which goes to
-// nothing: its strength is measured off the dome (16 × 16 pixels looking
-// straight up, read back once a bake) so a face turned up takes what the
-// sky light gave it, and under the horizon the bake's ground is the sky
+// ambient from (lib/three/skyEnv), in place of the sky light: its strength
+// is measured off the dome (16 × 16 pixels looking straight up, read back
+// once a bake) so a face turned up takes what the sky light gave it, up to
+// a gain of 2; past that (a near-black dome, Mustafar's) the sky light
+// keeps the rest (lightRules.js's envShare), and under the horizon the bake's ground is the sky
 // light's ground colour. The sun never moves over a flight, so the sky is
 // baked once, and again only when an occurrence tints it (checked once a
 // second, at most once every three).
@@ -47,7 +48,7 @@
 import * as THREE from 'three';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 import { createLadder } from '../../../lib/three/stageLadder';
-import { albedoOf, envGain, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, zenithMean } from './lightRules';
+import { albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, zenithMean } from './lightRules';
 import { teachShade } from './flightShade';
 
 const lum = (c) => lumaOf([c.r, c.g, c.b]);
@@ -156,11 +157,12 @@ export function createFlightLight({ renderer, view, plan, tier }) {
     if (!view.envSky || !env.due(value, now, { force })) return;
     try {
       const skyUp = lumaOf(measureSky(renderer, view.envSky));
-      const gain = envGain({ hemiUp, skyUp });
-      under.copy(hemi.groundColor).multiplyScalar(hemiI / Math.PI / gain);
+      const { gain, rest } = envShare({ hemiUp, skyUp });
+      if (!(gain > 0)) return;
+      under.copy(hemi.groundColor).multiplyScalar(((1 - rest) * hemiI) / Math.PI / gain);
       scene.environment = env.bake(view.envSky, { ground: under, value, now });
       scene.environmentIntensity = gain;
-      hemi.intensity = 0;
+      hemi.intensity = hemiI * rest;
       envOn = true;
     } catch {
       // (a chip that can't read the measure back: the sky light stays as it was)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envGain, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -76,9 +76,17 @@ describe('the sky as a light', () => {
   });
   it('gives an up face what the sky light gave it', () => {
     // the sky light's 1.7 of a 0.6 sky: 0.6 × 1.7 / π on a face turned up, from a sky of 0.25
-    const g = envGain({ hemiUp: 0.6 * 1.7, skyUp: 0.25 });
-    expect(g * 0.25).toBeCloseTo((0.6 * 1.7) / Math.PI, 6);
-    expect(envGain({ hemiUp: 1, skyUp: 0 })).toBe(1);
-    expect(envGain({ hemiUp: 100, skyUp: 0.001 })).toBe(8);
+    const { gain, rest } = envShare({ hemiUp: 0.6 * 1.7, skyUp: 0.25 });
+    expect(gain * 0.25).toBeCloseTo((0.6 * 1.7) / Math.PI, 6);
+    expect(rest).toBe(0);
+    expect(envShare({ hemiUp: 1, skyUp: 0 })).toEqual({ gain: 0, rest: 1 });
+  });
+  it('leaves a dark dome to the sky light, giving what it can and no more', () => {
+    // (Mustafar's: a sky light far brighter than its near-black dome)
+    const hemiUp = 1.2, skyUp = 0.01;
+    const { gain, rest } = envShare({ hemiUp, skyUp });
+    expect(gain).toBe(2);
+    // the two together still give an up face what the sky light alone gave it
+    expect(gain * skyUp + (rest * hemiUp) / Math.PI).toBeCloseTo(hemiUp / Math.PI, 9);
   });
 });

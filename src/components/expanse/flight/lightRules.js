@@ -27,8 +27,10 @@
 // The sky as a light (./flightLight.js's measure of the dome):
 //   zenithWeights(size, tanHalf) → each pixel's share of a face's light, looking straight up
 //   zenithMean(pixels, size, tanHalf) → the sky's light on a face turned up (RGBA bytes, linear)
-//   envGain({ hemiUp, skyUp }) → the environment's intensity that gives an up face the
-//     light the sky light gave it
+//   envShare({ hemiUp, skyUp }) → { gain, rest }: the environment's intensity that gives an
+//     up face the light the sky light gave it, never past GAIN.max, and the share of the sky
+//     light kept for what it can't give (a dark dome, Mustafar's: its sky light was made
+//     paler than its sky, and the dome alone would flood everything in its red)
 
 export const METER = { key: 0.62, tilt: 0.35 };
 
@@ -100,8 +102,11 @@ export function zenithMean(pixels, size, tanHalf) {
   return [r, g, b];
 }
 
-export const GAIN = { min: 0.1, max: 8 };
-export function envGain({ hemiUp, skyUp }) {
-  if (!(skyUp > 1e-4) || !(hemiUp > 0)) return 1;
-  return Math.min(GAIN.max, Math.max(GAIN.min, hemiUp / Math.PI / skyUp));
+export const GAIN = { min: 0.1, max: 2 };
+export function envShare({ hemiUp, skyUp }) {
+  if (!(hemiUp > 0)) return { gain: 1, rest: 0 };
+  if (!(skyUp > 1e-4)) return { gain: 0, rest: 1 };
+  const need = hemiUp / Math.PI / skyUp;
+  const gain = Math.min(GAIN.max, Math.max(GAIN.min, need));
+  return { gain, rest: Math.max(0, 1 - gain / need) };
 }
