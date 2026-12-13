@@ -25,7 +25,7 @@ import { bake, dotTexture, farTree } from '../towns/bake';
 import { createGhosts } from '../nodes/towns/ghosts';
 import { budget, device } from '../../../lib/device';
 import { createHouse } from '../../../lib/three/houseNodes';
-import { drawLanding } from '../../../lib/three/landing';
+import { drawLanding } from '../../../lib/three/landingNodes';
 import { dress } from '../../../lib/three/coreNodes';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { pose } from '../mapFigures';
@@ -982,6 +982,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
   return {
     ground: import.meta.env.DEV ? ground : null, // for the QA scripts
     scene: import.meta.env.DEV ? scene : null, // for the QA scripts
+    camera: import.meta.env.DEV ? camera : null, // for the QA scripts
     house: import.meta.env.DEV ? house : null, // for the QA scripts
     grass: import.meta.env.DEV ? grass : null, // for the QA scripts
     wind: import.meta.env.DEV ? wind : null, // for the QA scripts
