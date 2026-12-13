@@ -382,4 +382,4 @@ The RV at Mk III is the binding case: its trade is already 2.84 times its fighti
 
 `scripts/materials-shortage.mjs`, in the main run: the laptop 76 of 76, the tablet and the desktop clean. A stand-in system short now is found by the app’s own `shortage.js`, served to the page, and handed to the market’s own `setSystems`. With the shortage taken off, the row says nothing of one.
 
-The Market rows’ Sell, Buy and Dump buttons are 28 px tall on the tablet, before and after (`market.css:34-35` gives 44 px to the works’ buttons alone). That predates this, and is put to the coordinator.
+The Market rows’ Sell, Buy and Dump buttons were 28 px tall on the tablet, before the badge and after it: `market.css` gave 44 px to the works’ buttons alone. That predated this, and is fixed by the section above (#2297).
