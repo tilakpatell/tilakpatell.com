@@ -8,7 +8,8 @@
 //   the surface's own address, its districts and missions (a bookmark, an old link);
 //   the system panel's "Land on", which flying is the flight menu's Map tab (and what a closed world's says instead);
 //   a briefing's links (a closed world's mission names no surface);
-//   a crash into the planet (the galaxy's own way down, scene.js's onCrash).
+//   a crash into the planet (the galaxy's own way down, scene.js's onCrash);
+//   E beside a closed world (it says so; the flight goes on).
 // With the dev server up (npx vite --port 5188; the crash needs its debug
 // hook, window.__galaxyDebug) and Chromium where Playwright keeps it:
 //   node scripts/galaxy-land-check.mjs
@@ -180,6 +181,31 @@ async function crash(page) {
   const { now, been } = await at(page, seen);
   const stayed = now === '/galaxy/endor' && !been.some((h) => h.includes('/surface') || h.startsWith('/battlefront'));
   say(back && stayed, '#/galaxy/endor: crash into the planet → stays, flying again', !set ? (up ? 'no planet to fly at' : 'the galaxy never came up') : !crashed ? 'no crash' : !back ? 'still down' : `#${now} (been ${been.join(' → ')})`);
+  await page.close();
+}
+
+// 5. E (the pad's X) beside a closed world: it says it's coming, and the flight goes on (no surface, no briefing)
+{
+  const { page, seen } = await open('/galaxy/endor');
+  const up = await within(galaxyUp(page));
+  const beside =
+    up &&
+    (await page.evaluate(() => {
+      const st = window.__galaxyDebug?.state;
+      const p = st?.space?.solids?.find((o) => o.planet);
+      if (!p || !st.ship) return false;
+      st.auto = null;
+      // (stopped just off it, inside its reach: E's prompt is the planet's)
+      Object.assign(st.ship, { x: p.at[0], y: p.at[1], z: p.at[2] + p.r + 2, heading: Math.PI, pitch: 0, bank: 0, speed: 0, vy: 0, lift: 0, touch: null });
+      return true;
+    }));
+  const atIt = beside && (await within(page.waitForFunction(() => window.__galaxy().at === 'planet', null, { timeout: 15000, polling: 100 })));
+  if (atIt) await page.keyboard.press('e');
+  const said = atIt && (await within(page.locator('.galaxy-pickup-note', { hasText: 'Coming with Battlefront II' }).waitFor({ timeout: 5000 }))); // (the flight's own note)
+  await page.waitForTimeout(1500);
+  const { now, been } = await at(page, seen);
+  const stayed = now === '/galaxy/endor' && !been.some((h) => h.includes('/surface') || h.includes('/mission'));
+  say(said && stayed, '#/galaxy/endor: E beside the planet → “Coming with Battlefront II”, still flying', !up ? 'the galaxy never came up' : !atIt ? 'never beside the planet' : `${said ? 'the line' : 'no line'}, #${now} (been ${been.join(' → ')})`);
   await page.close();
 }
 

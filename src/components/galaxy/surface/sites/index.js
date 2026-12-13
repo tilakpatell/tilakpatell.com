@@ -113,6 +113,8 @@ export const SITES = { ...desert, ...ice, ...forest, yavin, ...core, coruscant, 
 // built on a level the engine doesn't play yet (gameLevels.js's landKind)
 export const canLand = (id) => Boolean(SITES[id]) && landKind(id) !== 'closed';
 export const LANDABLE = SYSTEMS.filter((s) => canLand(s.id)).map((s) => s.id);
+// (and of them, the worlds with a surface to stand on: not a world bf2-web's engine plays, which lands in the engine)
+export const SURFACES = LANDABLE.filter((id) => landKind(id) === 'world');
 
 // A site's district by id: one of its `districts`, else the site as it is
 // (`main`), so an unknown id lands where the world always did

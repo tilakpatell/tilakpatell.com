@@ -577,6 +577,9 @@ export default function Galaxy() {
         const s = systemById(current);
         if (e.id === 'deathstar') leave('/deathstar');
         else if ((e.id === 'planet' || e.id === 'cloudcity') && canLand(s.id)) land(s.id);
+        // (a world built on a level the engine doesn't play yet: no way down, its missions' ground with it, so it says so and
+        // the flight goes on: docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md)
+        else if ((e.id === 'planet' || e.id === 'cloudcity') && landKind(s.id) === 'closed') notePickup('Coming with Battlefront II');
         // (an uncharted world has no ground and no mission: nothing to do at it but look)
         else if ((e.id === 'planet' || e.id === 'cloudcity') && s.game) navigate(s.game.status === 'live' && s.game.to ? s.game.to : `/galaxy/${s.id}/mission`);
         return;

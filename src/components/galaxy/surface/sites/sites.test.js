@@ -8,8 +8,8 @@ import { FIGURES } from '../figures';
 import { PROPS, SCATTER } from '../props';
 import { RIDES } from '../rides';
 import { LAYER_TYPES, REACH, heightGrid, makeHeight } from '../terrain';
-import { LANDABLE, SITES, canLand, districtOf, siteFrom, siteOf, withDistrict } from '.';
-import { MAP_WORLDS, landKind } from '../../gameLevels';
+import { LANDABLE, SITES, SURFACES, canLand, districtOf, siteFrom, siteOf, withDistrict } from '.';
+import { MAP_WORLDS, landKind, surfaceTo } from '../../gameLevels';
 import { EXTRA } from './quests';
 import { CREW } from '../crew';
 import { talkTree } from '../talk';
@@ -522,5 +522,20 @@ describe('the worlds built on a level', () => {
     for (const id of Object.keys(SITES).filter((k) => !CLOSED.includes(k))) expect(canLand(id), id).toBe(true);
     expect(canLand('hoth')).toBe(true);
     expect(LANDABLE.filter((id) => CLOSED.includes(id))).toEqual([]);
+  });
+});
+
+describe('the worlds with a surface to stand on', () => {
+  // (the Wanderer is every one of them: a world the engine plays lands in the engine, so its surface never mounts to count it)
+  it('are the landable worlds the galaxy keeps a surface for, the engine’s not among them', () => {
+    expect(SURFACES).toEqual(LANDABLE.filter((id) => landKind(id) === 'world'));
+    expect(SURFACES).not.toContain('hoth');
+    for (const id of SURFACES) expect(surfaceTo(id), id).toBeNull();
+  });
+
+  it('are what the Wanderer asks for', () => {
+    const page = readFileSync(new URL('../../../../pages/GalaxySurface.jsx', import.meta.url), 'utf8');
+    expect(page).toMatch(/SURFACES\.every\(\(w\) => worlds\.has\(w\)\)\) unlock\('wanderer'\)/);
+    expect(page).not.toMatch(/LANDABLE\.every/);
   });
 });

@@ -12,7 +12,7 @@ import Online from '../components/universe/online/Online';
 import { useOnline } from '../components/universe/online/useOnline';
 import { eraOf, parseSystem, systemById } from '../components/galaxy/systems';
 import { galaxyCrew } from '../components/galaxy/lines';
-import { LANDABLE, siteOf, withDistrict } from '../components/galaxy/surface/sites';
+import { SURFACES, siteOf, withDistrict } from '../components/galaxy/surface/sites';
 import { surfaceTo } from '../components/galaxy/gameLevels';
 import { surfaceUrl } from '../components/galaxy/surface/catalog';
 import { CREW, filesOf } from '../components/galaxy/surface/crewList';
@@ -408,7 +408,7 @@ function SurfacePage() {
           const worlds = new Set([...(Array.isArray(local.get(LANDED_KEY)) ? local.get(LANDED_KEY) : []), id]);
           local.set(LANDED_KEY, [...worlds]);
           unlock('groundside');
-          if (LANDABLE.every((w) => worlds.has(w))) unlock('wanderer');
+          if (SURFACES.every((w) => worlds.has(w))) unlock('wanderer');
         }
         if (e.phase === 'leaving') {
           comms.current?.handle({ type: 'event', id: 'surface:leave' });
