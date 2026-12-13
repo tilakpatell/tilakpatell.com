@@ -31,3 +31,21 @@ Filmed with Playwright’s video at 1280 × 800 and at 1024 × 768 with touch, m
 ## The probe’s two journeys
 
 `landing` stopped on `main` at once (`d.planets.find is not a function`: `__universeDebug.planets` is the planet powers’ now); it runs through both planets after (247 s). `descent` stopped at its second leg (“E:1,0 never loaded”, after 600 s): the map stays mounted under the world the dive went into, and the change of hash back to it found it held, drawing nothing (the `reload` phase, 0 draws at 60 frames a second). After, the second leg loads a fresh page (`h.fresh`, the first leg’s frames kept by `joinTakes`) and the journey runs through its thirteen phases (125 s).
+
+## Lane E: a first frame with its shaders (Mario 64, the Death Star’s inside)
+
+Lane E, task 5, of the same design, 2026-12-13; “before” is `main` at `d0edc47b`, “after” the branch `claude/lane-e-first-frame-shaders`, the same container and browser. Two measures. `BASE=<a dev server> node docs/superpowers/evidence/perf/tools/first-frame.mjs mario64 deathstar saber` counts `linkProgram` from the frame the runtime first says `on` (the first a visitor sees) and the frames on which a frame guard still held a draw back (`__tpGuardPending`), for twelve seconds, then presses Start (Mario) or fires once (the Death Star). `VIEW=1280x800@1 CAP=on node scripts/perf-probe.mjs mario64 deathstarInside` is the probe’s own table; its `settle` is the four seconds after the world is on (after Start, for Mario).
+
+| | programs after the first frame (in its first second) | frames with a draw held back (most at once) | then: the first bolt, programs / frames held | the probe: `settle` links, late pipelines |
+| --- | --- | --- | --- | --- |
+| the Death Star (Luke, the bay), before | 11 (9) | 6 (24) | 2 / 1 | 11, 3 |
+| after | 0 (0) | 0 (0) | 0 / 0 | 0, 0 |
+| the Death Star (Obi-Wan), before | 14 (10) | 6 (26) | the first swing: 0 / 0 | |
+| after | 0 (0) | 0 (0) | 0 / 0 | |
+| Mario 64, the title, before | 0 (0) | 0 | Start: 2 programs | 0, 0 |
+| after | 0 (0) | 0 | Start: 0 | 0, 0 |
+
+What the Death Star’s eleven were: the rooms the stream built in the frames after the first (a room a frame), and the figures and the bay’s freighter landing just after it. Mario’s two at Start were his blob shadow and himself, hidden behind the title: a warm that draws through the world’s own `draw` syncs first, and the sync hid them again, so the warm draws without it. The trade is a later first frame, behind the page’s cover: the probe’s `ready` for the Death Star 14.3 → 21.4 s in software (rooms built a frame at a time at seven frames a second; a chip’s frames are sixty). At play the counts are as they were: Mario 70 draws and 357 thousand triangles a drawn frame before and after, the same level and canvas over 45 seconds; the Death Star’s bay, twelve seconds in, shows the same 59 meshes in 49 draws and 95,925 triangles on both.
+
+Not measured here: WebGPU (SwiftShader’s device is lost in the container), where Mario’s warm goes through the same pipeline guard.
+
