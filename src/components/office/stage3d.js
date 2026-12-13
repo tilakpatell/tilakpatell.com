@@ -9,7 +9,8 @@ import { pixelRatio } from '../../lib/device';
 import { stageSizing } from '../../lib/stage3d';
 import { guard } from '../../lib/three/frameGuard';
 import { prepareScene } from '../../lib/three/gpuWork';
-import { precompile as compileFor, quiet } from '../../lib/three/renderer';
+import { outlivers } from '../../lib/three/outlivers';
+import { precompile as compileFor, disposeTree, quiet, releaseContext } from '../../lib/three/renderer';
 
 // `antialias`: off for a scene that draws through passes of its own (its
 // own target smooths the edges; the canvas only ever gets a quad); `maxRatio`
@@ -32,6 +33,8 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
   scene.background = new THREE.Color(0xe9e6df);
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.05, 120);
   let api = null;
+  // what would keep the renderer and its page after it's gone (lib/three/outlivers)
+  const outliving = outlivers(renderer);
 
   // A new size or ratio is noted when asked and made at the start of the
   // next frame that draws (lib/stage3d's stageSizing): a canvas reallocated
@@ -104,6 +107,7 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
     if (api.draw) api.draw(ms);
     else renderer.render(scene, camera);
     drawn = true;
+    outliving.note(scene);
   };
   const render = (ms = 16) => {
     if (lost) return;
@@ -111,14 +115,23 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
     watch(ms);
   };
 
+  // Everything the scene holds freed, its maps too, and the context given
+  // back (lib/three/renderer's releaseContext, once nothing is compiling).
+  // three's renderer.dispose() leaves a listener on every texture, geometry
+  // and material that outlives it, and through it the renderer, its context,
+  // its canvas and the whole page the canvas was in: every visit to Scranton
+  // left two contexts and its page behind. What the scene holds is freed
+  // whole (this renderer is the only one that drew it), and three's own
+  // lookup table, which no scene holds, is let go of (lib/three/outlivers).
+  let disposed = false;
   const dispose = () => {
+    if (disposed) return;
+    disposed = true;
     canvas.removeEventListener('webglcontextlost', onContextLost);
-    scene.traverse((o) => {
-      o.geometry?.dispose?.();
-      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-      for (const m of mats) m.dispose?.();
-    });
+    disposeTree(scene);
     renderer.dispose();
+    outliving.release();
+    if (!lost) releaseContext(renderer);
   };
 
   // Every shader under `root` (the whole scene by default) linked in the
