@@ -18,6 +18,8 @@ The record of what has landed in the home stations’ insides since it got a rec
 
 ## H1, Home: the concourse
 
+- **Home: the concourse’s light** (2026-12-13, `claude/home-h1-concourse-two`, pull request 2226; [the evidence](../evidence/home-concourse/README.md#its-light-2026-12-13)). `places/home/home.js` gains `lights` and `grade` on F3’s shared system: a spot down through the dome’s mouth, the orrery’s sun, spots on the portrait and over each lounge, all in amber; the cantina dark under its hung lamps with a strip along the foot of the bar; a grow lamp over each of the garden’s beds and a spot on the bronze; the gallery cool, a blue strip under its windows and the globe’s own light. The whole frame, worst view (the cantina among its tables), drawn in software: low 153 calls and 281,160 triangles (half its row: 175 and 400,000), mid 144 and 415,237 (250 and 750,000), high 165 and 508,895 (350 and 1,500,000). The regulars and the things to do wait on F1 and F2.
+
 ## H2, Experience: the hall of roles
 
 ## H3, Projects: the workshop
