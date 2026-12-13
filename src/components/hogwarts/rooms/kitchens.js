@@ -11,6 +11,7 @@ import { TABLES } from './plan/greatHall';
 import { bench, fireplace, table } from './parts/furniture';
 import { commonRoom } from './common/shared';
 import { figure } from '../cast/figures';
+import { createCastBudget } from '../cast/budget';
 import { LINES, NAMES } from '../rules/lines';
 import { PROFILES, course } from './parts/stone';
 import { chandelier, picture } from './common/dress';
@@ -124,14 +125,17 @@ export default commonRoom({
       return f;
     });
     let pies = 0;
+    // (the elves posed only on screen: cast/budget.js)
+    const budget = createCastBudget({ tier: rt?.quality?.tier });
     return {
       torches: torches.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]),
       tapers,
       fires: [{ at: fireAt, w: 2.4, h: 1.6, tongues: 6 }],
       live: [
         {
-          step(dt) {
-            for (const f of elves) f.tick(dt);
+          step(dt, c) {
+            budget.frame(c?.camera);
+            for (const f of elves) f.tick(dt, budget);
           },
           dispose() {
             for (const f of elves) f.dispose();

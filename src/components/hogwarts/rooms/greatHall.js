@@ -35,6 +35,7 @@ import { roomEnv, wearEnv } from './parts/env';
 import { bench, chair, fireplace, lectern, stool, table, throne } from './parts/furniture';
 import { createCrowd } from '../cast/crowd';
 import { CROWD, figure } from '../cast/figures';
+import { createCastBudget } from '../cast/budget';
 import { hallPictures } from './hallPictures';
 import { hangPictures } from './paintings/hung';
 
@@ -253,6 +254,8 @@ function people(rt, plan, { tier }) {
     f.set({ base: i % 3 === 1 ? 'sit.talk' : 'sit.idle' });
     return f;
   });
+  // (the staff posed only on screen, and at a half or a quarter from the doors: cast/budget.js)
+  const budget = createCastBudget({ tier });
   const group = new THREE.Group();
   group.add(crowd.group, ...staff.map((f) => f.group));
   // (each teacher, once sat, raised until their shoulders clear the table, on a stack of books on the chair: the
@@ -288,7 +291,8 @@ function people(rt, plan, { tier }) {
     staff,
     step(dt, ctx) {
       crowd.step(dt, ctx);
-      for (const f of staff) f.tick(dt);
+      budget.frame(ctx?.camera);
+      for (const f of staff) f.tick(dt, budget);
     },
     dispose() {
       open = false;
