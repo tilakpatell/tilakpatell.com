@@ -356,15 +356,23 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       await ctx.close();
       return;
     }
+    // (first the picture: the ship whole and at rest 4 off the drawn skin, nose on, E's prompt up)
+    await debug(page, (r) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 4, 0, 0), rock);
+    await until(page, () => /Mine/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, 30000);
+    await page.waitForTimeout(2500);
+    const posed = await debug(page, () => ({ prompt: (document.querySelector('.universe-prompt')?.textContent ?? '').replace(/\s+/g, ' ').trim(), crash: Boolean(window.__universeDebug.state.crash) }));
+    await page.screenshot({ path: join(OUT, 'lone-skin.png') });
     // (heading 0 faces −z: the ship on the rock's +z side, 6 off its drawn skin, nose on; then flown at it till it
     // comes no nearer, the nearest it comes kept frame by frame: software GL runs the game's clock slow)
     await debug(page, (r) => {
       const d = window.__universeDebug;
       d.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 6, 0, 0);
-      window.__lone = { least: Infinity };
+      window.__lone = { least: Infinity, crash: false, fastest: 0 };
       const tick = () => {
         const s = d.state.ship;
         window.__lone.least = Math.min(window.__lone.least, Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin);
+        if (!d.state.crash) window.__lone.fastest = Math.max(window.__lone.fastest, s.speed);
+        window.__lone.crash ||= Boolean(d.state.crash);
         if (!window.__lone.done) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -384,14 +392,12 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
       const d = window.__universeDebug;
       window.__lone.done = true;
       const s = d.state.ship;
-      return { least: +window.__lone.least.toFixed(3), now: +(Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin).toFixed(3), speed: +Math.abs(s.speed).toFixed(2) };
+      return { least: +window.__lone.least.toFixed(3), now: +(Math.hypot(s.x - r.at[0], s.y - r.at[1], s.z - r.at[2]) - r.skin).toFixed(3), speed: +Math.abs(s.speed).toFixed(2), crash: window.__lone.crash, fastest: +window.__lone.fastest.toFixed(2) };
     }, rock);
-    // (a picture from just off the skin, the ship backed off a few units, nose on)
-    await debug(page, (r) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 4, 0, 0), rock);
-    await page.waitForTimeout(2500);
-    await page.screenshot({ path: join(OUT, 'lone-skin.png') });
-    numbers.lone = { size: rock.size, skin: rock.skin, ...flown };
-    if (flown.least >= -0.13 && flown.least < 3) pass(`a lone rock (${rock.size.toFixed(1)} across, drawn and solid at ${rock.skin.toFixed(1)}), flown at nose-on from 6 off: it came no nearer than ${flown.least} to its drawn skin (within the ship's half-length, 0.13), and rests ${flown.now} off it`);
+    numbers.lone = { size: rock.size, skin: rock.skin, posed, ...flown };
+    if (!posed.crash && /Mine/.test(posed.prompt)) pass(`its picture from 4 off the drawn skin: the ship whole and at rest, the prompt “${posed.prompt}”`);
+    else fail(`the lone rock's picture: ${JSON.stringify(posed)}`);
+    if (flown.least >= -0.13 && flown.least < 3) pass(`a lone rock (${rock.size.toFixed(1)} across, drawn and solid at ${rock.skin.toFixed(1)}), flown at nose-on from 6 off at cruise (${flown.fastest} a second; over SHIP.crash's 2.4 a contact is a crash, on main too): it came no nearer than ${flown.least} to its drawn skin (within the ship's half-length, 0.13), ${flown.crash ? 'crashing there' : 'bumping there'}`);
     else fail(`the lone rock flown at: ${JSON.stringify(numbers.lone)}`);
     await ctx.close();
   };

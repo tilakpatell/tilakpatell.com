@@ -373,9 +373,13 @@ What reads the solid, and what it does now:
 
 The check’s new step, `--only lone`, flies the ship nose-on at the rock of size 31 nearest the start, from 6 off its drawn skin, until it comes no nearer:
 
-| | nearest to the drawn skin (62.3 from its middle) |
-| --- | --- |
-| `main` | 30.98 inside it (the old solid at 31.1, half the drawn radius) |
-| this branch | 0.15 off it (the ship’s half-length is 0.13) |
+| | nearest to the drawn skin (62.3 from its middle) | what the contact was |
+| --- | --- | --- |
+| `main` | 30.98 inside it (the old solid at 31.1, half the drawn radius) | a crash, there |
+| this branch | 0.15 off it (the ship’s half-length is 0.13) | a crash, at the skin |
 
-`depth/lone-skin.jpg`: the rock from 4 off its skin, nose on. The drawing is unchanged, so no draw or triangle changes.
+The check flies at cruise: 3.37 a second at its fastest, over `SHIP.crash` (2.4: flying into anything faster is a crash, slower a bump). So it is a crash on `main` and on this branch alike; what changed is where, at the skin the player sees instead of 31 units inside it.
+
+**Mining near it.** E’s prompt comes up 0.3 sizes and 22 off the skin (31.3 off it for this rock), as before. A pilot who stops at the prompt touches nothing, on `main` or here. One who drifts on past it now meets the rock at its drawn skin, where on `main` they’d have flown 31 units into it first: under 2.4 a second that is a bump at the skin where `main` had nothing at all, and over it a crash at the skin where `main` crashed deeper in. The press and the pieces don’t need the ship any nearer than the prompt.
+
+`depth/lone-skin.jpg`: taken before the flight, the ship whole and at rest 4 off the drawn skin, nose on, the prompt “E Mine · Alosiselia” up. The drawing is unchanged, so no draw or triangle changes.
