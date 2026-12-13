@@ -6854,5 +6854,68 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "quaternius/peoples/biped": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Enemy_Large",
+    "name": "Ultimate Space Kit: Enemy_Large, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "quaternius/peoples/biped-ship": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Spaceship_FinnTheFrog",
+    "name": "Ultimate Space Kit: Spaceship_FinnTheFrog, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "quaternius/peoples/floater": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Enemy_Flying",
+    "name": "Ultimate Space Kit: Enemy_Flying, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "quaternius/peoples/floater-ship": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Spaceship_BarbaraTheBee",
+    "name": "Ultimate Space Kit: Spaceship_BarbaraTheBee, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "quaternius/peoples/swarm": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Enemy_ExtraSmall",
+    "name": "Ultimate Space Kit: Enemy_ExtraSmall, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "quaternius/peoples/swarm-ship": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Spaceship_RaeTheRedPanda",
+    "name": "Ultimate Space Kit: Spaceship_RaeTheRedPanda, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
+  },
+  "quaternius/peoples/quadruped-ship": {
+    "source": "https://quaternius.com/packs/ultimatespacekit.html",
+    "id": "Spaceship_FernandoTheFlamingo",
+    "name": "Ultimate Space Kit: Spaceship_FernandoTheFlamingo, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
+    "authors": [
+      "Quaternius"
+    ],
+    "license": "CC0 1.0"
   }
 }
