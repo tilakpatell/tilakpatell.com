@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { wrapFocus } from './focus';
+import { isPaletteKey } from './palette';
 
 // One behaviour for the shell's dialogs: focus goes in, Tab is kept inside a
 // modal one, Escape closes the topmost only (dialogs open over each other as
@@ -37,10 +38,17 @@ export function dialogStack(win, doc) {
     if (locks > 0 && --locks === 0) html().style.overflow = was;
   };
 
+  const told = new Set();
+  const tell = () => told.forEach((fn) => fn());
   const onKey = (e) => {
     const top = open.at(-1);
     if (!top) return;
-    if (e.key === 'Escape') {
+    if (top.modal && !top.paletteKey && isPaletteKey(e)) {
+      // (the palette's key opens nothing under a modal one: its host,
+      // App.jsx, listens after this, and never hears it)
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    } else if (e.key === 'Escape') {
       // (this dialog's Escape, not the page's too: the map would back out)
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -70,6 +78,7 @@ export function dialogStack(win, doc) {
       }
       open.push(entry);
       if (entry.lock) lock();
+      tell();
       return entry;
     },
     remove(entry) {
@@ -77,6 +86,7 @@ export function dialogStack(win, doc) {
       if (at < 0) return;
       open.splice(at, 1);
       if (entry.lock) unlock();
+      tell();
       if (!open.length) {
         win.removeEventListener('keydown', onKey, true);
         doc.removeEventListener('focusin', onFocus);
@@ -90,6 +100,11 @@ export function dialogStack(win, doc) {
     },
     top: () => open.at(-1) ?? null,
     modalOpen: () => open.some((d) => d.modal),
+    // (told whenever one opens or closes)
+    subscribe: (fn) => {
+      told.add(fn);
+      return () => told.delete(fn);
+    },
     locks: () => locks,
   };
 }
@@ -110,7 +125,22 @@ export function covered(doc = document, s = stack()) {
   return Boolean(s?.modalOpen() || doc.querySelector('[aria-modal="true"]:not(.tour-card)') || 'menu' in (doc.documentElement.dataset ?? {}));
 }
 
-export function useDialog({ open = true, onClose, modal = true, lock = modal, ref = null, focus = null } = {}) {
+// covered(), kept up to date, for what waits while something modal is up
+// (the achievements' toast): told by the stack, and by <html> as the phone
+// menu opens and closes.
+const watchCovered = (fn) => {
+  const off = stack()?.subscribe(fn);
+  const watch = new MutationObserver(fn);
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-menu'] });
+  return () => {
+    off?.();
+    watch.disconnect();
+  };
+};
+export const useDialogUp = () => useSyncExternalStore(watchCovered, () => covered(), () => false);
+
+// `paletteKey`: this dialog is the palette, whose own key shuts it.
+export function useDialog({ open = true, onClose, modal = true, lock = modal, ref = null, focus = null, paletteKey = false } = {}) {
   const own = useRef(null);
   const el = ref ?? own;
   const close = useRef(onClose);
@@ -122,7 +152,7 @@ export function useDialog({ open = true, onClose, modal = true, lock = modal, re
     const s = stack();
     if (!open || !s) return undefined;
     const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-    const entry = s.push({ el: () => el.current, modal, lock, opener, onClose: () => close.current?.() });
+    const entry = s.push({ el: () => el.current, modal, lock, opener, paletteKey, onClose: () => close.current?.() });
     const box = el.current;
     const start = focus?.current ?? box;
     if (box && start && !start.contains(document.activeElement)) {
@@ -132,7 +162,7 @@ export function useDialog({ open = true, onClose, modal = true, lock = modal, re
     }
     return () => s.remove(entry);
     // (el and focus are refs: the same objects every render)
-  }, [open, modal, lock, el, focus]);
+  }, [open, modal, lock, el, focus, paletteKey]);
 
   return el;
 }
