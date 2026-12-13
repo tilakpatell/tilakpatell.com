@@ -78,7 +78,8 @@ export function planOf(station) {
   room('lobby', 'lobby', 'Lift lobby', -LOBBY.w / 2, -LOBBY.d, LOBBY.w, LOBBY.d, LOBBY.h);
   door('bay-lobby', 'bay', 'lobby', 0, 0);
   const hz = -LOBBY.d - hall.d;
-  room('hall', hall.kind, names.name, -hall.w / 2, hz, hall.w, hall.d, hall.h);
+  // (a hall of several decks says its floors: the rooms library’s `floors`, about the room’s middle)
+  room('hall', hall.kind, names.name, -hall.w / 2, hz, hall.w, hall.d, hall.h, hall.floors ? { floors: hall.floors } : {});
   door('lobby-hall', 'lobby', 'hall', 0, -LOBBY.d);
   room('screen', 'screen', names.screen, -ROOM.w / 2, hz - ROOM.d, ROOM.w, ROOM.d, ROOM.h);
   door('hall-screen', 'hall', 'screen', 0, hz);

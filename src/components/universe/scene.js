@@ -214,7 +214,6 @@ import { createArrivalHold } from './arrivalHold';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
-import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
 import { PORTALS, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
@@ -629,8 +628,6 @@ export async function create(canvas, ctx) {
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
   let approach = null; // E at a planet, flown in under the ship's own physics (landing/approach.js): its run
-  // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
-  const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
   // and the Vault a short flight out of the home system, under its beacon, a phone hung inside it as its lock (phone.js)
@@ -2826,7 +2823,10 @@ export async function create(canvas, ctx) {
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
   const foeBuf = [];
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
+  // (the frame's fight, as steps, worked out before the sight: the scene steps its targets after it, adventure(), so
+  // the lead is taken from where this frame's fight will carry the lock, a hunter's slowed by Force Focus: sight.js's ahead)
+  const sightStep = { n: 1, each: 0 };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, ahead: (t) => sightStep.n * sightStep.each * (hunters?.targets.includes(t) ? powers.mods.slow : 1), foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
@@ -6344,6 +6344,7 @@ export async function create(canvas, ctx) {
     let moving = false;
     // (seated as a gunner, the ship is the pilot's, ridden: ride/ride.js)
     ride.tick(now, net, { flying: flying() && !onFoot() && !state.crash && !state.dive && !props.frozen, kind: state.kind, jump: Boolean(state.jump), who: playing.kind === state.kind ? playing.who : null }, state.ship);
+    fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive?.generated) moving = landing.ride(dt, t);
     else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
     if (ride.gunner()) moving = ride.step(dt, now, state.ship, pilots.targets) ?? true;
@@ -6651,7 +6652,6 @@ export async function create(canvas, ctx) {
     first.update(dt, state);
     sectorPortals.update(portalTime, eye);
     oddities.update(portalTime, eye, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
-    curve.update(t, sectorOf(camLocal.x, camLocal.y, camLocal.z) === 'rickmorty');
     sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
     // of it drawn, and your word on it out to everyone (soon after a hit of
@@ -6715,6 +6715,7 @@ export async function create(canvas, ctx) {
   // ── Keys, while flying ──
   const held = new Set(); // the keys down now (as e.key, lower case) that steer
   const onKeyDown = (e) => {
+    if (state.parked) return; // (kept under a classic page, park() below: the keys are that page's)
     state.padSeen = false; // (the keys again: the prompt says E)
     setPadInUse(false);
     if (e.isTrusted) state.touchSeen = false; // (a real key: the prompt's own tap sends E's keydown too)
@@ -6967,6 +6968,7 @@ export async function create(canvas, ctx) {
   // go of D mustn't let go of the right arrow's turn, nor the up arrow of W's
   // throttle.)
   const onKeyUp = (e) => {
+    if (state.parked) return;
     const key = e.key.toLowerCase();
     held.delete(key);
     if (ride.key(e, false)) return;
@@ -7009,7 +7011,7 @@ export async function create(canvas, ctx) {
   let pollBefore = null;
   const pollOut = [];
   const onPad = () => {
-    if (padPoll) return;
+    if (padPoll || state.parked) return;
     padPoll = setInterval(() => {
       const r = readPad();
       for (const does of padPresses(r, pollBefore, pollOut)) {
@@ -7029,7 +7031,7 @@ export async function create(canvas, ctx) {
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
     syncJumpPause();
-    if (document.hidden) awayAt ||= performance.now();
+    if (document.hidden || state.parked) awayAt ||= performance.now();
     else if (awayAt) {
       const away = performance.now() - awayAt;
       t0 += away;
@@ -7624,6 +7626,27 @@ export async function create(canvas, ctx) {
       syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
     },
+    // the two sites a step apart: begin
+    // Kept under a classic page (runtime/park.js; the runtime draws no frame
+    // meanwhile): deaf to the keys and the controller, the hands off, every
+    // sound of its own stopped and its clock stopped as a hidden tab's is, so
+    // shown again it goes on from where it was, the ship where it was left.
+    park(on) {
+      state.parked = Boolean(on);
+      if (on) {
+        onBlur();
+        endDrag();
+        stopPadPoll();
+        well?.stop();
+        well = null;
+        scraper?.stop();
+        scraper = null;
+        quietRoar();
+        stopVoiced();
+      } else if (readPad()) onPad();
+      onHidden(); // (the clock: stopped while parked, taken up again as it comes back)
+    },
+    // the two sites a step apart: end
     // the runtime's quality level (module.js's `sharpness: 'own'`): drawn
     // softer through the post a step at a time, over a canvas that keeps
     // its size (./qualityStep.js); one past the last step, the floor, the
@@ -7973,7 +7996,6 @@ export async function create(canvas, ctx) {
       oddities.dispose();
       gunPortal.dispose();
       jumpDoor.dispose();
-      curve.dispose();
       sectorFleet.dispose();
       for (const tr of trenches) tr.dispose();
       phone.dispose();

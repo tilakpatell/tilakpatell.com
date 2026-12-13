@@ -110,15 +110,16 @@ function mul(a, b) {
 
 const stem = (uri) => basename(uri ?? '').replace(/\.[a-z0-9]+$/i, '');
 
-export async function buildKit({ from = FROM, family = 'own', size = CUTS[''], log = console.log } = {}) {
+// (`pieces`: a kit of another's choosing from the same folders, in the family's colours: scripts/home-terminal-kit.mjs)
+export async function buildKit({ from = FROM, family = 'own', size = CUTS[''], log = console.log, pieces = piecesOf(family), name = `kit-${family}` } = {}) {
   await MeshoptEncoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
   const doc = new Document();
   doc.createBuffer();
   const scene = doc.createScene('kit');
   doc.getRoot().setDefaultScene(scene);
-  for (const [name, parts] of Object.entries(piecesOf(family))) {
-    const piece = doc.createNode(name);
+  for (const [pieceName, parts] of Object.entries(pieces)) {
+    const piece = doc.createNode(pieceName);
     scene.addChild(piece);
     for (const { model, at = [0, 0, 0], turn = 0, flip = false } of parts) {
       const src = await io.read(pathOf(from, model));
@@ -172,7 +173,7 @@ export async function buildKit({ from = FROM, family = 'own', size = CUTS[''], l
     tex.setImage(new Uint8Array(ktx2)).setMimeType('image/ktx2').setURI('');
   }
   const tris = doc.getRoot().listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices()?.getCount() ?? 0) / 3, 0), 0);
-  log(`kit-${family}: ${Object.keys(piecesOf(family)).length} pieces, ${slots.size} maps at ${size}, ${tris} triangles`);
+  log(`${name}: ${Object.keys(pieces).length} pieces, ${slots.size} maps at ${size}, ${tris} triangles`);
   return { doc, io };
 }
 

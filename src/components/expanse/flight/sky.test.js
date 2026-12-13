@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createSky, skyDefines } from './sky';
-import { skyLookOf } from './skyLook';
+import { noonOf, skyLookOf } from './skyLook';
 import { createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
 import { planetsOf } from '../../../lib/land/flight/planetSpec';
@@ -77,6 +77,28 @@ describe('a generated planet’s sky, drawn', () => {
     expect(rogue.mesh.material.uniforms.uNight.value.x).toBeGreaterThan(0.4);
     sky.tick(12);
     expect(sky.mesh.material.uniforms.uNight.value.w).toBe(12);
+  });
+
+  it('lights the ground a little from a binary’s brightest companion over the horizon, and from none without', () => {
+    // (a trinary's planet, come down under its noon: its companions up with its sun)
+    const trinary = planetSpecOf('e:-15,-21:9:0');
+    const noon = noonOf(trinary);
+    const view = createFlightScene({ spec: { ...trinary, round: { ...trinary.round, at: noon, noon } }, palette: STRIP, tier: 'low' });
+    const second = view.skyLook.light.second;
+    expect(view.skyLook.companions).toHaveLength(2);
+    expect(second).not.toBeNull();
+    const lights = [];
+    view.scene.traverse((o) => o.isDirectionalLight && lights.push(o));
+    expect(lights).toHaveLength(2);
+    const lit = lights.find((o) => o !== view.sun);
+    expect(lit.intensity).toBe(second.strength);
+    expect(lit.color.getHexString()).toBe(new THREE.Color(second.colour).getHexString());
+    // (a lone star's planet: star.test.js's)
+    const plain = createFlightScene({ spec: planetSpecOf('e:-14,-20:0:0'), palette: STRIP, tier: 'low' });
+    const none = [];
+    plain.scene.traverse((o) => o.isDirectionalLight && none.push(o));
+    expect(plain.skyLook.light.second).toBeNull();
+    expect(none).toEqual([plain.sun]);
   });
 
   it('lights the flight and fogs it by the look, on a generated planet only', () => {
