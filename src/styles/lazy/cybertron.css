@@ -213,3 +213,8 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .cy-stage-3d > .scene-canvas { transition: none; }
 /* the planet, beside a column twice its height: it keeps to the top and stays in sight as the column scrolls by */
 @media (min-width: 1024px) { .cy-planet { position: sticky; top: calc(var(--nav-h, 64px) + 2.5rem); } }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes tf-in { from { transform: translateX(calc(var(--dir) * -70px)); opacity: 0; } }
+@keyframes tf-matrix { from { transform: scale(0.85); opacity: 0.7; } to { transform: scale(1.35); opacity: 1; } }
+@keyframes mg-fire { 0% { transform: scaleY(0); opacity: 1; } 22% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }

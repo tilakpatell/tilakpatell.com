@@ -45,7 +45,7 @@ import { bossMug, elementTile, shardCluster } from './props';
 import { keyHook } from '../../lib/three/keySun';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { mapSwapper, mapsOf, nearSet } from './planetMaps';
-import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
+import { LIGHT, RIM, airGlow, celShade, ditherShade, duskLight, groundHooks, halo, styleFor, takesDusk } from './planetShading';
 import { potter } from './planetSkins';
 import { upgrade } from './meshyProps';
 import { BANDS, DUST_OPACITY } from './ringPass';
@@ -1222,7 +1222,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const haloMesh = core || u.airless ? null : halo(u.size, u.rim ?? u.swatch, seg, sunW); // (a station has no air round it)
   const shell =
     haloMesh && u.air && tier !== 'low'
-      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] } } })
+      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), scatter: true, uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] } } })
       : null;
   if (shell) shell.mesh.renderOrder = 2;
   let air = shell ? shell.mesh : haloMesh;
@@ -1241,6 +1241,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   }
 
   if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW });
+  // (and where its air scatters, its sun reddened toward the terminator as the air above it reddens it)
+  if (shell && takesDusk(u) && p.body.material?.isMeshStandardMaterial) duskLight(p.body.material, u.air, sunW);
   // the clouds' shadows, the ground's detail and a sea's glint (groundHooks),
   // the cloud layer found by its texture, wherever its builder put it
   const style = styleFor(u, T, { tier });
