@@ -51,6 +51,8 @@ public import Proofs.CrashSmoke
 public import Proofs.PlanetAir
 public import Proofs.Cruise
 public import Proofs.Pacing
+public import Proofs.CrowdFade
+public import Proofs.StaffTurn
 public import Proofs.OrbitSkin
 public import Proofs.HouseForm
 public import Proofs.FlightLight
