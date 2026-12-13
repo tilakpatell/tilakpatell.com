@@ -50,4 +50,5 @@ public import Proofs.Shadow
 public import Proofs.CrashSmoke
 public import Proofs.PlanetAir
 public import Proofs.Cruise
+public import Proofs.Shafts
 public import Proofs.Ladder
