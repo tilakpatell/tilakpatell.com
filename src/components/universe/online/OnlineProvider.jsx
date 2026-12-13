@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { OnlineContext, useOnlineState } from './useOnline';
-import { ownCorner, whereOf } from './where';
+import { ownCorner, whereOf } from './whereKey';
 import PartyHost from './PartyHost';
 import { setPlayNote } from '../../../lib/playNote';
 
