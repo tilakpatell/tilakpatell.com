@@ -11,7 +11,8 @@ const said = (who) => VOICELINES.filter((l) => l.who === who).map((l) => l.text)
 
 describe('what the HQ’s people say aloud, for their own voices', () => {
   it('has each line once, from its speaker, and none of the ones put together as they happen', () => {
-    expect(new Set(VOICELINES.map((l) => l.who))).toEqual(new Set(['friday', 'thor', 'clint', 'banner', 'peter']));
+    // (Natasha and the Hulk for their greetings on the lawn to Spider-Man met before: world/remember.js)
+    expect(new Set(VOICELINES.map((l) => l.who))).toEqual(new Set(['friday', 'thor', 'clint', 'banner', 'peter', 'natasha', 'hulk']));
     for (const { text } of VOICELINES) expect(text).toMatch(/^[^$]*\w[^$]*$/);
     expect(new Set(VOICELINES.map((l) => `${l.who}|${l.text}`)).size).toBe(VOICELINES.length);
   });

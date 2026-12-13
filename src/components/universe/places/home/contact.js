@@ -16,6 +16,7 @@
 //     counter’s middle, facing (sin yaw, cos yaw) into the row
 //   BOOTH = { w, d, h }: a booth’s box, metres; TUBES: the post room’s three tube heads’ channels
 //   tubesOf(post) → [{ slot, x, z }]: where each tube’s head stands, against the post room’s north wall
+//   listenDesk(listen) → { x, z }: the listening post’s desk’s middle, against its east wall
 
 import { UNIVERSES } from '../../universes';
 
@@ -51,6 +52,8 @@ export function boothsOf(R) {
   });
 }
 
+// the listening post’s desk (its middle), along its east wall under the panel, its width along z
+export const listenDesk = (N) => ({ x: N.x1 - 0.9 - 0.48, z: N.z0 + 6.4 });
 export const tubesOf = (P) => TUBES.map((slot, i) => ({ slot, x: P.x0 + 13 + i * 3.6, z: P.z0 + 1.6 }));
 
 export default Object.freeze({
@@ -125,6 +128,8 @@ export default Object.freeze({
     prop('console', 'listen', [(N.x0 + N.x1) / 2, N.z0 + 4.6], 0, 2.6, [2.6, 1.2], { free: true, h: 1.4, slot: 'listen' });
     prop('crt', 'listen', ['w', N.z0 + 7], 0, 1.8, [1.8, 1], { h: 1.6 });
     panel('listen', 'listen', 'e', N.z0 + 6.4, { y: 2.6, w: 3.4, h: 2 });
+    const desk = listenDesk(N);
+    solids.push({ room: 'listen', box: { x0: desk.x - 0.48, x1: desk.x + 0.48, z0: desk.z - 1, z1: desk.z + 1, y0: 0, y1: 0.8 } });
 
     // ── the observation deck: glass north and east, a seat before each, the telescope (the scene’s) ──
     const D = B.deck;
@@ -158,6 +163,9 @@ export default Object.freeze({
     rows.push({ kind: 'point', room: 'lounge', at: [G.x0 + 4.4, 3.1, (G.z0 + G.z1) / 2 - 0.2], colour: '#ffcf99', strength: 16, reach: 8, glow: 0.14 });
     const N = B.listen;
     rows.push({ kind: 'point', room: 'listen', at: [(N.x0 + N.x1) / 2, 2.8, N.z0 + 2.4], colour: '#9fd0ff', strength: 12, reach: 8, glow: 0.01, pool: 0.6 });
+    // (and the lamp on its desk, warm on the radio)
+    const desk = listenDesk(N);
+    rows.push({ kind: 'point', room: 'listen', at: [desk.x - 0.05, 1.45, desk.z + 0.6], colour: '#ffcc8a', strength: 4, reach: 4, glow: 0.05, pool: 0.8 });
     return rows;
   },
   grade: Object.freeze({

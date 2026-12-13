@@ -164,6 +164,7 @@ export const HOME_WORDS = {
   page: 'Straight to the page',
   switch: 'switch',
   read: (title) => `Read · ${title}`,
+  talk: (name) => `Talk · ${name}`,
   open: (page) => `Open the ${page} page`,
   going: (page) => `To the ${page} screen`,
   into: (page) => `Into the ${page} page`,
