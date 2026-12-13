@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { ordersKnown, takeOrder } from '../market/contracts';
 import { goodName } from '../market/goods';
-import { PLACE_MARKETS, placeMarket } from '../market/trade';
+import { placeMarkets as places } from '../market/trade';
 import { whereOf } from '../ships/sheet';
 import { AREAS } from '../market/areas';
 import { MARKET } from '../words';
@@ -20,7 +20,6 @@ import GoodIcon from './GoodIcon';
 //   <OrdersPanel crew room from onFly onSaid />
 
 const SHOWN = 3;
-const places = () => Object.keys(PLACE_MARKETS).map(placeMarket).filter(Boolean);
 
 export default function OrdersPanel({ crew = null, room = 0, from = null, onFly = null, onSaid = null }) {
   const { economy, market, version } = useEconomy();
