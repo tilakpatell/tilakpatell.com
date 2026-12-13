@@ -23,6 +23,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-props-main.json`, `cost-props.json`: the gate at low, mid and high, `main` at `080658af` and the gate with Meshy’s props (“The gate’s props, Meshy’s”, 2026-12-09).
 - `cost-gate-main.json`, `cost-gate.json`: the gate and the island at low, mid and high, `main` at `2b9209bc` and the gate’s lighter pass (“The gate, lighter”, 2026-12-09).
 - `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).
+- `tiffin-look-2026-12-13.md`, `cost-tiffin-surfaces-before.json`, `cost-tiffin-surfaces-after.json`: the Tiffin House’s surfaces and light (2026-12-13), its hall and the tawa at low and mid before and after, and on a tablet.
 
 ## Before and after
 
