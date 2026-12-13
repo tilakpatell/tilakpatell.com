@@ -66,9 +66,10 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   const buffs = useRef(null); // (the row of effects over it)
   const powers = useRef(null); // (the crew's ship powers' bar, inside it: the scene writes that too)
   const hud = useRef(null);
+  const aids = useRef(null); // (a fight's aids on touch, chips beside the powers: the scene writes them, aids.js)
   // the crew's tiers, Mk I to V, as the wallet owns them (ships/tiers.js), flown here as on the universe map
   // (UniverseMap.jsx's: Mk I everywhere till it's loaded, and only what it owns changing re-renders this)
-  const { economy } = useWallet({ ask: false });
+  const { economy, market } = useWallet({ ask: false }); // (and the market, whose hold a fight's aids come from)
   const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
   const tiers = useMemo(() => (ownedAt >= 0 && economy && ship ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
   const flier = ship ? crewById(ship) : null; // (who flies it, for the loading screen's brief)
@@ -117,6 +118,8 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       stick,
       buffs,
       powers,
+      aids,
+      market,
       hud,
       net,
       tags,
@@ -184,6 +187,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       escape: () => view.current?.escape?.() ?? false,
       dive: () => view.current?.dive?.() ?? false,
       seat: () => view.current?.seat?.(), // (the cockpit's view: a touch screen's, from the flight menu)
+      useAid: (good) => view.current?.useAid?.(good) ?? null, // (a fight's aid from the hold: the Cargo tab's)
       host: () => host.current,
     };
   }, [handle, on]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,7 +285,14 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
               over={<div ref={buffs} className="fc-buffs" aria-hidden="true" />}
               // (the crew's powers: in the cluster, or round buttons in the thumbs' grid on a touch screen)
               powers={!coarse && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={onPower} placement="cluster" picks={powerPicks} carry={skillFx?.carry} />}
-              thumbs={coarse && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={onPower} picks={powerPicks} carry={skillFx?.carry} />}
+              thumbs={
+                coarse && (
+                  <>
+                    <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={onPower} picks={powerPicks} carry={skillFx?.carry} />
+                    <div ref={aids} className="universe-aids" hidden />
+                  </>
+                )
+              }
               overlay={
                 <>
                   {oath && <WarHud sys={here} oath={oath} front={warInfo} />}
