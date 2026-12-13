@@ -13,7 +13,7 @@ import HeroEntry from './HeroEntry';
 import { useWalkOnline } from './useWalkOnline';
 import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
-import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
+import { EARNED, count, earn, newsOf } from './achievements';
 import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
 import { createWorldPad, padAction } from './pad';
 
@@ -99,9 +99,9 @@ export default function DickanshWorld({ museum, photos = [] }) {
         const next = earn(have, what, exhibits.length);
         if (next === have) return have;
         local.set(EARNED, next);
-        // (said once, as it's earned)
-        const fresh = ACHIEVEMENTS.find((a) => next.includes(a.id) && !have.includes(a.id));
-        if (fresh) setToast({ key: `${fresh.id}-${Date.now()}`, text: `Achievement earned · ${fresh.name}` });
+        // (said once, as it's earned: an achievement, or a stamp on his trail)
+        const said = newsOf(have, next);
+        if (said) setToast({ key: `${said.id}-${Date.now()}`, text: said.text });
         return next;
       }),
     [exhibits.length],
