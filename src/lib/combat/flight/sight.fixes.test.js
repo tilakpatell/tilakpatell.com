@@ -124,3 +124,31 @@ describe('the lead from where this frame’s fight carries the lock', () => {
     expect(ahead({ at: { x: 1, y: 2, z: 3 }, vel: null }, 0.5, {})).toEqual({ x: 1, y: 2, z: 3 });
   });
 });
+
+describe('a friend in the sight', () => {
+  const friend = T('f', 0, 0, -12);
+  friend.side = 'friend';
+  const foe = T('e', 0, 0, -12);
+
+  it('gives no help onto a friend locked by hand: no bend, no nudge, never hot, nor the nose following', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    st.lock = { id: 'f', out: 0, manual: true };
+    sight.update(ship, [friend], DT, feed());
+    expect(st.lock.id).toBe('f'); // (kept: its card is read)
+    expect(st.hot).toBe(false);
+    expect(st.trackable).toBe(false);
+    const dir = [0.2, 0, -0.98];
+    expect(sight.aim(dir, ship, 1)).toBe(dir);
+    expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1)).toBeNull();
+  });
+
+  it('gives the same foe all of it, as before', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    st.lock = { id: 'e', out: 0, manual: true };
+    sight.update(ship, [foe], DT, feed());
+    expect(st.hot).toBe(true);
+    expect(st.trackable).toBe(true);
+  });
+});

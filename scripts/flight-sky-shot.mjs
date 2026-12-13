@@ -16,6 +16,9 @@
 // planet's sun, one where it is a third of the way down, one where it is a few
 // degrees up, and the one opposite it
 // (asked of the page's own ./skyLook.js; a generated planet only).
+// Each shot waits first for the ground to settle (none of its leaves flying or
+// waiting to be made, at most two minutes, said if not), so no square is shot
+// before its leaf is in.
 // Each shot prints the frame's draw calls and triangles, and the median and
 // the worst of sixty frames after it.
 
@@ -34,6 +37,8 @@ const base = process.env.BASE ?? 'http://127.0.0.1:5188';
 const label = process.env.LABEL ? `-${process.env.LABEL}` : '';
 const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 720) };
 mkdirSync(out, { recursive: true });
+// the longest a shot waits for the ground to settle
+const SETTLE_MS = 120000;
 
 // each view: the ship's nose from the sun's bearing (radians) and its pitch
 // (`north` and `over` are the same whatever the sun: for the numbers, before against after)
@@ -105,6 +110,10 @@ for (const arg of argv) {
       // (held where the view wants it: the chase has caught up by now)
       await page.evaluate(([pitch]) => (window.__FLIGHT__.ship = { pitch, roll: 0 }), [pitch]);
       await page.waitForTimeout(600);
+      // (the ground settled first: none flying or waiting to be made, so no square is shot before its leaf is in;
+      // a leaf given up on never holds a shot past the time-out, which says so)
+      const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
+      if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
       const file = `${out}/${id.replace(/[:,]/g, '_')}${label}-${v}-${quality}${size.width < 600 ? '-narrow' : ''}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
       const frame = await page.evaluate(() => new Promise((done) => {

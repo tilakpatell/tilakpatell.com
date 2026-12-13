@@ -189,6 +189,14 @@ describe('every station’s own light', () => {
     expect(said.some((s) => s.includes('grade.rooms.attic'))).toBe(true);
     expect(said.some((s) => s.includes('base.key'))).toBe(true);
   });
+  it('measures a raised room’s floor and ceiling from its own deck', () => {
+    const raised = homeInteriorOf('resume').rooms.find((r) => (r.y ?? 0) > 0);
+    const at = (y) => ({ kind: 'point', room: raised.id, at: [raised.x, y, raised.z], strength: 1, reach: 4 });
+    const lit = (y) => lightProblems({ ...STATIONS.resume, lights: [at(y)], grade: undefined });
+    expect(lit(raised.y + 1)).toEqual([]);
+    expect(lit(raised.y + raised.h + 0.5).some((s) => s.includes('over the ceiling'))).toBe(true);
+    expect(lit(raised.y - 1).some((s) => s.includes('under the floor'))).toBe(true);
+  });
   it('Experience is lit as a museum: a warm spot a role’s case, the timeline’s glow, dark walls', () => {
     const lamps = lampsOf('experience');
     const cases = homeThingsOf('experience').props.filter((x) => x.piece === 'case');
