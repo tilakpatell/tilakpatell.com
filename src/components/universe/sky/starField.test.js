@@ -251,6 +251,17 @@ describe('the star field', () => {
     expect(f.tintOf(id)).toBe(null);
   });
 
+  // (scene.js hands the sky its hook before the Maw's eating it reads is made: it is read only on a step)
+  it('asks nothing of a gone star’s test when it is given, only once it steps', async () => {
+    const f = await fill(field(asker()));
+    const test = vi.fn(() => false);
+    f.setOut(test);
+    expect(test).not.toHaveBeenCalled();
+    f.stepOut(0.016);
+    expect(test).toHaveBeenCalled();
+    f.dispose();
+  });
+
   it('puts out a gone star’s light (blown, or torn up by the Maw), asked where it is, and gives it back', async () => {
     const f = await fill(field(asker()));
     const [id] = f.targets(P, { least: 0.3 }).map((t) => t.id);
