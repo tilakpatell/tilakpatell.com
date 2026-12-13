@@ -11,6 +11,10 @@ import './homeSheets.css';
 // (homeDo.js): `course-set` and `bar-order`. A course is said and counted;
 // nothing marks it on the nav map yet (the hand-off’s Left).
 
+// what each sheet reports to the station’s things to do (homeDo.js), as homeDo’s `at(id)` takes it
+export const SET_COURSE = Object.freeze({ by: 'use', id: 'course-set' });
+export const ORDER = Object.freeze({ by: 'use', id: 'bar-order' });
+
 export const DRINKS = Object.freeze([
   Object.freeze({ id: 'milk', name: 'Blue milk', from: 'Star Wars', says: 'One blue milk, cold. Mind the moustache.' }),
   Object.freeze({ id: 'butter', name: 'Butterbeer', from: 'Hogwarts', says: 'Butterbeer, foam on top. It warms you right through.' }),
@@ -24,7 +28,7 @@ export function Course({ doing }) {
   const [set, setSet] = useState(null);
   const pick = (c) => {
     setSet(c);
-    doing?.happen({ by: 'use', id: 'course-set' });
+    doing?.happen(SET_COURSE);
   };
   return (
     <div className="home-course">
@@ -51,7 +55,7 @@ export function Bar({ doing }) {
   const [had, setHad] = useState(null);
   const order = (d) => {
     setHad(d);
-    doing?.happen({ by: 'use', id: 'bar-order' });
+    doing?.happen(ORDER);
   };
   return (
     <div className="home-bar">
