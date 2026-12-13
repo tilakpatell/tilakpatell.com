@@ -36,7 +36,7 @@
 //             `use` id, the prompt’s `verb` and `sign`, a `sheet` it opens); x, z where you stand, px, pz
 //             what you face
 //     todo:   the station’s things to do, its rows (homeDo.js says their shape and counts them)
-//     board:  { room, x, y, z, yaw, w, h } | null  the board of them in the bay (homeBoard.js draws it)
+//     board:  { room, x, y, z, yaw, w, h } | null  the board of them in the lobby (homeBoard.js draws it)
 //     solids: the walker’s (src/lib/rooms/walker.js: { room, box }) for the props
 //     guide:  [{ x0, z0, x1, z1 }] the light along the floor from the pad to the lobby’s door
 //   homeSpotNear(spots, { x, z, yaw }) → the spot you’re at and facing, or null (a thing to use before
@@ -60,9 +60,9 @@ const RIB_OUT = WALL + PILLAR.d + 0.06;
 const outOf = (b) => (b.h > TALL ? RIB_OUT : OUT);
 const propOutOf = (b) => (b.h > TALL ? RIB_OUT + 0.08 : PROP_OUT);
 const STAND = 2.3; // metres out from a panel where you stand to read it
-// the board of things to do, standing free in the bay beside the way to the lobby: its middle, metres
-// (z out from the bay’s north wall), and its size
-const BOARD = Object.freeze({ x: 5.2, y: 1.75, z: 3.4, w: 2.6, h: 1.9 });
+// the board of things to do, on the lobby’s east wall: how far along it from its north end, its middle’s
+// height, its size and where you stand to read it, metres
+const BOARD = Object.freeze({ z: 2.6, y: 2.2, w: 2.4, h: 2.4, stand: 2 });
 const READ = 1.9; // how far from there it opens
 
 const BAY = Object.freeze({ w: 40, d: 28, h: 14 });
@@ -192,19 +192,21 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
 
   // ── the hall, the station’s own ──
   // (a thing to use, homeDo.js: where you stand, what you face, what the prompt says E does there)
-  const use = (uid, rid, [x, z], [px, pz], { verb = 'Use', sign = uid, sheet = null, reach = READ } = {}) => {
+  const usable = (uid, rid, [x, z], [px, pz], { verb = 'Use', sign = uid, sheet = null, reach = READ } = {}) => {
     const spot = { id: `${rid}-use-${uid}`, kind: 'use', room: rid, x, z, px, pz, reach, slot: null, use: uid, verb, sign, sheet };
     spots.push(spot);
     return spot;
   };
-  const tools = { H, B, panel, prop, use, panels, props, solids, spots, onWall, YAW, propOut: propOutOf, wallOut: outOf };
+  const tools = { H, B, panel, prop, usable, panels, props, solids, spots, onWall, YAW, propOut: propOutOf, wallOut: outOf };
   station.things(tools);
-  // ── its things to do (homeDo.js), and their board in the bay, by the lobby’s door ──
+  // ── its things to do (homeDo.js), and their board on the lobby’s east wall (not the bay’s: by the
+  // ship E is the way back aboard, dockScene.js’s BOARD) ──
   const todo = station.todo?.(tools) ?? [];
-  const board = todo.length ? { room: 'bay', x: BOARD.x, y: BOARD.y, z: B.bay.z0 + BOARD.z, yaw: 0, w: BOARD.w, h: BOARD.h } : null;
-  if (board) {
-    solids.push({ room: 'bay', box: { x0: board.x - board.w / 2, x1: board.x + board.w / 2, z0: board.z - 0.2, z1: board.z + 0.2, y0: 0, y1: board.y + board.h / 2 } });
-    use('board', 'bay', [board.x, board.z + STAND], [board.x, board.z], { verb: 'Read', sign: 'Things to do' });
+  let board = null;
+  if (todo.length) {
+    const [x, z] = onWall(B.lobby, 'e', B.lobby.z0 + BOARD.z, outOf(B.lobby));
+    board = { room: 'lobby', x, y: BOARD.y, z, yaw: YAW.e, w: BOARD.w, h: BOARD.h };
+    usable('board', 'lobby', [x - BOARD.stand, z], [x, z], { verb: 'Read', sign: 'Things to do' });
   }
 
   // ── the screen room: the page on its north wall, two seats before it ──

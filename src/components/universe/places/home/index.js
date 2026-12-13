@@ -17,7 +17,7 @@
 //           it otherwise: home/index.test.js)
 //   things(tools)               what stands in its rooms: homePlan.js’s tools ({ H, B, panel, prop, panels,
 //           props, solids, spots, onWall, YAW, propOut, wallOut })
-//   todo?(tools) → [row]        its things to do, the last property: the same tools, with `use` to stand a
+//   todo?(tools) → [row]        its things to do, the last property: the same tools, with `usable` to stand a
 //           spot where E is the station’s own to answer; the rows’ shape is places/homeDo.js’s, at its head
 //   cast?, lights?, grade?      who is in it and how it is lit: each the shape its own system gives it, said
 //           at the head of that system’s pure half once it has landed (places/homeCast.js,

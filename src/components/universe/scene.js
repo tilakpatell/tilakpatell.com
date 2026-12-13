@@ -5714,6 +5714,8 @@ export async function create(canvas, ctx) {
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
     if (d.home) {
       if (d.spot.kind === 'page') return dock.page();
+      // (a thing to use, places/homeDo.js: the station's own scene answers, and the page acts on what it says)
+      if (d.spot.kind === 'use') return (emit({ type: 'homeUse', id: d.home, ...dock.use() }), true);
       emit({ type: 'homeCard', id: d.home, slot: d.spot.slot });
       return true;
     }
@@ -5866,7 +5868,7 @@ export async function create(canvas, ctx) {
         plain = true;
       } else if (d.home && d.phase === 'inside' && d.spot && !d.near) {
         // (an exhibit: E reads it; the screen: E goes into the page)
-        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
+        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'use' ? HOME_WORDS.usable(d.spot.verb, d.spot.sign) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.home && d.phase === 'runIn') text = '';

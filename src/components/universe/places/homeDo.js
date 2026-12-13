@@ -5,11 +5,11 @@
 //
 // A station’s part of its shape (home/index.js), the last property of its
 // object:
-//   todo(tools) → [row]   homePlan.js’s tools, as `things` has them, with `use` to stand a spot where E
-//     is the station’s own to answer:
-//       use(id, room, [x, z], [px, pz], { verb = 'Use', sign, sheet = null, reach })
+//   todo(tools) → [row]   homePlan.js’s tools, as `things` has them, with `usable` to stand a use spot,
+//     where E is the station’s own to answer:
+//       usable(id, room, [x, z], [px, pz], { verb = 'Use', sign, sheet = null, reach })
 //         you stand at x, z and face px, pz; the prompt says “E <verb> · <sign>”; `sheet` names a sheet
-//         of the station’s (home/<id>Sheets.jsx) that E opens there. (`things` may call `use` as well.)
+//         of the station’s (home/<id>Sheets.jsx) that E opens there. (`things` may call it as well.)
 //     row: { id, name, where?, blurb?, by, of, need?, prize?, via? }
 //       by:    how it is done, one of KINDS:
 //                'read'  an exhibit’s card opened         of: its slot (homeWords.js)

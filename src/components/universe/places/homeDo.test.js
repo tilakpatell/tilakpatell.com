@@ -186,7 +186,7 @@ describe('every home station', () => {
         if (row.by === 'read') for (const of of row.of) expect(reads.has(of) && Boolean(cards[of]?.card), `${row.id}: ${of}`).toBe(true);
       }
     });
-    it(`${id}: a use spot is in a room, says what E does there, and a board stands in the bay where there is a list`, () => {
+    it(`${id}: a use spot is in a room, says what E does there, and a board hangs in the lobby where there is a list`, () => {
       const plan = homeInteriorOf(id);
       const rooms = new Map(plan.rooms.map((r) => [r.id, r]));
       const ids = new Set();
@@ -199,7 +199,7 @@ describe('every home station', () => {
         ids.add(s.id);
       }
       expect(Boolean(things.board)).toBe(things.todo.length > 0);
-      if (things.board) expect(things.spots.some((s) => s.kind === 'use' && s.use === 'board' && s.room === 'bay')).toBe(true);
+      if (things.board) expect(things.spots.some((s) => s.kind === 'use' && s.use === 'board' && s.room === 'lobby')).toBe(true);
     });
   }
   it('the Terminal shows it working: three breakers, the shell, the logs', () => {

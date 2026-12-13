@@ -167,6 +167,8 @@ Object.assign(BUILDINGS, TIFFIN_LANE);
 // and the terraces' furniture under Dickansh's island (scripts/meshy-terraces.mjs)
 Object.assign(BUILDINGS, TERRACE_LANE);
 Object.assign(BUILDINGS, WONDERS_LANE); // planet flight (scripts/flight-island.mjs removes this row)
+// a lane named on the command line (MESHY_LANE=scripts/<its script>.mjs, its BUILDINGS), so a lane of its own adds no row here
+if (process.env.MESHY_LANE) Object.assign(BUILDINGS, (await import(join(ROOT, process.env.MESHY_LANE))).BUILDINGS);
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);
 

@@ -17,14 +17,14 @@ export default Object.freeze({
   // its things to do (places/homeDo.js): three breakers on the walls that bring the core up, the site’s
   // shell at the old terminal, and the logs on the walls (the things-to-do lane’s showing; the core’s
   // own lane makes them its own)
-  todo({ H, use, props, onWall, wallOut }) {
+  todo({ H, usable, props, onWall, wallOut }) {
     for (const [letter, side, t] of BREAKERS) {
       const [px, pz] = onWall(H, side, H.z0 + t, wallOut(H));
       const [x, z] = onWall(H, side, H.z0 + t, wallOut(H) + 1.3);
-      use(`breaker-${letter}`, 'hall', [x, z], [px, pz], { verb: 'Throw', sign: `Breaker ${letter.toUpperCase()}` });
+      usable(`breaker-${letter}`, 'hall', [x, z], [px, pz], { verb: 'Throw', sign: `Breaker ${letter.toUpperCase()}` });
     }
     const crt = props.find((p) => p.piece === 'crt');
-    if (crt) use('shell', 'hall', [crt.x + Math.sin(crt.yaw) * 1.8, crt.z + Math.cos(crt.yaw) * 1.8], [crt.x, crt.z], { verb: 'Type', sign: 'The shell', sheet: 'shell' });
+    if (crt) usable('shell', 'hall', [crt.x + Math.sin(crt.yaw) * 1.8, crt.z + Math.cos(crt.yaw) * 1.8], [crt.x, crt.z], { verb: 'Type', sign: 'The shell', sheet: 'shell' });
     return [
       { id: 'breakers', name: 'Bring the core up', where: 'The server room', blurb: 'Throw the three breakers on its walls', by: 'use', of: BREAKERS.map(([letter]) => `breaker-${letter}`), prize: 2 },
       { id: 'shell', name: 'Ask the shell who built this', where: 'The old terminal', blurb: 'Type about, or anything it knows', by: 'use', of: 'shell-run', via: 'shell' },
