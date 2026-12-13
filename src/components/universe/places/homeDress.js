@@ -10,10 +10,20 @@
 // screens typing; and its racks’ lights. Lit by nothing of its own: the
 // solid panels and the screen glow (unlit, past white for the bloom).
 //
+// A station’s own scene, home/<id>Scene.js where there is one (found by its
+// name, fetched with the station, so a station’s set pieces are in no other
+// station’s download): what moves or is built in code there beyond the
+// models and panels the plan places. It exports
+//   createScene({ id, tier, accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
+//     → it, load, shows(room) }) → { ready?, update?(dt, me), dispose?() } | null
+// inRoom: the object drawn only while its room is (as the panels are); keep: disposed with the station;
+// me: who walks, { x, z, yaw, room } (dockScene.js’s), or null.
+//
 //   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
 //     full one on mid (1,024) and its light one on low (512, fewer triangles)
-//   createHomeDress(id, { tier, accent, load, forget }) → {
-//     root, ready (the models and the pictures in hand, or given up), shows(fn), update(dt, t),
+//   createHomeDress(id, { tier, accent, load, forget, scenes }) → {
+//     root, ready (the models, the pictures and the station’s own scene in hand, or given up), shows(fn),
+//     update(dt, me),
 //     screen: { mesh, at: { x, y, z, w, h } }, toTop(), dispose() }
 //     toTop(): the page on the screen rolled back up to its top, briskly (as you go through it: the
 //     page opens at its top)
@@ -23,7 +33,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { forgetGLTF, loadGLTF } from '../../../lib/three/gltfCache';
 import { byId } from '../universes';
-import { homeThingsOf } from './homePlan';
+import { homeInteriorOf, homeThingsOf } from './homePlan';
 import { HALLS, crtLines, homeCards } from './homeWords';
 import { packPanels, paintCrt, paintPanel } from './homeDraw';
 import { partsOf } from './insideDress';
@@ -34,6 +44,8 @@ export const homeUrl = (piece, tier = 'high') => `/models/universe/home/${piece}
 // each model’s front, turned to face +z (a model whose front Meshy put elsewhere)
 const TURN = Object.freeze({});
 const GLASS = new Set(['holo', 'badge', 'floor', 'way']);
+// each station’s own scene, by its file’s name (none is fetched till its station is docked at)
+const SCENES = import.meta.glob('./home/*Scene.js');
 const SCROLL = 26; // seconds the screen takes down its page, and back up
 const VIEW = 10 / 16; // the screen’s height for its width
 
@@ -61,7 +73,7 @@ function quad(p, cell, size) {
   return g;
 }
 
-export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = loadGLTF, forget = forgetGLTF } = {}) {
+export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = loadGLTF, forget = forgetGLTF, scenes = SCENES } = {}) {
   const u = byId(id);
   const root = new THREE.Group();
   root.name = 'home-things';
@@ -310,7 +322,16 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
       });
     })(),
   ]);
-  const ready = Promise.all([modelsIn, pictures]).then(() => undefined);
+  // ── the station’s own scene (home/<id>Scene.js), where it has one ──
+  let mine = null;
+  const sceneIn = Promise.resolve(scenes[`./home/${id}Scene.js`]?.())
+    .then((m) => {
+      if (gone || !m?.createScene) return null;
+      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), shows: (room) => showsFn(room) }) ?? null;
+      return mine?.ready;
+    })
+    .catch(() => null);
+  const ready = Promise.all([modelsIn, pictures, sceneIn]).then(() => undefined);
 
   let clock = 0;
   let typedAt = -1;
@@ -327,12 +348,13 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     toTop() {
       top = true;
     },
-    update(dt) {
+    update(dt, me = null) {
       clock += dt;
       for (const [room, list] of rooms) {
         const on = showsFn(room);
         for (const o of list) o.visible = on;
       }
+      mine?.update?.(dt, me);
       for (const o of root.children) if (o.userData.turns && o.visible) o.rotation.y = clock * 0.35;
       if (page && top) page.texture.offset.y += (1 - page.view - page.texture.offset.y) * Math.min(1, dt * 5);
       else if (page && showsFn('screen')) {
@@ -364,6 +386,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     },
     dispose() {
       gone = true;
+      mine?.dispose?.();
       root.removeFromParent();
       for (const x of own) x.dispose?.();
       leds?.mesh.dispose();

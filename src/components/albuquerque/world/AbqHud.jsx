@@ -80,7 +80,7 @@ export default function AbqHud({ socialHint, touch, gl, prog, snap, rank, blue, 
               Driving {!touch && <kbd>O</kbd>}
             </MenuItem>
             <MenuItem onClick={toList} aria-expanded={list}>
-              Things to do · {seen}/{places.length} {!touch && <kbd>M</kbd>}
+              Things to do · {seen}/{places.length} {!touch && <kbd className="abq-key">M</kbd>}
             </MenuItem>
             <ViewItem view={view} onToggle={turnView} words={SEAT_WORDS} />
             {menu && <WorldMenuItem menu={menu} />}

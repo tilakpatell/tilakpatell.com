@@ -153,6 +153,15 @@ describe('streaming the rooms into the scene', () => {
     expect(log).toHaveLength(5);
   });
 
+  it('hands each builder the scene’s `track`, for a model the room fetches', () => {
+    const track = vi.fn();
+    const seen = [];
+    const builders = Object.fromEntries(ROOM_KINDS.map((k) => [k, (kit, room, layout, opts) => (seen.push(opts.track), { group: new THREE.Group(), lamps: [], dispose: vi.fn() })]));
+    const stream = createStream({}, ds1, new THREE.Scene(), { builders, track });
+    frames(stream, 2, 'lobby1');
+    expect(seen).toEqual([track, track]);
+  });
+
   it('builds the rooms you can see before the rest', () => {
     const { log, builders } = fakeBuilders();
     const stream = createStream({}, ds1, new THREE.Scene(), { builders });
