@@ -214,7 +214,6 @@ import { createArrivalHold } from './arrivalHold';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
-import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
 import { PORTALS, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
@@ -629,8 +628,6 @@ export async function create(canvas, ctx) {
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
   let approach = null; // E at a planet, flown in under the ship's own physics (landing/approach.js): its run
-  // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
-  const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
   // and the Vault a short flight out of the home system, under its beacon, a phone hung inside it as its lock (phone.js)
@@ -5734,6 +5731,11 @@ export async function create(canvas, ctx) {
       if (d.spot.kind === 'page') return dock.page();
       // (a thing to use, places/homeDo.js: the station's own scene answers, and the page acts on what it says)
       if (d.spot.kind === 'use') return (emit({ type: 'homeUse', id: d.home, ...dock.use() }), true);
+      // (someone in the station: their next line, over the HUD's bubble; homeFolk.js's say has them talk)
+      if (d.spot.kind === 'talk') {
+        emit({ type: 'homeSay', id: d.spot.id, ...d.spot.say() });
+        return true;
+      }
       emit({ type: 'homeCard', id: d.home, slot: d.spot.slot });
       return true;
     }
@@ -5886,7 +5888,7 @@ export async function create(canvas, ctx) {
         plain = true;
       } else if (d.home && d.phase === 'inside' && d.spot && !d.near) {
         // (an exhibit: E reads it; the screen: E goes into the page)
-        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'use' ? HOME_WORDS.usable(d.spot.verb, d.spot.sign) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
+        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'use' ? HOME_WORDS.usable(d.spot.verb, d.spot.sign) : d.spot.kind === 'talk' ? HOME_WORDS.talk(d.spot.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.home && d.phase === 'runIn') text = '';
@@ -6648,7 +6650,6 @@ export async function create(canvas, ctx) {
     first.update(dt, state);
     sectorPortals.update(portalTime, eye);
     oddities.update(portalTime, eye, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
-    curve.update(t, sectorOf(camLocal.x, camLocal.y, camLocal.z) === 'rickmorty');
     sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
     // of it drawn, and your word on it out to everyone (soon after a hit of
@@ -7343,7 +7344,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null, mate = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner), (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null, mate = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner), (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -7970,7 +7971,6 @@ export async function create(canvas, ctx) {
       oddities.dispose();
       gunPortal.dispose();
       jumpDoor.dispose();
-      curve.dispose();
       sectorFleet.dispose();
       for (const tr of trenches) tr.dispose();
       phone.dispose();

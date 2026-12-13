@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { POSITIONS, SECTORS } from '../universe/layout';
 import { MOONS } from '../universe/universes';
-import { intoCurve, wayIn } from './wayIn';
+import { fromPick, fromSave, intoCurve, wayIn } from './wayIn';
 
 const at = (address) => new URLSearchParams(address.split('?')[1]).get('at');
 
@@ -28,5 +28,18 @@ describe('the way into the Curve from the map', () => {
   it('opens by the Citadel with no ship to go by', () => {
     expect(wayIn()).toBe('/curve?at=citadel');
     expect(wayIn({ ship: null, then: null })).toBe('/curve?at=citadel');
+  });
+
+  it('takes a ship saved in the old pocket to the Curve, by the place nearest, and no other', () => {
+    const w = POSITIONS[MOONS[2].id];
+    expect(fromSave({ x: w[0], y: w[1], z: w[2] + 5 }, 'rickmorty')).toBe(`/curve?at=${MOONS[2].id}`);
+    expect(fromSave({ x: 0, y: 0, z: 0 }, 'main')).toBe(null);
+    expect(fromSave(null, 'rickmorty')).toBe(null);
+  });
+
+  it('takes a link to one of the old pocket’s places to it in the Curve, and no other', () => {
+    expect(fromPick(MOONS[0].id, 'rickmorty')).toBe(`/curve?at=${MOONS[0].id}`);
+    expect(fromPick('marvel', 'main')).toBe(null);
+    expect(fromPick('nowhere', 'rickmorty')).toBe(null);
   });
 });

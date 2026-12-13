@@ -21,7 +21,10 @@
 //   while you were away. A hand-made world that goes round its star has gone
 //   on too, and where it is now is known at once (systems.js's worldAt), so
 //   the spot is carried with it here (where.js's shipNow) before it is asked
-//   whether it is clear
+//   whether it is clear. A save inside the map's old pocket of the Curve
+//   (layout.js's SECTORS.rickmorty, from before the Curve was its own
+//   universe) is no save here: the page takes that pilot to /curve
+//   (curve/wayIn.js's fromSave), so the map never starts inside it
 // - the arrival (arrival/parks.js), in the shared universe: a first visit's
 //   park above the home system's edge, the giant behind it, made for the
 //   part of the screen the view is drawn in (`view`)
@@ -45,6 +48,7 @@
 //   lands); a 'resume' carries `saved` (as read), `place` and `settle`; an 'arrival' carries parks.js's
 //   arrivalAt object
 
+import { mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { parkFor } from '../nav';
 import { isPlaceId } from '../places/ids';
@@ -52,7 +56,7 @@ import { portalById } from '../portals';
 import { isGoal, startAt } from '../ship';
 import { arrivalAt } from './parks';
 import { worldsTime } from '../worldsNow';
-import { clearToResume, readWhere, shipNow } from './where';
+import { clearToResume, readWhere, shipNow, shipOfWhere } from './where';
 
 // (whatever a store handed back, a getter that throws included: a save that can't be read is none)
 const trusted = (value) => {
@@ -62,6 +66,13 @@ const trusted = (value) => {
   } catch {
     return null;
   }
+};
+
+// (a save from the map's old pocket, which the map no longer flies, is none)
+const outOfPocket = (where) => {
+  if (!where) return null;
+  const s = shipOfWhere(where);
+  return mapSectorOf(s.x, s.y, s.z) === 'rickmorty' ? null : where;
 };
 
 const fromLink = (link, rand, places) => {
@@ -92,7 +103,7 @@ export function startPlan({ sel = null, link = null, saved = null, shared = fals
   if (sel) return { kind: 'sel', ship: startAt(rand) };
   if (link) return fromLink(link, rand, places);
   if (!shared) return { kind: 'fallback', ship: startAt(rand) };
-  const where = trusted(saved);
+  const where = outOfPocket(trusted(saved));
   const resume = where && fromSave(where, t);
   if (resume) return resume;
   const arrival = arrivalAt(rand, view);

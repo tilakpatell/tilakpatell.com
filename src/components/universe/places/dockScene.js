@@ -90,6 +90,7 @@
 //   info() → { phase, station, lamps, bay, near, spot, room, roomName, eyes } or null   eyes: in first person;
 //     bay: a home bay's doors and air in its seal and vent (dockStates.js's bayAt), else null;
 //     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
+//       (a home station's: an exhibit, the screen, or someone to talk to, kind 'talk': homeFolk.js's near)
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
 //   turn(dx, dy), first() → the look, and out of your eyes or back
 //   light(key, fill, ambient) → the scene's lights set for indoors, the ship's rim and the hangar's reflections
@@ -98,7 +99,7 @@
 //   exposure() → the picture's exposure where you stand in a home station (its room's grade, homeLights.js), else 1
 //   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
 //     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
-//   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds } while you walk, else null
+//   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds, folk } while you walk, else null (folk: homeFolk.js's debug)
 //   put({ x, z, yaw? }) → you stood there, in whichever room holds it (a check’s way to a room, a walk
 //     across a station drawn in software taking minutes: scripts/home-inside-check.mjs); whether it took
 //   lead() → who walks (their group, in the scene), once their figure has come, else null
@@ -132,6 +133,7 @@ import { HOIST, createBayFx } from './bayFx';
 import { interiorOf, sizeOfStation } from './interior';
 import { createInside, LOOKS } from './insideScene';
 import { SHAFT } from './liftShaft';
+import { pickSpot } from './homeCast';
 import { crateSolids, cratesOf, spotNear, spotsOf } from './spots';
 import { createStallGoods } from './stallGoods';
 import { createHaul, haulTrade, sledsOf, stepHaul } from './haul';
@@ -599,7 +601,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (l > 1) (dx /= l), (dz /= l);
     // (the loaders out: the doors open for them as for you, and don't shut on them)
     const out = sledsOf(built.haul);
-    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }, ...out.map((sl) => ({ x: sl.x, z: sl.z, y: 0, side: 'rebel' }))] });
+    // (and for whoever walks a home station: homeFolk.js’s walkers)
+    const folk = built.dress?.folk?.bodies() ?? [];
+    stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }, ...out.map((sl) => ({ x: sl.x, z: sl.z, y: 0, side: 'rebel' })), ...folk.map((f) => ({ x: f.x, z: f.z, y: 0, side: 'rebel' }))] });
     clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }, ...out.map((sl) => ({ x: sl.x, z: sl.z, r: SLED_R, y: 0, h: 1.4 }))]);
     stepHaul(built.haul, dt, { open });
     const was = { x: body.x, z: body.z };
@@ -607,10 +611,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     jumpHeld = Boolean(input.jump);
     jumpPress.ground(Boolean(body.ground), dt);
     // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
-    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates];
+    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates, ...(built.dress?.folk?.solids() ?? [])]; // (and whoever stands in a home station)
     const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
-    spot = built.home ? homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
+    // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
+    spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
     if (spot?.kind === 'use') spot = built.dress.offer(spot); // (a thing to use, homeDo.js: the station's scene says whether it is on offer, and as what)
     built.dress?.update(dt, { x: body.x, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
     built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r)); // (lane F3: the pool to the lamps nearest)
@@ -1059,7 +1064,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // who walks, once their figure has come (not the stand-in): for a picture of them (leadShot.js)
     lead: () => (figure && holder.parent ? holder : null),
     // where you are and which way you face, and the rooms (the checks' and the probe's)
-    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul) } : null),
+    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul), folk: built.dress?.folk?.debug() ?? null } : null),
     put({ x, z, yaw: to = yaw } = {}) {
       const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? built.layout.roomAt(x, 0, z) : null;
       if (!into) return false;

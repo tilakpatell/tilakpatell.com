@@ -152,4 +152,55 @@ export default Object.freeze({
     prop(`${M}shelves`, 'fab', ['w', F.z0 + 9.6], 0, 2.2, [1.15, 0.55], { h: 2.2 });
     prop(`${M}drillpress`, 'fab', ['w', F.z0 + 5.2], 0, 1.9, [0.75, 1.25], { h: 1.9 });
   },
+  // ── its light (homeLights.js): cold from the roof on every bench and machine, cyan in the machines, the
+  // welders’ orange at the build cell; the arcade dark under its console’s green, the range lit down its lanes ──
+  lights({ B, H, things }) {
+    const rows = [];
+    const COLD = '#dbe8ff';
+    const CYAN = '#5fe6ff';
+    const top = (b) => b.h - 0.55;
+    const spot = (room, x, z, to, more = {}) => rows.push({ kind: 'spot', room, at: [x, top(B[room]), z], to, colour: COLD, strength: 900, reach: 17, angle: 0.3, soft: 0.7, cone: 0.7, ...more });
+    // a spot on each project’s bench, from over the floor before it
+    for (const d of things.props.filter((p) => p.piece === `${M}desk` && p.room === 'hall')) {
+      const cx = (H.x0 + H.x1) / 2;
+      const cz = (H.z0 + H.z1) / 2;
+      const [ox, oz] = [Math.abs(d.x - cx) > 21 ? Math.sign(cx - d.x) : 0, Math.abs(d.x - cx) > 21 ? 0 : Math.sign(cz - d.z)];
+      spot('hall', d.x + ox * 2.4, d.z + oz * 2.4, [d.x, 1.3, d.z]);
+    }
+    // the build cell, the stack, the mill and the press, each under its own
+    spot('hall', SET.cell.x, SET.cell.z + 1.5, [SET.cell.x, 1.2, SET.cell.z], { strength: 1300, angle: 0.36 });
+    spot('hall', SET.stack.x, SET.stack.z, [SET.stack.x, 1.4, SET.stack.z], { angle: 0.26 });
+    spot('hall', SET.mill.x, SET.mill.z + 2.2, [SET.mill.x, 1.4, SET.mill.z + 0.8]);
+    spot('hall', SET.press.x, SET.press.z + 2, [SET.press.x, 1.2, SET.press.z]);
+    // the welders’ orange, and cyan where a machine is lit from inside
+    for (const a of SET.arms.filter((x) => x.job === 'weld')) rows.push({ kind: 'point', room: 'hall', at: [(a.x + SET.cell.x) / 2, 1.9, a.z], colour: '#ff9a3c', strength: 26, reach: 7, glow: 0.05, pool: 0.5 });
+    rows.push({ kind: 'point', room: 'hall', at: [SET.mill.x - 0.5, 1.6, SET.mill.z + SET.mill.d / 2 + 0.5], colour: CYAN, strength: 9, reach: 5, glow: 0.04, pool: 0.6 });
+    rows.push({ kind: 'point', room: 'hall', at: [SET.conveyor.x0 + 0.6, 1.7, SET.conveyor.z], colour: CYAN, strength: 9, reach: 5, glow: 0.04, pool: 0 });
+    // a line of light along the belt’s foot
+    rows.push({ kind: 'strip', room: 'hall', from: [SET.conveyor.x0, SET.conveyor.z + 1.05], to: [SET.conveyor.x1, SET.conveyor.z + 1.05], colour: CYAN, strength: 3, reach: 5, spill: 0.9 });
+    // the range: a spot down each lane on its target, the firing line lit along the floor
+    const R = B.range;
+    for (const x of SET.range.lanes) rows.push({ kind: 'spot', room: 'range', at: [x, top(R), SET.range.rail + 4.5], to: [x, 1.95, SET.range.rail + 0.3], colour: COLD, strength: 420, reach: 11, angle: 0.3, soft: 0.6, cone: 0.9 });
+    rows.push({ kind: 'strip', room: 'range', from: [R.x0 + 1.5, SET.range.line + 0.9], to: [R.x1 - 1.5, SET.range.line + 0.9], colour: CYAN, strength: 3, reach: 5, spill: 1 });
+    // the arcade: the console under its own green, a warm lamp over the sofa, the rest left to the neon
+    const A = B.arcade;
+    const [ax, az] = [(A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2];
+    rows.push({ kind: 'spot', room: 'arcade', at: [ax - 2.2, top(A), az], to: [ax, 1.5, az], colour: '#b8ffc4', strength: 300, reach: 9, angle: 0.4, soft: 0.8, cone: 1 });
+    rows.push({ kind: 'point', room: 'arcade', at: [A.x1 - 4.4, 3.2, az], colour: '#ffc98a', strength: 14, reach: 6, pool: 0.8 });
+    rows.push({ kind: 'point', room: 'arcade', at: [ax, 3.6, A.z0 + 3.2], colour: '#ff5fd0', strength: 16, reach: 7, glow: 0.05, pool: 0.5 });
+    // the fabricator: the print under a spot through its frame, the bed’s cyan
+    const f = SET.fab;
+    rows.push({ kind: 'spot', room: 'fab', at: [f.x + 0.9, top(B.fab), f.z + 0.9], to: [f.x, 1.6, f.z], colour: COLD, strength: 420, reach: 10, angle: 0.3, soft: 0.6, cone: 1 });
+    rows.push({ kind: 'point', room: 'fab', at: [f.x, 1.5, f.z + f.d / 2 + 0.5], colour: CYAN, strength: 10, reach: 5, glow: 0.04, pool: 0.6 });
+    return rows;
+  },
+  grade: Object.freeze({
+    base: Object.freeze({ key: 1.25, keyColour: '#dfe9ff', fill: 0.4, ambient: 0.27, ambientColour: '#8fa3bd', haze: 0.45, hazeColour: '#dbe8ff', strips: 0.6, reflections: 0.6 }),
+    rooms: Object.freeze({
+      range: Object.freeze({ key: 0.7, fill: 0.28, ambient: 0.2, haze: 0.6, strips: 0.35, reflections: 0.4 }),
+      arcade: Object.freeze({ key: 0.34, fill: 0.26, ambient: 0.2, ambientColour: '#8a78c4', haze: 0.7, hazeColour: '#c9ffd2', strips: 0.06, reflections: 0.25 }),
+      fab: Object.freeze({ key: 0.8, fill: 0.28, ambient: 0.18, haze: 0.55, strips: 0.5, reflections: 0.5 }),
+    }),
+    reflect: Object.freeze({ walls: '#10141a', deck: '#0c0f13', strips: '#dbe8ff' }),
+  }),
 });

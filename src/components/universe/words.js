@@ -171,6 +171,7 @@ export const HOME_WORDS = {
   todoCount: (done, all) => `${done}/${all}`,
   done: (name) => `Done · ${name}`,
   doneAll: (station) => `Everything done · ${station}`,
+  talk: (name) => `Talk · ${name}`,
   open: (page) => `Open the ${page} page`,
   going: (page) => `To the ${page} screen`,
   into: (page) => `Into the ${page} page`,
