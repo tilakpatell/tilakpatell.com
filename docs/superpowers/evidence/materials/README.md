@@ -287,3 +287,17 @@ Flying free of a port (a probe at the same sizes, not kept), the chips sit where
 | page errors | none |
 
 A press selling at its own moment is pinned by `market/trade.test.js` (the press 90 minutes after its quote at a drifting station: “; the price moved.”, and nothing said pressed at the quote’s moment). At the Core’s exchange, where prices don’t drift, every check’s sale still comes to the chip’s figure.
+
+## Materials in depth: a galaxy port’s works at every kind of port
+
+2026-12-13, `node scripts/materials-check.mjs --only ports` (`materials-galaxy-ports.mjs`), 70 of 70. Until now only Tatooine’s frontier post had been seen. Now one port of each other kind is checked, each flown to by the autopilot with its panel opened, at the laptop’s size (1024 × 768) and the tablet’s (744 × 1133).
+
+| port | kind | recipes run (as `worksAt` says) | pictures |
+| --- | --- | --- | --- |
+| Hoth | military | 8 | `port-hoth-laptop.jpg`, `port-hoth-tablet.jpg` |
+| Coruscant | industry | 7 | `port-coruscant-laptop.jpg`, `port-coruscant-tablet.jpg` |
+| Bespin | mining | 3 | `port-bespin-laptop.jpg`, `port-bespin-tablet.jpg` |
+| Naboo | farming | 1 (medicine) | `port-naboo-laptop.jpg`, `port-naboo-tablet.jpg` |
+| Kamino | research | 6 | `port-kamino-laptop.jpg`, `port-kamino-tablet.jpg` |
+
+At each: the camera finite and the scene drawn, no label piled in the corner, and no page error. Nothing wrong was seen in a panel.

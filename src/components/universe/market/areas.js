@@ -1,10 +1,11 @@
 // Where a sector is, for the market: the Core, a hand-made neighbourhood, a
 // portal's mouth, a pocket universe, or a generated region of a kind, each
 // with its specialties (cheap where they're made), what it wants (paid well
-// for) and its rares (found only far out). The layout session's regions
-// (src/lib/space/regions.js's regionOf, once it lands) say which: hand it in
-// with setRegions; till then a stand-in of the same shape says the Core is
-// sector 0 and every 3 × 3 × 3 block past it a region kind of its own.
+// for) and its rares (found only far out). The map's regions say which:
+// regionOf.js hands its regionOf in through setRegions as it loads (the Core,
+// the neighbourhoods, the portals' mouths and lib/space/regions.js's generated
+// regions); the stand-in of the same shape here, the Core sector 0 and every
+// 3 × 3 × 3 block past it a region kind of its own, is what a test gets alone.
 // Pure (no React, DOM or three.js).
 //
 // AREAS: { [id]: { name, kind, specialties, wants, rares } }, keyed by the layout
