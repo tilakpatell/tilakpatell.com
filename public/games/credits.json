@@ -7081,7 +7081,6 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
   },
-<<<<<<< ours
   "home-experience/radio": {
     "source": "https://polyhaven.com/a/vintage_radio_transceiver",
     "id": "vintage_radio_transceiver",
@@ -7212,7 +7211,7 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the tool chest in the instrument room"
-=======
+  },
   "quaternius/peoples/biped": {
     "source": "https://quaternius.com/packs/ultimatespacekit.html",
     "id": "Enemy_Large",
@@ -7275,6 +7274,5 @@
       "Quaternius"
     ],
     "license": "CC0 1.0"
->>>>>>> theirs
   }
 }
