@@ -38,6 +38,7 @@ Smaller, for whoever is nearest:
 
 - New fixed lines go in a `voicelines.js` and to the desktop’s `voices` job once they are on `main` (`.claude/skills/desktop-jobs/`).
 - The worlds and space share the home universe’s 64 people in `tp-cast-v1` (a person met on the map and in a world is one id); lane F holds each world to six nameless, but once lane C promotes hunters, whether 64 is enough for both is worth measuring (`ledger.js`’s `CAST_LIMITS`).
+- Found by lane F, outside it: `scripts/m64-check.mjs` opens `#/dot-matrix/64` and waits for the tribute, but that address now opens on the giant N64’s own page, the tribute a button away (“play the fan tribute”, `pages/Mario64.jsx`); `scripts/cast-world/mario64.mjs` clicks through, the m64 check does not yet.
 - A navmesh (navcat is the candidate the research names) is not part of this; a world that needs one writes its own decision and stack page.
 - SkinTokens or Puppeteer on the desktop, to rig what `scripts/gen3d` makes, is a spike nobody has run.
 - A jump waylaid by pirates still spares a pilot under half shields (`src/components/universe/events/fights.js`’s `waylayChance`, `calm`): the director’s own `calm` went in lane B, with a saved sliver a fight in its place; whether the waylay keeps its mercy is lane C’s call, as hostile events move to the cast.
