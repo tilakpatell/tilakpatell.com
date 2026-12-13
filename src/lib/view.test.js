@@ -13,9 +13,13 @@ describe('which view a page is in', () => {
       expect(viewOf(p, 'universe'), p).toBe('classic');
   });
 
-  it('puts a world, and any other page, in neither view, whatever the visitor picked', () => {
+  it('puts a world in neither view, whatever the visitor picked', () => {
     for (const start of [null, 'universe', 'home'])
-      for (const p of ['/avengers', '/scranton', '/galaxy/hoth/surface', '/worlds', '/changes', '/music', '/nowhere']) expect(viewOf(p, start), `${p} ${start}`).toBe('world');
+      for (const p of ['/avengers', '/scranton', '/galaxy/hoth/surface', '/music', '/stream', '/c-137/citadel', '/nowhere']) expect(viewOf(p, start), `${p} ${start}`).toBe('world');
+  });
+
+  it('counts /changes and /worlds, which wear the classic bar, as the classic site', () => {
+    for (const p of ['/changes', '/worlds']) expect(viewOf(p), p).toBe('classic');
   });
 
   it('names the view a world’s way out leads to: the classic site for a kept classic pick, the universe otherwise', () => {
