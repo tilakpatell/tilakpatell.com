@@ -92,7 +92,7 @@ if (!base) {
   base = `http://localhost:${PORT}`;
   vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
   process.on('exit', () => vite && process.kill(-vite.pid));
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     if (await fetch(base).then((r) => r.ok).catch(() => false)) break;
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -140,10 +140,10 @@ async function run(browser, tier) {
     console.log(`  ${tier} ${id.padEnd(13)} ${String(c.calls).padStart(4)} draws ${String(Math.round(c.triangles / 1000)).padStart(5)}k tris ${String(c.textures).padStart(4)} tex`);
   };
 
-  await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded', timeout: 240000 });
   await page.waitForFunction(() => window.__dickansh && window.__dickansh.frames > 3, null, { timeout: 240000 });
   await d(() => window.__dickansh.enter());
-  await page.waitForFunction(() => window.__dickansh.mode === 'universe', null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__dickansh?.mode === 'universe', null, { timeout: 120000 });
   await frames(4);
   // the menu's trail, over the island
   await page.keyboard.press('Escape');
@@ -156,10 +156,10 @@ async function run(browser, tier) {
   await shot('friends', 'the friendship wall');
   // the party, then on foot in the house
   await d(() => window.__dickansh.leave());
-  await page.waitForFunction(() => window.__dickansh.mode === 'gate', null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__dickansh?.mode === 'gate', null, { timeout: 120000 });
   await d(() => (window.__dkGate = window.__dickansh.scene));
   await d(() => window.__dickansh.hero(true));
-  await page.waitForFunction(() => window.__dickansh.mode === 'party', null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__dickansh?.mode === 'party', null, { timeout: 120000 });
   await page.waitForFunction(() => window.__dickansh.scene !== window.__dkGate && window.__dickansh.scene?.children.length > 20 && !document.querySelector('.dkl-party'), null, { timeout: 300000 }).catch(() => {});
   for (const [id, what, at] of VIEWS) {
     await d((p) => window.__dickansh.party.walk(true, p), at);
