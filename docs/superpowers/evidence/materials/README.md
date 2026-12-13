@@ -225,7 +225,7 @@ The four seconds are timed by the page’s own clock: the check’s round trips 
 
 | picture | what it shows |
 | --- | --- |
-| `aids-tablet.jpg` | mid-fight on the tablet, a TIE locked: “Pack ×1” and “Cell ×2” on the powers row, under the Jump button, clear of the hold gauge and Scan |
+| `aids-tablet.jpg` | mid-fight on the tablet, a TIE locked: “Cell ×2” and “Pack ×1” on the powers row, under the Jump button, clear of the hold gauge and Scan (taken again in round eleven: Cell then Pack, on a solid ground) |
 | `aids-tablet-landscape.jpg` | the same at 1024 × 768 on its side |
 | `aids-tablet-used.jpg` | the cell chip tapped: the shields 44 % to 84 %, “Cell ×1”, the fight going on |
 | `aids-desktop-used.jpg` | 4 held on the desktop: the same, said on the note line |
@@ -239,3 +239,27 @@ The four seconds are timed by the page’s own clock: the check’s round trips 
 | the chips’ place, clear of Jump, the gauge, Scan, the throttle’s bar and every HUD button | | | x 388–516, y 869–921; on its side x 652–780, y 544–596 |
 
 A controller’s L3 and R3 aren’t pressed here (an injected pad would put the whole run in pad mode); `market/aidUse.test.js` reads them, one aid a press.
+
+## Round eleven: a fight’s aids in the galaxy too
+
+2026-12-13, the same script (210 of 210 at the desktop, the 1024 × 768 laptop and the 744 × 1133 tablet), its galaxy step in `scripts/materials-galaxy-aids.mjs`. The galaxy’s flight had no aids: its Cargo tab said “Only out in space on the universe map.” Now 4 and 5, L3 and R3, the touch chips and the Cargo tab use them there, from the same crew’s hold: the two cells and the pack were put aboard on the map and spent at Tatooine. The chips now read Cell then Pack, as the keys do, on a solid ground (round ten’s at 0.78 let a label through).
+
+| picture | what it shows |
+| --- | --- |
+| `aids-galaxy-tablet.jpg` | at Tatooine’s port on the tablet, hit a moment ago: “Cell ×2” and “Pack ×1” on the powers row, raised with it over the port’s sheet |
+| `aids-galaxy-tablet-landscape.jpg` | the same at 1024 × 768 on its side, the port’s panel at the right |
+| `aids-galaxy-tablet-used.jpg` | the cell chip tapped: the shields 50 % to 90 %, “Cell ×1”, said on the page’s line |
+| `aids-galaxy-desktop-used.jpg` | 4 held on the desktop: the same, one cell |
+| `aids-tablet.jpg`, `aids-tablet-landscape.jpg` | round ten’s on the universe map, taken again: Cell then Pack, solid |
+
+| check | desktop | laptop | tablet |
+| --- | --- | --- | --- |
+| a shield cell mid-fight in the galaxy (4 held / the chip tapped) | 50 % → 90 % | 50 % → 90 % | 50 % → 90 %, “Cell ×1” |
+| said on the page’s line | yes | yes | yes |
+| nothing paused (the clock moves) | yes | yes | yes |
+| a pack with the rack full: refused, kept, “Already full.” | yes | yes | yes |
+| the emptied rack, 5: filled from the pack kept | 0 → 4 | 0 → 4 | 0 → 4 |
+| the chips’ order | | | Cell, Pack |
+| the chips’ place at the port, clear of Jump, Home, the powers, the throttle’s bar, the panel and every touch button | | | x 388–516, y 404–456; on its side x 252–380, y 544–596 |
+
+Flying free of a port (a probe at the same sizes, not kept), the chips sit where the universe map’s do: x 388–516, y 869–921 portrait and x 652–780, y 544–596 on its side, clear of every button. Seen in software GL only.
