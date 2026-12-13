@@ -15,7 +15,9 @@
 // as it comes, so what you see last is the page as it opens. Any walking
 // key takes the walk back (the screen is still there to walk to).
 //
-//   buildHome(station, { tier, inside }) → { layout, inside, dress, spots, solids, ready } | null
+//   buildHome(station, { tier, inside }) → { layout, inside, dress, lamps, reflect, spots, solids, ready } | null
+//     lamps: its light, homeLamps.js's (its looks under the rooms; its pool of real lights the dock's to put in
+//     the scene); reflect: its reflections' room's colours where it names any (homeLights.js's reflectOf)
 //     station: homeBays.js’s homeBerth station (home: its id, colour: its light); inside: createInside’s
 //     own options (dockScene.js’s); solids: the props’ (the walker’s and the way’s), the kit’s are inside’s
 //   STEP = { arrive, face, dolly }: metres from the stand it counts as there, seconds to face the screen,
@@ -44,6 +46,9 @@ import { buildLayout } from '../../../lib/rooms/layout';
 import { createInside } from './insideScene';
 import { createHomeDress } from './homeDress';
 import { SCREEN, homeInteriorOf, homeThingsOf } from './homePlan';
+import { createHomeLamps } from './homeLamps';
+import { reflectOf } from './homeLights';
+import { stationOf } from './home';
 
 export const STEP = Object.freeze({ arrive: 0.35, face: 0.45, dolly: 1.35 });
 export const HOP = Object.freeze({ far: 14, lead: 4, out: 0.14, hold: 0.06, in: 0.28 });
@@ -61,7 +66,10 @@ export function buildHome(station, { tier = 'high', inside: opts = {} } = {}) {
   inside.root.add(dress.root);
   dress.shows((r) => inside.shows(r));
   const things = homeThingsOf(station.home, plan);
-  return { layout, inside, dress, spots: things.spots, solids: things.solids, ready: Promise.all([inside.ready, dress.ready]) };
+  const lamps = createHomeLamps(station.home, { tier, glow, plan, things });
+  inside.root.add(lamps.root);
+  const reflect = stationOf(station.home)?.grade?.reflect ? reflectOf(station.home, glow) : null;
+  return { layout, inside, dress, lamps, reflect, spots: things.spots, solids: things.solids, ready: Promise.all([inside.ready, dress.ready]) };
 }
 
 export function fillDistance(screen, { fov = 60, aspect = 16 / 9 } = {}) {

@@ -550,6 +550,7 @@ export const AIDS = {
 // the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
 export const CARGO_TAB = {
   empty: 'Nothing in the hold. What you mine, salvage and buy to trade is kept here, and a station’s works make it into more.',
+  tradeHere: (name) => `Trade here · ${name ?? 'this station'}`,
   worth: (n) => `worth ${credits(n)}`,
   fill: (used, room) => `${used} of ${room} units of room used`,
   base: (n) => `${credits(n)} a unit`,
