@@ -40,6 +40,7 @@ import SettingsHost from './components/settings/SettingsHost';
 import Handheld from './components/handheld/Handheld';
 import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
+import { gpu, mode3D, resolve3D } from './lib/gpu';
 import PageWorldSlot from './runtime/PageWorldSlot';
 import { setPageLoaders } from './lib/pageAhead';
 
@@ -47,39 +48,63 @@ import { setPageLoaders } from './lib/pageAhead';
 // (Windows, macOS) would pick that
 const Launch = lazy(() => import('./components/launch/Launch'));
 const WorldGate = lazy(() => import('./components/worlds/WorldGate'));
-const Feed = lazy(() => import('./components/feed/Feed.jsx'));
+const loadFeed = () => import('./components/feed/Feed.jsx');
+const Feed = lazy(loadFeed);
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
-const Caribbean = lazy(() => import('./pages/Caribbean'));
-const Invincible = lazy(() => import('./pages/Invincible'));
+const loadCaribbean = () => import('./pages/Caribbean');
+const Caribbean = lazy(loadCaribbean);
+const loadInvincible = () => import('./pages/Invincible');
+const Invincible = lazy(loadInvincible);
 const loadHogwarts = () => import('./pages/Hogwarts');
 const Hogwarts = lazy(loadHogwarts);
-const Terminal = lazy(() => import('./pages/Terminal'));
-const DeathStar = lazy(() => import('./pages/DeathStar'));
-const DeathStarInside = lazy(() => import('./pages/DeathStarInside'));
-const Galaxy = lazy(() => import('./pages/Galaxy'));
-const Curve = lazy(() => import('./pages/Curve'));
+const loadTerminal = () => import('./pages/Terminal');
+const Terminal = lazy(loadTerminal);
+const loadDeathStar = () => import('./pages/DeathStar');
+const DeathStar = lazy(loadDeathStar);
+const loadDeathStarInside = () => import('./pages/DeathStarInside');
+const DeathStarInside = lazy(loadDeathStarInside);
+const loadGalaxy = () => import('./pages/Galaxy');
+const Galaxy = lazy(loadGalaxy);
+const loadCurve = () => import('./pages/Curve');
+const Curve = lazy(loadCurve);
 const GalaxyMission = lazy(() => import('./pages/GalaxyMission'));
 const GalaxySurface = lazy(() => import('./pages/GalaxySurface'));
-const Music = lazy(() => import('./pages/Music'));
+const loadMusic = () => import('./pages/Music');
+const Music = lazy(loadMusic);
 const loadMiddleEarth = () => import('./pages/MiddleEarth');
 const MiddleEarth = lazy(loadMiddleEarth);
-const TheRoad = lazy(() => import('./pages/TheRoad'));
-const RedBook = lazy(() => import('./pages/RedBook'));
-const Scranton = lazy(() => import('./pages/Scranton'));
-const Avengers = lazy(() => import('./pages/Avengers'));
-const AvengersCompound = lazy(() => import('./pages/AvengersCompound'));
-const Cybertron = lazy(() => import('./pages/Cybertron'));
-const Albuquerque = lazy(() => import('./pages/Albuquerque'));
-const RickMorty = lazy(() => import('./pages/RickMorty'));
-const Citadel = lazy(() => import('./pages/Citadel'));
-const RmPlanet = lazy(() => import('./pages/RmPlanet'));
-const DotMatrix = lazy(() => import('./pages/DotMatrix'));
-const Mario64 = lazy(() => import('./pages/Mario64'));
-const Minecraft = lazy(() => import('./pages/Minecraft'));
+const loadTheRoad = () => import('./pages/TheRoad');
+const TheRoad = lazy(loadTheRoad);
+const loadRedBook = () => import('./pages/RedBook');
+const RedBook = lazy(loadRedBook);
+const loadScranton = () => import('./pages/Scranton');
+const Scranton = lazy(loadScranton);
+const loadAvengers = () => import('./pages/Avengers');
+const Avengers = lazy(loadAvengers);
+const loadAvengersCompound = () => import('./pages/AvengersCompound');
+const AvengersCompound = lazy(loadAvengersCompound);
+const loadCybertron = () => import('./pages/Cybertron');
+const Cybertron = lazy(loadCybertron);
+const loadAlbuquerque = () => import('./pages/Albuquerque');
+const Albuquerque = lazy(loadAlbuquerque);
+const loadRickMorty = () => import('./pages/RickMorty');
+const RickMorty = lazy(loadRickMorty);
+const loadCitadel = () => import('./pages/Citadel');
+const Citadel = lazy(loadCitadel);
+const loadRmPlanet = () => import('./pages/RmPlanet');
+const RmPlanet = lazy(loadRmPlanet);
+const loadDotMatrix = () => import('./pages/DotMatrix');
+const DotMatrix = lazy(loadDotMatrix);
+const loadMario64 = () => import('./pages/Mario64');
+const Mario64 = lazy(loadMario64);
+const loadMinecraft = () => import('./pages/Minecraft');
+const Minecraft = lazy(loadMinecraft);
 const Fly = lazy(() => import('./pages/Fly')); // planet flight (scripts/flight-island.mjs removes this row)
-const Earth = lazy(() => import('./pages/Earth'));
+const loadEarth = () => import('./pages/Earth');
+const Earth = lazy(loadEarth);
 const Battlefront = lazy(() => import('./pages/Battlefront'));
-const Front = lazy(() => import('./pages/Front'));
+const loadFront = () => import('./pages/Front');
+const Front = lazy(loadFront);
 const Changes = lazy(() => import('./pages/Changes'));
 const Worlds = lazy(() => import('./pages/Worlds'));
 const Dickansh = lazy(() => import('./pages/Dickansh'));
@@ -91,9 +116,52 @@ const Hyperspace = lazy(() => import('./components/Hyperspace'));
 const PortalJump = lazy(() => import('./components/jumps/PortalJump'));
 const BlueSkyJump = lazy(() => import('./components/jumps/BlueSkyJump'));
 const JUMPS = { hyper: Hyperspace, portal: PortalJump, bluesky: BlueSkyJump };
-// the pages a world with an entry cutscene opens on, fetched ahead at the press that goes in
-// (cutscene/ahead.js through lib/pageAhead.js: only this file imports a page), by the loader its route uses
-setPageLoaders({ '/hogwarts': loadHogwarts, '/middle-earth/shire': loadMiddleEarth });
+// Every world’s page, fetched ahead at the press that goes into it (pages/Universe.jsx’s go(), and the entry
+// cutscene’s cutscene/ahead.js, through lib/pageAhead.js: only this file imports a page), by the loader its
+// route uses. A row names the page’s deep parts too, where they are dynamic imports that would otherwise be
+// asked for one after another once the page is up (its world’s component, then that component’s scene): the
+// same files those imports name, so the chunks are shared. '/x/*' is every page one part deeper.
+const galaxyParts = () => [loadGalaxy(), import('./components/galaxy/scene')];
+const compoundParts = () => [loadAvengersCompound(), import('./components/avengers/world/scene')];
+const feedPage = () => [loadFeed()];
+setPageLoaders({
+  '/home': feedPage,
+  '/experience': feedPage,
+  '/projects': feedPage,
+  '/resume': feedPage,
+  '/contact': feedPage,
+  '/travel': feedPage,
+  '/terminal': loadTerminal,
+  '/galaxy': galaxyParts,
+  '/galaxy/*': galaxyParts,
+  '/curve': () => [loadCurve(), import('./components/curve/scene')],
+  '/deathstar': () => [loadDeathStar(), import('./components/deathstar/DeathStar3D')],
+  '/deathstar/inside': () => [loadDeathStarInside(), import('./components/deathstar/inside/Inside.jsx'), import('./components/deathstar/inside/scene/index.js')],
+  '/fly': () => import('./pages/Fly'), // planet flight (scripts/flight-island.mjs removes this row)
+  '/fly/*': () => import('./pages/Fly'), // planet flight (scripts/flight-island.mjs removes this row)
+  '/music': () => [loadMusic(), import('./components/music/world/scene')],
+  '/middle-earth': loadRedBook,
+  '/middle-earth/study': loadRedBook,
+  '/middle-earth/road': loadTheRoad,
+  '/middle-earth/map': loadMiddleEarth,
+  '/middle-earth/shire': () => [loadMiddleEarth(), import('./components/middleearth/shire/ShireWorld'), import('./components/middleearth/shire/scene'), import('./components/middleearth/rush/Rush'), import('./components/middleearth/rush/scene')],
+  '/scranton': () => [loadScranton(), import('./components/office/world/OfficeWorld'), import('./components/office/world/scene')],
+  '/avengers': loadAvengers,
+  '/avengers/compound': compoundParts,
+  '/avengers/compound/*': compoundParts,
+  '/cybertron': () => [loadCybertron(), import('./components/cybertron/game/scene')],
+  '/albuquerque': () => [loadAlbuquerque(), import('./components/albuquerque/world/scene')],
+  '/c-137': () => [loadRickMorty(), import('./components/rickmorty/world/scene')],
+  '/c-137/citadel': () => [loadCitadel(), import('./components/rickmorty/citadel/CitadelWorld'), import('./components/rickmorty/citadel/scene')],
+  '/c-137/*': () => [loadRmPlanet(), import('./components/rickmorty/world/scene')],
+  '/dot-matrix': () => [loadDotMatrix(), import('./components/dotmatrix/scene')],
+  '/dot-matrix/64': () => [loadMario64(), import('./components/mario64/Mario64')],
+  '/dot-matrix/minecraft': () => [loadMinecraft(), import('./components/minecraft/Minecraft')],
+  '/earth': () => [loadEarth(), import('./components/earth/scene')],
+  '/caribbean': loadCaribbean,
+  '/invincible': loadInvincible,
+  '/hogwarts': loadHogwarts,
+});
 
 // A chunk fetched ahead of need, whose failure is nobody's: a 503 from
 // Pages, or a file gone in a deploy, would otherwise show as an uncaught
@@ -329,8 +397,17 @@ const fetchReached = (phone) => {
 const PAGES_LATER_MS = 20000;
 
 // a view's code, fetched as the veil between the two views comes (ViewWay.jsx),
-// so the router has less to wait for once it's told: the map's page, or the feed
-const warmView = (view) => ahead(view === 'universe' ? import('./pages/Front') : import('./components/feed/Feed.jsx'));
+// so the router has less to wait for once it's told: the feed, or the map's page and, where a
+// scene will be drawn (not on a phone, which stays on Classic; not with 3D off), the map's scene
+// and the runtime under it, which the page would otherwise ask for only once it was up
+// (as the launch does on its way to the map: launch/Launch.jsx)
+const warmView = (view) => {
+  if (view !== 'universe') return void ahead(loadFeed());
+  ahead(loadFront());
+  if (handheld() || !resolve3D(mode3D(), gpu())) return;
+  ahead(import('./components/universe/scene'));
+  ahead(import('./runtime'));
+};
 
 // The map made ahead while a classic page is read (the two sites a step
 // apart: docs/decisions/2026-12-13-the-map-is-kept-under-a-classic-page.md).
