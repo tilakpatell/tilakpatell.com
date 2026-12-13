@@ -13,9 +13,11 @@
 // shapes: 'glow', 'confetti', 'petal', 'streak', 'heart', 'sparkle'
 // The clock (`uniforms.time`) and the scale (`uniforms.px`: pixels for a
 // metre at a metre away) are set by the scene each frame (setView). A point
-// within a metre and a half of the eye fades out, and none is drawn more
-// than NEAR_MAX of `px` across (about 6% of the screen's height), so petals
-// and paper drifting past a walker never blot the view.
+// within THIN metres of the eye is drawn only by chance, the less the nearer
+// (a share by its seed, so it doesn't flicker), fainter, and gone by a metre
+// and a half; none is drawn more than NEAR_MAX of `px` across (about 3% of
+// the screen's height), so petals and paper drifting past a walker never
+// blot the view.
 //
 // createFxPool() → { add(spec) → handle, build(parent), update(t, px), dispose }
 // The same for a place with many systems: every one add()ed is drawn in one
@@ -34,13 +36,16 @@ const KINDS = { fountain: 0, fall: 1, rise: 2, burst: 3, fireworks: 4 };
 const SHAPES = { glow: 0, confetti: 1, petal: 2, streak: 3, heart: 4, sparkle: 5 };
 
 // the most of the screen's height a point is ever drawn across, as a part of `px`
-const NEAR_MAX = 0.06;
+const NEAR_MAX = 0.03;
+// metres from the eye inside which the air is thinned (fewer points, fainter, the nearer)
+const THIN = 7;
 
 // a system's row in the pool's picture: four texels that stay, two that move
 export const ROW = 6;
 
 const VS = /* glsl */ `
 #define NEAR_MAX ${NEAR_MAX.toFixed(3)}
+#define THIN ${THIN.toFixed(1)}
 attribute float aSeed;
 attribute vec3 aFrom;
 attribute vec3 aColor;
@@ -150,11 +155,16 @@ void main() {
   p = vec3(c * p.x + sn * p.z, p.y, -sn * p.x + c * p.z) + t4.xyz;
 #endif
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  // (one drifting into the eye fades out by a metre and a half off, and none is ever more than a
-  // few hundredths of the screen across: a walker sees the party through them, not a petal)
-  vFade = fade * smoothstep(0.5, 1.5, -mv.z);
+  // (the near air is thinned, not filled: of the points within THIN metres of the eye only a
+  // share is drawn, fewer the nearer, and those fade out by a metre and a half off and are never
+  // more than a few hundredths of the screen across, so a walker sees the party through them,
+  // not a petal; past THIN every point is there, as before)
+  float depth = -mv.z;
+  float keep = smoothstep(0.8, THIN, depth);
+  if (h(aSeed + 11.0) > keep * keep) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  vFade = fade * smoothstep(0.5, 1.5, depth) * (0.55 + 0.45 * smoothstep(1.5, THIN, depth));
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(s * px / max(0.1, -mv.z), 0.0, min(96.0, px * NEAR_MAX));
+  gl_PointSize = clamp(s * px / max(0.1, depth), 0.0, min(64.0, px * NEAR_MAX));
 }`;
 
 const FS = /* glsl */ `
