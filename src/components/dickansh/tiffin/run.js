@@ -28,7 +28,7 @@
 //   the house is built a slice a frame, not in one long task)
 //   → a Promise of { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
-//   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, peek() → the
+//   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, frame(area) (the screen's free part, ./framing.js), peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
 // `walker`: the party's (./granbywalk.js), stopped while you're sat or at
 // a station and started again where you get up.
@@ -53,6 +53,7 @@ import { readBook } from './regulars';
 import { buy, readShop, walletOf, UPGRADES } from './shop';
 import { EVENTS, eventOf } from './events';
 import { createWalled } from './walled';
+import { frameStation } from './framing';
 import { LAMP_NAME } from './lamp';
 import { precompile } from '../../../lib/three/renderer';
 import { approach } from '../../../lib/ease';
@@ -317,6 +318,10 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
   const off = { yaw: 0, pitch: 0 };
   const spin = new THREE.Vector3();
   let fresh = true; // (the first frame of a view: start from where the camera is)
+  // (the part of the screen the HUD leaves free, as shares of it, ./TiffinHud.jsx: a station's
+  // work is fitted into it by the view's offset and field of view, ./framing.js; eased, so nothing jumps)
+  let freeArea = null;
+  const shift = { x: 0, y: 0, on: false };
   const setView = (e, l) => {
     eye.set(...e);
     aim.set(...l);
@@ -504,6 +509,16 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       }
       staff.update(dt, time);
       props?.update(dt);
+      // (a station's view offset let go as the walk takes the camera back, ./framing.js)
+      if (mode === 'walk' && shift.on) {
+        const k = reduced ? 1 : 1 - Math.exp(-dt * 4);
+        shift.x -= shift.x * k;
+        shift.y -= shift.y * k;
+        if (Math.abs(shift.x) + Math.abs(shift.y) < 0.5) {
+          shift.on = false;
+          camera.clearViewOffset();
+        } else camera.setViewOffset(camera.aspect * 1000, 1000, shift.x, shift.y, camera.aspect * 1000, 1000);
+      }
       // (before a day, every station laid out as it will be, bare and untouched: only the signs wait for the job)
       const works = Object.fromEntries(STATION_KINDS.map((k) => [k, job.on ? job.work(k) : idleAt(k)]));
       closeups.sync(works);
@@ -557,6 +572,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       sfx.level('boil', by('stove', job.on ? 0.1 : 0.3));
     },
     view(cam, dt) {
+      const ease = reduced ? 1 : 1 - Math.exp(-dt * 4);
       if (mode === 'walk') return;
       // (under reduced motion it cuts there rather than gliding)
       const k = reduced ? 1 : fresh ? 0 : 1 - Math.exp(-dt * 5);
@@ -571,11 +587,25 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
       cam.position.lerp(eye, k || 0.0001);
       looking.lerp(spin, k || 0.0001);
       cam.lookAt(looking);
-      const fov = mode === 'station' ? 48 : 58;
-      if (Math.abs(cam.fov - fov) > 0.01) {
-        cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 4));
-        cam.updateProjectionMatrix();
+      // (in a share of a 1000-high screen, so the offset reads the same at any size)
+      const W = cam.aspect * 1000;
+      const free = mode === 'station' && freeArea ? { l: freeArea.l * W, t: freeArea.t * 1000, r: freeArea.r * W, b: freeArea.b * 1000 } : null;
+      const want = mode === 'station' ? frameStation(STATIONS[atKind]?.frame, { w: W, h: 1000, free }) : { fov: 58, x: 0, y: 0 };
+      let moved = false;
+      if (Math.abs(cam.fov - want.fov) > 0.01) {
+        cam.fov += (want.fov - cam.fov) * ease;
+        moved = true;
       }
+      if (Math.abs(shift.x - want.x) + Math.abs(shift.y - want.y) > 0.05 || (shift.on && cam.view?.fullWidth !== W)) {
+        shift.x += (want.x - shift.x) * ease;
+        shift.y += (want.y - shift.y) * ease;
+        shift.on = true;
+        cam.setViewOffset(W, 1000, shift.x, shift.y, W, 1000);
+      } else if (moved) cam.updateProjectionMatrix();
+    },
+    // the free part of the screen, as shares of it ({ l, t, r, b }, 0 to 1), or null (./TiffinHud.jsx)
+    frame(area) {
+      freeArea = area ?? null;
     },
     look(dx, dy) {
       if (mode === 'walk') return;
@@ -692,6 +722,7 @@ export async function createTiffin({ house, scene, camera, detail = 'high', rend
     },
     dispose() {
       gone = true;
+      if (shift.on) camera.clearViewOffset();
       scene.environmentIntensity = night;
       walls.dispose();
       job.dispose();

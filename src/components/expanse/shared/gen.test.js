@@ -24,6 +24,7 @@ import * as systems from '../gen/systems';
 import * as moonLanes from '../gen/moonLanes';
 import * as tables from '../gen/tables';
 import * as things from '../gen/things';
+import * as workings from '../gen/workings';
 
 // The universe's two faces on the expanse's generator: exactly these names,
 // each its source's own. (A file apart from shared.test.js, which pins the
@@ -35,14 +36,14 @@ const GEN = [
   'COMET_PERIOD', 'pathAt', 'pathSpeed', 'rowAt', 'tailOf', 'companionsOf', 'companionsReach', 'companionAt', 'NEBULA_SHOW', 'wormholeExit',
   'GARGANTUAN_FORMS', 'GARGANTUAN', 'gargantuanSectors', 'formOf', 'gargantuanKeeps', 'gargantuanStand', 'ARRIVAL_BASE', 'ARRIVAL_MAX', 'ARRIVAL_GARGANTUANS', 'checkGargantuan',
   'CATALOGUE', 'solidOf', 'rowSolids', 'fleetLayout', 'discRadius', 'PLANET_SIZE', 'EXTRA_HIGH', 'EXTRA_LISTS', 'kindsIn', 'nearestOfKind',
-  'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts',
+  'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts', 'workingsOf',
   'ARRIVAL_GIANT', 'ARRIVAL_SIGHT', 'arrivalClearings', 'HOME_KEEP',
   'KEEP_OUTS', 'keepGap',
   'MOON_PARK', 'moonParkOff', 'moonKeepOff',
 ];
 const LIGHT = ['orbitAt', 'moonAt', 'spaceTime', 'extentOf'];
 const FACE = [
-  [gen, [space, seed, genOrbits, systems, things, tables, stations, extent, catalogue, extras, paths, extrasSystems, companions, extrasStars, gargantuans, arrivalGiant, finder, job, keepOuts, moonLanes], GEN],
+  [gen, [space, seed, genOrbits, systems, things, tables, stations, extent, catalogue, extras, paths, extrasSystems, companions, extrasStars, gargantuans, arrivalGiant, finder, job, keepOuts, moonLanes, workings], GEN],
   [orbits, [genOrbits, extent], LIGHT],
 ];
 
