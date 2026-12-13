@@ -11,8 +11,8 @@
 //   things, surveyed, paid, survey, ore }: how many of each the pulse scanned for the first
 //   time, the data it paid and the local sector’s progress and next contact; ore: the asteroid and
 //   ice fields in reach with ore left (`left(id)`, the market's: true unless mined out), each with
-//   its grade (market/yields.js's gradeOf: null for an ice field), the rich first, then the
-//   nearest, ORE_SHOWN at most; and the lattice's lone rocks and ice shards with ore left among them.
+//   its grade (market/yields.js's gradeOf: null for an ice field), the rich first (among them a field
+//   before a lone rock), then the nearest, ORE_SHOWN at most; and the lattice's lone rocks and ice shards with ore left among them.
 //   Fields are found across the whole reach; a lone rock or shard among the LONE_NEAREST nearest of
 //   them, walked ungraded and only those graded (at Mk III and up the reach is the whole sector, some
 //   5,800 of them: grading every one cost 2.3 ms a pulse). Each { id, name, grade, kind, at }: kind
@@ -33,6 +33,8 @@ const FIELDS = new Set(['field', 'icefield']);
 const LONE = new Set(['rock', 'ice']);
 export const oreName = (f) => `${f.name}${f.grade === 'rich' ? THINGS.graded('rich') : ''}${f.kind === 'ice' ? ' · ice' : ''}`;
 const richFirst = (f) => (f.grade === 'rich' ? 0 : 1);
+// (among the rich, a field before a lone rock: a field gives five presses a visit, a lone rock two)
+const fieldFirst = (f) => (f.grade === 'rich' && LONE.has(f.kind) ? 1 : 0);
 export const GARGANTUAN_KINDS = new Set(['hole', 'arc', 'hulk', 'giant', 'dyson']);
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 function distanceSquared(p, q) {
@@ -50,7 +52,7 @@ export function sweep(options) {
   const run = () => scanLoaded({ ...options, sectors }, out, ore);
   const result = record.batch ? record.batch(run) : run();
   loneOre({ ...options, sectors }, ore);
-  return { ...result, ore: ore.sort((a, b) => richFirst(a) - richFirst(b) || a.d - b.d).slice(0, ORE_SHOWN).map(({ id, name, grade, kind, at: p }) => ({ id, name, grade, kind, at: p })) };
+  return { ...result, ore: ore.sort((a, b) => richFirst(a) - richFirst(b) || fieldFirst(a) - fieldFirst(b) || a.d - b.d).slice(0, ORE_SHOWN).map(({ id, name, grade, kind, at: p }) => ({ id, name, grade, kind, at: p })) };
 }
 
 // the lattice's lone rocks and ice shards in reach: the nearest LONE_NEAREST, found by the lattice's cells

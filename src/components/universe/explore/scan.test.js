@@ -125,7 +125,8 @@ describe('a scan pulse’s lone rocks and ice shards', () => {
   });
 
   it('grades only the LONE_NEAREST nearest: at the whole sector’s reach (Mk III and up) a rich one further out isn’t listed', () => {
-    const r = scan({ reach: Infinity });
+    // (the sector's lists left out: its rich fields would come first and take the four, as they should)
+    const r = scan({ reach: Infinity, sectors: [{ ...real, extras: {} }] });
     const all = [...lone].sort((a, b) => len(a.at) - len(b.at));
     const inPool = new Set(all.slice(0, LONE_NEAREST).map((f) => f.id));
     expect(r.ore.length).toBe(ORE_SHOWN);
@@ -165,6 +166,22 @@ describe('a scan pulse’s lone rocks and ice shards', () => {
         expect(got.slice(0, want.length), `${k} ${reach}`).toEqual(want.slice(0, got.length));
       }
     }
+  });
+
+  it('puts a rich field before a nearer rich lone rock, and fills the places with lone rocks when no field is in reach', () => {
+    // (a rich field 20,000 off, past every lone rock the four would list)
+    const fid = Array.from({ length: 200 }, (_, i) => `E:1,0:w${20100 + i}`).find((id) => gradeOf('field', id) === 'rich');
+    const field = { id: fid, name: 'Far Belt', kind: 'field', at: [at[0] + 20000, at[1], at[2]] };
+    const withField = sweep({ sectors: [{ ...real, extras: { field: [field] } }], at, reach: REACH, record: createRecord(), areaOf: area }).ore;
+    expect(withField[0]).toMatchObject({ id: fid, grade: 'rich', kind: 'field' });
+    const nearestRich = withField.find((f) => f.kind === 'rock' && f.grade === 'rich');
+    expect(nearestRich, 'a rich lone rock listed after it').toBeTruthy();
+    expect(len(nearestRich.at)).toBeLessThan(len(field.at));
+    // (no field: the lone rocks take all four, the rich first)
+    const none = sweep({ sectors: [{ ...real, extras: {} }], at, reach: REACH, record: createRecord(), areaOf: area }).ore;
+    expect(none).toHaveLength(ORE_SHOWN);
+    expect(none.every((f) => f.kind === 'rock' || f.kind === 'ice')).toBe(true);
+    expect(none[0].grade).toBe('rich');
   });
 
   it('finds none out of its reach', () => {
