@@ -7441,5 +7441,13 @@
       "Ulan Cabanilla"
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "gen3d/mv-crown-tower": {
+    "source": "https://github.com/microsoft/TRELLIS.2",
+    "name": "a needle-thin spire of black cliff rock tapering to a sharp point, the rock rising unbroken into a Gothic tower carved from the same stone, pinnacles and narrow pointed windows cut into it, every window dark, made for this site with TRELLIS.2 (trellis.cpp), baked in Blender on the site owner's machine (scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Microsoft TRELLIS.2"
+    ],
+    "license": "Generated for this site; TRELLIS.2 is MIT"
   }
 }
