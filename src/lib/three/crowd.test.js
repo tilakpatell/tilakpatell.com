@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FADE, FPS, HALF_MAX, RATE, bonesTexture, crowdShader, fadeAt, layerSpan, frameAt, packRows, recolourWeight, strideRate } from './crowd';
+import { NEAR_BAND, FADE, FPS, HALF_MAX, RATE, bonesTexture, closeOf, crowdShader, fadeAt, layerSpan, frameAt, packRows, recolourWeight, strideRate } from './crowd';
 import { FOLK } from './folk';
 
 describe('crowd', () => {
@@ -111,5 +111,25 @@ describe('crowd', () => {
     expect(vertexShader.indexOf('mat4 crowdSkin')).toBeLessThan(vertexShader.indexOf('transformed = (crowdSkin'));
     expect(fragmentShader).toContain('varying vec4 vCloth;');
     expect(fragmentShader.indexOf('#include <map_fragment>')).toBeLessThan(fragmentShader.indexOf('vShirt.w > 0.5'));
+  });
+});
+
+describe('the near cut', () => {
+  it('swaps a copy only once it is past the cut by the band, either way', () => {
+    const near = 10;
+    const d2 = (d) => d * d;
+    expect(closeOf(d2(9.9), near)).toBe(true); // (first seen: the cut itself)
+    expect(closeOf(d2(10.1), near)).toBe(false);
+    // (near: stays near until past near + BAND)
+    expect(closeOf(d2(10 + NEAR_BAND * 0.9), near, true)).toBe(true);
+    expect(closeOf(d2(10 + NEAR_BAND * 1.1), near, true)).toBe(false);
+    // (far: stays far until inside near − BAND)
+    expect(closeOf(d2(10 - NEAR_BAND * 0.9), near, false)).toBe(false);
+    expect(closeOf(d2(10 - NEAR_BAND * 1.1), near, false)).toBe(true);
+  });
+  it('holds a copy steady when the eye bobs across the cut', () => {
+    let was;
+    const seen = [9.8, 10.2, 9.8, 10.2, 9.8].map((d) => (was = closeOf(d * d, 10, was)));
+    expect(new Set(seen).size).toBe(1);
   });
 });
