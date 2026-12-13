@@ -62,10 +62,26 @@
 /* the stars, then the planet over them, both under the words (the frame is
    its own stacking context) */
 .welcome-sky { position: fixed; z-index: -2; inset: 0; overflow: hidden; pointer-events: none; }
+/* depth behind the stars: a faint band of the galaxy's dust across the
+   window, cool to the left and warmed by the sun's colour toward the planet;
+   still, and too faint to band (a soft ellipse, no hard stop) */
+.welcome-sky::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(ellipse 46% 16% at 38% 46%, rgb(140 160 255 / 0.07), transparent 72%),
+    radial-gradient(ellipse 34% 12% at 62% 56%, color-mix(in srgb, var(--saber) 8%, transparent), transparent 74%),
+    radial-gradient(ellipse 70% 30% at 50% 50%, rgb(90 110 200 / 0.04), transparent 70%);
+  rotate: -16deg;
+}
 .welcome-horizon { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 /* the sun behind a planet's edge, off to the right: a glow, and a dark disc
    over most of it whose rim the glow lights (the theme's saber, as the map's
-   accent is) */
+   accent is). The disc has a limb and air: a hairline of light on its edge,
+   a crescent of lit ground just inside it that falls to the night side, and
+   outside it the air, bright where it touches the limb and gone within a
+   few per cent of the radius. */
 .welcome-sun {
   position: absolute;
   top: 54%;
@@ -82,8 +98,15 @@
   position: absolute;
   inset: 15%;
   border-radius: 50%;
-  background: #04050a;
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--saber) 55%, transparent), inset 14px 0 40px -18px color-mix(in srgb, var(--saber) 70%, transparent);
+  background:
+    radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--saber) 16%, #04050a), #04050a 34%),
+    #04050a;
+  box-shadow:
+    inset 1.5px 0 0 color-mix(in srgb, var(--saber) 70%, #fff),
+    inset 12px 0 28px -14px color-mix(in srgb, var(--saber) 75%, transparent),
+    -1px 0 2px color-mix(in srgb, var(--saber) 60%, transparent),
+    -4px 0 14px -2px color-mix(in srgb, var(--saber) 38%, transparent),
+    -14px 0 48px -10px color-mix(in srgb, var(--saber) 18%, transparent);
 }
 @keyframes welcome-sun { from { opacity: 0; transform: translateX(6vmax); } }
 
@@ -112,6 +135,7 @@
   margin-top: clamp(0.5rem, 2.2vh, 1.1rem);
   /* (two lines where the room allows: its longer line, “can fly through”, is about 8.3 of its size wide) */
   font-size: min(clamp(2.2rem, min(7vw, 10.5vh), max(5.2rem, 5.4 * var(--u))), calc(var(--room) / 8.5));
+  font-family: 'Archivo Variable', 'Archivo Wide Fallback', var(--font-sans); /* (its stand-in while Archivo loads is as wide: index.css) */
   font-stretch: 125%;
   font-weight: 680;
   letter-spacing: -0.035em;
@@ -182,7 +206,15 @@
   .welcome-fine { order: 2; }
   /* (the disc's top is 11.7vmax under the sun's, its foot 66.3vmax over the sun's own) */
   .welcome-sun { top: auto; bottom: calc(var(--band) - 66.3vmax); right: auto; left: 50%; translate: -50% 0; }
-  .welcome-sun::after { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--saber) 55%, transparent), inset 0 14px 40px -18px color-mix(in srgb, var(--saber) 70%, transparent); }
+  .welcome-sun::after {
+    background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--saber) 16%, #04050a), #04050a 34%), #04050a;
+    box-shadow:
+      inset 0 1.5px 0 color-mix(in srgb, var(--saber) 70%, #fff),
+      inset 0 12px 28px -14px color-mix(in srgb, var(--saber) 75%, transparent),
+      0 -1px 2px color-mix(in srgb, var(--saber) 60%, transparent),
+      0 -4px 14px -2px color-mix(in srgb, var(--saber) 38%, transparent),
+      0 -14px 48px -10px color-mix(in srgb, var(--saber) 18%, transparent);
+  }
   @keyframes welcome-sun { from { opacity: 0; transform: translateY(4vmax); } }
 }
 @media (max-width: 640px) {
@@ -346,8 +378,8 @@ html[data-arriving] .loading-veil.universe-loading { opacity: 0; transition: non
    where a 360 px card is a speck in the field */
 .launch-arrive .loading-veil-card { width: min(clamp(360px, 30 * var(--u), 560px), 100%); gap: clamp(0.7rem, 0.9 * var(--u), 1.1rem); }
 .launch-arrive .loading-veil-kicker { font-size: clamp(0.7rem, 5px + 0.5 * var(--u), 0.9rem); }
-.launch-arrive .loading-veil-kicker + .loading-veil-title { font-size: clamp(1.3rem, 8px + 1 * var(--u), 2rem); }
-.launch-arrive .loading-veil-step { font-size: clamp(0.74rem, 6px + 0.45 * var(--u), 0.95rem); }
+.launch-arrive .loading-veil-kicker + .loading-veil-title { font-size: var(--fs-display-3); }
+.launch-arrive .loading-veil-step { font-size: clamp(0.8125rem, 7px + 0.45 * var(--u), 1rem); }
 /* A return's two ways out, under the bar: quiet links side by side, each a
    full control's height to press */
 .launch-arrive-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
