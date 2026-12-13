@@ -16,14 +16,21 @@
 // after any other hook, as before.
 
 import * as THREE from 'three';
-import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
-import { clamp, diffuseColor, dot, emissive, max, metalness, mix, normalWorldGeometry, normalize, positionWorld, pow, select, smoothstep, uniform, vec3 } from 'three/tsl';
+import { MeshLambertNodeMaterial, MeshPhongNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { clamp, diffuseColor, dot, emissive, max, metalness, min, mix, normalWorldGeometry, normalize, positionWorld, pow, select, smoothstep, uniform, vec3 } from 'three/tsl';
 import { asNode, onColor, onFog, onLight, viewRay } from './hookNodes';
 
 export const LOOK = {
   shadow: 0x9d93c4, // the albedo times this, in full shade (sRGB)
   edge: [0.16, 0.82], // where shade turns to light, as a share of full light
   mix: 1, // how much of the look (0: three's own light)
+  // form in shade (docs/decisions/2026-12-13-shade-keeps-its-form.md): how
+  // much a shaded point keeps of the light it still takes (the sky's, with
+  // its normal map and occlusion; a highlight), tinted by the shadow colour
+  // against the sky's own light, in place of the albedo times the shadow
+  // colour alone (0: that flat shade, as before)
+  form: 1,
+  formCap: 2, // the most the tinted light may be, as a share of the flat shade
   fogLow: 0xf6dfb0, // the sky at the horizon, and the haze below it
   fogHigh: 0x3f7ccc, // the sky overhead
   fogBelow: 0.92, // the haze below the horizon, as a share of fogLow
@@ -52,6 +59,8 @@ function sheened(opts, { specular = 0x111111, shininess = 30 } = {}) {
   return m;
 }
 
+// the standard variant's finish, where it says none (house.js's)
+const STANDARD = { roughness: 0.6, metalness: 0 };
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
@@ -70,12 +79,26 @@ export function createHouse(look = {}) {
     uLookHalo: uniform(new THREE.Color()),
     uLookFogMix: uniform(1),
     uLookBounce: uniform(new THREE.Vector3(1.5, 0.5, 0.6)),
+    uLookTint: uniform(new THREE.Color(0, 0, 0)),
+    uLookForm: uniform(new THREE.Vector2(0, 1)),
   };
   let grounded = null; // the ground map's functions, once ground(map)
   const patched = new Set();
   const twins = new WeakMap(); // a classic material → its node twin, so one shared stays shared
   const own = { ...uniforms };
 
+  // the form in shade: the sky's own light on an open face (light() says
+  // it; none yet, or none given: the flat shade, as there's nothing to
+  // measure shade's light against), and the tint that turns that light into
+  // the shadow colour, a channel at a time
+  const form = { amount: 1, cap: 1, sky: new THREE.Color(0, 0, 0) };
+  const retint = () => {
+    const { uLookTint: t, uLookShadow: sh, uLookForm: f } = uniforms;
+    const known = lumOf(form.sky) > 1e-4;
+    f.value.set(known ? form.amount : 0, form.cap);
+    if (known) t.value.setRGB(sh.value.r / Math.max(form.sky.r, 1e-4), sh.value.g / Math.max(form.sky.g, 1e-4), sh.value.b / Math.max(form.sky.b, 1e-4));
+    else t.value.setRGB(0, 0, 0);
+  };
   const set = (o = {}) => {
     const u = uniforms;
     if (o.shadow != null) colour(o.shadow, u.uLookShadow.value);
@@ -86,6 +109,9 @@ export function createHouse(look = {}) {
     if (o.fogBelow != null) u.uLookFogBelow.value = o.fogBelow;
     if (o.halo != null) colour(o.halo, u.uLookHalo.value);
     if (o.fogMix != null) u.uLookFogMix.value = o.fogMix;
+    if (o.form != null) form.amount = o.form;
+    if (o.formCap != null) form.cap = o.formCap;
+    retint();
   };
   set({ ...LOOK, ...look });
 
@@ -116,7 +142,10 @@ export function createHouse(look = {}) {
       const k = lookLuma(lit).div(max(lookLuma(albedo.mul(u.uLookRef)), 1e-4));
       let shade = smoothstep(u.uLookEdge.x, u.uLookEdge.y, k).oneMinus().mul(u.uLookMix);
       if (m.isMeshStandardMaterial) shade = shade.mul(metalness.oneMinus());
-      return mix(lit, albedo.mul(u.uLookShadow), shade).add(emissive);
+      // (the form in shade: the flat shade, or the light still taken, tinted, capped)
+      const flat = albedo.mul(u.uLookShadow);
+      const formed = min(lit.mul(u.uLookTint), flat.mul(u.uLookForm.y));
+      return mix(lit, mix(flat, formed, u.uLookForm.x), shade).add(emissive);
     }, 'house:look');
     // the fog the sky's colour along the view ray (FOG_SKY)
     if (fog) onFog(m, (fogColor) => mix(fogColor, houseSky(u, viewRay()), u.uLookFogMix), 'house:fog');
@@ -162,8 +191,10 @@ export function createHouse(look = {}) {
     // away where the face is in shadow, as it takes the light.
     //   sheen: { specular (a colour, or a node), shininess (a number, or a node) }
     // Without it nothing changes: the same Lambert, the same program.
-    material({ sheen = null, ...opts } = {}) {
-      const m = sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
+    // `standard` (house.js's): a MeshStandardNodeMaterial for a surface that
+    // should take a highlight, rough 0.6 and not metal unless it says.
+    material({ sheen = null, standard = null, ...opts } = {}) {
+      const m = standard ? new MeshStandardNodeMaterial({ ...STANDARD, ...(standard === true ? {} : standard), ...opts }) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
       patch(m);
       return m;
     },
@@ -176,12 +207,16 @@ export function createHouse(look = {}) {
     // a face is about that, with no pi to divide by)
     light({ sun = null, hemi = null, ambient = null, env = null } = {}) {
       const ref = uniforms.uLookRef.value.setRGB(0, 0, 0);
-      if (sun) ref.add(tmp.copy(sun.color).multiplyScalar(sun.intensity));
-      if (hemi) ref.add(tmp.copy(hemi.color).multiplyScalar(hemi.intensity));
-      if (ambient) ref.add(tmp.copy(ambient.color).multiplyScalar(ambient.intensity));
-      ref.multiplyScalar(1 / Math.PI);
-      if (env?.level) ref.add(tmp.copy(env.level).multiplyScalar(env.intensity ?? 1));
+      // (the sky's share alone, what an open face takes in shade: the form's measure)
+      const sky = form.sky.setRGB(0, 0, 0);
+      if (hemi) sky.add(tmp.copy(hemi.color).multiplyScalar(hemi.intensity));
+      if (ambient) sky.add(tmp.copy(ambient.color).multiplyScalar(ambient.intensity));
+      sky.multiplyScalar(1 / Math.PI);
+      if (env?.level) sky.add(tmp.copy(env.level).multiplyScalar(env.intensity ?? 1));
+      ref.copy(sky);
+      if (sun) ref.add(tmp.copy(sun.color).multiplyScalar(sun.intensity / Math.PI));
       ref.setRGB(Math.max(ref.r, 1e-3), Math.max(ref.g, 1e-3), Math.max(ref.b, 1e-3));
+      retint();
     },
     // the world's ground map (lib/three/groundmap): its colour bounces up
     // onto everything low that faces down, `height` metres deep, at most

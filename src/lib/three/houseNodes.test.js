@@ -58,6 +58,33 @@ describe('houseNodes, the twin of house', () => {
     expect(n.uniforms.uGroundMap).toBe(map.uniforms.uGroundMap);
     expect(n.uniforms.uLookBounce.value.toArray()).toEqual([2, 0.3, 0.5]);
   });
+  it('a standard one only on asking, in the look; without one the same Lambert', () => {
+    const n = nodes.createHouse();
+    expect(n.material({ standard: null }).isMeshLambertNodeMaterial).toBe(true);
+    const std = n.material({ color: 0x336699, standard: { roughness: 0.3 } });
+    expect(std.isMeshStandardNodeMaterial).toBe(true);
+    expect(std.userData.house).toBe(n.uniforms);
+    expect([std.roughness, std.metalness]).toEqual([0.3, 0]);
+    expect(std.color.getHex()).toBe(0x336699);
+    const g = glsl.createHouse().material({ color: 0x336699, standard: { roughness: 0.3 } });
+    expect([g.roughness, g.metalness]).toEqual([std.roughness, std.metalness]);
+  });
+
+  it('the form in shade: tint and form the same on both, the flat shade asked for the same way', () => {
+    const a = glsl.createHouse();
+    const n = nodes.createHouse();
+    const sun = new THREE.DirectionalLight(0xffeedd, 2);
+    const hemi = new THREE.HemisphereLight(0xaaccff, 0x443322, 0.7);
+    for (const h of [a, n]) {
+      expect(h.uniforms.uLookForm.value.x).toBe(0);
+      h.light({ sun, hemi });
+      h.set({ shadow: 0x6655aa, form: 0.7 });
+    }
+    expect(plain(n.uniforms.uLookTint.value)).toEqual(plain(a.uniforms.uLookTint.value));
+    expect(plain(n.uniforms.uLookForm.value)).toEqual(plain(a.uniforms.uLookForm.value));
+    expect(n.uniforms.uLookForm.value.x).toBe(0.7);
+  });
+
   it('a sheen only on asking: a Phong in the look, its diffuse the Lambert’s; without one the same Lambert and key', () => {
     const n = nodes.createHouse();
     const plain = n.material({ color: 0x336699 });
