@@ -105,12 +105,16 @@ import { SITES as rebellion } from './rebellion';
 import { SITES as shows } from './shows';
 import { EXTRA } from './quests';
 import { turnSite } from './turnSite';
+import { landKind } from '../../gameLevels';
 
 export const SITES = { ...desert, ...ice, ...forest, yavin, ...core, coruscant, ...edge, bespin, ...outer, ...drop, ...prequels, ...rebellion, ...shows };
 
-// the systems with somewhere to land, in the galaxy's own order
-export const LANDABLE = SYSTEMS.filter((s) => SITES[s.id]).map((s) => s.id);
-export const canLand = (id) => Boolean(SITES[id]);
+// the systems with somewhere to land, in the galaxy's own order: not a world
+// built on a level the engine doesn't play yet (gameLevels.js's landKind)
+export const canLand = (id) => Boolean(SITES[id]) && landKind(id) !== 'closed';
+export const LANDABLE = SYSTEMS.filter((s) => canLand(s.id)).map((s) => s.id);
+// (and of them, the worlds with a surface to stand on: not a world bf2-web's engine plays, which lands in the engine)
+export const SURFACES = LANDABLE.filter((id) => landKind(id) === 'world');
 
 // A site's district by id: one of its `districts`, else the site as it is
 // (`main`), so an unknown id lands where the world always did

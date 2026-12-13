@@ -11,13 +11,26 @@
 // pure: fetch, caches and storage are passed in (installer() binds the
 // browser's).
 //
-// createInstaller({ fetch, caches, storage, remember, concurrency, now, notify })
-//   (prepare: before an install begins; notify(what): after one ends or a pack goes)
+// Only what this device asks for is fetched: each pack file is tagged with
+// the levels and the browser that use it (lib/packLevels.js), and an install
+// keeps the rows for its level (lib/detail's, at the time) and its SIMD; the
+// manifest kept in the cache is those rows, so a later level that wants more
+// fetches it from the network, as an uninstalled world does. (So does one
+// held lower than the install read: a chip the runtime's first probe holds
+// at Low, lib/gpuProbe, fetches its lighter cuts; the hold is kept, so only
+// an install made before the first visit meets it.)
+//
+// createInstaller({ fetch, caches, storage, remember, concurrency, now, notify, level, simd })
+//   (prepare: before an install begins; notify(what): after one ends or a pack goes;
+//   level() and simd(): the device's, read as an install starts)
 //   → { supported, pack(to), installed(to), install(to, { onProgress }), uninstall(to), list(), estimate() }
 
 // (the bucket's state alone: lib/assetBase would bring the whole manifest onto every page)
 import { WAIT_MS, isDown, markDown } from '../lib/assetDown';
 import { workerSwitch } from '../lib/sw';
+import { wanted } from '../lib/packLevels';
+import { detailLevel } from '../lib/detail';
+import { features } from '../lib/wasm/features.js';
 
 export const PREFIX = 'tp-pack-';
 export const PERSIST_KEY = 'tp-worlds-persist';
@@ -26,7 +39,7 @@ const markerOf = (slug, v) => `/packs/${slug}.json?v=${v}`;
 const INDEX_TTL = 30000;
 const TRIES = 3;
 
-export function createInstaller({ fetch, caches, storage = null, remember = null, concurrency = 4, now = Date.now, notify = () => {}, prepare = () => {}, retryDelay = 800, bucket = { isDown, markDown }, wait = WAIT_MS }) {
+export function createInstaller({ fetch, caches, storage = null, remember = null, concurrency = 4, now = Date.now, notify = () => {}, prepare = () => {}, retryDelay = 800, bucket = { isDown, markDown }, wait = WAIT_MS, level = () => null, simd = () => true }) {
   const supported = Boolean(fetch && caches);
   let index = null; // { at, promise }
   const running = new Map(); // to → promise
@@ -80,7 +93,11 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
     const { slug, v } = entry;
     const res = await fetch(`/packs/${slug}.json`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`no manifest for ${to}`);
-    const manifest = await res.json();
+    const full = await res.json();
+    // (this device's rows: its level's cuts, its browser's Rapier build)
+    const at = { level: level(), simd: simd() };
+    const files = full.files.filter((f) => wanted(f, at));
+    const manifest = { ...full, files, bytes: files.reduce((n, f) => n + f.bytes, 0), level: at.level, simd: at.simd };
     askPersist();
     await Promise.resolve()
       .then(prepare)
@@ -221,6 +238,8 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
       notify('uninstall');
     },
     // Phones can remove old installs without fetching even the pack index.
+    // With the index, an install of a world the build no longer packs (one
+    // that streams now, packs.js's STREAMED) is cleared, not listed.
     async list({ localOnly = false } = {}) {
       if (!supported) return [];
       const idx = localOnly ? null : await getIndex();
@@ -232,7 +251,8 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
         const slug = name.slice(PREFIX.length, split);
         const v = name.slice(split + 1);
         const m = await stored(slug, v).catch(() => null);
-        if (m) out.push({ to: m.id, slug, v, bytes: m.bytes, current: v === idx?.[m.id]?.v });
+        if (m && idx && !idx[m.id]) await caches.delete(name);
+        else if (m) out.push({ to: m.id, slug, v, bytes: m.bytes, current: v === idx?.[m.id]?.v });
       }
       return out;
     },
@@ -276,6 +296,9 @@ export function installer() {
     caches,
     storage: nav.storage ?? null,
     remember,
+    // the device's level and SIMD, as the loaders will ask (lib/detail, lib/wasm/features)
+    level: () => detailLevel(),
+    simd: () => features().simd,
     // the service worker on before the first install, off after the last pack goes
     prepare: () => workerSwitch()?.need(),
     // and it reads the caches again

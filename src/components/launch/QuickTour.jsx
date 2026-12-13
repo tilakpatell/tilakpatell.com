@@ -10,32 +10,27 @@ import { ReadyLine } from './parts';
 // gets ready behind it. Next and Back, or the arrow keys; "Skip the tour" goes on
 // to what follows it (the crawl, or with reduced motion the universe), "Skip
 // the intro" and Esc (the frame's, Opening.jsx) straight to the universe.
-// `onCard` hears each card as it's shown (the flying card stands in for the
-// map's first-flight brief). Drawn in the launch's frame, after the welcome.
+// Drawn in the launch's frame, after the welcome.
 // Every card is laid in the same place, the ones not shown hidden (and
 // inert), so the deck is as tall as its tallest card and Next stays under
 // the thumb or the pointer from one card to the next.
 //
-// <QuickTour next="crawl" | "arrive" map={…} onDone={() => …} onSkipIntro={() => …} onCard={(card) => …} />
+// <QuickTour next="crawl" | "arrive" map={…} onDone={() => …} onSkipIntro={() => …} />
 
 const NEXT = { crawl: 'On to the opening crawl', arrive: 'Into the universe' };
 
-export default function QuickTour({ next = 'crawl', map, onDone, onSkipIntro, onCard }) {
+export default function QuickTour({ next = 'crawl', map, onDone, onSkipIntro }) {
   const cards = useMemo(() => cardsFor({ key: shortcutLabel() }), []);
   const touch = useMediaQuery('(pointer: coarse)');
   const [i, setI] = useState(0);
-  const card = cards[i];
   const last = i === cards.length - 1;
   const go = useRef(null);
-  const cbs = useRef({ onDone, onSkipIntro, onCard });
-  cbs.current = { onDone, onSkipIntro, onCard };
+  const cbs = useRef({ onDone, onSkipIntro });
+  cbs.current = { onDone, onSkipIntro };
 
   useEffect(() => {
     go.current?.focus({ preventScroll: true });
   }, []);
-  useEffect(() => {
-    cbs.current.onCard?.(card);
-  }, [card]);
   const forward = () => (last ? cbs.current.onDone() : setI((n) => Math.min(cards.length - 1, n + 1)));
   const back = () => setI((n) => Math.max(0, n - 1));
   const keys = useRef({ forward, back });

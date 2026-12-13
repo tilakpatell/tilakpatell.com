@@ -16,7 +16,7 @@
 //   frame: { w, h, rect?, obstacles? }, the scene's size in CSS pixels,
 //   its open part and any visible signs, names and the nose's reticle
 // tagSize(name, distText) → [w, h]: one line, the name and the distance in the mono face
-//   at 11 px, a gap between, in the chip's padding and border (TAG)
+//   at 12 px (the HUD’s label, hud.css), a gap between, in the chip's padding and border (TAG)
 
 import { placeLabels } from '../chartLabels';
 import { shortDistance } from '../nav';

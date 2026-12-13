@@ -766,6 +766,7 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
     fx: fxEvent,
     timeScale: shake.feel.timeScale, // how much of a frame the game runs: less for a moment in a hitstop
     resize: stage.resize,
+    prepare: stage.prepare, // (its shaders made before it is seen, its inner sets too: ../../nodes/stage.js)
     get info() {
       const i = renderer.info;
       return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, quality: stage.quality, tier };

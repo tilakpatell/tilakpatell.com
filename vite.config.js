@@ -9,6 +9,32 @@ import siteHashes from './scripts/site-hashes.mjs'
 import librarySlice from './scripts/library-slice.mjs'
 import dataSlice from './scripts/data-slice.mjs'
 import rapierWasm from './scripts/rapier-wasm.mjs'
+import { shellGroup } from './scripts/shell-chunk.mjs'
+
+// React and the router (the `vendor` chunk below)
+const VENDOR = /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/](?!.*server)/
+
+// the shell's modules that stay with the entry, out of the `shell` chunk
+const SHELL_KEEP = ['src/App.jsx', 'src/components/jumps/styles.js', 'src/components/ambience/Ambience.jsx', 'src/components/HomeLanded.jsx', 'src/components/tour/TourHost.jsx', 'src/components/games/PadHost.jsx', 'src/components/Guide.jsx', 'src/components/universe/online/PartyHost.jsx']
+
+// Archivo's latin file (the one every page's words start in, the welcome's
+// title among them) asked for with the page itself, not found later in the
+// CSS, so the title is set in it from the first paint: a preload put at the
+// head of index.html once the build has named the file. Its stand-in while
+// it loads is metric-matched (src/index.css's Archivo Fallback).
+function preloadArchivo() {
+  return {
+    name: 'preload-archivo',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const file = Object.keys(bundle || {}).find((n) => /(^|\/)archivo-latin-wdth-normal-[\w-]+\.woff2$/.test(n));
+        return file ? [{ tag: 'link', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head-prepend' }] : [];
+      },
+    },
+  };
+}
 
 export default defineConfig({
   // each react-icons icon a module of its own, so the entry chunk carries
@@ -24,7 +50,7 @@ export default defineConfig({
   // scripts/data-slice.mjs, lane FL1)
   // (and Rapier's wasm import sent to the shim that streams the binary:
   // scripts/rapier-wasm.mjs, lane X3)
-  plugins: [librarySlice(), dataSlice(), rapierWasm(), iconsApart(), react(), prerender(), packs(), assetManifest(), siteHashes()],
+  plugins: [librarySlice(), dataSlice(), rapierWasm(), iconsApart(), react(), prerender(), packs(), assetManifest(), siteHashes(), preloadArchivo()],
   // (the icons' modules import react-icons' own GenIcon: bundled up front in dev)
   // (scanned from the site's own page only: the tool pages under scripts/ and
   // .claude/ import aliases and packages the site doesn't, and a failed scan
@@ -65,7 +91,16 @@ export default defineConfig({
             // React and the router change rarely, so they cache apart from the
             // app. react-dom/server (one world renders SVG markup with it)
             // stays out, so it only loads with that world.
-            { name: 'vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)[\\/](?!.*server)/ },
+            { name: 'vendor', test: VENDOR, priority: 2 },
+            // the rest of what the entry imports statically, the shell's
+            // own modules, in one file rather than seventy (scripts/shell-chunk.mjs).
+            // An install pack (scripts/packs.mjs) follows this chunk's lazy
+            // imports but not the entry's, so what fetches the shell's own
+            // later code (every page, the jumps' overlays, the fan themes'
+            // scenes, a landing's arrival, the tour, the pad, the guide's
+            // checklist, the party's dialog) stays with the entry, as it was
+            // before this group, and a world's pack doesn't take it.
+            { ...shellGroup('src/main.jsx', VENDOR, { keep: SHELL_KEEP }), priority: 1 },
           ],
         },
       },

@@ -73,6 +73,13 @@ export async function createTide3D(canvas, { soft = false, alive = () => true, o
   Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 700 });
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.5;
+  // (the map drawn every other frame, its square moved only as it draws, as
+  // Scranton's is: a frame between reads the last map through the last
+  // matrix, so the sea's shadows never swim, and a ship's is a sixtieth of a
+  // second behind it at most)
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
+  let shadowFrame = 0;
   scene.add(sun, sun.target);
   // a little cool light from the sky side, so the shadowed side isn't flat
   const hemi = new THREE.HemisphereLight(0x9cc4ff, 0x1c2f33, 0.35);
@@ -601,8 +608,11 @@ export async function createTide3D(canvas, { soft = false, alive = () => true, o
 
     moveCamera(g, dt, view);
     sea.update(dt, camera, chapter === 'kraken' ? 1.3 : chapter === 'cursed' ? 1.1 : 0.85);
-    sun.target.position.set(g.p.x, 0, g.p.y);
-    sun.position.copy(sun.target.position).addScaledVector(SUN, 320);
+    if ((shadowFrame++ & 1) === 0) {
+      sun.target.position.set(g.p.x, 0, g.p.y);
+      sun.position.copy(sun.target.position).addScaledVector(SUN, 320);
+      sun.shadow.needsUpdate = true;
+    }
 
     decals.begin();
 

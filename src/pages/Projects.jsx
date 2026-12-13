@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import PageTitle from '../components/PageTitle';
+import PageHeader from '../components/PageHeader';
 import { Link } from 'react-router-dom';
 import { RiArrowRightLine, RiArrowRightUpLine, RiGithubFill } from 'react-icons/ri';
 import RouteLine from '../components/RouteLine';
@@ -41,7 +41,7 @@ function Feature({ project, wide, flip, className = '', dim = false, waypoint = 
             stage={project.stage}
             className={`aspect-[16/10] rounded-none border-0 ${wide ? `md:aspect-auto md:min-h-[360px] ${flip ? 'md:order-2' : ''}` : ''}`}
           />
-          <div className={`flex flex-col p-6 ${wide ? 'sm:p-10' : 'sm:p-8'}`}>
+          <div className="flex flex-col p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-muted">{project.kind}</span>
               {project.award && <span className="chip chip-accent chip-sm">{project.award}</span>}
@@ -52,9 +52,12 @@ function Feature({ project, wide, flip, className = '', dim = false, waypoint = 
             <p className="mt-4 max-w-[52ch] text-[1.05rem] leading-relaxed text-body">{project.summary}</p>
             {credit && <p className="mt-2 text-sm text-muted">Built with {credit.people.map((p) => p.name).join(', ')}</p>}
             <Chips items={project.stack.slice(0, 6)} className="mt-6" />
-            <span className="btn btn-primary mt-8 self-start md:mt-auto">
-              {CTA[project.id] || 'Open the demo'} <RiArrowRightLine className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </span>
+            {/* the gap above the button has a floor, so the chips never sit on it */}
+            <div className="mt-auto pt-8">
+              <span className="btn btn-primary">
+                {CTA[project.id] || 'Open the demo'} <RiArrowRightLine className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </div>
           </div>
         </Link>
       </Reveal>
@@ -103,41 +106,38 @@ export default function Projects() {
   return (
     <div ref={page} className="relative">
       <RouteLine containerRef={page} />
-      <header data-theme-section="aws" className="shell relative z-10 pb-6 pt-[var(--page-top)] md:pb-10">
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <div className="relative">
-            <Waypoint top="0.6rem" />
-            <p className="eyebrow">Projects</p>
-            {/* its own size: the title shares the head with the cartridges, and at the
-                shared page size it breaks into three lines */}
-            <PageTitle className="display mt-6 text-[clamp(3rem,1.4rem+4.6vw,5.4rem)]">
-              Built to be
-              <br />
-              played with.
-            </PageTitle>
-            <p className="lead mt-7 max-w-2xl">
-              An emulator you can play, an AI translator for Gujarati scripture, a hackathon-winning cloud IDE and open-source work. Each opens with live
-              demos.
-            </p>
-          </div>
-          <Cartridges />
-        </div>
-      </header>
+      {/* the title has its own size: it shares the head with the cartridges, and
+          at the shared page size it breaks into three lines */}
+      <PageHeader
+        theme="aws"
+        eyebrow="Projects"
+        titleClassName="text-[clamp(3rem,1.4rem+4.6vw,5.4rem)]"
+        title={
+          <>
+            Built to be
+            <br />
+            played with.
+          </>
+        }
+        lead="An emulator you can play, an AI translator for Gujarati scripture, a hackathon-winning cloud IDE and open-source work. Each opens with live demos."
+        layout="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
+        aside={<Cartridges />}
+      />
 
       <PeriodicStack active={tech} onPick={setTech} />
 
-      <section className="shell relative z-10 grid grid-cols-[minmax(0,1fr)] gap-5 py-8 md:grid-cols-2 md:gap-6" aria-label="Featured projects">
+      <section className="shell relative z-10 grid grid-cols-[minmax(0,1fr)] gap-5 py-14 md:grid-cols-2 md:py-20 md:gap-6" aria-label="Featured projects">
         <Feature project={gameboy} wide className="md:col-span-2" dim={dim(gameboy)} />
         <Feature project={translator} dim={dim(translator)} />
         <Feature project={devspace} dim={dim(devspace)} waypoint={false} />
         <Feature project={copilot} wide flip className="md:col-span-2" dim={dim(copilot)} />
       </section>
 
-      <div className="shell relative z-10 pt-10">
+      <div className="shell relative z-10">
         <SitarDivider />
       </div>
 
-      <section data-theme-section="aws" className="shell section-last relative z-10 pt-16 md:pt-24" aria-labelledby="more-title">
+      <section data-theme-section="aws" className="shell section-last relative z-10 pt-14 md:pt-20" aria-labelledby="more-title">
         <SectionHeading title="Coursework, earlier builds and research" id="more-title" />
         <ul className="mt-8">
           {otherProjects.map((p) => (
