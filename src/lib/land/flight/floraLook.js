@@ -20,6 +20,8 @@
 //     tints: { [pack]: { [material]: { recolour: '#rrggbb' } } },
 //     tones: [[r, g, b], [r, g, b]] (linear 0…1: the crown in shade, then in light) }
 
+import { byteOf, linearOf, luma } from '../../colour.js';
+
 export const CROWN_DEEP = 0.35;
 // (every leaf the generated trees and cover wear: ./landmarkTables.js's FLORA_TRUNKS and COVER_KIT;
 // the cover's own, plant.glb's `Leaves`, lighter than a crown, the meadow's own colour under the wood)
@@ -32,12 +34,8 @@ export const FLORA_MATERIALS = {
 };
 export const COVER_DEEP = 0.12;
 
-const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
 const isHex = (h) => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
-const lin = (hex) => [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
-const hexOf = (c) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, toSrgb(Math.min(1, Math.max(0, v))))) * 255).toString(16).padStart(2, '0')).join('')}`;
-const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const hexOf = (c) => `#${c.map((v) => byteOf(v).toString(16).padStart(2, '0')).join('')}`;
 // (a crown never so dark it is a hole in the picture: a leaf green's shade and no less)
 const DARKEST = 0.035;
 
@@ -48,7 +46,7 @@ function make(spec) {
   const deep = [p.deep, p.low].find(isHex);
   const rock = [p.rock, p.low].find(isHex);
   if (!accent || !deep || !rock) return null;
-  const a = lin(accent), d = lin(deep);
+  const a = linearOf(accent), d = linearOf(deep);
   let crown = a.map((v, i) => v + (d[i] - v) * CROWN_DEEP);
   const l = luma(crown);
   if (l < DARKEST) crown = l > 0 ? crown.map((v) => (v * DARKEST) / l) : [DARKEST, DARKEST, DARKEST];

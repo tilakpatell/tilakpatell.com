@@ -1,0 +1,6 @@
+Normal lazy+assist (8.4 s, 2.7 kills, 25 lost): peak intensity 0.16 (breather trips above 0.75)
+Normal pursuit+assist (4.2 s, 2.75 kills, 3 lost): peak intensity 0.24 (breather trips above 0.75)
+Outlaw lazy+assist (8.8 s, 3.1 kills, 82 lost): peak intensity 0.26 (breather trips above 0.75)
+Outlaw pursuit+assist (5.4 s, 4.7 kills, 37 lost): peak intensity 0.57 (breather trips above 0.75)
+shot down from full in 10 s, no kills: peak intensity 0.06 (breather trips above 0.75)
+shot down in 3 s: peak intensity 0.29 (breather trips above 0.75)

@@ -1,14 +1,15 @@
 // What the universe map's flight cluster shows (the HUD kit's: runtime/hud/
 // cluster.js writes it), worked out each frame from the scene's state. In a
-// ship: up while you fly (not over the nav map, the shipyard, a crash or a
-// dive into a world), the shields and the line picked, from the start, as
+// ship: up while you fly (not over the nav map, the shipyard, a crash, a
+// dive into a world, or a home bay's filmed landing, lift and launch), the
+// shields and the line picked, from the start, as
 // the galaxy's has them. On foot: your health and the
 // gun in your hand, its heat with it (footArms.js's, the galaxy's worlds'
 // rules), and your crew member's two abilities (footAbilities.js), while
 // there's trouble about, you're hurt, the gun's warm or an ability's cooling
 // or on. Pure, and it fills the record it's handed, so a frame makes nothing.
 //
-// clusterView({ flying, onFoot, view, crash, dive, frozen, shield (0–100),
+// clusterView({ flying, onFoot, view, crash, dive, frozen, filmed, shield (0–100),
 //   footInfo: { health (0–1), troops, hand: { name, value, locked, vent } | null, abilities: [tile] | null } | null, armory }, out?) → out: { on, vitals: { value, max, low }, arms, abilities }
 
 import { armsView } from './weapons';
@@ -33,7 +34,7 @@ export function clusterView(s, out = fresh()) {
     }
     out.arms = hand ? out.handOut : null;
   } else {
-    out.on = Boolean(s.flying && !s.onFoot && s.view !== 'map' && !s.crash && !s.dive && !s.frozen);
+    out.on = Boolean(s.flying && !s.onFoot && s.view !== 'map' && !s.crash && !s.dive && !s.frozen && !s.filmed);
     out.vitals.value = s.shield;
     out.abilities = null;
     out.arms = s.armory ? (out.armsOut = armsView(s.armory, out.armsOut)) : null;

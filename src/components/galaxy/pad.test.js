@@ -14,4 +14,11 @@ describe('the galaxy’s controller buttons', () => {
     expect(GALAXY_PRESSES.start).toBe('menu');
     for (const k of ['a', 'rt', 'lt', 'lx', 'ry']) expect(GALAXY_PRESSES[k]).toBeUndefined();
   });
+
+  it('click the sticks for a fight’s aids, as on the universe map: L3 a shield cell, R3 an ammo pack', () => {
+    expect(GALAXY_PRESSES.l3).toBe('cell');
+    expect(GALAXY_PRESSES.r3).toBe('pack');
+    expect(PAD_CAPS.cell).toBe('L3');
+    expect(PAD_CAPS.pack).toBe('R3');
+  });
 });
