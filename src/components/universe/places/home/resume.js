@@ -118,6 +118,11 @@ export function bookcasesOf(runs, size = CASE.bookcase) {
 }
 
 export const SECTIONS = Object.freeze(['roles', 'work', 'school', 'skills']);
+// the vault’s door opens to this flag, set once the four seals are in (resumeWay.js’s flags, dockScene.js’s doors)
+export const VAULT_FLAG = 'seals';
+// the case in the vault: its height, and the share of it up to where its glass begins (the model’s own glass is
+// solid, so the scene cuts it there and puts real glass on it)
+export const RELIQUARY = Object.freeze({ h: 2.3, glass: 0.555 });
 // (each section’s name as its frame has it)
 export const SEALED = Object.freeze({ roles: 'Experience', work: 'Projects', school: 'Education', skills: 'Skills' });
 export const ASKS = Object.freeze([
@@ -125,7 +130,7 @@ export const ASKS = Object.freeze([
   Object.freeze({ q: 'What has he built?', a: 'The Projects frame, across the nave. Follow the lamps.', to: 'hall-work' }),
   Object.freeze({ q: 'Where did he study?', a: 'The Education frame, nearer the screen. Follow the lamps.', to: 'hall-school' }),
   Object.freeze({ q: 'What does he work in?', a: 'The Skills frame, by the stairs. Follow the lamps.', to: 'hall-skills' }),
-  Object.freeze({ q: 'Is there a copy of the whole of it?', a: 'Under glass, in the vault: up the stairs and through the stacks. Follow the lamps.', to: 'vault-vault' }),
+  Object.freeze({ q: 'Is there a copy of the whole of it?', a: 'Under glass, in the vault, up the stairs and through the stacks. Its door opens to the four seals. Follow the lamps.', to: 'vault-vault' }),
   Object.freeze({ q: 'Can I take one away?', a: 'The press prints one: up the stairs, through the east gallery. Follow the lamps.', to: 'print-press' }),
 ]);
 
@@ -184,7 +189,7 @@ export default Object.freeze({
     room('stacks', 'stacks', 'The stacks', H.x0 - 22, H.z0, 22, H.z1 - H.z0, UP, { y: DECK });
     door('hall-stacks', 'hall', 'stacks', H.x0, cross, { axis: 'z', w: 3 });
     room('vault', 'vault', 'The vault', H.x0 - 17, H.z0 - 12, 12, 12, UP, { y: DECK, round: true });
-    door('stacks-vault', 'stacks', 'vault', H.x0 - 11, H.z0, { w: 2.4 });
+    door('stacks-vault', 'stacks', 'vault', H.x0 - 11, H.z0, { w: 2.4, lock: `flag:${VAULT_FLAG}` });
     room('print', 'print', 'The print room', H.x1, cross - 6, 14, 12, UP, { y: DECK });
     door('hall-print', 'hall', 'print', H.x1, cross, { axis: 'z', w: 3 });
   },
@@ -193,8 +198,8 @@ export default Object.freeze({
     const a = archiveOf(at);
     const READ = 1.9;
     // a model stood anywhere, on either deck: its box to the walker, and where it is read from if it has words
-    const put = (piece, rid, x, z, yaw, [w, d], { y = 0, h = 2.2, slot = null, solid = true, reach = READ, out = 1.1 } = {}) => {
-      props.push({ piece: `resume/${piece}`, room: rid, x, y, z, yaw, size: h });
+    const put = (piece, rid, x, z, yaw, [w, d], { y = 0, h = 2.2, slot = null, solid = true, reach = READ, out = 1.1, shown = true } = {}) => {
+      if (shown) props.push({ piece: `resume/${piece}`, room: rid, x, y, z, yaw, size: h });
       if (solid) solids.push({ room: rid, box: { ...boxAt(x, z, w, d, yaw), y0: y, y1: y + h } });
       const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
       if (slot) spots.push({ id: `${rid}-${slot}`, kind: 'read', room: rid, x: x + fx * (d / 2 + out), z: z + fz * (d / 2 + out), px: x, pz: z, reach, slot });
@@ -225,7 +230,9 @@ export default Object.freeze({
 
     // ── the reading room’s floor: the globe and the archivist’s desk either side of the nave, the tables, the chairs ──
     put('globe', 'hall', -8.4, cross - 0.5, Math.PI / 2, [2.3, 2.3], { h: 3, slot: 'globe', out: 1 });
-    put('enquiry', 'hall', 8.4, cross - 0.5, -Math.PI / 2, [3.6, 3.6], { h: 1.2, slot: 'enquiry', out: 1 });
+    put('enquiry', 'hall', 8.4, cross - 0.5, -Math.PI / 2, [3.6, 3.6], { h: 1.2 });
+    // (its card read from its north-west corner: straight across it is the archivist, asked from there, todo’s)
+    spots.push({ id: 'hall-enquiry', kind: 'read', room: 'hall', x: 5.6, z: cross - 2.1, px: 7, pz: cross - 1.9, reach: READ, slot: 'enquiry' });
     for (const t of a.tables) put('desk', 'hall', t.x, t.z, t.z < cross ? 0 : Math.PI, [3.4, 1.5], { h: 1 });
     for (const s of [-1, 1]) put('armchair', 'hall', s * 5.4, H.z0 + RETURN + 1.6, s * -0.5, [1.6, 1.1], { h: 1.2 });
     // the résumé’s four sections, in standing frames along the nave, each facing it (the oldest way round: as the page reads)
@@ -257,7 +264,7 @@ export default Object.freeze({
     // ── the vault: the résumé under glass in its middle, the catalogue’s cabinets round its wall ──
     const V = B.vault;
     const [vx, vz] = [(V.x0 + V.x1) / 2, (V.z0 + V.z1) / 2];
-    put('reliquary', 'vault', vx, vz, 0, [1.5, 1.5], { y: DECK, h: 2.3, slot: 'vault', out: 1 });
+    put('reliquary', 'vault', vx, vz, 0, [1.5, 1.5], { y: DECK, h: RELIQUARY.h, slot: 'vault', out: 1, shown: false }); // (resumeScene.js draws it, glass and all)
     const ring = (V.x1 - V.x0) / 2 - 1.6;
     [-2.2, -1.1, 1.1, 2.2].forEach((ang, i) => {
       const [x, z] = [vx + Math.sin(ang) * ring, vz - Math.cos(ang) * ring];
@@ -283,10 +290,11 @@ export default Object.freeze({
     spots.push({ id: 'print-lectern', kind: 'read', room: 'print', x: px - 2.6, z: P.z1 - 4.5, px: px - 2.6, pz: P.z1 - 3, reach: READ, slot: 'lectern' });
   },
   // ── who is in it (places/homeCast.js says the shape): scholars, elves and a wizard at the reading room’s tables, the
-  // archivist behind the enquiry desk, a droid on its rounds. Each is placed by hand on the ground deck: homeFolk.js
-  // stands everyone on the ground, so the galleries and the wings, a deck up, keep no one yet ──
-  cast({ H }) {
+  // archivist behind the enquiry desk, a droid on its rounds; a deck up, an elf, a scholar, a professor and two droids.
+  // Each is placed by hand: homeCast.js stands each on the floor of the deck it is put on ──
+  cast({ H, B }) {
     const c = (H.z0 + H.z1) / 2;
+    const [S, P, V] = [B.stacks, B.print, B.vault];
     const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
     const at = (x, z, tx, tz, row) => ({ at: [x, z], yaw: face(x, z, tx, tz), ...row });
     const { north, south } = { north: c - 4.1, south: c + 2.8 }; // (the tables’ rows: a.tables’)
@@ -299,6 +307,13 @@ export default Object.freeze({
       at(-6, south, -8.4, south, { who: 'lupin', line: 'Quiet, please. The books upstairs move when they are left alone.' }),
       { who: 'flitwick', does: 'walk', at: [-5.8, c + 1.2], to: [[5.4, c + 1.2], [-5.8, c + 1.2]], line: 'Re-shelving. Somebody always leaves them on the tables.' },
       at(-5.4, c - 3, 0, c - 3, { who: 'astromech' }),
+      // a deck up: an elf on the west gallery, a scholar in the stacks’ cross aisle, a professor in the print room, the
+      // archive’s droids at work in the stacks and the vault
+      at(-15.5, c + 2, -13, c + 2, { who: 'legolas', line: 'From up here you can see the whole of the reading room. The frames read in order, from the door.' }),
+      at(S.x0 + 17, c + 1, S.x0 + 17, c + 3.6, { who: 'harry', room: 'stacks', line: 'The stacks go on further than the room should. A seal was on the desk at the far end.' }),
+      at(S.x0 + 6, c - 1.2, S.x0 + 6, c - 3.6, { who: 'mousedroid', room: 'stacks' }),
+      at(P.x0 + 3.5, P.z0 + 3.5, P.x0 + 7, P.z0 + 1, { who: 'mcgonagall', room: 'print', line: 'The press prints the one page. The lectern holds the page you read on the screen.' }),
+      at(V.x0 + 6, V.z1 - 3, V.x0 + 6, V.z0 + 6, { who: 'gonk', room: 'vault' }),
     ];
   },
   // ── its things to do (homeDo.js): ask the archivist at the enquiry desk and follow the lamps to the answer (the
@@ -306,7 +321,7 @@ export default Object.freeze({
   // up, whose sockets are on the vault’s floor; print the résumé at the press (its sheet, home/resumeSheets.jsx) ──
   todo({ H, B, usable, props }) {
     const c = (H.z0 + H.z1) / 2;
-    usable('ask', 'hall', [5.6, c - 2.1], [7, c - 1.9], { verb: 'Ask', sign: 'The archivist' });
+    usable('ask', 'hall', [5.6, c - 0.5], [10.6, c - 0.5], { verb: 'Ask', sign: 'The archivist' }); // (across the desk, facing him)
     const desk = props.find((p) => p.piece === 'resume/desk' && p.room === 'stacks');
     const seals = sealsOf(B, H, desk);
     for (const x of seals) usable(x.id, x.room, x.stand, [x.x, x.z], { verb: 'Take', sign: `The seal of ${SEALED[x.section]}` });
