@@ -15,6 +15,7 @@ import FlightHud from '../components/expanse/flight/FlightHud';
 import { paintHud } from '../components/expanse/flight/hudNumbers';
 import flightModule from '../components/expanse/flight/module';
 import { flightPadUi } from '../components/expanse/flight/padGate';
+import { holdsStill } from '../components/expanse/flight/still';
 import NotFound from './NotFound';
 import '../components/expanse/flight/flight.css';
 
@@ -149,6 +150,10 @@ function Flight({ spec, landing, from, cover, row = null }) {
     else if (action === 'openMap') setMapOpen(true);
   };
   useEffect(() => { api()?.setPadOverlay(menu.open || mapOpen); }, [api, status, menu.open, mapOpen]);
+  // under the menu with nobody else over the planet, the flight holds still: one more frame, then none
+  // until it shuts (expanse/flight/still.js). Online it flies on, and under its own map, which reads it live
+  const still = status === 'on' && !leaving && holdsStill({ menu: menu.open, online: Boolean(callsign) });
+  useEffect(() => { api()?.setStill?.(still); }, [api, status, still]);
   const toMenu = menu.escape;
   useEffect(() => {
     if (status !== 'on' || leaving) return undefined;
