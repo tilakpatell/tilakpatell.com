@@ -59,10 +59,11 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
   let gone = false;
 
   // ---- the front's frame: jambs lining the opening, its head, the steel threshold ----
+  // (satin, in the same finish as the house's iron: on low its plain materials share draws by finish)
   const bronze = k.mat('tf-bronze', {
     color: 0x4a4038,
-    roughness: 0.62,
-    metalness: 0.4,
+    roughness: 0.7,
+    metalness: 0.6,
   });
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D0 - 0.06, D0 + 0.02], F, F + 2.4, 1);
   boxAt(bronze, [X0 - t - 0.02, X0 + t + 0.01, D1 - 0.02, D1 + 0.06], F, F + 2.4, 1);
@@ -122,8 +123,8 @@ export function buildDoors(group, { detail = 'high', renderer = null, glass, ste
   const bronzeLeaf = keep(
     new THREE.MeshStandardMaterial({
       color: 0x4a4038,
-      roughness: 0.62,
-      metalness: 0.4,
+      roughness: 0.7,
+      metalness: 0.6,
     }),
   );
   const green = keep(new THREE.MeshStandardMaterial({ color: 0x2f6f5a, roughness: 0.55 }));

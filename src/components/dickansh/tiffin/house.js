@@ -208,7 +208,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // outside, and its panes (each window's one draw: `pane`, above; a window's lights never overlap,
   // so they need no sorting among themselves, only against the doors' and the other window's)
   // (satin, not polished: a thin bar that glints shimmers as the view moves; ./doors.js the same)
-  const anodised = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.62, metalness: 0.4 });
+  const anodised = k.mat('tf-bronze', { color: 0x4a4038, roughness: 0.7, metalness: 0.6 });
   for (const [z0, z1] of TIFFIN.windows) {
     boxAt(granite, [X0 - t - 0.06, X0 + t + 0.02, z0 - 0.06, z1 + 0.06], SILL - 0.05, SILL, SIZE.granite);
     boxAt(anodised, [X0 - t, X0 + t, z0, z1], HEAD - 0.06, HEAD, 1);
@@ -272,7 +272,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // the toran over the doors, hung from the shutter's box (./front.js: the sunshade, the shutter,
   // the step, the plants, the cart); the dado along the front's foot, the house's green
   toran(k, TIFFIN.door[0] - 0.15, TIFFIN.door[1] + 0.15, F + 2.42, X0 - t - 0.38, true);
-  const dado = k.mat('tf-dado', { color: 0x2c5e4e, roughness: 0.85 });
+  const dado = k.mat('tf-dado', { color: 0x2c5e4e, roughness: 0.9 });
   boxAt(dado, [X0 - t - 0.012, X0 - t, Z0 - t, TIFFIN.door[0] - 0.2], 0, F + 0.72, 1);
   boxAt(dado, [X0 - t - 0.012, X0 - t, TIFFIN.door[1] + 0.2, Z1 + t], 0, F + 0.72, 1);
   // a small neon in the window: TIFFINS READY
