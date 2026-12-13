@@ -168,10 +168,30 @@ describe('the flight’s face for the universe', () => {
     expect(await link.orbit(plain).map).not.toBeNull();
   });
 
-  it('asks the high tier for the big map', async () => {
+  it('asks the high tier for its first map, and the big one only when the body asks', async () => {
     const link = createFlightLink({ workers: pool, tier: 'high' });
-    await link.orbit(ofType('rock')).map;
+    const o = link.orbit(ofType('rock'));
+    await o.map;
+    expect(pool.request).toHaveBeenCalledTimes(1);
     expect(pool.request.mock.calls[0][1].key).toMatch(/:512x256$/);
+    expect(typeof o.fine).toBe('function');
+    expect(await o.fine()).toMatchObject({ width: 1024, height: 512 });
+    expect(pool.request.mock.calls[1][1]).toMatchObject({ width: 1024, height: 512, priority: 1 });
+    // (a tier with one map has nothing finer to ask for)
+    expect(createFlightLink({ workers: pool, tier: 'mid' }).orbit(ofType('rock')).fine).toBeNull();
+  });
+
+  it('lets a big map go when its body goes before it comes', async () => {
+    const held = new Map();
+    pool.request = vi.fn((name, msg) => new Promise((r) => held.set(msg.key, r)));
+    pool.cancel = vi.fn((name, key) => held.get(key)?.(null));
+    const link = createFlightLink({ workers: pool, tier: 'high' });
+    const rock = ofType('rock', SEEDED);
+    const fine = link.orbit(rock).fine();
+    await settle();
+    link.release(rock, { fine: true });
+    expect(pool.cancel).toHaveBeenCalledWith(ORBIT_WORKER, `${link.rowFor(rock).id}:1024x512`);
+    expect(await fine).toBeNull();
   });
 
   it('covers the dive in the clouds the planet wears', () => {

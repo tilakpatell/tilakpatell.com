@@ -30,6 +30,7 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     for (const look of ['hoth', { base: 'tatooine', hue: 0.2, sat: 0.9, light: 1.05 }, { base: 'bespin', hue: -0.1, sat: 1.1, light: 0.9 }]) expect(nodes.lookOf(look)).toEqual(glsl.lookOf(look));
     for (const kind of ['big', 'small', 'moon']) for (const level of ['low', 'mid', 'high', 'ultra']) expect(nodes.segmentsFor(kind, level)).toEqual(glsl.segmentsFor(kind, level));
     for (const tier of ['low', 'mid', 'high', 'ultra']) for (const px of [100, 301, 900]) expect(nodes.nearOctaves({ tier, pxTall: px })).toBe(glsl.nearOctaves({ tier, pxTall: px }));
+    expect(nodes.FINE_PX).toBe(glsl.FINE_PX);
     for (const a of [{ r: 1, dist: 2, fov: 60, height: 720 }, { r: 3, dist: 2, fov: 60, height: 720 }, { r: 40, dist: 900, fov: 50, height: 1080 }]) expect(nodes.pxTall(a)).toBe(glsl.pxTall(a));
   });
 

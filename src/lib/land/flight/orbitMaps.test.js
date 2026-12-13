@@ -26,10 +26,51 @@ describe('createOrbitMaps', () => {
     expect(maps.peek(spec, 'mid')).toBe(a);
   });
 
-  it('asks the high tier for the big map', async () => {
-    answers.push(map);
-    await createOrbitMaps({ workers: pool }).get(spec, 'high');
-    expect(pool.request.mock.calls[0][1].key).toMatch(/:512x256$/);
+  it('asks the high tier for the big map, behind every first one', async () => {
+    answers.push(map, map);
+    const maps = createOrbitMaps({ workers: pool });
+    await maps.get(spec, 'high');
+    expect(pool.request.mock.calls[0][1]).toMatchObject({ key: `${spec.id}:1024x512`, width: 1024, height: 512, priority: 1 });
+    // (its first map, the size the tier had, at the pool's first priority)
+    await maps.get(spec, 'high', { first: true });
+    expect(pool.request.mock.calls[1][1].key).toMatch(/:512x256$/);
+    expect(pool.request.mock.calls[1][1]).not.toHaveProperty('priority');
+  });
+
+  it('is one bake for the first and the fine on a tier with no first, released as two asks', async () => {
+    const held = holding();
+    const maps = createOrbitMaps({ workers: pool });
+    const row = { id: spec.id };
+    const a = maps.forRow(row, 'mid', { first: true });
+    const b = maps.forRow(row, 'mid');
+    await Promise.resolve();
+    expect(pool.request).toHaveBeenCalledTimes(1);
+    expect(pool.request.mock.calls[0][1]).not.toHaveProperty('priority');
+    maps.release(row, 'mid', { first: true });
+    expect(pool.cancel).not.toHaveBeenCalled();
+    maps.release(row, 'mid');
+    expect(pool.cancel).toHaveBeenCalledWith(ORBIT_WORKER, KEY);
+    expect(await a).toBeNull();
+    expect(await b).toBeNull();
+  });
+
+  it('weighs a map by its texels against the cap, a 512 × 256 one each', async () => {
+    const maps = createOrbitMaps({ workers: pool, cap: 4 });
+    for (const id of ['A', 'B']) {
+      answers.push(map, map);
+      await maps.get(other(id), 'high', { first: true });
+      await maps.get(other(id), 'high'); // (four times the texels: four of the cap)
+    }
+    expect(maps.peek(other('B'), 'high')).not.toBeNull();
+    expect(maps.peek(other('A'), 'high')).toBeNull();
+    expect(maps.peek(other('B'), 'high', { first: true })).toBeNull();
+    expect(maps.stats().cached).toBe(1);
+    // (small maps weigh a whole one still: the cap counts no fewer of them than it did)
+    for (const id of ['C', 'D', 'E', 'F', 'G']) {
+      answers.push(map);
+      await maps.get(other(id), 'mid');
+    }
+    expect(maps.stats().cached).toBe(4);
   });
 
   it('forgets the least recently used past its cap', async () => {

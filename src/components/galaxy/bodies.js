@@ -327,6 +327,12 @@ const MAX_OCT = { small: 5, big: 9, ultra: 11 };
 // footprint, not the octave cap, is what held it soft
 const NEAR_PX = 300;
 const NEAR_OCT = 2;
+// An orbit map's finer copy (High and Ultra's 1,024 × 512, four times the
+// bake of the 512 × 256 they wear first: lib/land/flight/orbitMapSize.js) is
+// asked for once the world is FINE_PX tall: a 512-wide map's texel is about
+// a pixel across a disc 256 pixels tall, so it is asked a little before the
+// first map goes soft, while the ship is still closing
+export const FINE_PX = 200;
 const NEAR_EASE = 0.1; // octaves a frame drawn it eases in and out at (no pop as a world crosses NEAR_PX)
 export const nearOctaves = ({ tier, pxTall: px }) => ((tier === 'high' || tier === 'ultra') && px > NEAR_PX ? (tier === 'ultra' ? NEAR_OCT * 2 : NEAR_OCT) : 0);
 // how many of a `height`-pixel view's pixels a ball of radius r fills, top
@@ -515,6 +521,8 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   const orbitTex = [];
   let orbitOn = false;
   let orbitMix = 0;
+  let askFine = null; // (the finer map's ask, until it's made)
+  let fineIn = false;
   if (orbit) {
     const b = blanks();
     Object.assign(defines, { SKIN: '', SKIN_SEAS: '', SKIN_NORMAL: '' });
@@ -527,22 +535,41 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       uSkinC: { value: new THREE.Vector4(1, 0, 0, 0) },
       uSkinTexel: { value: new THREE.Vector2(0, 0) }, // (a texel in uv, once the map's in: its grain's jitter, bodySkin.js)
     });
+    // (a map's bytes as the skin's textures, in place of the ones it wore: the first map, then
+    // on High and Ultra the finer one swapped in for it, the first's textures freed)
+    const wearMap = (map) => {
+      const old = orbitTex.splice(0);
+      uniforms.uSkinTexel.value.set(1 / map.width, 1 / map.height);
+      const colour = orbitTexture(skinBytes(map), map, THREE.SRGBColorSpace);
+      orbitTex.push(colour);
+      uniforms.uSkinColor.value = colour;
+      const relief = skinRelief(map);
+      if (relief) {
+        const normal = orbitTexture(relief, map, THREE.NoColorSpace);
+        orbitTex.push(normal);
+        uniforms.uSkinNormal.value = normal;
+      } else uniforms.uSkinNormal.value = b.normal;
+      for (const t of old) t.dispose();
+    };
     Promise.resolve(orbit.map)
       .then((map) => {
         if (!map || gone) return;
-        uniforms.uSkinTexel.value.set(1 / map.width, 1 / map.height);
-        const colour = orbitTexture(skinBytes(map), map, THREE.SRGBColorSpace);
-        orbitTex.push(colour);
-        uniforms.uSkinColor.value = colour;
-        const relief = skinRelief(map);
-        if (relief) {
-          const normal = orbitTexture(relief, map, THREE.NoColorSpace);
-          orbitTex.push(normal);
-          uniforms.uSkinNormal.value = normal;
-        }
+        if (!fineIn) wearMap(map);
         orbitOn = true;
       })
       .catch(() => {}); // (a bake that failed: the procedural look stands)
+    // the finer map, asked once the body is FINE_PX tall (onBeforeRender), worn once it's in
+    if (typeof orbit.fine === 'function')
+      askFine = () => {
+        askFine = null;
+        Promise.resolve(orbit.fine())
+          .then((map) => {
+            if (!map || gone) return;
+            fineIn = true;
+            wearMap(map);
+          })
+          .catch(() => {});
+      };
   }
 
   // (three's sphere to the byte, made in typed arrays: lib/three/sphere.js, a tenth of the time as a system comes into view)
@@ -556,11 +583,13 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   // for, a frame at a time)
   surface.onBeforeRender = (renderer, scene, camera) => {
     shared.uCenter.value.setFromMatrixPosition(group.matrixWorld);
-    if (!small) {
-      if (!camera?.isPerspectiveCamera) return;
+    if ((!small || askFine) && camera?.isPerspectiveCamera) {
       renderer.getDrawingBufferSize(bufferSize);
       surface.getWorldPosition(bodyAt);
-      const want = nearOctaves({ tier, pxTall: pxTall({ r, dist: camera.position.distanceTo(bodyAt), fov: camera.fov, height: bufferSize.y }) });
+      const px = pxTall({ r, dist: camera.position.distanceTo(bodyAt), fov: camera.fov, height: bufferSize.y });
+      if (askFine && px > FINE_PX) askFine();
+      if (small) return;
+      const want = nearOctaves({ tier, pxTall: px });
       const n = uniforms.uNearOct;
       n.value += Math.max(-NEAR_EASE, Math.min(NEAR_EASE, want - n.value));
     }
