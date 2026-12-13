@@ -65,9 +65,14 @@
    stay readable (the muted ink is 4.5:1 on every theme), their pictures go
    grey and quiet. */
 :is(.exp-hero, .exp-chapter, .exp-tl-row)[data-dim] { --text: var(--muted); --text-body: var(--muted); color: var(--muted); }
-:is(.exp-hero, .exp-chapter, .exp-tl-row)[data-dim] :is(img, svg, video, canvas) { opacity: 0.55; filter: grayscale(1); transition: opacity 0.4s ease, filter 0.4s ease; }
+:is(.exp-hero, .exp-chapter, .exp-tl-row)[data-dim] :is(img, svg, video, canvas) { opacity: 0.55; filter: grayscale(1); transition: opacity 0.4s ease; }
 /* the colour that isn't text: the timeline's company bar, the banner and
    chips, the saber, the bullets' dashes */
 .exp-tl-row[data-dim] span[title],
 :is(.exp-hero, .exp-chapter)[data-dim] :is(.chip-accent, .saber, li > span[aria-hidden]) { opacity: 0.55; filter: grayscale(1); }
 @media (prefers-reduced-motion: reduce) { .exp-hero, .exp-chapter, .exp-tl-row { transition: none; } }
+
+/* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
+@keyframes crawl-intro { 15%, 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes crawl { from { transform: rotateX(26deg) translateY(0); } to { transform: rotateX(26deg) translateY(-290vh); } }
+@keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
