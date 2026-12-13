@@ -56,3 +56,15 @@ describe('difficulty', () => {
     expect(share('rookie', 0, 0).got.every((t) => t === 'rookie')).toBe(true);
   });
 });
+
+describe('the hit budget by level (lib/npc/pressure.js)', () => {
+  it('lets shots land sooner, oftener and from more of a pack the harder the level', () => {
+    const [story, normal, hard, outlaw] = LEVELS.map((l) => DIFFICULTY[l].pressure);
+    for (const [a, b] of [[story, normal], [normal, hard], [hard, outlaw]]) {
+      expect(b.base).toBeLessThan(a.base);
+      expect(b.settle).toBeLessThan(a.settle);
+      expect(b.tokens).toBeGreaterThan(a.tokens);
+    }
+    expect(story.tokens).toBe(1); // (one shooter always live, even on Story)
+  });
+});

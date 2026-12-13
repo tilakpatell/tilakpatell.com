@@ -13,7 +13,9 @@
 //   (hall.js's: 0 looks down −z)
 // STATIONS: the kitchen's stations by kind: { kind, box, top, stand: [x, z],
 //   face, eye: [x, y, z], look: [x, y, z] }
-// tiffinSolids() → the walk's solids; tiffinFloors() → its floors
+// FRONT_LEAF, SWING_LEAF, OPEN: the doors' leaves (./doors.js draws them, ./doorway.js moves them)
+// doorSolids() → the leaves where they stand open; tiffinSolids() → the walk's solids (those too);
+//   tiffinFloors() → its floors
 // nearTo(x, z, y, { job }) → what F does where you stand: { id, label } or null
 //   (a chair to sit on, the manager, the order window, a station)
 // route(from, to) → [[x, z], …] the way between two of NODES's places, along
@@ -85,8 +87,38 @@ export const TIFFIN = {
     [22.7, 83.6],
   ],
   cart: [22.6, 87.6],
+  // the banana plants tied either side of the doors, out on the forecourt by the step (./front.js)
+  plants: [
+    [X0 - 1.0, ZC - 1.62],
+    [X0 - 1.0, ZC + 1.62],
+  ],
   board: { x: X0 - 0.12, z0: 70.5, z1: 85.5, y0: 3.75, y1: 4.95 },
 };
+
+// the doors' leaves: the front's pair on pivots inside the opening, at its jambs, opening inward a little
+// short of square; the swing door's on a hinge in the middle of the wall between, at its south jamb,
+// opening into the kitchen (its hall side is where everyone comes up to it: a leaf swung out there
+// would stand in their way). Each leaf as wide as its half of the opening less its jamb's lining
+export const FRONT_LEAF = { x: X0 + WALL / 2 - 0.06, w: (TIFFIN.door[1] - TIFFIN.door[0]) / 2 - 0.025 };
+export const SWING_LEAF = { w: TIFFIN.swing[1] - TIFFIN.swing[0] };
+export const OPEN = { front: (Math.PI / 2) * 0.95, swing: (Math.PI / 2) * 0.92 };
+// where each leaf stands wide open, as a box the walk keeps out of: the front's along their jambs into
+// the hall, the swing door's along the kitchen's side of the wall (open only while someone comes
+// through, shut in the gap with no one near, where there's no one to walk into it)
+export function doorSolids() {
+  const out = [];
+  const leaf = (hx, hz, a, w) => {
+    // (a pivot turned by a: its leaf runs along (cos a, −sin a), as three turns about y)
+    const tx = hx + Math.cos(a) * w;
+    const tz = hz - Math.sin(a) * w;
+    out.push({ box: [Math.min(hx, tx) - 0.03, Math.max(hx, tx) + 0.03, Math.min(hz, tz) - 0.03, Math.max(hz, tz) + 0.03], y0: 0, y1: FLOOR + 2.3 });
+  };
+  const [d0, d1] = TIFFIN.door;
+  leaf(FRONT_LEAF.x, d0 + 0.02, -Math.PI / 2 + OPEN.front, FRONT_LEAF.w);
+  leaf(FRONT_LEAF.x, d1 - 0.02, Math.PI / 2 - OPEN.front, FRONT_LEAF.w);
+  leaf(MID, TIFFIN.swing[0], -Math.PI / 2 + OPEN.swing, SWING_LEAF.w);
+  return out;
+}
 
 const H = 0.92; // a worktop's height
 const SIDE = 0.17; // how far to the cook's right the station's camera looks
@@ -160,7 +192,7 @@ const PASS_HALL = [MID - 0.75, ZC];
 export const NODES = {
   street: [16.5, ZC],
   out: [22.4, ZC],
-  in: [25.2, ZC],
+  in: [25.6, ZC], // (past the open front leaves' tips, so the way to the cash counter clears the south one)
   aisle: [28.6, ZC],
   pass: PASS_HALL, // (the hall's side of the pass: the line's head, the server's pick-up)
   cash: [26.1, 74.0], // (before the counter: where a guest pays)
@@ -168,7 +200,7 @@ export const NODES = {
   north: [28.6, 80.6], // (the aisle along the hall's north tables)
   far: [32.3, 80.6],
   swingHall: [32.3, 85.1],
-  swingKitchen: [33.9, 85.1],
+  swingKitchen: [35.05, 85.05], // (past the swing door's leaf where it stands open into the kitchen)
   kitchen: [34.4, 81.0], // (the kitchen's own aisle, between the pass and the back wall's stations)
   kpass: [33.75, ZC], // (the kitchen's side of the pass, where the job's orders come in)
   ksouth: [34.0, 74.4], // (the kitchen's south end, by the tawa and the steamer)
@@ -288,8 +320,11 @@ export function tiffinSolids() {
   for (const s of Object.values(STATIONS)) out.push({ box: s.box, y0: 0, y1: s.top + FLOOR });
   out.push({ box: TIFFIN.shelves, y0: 0, y1: 2 }, { box: TIFFIN.sink, y0: 0, y1: 1.0 }, { box: TIFFIN.store, y0: 0, y1: 0.8 });
   for (const [x, z] of TIFFIN.cylinders) out.push({ round: [x, z, 0.18], y0: 0, y1: 1.2 });
+  // the doors' leaves, where they stand open
+  out.push(...doorSolids());
   // out front: the benches, the cart
   for (const [x, z] of TIFFIN.benches) out.push({ box: [x - 0.25, x + 0.25, z - 0.9, z + 0.9], y0: 0, y1: 0.45 });
+  for (const [x, z] of TIFFIN.plants) out.push({ round: [x, z, 0.16], y0: 0, y1: 2.4 });
   out.push({ box: [TIFFIN.cart[0] - 0.6, TIFFIN.cart[0] + 0.6, TIFFIN.cart[1] - 0.9, TIFFIN.cart[1] + 0.9], y0: 0, y1: 1.6 });
   // the lot's walls: down each side and across the back (its front is open, a forecourt)
   const [lx0, lx1, lz0, lz1] = TIFFIN.lot;
