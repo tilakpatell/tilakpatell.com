@@ -345,6 +345,13 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
       });
     let frame = 0;
     let was = null;
+    // (a stop with no side that fits scrolls its target to the far edge, so
+    // the card, cut short, sits clear of it: lib/tour's placeCard; again, a
+    // few times at most, if a page still settling took the scroll away)
+    let tries = 0;
+    let tried = 0;
+    let from = null; // (where the target was when it was last scrolled)
+    let settled = false;
     const measure = () => {
       if (at && !el?.isConnected) el = targetOf(at);
       const r = el?.getBoundingClientRect();
@@ -355,15 +362,32 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
       const lit = r && r.width >= 1 ? litBox(r, view, PAD) : null;
       const c = card.current;
       if (c) {
+        // (placed by its whole height, not the height a cap left it, so a
+        // card once cut short isn't then found to fit and let out again)
+        const b = body.current;
+        const whole = c.offsetHeight + (b ? b.scrollHeight - b.clientHeight : 0);
         const p = placeCard(
           lit && {
             ...lit,
             right: lit.left + lit.width,
             bottom: lit.top + lit.height,
           },
-          { w: c.offsetWidth, h: c.offsetHeight },
+          { w: c.offsetWidth, h: whole },
           view,
+          // (once a scroll has stopped moving it, the page goes no further: the card takes the room there is)
+          { reach: settled ? { up: 0, down: 0 } : { up: window.scrollY, down: document.documentElement.scrollHeight - window.innerHeight - window.scrollY } },
         );
+        const atEdge = lit && (p.scroll === 'end' ? lit.top + lit.height >= view.h - PAD - 4 : lit.top <= PAD + 4);
+        const since = performance.now() - tried;
+        if (p.scroll && el && lit && !atEdge && !settled && since > 500) {
+          if (tries >= 3 || (from != null && Math.abs(lit.top - from) < 2)) settled = true;
+          else {
+            tries += 1;
+            tried = performance.now();
+            from = lit.top;
+            el.scrollIntoView({ block: p.scroll, inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }
+        }
         const now = {
           lit,
           at: { ...p, top: Math.round(p.top), left: Math.round(p.left) },
@@ -421,7 +445,7 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
     <div className="tour" data-lit={box ? '' : undefined} data-waiting={waiting ? '' : undefined} data-asking={asking ? '' : undefined} data-release={release ? '' : undefined} data-over={over ? '' : undefined}>
       {/* the clicks on the page under it stop here */}
       <div className="tour-veil" aria-hidden="true" />
-      {box && <div className="tour-spot" aria-hidden="true" style={box} />}
+      {box && <div className="tour-spot" aria-hidden="true" style={{ translate: `${box.left}px ${box.top}px`, width: box.width, height: box.height }} />}
       <div
         ref={card}
         className={`tour-card card dialog${onMap ? ' dark-scope' : ''}`}
@@ -431,7 +455,8 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
         aria-labelledby={`${ids}-title`}
         aria-describedby={`${ids}-text`}
         data-side={pos?.side}
-        style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}
+        // (moved by translate, which the compositor does alone: tour.css)
+        style={pos ? { translate: `${pos.left}px ${pos.top}px`, maxHeight: pos.maxH } : { visibility: 'hidden' }}
       >
         {/* (the words scroll on a window too short for them; the buttons below never do) */}
         <div ref={body} className="tour-body">
@@ -444,7 +469,7 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
               </span>
             )}
           </p>
-          <h2 id={`${ids}-title`} className="tour-title">
+          <h2 id={`${ids}-title`} className="dialog-title tour-title">
             {title}
           </h2>
           <p id={`${ids}-text`} className="tour-text">

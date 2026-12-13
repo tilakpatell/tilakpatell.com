@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { RiArrowLeftLine, RiArrowRightLine, RiCloseLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiArrowRightLine } from 'react-icons/ri';
 import { useDialog } from '../lib/useDialog';
 import Photo from './Photo';
+import { CloseButton } from './ui';
 
 // A photo, large. Arrow keys step through the set, Escape closes, and focus
 // returns to whatever opened it.
@@ -32,9 +33,7 @@ export default function Lightbox({ items, index, onIndex, onClose }) {
           {item.caption && <span className="text-white/80"> · {item.caption}</span>}
         </figcaption>
       </figure>
-      <button ref={close} type="button" className="lightbox-btn lightbox-close" onClick={onClose} aria-label="Close">
-        <RiCloseLine className="h-6 w-6" aria-hidden="true" />
-      </button>
+      <CloseButton ref={close} className="lightbox-btn lightbox-close" onClick={onClose} />
       {items.length > 1 && (
         <>
           <button type="button" className="lightbox-btn lightbox-prev" onClick={() => onIndex((index - 1 + items.length) % items.length)} aria-label="Previous photo">
