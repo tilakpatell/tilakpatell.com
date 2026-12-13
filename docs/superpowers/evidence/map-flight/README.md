@@ -126,3 +126,18 @@ The focus ring on a tab, a chip and a slider: [desktop tab](menu-pad-desktop-tab
 - the bumpers’ step and the way back by B.
 
 Its earlier tests keep passing.
+
+## A dock’s Market in the flight menu (2026-12-13)
+
+Parked at a station with a market, the flight menu’s Cargo tab opens on Trade here, the side panel’s own Market for that station, where a controller walks it. `scripts/menu-pad-check.mjs`, docked at home with three iron aboard and no money, at a desktop’s size and the tablet’s three, checks that:
+- Trade here is first in the tab;
+- the D-pad reaches the iron’s Sell and A sells one (iron 3 → 2);
+- every Buy is disabled with no money, the Market’s own no, and the walk never stands on one;
+- on touch, every press of it is 44 px or taller and none of it is clipped across the tab;
+- B shuts the menu;
+- by the keys, I opens Cargo on the same Trade here, and the side panel’s Market is there as it was (on a tablet, shown from its chip).
+
+The walks to a control are steered each press (`walkTo`: down while above it, up past it, along its row), since a press held till heard can outlast the walker’s repeat on a slow frame. A press is held till the page shows it heard it, and pressed once more if it did not (`pressTill`): a slow frame of software GL can swallow a short press. So that a swallowed press stays seen, each step heard only on the second press is said on a `note` line, and the run ends with the count for each size. On the merged head, the machine otherwise idle, the whole check passes 88 of 88, with presses heard only on the second: Classic 0, desktop 0, tablet 1 (an LB), 1024 × 768 1 (a DOWN), portrait 0. A DOWN from the tab strip heard late lands on the menu’s foot (Classic site), the Cargo tab’s body not yet drawn, and the walk steers back up. Run while the unit tests shared the machine, it passed 87 of 88: 8 presses heard only on the second (desktop 2, tablet 3, 1024 × 768 1, portrait 2), and at 1180 × 820 A on the order’s Take was heard by neither press; run again at that size alone, it took the order with no second press. Earlier, before the Settings tab’s slider was waited for, the portrait slider’s first miss was that lazily loaded tab. The pictures: [portrait](menu-pad-tablet-portrait-market.jpg), [1024 × 768](menu-pad-tablet-1024-market.jpg), [desktop](menu-pad-desktop-market.jpg). In Node, `CargoTab.test.jsx` checks that:
+- Trade here is first when docked;
+- there is none when not docked, or with no ship;
+- the ground menu’s CargoBody has none.
