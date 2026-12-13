@@ -44,8 +44,8 @@ export default function Station({ j, hover, act }) {
           </button>
         </div>
       ) : (
-        <p className="tf-carry" aria-label={`${j.hands.length} of 4 on your tray`}>
-          Tray {j.hands.length}/4
+        <p className="tf-carry" aria-label={`${j.hands.length} of ${j.tray ?? 4} on your tray`}>
+          Tray {j.hands.length}/{j.tray ?? 4}
         </p>
       )}
       {st.scrap && (

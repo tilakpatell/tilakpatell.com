@@ -29,4 +29,4 @@ export const TRIBUTE_TOUCH = [
 ];
 
 // …and a controller's, in a line (the guide's tip and the pause screen's)
-export const TRIBUTE_PAD = 'In the tribute, the left stick runs, A jumps, B or X punches, either trigger crouches (Z), the right stick or the bumpers turn the camera, Y sets its distance and Start pauses.';
+export const TRIBUTE_PAD = 'In the tribute, the left stick runs, A jumps, B or X punches, either trigger crouches (Z), the right stick or the bumpers turn the camera, Y sets its distance, R3 switches view, L3 walks and Start pauses.';

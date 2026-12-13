@@ -40,7 +40,9 @@
 // (./regulars.js plans who comes in and keeps the book of them).
 //
 // ctx (./run.js's): { staff, sfx, save: { get, set }, book: { get, set }
-//   (the house's book, ./regulars.js), slots: { take, free },
+//   (the house's book, ./regulars.js), shop: { get } (what the tips bought,
+//   ./shop.js: a bigger tray, a bench, a better ladle, a brass bell),
+//   slots: { take, free },
 //   seats: { take, free }, bring(seat, order) → Promise<group>,
 //   clear(seat, group) → Promise, cooks(off), decor(rank), open(kind),
 //   close(), toast(text), earn(id) }
@@ -49,6 +51,8 @@ import { DISHES, LAST_RANK, RANKS, SIDES, dishesFor, rankOf } from './menu';
 import { endDay, planDay, rate } from './day';
 import { bonus, streakAfter } from './pass';
 import { bookAfter, dressDay, freshBook } from './regulars';
+import { EVENTS, eventBonus, eventOf, withEvent } from './events';
+import { effectsOf, freshShop } from './shop';
 import { JUDGES, STATION_KINDS, createStation, judgeFood } from './stations';
 import { bestOf } from './stations/free';
 import { guideOf } from './stations/guide';
@@ -59,7 +63,7 @@ import { nameOf as sealedName } from '../names';
 
 const EAT = 9; // seconds a guest takes over what's brought
 const SLIP = 6; // seconds the slip of what went out stays up
-export const HANDS = 4; // what your tray holds
+export const HANDS = 4; // what your tray holds as it comes (a bigger one is bought: ./shop.js)
 export const STREAK_GOAL = 5; // a streak this long at the pass earns `streak`
 
 const nameOf = (id) => DISHES[id]?.name ?? id;
@@ -67,6 +71,7 @@ const nameOf = (id) => DISHES[id]?.name ?? id;
 export function createJob(ctx) {
   const { staff } = ctx;
   const book = ctx.book ?? { get: freshBook, set() {} };
+  const shop = ctx.shop ?? { get: freshShop };
   let day = null;
   let stations = {}; // kind → the station (./stations), for the day
   let open = null; // the station you're at (its kind), or null
@@ -187,7 +192,7 @@ export function createJob(ctx) {
   const takeOff = () => {
     const st = stations[open];
     if (!st?.canTake) return false;
-    if (hands.length >= HANDS) {
+    if (hands.length >= day.fx.hands) {
       ctx.toast('Your tray’s full: take it to the plating table');
       return false;
     }
@@ -226,7 +231,7 @@ export function createJob(ctx) {
       return false;
     }
     const plates = plating.takeAll();
-    const matched = matchOrder(slot.items, plates, judgeFood);
+    const matched = matchOrder(slot.items, plates, judgeFood, day.fx.ladle);
     for (const m of matched) {
       m.item.cook = m.cook;
       m.item.plate = m.item.drink ? null : m.plated;
@@ -280,9 +285,12 @@ export function createJob(ctx) {
     const usual = went(g.g.order.usual);
     const special = Boolean(g.g.order.special) && went(day.plan.special);
     const b = bonus({ r, streak: day.streak, usual, visits: g.g.visits, special });
-    r.tip += b.tip;
-    r.points += b.points;
-    r.marks = b.marks;
+    // (the day's event's guest, ./events.js, and the brass bell if it's bought, ./shop.js)
+    const e = eventBonus({ r, order: g.g.order });
+    const bell = r.stars >= 4 ? day.fx.bellTip : 0;
+    r.tip += b.tip + e.tip + bell;
+    r.points += b.points + e.points;
+    r.marks = [...b.marks, ...e.marks];
     if (b.marks.includes('usual')) day.usuals += 1;
     if (special) day.specials += 1;
     day.rated.push(r);
@@ -292,7 +300,7 @@ export function createJob(ctx) {
     if (b.marks.includes('usual')) ctx.earn('usual');
     if (day.streak >= STREAK_GOAL) ctx.earn('streak');
     const stars = '★'.repeat(Math.floor(r.stars)) + (r.stars % 1 ? '½' : '');
-    const extra = b.marks.includes('usual') ? 'Just the usual' : day.streak >= 2 ? `${day.streak} in a row` : r.notes[0];
+    const extra = e.marks.includes('inspector') ? 'The inspector’s pleased' : e.marks.includes('party') ? 'A big tip from the party' : b.marks.includes('usual') ? 'Just the usual' : day.streak >= 2 ? `${day.streak} in a row` : r.notes[0];
     ctx.toast(`${g.g.name} ${stars}${r.tip ? ` · ₹${r.tip} tip` : ''}${extra ? ` · ${extra}` : ''}`);
     ctx.sfx.play(r.tip ? 'till' : 'clatter', { gain: 0.5 });
     day.tickets = day.tickets.filter((t) => t !== g.ticket);
@@ -325,6 +333,7 @@ export function createJob(ctx) {
       usuals: day.usuals,
       specials: day.specials,
       special: day.plan.special,
+      event: day.plan.event ?? null,
     };
     ctx.sfx.play('till', { gain: 0.7 });
     stopDay();
@@ -390,14 +399,17 @@ export function createJob(ctx) {
       summary = null;
       const save = ctx.save.get();
       const seed = (Date.now() & 0xffffff) ^ 0x9e37;
-      const plan = dressDay(planDay(save, seed), book.get(), seed);
+      // (the shop's bench: everyone waits a little longer)
+      const fx = effectsOf(shop.get());
+      const dressed = withEvent(dressDay(planDay(save, seed), book.get(), seed), eventOf(save.day), seed);
+      const plan = { ...dressed, guests: dressed.guests.map((g) => ({ ...g, patience: Math.round(g.patience * fx.patience) })) };
       const openDishes = dishesFor(rankOf(save.points));
-      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], streak: 0, best: 0, usuals: 0, specials: 0, seen: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, at: null, queued: 0, ticket: null, plate: null })) };
+      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], fx, streak: 0, best: 0, usuals: 0, specials: 0, seen: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, at: null, queued: 0, ticket: null, plate: null })) };
       stations = Object.fromEntries(STATION_KINDS.map((kind, i) => [kind, createStation(kind, { open: openDishes, seed: (seed + i * 977) >>> 0 })]));
       hands = [];
       seq = 0;
       ctx.cooks(true);
-      ctx.toast(`Day ${plan.day}: ${plan.guests.length} guests${plan.special ? ` · Special: ${nameOf(plan.special)}` : ''}`);
+      ctx.toast(`Day ${plan.day}: ${plan.guests.length} guests${plan.event ? ` · ${EVENTS[plan.event].say}` : plan.special ? ` · Special: ${nameOf(plan.special)}` : ''}`);
     },
     quit() {
       if (!day) return;
@@ -520,6 +532,8 @@ export function createJob(ctx) {
         usual: atCounter()?.g.order.usual ?? null,
         streak: day.streak,
         special: day.plan.special,
+        event: day.plan.event ?? null,
+        tray: day.fx.hands,
         left: day.guests.filter((g) => g.phase === 'due').length,
         // (each of the day's guests, in the order they come: due, queue, seated, eating, served or walked)
         guests: day.guests.map((g) => (g.phase === 'gone' ? (g.walked ? 'walked' : 'served') : g.phase)),
@@ -531,6 +545,8 @@ export function createJob(ctx) {
           name: t.guest.g.name,
           vip: t.guest.g.vip,
           regular: Boolean(t.guest.g.who && !t.guest.g.vip),
+          big: Boolean(t.guest.g.order.big),
+          inspector: Boolean(t.guest.g.order.inspector),
           wait: Math.min(1, t.guest.waited / t.guest.g.patience),
           ready: t.ready,
           main: main === t,

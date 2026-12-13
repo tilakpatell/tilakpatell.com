@@ -85,3 +85,21 @@ describe('addressing a Hogwarts character', () => {
     expect(check('snape', -1)).toBeGreaterThan(check('other', -1));
   });
 });
+
+it('resolves a desktop gesture against the camera and drops a decision when the actor leaves', () => {
+  const f = fixture();
+  const win = new EventTarget();
+  win.document = Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true });
+  const detach = f.social.attach(win);
+  const key = (type, code) => win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code }));
+  f.poll(null);
+  key('keydown', 'AltLeft');
+  key('keydown', 'Digit1');
+  f.poll(null);
+  expect(f.talk).toHaveBeenCalledOnce();
+  key('keydown', 'Digit3');
+  f.remove();
+  f.poll(null);
+  expect(f.saved().rapport).toBeUndefined();
+  detach();
+});

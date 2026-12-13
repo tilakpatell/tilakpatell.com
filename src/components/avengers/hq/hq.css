@@ -51,6 +51,9 @@
 @media (max-width: 639px) { .hq-bar-more, .hq-bar-key { display: none; } }
 /* touch help: in words and icons, where the key list hides */
 .hq-touch { display: none; gap: 0.4rem; max-width: 40ch; margin: 0.8rem 0 0; padding: 0; list-style: none; text-align: left; font-size: 0.8rem; line-height: 1.35; color: rgba(255, 255, 255, 0.84); }
+.hq-pad-help { max-width: 44ch; margin: .55rem auto 0; font-size: .82rem; }
+.hq-pad-help summary { cursor: pointer; }
+.hq-pad-help p { margin: .35rem 0 0; }
 .hq-touch li { display: flex; align-items: center; gap: 0.6rem; }
 .hq-touch-icon { flex: none; width: 1.4rem; height: 1.4rem; color: var(--hq-accent); }
 @media (hover: none) and (pointer: coarse) {
