@@ -558,7 +558,7 @@ export default function Universe({ ask = false }) {
     setLeaving(leave);
     const to = page ?? u.crashTo ?? u.lands ?? u.to;
     const dress = map.current.shipDress?.();
-    const arrival = page ? null : arrivalOf(u, { crew });
+    const arrival = page ? null : arrivalOf(u, { crew, crash: true }); // (onto a page of its own where it has one: Marvel's, playAs.js's CRASH_PAGES)
     // (a wonder with a page of its own, the Citadel, goes there)
     timer.current = setTimeout(() => {
       asked.current = true;

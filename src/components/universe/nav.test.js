@@ -73,7 +73,7 @@ describe('where there is to go', () => {
     expect(DESTINATIONS.filter((d) => d.kind === 'world').map((d) => d.id)).toEqual(worlds);
     expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual(WONDERS.map((w) => w.id));
     // a world has its page; a wonder has none
-    expect(destinationById('marvel').to).toBe('/avengers');
+    expect(destinationById('marvel').to).toBe('/avengers/compound');
     expect(destinationById('aurelia').to).toBeNull();
     expect(destinationById('nope')).toBeNull();
   });
