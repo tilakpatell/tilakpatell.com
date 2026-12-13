@@ -108,31 +108,74 @@ export function rounded(g, x, y, w, h, r) {
   g.closePath();
 }
 
-// A small hologram tile, for what a station holds (a project, a company)
+// A small hologram tile, for what a station holds (a project, a company): a
+// pane of dark glass with the words in the house's face (Archivo), drawn at
+// twice the texels it covers at the ring's distance so it stays crisp, and a
+// thin lit edge round it, brighter than white so the bloom gives it a hairline
+// glow (a mesh of its own, not a stroke in the picture). The face is the
+// page's own webfont: drawn at once in whatever is in, and again once it is.
+const TILE_W = 1024;
+const TILE_H = 288;
+const FACE = '"Archivo Variable", Archivo, ui-sans-serif, system-ui, sans-serif';
+function drawTile(g, w, h, title, sub, color) {
+  g.clearRect(0, 0, w, h);
+  rounded(g, 4, 4, w - 8, h - 8, 22);
+  g.fillStyle = 'rgba(7, 13, 22, 0.8)';
+  g.fill();
+  g.fillStyle = color;
+  g.fillRect(40, sub ? h * 0.2 : h * 0.34, 6, sub ? h * 0.6 : h * 0.32); // (a rule in its colour beside the words)
+  g.textBaseline = 'middle';
+  g.fillStyle = color;
+  g.font = `700 78px ${FACE}`;
+  if ('letterSpacing' in g) g.letterSpacing = '1px';
+  g.fillText(title, 70, sub ? h * 0.38 : h / 2, w - 110);
+  if (sub) {
+    g.fillStyle = 'rgba(232, 238, 246, 0.82)';
+    g.font = `500 44px ${FACE}`;
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    g.fillText(sub, 70, h * 0.71, w - 110);
+  }
+}
+function tileEdge(w, h, color) {
+  const r = h * 0.075;
+  const t = h * 0.012; // (a hairline at the ring's distance)
+  const outline = (shape, x, y, ww, hh, rr) => {
+    shape.moveTo(x + rr, y);
+    shape.lineTo(x + ww - rr, y);
+    shape.quadraticCurveTo(x + ww, y, x + ww, y + rr);
+    shape.lineTo(x + ww, y + hh - rr);
+    shape.quadraticCurveTo(x + ww, y + hh, x + ww - rr, y + hh);
+    shape.lineTo(x + rr, y + hh);
+    shape.quadraticCurveTo(x, y + hh, x, y + hh - rr);
+    shape.lineTo(x, y + rr);
+    shape.quadraticCurveTo(x, y, x + rr, y);
+  };
+  const shape = new THREE.Shape();
+  outline(shape, -w / 2, -h / 2, w, h, r);
+  const hole = new THREE.Path();
+  outline(hole, -w / 2 + t, -h / 2 + t, w - t * 2, h - t * 2, r - t);
+  shape.holes.push(hole);
+  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const edge = new THREE.Mesh(new THREE.ShapeGeometry(shape, 6), mat);
+  edge.position.z = 0.0005 * w;
+  edge.renderOrder = 5;
+  return edge;
+}
 function holoTile(title, sub, color, w) {
-  const tex = paint(
-    (g, w, h) => {
-      rounded(g, 6, 6, w - 12, h - 12, 14);
-      g.fillStyle = 'rgba(8, 18, 32, 0.78)';
-      g.fill();
-      g.lineWidth = 3;
-      g.strokeStyle = color;
-      g.stroke();
-      g.fillStyle = color;
-      g.font = '700 40px ui-sans-serif, system-ui, sans-serif';
-      g.textBaseline = 'middle';
-      g.fillText(title, 26, sub ? h * 0.38 : h / 2, w - 52);
-      if (sub) {
-        g.fillStyle = 'rgba(255,255,255,0.75)';
-        g.font = '400 24px ui-sans-serif, system-ui, sans-serif';
-        g.fillText(sub, 26, h * 0.72, w - 52);
-      }
-    },
-    512,
-    144,
-  );
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.281), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
+  const tex = paint((g, cw, ch) => drawTile(g, cw, ch, title, sub, color), TILE_W, TILE_H);
+  tex.anisotropy = 8;
+  const fonts = typeof document !== 'undefined' ? document.fonts : null;
+  fonts
+    ?.load?.(`700 78px ${FACE}`)
+    .then(() => {
+      drawTile(tex.image.getContext('2d'), TILE_W, TILE_H, title, sub, color);
+      tex.needsUpdate = true;
+    })
+    .catch(() => {});
+  const h = w * (TILE_H / TILE_W);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, side: THREE.DoubleSide }));
   mesh.renderOrder = 4;
+  mesh.add(tileEdge(w, h, color));
   return mesh;
 }
 
@@ -165,18 +208,27 @@ export function tileRing(p, items, color, { radius, tilt = 0.25, speed = 0.12, b
     last = t;
     shown += (want - shown) * Math.min(1, dt * 5 || (want ? 1 : 0)); // (instantly when the clock is stopped)
     ring.visible = shown > 0.01;
-    for (const tile of tiles) tile.material.opacity = shown;
+    for (const tile of tiles) {
+      tile.material.opacity = shown;
+      tile.children[0].material.opacity = shown;
+    }
   });
   return tiles;
 }
 
-// a station's hull: real metal plates, tinted
+// a station's hull: its plating, tinted (scripts/bake-station-plates.mjs:
+// the colour near white, so the tint shows; the rough picture packed as three
+// reads it, red the seams' occlusion, green the roughness, blue the metal)
 export function hull(T, color, { repeat = 2, metal = 0.35, which = 'plates' } = {}) {
+  const orm = tiled(T[`${which}-rough`], repeat, repeat);
   return new THREE.MeshStandardMaterial({
     color,
     map: tiled(T[which], repeat, repeat),
     normalMap: tiled(T[`${which}-normal`], repeat, repeat),
-    roughnessMap: tiled(T[`${which}-rough`], repeat, repeat),
+    roughnessMap: orm,
+    aoMap: orm,
+    aoMapIntensity: 1,
+    metalnessMap: orm,
     roughness: 1,
     metalness: metal,
   });
