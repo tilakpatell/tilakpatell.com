@@ -186,6 +186,26 @@ describe('a planet’s sky, as numbers', () => {
     expect(skyLookOf(at(0.8), { star: null }).companions).toEqual([]);
   });
 
+  it('lights the ground a little from the brightest companion over the horizon, in its colour', () => {
+    const companions = [
+      { color: '#ffd2a1', angle: 0.3, side: 1, k: 0.25 },
+      { color: '#e8f0ff', angle: 0.2, side: -1, k: 0.1 },
+    ];
+    const look = skyLookOf(weathered(at(0.8), { kind: 'none', amount: 0 }, { clouds: 0.2, haze: 0 }), { star: { ...STAR, companions } });
+    const { second } = look.light;
+    expect(second.dir).toEqual(look.companions[0].dir);
+    expect(second.colour).toBe('#ffd2a1');
+    // (a smaller sun: well under the day's own)
+    expect(second.strength).toBeGreaterThan(0.1);
+    expect(second.strength).toBeLessThan(look.light.strength * 0.4);
+    // (under rain, less of it comes through)
+    const rain = skyLookOf(weathered(at(0.8), { kind: 'rain', amount: 1 }, { clouds: 0.2, haze: 0 }), { star: { ...STAR, companions } });
+    expect(rain.light.second.strength).toBeLessThan(second.strength);
+    // (all of them under the horizon, at night: none)
+    expect(skyLookOf(at(-0.8), { star: { ...STAR, companions } }).light.second).toBeNull();
+    expect(skyLookOf(at(0.8), { star: STAR }).light.second).toBeNull();
+  });
+
   it('closes the sky over under rain and snow, and fills the air with dust and ash', () => {
     const clear = skyLookOf(weathered(at(0.8), { kind: 'none', amount: 0 }, { clouds: 0.2, haze: 0 }), { star: STAR });
     const rain = skyLookOf(weathered(at(0.8), { kind: 'rain', amount: 1 }, { clouds: 0.2, haze: 0 }), { star: STAR });
