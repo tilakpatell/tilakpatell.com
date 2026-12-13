@@ -21,11 +21,12 @@
 // tilt, which SKIN_NORMAL's decode turns into the height's own gradient.
 //
 // skinMixAt(dist, atmoTop) → 0..1: 1 from atmoTop × 1.5 radii out, 0 at atmoTop
-// withSkin(frag, { glow, fine }) → the surface shader with the SKIN chunk and its
+// withSkin(frag, { glow, fine, hd, icy }) → the surface shader with the SKIN chunk and its
 //   two calls; with glow a number, the wet part glows in its own colour that
 //   many times over (an orbit map's lava); with fine, the land under the map
 //   wears a grain as fine as the pixel (an orbit map's: SKIN_FINE, and its
-//   uniform uSkinTexel, a texel in uv); without either, the text it always was
+//   uniform uSkinTexel, a texel in uv); with fine and hd, High and Ultra's work
+//   under an orbit map too (SKIN_HD); without them, the text it always was
 // SKIN_FINE: { f: the grain's coarsest frequency a radius (about a texel of
 //   the smallest map), colour and relief: its strength in each, jitter: how
 //   far the lookup moves, in texels, at: the frequency that moves it, patch:
@@ -187,11 +188,109 @@ const finer = (chunk) => {
     .replace(GRAD, `${FINE_GRAD}${GRAD}`);
 };
 
-export function withSkin(frag, { glow = null, fine = false } = {}) {
+// High and Ultra under an orbit map (`hd`, on the fine path only). A map's
+// texel is still a blur on a world parked beside, so under it:
+//   the family's own ground (the relief and tone its surface() worked out,
+//     as fine as the pixel, before the map took over: dunes, ridges, craters)
+//     comes back in as a texel grows from `from` to `to` pixels across, on land;
+//   the lookup moves by an fbm about three texels wide and finer, to the pixel
+//     (skinWander), so the texels' grid never stairs a coast or a biome's edge;
+//   the coast is the map's, worked fractal at the pixel (skinCoast: its alpha,
+//     filtered across a texel, moved by an fbm where it is neither land nor sea),
+//     its edge as soft as the alpha's own step across the pixel (cw), so it never stairs;
+//   ice, wet shore and sea take a GGX highlight (skinGgx; roughness by kind,
+//     `gloss` how much), dry land none; ice is pale bright ground, and on an
+//     ice world (`icy`, its family's) all its land;
+//   the clouds take a shade of their own body (skinCloudBody: darker where
+//     more cloud lies toward the sun), and a finer octave.
+// SKIN_HD: { wander: how far the lookup moves at a texel's own size and finer, in texels,
+//   relief, tone: the family's relief and tone under the map, from, to:
+//   the texel's pixels it comes in over, coast: the coast's wander (of the alpha),
+//   iceLum: the linear brightness ice starts at, gloss and rough: { ice, wet, sea },
+//   cloudShade: the deepest of the clouds' own shade }
+export const SKIN_HD = Object.freeze({ wander: 1.5, relief: 0.7, tone: 0.35, from: 0.7, to: 2.5, coast: 0.55, iceLum: 0.35, gloss: Object.freeze({ ice: 1, wet: 0.6, sea: 0.6 }), rough: Object.freeze({ ice: 0.3, wet: 0.25, sea: 0.16 }), cloudShade: 0.32 });
+const HD_FN = /* glsl */ `vec2 skinWander(vec3 P) {
+  float f = 0.35 / (3.14159265 * uSkinTexel.y);
+  float w = fade(f);
+  if (w <= 0.0) return vec2(0.0);
+  float o = octs(f);
+  return vec2(fbm(P * f + 3.7, o), fbm(P * f + 11.3, o)) * (${num(SKIN_HD.wander)} * w) * uSkinTexel;
+}
+float gGloss = 0.0; // how much of a GGX highlight this pixel takes (0: dry land)
+float gRough = 0.5;
+// the map's alpha (0 land … 1 sea, filtered across a texel) moved where it
+// is between the two by an fbm about a texel wide and finer, to the pixel
+float skinCoast(vec3 P, float a) {
+  float edge = a * (1.0 - a) * 4.0;
+  float f = 0.5 / (3.14159265 * uSkinTexel.y);
+  float w = fade(f);
+  if (edge <= 0.0 || w <= 0.0) return a;
+  return a + fbm(P * f + 23.1, octs(f)) * ${num(SKIN_HD.coast)} * edge * w;
+}
+// a GGX highlight (Smith's visibility as one mix, Schlick's Fresnel off water's 0.02), a sun's worth
+float skinGgx(vec3 N, vec3 L, vec3 V, float r) {
+  vec3 H = normalize(L + V);
+  float nl = max(dot(N, L), 0.0);
+  float nv = max(dot(N, V), 1e-3);
+  float nh = max(dot(N, H), 0.0);
+  float a = r * r;
+  float a2 = a * a;
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  float vis = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4);
+  float fr = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
+  return a2 / (3.14159265 * d * d) * vis * fr * nl;
+}
+// a cloud's own shade: deeper where more cloud lies toward the sun than here
+float skinCloudBody(float shade, float cloud) {
+  return 1.0 - ${num(SKIN_HD.cloudShade)} * clamp(shade / 0.7 - cloud, 0.0, 1.0);
+}
+`;
+const WET_A = 'smoothstep(uSkinK.w - 0.06, uSkinK.w + 0.06, c.a)';
+const FINE_COLOUR = '  vec4 c = skinAt(uSkinColor, gSkinUv + skinJit(P), 0.0, uSkinK.x);\n';
+const HD_UNDER = /* glsl */ `  float landK = 1.0 - smoothstep(uSkinK.w - cw, uSkinK.w + cw, ca);
+  float under = smoothstep(${num(SKIN_HD.from)}, ${num(SKIN_HD.to)}, 3.14159265 * uSkinTexel.y / gFoot) * landK;
+  g += famG * (${SKIN_HD.relief.toFixed(2)} * under);
+  vec3 lumW = vec3(0.2126, 0.7152, 0.0722);
+  float lum = dot(c.rgb, lumW);
+  s.alb *= mix(1.0, clamp(sqrt(dot(famA, lumW) / max(lum, 0.02)), 0.7, 1.4), under * k * ${num(SKIN_HD.tone)});
+  // (the highlight: the sea, the shore a texel's wander in from it, and ice, bright and pale)
+  float seaK = 1.0 - landK;
+  float shore = smoothstep(0.06, 0.3, ca) * landK;
+  float mx = max(c.r, max(c.g, c.b));
+  float ice = smoothstep(${num(SKIN_HD.iceLum)}, ${num(SKIN_HD.iceLum + 0.2)}, lum) * (1.0 - smoothstep(0.45, 0.65, (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-3))) * landK;
+  ICY_LINE
+  gGloss = k * (seaK * ${num(SKIN_HD.gloss.sea)} + max(ice * ${num(SKIN_HD.gloss.ice)}, shore * ${num(SKIN_HD.gloss.wet)}));
+  gRough = mix(mix(${num(SKIN_HD.rough.wet)}, ${num(SKIN_HD.rough.ice)}, ice / (ice + shore + 1e-3)), ${num(SKIN_HD.rough.sea)}, seaK);
+`;
+// the light's own lines, which the highlight and the clouds' body ride on
+const SUN_LINE = '    col += sunC * lit * (1.0 - s.shade) * (s.alb * ndl + s.wet * spec);\n';
+const CLOUD_LINE = 'ccol * (0.62 + 0.38 * thick)';
+const CLOUD_OCT = 'uMaxOct > 6.0 ? 6.0 : 4.0';
+// (an ice world's land is ice, whatever its colour: its family's, handed in as `icy`)
+const ICY = '  ice = max(ice, landK * 0.8);\n';
+const sharper = (chunk, icy) => {
+  for (const at of [FINE_COLOUR, GRAD, SKIN_FN]) if (chunk.split(at).length !== 2) throw new Error(`the skin's chunk has moved: no one place for ${JSON.stringify(at.slice(0, 24))}`);
+  return chunk
+    .replace(SKIN_FN, `${HD_FN}${SKIN_FN}`)
+    .replace(FINE_COLOUR, `  vec3 famG = s.grad;\n  vec3 famA = s.alb;\n  vec2 gJ = skinJit(P) + skinWander(P);\n${FINE_COLOUR.replace('skinJit(P)', 'gJ')}  float ca = skinCoast(P, c.a);\n  float cw = max(0.06, fwidth(ca) * 0.75);\n`)
+    .replaceAll(WET_A, 'smoothstep(uSkinK.w - cw, uSkinK.w + cw, ca)')
+    .replace(NORMAL.replace('gSkinUv', 'gSkinUv + skinJit(P)'), NORMAL.replace('gSkinUv', 'gSkinUv + gJ'))
+    .replace(GRAD, `${HD_UNDER.replace('  ICY_LINE\n', icy ? ICY : '')}${GRAD}`);
+};
+const sharperMain = (frag) => {
+  for (const at of [SUN_LINE, CLOUD_LINE, CLOUD_OCT]) if (frag.split(at).length !== 2) throw new Error(`the surface shader has moved: no one place for ${JSON.stringify(at.slice(0, 24))}`);
+  return frag
+    .replace(SUN_LINE, SUN_LINE.replace('s.wet * spec);', 's.wet * spec + gGloss * skinGgx(N, L, V, gRough));'))
+    .replace(CLOUD_LINE, `${CLOUD_LINE} * skinCloudBody(s.shade, s.cloud)`)
+    .replace(CLOUD_OCT, 'uMaxOct > 6.0 ? 7.0 : 4.0');
+};
+
+export function withSkin(frag, { glow = null, fine = false, hd = false, icy = false } = {}) {
   for (const at of [AFTER_SURFACE, BEFORE_LIGHT, MAIN]) if (frag.split(at).length !== 2) throw new Error(`the surface shader has moved: no one place for ${JSON.stringify(at.slice(0, 24))}`);
   const lit = typeof glow === 'number' ? SKIN_FRAG.replace(EMIT, glowing(glow)) : SKIN_FRAG;
-  const chunk = fine ? finer(lit) : lit;
-  return frag
+  const sharp = fine && hd;
+  const chunk = fine ? (sharp ? sharper(finer(lit), icy) : finer(lit)) : lit;
+  return (sharp ? sharperMain(frag) : frag)
     .replace(MAIN, `${chunk}\n${MAIN}`)
     .replace(AFTER_SURFACE, `${AFTER_SURFACE}  #ifdef SKIN\n  skin(P, s);\n  #endif\n`)
     .replace(BEFORE_LIGHT, `  #ifdef SKIN\n  skinClouds(P, s, thick);\n  #endif\n${BEFORE_LIGHT}`);
