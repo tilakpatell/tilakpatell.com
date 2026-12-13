@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { NIGHT_LIGHT, airGlow, ditherShade, halo } from './planetShading';
+import { CLOUD_SHADE, DETAIL_BUMP, GLOSS_FLOOR, GLOSS_POW, NIGHT_LIGHT, airGlow, cloudShade, ditherShade, duskLight, duskOf, groundHooks, halo, takesDusk } from './planetShading';
 import { KEY, WORLD_LIGHT } from './lighting';
 import { NIGHT, nightLight } from '../../lib/three/nightSide';
 
@@ -41,5 +41,64 @@ describe('a planet’s night side', () => {
     expect(s.fragmentShader).toContain('backlitOf(');
     expect(mat.customProgramCacheKey()).not.toContain('dusk');
     expect(mat.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey());
+  });
+});
+
+describe('the dusk on a world’s ground', () => {
+  const air = { colour: '#9fc4ff', density: 1.8, top: 1.05, sunset: '#ffb070' };
+  it('leaves noon as it was, warms the terminator and leaves the night to the fill', () => {
+    expect(duskOf(air, 1).every((v) => Math.abs(v - 1) < 1e-9)).toBe(true);
+    const edge = duskOf(air, 0.03);
+    expect(edge[0]).toBeGreaterThan(edge[1]);
+    expect(edge[1]).toBeGreaterThan(edge[2]);
+    expect(edge.every((v) => v > 0 && v <= 1)).toBe(true);
+    expect(duskOf(air, -0.5)).toEqual([1, 1, 1]);
+  });
+
+  it('is a world with real air, never one drawn in flat colour', () => {
+    expect(takesDusk({ id: 'middleearth', air })).toBe(true);
+    expect(takesDusk({ id: 'marvel', air })).toBe(false);
+    expect(takesDusk({ id: 'rickmorty', air: { ...air, flat: true } })).toBe(false);
+    expect(takesDusk({ id: 'gaming', air: null })).toBe(false);
+  });
+
+  it('hooks the ground’s direct light, with a key of its own', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    const u = duskLight(mat, air);
+    expect(mat.customProgramCacheKey()).toBe('dusk');
+    expect(u.uDuskNoon.value.x).toBeGreaterThan(0.8);
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <aomap_fragment>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('reflectedLight.directDiffuse *= dusk');
+    expect(shader.uniforms.uDuskExt).toBe(u.uDuskExt);
+  });
+});
+
+describe('the faces answer the light', () => {
+  it('a cloud layer darkens toward the terminator by its own thickness', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    const u = cloudShade(mat);
+    expect(mat.customProgramCacheKey()).toBe('cloud-shade');
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <aomap_fragment>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain(`1.0 - ${CLOUD_SHADE.toFixed(2)} * diffuseColor.a`);
+    expect(shader.uniforms.uCloudSun).toBe(u.uCloudSun);
+  });
+
+  it('the ground’s detail is relief too, near, and a sea’s gloss has a floor', () => {
+    const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    groundHooks(mat, { clouds: null, alpha: false, detail: true, rough: new THREE.Texture() });
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain(`max(pow(roughnessFactor, ${GLOSS_POW.toFixed(2)}), ${GLOSS_FLOOR.toFixed(2)})`);
+    expect(shader.fragmentShader).toContain(`* ${DETAIL_BUMP.toFixed(2)} * k`);
+    expect(GLOSS_FLOOR).toBeLessThan(0.22);
+    // (none without the detail)
+    const flat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
+    groundHooks(flat, { clouds: null, alpha: false, detail: false, rough: new THREE.Texture() });
+    const s2 = { uniforms: {}, fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+    flat.onBeforeCompile(s2);
+    expect(s2.fragmentShader).not.toContain('DETAIL');
+    expect(s2.fragmentShader).not.toContain('dFdx(hd)');
   });
 });

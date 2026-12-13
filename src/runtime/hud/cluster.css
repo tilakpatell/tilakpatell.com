@@ -1,8 +1,11 @@
 /* The flight cluster (Cluster.jsx, Vitals.jsx, Arms.jsx, Powers.jsx): one row
    of glass blocks bottom centre while you fly, the same in every world that
    flies a ship (it was the galaxy's: galaxy/flight.css keeps its own blocks,
-   the radar, the speed and the target). Glass at 0.8, so text over the 3D
-   reads on it; nothing in it a player reads is under 0.7rem; the frame loop
+   the radar, the speed and the target). The one HUD glass (index.css's
+   --hud-glass-ui, 0.84) with a lit top edge, so text over the 3D reads on it;
+   words in the sans at the label's size, figures in the mono at the value's,
+   nothing a player reads under 0.7rem; no glow but on a state that matters
+   (the shields low, the big power charged); the frame loop
    writes it (./cluster.js). A world skins it with its tokens, set on its page
    or on its className, and places it with --hud-cluster-left and -right (the
    band between its corner buttons and its panel):
@@ -24,23 +27,24 @@
   pointer-events: none;
   transition: opacity 0.3s;
   color: var(--hud-cluster-ink, #e8f4ff);
-  font-family: var(--hud-flight-face, var(--font-mono)); /* (a world's face for its flight HUD, by token) */
+  font-family: var(--hud-flight-face, var(--font-sans)); /* (a world's face for its flight HUD, by token; its figures are the mono's, below) */
 }
 :where(.hud-cluster[data-on]):not(hud-none) { opacity: 1; }
 /* (what goes over the row is the world's: the galaxy's pickups) */
 :where(.hud-cluster-over):not(hud-none) { display: contents; }
 :where(.hud-cluster-row):not(hud-none) { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; max-width: 100%; gap: 8px; }
-:where(.hud-glass):not(hud-none) { display: grid; gap: 4px; min-width: 170px; padding: 8px 10px; border: 1px solid var(--hud-cluster-line, rgb(127 214 255 / 0.28)); border-radius: var(--hud-radius); background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8)); }
+:where(.hud-glass):not(hud-none) { display: grid; gap: 6px; min-width: 170px; padding: 8px 12px 10px; border: 1px solid var(--hud-cluster-line, var(--hud-hairline)); border-radius: var(--hud-radius); background: var(--hud-cluster-glass, var(--hud-glass-ui)); box-shadow: var(--hud-lift); }
 :where(.hud-line):not(hud-none) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-:where(.hud-label):not(hud-none) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; }
-:where(.hud-cluster b):not(hud-none) { font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-:where(.hud-keys):not(hud-none) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.7rem; }
-:where(.hud-bar):not(hud-none) { position: relative; display: block; height: 6px; overflow: hidden; border-radius: min(4px, var(--hud-pill)); background: rgb(255 255 255 / 0.1); }
+:where(.hud-label):not(hud-none) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); font-weight: 500; letter-spacing: 0.01em; }
+:where(.hud-cluster b):not(hud-none) { font-family: var(--hud-flight-face, var(--font-mono)); font-size: var(--hud-fs-value); font-weight: 600; font-variant-numeric: tabular-nums; }
+:where(.hud-keys):not(hud-none) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); }
+:where(.hud-bar):not(hud-none) { position: relative; display: block; height: 4px; overflow: hidden; border-radius: min(2px, var(--hud-pill)); background: rgb(255 255 255 / 0.1); }
 :where(.hud-bar > span):not(hud-none) { position: absolute; inset: 0; transform-origin: left; scale: var(--v, 0) 1; transition: scale 0.15s; }
 
-/* the vitals: the bar in the world's colour, red and blinking when low */
-:where(.hud-vitals > span):not(hud-none) { background: var(--hud-vitals-fill, linear-gradient(90deg, #4fd2ff, #9ef3ff)); box-shadow: 0 0 8px var(--hud-vitals-glow, rgb(120 220 255 / 0.6)); }
-:where(.hud-vitals[data-low] > span):not(hud-none) { background: linear-gradient(90deg, #ff4a3d, #ff9a5c); }
+/* the vitals: the bar in the world's colour, flat; red, lit and blinking
+   when low (the one glow the cluster keeps: --hud-vitals-glow, a world's) */
+:where(.hud-vitals > span):not(hud-none) { background: var(--hud-vitals-fill, linear-gradient(90deg, #4fd2ff, #9ef3ff)); }
+:where(.hud-vitals[data-low] > span):not(hud-none) { background: linear-gradient(90deg, #ff4a3d, #ff9a5c); box-shadow: 0 0 8px var(--hud-vitals-glow, rgb(255 90 70 / 0.6)); }
 @media (prefers-reduced-motion: no-preference) {
   :where(.hud-vitals[data-low] > span):not(hud-none) { animation: hud-vitals-blink 0.6s steps(2) infinite; }
 }
@@ -57,12 +61,12 @@
 :where(.hud-arms:not([data-on])):not(hud-none) { display: none; }
 :where(.hud-arms[data-line='secondary']):not(hud-none) { --hud-arms-c: #9fd8ff; }
 :where(.hud-arms[data-line='ordnance']):not(hud-none) { --hud-arms-c: #ffc070; }
-:where(.hud-arms-name):not(hud-none) { overflow: hidden; max-width: 160px; color: var(--hud-arms-c); font-size: 0.75rem; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+:where(.hud-arms-name):not(hud-none) { overflow: hidden; max-width: 160px; color: var(--hud-arms-c); font-size: var(--hud-fs-value); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 :where(.hud-arms-lines, .hud-arms-rack):not(hud-none) { display: flex; gap: 4px; }
 :where(.hud-arms-line):not(hud-none) { width: 22px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.16); }
-:where(.hud-arms-line[data-on]):not(hud-none) { background: var(--hud-arms-c); box-shadow: 0 0 6px var(--hud-arms-c); }
+:where(.hud-arms-line[data-on]):not(hud-none) { background: var(--hud-arms-c); }
 :where(.hud-arms-pip):not(hud-none) { position: relative; width: 18px; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 0.14); }
-:where(.hud-arms-pip)::after { content: ''; position: absolute; inset: 0; background: #ffb347; box-shadow: 0 0 6px #ffb347; transform-origin: left; transform: scaleX(var(--fill, 0)); }
+:where(.hud-arms-pip)::after { content: ''; position: absolute; inset: 0; background: #ffb347; transform-origin: left; transform: scaleX(var(--fill, 0)); }
 :where(.hud-arms-pip[data-full])::after { transform: none; }
 :where(.hud-arms-pip[hidden]):not(hud-none) { display: none; }
 /* (no rack on this line: no empty row under it) */
@@ -86,14 +90,14 @@
    that runs down (--k, written by the world: ./cluster.js), the world's
    power colour round it while it's on. Dimmed by colour while it cools. */
 :where(.hud-abilities):not(hud-none) { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 6px; list-style: none; }
-:where(.hud-ability):not(hud-none) { position: relative; display: grid; justify-items: center; gap: 1px; min-width: 56px; padding: 4px 6px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.28); border-radius: calc(var(--hud-radius) * 2 / 3); background: rgb(6 8 14 / 0.55); color: var(--hud-cluster-ink, #e8f4ff); }
+:where(.hud-ability):not(hud-none) { position: relative; display: grid; justify-items: center; gap: 1px; min-width: 56px; padding: 4px 6px; overflow: hidden; border: 1px solid var(--hud-hairline); border-radius: calc(var(--hud-radius) * 2 / 3); background: var(--hud-cluster-glass, var(--hud-glass-ui)); box-shadow: var(--hud-lift); color: var(--hud-cluster-ink, #e8f4ff); }
 :where(.hud-ability-btn):not(hud-none) { display: contents; font: inherit; color: inherit; }
-:where(.hud-ability-name):not(hud-none) { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-:where(.hud-ability-left):not(hud-none) { position: absolute; right: 4px; top: 2px; font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+:where(.hud-ability-name):not(hud-none) { font-size: var(--hud-fs-label); white-space: nowrap; }
+:where(.hud-ability-left):not(hud-none) { position: absolute; right: 4px; top: 2px; font-family: var(--hud-flight-face, var(--font-mono)); font-size: var(--hud-min); font-variant-numeric: tabular-nums; }
 :where(.hud-ability-name:empty):not(hud-none) { display: none; }
 :where(.hud-ability)::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); transform-origin: bottom; transform: scaleY(var(--k, 0)); transition: transform 0.1s linear; pointer-events: none; }
 :where(.hud-ability[data-cooling]):not(hud-none) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
-:where(.hud-ability[data-on]):not(hud-none) { border-color: var(--hud-power, var(--hud-accent, #7fd6ff)); box-shadow: 0 0 8px var(--hud-power, var(--hud-accent, #7fd6ff)); }
+:where(.hud-ability[data-on]):not(hud-none) { border-color: var(--hud-power, var(--hud-accent, var(--hud-accent-0))); box-shadow: var(--hud-lift), inset 0 0 0 1px var(--hud-power, var(--hud-accent, var(--hud-accent-0))); }
 @media (prefers-reduced-motion: reduce) {
   :where(.hud-ability)::after { transition: none; }
 }
@@ -131,7 +135,7 @@
    or the big one charges (--k: 0 full, 1 empty, written by the scene), in
    the crew's own colour (--hud-power, the world's). */
 :where(.hud-powers):not(hud-none) {
-  --power: var(--hud-power, var(--hud-accent, #7fd6ff));
+  --power: var(--hud-power, var(--hud-accent, var(--hud-accent-0)));
   position: absolute;
   z-index: 1;
   left: 16px;
@@ -154,9 +158,9 @@
   padding: 5px 2px 4px;
   border: 0;
   border-radius: var(--hud-radius);
-  background: rgb(3 4 10 / 0.62);
+  background: var(--hud-cluster-glass, var(--hud-glass-ui));
   color: var(--hud-cluster-ink, #e8f4ff);
-  font-family: var(--font-mono);
+  font-family: var(--hud-flight-face, var(--font-sans));
   cursor: pointer;
   touch-action: none;
   -webkit-user-select: none;
@@ -177,20 +181,21 @@
   mask-composite: exclude;
   pointer-events: none;
 }
-:where(.hud-power-icon):not(hud-none) { color: var(--power); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--power) 60%, transparent)); }
-:where(.hud-power-name):not(hud-none) { max-width: 100%; overflow: hidden; font-size: 0.52rem; letter-spacing: 0.08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; opacity: 0.85; }
+:where(.hud-power-icon):not(hud-none) { color: var(--power); }
+:where(.hud-power-name):not(hud-none) { max-width: 100%; overflow: hidden; font-size: var(--hud-min); text-overflow: ellipsis; white-space: nowrap; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
 /* the key, in the corner: the house cap (src/index.css's kbd.hud-cap), in
    this tile's ink; the corner is the wrapper's, so the tile draws no cap */
 :where(.hud-power-key):not(hud-none) { position: absolute; left: 5px; top: 4px; color: rgb(255 255 255 / 0.75); line-height: 1; }
-:where(.hud-power small):not(hud-none) { position: absolute; right: 5px; top: 4px; color: rgb(255 255 255 / 0.8); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+:where(.hud-power small):not(hud-none) { position: absolute; right: 5px; top: 4px; color: rgb(255 255 255 / 0.8); font-family: var(--hud-flight-face, var(--font-mono)); font-size: var(--hud-min); font-variant-numeric: tabular-nums; }
 /* (the state's word is the cluster's: shown there, below) */
 :where(.hud-power-state):not(hud-none) { display: none; }
 :where(.hud-power:focus-visible):not(hud-none) { outline: 2px solid var(--power); outline-offset: 2px; }
 /* on: the tile lit in the crew's colour */
-:where(.hud-power[data-phase='active']):not(hud-none) { background: color-mix(in srgb, var(--power) 30%, rgb(3 4 10 / 0.7)); }
+:where(.hud-power[data-phase='active']):not(hud-none) { background: color-mix(in srgb, var(--power) 30%, var(--hud-glass-ui)); }
 /* cooling down or charging: dimmed till it's back */
-:where(.hud-power[data-phase='cooling'] .hud-power-icon, .hud-power[data-phase='charging'] .hud-power-icon):not(hud-none) { color: rgb(255 255 255 / 0.5); filter: none; }
-:where(.hud-power[data-phase='cooling'] .hud-power-name, .hud-power[data-phase='charging'] .hud-power-name):not(hud-none) { opacity: 0.5; }
+:where(.hud-power[data-phase='cooling'] .hud-power-icon, .hud-power[data-phase='charging'] .hud-power-icon):not(hud-none) { color: rgb(255 255 255 / 0.5); }
+/* (dimmed by colour, as the house dims: never words faded under 0.55) */
+:where(.hud-power[data-phase='cooling'] .hud-power-name, .hud-power[data-phase='charging'] .hud-power-name):not(hud-none) { color: rgb(255 255 255 / 0.6); }
 @media (prefers-reduced-motion: no-preference) {
   :where(.hud-power[data-phase='active'] .hud-power-icon):not(hud-none) { animation: hud-power-on 0.5s ease-in-out infinite alternate; }
   /* the big one charged: a pulse, so it's noticed */
@@ -208,12 +213,12 @@
    under each; these win over the column rules above by their selector */
 @media (pointer: fine) and (min-width: 768px) {
   :where(.hud-powers[data-place='cluster']):not(hud-none) { position: static; top: auto; left: auto; }
-  :where(.hud-powers[data-place='cluster'] .hud-power):not(hud-none) { width: 84px; height: 64px; grid-template-rows: 24px auto auto; background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8)); }
-  :where(.hud-powers[data-place='cluster'] .hud-power-name):not(hud-none) { font-size: 0.7rem; letter-spacing: 0.04em; }
-  :where(.hud-powers[data-place='cluster'] .hud-power-state):not(hud-none) { display: block; font-size: 0.7rem; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 0.9); }
+  :where(.hud-powers[data-place='cluster'] .hud-power):not(hud-none) { width: 84px; height: 64px; grid-template-rows: 24px auto auto; background: var(--hud-cluster-glass, var(--hud-glass-ui)); }
+  :where(.hud-powers[data-place='cluster'] .hud-power-name):not(hud-none) { font-size: var(--hud-fs-label); }
+  :where(.hud-powers[data-place='cluster'] .hud-power-state):not(hud-none) { display: block; font-size: var(--hud-min); font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 0.9); }
   :where(.hud-powers[data-place='cluster'] .hud-power small):not(hud-none) { display: none; }
   :where(.hud-power[data-denied]):not(hud-none) { box-shadow: 0 0 0 2px #ff6a5c; }
-  :where(.hud-powers[data-place='cluster'] .hud-power[data-phase='active']):not(hud-none) { background: color-mix(in srgb, var(--power) 30%, var(--hud-cluster-glass, rgb(3 6 14 / 0.8))); }
+  :where(.hud-powers[data-place='cluster'] .hud-power[data-phase='active']):not(hud-none) { background: color-mix(in srgb, var(--power) 30%, var(--hud-cluster-glass, var(--hud-glass-ui))); }
 }
 @media (pointer: fine) and (min-width: 768px) and (max-height: 700px) {
   :where(.hud-powers[data-place='cluster'] .hud-power):not(hud-none) { width: 64px; height: 52px; }

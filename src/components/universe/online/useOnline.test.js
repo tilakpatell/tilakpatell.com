@@ -7,6 +7,7 @@ vi.mock('../useWallet', () => ({ useWallet: () => ({ marks: () => null, changes:
 vi.mock('../shipyard/build', () => ({ HULL_KEY: 'hull', readHulls: () => ({}) }));
 vi.mock('../../rickmorty/wardrobe/looks', () => ({ LOOK_KEY: 'looks', readLooks: () => ({}) }));
 vi.mock('../outfit', () => ({ LOADOUT_KEY: 'loadout', STOCK_LOADOUT: {}, readLoadouts: () => ({}) }));
+vi.mock('../ships/tiers', () => ({ tiersOf: () => ({ hold: 0, scanner: 0 }) }));
 
 // useOnlineState run by hand, as React would run it, with no DOM here (as
 // PartyHost.test.jsx runs PartyHost): its hooks kept between runs, its
@@ -97,9 +98,13 @@ describe('useOnline’s unread', () => {
     throw new Error('it never settles');
   }
   // (the link comes in by import: let it, then run again)
+  // (twice: the ship's tables come first, once online, then the link)
   const settle = async () => {
-    await vi.dynamicImportSettled();
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 2; i++) {
+      await vi.dynamicImportSettled();
+      await new Promise((r) => setTimeout(r, 0));
+      run();
+    }
     return run();
   };
   const partyOf = (id) => ({ party: id && { id, leader: 'b'.repeat(64), epoch: 1, members: [] }, invites: [], follow: false });

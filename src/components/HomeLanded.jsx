@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import PageArrival from './arrival/PageArrival';
+import ErrorBoundary from './ErrorBoundary';
 import { useReducedMotion } from '../lib/hooks';
 import { CloseButton } from './ui';
 import { dropLanded, landedOn, noteBack, takeHomeArrival } from '../lib/homeLanded';
@@ -15,6 +15,10 @@ import './homeLanded.css';
 // comes up once the page has (after the cover's colour has gone), the
 // picture dropping onto it; closed, it's gone for the visit. Only on the
 // page landed on (and the pages under it).
+
+// (the crew coming down onto the page: fetched as a landing is known, in the 650 ms before the card)
+const loadArrival = () => import('./arrival/PageArrival');
+const PageArrival = lazy(loadArrival);
 
 const SHOW_AFTER = 650; // ms after the page is up: the cover's fade gone (WayCover.jsx's GONE_MS)
 
@@ -34,6 +38,7 @@ export default function HomeLanded() {
       setLanded(null);
       return undefined;
     }
+    if (consumed.current.flight) loadArrival().catch(() => {});
     const t = setTimeout(() => setLanded({ ...got, key, flight: consumed.current.flight }), SHOW_AFTER);
     return () => clearTimeout(t);
   }, [pathname, key, state?.homeFlight]);
@@ -57,7 +62,13 @@ export default function HomeLanded() {
   const who = landed.crew[0] ?? 'Your crew';
   return (
     <>
-      {landed.flight && !reduced && <PageArrival key={key} arrival={landed.flight} path={pathname} onBoard={back} />}
+      {landed.flight && !reduced && (
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <PageArrival key={key} arrival={landed.flight} path={pathname} onBoard={back} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       <aside className="home-landed" aria-label="Landed from the universe" style={{ '--look': landed.colour }} data-picture={landed.picture ? '' : undefined}>
         {landed.picture && <img className="home-landed-who" src={landed.picture} alt="" width="128" height="160" />}
         <div className="home-landed-text">

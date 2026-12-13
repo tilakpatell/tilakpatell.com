@@ -16,7 +16,13 @@
 // ignores the file) is listed the same way from the manifest's hash and bytes,
 // when the build has a base; without one the site can't load it either.
 //
-// buildManifest(pack, { dist, publicDir, chunksOf, remote, cache? }) → { v, id, bytes, files: [{ url, bytes, hash, local? }] }
+// Each file is tagged with the levels and the browser that fetch it
+// (src/lib/packLevels.js: `from`, `upTo`, `simd`), so an install takes only
+// what its device asks for; a model with a lighter cut brings its .lo.glb.
+//
+// buildManifest(pack, { dist, publicDir, chunksOf, remote, cache?, lighter?, simd? })
+//   → { v, id, bytes, at: { low, mid, high, ultra, scalar }, files: [{ url, bytes, hash, local?, from?, upTo?, simd? }] }
+// rapierBuilds(bundlerManifest) → Map(url → whether that Rapier file is the SIMD build)
 // runCache() → one run's walk of public/ and its files' hashes, for buildManifest's cache
 
 import { createHash } from 'node:crypto';
@@ -28,6 +34,8 @@ import { globRe, missing, publicFiles, undeclared } from './pack-check.mjs';
 import { readManifest } from './assets-upload.mjs';
 import { bundledManifest, galaxyPath } from './assets-manifest.mjs';
 import { remotePath } from '../src/lib/assetPath.js';
+import { bytesAt, levelsOf } from '../src/lib/packLevels.js';
+import { LIGHTER } from '../src/lib/three/lighterCuts.js';
 
 export const slugOf = (to) => to.replace(/\//g, '-').replace(/^-/, '');
 const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);
@@ -50,6 +58,17 @@ const hashed = (cache, path) => {
   return f;
 };
 
+// the Rapier builds' files, by whether each is the SIMD one (the runtime
+// loads one or the other, lib/wasm/features: an install takes one)
+export function rapierBuilds(manifest) {
+  const out = new Map();
+  for (const [key, c] of Object.entries(manifest)) {
+    const m = /^node_modules\/@dimforge\/rapier3d(-simd)?\//.exec(key);
+    if (m) for (const f of [c.file, ...(c.assets ?? [])]) if (f) out.set(`/${f}`, Boolean(m[1]));
+  }
+  return out;
+}
+
 // the chunks a page module can reach, static and dynamic imports both, from the bundler's manifest
 export function chunksFrom(manifest, pages) {
   const urls = new Set();
@@ -67,7 +86,7 @@ export function chunksFrom(manifest, pages) {
   return [...urls];
 }
 
-export async function buildManifest(pack, { dist, publicDir, chunksOf = () => [], remote = null, cache = runCache() }) {
+export async function buildManifest(pack, { dist, publicDir, chunksOf = () => [], remote = null, cache = runCache(), lighter = LIGHTER, simd = new Map() }) {
   let disk = cache.disk.get(publicDir);
   if (!disk) cache.disk.set(publicDir, (disk = walk(publicDir).map((f) => `/${relative(publicDir, f).split('\\').join('/')}`)));
   // (and the files the bucket alone holds, which no checkout has)
@@ -75,6 +94,11 @@ export async function buildManifest(pack, { dist, publicDir, chunksOf = () => []
   const pub = [...disk, ...(remote?.base ? Object.keys(remote.manifest).map((k) => `/${k}`).filter((u) => !onDisk.has(u)) : [])];
   const res = (pack.globs ?? []).map(globRe);
   const urls = new Set([...(pack.urls ?? []), ...pub.filter((u) => res.some((re) => re.test(u))), ...chunksOf(pack.id)]);
+  // (a model with a lighter cut brings it: mid and low fetch that instead, lib/three/lighter.js)
+  const there = new Set(pub);
+  for (const u of [...urls]) if (levelsOf(u, { lighter }).from === 'high' && there.has(u.replace(/\.glb$/, '.lo.glb'))) urls.add(u.replace(/\.glb$/, '.lo.glb'));
+  // (each row tagged with the levels and the browser that fetch it, lib/packLevels.js)
+  const tag = (row) => ({ ...row, ...levelsOf(row.local ?? row.url, { lighter, simd }) });
   const files = [...urls].sort().flatMap((url) => {
     const key = `${dist}\0${publicDir}\0${url}`;
     if (!cache.found.has(key)) cache.found.set(key, [join(dist, url), join(publicDir, url)].find((p) => existsSync(p) && statSync(p).isFile()));
@@ -82,17 +106,17 @@ export async function buildManifest(pack, { dist, publicDir, chunksOf = () => []
     if (!path) {
       const far = remote?.base ? remotePath(url, remote.base, remote.manifest) : url;
       // (`remoteOnly`: the site has no copy, so the installer keeps asking the bucket)
-      return far === url ? [] : [{ url: far, bytes: remote.manifest[url.slice(1)].bytes, hash: remote.manifest[url.slice(1)].hash, local: url, remoteOnly: true }];
+      return far === url ? [] : [tag({ url: far, bytes: remote.manifest[url.slice(1)].bytes, hash: remote.manifest[url.slice(1)].hash, local: url, remoteOnly: true })];
     }
     // (a file the bucket holds: fetched from there, by the hash in its path,
     // and the site's own path kept for the install's fallback; its size is
     // all that's wanted of the copy here, so it isn't read)
     const far = remote ? remotePath(url, remote.base, remote.manifest) : url;
-    if (far !== url) return [{ url: far, bytes: statSync(path).size, hash: remote.manifest[url.slice(1)].hash, local: url }];
-    return [{ url, ...hashed(cache, path) }];
+    if (far !== url) return [tag({ url: far, bytes: statSync(path).size, hash: remote.manifest[url.slice(1)].hash, local: url })];
+    return [tag({ url, ...hashed(cache, path) })];
   });
   const v = sha(files.map((f) => `${f.url} ${f.hash}`).join('\n'));
-  return { v, id: pack.id, bytes: files.reduce((s, f) => s + f.bytes, 0), files };
+  return { v, id: pack.id, bytes: files.reduce((s, f) => s + f.bytes, 0), at: bytesAt(files), files };
 }
 
 // every world's manifest and the index, into dist/packs; throws when a pack is out of step
@@ -112,11 +136,11 @@ async function writePacks(root, dist = join(root, 'dist'), log = console.log, ba
   const index = {};
   const cache = runCache();
   for (const pack of Object.values(PACKS)) {
-    const m = await buildManifest(pack, { dist, publicDir, chunksOf: () => chunksFrom(manifest, pack.pages ?? []), remote, cache });
+    const m = await buildManifest(pack, { dist, publicDir, chunksOf: () => chunksFrom(manifest, pack.pages ?? []), remote, cache, simd: rapierBuilds(manifest) });
     const slug = slugOf(pack.id);
     await writeFile(join(dist, 'packs', `${slug}.json`), JSON.stringify(m));
-    index[pack.id] = { slug, bytes: m.bytes, v: m.v };
-    log(`  ${(m.bytes / 1048576).toFixed(1).padStart(7)} MB  ${String(m.files.length).padStart(5)} files  ${pack.id}`);
+    index[pack.id] = { slug, bytes: m.bytes, at: m.at, v: m.v };
+    log(`  ${(m.bytes / 1048576).toFixed(1).padStart(7)} MB  ${String(m.files.length).padStart(5)} files  ${pack.id}  (mid ${(m.at.mid / 1048576).toFixed(1)} MB)`);
   }
   await writeFile(join(dist, 'packs', 'index.json'), JSON.stringify(index));
   return index;

@@ -770,6 +770,7 @@ export function createBreeWorld(canvas, { onLost } = {}) {
     fx: fxEvent,
     screenOf,
     resize: stage.resize,
+    prepare: stage.prepare, // (its shaders made before it is seen, its inner sets too: ../../nodes/stage.js)
     whenPresented: stage.whenPresented,
     get info() {
       const i = renderer.info;

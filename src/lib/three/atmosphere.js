@@ -12,23 +12,91 @@
 // atmosphereParams(air) → { uAtmo, uAtmoP, uSunset } from { colour, top,
 //   falloff, density, glow, sunset }
 // createAtmosphere({ radius, top, colour, density, falloff, sunset, glow,
-//   suns, segments, steps, inner, flat, uniforms }) → { mesh, set({ suns, strength }),
+//   suns, segments, steps, inner, flat, scatter, uniforms }) → { mesh, set({ suns, strength }),
 //   params, update(center), dispose }: `uniforms`, a body's own, shares its
 //   sun and air with the shell (the galaxy's ground and air read one sun);
 //   `inner`, how far in the ground starts (its sphere's facets: a little
 //   under 1); `flat`, the air in two flat bands of its colour, as a cartoon
-//   draws it (C-137's); each sun { dir (unit, toward it, world), colour (hex
+//   draws it (C-137's); `scatter`, the light scattered as scatter.js has it
+//   (Rayleigh and Mie, the sun thinned on its way in: its own fragment
+//   shader, with SCATTER among its defines; never with `flat`); each sun { dir (unit, toward it, world), colour (hex
 //   or linear [r, g, b]) }, the second slot black with one
 // skyColoursFor(air, sunElevation) → { zenith, horizon, sun } (linear
 //   [r, g, b]): the same air seen from its ground, looking straight up and
 //   along the horizon, with the sun `sunElevation` (its height's sine) up
 
 import * as THREE from 'three';
+import { EXPOSURE, EXT_FLOOR, MIE_G, MIE_H, MIE_K, SCATTER_K, SHADOW, TINT_POW } from './scatter';
 
 // the atmosphere between the eye and a point: light scattered toward the eye
 // and how much of what's behind gets through. Planet-centred, in radii.
 // uAtmoP = (shell radius, falloff, density, forward glow); STEPS along the
 // ray (7 unless defined: the galaxy's)
+// The march a shell made with `scatter` draws (SCATTER among its defines):
+// scatter.js's Rayleigh and Mie, the sun thinned on its way in (its local
+// airmass, no second march), the planet's shadow on its air; the same
+// uniforms, so nothing that sets them changes. ATMO stays as the galaxy's
+// bodies have always drawn it, to the byte (galaxy/bodySkin.test.js).
+const f = (v) => v.toFixed(4);
+const SCATTER_GLSL = /* glsl */ `
+float airmass(float mu, float g) { return 2.0 / (mu + sqrt(mu * mu + 4.0 * g * g)); }
+vec3 inscatter(vec3 ro, vec3 rd, float tMax, out float trans) {
+  trans = 1.0;
+  float Ra = uAtmoP.x;
+  float b = dot(ro, rd);
+  float c = dot(ro, ro) - Ra * Ra;
+  float disc = b * b - c;
+  if (disc <= 0.0) return vec3(0.0);
+  float sq = sqrt(disc);
+  float t0 = max(0.0, -b - sq);
+  float t1 = min(tMax, -b + sq);
+  if (t1 <= t0) return vec3(0.0);
+  float dt = (t1 - t0) / float(STEPS);
+  float H = (Ra - 1.0) / uAtmoP.y;
+  float gR = sqrt(0.63662 * H);
+  float gM = sqrt(0.63662 * H / ${f(MIE_H)});
+  vec3 tint = uAtmo / max(max(uAtmo.r, uAtmo.g), max(uAtmo.b, 1e-4));
+  vec3 dusk = uSunset / max(max(uSunset.r, uSunset.g), max(uSunset.b, 1e-4));
+  float k = uAtmoP.z * ${f(SCATTER_K)};
+  vec3 bR = pow(tint, vec3(${f(TINT_POW)})) * k;
+  vec3 eR = k * (${f(EXT_FLOOR)} + ${f(1 - EXT_FLOOR)} * (1.0 - dusk));
+  float bM = uAtmoP.w * ${f(MIE_K)};
+  float mu0 = dot(rd, uSunDir[0]);
+  float mu1 = dot(rd, uSunDir[1]);
+  float gg = ${f(MIE_G * MIE_G)};
+  float cs = 1.5 * (1.0 - gg) / (2.0 + gg);
+  float pR0 = 0.75 * (1.0 + mu0 * mu0);
+  float pR1 = 0.75 * (1.0 + mu1 * mu1);
+  float pM0 = cs * (1.0 + mu0 * mu0) / pow(1.0 + gg - ${f(2 * MIE_G)} * mu0, 1.5);
+  float pM1 = cs * (1.0 + mu1 * mu1) / pow(1.0 + gg - ${f(2 * MIE_G)} * mu1, 1.5);
+  vec3 sum = vec3(0.0);
+  float odR = 0.0;
+  float odM = 0.0;
+  for (int i = 0; i < STEPS; i++) {
+    vec3 p = ro + rd * (t0 + dt * (float(i) + 0.5));
+    float l = length(p);
+    float h = max(l - 1.0, 0.0) / (Ra - 1.0);
+    float fade = 1.0 - smoothstep(0.85, 1.0, h);
+    float rR = exp(-h * uAtmoP.y) * fade;
+    float rM = exp(-h * uAtmoP.y * ${f(MIE_H)}) * fade;
+    odR += rR * dt * 0.5;
+    odM += rM * dt * 0.5;
+    float ps0 = dot(p, uSunDir[0]);
+    float ps1 = dot(p, uSunDir[1]);
+    float lit0 = ps0 < 0.0 ? smoothstep(${f(SHADOW[0])}, ${f(SHADOW[1])}, l * l - ps0 * ps0) : 1.0;
+    float lit1 = ps1 < 0.0 ? smoothstep(${f(SHADOW[0])}, ${f(SHADOW[1])}, l * l - ps1 * ps1) : 1.0;
+    vec3 T0 = exp(-(eR * (odR + rR * H * airmass(ps0 / l, gR)) + 1.1 * bM * (odM + rM * (H / ${f(MIE_H)}) * airmass(ps0 / l, gM))));
+    vec3 T1 = exp(-(eR * (odR + rR * H * airmass(ps1 / l, gR)) + 1.1 * bM * (odM + rM * (H / ${f(MIE_H)}) * airmass(ps1 / l, gM))));
+    sum += uSunCol[0] * (lit0 * T0) * (bR * (rR * pR0) + bM * rM * pM0);
+    sum += uSunCol[1] * (lit1 * T1) * (bR * (rR * pR1) + bM * rM * pM1);
+    odR += rR * dt * 0.5;
+    odM += rM * dt * 0.5;
+  }
+  trans = exp(-(dot(eR, vec3(1.0 / 3.0)) * odR + 1.1 * bM * odM));
+  return sum * dt * ${f(EXPOSURE)};
+}
+`;
+
 export const ATMO = /* glsl */ `
 #ifndef STEPS
 #define STEPS 7
@@ -78,7 +146,7 @@ void main() {
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-export const SHELL_FRAG = /* glsl */ `
+const shellFrag = (march) => /* glsl */ `
 uniform float uR;
 uniform vec3 uCenter;
 uniform vec3 uSunDir[2];
@@ -89,7 +157,7 @@ uniform vec3 uSunset;
 uniform float uInner;
 uniform float uStrength;
 varying vec3 vWorld;
-${ATMO}
+${march}
 void main() {
   vec3 ro = (cameraPosition - uCenter) / uR;
   vec3 rd = normalize(vWorld - cameraPosition);
@@ -116,6 +184,8 @@ void main() {
   gl_FragColor = vec4(col * uStrength, 1.0);
   #include <colorspace_fragment>
 }`;
+export const SHELL_FRAG = shellFrag(ATMO);
+const SHELL_FRAG_SCATTER = shellFrag(`#ifndef STEPS\n#define STEPS 7\n#endif\n${SCATTER_GLSL}`);
 
 const DEFAULTS = { top: 1.06, falloff: 3.5, density: 2, glow: 0.8, sunset: '#ffa070' };
 
@@ -135,7 +205,7 @@ const setColour = (c, v) => (Array.isArray(v) ? c.setRGB(v[0], v[1], v[2]) : c.s
 const STEP_SCALE = { low: 0.5, mid: 0.625, high: 1, ultra: 2 };
 export const stepsFor = (level, base = 8) => Math.max(3, Math.round(base * (STEP_SCALE[level] ?? 1)));
 
-export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000', density = DEFAULTS.density, falloff = DEFAULTS.falloff, sunset = DEFAULTS.sunset, glow = DEFAULTS.glow, suns = [], segments = [64, 40], steps = 7, inner = 0.995, flat = false, uniforms = null } = {}) {
+export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000', density = DEFAULTS.density, falloff = DEFAULTS.falloff, sunset = DEFAULTS.sunset, glow = DEFAULTS.glow, suns = [], segments = [64, 40], steps = 7, inner = 0.995, flat = false, scatter = false, uniforms = null } = {}) {
   const p = atmosphereParams({ colour, top, falloff, density, glow, sunset });
   const own = {
     uR: { value: radius },
@@ -148,7 +218,7 @@ export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000
   };
   const u = { ...own, ...(uniforms ?? {}), uInner: { value: inner }, uStrength: { value: 1 } };
   const geo = new THREE.SphereGeometry(radius * top, segments[0], segments[1]);
-  const mat = new THREE.ShaderMaterial({ vertexShader: SHELL_VERT, fragmentShader: flat ? `#define FLAT\n${SHELL_FRAG}` : SHELL_FRAG, uniforms: u, defines: { STEPS: steps }, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  const mat = new THREE.ShaderMaterial({ vertexShader: SHELL_VERT, fragmentShader: flat ? `#define FLAT\n${SHELL_FRAG}` : scatter ? SHELL_FRAG_SCATTER : SHELL_FRAG, uniforms: u, defines: scatter && !flat ? { STEPS: steps, SCATTER: 1 } : { STEPS: steps }, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   const mesh = new THREE.Mesh(geo, mat);
   // (where the middle is as it's drawn, which a map drawn round the camera
   // has moved since update(): the shell sits on its planet's middle)
