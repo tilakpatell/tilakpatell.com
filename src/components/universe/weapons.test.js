@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAMAGE_MAX } from './online/protocol';
 import { WEAPONS as TABLE } from '../../lib/arms/ship';
 import { STOCK_LOADOUT } from './outfit';
-import { ARSENAL, LINES, WEAPONS, armsView, byCode, createArmory, fan, steer } from './weapons';
+import { ARSENAL, LINES, WEAPONS, armsView, byCode, createArmory, fan, nextBarrel, steer } from './weapons';
 
 describe('the armoury, as the HUD shows it', () => {
   it('names the line picked, with the ordnance rack whichever it is (it’s the one count of the rounds)', () => {
@@ -112,6 +112,27 @@ describe('weapons', () => {
     expect(a.id).toBe('heavy');
     expect(a.select(9)).toBe(false);
     expect(a.select(0)).toBe(true);
+  });
+
+  it('keeps a clock per line: a switch fires at once, and each line still waits its own pace (lane 2, slice 8)', () => {
+    const a = createArmory('xwing');
+    a.select(2); // (the heavy line: its cadence long)
+    expect(a.ready(0, 0.12)).toBe(true);
+    a.fired(0);
+    expect(a.ready(100, 0.12)).toBe(false);
+    a.select(0); // (the blaster, not fired yet: no wait of the heavy line's)
+    expect(a.ready(100, 0.12)).toBe(true);
+    a.fired(100);
+    expect(a.ready(150, 0.12)).toBe(false);
+    a.select(2); // (back: the heavy line's own wait, from its own shot)
+    expect(a.ready(200, 0.12)).toBe(false);
+    expect(a.ready(0.12 * WEAPONS.heavy.cadence * 1000, 0.12)).toBe(true);
+  });
+
+  it('turns the barrels a line at a time: each line its own next mouth', () => {
+    const turns = {};
+    expect([nextBarrel(turns, 'primary', 4), nextBarrel(turns, 'primary', 4), nextBarrel(turns, 'ordnance', 2), nextBarrel(turns, 'primary', 4), nextBarrel(turns, 'ordnance', 2), nextBarrel(turns, 'ordnance', 2)]).toEqual([0, 1, 0, 2, 1, 0]);
+    expect(nextBarrel(turns, 'secondary', 0)).toBe(0); // (no mouths: none)
   });
 
   it('heavy rounds run out and come back one at a time', () => {

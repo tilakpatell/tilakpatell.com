@@ -231,8 +231,13 @@ export function readLoadouts(raw, ships) {
 
 const fitted = (loadout) => PARTS_SLOTS.map((slot) => partById(slot, loadout[slot]));
 
-// How much power a loadout draws, and how much its parts weigh.
-export const powerOf = (loadout) => fitted(loadout).reduce((n, p) => n + p.power, 0);
+// How much power a loadout draws, and how much its parts weigh. A unique weapon's part (lib/arms/ship.js's
+// `unique`) draws only while it's live (uniquesOf, below); `fx` the skill tree's effects, none by default: every
+// unique dormant then.
+export const powerOf = (loadout, kind = null, fx = NO_FX, build = null, tune = null, core = null) => {
+  const dormant = new Set(uniquesOf(kind, loadout, fx, build, tune, core).filter((u) => !u.live).map((u) => u.slot));
+  return PARTS_SLOTS.reduce((n, slot) => n + (dormant.has(slot) ? 0 : partById(slot, loadout[slot]).power), 0);
+};
 export const massOf = (loadout) => fitted(loadout).reduce((n, p) => n + p.mass, 0);
 // A garage build (shipyard/build.js) flown in place of the ship's own hull
 // brings its own plant, and its modules draw from it too. On the crew's own
@@ -241,7 +246,40 @@ export const massOf = (loadout) => fitted(loadout).reduce((n, p) => n + p.mass, 
 export const capacityOf = (kind, build = null, core = null) => (build ? statsOfBuild(build).plant : (PLANT[kind] ?? 0)) + (Number.isFinite(core?.reactor) ? core.reactor : 0);
 // What the hull's modules draw: a build's, or on the stock ship the tune's.
 const hullDraw = (build, tune) => (build ? statsOfBuild(build).power : tune ? statsOfTune(tune).power : 0);
-export const fits = (kind, loadout, build = null, tune = null, core = null) => powerOf(loadout) + hullDraw(build, tune) <= capacityOf(kind, build, core);
+export const fits = (kind, loadout, build = null, tune = null, core = null, fx = NO_FX) => powerOf(loadout, kind, fx, build, tune, core) + hullDraw(build, tune) <= capacityOf(kind, build, core);
+
+// A unique weapon's part, fitted, after a skill reset (lane 2, slice 8, the decision in its design): it stays
+// fitted but dormant, the line firing stock from the stock mouths, drawing no power, its worth stock's, its sale
+// and refund what they were. Live only with its skill taken (fx.arms) and the reactor's room for it after
+// everything else fitted, the uniques in their slots' order: else dormant, `why` 'skill' or 'power' (the hangar's
+// "needs its skill", "needs power"). So no loadout that fits draws past its reactor with a unique live.
+// → [{ slot, weapon, live, why }], one a unique part fitted.
+export function uniquesOf(kind, loadout, fx = NO_FX, build = null, tune = null, core = null) {
+  const parts = PARTS_SLOTS.map((slot) => ({ slot, p: partById(slot, loadout?.[slot]) }));
+  const unique = (p) => Boolean(p && WEAPONS[p.weapon]?.unique);
+  let draw = hullDraw(build, tune);
+  for (const { p } of parts) if (p && !unique(p)) draw += p.power;
+  const room = kind ? capacityOf(kind, build, core) : Infinity;
+  const out = [];
+  for (const { slot, p } of parts) {
+    if (!unique(p)) continue;
+    const skill = Boolean(fx?.arms?.includes(p.weapon));
+    const live = skill && draw + p.power <= room;
+    if (live) draw += p.power;
+    out.push({ slot, weapon: p.weapon, live, why: live ? null : skill ? 'power' : 'skill' });
+  }
+  return out;
+}
+// The weapon lines a dormant unique's part sits on (its shots stock's, from the stock mouths: the scenes')
+export const dormantLines = (kind, loadout, fx = NO_FX, build = null, tune = null, core = null) => new Set(uniquesOf(kind, loadout, fx, build, tune, core).filter((u) => !u.live).map((u) => WEAPONS[u.weapon].line));
+// The skill tree's effects with only the live uniques open (fx.arms): what the armoury and the model's mouths take,
+// so a dormant one fires stock, from the stock mouths (weapons.js's linesFor, modules.js's muzzlesFor)
+export function liveFx(kind, loadout, fx = NO_FX, build = null, tune = null, core = null) {
+  if (!fx?.arms?.length) return fx;
+  const all = uniquesOf(kind, loadout, fx, build, tune, core);
+  const asleep = new Set(all.filter((u) => !u.live).map((u) => u.weapon));
+  return asleep.size ? { ...fx, arms: fx.arms.filter((id) => !asleep.has(id)) } : fx;
+}
 
 // What a loadout does to the ship, as multipliers on how it flies as it
 // comes (1 each, for the factory's): { boost, accel, cruise, agility, level }
@@ -276,8 +314,9 @@ export function statsOf(kind, loadout = STOCK_LOADOUT, build = null, tune = null
   for (const k of ['cadence', 'regen']) s[k] *= Number.isFinite(fx[k]) ? fx[k] : 1;
   s.armorGame = Number.isFinite(fx.armor) ? fx.armor : 1;
   s.jump = Number.isFinite(fx.jump) ? fx.jump : 1;
-  // the ordnance rack's worth, against the stock torpedoes'
-  const rack = WEAPONS[partById('ordnance', loadout.ordnance)?.weapon] ?? WEAPONS.heavy;
+  // the ordnance rack's worth, against the stock torpedoes' (a dormant unique's is stock's: it fires stock)
+  const asleep = uniquesOf(kind, loadout, fx, build, tune, core).some((u) => u.slot === 'ordnance' && !u.live);
+  const rack = (!asleep && WEAPONS[partById('ordnance', loadout.ordnance)?.weapon]) || WEAPONS.heavy;
   s.ordnance = rackOf(rack) / rackOf(WEAPONS.heavy);
   const mass = massOf(loadout) + (own?.mass ?? 0);
   s.agility /= 1 + MASS_K * mass;
@@ -287,7 +326,7 @@ export function statsOf(kind, loadout = STOCK_LOADOUT, build = null, tune = null
     s.jump *= core.recharge;
   }
   // (rounded: halves and tenths of a tonne summed came out as 4.199999999999999 t)
-  return { ...s, mass: Math.round(mass * 100) / 100, power: powerOf(loadout) + (own?.power ?? 0), capacity: capacityOf(kind, build, core) };
+  return { ...s, mass: Math.round(mass * 100) / 100, power: powerOf(loadout, kind, fx, build, tune, core) + (own?.power ?? 0), capacity: capacityOf(kind, build, core) };
 }
 
 // The loadout a ship flies with: what was fitted to it, each part only
@@ -317,12 +356,14 @@ export const fitInto = (saved, slot, id) => ({ ...readLoadout(saved), [slot]: id
 // Fitting a part: the new loadout, or why it won't go: 'locked' (not
 // earned yet) or 'power' (the ship can't run it with what else is fitted;
 // `short` says by how many MW).
-export function equip(kind, loadout, slot, id, unlocked = [], build = null, tune = null, core = null, owned = null) {
+export function equip(kind, loadout, slot, id, unlocked = [], build = null, tune = null, core = null, owned = null, fx = NO_FX) {
   const p = partById(slot, parsePart(slot, id));
   if (!p) return { ok: false, reason: 'unknown', loadout };
   if (!isOpen(p, unlocked, owned)) return { ok: false, reason: 'locked', loadout };
   const next = { ...loadout, [slot]: p.id };
-  if (!fits(kind, next, build, tune, core)) return { ok: false, reason: 'power', short: powerOf(next) + hullDraw(build, tune) - capacityOf(kind, build, core), loadout };
+  // (a unique whose skill you have, with no room for it, isn't put on to sit dormant: the hangar says what it's short)
+  const asleep = uniquesOf(kind, next, fx, build, tune, core).find((u) => u.slot === slot && u.why === 'power');
+  if (!fits(kind, next, build, tune, core, fx) || asleep) return { ok: false, reason: 'power', short: powerOf(next, kind, fx, build, tune, core) + (asleep ? p.power : 0) + hullDraw(build, tune) - capacityOf(kind, build, core), loadout };
   return { ok: true, loadout: next };
 }
 
@@ -372,9 +413,9 @@ export function bestOf() {
   walk(0, { ...STOCK_LOADOUT });
   return (best = b);
 }
-export function readout(kind, loadout, build = null, tune = null, core = null) {
+export function readout(kind, loadout, build = null, tune = null, core = null, fx = NO_FX) {
   const most = bestOf();
-  return Object.entries(measures(statsOf(kind, loadout, build, tune, NO_FX, core))).map(([id, value]) => ({ id, value, bar: Math.min(1, value / most[id]), change: Math.round((value - 1) * 100) }));
+  return Object.entries(measures(statsOf(kind, loadout, build, tune, fx, core))).map(([id, value]) => ({ id, value, bar: Math.min(1, value / most[id]), change: Math.round((value - 1) * 100) }));
 }
 // What a part does, in words, for the hangar's list: ['Boost +25%', …].
 // Given the ship (its kind), a gun part says what it does on that ship: on

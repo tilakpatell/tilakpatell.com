@@ -14,12 +14,11 @@ What has landed here is recorded in [`landed/entry-cutscenes.md`](landed/entry-c
 
 ## Left
 
-- **Generated planets’ arrivals, parts 2 to 4** ([the design](specs/2026-12-13-generated-arrivals-design.md), lane E2). The pure plan, look and give-up path are in `expanse/flight/arrive/`. Still to come:
-  - **Part 3, a hot entry’s crash from the map:** `sceneLanding.js`’s `generated()` and `route()`’s `arrival`. This waits on lane F1’s yes.
+- **Generated planets’ arrivals: what is left** ([the design](specs/2026-12-13-generated-arrivals-design.md), lane E2). Parts 1 to 3 are in: the plan in `expanse/flight/arrive/`, the flight flying it, and a hot dive from the map crashing in it.
   - **Smaller things seen in part 2:**
     - A smooth arrival comes out of the cloud with no cloud puffs of its own: the cover’s dissolve is its cloud.
     - A skim throws no spray.
-    - The furrow, laid on a slope, reads as stepped slabs from the chase.
+    - The furrow, laid on a slope, reads as stepped slabs from the chase, and the ground cuts through it there. It is always the earth’s brown, even on snow: it wants the ground’s paint, as the dust has.
     - The HUD’s gauge and map show while the arrival flies.
   - **Part 4, the check:** a browser check of its own (to be written: fly-arrival-check, under scripts), with holes in the descent, frame times per tier, both tablets, and pictures.
 - **Other ships into Hogwarts, the Shire and Dot Matrix.** Only the factory Falcon comes down in any of them (`wayIn.js`’s `LIVE`); a garage build, the cruiser and the X-wing take the way cover there. Each wants its model, its gear and its size in the shared landing (`lib/landing.js`’s `FALCON`, `lib/three/landing.js`’s model), and its crash’s rest site checked clear as each world’s tests hold the Falcon’s.

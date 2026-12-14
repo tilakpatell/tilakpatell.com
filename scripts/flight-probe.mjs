@@ -33,6 +33,9 @@
 //   arc           a TIE held on the ship's left, facing it and free to fire: once its bolt lands, the arc round the
 //                 reticle is on the left, by its angle and by the red of it in the picture (lane 2, slice 7)
 //   galaxy-arc    the same in the galaxy
+//   switch        the blaster fired, then the heavy line picked and fired: its round leaves on the next frame, the
+//                 blaster's wait not its (a clock per line, lane 2, slice 8)
+//   galaxy-switch the same in the galaxy
 //   tablet-arc    the same on a tablet (1024 × 768, touch, its controls showing): and the arc lies over none of them
 //                 nor the HUD's panels
 //
@@ -54,7 +57,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc', 'tablet-arc'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc', 'tablet-arc', 'switch', 'galaxy-switch'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -677,7 +680,44 @@ async function arc(page, galaxy = false, tablet = false) {
   }
 }
 
-const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile' || scenario === 'galaxy-arc';
+// A clock per line (lane 2, slice 8): the blaster fired, then the heavy line picked and fired at once: its round
+// leaves on the next frame, not after the blaster's wait (which a shared clock gave it)
+async function lineSwitch(page, galaxy = false) {
+  const map = galaxy ? 'the galaxy: ' : '';
+  const got = await page.evaluate(async ({ galaxy, hook }) => {
+    const d = window[hook];
+    const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
+    if (galaxy) d.pin({});
+    else await window.__universe().pose('far-rim');
+    d.hunters?.clear();
+    const flight = () => window.__fp.inFlight(hook);
+    d.arms().select(0);
+    for (let i = 0; i < 20; i++) await frame(); // (the rack full, the guns cool)
+    const was = flight();
+    let n = 0;
+    for (; n < 20 && flight().bolts <= was.bolts; n++) {
+      d.state.fireBtn = true;
+      await frame();
+    }
+    d.state.fireBtn = false;
+    const bolted = flight().bolts > was.bolts;
+    // (at once: the heavy line picked and its trigger pressed the next frame)
+    const before = flight().rounds;
+    const t0 = performance.now();
+    d.arms().select(2);
+    d.state.fireBtn = true;
+    // (the scene's own next tick: its clock moved, the galaxy's a loop of its own beside the page's frames)
+    const c0 = d.state.clock;
+    for (let i = 0; i < 30 && d.state.clock === c0; i++) await frame();
+    d.state.fireBtn = false;
+    const after = flight().rounds;
+    return { bolted, n, heavy: after > before, ms: Math.round(performance.now() - t0), id: d.arms().id };
+  }, { galaxy, hook: galaxy ? '__galaxyDebug' : '__universeDebug' });
+  say(got.bolted, `${map}the blaster fired (${got.n} frames)`);
+  say(got.heavy, `${map}then the heavy line (${got.id}) picked and fired: its round away on the scene's next tick (${got.ms} ms on)`);
+}
+
+const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile' || scenario === 'galaxy-arc' || scenario === 'galaxy-switch';
 const tablet = scenario === 'tablet-arc';
 const { browser, page, errors } = galaxy ? await openGalaxy(url) : await openUniverse(url, tablet ? { viewport: { width: 1024, height: 768 }, touch: true } : {});
 try {
@@ -691,6 +731,8 @@ try {
   if (scenario === 'arc') await arc(page);
   if (scenario === 'galaxy-arc') await arc(page, true);
   if (scenario === 'tablet-arc') await arc(page, false, true);
+  if (scenario === 'switch') await lineSwitch(page);
+  if (scenario === 'galaxy-switch') await lineSwitch(page, true);
   if (scenario === 'crash') await crash(page);
   if (scenario === 'galaxy-bolt') await galaxyBolt(page);
   if (scenario === 'unique-pilots') await uniquePilots(page);
