@@ -13,7 +13,7 @@
 // with 3D turned on and on Auto (where a handheld keeps the scene on its own
 // renderer, usePageScene’s `onRuntimeHere`, and Auto has no 3D at all).
 // The shots: each scene’s box, `--scenes` (the paper plane on /contact so
-// far, the cartridges on /projects, the six motifs on /experience: `--scenes motifs` for all six, and the travel page's mist, globe, lamplight and Akshardham: `--scenes travel`). Lossless PNGs; `--compare` counts every pixel that differs at all.
+// far, the cartridges on /projects, the six motifs on /experience: `--scenes motifs` for all six, and the travel page's mist, globe, lamplight and Akshardham: `--scenes travel`; the ambience behind the pages, four families of it: `--scenes ambience`, not on Low). Lossless PNGs; `--compare` counts every pixel that differs at all.
 //
 //   node pages-shots.mjs --ref origin/main --out <dir> [--runs low,high,low-still,phone-on,phone-auto] [--frames 40]
 //   node pages-shots.mjs --out <dir> ...                 (this checkout)
@@ -43,6 +43,8 @@ Object.assign(SCENES, {
   'travel-lamplight': { route: '/travel', box: '.peace-gl', nth: 0 },
   'travel-akd': { route: '/travel', box: '.akd-gl', nth: 0 },
 });
+// the ambience behind the pages, a fan theme's (pinned for the session, as the theme picker does): four of its ten families, on the résumé (a page with no scene of its own)
+for (const [family, pin] of [['starwars', 'jedi'], ['stark', 'stark'], ['dunder', 'dunder'], ['middleearth', 'shire']]) SCENES[`ambience-${family}`] = { route: '/resume', box: '.ambience', pin };
 
 const argv = process.argv.slice(2);
 const args = {};
@@ -88,9 +90,10 @@ if (args.compare) {
 
 const out = resolve(args.out ?? 'shots');
 const names = String(args.runs ?? 'low,high,low-still,high-still,phone-on,phone-auto').split(',').filter(Boolean);
+const GROUPS = { motifs: 'motif-', travel: 'travel-', ambience: 'ambience-' };
 const scenes = String(args.scenes ?? Object.keys(SCENES).join(','))
   .split(',')
-  .flatMap((n) => (n === 'motifs' || n === 'travel' ? Object.keys(SCENES).filter((k) => k.startsWith(n === 'motifs' ? 'motif-' : 'travel-')) : [n]))
+  .flatMap((n) => (GROUPS[n] ? Object.keys(SCENES).filter((k) => k.startsWith(GROUPS[n])) : [n]))
   .filter(Boolean);
 const FRAMES = Number(args.frames) || 40;
 mkdirSync(out, { recursive: true });
@@ -199,7 +202,13 @@ try {
     };
     for (const name of scenes) {
       const scene = SCENES[name];
-      await page.goto(`${server.base}/${run.tier ? `?quality=${run.tier}&calibrate=off` : ''}#${scene.route}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      const url = `${server.base}/${run.tier ? `?quality=${run.tier}&calibrate=off` : ''}#${scene.route}`;
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      // (a theme pinned, then the page loaded again: the theme's read as the page starts)
+      if (scene.pin) {
+        await page.evaluate((pin) => window.sessionStorage.setItem('tp-theme-pin', pin), scene.pin);
+        await page.reload({ waitUntil: 'domcontentloaded', timeout: 180000 });
+      }
       // (Auto on a phone has no 3D: the box as the page leaves it)
       // (without 3D the page may leave the box out: ten seconds of the page's
       // time stepped, and the window shot, where the box would have been if it's there)

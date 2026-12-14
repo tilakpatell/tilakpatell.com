@@ -651,7 +651,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
               </div>
             )}
             <p className="navmap-keys">
-              <kbd>M</kbd> opens and closes the nav map. Flying, <kbd>J</kbd> jumps to the place picked. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {CHART_WORDS.helm.drive} <kbd>+</kbd> <kbd>−</kbd> {CHART_WORDS.keys}
+              <kbd className="hud-cap navmap-key">M</kbd> opens and closes the nav map. Flying, <kbd className="hud-cap navmap-key">J</kbd> jumps to the place picked. <kbd className="hud-cap navmap-key">W</kbd> <kbd className="hud-cap navmap-key">A</kbd> <kbd className="hud-cap navmap-key">S</kbd> <kbd className="hud-cap navmap-key">D</kbd> {CHART_WORDS.helm.drive} <kbd className="hud-cap navmap-key">+</kbd> <kbd className="hud-cap navmap-key">−</kbd> {CHART_WORDS.keys}
             </p>
           </aside>
         </div>

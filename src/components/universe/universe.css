@@ -641,7 +641,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   border: 0;
   cursor: pointer;
 }
-.universe-tour kbd { margin-left: 0.25em; }
+.universe-tour-key { margin-left: 0.25em; }
 .universe-pocket {
   position: absolute;
   z-index: 3;

@@ -786,12 +786,12 @@ export default function Galaxy() {
       {mapOpen && <HoloMap holo={holo} current={current} online={online} onJump={jumpTo} onCourse={setCourse} course={course} onClose={() => setMapOpen(false)} onLeave={() => leave(HOME_GATE.to, { jump: true })} oath={oath} oaths={oathKept.oaths} suggested={suggested} onSwear={onSwear} onTheatre={onTheatre} />}
       {ship && !leaving && !jumping && at && (at === 'planet' || at === 'cloudcity') && canLand(current) && (
         <button type="button" className="galaxy-land" onClick={() => land(current)}>
-          <kbd>E</kbd> Land on {at === 'cloudcity' ? 'Cloud City' : sys.name}
+          <kbd className="hud-cap galaxy-land-key">E</kbd> Land on {at === 'cloudcity' ? 'Cloud City' : sys.name}
         </button>
       )}
       {ship && !leaving && !jumping && at === HOME_GATE.id && (
         <button type="button" className="galaxy-land" onClick={() => view.current.goTo(HOME_GATE.id)}>
-          <kbd>E</kbd> Fly through · the universe
+          <kbd className="hud-cap galaxy-land-key">E</kbd> Fly through · the universe
         </button>
       )}
       {exit && <div className="galaxy-exit" aria-hidden="true" />}

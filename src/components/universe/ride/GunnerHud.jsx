@@ -47,7 +47,7 @@ function Faces({ of }) {
 function SwapButton({ className, ask, take }) {
   return (
     <button type="button" className={className} onClick={() => say('swap')}>
-      <kbd>C</kbd>{' '}
+      <kbd className="hud-cap gunner-key">C</kbd>{' '}
       <span data-when="none">{ask}</span>
       <span data-when="asking">Asked…</span>
       <span data-when="asked">{take}</span>
@@ -135,7 +135,7 @@ export default function GunnerHud({ hudRef }) {
         <p className="gunner-hint">{touch ? 'Drag to aim' : 'Click to take the guns · right button to zoom · T target · C swap seats'}</p>
         <div className="gunner-seat">
           <button type="button" className="gunner-leave" onClick={() => say('leave')}>
-            <kbd>Esc</kbd> Leave the seat
+            <kbd className="hud-cap gunner-key">Esc</kbd> Leave the seat
           </button>
           <SwapButton className="gunner-leave gunner-swap" ask="Ask for the controls" take="Take the controls" />
         </div>

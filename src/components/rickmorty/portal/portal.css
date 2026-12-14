@@ -73,7 +73,7 @@
 .pp-pick { position: relative; display: grid; align-content: start; justify-items: start; gap: 0.35rem; min-height: 9rem; padding: 0.9rem 0.85rem 0.8rem; border: 3px solid #1b1424; border-radius: 14px; background: #f7f4e8; color: #1b1424; text-align: left; box-shadow: 0 5px 0 #1b1424; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease; }
 .pp-pick:hover { transform: translateY(-3px) rotate(-0.6deg); box-shadow: 0 8px 0 #1b1424; background: #ecffd8; }
 .pp-pick:focus-visible { outline: 3px solid #97ce4c; outline-offset: 3px; }
-.pp-pick kbd { position: absolute; top: 0.55rem; right: 0.6rem; padding: 0 0.35rem; border-radius: 5px; background: #1b1424; color: #fff; font: 700 0.7rem/1.5 var(--font-mono); }
+.pp-pick-key { position: absolute; top: 0.55rem; right: 0.6rem; --hud-key-radius: 5px; --hud-key-weight: 700; border-color: #1b1424; background: #1b1424; color: #fff; } /* (the house HUD cap, kbd.hud-cap, filled dark in the card's corner) */
 .pp-pick strong { padding-right: 1.8rem; font: 900 0.98rem/1.15 var(--font-sans); }
 .pp-pick span { font-size: 0.82rem; line-height: 1.35; color: #3a3346; }
 .pp-pick small { display: flex; gap: 0.25rem; margin-top: auto; }

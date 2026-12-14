@@ -21,7 +21,7 @@
 .palette-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
 /* (each key cap level with its words; and by touch the foot goes: it's
    all keys a thumb hasn't got) */
-.palette-foot > span:has(kbd) { display: inline-flex; align-items: center; gap: 0.3rem; }
+.palette-foot-keys { display: inline-flex; align-items: center; gap: 0.3rem; }
 @media (pointer: coarse) { .palette-foot { display: none; } }
 /* Esc, as a key cap that closes it: the palette's one visible way out on a
    touch screen, where there is no key to press */
