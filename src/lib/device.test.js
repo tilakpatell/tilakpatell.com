@@ -32,6 +32,30 @@ describe('telling what a device can afford', () => {
     }
   });
 
+  describe('a chip whose name says nothing, once measured (lib/headroom)', () => {
+    const SAFARI_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+    const mac = { ua: SAFARI_MAC, renderer: 'Apple GPU', cores: 8 };
+    it('is High on a guess and Ultra with room measured', () => {
+      expect(classifyDevice(mac)).toMatchObject({ tier: 'high', grade: null, detail: 'high', auto: 'high' });
+      expect(classifyDevice({ ...mac, room: true })).toMatchObject({ tier: 'high', grade: null, detail: 'ultra', auto: 'ultra' });
+      expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce GTX 980, or similar)', room: true })).toMatchObject({ detail: 'ultra', auto: 'ultra' });
+    });
+    it('never lifts a chip the name does grade: a weak one stays Low, a good one High', () => {
+      expect(classifyDevice({ ua: WINDOWS, memory: 16, cores: 8, renderer: 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)', room: true })).toMatchObject({ detail: 'low', auto: 'low' });
+      expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', room: true })).toMatchObject({ detail: 'high', auto: 'high' });
+      expect(classifyDevice({ ua: SAFARI_MAC, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', room: true })).toMatchObject({ detail: 'high', auto: 'high' });
+    });
+    it('gives way to a hold, to the cap a chip earned by struggling at Ultra, to a pick, and to the tier', () => {
+      expect(classifyDevice({ ...mac, room: true, hold: 'low' })).toMatchObject({ detail: 'low', auto: 'low' });
+      expect(classifyDevice({ ...mac, room: true, cap: { renderer: 'Apple GPU', level: 'high' } })).toMatchObject({ detail: 'high', auto: 'high' });
+      expect(classifyDevice({ ...mac, room: true, override: 'mid' })).toMatchObject({ detail: 'mid', auto: 'ultra' });
+      expect(classifyDevice({ ...mac, room: true, software: true })).toMatchObject({ tier: 'low', detail: 'low' });
+      expect(classifyDevice({ ...mac, room: true, memory: 4 })).toMatchObject({ tier: 'mid', detail: 'mid' });
+      // (an iPad says Macintosh too: a phone's level is its tier's)
+      expect(classifyDevice({ ...mac, room: true, touchPoints: 5 })).toMatchObject({ phone: true, detail: 'mid', auto: 'mid' });
+    });
+  });
+
   it('puts software WebGL low wherever it runs', () => {
     expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'SwiftShader', software: true })).toMatchObject({ tier: 'low', why: ['software'] });
   });
@@ -170,7 +194,15 @@ describe('budgets', () => {
   it('step down with the tier', () => {
     expect(budget('high').ratio).toBeGreaterThan(budget('mid').ratio);
     expect(budget('mid').ratio).toBeGreaterThan(budget('low').ratio);
-    expect(budget('low')).toMatchObject({ shadows: false, bloom: 0, samples: 0, antialias: false });
+    // (no row leaves a feature out: Low has each at its least amount)
+    expect(budget('low')).toMatchObject({ shadows: true, shadowMap: 512, bloom: 0.25, samples: 2, antialias: true, ratio: 1 });
+    for (const level of ['low', 'mid', 'high', 'ultra']) {
+      const row = budget(level);
+      expect(row.shadows, level).toBe(true);
+      expect(row.antialias, level).toBe(true);
+      expect(row.bloom, level).toBeGreaterThan(0);
+      expect(row.samples, level).toBeGreaterThan(0);
+    }
     expect(budget('nonsense')).toBe(BUDGETS.high);
   });
 

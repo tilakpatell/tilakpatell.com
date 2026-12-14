@@ -135,7 +135,8 @@ import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
 import { createLensCover, lensStar } from './stellarLens';
 import { createFlare, flareWeight } from '../../lib/three/flare';
-import { exposureFor, sunShareOf } from '../../lib/three/exposure';
+import { sunShareOf } from '../../lib/three/exposure';
+import { exposureOf, meteredExposure } from '../../lib/three/filmTone';
 import { frameFade } from '../../lib/three/light/shafts';
 import { DUST, createDustLight, gainOf, mediumAt } from './dustLight';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
@@ -544,7 +545,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => state.model?.group ?? null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -556,7 +557,7 @@ export async function create(canvas, ctx) {
   // ratio)
   const targetLimit = { side: maxSide(renderer) };
   const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2), targetLimit);
-  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, shafts: device().detail !== 'low' });
+  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, shafts: device().detail !== 'low' });
   let videoValues = ctx.rt?.video;
   let video = universeVideo(videoValues, qualityNow().level);
   let adaptiveSharpness = 1;
@@ -662,6 +663,7 @@ export async function create(canvas, ctx) {
   // layout.js's HOME_OUT, past the belt: the same share of it at the ring)
   const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 1.4);
   map.add(sunLight);
+  sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
 
   // each planet lit from its own star (lighting.js's sunFor, in the map's
   // axes; turned with the map into the world's each frame: lights())
@@ -1183,7 +1185,7 @@ export async function create(canvas, ctx) {
   // lit shaders for them, so the landing code coming doesn't change the count)
   const footLights = reserveLights(map, { small, reduced });
   const footCode = createLazy(
-    () => import('./footScene').then(({ createFoot }) => createFoot({ map, emit: (e) => emit(e), reduced, small, planetOf, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), cone: () => footCone(), skills: () => state.fx, lights: footLights })),
+    () => import('./footScene').then(({ createFoot }) => createFoot({ map, emit: (e) => emit(e), reduced, small, planetOf, renderer, shadowOf: () => key.shadow, prepare: (roots, alive) => prepareLanding(roots, alive), cone: () => footCone(), skills: () => state.fx, lights: footLights })),
     (f) => f.dispose(),
   );
   const foot = standIn(footCode, { props: { phase: null, id: null, debug: null, spots: null }, methods: { begin: () => (footCode.want(), false) } });
@@ -2816,7 +2818,7 @@ export async function create(canvas, ctx) {
     if (again) refilling = true;
     const want = Object.entries(AHEAD_OF(side));
     const next = () => {
-      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k) && fleet.builds(k));
       if (!job) {
         if (again) refilling = false;
         return;
@@ -6189,7 +6191,10 @@ export async function create(canvas, ctx) {
   const starAt = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
-  let exposure = 1;
+  // (lib/three/filmTone.js: Astra's exposure on the map's own unit, a white face in the key's full light, and
+  // held there: one exposure everywhere, as Astra holds one)
+  const CARD = exposureOf(KEY_FULL);
+  let exposure = CARD;
   // the key star's light in the dust round you, and the shadows through it of what stands in that light
   // (dustLight.js, lib/three/light/shafts.js): whole in the belt and a nebula's gas, a trace in open space;
   // none on low, over the chart or on foot, and gone at the pace's step 2 (post.js's shafts)
@@ -6264,8 +6269,8 @@ export async function create(canvas, ctx) {
       post.shafts(shaft);
     } else post.shafts(null);
     share = Math.min(1, share);
-    exposure = exposureFor({ sunShare: share, darkShare: 1 - share, last: exposure, dt, reduced });
-    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) : exposure; // (in a home station: its room's grade, places/homeLights.js)
+    exposure = meteredExposure({ key: litBy.key.strength, full: KEY_FULL, sunShare: share, last: exposure, dt, reduced });
+    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) * CARD : exposure; // (in a home station: its room's grade, places/homeLights.js)
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
@@ -7458,6 +7463,7 @@ export async function create(canvas, ctx) {
   if (!reduced) {
     const kinds = new Set([...Object.values(FACTIONS).flatMap((f) => [...f.kinds.map(([k]) => k), f.ace].filter(Boolean)), ...BUILT_KINDS, ...Object.keys(GLB).filter((k) => GLB[k].built)]);
     for (const k of kinds) {
+      if (!fleet.builds(k)) continue; // (an Imperial ship waits for its file: glbFleet.js)
       const made = buildTrafficShip(k);
       spares.add(made.group);
       stock.push([k, made]);

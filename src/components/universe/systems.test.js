@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELD, MOVERS, STATIONS_ORBIT, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, systemLine, systemOf, worldAt, yearWords } from './systems';
 import { destinationById as destination } from './nav';
-import { BODIES, LAID, RING } from './layout';
+import { BELT, BODIES, HOME_AT, LAID, RING, SUN } from './layout';
 import { STARS, WORLD_LIGHT } from './lighting';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { byId } from './universes';
@@ -38,6 +38,20 @@ describe('the hand-made worlds’ systems', () => {
     expect(home.worlds.slice(0, stations.length).sort()).toEqual([...stations].sort());
     expect(home.worlds.slice(stations.length)).toEqual(['aurelia', 'glacia', 'wanderer']);
     for (const id of stations) expect(systemOf(id).out).toBeCloseTo(RING, -1);
+  });
+
+  it('turns the stations round home, the middle of their ring, and the belt round the Sun: two places that are one point today', () => {
+    // (the real-galaxy lane's design moves the Sun out and leaves home where it is: a station's ring must not go with it)
+    expect(HOME_AT).toEqual([0, 0, 0]);
+    for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']) {
+      const { ring } = systemOf(id);
+      expect([ring.centre[0], ring.centre[2]]).toEqual([HOME_AT[0], HOME_AT[2]]);
+      expect(ring.r).toBeCloseTo(RING, 6);
+    }
+    expect(BELT.at).toBe(SUN.at);
+    // a world goes round its star, where its star is
+    const giant = systemOf('aurelia');
+    expect([giant.ring.centre[0], giant.ring.centre[2]]).toEqual([SUN.at[0], SUN.at[2]]);
   });
 
   it('puts each fandom round its neighbourhood’s star, where it has one', () => {

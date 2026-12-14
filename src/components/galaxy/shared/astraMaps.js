@@ -12,7 +12,7 @@ export function takeAstraMap(name, load = loadTexture) {
     const ready = load(url, { color: false, wrap: true, aniso: 4 }).then(t => {
       if (!t) return null;
       t.wrapS = T.RepeatWrapping;
-      t.wrapT = name === 'weather' ? T.ClampToEdgeWrapping : T.RepeatWrapping;
+      t.wrapT = name.startsWith('weather') ? T.ClampToEdgeWrapping : T.RepeatWrapping;
       t.needsUpdate = true;
       return t;
     }).catch(() => null);

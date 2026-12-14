@@ -132,7 +132,7 @@ export function canopyOf(model, name, tones, seed) {
   geometry.setIndex(faces);
   geometry.normalizeNormals();
   const material = new THREE.MeshLambertMaterial({
-    vertexColors: true, map: foliageMap(pine, rnd), alphaTest: 0.34, side: THREE.DoubleSide,
+    vertexColors: true, map: foliageMap(pine, rnd), alphaTest: 0.34, alphaToCoverage: true, side: THREE.DoubleSide,
   });
   // The generic kit turns its distant cards to the camera. Undo that
   // rotation and face each branch system a fixed way in the landscape.

@@ -8,7 +8,7 @@ import { CREWS, crewById } from '../universe/crews';
 import Face from '../universe/Faces';
 import ModelCredits from '../ModelCredits';
 import GuideLink from '../guide/GuideLink';
-import { FILMS, eraById, eraOf, filmLabel, filmsOf, goalsOf, systemById, yearLabel } from './systems';
+import { FILMS, eraById, eraOf, filmLabel, filmsOf, goalsOf, kindsIn, systemById, yearLabel } from './systems';
 import { placesOf } from './places';
 import { Oath, SystemWar } from './WarCard';
 import { useWar } from './useWar';
@@ -298,6 +298,11 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
         <button type="button" className={crew && onLand ? 'btn btn-ghost' : 'btn btn-primary'} onClick={onMap}>
           <RiCompass3Line className="h-4 w-4" aria-hidden="true" /> Plot a course
         </button>
+        {onBoard && kindsIn(system).includes('destroyer') && (
+          <button type="button" className="btn btn-ghost" onClick={() => onBoard('/deathstar/inside?ship=destroyer')}>
+            Board a Star Destroyer
+          </button>
+        )}
         {goals
           .filter((g) => g.board)
           .map((g) => (

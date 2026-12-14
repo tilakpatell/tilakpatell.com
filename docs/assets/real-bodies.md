@@ -68,7 +68,31 @@ Far is what the globe wears from the start; near is what [`planetMaps.js`](../..
 | Mid | 1,024 → 2,048 | 1,024 → 2,048 | 1,024 → 2,048 | 1,024 |
 | Low, phones | 1,024 | 1,024 | 1,024 | 1,024 |
 
-Every level wears all four measured layers (the owner, 2026-12-14: “Give low everything too just make it work”); a weaker device gets smaller files, never a missing layer. The three scans are still High’s and Ultra’s alone (`deepScans.js`’s own gate): a deep world keeps its own paint below that.
+Every level wears all four measured layers (the owner, 2026-12-14: “Give low everything too just make it work”); a weaker device gets smaller files, never a missing layer. The deep worlds’ scans are every level’s too: a capable High or Ultra desktop reads the scan’s own size (4,096, Mars 8,192), any other device a smaller level of the same scan, 2,048 at Mid and 1,024 at Low or where textures stop under 2,048. Only a visitor who asked to save data reads none.
+
+## The scans’ smaller levels
+
+`node scripts/real-maps.mjs bake <folder> scans` cuts them into `public/textures/universe/scans/`, one channel, WebP quality 84, 1,932,906 bytes in all. The Moon, Mars and Mercury are cut from their sources above; Jupiter, Saturn, Neptune, Uranus and Venus’s clouds from Astra’s files (INOVE’s, CC BY 4.0, [Astra imagery in the Universe](astra-resolution.md)), brought down, never up.
+
+| File under `public/textures/universe/` | Pixels | Bytes |
+| --- | ---: | ---: |
+| `scans/jupiter-md.webp` | 2,048 × 1,024 | 103,210 |
+| `scans/jupiter-sm.webp` | 1,024 × 512 | 35,672 |
+| `scans/mars-md.webp` | 2,048 × 1,024 | 392,784 |
+| `scans/mars-sm.webp` | 1,024 × 512 | 101,140 |
+| `scans/mercury-md.webp` | 2,048 × 1,024 | 630,108 |
+| `scans/mercury-sm.webp` | 1,024 × 512 | 160,058 |
+| `scans/moon-md.webp` | 2,048 × 1,024 | 262,948 |
+| `scans/moon-sm.webp` | 1,024 × 512 | 69,626 |
+| `scans/neptune-md.webp` | 2,048 × 1,024 | 51,052 |
+| `scans/neptune-sm.webp` | 1,024 × 512 | 15,224 |
+| `scans/saturn-md.webp` | 2,048 × 1,024 | 27,670 |
+| `scans/saturn-sm.webp` | 1,024 × 512 | 8,400 |
+| `scans/uranus-md.webp` | 2,048 × 1,024 | 22,038 |
+| `scans/uranus-sm.webp` | 1,024 × 512 | 6,124 |
+| `scans/venus_atmosphere-md.webp` | 2,048 × 1,024 | 34,186 |
+| `scans/venus_atmosphere-sm.webp` | 1,024 × 512 | 12,666 |
+
 
 ## In a browser
 
@@ -91,9 +115,8 @@ Most wanted first:
 2. The day side is darker than the painted map it replaced. Lift it with the air over the day side, not by repainting the map.
 3. The clouds are still INOVE’s: NASA’s layer answered only at 2,048 × 1,024.
 4. The seas’ mask reads land under sea level as sea and misses lakes: a measured water mask (MODIS MOD44W) would mend it.
-5. The scans are High’s and Ultra’s alone: Mid and Low want a 1,024 copy and `deepScans.js`’s gate opened.
-6. Jupiter’s, Saturn’s, Venus’s, Uranus’s and Neptune’s scans have no public-domain measured map at 4,096 ([the inventory](../research/2026-12-14-real-bodies-inventory.md)).
-7. The sky wears 8K of NASA’s 64K Deep Star Maps.
+5. Jupiter’s, Saturn’s, Venus’s, Uranus’s and Neptune’s scans have no public-domain measured map at 4,096 ([the inventory](../research/2026-12-14-real-bodies-inventory.md)).
+6. The sky wears 8K of NASA’s 64K Deep Star Maps.
 
 ## Verification
 
@@ -122,4 +145,20 @@ d59314e1d8bae4aa832d6332825c3c024cf08dd54a82ce03c0cf8bbdb6e3b73e  public/texture
 2c536af5b6a4ca85bc324742c334ed9c97550dc7096a90697bc56f8f788de25b  public/textures/universe/scan-mercury.webp
 32b5c225e1cf080168bda928a28398c040ec9a07fbce842479ca8754fc6397e9  public/textures/universe/earth-normal.webp
 e89bbcb600dfbdca55ddfcf755fa6e546dc57bf7bf20f74fa61ea7bb030cba7f  public/textures/universe/earth-normal-sm.webp
+b5285d74c2d119f8c77da1dcdd3fbc857346a436bcb2e9c0acdc9fc4dea2f151  public/textures/universe/scans/jupiter-md.webp
+5c03b05956e16147624db680abafde039896b26e326f6303fa3dc98c63966d13  public/textures/universe/scans/jupiter-sm.webp
+54290e44c9d061f5158d673244ef7bcabf9280b1fcef35600189cba1a32ad34b  public/textures/universe/scans/mars-md.webp
+b655c9f91463f34799718ca9f1bf6133683e4c1e67cf0a3ad18abac754da41a8  public/textures/universe/scans/mars-sm.webp
+cad59cdd138edb74506e1fc0b7be442803949a3d84abbe7d98ebc48b3f46a31c  public/textures/universe/scans/mercury-md.webp
+183cbca966fd354503f01c97ca2a4a4f656b123b1ef16e69d79368658fee7d73  public/textures/universe/scans/mercury-sm.webp
+5a3ed54744494cacb452837aa3965966290c078ebf715c88143b9aa0cf735ac9  public/textures/universe/scans/moon-md.webp
+f1cb2e42567e6ba0900e6de8f16c443f85847d2159541099c2a35d88bab056dc  public/textures/universe/scans/moon-sm.webp
+06bb77aa260ea157bc59a411b224d5c903b96977d01a89c1c42f451203470bf7  public/textures/universe/scans/neptune-md.webp
+6329cd2accb6e93ff179b477c37e47e884f2b18358edb89cf2080b67e649a006  public/textures/universe/scans/neptune-sm.webp
+38149e359ebf93e26a2dfaaf2a6decebe4f0b5f7be7622a06924983847fe361c  public/textures/universe/scans/saturn-md.webp
+7e20e60e89f0c2ab44caaa7b898bd165c05678fab67e847df99ec87fd274da27  public/textures/universe/scans/saturn-sm.webp
+2759c10f0f215e0cee243b87cf74745991064f88306af35cf462fa850e5c1315  public/textures/universe/scans/uranus-md.webp
+643f974ac77da4f5cc81f4c21e8ac2d1e13e96bf243c88959963ba366b815f3b  public/textures/universe/scans/uranus-sm.webp
+9d032df333b759f1311d0463755e4b4c874732ff5264e4d3d285961b8b0663d2  public/textures/universe/scans/venus_atmosphere-md.webp
+17ac9b2118e96e790b921257e938453c88ecb898173618e7a013dfb7ee43fd4b  public/textures/universe/scans/venus_atmosphere-sm.webp
 ```

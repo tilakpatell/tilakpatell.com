@@ -50,6 +50,7 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen(), 
     ...(look.glow ? { emissive: new THREE.Color(look.glow), emissiveIntensity: 0.9 } : {}),
   });
   material.name = `flight-water-${w.kind}`;
+  if (spec.round) material.defines.HOUSE_RADIAL_FOG = 1;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 1, 1), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.name = 'flight-water';

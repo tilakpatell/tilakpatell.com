@@ -290,6 +290,10 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
   };
   let hemiBase = hemi?.intensity ?? 0;
   let hemiSet = null;
+  // (the pair this sets each frame, the trimmed sky light and the environment that carries the rest, left on
+  // the light for the house look to measure the whole sky by: ../nodes/shire/sky.js's lookLight)
+  const townSky = { hemi: null, env: { level: new THREE.Color(), intensity: 0 } };
+  if (hemi && env) hemi.userData.townSky = townSky;
 
   let acc = 0;
   let n = 0;
@@ -319,6 +323,8 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
       if (!outside) {
         scene.environmentIntensity = 0;
         if (hemi) hemi.intensity = hemiSet = hemiBase;
+        townSky.hemi = hemiSet;
+        townSky.env.intensity = 0;
         return;
       }
       const now = performance.now();
@@ -328,6 +334,9 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
       const s = envShare({ hemiLuma: hemi ? luma(hemi.color) : 0, hemi: hemiBase, domeLuma: luma(domeColour) });
       scene.environmentIntensity = s.env;
       if (hemi) hemi.intensity = hemiSet = s.hemi;
+      townSky.hemi = hemiSet;
+      townSky.env.level.copy(domeColour);
+      townSky.env.intensity = s.env;
     },
     // frames running long: the shadows go first, before the sharpness
     watch(ms) {

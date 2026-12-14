@@ -1,0 +1,74 @@
+/* global window */
+// The universe map's star field and Milky Way from the home system, shot at
+// fixed poses: the pictures the sky's stars, catalogue and survey are judged
+// by, before and after (docs/superpowers/evidence/astra-star-field/).
+//
+//   node scripts/star-sky-shots.mjs <out dir> [--quality high] [--root <a checkout to serve: main's, for the before>]
+//
+// The ship is put at one place above the home system and turned four ways:
+// `home` (the sun and a planet in the frame), `core` and `anti` (along the
+// galactic plane, toward the heart's bearing and away), `pole` (up out of
+// it). Each is the canvas itself, read after a drawn frame (a page
+// screenshot of a software-drawn canvas can catch half a frame), written as
+// <view>.jpg at quality 88. It prints which survey and catalogue files the
+// page asked for. Headless Chromium draws in software here: the pictures
+// show what is drawn, and say nothing of a real chip's frame time.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { parseArgs } from './lib/args.mjs';
+import { findChromium } from './lib/chromium.mjs';
+
+const args = parseArgs(process.argv.slice(2));
+const OUT = resolve(args._[0] ?? 'lab/universe/star-sky');
+const QUALITY = args.quality ?? 'high';
+const ROOT = resolve(args.root ?? fileURLToPath(new URL('..', import.meta.url)));
+// (one place, so two runs frame the same sky; the map's own units)
+const AT = [1110, 380, 531];
+const VIEWS = { home: [-0.9, -0.43, 0], core: [0.5, 0.86, 0], anti: [-0.5, -0.86, 0], pole: [0, -1, 1.2] };
+
+mkdirSync(OUT, { recursive: true });
+const { createServer } = await import('vite');
+// (its own dev server, deaf to the files: a save made while it shoots would reload the page under it)
+const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
+await server.listen();
+const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+await ctx.addInitScript((q) => {
+  window.localStorage.setItem('tp-intro', '1');
+  window.localStorage.setItem('tp-start', '"universe"');
+  window.localStorage.setItem('tp-quality', q);
+  window.localStorage.setItem('tp-universe-ship', '"falcon"');
+  window.__tpKeepFrames = true;
+}, QUALITY);
+const page = await ctx.newPage();
+const errors = [];
+const asked = [];
+page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('response', (r) => /astra\/(sky\/|galactic)/.test(r.url()) && asked.push(`${r.status()} ${r.url().replace(base, '')}`));
+await page.goto(`${base}/?quality=${QUALITY}&calibrate=off#/universe`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+await page.waitForFunction(() => Boolean(window.__universeDebug?.state?.ship && window.__universe), null, { timeout: 600000, polling: 500 });
+await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on', null, { timeout: 900000, polling: 500 });
+// (the survey and the catalogue stream in after the first sky, and fade up over a second)
+await page.waitForTimeout(15000);
+await page.evaluate(() => window.__universe().frames(8));
+for (const [name, [bx, bz, pitch]] of Object.entries(VIEWS)) {
+  await page.evaluate(([at, bx, bz, pitch]) => window.__universeDebug.teleport(...at, Math.atan2(-bx, -bz), pitch), [AT, bx, bz, pitch]);
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => window.__universe().frames(8));
+  const [w, h, url] = await page.evaluate(async () => {
+    await window.__universe().frames(1);
+    const c = window.__universeDebug.renderer.domElement;
+    return [c.width, c.height, c.toDataURL('image/jpeg', 0.88)];
+  });
+  writeFileSync(join(OUT, `${name}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
+  console.log(`${name}: ${w} × ${h}`);
+}
+console.log(`asked for:\n${asked.join('\n')}`);
+if (errors.length) console.log(`errors:\n${errors.slice(0, 8).join('\n')}`);
+await browser.close();
+await server.close();
+process.exit(errors.length ? 1 : 0);

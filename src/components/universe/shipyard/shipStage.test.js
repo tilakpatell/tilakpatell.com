@@ -37,13 +37,18 @@ describe('the Falcon in the Shipyard and the chart', () => {
     expect(renderer.shadowMap.needsUpdate).toBe(true);
   });
 
-  it('budgets the shadow pass for each canvas and skips it on Low', () => {
+  it('budgets the shadow pass for each canvas, and keeps it on Low at Low’s map', () => {
     const { renderer, stage, lights } = preview(true);
     stage.show('falcon', null, BUDGETS.high);
     expect(lights()[0].shadow.mapSize.x).toBe(512);
     expect(lights()[0].shadow.bias).toBeCloseTo(-0.00009 * 8, 7);
     expect(lights()[0].shadow.normalBias).toBeCloseTo((LENGTH / 14.47) * 0.006 * 8, 7);
+    // (no row leaves the shadows out: Low casts at its 512 map)
     stage.show('falcon', null, BUDGETS.low);
+    expect(lights()[0].castShadow).toBe(true);
+    expect(lights()[0].shadow.mapSize.x).toBe(512);
+    // (a row that says none is still obeyed: a visitor's own setting)
+    stage.show('falcon', null, { ...BUDGETS.low, shadows: false });
     expect(renderer.shadowMap.enabled).toBe(false);
     expect(lights().some((l) => l.castShadow)).toBe(false);
   });

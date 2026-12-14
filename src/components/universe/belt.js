@@ -11,6 +11,10 @@
 // stream past while you fly (and you can feel how fast you're going), fading
 // in from the box's edges so it never shows. One draw, moved on the GPU.
 //
+// Beside the rocks, under the same group, a belt's small bodies and the home
+// belt's dust (beltFines.js), and the home belt's rocks are drawn smaller
+// far off (beltFines.js's FAR).
+//
 // createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
@@ -20,6 +24,7 @@
 import * as THREE from 'three';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
+import { createBeltDust, createFines, farSmaller } from './beltFines';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
@@ -31,7 +36,11 @@ export const rock = (seed, options) => smoothRock(shape(seed, options));
 // one rock in this many is a boulder: twice the size, cratered
 const BOULDER = 40;
 
-const TONES = ['#8b857c', '#6f6a63', '#9a8f80', '#7a6a58', '#5b5550', '#a08466'];
+// The kinds a belt's middle holds, each at its measured colour and albedo (the Bus–DeMeo mean spectra through the
+// eye's curves, at the type's geometric albedo: docs/superpowers/specs/2026-12-14-asteroids-design.md): two stony (S,
+// Sq), two carbon-dark (C, Ch), a metal-bearing X and a K. An asteroid is nearly grey, and the dark kinds are a
+// quarter as bright as the stony: the orange-browns these were are no rock's colour.
+const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
@@ -94,8 +103,27 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   const mat = rockMaterial({ tier });
   mat.flatShading = false;
   mat.vertexColors = true;
+  // (the home belt alone is seen whole from across its system: the rim is met from inside it)
+  const home = band === BELT;
+  if (home) farSmaller(mat, band);
   const { coarse, fine } = beltSurfaces(rock, seed);
-  return drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
+  const belt = drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
+  // what a belt is mostly made of: its small bodies and, the home belt's, its dust (beltFines.js)
+  // (under the first shape's batch, as its close rocks are: the group's own children stay the four shapes, which
+  // beltCells.js and the node renderer's twin count; a batch with nothing to draw is hidden only when no arc of
+  // the belt is in view)
+  const extras = [createFines({ band, seed, scale, tones, tier, small })];
+  if (home) extras.push(createBeltDust({ band }));
+  belt.group.children[0].add(...extras);
+  const dispose = belt.dispose;
+  belt.dispose = () => {
+    for (const o of extras) {
+      o.geometry.dispose();
+      o.material.dispose();
+    }
+    dispose();
+  };
+  return belt;
 }
 
 const DUST_VERT = `
