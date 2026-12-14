@@ -20,7 +20,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { creased, lumpy } from '../../../lib/three/grain';
 import { seeded } from '../../../lib/seeded';
 import { createWeather, strikeAt } from '../../galaxy/shared/weather';
-import { modelGeometry } from './lifeScene';
+import { imperialFar, modelGeometry } from './lifeScene';
 import { FALL } from './weather';
 import { eruptionPlay } from './astraEruption';
 import { seismicPlay } from './astraSeismic';
@@ -53,6 +53,11 @@ function pool(geometry, cap, root, material) {
     end() {
       mesh.count = n;
       mesh.instanceMatrix.needsUpdate = true;
+    },
+    // (an Imperial squadron’s mesh, come after the draw was made)
+    swap(next) {
+      geometry.dispose();
+      geometry = mesh.geometry = next;
     },
     dispose() {
       mesh.removeFromParent();
@@ -101,6 +106,7 @@ function flightPlay(ev, ctx, ship0) {
   const n = Math.max(1, ev.n ?? 3);
   const row = { name: ev.kind, body: ev.body ?? 'craft', tint: ev.tint ?? '#7a7a8a' };
   const draw = pool(modelGeometry(ev.model ?? 'wedge', row, true), n, ctx.root, ctx.material);
+  const stop = imperialFar(ev.model, row, (g) => draw.swap(g));
   const speed = ev.speed ?? (ev.hostile ? 170 : 120);
   const a = rand() * Math.PI * 2;
   const dir = [Math.cos(a), Math.sin(a)];
@@ -144,7 +150,10 @@ function flightPlay(ev, ctx, ship0) {
       }
       draw.end();
     },
-    dispose: () => draw.dispose(),
+    dispose() {
+      stop?.();
+      draw.dispose();
+    },
   };
 }
 

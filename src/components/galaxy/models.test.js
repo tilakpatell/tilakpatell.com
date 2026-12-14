@@ -3,16 +3,28 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PUBLISHED from '../../data/galaxyAssets.json';
 import HULL_FILES from '../../data/galaxyHulls.json';
+import { FAR_FALCON, FULL, SMALL } from '../../lib/heroFile';
 import { hitRadius } from '../universe/hunterRules';
 import { BY_SPAN, fitScale } from '../universe/shipFit';
 import { SHIP_MODELS } from '../universe/shipModels';
 import { BUILT_KINDS } from '../universe/trafficModels';
+import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
+import { imperialCuts } from './imperialFleet';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
+// the Empire's ships the site draws from its own models (lib/three/imperial.js), and the files they replaced
+const IMPERIAL = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
+const OLD_IMPERIAL = [
+  ...['destroyer', 'tie', 'tieadvanced', 'tiebomber', 'tiedefender'].map((k) => `/models/galaxy/${k}.glb`),
+  ...['destroyer', 'tie', 'tieadvanced', 'tiebomber', 'tiedefender', 'tiestriker', 'interceptor'].map((k) => `/models/galaxy/lod/${k}.glb`),
+  '/models/universe/star-destroyer.glb',
+  '/models/universe/tie-interceptor.glb',
+  ...['tie-fighter', 'tie-interceptor'].flatMap((n) => ['', '.hq', '.lo'].map((cut) => `/models/gen3d/${n}${cut}.glb`)),
+];
 // a file the site has: in public/, or published to the bucket (src/data/galaxyAssets.json: lane V's native cuts, the kits' ultra cuts)
 const onSite = (path) => existsSync(at(path)) || Boolean(PUBLISHED[path.replace(/^\//, '')]);
 const bytesOf = (path) => (existsSync(at(path)) ? statSync(at(path)).size : PUBLISHED[path.replace(/^\//, '')].bytes);
@@ -85,20 +97,34 @@ describe('the galaxy’s models', () => {
     const MID = modelsAt('mid');
 
     it('draws the war’s capitals from the space levels’ kits at the fleet’s cut, bow to +z, and the Lucrehulk and the Arquitens as before', () => {
-      for (const kind of ['destroyer', 'moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose: 0 });
+      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose: 0 });
       expect(MID.lightcruiser).toEqual({ url: '/models/galaxy/lightcruiser.glb', nose: -Math.PI / 2 });
       // (the universe map keeps its own Star Destroyer and Venator: the galaxy's rows are the game's)
       for (const detail of ['low', 'mid', 'high', 'ultra']) {
-        expect(modelsAt(detail).destroyer.url, detail).not.toBe('/models/universe/star-destroyer.glb');
+        // (the Star Destroyer is the site’s own on every level, bow to −z as it comes: lib/three/imperial.js)
+        expect(modelsAt(detail).destroyer, detail).toEqual({ url: '/models/imperial/star-destroyer.glb', nose: Math.PI });
         expect(modelsAt(detail).venator.url, detail).not.toBe('/models/universe/venator.glb');
       }
     });
 
-    it('flies the X-wing, the TIE interceptor, Slave I, the Scimitar and the TIE striker as lane V imported them, native, and the Falcon gear up', () => {
-      // (the Falcon: the landmark Falcon with its legs, a material of their own, left out: scripts/bf2017-fleet.mjs)
-      expect(HIGH.falcon).toEqual({ url: '/models/galaxy/falcon.glb', nose: 0 });
-      for (const detail of ['low', 'mid', 'high', 'ultra']) expect(modelsAt(detail).falcon.url, detail).toBe('/models/galaxy/falcon.glb');
-      const native = { xwing: 'xwing', interceptor: 'tieinterceptor', slave1: 'slave1', scimitar: 'scimitar', tiestriker: 'tiestriker' };
+    it('flies the whole Falcon near the camera on high and ultra and the small cut below, the distant copy centred and facing the same way', () => {
+      for (const detail of ['low', 'mid', 'high', 'ultra']) {
+        const models = modelsAt(detail);
+        expect(models.falcon, detail).toEqual({ url: detail === 'low' || detail === 'mid' ? SMALL : FULL, nose: 0 });
+        expect(lodUrl('falcon', models)).toBe(FAR_FALCON);
+      }
+      // All three sit in one frame, so a swap between them never moves the ship.
+      // The simplified outlines can lose a little trim.
+      const whole = boxOf(at(FULL));
+      for (const cut of [SMALL, FAR_FALCON]) {
+        const box = boxOf(at(cut));
+        expect(box.min.distanceTo(whole.min), cut).toBeLessThan(1);
+        expect(box.max.distanceTo(whole.max), cut).toBeLessThan(1);
+      }
+    });
+
+    it('flies the X-wing, Slave I and the Scimitar as lane V imported them, native', () => {
+      const native = { xwing: 'xwing', slave1: 'slave1', scimitar: 'scimitar' };
       for (const [kind, file] of Object.entries(native)) {
         expect(HIGH[kind], kind).toEqual({ url: `/models/galaxy/surface/${file}.glb`, nose: 0 });
         expect(LIGHT_CUTS[kind], kind).toBe(`/models/galaxy/surface/${file}.lod1.glb`);
@@ -111,7 +137,7 @@ describe('the galaxy’s models', () => {
     });
 
     it('draws the game’s other fighters at their plain surface cut on a desktop, nose 0, the fleet’s light file on a phone or a laptop, the same far copy', () => {
-      const files = { tie: 'tiefighter', tiebomber: 'tiebomber', tieadvanced: 'tieadvanced', awing: 'awing', ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' };
+      const files = { ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' };
       expect(Object.keys(HIGH_CUTS).sort()).toEqual(Object.keys(files).sort());
       for (const [kind, file] of Object.entries(files)) {
         expect(HIGH_CUTS[kind], kind).toEqual({ url: `/models/galaxy/surface/${file}.glb`, nose: 0 });
@@ -126,6 +152,18 @@ describe('the galaxy’s models', () => {
       expect(HIGH.uwing.nose).toBe(0);
     });
 
+    it('draws the owner’s A-wing on every tier, nose to +z, its light cut fetched by the loader on a phone or a laptop, its own far copy', () => {
+      for (const detail of ['low', 'mid', 'high', 'ultra']) {
+        expect(modelsAt(detail).awing, detail).toEqual({ url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true, mid: '/models/galaxy/hero/awing.lo.glb' });
+        expect(lodUrl('awing', modelsAt(detail)), detail).toBe('/models/galaxy/lod/awing.glb');
+      }
+      expect(HIGH_CUTS.awing).toBeUndefined(); // (the game’s surface cut no longer stands over it on a desktop)
+      for (const file of ['hero/awing.glb', 'hero/awing.lo.glb', 'hero/awing-hq.webp']) expect(onSite(`/models/galaxy/${file}`), file).toBe(true);
+      // (mid and low fetch the light cut in its place: lib/three/lighter.js, at a 1,024 cap)
+      expect(lighterUrl(MODELS.awing.url, 1024)).toBe('/models/galaxy/hero/awing.lo.glb');
+      expect(lighterUrl(MODELS.awing.url, 8192)).toBe(MODELS.awing.url);
+    });
+
     it('draws a fighter’s light cut on a phone or a laptop, the plain one on a desktop, the same far copy either way', () => {
       for (const detail of ['low', 'mid']) for (const kind of Object.keys(LIGHT_CUTS)) expect(modelsAt(detail)[kind], `${detail} ${kind}`).toEqual({ ...HIGH[kind], url: LIGHT_CUTS[kind] });
       for (const detail of ['high', 'ultra']) for (const kind of Object.keys(LIGHT_CUTS)) expect(modelsAt(detail)[kind].url, `${detail} ${kind}`).toBe(HIGH[kind].url);
@@ -135,7 +173,8 @@ describe('the galaxy’s models', () => {
     });
 
     it('draws the kits’ ultra cuts, the game’s 1,024 maps, on a desktop (high and ultra), the fleet’s cut on a phone or a laptop, the same far copies', () => {
-      for (const kind of ['destroyer', 'moncal', 'venator', 'corvette', 'providence']) {
+      expect(ULTRA.destroyer).toBeUndefined();
+      for (const kind of ['moncal', 'venator', 'corvette', 'providence']) {
         expect(ULTRA[kind], kind).toBe(`/models/galaxy/${kind}.ultra.glb`);
         for (const detail of ['high', 'ultra']) expect(modelsAt(detail)[kind], `${detail} ${kind}`).toEqual({ ...MID[kind], url: ULTRA[kind] });
         for (const detail of ['low', 'mid']) expect(modelsAt(detail)[kind].url, `${detail} ${kind}`).toBe(`/models/galaxy/${kind}.glb`);
@@ -144,8 +183,8 @@ describe('the galaxy’s models', () => {
     });
   });
 
-  it('has the ten ships brought in (from Sketchfab; the Munificent since made again with Meshy, the Providence the game’s), each turned to fly nose first, and the Razor Crest that walks the surfaces', () => {
-    const noses = { tie: 0, tiebomber: 0, tieadvanced: 0, shuttle: 0, lightcruiser: -Math.PI / 2, gozanti: 0, munificent: 0, providence: 0, nubian: 0, ghost: 0 };
+  it('has the seven ships brought in (from Sketchfab; the Munificent since made again with Meshy, the Providence the game’s), each turned to fly nose first, and the Razor Crest that walks the surfaces', () => {
+    const noses = { shuttle: 0, lightcruiser: -Math.PI / 2, gozanti: 0, munificent: 0, providence: 0, nubian: 0, ghost: 0 };
     for (const [kind, nose] of Object.entries(noses)) {
       expect(modelsAt('mid')[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose }); // (a laptop's rows: a desktop's TIEs are the game's plain cuts, its Providence the kit's ultra cut)
       expect(onSite(MODELS[kind].url), kind).toBe(true);
@@ -222,6 +261,12 @@ describe('the galaxy’s models', () => {
       const models = createModels();
       for (const k of Object.keys(STAND_IN)) {
         const slot = models.slot(k, 10);
+        // (an Imperial kind waits for its own file, never a ship built in code)
+        if (IMPERIAL.includes(k)) {
+          expect(slot.ready, k).toBe(false);
+          expect(slot.model, k).toBeNull();
+          continue;
+        }
         expect(slot.ready, k).toBe(true);
         expect(slot.model, k).toBeTruthy();
         expect(slot.real, k).toBe(false); // (so the model that loads swaps in)
@@ -229,14 +274,29 @@ describe('the galaxy’s models', () => {
       models.dispose();
     });
 
+    it('leaves an Imperial slot empty while its files are coming, and builds one only when neither comes', async () => {
+      const models = createModels({ load: () => Promise.resolve(null) });
+      const slots = IMPERIAL.map((k) => models.slot(k, 10));
+      for (const slot of slots) expect(slot.model, slot.kind).toBeNull();
+      expect(models.builtCount).toBe(0);
+      await new Promise((r) => setTimeout(r, 30));
+      // (every file failed: the built ship, or its stand-in’s, is all there is to fly)
+      for (const slot of slots) {
+        expect(slot.model, slot.kind).toBeTruthy();
+        expect(slot.real, slot.kind).toBe(false);
+      }
+      models.dispose();
+    });
+
     it('prebuilds the kinds it is given, a slice at a time, the ones that load as their stand-ins', async () => {
       const models = createModels();
-      models.prebuild(['tie', 'destroyer', 'tie', 'venator', 'nowhere']); // (once each; a stand-in for the one with no built version, nothing for the one that doesn’t exist)
+      models.prebuild(['xwing', 'freighter', 'xwing', 'falcon', 'tie', 'destroyer', 'nowhere']); // (once each; a stand-in for the one with no built version, nothing for an Imperial kind, which waits for its file, nor for the one that doesn’t exist)
       expect(models.builtCount).toBe(0); // (not in this one)
       await new Promise((r) => setTimeout(r, 400));
-      expect(models.builtCount).toBe(2); // (the venator’s stand-in is the destroyer, built already)
-      const slot = models.slot('tie', 1);
+      expect(models.builtCount).toBe(2); // (the Falcon’s stand-in is the freighter, built already)
+      const slot = models.slot('xwing', 1);
       expect(slot.ready).toBe(true);
+      expect(models.slot('tie', 1).ready).toBe(false);
       models.dispose();
     });
 
@@ -268,7 +328,7 @@ describe('the galaxy’s models', () => {
 
     it('stops prebuilding when disposed part-way', async () => {
       const models = createModels();
-      models.prebuild(['tie', 'destroyer', 'xwing', 'freighter']);
+      models.prebuild(['xwing', 'freighter', 'corvette']);
       models.dispose();
       await new Promise((r) => setTimeout(r, 400));
       expect(models.builtCount).toBe(0);
@@ -276,13 +336,13 @@ describe('the galaxy’s models', () => {
   });
 
   describe('the capitals’ close-up cut', () => {
-    const base = { nebulon: { url: '/models/galaxy/nebulon.glb', nose: 0 }, tie: { url: '/t.glb', nose: 0 } };
+    const base = { nebulon: { url: '/models/galaxy/nebulon.glb', nose: 0 }, ywing: { url: '/t.glb', nose: 0 } };
 
     it('is what a high or ultra device loads, in the capitals that have one', () => {
       for (const detail of ['high', 'ultra']) {
         const m = withHq(base, detail);
         expect(m.nebulon).toEqual({ url: '/models/galaxy/hq/nebulon.glb', nose: HQ.nebulon.nose, hq: true });
-        expect(m.tie).toEqual({ ...base.tie, url: HIGH_CUTS.tie.url, nose: 0, farNose: 0 }); // (a desktop's TIE is the game's plain cut, its far copy the fleet file's)
+        expect(m.ywing).toEqual({ ...base.ywing, url: HIGH_CUTS.ywing.url, nose: 0, farNose: 0 }); // (a desktop's Y-wing is the game's plain cut, its far copy the fleet file's)
       }
     });
 
@@ -311,9 +371,9 @@ describe('the galaxy’s models', () => {
   });
 
   describe('what every arrival loads', () => {
-    it('flies the game’s X-wings and TIE interceptors, the player’s X-wing the same file on a desktop (universe/shipModels.js)', () => {
+    it('flies the game’s X-wings and the site’s own TIE interceptors, the player’s X-wing the same file on a desktop (universe/shipModels.js)', () => {
       expect(modelsAt('high').xwing.url).toBe('/models/galaxy/surface/xwing.glb');
-      expect(modelsAt('high').interceptor.url).toBe('/models/galaxy/surface/tieinterceptor.glb');
+      expect(modelsAt('high').interceptor.url).toBe('/models/imperial/tie-interceptor.glb');
       expect(HUNTER_GLB.xwing.url).toBe(MODELS.xwing.url);
       expect(HUNTER_GLB.redleader.url).toBe(MODELS.xwing.url);
       expect(HUNTER_GLB.interceptor.url).toBe(MODELS.interceptor.url);
@@ -335,13 +395,27 @@ describe('the galaxy’s models', () => {
     // Star Destroyer came at the fleet's cut, whose 256 maps are the blur
     // the design names; the lighter `high` cut it asks of the owner's desktop
     // brings this back under 15.)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 4 MB on a phone or a laptop, 40 on a desktop and at ultra', () => {
+    // (2026-12-14: the Star Destroyer and the interceptor are the site’s own,
+    // public/models/imperial/, each level its cut: Low the two far meshes,
+    // 149 and 53 KB, so its arrival falls to 1.23 MB, held under 2; Mid the
+    // Star Destroyer’s whole mesh with 1,024 maps, star-destroyer.lo.glb,
+    // 4,139 KB of which 3.5 MB is the mesh, so a tablet’s arrival is 5.36 MB,
+    // held under 6, where the game’s kit at 256 maps kept it under 4; a
+    // desktop the 8K master’s 7.2 MB where the kit’s ultra cut was 21.6, so
+    // its arrival falls from 29.1 MB to 13.18, held under 15. `_source`: the files.)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 2 MB at low, 6 on a tablet or a laptop, 15 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
-      for (const [detail, cap] of [['low', 4e6], ['mid', 4e6], ['high', 40e6], ['ultra', 40e6]]) {
+      const sizes = {};
+      for (const [detail, cap] of [['low', 2e6], ['mid', 6e6], ['high', 15e6], ['ultra', 15e6]]) {
         const models = modelsAt(detail);
-        const bytes = ARRIVAL.flatMap((k) => [models[k].url, lodUrl(k, models)]).reduce((n, url) => n + bytesOf(url), 0);
+        // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
+        const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [models[k].url, lodUrl(k, models)]);
+        const bytes = ARRIVAL.flatMap(files).reduce((n, url) => n + bytesOf(url), 0);
+        sizes[detail] = bytes;
         expect(bytes, detail).toBeLessThan(cap);
       }
+      expect(sizes.low).toBeLessThan(sizes.mid);
+      expect(sizes.mid).toBeLessThan(sizes.high);
     });
   });
 
@@ -374,14 +448,19 @@ describe('the galaxy’s models', () => {
     });
 
     it('credit the game, not Meshy or Sketchfab, for what the game’s files replaced, and keep no file of theirs', () => {
-      for (const name of ['corvette', 'interceptor', 'providence', 'scimitar', 'tiestriker']) expect(games[`meshy/${name}`], name).toBeUndefined();
-      for (const file of ['/models/galaxy/interceptor.glb', '/models/galaxy/scimitar.glb', '/models/galaxy/tiestriker.glb', '/models/galaxy/hq/destroyer.glb']) expect(existsSync(at(file)), file).toBe(false);
-      for (const key of ['galaxy-destroyer', 'galaxy-moncal', 'galaxy-venator', 'galaxy-corvette', 'galaxy-providence', 'galaxy-nebulonhq', 'surface-xwing', 'surface-tieinterceptor', 'surface-falcon', 'surface-slave1', 'surface-scimitar', 'surface-tiestriker']) {
+      for (const name of ['corvette', 'interceptor', 'providence', 'scimitar', 'tiestriker', 'tiedefender']) expect(games[`meshy/${name}`], name).toBeUndefined();
+      for (const file of ['/models/galaxy/interceptor.glb', '/models/galaxy/scimitar.glb', '/models/galaxy/tiestriker.glb', '/models/galaxy/hq/destroyer.glb', ...OLD_IMPERIAL]) expect(existsSync(at(file)), file).toBe(false);
+      for (const key of ['galaxy-moncal', 'galaxy-venator', 'galaxy-corvette', 'galaxy-providence', 'galaxy-nebulonhq', 'surface-xwing', 'surface-tieinterceptor', 'surface-falcon', 'surface-slave1', 'surface-scimitar', 'surface-tiestriker']) {
         expect(credits[key]?.author, key).toBe('EA DICE');
         expect(credits[key].also, key).toContain('galaxy'); // (the galaxy's panel shows it)
       }
-      // (the universe map's own Star Destroyer is no longer drawn here; Daniel Andersson's MC80 and close-up ships are the game's rows since)
-      expect(credits['star-destroyer'].also ?? []).not.toContain('galaxy');
+      // (the Star Destroyer and the TIEs are the site's own since 2026-12-14: no credit of the game's, Sketchfab's, Meshy's or gen3d's is left for a file that went, and each new file has its own)
+      for (const key of ['galaxy-destroyer', 'galaxy-tie', 'galaxy-tiebomber', 'galaxy-tieadvanced', 'galaxy-far-interceptor', 'galaxy-far-tiestriker', 'star-destroyer']) expect(credits[key], key).toBeUndefined();
+      for (const key of ['gen3d/tie-fighter', 'gen3d/tie-interceptor']) expect(games[key], key).toBeUndefined();
+      for (const kind of IMPERIAL) {
+        const name = modelsAt('ultra')[kind].url.split('/').pop().replace(/\.glb$/, '');
+        expect(games[`imperial/${name}`]?.authors, name).toEqual(['Tilak Patel']);
+      }
       for (const key of ['galaxy-moncal', 'galaxy-nebulonhq']) expect(credits[key].author, key).not.toBe('Daniel');
     });
   });
@@ -420,7 +499,8 @@ describe('the galaxy’s models', () => {
         }
         const file = at(lodUrl(kind));
         expect(existsSync(file), kind).toBe(true);
-        expect(statSync(file).size, kind).toBeLessThan(120 * 1024);
+        // (the Star Destroyer's far mesh is 8,742 triangles, 145 KB: it is also the hull a Low device sees close)
+        expect(statSync(file).size, kind).toBeLessThan((kind === 'destroyer' ? 160 : 120) * 1024);
         expect(primitives(file), kind).toBe(1);
       }
       // (the kits' plain and ultra cuts and the fighters' light and plain cuts
@@ -489,9 +569,9 @@ describe('the galaxy’s models', () => {
       models.dispose();
     });
 
-    it('draws every LOD in one shared vertex-coloured material', async () => {
+    it('draws the baked game LODs in one shared vertex-coloured material', async () => {
       const one = await loaded();
-      const two = await loaded(undefined, 'interceptor', one.models);
+      const two = await loaded(undefined, 'ywing', one.models);
       const mats = (slot) => {
         const m = new Set();
         lodIn(slot).levels[1].object.traverse((o) => o.isMesh && m.add(o.material));
@@ -504,6 +584,23 @@ describe('the galaxy’s models', () => {
       expect(m.roughness).toBeCloseTo(0.6);
       expect(m.metalness).toBeCloseTo(0.3);
       one.models.dispose();
+    });
+
+    it('puts a row’s mid cut between its model and its far copy, at MID_REACH times its size, where the model is', async () => {
+      const { models, slot, load } = await loaded(undefined, 'awing');
+      expect(load).toHaveBeenCalledWith(MODELS.awing.mid);
+      const lod = lodIn(slot);
+      expect(lod.levels.map((l) => l.distance)).toEqual([0, MID_REACH * 0.3, LOD_NEAR * 0.3, LOD_FAR * 0.3]);
+      const [full, mid] = lod.levels.map((l) => l.object);
+      slot.holder.updateMatrixWorld(true);
+      const a = new THREE.Box3().setFromObject(full);
+      const b = new THREE.Box3().setFromObject(mid);
+      for (const k of ['min', 'max']) for (const c of ['x', 'y', 'z']) expect(b[k][c]).toBeCloseTo(a[k][c], 5);
+      expect(slot.mid).toBe(true);
+      // (a row with none keeps three levels)
+      const other = await loaded(undefined, 'ywing', models);
+      expect(lodIn(other.slot).levels).toHaveLength(3);
+      models.dispose();
     });
 
     it('never gives a tinted slot an LOD', async () => {
@@ -538,6 +635,29 @@ describe('the galaxy’s models', () => {
       expect(byName.M_MC80_Engine.color.getHex()).toBe(0xffffff); // (a mapped one as it comes)
       expect(byName.tinted.color.getHex()).toBe(0xa62a1f); // (a coloured one too)
       models.dispose();
+    });
+
+    // (the owner's A-wing: its metal-roughness map is the truth, and the clamp would scale every texel of it)
+    it('leaves an as-made row’s roughness at the export’s where a map says it, and clamps the rest', async () => {
+      const made = (roughnessMap) => new THREE.MeshStandardMaterial({ name: roughnessMap ? 'mapped' : 'flat', color: 0xd8d2c4, roughness: 1, metalness: 1, roughnessMap });
+      const load = async () => {
+        const scene = new THREE.Group();
+        for (const map of [new THREE.Texture(), null]) scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), made(map)));
+        return { scene, animations: [] };
+      };
+      const byName = async (kind) => {
+        const models = createModels({ load });
+        const slot = models.slot(kind, 1);
+        for (let i = 0; i < 5; i++) await settle();
+        const got = {};
+        const near = slot.inner.children.find((c) => c.isLOD)?.levels[0].object ?? slot.inner; // (the model, not its far copy)
+        near.traverse((o) => o.isMesh && (got[o.material.name] = o.material.roughness));
+        models.dispose();
+        return got;
+      };
+      expect(MODELS.awing.asMade).toBe(true);
+      expect(await byName('awing')).toEqual({ mapped: 1, flat: 0.75 });
+      expect(await byName('ywing')).toEqual({ mapped: 0.75, flat: 0.75 }); // (any other row as before)
     });
   });
 

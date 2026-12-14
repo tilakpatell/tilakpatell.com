@@ -14,7 +14,10 @@
 // does). The tone map is the shoulder of Khronos' neutral one without
 // its toe: everything under 0.8 stays exactly as drawn (the faint Milky Way,
 // the planets' night sides, the signs' colours) and only what's brighter is
-// rounded off toward white. While frames run long (lib/three/pace) the scene
+// rounded off toward white; or, for a scene that asks (createPost's `film`,
+// the universe map's), a film's curve (lib/three/filmTone.js: a toe that
+// keeps the faint sky, a shoulder that goes to white), with the glare's
+// line moved to where that film runs out at the exposure held. While frames run long (lib/three/pace) the scene
 // and its passes are drawn less sharp, a step at a time, and the last pass
 // spreads them over the whole canvas (which keeps its size, so the names and
 // the HUD over it stay crisp); still too slow at the softest, the scene
@@ -121,6 +124,7 @@ import { HoleTracePass, aimHole } from './holeLens';
 import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
+import { FILM_GLSL, glareLine } from '../../lib/three/filmTone';
 
 // (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
 // which the jump's overlay takes without this file's passes)
@@ -429,6 +433,9 @@ const FINAL = {
       c *= top / peak;
       return mix(c, vec3(top), 1.0 - 1.0 / (0.15 * (peak - top) + 1.0));
     }
+    #ifdef MAP_FILM
+    ${FILM_GLSL}
+    #endif
     vec3 srgb(vec3 c) {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
@@ -493,7 +500,12 @@ const FINAL = {
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
       // the toe: the colour scaled by its luminance's share, so its hue holds
       if (uToe.y > 0.0) lin *= smoothstep(uToe.x, uToe.y, dot(lin, vec3(0.2126, 0.7152, 0.0722)));
+      #ifdef MAP_FILM
+      // the map's film (lib/three/filmTone.js): a toe, a straight middle and a shoulder that goes to white
+      vec3 c = srgb(film(lin));
+      #else
       vec3 c = srgb(clamp(shoulder(lin), 0.0, 1.0));
+      #endif
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = max(mix(vec3(l), c, uSat), 0.0);
       c = mix(c, c * c * (3.0 - 2.0 * c), uContrast);
@@ -570,7 +582,7 @@ class OverPass extends Pass {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false, film = false } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -633,6 +645,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const coverageResolve = upscale && CH;
   if (coverageResolve) grade.material.defines.UNIVERSE_FOLD = 1;
   grade.material.defines.RUSH_TAPS = small ? RUSH.taps.small : RUSH.taps.high;
+  // (`film`, the universe map's: the last pass maps light through lib/three/filmTone.js's curve in place of the
+  // shoulder, and the lens's glare starts where that film is all but white at the exposure it is held at)
+  if (film) grade.material.defines.MAP_FILM = 1;
   composer.addPass(grade);
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
@@ -893,6 +908,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // the exposure, a multiplier before the tone map (lib/three/exposure)
     exposure(k) {
       grade.uniforms.uExposure.value = k;
+      if (film && CH) bloom.threshold = glareLine(k);
     },
     // a game's grade: its LUT (a Data3DTexture of size³, sRGB in and out)
     // over the finished colour; the house's own contrast and saturation

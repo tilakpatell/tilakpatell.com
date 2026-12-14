@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PUBLISHED from '../src/data/galaxyAssets.json';
+import { FLEET_FALCON, heroFile } from '../src/lib/heroFile.js';
 import { HQ, ULTRA, lodUrl, modelsAt } from '../src/components/galaxy/models.js';
 import { MODELS as VEHICLES } from '../src/components/galaxy/surface/catalog/bf2017-vehicles.js';
 import { FLEET, writtenTurn } from './bf2017-fleet.mjs';
@@ -11,26 +12,35 @@ import { qmul } from './lib/rig-clips.mjs';
 // desktop the kits' rows are their ultra cuts and the fighters' the game's
 // plain surface cuts, the space fidelity design's)
 const MODELS = modelsAt('mid');
+// the Empire's ships the site draws from its own models (lib/three/imperial.js)
+const IMPERIAL = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
 const rowOf = (file) => (file.startsWith('hq/') ? HQ[file.slice(3)] : MODELS[file]);
 const at = (path) => new URL(`../public${path}`, import.meta.url);
 // a file's bytes: on disk, or as published to the bucket (src/data/galaxyAssets.json)
 const bytesOf = (path) => (existsSync(at(path)) ? statSync(at(path)).size : PUBLISHED[path.slice(1)]?.bytes);
 
 describe('the fleets on the game’s ships', () => {
-  it('writes each over a file the galaxy flies, with the nose its row says, never a Meshy remake', () => {
+  it('keeps the exported hulls aligned with the fleet, including the Falcon on the bucket', () => {
     for (const [file, nose] of FLEET) {
       const row = rowOf(file);
       expect(row, file).toBeTruthy();
       // (at high the nebulon's row is its close-up cut, which this writes too)
-      expect([`/models/galaxy/${file}.glb`, `/models/galaxy/hq/${file}.glb`], file).toContain(row.url);
+      if (file === 'falcon') {
+        expect(row.url).toBe(FLEET_FALCON);
+        expect(PUBLISHED['models/galaxy/falcon.glb'].bytes).toBeGreaterThan(0);
+      } else expect([`/models/galaxy/${file}.glb`, `/models/galaxy/hq/${file}.glb`], file).toContain(row.url);
       expect(row.nose, file).toBeCloseTo(nose, 9);
     }
     // (the Falcon in flight is the drop's landmark Falcon without its legs)
     expect(FLEET.find((r) => r[0] === 'falcon')[3]).toMatchObject({ cut: 2, drop: /^Legs_Shader/ });
     expect(FLEET.find((r) => r[0] === 'falcon')[3].drop.test('Legs_Shader')).toBe(true);
-    // (the Meshy remakes are gone: the interceptor is lane V's native file, galaxy/models.js)
-    expect(FLEET.map((r) => r[0])).not.toContain('interceptor');
-    expect(modelsAt('high').interceptor.url).toBe('/models/galaxy/surface/tieinterceptor.glb');
+    // (the Star Destroyer and the TIEs are the site's own since 2026-12-14,
+    // public/models/imperial/: the fleet writes none of them, and no tier's row is the game's)
+    for (const kind of IMPERIAL) {
+      expect(FLEET.map((r) => r[0]), kind).not.toContain(kind);
+      for (const detail of ['low', 'mid', 'high', 'ultra']) expect(modelsAt(detail)[kind].url, `${kind} at ${detail}`).toMatch(/^\/models\/imperial\/[a-z-]+\.glb$/);
+    }
+    expect(modelsAt('high').interceptor.url).toBe('/models/imperial/tie-interceptor.glb');
   });
 
   // (lane S1: every capital the game has, from the space levels' kits; the
@@ -43,7 +53,7 @@ describe('the fleets on the game’s ships', () => {
   it('writes the space levels’ kits as the war’s capitals at the fleet’s cut, credited to the game, each with its ultra cut', () => {
     const credits = JSON.parse(readFileSync(new URL('../src/data/modelCredits.json', import.meta.url), 'utf8'));
     const rows = FLEET.filter((r) => r[3].space);
-    expect(rows.map((r) => r[0])).toEqual(['lucrehulk', 'lightcruiser', 'destroyer', 'moncal', 'venator', 'corvette', 'providence']);
+    expect(rows.map((r) => r[0])).toEqual(['lucrehulk', 'lightcruiser', 'moncal', 'venator', 'corvette', 'providence']);
     for (const [file, , key, from] of rows) {
       expect(statSync(at(`/models/galaxy/${file}.glb`)).size, file).toBeLessThan(2.5e6);
       expect(credits[key].author, file).toBe('EA DICE');
@@ -54,7 +64,12 @@ describe('the fleets on the game’s ships', () => {
       } else expect(ULTRA[file], file).toBeUndefined();
     }
     // (every kit capital's row is the fleet's file, bow to +z)
-    for (const kind of ['destroyer', 'moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser']) expect(MODELS[kind].url, kind).toBe(`/models/galaxy/${kind}.glb`);
+    for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser']) expect(MODELS[kind].url, kind).toBe(`/models/galaxy/${kind}.glb`);
+    // (the Star Destroyer is the site's own, with no ultra cut of the game's kit and no file of it left)
+    expect(MODELS.destroyer.url).toBe('/models/imperial/star-destroyer.glb');
+    expect(ULTRA.destroyer).toBeUndefined();
+    expect(existsSync(at('/models/galaxy/destroyer.glb'))).toBe(false);
+    expect(PUBLISHED['models/galaxy/destroyer.ultra.glb']).toBeUndefined();
   });
 
   it('writes the close-up Nebulon-B from the game’s own frigate at its first LOD, with its engine and lights, over Daniel Andersson’s', () => {
@@ -67,28 +82,32 @@ describe('the fleets on the game’s ships', () => {
     expect(existsSync(at('/models/galaxy/hq/destroyer.glb'))).toBe(false);
   });
 
-  // (lane C2 of the Battlefront-by-default design: a kind the game has flies
-  // the game's file in space on every tier, the fleet's file of it, lane V's
-  // surface cut or the Falcon's landmark, with its far copy, never a
-  // Sketchfab or Meshy model; and every craft the game has is one the galaxy
-  // flies, but the snowspeeder, an atmosphere craft, and the LAAT, which no
-  // battle in space flies)
-  it('flies the game’s own file for every craft the game has, on every tier, and leaves none of its craft out', () => {
+  // The Falcon shares the pilot’s model. The other ships still take the
+  // game’s own fleet or surface cut. The snowspeeder and LAAT stay on land.
+  it('credits the ship flown on every tier and leaves none of the fleet out', () => {
     const credits = JSON.parse(readFileSync(new URL('../src/data/modelCredits.json', import.meta.url), 'utf8'));
     const byFile = new Map(Object.values(credits).map((c) => [c.file, c]));
-    const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), xwing: 'xwing', interceptor: 'tieinterceptor', falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar', tiestriker: 'tiestriker' };
+    const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), xwing: 'xwing', falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar' };
     for (const detail of ['low', 'mid', 'high', 'ultra']) {
       const models = modelsAt(detail);
       for (const kind of Object.keys(ofKind)) {
         const { url } = models[kind];
-        expect(byFile.get(url.replace(/\.(lod1|ultra)\.glb$/, '.glb'))?.author, `${kind} at ${detail}: ${url}`).toBe('EA DICE');
+        const credit = byFile.get(url.replace(/\.(lod1|ultra)\.glb$/, '.glb'));
+        if (kind === 'falcon') {
+          expect(url, detail).toBe(heroFile('falcon', FLEET_FALCON, detail)); // (the whole hull near the camera on high and ultra)
+          expect(credit?.license, detail).toBe('CC-BY-4.0');
+        } else expect(credit?.author, `${kind} at ${detail}: ${url}`).toBe('EA DICE');
         expect(existsSync(at(lodUrl(kind, models))), `${kind}'s far copy`).toBe(true);
       }
     }
     const crafts = Object.entries(VEHICLES)
       .filter(([k, r]) => r.from.includes('/vehicles/air/') && !k.endsWith('cockpit') && !k.startsWith('parked'))
       .map(([k]) => k);
-    expect(crafts.filter((k) => !Object.values(ofKind).includes(k))).toEqual(['snowspeeder', 'laat']);
+    // (the TIEs but the game's surface rows stay for Battlefront's own levels: in space each is the site's own model)
+    const empire = ['tiefighter', 'tiebomber', 'tieinterceptor', 'tieadvanced', 'tiestriker'];
+    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14: docs/assets/awing.md)
+    expect(empire.filter((k) => !crafts.includes(k))).toEqual([]);
+    for (const kind of IMPERIAL) expect(existsSync(at(lodUrl(kind))), `${kind}'s far mesh`).toBe(true);
   });
 
   it('turns a file so its row’s nose brings it back to +z', () => {

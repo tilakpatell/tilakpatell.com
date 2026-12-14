@@ -15,13 +15,17 @@ import { createQuality } from './quality';
 import { readFps } from './cadence';
 import { RUNTIME_STEPS, RUNTIME_WAIT, createPace } from '../lib/three/pace';
 import { createGpuTime } from '../lib/three/gpuTime';
+import { caughtUp } from '../lib/three/caughtUp';
+import { createSampler, keepHeadroom, lineMs, noteRun, raises, readHeadroom, screenKey, wanted } from '../lib/headroom';
+import { createMeasure, showOn, wantsMeasure } from './measure';
+import { gpuScore } from '../lib/gpuGrade';
 import { localSaves, universeStore, worldStore, winOf } from './local';
 import { createAssets } from './assets';
 import { createAudioBus } from './audio';
 import { createRuntime } from './runtime';
 import { createWorkerPool, poolSize } from './workers';
 import { readOverride } from './backend';
-import { budget, device, holdAuto, quality, resetDevice } from '../lib/device';
+import { budget, device, holdAuto, holdsSharp, quality, resetDevice } from '../lib/device';
 import { CAPPING, lossHolds, lostTwice, noteLoss, TIER_KEY } from '../lib/gpuProbe';
 import { gpu } from '../lib/gpu';
 import { read as readVideo, resolve as resolveVideo } from '../lib/video';
@@ -96,9 +100,105 @@ function held(decided = null) {
   instance.video = videoNow();
 }
 
+// The device's level as a world is about to be made (runtime/quality.js's
+// `follow`): where it moved under the runtime, the video values are resolved
+// again under it.
+function followDevice() {
+  const now = device().detail;
+  if (instance && instance.quality.detail !== now) instance.video = videoNow();
+  return now;
+}
+
 // The runtime if a world has made it, without making one (the settings
 // panel's readout reads its renderer's counts).
 export const peekRuntime = () => instance;
+
+// The frames timed for a raise (lib/headroom): on Auto's own High with a
+// chip of no score, the universe map's and the flight's, to the chip having
+// caught up; a run is kept for the chip and the screen.
+function measureRoom(rt, win) {
+  if (!rt?.quality?.frame || !win) return;
+  // (asked once, and again when the level changes: not every frame)
+  let want = null;
+  const wants = () => {
+    if (want === null) {
+      const d = device();
+      want = wanted({ mode: quality().mode, tier: d.tier, phone: d.phone, detail: d.detail, score: gpuScore(gpu().renderer) });
+    }
+    return want;
+  };
+  win.addEventListener('tp:quality', () => (want = null));
+  const sampler = createSampler({
+    wait: () => caughtUp(rt.gfx?.renderer ?? null),
+    onRun: ({ world, ms }) => keepHeadroom(noteRun(readHeadroom(), { chip: gpu().renderer ?? '', screen: screenKey(win.innerWidth, win.innerHeight, win.devicePixelRatio || 1), world, ms })),
+  });
+  // (the runtime asks the quality for its level at the start of each frame's
+  // work, before the draw: the sampler's clock starts there)
+  const frame = rt.quality.frame.bind(rt.quality);
+  rt.quality.frame = (t) => {
+    if (!sampler.done || sampler.world !== (rt.current?.module?.id ?? null)) sampler.frame(t, { world: rt.current?.module?.id ?? null, ok: !rt.loading && rt.status === 'on' && wants() });
+    return frame(t);
+  };
+}
+
+// The owner's measure (./measure.js), behind ?measure: a block a world of
+// what it is drawn at and what its frames cost. The renderer's counts are
+// summed over a frame's every pass while it runs (its autoReset off).
+function measureFrames(rt, win) {
+  if (!rt?.quality?.frame || !win || !wantsMeasure(win.location?.search ?? '', win.location?.hash ?? '')) return;
+  let info = null;
+  const counts = () => {
+    const i = rt.gfx?.renderer?.info;
+    if (!i?.render) return null;
+    const first = i !== info;
+    if (first) {
+      info = i;
+      i.autoReset = false;
+    }
+    // (the node renderer counts its render calls as `calls` and its draws as `drawCalls`)
+    const c = first ? null : { calls: i.render.drawCalls ?? i.render.calls, triangles: i.render.triangles };
+    i.reset?.();
+    return c;
+  };
+  const facts = () => {
+    const d = device();
+    const chip = gpu().renderer ?? '';
+    const canvas = rt.gfx?.canvas;
+    const kept = readHeadroom();
+    // (a world that draws its sharpness itself: what it asks its finish for,
+    // as the universe map's mostRatio does)
+    const mod = rt.current?.module;
+    const own = mod?.canvas === 'screen' && rt.gfx?.size ? rt.quality.ratioUnder(mod.ratio, { unscaled: true }) : null;
+    return {
+      inner: own ? { w: Math.floor(rt.gfx.size.w * own), h: Math.floor(rt.gfx.size.h * own), ratio: own } : null,
+      level: d.detail,
+      mode: quality().mode,
+      auto: d.auto,
+      sharp: holdsSharp(d),
+      chip,
+      score: gpuScore(chip),
+      grade: d.grade,
+      backend: rt.gfx?.backend ?? null,
+      tier: rt.tier ?? null,
+      css: rt.gfx?.size ? { w: rt.gfx.size.w, h: rt.gfx.size.h } : null,
+      dpr: win.devicePixelRatio || 1,
+      buffer: canvas ? { w: canvas.width, h: canvas.height } : null,
+      ratio: rt.gfx?.ratio ?? null,
+      internal: rt.quality.internal ?? null,
+      pace: rt.quality.level ?? null,
+      runs: kept?.chip === chip ? kept.runs : [],
+      line: lineMs(),
+      room: raises(kept, { chip, screen: screenKey(win.innerWidth, win.innerHeight, win.devicePixelRatio || 1) }),
+      ua: win.navigator?.userAgent ?? '',
+    };
+  };
+  const measure = createMeasure({ facts, counts, onBlock: showOn(win.document) });
+  const frame = rt.quality.frame.bind(rt.quality);
+  rt.quality.frame = (t) => {
+    measure.frame(t, { world: rt.current?.module?.id ?? null, ok: !rt.loading && rt.status === 'on' });
+    return frame(t);
+  };
+}
 
 export function runtime() {
   if (instance) return instance;
@@ -131,7 +231,9 @@ export function runtime() {
     // longer wait before it climbs back, lib/three/pace's RUNTIME_STEPS and
     // RUNTIME_WAIT; it climbs, so one hitch as a world streams in isn't the
     // visit's sharpness. The least ratio is the budget row's own, quality.js's `minRatio`)
-    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }) }),
+    // (`follow`: a level Auto came to hold while a world was up, lib/device's
+    // holdMeasured, is the next world's, and the video values with it)
+    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), follow: followDevice }),
     saves: localSaves(),
     store: worldStore(),
     assets: createAssets({ loaders, forget }),
@@ -176,6 +278,12 @@ export function runtime() {
     gpuClock: (renderer) => createGpuTime(renderer),
     onPark: keep,
   });
+  // (a chip whose name says nothing, drawn at High because Auto would not
+  // guess: a few frames of the universe map or the flight timed to the chip
+  // having caught up, kept for the chip and the screen. Two runs with room
+  // and the next visit's Auto is Ultra: lib/headroom, lib/device's `room`)
+  measureRoom(instance, win);
+  measureFrames(instance, win);
   // a world's install (install.js): the same one the gate and /worlds use
   instance.install = installer();
   setCurrentRuntime(instance);

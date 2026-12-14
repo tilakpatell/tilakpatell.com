@@ -106,7 +106,7 @@ import { createSetPieces } from '../universe/setpieces';
 import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
-import { loadModel } from '../universe/planets';
+import { heroFile, loadHeroModel } from '../universe/shared/hull';
 import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
@@ -125,6 +125,7 @@ import { FASTEST, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } fr
 import { readBuildWire, readTune, tuneKey, writeBuild } from '../universe/shipyard/build';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
+import { hunterModels } from './imperialFleet';
 import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
@@ -358,7 +359,7 @@ export async function create(canvas, ctx) {
   // the system's black hole, if it has one (holes.js): drawn and traced (holeDraw.js), and its hold on you (holeFlight.js)
   const holeDraw = createHoleDraw(scene, { post, small, tier });
   const holeFlight = createHoleFlight({ hum: wellSound });
-  const fleet = createFleet({ build: buildGalaxyShip, glb: HUNTER_GLB });
+  const fleet = createFleet({ build: buildGalaxyShip, glb: hunterModels(HUNTER_GLB) });
   fleet.prepare = (o) => warm(o);
   // (a black hole here takes them as it takes you: the map's wells, holes.js)
   const holeWell = (x, y, z) => (state.hole ? pullAt(x, y, z, state.hole.well) : null);
@@ -808,7 +809,7 @@ export async function create(canvas, ctx) {
       // a garage build is whole as it is: no model to load over it
     } else if (SHIP_MODELS[kind]) {
       const model = state.model;
-      shipIn = loadModel(SHIP_MODELS[kind])
+      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]))
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
         .then((m) => {
           if (!m) return;
@@ -2612,7 +2613,7 @@ export async function create(canvas, ctx) {
     const want = Object.entries(AHEAD[f] ?? {});
     const next = () => {
       if (disposed) return;
-      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k) && fleet.builds(k));
       if (!job) return;
       const model = buildGalaxyShip(job[0]);
       singlePass(model.group);
@@ -3224,6 +3225,7 @@ export async function create(canvas, ctx) {
   const stock = [];
   if (!reduced) {
     for (const k of Object.values(AHEAD[start.faction] ?? {}).length ? Object.keys(AHEAD[start.faction]) : []) {
+      if (!fleet.builds(k)) continue;
       const made = buildGalaxyShip(k);
       spares.add(made.group);
       stock.push([k, made]);

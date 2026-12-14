@@ -1740,6 +1740,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // part of it you've come down on has them
     const landing = viewOf(own, S.biome);
     ground = createGround(planet, u, S.R, S.band, landing?.ground);
+    // (the ground's colour, for what it sends back up into the sky's light: landings/skyEnv.js)
+    S.groundTint = new THREE.Color(landing?.ground?.colors?.[1] ?? u.palette?.base ?? u.swatch ?? '#808080').toArray();
     ground.follow(n);
     root.add(ground.mesh);
     if (lp) lp.dispose();
@@ -3185,10 +3187,11 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     },
     update,
     view,
-    // how much of a landing's day sky shows, its sun's way (the map's space) and colours: the
-    // scene's flare on the sun goes by them, and the light on the ground (landings/daylight.js)
+    // how much of a landing's day sky shows, its sun's way and the way up (the map's space), its
+    // colours and the ground's: the scene's flare on the sun goes by them, the light on the ground
+    // (landings/daylight.js) and the sky as what everything there reflects (landings/skyEnv.js)
     get sky() {
-      return haze?.set && S.spot ? { day: haze.day, sun: haze.sunDir, colours: haze.colours } : null;
+      return haze?.set && S.spot ? { day: haze.day, sun: haze.sunDir, up: haze.mat.uniforms.uUp.value, ground: S.groundTint, colours: haze.colours } : null;
     },
     // how far from the camera there's anything to see (the map's units), or
     // null: as far as it sees. Under a full day's sky, only as far as the

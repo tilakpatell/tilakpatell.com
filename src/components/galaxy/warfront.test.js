@@ -873,7 +873,7 @@ describe('a space level’s Starfighter Assault in place of the war’s battle',
 describe('the Starfighter Assault’s stand-ins on the game’s hulls', () => {
   const GAME = ['destroyer', 'moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser'];
 
-  it('flies every ship a level names on the game’s file, bow to +z, credited to the game', async () => {
+  it('flies every ship a level names on the game’s file, bow to +z, credited to the game, but the Star Destroyer, the site’s own', async () => {
     const { modelsAt } = await import('./models');
     const MODELS = modelsAt('mid'); // (a laptop's rows: on a desktop the kits' are their ultra cuts and the fighters' the game's plain surface cuts)
     const credits = (await import('../../data/modelCredits.json')).default;
@@ -881,6 +881,12 @@ describe('the Starfighter Assault’s stand-ins on the game’s hulls', () => {
       const stages = (await import(`../../data/bf2017/maps/${level}.stages.json`)).default;
       for (const s of stages.ships) {
         expect(GAME, `${level}: ${s.id} (${s.kind})`).toContain(s.kind);
+        // (the Star Destroyer is the site's own since 2026-12-14, bow turned to +z by its row's nose: lib/three/imperial.js)
+        if (s.kind === 'destroyer') {
+          expect(MODELS.destroyer, level).toEqual({ url: '/models/imperial/star-destroyer.glb', nose: Math.PI });
+          expect(credits['galaxy-destroyer'], level).toBeUndefined();
+          continue;
+        }
         expect(MODELS[s.kind].url, `${level}: ${s.kind}`).toBe(`/models/galaxy/${s.kind}.glb`);
         expect(credits[`galaxy-${s.kind}`]?.author, `${level}: ${s.kind}`).toBe('EA DICE');
       }

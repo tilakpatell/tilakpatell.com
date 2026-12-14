@@ -25,7 +25,7 @@ import { budget, device } from '../../../lib/device';
 export default {
   id: 'cybertron',
   shading: 'glsl',
-  mb: 28, // (WORLD_MB['/cybertron']: the four areas' models, at High; module.test.js holds the two together)
+  mb: 46, // (WORLD_MB['/cybertron']: the four areas' models and their 2,048 skies, at High; module.test.js holds the two together)
   label: 'Cybertron’s world: Iacon at war, Kaon, Team Prime’s base and the desert outside Jasper, walked and driven as Optimus Prime or Megatron.',
   // (the canvas as it had it: no multisampling, which the post does in its
   // own buffer; the screen's own pixels at the tier's ratio at most, the

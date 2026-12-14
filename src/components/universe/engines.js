@@ -142,7 +142,10 @@ export const ENGINES = {
   tie: at([[0, 0, -0.3]], 0.25, '#ff8a6a', true),
   interceptor: at([[0, 0, -0.3]], 0.22, '#ff8a6a', true),
   tiebomber: at([[-0.22, 0, -0.45], [0.22, 0, -0.45]], 0.18, '#ff8a6a', true),
-  awing: at([[-0.3, 0, -0.5], [0.3, 0, -0.5]], 0.16, '#9fd8ff', true),
+  // (the owner's A-wing, galaxy/hero/awing.glb: its two pods' mouths measured
+  // on the hull, 0.324 either side of its middle and 0.05 under it, 0.12 across,
+  // on a hull 2 long, docs/assets/awing.md)
+  awing: at([[-0.162, -0.025, -0.5], [0.162, -0.025, -0.5]], 0.06, '#9fd8ff', true),
   ywing: at([[-0.35, 0, -0.5], [0.35, 0, -0.5]], 0.14, '#ff9a6a', true),
   slave1: at([[-0.2, -0.3, -0.5], [0.2, -0.3, -0.5]], 0.14, '#ffb36a', true),
   corvette: at([[-0.25, 0, -0.5], [0.25, 0, -0.5], [0, 0.3, -0.5], [0, -0.3, -0.5]], 0.12, '#ff7f6a', true),
@@ -645,6 +648,9 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
     mesh,
     flames,
     add(kind, object, { list = null, size = null, aft = AFT, flame = true, style = null } = {}) {
+      // A fleet model with its own luminous nozzles needs no guessed
+      // plume. Its stand-in still takes the ordinary batch while loading.
+      if (object.userData?.ownExhaust && !list) list = [];
       // (`long`: the ship's own length in its units, for the cap on its flames)
       const aim = new THREE.Quaternion().setFromUnitVectors(AHEAD, new THREE.Vector3(...aft).normalize());
       const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? KIND_STYLE[kind]), reach: 1, now: null, kick: 0 };
