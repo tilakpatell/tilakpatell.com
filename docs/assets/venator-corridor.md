@@ -11,7 +11,7 @@ The Star Destroyer’s deck you walk as Vader is built from one third-party kit,
 
 ## The file
 
-`public/models/galaxy/kits/venator-corridor.glb`: 5,657,436 bytes, 294,322 triangles in 158 placed pieces of 59 meshes, four materials (wall panels, the large door, the small door with the wall lights, the floor), each with a colour, a metal-roughness and a normal map at 2,048 px and tangents; the wall lights’ material has an emissive map as well, at a strength of 3.29. It is fetched once you go below, on every detail level, and let go of when you come back up.
+`public/models/galaxy/kits/venator-corridor.glb`: 5,657,436 bytes, 294,322 triangles in 158 placed pieces of 59 meshes, four materials (wall panels, the large door, the small door with the wall lights, the floor), each with a colour, a metal-roughness and a normal map at 2,048 px and tangents; the wall lights’ material has an emissive map as well, at a strength of 3.29. It is fetched once you go below, on High and Ultra, and let go of when you come back up. Mid and Low fetch `venator-corridor.lo.glb` in its place (2,731,952 bytes: the same meshes, every map at 1,024 px; `scripts/lighter-cuts.mjs`, listed in `src/lib/three/lighterCuts.js`).
 
 The set is laid out by its author as a preview, at a person’s scale, 31.2 by 2.8 by 15.7 m:
 

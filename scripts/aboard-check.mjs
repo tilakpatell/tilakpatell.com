@@ -126,15 +126,6 @@ try {
   await page.waitForTimeout(2500);
   if (args.eyes) await page.evaluate(() => window.__universeDebug.dock.first());
   await shot('arrival');
-  if (args.front) {
-    // (who walks, from the front and the unlit side)
-    for (const [name, a] of [['front', Math.PI], ['left', Math.PI / 2], ['right', -Math.PI / 2]]) {
-      await page.evaluate((a) => window.__universeDebug.dock.orbit(a), a);
-      await page.waitForTimeout(900);
-      await shot(`lead-${name}`);
-    }
-    await page.evaluate(() => window.__universeDebug.dock.orbit(0));
-  }
   const me = await page.evaluate(() => window.__universeDebug.dock.now().me);
   const put = async (x, z, yaw) => {
     if (!(await page.evaluate(([x, z, yaw]) => window.__universeDebug.dock.put(x, z, yaw), [x, z, yaw]))) return false;
@@ -156,6 +147,16 @@ try {
   for (const [x, z, yaw = 0] of views) {
     if (await put(x, z, yaw)) await shot(`view-${++n}`, { at: [x, z, yaw] });
     else fail(`--at ${x},${z} is in no room`);
+  }
+  if (args.front) {
+    // (who walks, from the front and from either side, in the main passage: the lit side and the unlit)
+    await put(2.2, 0, -Math.PI / 2);
+    for (const [name, a] of [['front', Math.PI], ['left', Math.PI / 2], ['right', -Math.PI / 2]]) {
+      await page.evaluate((a) => window.__universeDebug.dock.orbit(a), a);
+      await page.waitForTimeout(900);
+      await shot(`lead-${name}`);
+    }
+    await page.evaluate(() => window.__universeDebug.dock.orbit(0));
   }
   if (args.walk) {
     // from the turbolift, W held: the lead's own walk, the junction's door opening before them

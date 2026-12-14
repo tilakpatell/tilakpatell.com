@@ -13,6 +13,7 @@ export const LIGHTER = {
   'models/cockpit': ['jesse', 'walt'],
   'models/deathstar': ['obiwan'],
   'models/galaxy': ['interdictor', 'munificent'],
+  'models/galaxy/kits': ['venator-corridor'],
   'models/galaxy/surface': ['cloudcity', 'cloudplaza', 'club', 'dexdiner', 'felwatertower', 'lothtemple', 'lothtower', 'seatosmonolith', 'stonehead'],
   'models/invincible': ['allen', 'cecil', 'civ-a', 'civ-b', 'civ-c', 'debbie', 'eve', 'flaxan', 'mark', 'mauler', 'omni-man', 'seismic', 'thragg'],
   'models/marvel': ['spiderman'],
