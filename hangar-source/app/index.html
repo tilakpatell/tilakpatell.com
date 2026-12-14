@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilak Patel orbital station</title>
+<meta name="claude:search" content="Real-time 3D space stations you walk through in the browser, one for each page of Tilak Patel's portfolio. Home station: a hangar bay, lift lobby, a domed atrium with a turning orrery, a cantina, a garden under glass, an observation gallery and a screen room. Projects station: a hangar with a parked spacecraft, a promenade, four project bays and an observation deck with exhibits about his software projects and roles. Walk with WASD, use the exhibits, change station from the departures board, or step outside to orbit the hull and look in through the windows. Physically based materials, reflections and shadows; an interactive 3D portfolio or resume.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One visual world: instrument glass over a dark station. Layout: full-bleed stage, info card left, stop dock bottom. */
+  color-scheme: dark;
+  --void: #05070a;
+  --glass: rgba(9, 13, 19, .74);
+  --line: rgba(170, 196, 222, .2);
+  --ink: #edf2f7;
+  --muted: #94a3b5;
+  --amber: #ffb454;
+  --cyan: #6fd6ff;
+  --acc: var(--amber);
+  --display: "Chakra Petch", "Eurostile", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--void); color: var(--ink); font: 400 15px/1.5 var(--body); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#stage.grab { cursor: grabbing; }
+
+.hud { position: fixed; z-index: 2; opacity: 0; transition: opacity .8s ease .2s; }
+body.ready .hud { opacity: 1; }
+.glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+
+#brand { top: 16px; left: 16px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+#brand .mark { width: 34px; height: 34px; border: 1px solid var(--amber); display: grid; place-items: center; font: 700 13px/1 var(--display); color: var(--amber); letter-spacing: .04em; }
+#brand .who { font: 600 15px/1.1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
+#brand .what { font: 400 11px/1.3 var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+
+#tools { top: 16px; right: 16px; display: flex; gap: 8px; }
+#tools button { height: 34px; padding: 0 12px; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+#tools button b { color: var(--ink); font-weight: 500; }
+#tools button:hover { color: var(--ink); border-color: rgba(170, 196, 222, .45); }
+
+#card { left: 16px; bottom: 96px; width: min(380px, calc(100vw - 32px)); max-height: calc(100% - 190px); display: flex; flex-direction: column; border-left: 2px solid var(--acc); }
+#card-toggle { display: none; }
+#card-body { padding: 18px 20px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+#card .kicker { margin: 0; font: 500 11px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+#card h1 { margin: 0; font: 700 30px/1.05 var(--display); letter-spacing: .01em; text-wrap: balance; }
+#card .sub { margin: -6px 0 0; font: 500 15px/1.3 var(--display); color: var(--muted); }
+#card .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#card .chips li { font: 500 11px/1 var(--mono); padding: 6px 8px; border: 1px solid var(--line); color: #cfdae6; }
+#card .lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+#card .lines li, #card .lead { margin: 0; font-size: 14px; line-height: 1.5; color: #d5dee8; }
+#card .lines li { padding-left: 16px; position: relative; }
+#card .lines li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; background: var(--acc); }
+#card .here { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; color: var(--muted); }
+#card .links { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 12px/1.4 var(--mono); }
+#card a { color: var(--cyan); text-underline-offset: 3px; }
+#card .back { align-self: flex-start; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 0; }
+#card .back:hover { color: var(--ink); }
+#card .roles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#card .roles button { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 10px 9px 12px; border: 1px solid var(--line); border-left: 2px solid var(--acc); }
+#card .roles button:disabled { opacity: .55; cursor: default; }
+#card .roles button:disabled:hover { background: none; }
+#card .roles button:hover { background: rgba(170, 196, 222, .08); }
+#card .roles .org { font: 600 15px/1.2 var(--display); }
+#card .roles .when { font: 400 11px/1.5 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+#card .roles .role { grid-column: 1 / -1; font-size: 12px; line-height: 1.35; color: var(--muted); }
+
+#dock { left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: stretch; max-width: calc(100vw - 32px); }
+#dock-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; min-width: 0; }
+#dock-list::-webkit-scrollbar { display: none; }
+.stop { scroll-snap-align: center; flex: none; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; padding: 11px 16px 12px; min-width: 104px; border-left: 1px solid var(--line); position: relative; color: var(--muted); }
+.stop .n { font: 500 10px/1 var(--mono); letter-spacing: .1em; }
+.stop .l { font: 600 14px/1 var(--display); letter-spacing: .03em; white-space: nowrap; }
+.stop::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--acc); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+.stop:hover { color: var(--ink); }
+.stop[aria-current="true"] { color: var(--ink); background: rgba(170, 196, 222, .07); }
+.stop[aria-current="true"] .n { color: var(--acc); }
+.stop[aria-current="true"]::after { transform: scaleX(1); }
+#dock .arrow { width: 40px; font: 500 16px/1 var(--mono); color: var(--muted); flex: none; }
+#dock .arrow:hover { color: var(--ink); background: rgba(170, 196, 222, .07); }
+#next { border-left: 1px solid var(--line); }
+
+#hint { right: 16px; bottom: 22px; font: 400 11px/1.6 var(--mono); color: var(--muted); letter-spacing: .04em; text-align: right; pointer-events: none; }
+#hint kbd { font: inherit; color: var(--ink); border: 1px solid var(--line); padding: 1px 5px; }
+#pad { display: none; right: 16px; bottom: 96px; width: 92px; height: 92px; border-radius: 50%; touch-action: none; --jx: 0; --jy: 0; }
+#pad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: rgba(237, 242, 247, .5); transform: translate(calc(var(--jx) * 26px), calc(var(--jy) * 26px)); }
+#toast { left: 50%; top: 64px; transform: translate(-50%, -8px); padding: 9px 14px; font: 500 12px/1.3 var(--mono); opacity: 0 !important; transition: opacity .3s, transform .3s; pointer-events: none; }
+#toast.on { opacity: 1 !important; transform: translate(-50%, 0); }
+
+#prompt { left: 50%; bottom: 104px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 9px 14px 9px 9px; font: 600 15px/1 var(--display); letter-spacing: .03em; border-color: rgba(111, 214, 255, .55); white-space: nowrap; }
+#prompt.on { display: flex; }
+#prompt kbd { font: 600 12px/1 var(--mono); color: var(--void); background: var(--cyan); padding: 6px 8px; min-width: 26px; text-align: center; }
+#prompt:hover { background: rgba(20, 34, 48, .9); }
+#cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(237, 242, 247, .85); box-shadow: 0 0 0 1px rgba(5, 7, 10, .6); display: none; pointer-events: none; }
+body.locked #cross { display: block; }
+body.locked #cross.hit { width: 22px; height: 22px; margin: -11px; background: none; border: 2px solid var(--cyan); }
+body.locked #card, body.locked #dock, body.locked #brand { opacity: .28; }
+body.locked #prompt { bottom: auto; top: calc(50% + 34px); }
+body.orbit #stage { cursor: move; }
+#stage.hot { cursor: pointer; }
+#tools button[aria-pressed="true"] { color: var(--void); background: var(--cyan); border-color: var(--cyan); }
+
+#loader { position: fixed; inset: 0; z-index: 5; background: var(--void); display: grid; place-items: center; transition: opacity .9s ease, visibility 0s linear .9s; }
+#loader.done { opacity: 0; visibility: hidden; }
+#loader .box { width: min(420px, calc(100vw - 48px)); display: flex; flex-direction: column; gap: 14px; }
+#loader .k { font: 500 11px/1 var(--mono); letter-spacing: .14em; color: var(--amber); text-transform: uppercase; }
+#loader h2 { margin: 0; font: 700 34px/1.05 var(--display); letter-spacing: .02em; }
+#loader .track { height: 2px; background: rgba(170, 196, 222, .18); overflow: hidden; }
+#loader-bar { height: 100%; background: var(--amber); transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
+#loader-step { margin: 0; font: 400 12px/1.5 var(--mono); color: var(--muted); min-height: 3em; }
+#loader.failed #loader-step { color: #ff8a7a; }
+#loader.failed .track { display: none; }
+
+@media (max-width: 1500px), (pointer: coarse) {
+  #hint { display: none; }
+}
+@media (pointer: coarse) {
+  #prompt kbd { display: none; } #prompt { padding-left: 14px; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #pad { display: block; }
+}
+@media (max-width: 760px) {
+  #brand .what { display: none; }
+  #tools #fs-btn { display: none; }
+  #card { left: 12px; right: 12px; width: auto; bottom: 84px; max-height: 46%; }
+  #card-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; font: 600 15px/1.1 var(--display); text-align: left; }
+  #card-toggle .c { font: 500 11px/1 var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  #card-toggle[aria-expanded="true"] .c::before { content: "Hide"; }
+  #card-toggle[aria-expanded="false"] .c::before { content: "Details"; }
+  #card.collapsed #card-body { display: none; }
+  #card:not(.collapsed) #card-body { padding-top: 4px; }
+  #card:not(.collapsed) h1 { display: none; }
+  #dock { left: 12px; right: 12px; transform: none; bottom: 12px; max-width: none; }
+  #dock-list { flex: 1; }
+  #pad { bottom: auto; top: 64px; right: 12px; width: 80px; height: 80px; }
+  #prompt { bottom: auto; top: 158px; }
+  #tools #walk-btn { display: none; }
+  .stop { min-width: 92px; padding: 10px 12px 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .hud, #loader, .stop::after, #loader-bar, #toast { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="3D view of the station. Drag to look around, W A S D to walk, E to use what you are looking at."></canvas>
+
+<header id="brand" class="hud">
+  <div class="mark">TP</div>
+  <div><div class="who">Tilak Patel</div><div class="what">Orbital station TP-01</div></div>
+</header>
+
+<div id="tools" class="hud">
+  <button id="st-btn" class="glass" type="button" title="Go to another station">Stations</button>
+  <button id="walk-btn" class="glass" type="button" aria-pressed="false" title="Capture the mouse and walk in first person. Esc releases it.">Walk mode</button>
+  <button id="q-btn" class="glass" type="button" title="Change graphics quality">Quality <b>High</b></button>
+  <button id="fs-btn" class="glass" type="button">Fullscreen</button>
+</div>
+
+<section id="card" class="hud glass" aria-live="polite">
+  <button id="card-toggle" type="button" aria-expanded="true"><span class="t"></span><span class="c"></span></button>
+  <div id="card-body"></div>
+</section>
+
+<nav id="dock" class="hud glass" aria-label="Station stops">
+  <button id="prev" class="arrow" type="button" aria-label="Previous stop">←</button>
+  <div id="dock-list"></div>
+  <button id="next" class="arrow" type="button" aria-label="Next stop">→</button>
+</nav>
+
+<p id="hint" class="hud"><kbd>Drag</kbd> look &nbsp; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp; <kbd>E</kbd> use &nbsp; <kbd>1</kbd>–<kbd>9</kbd> jump</p>
+<button id="prompt" class="hud glass" type="button"><kbd>E</kbd><span></span></button>
+<div id="cross" class="hud"></div>
+<div id="pad" class="hud glass" aria-label="Walk"></div>
+<div id="toast" class="hud glass" role="status"></div>
+
+<div id="loader">
+  <div class="box">
+    <div class="k">Orbital station TP-01</div>
+    <h2>Tilak Patel</h2>
+    <div class="track"><div id="loader-bar"></div></div>
+    <p id="loader-step">Requesting docking clearance</p>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
