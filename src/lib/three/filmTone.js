@@ -1,0 +1,74 @@
+// The universe map's film: the curve its last pass maps light through, and
+// the exposure it is metered at (docs/decisions/2026-12-14-the-map-is-shot-on-film.md).
+//
+// The curve is the fit to the ACES filmic transform that Astra's viewer
+// draws through (Narkowicz's: x(ax + b) / (x(cx + d) + e)), with one number
+// changed. Astra writes its picture with a power of 0.46, which lifts the
+// dark; the map's canvas is sRGB, whose dark end is a straight line, so the
+// same fit there drops the faint sky to a fifth of its light. The toe's
+// slope (b / e) is raised from 0.21 to 0.5 and the two pictures agree at a
+// light of 0.01: the Milky Way stays, the shoulder is the film's.
+//
+// Proved in proofs/Proofs/Film.lean with the constants as variables:
+// nothing maps to nothing, the curve never falls and stays under a / c
+// while a·d ≥ b·c, the dark is never under its toe line as far as
+// toeReach, the inverse undoes it, and the exposure stays in its stops and
+// never steps past where it is going.
+//
+// film(x) → 0 … 1, the light kept on the picture (before the sRGB encoding)
+// filmInverse(y) → the light that lands on y
+// toeSlope(), toeReach() → the dark end's slope, and how far film(x) ≥ slope·x holds
+// FILM_GLSL → `vec3 film(vec3 x)`, the same numbers
+// cardExposure(full) → the exposure at which a grey card (18 %) lit by a key
+//   of intensity `full` (three's: a white face square on to it sends back
+//   full / π) lands on middle grey
+// meteredExposure({ key, full, sunShare, last, dt, reduced }) → the next
+//   exposure: the card's, opened by METER.follow of the stops the key has
+//   fallen from `full` (a camera opens up in the dusk, but dusk stays dusk),
+//   within METER.down and METER.up stops, less METER.sun stops for a sun
+//   that fills the frame; eased in stops (METER.rise a second up, METER.fall
+//   down), at once under reduced motion
+// glareLine(exposure) → the scene light over which the lens's glare starts:
+//   where the film is METER.white at that exposure, so what glares is what
+//   the picture cannot hold, not a number painted on a material
+
+export const FILM = Object.freeze({ a: 2.51, b: 0.07, c: 2.43, d: 0.59, e: 0.14 });
+export const GREY = 0.18;
+export const METER = Object.freeze({ follow: 0.5, down: 1.5, up: 2, sun: 0.85, rise: 1.5, fall: 4, white: 0.92, least: 0.05 });
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export function film(x, F = FILM) {
+  const v = Math.max(0, x);
+  return Math.min(1, (v * (F.a * v + F.b)) / (v * (F.c * v + F.d) + F.e));
+}
+
+// y (c x² + d x + e) = a x² + b x, its root at or over nought
+export function filmInverse(y, F = FILM) {
+  const p = F.a - y * F.c;
+  const q = F.b - y * F.d;
+  return (-q + Math.sqrt(q * q + 4 * p * y * F.e)) / (2 * p);
+}
+
+export const toeSlope = (F = FILM) => F.b / F.e;
+export const toeReach = (F = FILM) => (F.a * F.e - F.b * F.d) / (F.b * F.c);
+
+export const FILM_GLSL = /* glsl */ `
+vec3 film(vec3 x) {
+  x = max(x, vec3(0.0));
+  return min((x * (${FILM.a} * x + ${FILM.b})) / (x * (${FILM.c} * x + ${FILM.d}) + ${FILM.e}), vec3(1.0));
+}`;
+
+export const cardExposure = (full) => (filmInverse(GREY) * Math.PI) / (GREY * full);
+
+export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60, reduced = false }) {
+  const fallen = Math.log2(full / Math.max(key, full * 1e-9));
+  const stops = clamp(METER.follow * fallen, -METER.down, METER.up) - METER.sun * clamp(sunShare, 0, 1);
+  const target = cardExposure(full) * 2 ** stops;
+  if (reduced || !(last > 0)) return target;
+  const gap = Math.log2(target / last);
+  const step = (gap > 0 ? METER.rise : METER.fall) * Math.max(0, dt);
+  return last * 2 ** clamp(gap, -step, step);
+}
+
+export const glareLine = (exposure) => filmInverse(METER.white) / Math.max(exposure, METER.least);

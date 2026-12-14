@@ -135,7 +135,8 @@ import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
 import { createLensCover, lensStar } from './stellarLens';
 import { createFlare, flareWeight } from '../../lib/three/flare';
-import { exposureFor, sunShareOf } from '../../lib/three/exposure';
+import { sunShareOf } from '../../lib/three/exposure';
+import { cardExposure, meteredExposure } from '../../lib/three/filmTone';
 import { frameFade } from '../../lib/three/light/shafts';
 import { DUST, createDustLight, gainOf, mediumAt } from './dustLight';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
@@ -555,7 +556,7 @@ export async function create(canvas, ctx) {
   // ratio)
   const targetLimit = { side: maxSide(renderer) };
   const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2), targetLimit);
-  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, shafts: device().detail !== 'low' });
+  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, shafts: device().detail !== 'low' });
   let videoValues = ctx.rt?.video;
   let video = universeVideo(videoValues, qualityNow().level);
   let adaptiveSharpness = 1;
@@ -6188,7 +6189,10 @@ export async function create(canvas, ctx) {
   const starAt = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
-  let exposure = 1;
+  // (metered, lib/three/filmTone.js: a grey card in the key's full light on middle grey, opened by half the
+  // stops the key has fallen where you are, stopped down for a sun on the frame)
+  const CARD = cardExposure(KEY_FULL);
+  let exposure = CARD;
   // the key star's light in the dust round you, and the shadows through it of what stands in that light
   // (dustLight.js, lib/three/light/shafts.js): whole in the belt and a nebula's gas, a trace in open space;
   // none on low, over the chart or on foot, and gone at the pace's step 2 (post.js's shafts)
@@ -6263,8 +6267,8 @@ export async function create(canvas, ctx) {
       post.shafts(shaft);
     } else post.shafts(null);
     share = Math.min(1, share);
-    exposure = exposureFor({ sunShare: share, darkShare: 1 - share, last: exposure, dt, reduced });
-    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) : exposure; // (in a home station: its room's grade, places/homeLights.js)
+    exposure = meteredExposure({ key: litBy.key.strength, full: KEY_FULL, sunShare: share, last: exposure, dt, reduced });
+    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) * CARD : exposure; // (in a home station: its room's grade, places/homeLights.js)
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
