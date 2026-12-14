@@ -1,34 +1,12 @@
-// The universe map's sky: the Star Wars galaxy's, seen from where the ship
-// is. Its band, its heart, the regions' gas and its live stars are ./sky/'s,
-// drawn from the ship's place: home is where Kashyyyk is in the galaxy, the
-// heart is a place you can fly at (./sky/place.js), every region's gas is
-// on the sky where it really lies (./sky/gas.js), the stars are the
-// Expanse's own systems (./sky/stars.js: each one a place the nose can be
-// put on and jumped to) and the far galaxies are places too
-// (./sky/galaxies.js, ./sky/galaxyField.js): the biggest on the sky with their arms and dust, and every other one
-// out to the deep field's reach as the small smudge it is from here (./sky/deep.js, ./sky/deepField.js), each
-// dimmed behind the band's own plane. galaxy/sky.js lends its noise and its seed
-// (createSky with nothing of its own drawn), so the band is that galaxy's.
-// Turning with the map and riding with the camera, as ever. The light the
-// nose is on twinkles over it, drawn on the page by the scene, not in here
-// (./sky/twinkle.js: the post would soften it).
+// The observer's sky follows the ship. Astra integrates the stellar disc
+// along each view ray on Mid and above. The small-device and Low fallback
+// bakes two shape cubes behind a jump, or a strip at a time on a cruise.
+// Both paths share the regions' gas, navigable stars, other galaxies and
+// deep field. Their positions come from the same vantage as the band.
+// Survey stars fade in over generated neighbours only when actually loaded.
+// A jump holds the tunnel while the gas and navigable stars catch up.
 //
-// It follows the ship (update, every frame: the vantage eased, the stars
-// from where it is, the gas made again a strip of a face a frame as the
-// place changes), and a jump loads it: the band's shapes are made again for where
-// the ship comes out, a face a frame behind the jump's flash and tunnel,
-// and the page holds the tunnel until `done` (pages/Universe.jsx). Any
-// other leap across the map (a portal, a rift) is taken for a jump too.
-//
-// A cruise makes the band again as well, in the open: every CRUISE the ship
-// flies, its shapes are drawn again in place for where it now is, a strip
-// of a face a frame (and never in a frame the gas drew a face in). The
-// step is small enough that the old shapes and the new differ by a step or
-// two of their 8 bits, so a face part made, or a face beside one not yet
-// made, shows no edge; a long flight on the pulse drive ends under another
-// band with no frame having paid for it.
-//
-// createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead, out }) → {
+// createMapSky(parent, { renderer, small, compact, level, universe, post, prepFrame, at, lead, out }) → {
 //   sky, followDrawn() → the post's ratio,
 //   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
@@ -74,12 +52,13 @@ export const SKY_DEEP = 0;
 
 const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0], lead = null, out = null }) {
+export function createMapSky(parent, { renderer = null, small = false, compact = small, level = null, universe, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0], lead = null, out = null }) {
   const sky = createSky({ small, level, renderer, beacons: false, clouds: false, band: false, stars: false });
   sky.setSystem({ ...SYSTEMS.find((s) => s.id === 'kashyyyk'), suns: [] });
-  const band = createBand({ renderer, small, level, seed: sky.seed, noise: sky.noise });
+  // Mid uses fewer disc samples even though its other layers have small budgets.
+  const band = createBand({ renderer, small: compact, level, universe, seed: sky.seed, noise: sky.noise });
   const gas = createGasPass({ renderer, small, level });
-  const stars = createStarField({ small, level, ask: lead });
+  const stars = createStarField({ small, level, ask: lead, universe });
   stars.setOut(out);
   const galaxies = createGalaxyField({ small, level });
   const deep = createDeepField({ small, level });
@@ -137,6 +116,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   leaveNear();
   // (both fields dimmed behind the band's plane, as it lies from here)
   const showBand = (v) => {
+    stars.setVantage(v, catalog?.update(v, post.ratio) ?? 0);
     galaxies.setBand(v);
     deep.setBand(v);
   };
@@ -180,7 +160,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       done?.();
       return;
     }
-    jump = { point: to, done, face: away(to, bakedAt) >= LEAP ? 0 : FACES, gas: gasFor(to), waited: 0, stars: 0 };
+    jump = { point: to, done, face: !band.live && away(to, bakedAt) >= LEAP ? 0 : FACES, gas: gasFor(to), waited: 0, stars: 0 };
   };
 
   return {
@@ -212,11 +192,10 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
         const l = Math.hypot(...core) || 1;
         const to = (key) => vantage[key] + (want[key] - vantage[key]) * k;
         const hue = (key) => vantage[key].map((v, i) => v + (want[key][i] - v) * k);
-        vantage = { core: core.map((v) => v / l), near: to('near'), side: to('side'), inside: to('inside'), drift: want.drift, band: to('band'), old: hue('old'), young: hue('young'), galaxy: want.galaxy, axis: want.axis };
+        vantage = { core: core.map((v) => v / l), near: to('near'), side: to('side'), inside: to('inside'), drift: want.drift, band: to('band'), old: hue('old'), young: hue('young'), galaxy: want.galaxy, axis: want.axis, disc: want.disc };
       }
       band.setVantage(vantage);
       showBand(vantage);
-      catalog?.update(vantage, post.ratio);
       if (jump) {
         // a face of the shapes a frame, the gas beside it; all in, the jump is let go
         if (jump.face < FACES) {
@@ -241,7 +220,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
         gas.step(dt);
         // the band, made again for here once the ship has flown far enough: a
         // strip a frame, all of one making read at one place
-        if (!cruise && away(cam, bakedAt) >= CRUISE) cruise = { at: cam, drift: want.drift, n: 0, parts: band.parts * slow };
+        if (!band.live && !cruise && away(cam, bakedAt) >= CRUISE) cruise = { at: cam, drift: want.drift, n: 0, parts: band.parts * slow };
         if (cruise && !gas.drew()) {
           band.bakeFace(Math.floor(cruise.n / cruise.parts), cruise.drift, undefined, [cruise.n % cruise.parts, cruise.parts]);
           cruise.n += 1;
@@ -254,6 +233,9 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       showGas();
     },
     jumpTo,
+    setSun(light, star, at) {
+      if (!gone) band.setSun?.(light, star, at);
+    },
     targets() {
       if (gone) return [];
       if (!aimed || !aimedAt || away(place, aimedAt) >= LOOK || aimedOf !== stars.version()) {

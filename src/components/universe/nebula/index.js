@@ -213,11 +213,16 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       put('aC1', n, c1.r, c1.g, c1.b);
       put('aC2', n, c2.r, c2.g, c2.b);
       put('aSeed', n, ...e.seed, e.form);
-      put('aSteps', n, stepsAt(detail, paced), p.scale);
+      const ionised = nurseryTexture && e.form <= FORM_INDEX.nursery;
+      // A large volume can still fill the view beyond the young stars'
+      // detail range. Keep its filaments resolved out to four radii, then
+      // taper to the far budget. The current quality step caps both.
+      const size = ionised ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, 4, 12) : 0;
+      const minimum = THREE.MathUtils.lerp(paced.farSteps, Math.min(16, paced.nearSteps), size);
+      put('aSteps', n, Math.max(stepsAt(detail, paced), Math.round(minimum)), p.scale);
       n++;
-      const nursery = row.volume >= 48 && e.form === FORM_INDEX.nursery;
-      if (nursery) nurseryTexture?.load();
-      const light = nursery ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, 4, 12) : 0;
+      if (ionised) nurseryTexture.load();
+      const light = e.form === FORM_INDEX.nursery ? size : 0;
       if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
         if (!s.core && detail <= 0) break;
@@ -226,9 +231,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         put('aDist', n, Math.max(1e-3, p.dist));
         put('aDetail', n, s.core ? Math.max(detail, light) : detail);
         put('aStart', n, 0);
-        put('aKind', n, s.core ? 2 : 1);
+        put('aKind', n, s.core ? 2 : ionised ? 1.5 : 1);
         put('aC0', n, ...s.colour);
-        if (s.core) {
+        if (ionised) {
           put('aSeed', n, ...e.seed, e.form);
           put('aC1', n, s.at[0] / e.desc.r, s.at[1] / e.desc.r, s.at[2] / e.desc.r);
           put('aC2', n, (cam[0] - e.desc.at[0]) / e.desc.r, (cam[1] - e.desc.at[1]) / e.desc.r, (cam[2] - e.desc.at[2]) / e.desc.r);

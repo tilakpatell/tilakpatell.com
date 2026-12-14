@@ -170,6 +170,7 @@ void astraRelief(vec3 n,inout vec3 gradient,inout Surf s) {
 `;
 
 export const light = /* glsl */ `
+uniform vec2 uAstraDisc; // sine of the apparent half-angle of each star
 vec3 astraSun(float mu){
   if(uAstraAir.x<=0.)return vec3(1.);
   float H=max(uAstraAir.x*.1,.000005);
@@ -177,13 +178,64 @@ vec3 astraSun(float mu){
   float mie=(.01+.04*uAstraAir.y)*sqrt(max(0.,uAstraRay.g)/.122);
   return exp(-min(vec3(7.),(uAstraRay+mie)*max(0.,col-.61)));
 }
-float astraGlint(float nh,float nv,float nl,float vh,float variance){
-  float rough=.142+.068*uAstraAir.w;
-  float a2=clamp(pow(rough,4.)+.47*variance+.075*gFoot,.0015,.19);
-  float d=1.+nh*nh*(a2-1.);
-  float D=a2/(3.14159265*d*d);
-  float F=.021+.979*pow(1.-clamp(vh,0.,1.),5.);
-  float visibility=.5/max(.005,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
-  return min(6.,F*D*visibility*nl);
+// Adapted from Astra photometry.js and terrain.js. Diffuse and GGX are in
+// units of a white Lambert surface seen at normal incidence. A finite
+// source and unresolved normal variation both broaden the reflected disc.
+float astraFifth(float x) {
+  float x2=x*x;
+  return x2*x2*x;
+}
+
+float astraDiffuse(float nv, float nl, float lv, float rough, float f0) {
+  float fl=astraFifth(1.-nl), fv=astraFifth(1.-nv);
+  float retro=rough*max(0.,1.+lv);
+  return nl*(1.-f0)*((1.-.5*fl)*(1.-.5*fv)+retro*(fl+fv+fl*fv*(retro-1.)))/(1.+.12*rough*rough);
+}
+
+float astraGlint(vec3 V, vec3 L, vec3 N, float nv, float nl, float a2, float f0) {
+  if(nl<=0. || nv<=0.) return 0.;
+  vec3 H=V+L;
+  H*=inversesqrt(max(1.e-10,dot(H,H)));
+  float nh=clamp(dot(N,H),0.,1.);
+  float d=1.-nh*nh*(1.-a2);
+  float F=f0+(1.-f0)*astraFifth(1.-clamp(dot(V,H),0.,1.));
+  float G=nl*sqrt(a2+(1.-a2)*nv*nv)+nv*sqrt(a2+(1.-a2)*nl*nl);
+  return min(24.,a2*F*.5*nl/max(1.e-12,d*d*G));
+}
+
+vec3 astraSurfaceLight(Surf s, vec3 N, vec3 V, vec3 L, float nv, float mu,
+                       float disc, float variance, float gloss, float finish,
+                       vec3 direct, vec3 star) {
+  float nl=clamp(dot(N,L),0.,1.);
+  float day=smoothstep(-.085,.09,mu);
+  float kind=uAstraWorld.y;
+  if(kind==3. || kind==4.) {
+    // High cloud decks scatter into the limb without a hard ground glint.
+    return s.alb*(direct*(.74*nl+.26*sqrt(nl))+star*vec3(.018,.021,.028)*day);
+  }
+  float lv=clamp(dot(L,V),-1.,1.);
+  float wet=clamp(s.wet,0.,1.);
+  float rock=smoothstep(.04,.45,length(s.grad));
+  float soil=kind==0. ? .94 : kind==2. ? .83 : .78;
+  float rough=kind==6. ? .48 : mix(soil,.59,rock);
+  rough=mix(rough,finish,clamp(gloss,0.,1.));
+  rough=mix(rough,.142+.068*uAstraAir.w,wet);
+  float f0=mix(kind==6. ? .019 : mix(.027,.046,rock),.021,wet);
+  float alpha=rough*rough;
+  float a2=clamp(alpha*alpha+.25*disc*disc+.47*variance+.075*gFoot,.00064,1.);
+  float spec=astraGlint(V,L,N,nv,nl,a2,f0);
+  float diffuse=astraDiffuse(nv,nl,lv,rough,f0);
+  if(kind==0.) {
+    // Opposition brightening of loose regolith near a full phase.
+    float opposition=.18/(1.+32.*(1.-lv));
+    diffuse=mix(diffuse,nl*(1.32+opposition)/max(.32,nv+nl),.38);
+    spec*=.28;
+  }
+  float shadow=1.-s.shade;
+  vec3 sky=.023+.39*(1.-exp(-2.76*uAstraRay));
+  sky=uAstraAir.x>0. ? sky*(.77+.23*shadow) : vec3(.006);
+  vec3 indirect=sky*star*(.18+.82*sqrt(max(0.,mu)))*day;
+  indirect+=s.alb*.057*max(0.,mu)*direct*shadow;
+  return (s.alb*diffuse+spec)*direct*shadow+s.alb*indirect;
 }
 `;

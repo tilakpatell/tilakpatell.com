@@ -226,3 +226,4 @@ Why the site works the way it does.
 | 2026-12-14 | [FL6 is rescoped to the living figures, its gate set by a census](2026-12-14-fl6-is-rescoped-to-the-living-figures.md): §4.9’s target, Battlefront’s three.js soldiers, was removed on 2026-10-29 and `crowd.js` already bakes the crowds; `animator.js`’s live figures are posed off the graph and skinned from one palette, the world with most to gain first, its gate from its own census row; the owner can change it |
 | 2026-12-14 | [A single Astra elevation field serves flight, collision and orbit](2026-12-14-astra-planet-fields.md) |
 | 2026-12-14 | [Astra’s orbital and surface detail follows the established universe](2026-12-14-astra-space-and-world-assets.md) |
+| 2026-12-14 | [The sky follows the observer through the galaxy](2026-12-14-astra-observer-sky.md) |

@@ -68,6 +68,26 @@ vec3 asDiffuseAir(vec3 dir, float mu, vec3 c) {
   return mix(c, c*mix(vec3(.43),vec3(.92),1.-trans) + sqrt(max(vec3(0.),tint))*.64,
              .58*smoothstep(.0,.23,dir.y)*uSun.z);
 }
+float asCloudBody(float mass, float z) {
+  return mass*smoothstep(.01,.21,z)*(1.-smoothstep(.37+.39*mass,1.,z));
+}
+// Trace the remaining distance to the top of this deck along the sun.
+// Use the same vertical profile as the eye ray. A nearby tower can shade
+// a low cloud, while its own crest still receives direct light.
+float asSunColumn(vec2 uv,float z,float spanM,float cover,float lod) {
+  float rise = max(0.,1.-z);
+  float path = rise / max(.18,uSunDir.y);
+  vec2 offset = uSunDir.xz * (path*spanM/8192.);
+  #ifdef SKY_VEIL
+    float a = asCoverage(textureLod(asAtlas,uv+.25*offset,lod),cover);
+    float b = asCoverage(textureLod(asAtlas,uv+.75*offset,lod+.45),cover);
+    float mass = .5*(asCloudBody(a,z+.25*rise)+asCloudBody(b,z+.75*rise));
+  #else
+    float a = asCoverage(textureLod(asAtlas,uv+.5*offset,lod),cover);
+    float mass = asCloudBody(a,z+.5*rise);
+  #endif
+  return 4.6*path*mass;
+}
 vec3 asCloudDeck(vec3 dir,float mu,vec3 low,vec3 bg) {
   float cover = mix(uCloud.x,asAir.z,.18);
   if (asRay.a<=0. || cover<.015) return bg;
@@ -88,6 +108,8 @@ vec3 asCloudDeck(vec3 dir,float mu,vec3 low,vec3 bg) {
   vec3 radiance = vec3(0.);
   float HG = .49/pow(max(.09,1.49-1.4*mu),1.5);
   float up = uSun.x>0. ? smoothstep(-.06,.10,uSunDir.y) : 0.;
+  float height = (start+.5*spanM)/(1000.*asAir.y);
+  vec3 incident = uSunCol*up*asExtinction(asColumn(height,uSunDir.y));
   for (int i=0;i<asSamples;i++) {
     float t = nearT+(float(i)+.5)*strideM;
     vec3 point = vec3(asEye.x,asEye.z,asEye.y)+dir*t;
@@ -99,20 +121,14 @@ vec3 asCloudDeck(vec3 dir,float mu,vec3 low,vec3 bg) {
     if (mass<.01) continue;
     vec2 eddy = uv*4. + vec2(z*.081,-z*.033)+.074*(a.gb-.5);
     vec4 detail = textureLod(asAtlas,eddy,lod);
-    float shape = smoothstep(.01,.21,z)*(1.-smoothstep(.37+.39*mass,1.,z));
-    float density = max(0.,mass*shape+.54*(detail.g-.5)+.19*(detail.a-.5)-.087);
+    float density = max(0.,asCloudBody(mass,z)+.54*(detail.g-.5)+.19*(detail.a-.5)-.087);
     if (density<.007) continue;
     float extinction = 1.-exp(-density*min(1.4,strideM/spanM)*4.6);
-    // Two upward optical-depth samples distinguish an illuminated lip,
-    // the cooler body, and the dark base of a towering cloud.
-    vec2 stepSun = uSunDir.xz * (.053/max(.30,uSunDir.y));
-    float shadow = asCoverage(textureLod(asAtlas,uv+stepSun,lod),cover);
-    #ifdef SKY_VEIL
-      shadow = .62*shadow+.38*asCoverage(textureLod(asAtlas,uv+2.4*stepSun,lod+.45),cover);
-    #endif
-    float sunlit = exp(-2.5*(1.-z)*shadow-.51*density);
-    vec3 source = mix(uCloudShade*.81,uCloudLit,clamp(.17+.28*z+.68*sunlit,0.,1.));
-    source += uSunCol*up*sunlit*(.05+.076*min(HG,8.));
+    // Astra air.js keeps a diffuse tail through optically thick towers.
+    float shadow = up>0. ? asSunColumn(uv,z,spanM,cover,lod)+.061*density : 0.;
+    float sunlit = .112+.287*exp(-.265*shadow)+.88*exp(-1.25*shadow);
+    vec3 source = mix(uCloudShade*.81,uCloudLit,clamp(.17+.28*z+.53*sunlit*up,0.,1.));
+    source += incident*sunlit*(.05+.076*min(HG,8.));
     float haze = smoothstep(1700.,21400.,t);
     source = mix(source,low,haze);
     radiance += source * trans * extinction;

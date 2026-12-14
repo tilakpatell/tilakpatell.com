@@ -12,7 +12,7 @@
 //   close: detailScans) } }; the families and their slots and
 //   params are FAMILIES below
 // buildBody(look, { r = 40, small = false, tier, load, orbit }) → { group, radius, reach,
-//   update(t, camera, step), setSuns([{ dir, color }]), setDetail(k), set(name, value), orbitIn(), dispose() }
+//   update(t, camera, step), setSuns([{ dir, color, disc? }]), setDetail(k), set(name, value), orbitIn(), dispose() }
 //   look: an id (or a LOOKS entry); radius: the solid sphere, = r; reach:
 //   how far it shows (atmosphere, shield); setDetail: how many octaves of
 //   noise the ground is worked to, 0…1 from 4 up to all it was built with (9,
@@ -692,6 +692,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       for (let i = 0; i < 2; i++) {
         const s = list[i];
         shared.uSunDir.value[i].copy((s ?? list[0]).dir).normalize();
+        if (airField) uniforms.uAstraDisc.value.setComponent(i, s?.disc ?? 0);
         if (s) shared.uSunCol.value[i].copy(s.color);
         else shared.uSunCol.value[i].setRGB(0, 0, 0);
       }

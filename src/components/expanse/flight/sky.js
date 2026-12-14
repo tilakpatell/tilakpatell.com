@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { SKY_R } from './dome';
 import { airFunctions, airUniforms, modAir } from './astraAir';
 import { nightLayers } from './astraNight';
+import { CATALOGUE_GLSL } from './starPlate';
 import { SURVEY_GLSL } from '../../universe/shared/sky';
 import { gasSteps, stormGLSL, weatherDeck } from './astraGiant';
 
@@ -56,6 +57,13 @@ const FRAG = /* glsl */ `
       #ifdef SKY_RINGS
       uniform vec3 uRingN;
       uniform vec3 uRing;
+      #ifdef AS_CHART
+      uniform vec4 asRing;
+      float ringHash(float x) { return fract(sin(x * 127.1 + asRing.z * 311.7) * 43758.5453); }
+      #ifdef AS_RING_ATLAS
+      uniform sampler2D asRingAtlas;
+      #endif
+      #endif
       #endif
       #ifdef SKY_COMPANIONS
       uniform vec4 uComps[${COMPANIONS}]; // each one's way, and its angular radius
@@ -74,6 +82,7 @@ const FRAG = /* glsl */ `
       uniform vec3 asCore, asOld, asYoung;
       uniform vec4 asDrift;
       ${SURVEY_GLSL}
+      ${CATALOGUE_GLSL}
       #endif
 
       // (the screen's numbers from the scene's: three's own transfer)
@@ -179,11 +188,15 @@ const FRAG = /* glsl */ `
           #endif
           night = deep * asDrift.w;
           vec3 field = gal + .012*asDrift.xyz;
-          night += skyStars(field,104.,.084+.122*band*asDrift.w,81.,angularPixel);
-          night += skyStars(field,48.,.043,47.,angularPixel)*1.24;
+          vec3 foreground = skyStars(field,104.,.084+.122*band*asDrift.w,81.,angularPixel);
+          foreground += skyStars(field,48.,.043,47.,angularPixel)*1.24;
           #ifdef SKY_VEIL
-          night += skyStars(field,207.,.051+.217*band*asDrift.w,168.,angularPixel)*.54;
+          foreground += skyStars(field,207.,.051+.217*band*asDrift.w,168.,angularPixel)*.54;
           #endif
+          #ifdef AS_CATALOGUE
+          foreground = foreground * (1. - asCatalogueGain) + asStars(gal, angularPixel);
+          #endif
+          night += foreground;
           #else
           float bd = dot(dir, uBand);
           float band = exp(-bd * bd * 11.0);
@@ -205,11 +218,32 @@ const FRAG = /* glsl */ `
         if (dn < -0.001) {
           vec3 at = vec3(0.0, 1.0, 0.0) - dir * (uRingN.y / dn);
           float rho = length(at);
-          float edge = smoothstep(1.45, 1.52, rho) * (1.0 - smoothstep(2.24, 2.3, rho));
+          #ifdef AS_CHART
+          // Same radial interval and seeded inset as the view from space.
+          float inner = ringHash(17.) * .30;
+          float outer = ringHash(23.) * .25;
+          float lane = ((rho - asRing.x) / (asRing.y - asRing.x) - inner) / (1. - inner - outer);
+          #else
+          float lane = (rho - 1.45) / .85;
+          #endif
+          float edge = smoothstep(0., .05, lane) * (1. - smoothstep(.93, 1., lane));
           // (broad lanes with finer ones in them, and one clear gap)
           float lanes = 0.6 * skyNoise(vec2(rho * 6.0, uNight.z)) + 0.28 * skyNoise(vec2(rho * 19.0, uNight.z + 3.0)) + 0.12 * skyNoise(vec2(rho * 53.0, uNight.z + 5.0));
           float gap = 1.0 - 0.85 * (1.0 - smoothstep(0.012, 0.035, abs(rho - 1.93)));
           float ring = edge * gap * (0.35 + 0.65 * smoothstep(0.2, 0.75, lanes));
+          vec3 pigment = shown(uRing);
+          #ifdef AS_RING_ATLAS
+          if (asRing.w > 0. && edge > 0.) {
+            float u = lane + (ringHash(46.) - .5) * .13 * sin(3.14159265 * lane);
+            // Bound the footprint analytically: derivatives in a non-uniform
+            // branch near the horizon can return the wrong mip level.
+            float span = (asRing.y - asRing.x) * (1. - inner - outer);
+            float px = angularPixel * uRingN.y / (span * dn * dn);
+            vec4 atlas = textureLod(asRingAtlas, vec2(u, .5), log2(max(1., 8192. * px)));
+            pigment *= .6 + min(vec3(1.2), 2.4 * atlas.rgb);
+            ring = mix(ring, edge * atlas.a * (.75 + .35 * lanes), .91);
+          }
+          #endif
           float lit = 0.07;
           if (uSun.x > 0.0) {
             float along = dot(at, uSunDir);
@@ -219,7 +253,7 @@ const FRAG = /* glsl */ `
           ring *= clear;
           night *= 1.0 - 0.75 * ring;
           // (light added to the sky's, never past white: pale by day, bright at night)
-          c += shown(uRing) * (1.0 - c) * ring * lit * (0.9 - 0.5 * uSun.z);
+          c += pigment * (1.0 - c) * ring * lit * (0.9 - 0.5 * uSun.z);
         }
         #endif
 
@@ -341,7 +375,7 @@ export const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) =>
 export function createSky(look, { tier = 'mid', renderer, chart } = {}) {
   const giant = look.astra?.k === 3 || look.astra?.k === 4;
   const air = look.astra && (tier !== 'low' || giant) ? airUniforms(look.astra) : null;
-  const night = nightLayers(chart,renderer,tier,look.stars>.003);
+  const night = nightLayers(chart,renderer,tier,look.stars>.003, Boolean(look.rings));
   const defines = { ...skyDefines(look, tier), ...(air ? { AS_AIR: 1 } : {}), ...night?.defines,
     ...(giant ? { AS_GIANT: 1, AS_STEPS:gasSteps(tier) } : {}) };
   const sunDir = new THREE.Vector3(...(look.sun?.dir ?? look.light.dir));

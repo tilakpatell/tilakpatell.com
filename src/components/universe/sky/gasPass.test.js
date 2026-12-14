@@ -235,7 +235,9 @@ describe('the gas pass', () => {
     p.dispose();
   });
 
-  it.each(['between faces', 'after all faces'])('refreshes a stationary nursery once when its worker finishes %s', (timing) => {
+  it.each(['cloud', 'shell', 'nursery'].flatMap(form =>
+    ['between faces', 'after all faces'].map(timing => [form, timing])
+  ))('refreshes a stationary %s once when its worker finishes %s', (form, timing) => {
     let worker;
     vi.stubGlobal('Worker', class {
       constructor() { worker = this; }
@@ -245,7 +247,7 @@ describe('the gas pass', () => {
     const r = fakeRenderer();
     const p = createGasPass({ renderer: r, level: 'high' });
     try {
-      p.want(gas('nursery'));
+      p.want({ key: form, bodies: [body({ form })] });
       p.step(.016, r, true);
       const u = uniformsOf(r);
       const initial = u.uNurseryNoise.value;
@@ -264,7 +266,7 @@ describe('the gas pass', () => {
       expect(r.faces.map((f) => f.face)).toEqual([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]);
       p.step(1);
       expect(p.step(.016)).toBe(false);
-      expect(p.shown()).toBe('nursery');
+      expect(p.shown()).toBe(form);
     } finally {
       p.dispose();
       vi.unstubAllGlobals();

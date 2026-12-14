@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { addBodies } from '../gen/systems';
 import { beltOf } from '../gen/belts';
+import { companionAt, companionsOf } from '../gen/companions';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { LOOKS } from '../../galaxy/bodies';
 import { PLANET_TYPES } from '../gen/tables';
@@ -20,12 +21,17 @@ const SECTOR = addBodies({
   ],
 });
 const [A, B] = SECTOR.systems;
+// The third system has two companions, with a planet and moon outside both.
+const [C] = addBodies({
+  id: 'E:5,0',
+  systems: [{ id: 'C', seed: 10n, at: [390000, 0, 0], star: A.star, planets: [planet('C:0', 'rock', [390900, 0, 0], { orbit: 900, moons: 1 })] }],
+}).systems;
 
 const fakeBuild = () => {
   const made = [];
   const build = (look, opts) => {
     const b = { look, opts, group: new THREE.Group(), reach: opts.r * 1.05, suns: null, update: vi.fn(), setDetail: vi.fn(), dispose: vi.fn() };
-    b.setSuns = (list) => (b.suns = list.map((x) => ({ dir: x.dir.clone(), color: x.color.clone() }))); // (as buildBody does: copied)
+    b.setSuns = (list) => (b.suns = list.map((x) => ({ dir: x.dir.clone(), color: x.color.clone(), disc: x.disc }))); // (as buildBody does: copied)
     made.push(b);
     return b;
   };
@@ -131,6 +137,56 @@ describe('the nearest systems, built whole', () => {
     const at = orbitAt(A.planets[0], 0);
     const want = new THREE.Vector3(A.at[0] - at[0], A.at[1] - at[1], A.at[2] - at[2]).normalize();
     expect(dir.distanceTo(want)).toBeLessThan(1e-9);
+  });
+
+  it('measures each star’s disc at its planet and each moon as they orbit', () => {
+    const { build, made } = fakeBuild();
+    const near = createNear(new THREE.Group(), { tier: 'high', budget: { systemsBuilt: 1 }, build, perFrame: Infinity });
+    for (const time of [0, 120]) {
+      near.update([A], [A.at[0] - 200, 0, 0], time, null);
+      expect(made.length).toBeGreaterThan(2);
+      for (const body of made) {
+        const distance = body.group.position.distanceTo(new THREE.Vector3(...A.at));
+        expect(body.suns[0].disc).toBeCloseTo(Math.min(.3, A.star.size / distance), 8);
+      }
+    }
+    near.dispose();
+  });
+
+  it.each(['high', 'ultra'])('lights each body from the larger apparent companion on %s as the orbits turn', (tier) => {
+    const { build, made } = fakeBuild();
+    const group = new THREE.Group();
+    group.rotation.y = 1.1;
+    const near = createNear(group, { tier, build, perFrame: Infinity });
+    const companions = companionsOf(C);
+    expect(companions).toHaveLength(2);
+    // At the second instant, the nearer companion overtakes the larger one
+    // for the planet, while its moon still sees the larger disc on the first.
+    for (const [time, picks] of [[1000, [0, 0]], [15000, [1, 0]]]) {
+      near.update([C], C.at, time, null);
+      expect(made).toHaveLength(2);
+      made.forEach((body, index) => {
+        expect(body.suns).toHaveLength(2);
+        const c = companions[picks[index]];
+        const to = new THREE.Vector3(...companionAt(c, C, time)).sub(body.group.position);
+        const disc = c.size / to.length();
+        const [primary, second] = body.suns;
+        expect(second.dir.distanceTo(to.transformDirection(group.matrixWorld))).toBeLessThan(1e-9);
+        expect(second.disc).toBeCloseTo(disc, 8);
+        const strength = lightShare(900, fullOf(C.star)) * 0.6 * disc / primary.disc;
+        const colour = new THREE.Color(c.color).multiplyScalar(strength);
+        second.color.toArray().forEach((value, i) => expect(value).toBeCloseTo(colour.toArray()[i], 8));
+      });
+    }
+    near.dispose();
+  });
+
+  it.each(['low', 'mid'])('keeps a single source on %s even in a trinary', (tier) => {
+    const { build, made } = fakeBuild();
+    const near = createNear(new THREE.Group(), { tier, build, perFrame: Infinity });
+    near.update([C], C.at, 1000, null);
+    expect(made.map(body => body.suns.length)).toEqual([1, 1]);
+    near.dispose();
   });
 
   it('hands a body the way to its star in the world’s axes, however the map it is in is turned', () => {
@@ -447,13 +503,11 @@ describe('the nearest systems, built whole', () => {
   });
 
   it('takes a gone star’s companions with it: none drawn, none a solid, and back with it', async () => {
-    // (a seed that draws it two: gen/companions.js)
-    const [C] = addBodies({ id: 'E:5,0', systems: [{ id: 'C', seed: 10n, at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [planet('C:0', 'rock', [390900, 0, 0], { orbit: 900 })] }] }).systems;
     const group = new THREE.Group();
-    const { build } = fakeBuild();
+    const { build, made } = fakeBuild();
     const look = { heat: 0, gone: false };
     const disturb = { place: () => 0, star: () => look };
-    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
+    const near = createNear(group, { tier: 'high', budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
     const cam = [C.at[0] - 200, 0, 0];
     near.update([C], cam, 0, null);
     await Promise.resolve();
@@ -462,13 +516,18 @@ describe('the nearest systems, built whole', () => {
     const hot = () => near.solids().filter((s) => s.hot);
     expect(balls).toHaveLength(2);
     expect(hot()).toHaveLength(2);
+    expect(made[0].suns).toHaveLength(2);
     look.gone = true;
     near.update([C], cam, 1, null);
     expect(balls.every((b) => !b.visible)).toBe(true);
     expect(hot()).toHaveLength(0);
+    expect(made[0].suns).toHaveLength(1);
+    expect(made[0].suns[0].disc).toBe(0);
     look.gone = false;
     near.update([C], cam, 2, null);
     expect(balls.every((b) => b.visible)).toBe(true);
     expect(hot()).toHaveLength(2);
+    expect(made[0].suns).toHaveLength(2);
+    near.dispose();
   });
 });

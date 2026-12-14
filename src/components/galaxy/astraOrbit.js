@@ -79,6 +79,7 @@ export function astraOrbit(profile, tier, uniforms, load) {
     uAstraWorld: { value: new T.Vector4(profile.seed, profile.k, profile.radiusKm, profile.temp) },
     uAstraAir: { value: new T.Vector4(profile.air, profile.haze, profile.cloud, profile.jet) },
     uAstraRay: { value: new T.Vector3(...ray) },
+    uAstraDisc: { value: new T.Vector2() },
     uAstraDetail: { value: state },
     uWeatherVolume: { value: null },
     uRockField: { value: null },
@@ -143,19 +144,31 @@ export function astraFragment(frag, gas = false) {
   const clouds = gas
     ? 'if (uAstraDetail.y > 0.) astraGiantDeck(P, eyeDir, s, Gt);'
     : 'astraClouds(P, eyeDir, s, thick);';
-  return frag
+  // Replace the complete light loop, including bodySkin's point-source glint.
+  // Keep its wet shore / sea / ice masks even as the orbit map fades in.
+  const start = frag.indexOf('  vec3 ccol = vec3(0.0);');
+  const end = frag.indexOf('  vec3 nightSky = NIGHT_LIGHT *', start);
+  if (start < 0 || end < 0) throw new Error('Astra orbital light loop has moved');
+  const finish = frag.includes('float gGloss =') ? 'gGloss, gRough' : '0., .5';
+  const direct = `  vec3 ccol = vec3(0.);
+  float variance = min(.18, .32 * (dot(dFdx(N),dFdx(N)) + dot(dFdy(N),dFdy(N))));
+  for (int i = 0; i < 2; i++) {
+    if (dot(uSunCol[i], uSunCol[i]) == 0.) continue;
+    vec3 L = uSunDir[i];
+    float mu = dot(Ng, L);
+    float disc = max(.004, uAstraDisc[i]);
+    float lit = smoothstep(-disc, disc, mu);
+    vec3 source = uSunCol[i] * astraSun(max(mu, 0.) + .35 * max(0., disc - abs(mu)));
+    col += astraSurfaceLight(s, N, V, L, nv, mu, disc, variance, ${finish}, source * lit, uSunCol[i]);
+    ccol += astraCloudLight * source * smoothstep(-.15, .45, mu) * (.4 + .6 * smoothstep(-.05, .7, mu));
+  }
+`;
+  return (frag.slice(0, start) + direct + frag.slice(end))
     .replace('void main() {', atmosphere + minerals + light + (gas ? giantDeck : '') + '\nvoid main() {')
     .replace('  vec3 N = normalize(R * normalize(P - Gt));', `  vec3 eyeDir = normalize(transpose(R) * (cameraPosition - vWorld));
   astraRelief(P, Gt, s);
   ${clouds}
   vec3 N = normalize(R * normalize(P - Gt));`)
-    .replace('  vec3 ccol = vec3(0.0);', `  vec3 ccol = vec3(0.0);
-  float variance = min(.18, .32 * (dot(dFdx(N),dFdx(N)) + dot(dFdy(N),dFdy(N))));
-  float cloudScatter = astraCloudLight;`)
-    .replace('    float lit = smoothstep(-0.05, 0.12, mu);', `    float lit = smoothstep(-.022, .054, mu);
-    sunC *= astraSun(mu);`)
-    .replace(/ {4}float spec = [^;]+;/, '    float spec = astraGlint(nh, nv, ndl, dot(V,H), variance);')
-    .replace('    ccol += sunC *', '    ccol += cloudScatter * sunC *')
     .replace('  vec3 nightSky = NIGHT_LIGHT *', '  vec3 nightSky = .155 * NIGHT_LIGHT *')
     .replace('0.018 + nightSky', '0.0024 + nightSky')
     .replace('+ 0.012 + nightSky', '+ 0.002 + nightSky');

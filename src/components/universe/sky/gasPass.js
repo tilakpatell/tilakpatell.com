@@ -89,20 +89,21 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
 
   const load = (gas) => {
     const n = Math.min(GAS_MOST, gas.bodies.length);
-    let nursery = false;
+    let needsVolume = false;
     uniforms.uCount.value = n;
     for (let i = 0; i < n; i++) {
       const b = gas.bodies[i];
-      if (b.form === 'nursery') nursery = true;
+      const form = FORM_INDEX[b.form] ?? 0;
+      if (form <= FORM_INDEX.nursery) needsVolume = true;
       uniforms.uBody.value[i].set(b.centre[0], b.centre[1], b.centre[2], b.r);
       const s = seedOf(b.seed);
-      uniforms.uKind.value[i].set(s[0], s[1], s[2], FORM_INDEX[b.form] ?? 0);
+      uniforms.uKind.value[i].set(s[0], s[1], s[2], form);
       uniforms.uTraits.value[i].set(b.fine, b.dust, b.glow, 0);
       uniforms.uC0.value[i].set(b.colours[0]);
       uniforms.uC1.value[i].set(b.colours[1]);
       uniforms.uC2.value[i].set(b.colours[2]);
     }
-    if (!nursery || !nurseryTexture) return false;
+    if (!needsVolume || !nurseryTexture) return false;
     nurseryTexture.load();
     // A cube takes up to 126 strips. Keep every face on the same noise field.
     uniforms.uNurseryNoise.value = nurseryTexture.uniforms.uNurseryNoise.value;

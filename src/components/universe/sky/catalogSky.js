@@ -2,15 +2,13 @@
 // galaxies and stars keep their own positions and their navigation targets.
 import * as THREE from 'three';
 import { catalogGalaxies, catalogStars } from './catalogDraw';
+import { catalogFrame } from './catalogFrame';
 import { surveyGain } from './survey';
 
 const PLATES = [
   { file: 'hyg', draw: catalogStars, stride: 7, high: 15167, ultra: 109400 },
   { file: 'ngc', draw: catalogGalaxies, stride: 9, high: 1731, ultra: 10008 },
 ];
-// In this map's compressed space the edge of the photographic neighbourhood
-// corresponds to Astra's 840 light-year survey transition.
-const PC_PER_DRIFT = 840 / (3.26156 * 0.48);
 
 export function createCatalogSky(level) {
   const group = new THREE.Group();
@@ -18,7 +16,7 @@ export function createCatalogSky(level) {
   const eye = { value: new THREE.Vector3() };
   const ratio = { value: 1 };
   const abort = new AbortController();
-  const plates = PLATES.map((plate) => ({ ...plate, asked: false, start: 0, retry: 0, gain: { value: 0 } }));
+  const plates = PLATES.map((plate) => ({ ...plate, asked: false, start: null, retry: 0, gain: { value: 0 } }));
   async function load(plate) {
     plate.asked = true;
     try {
@@ -40,22 +38,21 @@ export function createCatalogSky(level) {
   return {
     group,
     update(vantage, dpr) {
-      if (abort.signal.aborted) return;
+      if (abort.signal.aborted) return 0;
       const k = surveyGain(vantage);
       group.visible = k > 0;
-      if (!group.visible) return;
-      const [cx, , cz] = vantage.core;
-      const bearing = Math.atan2(cz, cx);
+      if (!group.visible) return 0;
+      const { bearing, eye: offset } = catalogFrame(vantage);
       group.rotation.y = -bearing;
-      const [x, y, z] = vantage.drift;
-      const c = Math.cos(bearing), s = Math.sin(bearing);
-      eye.value.set(c*x + s*z, y, -s*x + c*z).multiplyScalar(PC_PER_DRIFT);
+      eye.value.fromArray(offset);
       ratio.value = dpr;
       const now = performance.now();
       for (const plate of plates) {
         if (!plate.asked && now >= plate.retry) load(plate);
-        plate.gain.value = k * THREE.MathUtils.smoothstep(now - plate.start, 0, 1000);
+        plate.gain.value = plate.start == null ? 0 : k * THREE.MathUtils.smoothstep(now - plate.start, 0, 1000);
       }
+      // Only a visible HYG foreground replaces the synthetic neighbours.
+      return plates[0].gain.value;
     },
     dispose() {
       abort.abort();

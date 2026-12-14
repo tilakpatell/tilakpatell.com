@@ -4,7 +4,7 @@ import { SECTOR } from '../../lib/space/address';
 
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
 const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
-const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), setOut: vi.fn(), stepOut: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const stars = vi.hoisted(() => ({ setVantage: vi.fn(), setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), setOut: vi.fn(), stepOut: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), setBand: vi.fn(), rows: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const deep = vi.hoisted(() => ({ setPlace: vi.fn(), setBand: vi.fn(), hide: vi.fn(), settled: vi.fn(() => true), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
@@ -82,6 +82,7 @@ describe('the map’s sky', () => {
     expect(createGalaxyField).toHaveBeenCalledWith({ small: true, level: 'low' });
     expect(stub.group.children).toContain(stars.points);
     expect(stars.setPlace).toHaveBeenCalledWith([0, 0, 0]);
+    expect(stars.setVantage).toHaveBeenCalledWith(vantageAt([0, 0, 0]), 0);
     expect(galaxies.setPlace).toHaveBeenCalledWith([0, 0, 0]);
     expect(band.setVantage).toHaveBeenCalledWith(vantageAt([0, 0, 0]));
     expect(band.setDeep).toHaveBeenCalledWith(0); // (the galaxy's own look, its glow and warmth kept: the owner's ask, 2026-12-06)
@@ -287,6 +288,27 @@ describe('the map’s sky', () => {
     for (let i = 0; i < 5; i++) sky.update(cam(...FAR), 0.016);
     expect(band.bakeFace).toHaveBeenCalledTimes(12);
     expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the selected universe and light on a live sky without waiting for obsolete cube bakes', async () => {
+    const live = { ...band, live: true, setSun: vi.fn() };
+    createBand.mockReturnValueOnce(live);
+    const sky = await made({ small: true, compact: false, level: 'mid', universe: 47n });
+    expect(createBand).toHaveBeenCalledWith(expect.objectContaining({ small: false, level: 'mid', universe: 47n }));
+    expect(createStarField).toHaveBeenCalledWith(expect.objectContaining({ universe: 47n }));
+    const star = { id: 'sun', at: [0, 0, 0], full: 1000 };
+    const key = { id: star.id, dir: [0, 0, 1], colour: [1, .7, .3] };
+    sky.setSun(key, star, FAR);
+    expect(live.setSun).toHaveBeenCalledWith(key, star, FAR);
+    const done = vi.fn();
+    sky.jumpTo(FAR, { done });
+    // Only the gas pass (three steps in this fixture) holds the jump.
+    for (let i = 0; i < 3; i++) sky.update(cam(...FAR), .016);
+    expect(done).toHaveBeenCalledOnce();
+    expect(stars.setVantage).toHaveBeenLastCalledWith(vantageAt(FAR), 0);
+    sky.update(cam(FAR[0] + CRUISE, FAR[1], FAR[2]), .016);
+    expect(live.bakeFace).not.toHaveBeenCalled();
+    sky.dispose();
   });
 
   it('makes no shapes for a short hop, only its gas', async () => {

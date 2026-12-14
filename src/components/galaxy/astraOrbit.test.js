@@ -104,3 +104,30 @@ it('never replaces a completed close pass with a later 1K or first map', async (
   expect(b.group.children[0].material.uniforms.uSkinColor.value.image.width).toBe(4096);
   b.dispose();
 });
+
+it('uses both stellar discs and clears the absent companion when the system changes', () => {
+  const b = buildBody(planetLook(row), { tier: 'high', orbit: { map: null } });
+  const { uniforms, fragmentShader } = b.surface.material;
+  const sun = { dir: new T.Vector3(1, 0, 0), color: new T.Color(1, .6, .3) };
+  b.setSuns([{ ...sun, disc: .16 }, { ...sun, disc: .023 }]);
+  expect(uniforms.uAstraDisc.value.toArray()).toEqual([.16, .023]);
+  b.setSuns([sun]);
+  expect(uniforms.uAstraDisc.value.toArray()).toEqual([0, 0]);
+  expect(fragmentShader).toContain('uAstraDisc[i]');
+  expect(fragmentShader).toContain('astraDiffuse(');
+  expect(fragmentShader).toContain('gGloss, gRough');
+  expect(fragmentShader).not.toContain('gGloss * skinGgx');
+  b.dispose();
+});
+
+it('retains the simpler lighting on lower tiers and painted surfaces', () => {
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
+    for (const look of ['hoth', planetLook(row)]) {
+      const b = buildBody(look, { tier });
+      const enhanced = typeof look !== 'string' && (tier === 'high' || tier === 'ultra');
+      expect(Boolean(b.surface.material.uniforms.uAstraDisc)).toBe(enhanced);
+      expect(b.surface.material.fragmentShader.includes('astraDiffuse(')).toBe(enhanced);
+      b.dispose();
+    }
+  }
+});

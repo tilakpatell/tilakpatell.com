@@ -40,6 +40,7 @@
 
 import { seeded } from '../../../lib/seeded';
 import { frameAt, unit } from '../../../lib/land/flight/sphere';
+import { luma, toSrgb } from '../../../lib/colour';
 
 const SKY_SALT = 0x5ca1ab1e; // the sky's own stream of the planet's seed
 const NOON_SALT = 0x2b7e1516; // and its noon's
@@ -132,6 +133,31 @@ export function hourOf(h) {
   return { day, low, night: 1 - day, dusk: low * day };
 }
 
+// Astra photometry.js uses the host temperature and irradiance. A generated
+// system has a spectral class and an estimated flux in solar constants.
+// Use representative main-sequence temperatures. Compact stars and older
+// rows without a class keep the palette chosen by the map.
+const KELVIN = { O: 35000, B: 16000, A: 8500, F: 6600, G: 5772, K: 4500, M: 3200 };
+const BANDS = [610, 550, 460].map(nm => 1.438777e7 / nm);
+function daylight(profile, star, mu) {
+  const kelvin = KELVIN[star?.class];
+  if (!kelvin || !(profile?.flux > 0) || mu <= 0) return null;
+  const stops = Math.log2(Math.max(1e-12, profile.flux));
+  const gain = 2 ** (.77 * Math.tanh(.11 * stops));
+  const bands = BANDS.map(b => (Math.expm1(b / KELVIN.G) / Math.expm1(b / kelvin)) ** .52);
+  const y = luma(bands);
+  // The visible palette already assumes overhead light. Absorb only the
+  // extra molecular and aerosol columns toward the horizon (astraAir.js).
+  const H = Math.max(.00001, profile.air * .1);
+  const extra = q => Math.max(0, 1 / (.53 * mu + Math.sqrt(.2209 * mu * mu + .63662 * H / q)) - 1);
+  const ray = profile.air ? extra(1) : 0;
+  const dust = profile.air ? extra(6.25) * (.010 + .04 * profile.haze) * Math.sqrt(profile.ray[1] / .122) : 0;
+  const rgb = bands.map((b, i) => b / y * Math.exp(-ray * (profile.ray?.[i] ?? 0) - dust));
+  // A three.js directional light separates peak intensity and sRGB tint.
+  const peak = Math.max(...rgb, 1e-6);
+  return { colour: rgb.map(c => toSrgb(c / peak)), strength: peak * gain };
+}
+
 export function skyLookOf(spec, { star = null, moons = null } = {}) {
   const hangs = skyOf(spec, moons);
   if (!hangs) return null;
@@ -140,6 +166,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   const vacuum = spec.astra?.air === 0;
   const hour = at ? hourOf(at.h) : { day: 0, low: 0, night: 1, dusk: 0 };
   const { day, night, dusk } = hour;
+  const direct = daylight(spec.astra, star, at?.h);
   const starC = star ? rgbOf(star.color) : [1, 1, 1];
   const warm = mix(starC, WARM, 0.62);
 
@@ -166,6 +193,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   const high = lit(airHigh, duskHigh, nightHigh);
 
   // the sun: its star's colour, redder as it sinks, behind what the air and the clouds hold
+  const sunUp = at ? smooth(0.0, 0.16, at.h) : 0;
   const sunC = mix(starC, warm, 0.75 * hour.low);
   const size = star ? 0.013 + 0.013 * clamp01(((star.size ?? 160) - 60) / 360) : 0;
   const through = (1 - 0.6 * closed) * (1 - 0.45 * murk);
@@ -174,7 +202,8 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   // the clouds: lit from the sun's side in its colour, shaded in the sky's; at night what
   // the moons give them
   const cloudC = rgbOf(sky.cloudColour);
-  const dayLit = mix(times(cloudC, mix([1, 1, 1], sunC, 0.35)), times(cloudC, 0.7), 0.6 * closed);
+  const cloudLight = direct ? mix(sunC, direct.colour, sunUp) : sunC;
+  const dayLit = mix(times(cloudC, mix([1, 1, 1], cloudLight, 0.35)), times(cloudC, 0.7), 0.6 * closed);
   const dayShade = mix(times(cloudC, 0.56 - 0.14 * closed), airHigh, 0.22);
   const duskShade = mix(times(cloudC, [0.3, 0.26, 0.36]), duskHigh, 0.3);
   const nightLit = times(grey(cloudC, 0.5), [0.1, 0.115, 0.16]);
@@ -189,7 +218,6 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   };
 
   // the light on the ground: the sun's while it is up, the moons' and the stars' after
-  const sunUp = at ? smooth(0.0, 0.16, at.h) : 0;
   const moon = hangs.moons[0]?.dir ?? [0.42, 0.62, -0.66];
   const from = sunUp > 0 ? [at.dir[0], Math.max(at.dir[1], 0.07), at.dir[2]] : moon;
   // the night's strength is the ground's: the eye opens to basalt and narrows on snow, so
@@ -205,10 +233,11 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   };
   const nightLight = tinted(NIGHT.light, airLow);
   const nightSky = tinted(NIGHT.sky, mix(airLow, airHigh, 0.5));
+  const sunlight = direct?.colour ?? mix(sunC, [1, 1, 1], 0.6 - 0.35 * hour.low);
   const light = {
     dir: unit(from),
-    colour: hexOf(sunUp > 0 ? mix(mix(sunC, [1, 1, 1], 0.6 - 0.35 * hour.low), nightLight, 1 - sunUp) : nightLight),
-    strength: sunUp > 0 ? Math.max(moonlight, LIGHT.sun * sunUp * (1 - 0.55 * closed) * (1 - 0.3 * murk)) : moonlight,
+    colour: hexOf(sunUp > 0 ? mix(sunlight, nightLight, 1 - sunUp) : nightLight),
+    strength: Math.max(moonlight, LIGHT.sun * sunUp * (direct?.strength ?? 1) * (1 - 0.55 * closed) * (1 - 0.3 * murk)),
     sky: hexOf(mix(glow ? mix(nightSky, glow, 0.3) : nightSky, mix(mix(airHigh, [1, 1, 1], 0.4), mix(duskLow, [1, 1, 1], 0.3), dusk), day)),
     ground: spec.palette.rock,
     skyStrength: open + (LIGHT.sky - open) * day,

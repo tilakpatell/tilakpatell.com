@@ -83,6 +83,7 @@ export const buildReach = (s) => {
   return s.reach + AHEAD * most;
 };
 const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
+const COMPANION_LIGHT = 0.6; // (as in flight/skyLook.js, for the same apparent radius as the primary)
 // a star heated by something (the vaporiser): its size, its glow and its light on its worlds, each 1 + k · heat²
 export const STAR_SWELL = Object.freeze({ size: 0.28, glow: 2.5, light: 1.2 });
 export const REMNANT_LIGHT = 0.05; // (what lights a gone star's worlds: the glow of what it left)
@@ -109,6 +110,7 @@ const ringColours = (look) => (look.family === 'gas' ? [look.pal.band2, look.pal
 
 export function createNear(group, { budget, tier = 'mid', build = buildBody, prepare = null, dress = null, perFrame = 1, disturb = null } = {}) {
   const make = dress ? (look, o) => dress(look, o, build) : build;
+  const sharp = tier === 'high' || tier === 'ultra';
   const most = Math.max(1, budget?.systemsBuilt ?? 1);
   const built = new Map(); // system id → { system, star, bodies: [{ row, body, kind, planet? }], rings, solids, queue, pending }
   const ids = new Set(); // (the systems whole and shown: their discs give way)
@@ -189,7 +191,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           const mat = createRingMaterial({
             colours: ringColours(look), inner, outer, radius: p.radius,
             seed: Number(BigInt.asUintN(20, BigInt(p.seed ?? 0))) / 1048576,
-            survey: tier === 'high' || tier === 'ultra',
+            survey: sharp,
           });
           const ring = new THREE.Mesh(geo, mat);
           ring.name = `ring:${p.id}`;
@@ -257,7 +259,9 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
 
   const sunDir = new THREE.Vector3();
   const sunColour = new THREE.Color();
-  const sun = [{ dir: sunDir, color: sunColour }];
+  const sun = [{ dir: sunDir, color: sunColour, disc: 0 }];
+  const second = { dir: new THREE.Vector3(), color: new THREE.Color(), disc: 0 };
+  const pair = [sun[0], second];
   const turn = [0, 0, 0, 1];
   const ringAt = [0, 0, 0];
   const d2 = (a, c) => (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2;
@@ -310,7 +314,14 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           for (const k of sys.companions) k.solid.gone = gone;
         }
         if (gone) sys.star.visible = false; // (every frame: a star readied after it was gone stays hidden)
-        for (const k of sys.companions) k.ball.visible = !gone;
+        // Move both companions before choosing the brighter one at each body.
+        const boil = starTime(t);
+        sys.starMat.uniforms.uTime.value = boil;
+        for (const k of sys.companions) {
+          k.ball.visible = !gone;
+          k.mat.uniforms.uTime.value = boil;
+          k.ball.position.fromArray(companionAt(k.c, s, t)).toArray(k.solid.at);
+        }
         if (heat !== sys.heat) {
           sys.heat = heat;
           const h2 = heat * heat;
@@ -355,25 +366,38 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           // (the way to its star, in the world's axes: the body's shader reads it there, and the map
           // this group is in turns with the ship, so left in the map's a world's day side swung
           // round with your heading and seldom faced its star)
-          sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
+          sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]);
+          // Astra's apparent stellar radius before rotating into the map's axes.
+          // Use the current separation, including a moon's motion round its planet.
+          let sources = sun;
+          if (sharp) {
+            const distance = Math.max(1e-6, sunDir.length());
+            sun[0].disc = sys.gone ? 0 : Math.min(.3, sys.star.scale.x / distance);
+            if (!sys.gone && sys.companions.length) {
+              // Flight's second light goes by apparent radius relative to the primary.
+              // A trinary can change which star fills this slot as the orbits turn.
+              let best = null, disc = 0;
+              for (const k of sys.companions) {
+                const radius = k.c.size / Math.max(1e-6, k.ball.position.distanceTo(b.body.group.position));
+                if (radius > disc) {
+                  disc = radius;
+                  best = k;
+                }
+              }
+              second.dir.subVectors(best.ball.position, b.body.group.position).transformDirection(group.matrixWorld);
+              second.color.set(best.c.color).multiplyScalar(b.share * COMPANION_LIGHT * Math.min(1, disc * distance / s.star.size));
+              second.disc = Math.min(.3, disc);
+              sources = pair;
+            }
+          }
+          sunDir.transformDirection(group.matrixWorld);
           sunColour.set(s.star.color).multiplyScalar(b.share * light);
-          b.body.setSuns(sun);
+          b.body.setSuns(sources);
           b.body.update(surfaceTime, camera, dt);
           // (drawn only from near enough to be more than a pixel. Till its moon is readied it is left
           // as it was made, shown, so its program is made with the moon's: the moon's group is hidden
           // till then, so nothing of it is drawn)
           if (b.works && b.ready) b.works.show(d2(at, cam) <= (WORKINGS_SHOW * b.row.radius) ** 2);
-        }
-        // (the stars boil on the orbits' clock: it stands still where the visitor asked for less motion)
-        const boil = starTime(t);
-        sys.starMat.uniforms.uTime.value = boil;
-        for (const k of sys.companions) {
-          k.mat.uniforms.uTime.value = boil;
-          const at = companionAt(k.c, s, t);
-          k.ball.position.set(at[0], at[1], at[2]);
-          k.solid.at[0] = at[0];
-          k.solid.at[1] = at[1];
-          k.solid.at[2] = at[2];
         }
         for (const r of sys.rings) {
           // (round its planet, wherever that is now; gone with it)

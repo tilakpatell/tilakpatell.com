@@ -585,7 +585,8 @@ export async function create(canvas, ctx) {
   let skyLead = null;
   const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
   let disturbed = null; // (what has the generated worlds and stars: the physics and the Maw, set further down)
-  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
+  const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
+  const mapSky = createMapSky(map, { renderer, universe, small, compact, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
   const { sky, followDrawn } = mapSky;
   // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
   const reflectAt = reflectTier({ small, level: device().detail });
@@ -702,7 +703,6 @@ export async function create(canvas, ctx) {
   };
   const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, ...bodyOf(p.id), group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
   // the endless space (expanse/scene/expanse.js) round the camera, the site's own places kept clear; lane 4a's things drawn near
-  const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
   const thingDrawers = createThingDrawers({ budget: () => spaceBudget, tier }); // (lane 4a's things drawn near; its black hole's lens: bend)
   // the black holes out in the generated universe near enough to be drawn, as wells (maw.js: the Maw's rules at their
   // own sizes), for what pulls the ship (pullScene.js). A well is made once a hole, and the list is one kept
@@ -6329,6 +6329,8 @@ export async function create(canvas, ctx) {
     const nova = nv && nv.k > 0.05 ? { at: nv.at.toArray ? nv.at.toArray() : nv.at, colour: '#ffffff', strength: 3 * nv.k } : null;
     const l = lightAt(camLocal.toArray(camAt), { nova, stars: lightsHere(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
     litBy = l;
+    const keyStar = starOf[l.key.id] ?? lightsNow.find((o) => o.id === l.key.id) ?? null;
+    mapSky.setSun(l.key, keyStar, camAt);
     // what metal reflects made again round the new key when the star that
     // lights you changes (a few ms, and only crossing from one star's
     // neighbourhood to another's): its glow where the star is, in its colour
@@ -6363,7 +6365,7 @@ export async function create(canvas, ctx) {
     shadeEye[0] = sh ? sh.x : camAt[0];
     shadeEye[1] = sh ? sh.y : camAt[1];
     shadeEye[2] = sh ? sh.z : camAt[2];
-    const shadow = keyShade.update({ eye: shadeEye, star: footOn() ? null : (starOf[l.key.id] ?? lightsNow.find((o) => o.id === l.key.id) ?? null), dt, reduced });
+    const shadow = keyShade.update({ eye: shadeEye, star: footOn() ? null : keyStar, dt, reduced });
     key.color.copy(keyFull.color).multiply(shadow.colour);
     key.intensity = keyFull.intensity * Math.max(0.01, shadow.gain);
     keyFix.value.setRGB(fixOf('r'), fixOf('g'), fixOf('b'));
