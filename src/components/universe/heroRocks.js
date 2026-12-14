@@ -6,7 +6,8 @@
 // heroUrl(id, level) → the file
 // heroFrom(gltf) → { geometry, normalMap, aoMap } | null: the level's mesh in floats, its node's transform baked in
 //   (the file's positions are whole numbers scaled by their node), with its tangents; and its baked maps
-// loadHero(id, { tier, loader }) → Promise of the same, or null where the file did not come
+// HERO_FAR: the rung every far rock wears, whatever the tier
+// loadHero(id, { tier, loader }) → Promise of the same with `far`, the far rung's (or null), or null where the file did not come
 
 import * as THREE from 'three';
 import { loadGLTF } from '../../lib/three/gltfCache';
@@ -42,7 +43,11 @@ export function heroFrom(gltf) {
   return { geometry, normalMap: material?.normalMap ?? null, aoMap: material?.aoMap ?? null };
 }
 
+// (the far batches: every tier, the ladder's last rung, 246 triangles and its own 512-pixel maps)
+export const HERO_FAR = 250;
+
 export async function loadHero(id, { tier = 'high', loader } = {}) {
-  const gltf = await loadGLTF(heroUrl(id, HERO_LEVEL[tier] ?? HERO_LEVEL.high), { loader });
-  return heroFrom(gltf);
+  const [close, far] = await Promise.all([loadGLTF(heroUrl(id, HERO_LEVEL[tier] ?? HERO_LEVEL.high), { loader }), loadGLTF(heroUrl(id, HERO_FAR), { loader })]);
+  const near = heroFrom(close);
+  return near ? { ...near, far: heroFrom(far) } : null;
 }

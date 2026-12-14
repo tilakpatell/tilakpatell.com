@@ -126,7 +126,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
       closeMat.flatShading = false;
       closeMat.normalMap = hero.normalMap;
       closeMat.aoMap = hero.aoMap;
-      belt.wear(hero.geometry, closeMat);
+      belt.wear(hero.geometry, closeMat, hero.far);
     });
   }
   const dispose = belt.dispose;

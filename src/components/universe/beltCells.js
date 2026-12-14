@@ -136,22 +136,35 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       for (const { mesh, close } of batches) {
         for (const batch of [mesh, close]) {
           batch.dispose();
-          if (batch.geometry !== worn?.geometry) batch.geometry.dispose();
+          if (batch.geometry !== worn?.geometry && batch.geometry !== worn?.far) batch.geometry.dispose();
         }
       }
       material.dispose();
       worn?.geometry.dispose();
+      worn?.far?.dispose();
       worn?.material.dispose();
     },
     // the close rocks as a hero rock (heroRocks.js): its mesh for every shape and a material of its own, with its
     // baked maps; the pushed shapes they were are let go. The far batches keep theirs.
-    wear(geometry, closeMaterial) {
-      for (const { close } of batches) {
+    // `far`: the same rock's last rung for the far batches, with its maps on the belt's own material (which then
+    // reads no vertex colours: the pushed shapes' bands are not the rock's)
+    wear(geometry, closeMaterial, far = null) {
+      for (const { mesh, close } of batches) {
         if (close.geometry !== geometry) close.geometry.dispose();
         close.geometry = geometry;
         close.material = closeMaterial;
+        if (far) {
+          if (mesh.geometry !== far.geometry) mesh.geometry.dispose();
+          mesh.geometry = far.geometry;
+        }
       }
-      worn = { geometry, material: closeMaterial };
+      if (far) {
+        material.vertexColors = false;
+        material.normalMap = far.normalMap;
+        material.aoMap = far.aoMap;
+        material.needsUpdate = true;
+      }
+      worn = { geometry, material: closeMaterial, far: far?.geometry ?? null };
     },
     hide: (i) => setHidden(i, true),
     show: (i) => setHidden(i, false),
