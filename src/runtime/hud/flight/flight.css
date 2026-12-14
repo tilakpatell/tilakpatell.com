@@ -267,14 +267,11 @@
 /* one coming at you, off the screen: a red arrow at the edge, pulsing */
 /* a missile on you (lane 2, slice 6): a diamond where it is, pulsing, its range under it; off the screen, the arrow at
    the edge the way it's coming from. And the warning, under the reticle, with what to do about it now */
-:where(.universe-hud) .universe-incoming { color: #ff3b2f; }
+:where(.universe-hud) .universe-incoming { width: 16px; height: 16px; margin: -8px 0 0 -8px; color: #ff3b2f; } /* (a box of its own: the diamond, or the arrow, inside it) */
 :where(.universe-hud) .universe-incoming:not([data-off])::before {
   content: '';
   position: absolute;
-  left: -7px;
-  top: -7px;
-  width: 14px;
-  height: 14px;
+  inset: 1px;
   border: 2px solid currentColor;
   rotate: 45deg;
   filter: drop-shadow(0 0 4px rgb(255 59 47 / 0.7));
@@ -283,12 +280,14 @@
 :where(.universe-hud) .universe-incoming-dist {
   position: absolute;
   left: 50%;
-  top: 12px;
+  top: 20px;
   translate: -50% 0;
   font-size: var(--hud-fs-label);
   white-space: nowrap;
 }
 .universe-hud > span[data-off] .universe-incoming-dist { top: calc(50% + 14px); }
+/* (near the bottom edge, its range above the arrow: never cut off by the screen's edge) */
+.universe-hud > span.universe-incoming[data-off][data-low] .universe-incoming-dist { top: auto; bottom: calc(50% + 14px); }
 .universe-hud > span.universe-warn {
   left: 50%;
   top: calc(50% + 64px);
@@ -304,6 +303,10 @@
   will-change: auto;
 }
 .universe-hud > span.universe-warn b { color: #ff5a4e; text-transform: uppercase; letter-spacing: 0.12em; }
+/* (a missile thrown off: the same place says so a moment, calm) */
+.universe-hud > span.universe-warn:not([data-shaken]) .universe-warn-off,
+.universe-hud > span.universe-warn[data-shaken] .universe-warn-on { display: none; }
+.universe-hud > span.universe-warn[data-shaken] { border-color: rgb(141 255 173 / 0.6); background: rgb(4 24 12 / 0.78); color: #c8ffd8; }
 :where(.universe-hud) .universe-threat { color: var(--hot); }
 :where(.universe-hud) .universe-threat[data-on] { animation: universe-threat 0.9s ease-in-out infinite; }
 @keyframes universe-threat { 50% { opacity: 0.45; } }

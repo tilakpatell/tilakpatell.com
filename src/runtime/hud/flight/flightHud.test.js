@@ -63,10 +63,16 @@ describe('the flight HUD’s writer', () => {
     expect([$.incoming.at['data-on'], $.incoming.at['data-off'], $.incoming.at.transform, $['incoming-dist'].at.text, $.warn.at['data-on']]).toEqual([true, false, 'translate3d(600.0px, 300.0px, 0)', '14', true]);
     Object.assign(f.incoming, { x: 2000, y: 300 }); // (off the screen to the right: an arrow at the edge)
     again();
-    expect($.incoming.at['data-off']).toBe(true);
+    expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, false]);
+    Object.assign(f.incoming, { x: 700, y: 5000 }); // (below the screen: the arrow at the bottom edge, its range above it)
+    again();
+    expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, true]);
     f.incoming.on = false;
     again();
     expect([$.incoming.at['data-on'], $.warn.at['data-on']]).toEqual([false, false]);
+    f.incoming.shaken = true; // (one thrown off: the warning's place says so)
+    again();
+    expect([$.incoming.at['data-on'], $.warn.at['data-on'], $.warn.at['data-shaken']]).toEqual([false, true, true]);
   });
   it('moves the flight path and restores its normal marker once clear of danger', () => {
     const { $, f, again } = setUp();

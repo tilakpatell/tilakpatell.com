@@ -145,7 +145,10 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
         <b className="universe-incoming-dist" />
       </span>
       <span className="universe-warn">
-        <b>{INCOMING.warn}</b> {INCOMING.act}
+        <span className="universe-warn-on">
+          <b>{INCOMING.warn}</b> {INCOMING.act}
+        </span>
+        <span className="universe-warn-off">{INCOMING.shaken}</span>
       </span>
       <span className="universe-nav">
         <i />

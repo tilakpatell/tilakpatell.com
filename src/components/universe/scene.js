@@ -276,7 +276,7 @@ import { createFriends } from '../../lib/combat/flight/friends';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
-import { INCOMING, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
+import { SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, targetMem, throttleMem, throttleOff } from './controls';
 import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
@@ -3432,7 +3432,7 @@ export async function create(canvas, ctx) {
   const frame = createFrame();
   const flightPath = createFlightPath();
   const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   const navIn = { at: null, reach: 0, way: false, name: '', text: null }; // (the way to go in flight)
   const footBack = { at: [0, 0, 0], reach: 0, way: false, name: '', text: '', dist: 0 }; // (on foot, the way back to the ship)
@@ -3513,6 +3513,7 @@ export async function create(canvas, ctx) {
     v.life = sightIn.life;
     v.missile = state.missile;
     v.incoming = state.incoming ?? null;
+    v.shaken = state.clock < (state.shakenUntil ?? -1);
     v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunter, a character, a pilot whose shots have been landing)
     v.cands = sight.cands;
@@ -4048,7 +4049,8 @@ export async function create(canvas, ctx) {
     } else if (e.type === 'laser') struck.laser(e, diff().damage); // (struck.js: the bucket, the mark, the shake, the ion hold, who hit you) else if (e.type === 'shot') emit(e);
     // (a missile after you: the HUD's own warning shows while it is, with what to do, lib/combat/flight/incoming.js; and
     // once a hard turn has thrown it off, the word that it worked)
-    else if (e.type === 'shaken') state.note = { text: INCOMING.shaken, until: wall() + 2 }; else if (e.type === 'rammed') burn(new THREE.Vector3(e.at.x, e.at.y, e.at.z), e.size * 2.2);
+    else if (e.type === 'shaken') state.shakenUntil = state.clock + SHAKEN_FOR; // (the HUD's warning says so a moment: frame.js)
+    else if (e.type === 'rammed') burn(new THREE.Vector3(e.at.x, e.at.y, e.at.z), e.size * 2.2);
     else if (e.type === 'spotlit') {
       // pinned in a spotlight: the HUD whites out a moment, and the lock with it
       state.static = Math.max(state.static, 1.5);

@@ -112,7 +112,7 @@ import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
-import { INCOMING, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
+import { SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
@@ -2208,7 +2208,7 @@ export async function create(canvas, ctx) {
       const ace = FACTIONS[e.faction]?.ace;
       if (!e.prey) emit({ type: 'hunted', faction: e.faction, ace: ace && e.kinds.includes(ace) ? ace : null });
     } else if (e.type === 'laser') struck.laser(e, diff().damage);
-    else if (e.type === 'shaken') emit({ type: 'note', text: INCOMING.shaken }); // (a missile thrown off by a hard turn: lib/combat/flight/incoming.js)
+    else if (e.type === 'shaken') state.shakenUntil = state.clock + SHAKEN_FOR; // (a missile thrown off: the HUD's warning says so a moment, frame.js)
     else if (e.type === 'shot') emit(e);
     else if (e.type === 'escaped' || e.type === 'cleared') {
       // (the last of them rammed down: the crew's ram line for it)
@@ -2442,7 +2442,7 @@ export async function create(canvas, ctx) {
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
   const flightHud = createFlightHud({ distText });
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
   // its `at` moved with the ship each frame. "· J" only where there's a key to press.
@@ -2483,6 +2483,7 @@ export async function create(canvas, ctx) {
     v.life = sightIn.life;
     v.missile = state.missile;
     v.incoming = state.incoming ?? null;
+    v.shaken = state.clock < (state.shakenUntil ?? -1);
     v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunters, the war's, a pilot whose shots have been landing)
     v.cands = sight.cands;

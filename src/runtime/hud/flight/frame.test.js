@@ -162,4 +162,9 @@ describe('a missile on you', () => {
     expect(fill({ incoming: null }).incoming.on).toBe(false);
     expect(fill({ incoming: inc, on: false }).incoming.on).toBe(false);
   });
+  it('says one was shaken off only while none is on you', () => {
+    expect(fill({ incoming: null, shaken: true }).incoming).toMatchObject({ on: false, shaken: true });
+    expect(fill({ incoming: { at: P(700, 400, 30), dist: 9 }, shaken: true }).incoming).toMatchObject({ on: true, shaken: false });
+    expect(fill({ incoming: null, shaken: true, on: false }).incoming.shaken).toBe(false);
+  });
 });

@@ -13,7 +13,7 @@
 //                                  hunters' `incoming`), from the ship `s`
 //   WARN_TONE, warnStep(mem, dist, dt) → Hz | 0   the warning's beat: a beep now and then, quicker as it closes
 //   INCOMING   the HUD's words: the warning, what to do about it now (a warning someone can't act on is noise), and
-//              the word once it's thrown off
+//              the word once it's thrown off, said in the warning's place for SHAKEN_FOR seconds
 
 import { ORDNANCE } from './ordnance';
 
@@ -22,6 +22,7 @@ export const SEEKER = { grace: ORDNANCE.grace };
 // landing in the hunters' own fights against 150 of 160 left to fly on; a hard break close in throws a few, most land:
 // docs/superpowers/evidence/map-flight/README.md, “A missile on you”)
 export const INCOMING = { warn: 'Missile', act: 'Boost away: it burns out', shaken: 'Missile shaken off' };
+export const SHAKEN_FOR = 2; // seconds the HUD's warning says it's shaken off, in its place (not a note another can cover)
 
 export function seekerStep(m, sees, dt) {
   if (!m.seek) return 'lost';

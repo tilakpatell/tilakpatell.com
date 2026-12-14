@@ -181,6 +181,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     if (sized && p.r) prop(b, '--r', Math.round(p.r), px);
   };
 
+  const LOW = 48; // (px from the open area's foot: an arrow this low has its range above it)
   function place(r, f) {
     hud.writes = 0;
     if (!r) return;
@@ -232,9 +233,14 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       if (inc.on) {
         mark(e.incoming, inc, f.rect, false);
         dist(e.incomingDist, inc);
+        // (an arrow by the bottom edge has its range above it, not cut off below: flight.css)
+        flag(e.incoming, 'data-low', !onScreen(inc, f.rect) && edge.y > f.rect.y + f.rect.h - LOW);
       }
     }
-    if (e.warn) flag(e.warn, 'data-on', inc.on);
+    if (e.warn) {
+      flag(e.warn, 'data-on', inc.on || inc.shaken);
+      flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
+    }
     if (f.threats) {
       for (let i = 0; i < e.threats.length; i++) {
         const on = i < f.threats.n;
