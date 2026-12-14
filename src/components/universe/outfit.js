@@ -270,8 +270,15 @@ export function uniquesOf(kind, loadout, fx = NO_FX, build = null, tune = null, 
   }
   return out;
 }
-// The weapon lines a dormant unique's part sits on (its shots stock's, from the stock mouths: the scenes')
-export const dormantLines = (kind, loadout, fx = NO_FX, build = null, tune = null, core = null) => new Set(uniquesOf(kind, loadout, fx, build, tune, core).filter((u) => !u.live).map((u) => WEAPONS[u.weapon].line));
+// Why a unique sleeps, in words: the Shipyard's row and the flight's weapon line say the same (lane 2, slice 9)
+export const DORMANT = { skill: 'Needs its skill', power: 'Needs power' };
+// The weapon lines a dormant unique's part sits on (its shots stock's, from the stock mouths: the scenes'),
+// line → { weapon, name (the part's), why ('skill' | 'power') }: the flight's mark beside the line's name
+export function dormantLines(kind, loadout, fx = NO_FX, build = null, tune = null, core = null) {
+  const out = new Map();
+  for (const u of uniquesOf(kind, loadout, fx, build, tune, core)) if (!u.live) out.set(WEAPONS[u.weapon].line, { weapon: u.weapon, name: partById(u.slot, loadout?.[u.slot])?.name ?? u.weapon, why: u.why });
+  return out;
+}
 // The skill tree's effects with only the live uniques open (fx.arms): what the armoury and the model's mouths take,
 // so a dormant one fires stock, from the stock mouths (weapons.js's linesFor, modules.js's muzzlesFor)
 export function liveFx(kind, loadout, fx = NO_FX, build = null, tune = null, core = null) {

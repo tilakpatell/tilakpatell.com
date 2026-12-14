@@ -171,7 +171,7 @@ export default function Seat({ g, act, pic }) {
       <span className="tf-seat-acts">
         {g.phase === 'eating' && (
           <button type="button" className="tf-btn tf-next" onClick={() => act('bite')}>
-            Bite <kbd>F</kbd>
+            Bite <kbd className="hud-cap tf-key">F</kbd>
           </button>
         )}
         {g.phase === 'paid' && (
@@ -180,7 +180,7 @@ export default function Seat({ g, act, pic }) {
           </button>
         )}
         <button type="button" className="tf-btn" onClick={() => act('stand')}>
-          Up <kbd>Esc</kbd>
+          Up <kbd className="hud-cap tf-key">Esc</kbd>
         </button>
       </span>
     </div>

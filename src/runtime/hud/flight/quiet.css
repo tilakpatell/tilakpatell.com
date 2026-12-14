@@ -45,6 +45,9 @@
   }
   .fc-quiet:not(.fc-foot) .hud-arms { right: calc(100% + 10px); width: max-content; min-height: 100%; align-content: center; white-space: nowrap; }
   .fc-quiet:not(.fc-foot) .hud-arms .hud-keys-lines { display: inline-flex; align-items: center; gap: 3px; }
+  /* (the keys a row under the line's name: the block as narrow as its name or its mark, so beside the strip it clears
+     the hold's panel at 1280 wide; lane 2, slice 9, dormant-check.mjs's strip) */
+  .fc-quiet:not(.fc-foot) .hud-arms > .hud-line { flex-direction: column; align-items: flex-start; gap: 3px; }
   .fc-quiet:not(.fc-foot) .hud-powers { left: calc(100% + 10px); top: auto; }
   .fc-quiet:not(.fc-foot):not([data-fight]) :is(.hud-arms, .hud-powers) {
     visibility: hidden;
@@ -53,6 +56,12 @@
   }
   .fc-quiet:not(.fc-foot):not([data-fight]) .hud-arms { translate: 14px 0; }
   .fc-quiet:not(.fc-foot):not([data-fight]) .hud-powers { translate: -14px 0; }
+  /* (narrower than 1260, there's no room beside the strip and the hold both: the guns come out over the hold, at the
+     screen's left edge, as high as the strip's top; the strip is centred, so its left edge is (100vw - 100%) / 2 in) */
+  @media (max-width: 1259px) {
+    .fc-quiet:not(.fc-foot) .hud-arms { right: auto; bottom: calc(100% + 8px); left: calc((100% - 100vw) / 2 + var(--hud-edge, 16px)); min-height: 0; }
+    .fc-quiet:not(.fc-foot):not([data-fight]) .hud-arms { translate: 0 8px; }
+  }
 
   /* the jump's mark: dim with nowhere to go, lit in the star's colour and named with one */
   .fc-quiet .fc-jump {
@@ -98,9 +107,9 @@
 
 /* Fight controls keep their slots as they fade. On foot, a touch reveals Switch. */
 @media (pointer: coarse), (max-width: 767px) {
-  .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
+  .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-weapon-sleep, .universe-target, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
   /* (each power's own button: the bar's box is display: contents in the grid, so it can't be faded itself) */
-  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power) { opacity: 0; pointer-events: none; }
+  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-weapon-sleep, .universe-target, .hud-power) { opacity: 0; pointer-events: none; }
   .universe-thumbs[data-quiet]:not([data-awake]) .universe-view { opacity: 0; pointer-events: none; }
 }
 

@@ -163,7 +163,7 @@ export default function JalTarang({ onPlay }) {
           <li key={`${b.s}${b.oct}`}>
             <button type="button" className="jal-note" data-sa={b.s === 'S' || undefined} onClick={(e) => e.detail === 0 && strike(i)} onPointerDown={(e) => e.button === 0 && strike(i)}>
               <SwaraLabel s={b.s} oct={b.oct} />
-              {!narrow && b.key && <kbd className="palette-kbd">{b.key.toUpperCase()}</kbd>}
+              {!narrow && b.key && <kbd className="kbd" data-size="sm">{b.key.toUpperCase()}</kbd>}
             </button>
           </li>
         ))}
