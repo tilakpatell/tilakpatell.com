@@ -895,7 +895,7 @@ export async function create(canvas, ctx) {
     const n = props.record.chart(cube, worthOf('sector', area.d, area.richness));
     return n ? EXPLORE.charted(id, n) : null;
   };
-  const scanner = createScanner({ emit: (event) => (event.type === 'scan' && heldOre.take(event.ore), emit(event)), // (a rich lone rock the pulse listed is on the map for the visit: cargo/richFields.js)
+  const scanner = createScanner({ emit: (event) => (event.type === 'scan' && (heldOre.take(event.ore), props.market?.see?.(event.stations ?? [])), emit(event)), // (a rich lone rock the pulse listed is on the map for the visit: cargo/richFields.js; the stations it reached known as charted, market/store.js's see)
     note: (text, seconds) => {
     state.note = { text, until: wall() + seconds };
     ctx.invalidate();
@@ -992,7 +992,7 @@ export async function create(canvas, ctx) {
       return null;
     }
   };
-  const thingPlay = createThingPlay({ resting: (id) => Boolean(props.market?.isEmpty?.(id)), sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
+  const thingPlay = createThingPlay({ resting: (id) => Boolean(props.market?.isEmpty?.(id)), surface: (id, toward) => expanse.surface?.(id, toward) ?? null, sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();

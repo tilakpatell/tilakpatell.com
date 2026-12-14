@@ -30,7 +30,8 @@
 //   nearest `max` by the share of their reach, and every gargantuan within its mesh reach
 // latticeRow(sector, i) → a lattice thing's generator row (things.js's thingRow), kept with its sector
 // createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t, surfaceTime),
-//   warmLattice() for the launch pass, solids() → [{ id, at, r, reach }], dispose() }
+//   warmLattice() for the launch pass, solids() → [{ id, at, r, reach }], surface(id, toward) → { at, out } | null (the drawn surface of a
+//   rock or shard facing `toward`: what breaks off it breaks off there), dispose() }
 
 import * as THREE from 'three';
 import { SECTOR } from '../../../lib/space/address.js';
@@ -171,11 +172,24 @@ export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
 // catalogue's body, so the ship meets the skin it sees), a derelict at its size, the rest at twice it
 export const drawnScale = (kind) => (kind === 'rock' || kind === 'ice' ? KINDS[kind].body : kind === 'derelict' ? 1 : 2);
 
+// (a lumpy shape brought inside the unit sphere, so drawn at its solid's radius not a lump stands past the solid:
+// stone()'s lumps reach 1.37 of its radius, an ice shard's 1.65, and a ship parked 4 off the solid sat inside one,
+// the camera with it, and saw the sky through the rock's outward faces)
+export function withinSolid(geo) {
+  geo.computeBoundingSphere();
+  const pos = geo.attributes.position;
+  let most = 0;
+  for (let i = 0; i < pos.count; i++) most = Math.max(most, Math.hypot(pos.getX(i), pos.getY(i), pos.getZ(i)));
+  if (most > 1) geo.scale(1 / most, 1 / most, 1 / most);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 // a kind's shape: rocks and ice lumpy, a derelict a broken hull, a rogue world a ball, a pulsar a bright one
 const shapeOf = (kind) => {
   // (a lone rock or ice shard is flown up to and mined, and fills the view: stone()'s finer silhouette and grain)
-  if (kind === 'rock') return stone(7, { detail: 7 });
-  if (kind === 'ice') return stone(19, { detail: 7, ice: true });
+  if (kind === 'rock') return withinSolid(stone(7, { detail: 7 }));
+  if (kind === 'ice') return withinSolid(stone(19, { detail: 7, ice: true }));
   if (kind === 'derelict') {
     const hull = new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2);
     return hull;
@@ -193,6 +207,10 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   const meshes = new Map(); // kind → InstancedMesh
   const own = new Map(); // kind → a drawer's { update, dispose }
   const solidList = [];
+  const drawnAt = new Map(); // (id → { kind, i }: where a lone rock or shard is in its mesh, for surface())
+  const probe = new THREE.Mesh(undefined, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const ray = new THREE.Raycaster();
+  const inv = new THREE.Matrix4();
   const byKind = new Map();
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -236,6 +254,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
         m.visible = false;
       }
       solidList.length = 0;
+      drawnAt.clear();
       for (const [kind, list] of byKind) {
         if (drawers[kind]) {
           let d = own.get(kind);
@@ -253,6 +272,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
             s.setScalar(r.size * drawnScale(kind));
             m.setMatrixAt(i, m4.compose(p.set(r.at[0], r.at[1], r.at[2]), q, s));
             if (kind === 'rock') m.setColorAt(i, colour.set(r.look.color).offsetHSL(0, 0, (f - 0.5) * 0.12));
+            if (r.id != null) drawnAt.set(r.id, { kind, i });
           });
           m.count = Math.min(list.length, max);
           m.visible = m.count > 0;
@@ -267,6 +287,27 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
       }
     },
     solids: () => solidList,
+    // the point of a drawn thing's surface facing `toward`, and the way out of it there: what breaks off a lone
+    // rock breaks off where it's drawn, not off its solid round it (its lumps sit inside that: withinSolid)
+    surface(id, toward) {
+      const d = drawnAt.get(id);
+      const m = d && meshes.get(d.kind);
+      if (!m || d.i >= m.count) return null;
+      m.getMatrixAt(d.i, m4);
+      inv.copy(m4).invert();
+      const from = p.set(toward[0], toward[1], toward[2]).applyMatrix4(inv);
+      const len = from.length();
+      if (!(len > 0)) return null;
+      probe.geometry = m.geometry;
+      ray.set(from, from.clone().multiplyScalar(-1 / len));
+      ray.far = len;
+      const hit = ray.intersectObject(probe, false)[0];
+      if (!hit) return null;
+      const at = hit.point.applyMatrix4(m4);
+      const centre = new THREE.Vector3().setFromMatrixPosition(m4);
+      const out = at.clone().sub(centre).normalize();
+      return { at: at.toArray(), out: out.toArray() };
+    },
     dispose() {
       for (const m of meshes.values()) {
         m.removeFromParent();

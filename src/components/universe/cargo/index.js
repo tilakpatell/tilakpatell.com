@@ -189,7 +189,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
         c.n = 0;
         c.at = clock;
         // (broken loose at the rock's skin where the shot met it, thrown back toward the gun)
-        broke = work({ kind: tg.kind, id: tg.id, row: tg.row, sector: tg.sector, rock: { at: h.at, r: h.r } }, h.point.map((v, a) => v + h.normal[a] * 4));
+        broke = work({ kind: tg.kind, id: tg.id, row: tg.row, sector: tg.sector, i: tg.i, rock: { at: h.at, r: h.r } }, h.point.map((v, a) => v + h.normal[a] * 4));
       }
       return { at: h.point, normal: h.normal, size: Math.min(1.2, h.r * 0.05), broke };
     },

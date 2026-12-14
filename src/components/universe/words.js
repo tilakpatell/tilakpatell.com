@@ -429,6 +429,9 @@ export const SIGNS = {
 // (a sum in the money of the ship you fly: lib/money.js)
 const credits = (n) => priced(n);
 const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
+// a station you know only as the scan charted it (market/store.js's see: never docked at), said as such
+export const charted = (label, seen = false) => (seen ? `${label ?? 'A station'} (charted)` : label);
+
 // (an event's shock, MARKET.shockNews: the goods it's short of, and why; dearer there, not paid more for)
 const SHOCK_GOODS = { war: 'war goods', trade: 'trade goods', electronics: 'electronics', raw: 'ore and ice' };
 const SHOCK_WHY = { war: 'after the battle', trade: 'with the convoy lost', electronics: 'with the storm front through', raw: 'with the meteors about' };
@@ -454,7 +457,7 @@ export const MARKET = {
   deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
   // the delivery contracts (market/contracts.js)
   jobs: 'Contracts',
-  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
+  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${charted(o.toLabel, o.toSeen) ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
   // what a station needs (market/stations.js), paid for at PRICE.need; and now and then an order for one (contracts.js's orderAt)
@@ -490,8 +493,8 @@ export const MARKET = {
   insure: (fee) => `Insure · ${credits(fee)}`,
   insured: (worth, fee) => `Insured ${credits(worth)} of goods for ${credits(fee)}.`,
   flyTo: (label) => `Fly to ${label ?? 'that station'}`,
-  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
-  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
+  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${charted(o.toLabel, o.toSeen) ?? 'the station'} in ${o.minutes} minutes.`,
+  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${charted(j.toLabel, j.toSeen) ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
   deliver: (paid) => `Deliver · ${credits(paid)}`,
   delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
   // (short of money said in the ship's own, lib/money.js: Schmeckles in the cruiser, as its prices are)
@@ -506,7 +509,7 @@ export const MARKET = {
     short: 'The goods for it aren’t all aboard.',
   },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
-  tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
+  tip: ({ sell, label, d, pocket, seen }) => `${credits(sell)} at ${charted(label, seen) ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
   why: {
     shop: 'The market’s opening…',
     unsold: 'They don’t sell that here.',
@@ -565,12 +568,12 @@ export const CARGO_TAB = {
   worth: (n) => `worth ${credits(n)}`,
   fill: (used, room) => `${used} of ${room} units of room used`,
   base: (n) => `${credits(n)} a unit`,
-  best: ({ sell, label }) => `${credits(sell)} at ${label ?? 'a station you know'}`,
+  best: ({ sell, label, seen }) => `${credits(sell)} at ${charted(label, seen) ?? 'a station you know'}`,
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
   // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
   // else the areas by name; and the kinds of station that need it), or null where nowhere does
   // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
-  wantedAt: (label, d, short = null) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
+  wantedAt: (label, d, short = null, seen = false) => `Nearest you know: ${charted(label, seen) ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
   wantedNone: 'Nearest you know: not charted yet',
   wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {
