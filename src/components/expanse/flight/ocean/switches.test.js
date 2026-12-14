@@ -6,7 +6,7 @@ describe('the sea’s switches', () => {
     expect(seaSwitches('')).toBe(SEA_OWN);
     expect(seaSwitches('?quality=high')).toBe(SEA_OWN);
     expect(seaSwitches('?sea=astra')).toBe(SEA_ASTRA);
-    expect(SEA_ASTRA).toEqual({ cascades: 2, foam: 'astra', fresnel: 'schlick' });
+    expect(SEA_ASTRA).toEqual({ cascades: 2, foam: 'astra', fresnel: 'schlick', glint: 'astra' });
   });
 
   it('takes them one at a time, and ignores a word it does not know', () => {

@@ -19,6 +19,12 @@ The planet is Sturkskudro (`e:2,3:7:0`), an ocean world. A file is `<spot>-<view
 
 The weather is the planet’s own and differs between the two servers’ runs (a storm arrives by the page’s own clock), so a pair’s sky is not always the same sky.
 
+## Astra’s own sea, beside them
+
+`astra-noon-open-eye.jpg` and `astra-noon-open-low.jpg`: the bundled Astra page (`/astra/explorer`, a9405ee) on its home ocean world `u1:mw:0:2`, open water on the sunlit side, from 1.7 m and from 35 m, by `scripts/flight-sea-astra.mjs` (`OUT=… node scripts/flight-sea-astra.mjs`). Astra’s world, not Sturkskudro: the same kind of sea, never the same address or sky. The run that made these two did not keep its log, so their wind is not recorded; a spot on the same world read 5.1 m/s and 1.18 m.
+
+Set beside `noon-open-eye-high-before.jpg` (today’s) and `noon-open-eye-high-after.jpg` (the held sea), Astra’s is plainly the best of the three: its crests stand against the horizon, they are lit green from behind, its foam is fine lace along the crests and its water has depth of colour. The held sea has the waves and the foam’s place but not that light.
+
 ## The numbers
 
 Draw calls / triangles, and the mean of the frames after the shot in milliseconds (12 frames on Low, 3 on High), before → after. Software GL: the times rank two pictures and say nothing of a real chip.

@@ -24,7 +24,7 @@ describe('the spectral sea’s surface', () => {
     expect(sh.vertexShader).toContain(SEA_VERTEX);
     expect(sh.vertexShader).toContain('attribute float aCell');
     expect(sh.fragmentShader).toContain(SEA_LIGHT);
-    for (const piece of ['liquidFresnel', 'whitecap', 'waterPath', 'transmittance', 'silt', 'float shore = contact.x', 'uSlopeVar']) expect(sh.fragmentShader).toContain(piece);
+    for (const piece of ['liquidFresnel', 'whitecap', 'waterPath', 'transmittance', 'silt', 'float shore = contact.x', 'hiddenSlopes']) expect(sh.fragmentShader).toContain(piece);
     expect(w.mesh.receiveShadow).toBe(true);
     expect(sh.uniforms.uDeepSea.value.getHexString()).toBe('123456');
     const free = vi.fn();
@@ -46,7 +46,7 @@ describe('the spectral sea’s surface', () => {
     const u = compile(w.mesh.material).uniforms;
     const place = (weather) => w.place({ x: 80, z: -20, y: 90 }, [0, 3, 0], 71, weather);
     place();
-    const calm = { metres: u.uMetres.value.clone(), force: u.uSeaForce.value.clone(), train: u.uTrain.value.clone(), anchor: u.uAnchor.value.clone(), modes: w.sea.tiles.sea[1].modes.slice() };
+    const calm = { metres: u.uMetres.value.clone(), force: u.uSeaForce.value.clone(), train: u.uTrain.value.clone(), anchor: u.uAnchor.value.clone(), modes: w.sea.tiles.sea[1].modes.slice(), table0: w.sea.tiles.table[0] };
     place({ wind: .9, wet: .68, runoff: .72, snow: .2, dust: .13 });
     expect(u.uMetres.value.y).toBeGreaterThan(calm.metres.y);
     expect(u.uSeaForce.value.x).toBeGreaterThan(calm.force.x);
@@ -59,6 +59,9 @@ describe('the spectral sea’s surface', () => {
     for (let i = 0; i < windy.length; i += 4) expect([windy[i], windy[i + 1], windy[i + 2]]).toEqual([calm.modes[i], calm.modes[i + 1], calm.modes[i + 2]]);
     expect(w.mesh.position.y).toBe(-3);
     expect(u.uWaterWeather.value.toArray()).toEqual([.68, .2, .72, .13]);
+    // (and the glint's table is rougher at every cut-off)
+    expect(w.sea.tiles.table[0]).toBeGreaterThan(calm.table0);
+    expect(u.uVarTable.value).toBe(w.sea.tiles.variance);
     place();
     expect(u.uMetres.value).toEqual(calm.metres);
     expect(u.uWaterWeather.value.toArray()).toEqual([0, 0, 0, 0]);
@@ -99,11 +102,11 @@ describe('the spectral sea’s surface', () => {
 
   it('carries its switches to the shader and the tiles: the sea’s own by default, Astra’s when asked', () => {
     const own = createWater(new T.Scene(), make('sea', { chop: .5 }), { tier: 'mid', touch: false, switches: SEA_OWN });
-    expect(compile(own.mesh.material).uniforms.uSeaSwitch.value.toArray()).toEqual([1, 1]);
+    expect(compile(own.mesh.material).uniforms.uSeaSwitch.value.toArray()).toEqual([1, 1, 1]);
     own.dispose();
     const astra = createWater(new T.Scene(), make('sea', { chop: .5 }), { tier: 'mid', touch: false, switches: SEA_ASTRA });
     const u = compile(astra.mesh.material).uniforms;
-    expect(u.uSeaSwitch.value.toArray()).toEqual([0, 0]);
+    expect(u.uSeaSwitch.value.toArray()).toEqual([0, 0, 0]);
     astra.place({ x: 0, z: 0, y: 50 }, [0, 0, 0], 1);
     expect(u.uMetres.value.x).toBe(0);
     expect(astra.mesh.userData.sea.switches).toBe(SEA_ASTRA);

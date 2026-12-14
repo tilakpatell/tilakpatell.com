@@ -16,7 +16,7 @@ import { waveMap } from '../waveMap';
 import { teachShade } from '../flightShade';
 import { seaGrid } from './seaGrid';
 import { seaOf } from './seaState';
-import { CASCADES, swellPhase } from './spectrum';
+import { CASCADES, VARIANCE_K, swellPhase } from './spectrum';
 import { SEA_OWN } from './switches';
 import { waveTiles } from './waveTiles';
 
@@ -69,7 +69,13 @@ uniform vec4 uWaterWeather; // rain, snow, runoff, dust
 uniform vec3 uUnpackG, uSlopeVar;
 uniform vec4 uSeaForce; // how readily it breaks, its roughness, a tile's texels, a lake's 1
 uniform vec4 uTrain;    // two long trains' phases here, and the first's wavenumber
-uniform vec2 uSeaSwitch; // 1 the mean Fresnel, 0 Schlick's; 1 foam as the tiles give it, 0 scaled by the state's breaking
+uniform vec3 uSeaSwitch; // 1 the mean Fresnel, 0 Schlick's; 1 foam as the tiles give it, 0 scaled by the state's breaking; 1 the glint's width from the table, 0 Astra's fit
+uniform sampler2D uVarTable;
+// the slope variance of every wave too short for a footprint of that many metres (./spectrum.js's varianceTable)
+float hiddenSlopes(float metres) {
+  float u = log(3.14159265 / max(metres, .004) / ${VARIANCE_K.from.toFixed(6)}) / ${Math.log(VARIANCE_K.to / VARIANCE_K.from).toFixed(6)};
+  return texture2D(uVarTable, vec2((clamp(u, 0., 1.) * ${(VARIANCE_K.n - 1).toFixed(1)} + .5) / ${VARIANCE_K.n.toFixed(1)}, .5)).r;
+}
 ` + TILES;
 
 export const SEA_LIGHT = /* glsl */ `
@@ -113,17 +119,17 @@ export const SEA_LIGHT = /* glsl */ `
   normal = normalize(mat3(viewMatrix) * vec3(-slope.x, 1., slope.y));
   // What a pixel is too wide to see of the waves still spreads the sun's glint: the slope
   // variance its mips have averaged away comes back as roughness.
-  vec3 lost = smoothstep(vec3(0.), vec3(5.), log2(max(vec3(1.), px * uSeaForce.z / vec3(${SWELL}, ${SEA}, ${CHOP}))));
-  float variance = dot(uSlopeVar, lost) + (1. - ripples * uMapsReady) * (.0006 + .0035 * uSeaForce.y);
+  // By the table: every wave shorter than the pixel's footprint, along its long side and across it.
+  float pxAcross = min(length(dFdx(m)), length(dFdy(m)));
+  float variance = .5 * (hiddenSlopes(px) + hiddenSlopes(pxAcross));
   // Water reflects more of the planet's sky toward a grazing angle.
   vec3 eye = normalize(vViewPosition);
   float mu = clamp(dot(normal, eye), 0., 1.);
   // Toward the horizon the faces that tilt away hide behind the crests in front, so the sea there
   // reflects far less than a flat mirror would: the reflectance averaged over the slopes that are
-  // seen (Bruneton and others' fit), by the slopes the pixel has averaged away and, at a grazing
-  // look, those its waves hide.
-  float eyeUp = clamp((vec4(eye, 0.) * viewMatrix).y, 0., 1.);
-  float sigma = uSeaSwitch.x * sqrt(variance + .5 * dot(uSlopeVar, vec3(1.)) * (1. - eyeUp) * (1. - eyeUp));
+  // seen (Bruneton, Neyret and Holzschuch's fit of the mean Fresnel), by the slopes the pixel's
+  // footprint hides, which at a grazing look is most of them.
+  float sigma = uSeaSwitch.x * sqrt(variance);
   float liquidFresnel = .0204 + .9796 * pow(1. - mu, 5. * exp(-2.69 * sigma)) / (1. + 22.7 * pow(sigma, 1.5));
   float elevation = (vec4(reflect(-eye, normal), 0.) * viewMatrix).y;
   // (a reflection aimed under the horizon sees the next wave, not the sky)
@@ -177,7 +183,14 @@ export const SEA_LIGHT = /* glsl */ `
     totalEmissiveRadiance += reflected * sky;
   #endif
   diffuseColor.a = mix(diffuseColor.a, 1., max(reflected, froth));
-  roughnessFactor = mix(clamp(sqrt(roughnessFactor * roughnessFactor + 2. * variance), .045, .6), .55, froth);
+  // The sun's glint is as wide as the slopes the pixel hides. Astra's own width (ocean.js:356-362): a
+  // residual, and a small part of the ripples' variance as they go unresolved.
+  float spread = (.099 + .268 * stress + .046 * uWaterWeather.x) * mix(.82, 1.24, gust) * mix(1., .76, uSeaForce.w);
+  float masked = (1. - ripples * ripples) * spread * spread * .049 + .0076 * smoothstep(.19, 3.4, px) * (.26 + .74 * uSeaForce.y);
+  float fitted = sqrt(pow2(.025 + .012 * stress + .006 * mix(.82, 1.24, gust)) + masked);
+  // (three's roughness is the square root of the lobe's width)
+  float width = mix(fitted, sqrt(pow2(roughnessFactor * roughnessFactor) + 2. * variance), uSeaSwitch.z);
+  roughnessFactor = mix(sqrt(clamp(width, .0025, .5)), .55, froth);
 }
 `;
 
@@ -198,7 +211,8 @@ export function seaSurface(scene, spec, mesh, size, level, { load, switches = SE
     uReach: U(new T.Vector4(level.reach, 0, level.tile, 0)),
     uSeaForce: U(new T.Vector4(state.breaking, state.roughness, level.tile, state.fresh ? 1 : 0)),
     uTrain: U(new T.Vector4()),
-    uSeaSwitch: U(new T.Vector2(switches.fresnel === 'mean' ? 1 : 0, switches.foam === 'wind' ? 1 : 0)),
+    uSeaSwitch: U(new T.Vector3(switches.fresnel === 'mean' ? 1 : 0, switches.foam === 'wind' ? 1 : 0, switches.glint === 'table' ? 1 : 0)),
+    uVarTable: U(tiles.variance),
     uChop: U(state.roughness),
     uWaterWeather: U(new T.Vector4(0, 0, 0, 0)),
     uDeepSea: U(new T.Color(spec.water.deep ?? spec.water.colour ?? '#165a72')),

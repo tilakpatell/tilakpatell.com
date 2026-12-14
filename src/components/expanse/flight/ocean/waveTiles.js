@@ -7,7 +7,7 @@
 // doubles and wrapped, so an hour's flying keeps the same precision as the first second.
 //
 //   waveTiles(level, switches?) → { textures: [swell, sea, chop] (null until first drawn), metres: [3],
-//       unpackH: [3], unpackG: [3], bias, slopeVar: [3], sea: for ./spectrum.js's heightAt,
+//       unpackH: [3], unpackG: [3], bias, slopeVar: [3], variance: the table as a texture, sea: for ./spectrum.js's heightAt,
 //       update(state, t), draw(renderer), dispose() }
 //   breakOf(switches, state, cover, slopeVar, short) → [start, whole]: Astra's own rule or the wind's (./switches.js)
 //   thresholdOf(cover, slopeVar, short?) → the squeeze a crest breaks at, for that share of the sea to be breaking
@@ -15,7 +15,7 @@
 
 import * as THREE from 'three';
 import { FOAM_MOST, foamCover, probit } from './seaState';
-import { CASCADES, MODES, PHASE_STEP, lattice, metresOf, shapeModes } from './spectrum';
+import { CASCADES, MODES, PHASE_STEP, VARIANCE_K, lattice, metresOf, shapeModes, varianceTable } from './spectrum';
 import { SEA_OWN } from './switches';
 
 const TAU = 2 * Math.PI;
@@ -89,6 +89,13 @@ export function waveTiles(level, switches = SEA_OWN) {
     textures: [null, null, null], metres: [0, 0, 0], unpackH: [1, 1, 1], unpackG: [1, 1, 1], bias: 0, slopeVar: [0, 0, 0],
     sea: CASCADES.map((cascade, i) => ({ cascade, modes: null, metres: 0, index: i })),
   };
+  // (the slope variance past each cut-off wavenumber, for the sheet's glint: a row of half floats)
+  const table = new Float32Array(VARIANCE_K.n);
+  const packed = new Uint16Array(VARIANCE_K.n);
+  out.variance = new THREE.DataTexture(packed, VARIANCE_K.n, 1, THREE.RedFormat, THREE.HalfFloatType);
+  out.variance.minFilter = out.variance.magFilter = THREE.LinearFilter;
+  out.variance.name = 'flight-waves-variance';
+  out.table = table;
   let targets = null, float = true, bases = null, shaped = null, seed = null, shape = '', cover = 0, sea = null;
   // (Astra's two tiles: the swell's tile is neither weighted nor drawn)
   const skip = (c) => switches.cascades === 2 && c.name === 'swell';
@@ -132,6 +139,9 @@ export function waveTiles(level, switches = SEA_OWN) {
         out.sea[i].modes = shaped[i];
         out.sea[i].metres = out.metres[i];
       });
+      varianceTable(out.sea, state.speed, table);
+      for (let j = 0; j < table.length; j++) packed[j] = THREE.DataUtils.toHalfFloat(table[j]);
+      out.variance.needsUpdate = true;
     }
     cover = foamCover(state);
     sea = state;
@@ -188,6 +198,7 @@ export function waveTiles(level, switches = SEA_OWN) {
 
   out.dispose = () => {
     for (const pair of targets ?? []) for (const t of pair) t.dispose();
+    out.variance.dispose();
     targets = null;
     quad.geometry.dispose();
     material.dispose();
