@@ -12,7 +12,7 @@
 //   gpuClock, fps, tier }) → rt
 // rt: { gfx, tier, input, quality, saves, assets, audio, workers, origin, events, debug, host, status,
 //   failure, current, loading, on(fn), invalidate(), snapshotTo(host), resize(w, h), setVisible(on), lost(),
-//   mount(module, props, host) → shown, handover(module, props, host, { fade, held, after }) → shown,
+//   mount(module, props, host) → shown, handover(module, props, host, { fade, held, after, onBuilt, wanted }) → shown,
 //   adopt(module, host), park() → kept, parked, letGoParked(why), unmount(), dispose(), requality(level) → 'tuned' |
 //   'reload' | 'idle', revideo(values) → the same, reload() → shown, sharpen(k) }
 // (`park`: the world kept under a page that does not show it, whole and
@@ -750,6 +750,11 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     // `onBuilt`: called once the new world is made and prepared, before
     // `after` is waited on (a landing waits for this to start its dive, so
     // the dive flies with nothing left to load)
+    // `wanted`: () → whether the new world is still to take over, asked once
+    // it is made and again once `after` is done (a dive given up while its
+    // ground was made behind it: the universe's one-shot way down). Not
+    // wanted, it is let go, the old world keeps the canvas and has its keys
+    // back, and the handover is false
     // Whether `module` can be handed over to now (canHandOver): nothing is
     // up (a handover is then a mount), or the backend up is the kind it
     // draws on. A handover it can't be is refused before anything is
@@ -758,7 +763,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     canHandOver(module) {
       return !current || sameBackend(validateModule(module));
     },
-    async handover(module, props = {}, host, { fade = 600, held = false, after = null, onBuilt = null } = {}) {
+    async handover(module, props = {}, host, { fade = 600, held = false, after = null, onBuilt = null, wanted = null } = {}) {
       if (!current) return this.mount(module, { ...props, from: null }, host);
       if (!this.canHandOver(module)) return false;
       const mod = validateModule(module);
@@ -778,6 +783,17 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       try {
         const world = await build(mod, { ...props, from }, host, token, { early: false });
         if (!world) return false;
+        // no longer wanted (`wanted`): the new world is let go, and the old one, still drawing, has
+        // its keys back and stays; false, as a handover refused
+        const dropped = () => {
+          if (!wanted || wanted()) return false;
+          world.dispose();
+          making = null;
+          input.unbind();
+          if (kept) input.bind(kept.actions, { axes: kept.axes });
+          return true;
+        };
+        if (dropped()) return false;
         try {
           onBuilt?.();
         } catch (err) {
@@ -789,6 +805,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
             world.dispose();
             return false;
           }
+          if (dropped()) return false;
         }
         // the old world's last frame, kept over the new one while it fades
         await cover();

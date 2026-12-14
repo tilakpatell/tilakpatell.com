@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RUNTIME_STEPS, RUNTIME_WAIT, STEPS, createPace } from '../lib/three/pace';
 import { mipBias, setMipBias, setMipState } from '../lib/three/mipBias';
 import { STEPS as DYNRES_STEPS } from './dynres';
-import { RESOLUTION_STEPS, UHD, createQuality, headroomAt, stepsAt } from './quality';
+import { HELD_STEPS, RESOLUTION_STEPS, createQuality, headroomAt, stepsAt } from './quality';
 
 // a stand-in pace: `levels` is what each frame() call returns, in turn
 const fakePace = (levels, last = STEPS.length - 1) => {
@@ -284,13 +284,23 @@ describe('headroomAt (lane U)', () => {
     expect(headroomAt(4)).toEqual({ scale: 0.5, shed: 1 });
     expect(headroomAt(7)).toEqual({ scale: 0.5, shed: 4 });
   });
-  it('starts ultra at 0.77 and high at 0.67 on a 4K buffer, nothing else', () => {
-    expect(headroomAt(0, { tier: 'ultra', pixels: UHD })).toEqual({ scale: 0.77, shed: 0 });
-    expect(headroomAt(1, { tier: 'ultra', pixels: UHD })).toEqual({ scale: 0.67, shed: 0 });
-    expect(headroomAt(0, { tier: 'high', pixels: UHD })).toEqual({ scale: 0.67, shed: 0 });
-    expect(headroomAt(2, { tier: 'high', pixels: UHD })).toEqual({ scale: 0.5, shed: 1 });
-    expect(headroomAt(0, { tier: 'ultra', pixels: 2560 * 1440 })).toEqual({ scale: 1, shed: 0 });
-    expect(headroomAt(0, { tier: 'mid', pixels: UHD })).toEqual({ scale: 1, shed: 0 });
+  it('keeps High and Ultra at the screen’s own at every level, a 4K buffer too: each level past 0 sheds a pass', () => {
+    const UHD = 3840 * 2160;
+    expect(HELD_STEPS).toEqual([1]);
+    for (const tier of ['high', 'ultra']) {
+      expect(stepsAt({ tier, pixels: UHD })).toEqual([1]);
+      expect([0, 1, 2, 5].map((l) => headroomAt(l, { tier, pixels: UHD }))).toEqual([0, 1, 2, 5].map((shed) => ({ scale: 1, shed })));
+      expect(headroomAt(3, { tier, pixels: 7680 * 4320 }).scale).toBe(1);
+    }
+  });
+  it('leaves Low and Mid their steps, at any size of buffer', () => {
+    const UHD = 3840 * 2160;
+    for (const tier of ['low', 'mid']) {
+      expect(stepsAt({ tier, pixels: UHD })).toEqual(RESOLUTION_STEPS);
+      expect(headroomAt(0, { tier, pixels: UHD })).toEqual({ scale: 1, shed: 0 });
+      expect(headroomAt(2, { tier })).toEqual({ scale: 0.67, shed: 0 });
+      expect(headroomAt(4, { tier })).toEqual({ scale: 0.5, shed: 1 });
+    }
   });
 });
 
@@ -309,16 +319,16 @@ const fakeClock = (times, available = true) => {
 describe('the GPU clock as the source (lane N2)', () => {
   it('falls back to the pace silently when there is no GPU time', () => {
     const pace = fakePace([1]);
-    const q = createQuality({ tier: 'high', pace, source: 'gpu', gpuTime: { available: false } });
+    const q = createQuality({ tier: 'mid', pace, source: 'gpu', gpuTime: { available: false } });
     expect(q.source).toBe('cpu');
     expect(q.frame(16)).toBe(1);
-    expect(createQuality({ tier: 'high', pace, source: 'gpu' }).source).toBe('cpu');
+    expect(createQuality({ tier: 'mid', pace, source: 'gpu' }).source).toBe('cpu');
   });
 
   it('steps the level by the GPU time, never the pace, and keeps the canvas’s scale at 1', () => {
     const pace = fakePace([3]);
     const clock = fakeClock([30]);
-    const q = createQuality({ tier: 'high', pace, source: 'gpu', gpuTime: clock });
+    const q = createQuality({ tier: 'mid', pace, source: 'gpu', gpuTime: clock });
     expect(q.source).toBe('gpu');
     const seen = [];
     q.on((l) => seen.push(l));
@@ -333,7 +343,7 @@ describe('the GPU clock as the source (lane N2)', () => {
   });
 
   it('switches per world: the classic renderer keeps the pace, and a world’s start puts the controller back at 1', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]) });
     expect(q.source).toBe('cpu');
     q.setSource('gpu', { gpuTime: fakeClock([30]) });
     expect(q.source).toBe('gpu');
@@ -349,7 +359,7 @@ describe('the GPU clock as the source (lane N2)', () => {
   it('counts each reading of the clock once: `last` stays until the next resolve lands', () => {
     // (lane G1's clock resolves one frame at a time: its `last` repeats on the frames between)
     const clock = { available: true, last: null, frame: vi.fn() };
-    const q = createQuality({ tier: 'high', pace: fakePace([null]), source: 'gpu', gpuTime: clock });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]), source: 'gpu', gpuTime: clock });
     clock.last = 30;
     for (let t = 1; t <= 3; t++) q.frame(t * 16);
     // (one reading over budget, seen three times: no panic)
@@ -364,7 +374,7 @@ describe('the GPU clock as the source (lane N2)', () => {
   // (T0 budgets 16.7 ms like the rest since 2026-10-13, under its own floor:
   // the cadence, not the budget, takes it to 30 when the floor cannot hold 60)
   it('takes lane G1’s renderer tier when the runtime has one: T0 comes down to its floor, never under', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]) });
     q.setSource('gpu', { gpuTime: fakeClock([25]), tier: 'T0' });
     expect(q.floored).toBe(false);
     for (let t = 1; t <= 200; t++) q.frame(t * 33);
@@ -374,34 +384,57 @@ describe('the GPU clock as the source (lane N2)', () => {
   });
 
   it('a hold lets the GPU’s frames go by too', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([30]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([30]) });
     q.hold(100);
     for (let t = 1; t <= 6; t++) expect(q.frame(t * 16)).toBe(null);
     expect(q.level).toBe(0);
   });
 
   it('a calibrated step does not move the GPU’s controller (the clock measures the chip itself)', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([5]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([5]) });
     q.setLevel(3);
     expect(q.level).toBe(0);
   });
 
   it('a budget of 33.3 ms for a visitor who pins 30', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([25]), fps: 30 });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([25]), fps: 30 });
     for (let t = 1; t <= 40; t++) q.frame(t * 33);
     expect(q.level).toBe(0);
   });
 
-  it('steps through the same list the world’s headroomAt reads at its drawing buffer: level 1 at 4K on ultra is 0.67 for both', () => {
-    expect(stepsAt({ tier: 'ultra', pixels: UHD })).toEqual([0.77, 0.67, 0.5]);
+  it('steps through the same list the world’s headroomAt reads: level 1 on mid is 0.77 for both', () => {
+    expect(stepsAt({ tier: 'mid' })).toEqual(RESOLUTION_STEPS);
     expect(stepsAt()).toEqual(RESOLUTION_STEPS);
-    const q = createQuality({ tier: 'high', detail: 'ultra', pace: fakePace([null]) });
-    q.setSource('gpu', { gpuTime: fakeClock([30]), pixels: UHD });
-    expect(q.internal).toBe(0.77);
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]) });
+    q.setSource('gpu', { gpuTime: fakeClock([30]), pixels: 3840 * 2160 });
+    expect(q.internal).toBe(1);
     for (let t = 1; t <= 3; t++) q.frame(t * 16);
     expect(q.level).toBe(1);
-    expect(q.internal).toBe(headroomAt(1, { tier: 'ultra', pixels: UHD }).scale);
-    expect(q.internal).toBe(0.67);
+    expect(q.internal).toBe(headroomAt(1, { tier: 'mid' }).scale);
+    expect(q.internal).toBe(0.77);
+  });
+
+  it('never moves the scale on High or Ultra, whatever the chip’s time: the pace judges there', () => {
+    for (const detail of ['high', 'ultra']) {
+      const clock = fakeClock([60]);
+      const q = createQuality({ tier: 'high', detail, pace: fakePace([null]), source: 'gpu', gpuTime: clock });
+      expect(q.source).toBe('cpu');
+      q.setSource('gpu', { gpuTime: clock, pixels: 3840 * 2160 });
+      expect(q.source).toBe('cpu');
+      for (let t = 1; t <= 200; t++) q.frame(t * 16);
+      expect(q.level).toBe(0);
+      expect(q.internal).toBe(1);
+      expect(q.scale).toBe(1);
+    }
+  });
+
+  it('lets go of the controller when the visitor picks High while a world is up, and has none till the next world on the way back', () => {
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]), source: 'gpu', gpuTime: fakeClock([30]) });
+    for (let t = 1; t <= 3; t++) q.frame(t * 16);
+    expect(q.internal).toBe(0.77);
+    q.retune('ultra');
+    expect(q.source).toBe('cpu');
+    expect(q.internal).toBe(1);
   });
 
   it('uses the same steps headroomAt does', () => {
@@ -411,7 +444,7 @@ describe('the GPU clock as the source (lane N2)', () => {
 
 describe('the mip bias following the scale (lane N2)', () => {
   it('sets −0.5 at native under TRAA, log2(scale) − 1 as the controller steps down, 0 on the classic renderer', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null]) });
     setMipState({ temporal: true }); // (webgpu.js, building a chain with TRAA)
     q.setSource('gpu', { gpuTime: fakeClock([30]) });
     expect(mipBias()).toBe(-0.5);
@@ -422,7 +455,7 @@ describe('the mip bias following the scale (lane N2)', () => {
   });
 
   it('follows the pace’s level through headroomAt on a node world without the GPU clock', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([2]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([2]) });
     setMipState({ temporal: false });
     q.setSource('cpu');
     expect(mipBias()).toBe(0);

@@ -1,6 +1,7 @@
 // Railway paving, dressed stone and boards run continuously across the merged set.
 // Position-based UVs keep the real scale across the pierced walls, ramp and coping.
 import * as THREE from 'three';
+import { budget } from '../../../../lib/device';
 import { abs, clamp, materialColor, materialRoughness, max, normalGeometry, positionGeometry, select, texture, vec2 } from 'three/tsl';
 
 export function arrivalSurface(kit, maps, role, colour, metres, roughness, alongKeel = false) {
@@ -10,7 +11,7 @@ export function arrivalSurface(kit, maps, role, colour, metres, roughness, along
     const map = new THREE.TextureLoader().load(`/cc0/hogsmeade/${role}.webp`);
     map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.anisotropy = 4;
+    map.anisotropy = budget().aniso; // (the tier's: 16 on a desktop, where a fixed 4 blurred boards at a slant)
     maps.set(role, map);
   }
   const p = positionGeometry.div(metres);

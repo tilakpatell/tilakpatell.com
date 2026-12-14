@@ -54,4 +54,7 @@ const portalMat = () =>
   });
 
 export const createPortalFx = ({ parent }) => createWith({ parent, portalMat });
+// (the disc alone, for a portal that swallows nobody: the planet flight's walk opens one where a shot lands.
+// Drawn over a plane PAD times the rim; its uniforms written each frame)
+export { portalMat as portalDiscMaterial, PAD as PORTAL_PAD };
 export { meshyJoints };
