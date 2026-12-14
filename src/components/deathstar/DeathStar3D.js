@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { paintStation } from './plating';
 import { paintGiant, paintPlanet } from './planetPaint';
-import { pixelRatio } from '../../lib/device';
+import { holdsSharp, pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { sharpen } from '../../lib/three/textures';
 import { guardOf } from '../../lib/three/pipelineGuard';
@@ -608,7 +608,8 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   // a machine that can't keep up (the runtime's governor, ./module.js's
   // lowerQuality): fewer pixels first, then no bloom, as its own watchdog had it
   const setLevel = (level) => {
-    const r = level >= 1 ? Math.min(1, sharpest) : sharpest;
+    // (a device that keeps its sharpness, High and Ultra, sheds the bloom alone)
+    const r = level >= 1 && !holdsSharp() ? Math.min(1, sharpest) : sharpest;
     post.setBloom(level < 2);
     if (r !== ratio) {
       ratio = r;

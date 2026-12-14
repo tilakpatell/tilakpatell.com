@@ -22,7 +22,7 @@ import { dress as putOn } from '../../rickmorty/wardrobe/wear';
 import { local } from '../../../lib/hooks';
 import { loadProps, PROPS, spoutOf } from './props';
 import { paintDial, paintFloor, paintHazard, paintLabel, paintPollosBox, paintSteel, paintTile, paintWood } from './paint';
-import { pixelRatio } from '../../../lib/device';
+import { holdsSharp, pixelRatio } from '../../../lib/device';
 import { precompile, quiet, releaseContext } from '../../../lib/three/renderer';
 import { sharpen } from '../../../lib/three/textures';
 import { houseOn } from '../../../lib/three/house';
@@ -1175,7 +1175,8 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
     perf.acc = 0;
     perf.n = 0;
     if (avg < 40) return; // a battery-saving 30 fps cap isn't struggling
-    if (ratio > 1) {
+    // (not on a device that keeps its sharpness, High and Ultra: its shadows go first)
+    if (ratio > 1 && !holdsSharp()) {
       ratio = 1;
       resize(size.w, size.h);
     } else if (shadows) shadows = false;
