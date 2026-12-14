@@ -20,23 +20,44 @@ describe('the schema', () => {
     }
   });
 
-  it('the presets draw what the code drew, but high takes TRAA', () => {
-    expect(presetValues('high').aa).toBe('traa');
-    expect(presetValues('mid').aa).toBe('smaa');
-    expect(presetValues('low').aa).toBe('off');
-    expect(presetValues('ultra')).toMatchObject({ shadows: 'ultra', shadowDistance: 140, gi: 'high', volumetric: 'high', fogQuality: 'high', godRays: 'on', lensFlare: 'on' });
-    expect(presetValues('high')).toMatchObject({ shadows: 'medium', shadowDistance: 30, gi: 'medium', volumetric: 'low', godRays: 'off' });
-    expect(presetValues('mid')).toMatchObject({ gi: 'ssao', shadows: 'low', contactShadows: 'off', cloudShadows: 'on', anisotropy: '4' });
-    // (Low is the floor since 2026-10-13, the most compressed web settings: no bloom, as BUDGETS.low.bloom on the classic renderer)
-    expect(presetValues('low')).toMatchObject({ gi: 'off', shadows: 'off', bloom: 'off', filmGrain: 'off', aberration: 'off', anisotropy: '1' });
-    expect(presetValues('mid').bloom).toBe('on');
+  it('gives every preset every feature, the lower ones at their own smaller amounts', () => {
+    // (the owner, 2026-12-14: "every iteration has the same as the best but mid and low is just more performant")
+    for (const p of PRESETS) expect(presetValues(p).aa, p).toBe('traa');
+    expect(presetValues('ultra')).toMatchObject({ shadows: 'ultra', shadowDistance: 140, gi: 'high', reflections: 'half', volumetric: 'high', fogQuality: 'high', godRays: 'on', lensFlare: 'on' });
+    expect(presetValues('high')).toMatchObject({ shadows: 'medium', shadowDistance: 30, gi: 'medium', reflections: 'half', volumetric: 'low', fogQuality: 'low' });
+    expect(presetValues('mid')).toMatchObject({ shadows: 'low', gi: 'low', reflections: 'third', volumetric: 'less', fogQuality: 'less', anisotropy: '4' });
+    expect(presetValues('low')).toMatchObject({ shadows: 'least', gi: 'least', reflections: 'quarter', volumetric: 'least', fogQuality: 'least', filmGrain: 'off', anisotropy: '1' });
+  });
+
+  it('turns nothing off on any preset: a pass, a shadow, a glow or a blur is on at every level', () => {
+    const ON = { contactShadows: 'on', cloudShadows: 'on', bloom: 'on', lensFlare: 'on', godRays: 'on', depthOfField: 'on', motionBlur: 'full', aberration: 'on' };
+    for (const p of PRESETS) {
+      const row = presetValues(p);
+      expect(row, p).toMatchObject(ON);
+      for (const id of ['aa', 'shadows', 'gi', 'volumetric']) expect(row[id], `${p}.${id}`).not.toBe('off');
+      expect(row.reflections, p).not.toBe('probes');
+      expect(row.gi, p).not.toBe('ssao');
+    }
+  });
+
+  it('lists each control’s values cheapest first, so a lower preset’s is never dearer than a higher one’s', () => {
+    for (const c of CONTROLS.filter((x) => x.kind === 'choice')) {
+      const costs = PRESETS.map((p) => c.cost(c.defaults[p]));
+      for (let i = 1; i < costs.length; i++) expect(costs[i], `${c.id}: ${PRESETS[i]}`).toBeGreaterThanOrEqual(costs[i - 1]);
+    }
+    const values = (id) => CONTROLS.find((c) => c.id === id).values.map(([v]) => v);
+    expect(values('shadows')).toEqual(['off', 'least', 'low', 'medium', 'high', 'ultra']);
+    expect(values('gi')).toEqual(['off', 'ssao', 'least', 'low', 'medium', 'high']);
+    expect(values('reflections')).toEqual(['probes', 'quarter', 'third', 'half', 'full']);
+    expect(values('volumetric')).toEqual(['off', 'least', 'less', 'low', 'high']);
+    expect(values('fogQuality')).toEqual(['least', 'less', 'low', 'high']);
   });
 });
 
 describe('resolve', () => {
   it('an override above the ceiling is held at the ceiling and named', () => {
     const out = resolve({ preset: 'mid', overrides: { gi: 'high' } }, { ceiling: 'mid' });
-    expect(out.values.gi).toBe('ssao');
+    expect(out.values.gi).toBe('low');
     expect(out.held).toEqual({ gi: 'high' });
   });
 
