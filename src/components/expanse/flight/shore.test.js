@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { LACE, LACE_FAR, REACH, RUN, UNDER, runOf, shoreAt, shoreBand } from './shore';
-import { DRIFT, TILE, createWater } from './water';
+import { DRIFT, TILE } from './water';
 import { waveMap } from './waveMap';
 import { astraSurface, scanFor } from './astraSurface';
 import { createGround, siteOf } from './ground';
@@ -98,32 +98,25 @@ describe('a generated sea’s shore', () => {
     expect(wild.uniforms.uShore.value.y).toBe(0.9);
   });
 
-  it('reads the waves where the sea does: at (x, −z) over the tile, drifting with it', () => {
-    // (the sea's sheet: a plane turned −90° about x, 60 km across, 1500 tiles, centred on the snap)
-    const scene = new THREE.Scene();
-    const water = createWater(scene, rough, { tier: 'mid', touch: false });
+  it('reads its waves at a place fixed to the world: at (x, −z) over the tile, drifting, whatever the origin', () => {
+    // (the sea itself no longer wears this tile: ./ocean/seaSurface.js's waves are its own. The shore's
+    // lace still holds to the world, so a rebase of the origin never slides it along the sand)
     const band = shoreBand(looked(rough), rough, { touch: false });
     const t = 123.4;
-    const at = [50_000, 0, -100_000];
-    const ship = { x: 51_234, z: -98_765 };
-    water.place(ship, at, t);
-    water.mesh.updateMatrixWorld();
-    band.set(t, at);
-    const tex = waveMap();
-    const sheet = new THREE.Matrix4().copy(water.mesh.matrixWorld).invert();
-    for (const world of [[51_300.5, -98_700.25], [50_987.1, -99_012.9]]) {
-      // the sea's texel: its uv on the plane, by three's transform
-      const local = new THREE.Vector3(world[0] - at[0], 0, world[1] - at[2]).applyMatrix4(sheet);
-      const uv = [(local.x / 60000 + 0.5) * tex.repeat.x + tex.offset.x, (local.y / 60000 + 0.5) * tex.repeat.y + tex.offset.y];
-      // the shore's, as its shader reads it
+    const read = (world, at) => {
+      band.set(t, at);
       const rx = world[0] - at[0], rz = world[1] - at[2];
-      const sp = [rx / TILE + band.uniforms.uShoreAt.value.x, -rz / TILE + band.uniforms.uShoreAt.value.y];
+      return [rx / TILE + band.uniforms.uShoreAt.value.x, -rz / TILE + band.uniforms.uShoreAt.value.y];
+    };
+    for (const world of [[51_300.5, -98_700.25], [50_987.1, -99_012.9]]) {
+      const a = read(world, [50_000, 0, -100_000]);
+      const b = read(world, [51_000, 0, -99_000]);
+      const drifted = [world[0] / TILE + t * DRIFT[0], -world[1] / TILE + t * DRIFT[1]];
       for (let i = 0; i < 2; i++) {
-        const d = uv[i] - sp[i];
-        expect(Math.abs(d - Math.round(d)), `${world} ${i}`).toBeLessThan(1e-6);
+        expect(Math.abs(a[i] - b[i] - Math.round(a[i] - b[i])), `${world} ${i}`).toBeLessThan(1e-6);
+        expect(Math.abs(a[i] - drifted[i] - Math.round(a[i] - drifted[i])), `${world} ${i}`).toBeLessThan(1e-6);
       }
     }
-    water.dispose();
   });
 
   it('moves its lace by whole tiles at a rebase and at the drift’s wrap, never a fraction', () => {

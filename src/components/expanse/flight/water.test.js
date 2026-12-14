@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CLUMP, DRIFT, FOAM_FROM, TEAR, TILE, createWater, waveScale } from './water';
+import { SEA_SNAP, createWater } from './water';
 import { waveMap } from './waveMap';
+import { OCEAN_LEVELS } from './ocean/levels';
+import { WRAP } from './ocean/seaSurface';
 import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
 import { planetSpecOf as rosterSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
@@ -50,48 +52,56 @@ describe('the planet flight’s water', () => {
     }
   });
 
-  it('gives a generated sea waves by its chop, whitecaps past FOAM_FROM, and one program for every foaming sea', () => {
-    const scene = new THREE.Scene();
-    const seas = generated.map((spec) => [spec, createWater(scene, spec, { tier: 'mid' })]);
-    expect(seas.some(([s]) => s.water.chop > FOAM_FROM)).toBe(true);
-    expect(seas.some(([s]) => s.water.chop <= FOAM_FROM)).toBe(true);
+  const compile = (material) => {
+    const sh = { ...THREE.ShaderLib.standard, uniforms: {} };
+    material.onBeforeCompile(sh);
+    return sh;
+  };
+
+  it('gives a generated sea the whole spectral sea on every level and on a touch screen, in one program', () => {
     const keys = new Set();
-    for (const [spec, w] of seas) {
-      const m = w.mesh.material;
-      expect(m.normalMap).toBe(waveMap());
-      expect(m.normalScale.x).toBeCloseTo(waveScale(spec.water.chop));
-      const foams = spec.water.chop > FOAM_FROM;
-      expect(Boolean(m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey), spec.id).toBe(foams);
-      if (foams) keys.add(m.customProgramCacheKey());
-      w.dispose();
+    for (const [tier, touch, level] of [['low', false, 'low'], ['mid', false, 'mid'], ['high', false, 'high'], ['ultra', false, 'ultra'], ['mid', true, 'low'], ['low', true, 'low']]) {
+      for (const spec of generated.slice(0, 3)) {
+        const w = createWater(new THREE.Scene(), spec, { tier, touch });
+        expect(w.sea, `${spec.id} ${tier}`).toBeTruthy();
+        const row = OCEAN_LEVELS[level];
+        expect(w.mesh.geometry.attributes.aCell.count).toBe((2 * row.grid + 1) ** 2);
+        const sh = compile(w.mesh.material);
+        expect(sh.uniforms.uReach.value.x).toBe(row.reach);
+        expect(sh.uniforms.uReach.value.z).toBe(row.tile);
+        for (const piece of ['uTileSwell', 'uTileSea', 'uTileChop']) {
+          expect(sh.vertexShader).toContain(piece);
+          expect(sh.fragmentShader).toContain(piece);
+        }
+        expect(sh.fragmentShader).toContain('whitecap');
+        keys.add(w.mesh.material.customProgramCacheKey());
+        w.dispose();
+      }
     }
-    // (two seas of different chop, one program: the chop a uniform, never in the shader's text)
-    expect([...keys]).toEqual(['flight-water-foam']);
-    expect(waveMap().repeat.x * TILE).toBe(60000);
-    expect(1000 % TILE).toBe(0);
+    // (every sea, every level: the level and the weather are uniforms, never in the shader's text)
+    expect(keys.size).toBe(1);
+    expect([...keys][0]).toContain('spectral-sea');
   });
 
-  it('keeps the fifty’s water and the low tier free of waves: no normal map, no foam, the same program', () => {
+  it('keeps the fifty’s water a plain sheet: no waves, the same program, a kilometre’s snap', () => {
     const plain = new THREE.MeshStandardMaterial();
-    for (const spec of [rosterSpecOf('scarif'), { ...generated[0], water: { ...generated[0].water, chop: 0.9 } }]) {
-      const scene = new THREE.Scene();
-      const w = createWater(scene, spec, { tier: spec.id === 'scarif' ? 'high' : 'low' });
-      const m = w.mesh.material;
-      expect(m.normalMap, spec.id).toBeNull();
-      expect(m.onBeforeCompile, spec.id).toBe(plain.onBeforeCompile);
-      expect(m.customProgramCacheKey(), spec.id).toBe(plain.customProgramCacheKey());
-      w.dispose();
-    }
+    const w = createWater(new THREE.Scene(), rosterSpecOf('scarif'), { tier: 'high', touch: false });
+    const m = w.mesh.material;
+    expect(w.sea).toBeNull();
+    expect(m.normalMap).toBeNull();
+    expect(m.onBeforeCompile).toBe(plain.onBeforeCompile);
+    expect(m.customProgramCacheKey()).toBe(plain.customProgramCacheKey());
+    w.place({ x: 1499, z: -1501 }, [0, 0, 0], 3);
+    expect(w.mesh.position.toArray()).toEqual([1000, w.mesh.position.y, -2000]);
+    w.dispose();
   });
 
-  it('reaches past the 38 km fog on high and ultra Astra flights, keeping a 40 m wave tile', () => {
+  it('reaches past the 38 km fog on high and ultra Astra flights', () => {
     const spec = { ...generated[0], astra: { gravity: 10 } };
     for (const [tier, touch, size] of [['high', false, 80000], ['ultra', false, 80000], ['mid', false, 60000], ['high', true, 60000]]) {
       const w = createWater(new THREE.Scene(), spec, { tier, touch });
-      const { geometry, material } = w.mesh;
-      expect(geometry.parameters.width).toBe(size);
-      expect(geometry.parameters.height).toBe(size);
-      if (!touch) expect(material.normalMap.repeat.x * TILE).toBe(size);
+      expect(w.mesh.geometry.parameters.width).toBe(size);
+      expect(w.mesh.geometry.parameters.height).toBe(size);
       w.dispose();
     }
     const scarif = createWater(new THREE.Scene(), rosterSpecOf('scarif'), { tier: 'high', touch: false });
@@ -99,66 +109,51 @@ describe('the planet flight’s water', () => {
     scarif.dispose();
   });
 
-  it('drifts the swell by the scene’s time alone, wrapped', () => {
-    const scene = new THREE.Scene();
-    const w = createWater(scene, generated[0], { tier: 'mid' });
-    w.place({ x: 0, z: 0 }, [0, 0, 0], 0);
-    const a = waveMap().offset.clone();
-    w.place({ x: 999_999, z: -888_888 }, [0, 0, 0], 0);
-    expect(waveMap().offset.equals(a)).toBe(true);
-    w.place({ x: 0, z: 0 }, [0, 0, 0], 1e7);
-    expect(waveMap().offset.x).toBeGreaterThanOrEqual(0);
-    expect(waveMap().offset.x).toBeLessThan(25);
-    w.dispose();
-  });
-
-  it('never moves the whitecaps’ readings at the sheet’s snap or the drift’s wrap: whole tiles each', () => {
-    // (the larger and finer readings, turned by their 3-4-5 rotations, as the shader reads them)
-    const turned = ([u, v], k, [a, b, c, d]) => [(a * u + c * v) * k, (b * u + d * v) * k];
-    const whole = (x) => Math.abs(x - Math.round(x)) < 1e-9;
-    // the snap moves the sheet's uv 25 tiles either way; the drift wraps at 25
-    for (const jump of [[25, 0], [0, 25], [-25, 25]]) {
-      for (const [k, m] of [[CLUMP, [0.8, -0.6, 0.6, 0.8]], [TEAR, [0.6, 0.8, -0.8, 0.6]]]) {
-        const moved = turned(jump, k, m);
-        expect(moved.every(whole), `${k} ${jump}`).toBe(true);
-      }
+  it('follows the ship in whole cells of its grid, at its level, whatever the origin', () => {
+    for (const tier of ['low', 'high']) {
+      const w = createWater(new THREE.Scene(), generated[0], { tier, touch: false });
+      const step = OCEAN_LEVELS[tier].cell * SEA_SNAP;
+      w.place({ x: 12345.67, z: -891.23, y: 300 }, [12000, 7, -1000], 5);
+      const p = w.mesh.position;
+      expect(((p.x + 12000) / step) % 1).toBeCloseTo(0, 9);
+      expect(((p.z - 1000) / step) % 1).toBeCloseTo(0, 9);
+      expect(Math.abs(p.x + 12000 - 12345.67)).toBeLessThanOrEqual(step / 2);
+      expect(p.y).toBe(generated[0].water.level - 7);
+      w.dispose();
     }
-    const scene = new THREE.Scene();
-    const w = createWater(scene, generated[0], { tier: 'mid' });
-    // (just before and after the drift's wrap: the offset steps back 25 whole tiles, no less)
-    const wrapAt = 25 / DRIFT[0];
-    w.place({ x: 0, z: 0 }, [0, 0, 0], wrapAt - 1e-3);
-    const before = waveMap().offset.x;
-    w.place({ x: 0, z: 0 }, [0, 0, 0], wrapAt + 1e-3);
-    expect(before - waveMap().offset.x).toBeCloseTo(25 - 2e-3 * DRIFT[0], 6);
+  });
+
+  it('holds its waves to the world as the sheet moves: the anchor is the sheet’s own place, wrapped where every tile is whole', () => {
+    const w = createWater(new THREE.Scene(), generated[0], { tier: 'mid', touch: false });
+    const u = compile(w.mesh.material).uniforms;
+    for (const [x, z] of [[0, 0], [600, -300], [WRAP * 7 + 6, -WRAP * 3 - 12], [-99996, 123456]]) {
+      w.place({ x, z, y: 200 }, [0, 0, 0], 9);
+      // (a point of the world, read through the sheet: its place on the sheet plus the anchor, a whole wrap apart at most)
+      const local = [x - (w.mesh.position.x), -(z - w.mesh.position.z)];
+      const world = [u.uAnchor.value.x + local[0] - x, u.uAnchor.value.y + local[1] + z];
+      expect((world[0] / WRAP) % 1).toBeCloseTo(0, 6);
+      expect((world[1] / WRAP) % 1).toBeCloseTo(0, 6);
+      expect(u.uAnchor.value.x).toBeGreaterThanOrEqual(0);
+      expect(u.uAnchor.value.x).toBeLessThan(WRAP);
+    }
+    // (960, 240 and 24 m, the chop's 3-4-5 turn and the far sea's 1.125: all whole at the wrap)
+    for (const n of [WRAP / 960, WRAP / 240, (WRAP / 24) * 0.8, (WRAP / 24) * 0.6, ((WRAP * 1.125) / 240) * 0.8, ((WRAP * 1.125) / 240) * 0.6]) expect(Math.abs(n - Math.round(n))).toBeLessThan(1e-9);
     w.dispose();
   });
 
-  it('lands, leaves and lands again on a sea with its waves still live', () => {
+  it('lands, leaves and lands again with the shore’s shared tile still live', () => {
     const map = waveMap();
     let freed = 0;
     map.addEventListener('dispose', () => freed++);
     for (let visit = 0; visit < 2; visit++) {
       const scene = new THREE.Scene();
       const w = createWater(scene, generated[visit], { tier: 'mid' });
-      expect(w.mesh.material.normalMap).toBe(map);
+      expect(scene.children).toContain(w.mesh);
       w.dispose();
+      expect(scene.children).not.toContain(w.mesh);
       // (the flight scene's own teardown: every material in it freed, its textures left)
       scene.traverse((o) => o.material?.dispose());
     }
     expect(freed).toBe(0);
   });
-
-  it('leaves a touch screen’s sea without waves: a tablet’s frame measured past the plan’s 5 %', () => {
-    const spec = { ...generated[0], water: { ...generated[0].water, chop: 0.9 } };
-    const scene = new THREE.Scene();
-    const w = createWater(scene, spec, { tier: 'mid', touch: true });
-    expect(w.mesh.material.normalMap).toBeNull();
-    expect(w.mesh.material.customProgramCacheKey()).toBe(new THREE.MeshStandardMaterial().customProgramCacheKey());
-    w.dispose();
-    const on = createWater(scene, spec, { tier: 'mid', touch: false });
-    expect(on.mesh.material.normalMap).toBe(waveMap());
-    on.dispose();
-  });
 });
-
