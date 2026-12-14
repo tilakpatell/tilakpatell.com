@@ -7,20 +7,29 @@
 // prepare asks for it here, a frame at a time, until a leaf stands, so the
 // warm draw has the ground in it.
 //
-//   FIRST_GROUND   ms at most the first frame waits for it (Minecraft waits as long for its first
-//     column): a slow worker never holds the flight, and what lands later is readied by the frame guard
-//   firstGround({ ask, leaves, frame, now, wait, alive }) → Promise<boolean>   ask() is the ground's
-//     update round the ship, leaves() how many stand; true once one does, false at `wait` or when
-//     the world is let go. Pure: nothing of three.
+// Generated solid worlds need a mesh under the ship and at least coarse
+// cover out to the horizon. Keep taking worker answers while the models
+// load. A worker that stops making progress cannot hold the loader.
+// Allow extra time for cold worker imports and high resolution lighting
+// only on these worlds, up to three loading windows in total.
 
 export const FIRST_GROUND = 3000;
 
-export async function firstGround({ ask, leaves, frame, now = () => performance.now(), wait = FIRST_GROUND, alive = () => true } = {}) {
+export async function firstGround({ ask, stats, frame, now = () => performance.now(), wait = FIRST_GROUND, coverWait = 0, alive = () => true }) {
   const t0 = now();
-  while (leaves() <= 0) {
-    if (!alive() || now() - t0 >= wait) return false;
+  let lastProgress = t0;
+  let fewestHoles = Infinity;
+  while (alive()) {
+    const { leaves, under, holes } = stats();
+    if (leaves > 0 && (!coverWait || (under && holes === 0))) return true;
+    const t = now();
+    if (coverWait && leaves && holes < fewestHoles) {
+      fewestHoles = holes;
+      lastProgress = t;
+    }
+    if (coverWait ? t - lastProgress >= coverWait || t - t0 >= 3 * coverWait : t - t0 >= wait) return false;
     ask();
     await frame();
   }
-  return true;
+  return false;
 }

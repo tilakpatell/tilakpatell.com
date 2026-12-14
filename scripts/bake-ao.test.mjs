@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { MODELS, appendAO, checkFile } from './bake-ao.mjs';
 
-const FILE = 'public/models/universe/tie-interceptor.glb';
+const FILE = 'public/models/universe/xwing-traffic.glb';
 // the file unbaked, as it is; null once it's baked
 const original = () => {
   const now = new Uint8Array(fs.readFileSync(FILE));
@@ -50,6 +50,6 @@ describe('appendAO', () => {
 describe('the map’s models', () => {
   // (the small ones here, to stay under a second; `node scripts/bake-ao.mjs --check` reads them all)
   it('are baked', async () => {
-    for (const f of MODELS.filter((m) => /tie-interceptor|xwing-traffic|cr90/.test(m))) expect(await checkFile(f)).toBe(true);
+    for (const f of MODELS.filter((m) => /xwing-traffic|cr90/.test(m))) expect(await checkFile(f)).toBe(true);
   });
 });

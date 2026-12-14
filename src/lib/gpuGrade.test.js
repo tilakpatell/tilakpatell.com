@@ -41,7 +41,44 @@ describe('grading a graphics chip by its name', () => {
     expect(gpuGrade('Apple GPU')).toBe(null);
     expect(gpuGrade('')).toBe(null);
     expect(gpuGrade(undefined)).toBe(null);
-    expect(gpuGrade('ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(null);
+  });
+
+  // (the owner, 2026-12-14: a weak laptop with built-in graphics was told
+  // High. A name with no model is still a name: every chip called this is a
+  // processor's own, so it is weak by its kind, never "not graded")
+  it('knows a processor’s own chip by its kind when the name gives no model', () => {
+    const weak = [
+      amd('Radeon(TM) Graphics'),
+      'ANGLE (AMD, AMD Radeon Graphics (radeonsi, renoir, LLVM 15.0.7, DRM 3.49, 6.1.0-18-amd64), OpenGL 4.6)',
+      amd('Radeon(TM) R5 Graphics'),
+      amd('Radeon(TM) R7 Graphics'),
+      amd('Radeon(TM) HD 8400'),
+      intel('Iris(R) Graphics 540'),
+      intel('Iris(R) Plus Graphics 655'),
+      'ANGLE (Intel Inc., Intel(R) Iris(TM) Plus Graphics 640, OpenGL 4.1)',
+      'ANGLE (Intel Inc., Intel(R) Iris(TM) Graphics 6100, OpenGL 4.1)',
+      'Intel Iris Pro OpenGL Engine',
+      'Mesa Intel(R) Xe Graphics (TGL GT2)',
+      'Mesa Intel(R) Graphics (RPL-P)',
+      intel('Q45/Q43 Express Chipset'),
+      intel('G41 Express Chipset'),
+      'ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) 690 GPU Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    ];
+    for (const name of weak) {
+      expect(gpuScore(name), name).toBeLessThan(GRADE_AT.high);
+      expect(gpuGrade(name), name).toBe('mid');
+    }
+  });
+
+  it('still tells the built-in chips with a model from the ones without', () => {
+    expect(gpuGrade(amd('Radeon(TM) 780M Graphics'))).toBe('high');
+    expect(gpuGrade(amd('Radeon(TM) RX Vega 11 Graphics'))).toBe('mid');
+    expect(gpuScore(amd('Radeon(TM) Vega 8 Graphics'))).toBe(27);
+    expect(gpuGrade(amd('Radeon RX 6600'))).toBe('high');
+    expect(gpuGrade('ANGLE (ATI Technologies Inc., AMD Radeon Pro 5500M OpenGL Engine, OpenGL 4.1)')).toBe('high');
+    expect(gpuScore(intel('Iris(R) Xe Graphics'))).toBe(40);
+    expect(gpuScore(intel('Iris(R) Xe MAX Graphics'))).toBe(50);
+    expect(gpuGrade(intel('Arc(TM) Graphics'))).toBe('high');
   });
 
   it('leaves software WebGL to the device tier', () => {
