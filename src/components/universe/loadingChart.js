@@ -49,7 +49,9 @@ import { LEAD, UNIVERSE, leadSystems } from '../expanse/shared/gen';
 import { LOADING_WORDS } from './words';
 
 export const SPAN = 430000; // map units across the chart's radius
-export const SPREAD = 4; // a world's offset from its neighbourhood's middle, drawn this many times longer
+// The named systems are now farther apart. Keep the dots distinct without
+// pulling Earthside's outer worlds off their true bearings from home.
+export const SPREAD = 2.5;
 export const HOME_R = 0.035; // the stations' ring, drawn
 export const SECTOR = 120000; // map units to a sector (neighbourhoods.js)
 export const RIM = 0.85; // a region past this names itself inward: the rim's side of it is the bearings'

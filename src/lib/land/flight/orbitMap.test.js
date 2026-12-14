@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORBIT_MAP_FIRST, ORBIT_MAP_SIZE, PLANE_WINDOW, RELIEF_GAIN, bakeOrbitMap, groundColour, hasFirstMap, orbitMapSize } from './orbitMap';
+import { ORBIT_MAP_FIRST, ORBIT_MAP_SIZE, PLANE_WINDOW, RELIEF_GAIN, bakeOrbitMap, bakeOrbitStrip, groundColour, hasFirstMap, orbitMapSize } from './orbitMap';
 import { planetField } from './field';
 import { chartedAt } from './generated';
 import { SLOPE_STEP, sphereField } from './sphereField';
@@ -16,6 +16,43 @@ const lookup = lookupOf(rows);
 const round = rows.filter((r) => ['rock', 'ice', 'ocean', 'forest'].includes(r.type)).slice(0, 4).map((r) => specWith(r.id, { expanse: lookup }));
 
 describe('bakeOrbitMap', () => {
+  it('samples the actual land in every high-resolution strip, including the seams and both poles', () => {
+    const size = { width: 44, height: 22 };
+    for (const spec of [round[0], round[2], planetSpecOf('e:1,0:0:1')]) {
+      const reference = bakeOrbitMap(spec, size);
+      const all = bakeOrbitStrip(spec, { ...size, start: 0, rows: size.height });
+      expect(all.biome).toEqual(reference.biome);
+      expect(all.relief).toEqual(reference.relief);
+      for (let i = 3; i < all.rgba.length; i += 4) expect(all.rgba[i]).toBe(reference.rgba[i]);
+      for (const start of [0, 7, 21]) {
+        const rows = Math.min(7, size.height - start);
+        const strip = bakeOrbitStrip(spec, { ...size, start, rows });
+        for (const k of ['rgba', 'biome', 'relief']) {
+          const stride = size.width * (k === 'biome' ? 1 : 4);
+          expect(strip[k]).toEqual(all[k].subarray(start * stride, (start + rows) * stride));
+        }
+      }
+    }
+  });
+
+  it('can bake a strip directly in texture row order with wet pixels opaque', () => {
+    const spec = round.find((x) => x.water) ?? round[0];
+    const size = { width: 36, height: 18, start: 3, rows: 7 };
+    const source = bakeOrbitStrip(spec, size);
+    const ready = bakeOrbitStrip(spec, { ...size, skinReady: true });
+    expect(ready.skinReady).toBe(true);
+    expect(ready.rgba).toBeInstanceOf(Uint8Array);
+    for (let y = 0; y < size.rows; y++) {
+      const j = y * size.width;
+      const flipped = (size.rows - y - 1) * size.width;
+      const row = (a, start, channels) => a.slice(start * channels, (start + size.width) * channels);
+      expect(row(ready.biome, flipped, 1)).toEqual(row(source.biome, j, 1));
+      expect(row(ready.relief, flipped, 4)).toEqual(row(source.relief, j, 4));
+      const colour = Uint8Array.from(row(source.rgba, j, 4), (v, i) => i % 4 === 3 ? 255 - v : v);
+      expect(row(ready.rgba, flipped, 4)).toEqual(colour);
+    }
+  });
+
   // (its twin: the universe's budget.test.js, 'holds the numbers the lanes read', pins its
   // planetMap to the same literal; neither imports the other, across the island's edge)
   it('is 256 × 128 RGBA unless asked, and 1,024 × 512 on high and up, 512 × 256 first', () => {

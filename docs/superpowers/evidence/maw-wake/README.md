@@ -24,4 +24,12 @@ What the nav map, and then the aim, show of the places the Maw has torn up, befo
 | --- | --- | --- |
 | the nose where Alir was | [before-aim.jpg](before-aim.jpg): the aim passes on to Suseri, 466k beyond, “J → Suseri”, and J jumps there | [after-aim.jpg](after-aim.jpg): “Alir · torn up by the Maw 47k” on the sky, the prompt “Alir · Torn up by the Maw · re-forms in 22 h”, the J slot offering nothing; J leaves the note “Torn up by the Maw · re-forms in 22 h” and no jump |
 
-Not seen: a real GPU; a phone (phones get the Classic site); the band at the universe level from far out.
+## The tear (the third pull request, the same day)
+
+- The worlds’ clock was moved on to a moment just before the wake reaches Alir, and the ship was put 4,000 off it, facing it. The clock was then moved on 30 s at a time; one leap of half an hour makes every star a first sight to `mawEats.js`, which says nothing.
+
+| before the tear | as it tears | a moment on |
+| --- | --- | --- |
+| [tear-before.jpg](tear-before.jpg): Alir’s star over the ship, the Maw below | [tear-1.jpg](tear-1.jpg): its gold flash, and “Alir was torn up by the Maw” | [tear-2.jpg](tear-2.jpg): the ring thrown out, the star gone |
+
+Not seen: a real GPU; the star swelling back as the wake leaves it (tested in `near.test.js`); a phone (phones get the Classic site); the band at the universe level from far out.

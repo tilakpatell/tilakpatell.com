@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import NavMap from './NavMap';
+import { FAMILIES } from '../../lib/space/families';
+import { destinationById } from './nav';
 
 // The nav map drawn as React draws it first, with no DOM (renderToStaticMarkup: no effect runs), its portal to the
 // page's body drawn in place (online/PartyHost.test.jsx's way)
@@ -42,6 +44,25 @@ describe('the nav map’s side panel', () => {
 
 describe('the nav map as an instrument', () => {
   const ship = { x: 360000, y: 0, z: 0, heading: 0, speed: 0 };
+  it('shows the same orbits from each custom world, its sun and a remote sibling awaiting its sector', () => {
+    globalThis.window = { location: { origin: 'https://example.test', pathname: '/' } };
+    try {
+      for (const f of FAMILIES) {
+        const name = destinationById(f.sun).name;
+        for (const selected of [f.sun, f.world, f.slots[0].id]) {
+          const html = renderToStaticMarkup(<NavMap where={() => ({ ship })} selected={selected} drive="hyper" fetchPlace={() => {}} />);
+          const row = part(html, 'navmap-orbits');
+          expect(row, selected).toContain(`aria-label="${name} system"`);
+          expect(row.match(/<button /g)).toHaveLength(f.slots.length + 1);
+          expect(row.match(/aria-pressed="true"/g)).toHaveLength(1);
+          expect(row).toContain(`aria-label="${name} I"`);
+          if (selected === f.slots[0].id) expect(html).toContain('Finding the planet’s orbit…');
+        }
+      }
+    } finally {
+      delete globalThis.window;
+    }
+  });
   it('writes the trip to the place picked on its course: the time by the drive (none yet, before the first timing) and how far', () => {
     // (a place picked has its card, whose link reads the page's address)
     globalThis.window = { location: { origin: 'https://example.test', pathname: '/' } };

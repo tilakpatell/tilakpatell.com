@@ -172,23 +172,19 @@ export function createSceneLanding(deps = {}) {
     const asked = of && link ? link.orbit(of) : null;
     // (High and Ultra's finer map, asked by the body once it's big on the screen: at rest the
     // scene draws when asked, so its coming in asks, and a body gone first lets its bake go)
-    let fineWaits = false;
+    const pending = new Map();
+    const refine = (level) => () => {
+      if (pending.has(level)) return pending.get(level);
+      const p = asked[level]();
+      pending.set(level, p);
+      p.then(
+        (m) => { if (pending.delete(level)) wear(m, body); },
+        () => pending.delete(level),
+      );
+      return p;
+    };
     const orbit = asked?.fine
-      ? {
-          ...asked,
-          fine: () => {
-            fineWaits = true;
-            const p = asked.fine();
-            p.then(
-              (m) => {
-                fineWaits = false;
-                wear(m, body);
-              },
-              () => (fineWaits = false),
-            );
-            return p;
-          },
-        }
+      ? { ...asked, fine: refine('fine'), ultra: !small && asked.ultra ? refine('ultra') : null }
       : asked;
     const body = build(look, orbit ? { ...opts, orbit } : opts);
     if (orbit) count(orbit.map, body);
@@ -205,10 +201,8 @@ export function createSceneLanding(deps = {}) {
           waiting.delete(body);
           link?.release(of);
         }
-        if (fineWaits) {
-          fineWaits = false;
-          link?.release(of, { fine: true });
-        }
+        for (const level of pending.keys()) link?.release(of, { [level]: true });
+        pending.clear();
         return own?.apply(body, a);
       };
     }

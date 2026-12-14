@@ -43,6 +43,7 @@
 //   is hidden), each of which speaks only in the panel
 
 import { DRIVES, KINDS, destinationById, findDestinations, tripTime } from '../nav';
+import { FAMILY_REACH } from '../../../lib/space/families';
 import { canonicalPlace } from '../places/ids';
 import { CHART_WORDS, PLACE } from '../words';
 import { isLive, markById } from './marks';
@@ -133,3 +134,13 @@ export function markFor(id, { merged = [], rowOf = () => null } = {}) {
 }
 
 export const panelBack = ({ pick = null, query = '', kind = 'all', mode = 'chart' } = {}) => pick != null || String(query ?? '').trim() !== '' || kind !== 'all' || mode === 'list';
+
+// Frame both the full disc of inner orbits and the outer world where
+// it is on the shared clock. Keep the chart at planet detail.
+export function familyView(view, sun, world) {
+  const d = world.at.map((x, k) => x - sun.at[k]);
+  const gap = Math.hypot(...d);
+  const offset = Math.max(0, (gap + world.reach - FAMILY_REACH) / 2);
+  const focus = sun.at.map((x, k) => x + d[k] * (offset / (gap || 1)));
+  return { ...view, focus, range: (FAMILY_REACH + offset) * 1.16, follow: false };
+}

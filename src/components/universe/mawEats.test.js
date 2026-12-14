@@ -144,11 +144,11 @@ describe('the Maw eats what it passes over (mawEats.js)', () => {
     // (the tear reaches it: once)
     d.place(w, null, sys, [...here], t);
     d.place(w, null, sys, [...here], t);
-    expect(m.tears()).toEqual([{ id: 'w', at: here, r: 12, torn: true }]);
+    expect(m.tears()).toEqual([{ id: 'w', at: here, r: 12, torn: true, kind: 'world' }]);
     expect(m.tears()).toEqual([]);
     // (the wake leaves it whole again)
     d.place(w, null, sys, [...far], t);
-    expect(m.tears()).toEqual([{ id: 'w', at: far, r: 12, torn: false }]);
+    expect(m.tears()).toEqual([{ id: 'w', at: far, r: 12, torn: false, kind: 'world' }]);
     // (gone by the planet powers: the Maw's tear is not what took it)
     const blown = m.wrap({ place: () => GONE });
     blown.place({ id: 'b', radius: 3 }, null, sys, [...far], t);
@@ -158,6 +158,26 @@ describe('the Maw eats what it passes over (mawEats.js)', () => {
     t = T + 120;
     d.place({ id: 'x', radius: 1 }, null, sys, [...far], t);
     d.place(w, null, sys, [...mawAt(t)], t);
+    expect(m.tears()).toEqual([]);
+  });
+
+  it('tells of a near star and a near thing its tear reaches and its wake leaves, as of a world', () => {
+    const m = createMawEats({ now: () => T });
+    const here = mawAt(T);
+    const far = [MAW_LAID[0] + 1e6, 0, 0];
+    const d = m.wrap(null);
+    const star = { id: 'E:1,0:3', name: 'Ledex', at: far, star: { size: 40 } };
+    d.star(star);
+    expect(m.tears()).toEqual([]);
+    star.at = [...here];
+    expect(d.star(star)).toEqual({ heat: 0, gone: true });
+    expect(m.tears()).toEqual([{ id: 'E:1,0:3', at: here, r: 40, torn: true, kind: 'star', name: 'Ledex' }]);
+    const rock = { id: 'E:1,0:w9', reach: 300 };
+    expect(d.eaten(far, rock)).toBe(false);
+    expect(d.eaten(here, rock)).toBe(true);
+    expect(m.tears()).toEqual([{ id: 'E:1,0:w9', at: here, r: 300, torn: true, kind: 'thing' }]);
+    // (asked with no row, as the far discs ask: answered, not watched)
+    expect(d.eaten(here)).toBe(true);
     expect(m.tears()).toEqual([]);
   });
 

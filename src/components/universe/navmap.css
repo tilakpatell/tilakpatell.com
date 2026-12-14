@@ -553,6 +553,11 @@ span.navmap-area { pointer-events: none; }
 .navmap-drive-about { margin: -0.2rem 0 0; color: var(--nm-muted); font-size: var(--hud-fs-label); line-height: 1.45; }
 .navmap-note { margin: 0; padding: 0.45rem 0.6rem; border-radius: min(var(--r-panel), 8px); background: rgb(255 207 122 / 0.1); color: #ffdca0; font-size: var(--hud-fs-label); line-height: 1.4; }
 .navmap-pick { display: flex; flex-direction: column; gap: 0.35rem; }
+.navmap-orbits { display: flex; flex-wrap: wrap; gap: 0.2rem; align-items: center; margin-bottom: 0.45rem; }
+.navmap-orbits button { min-width: 2.3rem; min-height: 44px; padding: 0.3rem 0.48rem; border: 1px solid var(--nm-line); border-radius: min(var(--r-panel), 8px); color: var(--nm-ink); font-size: 0.78rem; line-height: 1.2; }
+.navmap-orbits button:hover, .navmap-orbits button:focus-visible { border-color: var(--nm-accent); }
+.navmap-orbits button[aria-pressed="true"] { color: var(--pick); border-color: var(--pick); background: color-mix(in srgb, var(--pick) 12%, transparent); }
+.navmap-orbits .navmap-sun { font-weight: 650; }
 .navmap-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.3rem; color: var(--nm-accent); font-size: var(--hud-fs-label); }
 .navmap-back:hover { text-decoration: underline; text-underline-offset: 2px; }
 .navmap-place-name { margin: 0; font-size: 1.4rem; font-weight: 650; line-height: 1.15; }

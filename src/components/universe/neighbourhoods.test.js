@@ -97,7 +97,10 @@ describe('neighbourhoods', () => {
     for (const id of Object.keys(NEIGHBOURHOOD_OF)) {
       const p = place(id);
       const sector = fullSector(UNIVERSE, ...sectorAt(...p.at), { things: false });
-      for (const y of sector.systems) expect(dist(p.at, y.at), `${id} by ${y.id}`).toBeGreaterThan(y.reach + p.reach);
+      for (const y of sector.systems) {
+        if (y.host === id) expect(y.at, id).toEqual(p.at);
+        else expect(dist(p.at, y.at), `${id} by ${y.id}`).toBeGreaterThan(y.reach + p.reach);
+      }
     }
   });
 });

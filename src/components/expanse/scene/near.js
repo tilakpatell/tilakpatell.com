@@ -24,7 +24,8 @@
 //   disturb: where a world something has disturbed is (universe/cataclysm/cosmos.js's place: 0 on its
 //   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid, and back from it it swells to its size over FORM seconds); null, every one on its orbit.
 //   Its optional star(system) → { heat, gone } | null: a star heated swells and blazes (STAR_SWELL) and lights
-//   its worlds the brighter; a gone one is hidden, lights nothing, is no solid (nor are its companions, gone with it), and leaves its worlds REMNANT_LIGHT
+//   its worlds the brighter; a gone one is hidden, lights nothing, is no solid (nor are its companions, gone with it), and leaves its worlds REMNANT_LIGHT;
+//   back from it, it swells to its size over FORM seconds, as a world does (the Maw's wake gone by: universe/mawEats.js)
 //   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
 //   build and its context in opts.of ({ id, row, system }, a moon's `planet` too), so the scene
 //   can dress a body (its map from orbit) without importing the build itself
@@ -145,12 +146,14 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     star.name = `star:${s.id}`;
     star.position.set(...s.at);
     star.scale.setScalar(s.star.size);
-    g.add(star);
+    // The map already draws and lights the named sun, including both
+    // components of the Twins. Build only its new planets here.
+    if (!s.host) g.add(star);
     const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0, full: fullOf(s.star) };
-    show(star, sys, () => (sys.starReady = true));
+    if (!s.host) show(star, sys, () => (sys.starReady = true));
     sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full, system: s };
     sys.solid = { id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 };
-    sys.solids.push(sys.solid);
+    if (!s.host) sys.solids.push(sys.solid);
     sys.heat = 0;
     sys.gone = false;
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
@@ -215,7 +218,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     // its belt, if it has one: last, so its planets are in before its rubble (belt.js; a region
     // leans what its belts are, gen/belts.js, and the Core's sector has no region)
     const sec = sectorAt(s.at[0], s.at[1], s.at[2]);
-    const row = beltOf(s, sec.some(Boolean) ? generatedRegion(sec) : null);
+    const row = s.host ? null : beltOf(s, sec.some(Boolean) ? generatedRegion(sec) : null);
     if (row) {
       sys.queue.push(() => {
         const belt = createBelt(row, { tier });
@@ -298,6 +301,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           sys.gone = gone;
           sys.solid.gone = gone;
           if (!gone && sys.starReady) sys.star.visible = true;
+          if (!gone) sys.form = 0;
           // (its companions go with it: inside its vapour line, so the front boils them away within a second, cataclysm/stars.js)
           for (const k of sys.companions) k.solid.gone = gone;
         }
@@ -308,6 +312,11 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           const h2 = heat * heat;
           sys.star.scale.setScalar(s.star.size * (1 + STAR_SWELL.size * h2));
           sys.starMat.uniforms.uGlow.value = STAR_GLOW * (1 + STAR_SWELL.glow * h2);
+        }
+        // (back from gone: its disc swells to its size over FORM seconds, as a world's body does)
+        if (!gone && sys.form < 1) {
+          sys.form = Math.min(1, sys.form + (dt > 0 ? dt : 0) / FORM);
+          sys.star.scale.setScalar(s.star.size * (1 + STAR_SWELL.size * heat * heat) * formed(sys.form));
         }
         const light = gone ? REMNANT_LIGHT : 1 + STAR_SWELL.light * heat * heat;
         for (const b of sys.bodies) {
@@ -376,7 +385,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           r.mat.uniforms.uSun.value.set(s.at[0] - ringAt[0], s.at[1] - ringAt[1], s.at[2] - ringAt[2]).normalize().transformDirection(group.matrixWorld);
         }
         sys.belt?.update(t, cam);
-        if (!gone) starList.push(sys.entry);
+        if (!gone && !s.host) starList.push(sys.entry);
         for (const so of sys.solids) if (!so.gone) solidList.push(so);
       }
     },

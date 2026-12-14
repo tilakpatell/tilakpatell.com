@@ -23,7 +23,7 @@ export function fromVideo(values, level = 'high') {
   const turned = (id) => values?.[id] != null && values[id] !== row[id];
   const samples = turned('msaa') ? Number.parseInt(values.msaa, 10) : Number.NaN;
   return {
-    grain: turned('filmGrain') ? (GRAIN[values.filmGrain] ?? 1) : 1,
+    grain: GRAIN[values?.filmGrain] ?? 0,
     aberration: turned('aberration') && values.aberration === 'off' ? 0 : 1,
     bloom: !(turned('bloom') && values.bloom === 'off'),
     samples: Number.isFinite(samples) ? samples : Infinity,
@@ -36,7 +36,7 @@ export function universeVideo(values, level) {
   const bloomAmount = BLOOM[values?.universeBloom] ?? 1;
   return {
     ...shared,
-    grain: 0.6 * (GRAIN[values?.filmGrain] ?? shared.grain),
+    grain: 0.6 * shared.grain,
     bloom: shared.bloom && bloomAmount > 0,
     bloomAmount,
     fixedResolution: values?.universeResolution === 'fixed',

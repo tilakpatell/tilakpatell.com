@@ -44,6 +44,9 @@
 //     it in linear light, before the rock and the water's edge)
 //   bakeOrbitMap(spec, { width = 256, height = 128 }) → { width, height,
 //     rgba: Uint8ClampedArray, biome: Uint8Array, relief: Uint8Array (width × height × 4) }
+//   bakeOrbitStrip(spec, { width, height, start, rows, skinReady }) → the same
+//     buffers for rows [start, start + rows) of a solid body's 4K map. With
+//     skinReady, write from south to north with 255 under water, ready to upload.
 
 import { LINEAR, byteOf, linearOf } from '../../colour.js';
 import { planetField } from './field.js';
@@ -177,6 +180,88 @@ function spacingOf(spec, width, height) {
 }
 
 const tiltByte = (g) => Math.round(128 - 127 * Math.min(1, Math.max(-1, g * RELIEF_GAIN)));
+
+// A close world has over eight million samples. Read the field once per
+// texel and reuse its neighbours for the rock mask and normal, instead of
+// also asking for four off-grid heights at each point. Workers share no
+// state. A spare latitude on either side gives them the same differences
+// at their joins as if one worker had drawn the whole globe.
+export function bakeOrbitStrip(spec, { width, height, start, rows, skinReady = false }) {
+  const top = Math.max(0, start - 1);
+  const end = start + rows;
+  const bottom = Math.min(height, end + 1);
+  const heights = new Float32Array((bottom - top) * width);
+  const biome = new Uint8Array(rows * width);
+  const rgba = skinReady ? new Uint8Array(rows * width * 4) : new Uint8ClampedArray(rows * width * 4);
+  const relief = new Uint8Array(rows * width * 4);
+  // Invert the address of the destination only. The height gradient must
+  // still point north, whether the consumer reads a chart or a texture.
+  const rowAt = (j) => (skinReady ? end - 1 - j : j - start) * width;
+  const wet = skinReady ? 255 : 0;
+  const { east, north, wraps } = spacingOf(spec, width, height);
+  const land = wraps ? sphereField(spec) : planetField(spec);
+  const look = looksFor(spec);
+  for (let j = top; j < bottom; j++) {
+    const v = (j + 0.5) / height;
+    const border = j < start || j >= end;
+    const offset = rowAt(j);
+    for (let i = 0; i < width; i++) {
+      const u = (i + 0.5) / width;
+      const index = (j - top) * width + i;
+      const k = offset + i;
+      if (wraps) {
+        const g = land.groundAt(dirOfUv(u, v), north);
+        heights[index] = g.h;
+        if (border) continue;
+        let best = 0;
+        for (let a = 1; a < g.w.length; a++) if (g.w[a] > g.w[best]) best = a;
+        biome[k] = best;
+        // Store the biome paint in the colour buffer until its slope is known.
+        const t = paintOf(spec, g.w, g.rock, g.sed);
+        rgba[k * 4] = t[0];
+        rgba[k * 4 + 1] = t[1];
+        rgba[k * 4 + 2] = t[2];
+        rgba[k * 4 + 3] = Math.round(255 * t[3]);
+      } else {
+        const x = (u - 0.5) * PLANE_WINDOW;
+        const z = (v - 0.5) * (PLANE_WINDOW / 2);
+        heights[index] = land.heightAt(x, z);
+        if (!border) biome[k] = land.biomeAt(x, z);
+      }
+    }
+  }
+  const tint = wraps ? [0, 0, 0, 0] : null;
+  for (let j = start; j < end; j++) {
+    const dE = east(j);
+    const offset = rowAt(j);
+    const above = j > 0 ? -width : 0;
+    const below = j < height - 1 ? width : 0;
+    for (let i = 0; i < width; i++) {
+      const q = (j - top) * width + i;
+      const k = (offset + i) * 4;
+      const right = i < width - 1 ? 1 : wraps ? 1 - width : 0;
+      const left = i > 0 ? -1 : wraps ? width - 1 : 0;
+      const gx = (heights[q + right] - heights[q + left]) / ((left && right ? 2 : 1) * dE);
+      const gz = (heights[q + above] - heights[q + below]) / ((above && below ? 2 : 1) * north);
+      relief[k] = tiltByte(gx);
+      relief[k + 1] = tiltByte(gz);
+      relief[k + 2] = 128;
+      relief[k + 3] = 255;
+      if (tint) {
+        tint[0] = rgba[k];
+        tint[1] = rgba[k + 1];
+        tint[2] = rgba[k + 2];
+        tint[3] = rgba[k + 3] / 255;
+      }
+      const { rgb, water } = colourWith(look, heights[q], 1 - 1 / Math.sqrt(1 + gx * gx + gz * gz), tint);
+      rgba[k] = rgb[0];
+      rgba[k + 1] = rgb[1];
+      rgba[k + 2] = rgb[2];
+      rgba[k + 3] = water ? wet : 255 - wet;
+    }
+  }
+  return { width, height, start, rows, skinReady, rgba, biome, relief };
+}
 
 function reliefOf(spec, heights, width, height) {
   const relief = new Uint8Array(width * height * 4);

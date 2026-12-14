@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { WATER_LOOKS as LOOKS } from '../../../lib/land/flight/planetTables';
 import { WAVE_SIZE, waveMap } from './waveMap';
+import { liquidSurface } from './liquidSurface';
 
 const SIZE = 60000; // m: past the fog's far edge either way
 const SNAP = 1000;
@@ -97,17 +98,22 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
   mesh.name = 'flight-water';
   // (drawn after the ground, so the shallows show what's under them)
   mesh.renderOrder = 1;
+  const enhanced = (spec.round || spec.astra) && !touch && (tier === 'high' || tier === 'ultra') && (waves || w.kind === 'lava' || (own && spec.astra));
+  const liquid = enhanced ? liquidSurface(scene, spec, mesh, SIZE) : null;
   scene.add(mesh);
   return {
     mesh,
     place(ship, at, t = 0) {
-      mesh.position.set(Math.round(ship.x / SNAP) * SNAP - at[0], w.level - at[1], Math.round(ship.z / SNAP) * SNAP - at[2]);
+      const x = Math.round(ship.x / SNAP) * SNAP, z = Math.round(ship.z / SNAP) * SNAP;
+      mesh.position.set(x - at[0], w.level - at[1], z - at[2]);
+      liquid?.place(ship, x, z, t);
       // (the swell drifting by the scene's time alone, wrapped so a long flight keeps its fine steps: at
       // 25 tiles, the snap's, so the whitecaps' larger and finer readings never jump at a wrap)
       if (waves) waves.offset.set((t * DRIFT[0]) % 25, (t * DRIFT[1]) % 25);
     },
     // (the wave texture is the page's, shared: a sea's dispose leaves it be)
     dispose() {
+      liquid?.dispose();
       scene.remove(mesh);
       mesh.geometry.dispose();
       material.dispose();
