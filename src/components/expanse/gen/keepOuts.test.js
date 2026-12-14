@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
+import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, SUN, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
 import { sectorAt } from '../../../lib/space/address.js';
-import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
+import { HOME_KEEP, KEEP_OUTS, SUN_KEEP, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE } from './seed';
 import { fullSector } from './space';
 
@@ -114,8 +114,10 @@ describe('keep-outs', () => {
 
   it('has no row for a station or for a place inside the pocket', () => {
     const wanted = PLACES.filter((p) => p.kind !== 'station' && sectorOf(...p.at) === 'main');
-    // home, one per wanted place, and the pocket: nothing else
-    expect(KEEP_OUTS).toHaveLength(wanted.length + 2);
+    // home, the Sun an orbit from it, one per wanted place, and the pocket: nothing else
+    expect(KEEP_OUTS).toHaveLength(wanted.length + 3);
+    expect(KEEP_OUTS[1]).toEqual({ id: 'sun', at: [...SUN.at], r: SUN_KEEP });
+    expect(SUN_KEEP).toBeGreaterThan(SUN.r * 4 + 2000); // (its corona's whole reach, four of its radii, with room over)
     expect(PLACES.some((p) => sectorOf(...p.at) === 'rickmorty' || p.kind === 'station')).toBe(true);
   });
 
