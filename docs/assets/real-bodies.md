@@ -72,7 +72,7 @@ Every level wears all four measured layers (the owner, 2026-12-14: “Give low e
 
 ## In a browser
 
-Headless Chromium 1243 on software WebGL (textures to 8,192, 16 GB), 1280 × 720, the `travel-day` pose (`poses.js`), 2026-12-14. Each level fetched only its own files, and no page raised an error. The run was taken before the relief’s 2,048 and 1,024 copies were added: each level now also loads `earth-normal` (High, Ultra) or `earth-normal-sm` (Mid, Low) from the start, and Mid puts `earth-normal` on near. Bytes are what the response carried.
+Headless Chromium 1243 on software WebGL (textures to 8,192, 16 GB), 1280 × 720, the `travel-day` pose (`poses.js`), 2026-12-14. Each level fetched only its own files, and no page raised an error. High and Low were taken again once the relief’s 2,048 and 1,024 copies were added: each also loads `earth-normal` (143,314) or `earth-normal-sm` (29,588) from the start; Ultra and Mid were not retaken. [The pictures, before and after](../superpowers/evidence/real-bodies/README.md). Bytes are what the response carried.
 
 | Level | From the start | Put on near | Largest textures the chip was sent for Earth |
 | --- | --- | --- | --- |
