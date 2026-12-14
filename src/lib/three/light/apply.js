@@ -13,7 +13,7 @@
 //   tier, camera, origin,           the tier; the camera the chain draws; the pack's origin (height fog)
 //   lights, clustered,              the level's lights.json (placed.js), none, no pool; clustering as placed.js takes it
 //   volumes, loadCube,              the reflection volumes and a loader of their HDR cubes (probes.js)
-//   volumetrics,                    the level's volumes.json: its glows and light cones, marched on ultra and high (volumetrics.js)
+//   volumetrics,                    the level's volumes.json: its glows and light cones, marched on every level in fewer slots and steps the lower it is (volumetrics.js)
 //   arena, grid,                    { min, max } and true: the probe grid on ultra (off until measured, A3)
 //   sky = true, post = true, lut,   the sky and fog; the post chain; the grade as a Data3DTexture
 //   filter,                         'pcf' forces three's PCF on the sun (else shadows.js's by tier)
@@ -196,7 +196,8 @@ export async function applyGameLight(scene, renderer, entry, { tier = 'high', ca
   let adapted = target.gameToSite;
   let params = target;
   let toneNow = litOf(entry)?.record?.TonemapComponentData?.[0] ?? {};
-  const rays = post && tier === 'ultra';
+  // (the sun's rays on every level, by amount: sun.js's RAYS, post.js's AMOUNT; not with the visitor's Off)
+  const rays = post && vid?.godRays !== 'off';
 
   // the sun's soft shadow by tier (shadows.js): PCSS on every level, its samples by the level
   const soft = forced === 'pcf' ? { kind: 'pcf' } : filterFor(tier, readPcss(entry), { video: vid });
@@ -250,7 +251,10 @@ export async function applyGameLight(scene, renderer, entry, { tier = 'high', ca
 
   // (the volumes draw only through the post chain)
   // (the video's volumetric quality: low marches as high did, high as ultra; off none)
-  const volTier = vid?.volumetric ? { off: null, low: 'high', high: 'ultra' }[vid.volumetric] ?? tier : tier;
+  // ('least' and 'less' are low's and mid's own amounts, for lib/video.js's rows to name)
+  // (Off builds none: it used to fall through to the tier's and build slots the chain then never drew)
+  const VOL = { off: null, least: 'low', less: 'mid', low: 'high', high: 'ultra' };
+  const volTier = vid?.volumetric in VOL ? VOL[vid.volumetric] : tier;
   // (the volumes' march and its upsampling read their own targets inline in the passes after them: on a device held to
   // WebGPU's 16 sampled textures a stage, the bloom's and SSGI's pipelines overflow and fail, so the volumes need more)
   const sampled = renderer.backend?.device?.limits?.maxSampledTexturesPerShaderStage ?? Infinity; // (a renderer with no device, a test's: no limit to keep to)

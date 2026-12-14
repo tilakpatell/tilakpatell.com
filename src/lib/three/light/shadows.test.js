@@ -94,7 +94,9 @@ describe('filterFor with the video settings (lane V1)', () => {
     expect(filterFor('high', undefined, { video: { shadows: 'ultra' } })).toMatchObject({ kind: 'pcss', max: 256 });
     expect(filterFor('ultra', undefined, { video: { shadows: 'high' } })).toMatchObject({ kind: 'pcss', max: 128 });
     expect(filterFor('ultra', undefined, { video: { shadows: 'medium' } })).toMatchObject({ kind: 'pcss', max: 32 });
-    expect(filterFor('ultra', undefined, { video: { shadows: 'low' } })).toEqual({ kind: 'pcf' });
+    // ('low' and 'least' are Mid's and Low's own amounts of the same kernel, never a cheaper kind)
+    expect(filterFor('ultra', undefined, { video: { shadows: 'low' } })).toMatchObject({ kind: 'pcss', initial: 8, max: 16 });
+    expect(filterFor('ultra', undefined, { video: { shadows: 'least' } })).toMatchObject({ kind: 'pcss', initial: 4, max: 8 });
     expect(filterFor('ultra', undefined, { video: { shadows: 'off' } })).toEqual({ kind: 'none' });
     expect(filterFor('high', undefined, { video: {} })).toEqual(filterFor('high'));
   });

@@ -52,6 +52,7 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
     ...(look.glow ? { emissive: new THREE.Color(look.glow), emissiveIntensity: 0.9 } : {}),
   });
   material.name = `flight-water-${w.kind}`;
+  if (spec.round) material.defines.HOUSE_RADIAL_FOG = 1;
   const waves = own && typeof w.chop === 'number' && tier !== 'low' && !touch ? waveMap() : null;
   let foam = null;
   if (waves) {
