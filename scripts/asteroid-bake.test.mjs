@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import sharp from 'sharp';
-import { LADDER, ROCKS, baseColour, buildGlb, cutLevel, inspectGlb, ladderFor, manifest, packGlb, parseArgs, withoutFlaps } from './asteroid-bake.mjs';
+import { GENERATED, GENERATOR_VERSION, LADDER, ROCKS, baseColour, buildGlb, cutLevel, inspectGlb, ladderFor, manifest, packGlb, parseArgs, powerLawSizes, rockPlan, stream, withoutFlaps } from './asteroid-bake.mjs';
 
 // a globe unwrapped as a map: one seam down the back (the first and last
 // column are the same places with u 0 and u 1), a fan of slivers at each pole
@@ -149,5 +153,116 @@ describe('manifest', () => {
     expect(record.source.url.endsWith('/bennu.bds')).toBe(true);
     expect(record.meanRadiusM).toBe(244.621);
     expect(record.levels[0]).toMatchObject({ file: 'bennu-250.glb', triangles: 248, bytes: 57372, height: { scale: 0.132844, offset: -0.03759 } });
+  });
+});
+
+describe('stream', () => {
+  it('gives the same numbers from the same seed and label, between 0 and 1, and others from another label', () => {
+    const [a, b, c] = [stream(7, 'craters'), stream(7, 'craters'), stream(7, 'boulders')];
+    const first = Array.from({ length: 200 }, () => a());
+    expect(Array.from({ length: 200 }, () => b())).toEqual(first);
+    expect(Array.from({ length: 200 }, () => c())).not.toEqual(first);
+    for (const value of first) expect(value >= 0 && value < 1).toBe(true);
+    const mean = first.reduce((sum, value) => sum + value, 0) / first.length;
+    expect(mean).toBeGreaterThan(0.4);
+    expect(mean).toBeLessThan(0.6);
+  });
+});
+
+describe('powerLawSizes', () => {
+  const sizes = powerLawSizes(2000, 0.02, 0.45, 2.5, stream(1, 'sizes'));
+
+  it('keeps every size inside its limits, largest first', () => {
+    expect(sizes).toHaveLength(2000);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(0.02);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(0.45);
+    for (let i = 1; i < sizes.length; i++) expect(sizes[i]).toBeLessThanOrEqual(sizes[i - 1]);
+  });
+
+  it('follows the cumulative law: N(>D) falls as D to the -2.5', () => {
+    const above = (size) => sizes.filter((value) => value > size).length;
+    // twice the size, 2^-2.5 as many (the cut-off at the top takes a hair more)
+    const slope = Math.log(above(0.08) / above(0.04)) / Math.log(2);
+    expect(slope).toBeGreaterThan(-2.75);
+    expect(slope).toBeLessThan(-2.3);
+  });
+
+  it('always has its few large ones: one size from each equal share of the law', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const drawn = powerLawSizes(220, 0.02, 0.45, 2.5, stream(seed, 'sizes'));
+      expect(drawn[0]).toBeGreaterThan(0.16);
+      expect(drawn[2]).toBeGreaterThan(0.1);
+      expect(drawn.filter((value) => value < 0.03).length).toBeGreaterThan(120);
+    }
+  });
+});
+
+describe('rockPlan', () => {
+  it('draws a fragment’s proportions inside the measured range, whatever the seed', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const [long, middle, short] = rockPlan(seed, { ...GENERATED, craters: 0, boulders: 0 }).axes;
+      expect(long).toBe(1);
+      expect(middle).toBeGreaterThanOrEqual(0.6);
+      expect(middle).toBeLessThanOrEqual(0.85);
+      expect(short / middle).toBeGreaterThanOrEqual(0.6 - 1e-6);
+      expect(short / middle).toBeLessThanOrEqual(0.9 + 1e-6);
+    }
+  });
+
+  it('is the same plan from the same seed, and another from another', () => {
+    const small = { ...GENERATED, craters: 40, boulders: 200 };
+    expect(JSON.stringify(rockPlan(11, small))).toBe(JSON.stringify(rockPlan(11, small)));
+    expect(JSON.stringify(rockPlan(12, small))).not.toBe(JSON.stringify(rockPlan(11, small)));
+  });
+
+  it('plans what the parameters ask for: facets that face apart, craters and boulders inside their sizes, the one great block', () => {
+    const plan = rockPlan(ROCKS['frag-a'].seed, ROCKS['frag-a'].parameters, 180);
+    expect(plan).toMatchObject({ version: GENERATOR_VERSION, seed: ROCKS['frag-a'].seed, meanRadiusM: 180, frequency: GENERATED.frequency });
+    expect(plan.facets.length).toBeGreaterThanOrEqual(3);
+    expect(plan.facets.length).toBeLessThanOrEqual(6);
+    for (const [i, a] of plan.facets.entries()) {
+      expect(Math.hypot(...a.normal)).toBeCloseTo(1, 4);
+      for (const b of plan.facets.slice(i + 1)) expect(a.normal[0] * b.normal[0] + a.normal[1] * b.normal[1] + a.normal[2] * b.normal[2]).toBeLessThan(0.4 + 1e-4);
+    }
+    expect(plan.craters).toHaveLength(GENERATED.craters);
+    for (const crater of plan.craters) {
+      expect(crater.diameter).toBeGreaterThanOrEqual(0.02);
+      expect(crater.diameter).toBeLessThanOrEqual(0.45);
+      expect(crater.depth).toBeGreaterThanOrEqual(0.12);
+      expect(crater.depth).toBeLessThanOrEqual(0.15);
+    }
+    expect(plan.boulders).toHaveLength(GENERATED.boulders + 1);
+    expect(plan.boulders[0].diameter).toBe(GENERATED.largestBoulder);
+    for (const boulder of plan.boulders.slice(1)) expect(boulder.diameter).toBeLessThanOrEqual(GENERATED.boulderDiameter[1]);
+  });
+});
+
+describe('manifest, of a generated rock', () => {
+  it('says how it was made instead of where it was fetched', () => {
+    const source = { kind: 'generated', generator: GENERATOR_VERSION, sha256: 'cd', plates: 1280, vertices: 642, meanRadiusM: 180, boundingRadius: 1.6, extent: [2.9, 1.7, 2.3], principalAxes: [3.1, 2.3, 1.7], principalAxesM: [558, 414, 306] };
+    const record = manifest({ id: 'frag-a', rock: ROCKS['frag-a'], source, levels: [] });
+    expect(record.source).toEqual({ kind: 'generated', seed: ROCKS['frag-a'].seed, parameters: GENERATED, generator: GENERATOR_VERSION, sha256: 'cd', plates: 1280, vertices: 642, licence: 'made for this site' });
+    expect(record.meanRadiusM).toBe(180);
+  });
+});
+
+// The generator itself is Python and needs the worker's venv, which a fresh
+// checkout does not have: there this is skipped, and `--small` is its trial.
+const python = path.resolve(process.env.ASTEROID_BAKE_DIR || 'scripts/.cache/asteroid-bake', 'venv/bin/python');
+
+describe.skipIf(!fs.existsSync(python))('bake.py generate', () => {
+  it('makes the same closed mesh twice from one plan', () => {
+    const plan = rockPlan(5, { ...GENERATED, frequency: 8, craters: 12, boulders: 40 }, 180);
+    const made = [0, 1].map(() => {
+      const work = fs.mkdtempSync(path.join(os.tmpdir(), 'asteroid-bake-'));
+      fs.writeFileSync(path.join(work, 'plan.json'), JSON.stringify(plan));
+      const run = spawnSync(python, ['-I', 'scripts/asteroid-bake/bake.py', 'generate', '--plan', path.join(work, 'plan.json'), '--work', work], { encoding: 'utf8' });
+      expect(run.status, run.stderr).toBe(0);
+      const source = JSON.parse(fs.readFileSync(path.join(work, 'source.json'), 'utf8'));
+      fs.rmSync(work, { recursive: true });
+      return source;
+    });
+    expect(made[0].sha256).toBe(made[1].sha256);
+    expect(made[0]).toMatchObject({ kind: 'generated', seed: 5, plates: 20 * 8 * 8, vertices: 10 * 8 * 8 + 2, windingFlipped: false, meanRadiusM: 180 });
   });
 });

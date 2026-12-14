@@ -1,6 +1,6 @@
 # The rock baker
 
-`scripts/asteroid-bake.mjs` turns a measured asteroid shape model into one hero rock: a ladder of GLBs, the same rock at about 150,000, 30,000, 6,000, 1,200 and 250 triangles, each with its own PBR maps baked from the full measured surface. It runs on the processor only: no GPU and no Blender. The design is `docs/superpowers/specs/2026-12-14-asteroids-design.md`, part 1.
+`scripts/asteroid-bake.mjs` turns a measured asteroid shape model, or a rock it generates itself, into one hero rock: a ladder of GLBs, the same rock at about 150,000, 30,000, 6,000, 1,200 and 250 triangles, each with its own PBR maps baked from the full measured surface. It runs on the processor only: no GPU and no Blender. The design is `docs/superpowers/specs/2026-12-14-asteroids-design.md`, part 1.
 
 ## Run it for Bennu
 
@@ -30,6 +30,37 @@ It writes `public/models/universe/rocks/<id>-<triangles>.glb` for each level and
 5. **GLBs** (`buildGlb`). gltf-transform; WebP pictures (`EXT_texture_webp`), meshopt compression (`EXT_meshopt_compression`), 16-bit attributes (`KHR_mesh_quantization`). Each is read back and checked before the record is written.
 
 `scripts/asteroid-bake.test.mjs` covers the Node half (the ladder, the cut, the GLB and the record) and runs with `npm test`; the worker is tried by `--small`.
+
+## A generated rock
+
+```
+node scripts/asteroid-bake.mjs frag-a --setup
+```
+
+A rock in `ROCKS` with `kind: 'generated'` has a seed and parameters instead of a kernel. Nothing is fetched. The driver draws the plan (`rockPlan`: every seeded choice as plain numbers, `work/<id>/plan.json`), `bake.py generate` carries it out and writes the same source arrays the DSK step writes, and the unwrap, the cuts, the bake and the packing run as they do for Bennu. The same seed and parameters give the same files. `--small` makes the same plan on a mesh a thirty-sixth the size.
+
+`frag-a` is a collisional fragment, an S-type rock given a mean radius of 180 m (a name for its size, not a measurement). Its record’s `source` is `{ kind, seed, parameters, generator, sha256, plates, vertices, licence }`: `generator` is the generator’s version, `sha256` is of the generated mesh.
+
+What the generator does, in order (sizes in mean radii):
+
+1. **The mesh.** An icosahedron with each face cut 384 ways: 2,949,120 triangles, about what Bennu’s measured model has, so the two are baked from like sources.
+2. **The body.** A ball cut by three to six planes that face well apart, each 0.5 to 0.8 of the radius from the centre, blended by a soft minimum so an edge is worn and not a knife; one or two wide shallow hollows; then stretched to the fragment’s proportions. Fragments of a catastrophic break have axes near 2 : √2 : 1 (b/a about 0.7, c/a about 0.5) in laboratory impacts and among small asteroids and boulders alike (Michikami and others: Fujiwara’s fragments, Itokawa’s and Ryugu’s boulders); b/a is drawn from 0.6 to 0.85 and c/b from 0.6 to 0.9, nearer the middle than the ends. `frag-a` drew 1 : 0.72 : 0.54.
+3. **Its roughness.** Four octaves of ridged noise, 7 % of the radius either side at the first and half at each one after, read at each point’s place in space and pushed along the line from the centre.
+4. **Craters.** 220, sizes from the cumulative law N(>D) ∝ D^-2.5 between 2 % and 45 % of the mean radius, one drawn from each equal share of the law so the few large ones are always there (`frag-a`: the largest 0.23, then 0.15, 0.11). Each is a parabolic bowl 0.12 to 0.15 of its diameter deep (the depth to diameter of fresh simple craters on Gaspra, Ida and Eros, against 0.2 on the Moon), with a rim 4 % of the diameter high that falls away over half a radius outside. A seeded age from 0 to 1 takes up to 55 % of the depth and 85 % of the rim and rounds the crest into a plain dip. Largest first; they overlap. The method, kernels stamped at power-law sizes, is Li, Weller and Zachmann’s (A&A 659, A176).
+5. **Boulders.** The kernel turned over: half an ellipsoid (b/a 0.55 to 0.85) cut by one tilted flat, so a block has a face and an edge. 12,000, cumulative index -2.7 (measured: Itokawa -3.05, Ryugu -2.65, Bennu -2.5), 0.6 % to 7 % of the mean radius across, and one block of 20 %, a tenth of the body, as Itokawa and Bennu each have. They crowd in three to five seeded patches (four times as dense as between them) and are thinned to 15 % on the floor of a crater young enough to have cleared it. Where two overlap the taller shows.
+6. **Grain.** Three more octaves of ridged noise, 0.3 % of the radius, down to a wavelength of about six of the mesh’s triangles.
+
+The body and its roughness move a vertex only along the line from the centre, so the surface stays one closed sheet. A crater or a boulder pushes along the surface’s mean normal under it instead, held within 40° of that line, so a bowl sits square in a facet that leans; and only where the surface already faces the push, so nothing folds through itself. The undersides this leaves (about 5,000 faces of 2.9 million that a ray from the centre meets from behind) are overhangs, which the bake’s rays handle.
+
+Nothing is baked into colour here either: flat base colour, roughness 1, metal 0.
+
+## A picture to judge by
+
+```
+<venv>/bin/python -I scripts/asteroid-bake/bake.py render --level <dir>/work/<id>/L150000 --out <file>.png --phase 60
+```
+
+draws one baked level with no renderer: a ray a sample from a camera six mean radii off (the same window for every rock), the level’s mesh with its normal map read through its tangents as three.js reads it, one far light at `--phase` degrees from the camera with a hard shadow, Lommel-Seeliger shading (`--shading lambert` for Lambert), grey on black. It is for looking at a bake; nothing ships from it.
 
 ## What a GLB holds
 
@@ -61,7 +92,7 @@ NASA’s science data is released under CC0: <https://science.data.nasa.gov/abou
 
 > Shape model: NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF
 
-The site’s credits (`src/data/modelCredits.json` or `public/cc0/README.md`) take that line when the rock is first drawn.
+`public/models/universe/rocks/credits.json` holds one entry a rock (`source`, `name`, `authors`, `license`); the driver writes its rock’s entry from `ROCKS` on every full run. A generated rock is the site’s own and needs no credit.
 
 ## Tools and their licences
 
@@ -73,7 +104,7 @@ The Python half lives in a private venv and is never shipped:
 | --- | --- | --- | --- |
 | spiceypy | 8.4.0 | MIT; it wraps NAIF’s CSPICE, free to use under NAIF’s own terms | reads the DSK |
 | numpy | 2.5.5 | BSD-3-Clause | every array |
-| scipy | 1.18.1 | BSD-3-Clause | the smoothing before the unwrap, the fill of empty texels |
+| scipy | 1.18.1 | BSD-3-Clause | the smoothing before the unwrap, the fill of empty texels, the generator’s neighbour searches |
 | fast-simplification | 0.2.0 | MIT | the quadric cut to 150,000 and 30,000 triangles |
 | xatlas (xatlas-python) | 0.0.11 | MIT | the UV unwrap |
 | embreex | 4.4.0.post1 | BSD-2-Clause; Intel Embree inside, Apache-2.0 | every ray |
@@ -83,4 +114,4 @@ No GPL tool is needed: no Blender, no MeshLab.
 
 ## Adding a rock
 
-Add it to `ROCKS` in `scripts/asteroid-bake.mjs` with its kernel, licence and credit. The worker reads a DSK’s first segment; a shape in another format needs a reader beside `read_dsk` in `bake.py`.
+Add it to `ROCKS` in `scripts/asteroid-bake.mjs`: a measured one with its kernel, licence and credit, a generated one with `kind: 'generated'`, a seed, its parameters (`GENERATED`, or a copy with changes) and a size. The worker reads a DSK’s first segment; a shape in another format needs a reader beside `read_dsk` in `bake.py`. A change to what `bake.py generate` does with a plan raises `GENERATOR_VERSION`.

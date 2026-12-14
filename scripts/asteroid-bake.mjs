@@ -15,6 +15,10 @@
 // level into a GLB (WebP pictures, meshopt compression) and writes the
 // rock's record, public/models/universe/rocks/<id>.json.
 //
+// A rock can also be generated (ROCKS, kind: 'generated'): rockPlan() draws
+// every seeded choice here, `bake.py generate` makes the mesh from the plan,
+// and the rest runs as for a measured one.
+//
 // Nothing is fetched unless --fetch is given, and nothing is installed unless
 // --setup is: without them a missing piece prints the command that makes it.
 // --small bakes the 12.6 m model instead, in two minutes, and leaves its GLBs in
@@ -50,8 +54,8 @@ export const GENERATOR_VERSION = 1;
 // What a generated rock is made with. Sizes are in mean radii. Where a
 // number is measured, the README says by whom.
 export const GENERATED = {
-  // 20 f^2 triangles: 2,048,000
-  frequency: 320,
+  // 20 f^2 triangles: 2,949,120, about what Bennu's measured model has
+  frequency: 384,
   // a fragment's proportions, a : b : c near 2 : 1.4 : 1
   middleToLong: [0.6, 0.85],
   shortToMiddle: [0.6, 0.9],
@@ -82,7 +86,7 @@ export const GENERATED = {
   boulderHeight: [0.5, 0.95],
   boulderPatches: [3, 5],
   // the grain, down to the mesh's own triangles
-  fine: { frequency: 20, amplitude: 0.003, octaves: 3 },
+  fine: { frequency: 12, amplitude: 0.003, octaves: 3 },
 };
 
 /** A seeded stream of numbers from 0 to 1 (mulberry32). `label` gives each
@@ -623,7 +627,7 @@ async function main(argv) {
 
   let started = Date.now();
   if (!options.assembleOnly && rock.kind === 'generated') {
-    // a trial is the same plan on a mesh a twenty-fifth the size
+    // a trial is the same plan on a mesh a thirty-sixth the size
     const plan = rockPlan(rock.seed, small ? { ...rock.parameters, frequency: 64 } : rock.parameters, rock.meanRadiusM);
     fs.writeFileSync(path.join(work, 'plan.json'), `${JSON.stringify(plan)}\n`);
     worker('generate', '--plan', path.join(work, 'plan.json'), '--work', work);
