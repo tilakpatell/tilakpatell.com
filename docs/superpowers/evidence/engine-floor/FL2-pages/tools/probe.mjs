@@ -14,8 +14,10 @@
 // the ambience is off at Low, so mid or high): the full-screen scene behind
 // the experience (or travel) page, its first frame, then the page scrolled
 // with its own scenes drawn over it.
+// `--main`: the main thread's script and task time over those seconds too
+// (Chrome's Performance counters), and the script a frame.
 //
-//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges|motifs|travel|ambience|ambience-travel] [--theme jedi]
+//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges|motifs|travel|ambience|ambience-travel] [--theme jedi] [--main]
 // (`--built`: the checkout's built site, its dist/, served as the deploy serves it)
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,6 +76,11 @@ try {
       { timeout: 180000, polling: 100 },
     );
     const ready = Date.now() - t0;
+    // (`--main`: the main thread's script and task time over the seconds measured, Chrome's own counters)
+    const cdp = argv.includes('--main') ? await page.context().newCDPSession(page) : null;
+    const counters = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+    if (cdp) await cdp.send('Performance.enable');
+    const m0 = cdp ? await counters() : null;
     const gaps = await page.evaluate(
       ([ms, scroll]) =>
         new Promise((done) => {
@@ -94,10 +101,12 @@ try {
         }),
       [seconds * 1000, Boolean(scene.scroll)],
     );
+    const m1 = cdp ? await counters() : null;
+    const main = cdp ? { script: Math.round((m1.ScriptDuration - m0.ScriptDuration) * 1000), task: Math.round((m1.TaskDuration - m0.TaskDuration) * 1000) } : null;
     const contexts = await page.evaluate(() => window.__contexts);
     const drawn = await page.evaluate((box) => [...document.querySelectorAll(box)].filter((b) => b.dataset.gl === 'on').length, scene.count ?? scene.box);
     const s = [...gaps].sort((a, b) => a - b);
-    rows.push({ tier, ready, frames: gaps.length, fps: +(gaps.length / seconds).toFixed(1), p50: +q(s, 0.5).toFixed(1), p95: +q(s, 0.95).toFixed(1), worst: +s[s.length - 1].toFixed(1), contexts, drawn });
+    rows.push({ tier, ready, frames: gaps.length, fps: +(gaps.length / seconds).toFixed(1), p50: +q(s, 0.5).toFixed(1), p95: +q(s, 0.95).toFixed(1), worst: +s[s.length - 1].toFixed(1), contexts, drawn, main });
     await page.close();
   }
 } finally {
@@ -107,4 +116,5 @@ try {
 console.log('| tier | first frame (ms) | frames | a second | p50 (ms) | p95 (ms) | worst (ms) | WebGL contexts | boxes drawn |');
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const r of rows) console.log(`| ${r.tier} | ${r.ready} | ${r.frames} | ${r.fps} | ${r.p50} | ${r.p95} | ${r.worst} | ${r.contexts} | ${r.drawn} |`);
+for (const r of rows) if (r.main) console.log(`${r.tier}: main thread over ${seconds} s, script ${r.main.script} ms, tasks ${r.main.task} ms; script a frame ${(r.main.script / Math.max(1, r.frames)).toFixed(1)} ms`);
 process.exit(0);
