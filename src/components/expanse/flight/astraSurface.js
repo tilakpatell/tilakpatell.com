@@ -7,13 +7,14 @@
 // out). High and Ultra draw the 4096 masters; Mid and Low the same maps two
 // and three mips down (`-md` 1024, `-sm` 512: scripts/astra-ground-copies.mjs,
 // lib/detail.js's sizes), their scans fading out sooner (scanReach).
-import { Matrix3, Vector2, Vector3, Vector4 } from 'three';
+import { Matrix3, RedFormat, Vector2, Vector3, Vector4 } from 'three';
 import { seeded } from '../../../lib/seeded';
 import { loadTexture } from '../../../lib/three/textures';
 import { surfaceFunctions, surfaceLighting, surfacePatch } from './astraStone';
 import { modAir } from './astraAir';
 import { iceFrame } from './astraGlacier';
 import { erosionFrame, reliefFor } from './astraErosion';
+import { deepFor } from './astraParallax';
 import { takeAstraMap } from '../../galaxy/shared/astraMaps';
 
 // the copy a level draws: the master, or its mip (a tablet never the master: its memory is a phone's)
@@ -76,6 +77,9 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
   const relief = reliefFor(spec, scans);
   const worn = relief ? erosionFrame(spec) : null;
   const erode = new Vector4(worn?.radius ?? 1, worn?.periods ?? 1, worn?.metres ?? 0, 0);
+  // the scans' own relief, per pixel up close (./astraParallax.js)
+  const deep = deepFor(spec, tier, scans);
+  const sun = new Vector4(0, 0, 0, deep?.shade ?? 0);
   const uniforms = {
     ...fronts,
     ...(ice ? { asIce: { value: new Vector4(...ice) } } : {}),
@@ -90,6 +94,12 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
     asShadow: { value: new Vector4(0, 0, 0, rain) },
     asScan: { value: null },
     asFinish: { value: null },
+    ...(deep ? {
+      asHeight: { value: null },
+      // (no depth until the height is in: the ground is the scans' flat one till then)
+      asDeep: { value: new Vector4(0, deep.most, deep.range, deep.steps) },
+      asSun: { value: sun },
+    } : {}),
     ...(worn ? {
       asRelief: { value: null },
       asGlobe: { value: new Matrix3().fromArray(worn.globe) },
@@ -101,13 +111,14 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
   const mode = profiles[spec.type] ?? 'ROCK';
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '') + (worn ? '-worn' : '');
+  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '') + (worn ? '-worn' : '') + (deep ? '-deep' : '');
   material.defines = {
     ...material.defines, ['AS_' + mode]: 1,
     ...(scans ? { AS_SCANNED: 1 } : {}),
     ...(fronts ? { AS_FRONTS: 1 } : {}),
     ...(ice ? { AS_GLACIER: 1 } : {}),
     ...(worn ? { AS_ERODED: 1 } : {}),
+    ...(deep ? { AS_DEEP: 1 } : {}),
   };
   material.onBeforeCompile = (sh, renderer) => {
     before.call(material, sh, renderer);
@@ -137,9 +148,27 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
         uniforms.asFinish.value = finish;
         installed = true;
         if (start < 0) origin.w = 1;
+        // (the molten scan carries its height in its red: the relief reads it where it is)
+        if (deep && !deep.height) {
+          uniforms.asHeight.value = base;
+          uniforms.asDeep.value.x = deep.share;
+        }
       }).catch(() => {}) // preserve the terrain if the network is unavailable
     : Promise.resolve();
 
+  // the scan's measured height: one channel, kept as one (a quarter of the memory); a flight whose
+  // height never comes keeps the scans flat, as they were
+  if (deep?.height && (load !== loadTexture || typeof document !== 'undefined')) {
+    Promise.resolve().then(() => load('/astra/' + deep.height + '.webp', { color: false, wrap: true })).then((t) => {
+      if (!alive || !t) return;
+      if (t.isTexture) {
+        t.format = RedFormat;
+        t.needsUpdate = true;
+      }
+      uniforms.asHeight.value = t;
+      uniforms.asDeep.value.x = deep.share;
+    }).catch(() => {});
+  }
   // (the field comes in over a second once it is here; a flight without it keeps the ground it has)
   let field = null, wornAt = -1;
   // (the page's map is the one the orbit view holds, counted: galaxy/shared/astraMaps.js; a caller's own
@@ -157,6 +186,10 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
     set(t, at, sky) {
       origin.x = localPhase(at[0]);
       origin.y = localPhase(at[2]);
+      // (the way to the sun, for the relief's own shadow: none by night)
+      const up = sky?.sun?.dir;
+      if (up && up[1] > 0) sun.set(up[0], up[1], up[2], deep?.shade ?? 0);
+      else sun.set(0, 0, 0, 0);
       if (worn) {
         // (the whole chart, unwrapped: the sphere is found from it)
         uniforms.asSpot.value.set(at[0], at[2]);

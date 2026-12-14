@@ -1,6 +1,7 @@
 import { cloudSurvey } from './astraAir';
 import { glacierFunctions } from './astraGlacier';
 import { erosionFunctions, erosionPatch } from './astraErosion';
+import { parallaxFunctions } from './astraParallax';
 
 // Adapted from Astra terrain.js trScan, glacier.js and lava.js. Spatial
 // inputs are now metres in the streamed chart. No displacement is applied
@@ -24,10 +25,17 @@ vec3 asGlow = vec3(0.);
 
 #ifdef AS_SCANNED
 uniform sampler2D asScan, asFinish;
+${parallaxFunctions}
 // A rotated scan per triangular-lattice corner. Centre each sample on its
 // vertex before rotating, so the tangent-space normal can be transformed
 // back and the 32 km origin wrap is exact. Derivatives bypass tile edges.
-void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, out float finish) {
+// With a depth (deep, in tiles: ./astraParallax.js) the three cells are read
+// where the eye's ray meets the scan's own relief, not where it meets the
+// mesh: lean is the ray's run along this projection for a unit of depth, sun
+// the sun's. Leaves how far down the point lies (sunk) and its share of the
+// sun (lit).
+void asStone(vec2 tile, vec2 dx, vec2 dy, vec2 lean, vec3 sun, float deep,
+             out vec3 pigment, out vec2 gradient, out float finish, out float sunk, out float lit) {
   vec2 g = vec2(tile.x - .5 * tile.y, tile.y);
   vec2 f = fract(g);
   bool low = f.x + f.y < 1.;
@@ -38,6 +46,11 @@ void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, o
   pigment = vec3(0.);
   gradient = vec2(0.);
   finish = 0.;
+  sunk = 0.;
+  lit = 1.;
+  // each cell's own turn of the scan: its place, its turn alone and with its scale, its footprint
+  vec2 uv[3], gx[3], gy[3];
+  mat2 spin[3], turn[3];
   for (int j=0; j<3; ++j) {
     vec2 corner = j==0 ? vec2(0.) : j==1 ? vec2(1.,0.) : vec2(0.,1.);
     vec2 cell = floor(g) + (low ? corner : 1.-corner);
@@ -45,11 +58,20 @@ void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, o
     vec4 seed = texelFetch(uNoise, at & ivec2(255), 0);
     float theta = seed.r * 11.31;
     float a = cos(theta), b = sin(theta), k = .74 + .52 * seed.g;
-    mat2 turn = mat2(a,b,-b,a);
-    vec2 uv = turn * ((tile - vec2(cell.x + .5*cell.y,cell.y)) * k) + seed.ba * 13.4;
-    vec2 gx = turn * (dx*k), gy = turn * (dy*k);
-    vec3 mineral = textureGrad(asScan, uv, gx, gy).rgb;
-    vec3 facet = textureGrad(asFinish, uv, gx, gy).rgb;
+    spin[j] = mat2(a,b,-b,a);
+    turn[j] = spin[j] * k;
+    uv[j] = spin[j] * ((tile - vec2(cell.x + .5*cell.y,cell.y)) * k) + seed.ba * 13.4;
+    gx[j] = spin[j] * (dx*k);
+    gy[j] = spin[j] * (dy*k);
+  }
+  vec2 shift = vec2(0.);
+  #ifdef AS_DEEP
+    if (deep > 0.) shift = asDig(lean, sun, deep, w, uv, turn, gx, gy, sunk, lit);
+  #endif
+  for (int j=0; j<3; ++j) {
+    vec2 at = uv[j] + turn[j] * shift;
+    vec3 mineral = textureGrad(asScan, at, gx[j], gy[j]).rgb;
+    vec3 facet = textureGrad(asFinish, at, gx[j], gy[j]).rgb;
     pigment += w[j] * (mineral - mean);
     vec2 tangent = facet.xy*2.-1.;
     #ifdef AS_FOREST
@@ -60,7 +82,7 @@ void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, o
     #else
       finish += w[j] * facet.z;
     #endif
-    gradient += w[j] * (tangent * turn);
+    gradient += w[j] * (tangent * spin[j]);
   }
   float correction = inversesqrt(max(.333, dot(w,w)));
   pigment = clamp(mean + pigment * mix(1.,correction,.88), .012, 1.);
@@ -141,24 +163,47 @@ ${erosionPatch}  vec3 chips = vec3(.42,.0,.0);
       vec3 paint; vec2 grad; float gloss;
       chips = vec3(0.);
       finish = 0.;
+      // The relief per pixel (./astraParallax.js): how deep, in tiles, by how near the
+      // fragment is; the eye's and the sun's run along each projection for a unit of depth.
+      float deep = 0., dug = 0., shaded = 1., sunk = 0., lit = 1.;
+      vec3 toEye = normalize(cameraPosition - vGround);
+      float nv = max(.22, dot(worldN, toEye));
+      vec3 toSun = vec3(0.);
+      float nl = 1., sunUp = 0.;
+      #ifdef AS_DEEP
+        deep = min(asDeep.x, asDeep.y*scale) * scan * (1.-smoothstep(.5*asDeep.z, asDeep.z, distanceM));
+        toSun = asSun.xyz;
+        nl = dot(worldN, toSun);
+        sunUp = step(.05, nl) * step(.5, asSun.w);
+        nl = max(.05, nl);
+      #endif
       if (w.y>0.) {
-        asStone(place*scale,dx*scale,dz*scale,paint,grad,gloss);
+        asStone(place*scale,dx*scale,dz*scale,toEye.xz/nv,vec3(toSun.xz/nl,sunUp),deep*smoothstep(.3,.6,w.y),paint,grad,gloss,dug,shaded);
         chips += paint*w.y;
         asSlope += vec3(grad.x,0.,grad.y)*w.y;
         finish += gloss*w.y;
+        sunk += dug*w.y;
+        lit -= (1.-shaded)*w.y;
       }
       if (w.x>0.) {
-        asStone(vec2(place.y,vGround.y)*scale,asDx.zy*scale,asDy.zy*scale,paint,grad,gloss);
+        asStone(vec2(place.y,vGround.y)*scale,asDx.zy*scale,asDy.zy*scale,toEye.zy/nv,vec3(toSun.zy/nl,sunUp),deep*smoothstep(.3,.6,w.x),paint,grad,gloss,dug,shaded);
         chips += paint*w.x;
         asSlope += vec3(0.,grad.y,grad.x)*w.x;
         finish += gloss*w.x;
+        sunk += dug*w.x;
+        lit -= (1.-shaded)*w.x;
       }
       if (w.z>0.) {
-        asStone(vec2(place.x,vGround.y)*scale,asDx.xy*scale,asDy.xy*scale,paint,grad,gloss);
+        asStone(vec2(place.x,vGround.y)*scale,asDx.xy*scale,asDy.xy*scale,toEye.xy/nv,vec3(toSun.xy/nl,sunUp),deep*smoothstep(.3,.6,w.z),paint,grad,gloss,dug,shaded);
         chips += paint*w.z;
         asSlope += vec3(grad.x,grad.y,0.)*w.z;
         finish += gloss*w.z;
+        sunk += dug*w.z;
+        lit -= (1.-shaded)*w.z;
       }
+      // a stone's shadow takes the sun, a hollow sees less of the sky
+      asKey *= lit;
+      asAmbient *= 1.-.3*sunk*step(.0001, deep);
       #ifndef AS_LAVA
         float strength = scan * (.36 + .42*ridge);
         #ifdef AS_FOREST

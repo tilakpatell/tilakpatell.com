@@ -15,7 +15,7 @@
 //   FREEZE=<ms> …                   (the page's clock pinned there, so every run meets the same weather)
 //   --without asErode.w            (each view shot twice from the one frame: first with that part of a
 //                                   ground uniform held at nought, the file named -without, then as it
-//                                   is; for a layer the ground sets every frame, so it comes back by itself)
+//                                   is: `asErode.w` the erosion field, `asDeep.x` the relief per pixel)
 //
 // Each shot waits for the ground to settle (none of its leaves flying or
 // waiting to be made, two minutes at most, said if not), then prints the
@@ -82,12 +82,25 @@ for (const arg of argv) {
     const f = window.__FLIGHT__;
     const r = window.__RUNTIME__.gfx.renderer;
     const draw = r.render.bind(r);
+    // (what it held is put back when it lets go: a part the ground sets once would otherwise stay at nought)
+    const was = new Map();
     r.render = (scene, camera) => {
       const [name, at] = (window.__groundHeld ?? '').split('.');
-      if (name && scene === f.scene) {
+      if (scene === f.scene) {
         scene.traverse((o) => {
-          const u = o.material?.name === 'flight-ground' && r.properties.get(o.material).uniforms?.[name];
-          if (u) u.value[at] = 0;
+          const all = o.material?.name === 'flight-ground' && r.properties.get(o.material).uniforms;
+          if (!all) return;
+          for (const [key, value] of was) {
+            const [n, a] = key.split('.');
+            if (key !== window.__groundHeld && all[n]) {
+              all[n].value[a] = value;
+              was.delete(key);
+            }
+          }
+          const u = name && all[name];
+          if (!u) return;
+          if (!was.has(window.__groundHeld)) was.set(window.__groundHeld, u.value[at]);
+          u.value[at] = 0;
         });
       }
       return draw(scene, camera);

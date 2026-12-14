@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { astraSurface, localPhase, scanFor, scanReach, surfaceGrain } from './astraSurface';
 import { iceFrame } from './astraGlacier';
 import { erosionFrame } from './astraErosion';
+import { deepFor } from './astraParallax';
 import { groundMaterial } from '../../../lib/three/groundLook';
 import { siteOf } from './ground';
 import { teachShade } from './flightShade';
@@ -148,12 +149,12 @@ describe('Astra generated land', () => {
     expect(reach.ultra).toBe(1);
   });
 
-  it('preserves the biome and horizon shaders, loads exactly the selected pair and the erosion field, and keeps its origin steady', async () => {
+  it('preserves the biome and horizon shaders, loads exactly the selected pair, its height and the erosion field, and keeps its origin steady', async () => {
     const load = vi.fn(async (url) => url);
     const { layer, shader, material } = prepare(planet, load);
     await layer.ready;
     await settled();
-    expect(load.mock.calls.map(([url]) => url).sort()).toEqual(['/astra/forestfloor.webp', '/astra/forestnormal.webp', '/astra/relief.webp']);
+    expect(load.mock.calls.map(([url]) => url).sort()).toEqual(['/astra/forestfloor.webp', '/astra/forestheight.webp', '/astra/forestnormal.webp', '/astra/relief.webp']);
     expect(material.defines.AS_ERODED).toBe(1);
     expect(shader.fragmentShader).toContain('vec4 asErosion(vec2 local, float px)');
     expect(shader.fragmentShader).toContain('+ asWorn;');
@@ -220,6 +221,56 @@ describe('Astra generated land', () => {
     expect(shader.uniforms.asErode.value.w).toBe(0);
     layer.dispose();
     material.dispose();
+  });
+
+  it('digs the scans’ own relief on every level, deeper searched on the stronger, and shades it by the sun', async () => {
+    const steps = {};
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const { layer, shader, material } = prepare(planet, async (url) => ({ url }), tier);
+      const want = deepFor(planet, tier, scanFor(planet, tier, false));
+      expect(material.defines.AS_DEEP).toBe(1);
+      // no depth until the height is in: the scans lie flat till then
+      expect(shader.uniforms.asDeep.value.toArray()).toEqual([0, want.most, want.range, want.steps]);
+      await layer.ready;
+      await settled();
+      expect(shader.uniforms.asHeight.value).toEqual({ url: `/astra/${want.height}.webp` });
+      expect(shader.uniforms.asDeep.value.x).toBe(want.share);
+      // the sun by day, for the stones' shadows; none by night
+      layer.set(1, [0, 0, 0], { sun: { dir: [0.6, 0.64, -0.48] }, clouds: { cover: 0, drift: 0 } });
+      expect(shader.uniforms.asSun.value.toArray()).toEqual([0.6, 0.64, -0.48, want.shade]);
+      layer.set(2, [0, 0, 0], { sun: { dir: [0.6, -0.2, -0.77] }, clouds: { cover: 0, drift: 0 } });
+      expect(shader.uniforms.asSun.value.toArray()).toEqual([0, 0, 0, 0]);
+      layer.set(3, [0, 0, 0]);
+      expect(shader.uniforms.asSun.value.toArray()).toEqual([0, 0, 0, 0]);
+      expect(shader.fragmentShader).toContain('vec2 asDig(vec2 lean, vec3 sun, float deep');
+      expect(shader.fragmentShader).toContain('if (deep > 0.) shift = asDig(lean, sun, deep, w, uv, turn, gx, gy, sunk, lit);');
+      expect(shader.fragmentShader).toContain('asKey *= lit;');
+      steps[tier] = want.steps;
+      layer.dispose();
+      material.dispose();
+    }
+    expect(steps.low).toBeLessThan(steps.mid);
+    expect(steps.mid).toBeLessThan(steps.high);
+    expect(steps.high).toBeLessThan(steps.ultra);
+    // the molten scan carries its own height: no file, the scan itself read
+    const molten = { ...planet, type: 'lava' };
+    const load = vi.fn(async (url) => ({ url }));
+    const lava = prepare(molten, load);
+    await lava.layer.ready;
+    await settled();
+    expect(load.mock.calls.map(([url]) => url).filter((u) => u.includes('height'))).toEqual([]);
+    expect(lava.shader.uniforms.asHeight.value).toBe(lava.shader.uniforms.asScan.value);
+    expect(lava.shader.uniforms.asDeep.value.x).toBe(deepFor(molten, 'high', ['melt', 'meltgrain']).share);
+    // a height that never comes leaves the scans flat
+    const flat = prepare(planet, async (url) => { if (url.includes('height')) throw new Error('offline'); return { url }; });
+    await flat.layer.ready;
+    await settled();
+    expect(flat.shader.uniforms.asHeight.value).toBeNull();
+    expect(flat.shader.uniforms.asDeep.value.x).toBe(0);
+    for (const { layer, material } of [lava, flat]) {
+      layer.dispose();
+      material.dispose();
+    }
   });
 
   it('lands on the analytic material when scans fail and ignores a late download after disposal', async () => {
