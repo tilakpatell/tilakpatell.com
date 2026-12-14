@@ -213,7 +213,7 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
       dress={dress}
       resume={leave?.back ?? (crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map')}
       className={WORLD_SKINS.includes(dress) ? 'fm fm-skinned' : 'fm'}
-      ownEscape=".yard-record"
+      ownEscape=".yard-record, .yard-explorer[open]"
       head={
         <>
           <div className="fm-crew">

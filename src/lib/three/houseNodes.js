@@ -81,7 +81,13 @@ const ownShade = (m) => Boolean(m.userData.spaceLight || m.userData.floorShadow)
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
+// The physical look, house.js's: three's own light with nothing laid over
+// it, a made material a standard one, the filmic tone mapper at the world's
+// own exposure (docs/decisions/2026-12-14-the-universe-is-photoreal.md).
+export const PHYSICAL = Object.freeze({ physical: true, mix: 0, exposure: 1 });
+
 export function createHouse(look = {}) {
+  const physical = look.physical === true;
   // (`fog: false`: a world whose fog is already the sky's, its own way)
   const fog = look.fog !== false;
   const uniforms = {
@@ -184,8 +190,9 @@ export function createHouse(look = {}) {
   const tmp = new THREE.Color();
   return {
     uniforms,
-    toneMapping: THREE.NeutralToneMapping,
+    toneMapping: physical ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping,
     exposure: look.exposure ?? LOOK.exposure,
+    physical,
     set,
     // every lit material under `root` (a mesh, a group, a scene) in the
     // look; how many it took on (each is patched once, however often asked)
@@ -213,7 +220,7 @@ export function createHouse(look = {}) {
     // `standard` (house.js's): a MeshStandardNodeMaterial for a surface that
     // should take a highlight, rough 0.6 and not metal unless it says.
     // Its roughness and metalness may be nodes.
-    material({ sheen = null, standard = null, ...opts } = {}) {
+    material({ sheen = null, standard = physical && !sheen ? true : null, ...opts } = {}) {
       const m = standard ? finished(opts, standard) : sheen ? sheened(opts, sheen) : new MeshLambertNodeMaterial(opts);
       patch(m);
       return m;

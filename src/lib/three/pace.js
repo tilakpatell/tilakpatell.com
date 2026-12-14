@@ -55,7 +55,11 @@
 // wait, as before. Only late frames ever count towards `stuck` and the floor:
 // a mean a little over the target is no reason to shed a scene's effects.
 //
-// createPace({ steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
+// `steady` (true, or a function asked each time) never softens: a device that keeps its sharpness under load
+// (lib/device's holdsSharp, High and Ultra) is drawn at its sharpest step
+// whatever the frames do, and is never told it reached the floor.
+//
+// createPace({ steady, steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
 //   { frame(now) → the new scale when it changes, else null, scale, level, steps, stuck, reset(), set(level), tune(opts) }
 // `tune(opts)` sets `target`, `trim`, `strikes`, `over`, `room`, `climb`, `window` and `missed` for the scene
 // that follows (the runtime's, as it starts each world, from the module's `pace`); `tune(null)` puts back the
@@ -88,7 +92,7 @@ export const climbs = ({ climb, level, ceiling, clean, hold }) => Boolean(climb)
 export const softer = (level, last) => Math.min(level + 1, last);
 export const sharper = (level, ceiling) => Math.max(level - 1, ceiling);
 
-export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
+export function createPace({ steady = false, steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
   const made = { window, missed, climb, target, trim, strikes, over, room };
   let tuned = { ...made };
   let stuck = 0; // runs in a row at the last step with frames still late
@@ -203,6 +207,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
       runStart = now;
       if (share >= tooMany || slowMean) {
         clean = 0;
+        if (typeof steady === 'function' ? steady() : steady) return null;
         if (level >= steps.length - 1) {
           // as soft as it goes and still late: say so, once (lib/detail
           // holds a strong graphics card back at high next time)

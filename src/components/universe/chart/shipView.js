@@ -30,7 +30,7 @@ import { releaseContext } from '../../../lib/three/renderer';
 import { LENGTH, buildShip } from '../shipModels';
 import { paintById } from '../paint';
 import { writeBuild } from '../shipyard/build';
-import { dockLights, mountHero, stageRenderer } from '../shipyard/shipStage';
+import { mountHero, stageLighting, stageRenderer } from '../shipyard/shipStage';
 
 export const SPAN = 0.5;
 
@@ -38,16 +38,14 @@ export function createShipView(canvas) {
   const renderer = stageRenderer(canvas);
   if (!renderer) return null;
   const scene = new THREE.Scene();
-  // (the dock's light, half as bright again: the ship is small on a dark chart, and has to read at a glance)
-  const lights = dockLights();
-  for (const l of lights) l.intensity *= 1.5;
-  scene.add(...lights);
+  const lights = stageLighting(scene, renderer, { chart: true });
   // (from straight above, up the page is −z: the chart's own north)
   const half = LENGTH / SPAN / 2;
   const camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, LENGTH * 40);
   camera.up.set(0, 0, -1);
   const turn = new THREE.Group(); // its heading on the chart's plane
   const roll = new THREE.Group(); // its lean about its nose
+  const orbit = new THREE.Quaternion();
   turn.add(roll);
   scene.add(turn);
 
@@ -65,6 +63,14 @@ export function createShipView(canvas) {
     // (the ship's nose is −z: turned so it points `angle` round the page, then leaned about it)
     turn.rotation.y = -(at.angle + Math.PI / 2);
     roll.rotation.z = -at.bank;
+    // Keep the Falcon and its shadow still. The camera's inverse turn
+    // shows the same heading and bank relative to the chart's north.
+    if (lights.falcon) {
+      orbit.copy(turn.quaternion).multiply(roll.quaternion).invert();
+      camera.position.applyQuaternion(orbit);
+      camera.quaternion.premultiply(orbit);
+      turn.rotation.y = roll.rotation.z = 0;
+    }
     model.setThrottle?.(at.driving ? 1 : 0.25);
     model.update((performance.now() - t0) / 1000);
     renderer.render(scene, camera);
@@ -83,7 +89,14 @@ export function createShipView(canvas) {
         model = shown;
         roll.add(shown.group);
         shownKey = k;
-        mountHero(shown, kind, build, { still: () => !gone && model === shown, mounted: draw });
+        lights.show(kind, build);
+        mountHero(shown, kind, build, {
+          still: () => !gone && model === shown,
+          mounted: (hull) => {
+            lights.mounted(hull);
+            draw();
+          },
+        });
       }
       if (loadout) {
         model.paint(paintById(loadout.paint));
@@ -110,6 +123,7 @@ export function createShipView(canvas) {
       gone = true;
       model?.dispose();
       model = null;
+      lights.dispose();
       renderer.dispose();
       releaseContext(renderer);
     },

@@ -15,7 +15,7 @@
 import { fromScene } from '../../runtime/module';
 
 export default fromScene('galaxy', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
-  mb: 19, // (WORLD_MB['/galaxy']: the galaxy and its worlds' surfaces)
+  mb: 32, // (WORLD_MB['/galaxy']: the galaxy and its worlds' surfaces)
   ratio: 2, // (the canvas's most; the scene's is 1.5, scene.js's mostRatio)
   sharpness: 'own', // (the pace's steps are the post's: lowerQuality)
   canvas: 'screen', // (the least and the render resolution are the post's: its finish)

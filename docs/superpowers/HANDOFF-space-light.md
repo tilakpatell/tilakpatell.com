@@ -10,6 +10,7 @@ A lane of the universe map (`src/components/universe/`) and of the shared light 
 - `specs/2026-12-11-space-light-design.md`: the ship’s light (the probe, the finish, the shadow, the pool), which this lane builds on and does not change.
 - `../decisions/2026-12-12-a-ship-in-space-takes-the-light-round-it.md`: the rule the ship’s light keeps.
 - `evidence/dust-light/README.md`: the shafts off and on at three poses, with their numbers.
+- `evidence/dust-phase/README.md`: the dust and the rings by the phase, before and after, and a generated star’s flare and shafts.
 
 ## Landed
 
@@ -24,9 +25,8 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 - **The star as a disc.** Generated planets now use the star’s apparent radius in the High and Ultra classic orbital shaders. Stations and authored worlds still take it as a point. From the home stations the sun is some 45° across: widen the lobe by the star’s angular size (Frostbite’s course notes, §4.6), and soften the terminator on worlds close to a star by the same angle.
 - **Specular shimmer on small ships.** Widen roughness by the normal’s screen-space rate of turn (Tokuyoshi and Kaplanyan) in the finish, so far ships’ glints stop crawling; MSAA does not touch it.
 - **The air by its own star.** `planets.js` makes each world’s shell with no sun’s colour, so every world’s air is lit the one warm white whatever its star. The home worlds’ air is being made again in the high-definition audit’s lane (“the home worlds’ air and faces”, `../research/2026-12-13-high-definition-audit.md`): once that has landed, give the shell the star’s colour and the world’s share of it (`lighting.js` has both), if it has not.
-- **Dust and rings by the phase.** The belt’s dust, the flight dust and the rings are lit flat: brighten them looking toward the star (a Henyey–Greenstein lobe), and dim the rings’ unlit side.
+- **The home worlds’ rings, and the galaxy’s dust, by the phase.** `src/lib/three/phase.js`’s lobe now lights the flight dust, generated rings, a belt’s dust and the hand-made deep-space rings. Still flat or lit only as surfaces: the home map’s ringed worlds in `planets.js` (a `MeshStandardMaterial` ring and a `MeshBasicMaterial` dust disc) and the galaxy’s flight dust (`galaxy/scene.js` calls `createDust` and gives it no star). Also judge `PHASE`’s `g` and weights on a real chip. One idea for later, from PBR’s review: the opposition surge, a small negative-`g` lobe on a ring’s thick parts seen from its lit face, so a ring brightens with the star straight behind you.
 - **A station’s own shadow.** The audit’s lane “the home stations as models” gives the home stations baked occlusion. What that leaves is a station’s shadow on itself (a spoke’s on the ring): a map of its own, drawn once, since it does not turn against its star; and `lightPool.js` carrying the stations as it carries the ship.
-- **A generated star’s shafts.** `starOf` keys hand-made stars only; a generated system’s star has no flare, no share of the exposure and so no shafts. All three want the one fix: `places/` naming its star to `scene.js`’s `finish` as the home sun is named.
 - **Exposure by what is on the frame.** The exposure is worked out from where you are; a metered one (a small histogram of the frame, a percentile window) would hold a bright limb and a dark side alike. Only if the analytic one is seen to fail.
 
 ## Checks
