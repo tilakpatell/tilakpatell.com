@@ -31,6 +31,7 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | [Classical musical Instrument - Sitar](https://sketchfab.com/3d-models/classical-musical-instrument-sitar-deef326cddd04784be5d704c4fc44533) | [Amagi_Arts](https://sketchfab.com/natsuboy304) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the sitar by the music planet |
 | [Star Destroyer](https://sketchfab.com/3d-models/star-destroyer-aaa18e14129a461c839877389bd28504) | [rubaun](https://sketchfab.com/rubaun) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Star Destroyers |
 | [Star Wars: CR-90](https://sketchfab.com/3d-models/star-wars-cr-90-60e26a508ca84126b30f01461f60086e) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Corellian corvettes |
+| [Star Wars: The Clone Wars: Venator Prefab](https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e) | [ShineyFX](https://sketchfab.com/ShineyFX) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Star Destroyer’s deck, walked: its walls, doors, lights and floor |
 
 ### A galaxy far, far away: in space
 

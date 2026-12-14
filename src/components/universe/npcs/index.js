@@ -71,6 +71,12 @@ export const NPCS = {
   // Albuquerque's: Tuco comes for you himself, and Hank pulls you over
   tuco: row('tuco', 'Tuco Salamanca', 'breakingbad', 'enemy', 'lowrider', 'nemesis', { faction: 'cartel', senses: { sight: { range: 320, far: 0.6 } }, stats: { speed: 26, accel: 22, turn: 3.1, hp: 8, fire: [0.4, 0.7], damage: 7 }, size: 0.34, bolt: [6.0, 4.2, 0.6] }),
   hank: row('hank', 'Hank Schrader', 'breakingbad', 'neutral', 'suvace', 'inspector', { faction: 'dea', stats: { speed: 22, hp: 6, fire: [0.5, 0.9] }, size: 0.36, bolt: [0.8, 1.8, 6.2] }),
+  // the Empire's own side of it (sides.js's imperial: Vader's Star Destroyer):
+  // Luke Skywalker comes for the Destroyer himself, in Red Five, and
+  // remembers; and an Alliance scout shadows it and scans its hold, and
+  // calls a strike in on what it finds, or on a ship that fires or runs
+  skywalker: row('skywalker', 'Luke Skywalker', 'imperial', 'enemy', 'xwing', 'nemesis', { faction: 'rebellion', senses: { sight: { range: 320, far: 0.6 } }, stats: { speed: 26, accel: 22, turn: 3.0, hp: 10, fire: [0.45, 0.8], damage: 8 }, size: 0.36, bolt: [5.5, 0.6, 0.5] }),
+  rebelscout: row('rebelscout', 'Alliance scout', 'imperial', 'neutral', 'awing', 'inspector', { faction: 'rebellion', stats: { speed: 24, hp: 5, fire: [0.5, 0.9] }, size: 0.3, bolt: [5.5, 0.6, 0.5] }),
 };
 
 // the characters on a side (by its id), or none

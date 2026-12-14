@@ -66,5 +66,5 @@ export function lookActs({ where = 'universe', picked = null } = {}) {
   return { sub: 'Pick a place and the camera takes you there', acts: [{ id: 'map', k: 'M', verb: 'Nav map' }, ship] };
 }
 
-export const DRESSES = ['xwing', 'falcon', 'cruiser', 'rv', 'house'];
+export const DRESSES = ['xwing', 'falcon', 'cruiser', 'rv', 'destroyer', 'house'];
 export const dressFor = (ship) => (crewById(ship) && DRESSES.includes(ship) ? ship : 'house');
