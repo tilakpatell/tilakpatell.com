@@ -43,6 +43,8 @@ Ranked by the census score. Every row lacks PBR maps (normal, roughness, metalne
 | 9 | the galaxy's surface sets with no maps: the sandcrawler, Hoth's generator, the docking bay (`models/galaxy/surface/`) | 14,000 to 30,000 triangles, no maps (Sketchfab, CC-BY) | the galaxy's surfaces | Meshy with PBR at 4K, as `scripts/meshy-galaxy-buildings.mjs` made the others; references in `docs/gen3d/ultra/` | `scripts/meshy-galaxy-buildings.mjs` |
 | 10 | the home stations (`models/universe/stations/`, 20) | 2,048 colour with 1,024 normal and metal-roughness | the first thing a visitor sees | the same tasks at 4K, `/retexture` on the existing mesh | `scripts/meshy-stations.mjs` |
 
+Each row of the census carries its world's `style` (the owner, 2026-12-14): Star Wars realistic as the films; Rick and Morty in the show's drawn design but with full PBR maps and real light, never passed for being a cartoon; Mario 64 and Minecraft his to decide. A remake's prompt asks for that style.
+
 ### The remake batches, for the owner to approve one at a time
 
 Every model the census marks short is made again in high definition: a mesh dense enough that its silhouette and a close look hold, and PBR maps at 4K or more on High and Ultra. Bigger maps on a coarse mesh do not count as fixed. The census holds a figure seen close to 50,000 triangles and a hero ship to 200,000 (`trisTarget` in `scripts/lib/asset-census.mjs`). The batches below are those rows in the owner's order: the Rick and Morty worlds' figures first, seen closest first, then their sets and props, their crowd, and the other on-foot casts. There are 25 models a batch. A figure costs 44 credits (image 9, model 30, rig 5) and a prop 39, at the prices the scripts' headers give. Each batch's files are listed in `docs/superpowers/evidence/asset-census/remake-batches-2026-12-14.json`.
@@ -75,7 +77,7 @@ The Rick and Morty worlds come to 270 models and 11,200 credits, and the other c
 
 ### The scripts that ask for no PBR
 
-Sixteen Meshy scripts send `enable_pbr: false`, and `scripts/meshy.mjs` turns it on for only two of its 291 assets. A flip costs either 10 credits a model for `/retexture` on the shipped mesh, plus a free rig transfer, or 30 for a new model plus 5 to rig it, as the scripts' headers give the prices. The counts are the models in each script's task file.
+Fifteen Meshy scripts send `enable_pbr: false`, and `scripts/meshy.mjs` turns it on for only two of its 291 assets. A flip costs either 10 credits a model for `/retexture` on the shipped mesh, plus a free rig transfer, or 30 for a new model plus 5 to rig it, as the scripts' headers give the prices. The counts are the models in each script's task file.
 
 | script | models | what it makes | retexture | remake and rig |
 | --- | ---: | --- | ---: | ---: |
@@ -93,7 +95,6 @@ Sixteen Meshy scripts send `enable_pbr: false`, and `scripts/meshy.mjs` turns it
 | `scripts/meshy-couriers.mjs` | 3 | the couriers' crate and wheel | 30 | 105 |
 | `scripts/hogwarts-creatures-meshy.mjs` | 2 | the Dementor and Mrs Norris | 20 | 70 |
 | `scripts/meshy-party.mjs` | 2 | the party pieces | 20 | 70 |
-| `scripts/meshy-rv.mjs` | 2 | the winged RV (pull request #2447 owns it) | 20 | 70 |
 | `scripts/meshy-deathstar.mjs` | 1 | the Death Star's figure | 10 | 35 |
 | `scripts/meshy-peoples.mjs` | — | the peoples' bodies and ships (no task file in the repository) | — | — |
 

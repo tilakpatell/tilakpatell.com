@@ -39,6 +39,18 @@ describe('makeLeaf', () => {
     }
   });
 
+  it('closes a steep ravine at a coarse edge without changing contact heights', () => {
+    const field = { heightAt: (x) => Math.max(0, 90 - Math.abs(x - 32) * 3) };
+    const spec = { ...bare, round: {}, astra: {} };
+    // The 32 m samples catch the crest between the neighbour's 64 m samples.
+    const fine = makeLeaf(spec, leafOf(5, 0, 0), { n: 17, field });
+    const coarse = makeLeaf(spec, leafOf(4, 0, -1), { n: 17, field });
+    expect(fine.heights[1]).toBe(90);
+    expect(coarse.heights[16 * 17]).toBe(0);
+    expect(fine.positions[(17 * 17 + 1) * 3 + 1]).toBeLessThan(0);
+    expect(fine.heights).toEqual(makeLeaf(bare, leafOf(5, 0, 0), { n: 17, field }).heights);
+  });
+
   it('tilts the normals on a slope, at the edges too', () => {
     const m = makeLeaf(bare, leafOf(6, 0, 0), { n, field: { heightAt: (x) => x } });
     for (let v = 0; v < n * n; v++) {

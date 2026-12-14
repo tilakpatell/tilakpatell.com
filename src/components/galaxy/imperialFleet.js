@@ -1,0 +1,65 @@
+// The original Imperial hulls in open flight and over a landing. The game’s
+// extracted catalogue stays separate for its level packs and hit-shape tools.
+// Each distant silhouette is cut from the same ship as the close model.
+
+import * as THREE from 'three';
+import { imperialHull, lightImperial } from '../../lib/three/imperial';
+import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+
+// Close ships use the cut of this device’s level (lib/three/imperial.js):
+// the master on High and Ultra. The small file is for glints beyond
+// forty-five ship lengths and remains if the close one cannot load. Where
+// the level’s close cut is that small file, it is the only one.
+export function imperialCuts(kind, farDistance, level = undefined) {
+  const full = imperialHull(kind, 'near', level);
+  if (!full) return [];
+  const far = imperialHull(kind, 'far', level);
+  const cuts = [{ ...full, distance: 0 }];
+  if (far && far.url !== full.url) cuts.push({ ...far, distance: farDistance });
+  return cuts;
+}
+
+export function hunterModels(catalogue) {
+  const models = { ...catalogue };
+  for (const kind of Object.keys(models)) {
+    const hull = imperialHull(kind);
+    if (hull) models[kind] = { ...hull, built: false }; // (never the built one while its file is coming: universe/glbFleet.js)
+  }
+  return models;
+}
+
+// Measure each cut on its own. A simplified wing can have a slightly
+// different span and none of the light behind a ship counts as hull.
+export async function imperialModel(kind, cut, load = loadGLTF, powered = true) {
+  const gltf = await load(cut.url);
+  if (!gltf) return null;
+  const root = cloneScene(gltf);
+  const turn = new THREE.Group();
+  turn.rotation.y = cut.nose;
+  turn.add(root);
+  turn.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(turn, true);
+  const size = box.getSize(new THREE.Vector3());
+  // Every Imperial ship here is fitted by its nose-to-tail length.
+  const k = 1 / Math.max(size.z, 1e-6);
+  // The far mesh stays a single draw, with no separate light.
+  if (powered && !cut.distance) lightImperial(kind, root);
+  turn.position.copy(box.getCenter(new THREE.Vector3())).negate();
+  const holder = new THREE.Group();
+  holder.add(turn);
+  holder.scale.setScalar(k);
+  return { holder, size: size.multiplyScalar(k), distance: cut.distance };
+}
+
+// Geometry and textures belong to the page’s GLTF cache. The light and
+// each copy’s own materials can go as soon as the world lets them go.
+export function freeImperial({ holder }) {
+  holder.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
+    if (o.userData.imperialExhaust) {
+      o.geometry.dispose();
+      o.material.map?.dispose();
+    }
+    if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose();
+  });
+}

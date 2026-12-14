@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createSky } from './sky';
 import { createWall } from './wall';
-import { createSun } from './sun';
+import { SUN_COLOUR, createSun } from './sun';
 import { createPortalDraw } from './portalDraw';
 import { bubbles } from './bubbles';
-import { LOOK } from './look';
+import { EXPOSURE, KEY, LOOK } from './look';
+import { KEY as MAP_KEY } from '../universe/lighting';
+import { ASTRA, exposureOf } from '../../lib/three/filmTone';
 
 // what a builder made, and whether each geometry and material was let go
 function watch(group) {
@@ -25,7 +27,23 @@ const ship = { x: 0, y: 0, z: -5800, heading: 0 };
 describe('the Curve’s look', () => {
   it('says what it is drawn as', () => {
     expect(LOOK.art).toBe('own');
-    expect(LOOK.why.art).toMatch(/show/);
+    expect(LOOK.why.art).toMatch(/photographed/);
+    // (the lens maps the tone and owns the bloom: the look says why it keeps neither)
+    expect(LOOK.tone).toBe('none');
+    expect(LOOK.why.tone).toMatch(/lens/);
+    expect(LOOK.bloom).toBe(false);
+    expect(LOOK.why.bloom).toMatch(/lens/);
+  });
+  it('is lit at the universe map’s key and held at Astra’s exposure on it', () => {
+    expect(KEY).toBe(MAP_KEY);
+    // (a white face square to the sun sends back KEY / π, and lands on Astra’s exposure: the film’s own rule)
+    expect((EXPOSURE * KEY) / Math.PI).toBeCloseTo(ASTRA.exposure, 12);
+    expect(EXPOSURE).toBe(exposureOf(MAP_KEY));
+    expect(LOOK.why.tone).toMatch(/film/);
+  });
+  it('gives its sun a colour that is a light’s: its brightest channel whole', () => {
+    expect(Math.max(...SUN_COLOUR)).toBe(1);
+    expect(Math.min(...SUN_COLOUR)).toBeGreaterThan(0);
   });
   for (const [name, make, step] of [
     ['sky', (g) => createSky(g), (d) => d.update(camera, 1)],

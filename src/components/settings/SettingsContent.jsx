@@ -5,6 +5,8 @@ import { setMode3D } from '../../lib/gpu';
 import { handheld } from '../../lib/handheld';
 import { onSoundChange, onVoicesChange, setSound, setVoicesOn, setVolumes } from '../../lib/audio';
 import { applyMotion, read, renderResolutionLabel, write } from './settings.js';
+import { autoHint, drawnLine, resolutionHint } from './drawn.js';
+import { useDrawn } from './useDrawn.js';
 import DeviceReadout from './DeviceReadout';
 import General from './General.jsx';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -99,6 +101,11 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
 
   const video = useVideo();
   const ceiling = BUDGETS[q.level]?.ratio ?? 2;
+  // (what the world that is up draws now, and the level it was made at: where
+  // Auto came to hold another under it, lib/device's holdMeasured, the same
+  // reload is offered as for a level picked here)
+  const drawn = useDrawn();
+  const madeAt = !reload && LEVELS.includes(drawn?.built) && drawn.built !== q.level ? drawn.built : null;
   const qualityOptions = [['auto', `Auto · ${LABEL[q.auto]}`], ...LEVELS.map((l) => [l, LABEL[l]])];
 
   return (
@@ -116,7 +123,7 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
             q.pinned
               ? `The address (?quality=${q.level}) pins ${LABEL[q.level]} for this visit; take it out of the address to choose here.`
               : q.mode === 'auto'
-              ? `Auto picks ${LABEL[q.auto]} on this machine${s.capped ? `, held at ${LABEL[s.capped]} after it struggled. A level you pick yourself is never held down.` : '.'}`
+              ? autoHint(q)
               : `${LABEL[q.level]}, picked by you: never lowered on its own. Auto would pick ${LABEL[q.auto]}.`
           }
         >
@@ -132,12 +139,21 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
               </button>
             </p>
           )}
+          {madeAt && (
+            <p className="settings-reload" role="status">
+              This world was made at {LABEL[madeAt]}.{' '}
+              <button type="button" className="settings-link" onClick={() => window.dispatchEvent(new Event('tp:world-reload'))}>
+                Reload it at {LABEL[q.level]}
+              </button>
+            </p>
+          )}
         </Row>
         <Row title="3D" hint={phone ? 'Auto keeps a phone’s pages flat, quick and light; On draws them in 3D. Off keeps every page flat.' : 'Auto draws in 3D wherever the browser can. Off keeps every page flat.'}>
           <Segmented label="3D" value={s.three} options={[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ three: v })} />
         </Row>
-        <Row title="Render resolution" hint={`Percentages scale your display’s pixels, up to ${LABEL[q.level]}’s ${ceiling}× limit. Preset default can use extra pixels to smooth edges.`}>
+        <Row title="Render resolution" hint={resolutionHint({ level: q.level, ceiling })}>
           <Slider label="Render resolution" value={s.sharpness} min={0.5} max={2} step={0.25} onChange={(v) => change({ sharpness: v })} show={renderResolutionLabel} />
+          {drawn && <p className="settings-reload">{drawnLine(drawn)}</p>}
         </Row>
       </section>
 

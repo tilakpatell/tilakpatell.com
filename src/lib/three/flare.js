@@ -1,6 +1,8 @@
-// A star in the lens. In space, use the apparent stellar radius to set
-// Astra's core and three glare falloffs. A landing without a measured
-// disc keeps its lens sprites. Both respond to the same occlusion.
+// A star in the lens: Astra's core and three glare falloffs about it, set by
+// the star's apparent radius (a landing's sun, which gives none, takes
+// POINT). That is the whole of it. The painted lens (a halo, a six-point
+// burst, a streak and four hexagonal ghosts) is a drawing of a camera, not
+// of a star, and is off unless a scene asks (`lens: true`).
 //
 // flareWeight({ ndc, occluded, size }) → 0…1: how strong, from where the star
 //   is on the canvas (normalised device coordinates, −1…1 across and up):
@@ -16,10 +18,12 @@
 //   is from `from` by `solids` ([{ at: [x, y, z], r }]): 1 when the line
 //   passes within a solid's radius, easing to 0 over the last `soften` of it
 //   outside (a limb, not a hard cut-off); only what's between the two counts
-// createFlare({ colour, strength, small }) → { group, set({ ndc, weight, colour, camera, size? }), dispose }:
-//   the sprites, in a group the camera carries (they're in the scene, so the
-//   bloom takes them too), sized in the frame's own units so they look the
-//   same on every screen: `set` places them each frame
+// createFlare({ colour, strength, small, lens }) → { group, set({ ndc, weight, colour, camera, size? }), dispose }:
+//   the glare, in a group the camera carries (it's in the scene, so the
+//   bloom takes it too), sized in the frame's own units so it looks the
+//   same on every screen: `set` places it each frame. `lens` (off): the
+//   painted sprites for a star with no size given
+// POINT: the radius (the tangent of its angle) a star with no size is given: a sun from a world's ground
 
 import * as THREE from 'three';
 
@@ -149,6 +153,8 @@ export const PARTS = [
   ['ghost', -0.4, 0.13, [1, 1], 0.04],
 ];
 
+export const POINT = 0.016;
+
 // Astra shader.js measures the angle between view and source rays by
 // their chord. A resolved disc already has a hot photosphere, so fade
 // the extra core out as it grows. Keep the broad halo outside its rim.
@@ -184,7 +190,7 @@ function stellarGlare() {
   });
 }
 
-export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } = {}) {
+export function createFlare({ colour = '#ffd6a8', strength = 1, small = false, lens = false } = {}) {
   // the four pictures, painted once into one atlas (2 × 2), and the seven
   // parts as quads of one mesh: one draw for the whole flare
   const n = small ? 128 : 256;
@@ -249,13 +255,13 @@ export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } 
       const halfX = d / P[0];
       const half = d / P[5];
       const [cx, cy] = [-P[8], -P[9]];
-      if (size > 0) {
+      if (size > 0 || !lens) {
         mesh.material = glare;
         geo.setDrawRange(0, 6);
         const u = glare.uniforms;
         const centre = centres[0].set((ndc[0] - cx) * halfX, (ndc[1] - cy) * half, -d);
         const ray = u.uSource.value.copy(centre).normalize();
-        const radius = size / P[5];
+        const radius = size > 0 ? size / P[5] : POINT;
         u.uSunSize.value = radius;
         u.uStrength.value = weight * strength;
         // The source's authored colour is in linear space. Astra uses

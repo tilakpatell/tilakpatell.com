@@ -145,6 +145,13 @@ export const NIGHT_POSES = {
   'inner-night': { sector: [1, 0, 0], system: 0, world: 0, dist: 3.2, off: 2.75 },
 };
 export const NIGHT_POSE_NAMES = Object.keys(NIGHT_POSES);
+// and the traced light's (lib/three/light/traced.js): the ship parked on the edge of a world's
+// shadow from its own star, so the edge crosses the hull, half of it in the shadow and half in the sun
+// (`edge`: the turn off the sunward line that puts the ship's middle one radius off the shadow's axis)
+export const TRACE_POSES = {
+  'middleearth-edge': { planet: 'middleearth', dist: 1, edge: true, own: true, close: { back: 0.9, rise: 0.3 } },
+};
+export const TRACE_POSE_NAMES = Object.keys(TRACE_POSES);
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -270,7 +277,7 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (SKY_POSES[name]) return skyPose(name, SKY_POSES[name]);
   if (LIGHT_POSES[name] && !LIGHT_POSES[name].planet) return lightPose(name, LIGHT_POSES[name]);
   if (NIGHT_POSES[name] && !NIGHT_POSES[name].planet) return lightPose(name, NIGHT_POSES[name]);
-  const p = POSES[name] ?? HOME_STATION_POSES[name] ?? LIGHT_POSES[name] ?? NIGHT_POSES[name];
+  const p = POSES[name] ?? HOME_STATION_POSES[name] ?? LIGHT_POSES[name] ?? NIGHT_POSES[name] ?? TRACE_POSES[name];
   if (!p) return null;
   if (p.planet) {
     const c = positions[p.planet];
@@ -278,10 +285,14 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
     // or below it; `own`, the star that lights it, else the home sun),
     // turned `off` round
     const way = p.own ? sunFor(p.planet, { positions }) : sub(sun, c);
-    const toSun = turnY(unit([way[0], 0, way[2]]), p.off);
+    // (on a shadow's edge: a radius off its axis, behind the world)
+    const off = p.edge ? Math.PI - Math.asin(Math.min(1, byId(p.planet).size / (p.dist * reach[p.planet]))) : p.off;
+    const toSun = turnY(unit([way[0], 0, way[2]]), off);
     const at = add(c, toSun, p.dist * reach[p.planet]);
     const heading = headingOf([-toSun[0], 0, -toSun[2]]);
-    return { name, planet: p.planet, dist: p.dist, foot: p.foot ?? null, at, heading, ...chase(at, heading, { back: 2.4, rise: 0.25, look: c }) };
+    // (`close`: the camera near the ship and on it, the world behind: a look at the hull itself)
+    const eye = p.close ? chase(at, heading, { ...p.close, look: at }) : chase(at, heading, { back: 2.4, rise: 0.25, look: c });
+    return { name, planet: p.planet, dist: p.dist, foot: p.foot ?? null, at, heading, ...eye };
   }
   if (p.view === 'map') return { name, view: 'map', at: p.at, heading: p.heading, eye: null, look: null };
   if (p.sunward) {

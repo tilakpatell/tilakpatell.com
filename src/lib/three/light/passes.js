@@ -360,6 +360,9 @@ export async function buildChain(renderer, passes) {
         const gr = keep(mods.godrays.godrays(g.depth, p.camera ?? g.camera, p.light));
         if (p.density != null) gr.density.value = p.density;
         if (p.maxDensity != null) gr.maxDensity.value = p.maxDensity;
+        // (the level's march and buffer: post.js's AMOUNT; GodraysNode's own where a chain names none)
+        if (p.steps != null) gr.raymarchSteps.value = p.steps;
+        if (p.resolutionScale != null) gr.resolutionScale = p.resolutionScale;
         gr.resolutionScale *= under;
         // (the haze is the lit share of the air along the view, 0…maxDensity,
         // wherever one looks: added faintly in the sun's colour, not mixed)

@@ -8,6 +8,7 @@ import {
   TRACE_DIRECT,
   TRACE_PARS,
   TRACE_REFLECT,
+  castersFor,
   cover,
   keyFix,
   lobeOf,
@@ -143,5 +144,16 @@ describe("the GLSL", () => {
       expect(TRACE_PARS).toContain(` ${name}`);
     expect(TRACED.uSlWorld.value).toHaveLength(TRACE.casters);
     expect(TRACED.uSlTrace.value.toArray()).toEqual([0, 0]);
+  });
+});
+
+describe("how many worlds a point is traced against", () => {
+  it("every level traces, fewer on a weaker one, by touch and down the pace, never none", () => {
+    expect(["low", "mid", "high", "ultra"].map((d) => castersFor(d))).toEqual([1, 2, 3, 3]);
+    expect(castersFor("unknown")).toBe(TRACE.tier.low);
+    expect(castersFor("ultra", { touch: true })).toBe(TRACE.touch);
+    expect([0, 1, 2, 3, 9].map((step) => castersFor("ultra", { step }))).toEqual([3, 2, 1, 1, 1]);
+    expect(castersFor("low", { touch: true, step: 5 })).toBe(1);
+    for (const d of Object.keys(TRACE.tier)) expect(castersFor(d)).toBeLessThanOrEqual(TRACE.casters);
   });
 });

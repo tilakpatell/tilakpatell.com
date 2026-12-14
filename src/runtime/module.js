@@ -23,11 +23,13 @@
 // A world: { ready?, resize(w, h), step?(dt, input, now), draw(frame),
 //   wants?(), update?(props), setVisible?(on), setColors?(colors),
 //   lowerQuality?(level), warmUp?(timeLeft), prepare?(onProgress, { alive }),
-//   handoff?(), attached?(), anchor?(), tune?(), onVideo?(values), dispose() } (`attached`: the
+//   handoff?(), attached?(), anchor?(), tune?(), onVideo?(values), drawnRatio?(), dispose() } (`attached`: the
 //   page showing it is listening to its events; `anchor`: the player's world
 //   position, for the floating origin; `tune() → groups` (lib/debugPanel's),
 //   asked once the world is ready when the address has ?debug, and shown in
-//   the one tuning panel under the module's id: runtime/debug.js).
+//   the one tuning panel under the module's id: runtime/debug.js;
+//   `drawnRatio() → the pixels it draws for each of the page's now`, for a
+//   world that softens through its own passes: the settings panel says it).
 
 import { STEPS } from '../lib/three/pace';
 
@@ -124,6 +126,9 @@ export function fromScene(id, create, { shading = 'glsl', mb = 0, label, ratio, 
       // (the video settings turned while it's up: the scene's, where it can
       // take them live; without, the runtime offers a reload, as ever)
       if (scene.onVideo) world.onVideo = (values) => scene.onVideo(values);
+      // (the pixels it draws for each of the page's now, where it softens
+      // through its own passes: the settings panel says it, settings/drawn.js)
+      if (scene.drawnRatio) world.drawnRatio = () => scene.drawnRatio();
       return world;
     },
   };
