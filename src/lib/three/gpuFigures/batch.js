@@ -17,9 +17,11 @@
 //     renderer, ./skinNodes.js's withSkinNodes (a node material made from it),
 //     passed in so a classic world never loads the node renderer
 // batch.mesh: the InstancedMesh, for the scene
-// batch.add(model, skinned = the SkinnedMesh under model with mesh's geometry, { matrix }) → id
+// batch.add(model, skinned = the SkinnedMesh under model with mesh's geometry, { matrix, tree }) → id
 //   (in a batch of one, the batch shares the mesh's morph weights)
 //   matrix: a Matrix4 the caller keeps up, where the figure is drawn (in
+//   tree: pose.js's shareTree(), shared with the model's other meshes (their
+//   bones walked once a frame: the owner sets tree.solved false each frame)
 //   the batch mesh's own space); left out, the model's world matrix
 // batch.remove(id); batch.has(id)
 // batch.show(id, on): out of view, or skipped, a figure isn't drawn (and
@@ -77,11 +79,11 @@ export function createFigureBatch({ mesh, max = 64, material: given = null, skin
     get count() {
       return im.count;
     },
-    add(model, skinned = skinnedOf(model, mesh.geometry), { matrix = null } = {}) {
+    add(model, skinned = skinnedOf(model, mesh.geometry), { matrix = null, tree } = {}) {
       if (!skinned) throw new Error('createFigureBatch.add: no SkinnedMesh of this body under the model');
       if (skinned.skeleton.bones.length !== bones) throw new Error('createFigureBatch.add: another skeleton');
       const id = next++;
-      figures.set(id, { model, flat: flatten(model, skinned), on: true, held: false, matrix });
+      figures.set(id, { model, flat: flatten(model, skinned, tree), on: true, held: false, matrix });
       // (a batch of one shares its mesh's morph weights: a grip curled by a morph target)
       if (max === 1 && skinned.morphTargetInfluences) {
         im.morphTargetInfluences = skinned.morphTargetInfluences;

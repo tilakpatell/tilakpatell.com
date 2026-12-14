@@ -41,6 +41,7 @@
 
 import * as THREE from 'three';
 import { createFigureBatch } from './batch';
+import { shareTree } from './pose';
 
 const _rn = new THREE.Matrix4();
 const walkAll = THREE.Object3D.prototype.updateMatrixWorld;
@@ -94,6 +95,7 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
   let tracked = [];
   let wore = []; // (each tracked mesh's material as its batch was made)
   let clones = [];
+  let tree = null; // (the model's bones, walked once a frame for all its meshes)
   const riders = [];
   const build = () => {
     for (const { b } of batches) {
@@ -104,6 +106,7 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
     batches = [];
     clones = [];
     tracked = [];
+    tree = shareTree();
     const mine = new Set(owned);
     model.traverse((o) => o.isSkinnedMesh && tracked.push(o));
     wore = tracked.map((m) => [m.material, m.geometry]);
@@ -118,7 +121,7 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
       b.mesh.name = `${m.name || 'skin'}-gpu`;
       const at = relTo(model, m, new THREE.Matrix4());
       b.mesh.matrixAutoUpdate = false;
-      b.add(model, m, { matrix: at.clone().invert() });
+      b.add(model, m, { matrix: at.clone().invert(), tree });
       // (culled as the mesh was, by bounds given it; else never culled, and sorted by the skinned
       // mesh's own bounds from its pose when first drawn, the bones walked once for it)
       b.mesh.frustumCulled = m.frustumCulled;
@@ -157,6 +160,7 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
     draw() {
       if (tracked.some((m, i) => !m.parent || m.material !== wore[i][0] || m.geometry !== wore[i][1])) build(); // (a cut swapped onto the bones, a material onto a mesh, or a geometry: a grip's morphs)
       model.updateMatrix();
+      tree.solved = false;
       for (const e of batches) {
         e.b.mesh.matrix.multiplyMatrices(model.matrix, e.at);
         e.b.mesh.matrixWorldNeedsUpdate = true;
