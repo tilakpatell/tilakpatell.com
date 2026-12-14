@@ -271,7 +271,7 @@ export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = ho
     const body = new THREE.Group();
     body.name = `home-lamp-live-${lamp.id}`;
     if (parts[2]) parts[2].renderOrder = 4;
-    body.add(...parts);
+    if (parts.length) body.add(...parts); // (a lamp whose look is a pool alone: add() with nothing logged an error)
     if (pool) (pool.renderOrder = 1), (pool.name = `home-lamp-live-pool-${lamp.id}`);
     for (const m of [body, pool].filter(Boolean)) {
       root.add(m);
