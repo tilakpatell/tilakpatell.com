@@ -333,6 +333,75 @@ describe('leaving, removing and leading', () => {
     expect(a.peers.get(BRAVO).mate).toBe(true);
   });
 
+  // (CI's job 151397920808: Bravo's page starved 25 s after its yes, then its
+  // hello from before the roster and the one after it came together; Alpha
+  // read the first past JOIN_GRACE_MS and took Bravo out, alone at epoch 3)
+  describe('a joiner not yet seen naming the party', () => {
+    const leaders = (xs) => xs.filter((x) => x.link.snapshot().party?.leader === x.id).map((x) => x.id);
+    const pair = () => {
+      const room = createRoom();
+      const a = room.join(ALPHA, 'Alpha');
+      const b = room.join(BRAVO, 'Bravo');
+      room.meet();
+      room.watch(() => expect(leaders([a, b]).length).toBeLessThanOrEqual(1));
+      a.link.api.invite(BRAVO);
+      return { room, a, b };
+    };
+    const staleHello = (a) => a.link.hello(a.peers.get(BRAVO), { n: 'Bravo', w: '/universe' }, false);
+
+    it('stays in through a hello from before the roster, past 20 s, and is in once their next names it', () => {
+      const { room, a, b } = pair();
+      room.lose((w) => w.from === ALPHA && w.data.t === 'ros');
+      b.link.api.accept(ALPHA);
+      expect(ids(a)).toEqual([ALPHA, BRAVO]);
+      // (in the window the leader lists them, not here: their hello names it not yet)
+      expect(a.link.snapshot().party.members.find((m) => m.id === BRAVO)).toMatchObject({ present: false });
+      expect(ids(b)).toBeNull();
+      room.tick(25000);
+      // their hello from before the roster, past 20 s: still in, and the roster again, read
+      staleHello(a);
+      expect(ids(a)).toEqual([ALPHA, BRAVO]);
+      expect(ids(b)).toEqual([ALPHA, BRAVO]);
+      expect(a.link.snapshot().party.members.find((m) => m.id === BRAVO)).toMatchObject({ present: true });
+      expect(leaders([a, b])).toEqual([ALPHA]);
+    });
+
+    it('one who never names it is taken out once INVITE_MS is up, not left in for good', () => {
+      const { room, a, b } = pair();
+      room.lose((w) => w.from === ALPHA && w.data.t === 'ros');
+      b.link.api.accept(ALPHA);
+      b.link.dispose(); // (their page stops reading, no goodbye: their hellos, as they come, name none)
+      for (const at of [30000, 60000, 89000]) {
+        room.tick(30000);
+        staleHello(a);
+        expect(ids(a), `${at} ms`).toEqual([ALPHA, BRAVO]);
+      }
+      room.tick(32000); // (121 s since they came in)
+      staleHello(a);
+      expect(ids(a)).toEqual([ALPHA]);
+    });
+
+    it('one seen in it, or who said goodbye, has the 20 s as before', () => {
+      // seen: their hello named it
+      const { room, a } = twoOf();
+      room.tick(19000);
+      staleHello(a);
+      expect(ids(a)).toEqual([ALPHA, BRAVO]);
+      room.tick(2000);
+      staleHello(a);
+      expect(ids(a)).toEqual([ALPHA]);
+      // goodbye before their hello named it
+      const r2 = pair();
+      r2.room.lose((w) => w.from === ALPHA && w.data.t === 'ros');
+      r2.b.link.api.accept(ALPHA);
+      r2.a.link.gone(r2.a.peers.get(BRAVO));
+      r2.a.peers.set(BRAVO, { id: BRAVO, name: 'Bravo', where: null, blocked: false, ally: 'none', mate: false, pt: null, quip: null });
+      r2.room.tick(21000);
+      staleHello(r2.a);
+      expect(ids(r2.a)).toEqual([ALPHA]);
+    });
+  });
+
   // (a page frozen past client.js's QUIET_MS, loading a world: CI's red Bree
   // runs, where the party went on with Bravo leading at epoch 3)
   describe('a leader swept for going quiet, and back', () => {

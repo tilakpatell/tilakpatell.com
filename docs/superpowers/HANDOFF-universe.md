@@ -93,7 +93,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 - **The great portals** (the Star Wars gate, the Curve Rift, their crossings): their own lane’s [hand-off](HANDOFF-great-portals.md).
 - **The entry cutscenes** (a world come into on film with your own ship, Hogwarts’ dive the first; the crash and every other world left): their own lane’s [hand-off](HANDOFF-entry-cutscenes.md).
 - **The HUD’s shift** (2026-12-13): look at it on a tablet.
-- **Multiplayer: the ally ask that never arrived** (job 151236877493, 2026-12-13; [the record](landed/universe.md), “The lead handed back”). The other miss, a mate “not online” with both in the party, is a sweep past `QUIET_MS` while a page’s frame loop starves (Bree in software GL, about 96 % of its thread in long tasks for four minutes; the owner and the world lanes have it). Whether the ask is the same sweep, the next red run’s dump (`view`: Bravo’s row for Alpha) and its `relay-traces` artifact say.
+- **Multiplayer: the ally ask that never arrived** (job 151236877493, 2026-12-13). The party’s two misses are explained and mended, both in [the record](landed/universe.md): a joiner taken out on a hello from before the roster (“A starved joiner kept”), and a mate “not online”, a sweep past `QUIET_MS` while a page’s frame loop starves (“The lead handed back”; Bree in software GL keeps about 96 % of its thread in long tasks for four minutes, which the owner and the world lanes have). Whether the ask is the same sweep, the next red run’s dump (`view`: Bravo’s row for Alpha) and its `relay-traces` artifact say.
 
 ## Checks
 
