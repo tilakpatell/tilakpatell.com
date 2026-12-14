@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 import { floraLookOf } from '../../../lib/land/flight/floraLook';
-import { createKitClutter } from './kitClutter';
+import { createKitClutter, dimsOf } from './kitClutter';
 
 const ROCK = CLUTTER_KINDS.indexOf('rock');
 const TREE = CLUTTER_KINDS.indexOf('trunk');
@@ -95,6 +95,14 @@ describe('createKitClutter', () => {
     expect(kc.extent(ROCK)).toEqual({ r: expect.closeTo(2 * size, 5), h: expect.closeTo(5 * size, 5) });
     // (a kind with no model: the ground measures its code-built shape)
     expect(kc.extent(DEBRIS)).toBe(null);
+  });
+
+  it('makes a rock solid from its foot, and a tree only at its trunk and in its crown', () => {
+    expect(dimsOf({ radius: 2, height: 3 }, 2)).toEqual({ r: 4, h: 6 });
+    // (a pine 40 m tall, its crown 6 m round: from 28 m up; its trunk 1 m round)
+    expect(dimsOf({ radius: 6, height: 40, trunk: 1 })).toEqual({ r: 6, h: 40, b: 28, core: 1 });
+    // (a bush: its crown to the ground, its "trunk" no more than 0.3 of it)
+    expect(dimsOf({ radius: 2, height: 3, trunk: 2 })).toEqual({ r: 2, h: 3, b: 0, core: expect.closeTo(0.6, 5), cone: true });
   });
 
   it('loads each pack once', async () => {

@@ -19,8 +19,10 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
-//     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z), the scene's metres: the ground and its rocks,
-//     and brought in along its boom where they stand between it and the ship, boomIn),
+//     sight() → { boom, ndc, clear, buried, chase, aim } (the checks': the camera against the ship),
+//     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z, y, pad?), the scene's metres: the ground and
+//     what stands on it, and brought in along its boom where they stand between it and the ship, boomIn,
+//     no nearer than its hull reaches, turning to the ship as it comes in),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
 //   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
@@ -57,8 +59,10 @@ const SEAT = [0, 0.8, -0.9];
 const CHASE = { back: 26, up: 7 }; // m: the chase camera behind the ship and over it
 const CAM_CLEAR = 1.5; // m the chase camera keeps over the ground and the clutter under it (setFloor)
 // the boom from the ship to the chase camera, read at BOOM.steps points: where the ground or a rock
-// stands across it, the camera comes in to just short of it, never nearer the ship than BOOM.min m
-// (and stays in, BOOM.hold s after the last thing across it, so a run low through trees doesn't pump it in and out)
+// stands across it, the camera comes in to just short of it, never nearer the ship than its hull's
+// reach (its longest half, measured as it is worn) and the lens's near plane, BOOM.min m at the least
+// (and stays in, BOOM.hold s after the last thing across it, so a run low through trees doesn't pump it
+// in and out); brought in or lifted, it turns from the way ahead to the ship, so the ship stays in frame
 export const BOOM = { steps: 16, min: 4, hold: 0.6 };
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
@@ -97,22 +101,29 @@ function shipModel(c, tier) {
 }
 
 // the eye brought in along the boom from the ship (x, y, z) to just short of the first point
-// where `floor` stands over it, BOOM.min m from the ship at the nearest; left where nothing does
-export function boomIn(eye, x, y, z, floor) {
+// inside what `floor(x, z, y)` stands (a height over that point, or NaN), `least` m from the
+// ship at the nearest; left where nothing does
+export function boomIn(eye, x, y, z, floor, least = BOOM.min) {
   const dx = eye.x - x, dy = eye.y - y, dz = eye.z - z;
   const len = Math.hypot(dx, dy, dz);
-  if (!(len > BOOM.min)) return false;
-  const least = BOOM.min / len;
+  if (!(len > least)) return false;
+  const near = least / len;
   for (let i = 1; i <= BOOM.steps; i++) {
     const t = i / BOOM.steps;
-    if (t < least) continue;
-    const f = floor(x + dx * t, z + dz * t);
-    if (!(Number.isFinite(f) && y + dy * t < f)) continue;
-    const keep = Math.max(least, t - 1 / BOOM.steps);
+    if (t < near) continue;
+    const py = y + dy * t;
+    const f = floor(x + dx * t, z + dz * t, py);
+    if (!(Number.isFinite(f) && py < f)) continue;
+    const keep = Math.max(near, t - 1 / BOOM.steps);
     eye.set(x + dx * keep, y + dy * keep, z + dz * keep);
     return true;
   }
   return false;
+}
+
+// how far a ship's hull reaches from its own place: its box's longest half
+export function reachOf(box) {
+  return Math.max(-box.min.x, box.max.x, -box.min.y, box.max.y, -box.min.z, box.max.z, 0);
 }
 
 export function createFlightScene({ spec, palette, tier = 'mid' }) {
@@ -170,6 +181,8 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   ship.name = 'flight-ship';
   const wedge = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] }, tier);
   ship.add(wedge);
+  const wedgeReach = reachOf(new THREE.Box3().setFromObject(wedge));
+  let hull = wedgeReach; // m the ship's hull reaches from its place (the boom's nearest, less the near plane)
   scene.add(ship);
   const box = new THREE.Box3();
   const part = new THREE.Box3();
@@ -183,6 +196,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   let primed = false;
   let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
   let holdFor = 0;
+  let aim = 0; // (0 to 1: how far the chase looks at the ship, not the way ahead, brought in or lifted)
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
   let seated = false; // from the cockpit (V)
@@ -212,7 +226,32 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
-    // what the chase camera keeps CAM_CLEAR over: (x, z) in the scene's metres → a height there, or NaN/null for none
+    // for the checks: the camera as drawn last (the chase's or a view's), how far it is from the ship,
+    // where the ship's place falls in the picture (normalised, ±1 at the edges, z under 1 in front),
+    // and whether anything `floor` holds stands on the line between them, past the hull's own reach
+    sight() {
+      camera.updateMatrixWorld();
+      const at = ship.position;
+      const p = at.clone().project(camera);
+      const from = camera.position;
+      const d = from.distanceTo(at);
+      let clear = true;
+      for (let i = 1; floor && i < BOOM.steps; i++) {
+        const t = i / BOOM.steps;
+        if ((1 - t) * d < hull) break;
+        const q = from.clone().lerp(at, t);
+        const f = floor(q.x, q.z, q.y, 0);
+        if (Number.isFinite(f) && q.y < f) {
+          clear = false;
+          break;
+        }
+      }
+      const buried = Boolean(floor) && floor(at.x, at.z, at.y, 0) > at.y;
+      return { boom: d, ndc: [p.x, p.y, p.z], clear, buried, chase: !foot, aim };
+    },
+    // what the chase camera keeps CAM_CLEAR over: (x, z, y, pad?) in the scene's metres → the top of
+    // what holds that point (the ground's, else a rock's or a tree's, `pad` wider; the module's own pad left
+    // out), or NaN for none
     setFloor(fn) {
       floor = typeof fn === 'function' ? fn : null;
     },
@@ -246,7 +285,11 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
         // (the ship never hidden behind a rock: in at once to short of whatever stands across the boom,
         // back out on the chase's own lag; then never inside the ground or a rock, over the top of
         // whatever stands under it, `floor`'s)
-        if (floor && boomIn(eye, x, y, z, floor)) {
+        const least = Math.max(BOOM.min, hull + NEAR.chase + 0.5);
+        // (a ship resting inside a tree or a rock: no line from it is clear, so the boom stays out)
+        const buried = Boolean(floor) && floor(x, z, y, 0) > y;
+        const pulled = Boolean(floor) && !buried && boomIn(eye, x, y, z, floor, least);
+        if (pulled) {
           held = eye.distanceTo(ship.position);
           holdFor = BOOM.hold;
         } else if (holdFor > 0) {
@@ -254,12 +297,17 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
           const d = eye.distanceTo(ship.position);
           if (d > held) eye.sub(ship.position).multiplyScalar(held / d).add(ship.position);
         }
-        const f = floor?.(eye.x, eye.z);
-        if (Number.isFinite(f) && eye.y < f + CAM_CLEAR) eye.y = f + CAM_CLEAR;
+        const f = floor?.(eye.x, eye.z, eye.y);
+        const lifted = Number.isFinite(f) && eye.y < f + CAM_CLEAR;
+        if (lifted) eye.y = f + CAM_CLEAR;
+        // (kept off where it wanted to be: looking the more at the ship the further, eased both ways)
+        const off = pulled || lifted || holdFor > 0 ? Math.min(1, eye.distanceTo(want) / (Math.hypot(CHASE.back, CHASE.up) * chaseBy)) : 0;
+        aim = primed && dt > 0 ? aim + (off - aim) * (1 - Math.exp(-dt * 4)) : off;
         primed = true;
         camera.position.copy(eye);
         camera.up.set(0, 1, 0);
         look.set(x + fx * 40, y + fy * 40 + 2, z + fz * 40);
+        if (aim > 0) look.lerp(ship.position, aim);
         // from the seat: the chase above blended to the pilot's eyes, the
         // lens banking with the ship
         if (seatK > 0) {
@@ -305,7 +353,11 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
           box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
         });
-        if (Number.isFinite(box.min.y)) worn.position.y = -rest - box.min.y;
+        if (Number.isFinite(box.min.y)) {
+          worn.position.y = -rest - box.min.y;
+          box.translate(new THREE.Vector3(0, worn.position.y, 0));
+          hull = reachOf(box);
+        }
         ship.add(worn);
       };
       fit();
@@ -318,6 +370,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
           worn.remove(model);
           wedge.visible = true;
           chaseBy = 1;
+          hull = wedgeReach;
         },
       };
     },
