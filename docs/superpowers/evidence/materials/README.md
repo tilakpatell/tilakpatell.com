@@ -459,11 +459,14 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 | `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out (on the tablet’s smaller chart its gold ring shows, the name giving way to the regions’) |
 | `pod-cargo-*.jpg` | the Cargo tab: “Your cargo pod: 9 units, worth $192, 2 sectors off”, Fly there 98×44 px |
 | `pod-away-laptop-touch.jpg`, `pod-away-tablet.jpg` | the same pod as if it were in the Curve: “… in the Curve: go back there to take it”, and no Fly there |
-| `pod-recovered-desktop.jpg` | flown to and E pressed: “Pod recovered: 9 units. The insurer took back $96.”, credits 2096 to 2000 |
+| `pod-recovered-desktop.jpg` | flown to, the jump’s transition gone, and E pressed: “Pod recovered: 9 units. The insurer took back $96.” |
+| `pod-credits-desktop.jpg` | then the Cargo tab: credits 2,000, as before the claim (earned 2,096, spent 96) |
 
 `scripts/materials-check.mjs --only pod`, at 1280×800, 1024×768 on touch and 744×1133:
 - The insurer paid 96 at the drop.
 - On the desktop, Fly there stopped 4.8 from the pod (its reach is 8), and E took all 9 units back with the claim repaid.
+
+A picture of a line on the HUD (the respawn note, the recovery line) is taken only once it is proved on the screen: its text in the visible element, a box inside the screen, shown and not faint, on top at its middle (as `incoming-check.mjs` proves it), and no jump’s transition over the page. The respawn note’s 6 s are caught from the drop on.
 
 Three things the first run found and this one fixed:
 - The respawn note was overwritten by a sector’s word; it is now kept.
