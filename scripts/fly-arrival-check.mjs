@@ -12,13 +12,14 @@
 //
 // A manual check, not CI: Chromium draws in software here (SwiftShader). On the cloud container one
 // run at mid, one case at one size, took 34 to 66 s, the page coming on in 22 to 50 of them, and
-// the 13 runs at mid took 9 min 46 s (2026-12-14); --tiers low,mid,high is three times that. The
+// the 13 runs at mid took 9 min 46 s (2026-12-14, before 'land'; 16 since); --tiers low,mid,high is three times that. The
 // matrix (scripts/lib/fly-arrival.mjs's MATRIX):
 //
 //   case          planet, spot                         tablet  tablet-portrait  tablet-landscape  desktop
 //   crash-slope   Biamiale e:1,0:256:2, the worst slope   ✓          ✓                ✓            ✓
 //   crash-wood    Biadi e:1,0:82:0, among pines           ✓          ✓                ✓
-//   smooth        Qaiquio e:-14,-18:1:0                   ✓          ✓                ✓
+//   land          Qaiquio e:-14,-18:1:0, set down         ✓          ✓                ✓
+//   smooth        Biadi e:1,0:82:0, open sea, flown on    ✓          ✓                ✓
 //   skim          Biadi e:1,0:82:0, open sea              ✓          ✓                ✓
 //
 // The tablets are 1024 × 768, 744 × 1133 and 1133 × 744, all by touch; the desktop 1280 × 800 by
@@ -30,15 +31,17 @@
 //   readied      the arrival made, of the kind asked (the skim's case asks a crash), never given up
 //   no holes     the ground's stats().holes 0 at every 100 ms sample, the first frame to the hand-over
 //   handed over  by HANDOVER_BY (1 s) after the plan's own moment, read from arrival(): a crash's
-//                `still`, into 'down'; a smooth arrival's `T`, into 'fly'; a skim's stick (the
+//                `still`, into 'down', and a calm dive set down's the same; a smooth arrival flown
+//                on, its `T`, into 'fly'; a skim's stick (the
 //                thumbs) shown while it still arrives, by its `still`
-//   by touch     a crash's Get out at its rest; the stick back for a smooth arrival and a skim
+//   by touch     a crash's and a set-down's Get out at its rest; the stick back for a smooth arrival
+//                flown on and a skim
 //   the furrow   the ground over the furrow's 0.08 m lift at ≤ 1 % of the points read on its
 //                triangles, a second after the hand-over (the probe of landed/entry-cutscenes.md's
 //                "the furrow in the ground's colour": 44 % on this slope before the fix, 0.1 % after)
 //   spray seen   a skim's spray at its bottom: at least SPRAY_SEEN (10) puffs a tenth opaque inside the
 //                chase's view (the camera read off the renderer's render, wrapped by this check)
-//   in frame    a crash's wreck seen at rest, a second after the hand-over and five on: the
+//   in frame    a crash's wreck, or a set-down's ship, seen at rest, a second after the hand-over and five on: the
 //                flight's sight() (expanse/flight/scene.js) has the ship's place within ±0.9 of
 //                the picture's middle, in front of the camera, and nothing the ground holds (the
 //                ground, a rock, a tree) on the line between them past the hull. crash-wood fails
@@ -211,7 +214,7 @@ async function fly(c, size, tier) {
       await shot('1-out');
       took.out = true;
     }
-    if (!took.strike && s.t != null && (mid == null ? s.beat === 'plough' : s.t >= mid)) {
+    if (!took.strike && s.t != null && (mid == null ? s.beat === (c.kind === 'land' ? 'hover' : 'plough') : s.t >= mid)) {
       if (c.kind === 'skim') spray = await page.evaluate(SPRAY);
       await shot('2-strike');
       took.strike = true;
@@ -246,7 +249,7 @@ async function fly(c, size, tier) {
       buttons: { getOut: s.getOutAt != null, thumbs: s.thumbsAt != null },
       furrow,
       spray,
-      sights: c.kind === 'crash' ? sights : null,
+      sights: c.kind === 'crash' || c.kind === 'land' ? sights : null,
       errors,
     },
     frames: summary(s.frames),
