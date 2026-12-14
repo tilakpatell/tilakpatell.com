@@ -93,6 +93,20 @@ What the run says (software GL, 1280 × 720, one device pixel a pixel, Astra’s
 
 Astra’s own page drew at 2304 × 1296 for the same window (its Ultra pixel ratio is its own, 1.8 here); the hosted view drew at the host’s 1280 × 720. Not done yet: the hosted view inside the site’s runtime and its post chain, depth shared with the site’s things (the mesh here is drawn over a cleared depth), a site row bound to an Astra address, and any frame time on a graphics chip.
 
+## Astra’s ground through the same host (2026-12-14)
+
+The owner, of the site’s ground the same day: “I HATE how smooth and soft it looks”. The harness with `--ground` also runs Astra’s `prepareGround` (its descent program and materials), finds dry land near the camera’s sub-point with Astra’s own `terrainHeight`, and puts the camera a chosen height over it:
+
+```
+node scripts/astra-hosted-orbit.mjs --astra <Astra at a9405ee> --ground --km 0.0017 --look -0.04 --fov 60 --round 0.6 --up 0.25 --no-thing --wait 60000
+node scripts/astra-hosted-orbit.mjs --astra <Astra at a9405ee> --ground --km 2 --look -0.3 --fov 60 --round 0.6 --up 0.25 --no-thing --wait 40000
+```
+
+- `astra-ground-standing.jpg`: left, Astra’s home ocean world from a walker’s eye, 1.7 m, drawn by the host’s renderer: its trees with cast shadow, grass, flowers and stones. Right, the site’s flight today at High, landed on its ocean row `E:3,1:14:0` (`node scripts/flight-survey-shot.mjs e:3,1:14:0 --hours noon --views high,landed`).
+- `astra-ground-2km.jpg`: the same two from 2 km and 2.6 km up.
+
+Said plainly: these are two different worlds and two different cameras (Astra’s is a free eye, the site’s is the ship’s chase camera with its HUD), so the pair shows the kind of ground each draws, not a pixel. The site’s two shots were taken with its ground still streaming after 120 s (the script’s own note) in a container running three other shoots. In software GL the hosted ground was ready 99 to 120 s after the page opened and drew 5 to 7 frames in the next 40 to 60 s; the renderer came back as lent every frame and no page error was raised.
+
 ## Not measured
 
 No frame time on a graphics chip, and no memory on one: an M-series Mac, an RTX card and a supported tablet are owed. Mid was not shot.

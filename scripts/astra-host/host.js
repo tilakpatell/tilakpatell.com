@@ -9,6 +9,8 @@ import { makeNav, startDate } from './src/nav.js';
 import { lookup } from './src/expedition.js';
 import { weatherClock } from './src/meteorology.js';
 import { flightCamera } from './src/effects.js';
+import { terrainHeight } from './src/terrain.js';
+import { Vector3 } from 'three';
 
 const q = new URLSearchParams(window.location.search);
 const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
@@ -32,7 +34,22 @@ try {
   const o = lookup(q.get('at') ?? 'u1:mw:0:2');
   nav.reset(o);
   const lightAz = s.a - 1.04; // (viewDefault: the star's azimuth in the body's frame, plus 1.04)
-  nav.reset(o, { a: lightAz - num('round', 1.04), b: num('up', 0.265), h: (num('off', 3.53) - 1) * o.r });
+  let at = { a: lightAz - num('round', 1.04), b: num('up', 0.265), h: (num('off', 3.53) - 1) * o.r };
+  if (q.has('ground')) {
+    // the ground program, as Astra's own page prepares it once it is in orbit; then a spot of dry
+    // land near the camera's sub-point, looked for along a spiral, and the camera `km` over it
+    await view.prepareGround((title) => (hosted.stage = title));
+    const dir = (a, b) => new Vector3(Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a));
+    let best = null;
+    for (let i = 0; i < 400 && !best; i++) {
+      const a = at.a + 0.02 * Math.sqrt(i) * Math.cos(i * 2.4), b = at.b + 0.02 * Math.sqrt(i) * Math.sin(i * 2.4);
+      const h = terrainHeight(dir(a, b), o.k, o.seed, o.r, !!o.map, o.eq || o.temp || 0) * o.r;
+      if (h > 0.03 && h < 1.2) best = { a, b, land: h };
+    }
+    hosted.land = best;
+    at = { a: best?.a ?? at.a, b: best?.b ?? at.b, h: num('km', 2), look: num('look', 0), heading: num('heading', 0) };
+  }
+  nav.reset(o, at);
   Object.assign(hosted, { state: s, world: { id: o.id, name: o.name, k: o.k, r: o.r, kind: o.kind } });
   // the host's own thing, drawn after Astra into the same frame: proof the renderer came back as it was lent
   const scene = new T.Scene();

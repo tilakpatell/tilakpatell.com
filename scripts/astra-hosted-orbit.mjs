@@ -5,6 +5,7 @@
 // picture the owner judges the route by.
 //
 //   node scripts/astra-hosted-orbit.mjs --astra ../astra-universe [--at u1:mw:0:2] [--round 0.45] [--up 0.12] [--off 2.6] [--fov 43] [--no-thing] [--out lab/universe/orbit-planet/hosted] [--name hosted]
+//   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
 //
 // What it does. It copies the checkout's src/ (Astra at a9405ee, the pin of
 // scripts/astra-explorer.mjs) to lab/astra-host/src, applies
@@ -18,6 +19,11 @@
 // draws a thing of its own into the same frame. window.hosted says what
 // happened: frames drawn, the hook's calls, and the renderer's tone mapping,
 // autoClear and target after Astra's draw (they must be the host's own).
+//
+// With --ground the page also runs Astra's prepareGround (the descent
+// program and its materials), looks along a spiral for dry land near the
+// camera's sub-point with Astra's own terrainHeight, and puts the camera
+// --km over it: 2 for a low flight, 0.0017 for a walker's eye.
 //
 // The patch is the file the vendored copy's host.patch starts from. Textures
 // come from the checkout's assets/ and the catalogues from the bundled
@@ -60,12 +66,17 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
 page.on('requestfailed', (r) => errors.push(`failed: ${r.url()}`));
 const query = new URLSearchParams({ at: arg('at', 'u1:mw:0:2'), round: arg('round', '0.45'), up: arg('up', '0.12'), off: arg('off', '2.6'), fov: arg('fov', '43'), thing: process.argv.includes('--no-thing') ? '0' : '1' });
+if (process.argv.includes('--ground')) {
+  query.set('ground', '1');
+  query.set('km', arg('km', '2'));
+  query.set('look', arg('look', '-0.3'));
+}
 const t0 = Date.now();
 await page.goto(`${base}/lab/astra-host/index.html?${query}`);
-const up = await page.waitForFunction(() => window.hosted?.ready || window.hosted?.errors?.length, null, { timeout: 900000, polling: 1000 }).then(() => true).catch(() => false);
+const up = await page.waitForFunction(() => window.hosted?.ready || window.hosted?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);
 const readyS = Math.round((Date.now() - t0) / 1000);
-await page.waitForTimeout(15000);
-const row = await page.evaluate(() => ({ errors: window.hosted.errors, frames: window.hosted.frames, hook: window.hosted.hook, after: window.hosted.after, world: window.hosted.world }));
+await page.waitForTimeout(Number(arg('wait', '15000')));
+const row = await page.evaluate(() => ({ errors: window.hosted.errors, frames: window.hosted.frames, hook: window.hosted.hook, after: window.hosted.after, world: window.hosted.world, land: window.hosted.land ?? null }));
 mkdirSync(OUT, { recursive: true });
 const shot = await page.screenshot({ path: join(OUT, `${NAME}.jpg`), type: 'jpeg', quality: 90, timeout: 600000 }).then(() => true).catch(() => false);
 const result = { up, readyS, shot, ...row, pageErrors: [...new Set(errors)].slice(0, 10) };
