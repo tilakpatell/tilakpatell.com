@@ -61,7 +61,7 @@
 import * as THREE from 'three';
 import { liftFor } from '../../lib/three/light/aoBake';
 import { FINISH, teachFinish } from '../../lib/three/light/finish';
-import { createHeroShadow } from '../../lib/three/light/heroShadow';
+import { createHeroShadow, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
 import { levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
 import { TRACE, TRACED, castersFor, keyFix, shadeAt } from '../../lib/three/light/traced';
@@ -75,7 +75,7 @@ export const PLAN = {
   low: { worlds: false, shadow: 512, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
-  ultra: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.ultra },
+  ultra: { worlds: true, shadow: 4096, probe: true, lights: 4, trace: TRACE.tier.ultra },
 };
 export const planOf = (detail) => PLAN[detail] ?? PLAN.low;
 
@@ -206,36 +206,31 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const candidates = [];
   const engineLight = { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 };
 
-  // the ship's bounds in its own frame, found again when it changes (and now and then: its model comes after its stand-in)
-  const bounds = { of: null, at: new THREE.Vector3(), r: 0, frames: 0 };
-  const box = new THREE.Box3();
-  const ball = new THREE.Sphere();
-  const inv = new THREE.Matrix4();
+  // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
+  // again in the frame its meshes change (its model mounted on its stand-in,
+  // a part fitted) and every couple of seconds (asked twice a frame; a part
+  // still swinging into place, a material gone clear under a cloak); and
+  // with them, which of its meshes cast the key's shadow and which take it
+  const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, frames: 0 };
+  const takes = (o) => shadowRoles(o.material).receive;
   const shipBounds = (group) => {
     if (!group) return null;
-    if (bounds.of === group && bounds.frames++ % 120) return bounds.r > 0 ? bounds : null;
-    bounds.of = group;
-    bounds.frames = 1;
-    group.updateWorldMatrix(true, true);
-    box.setFromObject(group);
-    if (box.isEmpty()) {
-      bounds.r = 0;
-      return null;
+    const sig = heroSignature(group);
+    if (bounds.of !== group || bounds.sig !== sig || bounds.frames >= 240) {
+      bounds.of = group;
+      bounds.sig = sig;
+      bounds.frames = 0;
+      heroSphere(group, bounds, takes); // (its shadow's box round what takes the shadow)
+      if (shadow)
+        group.traverse((o) => {
+          if (!o.isMesh) return;
+          const { cast, receive } = shadowRoles(o.material);
+          o.castShadow = cast;
+          o.receiveShadow = receive;
+        });
     }
-    box.getBoundingSphere(ball);
-    inv.copy(group.matrixWorld).invert();
-    bounds.at.copy(ball.center).applyMatrix4(inv);
-    bounds.r = ball.radius / Math.max(1e-6, group.matrixWorld.getMaxScaleOnAxis());
-    // (its own opaque lit parts cast the key's shadow and take it)
-    if (shadow)
-      group.traverse((o) => {
-        if (!o.isMesh) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        const solid = mats.every((m) => m && !m.transparent && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial));
-        o.castShadow = solid;
-        o.receiveShadow = solid;
-      });
-    return bounds;
+    bounds.frames += 1;
+    return bounds.r > 0 ? bounds : null;
   };
   // where a thing is as it'll be drawn: its own and its parents' matrices as they are now
   const chain = new THREE.Matrix4();
@@ -247,6 +242,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     }
     return out.copy(local).applyMatrix4(chain);
   };
+  const inv = new THREE.Matrix4();
   const centre = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const size = new THREE.Vector2();
@@ -370,7 +366,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       if (shadow && b) {
         renderer.shadowMap.enabled = true; // (as the map wants it, whatever had the renderer last)
         placeNow(group, b.at, centre);
-        shadow.fit(centre, b.r * group.matrixWorld.getMaxScaleOnAxis());
+        shadow.fit(centre, b.reach * group.matrixWorld.getMaxScaleOnAxis());
       }
       // F: the lights given to what glows most on screen
       if (pool) {

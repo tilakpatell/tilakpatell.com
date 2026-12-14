@@ -181,13 +181,25 @@ The [RV](../../../assets/rv.md) and its one wing, before and after `scripts/buil
 | File | Triangles | Bytes | Maps |
 | --- | ---: | ---: | --- |
 | `universe/rv-wings.glb`, before | 13,306 | 862,660 | 2,048 colour |
-| `universe/rv-wings.glb` | 165,773 | 20,402,348 | six of 8,192: colour, normal and ORM for the body and for the wings; two of 16 for the glass |
+| `universe/rv-wings.glb` | 219,653 | 21,025,308 | six of 8,192: colour, normal and ORM for the body and for the wings; two of 16 for the glass |
 | `universe/rv-wings.lo.glb`, before | 13,306 | 609,396 | 1,024 colour |
-| `universe/rv-wings.lo.glb` | 165,773 | 2,090,148 | six of 1,024, two of 16 |
+| `universe/rv-wings.lo.glb` | 219,653 | 2,701,356 | six of 1,024, two of 16 |
 | `cockpit/rv-wing.glb`, before | 4,803 | 216,616 | 1,024 colour |
-| `cockpit/rv-wing.glb` | 6,841 | 8,048,608 | three of 8,192 |
-| `cockpit/rv-wing.lo.glb`, new | 6,841 | 455,584 | three of 1,024 |
+| `cockpit/rv-wing.glb` | 6,841 | 8,071,528 | three of 8,192 |
+| `cockpit/rv-wing.lo.glb`, new | 6,841 | 456,312 | three of 1,024 |
 
-The WebP maps inside the full RV are 2.72, 6.16 and 1.62 MiB for the body’s colour, normal and ORM and 1.97, 4.52 and 1.13 MiB for the wings’. As RGBA8 with mips the six take about 2 GiB on the card and the lighter cut’s six about 32 MiB. Occlusion is ray traced into the atlases at build time, 737,684 texels of the body and 493,787 of the wings at 32 rays each. The corners’ bake (`scripts/bake-ao.mjs`) has a mean of 0.726 over 136,651 corners, the inside’s shut corners among them, so the map raises the RV’s ambient by its cap of 1.35. A pilot near you used to draw `saucer.glb` (26,816 triangles, 512 colour, no normal) and now draws `cruiser.lo.glb` (290,016 triangles, 4,063,060 bytes, maps of 1,024 and 512), the file a Mid or Low visitor flying the cruiser has already fetched.
+The WebP maps inside the full RV are 2.72, 6.16 and 1.62 MiB for the body’s colour, normal and ORM and 1.97, 4.52 and 1.13 MiB for the wings’. As RGBA8 with mips the six take about 2 GiB on the card and the lighter cut’s six about 32 MiB. Occlusion is ray traced into the atlases at build time, 737,684 texels of the body and 493,787 of the wings at 32 rays each. The corners’ bake (`scripts/bake-ao.mjs`) has a mean of 0.723 over 200,316 corners, the inside’s shut corners among them, so the map raises the RV’s ambient by its cap of 1.35. A pilot near you used to draw `saucer.glb` (26,816 triangles, 512 colour, no normal) and now draws the cruiser you fly yourself: `cruiser.glb` on High and Ultra (290,016 triangles, 10,635,452 bytes and its 8,192 hull map) and `cruiser.lo.glb` on Mid and Low (4,063,060 bytes, maps of 1,024 and 512), the same model either way and the file a visitor flying the cruiser has already fetched.
 
 Looked at in headless Chromium with software GL: the model from eight sides beside the old one (`scripts/glb-shot.mjs`), the map’s exhaust sheet (`scripts/exhaust-shots.mjs rv`, flames at both pods at idle and on boost) and the launch from the driver’s seat on Ultra (`scripts/cockpit-shots.mjs rv`, the wing through the side window and the RV from outside with its jets and wingtip lamps in place). Frame times and texture memory on a real GPU are not measured.
+
+The second pass (2026-12-14, `claude/rv-moving-shadow`) took the RV from 165,773 to 219,653 triangles in form: eighteen ribs along each side’s lower panels, the skin’s rivets, four rows of tread blocks on each tyre and wheels turned in 96 steps. The pictures are pairs at one camera, drawn by `scripts/glb-shot.mjs` in neutral light in software GL, 1,280 by 720: the model before (the 13,306-triangle camper) and after.
+
+| Pair | What to look at |
+| --- | --- |
+| `rv-nose-before.jpg`, `rv-nose-after.jpg` | the whole ship from the nose: a cab-over camper became the Bounder of the driver’s seat, with glass you see through |
+| `rv-wing-side-before.jpg`, `rv-wing-side-after.jpg` | the wing’s root, the windows and a back wheel close up: plate, bolts and strut, frames, tread |
+| `rv-door-before.jpg`, `rv-door-after.jpg` | the door side close up: the door’s frame and step, the taped bullet holes, the cab through the glass |
+| `rv-clay-before.jpg`, `rv-clay-after.jpg` | every surface one grey with no maps (`&look=clay`): what is form and what was paint |
+| `rv-shadow-before.jpg`, `rv-shadow-after.jpg` | the real map on Ultra, the key from below: the wing’s shadow on the body as it was on `main` and with the tighter fit, the 4,096 map and the softer edge |
+
+What got worse: the full RV is 21.0 MB where the camper was 0.86 MB, and its six 8,192 maps take about 2 GiB on the card. The camper’s hand-painted look had more character in its colour than the Bounder’s cleaner paint.
