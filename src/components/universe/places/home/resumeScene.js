@@ -26,19 +26,21 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { resume as RESUME } from '../../../../data/resume';
 import { ARCHIVE, RELIQUARY, archiveOf } from './resume';
 import { createWay } from './resumeWay';
+import { cutAt } from './cuts';
 
 const { DECK, UP } = ARCHIVE;
 const RAIL_H = 1.05;
 const WARM = new THREE.Color(1.0, 0.72, 0.36);
 // the special collections: a keepsake a world, each a model the repository has (its URL; a world’s code is never
-// imported), stood `h` metres tall on a plinth along the galleries
+// imported), stood `h` metres tall on a plinth along the galleries; `lo`: it has a lighter cut, which mid and low
+// take (./cuts.js)
 const KEEPSAKES = Object.freeze([
-  { url: '/models/hogwarts/hall/sorting-hat.lo.glb', h: 0.7 },
-  { url: '/models/cybertron/matrix.lo.glb', h: 0.6 },
+  { url: '/models/hogwarts/hall/sorting-hat.glb', h: 0.7, lo: true },
+  { url: '/models/cybertron/matrix.glb', h: 0.6, lo: true },
   { url: '/models/wardrobe/portalgun.glb', h: 0.45 },
-  { url: '/models/hogwarts/hall/hourglass.lo.glb', h: 0.9 },
+  { url: '/models/hogwarts/hall/hourglass.glb', h: 0.9, lo: true },
   { url: '/models/universe/props/doubloon.glb', h: 0.5 },
-  { url: '/models/hogwarts/props/owl.lo.glb', h: 0.7 },
+  { url: '/models/hogwarts/props/owl.glb', h: 0.7, lo: true },
 ]);
 
 // a box in metres, its UVs in metres too (so a texture repeats by size, not by face)
@@ -481,7 +483,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, u
   // the special collections, each stood on its plinth at the height it is given
   for (const k of plinths)
     models.push(
-      load(k.url)
+      load(k.lo ? cutAt(k.url, tier) : k.url)
         .catch(() => null)
         .then((gltf) => {
           if (!gltf || gone) return;

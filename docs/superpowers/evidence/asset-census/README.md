@@ -1,0 +1,69 @@
+# The asset census: every model and picture the Universe ships, and how much detail each has
+
+## 2026-12-14: the first census
+
+`census-2026-12-14.tsv` has one row for each of the 4,147 models, pictures and skies under `public/`. Battlefront's data (`bf2017`, `public/battlefront/`, which belong to `bf2-web`) is left out, as are the classic page's photographs, logos and change screenshots. [The research note](../../../research/2026-12-14-asset-census.md) reads it: the worst fifty, grouped by what would fix each. [The hand-off](../../HANDOFF-asset-fidelity.md) lists what the owner has to make again.
+
+### How it was made
+
+```
+node scripts/asset-census.mjs --top 50 --out docs/superpowers/evidence/asset-census/census-2026-12-14.tsv
+```
+
+The script took 80 seconds in the container. `scripts/asset-census.mjs` reads each GLB through `inspect` in `scripts/ai-e2e/assets/glb.mjs`, which now also names each map by its slot. It reads each loose picture through `sharp`. It reads a KTX2, HDR or EXR file from its header. `scripts/lib/asset-census.mjs` holds the rules, and `scripts/lib/asset-census.test.mjs` tests them.
+
+### The columns
+
+| column | what it holds |
+| --- | --- |
+| `score` | the rank: how close and how large the thing is seen (`seen`'s weight) times how far it falls short. That is the doublings its largest colour map is short of the target for its class, plus 1 for a missing normal map and 0.5 for a missing metal-roughness map on a model seen at room scale or closer. A cut, a file of animation clips only, or a file nothing loads scores 0. |
+| `file` | the path under `public/` |
+| `kind` | `model`, `texture` or `env` (an HDR or EXR sky) |
+| `clip` | a GLB with no mesh and no map: animation clips only (its `loaders` are left out, as a cut's are: its full file's) |
+| `cut` | a lighter or tiered copy of a fuller file beside it (`.lo.glb`, `-sm`, `-mid`, `-high` under an `-ultra`, a plain file under its `.hq.glb`) |
+| `seen` | the class it is seen as, from its path: sky (weight 6), hero ship, station or capital ship, planet from orbit, ground and walls (5 each), character at talking distance, ship or landmark in space (4), building or set, crowd (3), prop, kit piece (2), picture on the page, light probe (1) |
+| `tris`, `maps`, `maxMap` | triangles; each slot's largest size and how many there are; the largest colour map's longer side |
+| `normal`, `mr` | whether it has a normal map and a metal-roughness map. glTF packs roughness in green and metalness in blue of one map, so `mr` answers for both. For a loose picture it says whether its set has one beside it. |
+| `bytes`, `memMiB` | the file's size; its maps' memory on the chip, about 4/3 × w × h × 4 bytes for RGBA8, 1 byte a texel for KTX2 (BC7 or ASTC), 8 for a half-float sky |
+| `areas`, `loaders` | the source files that name it (an exact path, or the longest template or folder prefix it falls under), and the world each belongs to |
+| `caps` | a runtime cut on top: the lighter cut Mid and Low fetch, a fixed fit cap, anisotropy pinned at 1 without pixel art, a material swap that keeps only the colour map of a model that has more |
+| `flattened` | what flattens its light in code: the house look of the world that loads it (`houseOn` or `adopt`), or a Lambert or toon material in its loader. `scripts/flatten-glb.mjs` leaves no mark in a file, so it is not seen here. |
+| `fix` | the group the research note reads it by. It says what a file lacks; whether a stylised cast keeps its style is the owner's decision. |
+
+### The numbers
+
+| | count | bytes |
+| --- | ---: | ---: |
+| models | 3,089 | 1,380 MiB |
+| pictures | 1,031 | 371 MiB |
+| skies (HDR, EXR) | 27 | 5.3 MiB |
+| scored above 0 | 1,497 | |
+
+884 of the 1,042 models that fall short are loaded by a world that wears the house look. By fix: 941 models want making again with PBR maps at a higher resolution; 146 have large enough colour maps but no PBR maps; 28 are coloured from a 32 or 64 px palette; 297 loose maps want a 4K CC0 surface set; 33 planet maps and 21 page pictures want larger sources; 13 skies are 512 × 256. A further 1,233 files are cuts, 772 hold clips only, 144 are named by nothing in `src/` or a manifest, and 428 already meet their target.
+
+The figures are counted at the top of each family, with no cuts or clip-only files:
+
+| folder | models | with a normal map | colour map, mean longer side |
+| --- | ---: | ---: | ---: |
+| `models/c137/` | 142 | 0 | 1,528 |
+| `games/meshy/` (the C-137 cast) | 100 | 0 | 1,638 |
+| `games/meshy/crowd/` | 35 | 0 | 256 |
+| `models/albuquerque/` | 31 | 0 | 1,387 |
+| `models/middleearth/cast/` | 29 | 0 | 1,024 |
+| `models/hogwarts/cast/` | 27 | 0 | 1,536 |
+| `models/invincible/` | 16 | 0 | 1,856 |
+| `models/galaxy/troops/` | 10 | 0 | 921 |
+| `models/galaxy/crew/` | 41 | 6 | 949 |
+| `models/cybertron/` | 44 | 24 | 760 |
+| `models/galaxy/surface/` | 239 | 197 | 1,422 |
+| `models/universe/home/` | 119 | 111 | 1,585 |
+| `models/universe/stations/` | 20 | 20 | 2,048 |
+
+108 files have a map of 4,096 or more. The largest on the chip are the twelve galaxy-surface `.ultra.glb` buildings. Each holds an 8,192 colour map and two 4,096 data maps as WebP, about 512 MiB each once decoded. Twelve together are 6.1 GiB, and the planet flight (`expanse`) names eleven of them. The cruiser's 8K set is about 768 MiB.
+
+### What the census cannot see
+
+- **A path built at run time.** A path built by string concatenation without a literal prefix (`'/models/' + world + '/'`) is matched by its folder only. Most of the 144 files that nothing loads are animation clips or kit pieces reached through a `kit/*/index.json`. Check a row with `grep -rn '<name>' src/` before taking it out.
+- **A cap applied away from the loader.** `caps` reads only the source files that name the asset. A cut made in a shared module two calls away is not shown. That is why the code fixes in this pull request were found by reading the loaders. See the note's "Thrown away in code".
+- **A texture painted in code.** The census reads files. A generated planet's orbit map and its detail maps, the stations' painted plates and the skins painted on a canvas are drawn in the browser, so they are not in it. The audit counts the orbit map as 512 × 256 (`src/lib/land/flight/orbitMapSize.js`). A census of those needs the page, not the disk.
+- **How large a thing is on screen.** The class comes from the path, not from a measured screen size. A prop at the end of a corridor and a prop in the hand score alike.
