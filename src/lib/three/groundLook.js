@@ -84,7 +84,7 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     uDeep: { value: col(p.deep, p.low) },
     uHeights: { value: new THREE.Vector4(p.hLow ?? 0, p.hHigh ?? 30, p.rockAt ?? 0.42, p.accentCover ?? 0) },
     uRipple: { value: new THREE.Vector4(p.ripple?.strength ?? 0, p.ripple?.scale ?? 2.4, Math.cos(p.ripple?.wind ?? g.wind ?? 0), Math.sin(p.ripple?.wind ?? g.wind ?? 0)) },
-    uGrain: { value: new THREE.Vector3(p.grain ?? 0.5, small ? 0 : (p.sparkle ?? 0), p.patch ?? 0.5) },
+    uGrain: { value: new THREE.Vector3(p.grain ?? 0.5, p.sparkle ?? 0, p.patch ?? 0.5) },
     uWet: { value: new THREE.Vector4(p.wet?.level ?? -1e4, p.wet?.band ?? 1.5, 0, 0) },
     uWetColor: { value: col(p.wet?.color, '#000000') },
     uMarks: { value: null },
@@ -114,10 +114,13 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     uSplatK: { value: new THREE.Vector4(0.6, 0.75, 0.6, 0) },
   };
   const look = g.detailLook ?? {};
-  const scan = g.detail && !small && detailLevel() !== 'low' ? scanOf(g.detail) : null;
+  // (the scan underfoot on every level, the low one from its 512 set, scans.js's `small`; a `small`
+  // ground still goes without: the galaxy's own check holds it so, its lane's to turn)
+  const scan = g.detail && !small ? scanOf(g.detail) : null;
+  const little = detailLevel() === 'low';
   if (scan) {
     uniforms.uScanFade.value.set(look.near ?? 28, look.far ?? 90);
-    loadScan(g.detail).then((got) => {
+    loadScan(g.detail, { small: little }).then((got) => {
       if (!got) return;
       uniforms.uScan.value = got.map;
       uniforms.uScanN.value = got.normalMap;
