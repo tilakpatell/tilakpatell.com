@@ -1824,6 +1824,7 @@ export async function create(canvas, ctx) {
       if (ready && !j.strained) {
         j.strained = true;
         j.strain = strainStart(holeWell(state.ship.x, state.ship.y, state.ship.z)?.k ?? 0);
+        j.strainK = j.strain?.k ?? 0; // (and kept for the page's jump, which carries the hole on: jumps/strain.js)
         if (j.strain) emit({ type: 'note', text: STRAIN });
       }
       if (j.strain) {
@@ -1845,7 +1846,7 @@ export async function create(canvas, ctx) {
         // flash: below; with motion reduced, the page's jump from here)
         j.launch = !reduced && !j.flight;
         if (j.launch) jumpRun.start(state.ship, noseOf(state.ship), { pace: paceOf({ speed: state.ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: PULSE * OVERDRIVE }), first: state.cabK >= 0.5 });
-        emit({ type: 'jump', phase: 'spool', to: j.to.id, kind: state.kind, shot: j.flight, launch: j.launch });
+        emit({ type: 'jump', phase: 'spool', to: j.to.id, kind: state.kind, shot: j.flight, launch: j.launch, strain: j.strainK ?? 0 });
       }
       return input;
     }
@@ -1867,7 +1868,7 @@ export async function create(canvas, ctx) {
         const from = CREW_JUMP.from(j.age);
         if (from !== null && !j.coverBy) {
           j.coverBy = performance.now() + CREW_JUMP.wait * 1000;
-          emit({ type: 'jumpCover', kind: state.kind, from, onPeak: () => { j.covered = true; } });
+          emit({ type: 'jumpCover', kind: state.kind, from, strain: j.strainK ?? 0, onPeak: () => { j.covered = true; } });
         }
         // Loading the next system hides the whole current world. Wait for
         // the rendered flash even when the overlay's first frame is late.
@@ -1880,7 +1881,7 @@ export async function create(canvas, ctx) {
         if (jumpRun.done && !j.coverBy) {
           j.coverBy = performance.now() + COVER_WAIT;
           j.clears = performance.now() / 1000 + clearAfter(0, JOIN);
-          emit({ type: 'jumpCover', kind: state.kind, from: JOIN, onPeak: () => { j.covered = true; } });
+          emit({ type: 'jumpCover', kind: state.kind, from: JOIN, strain: j.strainK ?? 0, onPeak: () => { j.covered = true; } });
         }
         if (!j.covered && !(j.coverBy && performance.now() >= j.coverBy)) return;
       } else {

@@ -333,6 +333,87 @@ describe('leaving, removing and leading', () => {
     expect(a.peers.get(BRAVO).mate).toBe(true);
   });
 
+  // (a page frozen past client.js's QUIET_MS, loading a world: CI's red Bree
+  // runs, where the party went on with Bravo leading at epoch 3)
+  describe('a leader swept for going quiet, and back', () => {
+    // who leads, as each pilot not frozen holds the newest epoch any of them
+    // holds: never two at once, after any word. (A page just thawed still
+    // holds the epoch it froze at, and leads in it, till it reads the newer
+    // roster: the epochs order that, as they order any takeover.)
+    const leaders = (xs) => {
+      const newest = Math.max(...xs.map((x) => x.link.snapshot().party?.epoch ?? 0));
+      return xs.filter((x) => x.link.snapshot().party?.epoch === newest && x.link.snapshot().party?.leader === x.id).map((x) => x.id);
+    };
+    const agreed = (xs) => {
+      const held = new Set(xs.map((x) => x.link.snapshot().party?.leader ?? null));
+      expect(held.size).toBe(1);
+      expect([...held][0]).not.toBeNull();
+      return [...held][0];
+    };
+    it('is handed the lead back, the party as it is now (one let in since stays), never two leading at once', () => {
+      const { room, a, b } = twoOf();
+      const c = room.join(CHARLIE, 'Charlie');
+      room.meet();
+      let awake = [a, b, c];
+      let most = 0;
+      room.watch(() => {
+        const n = leaders(awake).length;
+        most = Math.max(most, n);
+        expect(n).toBeLessThanOrEqual(1);
+      });
+      // (frozen, Alpha holds the party as it was, leading: not counted till thawed)
+      awake = [b, c];
+      room.freeze(ALPHA);
+      expect(b.link.snapshot().party).toMatchObject({ leader: BRAVO, epoch: 3 });
+      // Charlie let in under Bravo’s lead
+      b.link.api.invite(CHARLIE);
+      c.link.api.accept(BRAVO);
+      expect(agreed([b, c])).toBe(BRAVO);
+      expect(ids(b)).toEqual([ALPHA, BRAVO, CHARLIE]);
+      // Alpha thaws a minute on: hears what came, then says hello
+      room.tick(60000);
+      awake = [a, b, c];
+      room.thaw(ALPHA);
+      expect(agreed([a, b, c])).toBe(ALPHA);
+      expect(leaders([a, b, c])).toEqual([ALPHA]);
+      for (const x of [a, b, c]) expect(x.link.snapshot().party).toMatchObject({ leader: ALPHA, epoch: 5 });
+      expect(ids(a)).toEqual([ALPHA, BRAVO, CHARLIE]);
+      expect(most).toBe(1);
+    });
+
+    it('past HANDBACK_MS keeps whoever has led since; back within it, gets it', () => {
+      for (const [away, lead] of [
+        [299000, ALPHA],
+        [301000, BRAVO],
+      ]) {
+        const { room, a, b } = twoOf();
+        room.freeze(ALPHA);
+        room.tick(away);
+        room.thaw(ALPHA);
+        expect(agreed([a, b]), `${away} ms away`).toBe(lead);
+      }
+    });
+
+    it('a leader who said goodbye and came back isn’t handed it back: only one gone quiet', () => {
+      const store = createPartyStore();
+      const { room, b } = twoOf({ a: { store } });
+      room.gone(ALPHA); // (said goodbye: a tab closed)
+      expect(b.link.snapshot().party.leader).toBe(BRAVO);
+      const a = room.join(ALPHA, 'Alpha', { store });
+      room.meet();
+      expect(agreed([a, b])).toBe(BRAVO);
+    });
+
+    it('nor one swept who comes back naming no party: they left it', () => {
+      const { room, a, b } = twoOf();
+      room.freeze(ALPHA);
+      a.link.api.leave(); // (what Alpha did, the moment before the freeze, is said as they thaw)
+      room.thaw(ALPHA);
+      expect(ids(a)).toBeNull();
+      expect(b.link.snapshot().party).toMatchObject({ leader: BRAVO, members: [{ id: BRAVO }] });
+    });
+  });
+
   it('a leader whose hello names no party has gone from it: the next takes over', () => {
     const { a, b, c } = threeOf();
     a.link.hello(a.peers.get(BRAVO), {}, false); // (just joined: the hello may be one sent before)
