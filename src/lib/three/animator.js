@@ -152,7 +152,15 @@ const lay = (parts, t, w) => {
   }
 };
 
+// (in development only: every live figure's root, for lane FL6's census,
+// window.__tpFigures(); a production build carries neither)
+const LIVE = import.meta.env?.DEV ? new Set() : null;
+if (import.meta.env?.DEV && typeof window !== 'undefined') {
+  window.__tpFigures = async () => (await import('./gpuFigures/census.js')).census(LIVE);
+}
+
 export function createAnimator(model, { clips = {}, hipsY = null, bones = null, unit = 1, seed = 0, up = null, key = null, clipSpeed = null, library = true, rest = null } = {}) {
+  LIVE?.add(model);
   const byName = {};
   model.traverse((o) => {
     if (o.isBone && !(o.name in byName)) byName[o.name] = o;
@@ -708,6 +716,7 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
       cutQueue();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
+      LIVE?.delete(model);
     },
   };
   return api;
