@@ -44,4 +44,10 @@ describe('FOOT_PRESSES', () => {
     expect(padPresses({ ...still, y: true }, { ...still, y: true }, out, FOOT_PRESSES)).toEqual([]);
     expect(padPresses({ ...still, y: true, a: true }, still, out, FOOT_PRESSES)).toEqual(['swap']);
   });
+
+  it('gives B to the list of things to do, on the press only', () => {
+    const out = [];
+    expect(padPresses({ ...still, b: true }, still, out, FOOT_PRESSES)).toEqual(['todo']);
+    expect(padPresses({ ...still, b: true }, { ...still, b: true }, out, FOOT_PRESSES)).toEqual([]);
+  });
 });
