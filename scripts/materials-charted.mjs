@@ -1,19 +1,20 @@
 /* global window */
 // A station the scan charts is known, for scripts/materials-check.mjs --only charted
 // (market/store.js's see, explore/scan.js's stations, wanted.js's bestKnown, the Cargo
-// tab's way there): a context of its own each size, flying the RV. Out to a generated
-// sector, put beside one of its stations and Z pressed, the station is known as
+// tab's way there): a context of its own each size (a desktop's, 1024 × 768 on touch and
+// a tablet's), flying the RV. Two sectors out, put beside a station there and Z pressed, the station is known as
 // charted (one row, `seen`); back home with a good it pays more for aboard (found by
 // the app's own bestKnown, served by Vite to the page), the Cargo card says
-// “Nearest you know: <station> (charted), n sectors off”, its Fly there at least 44 px
-// on touch; and on the laptop, Fly there pressed, the ship goes there and docks
+// “Nearest you know: <station> (charted), n sectors off”, a docked station's line
+// beside it as it was, its Fly there at least 44 px on touch; and on the desktop, Fly there pressed, the ship goes there and docks
 // (window.__universe().docked), the charted row then the docked one, once. A picture
 // each size. Each step is checked with `check`.
 //
 // checkCharted({ browser, base, check, until, shot }) (shot(page, name): a picture to the evidence)
 
 const SIZES = [
-  { name: 'laptop', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, fly: true },
+  { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, fly: true },
+  { name: 'laptop-touch', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, hasTouch: true },
   { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
 
@@ -37,13 +38,14 @@ async function visit({ browser, base, size, check, until, shot }) {
       const s = window.__universeDebug.state.ship;
       return [s.x, s.y ?? 0, s.z, s.heading ?? 0];
     });
-    // (out to a generated sector, as market-check.mjs goes, and beside its nearest station)
-    await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
-    const loaded = await until(page, () => window.__universeDebug.places.stations().length > 0, null, 300000);
-    check(loaded, `${size.name}: a generated station loaded out past the Core`);
+    // (out two sectors from the Core, a sector being 120,000 across, and beside a station there: not the home sector's)
+    await page.evaluate(() => window.__universeDebug.teleport(240000, 0, 0, -Math.PI / 2, 0));
+    const away = () => window.__universeDebug.places.stations().some((s) => !s.id.startsWith('E:0,0:'));
+    const loaded = await until(page, away, null, 300000);
+    check(loaded, `${size.name}: a generated station loaded two sectors out`);
     if (!loaded) return;
     const st = await page.evaluate(() => {
-      const s = window.__universeDebug.places.stations()[0];
+      const s = window.__universeDebug.places.stations().find((x) => !x.id.startsWith('E:0,0:'));
       window.__universeDebug.teleport(s.at[0] + 600, s.at[1] + 200, s.at[2] + 600);
       return { id: s.id, name: s.name };
     });
@@ -70,13 +72,27 @@ async function visit({ browser, base, size, check, until, shot }) {
     }, st.id);
     check(Boolean(good), `${size.name}: a good ${st.name} pays more for than anywhere nearer you know (${good ?? 'none'})`);
     if (!good) return;
+    // (and one whose nearest that pays more is a station docked at, a hand-made market: its line beside the charted one's)
+    const other = await page.evaluate(async (g0) => {
+      const { GOODS } = await import('/src/components/universe/market/goods.js');
+      const { bestKnown, wantedOf } = await import('/src/components/universe/market/wanted.js');
+      const { placeMarkets } = await import('/src/components/universe/market/trade.js');
+      const known = [...window.__universeDebug.market().known(), ...placeMarkets()];
+      const ok = Object.keys(GOODS).filter((g) => g !== g0 && !GOODS[g].rare && wantedOf(g).types.length).filter((g) => {
+        const w = bestKnown(g, known, { sector: [0, 0, 0], pocket: null });
+        return w && !w.station.seen;
+      });
+      // (one of the same family, its card beside the charted one's, if there is one)
+      return ok.find((g) => GOODS[g].family === GOODS[g0].family) ?? ok[0] ?? null;
+    }, good);
     // (home again, the good aboard, the Cargo tab open on its card)
-    await page.evaluate(([w, g]) => {
+    await page.evaluate(([w, g, o]) => {
       const d = window.__universeDebug;
       d.teleport(...w);
       d.market().hold('rv', d.state.core.hold).add(g, 1, { sector: [0, 0, 0], pocket: null });
+      if (o) d.market().hold('rv', d.state.core.hold).add(o, 1, { sector: [0, 0, 0], pocket: null });
       d.market().changed();
-    }, [home, good]);
+    }, [home, good, other]);
     await page.waitForTimeout(1500);
     const tab = page.locator('.fm-cargo');
     for (let i = 0; i < 3 && !(await tab.isVisible().catch(() => false)); i++) {
@@ -88,6 +104,11 @@ async function visit({ browser, base, size, check, until, shot }) {
     const shown = await way.waitFor({ timeout: 15000 }).then(() => true, () => false);
     const said = shown ? (await way.locator('span').first().innerText()).trim() : '';
     check(shown && new RegExp(`^Nearest you know: ${st.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(charted\\), \\d+ sectors? off$`).test(said), `${size.name}: the card says it: “${said}”`);
+    // (the docked one's line beside it, as it was: no “(charted)”)
+    if (other) {
+      const docked = (await page.locator(`.fm-good[data-good="${other}"] .fm-good-way span`).first().innerText().catch(() => '')).trim();
+      check(/^Nearest you know: /.test(docked) && !/\(charted\)/.test(docked), `${size.name}: a docked station’s line beside it, as it was (${other}): “${docked}”`);
+    } else check(false, `${size.name}: a good whose nearest is a docked station, for its line beside the charted one`);
     const go = way.locator('.fm-good-go');
     const box = await go.boundingBox().catch(() => null);
     check(Boolean(box) && (!size.hasTouch || (box.height >= 44 && box.width >= 44)), `${size.name}: its Fly there ${box ? `${Math.round(box.width)}×${Math.round(box.height)} px` : 'missing'}${size.hasTouch ? ', a finger’s size' : ''}`);
