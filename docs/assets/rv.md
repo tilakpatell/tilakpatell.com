@@ -12,10 +12,20 @@ High and Ultra load the plain files. Mid and Low load `rv-wings.lo.glb` and `rv-
 
 `scripts/rv/paint.mjs` paints two atlases as layers of colour, height, roughness, metal and occlusion. `scripts/rv/kit.mjs` rasterises the layers with sharp, wears the colour with noise, takes the normal map from the height and packs occlusion, roughness and metal into one map. The body’s atlas holds both sides, the roof, the nose, the tail, a tyre, its tread, the shroud, the awning and swatches of plain finish. The wings’ atlas holds a wing’s two faces, the pod and the pylon.
 
-| Atlas | Colour | Normal and ORM | Lighter cut |
-| --- | ---: | ---: | ---: |
-| Body | 8,192 | 4,096 | 1,024 |
-| Wings | 4,096 | 2,048 | 1,024 |
+| Atlas | Colour | Normal | ORM | Lighter cut |
+| --- | ---: | ---: | ---: | ---: |
+| Body | 8,192 | 8,192 | 8,192 | 1,024 |
+| Wings | 8,192 | 8,192 | 8,192 | 1,024 |
+
+Every map is painted at 8,192 pixels, as the owner asked on 2026-12-14. The shapes are vectors, so nothing is enlarged: the body’s atlas is laid out at 4,096 and the wings’ at 2,048, and each is rasterised at its final size. Six such maps take about 2 GiB on the graphics card as RGBA8 with their mip chains (the [texture policy](../decisions/2026-12-14-native-texture-detail.md) gives the sum). The lighter cuts take about 32 MiB. Nothing sits between the two. If a High or Ultra visitor’s card runs out, add a 4,096 cut before lowering the originals.
+
+## Light
+
+The materials are metallic-roughness PBR: colour, a normal map, and occlusion, roughness and metal packed in one map. Paint has no metal, bare aluminium, chrome and steel do, and glass is nearly smooth, so the map’s live reflection of the sky round the ship ([`skyReflect.js`](../../src/components/universe/skyReflect.js)) shows in the windscreen, the bumpers and the wings’ leading edges.
+
+Occlusion is ray traced when the model is built, twice over. `bakeTexels` in `scripts/rv/kit.mjs` finds every texel of the shell, of a wing’s skin, of its pod and its pylon on its surface and casts 32 rays over its hemisphere against the whole RV with the map’s own baker (`src/lib/three/light/aoBake.js`). A hit within 0.9 metres shuts a ray. It traces 820,660 texels of the body on a 1,024 grid and 493,787 of the wings on a 768 grid, softens the result and multiplies it into the painted occlusion. So the wing shades the side it is bolted to, the roof’s fittings and the awning shade what they sit on, and the arches are dark inside. `scripts/bake-ao.mjs` then bakes every corner as it does for each model on the map.
+
+The browser does not ray trace as it draws. The renderers are three’s rasterisers, and the light on the ship in flight is the key star, the fill, the rim and the sky’s reflection. Tracing rays every frame would be a change to the renderer and not to this model.
 
 The files keep the first models’ frame so the code that flies them needed only new numbers. The cab faces −x, the wings run along z and the wingspan is 1.9016 units. The one wing is the right one with its root at +z. The script prints where the jets and the wingtip lamps are on each file. Those numbers live in `FLYER` and `WING_RAW` in `src/components/cockpit/vehicles/rvNodesWings.js` and its twin `rv.js`, and in `POD` in `src/components/universe/shipModelsCore.js`, which also sizes the stand-in drawn until the model arrives.
 
@@ -30,7 +40,7 @@ node scripts/lighter-cuts.mjs --only models/universe/rv-wings --force
 node scripts/lighter-cuts.mjs --only models/cockpit/rv-wing --force
 ```
 
-The second step adds the `_AO` attribute every model on the map carries. Check the result from any side with `node scripts/glb-shot.mjs`, whose views now take `@x_y_z_far_lx_ly_lz` for a camera of your own. Check it in flight with `node scripts/exhaust-shots.mjs rv`. Check the launch with `MOMENTS=wings:5600,out:10200 node scripts/cockpit-shots.mjs rv`.
+The first step takes about eight minutes, most of it the ray tracing and the paint. The second step adds the `_AO` attribute every model on the map carries. The plain files must stay under the host’s 25 MiB a file: the script prints each map’s size, and the normal maps are the largest. Check the result from any side with `node scripts/glb-shot.mjs`, whose views now take `@x_y_z_far_lx_ly_lz` for a camera of your own. Check it in flight with `node scripts/exhaust-shots.mjs rv`. Check the launch with `MOMENTS=wings:5600,out:10200 node scripts/cockpit-shots.mjs rv`.
 
 ## References
 

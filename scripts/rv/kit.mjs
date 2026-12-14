@@ -10,6 +10,7 @@ import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { bakeOcclusion, buildBVH, multiBounce } from '../../src/lib/three/light/aoBake.js';
 
 // ── geometry ──
 
@@ -241,6 +242,81 @@ export function prep(g0, uv) {
   return uv(g);
 }
 
+// ── light: occlusion ray-traced into the atlas ──
+
+// How open each texel of an atlas is to the sky (1 open, 0 shut): every texel
+// the `mapped` parts cover is found on its surface, and rays over its
+// hemisphere are cast against the `scene` (every part, both wings), a hit
+// within `reach` metres shutting one (src/lib/three/light/aoBake.js, the
+// map's own baker). A grid `grid` a side; the paint multiplies its own
+// occlusion layer by it. Texels nothing covers take their neighbours', so a
+// map's filtering never pulls in an unbaked one.
+export function bakeTexels({ mapped: parts, scene, grid, rays = 32, reach = 0.9 }) {
+  const total = scene.reduce((n, g) => n + g.attributes.position.array.length, 0);
+  const tris = new Float32Array(total);
+  let o = 0;
+  for (const g of scene) {
+    tris.set(g.attributes.position.array, o);
+    o += g.attributes.position.array.length;
+  }
+  const bvh = buildBVH(tris);
+  const at = new Int32Array(grid * grid).fill(-1);
+  const pts = [];
+  const nrs = [];
+  for (const g of parts) {
+    const p = g.attributes.position.array;
+    const n = g.attributes.normal.array;
+    const uv = g.attributes.uv.array;
+    for (let t = 0; t < p.length / 9; t++) {
+      const u = [0, 1, 2].map((k) => uv[(t * 3 + k) * 2] * grid - 0.5);
+      const v = [0, 1, 2].map((k) => uv[(t * 3 + k) * 2 + 1] * grid - 0.5);
+      const den = (v[1] - v[2]) * (u[0] - u[2]) + (u[2] - u[1]) * (v[0] - v[2]);
+      if (Math.abs(den) < 1e-9) continue;
+      const x0 = Math.max(0, Math.floor(Math.min(...u)));
+      const x1 = Math.min(grid - 1, Math.ceil(Math.max(...u)));
+      const y0 = Math.max(0, Math.floor(Math.min(...v)));
+      const y1 = Math.min(grid - 1, Math.ceil(Math.max(...v)));
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          if (at[y * grid + x] >= 0) continue;
+          const a = ((v[1] - v[2]) * (x - u[2]) + (u[2] - u[1]) * (y - v[2])) / den;
+          const b = ((v[2] - v[0]) * (x - u[2]) + (u[0] - u[2]) * (y - v[2])) / den;
+          const c = 1 - a - b;
+          if (a < -0.02 || b < -0.02 || c < -0.02) continue; // (a hair over the edge: the seam's texels are baked too)
+          at[y * grid + x] = pts.length / 3;
+          for (let k = 0; k < 3; k++) {
+            pts.push(a * p[t * 9 + k] + b * p[t * 9 + 3 + k] + c * p[t * 9 + 6 + k]);
+            nrs.push(a * n[t * 9 + k] + b * n[t * 9 + 3 + k] + c * n[t * 9 + 6 + k]);
+          }
+        }
+    }
+  }
+  const shut = bakeOcclusion({ tris, bvh, points: Float32Array.from(pts), normals: Float32Array.from(nrs), rays, reach, lift: 0.006 });
+  let open = new Float32Array(grid * grid).fill(-1);
+  for (let i = 0; i < at.length; i++) if (at[i] >= 0) open[i] = multiBounce(1 - shut[at[i]], 0.6);
+  // unbaked texels take the mean of their baked neighbours, six texels out
+  for (let pass = 0; pass < 6; pass++) {
+    const next = open.slice();
+    for (let y = 0; y < grid; y++)
+      for (let x = 0; x < grid; x++) {
+        if (open[y * grid + x] >= 0) continue;
+        let s = 0;
+        let k = 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const v = open[Math.min(grid - 1, Math.max(0, y + dy)) * grid + Math.min(grid - 1, Math.max(0, x + dx))];
+          if (v >= 0) {
+            s += v;
+            k++;
+          }
+        }
+        if (k) next[y * grid + x] = s / k;
+      }
+    open = next;
+  }
+  for (let i = 0; i < open.length; i++) if (open[i] < 0) open[i] = 1;
+  return { grid, open, texels: pts.length / 3, rays };
+}
+
 // ── painting: SVG layers, rasterised ──
 
 const grey = (v) => {
@@ -302,19 +378,23 @@ export function painter(size) {
       defs.push(`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`);
       return `url(#${id})`;
     },
-    // the maps: the colour `up` times the size the rest are painted at
-    async render(up = 1) {
-      const doc = (body, bg, px) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${size} ${size}"><defs>${defs.join('')}</defs><rect width="${size}" height="${size}" fill="${bg}"/>${body.join('')}</svg>`);
-      const raw = async (body, bg, { soft = 0, alpha = false, px = size } = {}) => {
-        let im = sharp(doc(body, bg, px), { limitInputPixels: false, unlimited: true });
+    // the maps, every one `up` times the size the atlas is laid out at (the shapes are vectors: nothing is enlarged)
+    // `traced`: bakeTexels' grid, multiplied into the occlusion (the painted layer keeps what is finer than it)
+    async render(up = 1, traced = null) {
+      const px = size * up;
+      const doc = (body, bg) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${size} ${size}"><defs>${defs.join('')}</defs><rect width="${size}" height="${size}" fill="${bg}"/>${body.join('')}</svg>`);
+      // one channel of a grey layer; all of a colour one
+      const raw = async (body, bg, { soft = 0, alpha = false, grey1 = true } = {}) => {
+        let im = sharp(doc(body, bg), { limitInputPixels: false, unlimited: true });
         if (!alpha) im = im.removeAlpha();
         if (soft) im = im.blur(soft);
-        return (await im.toColourspace('srgb').raw().toBuffer()).slice();
+        if (grey1) im = im.extractChannel(0);
+        else im = im.toColourspace('srgb');
+        return (await im.raw().toBuffer()).slice();
       };
-      const k = size / 4096;
-      const big = size * up;
-      const c = await raw(L.c, '#808080', { px: big });
-      const soft = await raw(L.cs, 'none', { soft: 7 * k * up, alpha: true, px: big });
+      const k = px / 4096;
+      const c = await raw(L.c, '#808080', { grey1: false });
+      const soft = await raw(L.cs, 'none', { soft: 7 * k, alpha: true, grey1: false });
       for (let i = 0, j = 0; i < c.length; i += 3, j += 4) {
         const al = soft[j + 3] / 255;
         if (al <= 0) continue;
@@ -322,10 +402,15 @@ export function painter(size) {
         c[i + 1] += (soft[j + 1] - c[i + 1]) * al;
         c[i + 2] += (soft[j + 2] - c[i + 2]) * al;
       }
-      const h = await raw(L.h, grey(0.5), { soft: 0.7 });
+      const h = await raw(L.h, grey(0.5), { soft: 0.7 * up });
       const r = await raw(L.r, grey(0.6));
       const m = await raw(L.m, grey(0));
       const a = await raw(L.a, grey(1), { soft: 9 * k });
+      if (traced) {
+        // (softened a texel and a half first: thirty-two rays leave a grain)
+        const t = await sharp(Buffer.from(Uint8Array.from(traced.open, (v) => Math.round(v * 255))), { raw: { width: traced.grid, height: traced.grid, channels: 1 } }).blur(1.2).resize(px, px, { kernel: 'cubic' }).raw().toBuffer();
+        for (let i = 0; i < a.length; i++) a[i] = (a[i] * t[i]) / 255;
+      }
       return finish(size, up, c, h, r, m, a);
     },
   };
@@ -356,57 +441,64 @@ function noise(size, cell, seed) {
 }
 
 // the layers as the three maps a material reads: colour (worn a little),
-// the normal from the height, and occlusion, roughness and metal in one
+// the normal from the height, and occlusion, roughness and metal in one.
+// The wear is laid out in the atlas's own pixels, so it is the same grime at any `up`.
 async function finish(size, up, c, h, r, m, a) {
   const big = noise(size, 190, 7);
   const mid = noise(size, 37, 19);
   const fine = noise(size, 5, 41);
   const grain = noise(size, 1.7, 77);
-  const N = size * size;
+  const B = size * up;
+  const N = B * B;
   const hf = new Float32Array(N);
   const orm = Buffer.alloc(N * 3);
-  const wearAt = (x, y) => 0.6 * big(x, y) + 0.3 * mid(x, y) + 0.1 * fine(x, y); // 0 … 1
-  const B = size * up;
   for (let Y = 0, i = 0; Y < B; Y++)
     for (let X = 0; X < B; X++, i++) {
       const x = X / up;
       const y = Y / up;
-      const metal = m[(Math.floor(y) * size + Math.floor(x)) * 3] / 255;
-      const wear = wearAt(x, y);
-      const k = 1 - 0.13 * (1 - metal * 0.5) * (wear - 0.35) - 0.03 * (fine(x + 91, y + 17) - 0.5) - 0.025 * (grain(x, y) - 0.5);
+      const metal = m[i] / 255;
+      const f = fine(x, y);
+      const md = mid(x, y);
+      const wear = 0.6 * big(x, y) + 0.3 * md + 0.1 * f; // 0 … 1
+      const g = grain(x, y) - 0.5;
+      const k = 1 - 0.13 * (1 - metal * 0.5) * (wear - 0.35) - 0.03 * (fine(x + 91, y + 17) - 0.5) - 0.025 * g;
       // (grime is warm: the blue falls a little faster)
       c[i * 3] = Math.max(0, Math.min(255, c[i * 3] * k));
       c[i * 3 + 1] = Math.max(0, Math.min(255, c[i * 3 + 1] * (k - 0.006 * wear)));
       c[i * 3 + 2] = Math.max(0, Math.min(255, c[i * 3 + 2] * (k - 0.03 * wear)));
-    }
-  for (let y = 0, i = 0; y < size; y++)
-    for (let x = 0; x < size; x++, i++) {
-      const wear = wearAt(x, y);
-      hf[i] = h[i * 3] / 255 + 0.012 * (fine(x + 3, y + 57) - 0.5) + 0.02 * (mid(x + 11, y + 5) - 0.5);
-      orm[i * 3] = a[i * 3];
-      orm[i * 3 + 1] = Math.max(8, Math.min(255, r[i * 3] + 46 * (wear - 0.45) + 14 * (fine(x, y + 200) - 0.5)));
-      orm[i * 3 + 2] = m[i * 3];
+      hf[i] = h[i] / 255 + 0.012 * (f - 0.5) + 0.02 * (md - 0.5) + 0.006 * g;
+      orm[i * 3] = a[i];
+      orm[i * 3 + 1] = Math.max(8, Math.min(255, r[i] + 46 * (wear - 0.45) + 14 * (f - 0.5) + 10 * g));
+      orm[i * 3 + 2] = m[i];
     }
   const nrm = Buffer.alloc(N * 3);
-  const K = 5.5 * (size / 4096);
-  const H = (x, y) => hf[Math.max(0, Math.min(size - 1, y)) * size + Math.max(0, Math.min(size - 1, x))];
-  for (let y = 0, i = 0; y < size; y++)
-    for (let x = 0; x < size; x++, i++) {
-      const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x - 1, y) - H(x - 1, y + 1)) * K;
-      const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x, y - 1) - H(x + 1, y - 1)) * K;
+  const K = 5.5 * up;
+  for (let y = 0, i = 0; y < B; y++) {
+    const y0 = Math.max(0, y - 1) * B;
+    const y1 = y * B;
+    const y2 = Math.min(B - 1, y + 1) * B;
+    for (let x = 0; x < B; x++, i++) {
+      const xl = Math.max(0, x - 1);
+      const xr = Math.min(B - 1, x + 1);
+      const dx = (hf[y0 + xr] + 2 * hf[y1 + xr] + hf[y2 + xr] - hf[y0 + xl] - 2 * hf[y1 + xl] - hf[y2 + xl]) * K;
+      const dy = (hf[y2 + xl] + 2 * hf[y2 + x] + hf[y2 + xr] - hf[y0 + xl] - 2 * hf[y0 + x] - hf[y0 + xr]) * K;
       const l = 1 / Math.hypot(dx, dy, 1);
       nrm[i * 3] = Math.round((-dx * l * 0.5 + 0.5) * 255);
       nrm[i * 3 + 1] = Math.round((dy * l * 0.5 + 0.5) * 255);
       nrm[i * 3 + 2] = Math.round((l * 0.5 + 0.5) * 255);
     }
-  const img = (buf, px) => sharp(buf, { raw: { width: px, height: px, channels: 3 }, limitInputPixels: false });
-  return { size, colour: img(c, B), normal: img(nrm, size), orm: img(orm, size) };
+  }
+  const img = (buf) => sharp(buf, { raw: { width: B, height: B, channels: 3 }, limitInputPixels: false });
+  return { size: B, colour: img(c), normal: img(nrm), orm: img(orm) };
 }
 
-// the maps as WebP: the colour at `colour` px a side, the others at `rest`
-export async function webp(maps, colour, rest = colour) {
-  const one = (im, px, q) => im.clone().resize(px, px, { kernel: 'lanczos3' }).webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer();
-  return { colour: await one(maps.colour, colour, 88), normal: await one(maps.normal, rest, 92), orm: await one(maps.orm, rest, 86) };
+// the maps as WebP, at the size they were painted
+export async function webp(maps) {
+  const one = (im, q) => im.clone().webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer();
+  // (the whole RV has to stay under the host's 25 MiB a file: six maps at 8,192 leave each about 3.5 MB)
+  const out = { colour: await one(maps.colour, 93), normal: await one(maps.normal, 80), orm: await one(maps.orm, 76) };
+  console.log('maps', maps.size, Object.entries(out).map(([k, b]) => `${k} ${(b.length / 2 ** 20).toFixed(2)} MiB`).join(', '));
+  return out;
 }
 
 // ── the GLB ──

@@ -2,8 +2,9 @@
 // map's ship (public/models/universe/rv-wings.glb) and the one wing the
 // cockpit swings out of the RV's side (public/models/cockpit/rv-wing.glb).
 // The geometry is three's builders (scripts/rv/kit.mjs), the two atlases
-// are painted as layers and their normal maps taken from the height
-// (scripts/rv/paint.mjs), and where things are is scripts/rv/plan.mjs's.
+// are painted as layers at 8,192 and their normal maps taken from the height
+// (scripts/rv/paint.mjs), occlusion is ray traced into them, and where things
+// are is scripts/rv/plan.mjs's. About eight minutes.
 // Nothing is fetched: the output is committed.
 //
 //   node scripts/build-rv.mjs [--out <dir>]     (the default is public/models)
@@ -18,7 +19,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mkdir } from 'node:fs/promises';
 import { dirname, join as joinPath } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { at, byFace, join, lathe, loft, mapped, mirrorZ, pipe, prep, rod, swatch, webp, writeGlb } from './rv/kit.mjs';
+import { at, bakeTexels, byFace, join, lathe, loft, mapped, mirrorZ, pipe, prep, rod, swatch, webp, writeGlb } from './rv/kit.mjs';
 import { A, BODY_PX, SWATCH, WA, WING_PX, WSWATCH, paintBody, paintWing } from './rv/paint.mjs';
 import { ARCH, AXLE_Y, BODY, DOOR, TYRE, WHEELS, WINDOWS, WING } from './rv/plan.mjs';
 
@@ -356,7 +357,7 @@ function wing() {
   const py0 = w.y - 0.05;
   const pyl = at(rbox(1.25, py0 - (py + 0.3), 0.09, 0.04, 4), px + 0.95, (py0 + py + 0.3) / 2, w.z);
   out.push(prep(pyl, mapped((p) => [P.x + ((p.x - (px + 0.325)) / 1.25) * P.w, P.y + (1 - (p.y - (py + 0.3)) / (py0 - (py + 0.3))) * P.h], WING_PX)));
-  return { parts: out, jet: [px + L + 0.05, py, w.z], tip: [tip.x0 + tip.chord * 0.3, tip.y + 0.03, tip.z + 0.02], top: WING.y + 0.085 * WING.chord };
+  return { parts: out, traced: [out[0], pod, out[out.length - 1]], jet: [px + L + 0.05, py, w.z], tip: [tip.x0 + tip.chord * 0.3, tip.y + 0.03, tip.z + 0.02], top: WING.y + 0.085 * WING.chord };
 }
 // a wrapped map's seam (v from v0 over `span`): a face across it takes the far end
 function seamFix(g, v0, span, comp) {
@@ -397,11 +398,18 @@ function fitted(list, points, across) {
   return { g, raw, k, size: size.toArray().map((v) => +(v * k).toFixed(4)) };
 }
 
-const [bodyMaps, wingMaps] = await Promise.all([paintBody(), paintWing()]);
 bodyParts();
 const w = wing();
 const m = mounts();
 const wingSide = [...w.parts, ...m];
+// the light: every texel of the shell, of a wing's skin, of its pod and pylon, open to the sky or shut, by rays cast
+// against the whole RV (the parts that share a swatch of plain finish keep the corners' own bake, scripts/bake-ao.mjs)
+const scene = [...body, ...wingSide, ...wingSide.map(mirrorZ)];
+const bodyTraced = bakeTexels({ mapped: [body[0]], scene, grid: 1024 });
+const wingTraced = bakeTexels({ mapped: w.traced, scene, grid: 768 });
+console.log('traced', JSON.stringify({ body: [bodyTraced.texels, bodyTraced.rays], wing: [wingTraced.texels, wingTraced.rays] }));
+const bodyMaps = await paintBody(bodyTraced); // (one at a time: a layer at 8,192 is 200 MB as it is painted)
+const wingMaps = await paintWing(wingTraced);
 const fly = { body: fitted([...body, ...wingSide, ...wingSide.map(mirrorZ)], { jet: w.jet, tip: w.tip }, 'z') };
 // (the two sets of the whole RV, cut by the same fit)
 const whole = join([...body]);
@@ -412,8 +420,8 @@ const c = all.boundingBox.getCenter(new THREE.Vector3());
 for (const g of [whole, wingsBoth]) g.translate(-c.x, -c.y, -c.z).scale(fly.body.k, fly.body.k, fly.body.k);
 await mkdir(joinPath(OUT, 'universe'), { recursive: true });
 await mkdir(joinPath(OUT, 'cockpit'), { recursive: true });
-const bodyWebp = await webp(bodyMaps, BODY_PX * 2, BODY_PX);
-const wingWebp = await webp(wingMaps, WING_PX * 2, WING_PX);
+const bodyWebp = await webp(bodyMaps);
+const wingWebp = await webp(wingMaps);
 await writeGlb(joinPath(OUT, 'universe', 'rv-wings.glb'), 'RV', [
   { name: 'RV_Body', geometry: whole, maps: bodyWebp },
   { name: 'RV_Wings', geometry: wingsBoth, maps: wingWebp },

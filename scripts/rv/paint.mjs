@@ -8,6 +8,7 @@ import { ARCH, AXLE_Y, DOOR, STRIPES, WHEELS, WINDOWS, WING } from './plan.mjs';
 
 export const BODY_PX = 4096;
 export const WING_PX = 2048;
+export const MAP_PX = 8192; // every map of both atlases, as written (the atlases are laid out at the sizes above and painted as vectors)
 
 const CREAM = '#e6dec9';
 const LOWER = '#d3c7ab';
@@ -185,7 +186,7 @@ function tyre(p, G) {
   p.circle(cx, cy, 0.25 * k, { c: '#5a3a22', o: 0.22, blur: 9, stroke: 22 }); // brake dust and rust on the rim
 }
 
-export async function paintBody() {
+export async function paintBody(traced = null) {
   const p = painter(BODY_PX);
   side(p, A.left, false);
   side(p, A.right, true);
@@ -215,7 +216,7 @@ export async function paintBody() {
   for (let i = 0; i < 40; i++) p.line(aw.x + i * 26, aw.y, aw.x + i * 26 + 8, aw.y + aw.h, 2, { h: 0.42, c: '#40382a', o: 0.2 });
   p.clip();
   for (const [name, s] of Object.entries(SW)) p.rect(s.x - 4, s.y - 4, s.w + 8, s.h + 8, { ...LOOKS[name], h: 0.5, a: 1 });
-  return p.render(2);
+  return p.render(MAP_PX / BODY_PX, traced);
 }
 
 // ── the wings' atlas ──
@@ -284,7 +285,7 @@ function wingFace(p, G, top) {
   p.rect(r.x, V(0.82), r.w, r.h * 0.18, { c: p.gradient([[0, '#55493a', 0], [1, '#55493a', 0.3]]) });
 }
 
-export async function paintWing() {
+export async function paintWing(traced = null) {
   const p = painter(WING_PX);
   wingFace(p, WA.top, true);
   wingFace(p, WA.bottom, false);
@@ -312,5 +313,5 @@ export async function paintWing() {
   p.rivets(y.x + 26, y.y + y.h - 26, y.x + y.w - 26, y.y + y.h - 26, 20, 2);
   p.clip();
   for (const [name, s] of Object.entries(WS)) p.rect(s.x - 4, s.y - 4, s.w + 8, s.h + 8, { ...WLOOKS[name], h: 0.5, a: 1 });
-  return p.render(2);
+  return p.render(MAP_PX / WING_PX, traced);
 }
