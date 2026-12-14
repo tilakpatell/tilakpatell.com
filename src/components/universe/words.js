@@ -763,6 +763,10 @@ export const CHART_WORDS = {
   cameFrom: 'Where you came from',
   // (your cargo pod, where you went down: chart/marks.js)
   pod: (n) => `Your cargo pod · ${n} ${n === 1 ? 'unit' : 'units'}`,
+  // (the Maw's wake on the chart, one name for all it has torn up, and a place it has torn up in the list and on its card: chart/wake.js)
+  wake: 'The Maw’s wake',
+  torn: (back) => `Torn up by the Maw · re-forms in ${back >= 5400 ? `${Math.round(back / 3600)} h` : back >= 90 ? `${Math.round(back / 60)} min` : 'a moment'}`,
+  tornAbout: 'The Maw tore it up as it passed. There’s nothing there to go to till its wake has gone on by and it re-forms.',
   spot: 'Star system', // (a spot picked on the open plane, till the scene has found its system: chart/spot.js)
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   // the law where the ship is (wanted.js: it's a sector's): the stars on

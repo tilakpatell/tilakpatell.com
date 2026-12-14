@@ -59,6 +59,26 @@ describe('the Maw eats what it passes over (mawEats.js)', () => {
     expect(eaten).toBeLessThan(2900);
   });
 
+  it('gives its path over the last day, oldest first, ending where it is now', () => {
+    const path = createMawEats({ now: () => T }).path();
+    expect(path.length).toBeGreaterThan(EAT.wake / EAT.step - 1);
+    expect(path.at(-1)).toEqual(mawAt(T));
+    const first = (Math.floor((T - EAT.wake) / EAT.step) + 1) * EAT.step;
+    expect(path[0]).toEqual(mawAt(first));
+  });
+
+  it('says how long till a torn place re-forms: till its wake has gone on by a day', () => {
+    const m = createMawEats({ now: () => T });
+    expect(m.until(mawAt(T))).toBeGreaterThan(EAT.wake - EAT.step);
+    const p = mawAt(T - EAT.wake * 0.6);
+    const u = m.until(p);
+    expect(u).toBeGreaterThan(0);
+    expect(u).toBeLessThanOrEqual(EAT.wake);
+    expect(createMawEats({ now: () => T + u - EAT.step }).eaten(p)).toBe(true);
+    expect(createMawEats({ now: () => T + u + EAT.step }).eaten(p)).toBe(false);
+    expect(m.until([MAW_LAID[0] + 1e7, 0, 0])).toBe(0);
+  });
+
   it('re-forms it once it has gone on by a day', () => {
     // (where it was a little over a day ago, and not near where it has been since)
     let t0 = null;
