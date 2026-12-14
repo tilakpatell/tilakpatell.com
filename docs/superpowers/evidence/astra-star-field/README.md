@@ -66,6 +66,38 @@ Ultra, 1280 × 720, software GL. The before is `main` at the day’s head withou
 
 Three times life size, before on the left: ![core](ultra-core-zoom.jpg) ![home](ultra-home-zoom.jpg). The far place with a cross of spikes is a round point; the catalogue’s stars are a little finer. The blue glare and the warm disc are a landmark and a sun’s corona, which are not this lane’s and are unchanged. The page asked for the same four plates before and after. Frame time in software GL was the same within the noise of two runs at once (1.57 to 1.88 s both).
 
+## Astra’s units, one sky on every level, far worlds at true size (PR #2493)
+
+Software GL, 1280 × 720. The before is `main` without any of the three pull requests; the after is #2493 (which holds #2463 and #2477). `core` here faces the galactic heart (`HOME_BEARING`); in the sections above the view called `core` did not, and is an off-plane direction.
+
+| pair | before | after | look at |
+| --- | --- | --- | --- |
+| Ultra, `core` | ![before](decode-ultra-core-before.jpg) | ![after](decode-ultra-core-after.jpg) | the band is the brightest thing after the stars; the stars are fine and unequal, the faint ones nearly gone |
+| Ultra, `pole` | ![before](decode-ultra-pole-before.jpg) | ![after](decode-ultra-pole-after.jpg) | the black between the stars; no even snow |
+| Low, `core` | ![before](decode-low-core-before.jpg) | ![after](decode-low-core-after.jpg) | Low’s procedural cloud is the measured Milky Way with its dust lanes |
+| Low, `pole` | ![before](decode-low-pole-before.jpg) | ![after](decode-low-pole-after.jpg) | the same stars as Ultra’s |
+| Ultra, home toward Marvel | ![before](far-ultra-home-marvel-before.jpg) | ![after](far-ultra-home-marvel-after.jpg) | no fandom world stands out as a light; the red glare and the white disc are a landmark sun and a body, the picture lane’s |
+| Ultra, Marvel toward Invincible | ![before](far-ultra-marvel-invincible-before.jpg) | ![after](far-ultra-marvel-invincible-after.jpg) | the neighbour world at its true size |
+| Low, home toward Marvel | ![before](far-low-home-marvel-before.jpg) | ![after](far-low-home-marvel-after.jpg) | the same on Low |
+| Low, Marvel toward Invincible | ![before](far-low-marvel-invincible-before.jpg) | ![after](far-low-marvel-invincible-after.jpg) | the same on Low |
+
+**Low beside Ultra, the same camera**: `decode-low-core-after.jpg` and `decode-ultra-core-after.jpg`, `decode-low-pole-after.jpg` and `decode-ultra-pole-after.jpg`. The band, its lanes and the stars are the same; Low’s plate is 2048 wide and softer close to, and it has no 16K strip.
+
+The page asked, after, for `hyg-ultra.bin`, `ngc-ultra.bin` and the survey on both levels (`milky-way-4k.webp` on Low, drawn down to 2048; `milky-way-8k.webp` and `galactic16.webp` on Ultra). Before, Low asked for nothing.
+
+Time a frame over ten frames, software GL, one run at a time:
+
+| view | Low before | Low after | Ultra before | Ultra after |
+| --- | --- | --- | --- | --- |
+| `home` | 505 ms | 630 ms | not timed alone | 1875 ms |
+| `core` | 405 ms | 510 ms | not timed alone | 1502 ms |
+| `anti` | 411 ms | 498 ms | not timed alone | 1500 ms |
+| `pole` | 482 ms | 426 ms | not timed alone | 1331 ms |
+
+Low’s before was timed with another run sharing the cores, so its true gap is wider than shown. Got worse: Low’s frame in software GL, by about a quarter where the band fills the frame. Not measured on a real chip; if a real Low machine cannot hold it, the disc’s samples go first (three to two), then the sky’s resolution, never the sky.
+
+What still differs from Astra after this, by eye on the orbit lane’s frames: Astra’s soft blue-grey haze behind the stars away from home (its regional sky’s level against the site’s), and everything that is not this lane’s (landmark glares, the suns’ coronas, the nebula ellipsoids, bloom).
+
 ## What is left
 
-A small screen’s baked sky; 384 neighbours a cell on High (`sky/starNeighbours.js`); `sky/galaxyField.js`’s march on every tier; `lib/three/starLookNodes.js` to Astra’s profile; the film tone’s reference levels.
+`lib/three/starLookNodes.js` to Astra’s profile and decode; the film tone’s reference levels; generated stars by magnitude at their real distance (with the real Milky Way’s frame); a far disc for the six wonders with no body; the landing’s night sky as Astra’s `exposedSky`; then the step past Astra (a flux-true star law, Tycho-2’s stars).
