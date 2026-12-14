@@ -9,6 +9,7 @@
 import { T } from '../hyperspace3d/timeline';
 import { CROSSINGS } from '../hyperspace3d/crossing';
 import { keepShader } from './jumpGL';
+import { strainOf } from './strain';
 
 export const JUMP_STYLES = ['hyper', 'portal', 'bluesky'];
 
@@ -64,8 +65,11 @@ export const warmJump = (style) => warm[style];
 // Central Finite Curve), 'rifthome' (Rick’s portal home, out of it). The
 // site’s own jump draws it, in 3D only (hyperspace3d/scene.js, its ship from
 // lib/jumpShip.js); anything else is no ride.
+// `strain`: how hard a black hole had the ship as it went, 0 to 1, for a jump
+// that strained against it first (universe/escape.js's strainFor; the galaxy's
+// too): the hole carried on over the jump (StrainCover.jsx); none, no strain.
 export const jumpFrom = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.min(ms, T.jump) : 0);
 export const RIDE_LOOKS = ['hyper', ...CROSSINGS];
 export const rideOf = (v) => (v && typeof v === 'object' && RIDE_LOOKS.includes(v.look) ? { look: v.look } : null);
-export const jumpEvent = (style = 'hyper', { onPeak, onExit, from, quiet = false, ride } = {}) =>
-  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(typeof onExit === 'function' ? { onExit } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}), ...(rideOf(ride) ? { ride: rideOf(ride) } : {}) } });
+export const jumpEvent = (style = 'hyper', { onPeak, onExit, from, quiet = false, ride, strain } = {}) =>
+  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(typeof onExit === 'function' ? { onExit } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}), ...(rideOf(ride) ? { ride: rideOf(ride) } : {}), ...(strainOf(strain) ? { strain: strainOf(strain) } : {}) } });

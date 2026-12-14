@@ -59,7 +59,7 @@
 // roster, now, store (partyStore.js’s, or null), rand, date }) → {
 //   wire({ action, admit }), setCrypt({ seal, open } | null), helloField()
 //   → { pt, pe } | {}, hello(p, data, first) (a pilot’s hello as it came
-//   in), gone(p), blocked(p, on, muted) (muted: a flood’s, for the visit),
+//   in), gone(p, { swept }) (swept: gone quiet, not said goodbye), blocked(p, on, muted) (muted: a flood’s, for the visit),
 //   tick() (the heartbeat’s), snapshot() → { party: { id, leader, epoch,
 //   members: [{ id, name, since, present, where, leader, you }] } | null,
 //   invites: [{ from, name, party, leader, at }], follow }, quipOf(id) → the
@@ -90,6 +90,11 @@ const SAY_GAP = 150; // ms between lines of chat sent: past nostr.js’s FLUSH_M
 // before JOIN_GRACE_MS (20 s) ends, and one sent before they’d read your
 // hello is dropped.
 const CATCH_MS = 10000;
+// A leader swept for going quiet (a page frozen loading a world, a tab put
+// away) is handed the lead back by whoever took it over, if their hello names
+// the party again within this long: they never left it. Past it, whoever has
+// led it since keeps it (an hour away is a leader who went).
+const HANDBACK_MS = 300000;
 const PARTINGS = 4; // parties you’re out of whose last roster you keep, for the visit
 
 // a line as it goes: trimmed, and cut to CHAT_MAX characters (whole ones: an emoji isn’t split)
@@ -136,6 +141,8 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
   const putOut = (msg, had) => ({ msg, may: (id) => listing(msg)(id) || !isMember(had, id) });
   let lapsed = null; // the leader you hold, in the room at the last heartbeat with a hello that named no party or another
   let ousted = null; // the leader you took over from, while you lead: their word may yet cross your takeover
+  let took = null; // { from, at }: a takeover of yours from a leader swept for going quiet (HANDBACK_MS)
+  const swept = new Map(); // id → when they were swept for going quiet, till they're heard again
   const invites = new Map(); // from → { from, name, party, leader, at }
   const declined = new Map(); // from → when you said no
   const invited = new Map(); // id → { party, at }: whom you asked
@@ -229,8 +236,9 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       dropped.clear();
       stale = held = false;
       prior = lapsed = ousted = back = null;
+      took = null;
     }
-    if (party?.leader !== key()) ousted = null;
+    if (party?.leader !== key()) ousted = took = null;
     if (was && party && was.id === party.id)
       for (const m of party.members)
         if (!isMember(was, m.id)) {
@@ -272,8 +280,10 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
     if (stale && !sure && !party.members.some((m) => m.id !== key() && here(m.id))) return;
     const next = takeOver(party, key());
     if (!next) return;
-    ousted = party.leader;
+    const from = party.leader;
+    ousted = from;
     change(next);
+    took = swept.has(from) ? { from, at: now() } : null;
     tell(rosterMsg(next));
   };
   // Out of `was`, the party you’re in till now: the leader hands over first,
@@ -629,6 +639,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
     helloField: () => (party ? { pt: party.id, pe: party.epoch } : {}),
     hello(p, data, first = false) {
       if (!p || !key() || p.id === key()) return;
+      swept.delete(p.id);
       const was = here(p.id);
       p.pt = readPartyId(data?.pt);
       p.pe = p.pt ? readEpoch(data?.pe) : null;
@@ -646,6 +657,18 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
         return;
       }
       if (isLeader(party, key())) {
+        // the leader you took over from when they went quiet, back and naming
+        // it within HANDBACK_MS: they never left, so the lead goes back to
+        // them, the party as it stands now (anyone let in since stays)
+        if (is && took?.from === p.id && now() - took.at <= HANDBACK_MS) {
+          const next = handTo(party, p.id);
+          took = ousted = null;
+          if (next) {
+            change(next);
+            tell(rosterMsg(next));
+          }
+          return;
+        }
         // their hello names no party, or another: gone from it (a goodbye missed)
         if (!is && now() - (added.get(p.id) ?? -Infinity) > JOIN_GRACE_MS) {
           const next = removeMember(party, p.id);
@@ -667,9 +690,11 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
         changed();
       }
     },
-    gone(p) {
+    gone(p, { swept: quiet = false } = {}) {
       if (!p) return;
       p.mate = false;
+      if (quiet) swept.set(p.id, now());
+      else swept.delete(p.id);
       let moved = invites.delete(p.id);
       for (const m of [asked, invited, caught, answered, turned]) m.delete(p.id);
       if (joining?.leader === p.id) {
@@ -765,7 +790,8 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       mine = null;
       outOf = prior = lapsed = ousted = back = null;
       stale = held = false;
-      for (const m of [invites, declined, invited, asked, added, onIt, dropped, caught, answered, turned, partings]) m.clear();
+      for (const m of [invites, declined, invited, asked, added, onIt, dropped, caught, answered, turned, partings, swept]) m.clear();
+      took = null;
     },
   };
 }
