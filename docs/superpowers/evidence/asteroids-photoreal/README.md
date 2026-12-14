@@ -19,6 +19,7 @@ Not shot yet: a loose rock by the ship (a meteor storm) and a generated field.
 | step | pictures | what changed |
 | --- | --- | --- |
 | the airless light, no fill, the measured colours (2026-12-14) | `belt-rock-after.jpg`, `belt-inside-after.jpg`, `belt-overview-after.jpg` (High); `belt-rock-low-after.jpg`, `belt-inside-low-after.jpg`, `belt-overview-low-after.jpg` (Low: the same light and colours, on its plain surface) | the rocks are stony grey and carbon-dark where they were orange-brown; their shapes and surfaces are not yet touched. Worse: the belt is darker from the overview, and without #2467’s small bodies (not on this branch’s `main` yet) it is thin |
+| the first hero rock: Bennu’s measured shape on the belt’s nearest rocks (2026-12-14, pull request #2507) | `belt-rock-bennu.jpg`, `belt-boulder-bennu.jpg` (High, the 30,000-triangle level, 2K maps) | the same two views as `belt-rock-before.jpg` and `belt-boulder-before.jpg`: a top-shaped rubble pile with a rough limb where a smooth lump was; 1,955,876 triangles in the frame where 1,253,340 were. Not yet right: every near rock is the one Bennu; its relief reads softly, since the map’s second light, ambient and environment still fill its shadows; the painted blotches of the old shader still lie over it |
 
 ## What each rock is today
 

@@ -31,6 +31,8 @@ The census rows are in [README.md](README.md); every file that imports these is 
 - **Every asset is credited.** A model from elsewhere goes into `public/games/credits.json`, which `scripts/credits.mjs` turns into CREDITS.md; a photo’s credit is in `src/data/photos.js`.
 - **No map library ships.** The globe’s points are tested against country outlines at build time, and the browser rebuilds the lattice from its size alone (`scripts/build-globe.mjs`’s header).
 
+- **The rock baker’s Python tools** (`scripts/asteroid-bake/bake.py`, run by `scripts/asteroid-bake.mjs` in a venv of its own, pinned in the driver’s `REQUIREMENTS`; build-time only, nothing of them ships): `spiceypy` 8.4.0 (MIT; NAIF’s CSPICE) reads NASA’s shape kernels, `fast-simplification` 0.2.0 (MIT) cuts the levels, `xatlas` 0.0.11 (MIT) unwraps them, `embreex` 4.4.0 (BSD-2; Embree, Apache-2.0) casts the bake’s rays, with `numpy`, `scipy` and `pillow`. No Blender and no GPL tool. The GLBs are packed by gltf-transform and meshoptimizer, as every model is.
+
 ## What the site does not use, and why
 
 - **A runtime asset service**: no model or texture is made or converted in the visitor’s browser; everything is made ahead and served as a static file.
