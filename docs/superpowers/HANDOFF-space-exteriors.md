@@ -16,11 +16,11 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 
 ## Left
 
-What draws each structure today, and the order they are rebuilt in, the most seen first. Each is one pull request with its before and after pair from `scripts/space-exteriors-shots.mjs`. The kit everything is built from has landed (`src/lib/three/hull/`, `places/stationParts.js`, `places/stationPlans.js`; [the decision](../decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md)), with the first station on it.
+What draws each structure today, and the order they are rebuilt in, the most seen first. Each is one pull request with its before and after pair from `scripts/space-exteriors-shots.mjs`. The kit everything is built from has landed (`src/lib/three/hull/`, `places/stationParts.js`, `places/stationPlans.js`; [the decision](../decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md)), with the universe’s own eight stations on it.
 
 | # | the structure | what draws it today | what is wrong |
 | --- | --- | --- | --- |
-| 1 | nineteen of the twenty generated stations | `places/stationLook.js`’s unplanned path: whole Meshy models (`public/models/universe/stations/`, 2,048 colour, 1,024 normal), a hub and a ring of primitives on Low | soft generated shapes with their detail painted on, no emitters, a haze quad for a lit bay; Low is another station. Each wants a plan in `stationPlans.js` from the parts there (and new parts: a ring, a truss spine, a drum, a greenhouse, a furnace, a radiator), then its model’s files and its row in `stationKit.js`’s `MOUTHS` go: the universe’s own seven first, then the weathered six (`worn` and `rust` for their skin) and the Curve’s six |
+| 1 | twelve of the twenty generated stations | `places/stationLook.js`’s unplanned path: whole Meshy models (`public/models/universe/stations/`, 2,048 colour, 1,024 normal), a hub and a ring of primitives on Low | soft generated shapes with their detail painted on, no emitters, a haze quad for a lit bay; Low is another station. The universe’s own eight are planned; the weathered six (`sw`: `worn` for their skin, and the `rust` set, listed in `scripts/space-hull-textures.mjs` and not yet baked) and the Curve’s six (`rm`) each want a plan in `stationPlans.js` from `stationParts.js`’s parts, then its model’s files and its row in `stationKit.js`’s `MOUTHS` go |
 | 2 | the Star Wars gate’s ring | `galaxy/gateRing.js` (drawn by `galaxy/gateway.js` from `planets.js`) | flat grey sections, a 128-pixel grain on High alone, no plating or depth |
 | 3 | the Vault’s hoops and lamps | `vault.js`, `phone.js` | three plain brown tori, no maps |
 | 4 | loose rock and ice | `meteors.js`, `expanse/scene/nearThings.js`, `things/shapes.js`, `meshyProps.js` (`asteroid`, `ice`: 1,024 colour) | 1,024 maps close to; the station’s own rock already wears the `rock` set on `lib/three/stone.js`’s lumps with flat UVs (`stationMeshes.js`’s `rockGeometry`): the same for these. The home belt is another lane’s (pull request 2467) |
@@ -31,6 +31,7 @@ Owed on what has landed:
 
 - **A station’s own shadow.** The sun casts no shadow of a station on itself (the map’s shadow map is the ship’s): its big forms are shaded by their facing alone. With the lane that owns the map’s shadows.
 - **A real chip.** The kit’s maps are about 65 MB of files on High (19 on Mid, 6 on Low) and a station 60,000 triangles in 8 draws: a frame time beside one, and several, on an M-series Mac and an RTX card; and the far cut’s hand-over at `NEAR` seen in motion.
+- **The eight, looked at closer.** Each was judged from two sides in the preview and once in the map; the farm’s greenhouses are green vaults, not glass with crops seen through it, the graveyard’s hulks are tubes with their plates gone, not ships one could name, and every station’s hangar is the same shed. A second pass on each, the weakest first.
 - **A station by its seed.** Two stations of one kind are one plan turned and tinted apart; a plan can take its seed (which racks are full, which windows lit, a wing more or less).
 - **Traffic and the dock.** `scripts/dock-check.mjs` run at a planned station by each pair of hands: the ship runs into the plan’s mouth (`planMouth`), where a room now is.
 
