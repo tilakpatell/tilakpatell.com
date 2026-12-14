@@ -43,6 +43,15 @@ async function fetchAll(dir) {
   }
 }
 
+// The mean colour, in linear light, of a box of a photograph (the box as shares of its width and height).
+async function patch(path, [x0, y0, x1, y1]) {
+  const { width, height } = await sharp(path, { limitInputPixels: false }).metadata();
+  const box = { left: Math.round(x0 * width), top: Math.round(y0 * height), width: Math.max(1, Math.round((x1 - x0) * width)), height: Math.max(1, Math.round((y1 - y0) * height)) };
+  const { data } = await sharp(path, { limitInputPixels: false }).extract(box).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const sum = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 3) for (let c = 0; c < 3; c++) sum[c] += toLinear(data[i + c] / 255);
+  return sum.map((v) => v / (data.length / 3));
+}
 const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const toDisplay = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
@@ -125,7 +134,23 @@ async function bakeRings(dir, W) {
     const m = sum.map((v) => v / n);
     return [1, Math.min(1, m[1] / m[0]), Math.min(m[1] / m[0], m[2] / m[0])];
   });
-  const hue = (r) => broad[Math.min(sw - 1, Math.max(0, Math.round(((r - 74565) / (136780 - 74565)) * (sw - 1))))];
+  // The strip's balance is set by Cassini's natural-colour portrait of the whole planet (PIA06193), where the B ring
+  // is a warm tan and the A ring a greyer one: the strip's green and blue are scaled so its B ring (at 105,000 km)
+  // and its A ring (at 129,000 km) have the portrait's, and between and beyond by the nearer's share.
+  const column = (r) => Math.min(sw - 1, Math.max(0, Math.round(((r - 74565) / (136780 - 74565)) * (sw - 1))));
+  const portrait = join(dir, 'PIA06193.tif');
+  const tone = async (box) => {
+    const c = await patch(portrait, box);
+    return [1, c[1] / c[0], c[2] / c[0]];
+  };
+  const anchors = [[105000, await tone([0.153, 0.465, 0.168, 0.475])], [129000, await tone([0.095, 0.465, 0.125, 0.475])]];
+  const fix = anchors.map(([r, want]) => [r, want.map((v, c) => v / broad[column(r)][c])]);
+  const hue = (r) => {
+    const t = Math.min(1, Math.max(0, (r - fix[0][0]) / (fix[1][0] - fix[0][0])));
+    const h = broad[column(r)];
+    const out = h.map((v, c) => v * (fix[0][1][c] * (1 - t) + fix[1][1][c] * t));
+    return [1, Math.min(1, out[1]), Math.min(out[1], out[2])];
+  };
   const rgba = Buffer.alloc(W * 4);
   const light = Buffer.alloc(W * 3);
   const L = zero(lit);
@@ -137,7 +162,9 @@ async function bakeRings(dir, W) {
     const h = hue(r);
     // where Voyager's scan stops short (past 138,700 km) the brightness follows what is stopped
     const bright = Number.isNaN(lit[i]) ? S[i] * 0.6 : Math.min(1, L[i] / litMax);
-    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.round(toDisplay(Math.min(1, h[c] * (0.25 + 0.75 * bright))) * 255);
+    // (the brightest ring is put at 0.72 of white, about the planet's own cloud tops', not at white; a gap keeps a
+    // little of its hue, so a smaller level's average of colours is not dragged to black by it)
+    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.round(toDisplay(Math.min(1, h[c] * 0.72 * (0.12 + 0.88 * bright))) * 255);
     rgba[i * 4 + 3] = Math.round(S[i] * 255);
     light[i * 3] = Math.round(Math.min(1, L[i] / litMax) * 255);
     light[i * 3 + 1] = Math.round(Math.min(1, U[i] / unlitMax) * 255);

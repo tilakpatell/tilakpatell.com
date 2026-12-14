@@ -27,7 +27,7 @@ Taken the same way on `claude/saturn-rings` with `&rings=<degrees above the ring
 | `saturn-rings-open-before.jpg`, `saturn-rings-open-after.jpg` | 22 degrees above the plane: the B ring is opaque and bright, as it is, and the C ring thin enough to see the planet through; the Cassini Division and the Encke gap are sharp |
 | `saturn-rings-edge-before.jpg`, `saturn-rings-edge-after.jpg` | 3 degrees above |
 | `saturn-rings-close-before.jpg`, `saturn-rings-close-after.jpg` | closer in: the measured ringlets, a texel 8 km of radius |
-| `saturn-rings-low-open-after.jpg` | Low’s 1,024 strip |
+| `saturn-rings-low-open-after.jpg` | Low’s 1,024 strip, to set beside `saturn-rings-open-after.jpg` (Ultra’s 8,192): the same rings, the finest ringlets merged |
 
-The measured rings are brighter against the planet and paler than the painted ones; with no shading in this preview that is the strip’s own values, not a judgement of how they will look lit.
+The measured rings are brighter against the planet than the painted ones, a warm grey-tan set by Cassini’s portrait; with no shading in this preview that is the strip’s own values, not a judgement of how they will look lit.
 

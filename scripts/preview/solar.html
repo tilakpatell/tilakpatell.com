@@ -68,14 +68,17 @@
         const strip = q.get('ringmap') ? { url: q.get('ringmap') } : solarRing('saturn', 'colour', width);
         const tex = await load(strip.url, true);
         tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.anisotropy = 1;
         const inner = R.inner / R.planet;
         const outer = R.outer / R.planet;
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(inner, outer, 512, 1),
           new THREE.ShaderMaterial({
-            uniforms: { uMap: { value: tex }, uInner: { value: inner }, uOuter: { value: outer } },
+            uniforms: { uMap: { value: tex }, uInner: { value: inner }, uOuter: { value: outer }, uTexels: { value: tex.image.width } },
             vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: 'uniform sampler2D uMap; uniform float uInner, uOuter; varying vec3 vP; void main(){ float u = (length(vP.xy) - uInner) / (uOuter - uInner); vec4 c = texture2D(uMap, vec2(u, 0.5)); gl_FragColor = vec4(pow(c.rgb, vec3(1.0 / 2.2)), c.a); }',
+            // (the level of the strip is chosen by how many of its texels a pixel spans along the radius, and the
+            // samples between are averaged: a ringlet thinner than a pixel thins the ring, it does not flicker)
+            fragmentShader: 'uniform sampler2D uMap; uniform float uInner, uOuter, uTexels; varying vec3 vP; void main(){ float u = (length(vP.xy) - uInner) / (uOuter - uInner); float span = fwidth(u) * uTexels; float lod = max(0.0, log2(span)); vec4 c = vec4(0.0); for (int i = 0; i < 5; i++) { float o = (float(i) - 2.0) / 5.0 * fwidth(u); c += textureLod(uMap, vec2(clamp(u + o, 0.0, 1.0), 0.5), lod); } c /= 5.0; gl_FragColor = vec4(pow(c.rgb, vec3(1.0 / 2.2)), c.a); }',
             transparent: true,
             side: THREE.DoubleSide,
             depthWrite: false,

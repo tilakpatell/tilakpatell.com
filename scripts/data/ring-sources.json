@@ -22,5 +22,11 @@
     "url": "https://pds-rings.seti.org/holdings/volumes/VG_28xx/VG_2810/DATA/IS1_P0001_V01_KM002.TAB",
     "bytes": 965729,
     "sha256": "15af230cb141650651f56852cb036d6c632aa9354352161d9539d853916ceb9f"
+  },
+  {
+    "file": "PIA06193.tif",
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia06/pia06193/PIA06193.tif",
+    "bytes": 28280346,
+    "sha256": "60d393dea33bd6a826b9589034f0b7091c0fb698dd975206591eb5e1387673ce"
   }
 ]
