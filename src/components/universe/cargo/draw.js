@@ -15,7 +15,7 @@
 // fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
 //
 // createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size, id: its rock's, for heal }), chipIds(), heal(id), dust(ship | null, r: the moon's radius, ring: its ring's frame, rigs.js's ringFrame: the motes in the ring), warm(prepare),
-//   draws() → meshes shown, dustNow() → { shown, lit: the lit motes' places } (the checks'), dispose() }
+//   draws() → meshes shown, dustNow() → { shown, lit: the lit motes' places, sizes: theirs in pixels } (the checks'), dispose() }
 //   ship: { x, y, z } or null (the beams start there)
 
 import * as THREE from 'three';
@@ -65,7 +65,20 @@ const RUBBLE = 6;
 const DUST = 700;
 export const DUST_BOX = 56;
 const BOX = DUST_BOX; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
-const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.8);
+const DUST_TINT = new THREE.Color('#efe6d4'); // (under 1: drawn over the scene, not added to it, so never blown out on a lit moon or a sun)
+// a mote's look by how near the ship it is, its own grain g (0..1) for some spread: bigger and more solid near the
+// hull, so the dust reads as dust flown through and not as stars, smaller and fainter out to the edge of its box
+// how thick the ring's dust lies: the ring's own thickness, or DUST_HALF_LEAST each side if that's thinner. A thin
+// ring's dust, seen from the chase camera just over it, lay on a line above the hull; a haze a little thicker than
+// the tailings is round the hull as it flies through
+export const DUST_HALF_LEAST = 3;
+export const dustHalf = (ring) => Math.max(ring.half, DUST_HALF_LEAST);
+export const MOTE = Object.freeze({ far: 2.5, near: 12, alpha: [0.25, 1] });
+export function moteLook(o, g = 1) {
+  if (!(o < 1)) return { size: MOTE.far, alpha: 0 };
+  const n = 1 - Math.max(0, o);
+  return { size: MOTE.far + (MOTE.near - MOTE.far) * n * n * (0.7 + 0.3 * g), alpha: (MOTE.alpha[0] + (MOTE.alpha[1] - MOTE.alpha[0]) * n) * (0.8 + 0.2 * g) };
+}
 const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin)
 const up = new THREE.Vector3(0, 1, 0);
 // each kind's model (../meshyProps.js)
@@ -148,11 +161,19 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const dustBase = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST * 3; i++) dustBase[i] = (Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1;
   const dPos = new Float32Array(DUST * 3);
-  const dCol = new Float32Array(DUST * 3);
+  const dCol = new Float32Array(DUST * 4); // (its tint and how solid it is: drawn over, not added)
+  const dSize = new Float32Array(DUST).fill(MOTE.far);
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3).setUsage(THREE.DynamicDrawUsage));
-  dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 6, map: glints.material.map, toneMapped: false, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 4).setUsage(THREE.DynamicDrawUsage));
+  dustGeo.setAttribute('dSize', new THREE.BufferAttribute(dSize, 1).setUsage(THREE.DynamicDrawUsage));
+  const dustMat = new THREE.PointsMaterial({ size: 1, map: glints.material.map, toneMapped: false, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.NormalBlending });
+  // (each mote its own size on the screen, moteLook's: the one draw, a size an attribute)
+  dustMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float dSize;').replace('gl_PointSize = size;', 'gl_PointSize = size * dSize;');
+  };
+  dustMat.customProgramCacheKey = () => 'cargo-dust-sized';
+  const dust = new THREE.Points(dustGeo, dustMat);
   dust.name = 'cargo-dust';
   dust.frustumCulled = false;
   dust.visible = false;
@@ -171,15 +192,17 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     for (let i = 0; i < DUST; i++) {
       const s = lo + ((((Math.abs(dustBase[i * 3]) * per - lo) % per) + per) % per);
       const rho = ring.inner + Math.abs(dustBase[i * 3 + 1]) * (ring.outer - ring.inner);
-      const h = (Math.abs(dustBase[i * 3 + 2]) * 2 - 1) * ring.half;
+      const h = (Math.abs(dustBase[i * 3 + 2]) * 2 - 1) * dustHalf(ring);
       const w = ringPoint(ring, rho * Math.cos(s / mid), rho * Math.sin(s / mid), h);
       dPos.set(w, i * 3);
       const o = Math.hypot(w[0] - at[0], w[1] - at[1], w[2] - at[2]) / (box / 2);
-      const k = Math.max(0, 1 - o * o) * (0.55 + 0.45 * Math.abs(dustBase[i * 3 + 1]));
-      dCol.set([DUST_TINT.r * k, DUST_TINT.g * k, DUST_TINT.b * k], i * 3);
+      const look = moteLook(o, Math.abs(dustBase[i * 3 + 1]));
+      dCol.set([DUST_TINT.r, DUST_TINT.g, DUST_TINT.b, look.alpha], i * 4);
+      dSize[i] = look.size;
     }
     dustGeo.attributes.position.needsUpdate = true;
     dustGeo.attributes.color.needsUpdate = true;
+    dustGeo.attributes.dSize.needsUpdate = true;
   };
   const placeDust = (ship, box) => {
     const BOX = box;
@@ -193,11 +216,13 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
         const o = (w - (lo[a] + BOX / 2)) / (BOX / 2);
         d2 += o * o;
       }
-      const k = Math.max(0, 1 - d2) * (0.55 + 0.45 * Math.abs(dustBase[i * 3]));
-      dCol.set([DUST_TINT.r * k, DUST_TINT.g * k, DUST_TINT.b * k], i * 3);
+      const look = moteLook(Math.sqrt(d2), Math.abs(dustBase[i * 3]));
+      dCol.set([DUST_TINT.r, DUST_TINT.g, DUST_TINT.b, look.alpha], i * 4);
+      dSize[i] = look.size;
     }
     dustGeo.attributes.position.needsUpdate = true;
     dustGeo.attributes.color.needsUpdate = true;
+    dustGeo.attributes.dSize.needsUpdate = true;
   };
 
   // (warmed once with something to draw, then hidden again)
@@ -282,7 +307,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
       else if (ship) placeDust(ship, box);
     },
     // (the checks': whether the dust is shown, and where its lit motes are)
-    dustNow: () => ({ shown: dust.visible, lit: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 3] > 0).map((i) => [dPos[i * 3], dPos[i * 3 + 1], dPos[i * 3 + 2]]) }),
+    dustNow: () => ({ shown: dust.visible, lit: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 4 + 3] > 0).map((i) => [dPos[i * 3], dPos[i * 3 + 1], dPos[i * 3 + 2]]), sizes: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 4 + 3] > 0).map((i) => dSize[i]) }),
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
     chip({ at, out, size, id = null }) {
       if (!at || !out || !(size > 0)) return;
