@@ -1,0 +1,44 @@
+HAND-OVER: the one-picture lane (2026-12-14, late)
+
+WHAT THE LANE IS FOR. The owner: "i want one choesive thing like astra", "I want it so it makes everything else look amazing". One physical picture every Universe world draws through: one film at one exposure, one key with a real shadow, the world's own sky as the only light in shade, no fill, no ambient, nothing lifted by hand. Order (owner): "work on universe and pocket dimensions and the exterior first", "Dont do custom planets yet". Art style: "Everything is photo real but some things like Rick and Morty have art style" (style lives in a world's design; it still takes proper materials, light, shadow). Low: "Give low everything too just make it work". Every change is shown before and after. Do not ask the owner questions: decide, or send rulings to the orchestrator.
+
+MERGED. #2478: src/lib/three/picture.js (classic joinPicture), pictureNodes.js (node twin), pictureKey.js, pictureRules.js (+ proofs/Proofs/Picture.lean), scripts/picture-check.mjs, docs/superpowers/HANDOFF-one-picture.md (HOW A WORLD JOINS is its "Left": read it first), the design (specs/2026-12-14-one-picture-design.md: survey of all 43 house-look call sites), the decision, the Photoreal rule's wording in docs/health/RULES.md.
+
+OPEN PULL REQUESTS, all handed to the merge captain (session_01HdSkfDQSaGRStJy86gr7Xx). Do not push to them; never merge yourself.
+- #2563 claude/map-joins-picture d48cd5f0: THE LIVE FIX for the grey stations. The universe map joins the picture: fill off where no second star, ambient off in space, probe levelled by universe/skyLevel.js. Five checks green. Before/after in docs/superpowers/evidence/one-picture-map/.
+- #2544 claude/astra-parity 1e625200: scripts/astra-parity.mjs, Astra against Astra. 28 pairs byte-identical; pass line 48.13 dB and 0.1% of pixels.
+- #2547 claude/picture-shadow-row fc0c555b: shadowPlan reads lib/device.js BUDGETS.shadowMap; Low 512 over 40 m.
+
+IN THE MIDDLE OF, AND THE NEXT THREE STEPS.
+1. #2563's known fault, needs a ruling from the orchestrator: on Low the ship's shade goes near black (10,11,11; High 69,64,65) because spaceLight.js PLAN.low.probe is false (no cube round the ship) and that cube's reflections are most of what High's shade still takes. worlds:true on Low changed nothing. My recommendation: Low gets the cube, small (32-64 texels) and slow. The traced-light lane that owned spaceLight.js has closed. Then reshoot the four Low afters: node scripts/one-picture-map-shots.mjs after --quality low.
+2. If the map lane (session_01HdSkfEL2wQ6CXqJrYfgKUh) objects to a line of #2563's scene.js diff, change that line. I sent it the diff; no answer yet.
+3. Then: cabins and hyperspace (src/components/cockpit/: 10 hemisphere, 4 ambient, 23 directional lights; hyperspace3d 2/2/6): before pictures first. The pocket-universes lane (session_01HdSkfAo4XMhV8KXdoitP5A) holds hyperspace3d/crossingRift.js. After that the galaxy's space scene (galaxy/scene.js lights near line 315-330 only; the scaling lane has its `small` line). Last: shared stages default to the picture and the house look is removed.
+
+WAITING ON THE OWNER'S WORD: every hand-made world (named planets' surfaces, Middle-earth, Albuquerque, Scranton, Hogwarts, C-137 on foot...), and generated-planet flight/landings (a route study chose Astra's own renderer). Mario 64, Minecraft, Dot Matrix: ask-first.
+
+AGREED WITH OTHER LANES.
+- On-foot figures (session_01HdSkfBoKRbdW2qKpn64Soo) builds src/lib/three/toonSky.js: skyOnToon(material) adds the environment's diffuse to a toon material's indirect term (three gives toon no environment light). You then call it from joinPicture's adopt(). It must add nothing where a light probe is the diffuse source (the map in space).
+- Scaling lane: one table for shadow size (done in #2547). It holds the `small` line in galaxy/scene.js and galaxy/surface/scene.js.
+- Exteriors lane (closing): a station does not shadow itself on the map; owed. Shadow maps on the map are spaceLight.js's.
+- Orbit lane (session_01HdSkfFEJg2QXHUi3nycQyN) will call astra-parity.mjs instead of its own driver.
+- Asteroids lane: rocks' fill is 0; rocks go near black in shade after #2563, intended.
+
+LEARNED THE HARD WAY.
+- Messages from other sessions only reach you when your turn ends or you call ReadNotifications. Call it between long steps.
+- three r186: a uniform inside scene.fogNode is read once unless .setGroup(renderGroup). three gives scene.environment's light to Standard/Physical only, not Lambert, Phong or Toon.
+- A dome painted brighter than a photographed sky floods the shade under the picture: repaint the dome, never dim the light.
+- On the map most of a hull's shade came from the DIFFUSE of the cube round the ship (it contains the sun), not from the fill or ambient.
+- Astra repeats exactly only if its clock is stopped before its first frame (a setter on window.astra via addInitScript).
+- Shooting here: software GL only. Chromium /opt/pw-browsers/chromium, args --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --enable-webgl. Vite caches modules: restart the dev server after editing a page file by script. Hold the pace and stop the page clock or two runs differ (one-picture-map-shots.mjs does both). An Ultra Astra frame takes 20-40 s; settle in Eco first.
+- GitHub ignores .gitattributes union merges: docs/decisions/README.md, landed/*.md and docs/README.md's lane rows show as conflicts; resolve by keeping both. docs/architecture/shared.md has about 460 bytes of room; runtime.md about 65.
+- Lean: elan + `lake exe cache get` in proofs/ (about 10 min, 11.5 GB). Rules that are maths need a proof; `lake build` must have no warning.
+- Run the five checks once per head; npm test takes 7-8 minutes. Use a git worktree per branch (symlink node_modules) so a running shot is not disturbed.
+- Commits carry no model name; end with the Claude-Session line only.
+
+FAULT LIST (mine).
+- #2563: Low's shade near black, above. The split of what lights High's shade after the change was not measured.
+- lighting.js still has SPACE.ambient / lift / fill and the far-side fill rule, unused out in space; on-foot and station-inside branches keep their ambient and fill.
+- joinPicture has no occlusion of sky light (it lights overhangs and rooms as if open), no cascades or contact shadows, no local bounce, reflections of sky and flat ground only, no height fog or shafts, no moon, no shadowed local lamps. The orchestrator has this list; a study is running.
+- No world except the map has joined. The ramped/toon path is not written (the on-foot lane's toonSky.js replaces my planned ramped material).
+- astra-parity: no land at standing height (camera stands on open sea), no real graphics chip, no 4K mode; blue speckle in the Eco sea frame not looked into.
+- Nothing in this lane was measured on a graphics chip.
