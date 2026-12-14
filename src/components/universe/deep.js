@@ -480,8 +480,10 @@ export const DRIVE = { ramp: 600, wide: 4 };
 // round).
 const BODIED = new Set(['star', 'binary']);
 export const HOLE_DRIVE = 5.5;
+// (not Earth, the travel world: it is home's own ground, the middle of the stations' ring, where the drive goes by
+// the home system's rules, ship.js's HOME_BODIES, as it did while the home sun stood there)
 const MARKS = [
-  ...far.filter((p) => p.kind === 'planet'),
+  ...far.filter((p) => p.kind === 'planet' && p.id !== 'travel'),
   ...WONDERS.flatMap((w) => {
     if (w.solid === false) return [];
     if (BODIED.has(w.kind)) return DEEP_SOLIDS.filter((o) => o.id === w.id || o.id.startsWith(`${w.id}-`));

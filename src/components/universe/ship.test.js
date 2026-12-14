@@ -504,10 +504,12 @@ describe('deep space', () => {
     expect(driveAt(...mid)).toBeLessThan(1);
   });
 
-  it('falls back to the boost by the time it comes home at pulse speed, and up on the sun', () => {
+  it('falls back to the boost by the time it comes home at pulse speed, and up on Earth at its middle', () => {
+    // (up on what stands at home's middle, to within the room the home sun had there, 130: it is Earth now, and the
+    // Sun an orbit off)
     let s = { ...open, heading: 0, speed: SHIP.pulse }; // facing home, flat out
-    for (let t = 0; t < 30 && Math.hypot(s.x, s.z) > SUN.r + 20; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60, []).ship;
-    expect(Math.hypot(s.x, s.z)).toBeLessThanOrEqual(SUN.r + 20);
+    for (let t = 0; t < 30 && Math.hypot(s.x, s.z) > 130; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60, []).ship;
+    expect(Math.hypot(s.x, s.z)).toBeLessThanOrEqual(130);
     expect(s.speed).toBeLessThanOrEqual(SHIP.boost + 0.5);
   });
 
