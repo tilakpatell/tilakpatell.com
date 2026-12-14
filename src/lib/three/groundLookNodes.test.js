@@ -57,3 +57,10 @@ describe('groundLookNodes, the twin of groundLook', () => {
     expect(nodes.groundMaterial(site, { carry: true }).material.customProgramCacheKey()).not.toContain('carry');
   });
 });
+
+describe('a small ground, on both renderers', () => {
+  it('keeps the palette’s sparkle, as the GLSL’s does', () => {
+    expect(nodes.groundMaterial(site, { small: true }).uniforms.uGrain.value.y).toBe(0.2);
+    expect(glsl.groundMaterial(site, { small: true }).uniforms.uGrain.value.y).toBe(0.2);
+  });
+});
