@@ -212,15 +212,34 @@ if (run('desktop')) {
   await click(page, '.navmap-drive[data-drive="hyper"]');
   await page.waitForTimeout(300);
   check((await page.textContent('.navmap-go')).includes(`Jump to ${goal}`), `the go button reads “Jump to ${goal}”`);
-  // (every frame, in the page: when the jump was due and how far the ship is
-  // from the wonder. Software GL is slow, so what's checked is that it's out
-  // on the first frame past the flash, not how many seconds that took here)
+  // (every frame, in the page: the scene's own deadline for the flash and how far the ship is from the
+  // wonder; and the page's flash, its jump's onPeak (jumps/styles.js's jumpEvent: App.jsx calls it with the
+  // screen dark), wrapped as it's sent, for App's listener is on the window first and takes it as it comes.
+  // The scene goes at whichever comes first: its `jump.at`, Infinity till the run up the line is done, then
+  // its own clock (wall(), the page's performance.now()), or the onPeak. Software GL is slow, so what's
+  // checked is that it's out on the first frame past the flash, not how many seconds that took)
   await page.evaluate(
     ([x, z]) => {
       window.__jumpLog = [];
-      const tick = () => {
-        const s = window.__universeDebug.state;
-        window.__jumpLog.push([performance.now() / 1000, s.jump?.at ?? null, s.ship ? Math.hypot(s.ship.x - x, s.ship.z - z) : null]);
+      window.__flashAt = null;
+      const send = window.dispatchEvent.bind(window);
+      window.dispatchEvent = (e) => {
+        const peak = e?.type === 'tp:hyperspace' ? e.detail?.onPeak : null;
+        if (typeof peak === 'function') {
+          e.detail.onPeak = (...args) => {
+            window.__flashAt ??= performance.now() / 1000;
+            return peak(...args);
+          };
+        }
+        return send(e);
+      };
+      // (each frame: when it began, and the scene as its step left it, read once every callback of the frame has run)
+      const tick = (began) => {
+        window.setTimeout(() => {
+          const s = window.__universeDebug.state;
+          const at = s.jump?.at;
+          window.__jumpLog.push([began / 1000, performance.now() / 1000, Number.isFinite(at) ? at : null, s.ship ? Math.hypot(s.ship.x - x, s.ship.z - z) : null]);
+        }, 0);
         if (window.__jumpLog.length < 3000) window.requestAnimationFrame(tick);
       };
       window.requestAnimationFrame(tick);
@@ -249,14 +268,23 @@ if (run('desktop')) {
   // (and a while for it after the ship's out: software GL's frames are slow)
   await page.waitForFunction(() => window.__overlayAt !== null, null, { timeout: 30000 }).catch(() => {});
   check(await page.evaluate(() => window.__overlayAt !== null), 'the site’s jump plays over the map');
+  // (out by the read that saw it, and not by the start of the frame before: the first frame past the flash)
   const timing = await page.evaluate(() => {
     const log = window.__jumpLog;
-    const due = log.find((r) => r[1] !== null)?.[1];
-    const i = log.findIndex((r) => r[2] !== null && r[2] < 800);
-    if (due === undefined || i < 1) return null;
-    return { late: log[i][0] - due, frame: log[i][0] - log[i - 1][0], before: log[i - 1][0] - due };
+    const i = log.findIndex((r) => r[3] !== null && r[3] < 800);
+    if (i < 1) return null;
+    const clock = log
+      .slice(0, i + 1)
+      .map((r) => r[2])
+      .filter((v) => v !== null)
+      .at(-1);
+    const page = window.__flashAt;
+    const due = Math.min(clock ?? Infinity, page ?? Infinity);
+    if (!Number.isFinite(due)) return null;
+    const at = (v) => Number(v.toFixed(3));
+    return { by: due === page ? 'the page' : 'its clock', late: at(log[i][1] - due), frame: at(log[i][0] - log[i - 1][0]), before: at(log[i - 1][0] - due) };
   });
-  check(timing && timing.before < 0.05 && timing.late <= timing.frame + 0.05, `the ship’s out at ${goal} on the first frame past the flash (${JSON.stringify(timing)})`);
+  check(timing && timing.late >= 0 && timing.before < 0, `the ship’s out at ${goal} on the first frame past the flash (${JSON.stringify(timing)})`);
   const after = await state(page);
   check(after.hash === '#/universe', `the world’s card is cleared from the panel (${after.hash})`);
   // (no world's card left: the map's own panel, tucked or not, its label UniversePanel.jsx's, or none at all,

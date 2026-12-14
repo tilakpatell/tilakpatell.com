@@ -39,7 +39,8 @@ export function create(canvas, ctx) {
   const memory = ctx.memory ?? {};
   let props = ctx;
 
-  const gl = createRenderer(canvas, { ratio: 2, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  // (a view of the pages' world's renderer, where it draws there: runtime/usePageScene)
+  const gl = (ctx.createRenderer ?? createRenderer)(canvas, { ratio: 2, onLost: ctx.onLost, onSlow: ctx.onSlow });
   const { renderer } = gl;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 50);

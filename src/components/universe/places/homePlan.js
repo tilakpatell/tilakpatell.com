@@ -200,6 +200,9 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
   };
   const tools = { H, B, panel, prop, usable, panels, props, solids, spots, onWall, YAW, propOut: propOutOf, wallOut: outOf };
   station.things(tools);
+  // ── the lobby’s directory of the site’s pages, each a step away (the design’s part G, 5): on its west wall, where
+  // the station has not hung its own (homeWords.js’s `directory`, every station’s) ──
+  if (!panels.some((p) => p.slot === 'directory')) panel('directory', 'lobby', 'w', (B.lobby.z0 + B.lobby.z1) / 2, { y: 2.5, w: 3.4, h: 2.6 });
   // ── its things to do (homeDo.js), and their board on the lobby’s east wall (not the bay’s: by the
   // ship E is the way back aboard, dockScene.js’s BOARD) ──
   const todo = station.todo?.(tools) ?? [];

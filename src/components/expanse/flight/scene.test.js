@@ -28,6 +28,31 @@ describe('the flight’s camera', () => {
     view.dispose();
   });
 
+  it('keeps the chase camera over the rock or the ground it would sit in, and lets it be where there’s none', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const free = view.camera.position.y;
+    // (a rock taller than the camera where it is: over its top, the ship's own place unmoved)
+    view.setFloor(() => free + 10);
+    view.place(ship, at, 1 / 30);
+    expect(view.camera.position.y).toBeCloseTo(free + 10 + 1.5, 5);
+    expect(view.ship.position.toArray()).toEqual([10, 300, -10]);
+    // (lower ground, or none known: the chase as ever)
+    view.setFloor(() => free - 50);
+    view.place(ship, at, 1);
+    view.place(ship, at, 1);
+    expect(view.camera.position.y).toBeCloseTo(free, 1);
+    view.setFloor(() => NaN);
+    view.place(ship, at, 1);
+    expect(view.camera.position.y).toBeCloseTo(free, 1);
+    // (on foot, the walker's own view: it keeps its own ground)
+    view.setFloor(() => 1000);
+    view.look({ pos: [1, 2, 3], look: [1, 2, -5], up: [0, 1, 0] });
+    view.place(ship, at, 1 / 30);
+    expect(view.camera.position.toArray()).toEqual([1, 2, 3]);
+    view.dispose();
+  });
+
   it('takes a view’s own lens when it brings one, and gives the chase’s back with the chase', () => {
     const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
     view.place(ship, at, 0);

@@ -88,4 +88,33 @@ describe('where a hit came from (hitAngle)', () => {
   it('from straight above: ahead', () => {
     expect(hitAngle({ x: 0, y: 0, z: 0, heading: 1 }, { x: 0, y: 6, z: 0 })).toBe(0);
   });
+  // (lane 2, slice 10: the ship's whole orientation, its heading, pitch and bank, not its heading alone)
+  it('banked 90° to the right, a hit from the world’s above is at the ship’s left side; to the left, its right', () => {
+    const above = { x: 0, y: 6, z: 0 };
+    expect(hitAngle({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: Math.PI / 2 }, above)).toBeCloseTo(-Math.PI / 2);
+    expect(hitAngle({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: -Math.PI / 2 }, above)).toBeCloseTo(Math.PI / 2);
+    expect(hitAngle({ x: 0, y: 0, z: 0, heading: 1.1, pitch: 0, bank: Math.PI / 2 }, above)).toBeCloseTo(-Math.PI / 2); // (whichever way it faces)
+  });
+  it('pitched 60° up, a hit from below and behind is behind, and one from above and ahead is ahead', () => {
+    const s = { x: 0, y: 0, z: 0, heading: 0, pitch: Math.PI / 3, bank: 0 };
+    expect(Math.abs(hitAngle(s, { x: 0, y: -6, z: 2 }))).toBeCloseTo(Math.PI); // (below and behind)
+    expect(Math.abs(hitAngle(s, { x: 0, y: -6, z: -1 }))).toBeCloseTo(Math.PI); // (below and a little ahead on the map: behind the nose, pitched up; the heading alone said ahead)
+    expect(hitAngle(s, { x: 0, y: 6, z: 1 })).toBeCloseTo(0); // (above and a little behind on the map: ahead of the nose; the heading alone said behind)
+    expect(hitAngle(s, { x: 4, y: 0, z: 0 })).toBeCloseTo(Math.PI / 2); // (its right is still its right)
+  });
+  it('level, the numbers are today’s: the heading alone', () => {
+    const old = (s, at) => {
+      const dx = at.x - s.x;
+      const dz = at.z - s.z;
+      const ahead = -Math.sin(s.heading) * dx - Math.cos(s.heading) * dz;
+      const right = Math.cos(s.heading) * dx - Math.sin(s.heading) * dz;
+      return Math.abs(ahead) + Math.abs(right) < 1e-9 ? 0 : Math.atan2(right, ahead);
+    };
+    for (let h = -3; h <= 3; h += 0.37) {
+      for (const p of [at(5, 1), at(-3, 7), at(0.5, -9), { x: 2, y: 8, z: -3 }, { x: -6, y: -4, z: 2 }]) {
+        const s = { x: 0.3, y: 1, z: -0.2, heading: h, pitch: 0, bank: 0 };
+        expect(hitAngle(s, p)).toBeCloseTo(old(s, p), 9);
+      }
+    }
+  });
 });

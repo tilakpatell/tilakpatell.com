@@ -86,14 +86,10 @@ function home() {
     skill1: skillPanel(skills[1]),
     skill2: skillPanel(skills[2]),
     holo: { panel: { title: profile.name, sub: profile.identity }, card: null },
-    // ── the concourse’s own (home/home.js): the orrery, the lobby’s directory, the gallery’s worlds, its wings’ signs ──
+    // ── the concourse’s own (home/home.js): the orrery, the gallery’s worlds, its wings’ signs ──
     orrery: {
       panel: { title: 'The home system', sub: 'The orrery overhead', lines: [`${pages.map((u) => u.label).join(' · ')}: the site’s ${pages.length} pages, ${pages.length} stations on one ring round the sun.`], foot: year ? `Going round as they do on the map, ${year}` : 'Each where it is on the map' },
       card: { title: 'The orrery', sub: 'The home system, as it stands now', lines: [`The ${pages.length} stations round the sun are the site’s ${pages.length} pages: ${pages.map((u) => u.label).join(', ')}.`, `The orrery keeps the map’s own clock: where a station hangs overhead is where it is out there${year ? `, ${year}` : ''}.`], links: [{ label: 'The Home page', href: '/home', page: true }] },
-    },
-    directory: {
-      panel: { title: 'Directory', sub: 'Every page of the site, a step away', lines: pages.map((u) => `${u.label} · ${u.sign[1]}`) },
-      card: { title: 'Directory', sub: 'Every page of the site, a step away', lines: pages.map((u) => `${u.label}: ${u.sign[1]}`), links: pages.map((u) => ({ label: `The ${u.label} page`, href: u.to, page: true })) },
     },
     worlds: {
       panel: { title: 'Out of the windows', sub: `${worlds.length} worlds beyond the home system`, lines: [worlds.map((u) => u.label).join(' · ')] },
@@ -260,8 +256,17 @@ function terminal() {
 
 const BY = { home, experience, projects, resume: resumeHall, contact, terminal };
 
+// the lobby’s directory, every station’s (homePlan.js hangs it): the site’s pages, each a step away
+function directory() {
+  const pages = UNIVERSES.filter((u) => u.kind === 'core');
+  return {
+    panel: { title: 'Directory', sub: 'Every page of the site, a step away', lines: pages.map((u) => `${u.label} · ${u.sign[1]}`) },
+    card: { title: 'Directory', sub: 'Every page of the site, a step away', lines: pages.map((u) => `${u.label}: ${u.sign[1]}`), links: pages.map((u) => ({ label: `The ${u.label} page`, href: u.to, page: true })) },
+  };
+}
+
 export function homeCards(id) {
-  return BY[id]?.() ?? {};
+  return BY[id] ? { directory: directory(), ...BY[id]() } : {};
 }
 
 const signs = new Map(); // station → { slot: title }
