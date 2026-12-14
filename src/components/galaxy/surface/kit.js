@@ -9,13 +9,13 @@ import { wear } from '../../../lib/three/core';
 import { loadScan, scanOf } from '../../../lib/three/scans';
 import { loadKit } from '../../../lib/three/kit';
 import { litWindows } from './props/windows';
-import { shaftMaterial, shieldMaterial } from './props/shaders';
+import { flameMaterial, shaftMaterial, shieldMaterial } from './props/shaders';
 import { createKitWith } from './kitCore';
 
 export * from './kitCore';
 export { loadScan, scanOf };
 
-const LOOKS_GLSL = { faceless, wind, wrapLighting, wear, loadScan, scanOf, loadKit, litWindows, shield: shieldMaterial, shaft: shaftMaterial };
+const LOOKS_GLSL = { faceless, wind, wrapLighting, wear, loadScan, scanOf, loadKit, litWindows, shield: shieldMaterial, shaft: shaftMaterial, flame: flameMaterial };
 
 export const densityOf = (role, fallback) => (scanOf(role)?.metres ? 1 / scanOf(role).metres : fallback);
 export const createKit = (opts) => createKitWith(LOOKS_GLSL, opts);

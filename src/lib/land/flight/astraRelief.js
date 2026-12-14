@@ -5,6 +5,7 @@
 // astraGroundOf(spec, shore) → (dir, weights, marks?, island?) → elevation in metres
 // reliefOf(spec, shore) → (dir, height, weights, marks?) → change
 // in metres. The chart, the orbit map and collision all ask the same field.
+import { seeded } from '../../seeded.js';
 import { cells3For, noise3For } from './fnl.js';
 import { drainageOf } from './drainage.js';
 import { FIB_512 } from './characters.js';
@@ -58,6 +59,13 @@ export function astraGroundOf(spec, shore, climateAt) {
   const vertical = 385 + 0.62 * peaks;
   const crater = character.kind === 'craters' && cells3For(seed + 83, { frequency: unit * 0.32 });
   const terraces = character.kind === 'mesas' || character.kind === 'plateaus';
+  // The outcrop width and the amount of loose material belong to the
+  // world. Reuse its actual terrain samples so the markings follow relief
+  // without another noise field or a displacement of the contact surface.
+  const minerals = seeded(spec.seed ^ 0x53a7ce91);
+  const width = .07 + .13 * minerals();
+  const deposit = .45 + .5 * minerals();
+  const mesas = character.kind === 'mesas';
   const dunes = character.kind === 'dunes';
   const ventScale = Math.min(.024, 1200 / round.radius);
   const ventMetres = ventScale * round.radius;
@@ -111,15 +119,38 @@ export function astraGroundOf(spec, shore, climateAt) {
       const r = crater(x, y, z) / 0.49;
       const rim = (r - 1) / 0.16;
       metres += peaks * (smooth(0.16, 1.03, r) - 1 + 0.32 * Math.exp(-rim * rim) + 0.24 * Math.exp(-29 * r * r));
-      if (marks) marks.rock = (1 - smooth(0, 0.28, abs(r - 1))) * rugged;
+      if (marks) {
+        // Impact debris inside the bowl, a broken apron beyond the rim.
+        marks.rock = (1 - smooth(0, 0.28, abs(r - 1))) * rugged;
+        marks.sed = deposit * (1 - smooth(.52, .84, r)
+          + smooth(1, 1.2, r) * (1 - smooth(1.2, 1.5 + width + .3 * max(-.6, folded), r)));
+      }
     } else if (terraces) {
       const layer = high * 9 + 0.13 * folded;
       const f = layer - Math.floor(layer);
       metres += peaks * 0.28 * (smooth(0.4, 0.54, f) - f);
+      if (marks) {
+        // Mesas expose a hard cap above the step. Plateaus show a band
+        // through the scarp itself. Fines settle at the foot of both.
+        marks.rock = rugged * (1 - smooth(.02, width, abs(f - (mesas ? .64 : .47))));
+        marks.sed = deposit * rugged * (1 - smooth(0, .23, abs(f - .28)));
+      }
     } else if (dunes) {
       const t = 2.4 * u + 1.1 * w + folded;
       const f = t - Math.floor(t);
       metres += peaks * min(f / 0.8, (1 - f) / 0.2);
+      if (marks) {
+        // Fines on the steep lee face, scoured rock in the trough.
+        marks.sed = deposit * (1 - smooth(.04, .16, abs(f - .84)));
+        marks.rock = .52 * (1 - smooth(0, width, min(f, 1 - f)));
+      }
+    } else if (marks) {
+      // Broken mineral seams across the range. Ice buries all but the
+      // highest ribs. On wetter shelves, fines trace the low country.
+      const crest = smooth(.45 - width * 2, .45, ridge);
+      const exposure = astra.k === 6 ? smooth(.18, .52, high) : rugged;
+      marks.rock = exposure * crest * smooth(-.34, .27, folded);
+      marks.sed = deposit * (1 - rugged) * smooth(.025, .08, high);
     }
     // Keep the shelf's coastline fixed. Shore shaping and altitude limits
     // are applied once by the caller, after the full displacement.

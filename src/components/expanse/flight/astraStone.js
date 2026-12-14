@@ -7,10 +7,13 @@ import { glacierFunctions } from './astraGlacier';
 export const surfaceFunctions = /* glsl */ `
 varying vec4 vClimate; // normalized temperature, moisture, rock, sediment
 uniform vec4 asChart, asWeather;
+uniform float asGrass; // radius of the instanced blades in metres
+uniform float asReach; // the scans' range against High's, by the level drawn
+uniform vec4 asGrain; // noise texel, scan tiles per metre, bedding frequency
+uniform vec4 asRipple; // wave vector in cycles per metre, unit direction
 uniform vec4 asShadow; // sun offsets, strength, current rainfall
 uniform vec4 asClimate; // baseline cold, ground temperature (C), wind, sea level
 uniform vec4 asDeposit; // retained water, snow, runoff, dust
-uniform float asReach; // the scans' range against High's, by the level drawn
 ${cloudSurvey}
 ${glacierFunctions}
 float asAmbient = 1.;
@@ -36,7 +39,7 @@ void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, o
   for (int j=0; j<3; ++j) {
     vec2 corner = j==0 ? vec2(0.) : j==1 ? vec2(1.,0.) : vec2(0.,1.);
     vec2 cell = floor(g) + (low ? corner : 1.-corner);
-    ivec2 at = ivec2(cell) * ivec2(47,61) + int(asChart.z);
+    ivec2 at = ivec2(cell) * ivec2(47,61) + ivec2(asGrain.xy);
     vec4 seed = texelFetch(uNoise, at & ivec2(255), 0);
     float theta = seed.r * 11.31;
     float a = cos(theta), b = sin(theta), k = .74 + .52 * seed.g;
@@ -81,12 +84,13 @@ export const surfacePatch = /* glsl */ `
   float closeMask = 1. - smoothstep(120.*asReach, 780.*asReach, distanceM);
   float timeS = asWeather.x;
   float seaHeight = vGround.y - asClimate.w;
-  vec2 phase = vec2(asChart.z*.0137,asChart.z*.731);
-  vec4 region = gTex(place/1024. + phase) - .5;
-  vec4 seams = gTex(place/64. + phase.yx + region.rb*.085) - .5;
-  vec4 grains = gTex(place/4. + phase + seams.rg*.16) - .5;
+  vec2 phase = asGrain.xy / 256.;
+  vec2 field = mat2(asRipple.x,-asRipple.y,asRipple.y,asRipple.x) * place;
+  vec4 region = gTex(field/512. + phase) - .5;
+  vec4 seams = gTex(field/32. + phase.yx + region.rb*.085) - .5;
+  vec4 grains = gTex(field/2. + phase + seams.rg*.16) - .5;
   float ridge = smoothstep(.045,.43,1.-flatness + .37*vClimate.z + .16*seams.g);
-  float bed = (vGround.y + 64.*region.r + 6.5*seams.g + .84*grains.r) * .64;
+  float bed = (vGround.y + 64.*region.r + 6.5*seams.g + .84*grains.r) * asGrain.w;
   float bedAA = 1. - smoothstep(.55,3.,fwidth(bed));
   // Stratification belongs to exposed rock faces. Continuous bands
   // through turf produce a conspicuous contour map over distant hills.
@@ -102,14 +106,27 @@ export const surfacePatch = /* glsl */ `
   base *= (1.+region.r*.32+region.a*.14+seams.g*.21+grains.a*.19);
   base *= 1.+ridge*(.12*bands + .29*seams.r);
   base = mix(base, mix(uRock, uHigh, .56), .28*sediment);
+  #if defined(AS_FOREST) || defined(AS_COAST)
+    // tufts.js uses the same bent waves, moisture and rock at each
+    // candidate root. Let litter show through sparse stands and wash.
+    // Beyond the blades, ease into the orbit map's biome coverage.
+    vec2 p = 6.2831853 * fract(vec2(dot(place,vec2(5.,3.))/128.,
+      dot(place,vec2(-3.,7.))/256.) + vec2(asChart.z,1.7*asChart.z));
+    float wave = .58*sin(p.x+1.15*sin(p.y))+.42*cos(p.y+.53*sin(p.x));
+    float growth = clamp(.87+.32*wave+.25*(vClimate.y-.4)-.5*vClimate.z,.12,1.);
+    float distant = smoothstep(1.2,6.,px);
+    float plants = mix(growth,1.,distant)*smoothstep(.80,.87,flatness)*smoothstep(.3,1.1,seaHeight);
+    float beyond = smoothstep(.32*asGrass,1.22*asGrass+1.,distanceM);
+    float lightness = dot(base,vec3(.2126,.7152,.0722));
+    vec3 earth = mix(vec3(1.27,.947,.68),vec3(1.58,.89,.44),clamp(.47+seams.b+.53*grains.r,0.,1.));
+    base = mix(lightness*earth,base,plants*beyond);
+    asAmbient *= 1.-.19*(1.-beyond)*plants;
+  #endif
   vec3 chips = vec3(.42,.0,.0);
   vec3 asSlope = vec3(0.);
   float finish = .78, scan = 0.;
   #ifdef AS_SCANNED
-    float scale = .125;
-    #ifdef AS_FOREST
-      scale = .25;
-    #endif
+    float scale = asGrain.z;
     // Footprint filtering also suppresses high-frequency reflections at
     // grazing angles. On vertical walls transfer detail onto the steep axis.
     scan = asChart.w * closeMask * (1.-smoothstep(.15,.87,px));
@@ -170,13 +187,13 @@ export const surfacePatch = /* glsl */ `
   }
 
   #ifdef AS_DUNES
-    float wave = dot(place,vec2(.75,.5))*6.2831853 + 11.*seams.g + 2.*grains.r;
+    float wave = fract(2.*field.x)*6.2831853 + 11.*seams.g + 2.*grains.r;
     float dune = soil * (1.-smoothstep(.10,.53,px)) * (1.-.55*moisture);
     base *= 1.+.074*dune*sin(wave);
-    tilt += vec2(.115,.078)*cos(wave)*dune;
+    tilt += .14*asRipple.zw*cos(wave)*dune;
   #endif
   #ifdef AS_FOREST
-    // Dry bracken on the spurs, dark needle greens in damp pockets.
+    // Broken crowns above the grass, exposed stone on the spurs.
     // Tens-of-metres stands bridge the scale between mapped biomes and
     // the scanned forest floor. Both noise periods divide the chart wrap.
     vec4 stand = gTex(place/256.+region.rb*.24+phase.yx)-.5;
@@ -185,10 +202,6 @@ export const surfacePatch = /* glsl */ `
     float canopy = (.61*crown.r+.34*crown.g+.21*crown.a)*leafDetail;
     float exposure = 1.-flatness+.09*vClimate.z+.24*region.g+.24*stand.g+.17*canopy;
     float ledge = smoothstep(.15,.44,exposure);
-    float dry = smoothstep(.18,.71,.49-.32*moisture+.32*exposure+.84*stand.r+.37*region.a+.43*canopy);
-    float value = dot(base,vec3(.2126,.7152,.0722));
-    vec3 moss = mix(vec3(.54,.84,.46),vec3(1.27,1.,.47),dry);
-    base = mix(base,value*moss,.37+.26*dry);
     base *= max(.46,1.+.6*stand.g+.28*stand.a+.96*canopy);
     vec3 stone = mix(max(uRock,vec3(.11,.087,.069)),vec3(.18,.158,.135),.43);
     stone *= max(.54,1.+.36*region.g+.48*seams.b+.54*stand.b+.46*canopy+.13*bands);

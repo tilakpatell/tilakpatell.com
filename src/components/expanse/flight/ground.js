@@ -31,10 +31,12 @@ import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
 import { astraSurface, scanFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
-import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
+import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
+import { soilPalette } from '../../../lib/land/flight/biomeTint';
+import { grassRadius } from './tuftGrass';
 import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
 import { touchScreen } from './water';
@@ -53,7 +55,7 @@ const SCAN_FADE = { near: 20, far: 120 };
 // the planet as the ground material reads a site: its ground look, its water
 export function siteOf(spec) {
   const g = spec.ground ?? { palette: { ...spec.palette, hLow: 0, hHigh: 120 } };
-  return { ground: { ...g, detailLook: { ...(g.detailLook ?? {}), ...SCAN_FADE } }, water: spec.water ?? null };
+  return { ground: { ...g, palette: soilPalette(spec, g.palette), detailLook: { ...(g.detailLook ?? {}), ...SCAN_FADE } }, water: spec.water ?? null };
 }
 
 // (a generated planet's round ground leans toward its biomes' tints, each
@@ -66,10 +68,11 @@ function groundMaterial(spec, tier, touch, fronts) {
   if (scans) site.ground.detail = null;
   const { material } = shadeGround(site, { small: tier === 'low', splat: tier === 'high' || tier === 'ultra', biome: Boolean(spec.round) });
   material.name = 'flight-ground';
+  if (spec.round) material.defines.HOUSE_RADIAL_FOG = 1;
   // A cloud deck has no opaque floor. Keep the leaf and its heights alive
   // for navigation while the sky integrates the gas along the whole ray.
   if (cloudWorld(spec)) material.visible = false;
-  const surface = astraSurface(material, spec, { tier, scans, fronts });
+  const surface = astraSurface(material, spec, { tier, scans, fronts, grass: grassRadius(tier, touch ?? touchScreen()) });
   const shore = shoreBand(material, spec, { tier, ...(touch === undefined ? {} : { touch }) });
   return { material, surface, shore };
 }
@@ -317,7 +320,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const biome = Boolean(spec.round);
   // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
   // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
-  const trunk = biome ? siteOf(spec).ground.palette.accent ?? spec.palette.high : spec.palette.high;
+  const trunk = biome ? (spec.ground?.palette ?? spec.palette).accent ?? spec.palette.high : spec.palette.high;
   const colours = { rock: spec.palette.rock, spire: spec.palette.accent, debris: palette[4], trunk, hive: spec.palette.rock, crystal: spec.palette.accent, block: spec.palette.rock };
   // a pool only for the kinds this planet names: one draw each
   const named = new Set((spec.clutter ?? []).flatMap((c) => c.kinds ?? [c.kind]));
@@ -382,7 +385,9 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
         if (h < lo) lo = h;
         if (h > hi) hi = h;
       }
-      lo -= SKIRT;
+      // Include the actual edge drop, which grows with sample spacing
+      // on generated worlds. The collision heights exclude those vertices.
+      for (let i = a.heights.length * 3 + 1; i < a.positions.length; i += 3) lo = Math.min(lo, a.positions[i]);
       const half = leaf.size / 2, mid = (hi - lo) / 2;
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(half, lo + mid, half), Math.hypot(half, half, mid));
       g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(leaf.size, hi, leaf.size));
@@ -512,6 +517,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     setTime(t, at, sky) {
       sink.shore?.set(t, at);
       sink.surface?.set(t, at, sky);
+      tufts.setWind(t, sky?.weathering?.wind);
     },
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),

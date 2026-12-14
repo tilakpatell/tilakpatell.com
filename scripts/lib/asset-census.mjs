@@ -14,6 +14,7 @@
 //   fixFor(row) → the fix group it falls in
 //   mapsSummary(maps) → `baseColor 1024 ×3, normal 512 ×3`
 //   flatIn(text) → what flattens a model's light: the house look, a Lambert or toon
+//   styleOf(rel, areas) → the style a remake is asked in, by its world: a key of STYLES
 //   capsIn(text) → the runtime cuts a source file applies to what it loads
 //   refsIn(text) → the asset paths and path prefixes a source file names
 //   loadersOf(rel, index) → the source files that load `rel`
@@ -104,6 +105,29 @@ const TRIS = {
 };
 
 export const trisTarget = (rel) => TRIS[seenOf(rel).cls] ?? 0;
+
+// The style a remake is asked in, by the world that loads it (the owner,
+// 2026-12-14: "we keep the art style for Star Wars (realistic like movies
+// etc) and art style for Rick and Morty (a cartoon show BUT the universe and
+// other parts are realistic, cartoon doesn't mean there isn't proper PBR
+// textures or lighting)"). A drawn design is never a pass on the model bar:
+// every style wants the triangles, the full PBR maps and nothing baked in.
+export const STYLES = {
+  starwars: 'realistic, as the films',
+  rickmorty: "Rick and Morty's drawn design, with full PBR maps and real light",
+  owner: "the owner's to decide",
+  photoreal: 'photoreal',
+};
+
+export function styleOf(rel, areas = '') {
+  const a = ` ${areas} `;
+  if (/^(models\/(galaxy|imperial|deathstar|cockpit\/chewie)|textures\/galaxy)\/|models\/universe\/(star-destroyer|cr90|tie-|xwing|slave1|venator|death-star|trench)|\/falcon\//.test(rel) || /[ ,](galaxy|deathstar|expanse)[ ,]/.test(a)) return 'starwars';
+  if (/^(models\/c137|art\/curve)\/|^games\/meshy\/(?!rollout\/)|models\/universe\/rv-wings|models\/cockpit\/rv-wing/.test(rel) || /[ ,](rickmorty|curve)[ ,]/.test(a)) return 'rickmorty';
+  // (the owner's only where every world that loads it is his to decide: a sky Mario 64 shares with the HQ is photoreal)
+  const worlds = areas.split(',').map((s) => s.trim()).filter(Boolean);
+  if (/^(models\/mario64|mc)\/|^hq\/tex\/m64-/.test(rel) || (worlds.length && worlds.every((w) => /^(mario64|minecraft|dotmatrix)$/.test(w)))) return 'owner';
+  return 'photoreal';
+}
 
 export function seenOf(rel) {
   for (const [cls, weight, target, re] of SEEN) if (re.test(rel)) return { cls, weight, target };

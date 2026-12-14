@@ -3,7 +3,7 @@ import { ShaderLib } from 'three';
 import { planetSpecOf } from './planets';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { astraSurface, localPhase, scanFor, scanReach } from './astraSurface';
+import { astraSurface, localPhase, scanFor, scanReach, surfaceGrain } from './astraSurface';
 import { iceFrame } from './astraGlacier';
 import { groundMaterial } from '../../../lib/three/groundLook';
 import { siteOf } from './ground';
@@ -28,6 +28,38 @@ function prepare(spec, load, tier = 'high') {
 }
 
 describe('Astra generated land', () => {
+  it('gives sibling worlds distinct scans, beds and wind even when their old tile salts coincide', () => {
+    const sample = (seed, kind = 'mesas') => surfaceGrain({ seed, type: 'rock', character: { kind } });
+    const offsets = new Set(), scales = new Set(), bearings = new Set();
+    for (let seed = 0; seed < 128; seed++) {
+      const { grain, ripple } = sample(seed);
+      expect(sample(seed)).toEqual({ grain, ripple });
+      offsets.add([grain.x, grain.y].join());
+      scales.add(grain.z);
+      bearings.add([ripple.x, ripple.y].join());
+      expect(grain.w).toBeLessThan(sample(seed, 'ridges').grain.w);
+      expect(Math.hypot(ripple.z, ripple.w)).toBeCloseTo(1);
+    }
+    expect(offsets.size).toBeGreaterThan(120);
+    expect(scales.size).toBeGreaterThan(3);
+    expect(bearings.size).toBeGreaterThan(90);
+  });
+
+  it('wraps on whole triangular cells, palette tiles and ripple cycles across both chart axes', () => {
+    for (const type of ['desert', 'forest', 'rock', 'ice', 'lava', 'ocean']) {
+      for (let seed = 0; seed < 18; seed++) {
+        const { grain, ripple } = surfaceGrain({ type, seed });
+        const cells = grain.z * 32768;
+        // Rows of the triangular grid shear the column by half a cell.
+        expect(Number.isInteger(cells * .5 / 256)).toBe(true);
+        expect(grain.z).toBeGreaterThanOrEqual(type === 'forest' ? .25 : .125);
+        for (const step of [ripple.x, ripple.y]) {
+          expect(Number.isInteger(step * 32768 / 512)).toBe(true);
+        }
+      }
+    }
+  });
+
   it('dresses all eleven solid Expanse roster worlds on their own generated relief', async () => {
     const heights = new Set();
     for (const [system, count] of [[0, 7], [1, 3], [2, 3]]) {
@@ -122,6 +154,12 @@ describe('Astra generated land', () => {
     expect(shader.vertexShader).toContain('vTint = aTint');
     expect(shader.vertexShader).toContain('vFlightLight = aLight');
     expect(shader.fragmentShader).toContain('void asStone(');
+    expect(shader.fragmentShader).toContain('ivec2(asGrain.xy)');
+    expect(shader.fragmentShader).toContain('float scale = asGrain.z;');
+    expect(shader.fragmentShader).toContain('vec2 across = asRipple.zw;');
+    expect(shader.fragmentShader).not.toContain('xz / 40.0');
+    expect(shader.fragmentShader).not.toContain('xz / 7.0');
+    expect(shader.uniforms.asGrain.value).toEqual(surfaceGrain(planet).grain);
     expect(material.defines.AS_FOREST).toBe(1);
     expect(shader.fragmentShader).toContain('vec4 stand = gTex(place/256.');
     expect(shader.fragmentShader).toContain('vec4 crown = gTex(place/32.');

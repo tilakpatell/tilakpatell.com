@@ -189,6 +189,46 @@ describe('bakeOrbitMap', () => {
     expect(wet).toBeGreaterThan(0);
     expect(wet).toBeLessThan(64 * 32);
   });
+
+  it('reads the flight’s clear shallows over sand, down to the twelve-metre contact limit', () => {
+    const palette = { low: '#b48969', high: '#b48969', accent: '#257c86' };
+    const water = { kind: 'sea', level: 7, shallow: '#27a8bc', deep: '#0d253e', clear: 0.78 };
+    const spec = { ...round[0], ground: null, palette, water };
+    const at = (depth, world = spec) => groundColour(world, { h: water.level - depth, slope: 0 });
+    // liquidSurface.js seen straight down, with no foam, weather or reflections.
+    // At this clarity the path transmits exp(-0.23 * depth) of the light.
+    expect(at(0)).toEqual({ rgb: [180, 137, 105], water: false });
+    expect(at(0.5)).toEqual({ rgb: [154, 143, 131], water: true });
+    expect(at(2).rgb).toEqual([132, 135, 131]);
+    expect(at(12).rgb).toEqual([46, 64, 79]);
+    expect(at(90)).toEqual(at(12));
+    const turbid = { ...spec, water: { ...water, clear: 0.95 } };
+    expect(at(2, turbid).rgb[0]).toBeLessThan(at(2).rgb[0]);
+  });
+
+  it('carries different seas into a native 4K row without moving a coastline or changing land', () => {
+    const spec = planetSpecOf('e:1,0:0:1'); // Selimo
+    const { shallow, deep, clear } = planetSpecOf('e:1,0:1:1').water; // Seritiai
+    const size = { width: 4096, height: 2048, start: 1024, rows: 1, skinReady: true };
+    const a = bakeOrbitStrip(spec, size);
+    const b = bakeOrbitStrip({ ...spec, water: { ...spec.water, shallow, deep, clear } }, size);
+    let sea = 0, changed = 0, moved = 0, landChanged = 0;
+    for (let k = 0; k < a.rgba.length; k += 4) {
+      if (a.rgba[k + 3] !== b.rgba[k + 3]) moved++;
+      if (a.rgba[k + 3]) {
+        sea++;
+        if (Math.abs(a.rgba[k + 2] - b.rgba[k + 2]) > 20) changed++;
+      } else {
+        for (let i = 0; i < 3; i++) if (a.rgba[k + i] !== b.rgba[k + i]) landChanged++;
+      }
+    }
+    expect(moved).toBe(0);
+    expect(landChanged).toBe(0);
+    expect(sea).toBeLessThan(size.width);
+    expect(changed).toBeGreaterThan(sea / 2);
+    expect(a.relief).toEqual(b.relief);
+    expect(a.biome).toEqual(b.biome);
+  });
 });
 
 // the relief: the ground's slope as a normal map's tilt, R east and G north, as the

@@ -8,6 +8,7 @@
 // and three mips down (`-md` 1024, `-sm` 512: scripts/astra-ground-copies.mjs,
 // lib/detail.js's sizes), their scans fading out sooner (scanReach).
 import { Vector4 } from 'three';
+import { seeded } from '../../../lib/seeded';
 import { loadTexture } from '../../../lib/three/textures';
 import { surfaceFunctions, surfaceLighting, surfacePatch } from './astraStone';
 import { modAir } from './astraAir';
@@ -33,10 +34,31 @@ export const scanReach = (tier) => REACH[tier] ?? 1;
 // offsets preserve the local phase across the 50 km origin handover.
 export const localPhase = modAir;
 
+// The two scan channels share the same placement. One step of 1/64
+// tile per metre wraps by 512 tiles, keeping the sheared half-row on
+// the same texel of the 256-wide noise table after an origin shift.
+export function surfaceGrain({ seed, type, character }) {
+  const draw = seeded(seed ^ 0x71f43a25);
+  const x = Math.floor(draw() * 256), z = Math.floor(draw() * 256);
+  const scale = (8 + Math.floor(draw() * 5)) / (type === 'forest' ? 32 : 64);
+  const kind = character?.kind;
+  // Thick shelves in mesas and canyons, tighter bedding on ridges.
+  const beds = kind === 'mesas' || kind === 'canyons' ? .38 : kind === 'ridges' ? .71 : .52;
+  const grain = new Vector4(x, z, scale, beds + .27 * draw());
+  // Cycles per metre and the matching direction for the ripple normal.
+  // Even the broadest noise layer (512 m) wraps at this precision.
+  const angle = draw() * 2 * Math.PI;
+  const rate = 11 + 7 * draw();
+  const u = Math.round(Math.cos(angle) * rate) / 32;
+  const v = Math.round(Math.sin(angle) * rate) / 32;
+  const length = Math.hypot(u, v);
+  return { grain, ripple: new Vector4(u, v, u / length, v / length) };
+}
+
 const profiles = { desert: 'DUNES', forest: 'FOREST', ice: 'ICE', lava: 'LAVA', ocean: 'COAST', rock: 'ROCK' };
 const clamp = (k) => Math.max(0, Math.min(1, k));
 
-export function astraSurface(material, spec, { tier, scans, fronts, load = loadTexture }) {
+export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, load = loadTexture }) {
   if (!spec.astra || spec.soft) return null;
   const p = spec.astra;
   const weather = spec.weather;
@@ -46,18 +68,22 @@ export function astraSurface(material, spec, { tier, scans, fronts, load = loadT
   const cold = clamp((288 - p.temp) / 36);
   const salt = p.seed % 251;
   const origin = new Vector4(0, 0, salt, 0);
+  const { grain, ripple } = surfaceGrain(spec);
   const ice = scans && iceFrame(p);
   const uniforms = {
     ...fronts,
     ...(ice ? { asIce: { value: new Vector4(...ice) } } : {}),
     asChart: { value: origin },
+    asGrass: { value: grass },
+    asReach: { value: scanReach(tier) },
+    asGrain: { value: grain },
+    asRipple: { value: ripple },
     asClimate: { value: new Vector4(cold, p.temp - 273.15, 0, spec.water?.level ?? -10000) },
     asDeposit: { value: new Vector4(rain, snow, 0, dust) },
     asWeather: { value: new Vector4(0, 0, 0, 0) },
     asShadow: { value: new Vector4(0, 0, 0, rain) },
     asScan: { value: null },
     asFinish: { value: null },
-    asReach: { value: scanReach(tier) },
   };
   const mode = profiles[spec.type] ?? 'ROCK';
   const before = material.onBeforeCompile;
@@ -78,10 +104,13 @@ export function astraSurface(material, spec, { tier, scans, fronts, load = loadT
     sh.fragmentShader = sh.fragmentShader
       .replace('void main() {', surfaceFunctions + '\nvoid main() {')
       // Periods on the old palette noise also need to agree at the rebase.
-      .replaceAll('vec2 xz = vGround.xz;', 'vec2 xz = vGround.xz + asChart.xy;')
+      .replaceAll('vec2 xz = vGround.xz;', 'vec2 xz = vGround.xz + asChart.xy + asGrain.xy;')
       .replace('xz / 560.0', 'xz / 512.0').replace('xz / 140.0', 'xz / 128.0')
       .replace('xz / 70.0', 'xz / 64.0').replace('xz / 22.0', 'xz / 32.0').replace('xz / 9.0', 'xz / 8.0')
       .replace('xz.x * 0.004 + xz.y * 0.003', 'xz.x / 256.0 + xz.y * (3.0 / 1024.0)')
+      .replace('vec2 across = vec2(uRipple.z, uRipple.w);', 'vec2 across = asRipple.zw;')
+      .replace('dot(xz, across) * uRipple.y', '6.2831853 * fract(dot(xz, asRipple.xy))')
+      .replace('xz / 40.0', 'xz / 32.0').replaceAll('xz / 7.0', 'xz / 8.0')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + surfacePatch)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + surfaceLighting);
   };

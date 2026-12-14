@@ -54,3 +54,20 @@ describe('a skirmish, as bodies for ship contact', () => {
     s.dispose();
   });
 });
+
+it('replaces a skirmish stand-in in flight when its model arrives', () => {
+  const parent = new THREE.Group();
+  const fleet = fakeFleet();
+  const make = fleet.make;
+  fleet.make = vi.fn(make);
+  const draw = createSkirmishes(parent, { fleet, rand: seeded(7) });
+  draw.start({ at, heading: 0.4, faction: 'empire', escort: 'xwing', civil: 'freighter', size: 3 });
+  draw.update(1 / 60, 0);
+  const before = fleet.make.mock.results.map((r) => r.value).find((m) => m.kind.startsWith('tie') || m.kind === 'interceptor');
+  expect(before.group.parent).toBe(parent);
+  fleet.loaded = (kind) => kind === before.kind;
+  draw.update(1 / 60, 0.02);
+  expect(before.dispose).toHaveBeenCalledTimes(1);
+  expect(before.group.parent).toBeNull();
+  draw.dispose();
+});

@@ -1,6 +1,8 @@
 // A generated world's ground cover thick round the eye (lib/land/flight/tufts.js):
 // the cover's own model, the kit's (./kitClutter.js loaded it, recoloured),
-// a tuft a 3 m cell within 90 m on High and Ultra, 0.4 as thick within
+// and blades in two levels of detail (./tuftGrass.js). A grass cover grows just
+// the blades here. Its heavier kit model stays in the sparse clutter.
+// A tuft per 3 m cell within 90 m on High and Ultra, lighter blades within
 // 20 m on Mid and a touch screen, thinning toward the edge, none on Low. Made a 30 m chunk at a
 // time by the terrain worker under groundCore's WORKER, asked behind every
 // leaf, cover and map raster (TUFT_PRIORITY), one at a time: the pool never
@@ -22,7 +24,7 @@
 // Under the ground's root, in world metres, as the kit's clutter is.
 //
 //   createTuftField(root, { workers, spec, tier, touch, n, kitOf, depthUnder, heightUnder }) → {
-//     update(ship), stats() → { chunks, flying, waiting (chunks wanted and not yet in), drawn: [full, lod1], tris,
+//     update(ship), setWind(t, strength), stats() → { chunks, flying, waiting (chunks wanted and not yet in), drawn: [full, lod1], grass, grassFar, tris,
 //       landed (chunks come in), jobMs, jobMax (the worker's time on one, mean and most) },
 //     dispose() }
 //   kitOf(pack) → the kit ./kitClutter.js loaded (null: none, no tufts)
@@ -31,8 +33,9 @@
 
 import * as THREE from 'three';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
-import { TUFT, fadeOf, tuftBase, tuftFull, tuftRadius } from '../../../lib/land/flight/tufts';
+import { TUFT, fadeOf, grassBase, tuftBase, tuftFull, tuftRadius } from '../../../lib/land/flight/tufts';
 import { WORKER, inClearing } from './groundCore';
+import { tuftGrass } from './tuftGrass';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 
 // behind the ground's leaves (their depth, 0…6), its covers and the map's rasters (20)
@@ -46,11 +49,15 @@ const CAP = 512; // a level's instances to start (it grows by half again)
 const keyOf = (ix, iz) => `tuft:${ix}:${iz}`;
 
 export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null, depthUnder = () => MAX_DEPTH, heightUnder = () => NaN } = {}) {
-  const radius = tuftRadius(tier, touch);
   const full = tuftFull(tier, touch);
-  const base = tuftBase(spec, tier, touch);
+  const base = grassBase(spec, tier);
+  const kitShare = base ? tuftBase(spec, tier, touch) / base : 0;
   const row = base > 0 ? clutterKitOf(spec)?.debris : null;
-  const kit = row ? kitOf(row.kit, row.name) : null;
+  const grassOnly = row && (!kitShare || row.name.startsWith('Grass_'));
+  const flowering = /^(Plant|Clover)_/.test(row?.name);
+  const kit = row && !grassOnly ? kitOf(row.kit, row.name) : null;
+  const grass = grassOnly || kit ? tuftGrass(spec, tier, touch, heightUnder) : null;
+  const radius = tuftRadius(tier, touch);
   const chunks = new Map(); // key → { ix, iz, rows: Float32Array | null, fine: on the finest ground }
   const flying = new Set();
   const levels = [null, null]; // [{ parts, meshes, tris }], once the model is in
@@ -66,7 +73,11 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
 
   const group = new THREE.Group();
   group.name = 'flight-tufts';
-  if (kit) root.add(group);
+  if (grass) {
+    group.add(grass.mesh);
+    if (grass.farMesh) group.add(grass.farMesh);
+    root.add(group);
+  }
 
   function make(lvl, part, i) {
     const mesh = new THREE.InstancedMesh(part.geometry, part.material, capacity);
@@ -156,7 +167,10 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
       if (!c.rows) continue;
       const x0 = c.ix * C + 0.01, z0 = c.iz * C + 0.01, x1 = x0 + C - 0.02, z1 = z0 + C - 0.02;
       const fine = depthUnder(x0, z0) === MAX_DEPTH && depthUnder(x1, z0) === MAX_DEPTH && depthUnder(x0, z1) === MAX_DEPTH && depthUnder(x1, z1) === MAX_DEPTH;
-      if (fine !== c.fine) dirty = true;
+      if (fine !== c.fine) {
+        c.slopes = null;
+        dirty = true;
+      }
       c.fine = fine;
     }
   }
@@ -177,10 +191,6 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
   }
 
   function write(x, z) {
-    if (!levels[0] || !levels[1]) return;
-    // A decorative Astra plant grows to its own metre height. The scattered
-    // clutter still fills the kit's established footprint for camera contact.
-    const size = kit.tuftScale ?? row.size ?? 1;
     const list = [[], []];
     for (const c of chunks.values()) {
       const r = c.rows;
@@ -190,9 +200,19 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
         const f = fadeOf(d, r[i + 5]);
         if (f <= 0) continue;
         if (clearings.length && inClearing(r[i], r[i + 2], clearings)) continue;
-        list[d < full ? 0 : 1].push(i, c);
+        grass.add(c, i, d);
+        // Limit expensive plant models independently from grass on tablets.
+        if (!kit || (kitShare < 1 && (r[i + 3] * 127) % 1 >= kitShare)) continue;
+        // Keep the fern floor. Flowers occupy one in three patches, chosen
+        // from the low bits of each cell's seeded yaw at both detail levels.
+        if (!flowering || Math.floor(r[i + 3] * 65536) % 3 === 0) list[d < full ? 0 : 1].push(i, c);
       }
     }
+    grass.finish();
+    if (!levels[0] || !levels[1]) return;
+    // A decorative Astra plant grows to its own metre height. The scattered
+    // clutter still fills the kit's established footprint for camera contact.
+    const size = kit.tuftScale ?? row.size ?? 1;
     grow(Math.max(list[0].length, list[1].length) / 2);
     for (let lvl = 0; lvl < 2; lvl++) {
       const level = levels[lvl];
@@ -219,6 +239,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
   }
 
   function hide() {
+    grass.finish();
     for (let lvl = 0; lvl < 2; lvl++) {
       drawn[lvl] = 0;
       for (const m of levels[lvl]?.meshes ?? []) {
@@ -231,8 +252,11 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
 
   return {
     group,
+    setWind(t, strength) {
+      grass?.setWind(t, strength);
+    },
     update(ship) {
-      if (gone || !kit || !ship) return;
+      if (gone || !grass || !ship) return;
       // (too high or too fast: none drawn, none asked, till the eye comes down or slows)
       // (the speed as flown, frame to frame, or as the ship says, whichever is more)
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -246,7 +270,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
       const h = heightUnder(ship.x, ship.z);
       const off = Math.max(ship.speed ?? 0, flown) > TUFT_FAST || (Number.isFinite(h) && Number.isFinite(ship.y) && ship.y - h > radius);
       if (off) {
-        if (drawn[0] || drawn[1]) hide();
+        if (drawn[0] || drawn[1] || grass.mesh.count || grass.farMesh?.count) hide();
         return;
       }
       stream(ship.x, ship.z);
@@ -262,14 +286,15 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
       dirty = true;
     },
     stats() {
-      const tris = (levels[0]?.tris ?? 0) * drawn[0] + (levels[1]?.tris ?? 0) * drawn[1];
-      return { chunks: chunks.size, flying: flying.size, waiting, drawn: [...drawn], tris: Math.round(tris), landed: jobs.landed, jobMs: jobs.timed ? Math.round((jobs.ms / jobs.timed) * 100) / 100 : 0, jobMax: Math.round(jobs.max * 100) / 100, clearings: clearings.length };
+      const tris = (levels[0]?.tris ?? 0) * drawn[0] + (levels[1]?.tris ?? 0) * drawn[1] + (grass?.triangles() ?? 0);
+      return { chunks: chunks.size, flying: flying.size, waiting, drawn: [...drawn], grass: grass?.mesh.count ?? 0, grassFar: grass?.farMesh?.count ?? 0, tris: Math.round(tris), landed: jobs.landed, jobMs: jobs.timed ? Math.round((jobs.ms / jobs.timed) * 100) / 100 : 0, jobMax: Math.round(jobs.max * 100) / 100, clearings: clearings.length };
     },
     dispose() {
       gone = true;
       for (const key of flying) workers.cancel(WORKER, key);
       flying.clear();
       chunks.clear();
+      grass?.dispose();
       for (const level of levels) for (const m of level?.meshes ?? []) m.dispose();
       root.remove(group);
     },

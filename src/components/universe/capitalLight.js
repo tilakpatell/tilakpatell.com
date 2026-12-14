@@ -41,7 +41,8 @@ export function createCapitalLight({ make = createLivery } = {}) {
       if (kind in LENGTH) livery.apply(holder, FIT, { clone: true });
     },
     standIn(kind, model) {
-      if (kind in LENGTH && GLB[kind]?.built) livery.apply(model.group, FIT);
+      // (whether it flies till its model comes or, an Imperial one, only when its file never does: glbFleet.js)
+      if (kind in LENGTH && GLB[kind]) livery.apply(model.group, FIT);
       return model;
     },
     rim: (light) => livery.rim(light),

@@ -133,6 +133,14 @@ describe('fromScene', () => {
     expect(s.onVideo).toHaveBeenCalledWith({ filmGrain: 'off' });
   });
 
+  it('passes a scene’s drawnRatio through, so the settings panel says what is drawn', async () => {
+    const s = { render: () => false, resize() {}, dispose() {}, drawnRatio: () => 0.625 };
+    const w = await fromScene('x', () => s).create(rt(), {});
+    expect(w.drawnRatio()).toBe(0.625);
+    const plain = await fromScene('y', () => ({ render: () => false, resize() {}, dispose() {} })).create(rt(), {});
+    expect(plain.drawnRatio).toBeUndefined(); // (the panel reads the canvas's own ratio instead)
+  });
+
   it('passes a scene’s tune() through, for the ?debug panel', async () => {
     const groups = [{ name: 'look', items: [] }];
     const s = { render: () => false, resize() {}, dispose() {}, tune: vi.fn(() => groups) };

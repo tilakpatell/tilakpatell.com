@@ -125,6 +125,35 @@ describe('createLeafStream', () => {
       expect(s.update(merged).drop.sort()).toEqual([...children].sort());
       expect(s.shows(parent)).toBe(true);
     });
+
+    it('counts a partly loaded square as a hole when turning back to the coarser view', () => {
+      const s = createLeafStream();
+      settle(s, want(...children.slice(0, 3)));
+      s.update(want(parent));
+      expect(s.holes()).toEqual([parent]);
+      settle(s, want(parent));
+      expect(s.holes()).toEqual([]);
+      expect([...s.loaded]).toEqual([parent]);
+    });
+
+    it('keeps just the parent visible on a second split before the first one finishes', () => {
+      const s = createLeafStream({ inFlight: 8 });
+      settle(s, want(parent));
+      const [child, ...others] = children;
+      for (const k of s.update(want(...children)).ask) s.began(k);
+      s.done(child, s.gen);
+      const finer = want(...kids(5, 4, 6), ...others);
+      for (const k of s.update(finer).ask) s.began(k);
+      const shown = () => [...s.loaded].filter(k => s.shows(k));
+      expect(shown()).toEqual([parent]);
+      for (const k of finer.keys()) {
+        s.done(k, s.gen);
+        expect(shown()).toEqual([parent]);
+        s.update(finer);
+        expect(s.holes()).toEqual([]);
+      }
+      expect(shown().sort()).toEqual([...finer.keys()].sort());
+    });
   });
 
   describe('a leaf that keeps failing', () => {
@@ -175,6 +204,61 @@ describe('ground no leaf has covered yet, covered coarse first', () => {
       if (!go.length) return;
     }
   };
+
+  it('asks each square only once even when the ship’s ground comes through the cover pass', () => {
+    const s = createLeafStream({ inFlight: 6, cover: COVER });
+    const first = kids(COVER, -2, 1);
+    const { ask } = s.update(want(...first, far(1), far(2)), { first });
+    expect(ask.slice(0, first.length)).toEqual(first);
+    expect(new Set(ask).size).toBe(6);
+    expect(first.some(k => s.ahead.has(k))).toBe(false);
+  });
+
+  it('fills a missing quarter even if three children beat the cover and the fourth fails', () => {
+    const s = createLeafStream({ cover: COVER });
+    const parent = keyOf(COVER, -2, 1);
+    const children = kids(COVER, -2, 1);
+    const leaves = want(...children);
+    for (const key of s.update(leaves).ask) s.began(key);
+    for (const key of children.slice(0, 3)) s.done(key, s.gen);
+    s.block(children[3]);
+    expect(s.holes()).toEqual([children[3]]);
+    expect(s.update(leaves).cancel).toEqual([]);
+    expect(s.done(parent, s.gen)).toBe(true);
+    expect([...s.loaded].filter(k => s.shows(k))).toEqual([parent]);
+    expect(s.holes()).toEqual([]);
+  });
+
+  it('keeps a pending cover when the ship moves far enough to want that exact square', () => {
+    const s = createLeafStream({ cover: COVER, inFlight: 1 });
+    const parent = keyOf(COVER, 1, -2);
+    expect(s.update(want(...kids(COVER, 1, -2))).ask).toEqual([parent]);
+    s.began(parent);
+    expect(s.covering.has(parent)).toBe(true);
+    expect(s.update(want(parent))).toEqual({ ask: [], cancel: [], drop: [] });
+    expect(s.covering.has(parent)).toBe(false);
+    expect(s.done(parent, s.gen)).toBe(true);
+    expect(s.shows(parent)).toBe(true);
+    expect(s.holes()).toEqual([]);
+  });
+
+  it('refuses a late cover without disturbing its replacement, then cancels it over a new landing', () => {
+    const s = createLeafStream({ cover: COVER });
+    const children = kids(COVER, 1, -2);
+    const leaves = want(...children);
+    const [parent] = s.update(leaves).ask;
+    const old = s.gen;
+    s.began(parent);
+    s.reset();
+    for (const key of s.update(leaves).ask) s.began(key);
+    expect(s.done(parent, old)).toBe(false);
+    expect(s.covering.has(parent)).toBe(true);
+    expect(s.ahead.has(parent)).toBe(true);
+    expect(s.update(leaves, { first: [children[0]] }).cancel).toEqual([parent]);
+    expect(s.done(parent, s.gen)).toBe(false);
+    expect(s.done(children[0], s.gen)).toBe(true);
+    expect(s.shows(children[0])).toBe(true);
+  });
 
   it('asks the cover depth’s squares first on arrival, a handful for the whole view', () => {
     const s = createLeafStream({ inFlight: 64, cover: COVER });
