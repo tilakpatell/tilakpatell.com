@@ -65,7 +65,7 @@ vi.mock('../lib/three/light/passes.js', () => ({
   }),
 }));
 
-const { CHAIN_WARM, PASS_DEPTH, adapterLimits, buildPostProcessing, compileUnder, warmChain, notePassDepth, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
+const { CHAIN_WARM, DEFAULT_SIDE, PASS_DEPTH, adapterLimits, bufferSide, fitSide, buildPostProcessing, compileUnder, warmChain, notePassDepth, composerGlow, composerSizes, createWebGPU, isFallback, keepSpriteGeometry, RAISED_LIMITS } = await import('./webgpu');
 const { mipBias, setMipState } = await import('../lib/three/mipBias');
 
 const fakeCanvas = () => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -375,6 +375,11 @@ describe('adapterLimits', () => {
     const gpu = { requestAdapter: async () => ({ limits: { maxColorAttachmentBytesPerSample: 128, maxColorAttachments: 8, maxStorageBuffersPerShaderStage: 10, maxBindGroups: 4 } }) };
     expect(await adapterLimits(gpu)).toEqual({ maxColorAttachmentBytesPerSample: 128, maxColorAttachments: 8, maxStorageBuffersPerShaderStage: 10 });
     expect(RAISED_LIMITS).toContain('maxColorAttachmentBytesPerSample');
+  });
+  it('asks for the adapter’s longest texture side too: 8192 by default is under an 8K screen at Ultra', async () => {
+    expect(RAISED_LIMITS).toContain('maxTextureDimension2D');
+    const gpu = { requestAdapter: async () => ({ limits: { maxTextureDimension2D: 16384 } }) };
+    expect(await adapterLimits(gpu)).toEqual({ maxTextureDimension2D: 16384 });
   });
   it('is nothing without WebGPU, an adapter, or when the adapter throws', async () => {
     expect(await adapterLimits(undefined)).toBeUndefined();
@@ -689,5 +694,39 @@ describe('what the node renderer keeps of a world after it’s gone (leftBehind)
     for (const m of ['this._geometryDisposeListeners = new Map();', 'this._geometryDisposeListeners.set( geometry, onDispose );']) expect(geometries).toContain(m);
     const lists = await readFile(new URL('../../node_modules/three/src/renderers/common/RenderLists.js', import.meta.url), 'utf8');
     for (const m of ['this._activeLists = new Set();', 'list.clear();']) expect(lists).toContain(m);
+  });
+});
+
+describe('the drawing buffer under the chip’s limit', () => {
+  it('reads the device’s limit on WebGPU, the spec’s default where it will not say', () => {
+    expect(bufferSide({ backend: { device: { limits: { maxTextureDimension2D: 16384 } } } })).toBe(16384);
+    expect(bufferSide({ backend: { device: { limits: {} } } })).toBe(DEFAULT_SIDE);
+    expect(bufferSide(null)).toBe(8192);
+  });
+  it('reads the context’s smallest limit on WebGL 2', () => {
+    const gl = { MAX_VIEWPORT_DIMS: 1, MAX_TEXTURE_SIZE: 2, MAX_RENDERBUFFER_SIZE: 3, getParameter: (k) => ({ 1: [16384, 8192], 2: 16384, 3: 16384 })[k] };
+    expect(bufferSide({ getContext: () => gl }, true)).toBe(8192);
+    expect(
+      bufferSide(
+        {
+          getContext: () => {
+            throw new Error('lost');
+          },
+        },
+        true,
+      ),
+    ).toBe(DEFAULT_SIDE);
+  });
+  it('lets every screen up to 8K through at Ultra’s ratios on a desktop chip, and cuts only past the limit', () => {
+    // (a 4K monitor at 1×, Ultra's 1.5: 5760 × 3240)
+    expect(fitSide(3840, 2160, 1.5, 16384)).toBe(1.5);
+    // (a 5K Retina display: 5120 × 2880; a 6K: 6016 × 3384)
+    expect(fitSide(2560, 1440, 2, 16384)).toBe(2);
+    expect(fitSide(3008, 1692, 2, 16384)).toBe(2);
+    // (an 8K screen at 1×, Ultra's 1.5: 11,520 × 6480)
+    expect(fitSide(7680, 4320, 1.5, 16384)).toBe(1.5);
+    // (the same at the default limit: held to 8191 across, where it was refused whole)
+    expect(Math.floor(7680 * fitSide(7680, 4320, 1.5, 8192))).toBe(8191);
+    expect(fitSide(0, 0, 2, 8192)).toBe(2);
   });
 });
