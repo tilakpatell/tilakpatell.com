@@ -37,9 +37,11 @@ import { pacedAll } from './ship';
 // (lib/cast/bodies.js: the file, the game's skeleton, the cuts, of which a
 // landing draws the light one, committed), and the look built here that it
 // stands in as until that has come (footScene.js's troopFig)
+// (`built` left out: one with no look of its own built here stands in as the
+// plain figure footScene.js gives any troop still waiting for its body)
 const gameTroop = (kind, built) => {
   const row = bodyOf(kind);
-  return { url: row.url, rig: row.rig, pack: row.pack ?? null, cuts: cutsOf(row), built };
+  return { url: row.url, rig: row.rig, pack: row.pack ?? null, cuts: cutsOf(row), ...(built ? { built } : {}) };
 };
 
 const weighted = (list, rand) => {
@@ -260,6 +262,74 @@ const BREAKINGBAD = {
   ahead: { suv: 3, lowrider: 2, pollostruck: 1, deachopper: 1 },
 };
 
+// The same galaxy from the other side: Vader's Star Destroyer flies for the
+// Empire, so nothing of the Empire's comes after it. Who hunts it is the
+// Rebel Alliance (X-wings, A-wings and Y-wings, Wedge Antilles at their
+// head: the galaxy's own numbers for them, galaxy/hunted.js, whose rows these
+// are), who jumps in on it is a Rebel blockade runner launching more, who
+// comes alone is Gold Leader on a bombing run, and who comes when the
+// Alliance has it marked is a strike group. Its friends are the TIEs: a
+// wing of them in a long fight, the escort of its convoys. The pirates are
+// the same Weequay skiffs, in a faction row of this side's own. On the
+// ground it meets the Alliance's troopers and its downed pilots, on the 2017
+// game's own bodies. Every ship and body here is one the site already draws.
+const IMPERIAL = {
+  id: 'imperial',
+  label: 'The Galactic Empire',
+  crews: ['destroyer'],
+  factions: {
+    rebellion: { role: 'hunt', weight: 1, kinds: [['xwing', 3], ['awing', 2], ['ywing', 1]], ace: 'redleader', laser: [5.5, 0.6, 0.5], size: [3, 5] },
+    // what the Rebel blockade runner launches
+    rebelnavy: { role: 'capital', weight: 1, kinds: [['xwing', 2], ['ywing', 1], ['awing', 1], ['rebelmedic', 0.5]], laser: [5.5, 0.6, 0.5], size: [3, 4] },
+    // Gold Leader, alone: a Y-wing flown by someone who has done this before
+    gold: { role: 'bounty', weight: 1, kinds: [['goldleader', 1]], laser: [5.5, 1.2, 0.4], size: [1, 1] },
+    corsairs: { role: 'pirates', weight: 1, kinds: [['skiff', 1]], laser: [6.0, 3.0, 0.6], size: [2, 3] },
+    // an Alliance strike group: who comes when the Rebellion has you marked (wanted.js)
+    alliance: { role: 'police', weight: 1, kinds: [['rebelpatrol', 2], ['rebelinterceptor', 1], ['rebelbomber', 1], ['rebelmedic', 1]], laser: [5.5, 0.6, 0.5], size: [2, 4] },
+  },
+  kinds: {
+    xwing: { size: 0.36, speed: 21, accel: 18, hp: 3, fire: [0.8, 1.5] },
+    awing: { size: 0.3, speed: 26, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.3 },
+    // slow, and it means it: one bomb a run
+    ywing: { size: 0.42, speed: 16, accel: 13, hp: 3, fire: [2.2, 3.2], trait: 'bomber' },
+    // Wedge, with the TIE Advanced's numbers: hurt to half, he stops playing
+    redleader: { size: 0.36, speed: 26, accel: 22, hp: 7, fire: [0.45, 0.8], tail: 0.45, lead: 0.9, spread: 0.8, model: 'xwing', stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.3, 0.55], tail: 0.8, lead: 0.97 }] },
+    // Gold Leader: hurt to half, the guns go quiet and the bombs come
+    goldleader: { size: 0.42, speed: 22, accel: 18, hp: 8, fire: [0.6, 1.0], tail: 0.3, lead: 0.85, spread: 0.9, model: 'ywing', stages: [{ below: 0.5, trait: 'bomber', fire: [1.4, 2.0], speed: 20 }] },
+    skiff: STARWARS.kinds.skiff,
+    // the strike group: a patrol X-wing, an A-wing with ion cannons that hold
+    // your drive down, a Y-wing with missiles, a transport that keeps them flying
+    rebelpatrol: { size: 0.36, speed: 22, accel: 19, hp: 2, fire: [0.7, 1.3], model: 'xwing' },
+    rebelinterceptor: { size: 0.3, speed: 27, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'awing' },
+    rebelbomber: { size: 0.42, speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], spread: 1.1, traits: ['holdoff', 'missile'], model: 'ywing' },
+    rebelmedic: { size: 0.9, speed: 15, accel: 12, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'transport' },
+  },
+  names: { xwing: 'X-wing', awing: 'A-wing', ywing: 'Y-wing', redleader: 'Wedge Antilles', goldleader: 'Gold Leader', skiff: 'Pirate skiff', rebelpatrol: 'Rebel patrol', rebelinterceptor: 'Rebel interceptor', rebelbomber: 'Rebel bomber', rebelmedic: 'Rebel medical transport' },
+  allies: {
+    tie: { speed: 23, accel: 20, turn: 2.8, fire: [0.9, 1.6], spread: 0.18, size: 0.3, colour: [0.5, 5.5, 0.9] },
+    // bombers: slow, and their bolts hit hard
+    tiebomber: { speed: 21, accel: 16, turn: 2.0, fire: [1.3, 2.1], spread: 0.1, size: 0.34, damage: 2, colour: [0.5, 5.5, 0.9] },
+    // interceptors: quick, a few passes and gone
+    interceptor: { speed: 30, accel: 26, turn: 3.2, fire: [0.6, 1.1], spread: 0.2, size: 0.32, stay: 3, tour: 18, colour: [0.5, 5.5, 0.9] },
+  },
+  traffic: ['tie', 'interceptor', 'tiebomber', 'shuttle', 'destroyer', 'xwing', 'ywing', 'awing'],
+  civil: ['freighter', 'transport'],
+  convoy: { escort: 'tie' },
+  distress: { civil: 'freighter', pirates: 'corsairs' },
+  skirmish: { faction: 'rebellion', escort: 'tie', civil: 'transport' },
+  pieces: ['destroyer'],
+  law: 'rebellion', // (standing.js: whose patrols report you. Nobody's inspectors stop a Star Destroyer but the Rebels' scouts)
+  police: { faction: 'alliance', units: { cop: 'rebelpatrol', enforcer: 'rebelinterceptor', heavy: 'rebelbomber', medic: 'rebelmedic' } },
+  capital: 'rebelnavy', // what the blockade runner launches
+  capitalShip: 'corvette', // (a CR90 jumps in: capitalRules.js's LENGTH has its size)
+  leviathan: 'purrgil',
+  // the Alliance on the ground: its troopers and its pilots, shot down and still armed
+  // (the 2017 game's bodies from the one cast table, as the Empire's are)
+  troops: { rebel: { gun: 'rifle', figure: gameTroop('rebel') }, rebelpilot: { gun: 'blaster', figure: gameTroop('rebelpilot') } },
+  squads: (n) => (n < 1 ? ['rebel', 'rebel'] : n < 3 ? ['rebel', 'rebel', 'rebelpilot'] : ['rebel', 'rebel', 'rebelpilot', 'rebelpilot']),
+  ahead: { xwing: 3, awing: 2, ywing: 1 },
+};
+
 // A hunter's hull against the guns' rate (the living cast's lane B,
 // 2026-12-13). The rows give hits as they were tuned when a bolt was a
 // kill; the guns fire five to eight a second, so a kill was a frame and
@@ -281,7 +351,8 @@ const finish = (s) => {
   return s;
 };
 
-export const SIDES = { starwars: finish(STARWARS), rickmorty: finish(RICKMORTY), breakingbad: finish(BREAKINGBAD) };
+// (IMPERIAL's skiff row is STARWARS's own, read before either is finished)
+export const SIDES = { starwars: finish(STARWARS), rickmorty: finish(RICKMORTY), breakingbad: finish(BREAKINGBAD), imperial: finish(IMPERIAL) };
 const ALL = Object.values(SIDES);
 const BY_CREW = new Map(ALL.flatMap((s) => s.crews.map((c) => [c, s])));
 

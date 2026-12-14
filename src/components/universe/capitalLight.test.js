@@ -49,7 +49,9 @@ describe('a capital ship’s hull, lit to read in the dark', () => {
       expect(shader.uniforms.paintOn.value).toBe(0); // (no paint: its texture as it is)
       expect(shader.fragmentShader).toContain('uRimColour * uRimStrength * edge');
     }
-    for (const kind of ['xwing', 'corvette', 'tie']) {
+    // (not the fighters, nor a freighter: a corvette is a capital ship now, the blockade runner that jumps in on a Star Destroyer)
+    expect(Object.keys(LENGTH)).toContain('corvette');
+    for (const kind of ['xwing', 'freighter', 'tie']) {
       const { holder, m, mesh } = hull();
       light.dress(kind, holder);
       expect(mesh.material, kind).toBe(m);

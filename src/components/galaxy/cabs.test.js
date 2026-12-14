@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CABS, GAME_CABS } from './cabs';
+import { CABS, GAME_CABS, hasCab, seatFor } from './cabs';
+import { CREW_IDS } from '../universe/crewIds';
 import { SHIP_MODELS } from '../universe/shipModels';
 
 describe('the cockpit each ship shows', () => {
   it('is the game’s own for the X-wing and the Falcon, the built cab for the RV and the cruiser', async () => {
     expect(Object.keys(CABS).sort()).toEqual(['cruiser', 'falcon', 'rv', 'xwing']);
     expect([...GAME_CABS].sort()).toEqual(['falcon', 'xwing']);
+    // (four of the five ships: the Star Destroyer has no cockpit on purpose, its bridge not being built; V keeps it behind the ship)
+    expect([...Object.keys(CABS), 'destroyer'].sort()).toEqual([...CREW_IDS].sort());
+    expect(hasCab('destroyer')).toBe(false);
+    expect(seatFor('destroyer', 'cockpit')).toBe('chase');
+    for (const kind of Object.keys(CABS)) expect(seatFor(kind, 'cockpit'), kind).toBe('cockpit');
     for (const kind of GAME_CABS) {
       const mod = await CABS[kind]();
       const game = await import('../cockpit/vehicles/game');

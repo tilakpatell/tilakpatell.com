@@ -292,7 +292,7 @@ import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
-import { arsenalOf, createArmory, fan, nextBarrel } from './weapons';
+import { arsenalOf, createArmory, fan, muzzleOf, nextBarrel } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
 import { createTrips } from './trips';
 import { CORE, GENS, citadelGeometry, createSiege, segmentSphere } from './siege';
@@ -347,7 +347,7 @@ import { createOreLabel } from './cargo/oreLabel';
 import { mkOf } from './cargo/work';
 import { planetsAround } from './places/planetsAround';
 import { richFields } from './cargo/richFields';
-import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey } from './cabs';
+import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seatFor } from './cabs';
 import { createRide } from './ride/ride';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
@@ -1921,7 +1921,8 @@ export async function create(canvas, ctx) {
   const chaseView = () =>
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
-    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean });
+    // (and further off a bigger ship by its size, the model's own: scale.js's SHIP_SIZE)
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size });
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
@@ -2406,7 +2407,7 @@ export async function create(canvas, ctx) {
   // (the swap itself is the frame's, on seatSwap.js's clock: no blend from
   // where the camera was, which a ship at speed leaves behind)
   const setSeat = (seat) => {
-    if (seat === state.seat) return;
+    if (seat === state.seat || !hasCab(state.kind)) return; // (a ship with no cockpit, the Star Destroyer: V is not answered, and the seat remembered is left as it was: cabs.js)
     state.seat = seat;
     remembered.set(SEAT_KEY, seat);
     if (flying() && state.view !== 'map') state.view = seat;
@@ -3073,8 +3074,9 @@ export async function create(canvas, ctx) {
       map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel(state.barrels, arm.line, mouths.length)])));
       mods.fire(asleep ? 'primary' : arm.line);
     } else {
-      const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
-      shotAt.set(s.x + ahead[0] * 0.16 - fz * side, s.y + ahead[1] * 0.16, s.z + ahead[2] * 0.16 + fx * side);
+      const mouth = muzzleOf(state.kind); // (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+      const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
+      shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
     }
     // bent onto the lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
     const dir = sight.aim(ahead, shotAt, powers.aim(controls()).assist);
@@ -6246,7 +6248,7 @@ export async function create(canvas, ctx) {
     post.aberration(mixPost(ownLook, powerLook, mixedLook).aberration * video.aberration);
     let share = 0;
     const s = state.ship;
-    shipSolid.r = s ? LENGTH * 0.45 : 0;
+    shipSolid.r = s ? LENGTH * 0.45 * (state.model?.size ?? 1) : 0;
     if (s) shipSolid.at = [s.x, s.y, s.z];
     camera.getWorldPosition(eyeAt);
     const eye = map.worldToLocal(eyeAt.clone()).toArray();
@@ -6672,7 +6674,7 @@ export async function create(canvas, ctx) {
     // somewhere else, the map, gets there first)
     // (and a cockpit still being built is waited for behind the ship a moment, so the swap plays whole and
     // the build's long frame is not in the middle of it)
-    const seatAsked = flying() && !onFoot() && state.view === 'cockpit' && !state.crash && !state.dive && !portalShot.on && !emergeShot.on && (state.cabK > 0 || !state.blend); // (out behind the ship for a great portal's shot, going in or coming out)
+    const seatAsked = flying() && !onFoot() && seatFor(state.kind, state.view) === 'cockpit' && !state.crash && !state.dive && !portalShot.on && !emergeShot.on && (state.cabK > 0 || !state.blend); // (out behind the ship for a great portal's shot, going in or coming out)
     if (!seatAsked || state.cabK > 0) state.boardAt = null;
     else if (state.boardAt === null) state.boardAt = now;
     const cabWant = seatAsked && (state.cabK > 0 || boardNow({ ready: cabReady(), waitedMs: now - state.boardAt, reduced })) ? 1 : 0;

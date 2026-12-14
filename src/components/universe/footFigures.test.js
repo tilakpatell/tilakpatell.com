@@ -50,6 +50,8 @@ describe('footFigures, the crews’ figures without the ground', () => {
     expect(classic.templateIn).toBe(figures.templateIn);
     expect(typeof classic.loadPartyFigure).toBe('function');
     expect(Object.keys(figures.PARTY)).toEqual(['cruiser', 'rv', 'falcon', 'xwing', 'destroyer']);
+    // (the Star Destroyer's two: Vader, who leads and carries no gun here, and the officer of his bridge with a blaster)
+    expect(figures.PARTY.destroyer.map((p) => [p.id, p.gun])).toEqual([['vader', null], ['officer', 'blaster']]);
   });
 
   it('dresses a look with the wardrobe it was handed, and takes it off again', async () => {
