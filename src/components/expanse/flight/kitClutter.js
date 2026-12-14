@@ -22,6 +22,7 @@
 //   createKitClutter(root, { spec, tier, load, makePool, makePuff }) → {
 //     add(rows) → { key (null: none taken), rest (the rows it left), kitted },
 //     free(key), update(ship), epoch() (a count, on by one as each kind comes in),
+//     extent(kindIndex) → { r, h } as the kit draws it (a row's scale 1) | null,
 //     settled (a promise: every kind in, or given up on; the flight's prepare waits on it, bounded),
 //     stats() → { ready (kinds in), items, drawn ([full, LOD1, puff]) }, dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
@@ -56,7 +57,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
     if (index < 0) continue;
     if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, look?.tints[row.kit] ? { tint: look.tints[row.kit] } : {}));
     const kit = kits.get(row.kit);
-    const entry = { pool: null, size: row.size, ready: false };
+    const entry = { pool: null, size: row.size, ready: false, dims: null };
     kinds.set(index, entry);
     const loading = Promise.resolve(kit.manifest)
       .then(() => {
@@ -71,6 +72,9 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       })
       .then(() => {
         if (gone || !entry.pool) return;
+        // (its footprint and height as drawn, a row's scale 1: the chase camera keeps over it)
+        const m = kit.info?.(row.name);
+        entry.dims = m && Number.isFinite(m.radius) && Number.isFinite(m.height) ? { r: m.radius * entry.size, h: m.height * entry.size } : null;
         entry.ready = true;
         epoch++;
       })
@@ -107,6 +111,11 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       for (const e of kinds.values()) e.pool?.free(key);
     },
     epoch: () => epoch,
+    // a kind's footprint radius and height as the kit draws it, a row's scale 1; null while it's code-built
+    extent: (index) => {
+      const e = kinds.get(index);
+      return e?.ready ? e.dims : null;
+    },
     settled,
     update(ship) {
       if (gone) return;

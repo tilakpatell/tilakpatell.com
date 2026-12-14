@@ -92,6 +92,7 @@ export { KEYS, AXES, inputOf } from './keys';
 const QUIET = { keys: new Set(), pressed: new Set(), action: () => false, axis: () => 0, stick: { x: 0, y: 0 } };
 
 const HUD_EVERY = 0.1; // s
+const CAM_PAD = 1.5; // m wider than a rock's footprint the chase camera keeps over it
 const KIT_WAIT = 6000; // ms prepare waits for the kit's models at most (one slower comes in as you fly)
 // said once a flight, the first time the lift jets take the ship
 export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
@@ -242,6 +243,13 @@ export default {
       const h = ground.heightUnder(x, z);
       return Number.isFinite(h) ? h : field.heightAt(x, z);
     };
+    // the chase camera kept over the ground drawn and the rocks and trees on it, never inside one
+    // (CAM_PAD wider than each, for the lens's own reach); where nothing is drawn, the field's ground
+    view.setFloor((x, z) => {
+      const at = rt.origin?.at ?? [0, 0, 0];
+      const top = ground.topUnder(x + at[0], z + at[2], CAM_PAD);
+      return (Number.isFinite(top) ? top : groundAt(x + at[0], z + at[2])) - at[1];
+    });
 
     // (declared before the models' fetches above resolve; assigned here)
     house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true } });

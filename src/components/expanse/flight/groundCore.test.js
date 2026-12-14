@@ -262,6 +262,31 @@ describe('the ground on the page', () => {
     // from the next leaf over, still
     expect(core.heightUnder(256 + 5, 128)).toBe(11);
   });
+
+  it('gives the chase camera a floor over every rock and tree, a pad wider, from the leaf beside too', async () => {
+    const rock = CLUTTER_KINDS.indexOf('rock');
+    const tower = CLUTTER_KINDS.indexOf('tower');
+    const workers = fakeWorkers({
+      answer: (m) => {
+        const a = answerFor(m);
+        // a rock of scale 2 at the leaf at (0, 0)'s east edge, and a tower in its middle
+        if (m.leaf.d === MAX_DEPTH && m.leaf.ix === 0 && m.leaf.iz === 0) a.clutter = new Float32Array([250, 11, 128, 0, 2, rock, 128, 11, 128, 0, 1, tower]);
+        return a;
+      },
+    });
+    const sink = { ...fakeSink(), extentOf: (kind) => (kind === rock ? { r: 3, h: 4 } : null) };
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    await settle(core, workers, { x: 10, z: 10 });
+    expect(core.topUnder(250, 128)).toBe(11 + 4 * 2);
+    // (its footprint 3 × 2 m, and the pad past it)
+    expect(core.topUnder(250 + 5, 128)).toBe(11 + 8);
+    expect(core.topUnder(250 + 7, 128)).toBe(11);
+    expect(core.topUnder(250 + 7, 128, 2)).toBe(11 + 8);
+    // (a city's tower, as solid as heightUnder has it)
+    expect(core.topUnder(128, 128)).toBe(11 + SOLID.tower.h);
+    // (nowhere shown: none)
+    expect(core.topUnder(90000, 0)).toBeNaN();
+  });
 });
 
 describe('the ground’s own shade', () => {
