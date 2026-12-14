@@ -61,7 +61,8 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
   stars.setOut(out);
   const galaxies = createGalaxyField({ small, level });
   const deep = createDeepField({ small, level });
-  const catalog = canCatalog(small, level) ? createCatalogSky(level) : null;
+  // (`small` is every tier under High, scene.js's; only a small screen, `compact`, goes without the catalogue)
+  const catalog = canCatalog(compact, level) ? createCatalogSky(level) : null;
   // (as the galaxy draws it: its faint glow between and its warmth kept, not
   // taken toward black and dimmed, so the band looks as the Star Wars
   // galaxy's own sky does; the owner's ask, 2026-12-06, over PR #1311's deep)

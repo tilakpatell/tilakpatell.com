@@ -30,3 +30,7 @@ The headless browser reported an 8192 texture limit and 16 GB.
 - Steadiness as the ship turns is worked out, not filmed: an unresolved star’s summed light moves by 3% at most as it crosses a pixel (`lib/three/starLook.test.js`).
 - The big lights with a glare or a cross in every picture are `farStars.js`’s places (worlds and suns as beacons), which this change stills but does not redraw. They are the next pull request.
 - Mid and Low were not shot. Mid’s survey and both tiers’ catalogue are held by tests (`sky/survey.test.js`, `sky/catalogSky.test.js`).
+
+## What is left
+
+A small screen’s baked sky; 384 neighbours a cell on High (`sky/starNeighbours.js`); `sky/galaxyField.js`’s march on every tier; `lib/three/starLookNodes.js` to Astra’s profile; the film tone’s reference levels.
