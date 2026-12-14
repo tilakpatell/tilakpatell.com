@@ -11,7 +11,7 @@ import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 export const AGAIN = [1500, 6000]; // ms before the second and the third try
 
 export function heroFile(kind, file, level) {
-  return fileAt(kind, file, level ?? (kind === 'falcon' ? detailLevel() : undefined));
+  return fileAt(kind, file, level ?? (kind === 'falcon' || kind === 'rv' ? detailLevel() : undefined));
 }
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));

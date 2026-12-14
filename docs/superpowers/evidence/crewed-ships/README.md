@@ -203,3 +203,17 @@ The second pass (2026-12-14, `claude/rv-moving-shadow`) took the RV from 165,773
 | `rv-shadow-before.jpg`, `rv-shadow-after.jpg` | the real map on Ultra, the key from below: the wing’s shadow on the body as it was on `main` and with the tighter fit, the 4,096 map and the softer edge |
 
 What got worse: the full RV is 21.0 MB where the camper was 0.86 MB, and its six 8,192 maps take about 2 GiB on the card. The camper’s hand-painted look had more character in its colour than the Bounder’s cleaner paint.
+
+The third pass (2026-12-14, `claude/rv-levels-and-wear`) gave the RV its levels and its wear. One painting writes two files, and `scripts/lighter-cuts.mjs` the third.
+
+| File | Level | Triangles | Bytes | Each of six maps | On the card |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `universe/rv-wings.hq.glb` | Ultra | 219,653 | 20,876,372 | 8,192 | about 2,048 MiB |
+| `universe/rv-wings.glb` | High | 219,653 | 8,775,092 | 4,096 | about 512 MiB |
+| `universe/rv-wings.lo.glb` | Mid, Low | 219,653 | 2,750,120 | 1,024 | about 32 MiB |
+| `cockpit/rv-wing.hq.glb` | Ultra | 6,841 | 7,736,904 | 8,192 (three) | about 1,024 MiB |
+| `cockpit/rv-wing.glb` | High | 6,841 | 3,176,388 | 4,096 (three) | about 256 MiB |
+| `cockpit/rv-wing.lo.glb` | Mid, Low | 6,841 | 487,512 | 1,024 (three) | about 16 MiB |
+
+The memory is width times height times four bytes times four thirds for the mips, not measured on a card. `rv-wear-side-before.jpg` and `rv-wear-side-after.jpg` show the wing side close up, and `rv-wear-whole-before.jpg` and `rv-wear-whole-after.jpg` the whole ship: the paint as #2514 had it, and with the fade, the scuffs, the chips, the streaks and the dust. Both are the 8,192 level in neutral light, software GL.
+

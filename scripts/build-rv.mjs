@@ -566,16 +566,22 @@ const c = all.boundingBox.getCenter(new THREE.Vector3());
 for (const g of [whole, wingsBoth, panes]) g.translate(-c.x, -c.y, -c.z).scale(fly.body.k, fly.body.k, fly.body.k);
 await mkdir(joinPath(OUT, 'universe'), { recursive: true });
 await mkdir(joinPath(OUT, 'cockpit'), { recursive: true });
-const bodyWebp = await webp(bodyMaps);
-const wingWebp = await webp(wingMaps);
-await writeGlb(joinPath(OUT, 'universe', 'rv-wings.glb'), 'RV', [
-  { name: 'RV_Body', geometry: whole, maps: bodyWebp },
-  { name: 'RV_Wings', geometry: wingsBoth, maps: wingWebp },
-  { name: 'RV_Glass', geometry: panes, maps: await glassMaps(), glass: true },
-]);
-console.log('universe/rv-wings.glb', JSON.stringify({ size: fly.body.size, ...fly.body.raw, metres: +(1 / fly.body.k).toFixed(4), tris: (whole.attributes.position.count + wingsBoth.attributes.position.count + panes.attributes.position.count) / 3 }));
+// Two levels of each file from one painting: <name>.hq.glb with every map as painted (8,192: ultra), and
+// <name>.glb with each at half that (4,096: high). The lighter cut (1,024: mid and low) is scripts/lighter-cuts.mjs's.
+const glassWebp = await glassMaps();
+const LEVELS = DRAFT ? [['', 1]] : [['.hq', 1], ['', 2]];
 // the one wing, the right one: its root at +z and its tip at −z, its leading edge at −x
 const right = w.parts.map(mirrorZ);
 const one = fitted(right, { jet: [w.jet[0], w.jet[1], -w.jet[2]], tip: [w.tip[0], w.tip[1], -w.tip[2]], top: [0, w.top, 0] }, 'z');
-await writeGlb(joinPath(OUT, 'cockpit', 'rv-wing.glb'), 'Wing', [{ name: 'RV_Wing', geometry: one.g, maps: wingWebp }]);
+for (const [suffix, down] of LEVELS) {
+  const bodyWebp = await webp(bodyMaps, bodyMaps.size / down);
+  const wingWebp = await webp(wingMaps, wingMaps.size / down);
+  await writeGlb(joinPath(OUT, 'universe', `rv-wings${suffix}.glb`), 'RV', [
+    { name: 'RV_Body', geometry: whole, maps: bodyWebp },
+    { name: 'RV_Wings', geometry: wingsBoth, maps: wingWebp },
+    { name: 'RV_Glass', geometry: panes, maps: glassWebp, glass: true },
+  ]);
+  await writeGlb(joinPath(OUT, 'cockpit', `rv-wing${suffix}.glb`), 'Wing', [{ name: 'RV_Wing', geometry: one.g, maps: wingWebp }]);
+}
+console.log('universe/rv-wings.glb', JSON.stringify({ size: fly.body.size, ...fly.body.raw, metres: +(1 / fly.body.k).toFixed(4), tris: (whole.attributes.position.count + wingsBoth.attributes.position.count + panes.attributes.position.count) / 3 }));
 console.log('cockpit/rv-wing.glb', JSON.stringify({ size: one.size, ...one.raw, tris: one.g.attributes.position.count / 3 }));
