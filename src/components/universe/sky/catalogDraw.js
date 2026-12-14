@@ -1,6 +1,7 @@
 // Astra's HYG point photometry and OpenNGC apparent ellipses. The catalogues
 // are already in the Galactic texture's frame, with angles and sizes intact.
 import * as THREE from 'three';
+import { STAR_PROFILE, starQuad } from '../../../lib/three/starLook';
 import { skyMaterial } from './shaders';
 
 const starVertex = /* glsl */ `
@@ -17,24 +18,23 @@ void main() {
   float flux = exp2(clamp((5.7 - mag) * 0.81, -12.0, 6.6));
   float radius = 1.3 + min(7.0, pow(flux, 0.46));
   vLight = aTint * min(2.1, flux) * uGain;
-  float natural = uRatio * radius * 2.4;
-  gl_PointSize = max(5.0, natural);
+  // Astra's sprite, max(1, uPixel r 2.4). The quad alone is held wide enough
+  // for the narrowest core the raster carries; the star is not widened.
+  float natural = max(1.0, uRatio * radius * 2.4);
+  gl_PointSize = ${starQuad('natural')};
   vPixels = vec2(natural, gl_PointSize);
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(offset / pc * 5095.0, 1.0);
-  gl_Position = flux > 0.045 ? vec4(clip.xy, clip.w * 0.99999, clip.w) : vec4(2.0, 2.0, 2.0, 1.0);
+  // Astra draws down to an amplitude of .021 at its gain of .66.
+  gl_Position = min(2.1, flux) * 0.66 >= 0.021 ? vec4(clip.xy, clip.w * 0.99999, clip.w) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const starFragment = /* glsl */ `
 varying vec3 vLight;
 varying vec2 vPixels;
+${STAR_PROFILE}
 void main() {
-  vec2 p = vPixels.y * (gl_PointCoord - 0.5);
-  float r2 = dot(p, p);
-  // Astra's two Gaussian widths, in pixels. Conserve their integrated flux
-  // when the raster cannot resolve the narrow core on a fractional pixel.
-  vec2 natural = vPixels.x * vPixels.x / vec2(100.0, 22.0);
-  vec2 width = max(vec2(0.98 * 0.98), natural);
-  vec2 lobes = natural / width * exp(-r2 / width);
-  gl_FragColor = vec4(vLight * (lobes.x + 0.13 * lobes.y), 1.0);
+  // Astra's two Gaussians. A core the raster cannot resolve keeps its
+  // integrated flux at every subpixel phase (lib/three/starLook.js).
+  gl_FragColor = vec4(vLight * starProfile(vPixels.y * (gl_PointCoord - 0.5), vPixels.x), 1.0);
   #include <colorspace_fragment>
 }`;
 
