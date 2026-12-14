@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classicPathFor, frontOf, homeView, isMapPath, switchFaces, universePathFor, viewOf, switchSays, SWITCH_KEY, isSwitchKey, otherView } from './view';
+import { addressNow, classicPathFor, frontOf, homeView, isMapPath, switchFaces, universePathFor, viewOf, switchSays, SWITCH_KEY, isSwitchKey, otherView } from './view';
 
 describe('which view a page is in', () => {
   it('knows the universe map, at the front door and at every place on it', () => {
@@ -217,5 +217,14 @@ describe('the switch’s own key', () => {
     expect(otherView('classic')).toBe('universe');
     expect(otherView('universe')).toBe('classic');
     expect(otherView('world')).toBe(null);
+  });
+});
+
+describe('the address as the window has it', () => {
+  it('reads the router’s path under the hash, without its query', () => {
+    expect(addressNow('#/universe?quality=low')).toBe('/universe');
+    expect(addressNow('#/middle-earth/shire')).toBe('/middle-earth/shire');
+    expect(addressNow('')).toBeNull();
+    expect(addressNow('#top')).toBeNull();
   });
 });
