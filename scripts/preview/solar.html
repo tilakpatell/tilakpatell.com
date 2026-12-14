@@ -16,6 +16,8 @@
         …&dist=2.6                                        the camera's distance, in radii
         …&map=/astra/explorer/assets/moon.webp            another colour file in its place, and no normals (a before)
         …&normal=/textures/solar/moon-normal-4k.webp      with &map: that file's normals too
+        …&rings=20                                        Saturn's measured rings round the body, the camera this many degrees above their plane
+        …&ringmap=/astra/explorer/assets/rings.png        another strip in their place (a before: taken to run from the same inner to outer radius)
       window.__solar.ready is true once the maps are on and a frame is drawn;
       window.__solar.maps says which files and sizes it wears.
     -->
@@ -59,8 +61,40 @@
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), new THREE.MeshStandardMaterial({ map, normalMap, roughness: 1, metalness: 0 }));
       mesh.rotation.y = -Math.PI / 2 + (Number(q.get('turn') ?? 0) * Math.PI) / 180;
       scene.add(mesh);
+      if (q.has('rings')) {
+        // a flat ring, its strip looked up by radius; lit by how the strip says it shines, no shadows (the map's own
+        // ring shading is the orbit lane's: this only shows the strip)
+        const { solarRing, SOLAR_RINGS } = await import('/src/components/universe/solarMaps.js');
+        const R = SOLAR_RINGS.saturn;
+        const strip = q.get('ringmap') ? { url: q.get('ringmap') } : solarRing('saturn', 'colour', width);
+        const tex = await load(strip.url, true);
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.anisotropy = 1;
+        const inner = R.inner / R.planet;
+        const outer = R.outer / R.planet;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(inner, outer, 512, 1),
+          new THREE.ShaderMaterial({
+            uniforms: { uMap: { value: tex }, uInner: { value: inner }, uOuter: { value: outer }, uTexels: { value: tex.image.width } },
+            vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            // (the level of the strip is chosen by how many of its texels a pixel spans along the radius, and the
+            // samples between are averaged: a ringlet thinner than a pixel thins the ring, it does not flicker)
+            fragmentShader: 'uniform sampler2D uMap; uniform float uInner, uOuter, uTexels; varying vec3 vP; void main(){ float u = (length(vP.xy) - uInner) / (uOuter - uInner); float span = fwidth(u) * uTexels; float lod = max(0.0, log2(span)); vec4 c = vec4(0.0); for (int i = 0; i < 5; i++) { float o = (float(i) - 2.0) / 5.0 * fwidth(u); c += textureLod(uMap, vec2(clamp(u + o, 0.0, 1.0), 0.5), lod); } c /= 5.0; gl_FragColor = vec4(pow(c.rgb, vec3(1.0 / 2.2)), c.a); }',
+            transparent: true,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          }),
+        );
+        ring.rotation.x = -Math.PI / 2;
+        scene.add(ring);
+        const tilt = (Number(q.get('rings')) * Math.PI) / 180;
+        const d = camera.position.length() * 1.9;
+        camera.position.set(0, Math.sin(tilt) * d, Math.cos(tilt) * d);
+        camera.lookAt(0, 0, 0);
+        window.__ring = [strip.url, tex.image.width];
+      }
       renderer.render(scene, camera);
-      window.__solar = { ready: true, maps: { colour: [colour.url, map.image.width], normal: normal ? [normal.url, normalMap.image.width] : null }, max: renderer.capabilities.maxTextureSize };
+      window.__solar = { ready: true, ring: window.__ring ?? null, maps: { colour: [colour.url, map.image.width], normal: normal ? [normal.url, normalMap.image.width] : null }, max: renderer.capabilities.maxTextureSize };
     </script>
   </body>
 </html>
