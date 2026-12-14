@@ -493,3 +493,56 @@ The three crossing cases fail on `main`.
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `b928d802`, three alternated pairs (the machine slower this hour): 38.1, 31.1 and 29.1 here against 37.9, 31.4 and 35.6 on `main`, so 32.8 against 35.0 ms, inside the spread. A frame adds one look through the step’s events, which is most frames an empty list; the segment is asked only in a frame that met a solid at a crash’s speed.
 
 No page errors. Pictures: [after](air-crossing-after.jpg), the dive’s white-out into the moon’s deck; [before](air-crossing-before.jpg), the crash beside it.
+
+## The tablet HUD’s overlaps, measured before any fix (2026-12-14)
+
+The coordinator’s item 2: the flight HUD on a supported tablet, every state, for what overlaps what. This was the report, before anything was fixed; the fixes follow in the next section.
+
+`node scripts/hud-overlap-check.mjs [--strafe]` flies the universe map and the galaxy by touch, at 1024 × 768, 744 × 1133 and 1133 × 744, in three states: calm, a fight (a hit) and a missile on you (a missile boat’s, held still ahead). `--strafe` flies at Strafe and Set it, with the slide rocker out. In each state it fails on two things:
+
+- any control or panel that meets the circle the hit’s arc and the lock’s ring are drawn on, 68 px round the reticle;
+- any two controls overlapping by more than 1 px.
+
+Against `main` 166f605c it failed 30 of 60 findings, both without `--strafe` and with it. Grouped by what overlaps what:
+
+| what | where | what it does |
+| --- | --- | --- |
+| the nose’s two buttons, Nose up and Nose down, 4 px | every size, both maps, every state | the quiet grid joins them as one pill (`quiet.css`, `gap: 0`), each 56 px tall in a 52 px row, so the lower one’s top 4 px lies over the upper one’s foot: a thumb at the join presses Nose down. [Picture](fix-nose-before.jpg) |
+| the missile warning on the reticle’s ring | every size, both maps | `flight.css` puts it 40 px under the reticle’s middle, inside the 66 px ring: a hit’s arc or the lock’s ring at the foot is drawn under it. On the universe at 1024 × 768, 415–609 × 218–247 with the reticle at 512, 206. [Picture, the ring dashed](fix-warn-before.jpg) |
+| the galaxy’s touch Home button (the gate home) on the ring | the galaxy at 1024 × 768 and 1133 × 744 | the galaxy’s reticle sits high (512, 178), the button over it at 473–551 × 76–120, its foot 58 px from the reticle. [Picture, the ring dashed](fix-home-before.jpg) |
+| the crew’s line on the ring | once, the galaxy at 744 × 1133 in a fight, while Luke spoke | not met again in the run after; a line that comes and goes |
+
+The rest of the failures are the galaxy’s names on the sky (`universe-label`, `galaxy-star`: Tatooine, A comet, Kessel, Eadu): buttons placed in the scene that move with the view. They cross one another and, as the view has it, the jump button and the slide rocker. [Picture](overlap-sky-labels.jpg), at 1133 × 744 with Strafe, Kessel under ◀. They are the scene’s, not the HUD’s layout, and the check counts them as controls; whether a sky name should yield to the HUD is the coordinator’s call.
+
+## The tablet HUD’s overlaps fixed: the nose, the warning, the way home (2026-12-14)
+
+The coordinator’s picks from the report above, the first of three changes:
+
+- **The nose’s two buttons stand apart**, 8 px between them (the touch rule: 44 × 44, 8 px between targets), each a row tall (`quiet.css`). They are no longer one pill whose lower half lay over the upper one’s foot.
+- **The missile’s warning sits 76 px under the reticle** (`flight.css`), clear of the 66 px ring that a hit’s arc and the lock’s ring are drawn on, and of every control, at all three sizes.
+- **The way home by touch is a pill beside the top row, its glyph and its word**, with the other ways out: 44 px tall, as wide as the word, 8 px after the row and level with it, “Home” from the start (the long label, “Home · back to the universe”, is the desk’s alone). `FlightHud.jsx` measures the row and sets `--home-x` and `--home-y` on it, and `quiet.css` places it there. It is not over the galaxy’s reticle, which stays where it was (the aim and the feel of the flight are the reticle’s), and not in the thumbs’ grid, where a thumb mid-fight would find it. Its accessible name is tested (`FlightHud.test.jsx`, its `aria-label`).
+  - Measured in the galaxy in its first moments, 2 s on, and 25 s on: at every size “Home”, 77 × 44 at 315–392 × 16–60, 8 px after the row (to 307), meeting nothing, as wide with the war’s line up as without it.
+  - (A first version was the glyph alone at every size; the coordinator asked that it keep its word, a bare glyph being a guess for someone who hasn’t seen it. The next kept the word but went to its glyph alone beside the war’s line on a tablet on its side under 1100 px wide; the long line met even the glyph, so the line moved instead, below.)
+- **The galaxy’s war line starts after the way home on a tablet, either way up** (`galaxy.css`, by a coarse pointer and only while the page holds the touch Home button, `:has(.fc-home-touch)`): 8 px after the pill (`--home-end`, which `FlightHud.jsx` sets), 14 px from the top, no wider than 26 rem or the room left, its words wrapping. On `main` the line is centred at (W + 112) / 2 and as wide as its stage’s words, so a long stage reached back over Home on its side, and upright it stood on the reticle’s ring (the phone rule, `top: nav-h + 180`). Phones never reach the galaxy (the Classic site), so the rule is a tablet’s. A browser without `:has()` keeps the line where it is on `main`. The Starfighter line (`[data-sf]`) is left where it was.
+  - The check writes the longest line and stage the war’s tables can make (`battles.js`, `battlePlans.js`, `warText.js`, `sides.js`, `systems.js`): “The New Republic won at Outer Rim Territories · next battle in 12:00” over “Stage 10 of 10 · 10 of 10 the Death Star’s main reactors opens in 10:00 · Their reserve squadron in 10:00”. At 1024 × 768 it sits at 400–816 × 14–80, at 1133 × 744 at 400–816 × 14–79, upright at 400–732 × 14–111 (three lines and three), meeting nothing, inside the screen and off the ring.
+  - Upright before, in the ambush: 223–520 × 237–286 with the reticle at 372, 263, on the ring. [Before](fix-warline-portrait-before.jpg), [after](fix-warline-portrait-after.jpg).
+- **The crew’s line by touch keeps left of the ring** (`thumbs.css`, a coarse pointer, either map: no wider than min(440 px, 50 vw − 92 px)). The galaxy at 744 × 1133 once showed R2-D2’s line at 16–436 × 112–199 over the reticle at 372, 263; in natural runs the line came up and met the ring 2 times in 6. The same rule is in the next change, word for word.
+
+`hud-overlap-check.mjs` now also measures the nose’s gap, and it leaves the names on the sky out. They are the scene’s, and a name under a control giving way is the next change.
+
+| run (six each: the universe and the galaxy at 1024 × 768, 744 × 1133, 1133 × 744) | `main` 166f605c | this branch |
+| --- | --- | --- |
+| as it comes | 46 of 78 fail | 78 of 78 |
+| Strafe and Set it, the rocker out | 46 of 78 fail | 78 of 78 |
+
+On `main` the failures are the nose’s overlap (18 states a run, its gap −4 px), the warning on the ring (6 states) and the galaxy’s way home on the ring (6). On the branch the nose’s gap reads 8 px in all 18 states of each run. The names on the sky are left out on both, so the two are counted the same.
+
+The pictures, the ring dashed where it is drawn:
+
+| | before | after |
+| --- | --- | --- |
+| the nose, 1024 × 768 | [before](fix-nose-before.jpg) | [after](fix-nose-after.jpg) |
+| the warning, 1024 × 768 | [before](fix-warn-before.jpg) | [after](fix-warn-after.jpg) |
+| the warning, 744 × 1133 | [before](fix-portrait-before.jpg) | [after](fix-portrait-after.jpg) |
+| the way home, the galaxy | [before, 1024 × 768](fix-home-before.jpg) | [after, 1133 × 744](fix-home-after.jpg); [1024 × 768, the war’s line after it](fix-home-after-1024.jpg) |
+| the war’s line, the galaxy at 744 × 1133 | [before](fix-warline-portrait-before.jpg) | [after](fix-warline-portrait-after.jpg) |
