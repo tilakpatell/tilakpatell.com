@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FAR_STARS, SPECK_LOOK, STATION_REAL, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx, twinkleSeed } from './farStars';
+import { FAR_STARS, SPECK_LOOK, STATION_REAL, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, twinkleSeed } from './farStars';
+import { APPARENT, apparentOf, pxPerRadian } from '../../lib/space/apparent';
 import { SHIMMER, shimmerAt } from '../../lib/space/starSky';
 import { STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 import { MOONS, UNIVERSES } from './universes';
@@ -31,12 +32,11 @@ describe('the rules', () => {
     expect(starK(1e6, 2000)).toBe(1);
   });
 
-  it('is brighter and bigger nearer', () => {
+  it('marks a far place for the interface by how near it is, the light itself having no floor', () => {
+    // (sky/twinkle.js's ring reads this; the picture is lib/space/apparent.js's)
     expect(brightness(8000, 2000)).toBe(1);
     expect(brightness(40000, 2000)).toBeCloseTo(0.2);
     expect(brightness(1e6, 2000)).toBe(0.12);
-    expect(starPx(1)).toBe(20);
-    expect(starPx(0)).toBe(7);
   });
 });
 
@@ -165,8 +165,9 @@ describe('the twinkle', () => {
     const m = stars.points.material;
     expect(m.fragmentShader).toContain(STAR_PROFILE);
     // (in its own colour by its light; a place at Astra’s most for a star, the aimed-at one a little brighter)
-    expect(m.fragmentShader).toContain('return vColor * starProfile(q * vPx * 0.5, vAcross) * amp * vLum * vTw * (1.0 + vFocus * 0.3);');
-    expect(m.fragmentShader).toContain('float amp = vBeacon > 0.5 ? 2.1 : 1.0;');
+    expect(m.fragmentShader).toContain('return vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw;');
+    // (none bigger or brighter for being aimed at)
+    expect(m.vertexShader).toContain('float pulse = 1.0;');
     const starOf = m.fragmentShader.slice(m.fragmentShader.indexOf('vec3 starOf'), m.fragmentShader.indexOf('void main()'));
     expect(starOf).not.toMatch(/beaconLight|spikes|glow|core/);
     // (the quad alone is held wide enough for the narrowest core; a disc and a ball are their true size)
@@ -398,7 +399,7 @@ describe('the far layer of the endless space', () => {
     for (const m of [0, 0.5, 1]) {
       const { lum, px } = speckLook(0.06, m);
       expect(lum).toBeLessThanOrEqual(0.06);
-      expect(px).toBeLessThan(starPx(0) / 2);
+      expect(px).toBeLessThan(APPARENT.wing[0]);
     }
     // (most of a sector's specks fainter than a fifth of the brightest: a magnitude cubed)
     const ms = Array.from({ length: 1000 }, (_, i) => (i + 0.5) / 1000);
@@ -410,7 +411,7 @@ describe('the far layer of the endless space', () => {
     const m = make().points.material;
     expect(m.vertexShader).toContain(`lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m)`);
     expect(m.vertexShader).toContain(`size = ${SPECK_LOOK.px[0].toFixed(1)} + ${(SPECK_LOOK.px[1] - SPECK_LOOK.px[0]).toFixed(1)} * sqrt(lum)`);
-    expect(m.fragmentShader).toContain('* amp * vLum');
+    expect(m.fragmentShader).toContain('* vLum * vTw');
   });
 
   it('adds a star’s light and draws a disc over, by premultiplied blending, from the same rules', () => {
@@ -419,5 +420,60 @@ describe('the far layer of the endless space', () => {
     expect(m.vertexShader).toContain('* 20.0'); // (REAL_REACHES)
     expect(m.vertexShader).toContain('uFar * 0.80'); // (the last fifth, FADE)
     expect(m.fragmentShader).toMatch(/vK, 0\.0\);/); // (a star: alpha nought, so it adds)
+  });
+});
+
+describe('a far world at its true size', () => {
+  const P11 = 1 / Math.tan((17 * Math.PI) / 180);
+  const camera = (z) => {
+    const c = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, 45000);
+    c.position.set(0, 0, z);
+    c.updateMatrixWorld(true);
+    c.updateProjectionMatrix();
+    return c;
+  };
+  const world = { id: 'w', at: [0, 0, 0], r: 80, color: '#88aaff', tones: { a: [0.5, 0.5, 0.5], b: [0.3, 0.3, 0.3], share: 0.5 }, light: [0, 0, 1] };
+  const made = (level) => createFarStars(new THREE.Group(), { places: [world], skyFar: 24000, level });
+
+  it('is sized from its real distance, never from the sky’s sphere, with no least size', () => {
+    const stars = made('ultra');
+    const A = stars.points.geometry.attributes;
+    const K = pxPerRadian(P11, 1080);
+    for (const d of [15000, 43000, 100000, 250000]) {
+      stars.update(camera(d), 1 / 60, {});
+      expect(A.aBright.getX(0)).toBeCloseTo(2 * Math.atan(80 / d) * K, 3);
+    }
+    // (the readings the scale study took: 6.6 px at 43,000 and 1.13 px at 250,000, where it was 10 to 13)
+    stars.update(camera(250000), 1 / 60, {});
+    expect(A.aBright.getX(0)).toBeCloseTo(1.13, 2);
+    // (no jump where it goes from its true place to the sky’s sphere, at 0.95 of the far plane)
+    stars.update(camera(42700), 1 / 60, {});
+    const before = A.aBright.getX(0);
+    stars.update(camera(42800), 1 / 60, {});
+    expect(Math.abs(A.aBright.getX(0) - before)).toBeLessThan(0.03);
+    stars.dispose();
+  });
+
+  it('is a point by its light, and nothing once that is under the tier’s cut', () => {
+    const K = pxPerRadian(P11, 1080);
+    const at = (level, d) => {
+      const stars = made(level);
+      const A = stars.points.geometry.attributes;
+      stars.update(camera(d), 1 / 60, {});
+      const out = { k: A.aK.getX(0), light: Math.max(A.aColor.getX(0), A.aColor.getY(0), A.aColor.getZ(0)), across: A.aSize.getX(0) };
+      stars.dispose();
+      return out;
+    };
+    // (full on: the camera is on its star’s side)
+    const law = (d, level) => apparentOf({ r: 80, d, perRadian: K, brightness: APPARENT.body * 0.4, level });
+    const near = at('ultra', 250000);
+    expect(near.k).toBe(1);
+    expect(near.light).toBeCloseTo(law(250000, 'ultra').peak, 4);
+    expect(near.light).toBeLessThan(0.1);
+    expect(near.across).toBeCloseTo(law(250000, 'ultra').across, 4);
+    // (so far it is under half a pixel and its point under the cut: not drawn at all)
+    expect(law(1.2e6, 'low').shown).toBe(false);
+    expect(at('low', 1.2e6).k).toBe(0);
+    expect(at('ultra', 5e6).k).toBe(0);
   });
 });

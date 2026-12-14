@@ -91,3 +91,4 @@ public import Proofs.IslandLanding
 public import Proofs.Night
 public import Proofs.Aerial
 public import Proofs.Traced
+public import Proofs.Apparent

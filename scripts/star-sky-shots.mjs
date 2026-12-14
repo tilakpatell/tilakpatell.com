@@ -3,12 +3,14 @@
 // fixed poses: the pictures the sky's stars, catalogue and survey are judged
 // by, before and after (docs/superpowers/evidence/astra-star-field/).
 //
-//   node scripts/star-sky-shots.mjs <out dir> [--quality high] [--root <a checkout to serve: main's, for the before>]
+//   node scripts/star-sky-shots.mjs <out dir> [--quality high] [--set sky|far] [--root <a checkout to serve: main's, for the before>]
 //
 // The ship is put at one place above the home system and turned four ways:
 // `home` (the sun and a planet in the frame), `core` and `anti` (along the
 // galactic plane, toward the heart's bearing and away), `pole` (up out of
-// it). Each is the canvas itself, read after a drawn frame (a page
+// it). `--set far` shoots the far worlds instead: from home toward Marvel
+// and toward Middle-earth, and from beside Marvel toward Invincible (the
+// places from universe/layout.js). Each is the canvas itself, read after a drawn frame (a page
 // screenshot of a software-drawn canvas can catch half a frame), written as
 // <view>.jpg at quality 88. It prints each view's time a frame over ten
 // frames and which survey and catalogue files the page asked for. Headless Chromium draws in software here: the pictures
@@ -27,6 +29,8 @@ const ROOT = resolve(args.root ?? fileURLToPath(new URL('..', import.meta.url)))
 // (one place, so two runs frame the same sky; the map's own units)
 const AT = [1110, 380, 531];
 const VIEWS = { home: [-0.9, -0.43, 0], core: [0.5, 0.86, 0], anti: [-0.5, -0.86, 0], pole: [0, -1, 1.2] };
+
+const FAR = args.set === 'far';
 
 mkdirSync(OUT, { recursive: true });
 const { createServer } = await import('vite');
@@ -55,8 +59,26 @@ await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.p
 // (the survey and the catalogue stream in after the first sky, and fade up over a second)
 await page.waitForTimeout(15000);
 await page.evaluate(() => window.__universe().frames(8));
-for (const [name, [bx, bz, pitch]] of Object.entries(VIEWS)) {
-  await page.evaluate(([at, bx, bz, pitch]) => window.__universeDebug.teleport(...at, Math.atan2(-bx, -bz), pitch), [AT, bx, bz, pitch]);
+// (the far set: stood at `from`, facing `to`)
+const facing = (from, to) => {
+  const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  return [from, dx, dz, Math.atan2(dy, Math.hypot(dx, dz))];
+};
+let shots = Object.entries(VIEWS).map(([name, [bx, bz, pitch]]) => [name, [AT, bx, bz, pitch]]);
+if (FAR) {
+  const { POSITIONS: at } = await server.ssrLoadModule('/src/components/universe/layout.js');
+  const off = [0, 1, 2].map((i) => at.invincible[i] - at.marvel[i]);
+  const len = Math.hypot(...off);
+  // (beside Marvel on Invincible's side, so Marvel itself is behind the camera)
+  const beside = at.marvel.map((v, i) => v + (off[i] / len) * 900);
+  shots = [
+    ['home-marvel', facing(AT, at.marvel)],
+    ['home-middleearth', facing(AT, at.middleearth)],
+    ['marvel-invincible', facing(beside, at.invincible)],
+  ];
+}
+for (const [name, [from, bx, bz, pitch]] of shots) {
+  await page.evaluate(([at, bx, bz, pitch]) => window.__universeDebug.teleport(...at, Math.atan2(-bx, -bz), pitch), [from, bx, bz, pitch]);
   await page.waitForTimeout(3000);
   await page.evaluate(() => window.__universe().frames(8));
   const [w, h, url] = await page.evaluate(async () => {
