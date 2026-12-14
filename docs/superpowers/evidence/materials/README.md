@@ -576,3 +576,15 @@ The same merge made the note line wrong. `eventShock` returned the end it asked 
 
 **Still open, on the final head.** In each of the four misses, the whole tab showed an earlier moment for over 8 s while the model had none of those shocks: badges from earlier runs on several goods, their Buys with them. The row agreed with itself. The tab had not been drawn again, through `market.changed()` and at least one tick. It was seen only with Playwright’s installed clock, which fakes the `performance.now` that React’s scheduler reads, and never without it, but that isn’t proved.
 
+## The works’ count a finger’s size
+
+2026-12-14. The touch audit read the works’ count, − and +, at 32 × 44, within 8 px of each other and of the count (portrait and landscape, the works and the order). The coarse-pointer floor (`market.css`, 44 px each way) lost to the works’ own `min-width: 2rem`, which outweighs it. On touch it is now 44 px too, with 8 px between the count’s parts and the make.
+
+`scripts/materials-check.mjs --only tablet --audit`: 98 of 98, the audit reading no chip under 44 on the works, the order and the market at 744 × 1133. The dock panel scrolled to its end (`materials-panel-end.mjs`): its last button, “Take it”, ends at 1,066 px, the exits bar from 1,086, so no CSS for the bar.
+
+| picture | what it shows, at 744 × 1133 |
+| --- | --- |
+| `works-stepper-before-tablet.webp` | the works, before: − and + 32 px wide, close on the count |
+| `works-stepper-after-tablet.webp` | after: 44 px each, 8 px apart |
+| `panel-end-tablet.webp` | the dock panel scrolled to its end: “Take it” clear of “Classic site · Start over” |
+

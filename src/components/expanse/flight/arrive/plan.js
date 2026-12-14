@@ -34,6 +34,8 @@
 //     none for a smooth one, whose whole is short; HANDS_BY at most), at(t) → { ship, camera: { at, look, fov } | null (the flight's own chase), beat },
 //     end: { phase: 'fly' | 'down', ship }, landing (makeLanding's, for the puffs), plan, hit }
 //   poseOf(q, lift) → the flight's ship from a landing's ship pose
+//   clearingOf(arrival) → [{ a: [x, z], b?, r }]: what a crash clears of clutter (../groundCore.js's
+//     clear): capsules along its plough, strike to rest, and a circle round its rest; none for another kind
 
 import { arrivalShip, ARRIVE } from '../../../../lib/land/flight/arrival.js';
 import { hash64 } from '../../../../lib/land/flight/hash.js';
@@ -299,3 +301,28 @@ export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.wate
   // (calmed: no fall; the wreck where it came to rest, already smoking)
   return { ...crash, T: 0, at: () => ({ ship: crash.end.ship, camera: null, beat: 'down' }) };
 }
+
+// the ground a crash clears of clutter for the visit (../groundCore.js's clear): the hull's width along
+// its plough, strike to rest, and round the wreck where it rests, so it comes to rest in the open, not
+// inside a tree's crown or a rock (seen on Biadi's pines), and the chase sees it
+export const CLEARING = { every: 30, plough: 3, rest: 6 }; // m: a capsule's length at most; past the hull's half-width; past its reach
+export function clearingOf(arrival) {
+  if (arrival?.kind !== 'crash' || !arrival.landing || !arrival.plan) return [];
+  const pts = arrival.landing.scarOf(arrival.plan).map((p) => [p.at[0], p.at[2]]);
+  const rest = arrival.plan.rest.at;
+  const line = [[arrival.hit[0], arrival.hit[1]], ...pts, [rest[0], rest[2]]];
+  const shapes = [];
+  const r = arrival.landing.SPAN + CLEARING.plough;
+  let a = line[0];
+  for (let i = 1; i < line.length; i++) {
+    const b = line[i];
+    const last = i === line.length - 1;
+    if (last || Math.hypot(b[0] - a[0], b[1] - a[1]) >= CLEARING.every) {
+      if (b[0] !== a[0] || b[1] !== a[1]) shapes.push({ a, b, r });
+      a = b;
+    }
+  }
+  shapes.push({ a: [rest[0], rest[2]], r: arrival.landing.LONG + CLEARING.rest });
+  return shapes;
+}
+

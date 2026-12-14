@@ -767,6 +767,7 @@ export const CHART_WORDS = {
   wake: 'The Maw’s wake',
   torn: (back) => `Torn up by the Maw · re-forms in ${back >= 5400 ? `${Math.round(back / 3600)} h` : back >= 90 ? `${Math.round(back / 60)} min` : 'a moment'}`,
   tornAbout: 'The Maw tore it up as it passed. There’s nothing there to go to till its wake has gone on by and it re-forms.',
+  tornName: (name) => `${name} · torn up by the Maw`, // (the sky's name with the nose where a torn star was: scene.js's aimAt)
   spot: 'Star system', // (a spot picked on the open plane, till the scene has found its system: chart/spot.js)
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   // the law where the ship is (wanted.js: it's a sector's): the stars on
