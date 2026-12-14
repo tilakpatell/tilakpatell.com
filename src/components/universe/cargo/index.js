@@ -83,10 +83,16 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
       const o = s.origin;
       if (Math.max(Math.abs(ship[0] - o[0]), Math.abs(ship[1] - o[1]), Math.abs(ship[2] - o[2])) > 62000) continue;
       for (const kind of ['field', 'icefield']) {
-        const geometry = drawnGeometry(kind);
-        const outer = geometry ? outerOf(geometry) : OUTER[kind];
+        // (its drawn mesh looked for only once a field of its kind is in range: none near, none is drawn, and
+        // looking would walk the whole scene for nothing every half second the guns fire)
+        let geometry;
+        let outer;
         for (const row of s.extras?.[kind] ?? []) {
           if (Math.hypot(row.at[0] - ship[0], row.at[1] - ship[1], row.at[2] - ship[2]) > row.size * 1.1 + ROCKS.range) continue;
+          if (geometry === undefined) {
+            geometry = drawnGeometry(kind);
+            outer = geometry ? outerOf(geometry) : OUTER[kind];
+          }
           for (const r of fieldRocksAt(row, shown())) rocks.push({ ...r, shape: kind, geometry, out: r.drawn * outer, target: { kind, id: row.id, row, sector: s } });
         }
       }

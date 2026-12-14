@@ -8,7 +8,7 @@
 //   npm run build
 //   node scripts/world-census.mjs [--view desktop|tablet] [--quality low|mid|high|ultra]
 //     [--settle 10] [--visits 2] [--leave /home] [--out lab/census/<name>.json] [--url http://127.0.0.1:4173]
-//     [--ship xwing|none] [--menu Escape|m] /hogwarts /scranton …
+//     [--ship xwing|none] [--menu Escape|m] [--graph on] /hogwarts /scranton …
 //
 // It serves dist/ with `vite preview` unless --url names a server. For each
 // route, as a returning visitor: the Classic page (the floor everything is
@@ -28,6 +28,16 @@
 // counts and the bytes are everyone's. --view tablet is a 1024 × 768 touch
 // screen at a pixel ratio of 2: phones never enter the Universe
 // (docs/health/RULES.md, "Device support"), so there is no phone view.
+//
+// --graph on (lane FL6's census of the living figures,
+// docs/superpowers/plans/2026-12-14-engine-floor-laneFL6-figures.md): the
+// site from the dev server instead of dist/ (its hook, lib/three/animator.js's
+// window.__tpFigures, is in development only), and on the first visit in, the
+// live animators and each scene that holds them (lib/three/gpuFigures/
+// census.js: objects, the visible, skinned meshes, bones, the figures' own
+// bones), and a CPU profile of 5 s summed by function: the main thread's
+// script, the graph's walk (three's matrix updates), the mixers (three's
+// animation system) and animator.js's own work.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -49,6 +59,7 @@ const opt = {
   visits: 2,
   ship: "xwing",
   menu: "Escape",
+  graph: null,
 };
 const routes = [];
 for (let i = 0; i < argv.length; i++) {
@@ -61,8 +72,9 @@ if (!routes.length)
 // ── the server: vite preview of dist/, as payload-check.mjs starts it ──
 let server = null;
 let base = opt.url ? opt.url.replace(/\/$/, "") : null;
+const dev = opt.graph === "on";
 if (!base) {
-  if (!existsSync(join(ROOT, "dist/index.html")))
+  if (!dev && !existsSync(join(ROOT, "dist/index.html")))
     throw new Error("no dist/ to serve: npm run build first");
   const port = await new Promise((res) => {
     const s = createServer();
@@ -79,7 +91,7 @@ if (!base) {
     process.execPath,
     [
       vite,
-      "preview",
+      ...(dev ? [] : ["preview"]),
       "--port",
       String(port),
       "--strictPort",
@@ -96,9 +108,9 @@ if (!base) {
     } catch {
       /* not yet */
     }
-    if (Date.now() - up > 30000) {
+    if (Date.now() - up > (dev ? 120000 : 30000)) {
       server.kill();
-      throw new Error("vite preview never answered");
+      throw new Error(`vite ${dev ? "" : "preview "}never answered`);
     }
     await new Promise((r) => setTimeout(r, 300));
   }
@@ -330,6 +342,44 @@ for (const route of routes) {
     const s = await page.evaluate((ms) => window.__census.sample(ms), 3000);
     return { label, ...s, ...(await mem()), fetched: bytes() };
   };
+  // (--graph on: the figures and the scenes that hold them, and where 5 s of
+  // the main thread goes)
+  const WALK = /^(updateMatrixWorld|updateWorldMatrix|updateMatrix|compose|multiplyMatrices|premultiply|multiply|traverse|traverseVisible|decompose)$/;
+  const MIXER = /^(update|_update|_updateWeight|_updateTimeScale|_updateTime|accumulate|accumulateAdditive|apply|evaluate|interpolate_|_select|_slerp|_slerpAdditive|_lerp|_lerpAdditive|slerpFlat|multiplyQuaternionsFlat|setValue_.*|getValue_.*|_setAdditiveIdentity.*|_activateAction|_lendBinding|_lendAction)$/;
+  const graph = async () => {
+    const figures = await page.evaluate(() => window.__tpFigures?.() ?? null).catch((e) => ({ error: String(e).slice(0, 120) }));
+    await cdp.send("Profiler.enable");
+    await cdp.send("Profiler.setSamplingInterval", { interval: 250 });
+    const m0 = await cdp.send("Performance.getMetrics");
+    const f0 = await page.evaluate(() => window.__census.frames);
+    await cdp.send("Profiler.start");
+    await page.waitForTimeout(5000);
+    const { profile } = await cdp.send("Profiler.stop");
+    const m1 = await cdp.send("Performance.getMetrics");
+    const frames = Math.max(1, (await page.evaluate(() => window.__census.frames)) - f0);
+    const metric = (m, k) => m.metrics.find((x) => x.name === k)?.value ?? 0;
+    const self = new Map();
+    const byId = new Map(profile.nodes.map((nd) => [nd.id, nd]));
+    for (let i = 0; i < profile.samples.length; i++) {
+      const nd = byId.get(profile.samples[i]);
+      const { functionName, url } = nd.callFrame;
+      const key = `${functionName || "(anonymous)"}@${(url || "").split("/").pop().split("?")[0]}`;
+      self.set(key, (self.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0) / 1000);
+    }
+    const sum = (test) => [...self].filter(([k]) => test(k)).reduce((a, [, v]) => a + v, 0);
+    const three = (k) => /@(three[^@]*|chunk-[^@]*)\.js$/.test(k);
+    const name = (k) => k.split("@")[0];
+    const ms = (v) => Math.round(v);
+    return {
+      figures,
+      frames,
+      scriptMs: ms((metric(m1, "ScriptDuration") - metric(m0, "ScriptDuration")) * 1000),
+      walkMs: ms(sum((k) => three(k) && WALK.test(name(k)))),
+      mixerMs: ms(sum((k) => three(k) && MIXER.test(name(k)))),
+      animatorMs: ms(sum((k) => /@animator\.js$/.test(k))),
+      top: [...self].filter(([k]) => !/^\((idle|program|garbage collector|root)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} ${ms(v)}`),
+    };
+  };
   const rows = [];
   const go = async (hash) => {
     await page.evaluate((h) => (window.location.hash = h), hash);
@@ -374,6 +424,7 @@ for (const route of routes) {
       await page.waitForTimeout(settle);
       const s = await snap(`in ${n}`);
       s.upS = Math.round((Date.now() - t) / 100) / 10;
+      if (dev && n === 1) s.graph = await graph();
       if (n === 1) {
         // with the world's menu open (Escape), is the scene still drawn?
         await page.keyboard.press(opt.menu);
@@ -418,6 +469,13 @@ for (const route of routes) {
     console.log(
       `  in: ${first.canvases.join(" | ")}\n  fetched by kind ${JSON.stringify(first.fetched.by)}\n  top: ${first.fetched.top.join("; ")}`,
     );
+  const g = first?.graph;
+  if (g) {
+    const sc = g.figures?.scenes ?? [];
+    console.log(`  graph: ${g.figures?.animators ?? "?"} animators; ${sc.map((x) => `${x.type} ${x.objects} objects (${x.visible} visible), ${x.skinned} skinned, ${x.bones} bones, ${x.figures} figures with ${x.figureBones} bones`).join("; ") || "no figures"}`);
+    console.log(`  main thread over 5 s (${g.frames} frames): script ${g.scriptMs} ms, the graph's walk ${g.walkMs}, the mixers ${g.mixerMs}, animator.js ${g.animatorMs}; a frame ${(g.scriptMs / g.frames).toFixed(1)} ms`);
+    console.log(`  top: ${g.top.join("; ")}`);
+  }
   if (errors.length) console.log(`  errors: ${errors.slice(0, 3).join(" | ")}`);
   await ctx.close();
 }
