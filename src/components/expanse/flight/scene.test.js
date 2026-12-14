@@ -138,6 +138,22 @@ describe('the flight’s camera', () => {
     view.dispose();
   });
 
+  it('says for the checks where the ship falls in the picture and whether anything stands between', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const open = view.sight();
+    expect(open.chase).toBe(true);
+    expect(open.clear).toBe(true);
+    expect(Math.abs(open.ndc[0])).toBeLessThan(0.5);
+    expect(open.ndc[2]).toBeLessThan(1);
+    expect(open.boom).toBeCloseTo(view.camera.position.distanceTo(view.ship.position), 5);
+    // (a wall across the line, where the camera may not come in for: blocked)
+    const mid = view.camera.position.clone().lerp(view.ship.position, 0.5);
+    view.setFloor((x, z) => (Math.hypot(x - mid.x, z - mid.z) < 3 ? 330 : 280));
+    expect(view.sight().clear).toBe(false);
+    view.dispose();
+  });
+
   it('takes a view’s own lens when it brings one, and gives the chase’s back with the chase', () => {
     const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
     view.place(ship, at, 0);

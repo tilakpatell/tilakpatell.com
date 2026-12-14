@@ -19,6 +19,7 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     sight() → { boom, ndc, clear, buried, chase, aim } (the checks': the camera against the ship),
 //     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z, y, pad?), the scene's metres: the ground and
 //     what stands on it, and brought in along its boom where they stand between it and the ship, boomIn,
 //     no nearer than its hull reaches, turning to the ship as it comes in),
@@ -225,6 +226,29 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
+    // for the checks: the camera as drawn last (the chase's or a view's), how far it is from the ship,
+    // where the ship's place falls in the picture (normalised, ±1 at the edges, z under 1 in front),
+    // and whether anything `floor` holds stands on the line between them, past the hull's own reach
+    sight() {
+      camera.updateMatrixWorld();
+      const at = ship.position;
+      const p = at.clone().project(camera);
+      const from = camera.position;
+      const d = from.distanceTo(at);
+      let clear = true;
+      for (let i = 1; floor && i < BOOM.steps; i++) {
+        const t = i / BOOM.steps;
+        if ((1 - t) * d < hull) break;
+        const q = from.clone().lerp(at, t);
+        const f = floor(q.x, q.z, q.y, 0);
+        if (Number.isFinite(f) && q.y < f) {
+          clear = false;
+          break;
+        }
+      }
+      const buried = Boolean(floor) && floor(at.x, at.z, at.y, 0) > at.y;
+      return { boom: d, ndc: [p.x, p.y, p.z], clear, buried, chase: !foot, aim };
+    },
     // what the chase camera keeps CAM_CLEAR over: (x, z, y, pad?) in the scene's metres → the top of
     // what holds that point (the ground's, else a rock's or a tree's, `pad` wider; the module's own pad left
     // out), or NaN for none

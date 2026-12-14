@@ -597,6 +597,8 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (the camera against the ship, for the checks: ./scene.js's sight())
+      sight: () => view.sight(),
       tune: () => [
         {
           name: 'Ground',
