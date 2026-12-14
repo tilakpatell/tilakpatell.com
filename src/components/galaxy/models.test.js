@@ -405,15 +405,15 @@ describe('the galaxy’s models', () => {
     // desktop the 8K master’s 7.2 MB where the kit’s ultra cut was 21.6, so
     // its arrival falls from 29.1 MB to 13.18, held under 15. `_source`: the files.)
     // (the same day, the interceptor remade to the owner's model bar: 108,834
-    // triangles with a 4,096 colour map, 4,271 KB, where the first was 561;
-    // its lower level, 931 KB, is what Low and Mid draw close, where they
-    // drew a 53 KB map-less mesh; its far mesh is 178 KB. So each ceiling
-    // rises by what that one ship adds: 2.29 MB at low, held under 3; 6.42 at
-    // mid, under 7; 17.01 on a desktop, under 18.)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 3 MB at low, 7 on a tablet or a laptop, 18 on a desktop and at ultra', () => {
+    // triangles with a 4,096 colour map, 5,984 KB with its paint lifted,
+    // where the first was 561; its lower level, 1,016 KB, is what Low and Mid
+    // draw close, where they drew a 53 KB map-less mesh; its far mesh is
+    // 183 KB. So each ceiling rises by what that one ship adds: 2.37 MB at
+    // low, held under 3; 6.51 at mid, under 7; 18.73 on a desktop, under 20.)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 3 MB at low, 7 on a tablet or a laptop, 20 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
-      for (const [detail, cap] of [['low', 3e6], ['mid', 7e6], ['high', 18e6], ['ultra', 18e6]]) {
+      for (const [detail, cap] of [['low', 3e6], ['mid', 7e6], ['high', 20e6], ['ultra', 20e6]]) {
         const models = modelsAt(detail);
         // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
         const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [models[k].url, lodUrl(k, models)]);

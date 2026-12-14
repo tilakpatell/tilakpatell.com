@@ -38,6 +38,7 @@ if (!name) throw new Error('node scripts/imperial-cuts.mjs <name>, a master unde
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const triangles = (doc) => doc.getRoot().listNodes().reduce((n, node) => n + (node.getMesh()?.listPrimitives().reduce((m, p) => m + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0) ?? 0), 0);
 
 // A primitive's triangles cut to a share of them, its vertices left where
@@ -67,6 +68,37 @@ function reduce(prim, share) {
   if (out.length > want * 2.5) out = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, want, 0.05)[0];
   indices.setArray(out);
   compactPrimitive(prim); // (only the vertices still used)
+}
+
+// ── the paint ──
+// A found or generated hull's paint lifted to the fleet's pale blue-grey, in
+// its own colour maps: under a flight scene's one key light a mid-grey hull
+// reads as dark iron. Linear values under 0.05 stay as they are (the solar
+// sheets, the window frames' shadow); from 0.2 up they are multiplied by
+// 1 + gain, with a smooth step between, and clipped at 1. Run once on a new
+// master (--lift <gain>): it rewrites the master, so a second run lifts again.
+async function lift(gain) {
+  const file = `${DIR}/${name}.glb`;
+  const doc = await io.read(file);
+  const done = new Set();
+  for (const mat of doc.getRoot().listMaterials()) {
+    const tex = mat.getBaseColorTexture();
+    if (!tex?.getImage() || done.has(tex)) continue;
+    done.add(tex);
+    const { data, info } = await sharp(tex.getImage()).raw().toBuffer({ resolveWithObject: true });
+    const lut = new Uint8Array(256);
+    for (let v = 0; v < 256; v++) {
+      const l = linear(v / 255);
+      const t = Math.min(1, Math.max(0, (l - 0.05) / 0.15));
+      const out = Math.min(1, l * (1 + gain * t * t * (3 - 2 * t)));
+      lut[v] = Math.round(255 * (out <= 0.0031308 ? out * 12.92 : 1.055 * out ** (1 / 2.4) - 0.055));
+    }
+    for (let i = 0; i < data.length; i += info.channels) for (let k = 0; k < Math.min(3, info.channels); k++) data[i + k] = lut[data[i + k]];
+    tex.setImage(new Uint8Array(await sharp(data, { raw: info }).webp({ quality: 92, alphaQuality: 100, effort: 5 }).toBuffer())).setMimeType('image/webp');
+  }
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  await io.write(file, doc);
+  console.log(`${file}: paint lifted by ${gain} in ${done.size} colour maps, ${statSync(file).size} bytes`);
 }
 
 // ── the lighter cut ──
@@ -99,12 +131,33 @@ async function pixels(tex) {
   const { data, info } = await sharp(tex.getImage()).resize(SAMPLE, SAMPLE, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   return { data, n: info.width };
 }
-const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const texel = (img, u, v, k) => {
   const x = Math.min(img.n - 1, Math.max(0, Math.floor((u - Math.floor(u)) * img.n)));
   const y = Math.min(img.n - 1, Math.max(0, Math.floor((v - Math.floor(v)) * img.n)));
   return linear(img.data[(y * img.n + x) * 3 + k] / 255);
 };
+
+function coreBall(radius, rings = 10, around = 16) {
+  const pos = [];
+  const nor = [];
+  const col = [];
+  const idx = [];
+  for (let i = 0; i <= rings; i++) {
+    for (let j = 0; j <= around; j++) {
+      const a = (i / rings) * Math.PI;
+      const b = (j / around) * Math.PI * 2;
+      const n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
+      nor.push(...n);
+      pos.push(n[0] * radius, n[1] * radius, n[2] * radius);
+      col.push(0.012, 0.014, 0.018);
+      if (i < rings && j < around) {
+        const k = i * (around + 1) + j;
+        idx.push(k, k + 1, k + around + 1, k + 1, k + around + 2, k + around + 1);
+      }
+    }
+  }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), col: new Float32Array(col), idx: new Uint32Array(idx) };
+}
 
 async function far() {
   const src = await io.read(`${DIR}/${name}.glb`);
@@ -170,6 +223,10 @@ async function far() {
     }
   }
   for (let i = 0; i < col.length; i++) col[i] = Math.min(1, col[i] / (weight[Math.floor(i / 3)] || 1));
+  // The simplifier prunes the window's glass and the rear hatch off the ball.
+  // A dark ball inside it (--core <radius in metres>) shows through the two
+  // openings as the dark window and hatch they were.
+  const core = args.core ? coreBall(Number(args.core)) : null;
   const doc = new Document();
   const buffer = doc.createBuffer();
   const acc = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
@@ -186,6 +243,15 @@ async function far() {
   const want = Number(args.far ?? 12000);
   await doc.transform(weld());
   reduce(prim, want / from);
+  // (in the one primitive: a far ship is one draw)
+  if (core) {
+    const n = prim.getAttribute('POSITION').getCount();
+    const join = (semantic, more) => prim.setAttribute(semantic, acc('VEC3', Float32Array.from([...prim.getAttribute(semantic).getArray(), ...more])));
+    join('POSITION', core.pos);
+    join('NORMAL', core.nor);
+    join('COLOR_0', core.col);
+    prim.setIndices(acc('SCALAR', Uint32Array.from([...prim.getIndices().getArray(), ...Array.from(core.idx, (k) => k + n)])));
+  }
   await doc.transform(prune(), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8 }));
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
@@ -194,5 +260,6 @@ async function far() {
   console.log(`${file}: ${from} → ${triangles(doc)} triangles, ${statSync(file).size} bytes, node “${top}”`);
 }
 
+if (args.lift) await lift(Number(args.lift));
 await lighter();
 await far();
