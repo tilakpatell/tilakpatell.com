@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { createBeltDust, createFines, farSmaller } from './beltFines';
+import { loadHero } from './heroRocks';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
@@ -115,8 +116,22 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   const extras = [createFines({ band, seed, scale, tones, tier, small })];
   if (home) extras.push(createBeltDust({ band }));
   belt.group.children[0].add(...extras);
+  // and its nearest rocks as a measured asteroid on its baked ladder (heroRocks.js), once the file is in: the pits
+  // and cracks of the rock's shader still go over it, finer than the survey that measured it
+  let gone = false;
+  if (home) {
+    loadHero('bennu', { tier }).then((hero) => {
+      if (!hero || gone) return;
+      const closeMat = rockMaterial({ tier });
+      closeMat.flatShading = false;
+      closeMat.normalMap = hero.normalMap;
+      closeMat.aoMap = hero.aoMap;
+      belt.wear(hero.geometry, closeMat);
+    });
+  }
   const dispose = belt.dispose;
   belt.dispose = () => {
+    gone = true;
     for (const o of extras) {
       o.geometry.dispose();
       o.material.dispose();

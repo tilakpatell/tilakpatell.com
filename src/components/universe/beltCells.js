@@ -126,6 +126,7 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
 
   const bounds = cells.map((cell) => cell.bounds);
   let current = ALL;
+  let worn = null;
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
   return {
@@ -135,10 +136,22 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       for (const { mesh, close } of batches) {
         for (const batch of [mesh, close]) {
           batch.dispose();
-          batch.geometry.dispose();
+          if (batch.geometry !== worn?.geometry) batch.geometry.dispose();
         }
       }
       material.dispose();
+      worn?.geometry.dispose();
+      worn?.material.dispose();
+    },
+    // the close rocks as a hero rock (heroRocks.js): its mesh for every shape and a material of its own, with its
+    // baked maps; the pushed shapes they were are let go. The far batches keep theirs.
+    wear(geometry, closeMaterial) {
+      for (const { close } of batches) {
+        if (close.geometry !== geometry) close.geometry.dispose();
+        close.geometry = geometry;
+        close.material = closeMaterial;
+      }
+      worn = { geometry, material: closeMaterial };
     },
     hide: (i) => setHidden(i, true),
     show: (i) => setHidden(i, false),
