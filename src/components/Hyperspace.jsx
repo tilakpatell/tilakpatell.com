@@ -5,6 +5,7 @@ import { use3D } from '../lib/gpu';
 import { T, atPeak, clampStart, darkAt, holdStart, joinFade, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
 import { jumpFailed, jumpScene, preloadJump } from './hyperspace3d/load';
 import Hyperspace3D from './hyperspace3d/Hyperspace3D';
+import { fitJump, refit } from './jumps/fit';
 
 // The jump to lightspeed, full screen. Drawn in WebGL with real depth where
 // 3D is on and its scene has already loaded (it's fetched ahead of time, see
@@ -115,16 +116,32 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
   useEffect(() => {
     const cv = canvas.current;
     const ctx = cv.getContext('2d');
-    // the intro runs while the page is still loading, so it draws at 1x
-    const dpr = entry ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cx = W / 2;
-    const cy = H / 2;
-    const maxR = Math.hypot(cx, cy) * 1.05;
+    // Fitted to the window, and again on the frame after a resize (jumps/fit.js):
+    // the size, the centre and the reach of the streaks. The intro runs while
+    // the page is still loading, so it draws at 1x.
+    let size = null;
+    let W = 0;
+    let H = 0;
+    let cx = 0;
+    let cy = 0;
+    let maxR = 1;
+    const fit = () => {
+      const next = fitJump({ width: window.innerWidth, height: window.innerHeight, ratio: entry ? 1 : window.devicePixelRatio || 1, cap: 1.5 });
+      if (!refit(size, next)) return false;
+      size = next;
+      ({ W, H } = next);
+      cv.width = next.w;
+      cv.height = next.h;
+      ctx.setTransform(next.dpr, 0, 0, next.dpr, 0, 0);
+      cx = W / 2;
+      cy = H / 2;
+      maxR = Math.hypot(cx, cy) * 1.05;
+      return true;
+    };
+    fit();
+    let stale = false;
+    const onResize = () => (stale = true);
+    window.addEventListener('resize', onResize);
     const reduced = prefersReducedMotion();
     const peak = () => {
       if (peaked.current) return;
@@ -143,6 +160,10 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
         }
         // (held at full dark while the galaxy builds its next system: hyperspace3d/timeline.js)
         if (jumpHeld() && now - start > 320) start = now - 320;
+        if (stale) {
+          stale = false;
+          fit();
+        }
         const t = now - start;
         const a = t < 220 ? t / 220 : t < 420 ? 1 : Math.max(0, 1 - (t - 420) / 260);
         ctx.clearRect(0, 0, W, H);
@@ -153,7 +174,10 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
         else cbs.current.onDone?.();
       };
       raf = requestAnimationFrame(frame);
-      return () => cancelAnimationFrame(raf);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', onResize);
+      };
     }
 
     // Stars on rays from the centre: angle, distance and a little colour.
@@ -169,10 +193,23 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
     let swirl = 0;
     // timed from the first frame actually drawn, so a slow start skips nothing
     let start = 0;
-    const glowFill = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR * 0.75);
-    glowFill.addColorStop(0, 'rgba(180,215,255,0.5)');
-    glowFill.addColorStop(0.25, 'rgba(70,120,230,0.28)');
-    glowFill.addColorStop(1, 'rgba(3,7,18,0)');
+    const glowAt = () => {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR * 0.75);
+      g.addColorStop(0, 'rgba(180,215,255,0.5)');
+      g.addColorStop(0.25, 'rgba(70,120,230,0.28)');
+      g.addColorStop(1, 'rgba(3,7,18,0)');
+      return g;
+    };
+    let glowFill = glowAt();
+    // (resized mid-jump: drawn whole again round the new centre, each streak as far out in its reach as it was)
+    const refitted = () => {
+      if (!stale) return;
+      stale = false;
+      const was = maxR;
+      if (!fit()) return;
+      for (const s of stars) s.d *= maxR / was;
+      glowFill = glowAt();
+    };
     // streaks are drawn in batches: three distances from the centre, two tints
     const BANDS = 3;
     const batches = Array.from({ length: BANDS * 2 }, () => []);
@@ -209,6 +246,7 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
         jumpStarted(); // (a page waiting on its dark times its fallback from here)
       }
       start = holdStart(now, start); // (held in the tunnel while the galaxy builds its next system)
+      refitted();
       const t = now - start;
       const join = joinFade(t, entry ? 0 : from); // (joined part way: up from clear)
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
@@ -291,6 +329,7 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
     return () => {
       cancelAnimationFrame(raf);
       events.forEach((e) => window.removeEventListener(e, skip));
+      window.removeEventListener('resize', onResize);
       uncover();
     };
   }, [entry, from]);
