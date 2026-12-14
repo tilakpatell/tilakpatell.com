@@ -31,8 +31,10 @@ self.onmessage = (e) => {
     return;
   }
   if (msg.type === 'tufts') {
+    const t0 = performance.now();
     const tufts = tuftsFor(spec, msg.chunk, { field, tier, n, touch: msg.touch });
-    self.postMessage({ key, tufts }, [tufts.buffer]);
+    // (with the job's own time, for the checks)
+    self.postMessage({ key, tufts, ms: performance.now() - t0 }, [tufts.buffer]);
     return;
   }
   const out = makeLeaf(spec, leaf, { n, field, tier });

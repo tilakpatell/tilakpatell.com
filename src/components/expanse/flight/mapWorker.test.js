@@ -71,6 +71,7 @@ describe('the terrain worker’s tuft job', () => {
     expect(out.data.tufts.length % 6).toBe(0);
     expect(out.transfer).toEqual([out.data.tufts.buffer]);
     expect(out.data.positions).toBeUndefined();
+    expect(out.data.ms).toBeGreaterThanOrEqual(0);
     // (on low, none)
     expect(ask({ type: 'tufts', key: 'tuft:low', spec, chunk: { ix: 0, iz: 0 }, tier: 'low', n: 33 }).data.tufts.length).toBe(0);
   });

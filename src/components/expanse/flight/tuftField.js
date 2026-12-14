@@ -19,7 +19,8 @@
 // Under the ground's root, in world metres, as the kit's clutter is.
 //
 //   createTuftField(root, { workers, spec, tier, touch, n, kitOf, depthUnder, heightUnder }) → {
-//     update(ship), stats() → { chunks, flying, waiting (chunks wanted and not yet in), drawn: [full, lod1], tris },
+//     update(ship), stats() → { chunks, flying, waiting (chunks wanted and not yet in), drawn: [full, lod1], tris,
+//       landed (chunks come in), jobMs, jobMax (the worker's time on one, mean and most) },
 //     dispose() }
 //   kitOf(pack) → the kit ./kitClutter.js loaded (null: none, no tufts)
 //   depthUnder(x, z) → the drawn leaf's depth there, heightUnder(x, z) → its height (./groundCore.js's)
@@ -54,6 +55,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
   const moved = { x: NaN, z: NaN, t: 0 }; // where the eye was a frame ago, and when
   const drawn = [0, 0];
   let waiting = 0; // chunks within the radius not yet in
+  const jobs = { landed: 0, timed: 0, ms: 0, max: 0 }; // chunks come in, and the worker's time on them
   let dirty = false;
   let gone = false;
   let capacity = CAP;
@@ -98,6 +100,12 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
         if (!kept) return;
         kept.rows = a?.tufts instanceof Float32Array ? a.tufts : new Float32Array(0);
         dirty = true;
+        jobs.landed++;
+        if (Number.isFinite(a?.ms)) {
+          jobs.ms += a.ms;
+          jobs.timed++;
+          jobs.max = Math.max(jobs.max, a.ms);
+        }
       },
       () => {
         flying.delete(key);
@@ -244,7 +252,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
     },
     stats() {
       const tris = (levels[0]?.tris ?? 0) * drawn[0] + (levels[1]?.tris ?? 0) * drawn[1];
-      return { chunks: chunks.size, flying: flying.size, waiting, drawn: [...drawn], tris: Math.round(tris) };
+      return { chunks: chunks.size, flying: flying.size, waiting, drawn: [...drawn], tris: Math.round(tris), landed: jobs.landed, jobMs: jobs.timed ? Math.round((jobs.ms / jobs.timed) * 100) / 100 : 0, jobMax: Math.round(jobs.max * 100) / 100 };
     },
     dispose() {
       gone = true;

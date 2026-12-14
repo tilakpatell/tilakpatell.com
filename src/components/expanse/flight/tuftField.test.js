@@ -46,7 +46,7 @@ describe('the tuft field', () => {
       field.update({ x: 0, z: 0 });
       expect(workers.asked).toHaveLength(0);
       expect(root.children).toHaveLength(0);
-      expect(field.stats()).toEqual({ chunks: 0, flying: 0, waiting: 0, drawn: [0, 0], tris: 0 });
+      expect(field.stats()).toEqual({ chunks: 0, flying: 0, waiting: 0, drawn: [0, 0], tris: 0, landed: 0, jobMs: 0, jobMax: 0 });
     }
   });
 
