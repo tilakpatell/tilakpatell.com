@@ -182,7 +182,9 @@ describe('the twinkle', () => {
     // (each its own: neighbours in the draw seeded apart, so the sky doesn't pulse as one)
     const seeds = [0, 1, 2, 3, 4].map(twinkleSeed);
     expect(new Set(seeds.map((v) => v.toFixed(3))).size).toBe(5);
-    expect(Math.abs(shimmerAt(seeds[0], 3).light - shimmerAt(seeds[1], 3).light)).toBeGreaterThan(0.01);
+    // (and by nothing since 2026-12-14: the sky's shimmer is 0, a star in a vacuum being steady)
+    expect(SHIMMER.amp).toBe(0);
+    expect(shimmerAt(seeds[0], 3).light).toBe(1);
     // (its light within the shimmer's swing)
     for (let t = 0; t < 20; t += 0.7) expect(Math.abs(shimmerAt(seeds[2], t).light - 1)).toBeLessThanOrEqual(SHIMMER.amp + 1e-9);
     stars.update(camAt(0, 0, 0), 1 / 60, {});
