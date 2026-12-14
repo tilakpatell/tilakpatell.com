@@ -13,7 +13,7 @@ const models = {
 // The kinds with a lower level of their own mesh, <name>.lo.glb: fewer
 // triangles and 1,024-texel maps (scripts/imperial-cuts.mjs). Low and Mid draw
 // it close, so they see the same ship as High does.
-const LEVELLED = new Set(['tie']);
+const LEVELLED = new Set(['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender']);
 
 // Which file a ship is drawn from. Range 'far' is the single mesh with no
 // maps, for a formation of glints. Close by, High and Ultra take the master.
@@ -139,7 +139,8 @@ const FILL = {
 function hullFill(root, studio) {
   root.traverse((o) => {
     const m = o.material;
-    const fill = m?.map && m.emissive && FILL[m.name];
+    // (a hull that lights itself, cannon glow or lamps on its own emissive map, keeps that light)
+    const fill = m?.map && m.emissive && !(m.emissiveMap && m.emissiveMap !== m.map) && FILL[m.name || 'hull'];
     if (!fill) return;
     m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
     m.emissiveMap = m.map;

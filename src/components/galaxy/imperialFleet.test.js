@@ -34,8 +34,8 @@ describe('Imperial ships in flight and over a landing', () => {
       expect(MODELS[kind]).toEqual(master);
       expect(imperialCuts(kind, LOD_NEAR, 'ultra')).toEqual([{ ...master, distance: 0 }, { ...imperialHull(kind, 'far'), distance: LOD_NEAR }]);
       // (Low draws the far mesh close too, so it is the one cut; Mid keeps the Star Destroyer’s own mesh and the fighters’ far one)
-      // (the TIE fighter has a lower level of its own mesh, which the shared loader serves in the master's place: two cuts at every level)
-      if (kind === 'tie') {
+      // (these fighters each have a lower level of their own mesh, which the shared loader serves in the master's place: two cuts at every level)
+      if (kind !== 'destroyer') {
         for (const level of ['low', 'mid']) expect(imperialCuts(kind, LOD_NEAR, level)).toEqual([{ ...master, distance: 0 }, { ...imperialHull(kind, 'far'), distance: LOD_NEAR }]);
         continue;
       }

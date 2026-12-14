@@ -6785,5 +6785,61 @@
     "also": [
       "universe"
     ]
+  },
+  "imperial-tie-advanced": {
+    "title": "Darth Vader's TIE Advanced x1",
+    "author": "Mimmus",
+    "authorUrl": "https://sketchfab.com/mariusaskvik",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031",
+    "where": "galaxy",
+    "as": "Darth Vader’s TIE Advanced x1",
+    "file": "/models/imperial/tie-advanced.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-interceptor": {
+    "title": "Star Wars: TIE/in Interceptor",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tiein-interceptor-92a477bf7373414bbbce3b75e6ebb1b8",
+    "where": "galaxy",
+    "as": "the TIE interceptors (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-interceptor.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-bomber": {
+    "title": "Star Wars: TIE/sa Bomber",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tiesa-bomber-f7047bcf9c464236b315a4daea9d8c31",
+    "where": "galaxy",
+    "as": "the TIE bombers (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-bomber.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-defender": {
+    "title": "Star Wars: TIE/d Defender",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tied-defender-53b9db83fd474ad6bf1013d4f193bbab",
+    "where": "galaxy",
+    "as": "the TIE Defenders (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-defender.glb",
+    "also": [
+      "universe"
+    ]
   }
 }

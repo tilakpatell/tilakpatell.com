@@ -134,9 +134,9 @@
   },
   "interceptor": {
     "source": "site",
-    "bytes": 19348,
+    "bytes": 9196,
     "parts": 1,
-    "radius": 0.6543,
+    "radius": 0.6667,
     "from": "/models/imperial/tie-interceptor.glb",
     "property": 68
   },
@@ -237,25 +237,25 @@
   },
   "tieadvanced": {
     "source": "site",
-    "bytes": 19468,
+    "bytes": 13744,
     "parts": 1,
-    "radius": 0.7851,
+    "radius": 0.724,
     "from": "/models/imperial/tie-advanced.glb",
     "property": 68
   },
   "tiebomber": {
     "source": "site",
-    "bytes": 19732,
+    "bytes": 12568,
     "parts": 1,
-    "radius": 0.7851,
+    "radius": 0.7742,
     "from": "/models/imperial/tie-bomber.glb",
     "property": 68
   },
   "tiedefender": {
     "source": "site",
-    "bytes": 19828,
+    "bytes": 18376,
     "parts": 1,
-    "radius": 0.8383,
+    "radius": 0.8078,
     "from": "/models/imperial/tie-defender.glb",
     "property": 68
   },

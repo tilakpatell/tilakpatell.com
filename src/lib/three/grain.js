@@ -12,8 +12,8 @@
 //   GRAINS                         the kinds of surface, by name
 //   grainMaps(kind) → { normal, rough }   a tiling normal map and a roughness
 //     map (green, a multiplier about 1) for the kind, made once a page
-//   grain(material, kind, { repeat, strength, tier }) → material: the kind’s
-//     maps on it, where it has none of its own (low tier: as it was)
+//   grain(material, kind, { repeat, strength }) → material: the kind’s
+//     maps on it, where it has none of its own (on every tier)
 //   creased(geometry, angle) → the geometry shaded smooth where its faces meet
 //     at less than `angle` and sharp where they turn harder (a box keeps its
 //     edges, a cylinder rounds); flat shading’s replacement
@@ -140,8 +140,9 @@ function repeated(t, repeat) {
 // modelled thing keeps its maps, a code-built one takes these. `repeat`: how
 // many times across its UVs (a primitive’s UVs run 0…1 over its whole
 // surface, so a big shape wants more); `strength`: the relief’s scale.
-export function grain(material, kind, { repeat = 2, strength = 1, tier = 'high' } = {}) {
-  if (tier === 'low') return material;
+// On every tier: two small maps shared by all that wear the kind, a normal
+// and a roughness sample a pixel.
+export function grain(material, kind, { repeat = 2, strength = 1 } = {}) {
   const maps = grainMaps(kind);
   if ('normalMap' in material && !material.normalMap) {
     material.normalMap = repeated(maps.normal, repeat);

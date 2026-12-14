@@ -74,7 +74,8 @@ async function lighter() {
   const doc = await io.read(`${DIR}/${name}.glb`);
   const from = triangles(doc);
   await doc.transform(weld());
-  const share = Number(args.lo ?? 0.22);
+  // (the Advanced's wing sheets smear below about four tenths of its 82,792 triangles)
+  const share = Number(args.lo ?? { 'tie-advanced': 0.45 }[name] ?? 0.22);
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) reduce(prim, share);
   await doc.transform(dedup(), prune());
   for (const t of doc.getRoot().listTextures()) {

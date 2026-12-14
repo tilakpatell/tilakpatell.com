@@ -18,6 +18,7 @@ import { SYSTEMS, kindsIn } from './systems';
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
 // the Empire's ships the site draws from its own models (lib/three/imperial.js), and the files they replaced
 const IMPERIAL = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
+const REMADE_TIES = ['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender'];
 const OLD_IMPERIAL = [
   ...['destroyer', 'tie', 'tieadvanced', 'tiebomber', 'tiedefender'].map((k) => `/models/galaxy/${k}.glb`),
   ...['destroyer', 'tie', 'tieadvanced', 'tiebomber', 'tiedefender', 'tiestriker', 'interceptor'].map((k) => `/models/galaxy/lod/${k}.glb`),
@@ -403,10 +404,16 @@ describe('the galaxy’s models', () => {
     // held under 6, where the game’s kit at 256 maps kept it under 4; a
     // desktop the 8K master’s 7.2 MB where the kit’s ultra cut was 21.6, so
     // its arrival falls from 29.1 MB to 13.18, held under 15. `_source`: the files.)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 2 MB at low, 6 on a tablet or a laptop, 15 on a desktop and at ultra', () => {
+    // (the same day, the interceptor remade to the owner's model bar: 108,834
+    // triangles with a 4,096 colour map, 4,271 KB, where the first was 561;
+    // its lower level, 931 KB, is what Low and Mid draw close, where they
+    // drew a 53 KB map-less mesh; its far mesh is 178 KB. So each ceiling
+    // rises by what that one ship adds: 2.29 MB at low, held under 3; 6.42 at
+    // mid, under 7; 17.01 on a desktop, under 18.)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 3 MB at low, 7 on a tablet or a laptop, 18 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
-      for (const [detail, cap] of [['low', 2e6], ['mid', 6e6], ['high', 15e6], ['ultra', 15e6]]) {
+      for (const [detail, cap] of [['low', 3e6], ['mid', 7e6], ['high', 18e6], ['ultra', 18e6]]) {
         const models = modelsAt(detail);
         // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
         const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [models[k].url, lodUrl(k, models)]);
@@ -459,10 +466,10 @@ describe('the galaxy’s models', () => {
       for (const key of ['gen3d/tie-fighter', 'gen3d/tie-interceptor']) expect(games[key], key).toBeUndefined();
       for (const kind of IMPERIAL) {
         const name = modelsAt('ultra')[kind].url.split('/').pop().replace(/\.glb$/, '');
-        // (the TIE fighter is Cristianolop's since 2026-12-14, CC BY 4.0, credited with the Sketchfab models)
-        if (kind === 'tie') {
-          expect(credits['imperial-tie-fighter']).toMatchObject({ author: 'Cristianolop', license: 'CC-BY-4.0', file: '/models/imperial/tie-fighter.glb' });
-          expect(games['imperial/tie-fighter']).toBeUndefined();
+        // (five fighters are other people's since 2026-12-14, CC BY 4.0, credited with the Sketchfab models: public/models/imperial/README.md)
+        if (REMADE_TIES.includes(kind)) {
+          expect(credits[`imperial-${name}`], name).toMatchObject({ license: 'CC-BY-4.0', file: `/models/imperial/${name}.glb`, author: { tie: 'Cristianolop', tieadvanced: 'Mimmus' }[kind] ?? 'Daniel' });
+          expect(games[`imperial/${name}`], name).toBeUndefined();
           continue;
         }
         expect(games[`imperial/${name}`]?.authors, name).toEqual(['Tilak Patel']);
@@ -506,8 +513,8 @@ describe('the galaxy’s models', () => {
         const file = at(lodUrl(kind));
         expect(existsSync(file), kind).toBe(true);
         // (the Star Destroyer's far mesh is 8,742 triangles, 145 KB: it is also the hull a Low device sees close)
-        // (and the TIE fighter's is 12,000 to 13,000 triangles, about 210 KB: cut further, the simplifier prunes its pylons' ends, scripts/imperial-cuts.mjs)
-        expect(statSync(file).size, kind).toBeLessThan((kind === 'tie' ? 240 : kind === 'destroyer' ? 160 : 120) * 1024);
+        // (and the five remade TIEs' are 12,000 to 16,000 triangles, 180 to 280 KB: cut further, the simplifier prunes their pylons' ends, scripts/imperial-cuts.mjs)
+        expect(statSync(file).size, kind).toBeLessThan((REMADE_TIES.includes(kind) ? 300 : kind === 'destroyer' ? 160 : 120) * 1024);
         expect(primitives(file), kind).toBe(1);
       }
       // (the kits' plain and ultra cuts and the fighters' light and plain cuts
