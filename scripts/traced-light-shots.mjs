@@ -8,6 +8,7 @@
 //
 //   node scripts/traced-light-shots.mjs [--quality high|ultra] [--poses falcon-sun,belt,station]
 //     [--out lab/traced-light] [--url http://127.0.0.1:5173] [--level 0]
+//   a pose `umbra-<world>` parks the ship straight behind that world from its star, in its umbra
 //
 // It starts the dev server (the poses and `window.__universeDebug.light` are
 // DEV hooks) unless --url names one, and opens /universe in headless Chromium
@@ -167,7 +168,22 @@ try {
   };
   for (const name of poses) {
     try {
-      await page.evaluate((n) => window.__universe().pose(n), name);
+      if (name.startsWith('umbra-')) {
+        // (parked in a world's umbra: the world's pose, then the ship moved straight behind it from its star)
+        const id = name.slice(6);
+        await page.evaluate((n) => window.__universe().pose(n), id);
+        await page.evaluate(() => window.__universe().frames(4));
+        await page.evaluate((w) => {
+          const d = window.__universeDebug;
+          const p = d.planets.find((o) => o.id === w);
+          const s = d.light.traced().star.at;
+          const at = p.group.position;
+          const u = [at.x - s[0], at.y - s[1], at.z - s[2]];
+          const l = Math.hypot(...u);
+          const k = (p.radius * 1.35) / l;
+          d.teleport(at.x + u[0] * k, at.y + u[1] * k, at.z + u[2] * k);
+        }, id);
+      } else await page.evaluate((n) => window.__universe().pose(n), name);
       await page.waitForTimeout(3000);
       await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
       await hold();
