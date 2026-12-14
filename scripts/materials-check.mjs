@@ -370,7 +370,7 @@ try {
         d.hurt(50);
       });
       await page.waitForTimeout(400);
-      const pre = await aidRead();
+      let pre = await aidRead();
       const tablet = Boolean(size.isMobile); // (the tablet either way round: its touch chips)
       if (tablet) {
         const chip = page.locator('.universe-aid[data-aid="cells"]');
@@ -399,6 +399,7 @@ try {
         await page.screenshot({ path: join(OUT, `aids-${size.name}-landscape.png`) });
         await page.setViewportSize(size.viewport);
         await page.waitForTimeout(800);
+        pre = await aidRead(); // (read again as it's tapped: the fight carried on through the turns and pictures)
         await chip.tap().catch(() => chip.click());
       } else {
         // (held down: the key's repeats use nothing more)
