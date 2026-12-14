@@ -1,22 +1,31 @@
 name: CI
 
-# Every pull request to main: install, the docs' shapes, lint, test, build. A
-# session waits for this check before it merges (docs/SESSION.md), and a
-# red check stops any merge from deploying something broken (deploy.yml runs
-# the same steps again on main before it publishes). Beside it, the AI's
-# tests, the multiplayer's two-browser check (evidence, not a gate), and
-# three of the Star Wars worlds booted on the node renderer (a gate: each
-# world up, no error; the rows reported; all seventeen nightly, worlds.yml).
+# Every pull request to main: install, the docs' shapes, lint, build (the CI
+# job) and the suite on four runners (Tests). A session waits for these
+# before it merges (docs/SESSION.md), and a red check stops any merge from
+# deploying something broken (deploy.yml runs the same steps again on main
+# before it publishes). Beside them, the AI's tests, the multiplayer's
+# two-browser checks, and three of the Star Wars worlds booted on the node
+# renderer (each world up, no error; the rows reported; all seventeen nightly,
+# worlds.yml). Every job that runs is a gate: none is evidence alone.
 #
-# A pull request that changes pages alone (scripts/ci-scope.mjs says which
-# files are pages) runs only the pages' half: the CI job keeps the docs'
-# shapes, the tests that read the pages, the Battlefront ledgers and the
-# measure, and leaves out lint, the whole suite and the builds; the AI, Worlds
-# and Multiplayer jobs are skipped. No page can break what is left out, and
-# the deploy runs it all again on main (docs/decisions/2026-12-09-ci-for-pages-alone.md).
+# What runs is what the change can break (scripts/ci-scope.mjs, the Scope
+# job; docs/decisions/2026-12-14-ci-runs-what-a-change-can-break.md):
+#   pages alone   the CI job's pages' half: the docs' shapes, the tests that
+#                 read the pages, the Battlefront ledgers, the measure
+#                 (docs/decisions/2026-12-09-ci-for-pages-alone.md)
+#   tools alone   (pages, proofs, tests, the docs' and the sessions' own
+#                 tooling: nothing a browser is served) the CI job, Tests and
+#                 the AI; Worlds and Multiplayer are left out
+#   anything else everything
+# The deploy runs lint, the suite and the build again on main.
+#
+# merge_group: the same jobs on GitHub's merge queue, whole, once the owner
+# switches the queue on (docs/SESSION.md, step 7).
 on:
   pull_request:
     branches: [main]
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -27,25 +36,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether the pull request changes pages alone (scripts/ci-scope.mjs), for
-  # the jobs below that wait on it: the AI, Worlds and Multiplayer jobs run
-  # unless it says pages alone, and run as well if it fails to answer. The CI
-  # job asks the same script itself, so it starts at once. The checkout is the
-  # script alone and git's trees two commits deep, without the files'
-  # contents: seconds, where the whole checkout (public/ is 1.4 GB) takes
-  # most of a minute.
+  # What the pull request can break (scripts/ci-scope.mjs), for the jobs
+  # below that wait on it: `code` false for pages alone (Tests and the AI are
+  # left out), `site` false when nothing a browser is served changed (Worlds
+  # and Multiplayer are left out), `render` true when a model or the code that
+  # draws one changed (the AI's render tier runs). A job runs as well if this
+  # fails to answer. The CI job asks the same script itself, so it starts at
+  # once. The checkout is the two scripts alone and git's trees two commits
+  # deep, without the files' contents: seconds, where the whole checkout
+  # (public/ is 1.4 GB) takes over a minute.
   scope:
     name: Scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      site: ${{ steps.scope.outputs.site }}
+      render: ${{ steps.render.outputs.render }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           filter: blob:none
-          sparse-checkout: scripts/ci-scope.mjs
+          sparse-checkout: |
+            scripts/ci-scope.mjs
+            scripts/ai-e2e/render/changed.mjs
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
@@ -54,6 +69,11 @@ jobs:
 
       - id: scope
         run: node scripts/ci-scope.mjs
+
+      # the render tier, every model drawn: only when the change touches a
+      # model or the code that draws one (render/changed.mjs)
+      - id: render
+        run: node scripts/ai-e2e/render/changed.mjs
 
   ci:
     name: CI
@@ -92,8 +112,7 @@ jobs:
           restore-keys: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-
       - if: steps.scope.outputs.code != 'false'
         run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
-      - if: steps.scope.outputs.code != 'false'
-        run: npm test
+      # (the suite is the Tests job's, on four runners beside this one)
       # pages alone: in place of the whole suite, the tests that read the
       # pages as they are (ci-scope.mjs's PAGE_TESTS: the docs' own and the
       # private words')
@@ -123,6 +142,31 @@ jobs:
       # for pages too, as doc-map, doc-paths, doc-size and doc-binaries count them
       - run: node scripts/health.mjs --check --skip build
 
+  # The suite, `npm test`, a quarter a runner (vitest's --shard, by file): on
+  # one runner it was the longest step of any job, twelve minutes of the CI
+  # job's sixteen (runs 49419933223 and 49419567906, 2026-12-14). Left out for
+  # pages alone, when the CI job runs the tests that read the pages.
+  test:
+    name: Tests (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.shard }}/4
+
   # The Star Wars worlds on the node renderer, as worlds.yml boots them (its
   # header says how and why): on a pull request three of the seventeen, a
   # gate (each world up, no error; the rows reported): three without a pack,
@@ -131,14 +175,15 @@ jobs:
   # seventeen took CI past twenty minutes; the worlds with a level pack are
   # the slow ones (Hoth did not come up in 150 minutes on 2026-10-15, its
   # ground now the game's nine layers), so they are the nightly's. The
-  # steps are worlds.yml's: keep the two alike. Skipped for pages alone (the
-  # Scope job), when GitHub shows the three as one skipped row.
+  # steps are worlds.yml's: keep the two alike. Skipped when nothing a browser
+  # is served changed (the Scope job's `site`), when GitHub shows the three as
+  # one skipped row.
   worlds:
     name: Worlds on the node renderer (${{ matrix.world }})
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 150
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -196,10 +241,7 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     steps:
-      # two deep: the render step diffs the merge commit against main
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
 
       - uses: actions/setup-node@v7
         with:
@@ -218,46 +260,90 @@ jobs:
       - run: npm ci
       - run: npm run test:ai
 
-      # tier 3, every model draws: only when the pull request touches a model
-      # or the code that draws one (render/changed.mjs), as it needs a browser
-      - id: changed
-        run: node scripts/ai-e2e/render/changed.mjs
+  # The AI's render tier, every model drawn in a browser (up to 60 s each):
+  # only when the pull request touches a model or the code that draws one
+  # (the Scope job's `render`), and then a third of the models a runner
+  # (AI_RENDER_SHARD, models.render.test.mjs). In the AI job it ran after the
+  # contract tests and took 8 to 14 of that job's 13 to 19 minutes.
+  ai-render:
+    name: AI, every model draws (${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
+    timeout-minutes: 30
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' && needs.scope.outputs.render == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
       - id: playwright
-        if: steps.changed.outputs.render == 'true'
         run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
-      - if: steps.changed.outputs.render == 'true'
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ steps.playwright.outputs.version }}
-      - if: steps.changed.outputs.render == 'true'
-        run: npx --yes playwright@${{ steps.playwright.outputs.version }} install --with-deps chromium
-      - if: steps.changed.outputs.render == 'true'
-        run: npm run test:ai:render
-      - if: always() && steps.changed.outputs.render == 'true'
+      - run: npx --yes playwright@${{ steps.playwright.outputs.version }} install --with-deps chromium
+      - run: npm run test:ai:render
+        env:
+          AI_RENDER_SHARD: ${{ matrix.shard }}/3
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: renders
+          name: renders-${{ matrix.shard }}
           path: scripts/ai-e2e/render/out/
           if-no-files-found: ignore
 
-  # Multiplayer in two browsers (scripts/online-check.mjs --universe: Alpha
-  # and Bravo meet on the universe map, see each other's tags and become
-  # allies; then scripts/flyto-check.mjs: Alpha flies to Bravo, and Bravo
-  # goes offline mid-trip) on the fake relay (scripts/lib/fake-relays.mjs,
-  # RELAY=fake), so no network is needed; from the squads' second pull
-  # request on, scripts/squad-check.mjs runs the same way. Evidence, not a
-  # gate: a red run is read, then fixed or explained in the pull request.
+  # Multiplayer in two browsers, on the fake relay (scripts/lib/fake-relays.mjs,
+  # RELAY=fake), so no network is needed: a job a check, where one job ran
+  # the five one after another for 18 to 20 minutes (runs 49419933223 and
+  # 49419567906). A gate, like every job here: it is skipped when nothing a
+  # browser is served changed (the Scope job's `site`), and when it runs a
+  # red one is fixed before the merge (docs/SESSION.md, step 7). It was
+  # “evidence, not a gate” until 2026-12-14, when a train merged while it ran
+  # and main stayed red on it.
+  #   universe  online-check.mjs --universe: Alpha and Bravo meet on the
+  #             universe map, see each other's tags and become allies
+  # planet flight: begin (scripts/flight-island.mjs removes this block)
+  #   fly       --fly: the shared world over a planet, two pilots heard by
+  #             cell, a turret built, kept over a reload and shot to nothing,
+  #             the durable world faked (scripts/lib/fake-durable.mjs); the
+  #             turret's time is taken in the two pages, so a long software
+  #             frame holding the harness's calls doesn't count against its 3 s
+  # planet flight: end
+  #   party     --party: Alpha invites Bravo from the party's dialog, Bravo
+  #             says yes, a line of chat each way that the relay carries
+  #             sealed, a quick-chat line over Alpha's tag on Bravo's map, and
+  #             in Bree the chip counting the mate and the quip heard
+  #   grid      --grid: Noughts and Crosses played together; and after it,
+  #             flyto-check.mjs (Alpha flies to Bravo, and Bravo goes offline
+  #             mid-trip), reported but never red: two pages drawing in
+  #             software on a runner send their poses seconds apart, past
+  #             STALE_MS (2.5 s, online/protocol.js), and the trip then
+  #             rightly ends "has gone"
   # (Each check runs in `shell: bash`, which has pipefail, so a check that
-  # fails fails its step through the tee that keeps its lines.) Skipped for
-  # pages alone (the Scope job).
+  # fails fails its step through the tee that keeps its lines.)
   online:
-    name: Multiplayer
+    name: Multiplayer (${{ matrix.check }})
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
-    timeout-minutes: 35 # five two-player checks with software rendering
-    continue-on-error: true
+    timeout-minutes: 20 # one two-player check with software rendering
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - universe
+          - fly  # planet flight (scripts/flight-island.mjs removes this row)
+          - party
+          - grid
     steps:
       - uses: actions/checkout@v7
 
@@ -281,45 +367,14 @@ jobs:
 
       - shell: bash
         run: |
-          RELAY=fake RELAY_TRACE=relay-universe.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --universe 2>&1 | tee online-check.log
+          RELAY=fake RELAY_TRACE=relay-${{ matrix.check }}.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --${{ matrix.check }} 2>&1 | tee ${{ matrix.check }}-check.log
 
-      # the fly-to check, whatever the first came to. Reported, but it doesn't
-      # turn the job red: two pages drawing in software on a runner send their
-      # poses seconds apart, past STALE_MS (2.5 s, online/protocol.js), and the
-      # trip then rightly ends "has gone" (with two browsers it had never been
-      # run till this job: docs/superpowers/HANDOFF-multiplayer-economy.md)
-      - if: ${{ !cancelled() }}
+      # the fly-to check, whatever the first came to: reported, never red (above)
+      - if: ${{ !cancelled() && matrix.check == 'grid' }}
         continue-on-error: true
         shell: bash
         run: |
           RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/flyto-check.mjs 2>&1 | tee flyto-check.log
-
-      # planet flight: begin (scripts/flight-island.mjs removes this block)
-      # the shared world over a planet (online-check.mjs --fly): two pilots
-      # heard by cell, a turret built, kept over a reload and shot to nothing,
-      # the durable world faked in the check (scripts/lib/fake-durable.mjs)
-      # (the turret's time is taken in the two pages, so a long software frame
-      # holding the harness's calls doesn't count against its 3 s)
-      - if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          RELAY=fake RELAY_TRACE=relay-fly.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --fly 2>&1 | tee fly-check.log
-      # planet flight: end
-
-      # the party (online-check.mjs --party): Alpha invites Bravo from the
-      # party's dialog, Bravo says yes, a line of chat each way that the relay
-      # carries sealed, a quick-chat line over Alpha's tag on Bravo's map, and
-      # in Bree the chip counting the mate and the quip heard
-      - if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          RELAY=fake RELAY_TRACE=relay-party.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --party 2>&1 | tee party-check.log
-
-      - name: Play Noughts and Crosses together
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          RELAY=fake RELAY_TRACE=relay-grid.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --grid 2>&1 | tee grid-check.log
 
       # a check failed: the fake relay's trace of each (scripts/lib/fake-relays.mjs's
       # RELAY_TRACE: each event's kinds, ids and the sockets it went on to, never
@@ -327,7 +382,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: relay-traces
+          name: relay-traces-${{ matrix.check }}
           path: relay-*.jsonl
           retention-days: 3
           if-no-files-found: ignore

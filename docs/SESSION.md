@@ -68,8 +68,12 @@ All five green, here, before the push. The last is also run for you as you push 
 A pull request is merged by the session that opened it, once all of this holds:
 
 - The work is whole. Nothing half-done reaches `main`.
-- Every check is green: `CI` (which holds every page to its shape), `AI`, `Docs` (the change and its page) and the three `Worlds`. `Multiplayer` is evidence, not a gate: a red run is read, then fixed or explained in the pull request.
-- A pull request that changes pages alone runs only the pages’ half of CI ([the decision](decisions/2026-12-09-ci-for-pages-alone.md)). A page here is Markdown, a picture or a record under `docs/`, or an entry file; `scripts/ci-scope.mjs` says which. `Scope` says so in a notice, `CI` runs the docs’ shapes, the tests that read the pages and the measure, and `AI`, the `Worlds` (one row) and `Multiplayer` show as skipped. Skipped is not red: such a pull request merges once `Scope`, `CI` and `Docs` are green. Add one file that is not a page and everything runs.
+- Every check that ran is green: `Scope`, `CI` (which holds every page to its shape), the four `Tests`, `AI` (and its three `every model draws`, when a model changed), `Docs` (the change and its page), the three `Worlds` and the four `Multiplayer`. None is evidence alone: a check that runs is one the change can break ([the decision](decisions/2026-12-14-ci-runs-what-a-change-can-break.md)), so a red one is fixed before the merge, never explained round. A `Multiplayer` or `Worlds` job that failed in the harness and not in the change (two pages drawing in software: 3 of 23 `Multiplayer` runs were red over 2026-12-11 to 13) is run again once, that job alone; red twice is the change’s.
+- A check still running is not green: nothing merges while one runs.
+- What runs is what the change can break; `scripts/ci-scope.mjs` says which, and `Scope` says so in a notice. Skipped is not red.
+  - **Pages alone** ([the decision](decisions/2026-12-09-ci-for-pages-alone.md); a page here is Markdown, a picture or a record under `docs/`, or an entry file): `CI` runs the docs’ shapes, the tests that read the pages and the measure; `Tests`, `AI`, `Worlds` and `Multiplayer` show as skipped. It merges once `Scope`, `CI` and `Docs` are green.
+  - **Tools alone** (pages, proofs, tests, and the tooling of the docs and the sessions: nothing a browser is served): `CI`, `Tests` and `AI` run; `Worlds` and `Multiplayer` show as skipped.
+  - **Anything else** (scene and level code, a model, a dependency, the dev server, CI itself) runs everything.
 - The branch has `main` merged into it, without conflict.
 - The owner did not ask for it to be left open. “Open the pull request and stop” is obeyed: say that it is waiting, and for what.
 
