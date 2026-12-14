@@ -95,7 +95,8 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(loud).toContain('fc-home-touch');
   });
   it('lets the touch button say where it goes while it’s new, and keeps it off the HUD on foot', () => {
-    expect(html(<FlightHud hudRef={ref} quiet controls={c} home={{ ...home, wide: 'Home · back to the universe' }} />)).toContain('<span>Home · back to the universe</span>');
+    // (by touch its short word from the start, the longer words too wide beside the top row: hud-overlap-check.mjs)
+    expect(html(<FlightHud hudRef={ref} quiet controls={c} home={{ ...home, wide: 'Home · back to the universe' }} />)).toMatch(/class="fc-home-touch"[^>]*><svg[^]*?<\/svg><span>Home<\/span><\/button>/);
     expect(html(<FlightHud hudRef={ref} quiet foot controls={c} home={home} />)).not.toContain('fc-home');
   });
   it('keeps Switch on foot and leaves the in-flight view change to the menu', () => {

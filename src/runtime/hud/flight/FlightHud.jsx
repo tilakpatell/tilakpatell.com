@@ -183,6 +183,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const pad = usePad();
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
+  const homeEl = useRef(null);
   const fitted = useRef(onThumbsFit);
   fitted.current = onThumbsFit;
   const touchy = Boolean(controls);
@@ -242,6 +243,37 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       page?.style.removeProperty('--hud-cluster-h');
     };
   }, [flying, foot]);
+  // the way home by touch, beside the top row (the menu's chip and the ways out): 8 px on from the row's right edge, level
+  // with it, in the button's own frame (--home-x, --home-y; quiet.css), measured again as the row or the window changes
+  const homeOn = Boolean(home) && !foot;
+  useEffect(() => {
+    const btn = homeEl.current;
+    const frame = btn?.offsetParent;
+    const row = btn?.ownerDocument?.querySelector('.universe-toprow');
+    if (!btn || !frame || !row || typeof ResizeObserver !== 'function') return undefined;
+    const fit = () => {
+      const f = frame.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      if (!(r.width > 0)) return;
+      btn.style.setProperty('--home-x', `${Math.round(r.right - f.left + 8)}px`);
+      btn.style.setProperty('--home-y', `${Math.round(r.top - f.top + (r.height - 44) / 2)}px`);
+      btn.style.setProperty('--home-shift', '0 0');
+      // (and where it ends, 8 px on, on the page: what shares the top line after it starts there, the galaxy's war line)
+      const b = btn.getBoundingClientRect();
+      const pr = page?.getBoundingClientRect();
+      if (page && pr && b.width > 0) page.style.setProperty('--home-end', `${Math.round(b.right - pr.left + 8)}px`);
+    };
+    const page = btn.closest('.universe-page');
+    const watch = new ResizeObserver(fit);
+    watch.observe(row);
+    watch.observe(frame);
+    watch.observe(btn);
+    fit();
+    return () => {
+      watch.disconnect();
+      page?.style.removeProperty('--home-end');
+    };
+  }, [homeOn]);
   // the thumbs' size (--thumbs-h, --thumbs-w) on the page, for what sits over them on a touch screen (the prompt, the jump, the
   // way in, what you've just earned) and the first-flight hint beside them; nothing on a desktop, where the grid has no box
   useEffect(() => {
@@ -356,11 +388,13 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <span className="universe-jump-label">{jump.label ?? `Jump to ${jump.name}`}</span>
             </button>
           )}
-          {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own */}
+          {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own, its short word
+              from the start (the longer words of a visit's first moments, 180 px, met the galaxy's war banner on a tablet on its side:
+              hud-overlap-check.mjs); `wide` is the desk strip's */}
           {home && !foot && (
-            <button type="button" className="fc-home-touch" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label}>
+            <button ref={homeEl} type="button" className="fc-home-touch" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label}>
               {HOME_GLYPH}
-              <span>{home.wide ?? home.name}</span>
+              <span>{home.name}</span>
             </button>
           )}
           {/* the thumbs: every touch button in one grid in the right thumb's corner (thumbs.css lays it out, wider and lower with

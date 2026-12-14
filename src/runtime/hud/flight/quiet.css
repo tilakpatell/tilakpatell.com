@@ -153,10 +153,8 @@
       '.      out    weapon climb'
       'planet target fire   boost';
   }
-  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
-  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }
-  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb:first-child { border-radius: 16px 16px 0 0; border-bottom-color: rgb(255 255 255 / 0.14); }
-  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb:last-child { border-radius: 0 0 16px 16px; border-top: 0; }
+  /* (the nose's two buttons stand apart, 8 px between them, the touch rule's, each a row tall: as one pill, 4 px taller
+     than their rows, the lower one lay over the upper one's foot; hud-overlap-check.mjs) */
 }
 @media (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
   :root:root .universe-page[data-quiet] .universe-map[data-ship] .universe-hint.universe-hint {
@@ -185,16 +183,19 @@
 }
 
 /* The way home on a touch screen (FlightHud's `home`: the galaxy's gate, the
-   Curve's portal): one small pill at the top, centred, under the top row and
-   clear of the menu's chip in its corner, on glass, in the colour of where
-   it goes. 44 px to the finger. */
+   Curve's portal): a pill, its glyph and its short word, 44 px tall to the
+   finger and as wide as the word, with the other ways out: beside the top row,
+   8 px on from it, level with it (FlightHud measures the row: --home-x,
+   --home-y). Not over the reticle, which the galaxy draws high, nor in the
+   thumbs' grid, where a thumb mid-fight would find it. Before it's measured, at
+   the top, centred. On glass, in the colour of where it goes. */
 @media (pointer: coarse), (max-width: 767px) {
   .fc-home-touch {
     position: absolute;
     z-index: 3;
-    top: calc(var(--nav-h, 0px) + var(--hud-pad, 12px) + env(safe-area-inset-top, 0px));
-    left: 50%;
-    translate: -50% 0;
+    top: var(--home-y, calc(var(--nav-h, 0px) + var(--hud-pad, 12px) + env(safe-area-inset-top, 0px)));
+    left: var(--home-x, 50%);
+    translate: var(--home-shift, -50% 0);
     display: inline-flex;
     align-items: center;
     gap: 6px;
