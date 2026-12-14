@@ -51,26 +51,18 @@ describe('the metered exposure', () => {
     expect(film(40 * k)).toBeGreaterThan(0.99);
   });
 
-  it('opens up as the key falls, by a share of its stops and no more than its most', () => {
+  it('holds one exposure wherever the key and the sun are, as Astra does', () => {
     const k = cardExposure(full);
-    const dusk = meteredExposure({ key: full / 4, full, last: 1, dt: 100 });
-    expect(dusk).toBeCloseTo(k * 2 ** (2 * METER.follow), 6);
-    const dark = meteredExposure({ key: full / 1e6, full, last: 1, dt: 100 });
-    expect(dark).toBeCloseTo(k * 2 ** METER.up, 6);
-    const glare = meteredExposure({ key: full * 1e6, full, last: 1, dt: 100 });
-    expect(glare).toBeCloseTo(k * 2 ** -METER.down, 6);
-  });
-
-  it('stops down for a sun on the frame', () => {
-    const k = cardExposure(full);
-    expect(meteredExposure({ key: full, full, sunShare: 1, last: 1, dt: 100 })).toBeCloseTo(k * 2 ** -METER.sun, 6);
-    expect(meteredExposure({ key: full, full, sunShare: 0.02, last: 1, dt: 100 })).toBeGreaterThan(k * 0.97);
+    expect(METER.follow).toBe(0);
+    expect(METER.sun).toBe(0);
+    expect(meteredExposure({ key: full / 4, full, last: 1, dt: 100 })).toBeCloseTo(k, 6);
+    expect(meteredExposure({ key: full, full, sunShare: 1, last: 1, dt: 100 })).toBeCloseTo(k, 6);
   });
 
   it('eases a stop and a half a second up, four down, at once under reduced motion', () => {
-    const up = meteredExposure({ key: full / 1e6, full, last: 1, dt: 0.1 });
-    expect(up).toBeCloseTo(2 ** (METER.rise * 0.1), 6);
-    const down = meteredExposure({ key: full, full, sunShare: 1, last: 2, dt: 0.1 });
+    const up = meteredExposure({ key: full, full, last: 0.1, dt: 0.1 });
+    expect(up).toBeCloseTo(0.1 * 2 ** (METER.rise * 0.1), 6);
+    const down = meteredExposure({ key: full, full, last: 2, dt: 0.1 });
     expect(down).toBeCloseTo(2 * 2 ** (-METER.fall * 0.1), 6);
     expect(meteredExposure({ key: full, full, last: 3, dt: 0.001, reduced: true })).toBeCloseTo(cardExposure(full), 6);
     // (never past where it is going)

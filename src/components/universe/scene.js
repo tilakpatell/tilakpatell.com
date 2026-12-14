@@ -6189,8 +6189,8 @@ export async function create(canvas, ctx) {
   const starAt = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
-  // (metered, lib/three/filmTone.js: a grey card in the key's full light on middle grey, opened by half the
-  // stops the key has fallen where you are, stopped down for a sun on the frame)
+  // (metered, lib/three/filmTone.js: a grey card in the key's full light on middle grey, and held there: one
+  // exposure everywhere, as Astra holds one)
   const CARD = cardExposure(KEY_FULL);
   let exposure = CARD;
   // the key star's light in the dust round you, and the shadows through it of what stands in that light

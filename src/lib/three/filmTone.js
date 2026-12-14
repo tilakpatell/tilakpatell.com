@@ -24,9 +24,9 @@
 //   full / π) lands on middle grey
 // meteredExposure({ key, full, sunShare, last, dt, reduced }) → the next
 //   exposure: the card's, opened by METER.follow of the stops the key has
-//   fallen from `full` (a camera opens up in the dusk, but dusk stays dusk),
-//   within METER.down and METER.up stops, less METER.sun stops for a sun
-//   that fills the frame; eased in stops (METER.rise a second up, METER.fall
+//   fallen from `full`, within METER.down and METER.up stops, less METER.sun
+//   stops for a sun that fills the frame (both shares nought today: one
+//   exposure everywhere, as Astra holds one); eased in stops (METER.rise a second up, METER.fall
 //   down), at once under reduced motion
 // glareLine(exposure) → the scene light over which the lens's glare starts:
 //   where the film is METER.white at that exposure, so what glares is what
@@ -34,7 +34,9 @@
 
 export const FILM = Object.freeze({ a: 2.51, b: 0.07, c: 2.43, d: 0.59, e: 0.14 });
 export const GREY = 0.18;
-export const METER = Object.freeze({ follow: 0.5, down: 1.5, up: 2, sun: 0.85, rise: 1.5, fall: 4, white: 0.92, least: 0.05 });
+// (follow and sun are nought on the owner's word, "like Astra": Astra holds one exposure, so the map's
+// picture never pumps; the meter is the card's alone until they are raised)
+export const METER = Object.freeze({ follow: 0, down: 1.5, up: 2, sun: 0, rise: 1.5, fall: 4, white: 0.92, least: 0.05 });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
