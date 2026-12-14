@@ -14,7 +14,9 @@ Drawn in software (SwiftShader); nothing here was timed on a graphics chip.
 | `falcon-sun-before.jpg`, `falcon-sun-after.jpg` | the photosphere at Astra’s strength: granules less burnt out, the limb darker than the disc and no streamers off it |
 | `belt-before.jpg`, `belt-after.jpg` | inside the belt: the same rocks at the same size near the ship; small bodies between them further off |
 | `falcon-sun-after-under-film-2458.jpg` | the after with the map’s film (pull request #2458) merged locally to look, the HUD on: the disc gold, as Astra’s, where `main`’s shoulder leaves it orange |
+| `overview-low-before.jpg`, `overview-low-after.jpg` | Low (`--quality low --level 0`): the same sun, orbit and belt as High, the belt’s small bodies 12,000 where High has 96,000 |
+| `belt-low-before.jpg`, `belt-low-after.jpg` | Low inside the belt: the rocks as they were, a few small bodies between them |
 
-Draw calls and triangles for a frame, before to after: overview 125 and 1,568,174 to 119 and 1,568,881; falcon-sun 101 and 1,434,143 to 103 and 1,434,499; belt 60 and 1,300,470 to 62 and 1,300,910.
+Draw calls and triangles for a frame, before to after: overview 125 and 1,568,174 to 119 and 1,568,881; falcon-sun 101 and 1,434,143 to 103 and 1,434,499; belt 60 and 1,300,470 to 62 and 1,300,910. On Low: overview 110 and 444,681 to 115 and 444,783; belt 50 and 174,319 to 51 and 174,689.
 
 What got worse: the orbit line is hard to see from the overview at this size; the sun on `main`’s tone curve is still orange until #2458 lands.
