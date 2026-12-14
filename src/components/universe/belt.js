@@ -127,7 +127,7 @@ void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.15, 0.5, d)) * vFade * uAmount;
   float c = dot(vDir / max(length(vDir), 1e-4), uSun);
-  a *= phaseLift(c, ${PHASE.dust.g.toFixed(2)}, ${PHASE.dust.weight.toFixed(2)} * dot(uSun, uSun));
+  a *= phaseLift(c, ${PHASE.dust.g.toFixed(2)}, ${PHASE.dust.weight.toFixed(2)} * length(uSun));
   gl_FragColor = vec4(vec3(0.75, 0.82, 1.0) * a * 0.6, 1.0);
 }`;
 

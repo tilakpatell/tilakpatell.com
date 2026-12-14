@@ -360,8 +360,8 @@ void main() {
   // light thrown on, all lobe, so the thick parts are near dark and the thin glow towards the star
   float c = dot(-V, L);
   float lit = sl * sv >= 0.0
-    ? phaseLift(c, ${PHASE.deep.g}, ${PHASE.deep.weight} * (1.0 - band.a))
-    : ${DARK_FACE} + ${(1 - DARK_FACE).toFixed(2)} * (1.0 - band.a) * phaseLift(c, ${PHASE.deep.g}, ${PHASE.deep.weight});
+    ? phaseLift(c, ${PHASE.deep.g.toFixed(2)}, ${PHASE.deep.weight.toFixed(2)} * (1.0 - band.a))
+    : ${DARK_FACE.toFixed(2)} + ${(1 - DARK_FACE).toFixed(2)} * (1.0 - band.a) * phaseLift(c, ${PHASE.deep.g.toFixed(2)}, ${PHASE.deep.weight.toFixed(2)});
   vec3 col = band.rgb * uLightColor * sun * lit * (0.05 + 0.95 * shadow);
   gl_FragColor = vec4(col, band.a * uOpacity);
   #include <colorspace_fragment>

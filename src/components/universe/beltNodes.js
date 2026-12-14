@@ -128,7 +128,7 @@ function dustMaterial(u, position, aSize) {
   const d = length(uv().sub(0.5));
   // (towards the key star brighter, lib/three/phase.js's phaseLift: uSun the way to it, as long as its light is strong (to 1), or nothing for none)
   const c = dot(vDir.div(max(length(vDir), 1e-4)), u.uSun);
-  const a = fall(0.5, 0.15, d).mul(vFade).mul(u.uAmount).mul(lift(c, PHASE.dust.g, u.uSun.dot(u.uSun).mul(PHASE.dust.weight)));
+  const a = fall(0.5, 0.15, d).mul(vFade).mul(u.uAmount).mul(lift(c, PHASE.dust.g, length(u.uSun).mul(PHASE.dust.weight)));
   material.colorNode = vec3(0.75, 0.82, 1.0).mul(a).mul(0.6);
   material.uniforms = u;
   return material;
