@@ -66,10 +66,11 @@ export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_
 // times as far back, and its aim `rise` times as far over the ship. A fighter is 1 and 1. By its size alone the Star
 // Destroyer was framed as a fighter is, four lengths off with the aim well over it: a small dagger low in the view,
 // its stern behind the flight panel at 720 px high. The owner, 2026-12-14: “Bring the camera closer for driving
-// star destroyer”. So it is flown from 0.58 of that distance, a little over two lengths, where its stern is some
-// 450 px across, and the aim comes down to the hull (0.14 of the height over it), which lifts the whole ship
-// into the middle of the view, clear of the panel.
-export const CHASE_FIT = Object.freeze({ destroyer: Object.freeze({ reach: 0.58, rise: 0.14 }) });
+// star destroyer”. So it is flown from 0.62 of that distance, some two and a half lengths, where its stern is
+// about 400 px across, and the aim comes down onto the hull itself (no height over it), which lifts the whole
+// ship into the middle of the view with its bells clear of the panel (at 0.58 and a little height they still
+// stood behind its top edge, seen in a browser).
+export const CHASE_FIT = Object.freeze({ destroyer: Object.freeze({ reach: 0.62, rise: 0 }) });
 const FIGHTER_FIT = Object.freeze({ reach: 1, rise: 1 });
 export const chaseFitOf = (kind) => (typeof kind === 'string' && Object.hasOwn(CHASE_FIT, kind) ? CHASE_FIT[kind] : FIGHTER_FIT);
 export const HOME_SCALE = 3;
