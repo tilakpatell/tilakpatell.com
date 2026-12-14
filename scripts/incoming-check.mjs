@@ -135,7 +135,8 @@ async function run(name) {
       const w = warn();
       const m = mark();
       const thumbs = [...document.querySelectorAll('.universe-thumbs > *, .universe-thumbs .hud-power')].filter((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity !== '0');
-      const panels = [...document.querySelectorAll('.hud-cluster, .universe-thumbs')].filter((el) => el.getBoundingClientRect().width > 0);
+      // (the panels themselves: the cluster's blocks and the shields' box, not the cluster's own box, which spans the foot)
+      const panels = [...document.querySelectorAll('.hud-cluster > *, .fc-ship')].filter((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity !== '0');
       const over = (a, list) => list.filter((el) => {
         const b = box(el);
         return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

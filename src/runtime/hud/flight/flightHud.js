@@ -239,6 +239,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     }
     if (e.warn) {
       flag(e.warn, 'data-on', inc.on || inc.shaken);
+      // (under the reticle, wherever the map has it: the galaxy's sits high; flight.css puts it a little below)
+      if (inc.on || inc.shaken) {
+        const c = reticle.on ? reticle : f.rect ? { x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 } : null;
+        if (c) move(e.warn, tenths(c.x), tenths(c.y));
+      }
       flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
     }
     if (f.threats) {

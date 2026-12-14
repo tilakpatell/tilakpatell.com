@@ -61,6 +61,7 @@ describe('the flight HUD’s writer', () => {
     Object.assign(f.incoming, { on: true, x: 600, y: 300, z: 20, dist: 14.2 });
     again();
     expect([$.incoming.at['data-on'], $.incoming.at['data-off'], $.incoming.at.transform, $['incoming-dist'].at.text, $.warn.at['data-on']]).toEqual([true, false, 'translate3d(600.0px, 300.0px, 0)', '14', true]);
+    expect($.warn.at.transform).toBe('translate3d(720.0px, 450.0px, 0)'); // (at the reticle: flight.css puts it under)
     Object.assign(f.incoming, { x: 2000, y: 300 }); // (off the screen to the right: an arrow at the edge)
     again();
     expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, false]);

@@ -289,8 +289,7 @@
 /* (near the bottom edge, its range above the arrow: never cut off by the screen's edge) */
 .universe-hud > span.universe-incoming[data-off][data-low] .universe-incoming-dist { top: auto; bottom: calc(50% + 14px); }
 .universe-hud > span.universe-warn {
-  left: 50%;
-  top: calc(50% + 64px);
+  margin-top: 40px; /* (placed at the reticle by flightHud.js: this far under it, centred) */
   translate: -50% 0;
   padding: 4px 10px;
   border: 1px solid rgb(255 59 47 / 0.7);
