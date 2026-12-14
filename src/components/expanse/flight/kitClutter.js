@@ -78,6 +78,11 @@ export function createKitClutter(root, { spec, tier = 'mid', touch = false, load
   const trees = tier === 'high' || tier === 'ultra'
     ? { bands: [155, 530], reach: 2400, shadows: true }
     : { bands: [85, 345], reach: 1250, shadows: false };
+  // Keep Astra branches in view for longer on approach. Beyond the
+  // second band, shaded crowns carry the canopy to the outer hill tiles.
+  const woodland = tier === 'ultra'
+    ? { bands: [90, 365], reach: 3000, lod1: true }
+    : { bands: [70, 300], reach: 2600, lod1: true };
   const models = Object.entries(table).map(([kind, row]) => [kind, row, CLUTTER_KINDS.indexOf(kind)]).filter(([, , i]) => i >= 0);
   if (forest) models.push(['trunk', understoryOf(table.trunk.name, seed), UNDERSTORY]);
   function species(index, x, z) {
@@ -108,7 +113,7 @@ export function createKitClutter(root, { spec, tier = 'mid', touch = false, load
         entry.pool = makePool(entry.astra ?? kit, row.name, {
           bands: BANDS, cap: CAP, shadows: false,
           ...(wood ? trees : {}),
-          ...(wood && native ? { bands: [48, 210], lod1: true } : {}),
+          ...(wood && native ? woodland : {}),
           ...(puff ? { puff } : {}),
         });
         root.add(entry.pool.group);

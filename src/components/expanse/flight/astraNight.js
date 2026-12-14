@@ -60,7 +60,7 @@ export function nightLayers(chart, renderer, tier, visible, rings = false) {
   const { eye, site, core } = chart;
   const detail = (visible || rings) && canSurvey(renderer, touchScreen(), tier);
   const use = visible && surveyGain(site)>0 && detail;
-  const ringAtlas = rings && detail && typeof document !== 'undefined' ? { value: null } : null;
+  const ringAtlas = rings && detail && renderer.capabilities.maxTextureSize >= 8192 && typeof document !== 'undefined' ? { value: null } : null;
   let asked = false, gone = false;
   const survey = use && typeof document!=='undefined' ? createSurvey(renderer, tier) : null;
   const catalog = survey && typeof Worker === 'function' ? starPlate(site, tier) : null;

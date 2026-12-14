@@ -2,12 +2,11 @@
 // and uses the site's planet frame, projected footprint and stellar lights.
 // Both texture objects live for the lifetime of the visible set, not per star.
 import * as T from 'three';
-import { forgetTexture } from '../../lib/three/textures';
+import { takeAstraMap } from './shared/astraMaps';
 import { giantTracks, placeGiantTracks } from '../../lib/space/giantWeather';
 import { giantDeck } from './astraGiantDeck';
 import { atmosphere, light, minerals } from './astraShell';
 
-const shared = new Map();
 let turbulence = null;
 let giantUsers = 0;
 
@@ -31,31 +30,6 @@ function giantNoise() {
   turbulence.minFilter = turbulence.magFilter = T.LinearFilter;
   turbulence.needsUpdate = true;
   return turbulence;
-}
-
-function take(url, load) {
-  let entry = shared.get(url);
-  if (!entry) {
-    const ready = load(url, { color: false, wrap: true, aniso: 4 }).then(t => {
-      if (!t) return null;
-      t.wrapS = T.RepeatWrapping;
-      t.wrapT = url.includes('weather') ? T.ClampToEdgeWrapping : T.RepeatWrapping;
-      t.needsUpdate = true;
-      return t;
-    }).catch(() => null);
-    entry = { ready, refs: 0 };
-    shared.set(url, entry);
-  }
-  entry.refs++;
-  return {
-    ready: entry.ready,
-    dispose() {
-      if (--entry.refs > 0) return;
-      shared.delete(url);
-      forgetTexture(url);
-      entry.ready.then(t => t?.dispose());
-    },
-  };
 }
 
 export function orbitGrade(px) {
@@ -95,7 +69,7 @@ export function astraOrbit(profile, tier, uniforms, load) {
   }
   let gone = false, seenAir = false, seenRock = false, giantTime = -Infinity;
   const read = (name, slot) => {
-    const ref = take('/astra/' + name + '.webp', load);
+    const ref = takeAstraMap(name, load);
     bindings.push(ref);
     ref.ready.then(t => { if (t && !gone) slot.value = t; });
   };

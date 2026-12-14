@@ -1,8 +1,6 @@
-// A star in the lens: the glare a bright sun throws across a camera's glass
-// (a halo round it, a streak across, a six-pointed burst, and ghosts of the
-// aperture strung along the line through the middle of the frame), fading
-// as it nears the edge of the frame and gone past it, and hidden by
-// whatever is between the eye and the star.
+// A star in the lens. In space, use the apparent stellar radius to set
+// Astra's core and three glare falloffs. A landing without a measured
+// disc keeps its lens sprites. Both respond to the same occlusion.
 //
 // flareWeight({ ndc, occluded, size }) → 0…1: how strong, from where the star
 //   is on the canvas (normalised device coordinates, −1…1 across and up):
@@ -18,7 +16,7 @@
 //   is from `from` by `solids` ([{ at: [x, y, z], r }]): 1 when the line
 //   passes within a solid's radius, easing to 0 over the last `soften` of it
 //   outside (a limb, not a hard cut-off); only what's between the two counts
-// createFlare({ colour, strength, small }) → { group, set({ ndc, weight, colour, camera }), dispose }:
+// createFlare({ colour, strength, small }) → { group, set({ ndc, weight, colour, camera, size? }), dispose }:
 //   the sprites, in a group the camera carries (they're in the scene, so the
 //   bloom takes them too), sized in the frame's own units so they look the
 //   same on every screen: `set` places them each frame
@@ -151,6 +149,41 @@ export const PARTS = [
   ['ghost', -0.4, 0.13, [1, 1], 0.04],
 ];
 
+// Astra shader.js measures the angle between view and source rays by
+// their chord. A resolved disc already has a hot photosphere, so fade
+// the extra core out as it grows. Keep the broad halo outside its rim.
+function stellarGlare() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uSource: { value: new THREE.Vector3() }, uTint: { value: new THREE.Color() },
+      uSunSize: { value: 0 }, uStrength: { value: 0 },
+    },
+    transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: /* glsl */ `
+      varying vec3 vRay;
+      void main() {
+        vRay = position;
+        gl_Position = projectionMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vRay;
+      uniform vec3 uSource, uTint;
+      uniform float uSunSize, uStrength;
+      void main() {
+        float d = length(normalize(vRay) - uSource);
+        float z = d / max(.001, uSunSize);
+        float fade = 1. - smoothstep(max(.14, 1.4*uSunSize), max(.51, 3.1*uSunSize), d);
+        fade *= 1. - smoothstep(85., 128., z);
+        float rim = smoothstep(.84, 1.09, z);
+        float resolved = smoothstep(.002, .018, uSunSize);
+        float core = 8. * (1. - rim) * (1. - resolved);
+        float halo = .46*exp(-z*.84) + .073*exp(-z*.077) + .008*exp(-z*.013);
+        gl_FragColor = vec4(uTint * uStrength * fade * (core + halo*mix(1., rim, resolved)), 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } = {}) {
   // the four pictures, painted once into one atlas (2 × 2), and the seven
   // parts as quads of one mesh: one draw for the whole flare
@@ -187,6 +220,7 @@ export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } 
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(index);
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false });
+  const glare = stellarGlare();
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = 20;
   mesh.frustumCulled = false;
@@ -202,7 +236,7 @@ export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } 
     centres,
     // ndc: where the star is on the canvas; weight: flareWeight's; camera:
     // the one carrying the group (its lens and its near plane place them)
-    set({ ndc, weight, colour: c = null, camera }) {
+    set({ ndc, weight, colour: c = null, camera, size = 0 }) {
       group.visible = weight > 0.002;
       if (!group.visible) return;
       if (c) tint.set(c);
@@ -215,6 +249,39 @@ export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } 
       const halfX = d / P[0];
       const half = d / P[5];
       const [cx, cy] = [-P[8], -P[9]];
+      if (size > 0) {
+        mesh.material = glare;
+        geo.setDrawRange(0, 6);
+        const u = glare.uniforms;
+        const centre = centres[0].set((ndc[0] - cx) * halfX, (ndc[1] - cy) * half, -d);
+        const ray = u.uSource.value.copy(centre).normalize();
+        const radius = size / P[5];
+        u.uSunSize.value = radius;
+        u.uStrength.value = weight * strength;
+        // The source's authored colour is in linear space. Astra uses
+        // partially adapted black-body RGB for the glare.
+        u.uTint.value.setRGB(.45 + .55 * Math.sqrt(tint.r), .45 + .55 * Math.sqrt(tint.g), .45 + .55 * Math.sqrt(tint.b));
+        // Bound the cone per axis, so a faint star doesn't shade the full
+        // screen. A cone extending behind the camera uses the frame bounds.
+        const chord = Math.min(Math.max(.51, 3.1 * radius), 128 * Math.max(.001, radius));
+        const sin2 = chord * chord * (1 - .25 * chord * chord);
+        const den = ray.z * ray.z - sin2;
+        let left = (-1 - cx) * halfX, right = (1 - cx) * halfX;
+        let bottom = (-1 - cy) * half, top = (1 - cy) * half;
+        if (den > 1e-6 && chord < Math.SQRT2) {
+          const w = Math.sqrt(sin2 * (den + ray.x * ray.x));
+          const h = Math.sqrt(sin2 * (den + ray.y * ray.y));
+          left = d * (-ray.z * ray.x - w) / den;
+          right = d * (-ray.z * ray.x + w) / den;
+          bottom = d * (-ray.z * ray.y - h) / den;
+          top = d * (-ray.z * ray.y + h) / den;
+        }
+        pos.set([left, bottom, -d, right, bottom, -d, right, top, -d, left, top, -d]);
+        geo.attributes.position.needsUpdate = true;
+        return;
+      }
+      mesh.material = mat;
+      geo.setDrawRange(0, index.length);
       PARTS.forEach(([, along, size, [sw, sh], k], i) => {
         // (along the line from the star through the frame's middle)
         const nx = cx + (ndc[0] - cx) * along;
@@ -234,6 +301,7 @@ export function createFlare({ colour = '#ffd6a8', strength = 1, small = false } 
     dispose() {
       geo.dispose();
       mat.dispose();
+      glare.dispose();
       tex.dispose();
       group.removeFromParent();
     },

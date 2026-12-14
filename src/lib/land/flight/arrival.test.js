@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ARRIVE, CHART_CELL, arrivalShip, chartCellOf, landingOf, readSpot, spotQuery, windowPoint } from './arrival';
 import { readSpot as readSpotLight, spotQuery as spotQueryLight } from './spot';
 import { angleBetween, chartOf, dirOfLatLon, frameAt } from './sphere';
+import { fieldKey, planetField } from './field';
 import { roundSpec } from './fixtures/generated';
-import { planetSpecOf } from './fixtures/expanse.js';
+import { EXPANSE, planetSpecOf } from './fixtures/expanse.js';
 
 const R = 20000;
 const round = roundSpec({ radius: R });
@@ -103,8 +104,42 @@ describe('where the flight starts, over the spot it was sent to', () => {
     }
   });
 
-  it('starts a seeded planet at its window point', () => {
-    const spec = planetSpecOf('e:1,0:0:1');
+  it('keeps the buildable Expanse planets on one chart and in one room for every landing', () => {
+    for (const { id } of EXPANSE) {
+      const spec = planetSpecOf(id);
+      expect(spec.buildable).toBe(true);
+      if (spec.soft) {
+        expect(landingOf(spec, { lat: 12, lon: -40 })).toBeNull();
+        continue;
+      }
+      const chart = chartOf(spec.round.at, spec.round.radius);
+      const build = [455, -1200];
+      const height = planetField(spec).heightAt(...build);
+      for (const [lat, lon] of [[12, -40], [-33, 151], [90, 180]]) {
+        const d = dirOfLatLon(lat, lon);
+        const l = landingOf(spec, { lat, lon, bearing: 90, noon: { lat, lon } });
+        expect(l.chart).toBeNull();
+        expect(l.spec.round.at).toEqual(spec.round.at);
+        expect(l.spec.round.arrival).toEqual(l.start);
+        expect(l.spec.pois).toEqual(spec.pois);
+        expect(fieldKey(l.spec)).toBe(fieldKey(spec));
+        expect(planetField(l.spec).heightAt(...build)).toBe(height);
+        expect(l.spec.round.noon).toEqual(d);
+        expect(angleBetween(chart.toDir(...l.start), d)).toBeLessThan(1e-9);
+        const ahead = chart.toDir(l.start[0] - Math.sin(l.yaw), l.start[1] - Math.cos(l.yaw));
+        expect(Math.abs(bearingTo(d, ahead) - 90)).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('projects even the antipode into the fixed chart', () => {
+    const l = landingOf({ ...round, buildable: true }, { lat: 0, lon: 180 });
+    expect(l.start).toEqual([Math.PI * R, 0]);
+    expect(Number.isFinite(l.yaw)).toBe(true);
+  });
+
+  it('starts an authored plane at its window point', () => {
+    const spec = planetSpecOf('hoth');
     expect(spec.round).toBeNull();
     const l = landingOf(spec, { lat: 12, lon: -40, bearing: 90 });
     expect(l.start).toEqual(windowPoint(12, -40));

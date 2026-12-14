@@ -10,7 +10,8 @@ vi.mock('../../lib/three/textures', async (own) => ({
   }),
 }));
 
-const { FADE_S, MAP_NAMES, fadeStep, loadTextures, mapFade, mapFile } = await import('./planetMaps');
+const { loadTexture } = await import('../../lib/three/textures');
+const { FADE_S, MAP_NAMES, fadeStep, loadTextures, mapFade, mapFile, nearSet } = await import('./planetMaps');
 
 describe('loadTextures', () => {
   it('tells the share of the maps in as they come, ending whole even with one missing', async () => {
@@ -31,6 +32,29 @@ describe('loadTextures', () => {
     expect((await loadTextures({ level: 'ultra' })).transformers.url).toMatch(/\/transformers\.webp$/);
   });
 
+  it('shares Astra’s native solar map on capable desktops and respects the texture limit', async () => {
+    const only = ['sun'];
+    for (const level of ['high', 'ultra']) {
+      const T = await loadTextures({ only, level, maxTextureSize: 4096 });
+      expect(T.sun.url).toBe('/astra/explorer/assets/sun.webp');
+      const limited = await loadTextures({ only, level, maxTextureSize: 2048 });
+      expect(limited.sun.url).toBe('/textures/universe/' + mapFile('sun', level));
+    }
+    for (const level of ['mid', 'low']) {
+      const T = await loadTextures({ only, level });
+      expect(T.sun.url).toBe('/textures/universe/sun-sm.webp');
+    }
+  });
+
+  it('falls back to the local solar map and reports progress only once if the native file fails', async () => {
+    loadTexture.mockRejectedValueOnce(new Error('404'));
+    const told = [];
+    const T = await loadTextures({ only: ['sun'], level: 'ultra', onStep: (k) => told.push(k) });
+    expect(T.sun.url).toBe('/textures/universe/sun-hq.webp');
+    expect(T.sun.wrapS).toBe(THREE.RepeatWrapping);
+    expect(told).toEqual([1]);
+  });
+
   it('wraps the flowing sun and cloud maps across the longitude seam as they load', async () => {
     const T = await loadTextures({ level: 'high' });
     expect(T.sun.wrapS).toBe(THREE.RepeatWrapping);
@@ -38,6 +62,53 @@ describe('loadTextures', () => {
     expect(T['rickmorty-clouds'].wrapS).toBe(THREE.RepeatWrapping);
     expect(T['caribbean-clouds'].wrapS).toBe(THREE.RepeatWrapping);
     expect(T.rickmorty.wrapS).toBeUndefined();
+  });
+});
+
+describe('native planet detail within the texture and memory budgets', () => {
+  const capable = { memory: 8, auto: 'high', detail: 'high' };
+  const files = (id, level, options) => nearSet(id, level, options).map((m) => m.file);
+
+  it('loads Earth’s 8K source maps in orbit and restores the local 4K pair if they fail', async () => {
+    const options = { maxTextureSize: 8192, hardware: capable };
+    const T = await loadTextures({ only: ['earth'], level: 'high', ...options });
+    expect(T.earth.url).toBe('/textures/universe/earth.webp');
+    expect(T['earth-bump'].image.width).toBe(1);
+    const set = nearSet('travel', 'high', options);
+    expect(set).toEqual(expect.arrayContaining([
+      { name: 'earth', file: '/astra/explorer/assets/earth.jpg', fallback: 'earth-hq.webp', colour: true },
+      { name: 'earth-night', file: '/astra/explorer/assets/earth_nightmap.webp', fallback: 'earth-night-hq.webp', colour: true },
+      { name: 'earth-clouds', file: 'earth-clouds-4k.webp', fallback: 'earth-clouds-hq.webp', colour: false },
+      { name: 'earth-bump', file: '/astra/explorer/assets/topo.jpg', colour: false },
+    ]));
+    // Ultra already holds the HQ pair. Eviction must never dispose it.
+    const ultra = nearSet('travel', 'ultra', options);
+    expect(ultra).toHaveLength(4);
+    expect(ultra.every((m) => !m.fallback)).toBe(true);
+  });
+
+  it('uses native 4096 maps at manual Mid only on a capable desktop, without pulling in 8192', async () => {
+    const hardware = { ...capable, detail: 'mid' };
+    const options = { hardware, maxTextureSize: 8192 };
+    const T = await loadTextures({ small: true, only: ['sun'], ...options });
+    expect(T.sun.url).toBe('/astra/explorer/assets/sun.webp');
+    expect(files('travel', 'mid', options)).toEqual(expect.arrayContaining(['earth-hq.webp', 'earth-night-hq.webp', 'earth-clouds-4k.webp']));
+    expect(files('office', 'mid', options)).toContain('office-xl.ktx2');
+    expect(files('office', 'mid', { hardware: { ...hardware, auto: 'mid' } })).not.toContain('office-xl.ktx2');
+  });
+
+  it('limits native day and night to the device, even under an explicit quality override', async () => {
+    const options = { hardware: capable, maxTextureSize: 4096 };
+    expect(files('travel', 'high', options)).toContain('earth-hq.webp');
+    for (const limited of [{ maxTextureSize: 2048 }, { hardware: { memory: 4 } }, { hardware: { phone: true } }, { hardware: { saveData: true } }]) {
+      const cap = { ...options, ...limited };
+      expect(files('travel', 'ultra', cap)).toEqual([]);
+      expect(files('marvel', 'high', cap)).toContain('marvel-hq.webp');
+      const T = await loadTextures({ level: 'ultra', only: ['sun', 'earth'], ...cap });
+      expect(T.sun.url).toBe('/textures/universe/sun-hq.webp');
+      expect(T.earth.url).toBe('/textures/universe/earth.webp');
+      expect(T['earth-bump']).toBeUndefined();
+    }
   });
 });
 

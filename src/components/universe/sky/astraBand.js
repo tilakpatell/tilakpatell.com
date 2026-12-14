@@ -1,30 +1,11 @@
 // Astra's observer sky is evaluated along camera rays. Unlike the low
 // tier's baked sky, it needs no new band cubes when crossing a sector.
 import * as THREE from 'three';
+import { starNoise } from '../../../lib/three/astraFusion';
 import { SKY_VERT, skyMaterial } from './shaders';
 import { discWays } from './galaxies';
 import { canSurvey, createSurvey } from './survey';
 import { ASTRA_BAND } from './astraBandShader';
-
-// Red and green are consecutive slices of Astra terrain.js's 512² field.
-// Only those two channels enter night.js, so skip the erosion pass.
-function cloudField() {
-  const n = 512;
-  const data = new Uint8Array(n * n * 2);
-  let state = 118009;
-  for (let i = 0; i < data.length; i += 2) {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    data[i] = state >>> 24;
-  }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    data[(y * n + x) * 2 + 1] = data[2 * (((y + 17) % n) * n + (x + 37) % n)];
-  }
-  const tex = new THREE.DataTexture(data, n, n, THREE.RGFormat);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.minFilter = tex.magFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
-}
 
 export function createAstraBand({ renderer, level, universe = 0n }) {
   const survey = canSurvey(renderer, false, level) ? createSurvey(renderer, level) : null;
@@ -35,7 +16,7 @@ export function createAstraBand({ renderer, level, universe = 0n }) {
     uDiscEye: { value: new THREE.Vector3() },
     uSpiral: { value: new THREE.Vector4() },
     uCloudKey: { value: new THREE.Vector4() },
-    uTerrainNoise: { value: cloudField() },
+    uTerrainNoise: { value: starNoise() },
     uDustSun: { value: new THREE.Vector4(0, 0, 0, 0) },
     uDustPlane: { value: new THREE.Vector4(0, 1, 0, 6) },
     uDustTint: { value: new THREE.Vector4() },

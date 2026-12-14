@@ -1,0 +1,72 @@
+// The sky, ground and liquid read one smoothed local sample. Times are
+// seconds on the flight clock, scaled to the 20 minute weather year.
+// Snow becomes meltwater, saturated ground sheds runoff, dry dust can
+// settle again only once the exposed surface loses its film of water.
+const sat = x => Math.min(1, Math.max(0, x));
+const approach = (from, to, dt, seconds) => from + (to - from) * -Math.expm1(-dt / seconds);
+
+export function surfaceClimate() {
+  return { wet: 0, snow: 0, runoff: 0, dust: 0, wind: 0, rain: 0, temp: 0 };
+}
+
+export function weatherStep(state, sample, dt) {
+  if (!(dt > 0)) return;
+  const { temp, humidity, precipitation, wind, kind, strength } = sample;
+  const snow = temp <= 0 ? precipitation : 0;
+  const rain = precipitation - snow;
+  state.temp = temp;
+  state.rain = rain;
+  state.wind = approach(state.wind, sat(wind / 33), dt, 2);
+  const thaw = sat(temp / 9);
+  const melt = state.snow * -Math.expm1(-dt * thaw / 22);
+  state.snow = sat(state.snow + (1 - state.snow) * -Math.expm1(-dt * snow / 14) - melt);
+  const evaporation = (.003 + .026 * sat(temp / 35) + .017 * state.wind) * (1 - .85 * humidity);
+  const moisture = rain + 6 * melt / dt;
+  const rate = .25 * moisture + evaporation;
+  state.wet = approach(state.wet, .25 * moisture / rate, dt, 1 / rate);
+  const discharge = sat(1.8 * moisture * sat((state.wet - .16) / .66));
+  state.runoff = approach(state.runoff, discharge, dt, discharge > state.runoff ? 3 : 16);
+  const deposit = kind === 'dust' || kind === 'ash' ? strength : 0;
+  state.dust = approach(state.dust, deposit * (1 - state.wet), dt, 22 / (1 + 12 * moisture));
+}
+
+// A moon without gas still fades at the terrain streaming limit. Put
+// that transition well beyond its foreground instead of simulating haze.
+export function visibility(spec, reach, limit, extended) {
+  if (spec.astra?.air === 0) return { near: limit * .74, far: limit };
+  const near = (spec.fog?.near ?? 1500) * reach;
+  const far = (spec.fog?.far ?? 21000) * reach;
+  if (!extended) return { near, far };
+  const clear = 1 - .44 * sat(spec.sky?.haze ?? 0);
+  return { near: near * 1.5, far: Math.min(limit, Math.max(far, limit * clear * reach)) };
+}
+
+export function localClimate(look, sky, fog, sun) {
+  if (!look?.astra?.air) return null;
+  const state = look.weathering = surfaceClimate();
+  const near = fog.near, far = fog.far, light = sun.intensity;
+  const u = sky.material.uniforms;
+  const cloud = u.uCloud.value;
+  const cover = look.clouds.cover;
+  const veil = cloud.z;
+  const glare = u.uSun.value.y;
+  let dim = 0;
+  return (sample, dt, event) => {
+    if (!sample || !(dt > 0)) return;
+    weatherStep(state, sample, dt);
+    const rain = sample.precipitation;
+    const grit = sample.kind === 'dust' || sample.kind === 'ash' ? sample.strength : 0;
+    const closed = sat(.24 * cover + .76 * sample.cloud + .2 * rain);
+    cloud.x = look.clouds.cover = approach(cloud.x, closed, dt, 2.6);
+    cloud.z = veil * (1 - .67 * cloud.x);
+    dim = approach(dim, sat(.49 * rain + .29 * grit + .26 * closed), dt, 2.4);
+    u.uSun.value.y = glare * (1 - dim);
+    // The director owns fog and incident light while an event is active.
+    if (event) return;
+    const obscured = sat(.82 * Math.max(rain, grit) + .14 * sample.humidity);
+    const transit = 1 / (1 + 6.4 * obscured * obscured);
+    fog.far = approach(fog.far, far * transit, dt, 2.5);
+    fog.near = approach(fog.near, near * transit, dt, 2.5);
+    sun.intensity = light * (1 - dim * .74);
+  };
+}

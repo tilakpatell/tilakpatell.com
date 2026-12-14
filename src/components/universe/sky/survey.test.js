@@ -20,8 +20,19 @@ describe('Astra’s Galactic survey', () => {
       expect(canSurvey(r, false, level, {})).toBe(true);
       expect(canSurvey(r, true, level, {})).toBe(false);
       for (const dev of [{ saveData: true }, { phone: true }, { memory: 2 }]) expect(canSurvey(r, false, level, dev)).toBe(false);
-      expect(canSurvey({ capabilities: { maxTextureSize: 4096 } }, false, level, {})).toBe(false);
+      expect(canSurvey({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toBe(false);
     }
+  });
+
+  it('uses a 4K survey alone when the atlas cannot fit on the card', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const r = renderer();
+    r.capabilities.maxTextureSize = 4096;
+    const band = createBand({ renderer: r, level: 'high' });
+    band.bake();
+    band.setVantage(home);
+    expect(spy.mock.calls.map(call => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
+    band.dispose();
   });
 
   it('yields to the model on the journey to the heart and stays out of other galaxies', () => {

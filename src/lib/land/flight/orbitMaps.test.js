@@ -38,6 +38,32 @@ describe('createOrbitMaps', () => {
     expect(pool.close).not.toHaveBeenCalledWith(ORBIT_WORKER);
   });
 
+  it('yields between fine strips, bounds assembly memory and cancels a partial map', async () => {
+    const held = holding();
+    const maps = createOrbitMaps({ workers: pool, textureOrder: true });
+    const next = other('e:3,-2:1:1');
+    const a = maps.forRow(spec, 'high');
+    const b = maps.forRow(next, 'ultra');
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    await tick();
+    expect(held.size).toBe(1);
+    const [{ msg, settle }] = held.values();
+    const n = msg.width * msg.rows;
+    expect(msg).toMatchObject({ width: 2048, height: 1024, rows: 64, start: 0, priority: 1, skinReady: true });
+    settle({ ...msg, rgba: new Uint8Array(n * 4), biome: new Uint8Array(n), relief: new Uint8Array(n * 4) });
+    await tick();
+    expect(held.get(msg.key).msg.start).toBe(64);
+    maps.release(spec, 'high');
+    expect(await a).toBeNull();
+    await tick();
+    const [last] = held.values();
+    expect(last.msg.row).toBe(next);
+    last.settle({ ...last.msg, rgba: new Uint8Array(1) });
+    expect(await b).toBeNull();
+    expect(maps.stats()).toEqual({ cached: 0, flying: 0 });
+    maps.dispose();
+  });
+
   it('stops active 4K workers on last release, a new destination or disposal', async () => {
     const waiting = new Set();
     pool.request = vi.fn(() => new Promise((resolve) => waiting.add(resolve)));
@@ -78,7 +104,7 @@ describe('createOrbitMaps', () => {
     answers.push(map, map);
     const maps = createOrbitMaps({ workers: pool });
     await maps.get(spec, 'high');
-    expect(pool.request.mock.calls[0][1]).toMatchObject({ key: `${spec.id}:1024x512`, width: 1024, height: 512, priority: 1 });
+    expect(pool.request.mock.calls[0][1]).toMatchObject({ key: `${spec.id}:2048x1024`, width: 2048, height: 1024, priority: 1 });
     // (its first map, the size the tier had, at the pool's first priority)
     await maps.get(spec, 'high', { first: true });
     expect(pool.request.mock.calls[1][1].key).toMatch(/:512x256$/);
@@ -107,7 +133,7 @@ describe('createOrbitMaps', () => {
     for (const id of ['A', 'B']) {
       answers.push(map, map);
       await maps.get(other(id), 'high', { first: true });
-      await maps.get(other(id), 'high'); // (four times the texels: four of the cap)
+      await maps.get(other(id), 'high'); // (sixteen times the texels: sixteen of the cap)
     }
     expect(maps.peek(other('B'), 'high')).not.toBeNull();
     expect(maps.peek(other('A'), 'high')).toBeNull();

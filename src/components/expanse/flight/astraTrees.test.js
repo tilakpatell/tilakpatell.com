@@ -27,6 +27,13 @@ describe('Astra woodland', () => {
     expect(treeFormFor('Pine_1', { astra: { seed: 28 }, weather: { kind: 'rain', amount: .95 } }).leaf).toBe('pine');
   });
 
+  it('shares one 4K bark pair per forest climate while preserving the two tree forms', () => {
+    for (const [temp, kind, bark] of [[273, 'snow', 'pine_bark'], [291, 'rain', 'bark_willow'], [301, 'rain', 'metasequoia_bark'], [289, 'none', null]]) {
+      const climate = { astra: { seed: 42, temp }, weather: { kind, amount: .92 } };
+      for (const name of ['Pine_1', 'Oak_2']) expect(treeFormFor(name, climate).bark).toBe(bark);
+    }
+  });
+
   it('loads one tree with both geometry levels and uses the saved world footprint', async () => {
     const file = vi.fn(async () => treeScene());
     const image = vi.fn(async () => new Texture());

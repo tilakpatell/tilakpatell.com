@@ -5,7 +5,7 @@
 import { Color, Vector3 } from 'three';
 import { noiseTexture } from '../../../lib/three/noiseTex';
 
-export const cloudWorld = (s) => Boolean(s?.soft && s.astra && (s.sky || s.gasSky));
+export const cloudWorld = (s) => Boolean(s?.soft && s.astra && s.sky);
 export const gasSteps = (tier) => ({ low: 8, mid: 13, high: 21, ultra: 29 }[tier] || 13);
 
 export function weatherDeck(p) {
@@ -46,7 +46,7 @@ vec4 asStorm(vec3 p, float clockS, float lod) {
   vec2 seed = vec2(.0137,.0573)*asAir.w;
   vec2 q = flow/4096.+seed;
   q.x -= clockS*(.0037+.002*zonal);
-  vec4 shape = textureLod(asAtlas,q,lod+1.45)-.5;
+  vec4 shape = asBank(asAtlas,q,lod+1.45)-.5;
   vec2 local = q*2.+shape.rg*.131;
   local += vec2(.00027,-.00034)*p.y;
   local.y -= clockS*.0025;

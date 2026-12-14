@@ -152,12 +152,14 @@ describe('occurrences round the ship', () => {
     expect(draw.steps).toBe(steps);
   });
 
-  it('a dead world places nothing and has only its weather', () => {
+  it('the cold methane deck has frozen storms and no local traffic', () => {
     const { layer, draw, fly } = rig('e:1,0:0:0');
     fly(1);
     expect(draw.placed).toEqual([]);
     expect(layer.force('raid')).toBe(null);
-    expect(layer.force('storm')).toBeTruthy();
+    expect(planetSpecOf('e:1,0:0:0').astra.condensate).toBe('Methane ice');
+    expect(layer.force('storm')).toBeNull();
+    expect(layer.force('blizzard')).toBeTruthy();
   });
 
   it('marks the map with what is placed and what is on', () => {

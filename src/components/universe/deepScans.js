@@ -1,0 +1,113 @@
+// Scan luminance modulates the bespoke planets' existing paint, storm and
+// crater fields. IDs follow deep.js's solids, including one-based orbiters.
+import * as THREE from 'three';
+import { device } from '../../lib/device';
+import { sharpen } from '../../lib/three/textures';
+
+export const DEEP_SCANS = Object.freeze({
+  aurelia: 'jupiter',
+  glacia: 'neptune',
+  'ember-1': 'mars',
+  'ember-2': 'venus_atmosphere',
+  'halcyon-1': 'mercury',
+  'halcyon-2': 'saturn',
+  wanderer: 'moon',
+});
+
+// Exclusively owned textures. Evicting a scan must never free a shared
+// material belonging to another world. At most one body is resident and
+// one file being decoded, even through a run of successive jumps.
+const read = url => new THREE.TextureLoader().loadAsync(url);
+const release = slot => {
+  slot.value?.dispose();
+  slot.value = null;
+};
+
+export function createDeepScans({ renderer, tier, signals = device(), load = read }) {
+  const limit = renderer?.capabilities?.maxTextureSize ?? 0;
+  const ample = signals.memory == null ? signals.detail === 'ultra' : signals.memory >= 8;
+  const enabled = (tier === 'high' || tier === 'ultra') && (signals.detail === 'high' || signals.detail === 'ultra')
+    && !signals.phone && !signals.saveData && (signals.memory == null || signals.memory >= 4) && limit >= 4096;
+  const bodies = [];
+  let current = null;
+  let loading = false;
+  let gone = false;
+
+  function evict() {
+    if (!current) return;
+    const { u } = current.body;
+    release(u.uScan);
+    if (u.uHazeScan) release(u.uHazeScan);
+    u.uScanMix.value.set(0, 0);
+    current = null;
+  }
+
+  async function request(visit, name, slot) {
+    loading = true;
+    try {
+      const texture = await load('/astra/explorer/assets/' + name + '.webp');
+      const size = name === 'mars' ? 8192 : 4096;
+      if (current !== visit || texture?.image?.width !== size || texture.image.height !== size / 2) {
+        texture?.dispose();
+        return;
+      }
+      // Luminance is read as data. A texture's local mean is subtracted
+      // in the shader before its contrast modulates the original paint.
+      texture.wrapS = THREE.RepeatWrapping;
+      slot.value = sharpen(texture, { renderer, color: false, aniso: 4 });
+    } catch {
+      // Stay procedural until the next visit, without a per-frame retry.
+    } finally {
+      loading = false;
+    }
+  }
+
+  return {
+    add(id, material, at) {
+      if (gone || !enabled || !Object.hasOwn(DEEP_SCANS, id)) return;
+      let name = DEEP_SCANS[id];
+      if (name === 'mars' && (limit < 8192 || !ample)) name = 'mercury';
+      const u = material.uniforms;
+      material.defines.ASTRA_SCAN = 1;
+      u.uScan = { value: null };
+      u.uScanMix = { value: new THREE.Vector2() };
+      if (id === 'glacia') u.uHazeScan = { value: null };
+      bodies.push({ at, name, u, radius: u.uRadius.value });
+    },
+    update(cam, dt) {
+      if (gone || !enabled || !cam) return;
+      let best = null, distance = Infinity;
+      for (const body of bodies) {
+        const { at, radius } = body;
+        const d = Math.hypot(cam.x - at[0], cam.y - at[1], cam.z - at[2]) / radius;
+        if (d < distance && d < (body === current?.body ? 15 : 12)) {
+          best = body;
+          distance = d;
+        }
+      }
+      if (best !== current?.body) {
+        evict();
+        if (best) current = { body: best, started: false, haze: false };
+      }
+      if (!best) return;
+      const { u, name } = best;
+      if (!loading && !current.started) {
+        current.started = true;
+        request(current, name, u.uScan);
+      } else if (!loading && u.uHazeScan && u.uScan.value && !current.haze) {
+        current.haze = true;
+        request(current, 'uranus', u.uHazeScan);
+      }
+      const k = 1 - THREE.MathUtils.smoothstep(distance, 6, 12);
+      const fade = Math.max(1 / 60, dt) * 2;
+      const mix = u.uScanMix.value;
+      mix.x = u.uScan.value ? Math.min(k, mix.x + fade) : 0;
+      mix.y = u.uHazeScan?.value ? Math.min(k, mix.y + fade) : 0;
+    },
+    dispose() {
+      gone = true;
+      evict();
+      bodies.length = 0;
+    },
+  };
+}

@@ -59,6 +59,7 @@ import { beltOf } from '../gen/belts';
 import { sectorAt } from '../../../lib/space/address.js';
 import { generatedRegion } from '../../../lib/space/regions';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
+import { starSpectrum } from '../../../lib/space/starSpectrum';
 import { fullOf, lightShare } from '../../../lib/space/starlight';
 
 // (the fixed looks generated planets wore before each had its own, planetLook.js: still the
@@ -391,7 +392,10 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
             }
           }
           sunDir.transformDirection(group.matrixWorld);
-          sunColour.set(s.star.color).multiplyScalar(b.share * light);
+          const spectrum = sharp && starSpectrum(s.star.class);
+          if (spectrum) sunColour.fromArray(spectrum);
+          else sunColour.set(s.star.color);
+          sunColour.multiplyScalar(b.share * light);
           b.body.setSuns(sources);
           b.body.update(surfaceTime, camera, dt);
           // (drawn only from near enough to be more than a pixel. Till its moon is readied it is left

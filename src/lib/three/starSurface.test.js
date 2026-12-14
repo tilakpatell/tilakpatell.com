@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { NOISE } from './noiseGlsl';
+import { ASTRA_FLARE, ASTRA_FUSION, starNoise } from './astraFusion';
 import { STAR_CALM, STAR_CORONA, STAR_CORONA_FRAG, STAR_CORONA_VERT, STAR_FRAG, STAR_SURFACE, STAR_VERT, createStarMaterial, starSeed, starShell, starTime } from './starSurface';
 
 describe('a star’s surface', () => {
@@ -27,12 +27,33 @@ describe('a star’s surface', () => {
     b.dispose();
   });
 
-  it('draws with the site’s noise, each pattern gone before it would alias', () => {
-    expect(STAR_FRAG).toContain(NOISE);
-    for (const k of ['granules', 'grain']) expect(STAR_FRAG, k).toContain(`smoothstep(0.1, 0.45, foot * ${STAR_SURFACE[k].toFixed(1)})`);
-    // (the granules are finer than the cells, the grain finer again)
-    expect(STAR_SURFACE.granules).toBeGreaterThan(STAR_SURFACE.cells * 4);
-    expect(STAR_SURFACE.grain).toBeGreaterThan(STAR_SURFACE.granules * 2);
+  it('shares the sky’s two adjacent noise slices and a single texture across all stellar materials', () => {
+    const texture = starNoise();
+    const { data, width, height } = texture.image;
+    expect([width, height]).toEqual([512, 512]);
+    expect(texture.format).toBe(THREE.RGFormat);
+    expect([texture.wrapS, texture.wrapT]).toEqual([THREE.RepeatWrapping, THREE.RepeatWrapping]);
+    expect([texture.minFilter, texture.magFilter]).toEqual([THREE.LinearFilter, THREE.LinearFilter]);
+    // The green of one slice must interpolate to the red of the next,
+    // including when either coordinate wraps at a texture edge.
+    for (const [x, y] of [[0, 0], [16, 14], [487, 499], [511, 511]]) {
+      expect(data[2 * (y * width + x) + 1]).toBe(data[2 * (((y + 17) % height) * width + (x + 37) % width)]);
+    }
+    for (const corona of [false, true]) {
+      const m = createStarMaterial({ corona });
+      expect(m.uniforms.uTerrainNoise.value).toBe(texture);
+      m.dispose();
+    }
+  });
+
+  it('filters each octave of Astra’s three granulation scales before it can alias on the disc', () => {
+    for (const shader of [STAR_FRAG, STAR_CORONA_FRAG]) {
+      expect(shader).toContain(ASTRA_FUSION);
+      expect(shader).toContain('astraFusion(P, mu, foot, uTime, uSeed, uColor, -1.0)');
+      expect(shader).toContain('if (footprint >= 1.2) break');
+      for (const scale of [12, 43, 254]) expect(shader).toContain(`foot * ${scale}.0`);
+    }
+    expect(STAR_CORONA_FRAG).toContain(ASTRA_FLARE);
     // (seen from its own radii away, whatever its size: the far disc it takes over from is flat)
     expect(STAR_VERT).toContain('length(modelMatrix[0].xyz)');
     expect(STAR_SURFACE.far[1]).toBeGreaterThan(STAR_SURFACE.far[0]);
@@ -54,8 +75,8 @@ describe('a star’s surface', () => {
       const x = starTime(t);
       expect(x >= 0 && x < STAR_SURFACE.wrap, String(t)).toBe(true);
     }
-    // (the fastest term: the grain's, nine times the boil; a float holds 1/1024 of a cell there)
-    expect(STAR_SURFACE.wrap * STAR_SURFACE.boil * 9).toBeLessThan(2 ** 24 / 1024);
+    // Rotation remains precise down to a cell of the finest visible octave.
+    expect(STAR_SURFACE.wrap * 0.065 * 254 * 2.07 ** 4).toBeLessThan(2 ** 24);
   });
 
   it('with a corona is still one draw: the same surface, the light round it added, its own depth written', () => {
@@ -65,7 +86,7 @@ describe('a star’s surface', () => {
     expect(a.vertexShader).toBe(STAR_CORONA_VERT);
     expect(a.fragmentShader).toBe(b.fragmentShader);
     // (the surface is the plain star's own text, not a copy that could drift)
-    const surface = STAR_FRAG.slice(STAR_FRAG.indexOf('vec3 starSurfaceAt('), STAR_FRAG.indexOf('void main()'));
+    const surface = STAR_FRAG.slice(STAR_FRAG.indexOf('vec3 astraFusion('), STAR_FRAG.indexOf('void main()'));
     expect(surface.length).toBeGreaterThan(500);
     expect(STAR_CORONA_FRAG).toContain(surface);
     expect(STAR_CORONA_FRAG).toContain('gl_FragDepth');

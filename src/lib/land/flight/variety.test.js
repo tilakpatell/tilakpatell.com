@@ -6,6 +6,7 @@ import { SEEDED_DOMINANT } from '../../space/worldTables.js';
 import { fold as sharedFold } from '../../space/hash64.js';
 import { fold } from './fnl.js';
 import { ROGUES, randomSystems } from './fixtures/generated';
+import EXPANSE from './fixtures/expanse.json';
 
 const templateDominant = (type) => dominantOf(TYPE_LOOK[type].palette);
 
@@ -29,7 +30,18 @@ describe('varietyOf', () => {
     }
   });
 
-  it('keeps a generated planet clear of its seeded siblings', () => {
+  it('also separates the actual palettes of the thirteen buildable Expanse planets within each system', () => {
+    const host = (row) => row.id.slice(0, row.id.lastIndexOf(':'));
+    const colours = EXPANSE.map((row) => varietyOf(row).dominant);
+    for (const [i, row] of EXPANSE.entries()) {
+      for (let j = 0; j < i; j++) {
+        if (host(row) !== host(EXPANSE[j])) continue;
+        expect(colourDistance(colours[i], colours[j]), `${row.id} · ${EXPANSE[j].id}`).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it('keeps the historical template colours reserved in roster systems', () => {
     const seededIn = (sys) => SEEDED_EXPANSE.filter(([id]) => id.startsWith(`${sys}:`));
     for (const sys of ['e:1,0:1', 'e:1,0:2']) for (let j = 3; j < 7; j++) for (const type of ['rock', 'ice', 'desert', 'forest', 'lava', 'ocean', 'gas']) {
       const v = varietyOf({ id: `${sys}:${j}`, name: 'X', type, seed: String(1000n + BigInt(j)), system: { faction: null, traffic: 0, hazard: null } });

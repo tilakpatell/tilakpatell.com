@@ -1,24 +1,14 @@
-// sun.js on the node renderer: the sun in the middle of the map, its
-// surface Solar System Scope’s map set boiling (pushed about by a few layers
-// of slow noise, darker and redder toward the edge, drawn brighter than
-// white so bloom gives it its glare) and round it the corona, a disc that
-// always faces you with long streamers that slowly turn and change.
-//
-// What differs on the node renderer: the two ShaderMaterials are
-// MeshBasicNodeMaterials with the same flags (and the ShaderMaterial’s
-// defaults kept: no fog, one pass), their shaders nodes, line for line; the
-// simplex noise, sun.js’s NOISE_GLSL, is `snoise`, a node function of its
-// own in the shader (not written out at each of its calls). The uniforms
-// are nodes under the GLSL’s names on `material.uniforms`, so the frame
-// code’s `.value` writes drive them as before. With no map the surface
-// samples a stand-in texel it never shows (a node texture needs a texture).
+// The node renderer's twin of sun.js, with Astra's granulation and limb
+// darkening. Both renderers use the same texture and the same linear HDR
+// gain. snoise is also used for the ejected plasma in cmeNodes.js.
 //
 // buildSun(T) → { group, update(t, camera) }
 // snoise(v) → float: 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT), as nodes
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, If, abs, clamp, cos, dot, exp, float, floor, fwidth, max, min, mix, normalView, normalize, positionLocal, positionView, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, clamp, cos, dFdx, dFdy, dot, exp, float, floor, fract, max, min, mix, mod, normalView, normalize, positionLocal, positionView, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { starNoise } from '../../lib/three/astraFusion';
 import { CORONA, SUN } from './layout';
 import { fitCorona, solarSurface } from './solarLimb';
 
@@ -84,46 +74,49 @@ const shaderLike = (opts = {}) => new MeshBasicNodeMaterial({ fog: false, forceS
 
 // ── the surface (SURFACE_FRAG, as nodes) ──
 
+function astraGranules(noise, n, footprint) {
+  return Fn(() => {
+    const sum = float(0).toVar();
+    let p = n, span = float(footprint), weight = 0.53;
+    for (let octave = 0; octave < 5; octave++) {
+      const q = p, width = span, w = weight;
+      If(width.lessThan(1.2), () => {
+        const i = floor(q), f = fract(q);
+        const t = f.mul(f).mul(float(3).sub(f.mul(2)));
+        const st = i.xy.add(vec2(37, 17).mul(mod(i.z, 512))).add(t.xy).add(0.5).div(512);
+        const rg = noise.sample(st).level(0).rg;
+        const sample = mix(rg.x, rg.y, t.z).mul(2).sub(1);
+        sum.addAssign(sample.mul(w).mul(smoothstep(0.35, 1.2, width).oneMinus()));
+      });
+      p = p.yzx.mul(2.07);
+      span = span.mul(2.07);
+      weight *= 0.54;
+    }
+    return sum;
+  })();
+}
+
 function surfaceMaterial(u) {
   const material = shaderLike();
-  // plasmaFlow.js's latitude-dependent turn, in the sphere's UV direction
   const n = normalize(positionLocal);
   const turn = u.uTime.mul(0.065).add(sin(n.y.mul(4.5).sub(u.uTime.mul(0.32))).mul(0.22));
   const c = cos(turn), s = sin(turn);
-  const p = vec3(c.mul(n.x).add(s.mul(n.z)), n.y, c.mul(n.z).sub(s.mul(n.x))).mul(2.6);
-  const t = u.uTime.mul(0.04);
-  // the surface pushed about: big slow cells, then the granules on them
-  const w = vec3(snoise(p.add(vec3(t, 0.0, 0.0))), snoise(p.add(vec3(5.2, t.negate(), 1.3))), snoise(p.add(vec3(9.1, 2.8, t))));
-  const q = p.add(w.mul(0.45));
-  const cells = snoise(q.mul(1.6).add(t.mul(1.5)));
-  const px = fwidth(q).length();
-  const resolved = (frequency) => smoothstep(0.18, 0.65, px.mul(frequency)).oneMinus();
-  const fineDetail = Fn(() => {
-    const low = resolved(7.0), high = resolved(16.0), lane = resolved(12.0);
-    const gran = float(0).toVar(), net = float(0).toVar();
-    If(low.greaterThan(0), () => { gran.addAssign(snoise(q.mul(7.0).sub(t.mul(4.0))).mul(0.6).mul(low)); });
-    If(high.greaterThan(0), () => { gran.addAssign(snoise(q.mul(16.0).add(t.mul(6.0))).mul(0.4).mul(high)); });
-    If(lane.greaterThan(0), () => { net.assign(smoothstep(0.0, 0.3, abs(snoise(q.mul(12.0).sub(t.mul(5.0))))).sub(0.6).mul(lane)); });
-    return vec2(gran, net);
-  })();
-  const gran = fineDetail.x;
-  const st = uv().add(vec2(turn.div(6.2831853), 0.0)).add(w.xy.mul(0.012));
-  const base = select(u.uHasMap.greaterThan(0.5), u.uMap.sample(st).rgb, vec3(1.0, 0.55, 0.15));
-  let col = base.mul(cells.mul(0.32).add(0.78).add(gran.mul(0.22)));
-  // hot spots where the cells peak
-  col = col.add(vec3(1.0, 0.72, 0.35).mul(smoothstep(0.55, 0.95, cells.add(gran.mul(0.3)))).mul(0.5));
-  col = col.mul(fineDetail.y.mul(0.2).add(0.92));
-  const luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(col, vec3(1.0, 0.9, 0.7).mul(luma), smoothstep(0.45, 1.2, luma).mul(0.6));
-  // toward a 5,800 K black body, its patches pulled toward their mean
-  const luma2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(col, vec3(1.0, 0.8, 0.5).mul(mix(luma2, 0.62, 0.35)).mul(1.45), 0.5);
-  // darker and redder toward the edge
+  const p = vec3(c.mul(n.x).add(s.mul(n.z)), n.y, c.mul(n.z).sub(s.mul(n.x)));
+  const foot = max(dFdx(p).length(), dFdy(p).length());
+  const q = p.add(vec3(u.uTime.mul(0.00033), 0, 0));
+  const fine = astraGranules(u.uTerrainNoise, q.mul(254), foot.mul(254));
+  const curl = astraGranules(u.uTerrainNoise, p.mul(12).add(fine.mul(0.32)), foot.mul(12));
+  const cells = astraGranules(u.uTerrainNoise, p.mul(43).add(curl.mul(2.6)), foot.mul(43));
+  const faculae = smoothstep(0.23, 0.63, curl.add(fine.mul(0.3)));
+  const spots = smoothstep(0.52, 0.71, curl.sub(abs(cells).mul(0.29)));
   const mu = clamp(dot(normalize(normalView), normalize(positionView.negate())), 0.0, 1.0);
-  const limb = mu.oneMinus();
-  col = col.mul(float(1.0).sub(limb.mul(0.47)).sub(limb.mul(limb).mul(0.23)));
-  col = col.mul(mix(vec3(1.0, 0.6, 0.32), vec3(1.0), smoothstep(0.0, 0.7, mu)));
-  material.colorNode = col.mul(u.uHeat);
+  const limb = pow(max(0.001, mu), 0.38);
+  const brightness = float(0.78).add(cells.mul(0.42)).add(fine.mul(0.48)).add(faculae.mul(0.76))
+    .mul(limb.mul(0.82).add(0.18)).mul(spots.mul(0.94).oneMinus());
+  const warm = mix(vec3(1.5, 0.32, 0.045), vec3(2, 1.12, 0.36), clamp(cells.add(0.55).add(fine.mul(0.55)), 0, 1));
+  const st = uv().add(vec2(turn.div(6.2831853), 0.0));
+  const solar = select(u.uHasMap.greaterThan(0.5), u.uMap.sample(st).r, float(0.585));
+  material.colorNode = warm.mul(brightness).mul(solar.mul(0.7).add(0.59)).mul(u.uHeat.mul(0.5));
   material.uniforms = u;
   return material;
 }
@@ -134,31 +127,21 @@ function coronaMaterial(u) {
   const material = shaderLike({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const c = uv().mul(2.0).sub(1.0).mul(u.uReach); // in the sun's radii
   const r = c.length();
-  const ring = c.div(max(r, 1e-6));
-  const t = u.uTime;
-  // streamers: where the noise round the edge is high, the light reaches further
-  const rays = snoise(vec3(ring.mul(1.8), t.mul(0.05))).mul(0.6).add(snoise(vec3(ring.mul(5.0), t.mul(0.09).add(3.0))).mul(0.4));
-  const fine = snoise(vec3(ring.mul(14.0), t.mul(0.2))).mul(0.5).add(0.5);
-  const d = r.sub(1.0);
-  const inner = exp(d.mul(-14.0));
-  // (the light between the streamers gone within a radius of the edge, as CORONA_FRAG's)
-  const outer = exp(d.negate().mul(float(3.6).sub(clamp(rays, 0.0, 1.0).mul(2.4))));
-  const glow = inner
-    .mul(0.9)
-    .add(outer.mul(smoothstep(-0.1, 0.8, rays).mul(0.26).add(0.04)).mul(fine.mul(0.25).add(0.75)))
-    .mul(smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus());
-  // hotter and whiter close in, redder out along the streamers
-  const col = mix(u.uColor.mul(vec3(1.0, 0.66, 0.42)), u.uColor, inner);
-  const edge = max(fwidth(r), 0.003);
-  const height = fine.mul(fine).mul(0.075).add(0.012);
-  const jet = smoothstep(height.sub(edge), height.add(edge), d).oneMinus().mul(fine).mul(fine);
-  material.colorNode = col.mul(glow).add(vec3(0.84, 0.14, 0.045).mul(jet).mul(0.6));
+  const n = vec3(c.div(max(r, 1e-6)), 0);
+  const field = astraGranules(u.uTerrainNoise, n.mul(11).add(u.uTime.mul(.018)), 0);
+  const h = max(0, r.sub(1)).negate();
+  const light = exp(h.mul(4)).mul(.21)
+    .add(exp(h.mul(.77)).mul(.057))
+    .add(exp(h.mul(float(34).sub(field.mul(22)))).mul(.46))
+    .add(exp(h.mul(120)).mul(.56));
+  const fade = smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus();
+  material.colorNode = u.uColor.mul(field.mul(.63).add(1)).mul(light).mul(fade);
   material.maskNode = r.greaterThanEqual(0.97).and(r.lessThan(u.uReach));
   material.uniforms = u;
   return material;
 }
 
-export const CORONA_COLOUR = Object.freeze([1.7, 1.25, 0.8]); // (sun.js's)
+export const CORONA_COLOUR = Object.freeze([1, 0.34, 0.054]); // (sun.js's)
 const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 // (what the surface samples when there's no map: never shown, uHasMap is 0)
@@ -168,9 +151,9 @@ export function buildSun(T = {}) {
   const group = new THREE.Group();
   group.position.set(...SUN.at);
   const map = texture(T.sun ?? blank());
-  const surfaceMat = surfaceMaterial({ uMap: map, uHasMap: uniform(T.sun ? 1 : 0), uTime: uniform(0), uHeat: uniform(3.0) });
+  const surfaceMat = surfaceMaterial({ uTerrainNoise: texture(starNoise()), uMap: map, uHasMap: uniform(T.sun ? 1 : 0), uTime: uniform(0), uHeat: uniform(3.0) });
   const surface = solarSurface(SUN.r, T.small, surfaceMat);
-  const coronaMat = coronaMaterial({ uTime: uniform(0), uReach: uniform(REACH), uColor: uniform(new THREE.Color(...CORONA_COLOUR)) });
+  const coronaMat = coronaMaterial({ uTerrainNoise: texture(starNoise()), uTime: uniform(0), uReach: uniform(REACH), uColor: uniform(new THREE.Color(...CORONA_COLOUR)) });
   const corona = new THREE.Mesh(new THREE.PlaneGeometry(SUN.r * REACH * 2, SUN.r * REACH * 2), coronaMat);
   corona.renderOrder = 1;
   group.add(surface, corona);

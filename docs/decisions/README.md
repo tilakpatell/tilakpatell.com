@@ -227,3 +227,4 @@ Why the site works the way it does.
 | 2026-12-14 | [A single Astra elevation field serves flight, collision and orbit](2026-12-14-astra-planet-fields.md) |
 | 2026-12-14 | [Astra’s orbital and surface detail follows the established universe](2026-12-14-astra-space-and-world-assets.md) |
 | 2026-12-14 | [The sky follows the observer through the galaxy](2026-12-14-astra-observer-sky.md) |
+| 2026-12-14 | [Climate and terrain follow the generated world](2026-12-14-each-generated-world.md) |

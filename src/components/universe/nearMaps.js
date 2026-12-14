@@ -3,7 +3,7 @@
 // right across the map and soft up close: parked 2.4 radii out, a planet
 // fills 600 pixels with a quarter of its surface, 256 texels of a 1024 map.
 // So the planets the ship comes within twelve radii of get their near set
-// (planets.js's nearSet: the -hq copies, and on ultra the -xl colour map,
+// (planets.js's nearSet: the -hq copies and the -xl colours on capable desktops,
 // or the 8192 -8k where one has been baked: planetMaps.js's K8),
 // and within six their finer sphere (nearGeometry, made ahead with the
 // maps, so wearing it is only a swap); at most two at once, the
@@ -14,7 +14,7 @@
 //   wanted(shipAt, planets, { near, hold, resident }) → ids within `near`
 //       radii (or `hold` for one already resident), nearest first
 //   evict(resident, wanted, max) → { keep, drop }
-//   createNearMaps({ level, small, load, forget, resident, near, upload, wait })
+//   createNearMaps({ level, small, maxTextureSize, load, forget, resident, near, upload, wait })
 //   (`upload(textures) → Promise`: a set sent to the graphics chip a slice at a
 //   time before it's put on, rather than all in the frame it's swapped in;
 //   `wait() → Promise`: a moment to make one finer shape in, an idle one)
@@ -64,7 +64,7 @@ const NONE = { update() {}, resident: () => [], dispose() {} };
 // a finer sphere at ultra takes 15 to 26 ms to make)
 const idle = () => new Promise((r) => (globalThis.requestIdleCallback ? globalThis.requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 0)));
 
-export function createNearMaps({ level = detailLevel(), small = false, load = loadTexture, forget = forgetTexture, resident: max = 2, near = NEAR, upload = null, wait = idle } = {}) {
+export function createNearMaps({ level = detailLevel(), small = false, maxTextureSize = Infinity, load = loadTexture, forget = forgetTexture, resident: max = 2, near = NEAR, upload = null, wait = idle } = {}) {
   if (level === 'low' || small) return NONE;
   // (DEV: off, to measure what they cost: scripts/universe-check.mjs --near off)
   if (import.meta.env?.DEV && globalThis.localStorage?.getItem('tp-near') === 'off') return NONE;
@@ -105,9 +105,10 @@ export function createNearMaps({ level = detailLevel(), small = false, load = lo
   // the first of a map's files that loads, or nothing
   const fetchOne = async (s, { name, file, fallback, colour }) => {
     for (const f of [file, fallback].filter(Boolean)) {
-      s.asked.add(BASE + f);
+      const url = f.startsWith('/') ? f : BASE + f;
+      s.asked.add(url);
       try {
-        return { url: BASE + f, t: wrapRound(name, await load(BASE + f, { color: colour })) };
+        return { url, t: wrapRound(name, await load(url, { color: colour })) };
       } catch {
         // (the next file down, or the planet keeps its standard map)
       }
@@ -153,7 +154,7 @@ export function createNearMaps({ level = detailLevel(), small = false, load = lo
       const ps = [];
       const ship = Array.isArray(shipAt) ? shipAt : [shipAt.x, shipAt.y, shipAt.z];
       for (const p of planets) {
-        if (!lists.has(p)) lists.set(p, p.nearSet?.(level) ?? []);
+        if (!lists.has(p)) lists.set(p, p.nearSet?.(level, { maxTextureSize }) ?? []);
         const list = lists.get(p);
         if (!list.length && !p.nearGeometry) continue;
         // (where it is in the world: a built planet's group, wherever the map's turned it)

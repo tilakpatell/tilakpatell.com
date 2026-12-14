@@ -5,7 +5,7 @@
 // deck of cloud lit from the sun's side with a thin veil over it, and by
 // night the stars, the galaxy's band, and the planet's moons and rings lit
 // from where its sun is (the moons in their phases, the planet's own shadow
-// across its rings). The fifty roster planets keep the old dome (./dome.js).
+// across its rings). Authored planets keep their own dome (./dome.js).
 //
 // The horizon is the fog's: the house look fogs the far ground toward
 // houseSky(dir) (lib/three/house.js: the low colour under the horizon, a
@@ -25,7 +25,8 @@
 
 import * as THREE from 'three';
 import { SKY_R } from './dome';
-import { airFunctions, airUniforms, modAir } from './astraAir';
+import { airFunctions, airUniforms, modAir, weatherFronts } from './astraAir';
+import { touchScreen } from './water';
 import { nightLayers } from './astraNight';
 import { CATALOGUE_GLSL } from './starPlate';
 import { SURVEY_GLSL } from '../../universe/shared/sky';
@@ -372,17 +373,20 @@ export function skyDefines(look, tier = 'mid') {
 // a colour as the screen shows it, its numbers unconverted: what the house's fog mixes with
 export const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
 
-export function createSky(look, { tier = 'mid', renderer, chart } = {}) {
+export function createSky(look, { tier = 'mid', renderer, chart, load } = {}) {
   const giant = look.astra?.k === 3 || look.astra?.k === 4;
   const air = look.astra && (tier !== 'low' || giant) ? airUniforms(look.astra) : null;
+  const fronts = air && weatherFronts(look, { tier, renderer, coarse: touchScreen(), load });
   const night = nightLayers(chart,renderer,tier,look.stars>.003, Boolean(look.rings));
   const defines = { ...skyDefines(look, tier), ...(air ? { AS_AIR: 1 } : {}), ...night?.defines,
+    ...(fronts ? { AS_FRONTS: 1 } : {}),
     ...(giant ? { AS_GIANT: 1, AS_STEPS:gasSteps(tier) } : {}) };
   const sunDir = new THREE.Vector3(...(look.sun?.dir ?? look.light.dir));
   const halo = shownOf(look.halo);
   const moons = Array.from({ length: MOONS }, (_, i) => look.moons[i]);
   const uniforms = {
     ...air,
+    ...fronts?.uniforms,
     ...night?.uniforms,
     ...(giant ? weatherDeck(look.astra) : {}),
     // (the scene's own colours: an occurrence tints these, and the shader shows them)
@@ -444,16 +448,21 @@ export function createSky(look, { tier = 'mid', renderer, chart } = {}) {
   return {
     mesh,
     envMaterial,
+    fronts: fronts?.uniforms,
     air: { low: shownOf(look.low), high: shownOf(look.high), below: look.below, halo },
     sunDir,
     // the clouds' drift and the stars' twinkle
     tick(clock, eye, at = [0,0,0]) {
       uniforms.uNight.value.w = clock;
+      fronts?.tick(clock);
       if (air && eye) {
         air.asEye.value.set(modAir(eye.x+at[0]), modAir(eye.z+at[2]), eye.y+at[1], 0);
       }
       if (eye) night?.tick(eye.x+at[0],eye.z+at[2]);
     },
-    dispose() { night?.dispose(); },
+    dispose() {
+      fronts?.dispose();
+      night?.dispose();
+    },
   };
 }

@@ -44,6 +44,7 @@ import { anisotropyFor, forgetTexture, loadTexture } from '../../lib/three/textu
 import PLANET_SKINS from '../../data/planetSkins.json';
 import { ORBIT_SKIN, skinBytes, skinFile, skinMixAt, skinRelief } from './bodySkin';
 import { CHARTED_LOOKS } from './charted/looks';
+import { wildLook } from './wildLook';
 
 // each family's colour slots (uPal, in order) and params (uP0, uP1)
 export const FAMILIES = {
@@ -362,8 +363,8 @@ const params = (look) => {
   return [new THREE.Vector4(...v.slice(0, 4)), new THREE.Vector4(...v.slice(4, 8))];
 };
 
-// A look by its name, as it is; or one made from another (wilds.js's
-// uncharted worlds: { base, hue, sat, light }), its colours turned round the
+// A look by name, a generated body, or a known atlas world made from
+// another ({ base, hue, sat, light }), its colours turned round the
 // wheel by `hue` (a share of a turn) and scaled in colour and light, and
 // without the game's skin (that's the base world's own surface)
 const shifted = (hex, { hue = 0, sat = 1, light = 1 }) => {
@@ -375,6 +376,7 @@ const shifted = (hex, { hue = 0, sat = 1, light = 1 }) => {
 const MADE = new Map();
 export function lookOf(look) {
   if (typeof look === 'string') return LOOKS[look] ?? null;
+  if (look?.wild) return wildLook(look);
   if (!look?.base) return look ?? null;
   const key = `${look.base} ${look.hue} ${look.sat} ${look.light}`;
   if (MADE.has(key)) return MADE.get(key);

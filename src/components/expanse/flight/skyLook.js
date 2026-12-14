@@ -15,13 +15,13 @@
 //
 // Pure: runs in Node.
 //
-//   skyOf(spec, seen) → null (the fifty: no sky of their own) | { clouds: { cover, colour, drift },
+//   skyOf(spec, seen) → null (authored sky) | { clouds: { cover, colour, drift },
 //     rings: { tilt (the latitude they're seen from), yaw (the way north), colour } | null,
 //     moons: [{ dir, size, colour }] }
 //   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere: the dive's
 //     (`spec.round.noon`), or else seeded from the planet
 //   sunOver(spec) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the sine
-//     of its height) }: where the sun stands over the chart's middle
+//     of its height) }: where the sun stands at the landing
 //   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
 //     is, how much night, and how much of the low sun's colour is in the air
 //   skyLookOf(spec, { star, moons }) → null (no sky) | the look (below); `star` is its system's
@@ -40,7 +40,8 @@
 
 import { seeded } from '../../../lib/seeded';
 import { frameAt, unit } from '../../../lib/land/flight/sphere';
-import { luma, toSrgb } from '../../../lib/colour';
+import { toSrgb } from '../../../lib/colour';
+import { starSpectrum } from '../../../lib/space/starSpectrum';
 
 const SKY_SALT = 0x5ca1ab1e; // the sky's own stream of the planet's seed
 const NOON_SALT = 0x2b7e1516; // and its noon's
@@ -123,7 +124,20 @@ export function sunOver(spec) {
   const noon = noonOf(spec);
   const { up, east, north } = frameAt(spec.round.at);
   // (the chart's +x is east and −z north: lib/land/flight/sphere.js's chartOf)
-  return { dir: unit([dot(noon, east), dot(noon, up), -dot(noon, north)]), h: dot(noon, up) };
+  const dir = unit([dot(noon, east), dot(noon, up), -dot(noon, north)]);
+  // Buildable worlds keep one chart for every landing. Transport its axes
+  // along the great circle to this arrival, as nightChart does for the stars.
+  const [x, z] = spec.round.arrival ?? [0, 0];
+  const r = Math.hypot(x, z);
+  if (r > 0) {
+    const a = r / spec.round.radius;
+    const forward = (dir[0] * x + dir[2] * z) / r;
+    const delta = forward * (Math.cos(a) - 1) - dir[1] * Math.sin(a);
+    dir[0] += delta * x / r;
+    dir[2] += delta * z / r;
+    dir[1] = dir[1] * Math.cos(a) + forward * Math.sin(a);
+  }
+  return { dir, h: dir[1] };
 }
 
 export function hourOf(h) {
@@ -137,22 +151,18 @@ export function hourOf(h) {
 // system has a spectral class and an estimated flux in solar constants.
 // Use representative main-sequence temperatures. Compact stars and older
 // rows without a class keep the palette chosen by the map.
-const KELVIN = { O: 35000, B: 16000, A: 8500, F: 6600, G: 5772, K: 4500, M: 3200 };
-const BANDS = [610, 550, 460].map(nm => 1.438777e7 / nm);
 function daylight(profile, star, mu) {
-  const kelvin = KELVIN[star?.class];
-  if (!kelvin || !(profile?.flux > 0) || mu <= 0) return null;
+  const bands = starSpectrum(star?.class);
+  if (!bands || !(profile?.flux > 0) || mu <= 0) return null;
   const stops = Math.log2(Math.max(1e-12, profile.flux));
   const gain = 2 ** (.77 * Math.tanh(.11 * stops));
-  const bands = BANDS.map(b => (Math.expm1(b / KELVIN.G) / Math.expm1(b / kelvin)) ** .52);
-  const y = luma(bands);
   // The visible palette already assumes overhead light. Absorb only the
   // extra molecular and aerosol columns toward the horizon (astraAir.js).
   const H = Math.max(.00001, profile.air * .1);
   const extra = q => Math.max(0, 1 / (.53 * mu + Math.sqrt(.2209 * mu * mu + .63662 * H / q)) - 1);
   const ray = profile.air ? extra(1) : 0;
   const dust = profile.air ? extra(6.25) * (.010 + .04 * profile.haze) * Math.sqrt(profile.ray[1] / .122) : 0;
-  const rgb = bands.map((b, i) => b / y * Math.exp(-ray * (profile.ray?.[i] ?? 0) - dust));
+  const rgb = bands.map((b, i) => b * Math.exp(-ray * (profile.ray?.[i] ?? 0) - dust));
   // A three.js directional light separates peak intensity and sRGB tint.
   const peak = Math.max(...rgb, 1e-6);
   return { colour: rgb.map(c => toSrgb(c / peak)), strength: peak * gain };
@@ -173,7 +183,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   // the weather in the sky: rain and snow close it over and grey it, dust and ash fill the air
   const amount = clamp01(Number(spec.weather?.amount) || 0);
   const wet = WET.has(spec.weather?.kind) ? amount : 0;
-  const murk = clamp01((DUSTY.has(spec.weather?.kind) ? 0.35 + 0.5 * amount : 0) + 0.25 * clamp01(sky.haze ?? 0));
+  const murk = vacuum ? 0 : clamp01((DUSTY.has(spec.weather?.kind) ? 0.35 + 0.5 * amount : 0) + 0.25 * clamp01(sky.haze ?? 0));
   const cover = vacuum ? 0 : clamp01(Math.max(sky.clouds ?? 0, wet * (0.5 + 0.38 * amount)));
   const closed = smooth(0.55, 0.95, cover); // how much of the sun the clouds keep
 
@@ -214,7 +224,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
     shade: hexOf(lit(dayShade, duskShade, nightShade)),
     drift: hangs.clouds.drift * (spec.astra?.jet ?? 1),
     // (a thin high veil where the sky is mostly open)
-    veil: 0.5 * (1 - closed),
+    veil: vacuum ? 0 : 0.5 * (1 - closed),
   };
 
   // the light on the ground: the sun's while it is up, the moons' and the stars' after
@@ -279,7 +289,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
     light,
     // (the night closes the distance in: the far ground is gone into the dark well before it ends,
     // where by day it pales into the haze; the scene scales its fog by this)
-    reach: 1 - 0.55 * night,
+    reach: vacuum ? 1 : 1 - 0.55 * night,
     seed: ((spec.seed ?? 0) >>> 0) % 1000,
   };
 }

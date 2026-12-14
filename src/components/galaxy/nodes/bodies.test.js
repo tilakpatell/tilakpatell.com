@@ -109,6 +109,37 @@ describe('nodes/bodies, the twin of ../bodies', () => {
     }
   });
 
+  it('keeps the close map when a slower preview or fine map arrives on either backend', async () => {
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
+    const renderer = { getDrawingBufferSize: (v) => v.set(1920, 1080) };
+    const map = (width) => ({ width, height: width / 2, skinReady: true, rgba: new Uint8Array(width * width * 2), relief: new Uint8Array(width * width * 2) });
+    for (const backend of [glsl, nodes]) {
+      let preview, fine, close;
+      const orbit = {
+        map: new Promise((resolve) => { preview = resolve; }),
+        fine: () => new Promise((resolve) => { fine = resolve; }),
+        ultra: () => new Promise((resolve) => { close = resolve; }),
+      };
+      const b = backend.buildBody('moon-grey', { r: 30, tier: 'high', small: true, orbit });
+      camera.position.z = 180;
+      b.surface.onBeforeRender(renderer, null, camera);
+      expect(typeof fine).toBe('function');
+      expect(close).toBeUndefined();
+      camera.position.z = 45;
+      b.surface.onBeforeRender(renderer, null, camera);
+      const sharp = map(32);
+      close(sharp);
+      await Promise.resolve();
+      fine(map(16));
+      preview(map(8));
+      await Promise.resolve();
+      const u = b.surface.material.uniforms;
+      expect(u.uSkinColor.value.image.data).toBe(sharp.rgba);
+      expect(u.uSkinNormal.value.image.data).toBe(sharp.relief);
+      b.dispose();
+    }
+  });
+
   it('fades an orbit map in on the frame’s step as bodies.js does, the clock standing still', async () => {
     const map = { width: 8, height: 4, rgba: new Uint8ClampedArray(8 * 4 * 4).fill(200), biome: new Uint8Array(32), relief: null };
     const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROM, SIDE_EFFECT, resolve, uncomment } from '../../../../scripts/health/graph.mjs';
 import { fullSector } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
+import { makeSector } from '../gen/sector.js';
+import { rogueContext } from './rogues';
 import { thingRow } from '../gen/things.js';
 import { traitsOf } from '../gen/catalogue.js';
 import { expanseRow } from '../flight/planets';
@@ -29,7 +31,10 @@ vi.mock('../../../lib/land/flight/planetSpec', async (importOriginal) => {
 });
 
 // lane 5a's fake pool (orbitMaps.test.js's): it answers a map of the size asked
-const answer = (msg) => ({ key: msg.key, width: msg.width, height: msg.height, rgba: new Uint8ClampedArray(4), biome: new Uint8Array(1), relief: new Uint8Array(4) });
+const answer = ({ key, width, height, start, rows, skinReady }) => {
+  const n = rows ? width * rows : 1;
+  return { key, width, height, start, rows, skinReady, rgba: new Uint8Array(4 * n), biome: new Uint8Array(n), relief: new Uint8Array(4 * n) };
+};
 let pool;
 beforeEach(() => {
   pool = { define: vi.fn(), request: vi.fn(async (name, msg) => answer(msg)), close: vi.fn() };
@@ -159,18 +164,30 @@ describe('the flight’s face for the universe', () => {
     expect(createFlightLink({ workers: null }).orbit(rock)).toBeNull();
   });
 
-  // (main's moons mined out by someone long gone wear planetLook.js's mined look, stripped dark and cut
-  // by the workings; the ground the map is baked from knows nothing of them, so it would wear that away)
-  it('bakes no map for a moon mined out: it keeps its own mined look from orbit, and still lands', async () => {
+  it('bakes the landing terrain for mined moons under their rigs and tailings', async () => {
     const link = createFlightLink({ workers: pool, tier: 'mid' });
     const mined = MOONS.find((o) => o.row.mined === true);
-    expect(mined).toBeTruthy();
-    expect(link.landable(mined)).toBe(true);
-    expect(link.orbit(mined)).toBeNull();
-    await settle();
-    expect(pool.request).not.toHaveBeenCalled();
     const plain = MOONS.find((o) => !o.row.mined);
-    expect(await link.orbit(plain).map).not.toBeNull();
+    for (const moon of [mined, plain]) {
+      expect(link.landable(moon)).toBe(true);
+      expect(await link.orbit(moon).map).not.toBeNull();
+      const { row } = pool.request.mock.calls.at(-1)[1];
+      expect(row.seed).toBe(String(moon.row.seed));
+      expect(row).toEqual(expanseRow(moon.id));
+      expect(link.route(moon, { dir: [0, 0, 1] }).state.row).toEqual(row);
+    }
+    expect(pool.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('bakes a rocky legacy rogue from the same row as its direct route, and leaves giants gaseous', async () => {
+    const link = createFlightLink({ workers: pool });
+    const rock = rogueContext({ wonder: makeSector(UNIVERSE, 2, 0).wonders[0] });
+    const gas = rogueContext({ wonder: makeSector(UNIVERSE, 1, 3).wonders[1] });
+    expect(await link.orbit(rock).map).not.toBeNull();
+    expect(pool.request.mock.calls[0][1].row).toEqual(expanseRow(rock.id));
+    expect(link.route(rock, { dir: [0, 0, 1] }).state.row).toEqual(pool.request.mock.calls[0][1].row);
+    expect(link.orbit(gas)).toBeNull();
+    expect(pool.request).toHaveBeenCalledTimes(1);
   });
 
   it('asks the high tier for its first map, and the big one only when the body asks', async () => {
@@ -180,8 +197,8 @@ describe('the flight’s face for the universe', () => {
     expect(pool.request).toHaveBeenCalledTimes(1);
     expect(pool.request.mock.calls[0][1].key).toMatch(/:512x256$/);
     expect(typeof o.fine).toBe('function');
-    expect(await o.fine()).toMatchObject({ width: 1024, height: 512 });
-    expect(pool.request.mock.calls[1][1]).toMatchObject({ width: 1024, height: 512, priority: 1 });
+    expect(await o.fine()).toMatchObject({ width: 2048, height: 1024, skinReady: true });
+    expect(pool.request.mock.calls[1][1]).toMatchObject({ width: 2048, height: 1024, priority: 1 });
     // (a tier with one map has nothing finer to ask for)
     expect(createFlightLink({ workers: pool, tier: 'mid' }).orbit(ofType('rock')).fine).toBeNull();
   });
@@ -210,7 +227,7 @@ describe('the flight’s face for the universe', () => {
     const fine = link.orbit(rock).fine();
     await settle();
     link.release(rock, { fine: true });
-    expect(pool.cancel).toHaveBeenCalledWith(ORBIT_WORKER, `${link.rowFor(rock).id}:1024x512`);
+    expect(pool.cancel).toHaveBeenCalledWith(ORBIT_WORKER, `${link.rowFor(rock).id}:2048x1024`);
     expect(await fine).toBeNull();
   });
 

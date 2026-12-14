@@ -4,6 +4,8 @@
 // The visible weather deck fits inside /fly's 4 km climb-out corridor.
 import { Vector4 } from 'three';
 import { noiseTexture } from '../../../lib/three/noiseTex';
+import { device } from '../../../lib/device';
+import { takeAstraMap } from '../../galaxy/shared/astraMaps';
 
 export const modAir = (m) => m - Math.round(m / 32768) * 32768;
 
@@ -18,9 +20,60 @@ export function airUniforms(p) {
   };
 }
 
+// The visible deck, its reflection and the ground shadow all read one
+// weather field. Keep the analytic field until the 4096 x 2048 map is in.
+export function weatherFronts(look, { tier, renderer, coarse, signals, load } = {}) {
+  const p = look.astra;
+  if (!p?.air || coarse || (tier !== 'high' && tier !== 'ultra')) return null;
+  if (p.k !== 3 && p.k !== 4 && .82 * look.clouds.cover + .18 * p.cloud < .015) return null;
+  if (!(renderer?.capabilities?.maxTextureSize >= 4096)) return null;
+  const dev = signals ?? device();
+  if (dev.phone || dev.saveData || (dev.memory != null && dev.memory < 4)) return null;
+  const ref = takeAstraMap('weather', load);
+  const map = { value: null }, gain = { value: 0 };
+  let gone = false, start;
+  const ready = ref.ready.then(t => {
+    if (!gone && t?.image?.width === 4096 && t.image.height === 2048) map.value = t;
+  });
+  return {
+    ready,
+    uniforms: { asFronts: map, asFrontGain: gain },
+    tick(clock) {
+      if (!map.value || gain.value === 1) return;
+      start ??= clock;
+      gain.value = Math.min(1, Math.max(0, (clock - start) * .8));
+    },
+    dispose() {
+      gone = true;
+      gain.value = 0;
+      map.value = null;
+      ref.dispose();
+    },
+  };
+}
+
 // Word-for-word the same advected weather field casts the shadow on land.
 // Noise tiles have integer periods in the 32768 m floating-origin cycle.
 export const cloudSurvey = /* glsl */ `
+#ifdef AS_FRONTS
+uniform sampler2D asFronts;
+uniform float asFrontGain;
+#endif
+vec4 asBank(sampler2D field, vec2 uv, float lod) {
+  #ifdef AS_FRONTS
+    if (asFrontGain > 0.) {
+      // RG are the same cyclone fronts and tower heights seen from orbit.
+      // Longitude wraps. Fold latitude smoothly at the poles. One circuit
+      // spans 32.768 km so the moving origin never changes a storm.
+      vec2 coord = vec2(.25*uv.x, .5-.49*cos(1.570796327*uv.y));
+      vec2 wind = textureLod(asFronts,coord,lod).rg;
+      vec4 bank = vec4(wind.x+.065,wind.y,.5+.55*(wind.x-wind.y),wind.x);
+      if (asFrontGain >= 1.) return bank;
+      return mix(textureLod(field,uv,lod),bank,asFrontGain);
+    }
+  #endif
+  return textureLod(field,uv,lod);
+}
 vec2 asCloudUV(vec2 metres, float clockS, float speed, float salt) {
   return metres / 8192. + vec2(.49,.21)*clockS*speed + vec2(.1367,.695)*salt;
 }
@@ -79,11 +132,11 @@ float asSunColumn(vec2 uv,float z,float spanM,float cover,float lod) {
   float path = rise / max(.18,uSunDir.y);
   vec2 offset = uSunDir.xz * (path*spanM/8192.);
   #ifdef SKY_VEIL
-    float a = asCoverage(textureLod(asAtlas,uv+.25*offset,lod),cover);
-    float b = asCoverage(textureLod(asAtlas,uv+.75*offset,lod+.45),cover);
+    float a = asCoverage(asBank(asAtlas,uv+.25*offset,lod),cover);
+    float b = asCoverage(asBank(asAtlas,uv+.75*offset,lod+.45),cover);
     float mass = .5*(asCloudBody(a,z+.25*rise)+asCloudBody(b,z+.75*rise));
   #else
-    float a = asCoverage(textureLod(asAtlas,uv+.5*offset,lod),cover);
+    float a = asCoverage(asBank(asAtlas,uv+.5*offset,lod),cover);
     float mass = asCloudBody(a,z+.5*rise);
   #endif
   return 4.6*path*mass;
@@ -116,7 +169,7 @@ vec3 asCloudDeck(vec3 dir,float mu,vec3 low,vec3 bg) {
     float z = (point.y-start)/spanM;
     vec2 uv = asCloudUV(point.xz,uNight.w,uCloud.y,asAir.w);
     float lod = clamp(log2(max(1.,strideM/340.)),0.,4.);
-    vec4 a = textureLod(asAtlas,uv,lod);
+    vec4 a = asBank(asAtlas,uv,lod);
     float mass = asCoverage(a,cover);
     if (mass<.01) continue;
     vec2 eddy = uv*4. + vec2(z*.081,-z*.033)+.074*(a.gb-.5);

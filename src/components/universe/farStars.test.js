@@ -342,6 +342,30 @@ describe('the far layer of the endless space', () => {
     stars.dispose();
   });
 
+  it('sorts generated weather with its disc and leaves authored stars and supergiants alone', () => {
+    const stars = make();
+    stars.update(camAt(0, 0, 0));
+    const { aBright, aBall2 } = stars.points.geometry.attributes;
+    const base = 1 + 4 * 8;
+    const weather = { seed: 12.375, longitude: 0.125, y: -0.375, r: 0.125, bands: -32 };
+    const push = (z, rough, deck) => stars.discs.push(0, 0, z, 20, 1, 1, 1, 0, 1, 0, 1, -1, rough, deck);
+    stars.discs.begin();
+    push(-400, 0, weather);
+    push(-500, -0.25);
+    stars.discs.end();
+    expect(aBright.getX(base)).toBe(-0.25);
+    expect(aBright.getX(base + 1)).toBe(-2 - weather.seed);
+    expect(new THREE.Vector4().fromBufferAttribute(aBall2, base + 1).toArray()).toEqual([weather.longitude, weather.y, weather.r, weather.bands]);
+    const uploads = aBall2.version;
+    stars.discs.begin();
+    push(-400, 0);
+    push(-500, -0.25);
+    stars.discs.end();
+    expect(aBright.getX(base + 1)).toBe(0);
+    expect(aBall2.version).toBe(uploads);
+    stars.dispose();
+  });
+
   it('counts a disc that comes from nothing to whole in one frame as a pop', () => {
     const stars = make();
     stars.update(camAt(0, 0, 0));

@@ -13,9 +13,11 @@ const lookup = lookupOf(rows);
 const forests = rows.filter((r) => r.type === 'forest').slice(0, 12).map((r) => specWith(r.id, { expanse: lookup }));
 
 describe('floraLookOf', () => {
-  it('gives the fifty no look: their kits are as they were', () => {
-    for (const id of ['hoth', 'endor', 'kashyyyk', 'e:1,0:0:1']) expect(floraLookOf(planetSpecOf(id))).toBeNull();
+  it('keeps authored kits and tints the buildable Expanse forest from its ground', () => {
+    for (const id of ['hoth', 'endor', 'kashyyyk']) expect(floraLookOf(planetSpecOf(id))).toBeNull();
     expect(floraLookOf(null)).toBeNull();
+    const spec = planetSpecOf('e:1,0:0:1');
+    expect(floraLookOf(spec).rock).toBe(spec.ground.palette.rock.toLowerCase());
   });
 
   it('colours a crown from the accent its ground wears, leaned toward its deep, and a boulder as its rock', () => {

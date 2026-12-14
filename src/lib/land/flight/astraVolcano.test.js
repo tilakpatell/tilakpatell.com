@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
-import { volcanicHeight } from './astraVolcano.js';
+import { chartOf } from './sphere.js';
+import { eruptionVent, volcanicHeight } from './astraVolcano.js';
 
 const scale = .018;
 const datum = 0.18;
@@ -27,4 +28,22 @@ it('wraps the date line and varies its layout with all the seed bits', () => {
     .toBeCloseTo(sample(-Math.PI, j * .09, 41.75), 8);
   const shape = (seed) => Array.from({ length: 91 }, (_, j) => sample(j * .387, Math.sin(j) * .85, seed));
   expect(shape(16.125)).not.toEqual(shape(16.125 + 1 / 512));
+});
+
+it('places each eruption outlet on the same lava lake as the collision field', () => {
+  const spec = { round: { at: direction(pivot, 0), radius: 50000 }, astra: { seed: 123.5 }, water: { kind: 'lava' } };
+  const found = new Set();
+  for (let i = 0; i < 256; i++) {
+    const world = { ...spec, astra: { seed: i + 0.5 } };
+    const v = eruptionVent(world, [510, -1250]);
+    expect(Math.hypot(...v.at)).toBeLessThan(1e-6);
+    if (found.has(v.family)) continue;
+    found.add(v.family);
+    const chart = chartOf(spec.round.at, spec.round.radius);
+    for (const [x, z] of v.outlets) {
+      expect(volcanicHeight(chart.toDir(x, z), world.astra.seed, noise, .024, datum) + datum).toBeLessThan(0);
+    }
+  }
+  expect(found.size).toBe(5);
+  expect(eruptionVent({ ...spec, water: null }, [0, 0])).toBeNull();
 });

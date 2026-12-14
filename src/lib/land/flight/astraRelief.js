@@ -6,6 +6,7 @@
 // reliefOf(spec, shore) → (dir, height, weights, marks?) → change
 // in metres. The chart, the orbit map and collision all ask the same field.
 import { cells3For, noise3For } from './fnl.js';
+import { drainageOf } from './drainage.js';
 import { FIB_512 } from './characters.js';
 import { volcanicHeight } from './astraVolcano.js';
 import { plateGeology } from './astraTectonics.js';
@@ -26,7 +27,7 @@ const UPLIFT = {
 
 // The warped continental shelf is measured over the sphere once. Its sea
 // quantile follows the saved world's water fraction. Dry basins stay open.
-export function astraGroundOf(spec, shore) {
+export function astraGroundOf(spec, shore, climateAt) {
   const { astra, character, biomes, round, water } = spec;
   const seed = Math.round(astra.seed * 512);
   const n = noise3For(seed ^ 0x71ab3, { type: 'value', frequency: 1, fractal: 'none' });
@@ -46,8 +47,11 @@ export function astraGroundOf(spec, shore) {
       + 0.121 * n(41.9 * b + s, 41.9 * c - s, 41.9 * a + 2 * s)
       + 0.065 * n(116 * a + s, 116 * b - s, 116 * c + 2 * s);
   };
-  const levels = water && FIB_512.map(shelf).sort((a, b) => a - b);
+  const survey = water && FIB_512.map(shelf);
+  const levels = water && survey.slice().sort((a, b) => a - b);
   const datum = water ? levels[min(511, Math.floor(character.sea * 512))] : -0.34;
+  const rivers = water && astra.k === 1 && astra.air > 0 && water.kind !== 'lava'
+    ? drainageOf(survey.map(h => h - datum), round.radius, astra.seed, climateAt) : null;
   const unit = round.radius / (720 * scale);
   const relief = reliefOf(spec, shore);
   const peaks = character.peaks;
@@ -81,7 +85,10 @@ export function astraGroundOf(spec, shore) {
 
   return (dir, weights, marks, island = 0) => {
     const q = shelf(dir) - datum + 0.52 * island;
-    if (water && q <= 0) return withVents(dir, withPlates(dir, water.level + q * 250, marks), marks);
+    if (water && q <= 0) {
+      const bed = withVents(dir, withPlates(dir, water.level + q * 250, marks), marks);
+      return rivers ? water.level + rivers(dir, bed - water.level, marks) : bed;
+    }
     const [x, y, z] = dir;
     const belt = max(0, 1 - 3 * abs(n(6.3 * x + s, 6.3 * y - s, 6.3 * z + 2 * s)));
     const high = min(0.78, q * (0.25 + 0.73 * belt));
@@ -118,7 +125,8 @@ export function astraGroundOf(spec, shore) {
     // are applied once by the caller, after the full displacement.
     const h = water ? water.level + max(high * 85, high * vertical + rugged * metres)
       : high * vertical + metres;
-    return withVents(dir, withPlates(dir, h + relief(dir, h, weights, marks), marks), marks);
+    const bed = withVents(dir, withPlates(dir, h + relief(dir, h, weights, marks), marks), marks);
+    return rivers ? water.level + rivers(dir, bed - water.level, marks) : bed;
   };
 }
 
@@ -132,6 +140,11 @@ export function reliefOf({ astra, character, biomes, round, water }, shore = 36)
   const amplitude = (195 + 0.53 * character.peaks) * gravity * active;
   const cold = astra.k === 6;
   const wet = astra.k === 1;
+  // Geologic wear follows the mean climate. Flight weather changes surface
+  // deposits only, keeping collision and the orbital bake deterministic.
+  const season = 7 + 16 * Math.sin((astra.tilt ?? 0) * Math.PI / 180);
+  const vapour = wet && astra.air > 0 ? min(1, .5 + (astra.cloud ?? 0)) : 0;
+  const soil = biomes.map(b => b.at?.[1] ?? .5);
   const canyon = character.kind === 'canyons';
   const uplift = biomes.map((b) => UPLIFT[b.id] ?? min(1.2, 0.28 + 0.42 * b.rough));
   const drainage = biomes.map((b) => b.id === 'rivers' ? 1 : b.id === 'valley' || b.id === 'glacier' ? 0.65 : 0);
@@ -141,10 +154,11 @@ export function reliefOf({ astra, character, biomes, round, water }, shore = 36)
     if (water && height <= shore) return 0;
     const land = water ? smooth(shore, shore + 135, height) : smooth(-135, 105, height);
     if (!land) return 0;
-    let lift = 0, flow = 0;
+    let lift = 0, flow = 0, moisture = 0;
     for (let i = 0; i < weights.length; i++) {
       lift += weights[i] * uplift[i];
       flow += weights[i] * drainage[i];
+      moisture += weights[i] * soil[i];
     }
 
     // Rotate in body space, then warp by a broad bend and a shorter fault.
@@ -176,9 +190,16 @@ export function reliefOf({ astra, character, biomes, round, water }, shore = 36)
     const valley = foot * (1 - smooth(0.062 + 0.086 * ice, 0.45, spur));
     const channel = valley * (1 - smooth(0.014, 0.105 + 0.06 * ice, spur));
     const gorge = canyon ? foot * (1 - smooth(0.07, 0.15, spur)) : 0;
-    const cut = valley * (0.082 + 0.055 * ice) + channel * (wet ? 0.074 : 0.027) + 0.28 * gorge;
+    // Repeated freezing of trapped water widens joints at the snow line.
+    // Warm rain undercuts exposed shelves and washes fines into the valley.
+    const annual = (astra.temp ?? 273) - 273.15 + 14.8 - 44.4 * dir[1] ** 2 - .0063 * height;
+    const available = vapour * min(1, moisture + .4 * flow);
+    const frost = available * (1 - smooth(0, season, abs(annual)));
+    const wash = available * smooth(-8, 8, annual);
+    const debris = frost * smooth(.17, .65, abs(chip)) * (1 - spine);
+    const cut = .086 * wash * channel + .057 * frost * spine * cleft + valley * (0.082 + 0.055 * ice) + channel * (wet ? 0.074 : 0.027) + 0.28 * gorge;
     if (marks) {
-      const bed = land * min(1, valley * 0.42 + channel * 0.71 + flow * valley);
+      const bed = land * min(1, valley * 0.42 + channel * 0.71 + flow * valley + debris * .38 + wash * channel);
       const exposed = land * min(1, lift * (spine * 1.35 + buttress * 3.6));
       marks.rock = max(marks.rock, exposed) * (1 - bed);
       marks.sed = max(marks.sed * (1 - exposed), bed);
@@ -191,7 +212,7 @@ export function reliefOf({ astra, character, biomes, round, water }, shore = 36)
     const faultLine = noise(12.6 * u + s, 7.3 * v - s, 14.7 * w + .36 * chip);
     const joint = noise(25.1 * w - s, 18.3 * u + s, 33.7 * v + .47 * faultLine);
     const ledge = smooth(-.14, .08, faultLine + .17 * joint + .29 * chip) - .5;
-    const crag = bedrock * gravity * (4.7 * ledge + 4.2 * faultLine + 1.55 * joint + 1.4 * (abs(joint) - .36));
+    const crag = bedrock * gravity * (1 + .42 * frost - .28 * wash) * (4.7 * ledge + 4.2 * faultLine + 1.55 * joint + 1.4 * (abs(joint) - .36));
     const delta = crag + amplitude * (lift * (head + buttress + face - 0.022 - cut) - flow * (0.15 * valley + 0.14 * channel));
     return land * (water ? max(-0.78 * (height - shore), delta) : delta);
   };

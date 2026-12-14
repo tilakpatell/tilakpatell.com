@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIGHT, hourOf, noonOf, skyLookOf, skyOf, sunOver } from './skyLook';
-import { PLANETS, planetSpecOf } from './planets';
+import { PLANETS, flightRoute, planetSpecOf } from './planets';
+import { spotQuery } from '../../../lib/land/flight/spot';
 import { chartedAt } from '../../../lib/land/flight/generated';
 import { linearOf, luma } from '../../../lib/colour';
 
@@ -24,10 +25,28 @@ const at = (h) => {
 const weathered = (s, weather, sky = {}) => ({ ...s, weather, sky: { ...s.sky, ...sky } });
 
 describe('a planet’s sky, as numbers', () => {
-  it('gives the fifty no look, and a generated planet one', () => {
-    for (const p of PLANETS) expect([p.id, skyLookOf(planetSpecOf(p.id), { star: STAR })]).toEqual([p.id, null]);
+  it('keeps authored skies and gives each generated roster world its own sky', () => {
+    for (const p of PLANETS) {
+      const world = planetSpecOf(p.id);
+      const sky = skyLookOf(world, { star: STAR });
+      if (p.id.startsWith('e:')) expect(sky.astra).toEqual(world.astra);
+      else expect(sky, p.id).toBeNull();
+    }
     expect(skyLookOf(spec, { star: STAR })).not.toBe(null);
     expect(skyOf(planetSpecOf('hoth'))).toBe(null);
+  });
+
+  it('uses the actual landing horizon across a buildable planet’s single chart', () => {
+    const id = 'e:1,0:0:1';
+    const noon = { lat: 32, lon: 146 };
+    for (const [lat, lon, height] of [[32, 146, 1], [-32, -34, -1], [0, 56, 0]]) {
+      const search = '?' + spotQuery({ lat, lon, bearing: 0, noon });
+      const { spec, landing } = flightRoute(id, { search });
+      expect(landing.chart).toBeNull();
+      const sun = sunOver(spec);
+      expect(sun.h).toBeCloseTo(height, 7);
+      expect(len(sun.dir)).toBeCloseTo(1, 10);
+    }
   });
 
   it('stands its sun over one spot of the planet, the same every visit', () => {
