@@ -277,7 +277,7 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, missileLockSound, missileWarnSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
-import { AIM, aimHand, nose, sideOf as sideToYou } from './targeting';
+import { AIM, aimHand, convergeFrom, nose, sideOf as sideToYou } from './targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
@@ -353,7 +353,7 @@ import { createRide } from './ride/ride';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
-import { REST_PITCH, SIT, seatControls } from '../../lib/flight/seatControls';
+import { REST_PITCH, SIT, seatControls, seatToe } from '../../lib/flight/seatControls';
 import { runtime, universeStore } from '../../runtime';
 import { EARN, deedToEarn } from './economy';
 import { createPayLedger, hunterEarn } from './earnRules';
@@ -1024,7 +1024,7 @@ export async function create(canvas, ctx) {
   await breathe();
   const landmarkGroup = (id) => deep.groupOf(id) ?? (id === 'sun' ? sun.group : null);
   // the aim (aim.js): while flying, the star the nose is on (the way the
-  // reticle is from the eye, the ship's nose six units ahead), in this
+  // reticle is from the eye, the ship's nose out where its guns meet), in this
   // sector, not the place you're at; the page hears when it changes (its
   // Jump button), and J jumps to it
   const aimSight = new THREE.Vector3();
@@ -1055,7 +1055,7 @@ export async function create(canvas, ctx) {
     // (nor while a home bay's landing is filmed: the camera is off the ship, and its nose's star was marked on the bay's wall)
     if (s && flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen && !jumpCoversFlight(state.jump) && !(dock.phase && dock.filmed())) {
       const [nx, ny, nz] = noseOf(s);
-      aimSight.set(s.x + nx * 6, s.y + ny * 6, s.z + nz * 6).sub(camLocal);
+      aimSight.set(s.x + nx * AIM.converge, s.y + ny * AIM.converge, s.z + nz * AIM.converge).sub(camLocal);
       if (aimSight.lengthSq() > 1e-6) aimSight.normalize().toArray(aimNose);
       const sector = mapSectorOf(s.x, s.y, s.z);
       const under = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, aimList(places.aimTargets(sector, state.at), mapSky.targets()), aimSteady.shown ?? was)?.id ?? null;
@@ -2024,7 +2024,7 @@ export async function create(canvas, ctx) {
   const sunLabelSpace = { x: 0, y: 0, z: 0, r: 0 };
   const labelSides = new Map();
   const labelBoxes = []; // signs and names that generated destinations must clear
-  // the nose's reticle, where frame.js's fillFlight puts it (six units out along the nose), as a box no name may
+  // the nose's reticle, where frame.js's fillFlight puts it (out along the nose where the guns meet), as a box no name may
   // cover (sceneLabels.js's noseClear): only while it's drawn, flying and not held by the autopilot
   const noseAt = [0, 0, 0];
   const noseSpot = { x: 0, y: 0, z: 0 };
@@ -2033,7 +2033,7 @@ export async function create(canvas, ctx) {
     const s = state.ship;
     if (!s || !flying() || onFoot() || state.view === 'map' || state.crash || state.dive || state.auto || props.frozen) return null;
     nose(s, noseAt);
-    toScreen(s.x + noseAt[0] * 6, s.y + noseAt[1] * 6, s.z + noseAt[2] * 6, noseSpot);
+    toScreen(s.x + noseAt[0] * AIM.converge, s.y + noseAt[1] * AIM.converge, s.z + noseAt[2] * AIM.converge, noseSpot);
     return noseSpot.z > 0 ? noseClear(noseSpot.x, noseSpot.y, noseBox) : null;
   };
   const v = new THREE.Vector3();
@@ -2390,7 +2390,7 @@ export async function create(canvas, ctx) {
       }
       dropCab();
       const { built } = cabin;
-      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
+      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
@@ -2447,7 +2447,8 @@ export async function create(canvas, ctx) {
     look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? Math.max(1, share) : share) - look.pitch) * k;
     camIn.projectionMatrix.copy(camera.projectionMatrix);
     camIn.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-    camIn.rotation.set(look.pitch + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);
+    // (the cabin turned so its sight, the glass the pilot flies through, is on the nose: seatControls.js's seatToe)
+    camIn.rotation.set(look.pitch + cab.toe[1] + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + cab.toe[0] + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);
     // (the controls as the ship is flying, your hands with them; then your eyes where the pilot's are, where
     // the cockpit has one, and a little up and back of that as you sit down: seatSwap.js's settle)
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
@@ -3077,8 +3078,9 @@ export async function create(canvas, ctx) {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
       shotAt.set(s.x + ahead[0] * 0.16 - fz * side, s.y + ahead[1] * 0.16, s.z + ahead[2] * 0.16 + fx * side);
     }
-    // bent onto the lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
-    const dir = sight.aim(ahead, shotAt, powers.aim(controls()).assist);
+    // through the point the mark is on, whichever mouth it leaves (targeting.js's convergeFrom); then bent onto the
+    // lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
+    const dir = sight.aim(convergeFrom(shotAt, s, AIM.converge, ahead), shotAt, powers.aim(controls()).assist);
     const speed = AIM.bolt * w.speed + Math.max(0, s.speed);
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, shotPunch(w, g, gun));
@@ -3629,6 +3631,7 @@ export async function create(canvas, ctx) {
     v.navMin = 34;
     // (no bigger than a quarter of the frame's height: close in, the place itself shows the way)
     v.navMax = Math.min(260, size.h * 0.25);
+    v.reach = AIM.converge; // (the mark where the guns meet: targeting.js's aimPoint)
     fillFlight(frame, v, toScreen);
     flightHud.place(root, frame);
   };
