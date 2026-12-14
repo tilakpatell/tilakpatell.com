@@ -83,6 +83,9 @@ async function visit({ browser, base, size, check, until, shot }) {
     await page.keyboard.press('m');
     // (out to the universe's view: the pod's two sectors off, past the home system's)
     await until(page, () => Boolean(document.querySelector('.navmap')), null, 60000);
+    // (a narrow screen opens the map as its list: its chart first)
+    const chart = page.locator('.navmap button', { hasText: /^Chart$/ }).first();
+    if (await chart.isVisible().catch(() => false)) await chart.click().catch(() => {}), await page.waitForTimeout(800);
     await page.locator('.navmap button', { hasText: /^Universe$/ }).first().click({ timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(1500);
     const marked = await until(page, () => [...document.querySelectorAll('.navmap-place')].some((e) => /^Your cargo pod · \d+ units?$/.test(e.textContent)), null, 60000);
@@ -148,5 +151,5 @@ async function visit({ browser, base, size, check, until, shot }) {
 }
 
 export async function checkPod({ browser, base, check, until, shot }) {
-  for (const size of SIZES) await visit({ browser, base, size, check, until, shot });
+  for (const size of SIZES.filter((z) => !process.env.POD_SIZE || z.name === process.env.POD_SIZE)) await visit({ browser, base, size, check, until, shot });
 }
