@@ -34,6 +34,7 @@
 //   Without `orbit`, the shader and uniforms are exactly what they were
 
 import * as THREE from 'three';
+import { astraFragment, astraOrbit } from './astraOrbit';
 import { sphereGeometry } from '../../lib/three/sphere';
 import { SHIELD_FRAG, SHIELD_VERT, SURFACE_VERT, surfaceFrag } from './bodyShaders';
 import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
@@ -522,7 +523,16 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   let orbitOn = false;
   let orbitMix = 0;
   let askFine = null; // (the finer map's ask, until it's made)
-  let fineIn = false;
+  let fineIn = false, ultraIn = false, asking = false, deferred = false;
+  const askUltra = (px) => {
+    if (px < 750) { deferred = false; return; }
+    if (!orbit?.ultra || asking || deferred || ultraIn || gone) return;
+    deferred = asking = true;
+    Promise.resolve(orbit.ultra()).then((map) => {
+      if (map && !gone) { orbitOn = ultraIn = fineIn = true; wearUltra(map); }
+    }).catch(() => {}).finally(() => { asking = false; });
+  };
+  let wearUltra;
   if (orbit) {
     const b = blanks();
     Object.assign(defines, { SKIN: '', SKIN_SEAS: '', SKIN_NORMAL: '' });
@@ -551,6 +561,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       } else uniforms.uSkinNormal.value = b.normal;
       for (const t of old) t.dispose();
     };
+    wearUltra = wearMap;
     Promise.resolve(orbit.map)
       .then((map) => {
         if (!map || gone) return;
@@ -565,6 +576,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
         Promise.resolve(orbit.fine())
           .then((map) => {
             if (!map || gone) return;
+            if (ultraIn) return;
             fineIn = true;
             wearMap(map);
           })
@@ -574,8 +586,9 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
 
   // (three's sphere to the byte, made in typed arrays: lib/three/sphere.js, a tenth of the time as a system comes into view)
   const geo = sphereGeometry(r, ws, hs);
+  const airField = L.astra && (tier === 'high' || tier === 'ultra') ? astraOrbit(L.astra, tier, uniforms, load) : null;
   const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), hd: Boolean(orbit) && (tier === 'high' || tier === 'ultra') });
-  const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: frag, uniforms, defines });
+  const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: airField ? astraFragment(frag) : frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);
   // (where its middle is as it's drawn, which a map drawn round the camera
   // has moved since update(): universe/relative.js; and how tall it is on
@@ -583,11 +596,13 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   // for, a frame at a time)
   surface.onBeforeRender = (renderer, scene, camera) => {
     shared.uCenter.value.setFromMatrixPosition(group.matrixWorld);
-    if ((!small || askFine) && camera?.isPerspectiveCamera) {
+    if ((airField || !small || askFine || orbit?.ultra) && camera?.isPerspectiveCamera) {
       renderer.getDrawingBufferSize(bufferSize);
       surface.getWorldPosition(bodyAt);
       const px = pxTall({ r, dist: camera.position.distanceTo(bodyAt), fov: camera.fov, height: bufferSize.y });
       if (askFine && px > FINE_PX) askFine();
+      askUltra(px);
+      airField?.draw(px);
       if (small) return;
       const want = nearOctaves({ tier, pxTall: px });
       const n = uniforms.uNearOct;
@@ -653,6 +668,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       const dt = lastT === null ? 0 : Math.max(0, Math.min(0.1, t - lastT));
       lastT = t;
       shared.uTime.value = t;
+      airField?.step(step == null ? dt : Math.max(0, Math.min(0.1, step)));
       if (shield && shield.material.uniforms.uHit.value > 0) shield.material.uniforms.uHit.value = Math.max(0, shield.material.uniforms.uHit.value - dt * 1.1); // (a bump's flash dies away in about a second)
       group.updateWorldMatrix(true, false);
       shared.uCenter.value.setFromMatrixPosition(group.matrixWorld);
@@ -706,6 +722,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
     },
     dispose() {
       gone = true;
+      airField?.dispose();
       for (const m of made) m.dispose();
       made.length = 0;
       for (const { url, texture } of skinTex) {

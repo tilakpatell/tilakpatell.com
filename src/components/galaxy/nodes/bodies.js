@@ -515,7 +515,16 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   let orbitOn = false;
   let orbitMix = 0;
   let askFine = null; // (the finer map's ask, until it's made)
-  let fineIn = false;
+  let fineIn = false, ultraIn = false, asking = false, deferred = false;
+  const askUltra = (px) => {
+    if (px < 750) { deferred = false; return; }
+    if (!orbit?.ultra || asking || deferred || ultraIn || gone) return;
+    deferred = asking = true;
+    Promise.resolve(orbit.ultra()).then((map) => {
+      if (map && !gone) { orbitOn = ultraIn = fineIn = true; wearUltra(map); }
+    }).catch(() => {}).finally(() => { asking = false; });
+  };
+  let wearUltra;
   if (orbit) {
     const b = blanks();
     Object.assign(defines, { SKIN: '', SKIN_SEAS: '', SKIN_NORMAL: '' });
@@ -544,6 +553,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       } else uniforms.uSkinNormal.value = b.normal;
       for (const t of old) t.dispose();
     };
+    wearUltra = wearMap;
     Promise.resolve(orbit.map)
       .then((map) => {
         if (!map || gone) return;
@@ -558,6 +568,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
         Promise.resolve(orbit.fine())
           .then((map) => {
             if (!map || gone) return;
+            if (ultraIn) return;
             fineIn = true;
             wearMap(map);
           })
@@ -575,13 +586,14 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   // (how tall it is on the screen, as it's drawn: the near octaves eased
   // toward what that asks for, a frame at a time)
   // (and a small one too while it has an orbit map's finer copy to ask for: ../bodies.js's FINE_PX)
-  if (!small || askFine) {
+  if (!small || askFine || orbit?.ultra) {
     surface.onBeforeRender = (renderer, scene, camera) => {
       if (!camera?.isPerspectiveCamera) return;
       renderer.getDrawingBufferSize(bufferSize);
       surface.getWorldPosition(bodyAt);
       const px = pxTall({ r, dist: camera.position.distanceTo(bodyAt), fov: camera.fov, height: bufferSize.y });
       if (askFine && px > FINE_PX) askFine();
+      askUltra(px);
       if (small) return;
       const want = nearOctaves({ tier, pxTall: px });
       const n = uniforms.uNearOct;

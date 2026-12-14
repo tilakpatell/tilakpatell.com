@@ -42,7 +42,8 @@ import { SKY_R, skyDome, sunDirOf } from './dome';
 import { createSky, shownOf } from './sky';
 import { skyLookOf } from './skyLook';
 import { moonsSeen } from './moonsSeen';
-import { starOf } from './star';
+import { starOf, starPlace } from './star';
+import { nightChart } from './astraNight';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
 import { prefersReducedMotion } from '../../../lib/hooks';
@@ -126,7 +127,7 @@ export function reachOf(box) {
   return Math.max(-box.min.x, box.max.x, -box.min.y, box.max.y, -box.min.z, box.max.z, 0);
 }
 
-export function createFlightScene({ spec, palette, tier = 'mid' }) {
+export function createFlightScene({ spec, palette, tier = 'mid', renderer = null }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
@@ -135,8 +136,12 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
   // drawn by ./sky.js): its air, its light and its fog are that look's. The fifty keep the
   // dome, the light and the fog they always had
-  const skyLook = skyLookOf(spec, { star: starOf(spec), moons: moonsSeen(spec) });
-  const own = skyLook ? createSky(skyLook, { tier }) : null;
+  const source = starPlace(spec);
+  const alternateSky = spec.astra && (spec.gasSky ?? spec.astraSky);
+  const skySpec = !spec.sky && alternateSky ? { ...spec, sky: alternateSky } : spec;
+  const skyLook = skyLookOf(skySpec, { star: starOf(spec,source), moons: moonsSeen(spec) });
+  const chart = skyLook && tier !== 'low' ? nightChart(spec, source) : null;
+  const own = skyLook ? createSky(skyLook, { tier, renderer, chart }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
@@ -326,7 +331,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
       }
       sky.position.copy(camera.position);
       clock += dt;
-      own?.tick(clock);
+      own?.tick(clock, camera.position, at);
       sun.target.position.copy(ship.position);
       sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
       if (second) {
@@ -393,6 +398,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     },
     dispose() {
       landmarks.dispose();
+      own?.dispose();
       envSky.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();

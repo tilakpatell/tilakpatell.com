@@ -14,7 +14,8 @@
 //
 // Clutter (rows [x, y, z, yaw, scale, kind], world metres; scale times the
 // kind's `size` in the planet's table) is placed on the
-// two finest depths only. A kind belongs to one depth (its `depth`, the
+// two finest depths, except a generated forest, also on distant hills.
+// A kind belongs to one depth (its `depth`, the
 // finest when left out): its placements are made for the square of that
 // depth and a finer leaf keeps those that fall inside it, so a spire stays
 // where it stood when its leaf splits under the ship.
@@ -32,6 +33,7 @@
 //     normals, indices, heights, clutter, tints: Uint8Array (4 a vertex) | null }
 
 import { seeded } from '../../seeded.js';
+import { noiseFor } from './fnl.js';
 import { MAX_DEPTH, leafOf } from './quadtree.js';
 import { heightOn } from './sample.js';
 
@@ -54,7 +56,13 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
   const pad = n + 2;
   const ringLength = 4 * n - 4;
   const verts = n * n + ringLength;
-  const tints = spec.round && field.tintAt ? new Uint8Array(verts * 4) : null;
+  // Two views of a single transferable. A worker still sends one colour
+  // buffer, with the microclimate and geological marks in its second half.
+  const painted = spec.round && field.tintAt;
+  const extra = painted && spec.astra;
+  const buffer = painted ? new ArrayBuffer(verts * (extra ? 8 : 4)) : null;
+  const tints = painted ? new Uint8Array(buffer, 0, verts * 4) : null;
+  const climate = extra ? new Uint8Array(buffer, verts * 4) : null;
   // (a vertex's height and its tint from one read of the climate, where the field can)
   // (and its step with them: a far leaf's vertices are too far apart to carry a cliff's rock)
   const both = field.groundAt ?? ((x, z, grain) => ({ h: field.heightAt(x, z), tint: field.tintAt(x, z, grain) }));
@@ -67,10 +75,11 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
         h[iz * pad + ix] = field.heightAt(x, z);
         continue;
       }
-      const g = both(x, z, step);
+      const offset = ((iz - 1) * n + (ix - 1)) * 4;
+      const g = both(x, z, step, climate, offset);
       h[iz * pad + ix] = g.h;
       const [r, gr, b, k] = g.tint;
-      tints.set([r, gr, b, Math.round(k * 255)], ((iz - 1) * n + (ix - 1)) * 4);
+      tints.set([r, gr, b, Math.round(k * 255)], offset);
     }
 
   // the grid, and a skirt vertex under each of the 4n − 4 edge vertices
@@ -109,6 +118,7 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
     const top = iz * n + ix;
     skirtAt[top] = v;
     if (tints) tints.copyWithin(v * 4, top * 4, top * 4 + 4);
+    if (climate) climate.copyWithin(v * 4, top * 4, top * 4 + 4);
     put(ix * step, heights[top] - SKIRT, iz * step, normals[top * 3], normals[top * 3 + 1], normals[top * 3 + 2]);
   }
 
@@ -130,7 +140,7 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
     indices[t++] = a; indices[t++] = b; indices[t++] = sa;
     indices[t++] = b; indices[t++] = sb; indices[t++] = sa;
   }
-  return { key: leaf.key, n, step, positions, normals, indices, heights, clutter: clutterFor(spec, leaf, heights, n, field, tier), tints };
+  return { key: leaf.key, n, step, positions, normals, indices, heights, clutter: clutterFor(spec, leaf, heights, n, field, tier), tints, climate };
 }
 
 // FNV-1a over the text, for a seed per square and kind
@@ -164,6 +174,41 @@ function lotsFor(c, leaf, heights, n, pois, rows) {
     }
 }
 
+// The same jittered 32 m cells on every tile. A broad opening in the
+// canopy has a ragged edge and little stands of younger trees around it.
+// Thin the wood by tier and biome after choosing a root. Read its slope
+// off its triangle, avoiding four full terrain evaluations per sapling.
+const groves = new WeakMap();
+function forestFor(spec, c, leaf, heights, n, field, tier, rows) {
+  const far = tier === 'high' || tier === 'ultra';
+  if (leaf.d < (far ? 4 : 5)) return;
+  const seed = spec.astra.seed ?? spec.seed;
+  if (!groves.has(spec)) groves.set(spec, noiseFor(seed ^ 0x49dda32d, { frequency: 1 / 385, octaves: 3 }));
+  const grove = groves.get(spec);
+  const weight = (far ? 1 : tier === 'low' ? 0.22 : 0.58) * Math.min(1.4, c.perKm2 / 30);
+  const kind = CLUTTER_KINDS.indexOf('trunk');
+  const step = leaf.size / (n - 1);
+  const tide = spec.water ? spec.water.level + 1.2 : -Infinity;
+  for (let iz = leaf.z0 / 32; iz < (leaf.z0 + leaf.size) / 32; iz++)
+    for (let ix = leaf.x0 / 32; ix < (leaf.x0 + leaf.size) / 32; ix++) {
+      const rnd = seeded(seed ^ Math.imul(ix, 0x57a84b21) ^ Math.imul(iz, 0x27d4eb2f));
+      const x = (ix + 0.11 + rnd() * 0.78) * 32, z = (iz + 0.11 + rnd() * 0.78) * 32;
+      const stand = grove(x, z);
+      if (rnd() >= weight * (0.22 + 0.79 * stand)) continue;
+      const y = heightOn(leaf, heights, n, x, z);
+      if (y < tide) continue;
+      const u = (x - leaf.x0) / step, v = (z - leaf.z0) / step;
+      const i = Math.floor(v) * n + Math.floor(u);
+      const corner = heights[u % 1 + v % 1 > 1 ? i + n + 1 : i];
+      if (Math.hypot(heights[i + 1] - corner, heights[i + n] - corner) > step * STEEP) continue;
+      if (spec.pois?.some((p) => Math.hypot(x - p.at[0], z - p.at[1]) < p.r + (p.edge ?? Math.max(8, p.r * 0.6)))) continue;
+      const keep = rnd();
+      if (c.where && field.biomeAt && keep >= (c.where[spec.biomes?.[field.biomeAt(x, z)]?.id] ?? 0)) continue;
+      const size = 0.53 + rnd() ** 1.6 * 0.58 + 0.17 * stand;
+      rows.push(x, y, z, rnd() * Math.PI * 2, size * (c.size ?? 1), kind);
+    }
+}
+
 function clutterFor(spec, leaf, heights, n, field, tier) {
   if (!spec.clutter?.length) return new Float32Array(0);
   const rows = [];
@@ -171,6 +216,10 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
   for (const c of spec.clutter) {
     if (c.grid) {
       if (leaf.d >= Math.max(GRID_DEEPEST, c.depth ?? GRID_DEEPEST)) lotsFor(c, leaf, heights, n, pois, rows);
+      continue;
+    }
+    if (c.kind === 'trunk' && spec.astra && spec.type === 'forest' && !['floating', 'glowing'].includes(spec.exotic)) {
+      forestFor(spec, c, leaf, heights, n, field, tier, rows);
       continue;
     }
     if (!CLUTTER_DEPTHS.includes(leaf.d)) continue;

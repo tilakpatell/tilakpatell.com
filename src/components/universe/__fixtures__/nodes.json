@@ -87,9 +87,9 @@
   "id": "beacon:ember",
   "kind": "beacon",
   "at": [
-   189081.885958,
-   295.265647,
-   -152673.413927
+   188824.74899,
+   297.922851,
+   -153102.408549
   ],
   "region": "ember",
   "name": "Hero Reach",
@@ -123,9 +123,9 @@
   "id": "beacon:halcyon",
   "kind": "beacon",
   "at": [
-   124783.014326,
+   122790.112836,
    51.96583,
-   231636.816275
+   233105.854317
   ],
   "region": "halcyon",
   "name": "Earthside",
@@ -147,9 +147,9 @@
   "id": "beacon:veil",
   "kind": "beacon",
   "at": [
-   -273539.587429,
-   -138.219576,
-   122699.072408
+   -272943.523522,
+   -210.189672,
+   120337.84721
   ],
   "region": "veil",
   "name": "The Old Roads",
@@ -267,9 +267,9 @@
   "id": "ramp:transformers",
   "kind": "ramp",
   "at": [
-   190020.731322,
+   190928.876321,
    885,
-   -159014.763134
+   -165151.868914
   ],
   "region": "ember",
   "name": "Cybertron",
@@ -279,9 +279,9 @@
   "id": "ramp:marvel",
   "kind": "ramp",
   "at": [
-   184964.362778,
+   184951.29222,
    515,
-   -150388.932606
+   -150409.920718
   ],
   "region": "ember",
   "name": "The Citadel at the End of Time",
@@ -291,9 +291,9 @@
   "id": "ramp:invincible",
   "kind": "ramp",
   "at": [
-   192164.914897,
+   191675.135204,
    50,
-   -148004.568767
+   -146862.97966
   ],
   "region": "ember",
   "name": "Invincible",
@@ -303,13 +303,37 @@
   "id": "ramp:ember",
   "kind": "ramp",
   "at": [
-   189106.739112,
+   188762.230232,
    300,
-   -152702.176367
+   -152890.179367
   ],
   "region": "ember",
   "name": "Ember",
   "place": "ember"
+ },
+ {
+  "id": "ramp:brio",
+  "kind": "ramp",
+  "at": [
+   190072.346134,
+   -25,
+   -143148.611277
+  ],
+  "region": "ember",
+  "name": "Brio",
+  "place": "brio"
+ },
+ {
+  "id": "ramp:volt",
+  "kind": "ramp",
+  "at": [
+   191526.20037,
+   810,
+   -169149.246131
+  ],
+  "region": "ember",
+  "name": "Volt",
+  "place": "volt"
  },
  {
   "id": "ramp:glacia",
@@ -363,9 +387,9 @@
   "id": "ramp:breakingbad",
   "kind": "ramp",
   "at": [
-   120616.097824,
+   109490.718098,
    25,
-   230128.235552
+   232701.976117
   ],
   "region": "halcyon",
   "name": "Albuquerque",
@@ -375,9 +399,9 @@
   "id": "ramp:office",
   "kind": "ramp",
   "at": [
-   122872.283346,
+   114038.337029,
    -425,
-   237189.924763
+   240329.578256
   ],
   "region": "halcyon",
   "name": "Scranton",
@@ -387,9 +411,9 @@
   "id": "ramp:travel",
   "kind": "ramp",
   "at": [
-   127540.562818,
+   127509.598821,
    435,
-   224960.739297
+   224945.474377
   ],
   "region": "halcyon",
   "name": "Earth",
@@ -399,9 +423,9 @@
   "id": "ramp:caribbean",
   "kind": "ramp",
   "at": [
-   130281.759163,
+   134448.415686,
    50,
-   233996.351896
+   239584.640635
   ],
   "region": "halcyon",
   "name": "The Caribbean",
@@ -411,13 +435,49 @@
   "id": "ramp:halcyon",
   "kind": "ramp",
   "at": [
-   124757.666385,
+   123383.515054,
    -125,
-   231648.573352
+   232563.476132
   ],
   "region": "halcyon",
   "name": "Halcyon",
   "place": "halcyon"
+ },
+ {
+  "id": "ramp:laurel",
+  "kind": "ramp",
+  "at": [
+   110211.100918,
+   -500,
+   241659.57155
+  ],
+  "region": "halcyon",
+  "name": "Laurel",
+  "place": "laurel"
+ },
+ {
+  "id": "ramp:maris",
+  "kind": "ramp",
+  "at": [
+   136869.084338,
+   -25,
+   242830.552372
+  ],
+  "region": "halcyon",
+  "name": "Maris",
+  "place": "maris"
+ },
+ {
+  "id": "ramp:solano",
+  "kind": "ramp",
+  "at": [
+   105510.099097,
+   -50,
+   233630.349746
+  ],
+  "region": "halcyon",
+  "name": "Solano",
+  "place": "solano"
  },
  {
   "id": "ramp:music",
@@ -459,9 +519,9 @@
   "id": "ramp:middleearth",
   "kind": "ramp",
   "at": [
-   -281594.290425,
+   -281615.144034,
    -450,
-   128453.048828
+   128427.548999
   ],
   "region": "veil",
   "name": "Middle-earth",
@@ -471,9 +531,9 @@
   "id": "ramp:potter",
   "kind": "ramp",
   "at": [
-   -268512.9447,
-   100,
-   132382.42275
+   -264694.248425,
+   -375,
+   117105.43725
   ],
   "region": "veil",
   "name": "Hogwarts",
@@ -483,9 +543,9 @@
   "id": "ramp:veil",
   "kind": "ramp",
   "at": [
-   -273031.613478,
+   -272940.161739,
    -250,
-   120295.789759
+   120311.195162
   ],
   "region": "veil",
   "name": "The Veil",
@@ -495,12 +555,24 @@
   "id": "ramp:vesper",
   "kind": "ramp",
   "at": [
-   -275459.313202,
+   -275456.28371,
    0,
-   133667.533692
+   133668.084313
   ],
   "region": "veil",
   "name": "Vesper",
   "place": "vesper"
+ },
+ {
+  "id": "ramp:auryn",
+  "kind": "ramp",
+  "at": [
+   -263646.282,
+   -450,
+   113196.932715
+  ],
+  "region": "veil",
+  "name": "Auryn",
+  "place": "auryn"
  }
 ]

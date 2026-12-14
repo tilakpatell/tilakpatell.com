@@ -192,6 +192,44 @@ describe('the ground with kit clutter', () => {
     const palette = { low: '#5a3f7a', high: '#9a7fc0', rock: '#40304c', accent: '#b060d0', deep: '#2a1840' };
     const violet = { id: 'e:9,9:0:1', type: 'forest', round: { radius: 20000, at: [0, 1, 0] }, palette, ground: { palette }, flora: { family: 'forest', density: 1, pick: 0.1 } };
 
+    it('mixes two modelled species, with lightweight shaded distant crowns, on an Astra forest', async () => {
+      const f = fakes();
+      const spec = { ...violet, astra: { seed: 29 } };
+      const lead = clutterKitOf(spec).trunk.name;
+      const info = (name) => ({ radius: 4, height: name === lead ? 15 : 10, trunk: 0.3, tones: [[0.1, 0.3, 0.1], [0.2, 0.5, 0.2]] });
+      const load = (pack) => ({ ...f.load(pack), info });
+      const kc = createKitClutter(new THREE.Group(), { spec, tier: 'high', load, makePool: f.makePool });
+      await kc.settled;
+      const trees = f.makePool.mock.calls.filter(([, , options]) => options.puff);
+      expect(trees).toHaveLength(2);
+      expect(trees[0][1]).toBe(lead);
+      expect(trees[1][1].split('_')[0]).not.toBe(lead.split('_')[0]);
+      const disposals = [];
+      for (const [, name, { puff, bands, reach, shadows }] of trees) {
+        expect(shadows).toBe(true);
+        expect(bands[1]).toBeLessThan(650);
+        expect(reach).toBeGreaterThanOrEqual(2200);
+        expect(puff.material.vertexColors).toBe(true);
+        expect(puff.geometry.index.count / 3).toBeLessThan(160);
+        puff.geometry.computeBoundingBox();
+        expect(puff.geometry.boundingBox.max.y).toBeCloseTo(info(name).height, 4);
+        disposals.push(vi.spyOn(puff.geometry, 'dispose'), vi.spyOn(puff.material, 'dispose'));
+      }
+      const leaf = rows(...Array.from({ length: 100 }, (_, i) => row(i * 37, TREE)));
+      const { key, kitted } = kc.add(leaf);
+      expect(kitted).toBe(100);
+      const groups = trees.map(([, name]) => f.made.find((p) => p.name === name).keys.get(key));
+      expect(groups[1].length).toBeGreaterThan(10);
+      expect(groups[1].length).toBeLessThan(50);
+      for (const [i, group] of groups.entries()) for (const { x, z, scale } of group) {
+        expect(kc.extent(TREE, x, z).h).toBeCloseTo(info(trees[i][1]).height * scale, 4);
+      }
+      kc.free(key);
+      for (const made of f.made) expect(made.keys.size).toBe(0);
+      kc.dispose();
+      for (const dispose of disposals) expect(dispose).toHaveBeenCalledOnce();
+    });
+
     it('loads the kit with the look’s recolours, and stands a tree’s puff in the crown’s tones', async () => {
       const f = fakes();
       const info = vi.fn(() => ({ tones: [[0, 0.1, 0], [0, 0.2, 0]], radius: 9, height: 16, trunk: 1 }));

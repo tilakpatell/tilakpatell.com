@@ -300,7 +300,18 @@ void main() {
   vec3 hitMax = (1.0 - max(mx4, e)) / min(4.0 * mn4 - 4.0, vec3(-1e-5));
   vec3 lobeRGB = max(-hitMin, hitMax);
   float lobe = max(-(0.25 - 1.0 / 16.0), min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * uSharp;
-  vec3 c = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
+  // Use the same five taps for diagonal coverage. EASU can leave a stair
+  // at a one-pixel silhouette. Ease that step before amplifying contrast.
+  // Opposite taps agree for an isolated point star, giving zero coverage.
+  const vec3 Y = vec3(.2126, .7152, .0722);
+  vec2 pair = abs(vec2(dot(b - h, Y), dot(d - f, Y)));
+  float across = max(pair.x, pair.y);
+  float diagonal = smoothstep(.18, .81, min(pair.x, pair.y) / max(across, .001));
+  float coverage = diagonal * smoothstep(.052, .26, across);
+  lobe *= 1.0 - coverage;
+  vec3 ring = b + d + f + h;
+  vec3 c = (lobe * ring + e) / (4.0 * lobe + 1.0);
+  c = mix(c, .25 * ring, .24 * coverage);
   c += (texture2D(tNoise, (gl_FragCoord.xy + vec2(5.0, 11.0)) / uNoiseSize).r - 0.5) / 255.0;
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;

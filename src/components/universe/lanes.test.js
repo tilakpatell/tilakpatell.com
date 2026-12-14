@@ -305,8 +305,13 @@ const levelShips = () =>
 // And the packs came in further out on 2026-12-13 (hunterRules.js's ENTRY: past their guns' reach, the
 // living cast's lane B): every ship's three entries, and those alone, were taken again that day; every
 // lane came out as it was.
-const ADDED = new Set(['lodestar', 'vault']);
-const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218] };
+// The six suns added on 2026-12-14 leave the fixture's picks unchanged.
+// Of its places, only the Caribbean moved, to its orbit round Maris.
+// Its x crossed 2^17. The sixth ship’s dockIn end and dockOut control
+// differ by one ULP there. Only those two x values were taken again,
+// stored less the translation as for the worlds above.
+const ADDED = new Set(['lodestar', 'vault', 'brio', 'volt', 'auryn', 'laurel', 'maris', 'solano']);
+const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218], caribbean: [4156, 0, 5610] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));
 // the fixture's lanes for ship k, those laid by a place that has moved since moved with it
 const moved = (want) =>

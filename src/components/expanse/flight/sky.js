@@ -25,6 +25,10 @@
 
 import * as THREE from 'three';
 import { SKY_R } from './dome';
+import { airFunctions, airUniforms, modAir } from './astraAir';
+import { nightLayers } from './astraNight';
+import { SURVEY_GLSL } from '../../universe/shared/sky';
+import { gasSteps, stormGLSL, weatherDeck } from './astraGiant';
 
 const MOONS = 3;
 const COMPANIONS = 2; // (a trinary's two: ./skyLook.js)
@@ -65,6 +69,13 @@ const FRAG = /* glsl */ `
       #endif
       varying vec3 vDir;
 
+      #ifdef AS_CHART
+      uniform mat3 asDisc;
+      uniform vec3 asCore, asOld, asYoung;
+      uniform vec4 asDrift;
+      ${SURVEY_GLSL}
+      #endif
+
       // (the screen's numbers from the scene's: three's own transfer)
       vec3 shown(vec3 c) {
         c = max(c, vec3(0.0));
@@ -104,7 +115,7 @@ const FRAG = /* glsl */ `
       }
       // one layer of stars: a point in some of the cells the view passes through, each its
       // own brightness and colour, round and soft so none is under a pixel
-      vec3 skyStars(vec3 dir, float cells, float share, float seed) {
+      vec3 skyStars(vec3 dir, float cells, float share, float seed, float pixelWidth) {
         vec3 p = dir * cells + seed;
         vec3 cell = floor(p);
         float h = skyHash3(cell);
@@ -112,14 +123,22 @@ const FRAG = /* glsl */ `
         vec3 at = vec3(skyHash3(cell + 11.3), skyHash3(cell + 23.7), skyHash3(cell + 37.1)) * 0.4 + 0.3;
         float d = length(fract(p) - at);
         float mag = h / share;
-        mag = 0.25 + 1.75 * mag * mag * mag;
+        mag = 0.13 + 2.3 * pow(mag,8.);
         vec3 tint = mix(vec3(0.74, 0.84, 1.0), vec3(1.0, 0.84, 0.66), skyHash3(cell + 51.9));
-        float twinkle = 0.88 + 0.12 * sin(uNight.w * (1.5 + 3.0 * h) + h * 400.0);
-        return tint * mag * twinkle * smoothstep(0.3, 0.0, d);
+        float twinkle = 1. + .062 * sin(uNight.w * (1.5 + 3.0 * h) + h * 400.0);
+        float sigma = min(.146,max(.029+.014*mag,.81*pixelWidth*cells));
+        float psf = exp(-d*d/(sigma*sigma));
+        float falloff = 1.-smoothstep(.12,.29,cells*pixelWidth);
+        return tint * mag * twinkle * psf * falloff;
       }
 
+      #ifdef AS_AIR
+      ${airFunctions}
+      ${stormGLSL}
+      #endif
       void main() {
         vec3 dir = normalize(vDir);
+        float angularPixel = max(length(dFdx(dir)),length(dFdy(dir)));
         float y = dir.y;
         vec3 low = shown(uLow);
         vec3 high = shown(uHigh);
@@ -131,6 +150,9 @@ const FRAG = /* glsl */ `
         float clear = smoothstep(0.0, 0.09, y);
         // deeper overhead
         c *= 1.0 - (0.24 + 0.14 * uSun.z) * smoothstep(0.2, 1.0, y);
+        #ifdef AS_AIR
+        c = asDiffuseAir(dir,mu,c);
+        #endif
         float sunUp = uSun.x > 0.0 ? smoothstep(-0.03, 0.03, uSunDir.y) : 0.0;
         // a low sun's light along the horizon, strongest toward it, just over the haze
         float toward = max(dot(normalize(dir.xz + vec2(1e-5)), normalize(uSunDir.xz + vec2(1e-5))), 0.0);
@@ -139,12 +161,37 @@ const FRAG = /* glsl */ `
         // ── the night: stars, and the galaxy's band across them ──
         vec3 night = vec3(0.0);
         if (uNight.x > 0.003) {
+          #ifdef AS_CHART
+          vec3 gal = normalize(asDisc * dir);
+          float towardCore = clamp(.5+.5*dot(gal,asCore),0.,1.);
+          vec3 warp = gal + asDrift.xyz*.051;
+          float clouds = skyFbm3(warp.xz*4.35 + warp.y*vec2(7.45,11.));
+          float grain = skyFbm(vec2(warp.x-.47*warp.z,warp.y)*vec2(17.,74.)+clouds);
+          float r = gal.y + .075*(clouds-.5);
+          float band = exp(-r*r*31.);
+          float dust = smoothstep(.16,.85,grain+.26*(clouds-.5)) * exp(-r*r*729.);
+          vec3 tint = mix(asYoung,asOld,towardCore*towardCore);
+          vec3 deep = tint*(.53+grain)*band*(.05+.125*towardCore*towardCore);
+          deep += asOld * .18 * pow(towardCore,19.) * (.27+.73*clouds);
+          deep *= 1.-.83*dust;
+          #ifdef SKY_SURVEY
+          deep = surveyLight(gal,asCore,angularPixel,deep,tint);
+          #endif
+          night = deep * asDrift.w;
+          vec3 field = gal + .012*asDrift.xyz;
+          night += skyStars(field,104.,.084+.122*band*asDrift.w,81.,angularPixel);
+          night += skyStars(field,48.,.043,47.,angularPixel)*1.24;
+          #ifdef SKY_VEIL
+          night += skyStars(field,207.,.051+.217*band*asDrift.w,168.,angularPixel)*.54;
+          #endif
+          #else
           float bd = dot(dir, uBand);
           float band = exp(-bd * bd * 11.0);
           float dust = skyFbm3(vec2(dot(dir, uBand.yzx), dot(dir, uBand.zxy)) * 7.0 + uNight.z);
-          night += skyStars(dir, 96.0, 0.075 + 0.06 * band * dust, uNight.z);
-          night += skyStars(dir, 41.0, 0.02, uNight.z + 7.0) * 1.7;
+          night += skyStars(dir, 96.0, 0.075 + 0.06 * band * dust, uNight.z,angularPixel);
+          night += skyStars(dir, 41.0, 0.02, uNight.z + 7.0,angularPixel) * 1.7;
           night += vec3(0.5, 0.56, 0.78) * band * dust * dust * 0.22;
+          #endif
           // (dimmer through the thick air near the horizon)
           night *= uNight.x * smoothstep(-0.01, 0.3, y) * (1.0 - 0.6 * uNight.y * (1.0 - y));
         }
@@ -224,7 +271,15 @@ const FRAG = /* glsl */ `
         }
 
         // ── the clouds: a deck overhead, lit from the sun's side, and a veil above it ──
-        vec2 q = dir.xz / (y + 0.12) * 1.4 + uNight.w * uCloud.y * vec2(1.0, 0.35);
+        #ifdef AS_AIR
+        #ifdef AS_GIANT
+        vec3 upper = mix(c,asCloudDeck(dir,mu,low,c),.54);
+        c = asStormLight(dir,upper,low,mu);
+        #else
+        c = asCloudDeck(dir,mu,low,c);
+        #endif
+        #else
+        vec2 q = dir.xz / max(.1,y + 0.12) * 1.4 + uNight.w * uCloud.y * vec2(1.0, 0.35);
         #ifdef SKY_VEIL
         float veil = skyFbm3(q * vec2(0.22, 0.75) + vec2(31.0, 17.0) + uNight.w * uCloud.y * 0.6);
         float wisp = smoothstep(0.5, 0.85, veil) * uCloud.z * clear;
@@ -247,8 +302,9 @@ const FRAG = /* glsl */ `
           body += uSunCol * uSun.y * sunUp * pow(max(mu, 0.0), 14.0) * (1.0 - core) * 0.45;
           // far cloud takes the haze's colour
           body = mix(body, low, exp(-y * 10.0) * 0.85);
-          c = mix(c, body, cloud * 0.94 * smoothstep(0.0, 0.11, y));
+          c = mix(c, body, cloud * 0.94 * smoothstep(0.0, 0.11, y) * step(.001,uCloud.x));
         }
+        #endif
         // (dust or ash in the air: the low sky flatter)
         c = mix(c, low, uNight.y * 0.3 * (1.0 - smoothstep(0.0, 0.45, y)) * step(0.0, y));
         // (a grain under the eye's notice, so the long gradients don't band)
@@ -282,11 +338,19 @@ export function skyDefines(look, tier = 'mid') {
 // a colour as the screen shows it, its numbers unconverted: what the house's fog mixes with
 export const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
 
-export function createSky(look, { tier = 'mid' } = {}) {
+export function createSky(look, { tier = 'mid', renderer, chart } = {}) {
+  const giant = look.astra?.k === 3 || look.astra?.k === 4;
+  const air = look.astra && (tier !== 'low' || giant) ? airUniforms(look.astra) : null;
+  const night = nightLayers(chart,renderer,tier,look.stars>.003);
+  const defines = { ...skyDefines(look, tier), ...(air ? { AS_AIR: 1 } : {}), ...night?.defines,
+    ...(giant ? { AS_GIANT: 1, AS_STEPS:gasSteps(tier) } : {}) };
   const sunDir = new THREE.Vector3(...(look.sun?.dir ?? look.light.dir));
   const halo = shownOf(look.halo);
   const moons = Array.from({ length: MOONS }, (_, i) => look.moons[i]);
   const uniforms = {
+    ...air,
+    ...night?.uniforms,
+    ...(giant ? weatherDeck(look.astra) : {}),
     // (the scene's own colours: an occurrence tints these, and the shader shows them)
     uLow: { value: new THREE.Color(look.low) },
     uHigh: { value: new THREE.Color(look.high) },
@@ -325,7 +389,7 @@ export function createSky(look, { tier = 'mid' } = {}) {
     fog: false,
     toneMapped: false,
     uniforms,
-    defines: skyDefines(look, tier),
+    defines,
     vertexShader: VERT,
     fragmentShader: FRAG,
   });
@@ -339,7 +403,7 @@ export function createSky(look, { tier = 'mid' } = {}) {
     fog: false,
     toneMapped: false,
     uniforms,
-    defines: { ...skyDefines(look, tier), SKY_ENV: '' },
+    defines: { ...defines, SKY_ENV: '' },
     vertexShader: VERT,
     fragmentShader: FRAG.replace(DISC, '#ifndef SKY_ENV\n        ' + DISC + '\n        #endif'),
   });
@@ -349,8 +413,13 @@ export function createSky(look, { tier = 'mid' } = {}) {
     air: { low: shownOf(look.low), high: shownOf(look.high), below: look.below, halo },
     sunDir,
     // the clouds' drift and the stars' twinkle
-    tick(clock) {
+    tick(clock, eye, at = [0,0,0]) {
       uniforms.uNight.value.w = clock;
+      if (air && eye) {
+        air.asEye.value.set(modAir(eye.x+at[0]), modAir(eye.z+at[2]), eye.y+at[1], 0);
+      }
+      if (eye) night?.tick(eye.x+at[0],eye.z+at[2]);
     },
+    dispose() { night?.dispose(); },
   };
 }

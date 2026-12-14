@@ -160,6 +160,42 @@ describe('makeLeaf', () => {
     for (let r = 0; r < some.length; r += 6) expect(at.has(`${some[r]},${some[r + 2]}`)).toBe(true);
   });
 
+  it('keeps Astra groves on the same roots from the far hills to landing', () => {
+    const spec = {
+      ...roundSpec({ type: 'forest', kind: 'continents' }),
+      astra: { seed: 277 },
+      biomes: [{ id: 'redwoods' }, { id: 'meadow' }],
+      clutter: [{ kind: 'trunk', perKm2: 33.4, depth: 5, where: { redwoods: 1, meadow: 0.12 } }],
+    };
+    const field = { heightAt: () => 12, biomeAt: () => 0 };
+    const trees = (d, tier, f = field, s = spec) => {
+      const all = [];
+      const k = 2 ** (d - 4);
+      for (let iz = 0; iz < k; iz++) for (let ix = -k; ix < 0; ix++) {
+        const leaf = leafOf(d, ix, iz);
+        const rows = makeLeaf(s, leaf, { n, field: f, tier }).clutter;
+        for (let i = 0; i < rows.length; i += 6) all.push(Array.from(rows.subarray(i, i + 6)));
+      }
+      return all.sort((a, b) => a[0] - b[0]);
+    };
+    const hill = trees(4, 'high');
+    expect(hill.length).toBeGreaterThan(135);
+    expect(hill.length).toBeLessThan(480);
+    expect(hill).toEqual(trees(5, 'high'));
+    expect(hill).toEqual(trees(6, 'high'));
+    expect(hill).toEqual(trees(4, 'ultra'));
+    expect(hill.every(([x, y, z]) => y === 12 && Math.hypot(x, z) >= 220)).toBe(true);
+    const meadow = trees(4, 'high', { ...field, biomeAt: () => 1 });
+    expect(meadow.length).toBeGreaterThan(0);
+    expect(meadow.length).toBeLessThan(0.25 * hill.length);
+    expect(trees(4, 'high', { ...field, heightAt: () => -1 })).toEqual([]);
+    expect(trees(4, 'high', { ...field, heightAt: (x) => x + 2000 })).toEqual([]);
+    expect(trees(4, 'high', field, { ...spec, astra: null })).toEqual([]);
+    expect(trees(4, 'low')).toEqual([]);
+    expect(trees(5, 'mid').length).toBeLessThan(hill.length);
+    expect(makeLeaf(spec, leafOf(3, -1, 0), { n, field, tier: 'ultra' }).clutter.length).toBe(0);
+  });
+
   it('keeps a dry row over the sea, the rest where they stood', () => {
     const spec = roundSpec({ type: 'forest', kind: 'continents' });
     const f = planetField(spec);

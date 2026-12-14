@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ORBIT_WORKER, createOrbitMaps } from './orbitMaps';
+import { ORBIT_WORKER, ORBIT_ULTRA_WORKER, createOrbitMaps } from './orbitMaps';
 
 const map = (msg) => ({ key: msg.key, width: msg.width, height: msg.height, rgba: new Uint8ClampedArray(4), biome: new Uint8Array(1), relief: new Uint8Array(4) });
 let answers;
@@ -13,6 +13,54 @@ const spec = { id: 'e:3,-2:1:0' };
 const other = (id) => ({ id });
 
 describe('createOrbitMaps', () => {
+  it('assembles real 4096 × 2048 bands in a separate pool and leaves the first maps in their cache', async () => {
+    const maps = createOrbitMaps({ workers: pool });
+    answers.push(map);
+    const first = await maps.forRow(spec, 'high', { first: true });
+    pool.request.mockImplementation(async (name, { width, height, start, rows, skinReady }) => {
+      expect(name).toBe(ORBIT_ULTRA_WORKER);
+      expect(skinReady).toBe(true);
+      const rgba = new Uint8Array(width * rows * 4);
+      rgba[0] = (height - start - rows) / 16;
+      return { width, height, start, rows, rgba, skinReady, biome: new Uint8Array(width * rows), relief: new Uint8Array(width * rows * 4) };
+    });
+    const job = maps.forRow(spec, 'high', { ultra: true });
+    expect(maps.forRow(spec, 'ultra', { ultra: true })).toBe(job);
+    const result = await job;
+    expect(result.width).toBe(4096);
+    expect(result.height).toBe(2048);
+    expect(result.skinReady).toBe(true);
+    expect(result.rgba).toBeInstanceOf(Uint8Array);
+    expect(result.rgba).toHaveLength(4096 * 2048 * 4);
+    expect(result.rgba[4096 * 4 * 1024]).toBe(64);
+    expect(maps.peek(spec, 'high', { first: true })).toBe(first);
+    expect(pool.close).toHaveBeenCalledWith(ORBIT_ULTRA_WORKER);
+    expect(pool.close).not.toHaveBeenCalledWith(ORBIT_WORKER);
+  });
+
+  it('stops active 4K workers on last release, a new destination or disposal', async () => {
+    const waiting = new Set();
+    pool.request = vi.fn(() => new Promise((resolve) => waiting.add(resolve)));
+    pool.close = vi.fn(() => { for (const resolve of waiting) resolve(null); waiting.clear(); });
+    const maps = createOrbitMaps({ workers: pool });
+    const ask = (row = spec) => maps.forRow(row, 'ultra', { ultra: true });
+    const release = () => maps.release(spec, 'ultra', { ultra: true });
+    const a = ask();
+    expect(ask()).toBe(a);
+    await Promise.resolve();
+    release();
+    expect(pool.close).not.toHaveBeenCalled();
+    release();
+    expect(pool.close).toHaveBeenCalledWith(ORBIT_ULTRA_WORKER);
+    expect(await a).toBeNull();
+    const b = ask();
+    const c = ask(other('e:20,20:1:0'));
+    expect(await b).toBeNull();
+    maps.dispose();
+    expect(await c).toBeNull();
+    expect(await ask()).toBeNull();
+  });
+
   it('bakes once for two asks at once, and serves the next from memory', async () => {
     answers.push(map);
     const maps = createOrbitMaps({ workers: pool, make: () => null });

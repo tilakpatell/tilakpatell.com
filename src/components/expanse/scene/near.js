@@ -145,12 +145,14 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     star.name = `star:${s.id}`;
     star.position.set(...s.at);
     star.scale.setScalar(s.star.size);
-    g.add(star);
+    // The map already draws and lights the named sun, including both
+    // components of the Twins. Build only its new planets here.
+    if (!s.host) g.add(star);
     const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0, full: fullOf(s.star) };
-    show(star, sys, () => (sys.starReady = true));
+    if (!s.host) show(star, sys, () => (sys.starReady = true));
     sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full, system: s };
     sys.solid = { id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 };
-    sys.solids.push(sys.solid);
+    if (!s.host) sys.solids.push(sys.solid);
     sys.heat = 0;
     sys.gone = false;
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
@@ -215,7 +217,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     // its belt, if it has one: last, so its planets are in before its rubble (belt.js; a region
     // leans what its belts are, gen/belts.js, and the Core's sector has no region)
     const sec = sectorAt(s.at[0], s.at[1], s.at[2]);
-    const row = beltOf(s, sec.some(Boolean) ? generatedRegion(sec) : null);
+    const row = s.host ? null : beltOf(s, sec.some(Boolean) ? generatedRegion(sec) : null);
     if (row) {
       sys.queue.push(() => {
         const belt = createBelt(row, { tier });
@@ -376,7 +378,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           r.mat.uniforms.uSun.value.set(s.at[0] - ringAt[0], s.at[1] - ringAt[1], s.at[2] - ringAt[2]).normalize().transformDirection(group.matrixWorld);
         }
         sys.belt?.update(t, cam);
-        if (!gone) starList.push(sys.entry);
+        if (!gone && !s.host) starList.push(sys.entry);
         for (const so of sys.solids) if (!so.gone) solidList.push(so);
       }
     },

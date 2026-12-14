@@ -221,7 +221,7 @@ function rowOf(b, cam, t, parked, at = null, d = -1) {
 
 function nearRows(out, sector, sys, cam, t) {
   const home = rowOf(baseOf(sector, 'system', sys, sys), cam, t, true);
-  out.push(home);
+  if (!sys.host) out.push(home);
   for (const p of sys.planets) {
     out.push(rowOf(baseOf(sector, 'planet', p, sys), cam, t, true));
     for (const m of p.moonList ?? []) out.push(rowOf(baseOf(sector, 'moon', m, sys, p), cam, t, true));
@@ -320,7 +320,7 @@ export function placesAround(sectors, cam, t, { far = AROUND.far, inside = AROUN
         continue;
       }
       const rs = placeReach('system', sys);
-      if (dS - rs <= far) add(SYSTEM, si, j, 0, 0, sys.at[0], sys.at[1], sys.at[2], dS);
+      if (!sys.host && dS - rs <= far) add(SYSTEM, si, j, 0, 0, sys.at[0], sys.at[1], sys.at[2], dS);
       // (everything of a system is within its reach of its star; the disc
       // layer looks at a system's bodies within twice that, so this does)
       if (!(dS <= far + 2 * sys.reach)) continue;
@@ -391,7 +391,7 @@ const starNearer = (a, b) => (starD[a] < starD[b] ? -1 : starD[a] > starD[b] ? 1
 
 export function aimStars(sectors, cam, { max = 2000 } = {}) {
   stars.length = 0;
-  for (const sector of sectorsOf(sectors)) for (const sys of sector?.systems ?? []) stars.push(sys);
+  for (const sector of sectorsOf(sectors)) for (const sys of sector?.systems ?? []) if (!sys.host) stars.push(sys);
   if (starD.length < stars.length) {
     starD = new Float64Array(stars.length * 2);
     starOrder = new Int32Array(stars.length * 2);
