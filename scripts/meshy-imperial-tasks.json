@@ -1,0 +1,21 @@
+{
+  "tie-fighter": {
+    "task": "01a27653-821a-752c-aff5-e1cf6831d10b",
+    "model": "meshy-7.5",
+    "settings": {
+      "geometry_resolution": "4k",
+      "should_remesh": false,
+      "texture_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true
+    },
+    "echo": {
+      "ai_model": null,
+      "credits": 40
+    },
+    "tris": {
+      "raw": 3311118,
+      "packed": 149998
+    }
+  }
+}
