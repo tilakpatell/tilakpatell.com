@@ -12,6 +12,11 @@
 //   withOccurrences(spec, view) → view, its place() also stepping the
 //     occurrences, its dispose() clearing them (scene.js's one call);
 //     view.occurrences: the layer (events.js's), window.__FLIGHT_OCC__ for the checks
+//   occurrencesHook(layer, { draw, director, dev }) → the layer as the checks
+//     have it: its draw, and in a development build clear(), the director's
+//     own rolls and cooldowns let go of (a pilot here a while refuses a heard
+//     event while one of its own is on or that kind is cooling, by design:
+//     lib/land/flight/director.js; a check that forces one clears both first)
 //   createOccurrenceDraw(view, { spec, field }) → events.js's draw
 
 import * as THREE from 'three';
@@ -313,10 +318,15 @@ export function createOccurrenceDraw(view, { spec, field }) {
   };
 }
 
+export function occurrencesHook(layer, { draw, director, dev = Boolean(import.meta.env?.DEV) }) {
+  return Object.assign(layer, { draw }, dev ? { clear: () => director.clear() } : {});
+}
+
 export function withOccurrences(spec, view) {
   const field = planetField(spec);
   const draw = createOccurrenceDraw(view, { spec, field });
-  const layer = createOccurrences({ spec, field, draw, director: createFlightDirector({ spec, list: eventsOf(spec) }) });
+  const director = createFlightDirector({ spec, list: eventsOf(spec) });
+  const layer = createOccurrences({ spec, field, draw, director });
   const place = view.place;
   const dispose = view.dispose;
   view.occurrences = layer;
@@ -345,6 +355,6 @@ export function withOccurrences(spec, view) {
     if (typeof window !== 'undefined' && window.__FLIGHT_OCC__ === layer) delete window.__FLIGHT_OCC__;
     dispose();
   };
-  if (typeof window !== 'undefined') window.__FLIGHT_OCC__ = Object.assign(layer, { draw });
+  if (typeof window !== 'undefined') window.__FLIGHT_OCC__ = occurrencesHook(layer, { draw, director });
   return view;
 }

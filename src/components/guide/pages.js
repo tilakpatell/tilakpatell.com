@@ -198,7 +198,7 @@ export const PAGES = {
       ['The way home', 'A gold gate hangs in every system, beside the planet as you come out of hyperspace: the gate you came in by, seen from this side. Fly into it and you’re back on the universe map. U (Home on a touch screen) flies you into it from anywhere in the system, and so does a tap on its name.'],
       ['Jumping', 'Turn the nose toward a star and its name comes up; press J, or fly out of the system toward it. A course plotted on the galaxy map (M) stays on your flight HUD, and J with the nose on no star jumps to it. The map filters by era or film, and its layers switch off what you don’t need.'],
       ['Ship powers', 'Each crew has its own. Luke slows time and Artoo locks four torpedoes; Han corkscrews out of trouble and Chewie takes the quad guns; Rick portals onto a tail and fires the death ray; Walt and Jesse’s magnet drags fighters into a ball, then the crystal goes off. The big one charges as you shoot them down.'],
-      ['Pickups', 'A fighter you shoot down now and then leaves one behind (an ace or a capital ship always), floating for 25 seconds: fly through it. A repair kit gives back 40 deflectors, Overcharge a faster boost, Rapid fire quicker guns, a bubble shield takes the next 60 damage, and a power cell charges the big one a quarter and cuts the crew power’s cooldown. The effects show over the cluster, and each pickup is a cyan dot on the radar. A jump, a crash or a landing loses them all.'],
+      ['Pickups', 'A fighter you shoot down now and then leaves one behind (an ace or a capital ship always), floating for 25 seconds: fly through it. A repair kit gives back 40 shields, Overcharge a faster boost, Rapid fire quicker guns, a bubble shield takes the next 60 damage, and a power cell charges the big one a quarter and cuts the crew power’s cooldown. The effects show over the cluster, and each pickup is a cyan dot on the radar. A jump, a crash or a landing loses them all.'],
       ['The shipyard', 'H, or the wrench in the corner: the same shipyard as on the universe map, and what you fit there is on the ship in both.'],
       ['Missions', 'Each system has one. The trench run and boarding the Death Star are playable now; the rest are briefings for games still being built. Watch for the tractor beam at Alderaan.'],
       ['Out there', 'Each system is open 2,400 out from its planet, with three to six places to find in it: a derelict, a comet, a beacon, an outpost. Well out from everything, holding Boost opens the drive into super speed; it eases off again coming up on anything.'],
@@ -582,9 +582,19 @@ export const PAGES = {
     touch: [{ rows: [['Tap', 'A button, a link, or the archive to open it']] }],
     tips: [
       ['The clock', 'It never reads the time. It stands one minute from midnight with nothing held and twelve with everything: win a stone back in the compound and the hand moves, and the two Earths part.'],
-      ['Two ways down', 'Fly into the planet gently and you land at the compound. Come in too fast and the ship comes down here, on the page.'],
+      ['Two ways down', 'Fly into the planet gently and you land at the Citadel. Come in too fast and the ship comes down here, on the page, and its card offers the walk there.'],
       ['Old addresses', 'A building’s old address, #/avengers/gate and the like, goes on to its new one under #/avengers/compound.'],
       ['A controller', 'Works too: it moves from one button or link to the next, and opens it.'],
+    ],
+  },
+  '/avengers/citadel': {
+    about: ABOUT['/avengers/citadel'],
+    keys: [{ rows: [['W A S D / ← ↑ ↓ →', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump'], ['Drag', 'Look round'], ['Esc', 'The menu']] }],
+    touch: [{ rows: [['Stick', 'Walk (all the way to run)'], ['Drag', 'Look round'], ['Jump', 'Jump']] }],
+    tips: [
+      ['The way in', 'From the shelf the causeway climbs north, three flights and two landings, to the doors in the carved front. They open as you come near.'],
+      ['The edge', 'The shelf and the causeway end in a long drop into the cloud. Fall, and you are back on the shelf.'],
+      ['The rest of the world', 'The menu goes to the Doomsday page and to the compound, where the swing and the stones are.'],
     ],
   },
   '/avengers/compound': {
@@ -866,12 +876,13 @@ export const PAGES = {
 // The site's own keys, after ⌘K (the guide adds that one, in this device's way)
 export const SHORTCUTS = [
   ['?', 'The guide'],
+  ['\\', 'Switch between the universe and the classic site, to the same place in the other'],
   ['Esc', 'Close whatever’s open'],
   ['↑ ↑ ↓ ↓ ← → ← → B A', 'Lightspeed'],
 ];
 
 export const SITE = [
-  ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other, and the site remembers which you picked.'],
+  ['Two ways round', 'The switch at the top, Universe or Classic site: fly through the universe, or read the classic site. Either takes you to the same place in the other (rest on it and it says where), and the site remembers which you picked. The \\ key does the same from either. Going across and back is a step: the page keeps its place and the map its ship.'],
   ['Controller', 'On the classic site and in menus, use the D-pad or left stick to move focus, Cross (PlayStation) or A (Xbox) to select, and Circle or B to close a dialog. The right stick scrolls; left and right adjust a focused slider or list. Select a text field to open the controller keyboard. On pages with a Browse page prompt, press View (Xbox) or Create (PlayStation) to switch between the world and its surrounding page. For a nearby speaker, hold LT/L2 and choose Talk, Greet or Challenge. With a keyboard or mouse, hold left Alt or the right mouse button and use 1/2/3, or left click, wheel up and wheel down. Games have their own controls, shown in their guide.'],
   ['Getting around', 'The menu at the top, or the command palette, which goes anywhere and does most things. The Terminal page takes commands too.'],
   ['Colours', 'The dot in the menu picks the site’s colours: each company I’ve worked at, any fan world’s you’ve unlocked, or your own. Each brings a background: quiet for the companies, lively for the fan worlds (click an empty part of the page). Switch them off at the bottom of the same menu.'],

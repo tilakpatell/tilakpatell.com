@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DANGER_PAY } from '../economy';
 import { areaOf } from '../market/areas';
-import { PLAY, combatWithAids, mining, ordersGain, perMinute, targets, worksRun } from './pacing';
+import { PLAY, combatWithAids, mining, ordersGain, perMinute, shortageGain, targets, worksRun } from './pacing';
 import { PROFILES, SYSTEMS, coreStats } from './profiles';
 
 // the spec's targets, and a fifth either way (a change that moves one more fails here)
@@ -71,6 +71,35 @@ describe('the pace of the ships’ tiers', () => {
     }
   });
 
+  it('keeps a far fight’s shortage, added to trade, within three times the least of the three, every ship', () => {
+    for (const ship of ['neutral', 'rv', 'xwing']) {
+      for (let t = 1; t <= 5; t++) {
+        const p = perMinute(t, ship);
+        const gain = shortageGain(t, ship);
+        expect(gain, `${ship} Mk ${t}`).toBeGreaterThan(0);
+        const all = [p.combat, p.explore, p.trade + gain];
+        expect(Math.max(...all) / Math.min(...all), `${ship} Mk ${t}`).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  // a station the scan charted is known (market/store.js's see): a way there further out, never a price paid more,
+  // as trade's model already has a known buyer on every run (runMinutes, chainMinutes), so the three times are
+  // as they were: the worst, the RV's Mk III with the far shortage counted, 2.981
+  it('keeps the three times as they were with charted stations known, the worst the RV’s Mk III at 2.981', () => {
+    let worst = { r: 0 };
+    for (const ship of ['neutral', 'rv', 'xwing'])
+      for (let t = 1; t <= 5; t++) {
+        const p = perMinute(t, ship);
+        const all = [p.combat, p.explore, p.trade + shortageGain(t, ship)];
+        const r = Math.max(...all) / Math.min(...all);
+        if (r > worst.r) worst = { r, ship, t };
+      }
+    expect(worst.ship).toBe('rv');
+    expect(worst.t).toBe(3);
+    expect(worst.r).toBeCloseTo(2.981, 3);
+  });
+
   // mining by the ship's tier (market/yields.js's YIELD_TIER, the decision of 2026-12-13): with the scan's course
   // to each field, mixed or every field a rich one, never past three times the least of the other kinds of play
   it('keeps mining within three times the others at every tier, mixed and rich only, every ship', () => {
@@ -80,6 +109,9 @@ describe('the pace of the ships’ tiers', () => {
         const least = Math.min(p.combat, p.explore, p.trade);
         expect(p.mine, `${ship} Mk ${t}`).toBeLessThanOrEqual(3 * least);
         expect(p.mineRich, `${ship} Mk ${t} rich`).toBeLessThanOrEqual(3 * least);
+        // (a lone rock of the lattice, the scan's nearest: parked in reach, LONE_CAP presses, the same jump)
+        expect(p.mineLone, `${ship} Mk ${t} lone`).toBeLessThanOrEqual(3 * least);
+        expect(p.mineLoneRich, `${ship} Mk ${t} lone rich`).toBeLessThanOrEqual(3 * least);
       }
   });
 

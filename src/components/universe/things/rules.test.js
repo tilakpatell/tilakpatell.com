@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, ORE_CAP, STORM, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
+import { ACTIONS, ORE_CAP, LONE_CAP, capOf, STORM, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
 
 describe('what a thing lets you do', () => {
   it('pays salvage and scans once a visit, ore up to five rocks a field', () => {
@@ -50,11 +50,16 @@ describe('a quasar and a brown dwarf', () => {
 });
 
 describe('the lattice’s rocks and a mined-out moon’s workings', () => {
-  it('mines a lone rock or ice shard as a field, up to ORE_CAP a visit', () => {
+  it('mines a lone rock or ice shard as a field is mined, up to LONE_CAP a visit: one rock, where a field gives ORE_CAP', () => {
     const l = createLedger();
     const ore = Array.from({ length: 8 }, () => act(l, { kind: 'rock', id: 'r' }).pay);
-    expect(ore.reduce((a, b) => a + b, 0)).toBe(ORE_CAP);
-    expect(act(l, { kind: 'ice', id: 'i' })).toEqual({ verb: 'mine', pay: 1 });
+    expect(ore.reduce((a, b) => a + b, 0)).toBe(LONE_CAP);
+    const shard = Array.from({ length: 8 }, () => act(l, { kind: 'ice', id: 'i' }).pay);
+    expect(shard.reduce((a, b) => a + b, 0)).toBe(LONE_CAP);
+    expect(act(createLedger(), { kind: 'ice', id: 'i' })).toEqual({ verb: 'mine', pay: 1 });
+    const field = Array.from({ length: 8 }, () => act(l, { kind: 'field', id: 'f' }).pay);
+    expect(field.reduce((a, b) => a + b, 0)).toBe(ORE_CAP);
+    expect([LONE_CAP, ORE_CAP, capOf('rock'), capOf('ice'), capOf('field'), capOf('icefield')]).toEqual([2, 5, 2, 2, 5, 5]);
   });
   it('salvages a moon’s workings once', () => {
     const l = createLedger();

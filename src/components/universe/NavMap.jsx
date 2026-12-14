@@ -380,13 +380,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // to a place picked from the list or the search: the chart goes to it (a station brings the home
   // system in; a place you know far off, by its light row)
   const reveal = (d) => chart.show(markFor(d.via ?? d.id, { merged: marks, rowOf }));
-  // the way out of the home system or the Curve, along the chart's foot
-  const out =
-    preset === 'home'
-      ? { label: NAV.out, onClick: () => showPreset('all') }
-      : preset === 'rickmorty'
-        ? { label: canFly && shipSector === 'rickmorty' ? 'Back through the portal' : NAV.out, onClick: () => (canFly && shipSector === 'rickmorty' ? onTravel('rmportal-back', drive) : showPreset('all')) }
-        : null;
+  // the way out of the home system, along the chart's foot
+  const out = preset === 'home' ? { label: NAV.out, onClick: () => showPreset('all') } : null;
 
   const verb = (d) => {
     if (!d) return '';

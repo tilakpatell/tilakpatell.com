@@ -158,3 +158,243 @@ A tablet’s thumbs fly level with the keys ([the decision](../../../decisions/2
 On the way, the pictures showed SET overflowing the shields’ block upright (a fixed 44 px) and, where the block grew upward at 1024, running into the hold’s card; the block now grows down at Set it upright (`thumbs.css`), and SET takes the shields’ number’s line, so the check holds the readout and the bar inside the box and the box clear of the card. One galaxy run missed its first drag; the thumb had landed on a system’s label, so the check now starts each drag where the map’s own canvas is under the thumb, and every run since passed. Felt in software GL on an emulated tablet only.
 
 The pictures: Set it with SET showing at [1024](touch-flight-1024-set.jpg), [744 upright](touch-flight-744-set.jpg) and [in the galaxy](touch-flight-galaxy-1024-set.jpg); Roll, the grid as it was, at [1024](touch-flight-1024-roll.jpg) and [744 upright](touch-flight-744-roll.jpg). The two mock-ups above are the design’s, drawn before the build.
+
+## The lead on the frame it is drawn (2026-12-13)
+
+Lane 2’s slice 2 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). Both scenes run the sight inside `fly()` before `adventure()` steps the targets, so the lead pip led where a hunter was, and the next frame’s shot and the nose’s nudge two steps behind the bracket. `sight.js` now leads the lock from where this frame’s fight will carry it (`ahead`), the frame’s fight steps worked out before `fly()` from the loop’s own dt; the loop’s order is unchanged.
+
+**In Node, against a real pack** (`components/universe/sight.lead.test.js`: four TIEs from `hunterRules`’ own step, seeded, the pip against the lead from the hunter’s real post-step place and way):
+
+| | mean miss | worst miss |
+| --- | --- | --- |
+| 60 fps, before | 0.092 | 0.133 |
+| 60 fps, now | 0.014 | 0.059 |
+| 15 fps catch-up, before | 0.367 | 0.471 |
+| 15 fps catch-up, now | 0.061 | 0.261 |
+
+In the map’s units (a TIE is about 0.6 across); the worst is a hunter turning inside the frame, which a straight line ahead can’t know. The test holds the mean under 0.025 and 0.1, the worst under 0.1 and 0.35, and the old lead at least four times further off.
+
+**In the browser** (`node scripts/flight-probe.mjs lead` and `galaxy-lead`, software GL, frames of about half a second): the pip measured against the locked TIE’s way from where the bracket draws it, frame after frame.
+
+| | `main` at `b2e3108f` | this branch |
+| --- | --- | --- |
+| universe map, mean miss a frame | 0.765 (its move 0.755: the whole of it) | 0.177, 0.193, 0.195 (moves 0.76 to 0.78) |
+| galaxy, mean miss a frame | 0.852 (its move 0.849: the whole of it) | 0.196 (move 0.712) |
+
+The probe passes under half the move (`main` was run with this branch’s probe, which opens the galaxy). The galaxy’s scenarios had all timed out since the galaxy’s page stopped showing the ship button their opener waited for; the probe now opens the galaxy straight into a system, as `galaxy-pad-check.mjs` does, and `galaxy-bolt` and `unique-pilots` pass again. `galaxy-capital` now runs to its first line and fails there (no destroyer at Tatooine): left as it is, it isn’t this slice’s.
+
+**Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, each pair on the same machine, the main thread’s ms a frame (the part this changes): universe 33.6 and 28.3 here against 30.6 and 32.5 on `main`; galaxy 3.5 against 3.4. Within the runs’ noise: the change is a multiply-add a frame.
+
+## A side on every target (2026-12-13)
+
+Lane 2’s slice 3 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). Every target has a side to you, and the guns, the help and the HUD follow it:
+
+- **Foe**, as every target was: picked up and cycled to as before, all the help, the four corners.
+- **Neutral**: a pack after someone else (a skirmish’s, a distress call’s), another pilot’s hunters, a rock, a mine. Picked up only when no foe is as near the nose (`AIM.neutral`, 0.6 of the pick-up score). A grey dashed square on the screen and a grey ring on the radar.
+- **Friend**: an ally pilot, your wing, and in the galaxy your side of the battle (`friends.js`). Never picked up nor cycled to; locked only by a tap, to read its card. Its bracket is round and green, there is no lead pip, no help bends a shot or the nose onto it, and no torpedo homes on it. A green diamond on the radar.
+- **On the card**: the side (Law for a police unit, the law’s own: no target carries a bounty or a wanted mark today, so “Wanted” waits for lane 4), and On you while it is after you, never for a friend. An arrow at the screen’s edge keeps the side’s shape (a ring or a dashed square at its base).
+
+In the quiet HUD the card is the lock’s own labels, so the side there is the bracket’s shape and colour; the card’s words show where the cluster does.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs sides` and `galaxy-sides`, software GL), all four lines on both maps:
+
+- a wing called up, one of it squarely ahead, and a TIE wider of the nose: the guns pick the TIE, never the wingman (six frames);
+- the TIE’s card says Foe and On you, its bracket the four corners;
+- the wingman locked by hand: round, Friend, no lead pip;
+- a TIE after something else, locked: a dashed square, Neutral.
+
+In Node: `targeting.test.js` (the side read, never a friend picked, a foe before a nearer neutral, the cycle never to a friend, a friend kept by hand), `sight.fixes.test.js` (no help onto a friend), `friends.test.js`, `K/frame.test.js` (the side on the bracket and the card, On you never of a friend, Law, no lead for a friend), `K/flightHud.test.js` (the card’s words and marks), `K/radarDraw.test.js` (a glyph a side).
+
+The pictures: the foe, the friend and the neutral on the universe map ([foe](sides-foe.jpg), [friend](sides-friend.jpg), [neutral](sides-neutral.jpg)) and in the galaxy ([foe](galaxy-sides-foe.jpg), [friend](galaxy-sides-friend.jpg), [neutral](galaxy-sides-neutral.jpg)).
+
+**Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, alternating with `main` at `67ccd0dc` on the same machine, the main thread’s ms a frame: universe 32.2 and 34.1 here against 32.4 and 30.5 on `main`; galaxy 3.3 and 3.6 against 2.8 and 3.3. Within the runs’ spread (`main`’s own galaxy runs differ by 0.5): a field a target, a loop over the friends there are, and a shape a radar contact.
+
+## One target button in every hand (2026-12-13)
+
+Lane 2’s slice 4 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A tap of the target button is the next target round the nose; held about 0.35 s it is what’s on you, the nearest foe after you wherever it is (`targeting.js`’s `onYou`), never a friend or a neutral. T on the keys, RB on a pad, and by touch a Target button beside Fire.
+
+**Checked** in the browser (`node scripts/touch-flight-check.mjs`, real touch events, software GL), 74 of 74 at 1024 × 768, 744 × 1133 upright and in the galaxy at 1024. For the Target leg, three TIEs are held still and marked on you, two ahead in the guns’ cone and one close behind, with the ship at rest:
+
+- the button is 52 × 52 px, and over nothing: the rocker, the shields’ box and the powers’ tiles, faded or not;
+- at Roll the Target button’s cell is its own, the planet power’s tile beside it;
+- a tap is the next target round the nose (1 → 2);
+- held, it is what’s on you: the one behind (3).
+
+This machine’s page draws a frame in about 0.42 s, and a finger’s down and up reach it a frame or more apart, past the hold’s 0.35 s. So the tap is the button’s own down and up at once, and the hold is a finger’s, held for 0.8 s. The button goes by its events’ own times, not by when the page gets round to them. Two things the check turned up on the way:
+
+- a long frame made a tap look like a hold;
+- the planet power’s tile (B), which had the cell left of Fire, sat on the Target button, its uses count on Target’s corner. It now has a cell of its own in every grid.
+
+In Node: `targeting.test.js` (what’s on you: the nearest after you even behind, never a friend or a neutral, the lock kept with none), `controls.target.test.js` (the pad’s RB a tap or a hold, frame by frame; the key’s and the button’s, by their times, a slow frame’s included; RB no longer a press), `FlightHud.test.jsx` (the card’s key hints by keys, none by touch; the button by touch).
+
+**Frame time**, `perf-probe.mjs` at 1280 × 720, low, software GL, the main thread’s ms a frame. Each pair was run on one fresh dev server, its checkout switched between this branch and `main` at `d6cf69c0`: universe 24.4, 30.1 and 27.1 here against 26.8, 27.4 and 34.0 on `main`, within the runs’ spread. The galaxy has no clean figure. On a fresh server its journey seldom reached the system: 20 or so draws and 0.1 to 0.2 ms, alike on both sides (79 or 80 programs each). On two long-running servers the branch’s drew more (55 draws against 30, 84 programs against 79), so its 4.2 and 4.3 against 2.8 and 3.4 compare different scenes. The same branch on `main`’s server drew 80 programs: the gap is the server, not the code. The change a frame is one `holdTap` call and a button in the grid.
+
+The pictures: the fight with the Target button at [1024](touch-target-1024.jpg), [744 upright](touch-target-744.jpg) and [in the galaxy](touch-target-galaxy-1024.jpg).
+
+## A missile lock, and dumb-fire without one (2026-12-13)
+
+Lane 2’s slice 5 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). The heavy line homes only on its own lock, gathered on the guns’ target while it sits within about 11° of the nose (`ORDNANCE.cone`) over the weapon’s acquire time, held 0.6 s off the cone, broken past it. Without a full lock a round flies straight (`ORDNANCE.dumb`), where it used to home at once on whatever the guns held.
+
+**Acquire times** (`lib/arms/ship.js`’s `acquire`, [on a capital’s part, on a fighter]), within the ranges the coordinator set (missiles 0.6 to 1.0 s, torpedoes 1.2 to 1.5):
+
+| round | class | capital’s part | fighter |
+| --- | --- | --- | --- |
+| `heavy`, every ship’s stock rack | torpedo | 1.2 s | 1.4 s |
+| `missiles` | missile | 0.6 s | 0.8 s |
+| `mk2` | torpedo | 1.2 s | 1.5 s |
+| `crystal`, the Blue sky cluster | missile | 0.6 s | 0.9 s |
+| `seismic` | dropped, never homes | none | none |
+
+The stock rack goes by its numbers, not its name: the Falcon calls it Concussion missiles, and it takes a torpedo’s time like everyone’s.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs missile` and `galaxy-missile`, software GL), all seven lines on both maps. The heavy line is in hand, a TIE held still on the nose, the ship at rest:
+
+- the ring fills as the lock gathers, frame by frame, never back (19 frames on the map, 39 in the galaxy, at this machine’s frame rate);
+- then locked, the ring whole and white;
+- a torpedo fired on the full lock homes on the TIE (its round’s target is the TIE’s id) and takes it;
+- a second TIE locked, then put about 29° off the nose (inside the guns’ hold, outside the launcher’s cone): the lock breaks, the guns still on it;
+- a round fired then flies straight;
+- no page errors.
+
+In Node: `ordnance.test.js` (acquire, the cone narrower than the guns’, starting over on slipping out, the grace and the break, re-lock, a dead target, a new target, nothing for a friend or a round that doesn’t home, dumb-fire, the acquire times’ ranges, the tone rising and held), `K/frame.test.js` (the ring’s fill, whole once locked, in quarters with motion reduced, nothing for another target), `K/flightHud.test.js` (the ring written and cleared).
+
+**Pacing** (`ships/pacing.js`, the 3× rule): the model’s combat a minute is its assumed kill rate times the pay (`PLAY`, `EARN`); it reads no weapon, homing or ordnance, so this slice moves none of its numbers, and its test is unchanged and green. A heavy round fired without a lock now flies straight, which asks a little more aim of the heavy line in play; the model’s kill rates were guesses to check against real play before this, and still are.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Each pair was run on one dev server, its checkout switched between this branch and `main` at `a7259fb7`, each measured run after a warm one: 30.8, 29.5 and 25.7 here against 28.6, 28.6 and 27.5 on `main`, within the runs’ spread. The change a frame is one lock stepped (a dot product and an arc-cosine), with no allocation. The galaxy has no figure: its journey seldom reaches the system on a fresh server here (slice 4’s section above).
+
+The pictures: on the universe map, [acquiring](missile-acquiring.jpg), [locked](missile-locked.jpg) and [broken](missile-broken.jpg); in the galaxy, [acquiring](galaxy-missile-acquiring.jpg), [locked](galaxy-missile-locked.jpg) and [broken](galaxy-missile-broken.jpg).
+
+## A missile on you (2026-12-13)
+
+Lane 2’s slice 6 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A missile after you shows MISSILE under the reticle, with what to do about it now, and the nearest one’s mark (an arrow at the edge off the screen) with its range. A warble quickens as it closes. This is on both maps; the galaxy had no warning at all. An enemy seeker keeps to your 0.6 s grace: out of its sight longer, it has lost you for good. The galaxy’s laser lands as the map’s does now (`universe/struck.js`).
+
+**What the warning says to do.** The coordinator asked that the warning come with what the player can do, since a warning someone can’t act on is noise. The first words were “Break hard across it”; flying the hunters’ own fights in Node said otherwise. Each case is 20 seeded one-minute fights against a missile boat, the ship at the map’s own speeds (cruise 3.3, boost 12, turn 2 rad/s, less at the boost), against its missiles (13.2, turning 3 rad/s, out at 7.5 s):
+
+| the pilot | missiles before the grace (blind as long as you like) | with the grace |
+| --- | --- | --- |
+| cruising round, paying no mind | 160 fired, 150 landed | 160 fired, 150 landed |
+| boosting away, along its way, from the moment it’s on you | 140 fired, 2 landed | 140 fired, 2 landed |
+| breaking hard across it, from 4 units off | 171 fired, 159 landed | 171 fired, 161 landed, 6 shaken |
+| breaking hard across it, from 2 units off | 159 fired, 131 landed | 159 fired, 131 landed, 21 shaken |
+
+So the warning says “Boost away: it burns out”. The grace makes a late, hard break throw a few for good, and the HUD says “Missile shaken off” when one does, but it isn’t what to tell a pilot first.
+
+**The galaxy, before and after.** Its laser was a bare hurt; it now goes through the map’s bucket (a pack’s bolts in one breath cost the biggest of them), with the hull’s mark, the shake, the ion hold and who hit you. The spec expected that to make the galaxy a little harder; measured, it is a little easier. Each faction is 12 seeded one-minute fights, a pack of four, the ship circling at cruise; damage in shield points, before the map’s difficulty:
+
+| faction | hits | before (each in full) | after (the bucket) | after / before | ion hits | missile hits |
+| --- | --- | --- | --- | --- | --- | --- |
+| empire | 485 | 6648 | 6402 | 96% | 0 | 36 |
+| separatists | 442 | 5304 | 5304 | 100% | 0 | 0 |
+| remnant | 439 | 5268 | 5268 | 100% | 0 | 0 |
+| rebellion | 492 | 6354 | 6222 | 98% | 0 | 0 |
+| rebelnavy | 494 | 6846 | 6630 | 97% | 0 | 0 |
+| newrepublic | 441 | 5292 | 5292 | 100% | 0 | 0 |
+| republic | 460 | 5520 | 5520 | 100% | 0 | 0 |
+| republicnavy | 454 | 5448 | 5448 | 100% | 0 | 0 |
+| navy | 472 | 6696 | 6360 | 95% | 0 | 38 |
+| fett | 445 | 5340 | 5340 | 100% | 0 | 0 |
+| ig88 | 456 | 5472 | 5472 | 100% | 0 | 0 |
+| bossk | 470 | 5640 | 5628 | 100% | 0 | 0 |
+| dengar | 448 | 5376 | 5376 | 100% | 0 | 0 |
+| weequay | 411 | 4932 | 4932 | 100% | 0 | 0 |
+
+No galaxy faction flies an ion ship, so the ion hold changes nothing there today. The missiles’ warning, and the grace, make the two factions with missile boats (the empire’s and the navy’s) easier to fly against, by as much as the pilot boosts away. The shake and the mark change how a hit feels, not what it takes.
+
+**Checked** as a player sees it (`node scripts/incoming-check.mjs`, software GL), 25 of 25: the universe map at 1280 × 720, the galaxy at 1440 × 900, and the universe map on a tablet at 1024 × 768 with touch and its controls showing. A missile boat’s pack comes after a ship at rest. Once its missile is on you the fight is held still (the hunters’ clock stopped) and the missile is put ahead (its mark on the screen) or, on the tablet, behind (its arrow at the edge). “Seen” means a box inside the screen, shown (display, visibility, opacity down the tree), and what’s on top at its middle (`elementFromPoint`, the HUD let take touches for the asking). On each:
+
+- the warning is seen, under the reticle wherever the map has it, with what to do (“MISSILE Boost away: it burns out”);
+- the missile’s mark is seen (on the tablet, the arrow at the edge), and its range: 9.4 on the map and in the galaxy, 9.8 on the tablet;
+- on the tablet: the controls are showing, and neither the warning nor the arrow and its range lie over any of them or the HUD’s panels;
+- the fight let go and the missile turned away from the ship: past its grace it has lost you, still flying, and the scene was told (5 frames on the map and the tablet, 9 in the galaxy);
+- “Missile shaken off” is seen, in the warning’s place, and its picture is taken while it’s up;
+- the pack gone, its missiles with it: the missile’s warning and its mark go;
+- no page errors.
+
+The review found the first round’s map picture showed no warning: the missile had landed between the probe reading `data-on` and the picture, which is why the check now holds the fight still and asks what is seen, not what is marked. It found two more on the way. “Missile shaken off” was a note on the prompt line, where a place’s word covered it; it is now the warning’s own place for 2 s (`SHAKEN_FOR`). And the old probe’s “lost you” moved the ship through the missile, which hit it, and read its reused slot as shaken. The range of an arrow by the bottom edge now sits above it (`data-low`), not cut off. jsdom has no layout, so what’s seen is this script’s; what the HUD writes (the mark, the arrow, `data-low`, the warning at the reticle, the shaken word) is `K/flightHud.test.js`’s.
+
+In Node: `incoming.test.js` (the seeker’s grace, yours; back on you inside it, lost for good past it; the nearest; the warning’s beat), `hunterRules.missile.test.js` (a missile boat’s missile in `incoming` and its launch event; turned out of its sight past the grace, shaken once, out of `incoming`, flying straight; inside the grace, back on you), `struck.test.js` (the bucket, the difficulty’s scale, who hit you, the shake and none with motion reduced, the ion hold), `K/frame.test.js` and `K/flightHud.test.js` (the mark, the arrow, the range and the warning).
+
+On the way, the galaxy stopped drawing: its scene made `struck` before its `state` was declared, which the runtime caught as a failed world and showed as “3D is off here”, with no page error. Today’s `main` opened, the branch didn’t; moved after the sight’s, it opens.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five pairs were run on one dev server, its checkout switched between this branch and `main` at `35543eee`, each measured run after a warm one. With the branch first in a pair: 30.3, 31.8 and 29.8 here against 28.9, 27.7 and 30.8. With `main` first: 27.7 and 30.6 here against 31.3 and 32.4. That makes 30.0 against 30.2 on average, the second of a pair the slower whichever it is. The change a frame is a pass over the hunters’ shots (28) for the missiles after you, the nearest of a handful, and two of the HUD’s marks. The galaxy has no figure (slice 4’s section).
+
+The pictures: the warning and the mark on [the universe map](incoming-universe-warn.jpg) and [in the galaxy](incoming-galaxy-warn.jpg), and on [a tablet](incoming-tablet-warn.jpg) with the arrow at the edge and the controls showing; “Missile shaken off” on [the map](incoming-universe-shaken.jpg), [in the galaxy](incoming-galaxy-shaken.jpg) and [on the tablet](incoming-tablet-shaken.jpg).
+
+## Where a hit came from, and the kill marks (2026-12-14)
+
+Lane 2’s slice 7 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A hit shows a red quarter-ring round the reticle on the side it came from, for 1.2 s, fading. Its side is in the ship’s own frame: ahead at the top, clockwise, level, the heading (`incoming.js`’s `hitAngle`). The arc is turned once a hit: one transform. Every hit says where it met you:
+
+- a hunter’s bolt (`struck.js`, both maps);
+- another pilot’s shot or ram (their position);
+- a character’s bolt;
+- a capital’s turbolaser (`capitalRules`’ `hit` now carries it);
+- a rock and a mine;
+- in the galaxy, the war’s fire (`battle.js`’s `hurt` carries it; `warfront.js` hands back `hurtFrom`).
+
+The galaxy’s `hurt` takes the source now as the map’s does.
+
+The reticle’s kill mark comes for every kill of yours. It came for hunters before. It now comes for traffic, a pilot you down (the galaxy already had this), a capital’s shield part or bridge, and the Citadel when it’s yours. The galaxy’s busy-frame list now holds the marks, the arc and the shaken word, so none of them can hang on a resting map.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs arc`, `galaxy-arc` and `tablet-arc`, software GL), on the map at 1280 × 720, in the galaxy at 1440 × 900 and on a tablet at 1024 × 768 with touch and its controls showing. A real TIE is kept on the ship’s left, facing it, free to fire, until one of its bolts lands (21 frames on the map, 20 in the galaxy, 22 on the tablet). Then, on each:
+
+- the arc is on and turned to the left (−1.570 rad);
+- its red in the picture lies left of the reticle (371 px centred 58 px left on the map and the tablet, 401 px 58 px left in the galaxy, level within a pixel): seen, by what’s drawn;
+- on the tablet, its controls showing, the arc lies over none of them nor the HUD’s panels.
+
+In Node:
+
+- `incoming.test.js` (`hitAngle`: ahead, right, left, behind; turning with the ship; from straight above);
+- `K/frame.test.js` (the arc on the hit’s side in the ship’s frame while fresh, none when old, on foot or off);
+- `K/flightHud.test.js` (drawn at the reticle and turned once, nothing written again until it changes);
+- `capitalRules.test.js` and `battle.test.js` (their hits carry where they met you);
+- `struck.test.js` (the bucket hands the hit’s point on).
+
+The kill marks are not checked in a browser. Each is the one line `state.killMark = 1` at the kill, as the hunters’ is.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, three warmed pairs on one dev server with its checkout switched against `main` at `1592b44c`. With the branch first: 32.3 and 33.3 here against 29.3 and 32.7. With `main` first: 29.1 here against 31.1. That makes 31.6 against 31.0 on average, and the first of a pair was the slower each time. The first pair ran beside the tablet check. The change a frame is a few numbers for the HUD, and one transform a hit.
+
+The pictures: [the universe map](hit-arc.jpg), [the galaxy](hit-galaxy-arc.jpg) and [a tablet](hit-tablet-arc.jpg).
+
+## A clock per weapon line, and a unique part dormant after a reset (2026-12-14)
+
+Lane 2’s slice 8 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)).
+
+**A clock per line.** The armoury keeps each line’s last shot, so a switch doesn’t take on the wait of the line just fired. Each line also turns its own mouths (`weapons.js`’s `nextBarrel`). Before, one clock served all three lines, and one barrel count did on both maps: the universe map shared it as the galaxy did.
+
+`node scripts/flight-probe.mjs switch` and `galaxy-switch` fire the blaster, pick the heavy line, and require its round to be away on the scene’s next tick:
+
+| | this branch | `main` |
+| --- | --- | --- |
+| universe map | away, 343 ms on | held back (344 ms on) |
+| galaxy | away, 238 ms on | held back (247 ms on) |
+
+**A unique part dormant after a reset** (the decision in the design, and the coordinator’s on power). A unique part stays fitted. It is live only with its skill taken and room on the reactor for it after everything else fitted (`outfit.js`’s `uniquesOf`). Otherwise it is dormant:
+
+- it draws no power, in the readout, the Shipyard’s check and `fits`;
+- it is worth the stock rack;
+- it fires stock from the stock mouths;
+- its row says “Needs its skill”, or “Needs power” when the skill is retaken without room;
+- the Shipyard won’t fit a unique you could fire but can’t power;
+- its sale and refund are its catalogue price’s, unchanged.
+
+`scripts/dormant-check.mjs`, 16 of 16. In flight, on both maps (the map’s Falcon, the galaxy’s X-wing), the Blue sky cluster is fitted with the rest of the loadout filling the reactor to within less than its 1 MW:
+
+- with no skill, it is dormant and the line is the stock rack’s;
+- with the skill retaken and no room, it is still dormant, and a round fired is the stock one;
+- with the Reactor at Mk II, it is live.
+
+In the Shipyard, on a desk at 1280 × 720 and a tablet at 1024 × 768 by touch, the cluster is bought with its skill not taken. Its row in the Ordnance says “Needs its skill”, and it is seen: a box inside the screen, shown, on top at its middle.
+
+In Node: `weapons.test.js` (a switch fires at once, each line its own pace; the barrels a line at a time); `outfit.dormant.test.js`:
+
+- no draw in all three places;
+- worth stock while dormant;
+- live with room, dormant without (a tight loadout found by searching every mix of the other parts);
+- the Shipyard refuses one you could fire but can’t power;
+- across every ship, every unique and every other part: no loadout that fits draws past its reactor with a unique live, and the armoury fires a unique only when it’s live.
+
+Also `yardRows.test.js` (the row’s word). The model keeps its launcher’s look while dormant, as decided: the part stays fitted.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five warmed pairs were run on one dev server, its checkout switched against `main` at `da488a41`, the order alternating: 28.8, 28.1, 26.5, 27.6 and 31.0 here against 26.5, 25.6, 26.8, 30.7 and 26.0 on `main`. That makes 28.4 against 27.1 on average, inside each side’s spread of 4 to 5 ms; the branch was the slower in four of the five. Nothing in this slice runs a frame: the armoury’s clock is read as it fires, and the live skills are worked out on a refit. The branch also carries slice 7 (#2347), not yet on `main` when these ran.
+
+The pictures: the Shipyard [on a desk](dormant-yard.jpg) and [on a tablet](dormant-tablet.jpg).

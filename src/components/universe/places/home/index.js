@@ -6,8 +6,9 @@
 //
 // A station’s file exports one frozen object:
 //   id:     its station’s id (universes.js’s core ids)
-//   hall:   { kind, w, d, h }   its hall on the spine: its kind (a HOME_KINDS, or one of its own `kinds`),
-//           its size in even metres and its height
+//   hall:   { kind, w, d, h, floors? }   its hall on the spine: its kind (a HOME_KINDS, or one of its own
+//           `kinds`), its size in even metres and its height; `floors`, where it is more than one deck (the
+//           rooms library’s: [{ x, z, w, d, y }] about its middle, the ground among them)
 //   kinds?: [kind]              room kinds of its own, beyond homePlan.js’s HOME_KINDS, for its wings
 //   wings?({ room, door, at, GRID })   more rooms of its own, off the spine: room(id, kind, name, x0, z0,
 //           w, d, h, more?) and door(id, a, b, x, z, { axis = 'x', w, h, kind }) add to the plan (the rooms
@@ -17,9 +18,11 @@
 //           it otherwise: home/index.test.js)
 //   things(tools)               what stands in its rooms: homePlan.js’s tools ({ H, B, panel, prop, panels,
 //           props, solids, spots, onWall, YAW, propOut, wallOut })
-//   cast?, todo?, lights?, grade?   who is in it, what there is to do and how it is lit: each the shape its
-//           own system gives it, said at the head of that system’s pure half once it has landed
-//           (places/homeCast.js, places/homeDo.js, places/homeLights.js), not here
+//   todo?(tools) → [row]        its things to do, the last property: the same tools, with `usable` to stand a
+//           spot where E is the station’s own to answer; the rows’ shape is places/homeDo.js’s, at its head
+//   cast?, lights?, grade?      who is in it and how it is lit: each the shape its own system gives it, said
+//           at the head of that system’s pure half once it has landed (places/homeCast.js,
+//           places/homeLights.js), not here
 // What is drawn of a station’s own beyond its models and panels (a set piece that moves, a light, a
 // figure) is its scene’s, home/<id>Scene.js, which homeDress.js finds by its name.
 

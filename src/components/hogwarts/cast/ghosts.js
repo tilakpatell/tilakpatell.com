@@ -8,8 +8,9 @@
 //
 //   GHOSTS: { house: ghost name }
 //   ghostMaterial(source) → a node material for one of a figure’s meshes (its colour map kept, faint)
-//   createGhost(name, { rt, path: [[x, z]…], y, speed, seed }) → { group, ready, step(dt, at) → line | null, dispose() }
-//     at: where you are, [x, z] in the room; the line is { who, name, text }, once a visit
+//   createGhost(name, { rt, path: [[x, z]…], y, speed, seed }) → { group, ready, step(dt, at, budget) → line | null, dispose() }
+//     at: where you are, [x, z] in the room; the line is { who, name, text }, once a visit;
+//     budget: the room’s (cast/budget.js), for the figure’s tick: out of view it holds its pose
 
 import * as THREE from 'three';
 import { figure } from './figures';
@@ -62,7 +63,7 @@ export function createGhost(name, { rt = null, path = [[0, 0]], y = 0.15, speed 
   return {
     group,
     ready: fig.ready,
-    step(dt, at = null) {
+    step(dt, at = null, budget = null) {
       t += dt;
       // (a ghost stops to look at you while you’re near it)
       const here = where(s);
@@ -72,7 +73,7 @@ export function createGhost(name, { rt = null, path = [[0, 0]], y = 0.15, speed 
       group.position.set(p.x, y + Math.sin(t * 0.9 + seed) * 0.08, p.z);
       group.rotation.y = near ? Math.atan2(at[0] - p.x, at[1] - p.z) : p.yaw;
       fig.set({ speed: near ? 0 : speed });
-      fig.tick(dt);
+      fig.tick(dt, budget);
       if (near && !spoke) {
         spoke = true;
         const text = LINES[name]?.hello;

@@ -11,6 +11,7 @@ import { SPOKEN as SMASH } from './smash/lines';
 import { SPOKEN as THWIP } from './thwip/lines';
 import { REACTOR } from './world/reactor';
 import { PACKS } from './world/rules';
+import { VOICED as GREETED } from './world/remember';
 
 const by = (who, lines) => lines.map((text) => ({ who, text }));
 
@@ -23,4 +24,6 @@ export const VOICELINES = [
   ...by('banner', SMASH),
   // Peter: swinging to school, and each backpack he finds webbed up round the compound
   ...by('peter', [...THWIP, ...PACKS.map((p) => p.line)]),
+  // the lawn's heroes greeting Spider-Man back (the living cast: world/remember.js)
+  ...GREETED,
 ];

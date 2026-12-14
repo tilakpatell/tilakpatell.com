@@ -1,5 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, MODELS, askState, batchOf, modelOf, texOf, tryOf } from './manifest';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 // The design’s table (§4.6), written out again here so the manifest is held to
 // it rather than to itself: name → [top cut’s faces, hero]. The clock’s parts
@@ -107,10 +112,23 @@ describe('the Citadel’s manifest', () => {
     expect(askState({ ask: { issue: 3, pr: 4, back: true } })).toBe('answered');
     expect(askState({ ask: { issue: 5, try: 2, earlier: [3], pr: 4 } })).toBe('asked');
     expect(askState({ ask: { issue: 3, pr: 4, back: true, merged: true } })).toBe('made');
+    expect(askState({ made: 'meshy', ask: { issue: 3, held: true } })).toBe('made');
+    expect(askState({ made: 'meshy', ask: null })).toBe('made');
     expect(tryOf({ ask: null })).toBe(0);
     expect(tryOf({ ask: { issue: 3 } })).toBe(1);
     expect(tryOf({ ask: { issue: 5, try: 2 } })).toBe(2);
     expect(modelOf('mv-nothing')).toBeNull();
     expect(Object.isFrozen(MODELS) && MODELS.every(Object.isFrozen)).toBe(true);
+  });
+
+  it('has every model made on the site: its three cuts and its credit', () => {
+    const credits = JSON.parse(readFileSync(join(ROOT, 'public/games/credits.json'), 'utf8'));
+    const made = MODELS.filter((m) => askState(m) === 'made');
+    expect(made.length).toBe(MODELS.length);
+    for (const m of made) {
+      for (const cut of ['.hq', '', '.lo']) expect(existsSync(join(ROOT, `public/models/gen3d/${m.name}${cut}.glb`)), `${m.name}${cut}`).toBe(true);
+      expect(credits[`gen3d/${m.name}`]?.name, m.name).toBeTruthy();
+      if (m.made === 'meshy') expect(credits[`gen3d/${m.name}`].source, m.name).toBe('https://www.meshy.ai');
+    }
   });
 });

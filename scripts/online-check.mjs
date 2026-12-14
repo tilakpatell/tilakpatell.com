@@ -49,7 +49,7 @@ import { fakeRelays } from './lib/fake-relays.mjs';
 import { fakeDurable } from './lib/fake-durable.mjs'; // planet flight
 import { flyCheck } from './lib/fly-check.mjs'; // planet flight
 import { stormCheck } from './lib/storm-check.mjs'; // planet flight
-import { partyCheck } from './lib/party-check.mjs';
+import { partyCheck, viewOf } from './lib/party-check.mjs';
 import { duelCheck } from './lib/duel-check.mjs';
 import { GRID_WORLD, gridCheck } from './lib/grid-check.mjs';
 import { DEVICES } from './lib/devices.mjs';
@@ -347,7 +347,10 @@ if (universe) {
     // allies: Alpha asks, Bravo accepts
     const ids = await Promise.all([a, b].map((p) => p.evaluate(() => window.__universeDebug.net().selfId)));
     await a.evaluate((id) => window.__universeDebug.net().ally(id, 'ask'), ids[1]);
-    await waitFor(() => b.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'got', ids[0]), 60000, 'Bravo is asked');
+    // (timed out: how Bravo holds Alpha, where the ask went unheard)
+    await waitFor(() => b.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'got', ids[0]), 60000, 'Bravo is asked').catch(async (e) => {
+      throw new Error(`${e.message}; Bravo holds Alpha as ${JSON.stringify(await viewOf(b, 'Alpha'))}, Alpha holds Bravo as ${JSON.stringify(await viewOf(a, 'Bravo'))}`);
+    });
     await b.evaluate((id) => window.__universeDebug.net().ally(id, 'accept'), ids[0]);
     await waitFor(() => a.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'ally', ids[1]), 60000, 'Alpha and Bravo are allies');
     console.log('ok   allies');

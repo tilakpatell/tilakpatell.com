@@ -38,6 +38,15 @@ export const darkAt = (t) =>
 // (lib/screenCover.js) and the world runtime's quality lets them go by.
 export const coveredAt = (t) => t >= T.drift && t < T.tunnel;
 
+// Whether the dark hides the page whole: from the jump, the dark total
+// (darkAt is 1), till OPAQUE_LEAD before the tunnel opens. A world under it
+// draws at a slower beat (lib/screenCover's opaque, runtime/coverBeat.js);
+// the lead is two of its frames at 30 a second, so the tunnel opens onto a
+// fresh picture. Held, the clock stays at HOLD_AT, inside it. A portal's
+// crossing is never whole: its cover is the portal's own picture.
+export const OPAQUE_LEAD = 100; // ms
+export const opaqueAt = (t) => t >= T.jump && t < T.tunnel - OPAQUE_LEAD;
+
 // The white flash on entry: up fast, then away by the end of the flash.
 export function flashAt(t) {
   if (t <= T.jump - 60 || t >= T.flash + 60) return 0;

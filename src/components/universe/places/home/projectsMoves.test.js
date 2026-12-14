@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { projects } from '../../../../data/projects';
 import { buildLayout } from '../../../../lib/rooms/layout';
 import { homeInteriorOf, homeThingsOf } from '../homePlan';
+import { lampNow, lampsOf, lightProblems } from '../homeLights';
 import station, { SET } from './projects';
 import { ARM, BELT, CRANE, armAt, armTip, beltAt, craneAt, pressAt, printAt, targetAt } from './projectsMoves';
 
@@ -50,6 +51,21 @@ describe('the foundry’s plan', () => {
     }
     // (the hook comes down clear of the catwalk)
     expect(SET.crane.pick[1] - 0.5).toBeGreaterThan(SET.catwalk.z1);
+  });
+});
+
+describe('the foundry’s light', () => {
+  it('is rows the light system takes: every lamp in its room, under its roof', () => {
+    expect(lightProblems(station, plan, things)).toEqual([]);
+  });
+
+  it('puts a spot on every project’s bench and on each big machine, cold, with the welders’ orange at the cell', () => {
+    const lamps = lampsOf(station, plan, things);
+    const spots = lamps.filter((l) => l.kind === 'spot' && l.room === 'hall');
+    for (const s of things.spots.filter((x) => /^(project|other)\d+$/.test(x.slot))) expect(spots.some((l) => Math.hypot(l.focus.x - s.px, l.focus.z - s.pz) < 0.5), s.slot).toBe(true);
+    for (const m of [SET.cell, SET.stack, SET.press]) expect(spots.some((l) => Math.hypot(l.focus.x - m.x, l.focus.z - m.z) < 1)).toBe(true);
+    expect(lamps.filter((l) => l.kind === 'point' && Math.hypot(l.at[0] - SET.cell.x, l.at[2] - SET.cell.z) < SET.cell.r)).toHaveLength(2);
+    for (const room of ['range', 'arcade', 'fab']) expect(lamps.some((l) => l.room === room), room).toBe(true);
   });
 });
 
@@ -192,5 +208,38 @@ describe('the range’s targets and the printer', () => {
       top = Math.max(top, p.done);
     }
     expect(top).toBeGreaterThan(0.99);
+  });
+});
+
+describe('the foundry’s lamps that move', () => {
+  const lamps = lampsOf('projects');
+  const hall = homeInteriorOf('projects').rooms.find((r) => r.id === 'hall');
+  it('the crane’s lamp goes where the scene says its lens is, and stays in the hall over its whole round', () => {
+    const crane = lamps.find((l) => l.kind === 'spot' && l.path);
+    expect(crane.fitting).toBe(false);
+    for (let t = 0; t < CRANE.cycle; t += 0.5) {
+      const p = craneAt(t);
+      const lens = [p.x + 0.55, SET.crane.y - 0.7, p.z + 0.5];
+      const n = lampNow(crane, t, { crane: lens });
+      expect(n.at).toEqual(lens);
+      n.to.forEach((v, i) => expect(v).toBeCloseTo([lens[0], 0, lens[2]][i], 9));
+      expect(Math.abs(n.at[0] - hall.x)).toBeLessThan(hall.w / 2);
+      expect(Math.abs(n.at[2] - hall.z)).toBeLessThan(hall.d / 2);
+      expect(n.at[1]).toBeLessThan(hall.h);
+    }
+  });
+  it('each welder’s light is at its arc, as strong as its arc, flickering', () => {
+    const welds = lamps.filter((l) => l.kind === 'point' && l.path);
+    expect(welds).toHaveLength(SET.arms.filter((a) => a.job === 'weld').length);
+    const arcs = welds.map((_, j) => ({ at: [1, 1.2 + j, 2], k: 0 }));
+    expect(lampNow(welds[0], 1, { arcs }).shine).toBe(0);
+    arcs[1].k = 1;
+    const lit = lampNow(welds[1], 1, { arcs });
+    expect(lit.at).toEqual([1, 2.2, 2]);
+    expect(lit.shine).toBeGreaterThan(0);
+    const seen = new Set(Array.from({ length: 30 }, (_, i) => lampNow(welds[1], i * 0.05, { arcs }).shine.toFixed(1)));
+    expect(seen.size).toBeGreaterThan(10);
+    // (held at its own while less motion is asked for)
+    expect(lampNow(welds[1], 0.3, { arcs }, true).shine).toBe(welds[1].strength);
   });
 });

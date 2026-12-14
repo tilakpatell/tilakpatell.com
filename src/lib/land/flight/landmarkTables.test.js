@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CLUTTER_KIT, CLUTTER_KIT_OF, COVER_KIT, COVER_PER_KM2, EXOTIC_KIT, FLORA_TRUNKS, LANDMARKS, LANDMARK_MIN, POI_KITS, SITE_PLACES, TREE_HEIGHT, clutterKitOf, coverOf, landmarkRowsOf } from './landmarkTables.js';
+import { CLUTTER_KIT, CLUTTER_KIT_OF, COVER_KIT, COVER_PER_KM2, EXOTIC_KIT, coverWet, FLORA_TRUNKS, LANDMARKS, LANDMARK_MIN, POI_KITS, SITE_PLACES, TREE_HEIGHT, clutterKitOf, coverOf, landmarkRowsOf } from './landmarkTables.js';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
+import { planetSpecOf as generatedSpecOf } from './planetSpec.js';
+import { lookupOf, randomSystems } from './fixtures/generated.js';
 import { CLUTTER_KINDS } from './leafMesh.js';
 
 const manifest = (pack) => JSON.parse(readFileSync(new URL(`../../../../public/kit/${pack}/index.json`, import.meta.url), 'utf8'));
@@ -131,6 +133,48 @@ describe('a generated planet’s places and growth', () => {
     expect(coverOf({ ...spec, type: 'gas' })).toBeNull();
     // (too thin to be worth its pool: none)
     expect(coverOf({ ...spec, flora: { family: 'desert', pick: 0.3, density: 0.2 } })).toBeNull();
+  });
+
+  it('keeps every cover to the plants’ triangles, each with its wetness', () => {
+    const models = manifest('naturemega').models;
+    const heaviest = Math.max(...Object.values(COVER_KIT).flat().filter((c) => c.name.startsWith('Plant_')).map((c) => models[c.name].tris));
+    for (const c of Object.values(COVER_KIT).flat()) {
+      expect(models[c.name].tris, c.name).toBeLessThanOrEqual(heaviest);
+      expect(c.wet, c.name).toBeGreaterThanOrEqual(0);
+      expect(c.wet, c.name).toBeLessThanOrEqual(1);
+    }
+    // (the ferns, grasses and clover of the kit's own files)
+    const files = new Set(Object.values(COVER_KIT).flat().map((c) => models[c.name].file));
+    expect([...files].sort()).toEqual(['clover.glb', 'fern.glb', 'grass.glb', 'plant.glb']);
+    expect(Object.values(COVER_KIT).flat().some((c) => c.name === 'Grass_Wheat')).toBe(false);
+  });
+
+  it('grows a world’s cover by its own climate: two worlds of one family under other skies differ, a world’s the same every load', () => {
+    const world = (kind, amount, pick, density = 1) => ({ id: 'e:3,-2:0:1', type: 'forest', round: { radius: 20000 }, flora: { family: 'forest', pick, density }, weather: { kind, amount } });
+    // a wet world wears ferns and broad leaves, a dry one the drier plants, at the same pick
+    for (const pick of [0.05, 0.3, 0.55, 0.8]) {
+      const wet = coverOf(world('rain', 1, pick));
+      const dry = coverOf(world('none', 0, pick, 0.8));
+      expect(wet.wet, String(pick)).toBeGreaterThan(dry.wet);
+      expect(wet.name, String(pick)).not.toBe(dry.name);
+    }
+    expect(coverWet(world('rain', 1, 0.3))).toBeGreaterThan(coverWet(world('dust', 0.5, 0.3)));
+    // stable: the same world, asked again, grows the same
+    const w = world('spores', 0.4, 0.42);
+    expect(coverOf(w)).toBe(coverOf({ ...w }));
+    // and the worlds of the Expanse spread over the kit: every family grows more than one cover
+    const rows = randomSystems(200, 7).flat();
+    const lookup = lookupOf(rows);
+    const grown = new Map();
+    for (const r of rows) {
+      const spec = generatedSpecOf(r.id, { expanse: lookup });
+      const c = spec?.round ? coverOf(spec) : null;
+      if (!c) continue;
+      if (!grown.has(spec.flora.family)) grown.set(spec.flora.family, new Set());
+      grown.get(spec.flora.family).add(c.name);
+      expect(coverOf(generatedSpecOf(r.id, { expanse: lookup }))).toBe(c);
+    }
+    for (const [family, names] of grown) expect(names.size, family).toBeGreaterThan(1);
   });
 
   it('reads a generated POI’s rows by its kind, a named one by its id', () => {

@@ -53,6 +53,7 @@ export const AIM = {
   trackMax: 0.5, // of full stick, at most: the pilot's own stick always wins
   trackDead: 0.02, // a push the other way smaller than this is a resting hand, not a push
   threat: 0.25, // how much nearer the nose one coming at you counts (of the pick-up score)
+  neutral: 0.6, // how much further from the nose a neutral counts (a rock, a pack after someone else): a foe first
   assist: 0.14, // radians: inside this, a shot bends fully onto the lead point (about 8°)
   assistEdge: 0.36, // radians: beyond this, no help at all
   vertical: 1.3, // how much more forgiving the help is up and down
@@ -122,22 +123,35 @@ export function bearing(s, p) {
 // The lock, one step on: `lock` is { id, out, manual?, wide? } (out: seconds
 // its target has been outside the hold cone; manual: picked by hand; wide:
 // seconds it's been held but outside the pick-up cone or out of reach) or null;
-// `candidates` are { id, at, vel, size, threat? } (hunters.targets; threat
-// 0 to 1, how much it's coming at you). Returns the new lock, or null. With
-// `cycle` (true or 1, or −1 the other way), moves on to the next candidate
+// `candidates` are { id, at, vel, size, threat?, side? } (hunters.targets; threat
+// 0 to 1, how much it's coming at you; side, sideOf's: a friend is never
+// picked up nor cycled to, only kept once a hand has picked it, a tap). Returns the new lock, or null. With
+// `cycle` (true or 1, or −1 the other way), moves on to the next candidate (or
+// 'threat': to what's on you, onYou, locked as by hand; the lock as it was with none)
 // round the nose (nearest the nose first); with `ring` too (an array of ids
 // the caller keeps from press to press), round that instead, updated in place:
 // what's no longer held drops out, what's newly held joins the end (nearest
 // the nose first), and the rest keep their order, so the nose following the
 // lock between presses doesn't turn the next press back.
+// A target's side to you (lane 2, slice 3): 'foe', 'friend' or 'neutral', as the scene's lists mark it
+// (`side`); a foe when it says nothing, as every target was before
+export const SIDES = Object.freeze(['foe', 'friend', 'neutral']);
+export const sideOf = (c) => (c?.side === 'friend' || c?.side === 'neutral' ? c.side : 'foe');
+
 export function track(s, candidates, lock, dt, { cycle = false, ring = null } = {}) {
+  // (what's on you: a hold of the target key, the pad's RB or the touch Target button)
+  if (cycle === 'threat') {
+    const on = onYou(s, candidates);
+    if (on) return { id: on.id, out: 0, manual: true };
+    cycle = false;
+  }
   const seen = look(s, candidates, lock);
   const current = lock ? find(seen, lock.id) : null;
   if (cycle && seen.length && ring) {
     let w = 0;
     for (let r = 0; r < ring.length; r++) if (seen.some((e) => e.c.id === ring[r] && held(e))) ring[w++] = ring[r];
     ring.length = w;
-    for (const e of seen) if (held(e) && !ring.includes(e.c.id)) ring.push(e.c.id);
+    for (const e of seen) if (held(e) && sideOf(e.c) !== 'friend' && !ring.includes(e.c.id)) ring.push(e.c.id);
     if (ring.length) {
       const i = current ? ring.indexOf(lock.id) : -1;
       const step = cycle === -1 ? -1 : 1;
@@ -145,7 +159,7 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
       return { id, out: 0, manual: true };
     }
   } else if (cycle && seen.length) {
-    const ring = seen.filter(held);
+    const ring = seen.filter((e) => held(e) && sideOf(e.c) !== 'friend');
     if (ring.length) {
       const i = current ? ring.findIndex((e) => e.c.id === lock.id) : -1;
       const step = cycle === -1 ? -1 : 1;
@@ -217,6 +231,23 @@ function look(s, candidates, lock) {
   return seenList;
 }
 
+// The one after you nearest the ship, wherever it is (behind too), never a friend or a neutral: what a hold of the
+// target key picks (lane 2, slice 4); null with nothing after you
+export function onYou(s, candidates) {
+  let best = null;
+  let near = Infinity;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (!(c.threat > 0) || sideOf(c) !== 'foe') continue;
+    const d = Math.hypot(X(c.at) - s.x, Y(c.at) - s.y, Z(c.at) - s.z);
+    if (d < near) {
+      near = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
 const held = (e) => e.off < AIM.hold && e.dist <= AIM.range * 1.3;
 
 function find(seen, id) {
@@ -232,7 +263,9 @@ function pick(seen, cone, not = null) {
   for (let i = 0; i < seen.length; i++) {
     const e = seen[i];
     if (e === not || e.off > cone || e.dist > AIM.range) continue;
-    const k = e.off / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1);
+    const side = sideOf(e.c);
+    if (side === 'friend') continue;
+    const k = e.off / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
     if (k < score) {
       score = k;
       best = e;

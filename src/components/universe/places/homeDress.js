@@ -15,14 +15,22 @@
 // station’s download): what moves or is built in code there beyond the
 // models and panels the plan places. It exports
 //   createScene({ id, tier, accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
-//     → it, load, shows(room) }) → { ready?, update?(dt, me), dispose?() } | null
+//     → it, load, url(piece), shows(room), doing }) → { ready?, update?(dt, me), use?(spot, me),
+//     offers?(spot), flags?(), lit?(), dispose?() } | null
 // inRoom: the object drawn only while its room is (as the panels are); keep: disposed with the station;
-// me: who walks, { x, z, yaw, room } (dockScene.js’s), or null.
+// url: a home piece’s file at this quality level (homeUrl), for a model the scene moves itself;
+// me: who walks, { x, y, z, yaw, room } (dockScene.js’s), or null; doing: what is done here (homeDo.js’s
+// homeDo.at(id): seen, done, happen, undo); use: E at one of its use spots (what it returns is
+// HomeDo.jsx’s to act on); offers: whether a use spot is on offer now, and as what ({ verb, sign }); flags:
+// the Set of flags set now, which open the plan’s doors locked by `flag:<name>` (the rooms library’s doors).
+// lit: its clock and what its lamps read, { t, …values } (homeLights.js’s rows that move, pulse or answer a
+// flag: the crane where it is, the core up or down), handed to homeLamps.js each frame.
 //
 //   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
 //     full one on mid (1,024) and its light one on low (512, fewer triangles)
 //   createHomeDress(id, { tier, accent, load, forget, scenes }) → {
 //     root, ready (the models, the pictures and the station’s own scene in hand, or given up), shows(fn),
+//     folk (who is in it: homeFolk.js’s, or null for nobody),
 //     update(dt, me),
 //     screen: { mesh, at: { x, y, z, w, h } }, toTop(), dispose() }
 //     toTop(): the page on the screen rolled back up to its top, briskly (as you go through it: the
@@ -37,7 +45,10 @@ import { homeInteriorOf, homeThingsOf } from './homePlan';
 import { HALLS, crtLines, homeCards } from './homeWords';
 import { packPanels, paintCrt, paintPanel } from './homeDraw';
 import { partsOf } from './insideDress';
+import { createHomeFolk } from './homeFolk';
 import { screenUrl } from './homeBays';
+import { homeDo } from './homeDo';
+import { createHomeBoard } from './homeBoard';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 export const homeUrl = (piece, tier = 'high') => `/models/universe/home/${piece}${CUTS[tier] ?? ''}.glb`;
@@ -322,16 +333,23 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
       });
     })(),
   ]);
+  // ── its things to do (homeDo.js): what is done here, and the board of them in the lobby ──
+  const doing = homeDo.at(id);
+  const board = things.board ? keep(createHomeBoard(things.board, { doing, accent, name: u?.label ?? id })) : null;
+  if (board) inRoom(things.board.room, board.mesh);
   // ── the station’s own scene (home/<id>Scene.js), where it has one ──
   let mine = null;
   const sceneIn = Promise.resolve(scenes[`./home/${id}Scene.js`]?.())
     .then((m) => {
       if (gone || !m?.createScene) return null;
-      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), shows: (room) => showsFn(room) }) ?? null;
+      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, keep, load: (url) => (urls.add(url), load(url)), url: (piece) => homeUrl(piece, tier), shows: (room) => showsFn(room), doing }) ?? null;
       return mine?.ready;
     })
     .catch(() => null);
-  const ready = Promise.all([modelsIn, pictures, sceneIn]).then(() => undefined);
+  // ── who is in it (lane F1: homeCast.js says who and where, homeFolk.js draws them) ──
+  const folk = createHomeFolk({ id, tier, plan: homeInteriorOf(id), things, load: (url) => (urls.add(url), load(url)), shows: (room) => showsFn(room) });
+  if (folk) root.add(folk.root);
+  const ready = Promise.all([modelsIn, pictures, sceneIn, folk?.ready]).then(() => undefined);
 
   let clock = 0;
   let typedAt = -1;
@@ -339,6 +357,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
   return {
     root,
     ready,
+    folk,
     screen: { mesh: screen, at: { x: sp.x, y: sp.y, z: sp.z, w: sp.w, h: sp.h } },
     shows(fn) {
       showsFn = fn ?? (() => true);
@@ -348,6 +367,20 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     toTop() {
       top = true;
     },
+    // a thing to use (homePlan.js’s use spots), the station’s own scene’s to answer: offer(spot) → the spot
+    // as it is on offer now (its verb and sign as the scene has them), or null for one that is not;
+    // use(spot, me) → what the scene says E did there (homeDo.js: { sheet?, say?, did? } or nothing; false
+    // for nothing done)
+    offer(spot) {
+      const o = mine?.offers?.(spot);
+      if (o === false) return null;
+      return o && typeof o === 'object' ? { ...spot, ...o } : spot;
+    },
+    use: (spot, me) => mine?.use?.(spot, me),
+    // the flags the station’s scene has set: its doors locked by `flag:<name>` open to them (dockScene.js’s doors)
+    flags: () => mine?.flags?.() ?? null,
+    // what the station’s scene says its lamps read: its clock, a flag, a carrier’s place (homeLamps.js)
+    lit: () => mine?.lit?.() ?? null,
     update(dt, me = null) {
       clock += dt;
       for (const [room, list] of rooms) {
@@ -355,6 +388,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
         for (const o of list) o.visible = on;
       }
       mine?.update?.(dt, me);
+      folk?.update(dt, me);
       for (const o of root.children) if (o.userData.turns && o.visible) o.rotation.y = clock * 0.35;
       if (page && top) page.texture.offset.y += (1 - page.view - page.texture.offset.y) * Math.min(1, dt * 5);
       else if (page && showsFn('screen')) {
@@ -387,6 +421,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     dispose() {
       gone = true;
       mine?.dispose?.();
+      folk?.dispose();
       root.removeFromParent();
       for (const x of own) x.dispose?.();
       leds?.mesh.dispose();

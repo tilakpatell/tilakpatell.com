@@ -18,6 +18,7 @@ export const ABOUT = {
   '/middle-earth/road': 'One ride from Bag End to the Grey Havens, the films’ moments round you. The games wait at its end.',
   '/middle-earth/place': 'Walk the place as Frodo, then cook in its kitchen, Overcooked-style, alone or with friends.',
   '/avengers': 'The Marvel world’s page: a clock that stands nearer midnight the fewer fronts you hold, the three universes set to collide, the worlds by number, the six stones and the archive.',
+  '/avengers/citadel': 'The Citadel at the End of Time, as Spider-Man: climb the causeway from the shelf to its doors, and walk into the hall where the floor is a clock.',
   '/avengers/compound': 'The compound in 3D, as Spider-Man: swing across it, and win each building’s game to gather the Infinity Stones.',
   '/scranton': 'Dunder Mifflin in 3D, as Jim: put the stapler in Jell-O, carry Kevin’s chili, and get through the week to a Dundie.',
   '/cybertron': 'Iacon at war, to walk and drive as Optimus: transform any time, take the missions, and join the Autobots or the Decepticons.',

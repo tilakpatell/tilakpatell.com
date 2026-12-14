@@ -10,7 +10,7 @@ const ref = { current: null };
 const s = (c, inner = '') => `<span class="universe-${c}">${inner}</span>`;
 const b = (...cs) => cs.map((c) => `<b class="universe-${c}"></b>`).join('');
 const GUN = s('reticle');
-const OVERLAY = `<div class="universe-hud" aria-hidden="true">${GUN}${s('lock', '<i></i>'.repeat(4) + b('lock-name', 'lock-dist', 'lock-hp'))}${s('threat').repeat(3)}${s('mate', b('mate-name')).repeat(4)}${s('lead')}${s('nav', '<i></i>' + b('nav-name', 'nav-dist'))}</div>`;
+const OVERLAY = `<div class="universe-hud" aria-hidden="true">${GUN}${s('lock', '<i></i>'.repeat(4) + b('lock-name', 'lock-dist', 'lock-hp'))}${s('threat').repeat(3)}${s('mate', b('mate-name')).repeat(4)}${s('pod', b('pod-name'))}${s('lead')}${s('hitarc')}${s('incoming', b('incoming-dist'))}${s('warn', '<span class="universe-warn-on"><b>Missile</b> Boost away: it burns out</span><span class="universe-warn-off">Missile shaken off</span>')}${s('nav', '<i></i>' + b('nav-name', 'nav-dist'))}</div>`;
 
 describe('FlightOverlay', () => {
   it('is the markup both maps drew, child for child', () => {
@@ -58,8 +58,16 @@ describe('FlightHud’s thumbs, stick and jump', () => {
   const c = { fire() {}, boost() {}, climb() {}, view() {}, weapon() {} };
   it('draws only kbd.hud-cap key caps', () => {
     const caps = html(<FlightHud hudRef={ref} armsKeys controls={c} jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />).match(/<kbd[^>]*>/g);
-    expect(caps).toHaveLength(9); // T, Q, T on the card; R 1 2 3 R on the arms; J
+    expect(caps).toHaveLength(6); // R 1 2 3 R on the arms; J (by touch the card has no key hints: its Target button instead)
     for (const k of caps) expect(k).toMatch(/^<kbd class="hud-cap"/);
+  });
+  it('puts the keys’ hints on the card with no touch buttons, and none with them (lane 2, slice 4)', () => {
+    const keys = html(<FlightHud hudRef={ref} armsKeys jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />);
+    expect(keys.match(/<kbd[^>]*>/g)).toHaveLength(9); // T, Q, T on the card; R 1 2 3 R on the arms; J
+    expect(keys).toContain('No target · <kbd class="hud-cap">T</kbd>');
+    const touch = html(<FlightHud hudRef={ref} armsKeys controls={{ ...c, target() {} }} jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />);
+    expect(touch).toContain('No target · Target, or tap one');
+    expect(touch).toMatch(/<button[^>]*class="universe-target"[^>]*>Target<\/button>/);
   });
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');

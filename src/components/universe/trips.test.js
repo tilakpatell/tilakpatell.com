@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTrips, worldPark } from './trips';
+import { POD_GOAL, createTrips, worldPark } from './trips';
+import { POD_REACH } from './signatures/pod';
 import { setWorldsTime, worldMoved, worldsLaid } from './worldsNow';
 import { STATIONS_ORBIT } from './systems';
 import { driveById, parkFor } from './nav';
@@ -104,6 +105,22 @@ describe('trips (the scene’s travel, moved out)', () => {
       expect(orbiting(state.ship, null, state.arrived)).toBe('marvel');
       expect(state.ship.speed).toBe(0);
     }
+  });
+  it('flies to your cargo pod, parked inside its reach on the side you come from; none without one', () => {
+    const at = [spawn('home').x + 900, 0, spawn('home').z];
+    const { state, trips } = make({ deps: { pod: () => ({ crew: 'rv', at, lots: [] }) } });
+    expect(trips.travel(POD_GOAL, 'super')).toBe(true);
+    expect(state.auto.id).toBe(POD_GOAL);
+    const p = state.auto.park;
+    expect(Math.hypot(p.x - at[0], p.y - at[1], p.z - at[2])).toBeLessThan(POD_REACH);
+    expect(p.x).toBeLessThan(at[0]); // (between the ship and the pod)
+    expect(make({ deps: { pod: () => null } }).trips.travel(POD_GOAL, 'super')).toBe(false);
+  });
+  it('goes to your cargo pod by the portal when it’s in the other sector of the map', () => {
+    const o = SECTORS.rickmorty.origin;
+    const { state, trips } = make({ state: { ship: { ...spawn(null), x: o[0], y: 0, z: o[2] + 500 } }, deps: { pod: () => ({ crew: 'rv', at: [spawn('home').x + 50, 0, spawn('home').z], lots: [] }) } });
+    expect(trips.travel(POD_GOAL, 'super')).toBe(true);
+    expect([state.auto.id, state.then]).toEqual(['rmportal-back', { id: POD_GOAL, drive: 'super', name: null }]);
   });
   it('goes by the portal into the other sector, and on from its far end', () => {
     const o = SECTORS.rickmorty.origin;

@@ -39,7 +39,8 @@ export function partyPadAction(pressed, { mode, walking, house, lastRank }) {
   if (mode === 'hero') return pressed.x || pressed.b ? 'skip' : null;
   if (mode !== 'party') return null;
   if (pressed.start) return 'menu';
-  if (pressed.up) return 'dock';
+  // (Up by the manager with no day on: his shelf, as a controller menu, ./tiffin/hud/Manager.jsx; else the party's dock)
+  if (pressed.up) return house?.mode === 'walk' && house.near?.id === 'manager' && !house.job ? 'shelf' : 'dock';
   if (pressed.b) return 'back';
   if (pressed.x) return house?.mode === 'walk' && house.near ? 'near' : !walking ? 'walk' : null;
   if (pressed.y && walking) {

@@ -287,3 +287,188 @@ Flying free of a port (a probe at the same sizes, not kept), the chips sit where
 | page errors | none |
 
 A press selling at its own moment is pinned by `market/trade.test.js` (the press 90 minutes after its quote at a drifting station: “; the price moved.”, and nothing said pressed at the quote’s moment). At the Core’s exchange, where prices don’t drift, every check’s sale still comes to the chip’s figure.
+
+## Materials in depth: a galaxy port’s works at every kind of port
+
+2026-12-13, `node scripts/materials-check.mjs --only ports` (`materials-galaxy-ports.mjs`), 70 of 70. Until now only Tatooine’s frontier post had been seen. Now one port of each other kind is checked, each flown to by the autopilot with its panel opened, at the laptop’s size (1024 × 768) and the tablet’s (744 × 1133).
+
+| port | kind | recipes run (as `worksAt` says) | pictures |
+| --- | --- | --- | --- |
+| Hoth | military | 8 | `port-hoth-laptop.jpg`, `port-hoth-tablet.jpg` |
+| Coruscant | industry | 7 | `port-coruscant-laptop.jpg`, `port-coruscant-tablet.jpg` |
+| Bespin | mining | 3 | `port-bespin-laptop.jpg`, `port-bespin-tablet.jpg` |
+| Naboo | farming | 1 (medicine) | `port-naboo-laptop.jpg`, `port-naboo-tablet.jpg` |
+| Kamino | research | 6 | `port-kamino-laptop.jpg`, `port-kamino-tablet.jpg` |
+
+At each: the camera finite and the scene drawn, no label piled in the corner, and no page error. Nothing wrong was seen in a panel.
+
+## Materials in depth: the pacing model with the works counted (item 2, held for the owner)
+
+2026-12-13. `ships/pacing.js` counts a tier’s parts (`ships/tiers.js`’s `PARTS`: 2 at Mk III, 3 at Mk IV, 4 at Mk V, each system’s own part) at their base inside `TIER_PRICE`, so its `targets()` never sees the works. A model of them was measured, and it is kept off `main` until the owner decides.
+
+**The method.**
+- `partsMinutes(parts, tier, ship)` is the minutes a tier’s parts take when made at a works rather than counted at base.
+- The runs a hold of inputs makes: three units of the hold go into each part, so a run carries `floor(hold / 3)` parts. Each run takes `PLAY.worksMinutes` at the tier (the works trade’s own three stops).
+- Less what making saves on base: the inputs bought where they’re made (the makers’ price × the spread) plus the works’ 10 ¢ fee. That comes to 8 to 10 ¢ under each part’s base (coils 116 + 10 against 136, boards 100 + 10 against 118, plating 98 + 10 against 116), turned into minutes at the tier’s pace.
+- Every system’s Mk III is 14 parts (coils 6, boards 4, plating 4), made at tier 2.5. The first Mk V is the engines’ drive coils, the dearest part: 3 at tier 3.5 and 4 at tier 4.5.
+
+**The minutes, before → after.** The pacing test holds the neutral ship within 0.8 to 1.2 of 10 / 120 / 300.
+
+| ship | first Mk II | every system at Mk III | the first Mk V |
+| --- | --- | --- | --- |
+| neutral | 10.5 → 10.5 | 126.5 → 145.1 (+18.6; 1.209 of 120, past the bound) | 268.0 → 302.4 (+34.4) |
+| RV | 9.0 → 9.0 | 112.1 → 124.4 (+12.3) | 254.9 → 282.9 (+28.0) |
+| X-wing | 12.1 → 12.1 | 143.9 → 168.9 (+25.0) | 296.8 → 337.5 (+40.7) |
+
+**Why Mk III.** The neutral ship’s hold is 20 at tier 2.5, so 6 parts a run and 3 runs: 18.6 minutes. The RV’s 32 makes it 10 a run and 2 runs (12.2). The X-wing’s 12 makes it 4 a run and 4 runs (25.0). The Mk IV and Mk V parts add 7.4 and 8.3 minutes.
+
+**The owner’s choice, open.**
+- (a) Mk III takes 1 part, not 2. Neutral would make 2 runs, about 138 minutes.
+- (b) The Mk III bound goes from 1.2 to 1.25, saying the parts make Mk III slower on purpose.
+- (c) A parts run gets a rate of its own once play is measured, not one chosen to fit.
+
+Until then the model stays as it was, and the hand-off states these figures.
+
+## Materials in depth: a dock’s Market tab a finger’s size on touch
+
+2026-12-13. `scripts/materials-touch.mjs`, in `materials-check.mjs` at the tablet’s size (744 × 1133, a coarse pointer), measures every button the dock’s Market tab draws and every one in the Cargo tab, as drawn.
+
+| | the Market tab | the Cargo tab |
+| --- | --- | --- |
+| before (main) | **fails**: 43 buttons, the least 28 px (Insure, Repair, the families’ Sell all, the rows’ Sell, Buy and Dump one) | passes: 9 buttons, the least 44 px (`menu.css`’s `.fm-chip` floor) |
+| after | passes: 43 buttons, the least 44 px | passes, unchanged |
+
+`places/market.css` gave the 44 px floor to the works’ buttons alone. It now gives it to every button the tab draws (`.chip` and the Fly there link’s) under a coarse pointer. A mouse’s rows are as they were. The tablet is 81 of 81 and the laptop 70 of 70.
+
+| picture | what it shows |
+| --- | --- |
+| `touch-market-tablet-before.jpg`, `touch-market-tablet.jpg` | the Core’s exchange on the tablet, before and after: Insure, Repair, the Sell all chips and each row’s Sell, Buy and Dump one go from 28 to 44 px |
+| `touch-market-laptop.jpg` | the same at 1024 × 768 with a mouse: the rows as they were |
+| `answer-tablet.jpg`, `answer-tablet-last.jpg`, `kinds-tablet.jpg`, `kinds-tablet-sold.jpg`, `orders-tablet.jpg`, `wanted-market-tablet.jpg`, `ways-market-tablet.jpg`, `yours-tablet-sold.jpg` | earlier rounds’ tablet pictures of the Market tab, taken again with the taller buttons |
+
+The galaxy ports’ tablet pictures (`port-*-tablet.jpg`) show the same Market tab and were not taken again here: their works’ buttons were 44 px already, and their rows change the same way.
+## Materials in depth: a far fight’s shortage (item 1a)
+
+2026-12-13. A station is short of war goods (munitions, medicine, fuel cells, hull patches, shield cells, ammo packs) while its own system’s far fight is on, for three cycles in four (`market/shortage.js`). The shortage is worked out on the shared clock and never stored.
+
+**The duty.** This is the share of a day of the shared clock a station is short, measured with `fightOf` in 30 s steps. It covers 260 stations within 12 rings of the Core, each following its own system’s fight. 23 of them (8.8 %) are in a system that fights at all.
+
+| rule | a fighting system’s station, mean | the worst such station | every station |
+| --- | --- | --- | --- |
+| on only | 26.7 % | 26.7 % | 2.4 % |
+| on + 10 min | 93.1 % | 93.3 % | 8.2 % |
+| on + 3 min, half the fights | 22.9 % | 26.7 % | 2.0 % |
+| on + 2 min, 3 fights in 4 | 29.9 % | 32.5 % | 2.6 % |
+| **on only, 3 fights in 4 (taken)** | **19.9 %** | **21.7 %** | **1.8 %** |
+
+The rule taken is the only one whose worst station stays within 15–25 %. A 10-minute tail made it the price, not a shortage. `shortage.test.js` holds the stations within 4 rings of the Core to the band over a day, and a station whose system never fights to 0 %.
+
+**The multiplier.** `ships/pacing.js`’s `shortageGain` is the trade’s own takings raised by the shortage for the most of a day a station is short, `SHORT_DUTY`: trade × (mul − 1) × 0.25. A single day’s duty varies around its mean of 20 %. A day holds about 96 fights, three in four of them short, so the spread is about ±1.2 %. The test’s own day across the stations within 4 rings had a worst of 22.5 %, so the bound is the band’s top, 25 %, which `shortage.test.js` holds every station to and imports from `pacing.js`, so the two can’t drift apart. (The first version used the 21.7 % worst of one day, 0.217, which another day passed.) That is an upper bound: a pilot camped where a system fights, every sale a war good. The pacing test holds every kind of play within three times the least, for every ship at every tier. The worst ratio by multiplier:
+
+| multiplier | the worst ratio | where |
+| --- | --- | --- |
+| none | 2.84 | RV, Mk III |
+| ×1.35 | 3.07 | RV, Mk III |
+| ×1.25 | 3.016 | RV, Mk III |
+| **×1.20 (taken)** | **2.981** | RV, Mk III |
+| ×1.15 | 2.945 | RV, Mk III |
+
+The RV at Mk III is the binding case: its trade is already 2.84 times its fighting.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `short-laptop.jpg`, `short-tablet.jpg` | docked at the Core’s exchange, a shield cell aboard, and the exchange handed a system short now: “Short here · ×1.2 · n min” on a line of its own under the name, Sell up by a fifth, the row no wider (298 → 298 px on the laptop, 702 → 702 on the tablet) |
+
+`scripts/materials-shortage.mjs`, in the main run: the laptop 76 of 76, the tablet and the desktop clean. A stand-in system short now is found by the app’s own `shortage.js`, served to the page, and handed to the market’s own `setSystems`. With the shortage taken off, the row says nothing of one.
+
+The Market rows’ Sell, Buy and Dump buttons were 28 px tall on the tablet, before the badge and after it: `market.css` gave 44 px to the works’ buttons alone. That predated this, and is fixed by the section above (#2297).
+
+## Materials in depth: an event’s shock near a station (item 1b)
+
+2026-12-13. A battle, an escort lost, a storm front or a meteor shower makes the nearest system’s station dearer to buy from (`market/events.js`’s `EVENT_SHOCKS`, through `market.shock`’s `dear`): war goods ×1.4 for 15 min, a convoy’s trade and made goods ×1.4 for 15 min, electronics ×1.3 for 10 min, ore and ice ×1.3 for 10 min. It never raises what the station pays: a shock that paid more did not fit the pacing’s three times, measured below.
+
+**How much of an hour a good at one station near you is shocked.** The director’s own `createDirector`, 200 hours a case, an upper bound: every pick played at once, every escort and treasure signal ending in an escort lost, and a hail’s deal on every good.
+
+| where | the four an hour, and the hail | the worst good | iron | machinery |
+| --- | --- | --- | --- | --- |
+| a place, every need, no hazard | battle 1.6, escort 2.0, treasure 1.7, storm 1.5, meteors 2.0; hail 1.8 | shield cells 89.6 % | 49.6 % | 77.5 % |
+| the open, pirates, a station and a merchant; a storm system | battle 3.2, escort 3.7, treasure 3.1, storm 7.6, meteors 4.1; hail 3.6 | shield cells 99.9 % | 77.7 % | 94.7 % |
+| the same; a pirate system | battle 2.9, escort 4.9, treasure 2.8, storm 2.5, meteors 3.8; hail 3.0 | shield cells 99.4 % | 71.9 % | 95.9 % |
+| the open alone; a storm system | battle 6.0, treasure 5.6, storm 12.5, meteors 7.7 | shield cells 100 % | 79.6 % | 84.6 % |
+
+A shock of 10 or 15 minutes, against a pick every 45 to 85 s, covers nearly the hour while you stay near the one station.
+
+**The room left in the three times**, past the far shortage (credits a minute):
+
+| ship, tier | trade | combat | explore | shortage | room | room, of trade |
+| --- | --- | --- | --- | --- | --- | --- |
+| RV Mk I | 92.6 | 40.9 | 67.2 | 4.6 | 25.39 | 27.4 % |
+| RV Mk II | 172.0 | 69.1 | 158.4 | 8.6 | 26.84 | 15.6 % |
+| RV Mk III | 241.7 | 85.2 | 240.0 | 12.1 | 1.65 | 0.68 % |
+
+Every other ship and tier has 27.8 % of its trade or more. A shock that paid more, at the share above, is trade × (mul − 1) × about 0.95: 38 % of trade at ×1.4, 28 % at ×1.3, against 0.68 %; to fit, ×1.007. Counted a sale at a time instead (a shocked hold, once a shock), the RV’s 38 units at about 50 a unit and ×1.4 is about 760 credits, against 99 an hour of room. So an event’s shock raises the station’s asking price alone, and the pacing model needs nothing for it; `events.test.js` holds a shocked station’s Sell to the unshocked one, and the nearest station you know that pays more to pass it by.
+
+**A hail’s deal, already on main, is outside the bound the same way:** 1.8 to 3.6 hails an hour where a merchant is near, each a hold sold at ×1.4. It is left as it is here, for the owner, with making room at the RV’s Mk III.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `shock-laptop.jpg`, `shock-tablet.jpg` | docked at the Core’s exchange, a battle’s shock on its war goods: “Dearer here · ×1.4 · 1 min” on medicine’s and fuel cells’ rows, medicine’s Buy 26 → 36 and its Sell 22 → 22 |
+| `shock-note-laptop.jpg`, `shock-note-tablet.jpg` | in flight beside Selumenclix Station, a meteor shower forced by the scene’s debug: its iron dearer ×1.3, and once the arrival’s line had gone the note line “Selumenclix Station is short of ore and ice with the meteors about: they cost ×1.3 there for 10 min”, wrapped clear of the hold’s gauge |
+
+`scripts/materials-shock.mjs`, in the main run: the laptop 86 of 86 (the note clear of the gauge, 260–764 px against its 184) and the tablet 96 of 96, with the shock over and the row as it was.
+
+## Materials in depth: a station the scan charts is known
+
+2026-12-14. Z’s pulse makes the generated stations it reaches known as charted (`explore/scan.js`’s `stations`, `market/store.js`’s `see`). A charted station is a place you know of, not its live state. It shows at its plain price, with no shock, shortage, “Dearer here” or order of its own until you dock. It is a way there, a delivery’s destination and a Fly there, said “(charted)”.
+
+**The save.** With 60 charted (`SEEN_KEEP`), the charted part of `tp-market` is 3.5 KB as `[id, label, t]`, the sector, area and kind worked out from the id. Whole rows, as a docked station’s are kept, would be 12.2 KB, over the 8 KB line.
+
+**The pacing.** No price moves, and trade’s model already assumes a known buyer on every run. The worst ratio is unchanged: the RV at Mk III, 2.981, held in `pacing.test.js`.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `charted-desktop.jpg`, `charted-laptop-touch.jpg`, `charted-tablet.jpg` | back home after Z charted Clisdia Exchange two sectors out: the components’ card says “Nearest you know: Clisdia Exchange (charted), 2 sectors off” beside the iron’s “Nearest you know: The Core’s exchange, this sector”, as it was; each Fly there 98×44 px |
+
+`scripts/materials-check.mjs --only charted`, the desktop at 1280×800, 1024×768 on touch and the tablet at 744×1133, 23 of 23:
+- Z charts the station, and a second Z adds no second row.
+- The card says “(charted)”, and the docked station’s line beside it doesn’t.
+- On the desktop, Fly there took the ship the two sectors to Clisdia Exchange and docked (`E:2,0:w10109`), its row then the docked one, once.
+
+## Materials in depth: the lost cargo pod found again
+
+2026-12-14. Shot down, the hold goes into a pod where the ship went down (`signatures/pod.js`). Nothing led back to it before.
+- It is marked on the nav map (`chart/marks.js`’s `podMarks`).
+- It is tagged in flight, where it is or at the edge, with how far (the flight HUD’s `frame.js` `pod`).
+- It is said on the Cargo tab with a Fly there (`trips.js`’s `toPod`, parked within its reach).
+- After the respawn, a note says where the hold is.
+
+**Insurance.** The claim paid at the drop is repaid as the pod comes back (`settlePod`): from the credits, then in whole units of the goods, the cheapest first, never below nothing. `podSettle.test.js` holds that going down never leaves you richer, for every ship at every tier, insured or not, at four credit levels, before repairs.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `pod-respawn-*.jpg` | back flying after going down two sectors out: “Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.” |
+| `pod-tag-*.jpg` | home again: the pod tagged at the screen’s edge, “Cargo pod · 2388.3 km”, its name set in from the arrow’s side |
+| `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out (on the tablet’s smaller chart its gold ring shows, the name giving way to the regions’) |
+| `pod-cargo-*.jpg` | the Cargo tab: “Your cargo pod: 9 units, worth $192, 2 sectors off”, Fly there 98×44 px |
+| `pod-away-laptop-touch.jpg`, `pod-away-tablet.jpg` | the same pod as if it were in the Curve: “… in the Curve: go back there to take it”, and no Fly there |
+| `pod-recovered-desktop.jpg` | flown to, the jump’s transition gone, and E pressed: “Pod recovered: 9 units. The insurer took back $96.” |
+| `pod-credits-desktop.jpg` | then the Cargo tab: credits 2,000, as before the claim (earned 2,096, spent 96) |
+
+`scripts/materials-check.mjs --only pod`, at 1280×800, 1024×768 on touch and 744×1133:
+- The insurer paid 96 at the drop.
+- On the desktop, Fly there stopped 4.8 from the pod (its reach is 8), and E took all 9 units back with the claim repaid.
+
+A picture of a line on the HUD (the respawn note, the recovery line) is taken only once it is proved on the screen: its text in the visible element, a box inside the screen, shown and not faint, on top at its middle (as `incoming-check.mjs` proves it), and no jump’s transition over the page. The respawn note’s 6 s are caught from the drop on.
+
+Three things the first run found and this one fixed:
+- The respawn note was overwritten by a sector’s word; it is now kept.
+- The map’s home-system zoom can’t show a pod two sectors out; the check opens the Universe view (and the chart, on a narrow screen).
+- The edge tag’s name ran off the side; it is now set in from the arrow’s side.

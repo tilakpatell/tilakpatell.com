@@ -5,11 +5,12 @@
 // HANDOFF-home-insides.md, “Meshy”); a piece is a concept image (6) and a
 // textured model from it (30), its three cuts from the one model task.
 //
-// Until a piece is made, the station’s scene (home/contactScene.js) builds
-// its stand-in in code: the tube heads, the telescope, the great dish, and a
-// cut crystal over the booths of the three worlds that have nothing small in
-// the repository. Each faces +z, stood on y = 0, `metres` along its widest
-// side ('w') or its height ('h').
+// Seven are made (2026-12-13, 258 credits) and stand in the station’s scene
+// (home/contactScene.js): the booths, the tube heads, the scopes’ bank, the
+// telescope and the three keepsakes. The drone is not: the galaxy’s probe
+// droid already flies the post room. Each faces +z, stood on y = 0, `metres`
+// along its widest side ('w') or its height ('h'). Run through a proxy that
+// signs Meshy’s requests, Node’s fetch needs NODE_USE_ENV_PROXY=1.
 //
 //   tubehead   the post room’s pneumatic tube terminal, one a channel
 //   drone      a mail drone, a parcel clamp under it

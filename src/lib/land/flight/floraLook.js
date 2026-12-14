@@ -24,11 +24,11 @@ import { byteOf, linearOf, luma } from '../../colour.js';
 
 export const CROWN_DEEP = 0.35;
 // (every leaf the generated trees and cover wear: ./landmarkTables.js's FLORA_TRUNKS and COVER_KIT;
-// the cover's own, plant.glb's `Leaves`, lighter than a crown, the meadow's own colour under the wood)
+// the cover's own, `Leaves` (plant, fern, clover) and `Grass` (grass.glb), lighter than a crown, the meadow's own colour under the wood)
 export const FLORA_MATERIALS = {
   naturemega: {
     leaves: ['Leaves_GiantPine', 'Leaves_NormalTree', 'Leaves_TallThick', 'Leaves_TwistedTree', 'Leaves_Pine', 'Leaves_Birch'],
-    cover: ['Leaves'],
+    cover: ['Leaves', 'Grass'],
     rocks: ['Rocks'],
   },
 };

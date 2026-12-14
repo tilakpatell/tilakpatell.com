@@ -6,14 +6,19 @@
 // __FLIGHT__), and hovers there. Through the dev server (npx vite --port 5188).
 //
 //   OUT=lab/shore node scripts/flight-shore-shot.mjs <planet>@lat,lon[@name] …
-//   VIEWS=out,along,in,far,here … (from the land looking out; low over the water along the shore; from the
-//                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought)
+//   VIEWS=out,along,in,far,here,low,plant … (from the land looking out; low over the water along the shore; from the
+//                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought;
+//                             low over the spot, looking ahead along the ground: what grows on it; the nearest
+//                             plant of the ground cover, close by the ship's side)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
 //   LABEL=<word> …            (in the file's name: before, after)
 //   FRAMES=<n> …             (frames timed after each shot, 180 by default; fewer where a frame takes seconds)
 //   FREEZE=<ms> …             (the page's clock pinned there: the flight's events go by the wall clock, so every run meets the same weather)
 //
+// Each shot waits first for the ground to settle (none of its leaves flying or
+// waiting to be made, at most two minutes, said if not), so no square is shot
+// before its leaf is in.
 // Each shot prints where it hovered, then the frame's draw calls and
 // triangles, and the mean, the median and the worst of the frames after it.
 // (Software GL's frames come in 16.7 ms steps: the mean is the finer measure.)
@@ -28,6 +33,8 @@ const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.
 const views = (process.env.VIEWS ?? 'out,along').split(',');
 const frames = Number(process.env.FRAMES ?? 180);
 mkdirSync(out, { recursive: true });
+// the longest a shot waits for the ground to settle
+const SETTLE_MS = 120000;
 let failed = 0;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const arg of process.argv.slice(2)) {
@@ -64,7 +71,35 @@ for (const arg of process.argv.slice(2)) {
         const sx = s.x;
         const sz = s.z;
         const level = f.scene.getObjectByName('flight-water')?.position.y ?? 0;
-        if (v === 'here') return { x: sx, z: sz, y: level + 40, yaw: 0, pitch: -0.35 };
+        // (plant: the nearest of the ground cover's plants, the kits' pools of Plant_, Fern_, Grass_ and
+        // Clover_ over the sea's level, the ship hovering 3 m up 12 m to its side and 8 m short of it, so it stands by the ship)
+        if (v === 'plant') {
+          const root = f.scene.getObjectByName('flight-ground');
+          let near = null;
+          let wet = 0;
+          f.scene.traverse((g) => {
+            if (!/^kit:(Plant|Fern|Grass|Clover)_/.test(g.name ?? '')) return;
+            g.traverse((m) => {
+              if (!m.isInstancedMesh) return;
+              const M = new m.matrixWorld.constructor();
+              for (let i = 0; i < m.count; i++) {
+                m.getMatrixAt(i, M);
+                M.premultiply(m.matrixWorld);
+                const [px, py, pz] = [M.elements[12] - root.position.x, M.elements[13] - root.position.y, M.elements[14] - root.position.z];
+                if (M.elements[0] === 0 && M.elements[5] === 0) continue;
+                if (py < level + 0.5) { wet++; continue; }
+                const d = Math.hypot(px - sx, pz - sz);
+                if (!near || d < near.d) near = { d, px, py, pz, name: g.name };
+              }
+            });
+          });
+          if (!near) return null;
+          return { plant: near.name, wet, level, x: near.px + 12, z: near.pz + 8, y: near.py + 3, yaw: 0, pitch: -0.05 };
+        }
+        // (low: 6 m over the ground under the spot, looking ahead along it: what grows on it)
+        if (v === 'low') return { x: sx, z: sz, y: Math.max(level, Number.isFinite(f.groundUnder()) ? f.groundUnder() : level) + 6, yaw: 0, pitch: -0.08 };
+        // (here: 40 m over the ground or the sea under the spot, whichever is higher)
+        if (v === 'here') return { x: sx, z: sz, y: Math.max(level, Number.isFinite(f.groundUnder()) ? f.groundUnder() : level) + 40, yaw: 0, pitch: -0.35 };
         // (the ground drawn under a point: the dev hook reads it under the ship, so the ship is put there a moment)
         const H = (x, z) => {
           f.ship = { x, z };
@@ -114,6 +149,10 @@ for (const arg of process.argv.slice(2)) {
         await page.evaluate((p) => (window.__FLIGHT__.ship = { x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch, roll: 0, speed: 0 }), plan);
         await page.waitForTimeout(400);
       }
+      // (the ground settled first: none flying or waiting to be made, so no square is shot before its leaf is in;
+      // a leaf given up on never holds a shot past the time-out, which says so)
+      const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
+      if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
       const frame = await page.evaluate((n) => new Promise((done) => {

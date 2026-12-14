@@ -159,6 +159,70 @@ describe('a planet’s sky, as numbers', () => {
     expect(blue.light.colour).not.toBe(red.light.colour);
   });
 
+  it('hangs a binary’s other stars beside its sun, each its own colour and size, and none without', () => {
+    const companions = [
+      { color: '#ffd2a1', angle: 0.3, side: 1, k: 0.25 },
+      { color: '#e8f0ff', angle: 0.6, side: -1, k: 0.01 },
+      { color: '#ffffff', angle: 0.1, side: 1, k: 0.5 },
+    ];
+    for (const h of [0.8, 0.05, 0.999]) {
+      const look = skyLookOf(at(h), { star: { ...STAR, companions } });
+      // (two at most, a trinary's)
+      expect(look.companions).toHaveLength(2);
+      look.companions.forEach((c, i) => {
+        const off = Math.acos(Math.min(1, c.dir[0] * look.sun.dir[0] + c.dir[1] * look.sun.dir[1] + c.dir[2] * look.sun.dir[2]));
+        expect(off).toBeCloseTo(companions[i].angle, 6);
+        expect(Math.hypot(...c.dir)).toBeCloseTo(1, 9);
+        expect(c.colour).toBe(companions[i].color);
+        expect(c.glow).toBe(look.sun.glow);
+      });
+      // (one each way along the one arc through the sun)
+      const [a, b] = look.companions.map((c) => c.dir);
+      expect(Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))).toBeCloseTo(0.9, 6);
+      expect(look.companions[0].size).toBeCloseTo(look.sun.size * 0.25, 9);
+      expect(look.companions[1].size).toBeGreaterThan(look.sun.size * 0.01); // (a point at the least)
+    }
+    expect(skyLookOf(at(0.8), { star: STAR }).companions).toEqual([]);
+    expect(skyLookOf(at(0.8), { star: null }).companions).toEqual([]);
+  });
+
+  it('hangs the world’s own moons where they are known, in the places its sky gives them', () => {
+    const seeded = skyLookOf({ ...at(-0.8), sky: { ...spec.sky, moons: 3 } }, { star: STAR });
+    const seen = [
+      { colour: '#8c7590', size: 0.3, planet: true },
+      { colour: '#5e5747', size: 0.05 },
+    ];
+    const own = skyLookOf({ ...at(-0.8), sky: { ...spec.sky, moons: 3 } }, { star: STAR, moons: seen });
+    expect(own.moons.map((m) => [m.colour, m.size])).toEqual(seen.map((m) => [m.colour, m.size]));
+    // (its planet high overhead; a moon where the seeded sky puts its second)
+    expect(Math.asin(own.moons[0].dir[1])).toBeGreaterThan((55 * Math.PI) / 180 - 1e-9);
+    expect(own.moons[1].dir).toEqual(seeded.moons[1].dir);
+    // (none known: none; nothing known: the sky's own count, in its rock's colour)
+    expect(skyLookOf(at(-0.8), { star: STAR, moons: [] }).moons).toEqual([]);
+    expect(seeded.moons).toHaveLength(3);
+    expect(seeded.moons[0].colour).toBe(spec.palette.rock);
+  });
+
+  it('lights the ground a little from the brightest companion over the horizon, in its colour', () => {
+    const companions = [
+      { color: '#ffd2a1', angle: 0.3, side: 1, k: 0.25 },
+      { color: '#e8f0ff', angle: 0.2, side: -1, k: 0.1 },
+    ];
+    const look = skyLookOf(weathered(at(0.8), { kind: 'none', amount: 0 }, { clouds: 0.2, haze: 0 }), { star: { ...STAR, companions } });
+    const { second } = look.light;
+    expect(second.dir).toEqual(look.companions[0].dir);
+    expect(second.colour).toBe('#ffd2a1');
+    // (a smaller sun: well under the day's own)
+    expect(second.strength).toBeGreaterThan(0.1);
+    expect(second.strength).toBeLessThan(look.light.strength * 0.4);
+    // (under rain, less of it comes through)
+    const rain = skyLookOf(weathered(at(0.8), { kind: 'rain', amount: 1 }, { clouds: 0.2, haze: 0 }), { star: { ...STAR, companions } });
+    expect(rain.light.second.strength).toBeLessThan(second.strength);
+    // (all of them under the horizon, at night: none)
+    expect(skyLookOf(at(-0.8), { star: { ...STAR, companions } }).light.second).toBeNull();
+    expect(skyLookOf(at(0.8), { star: STAR }).light.second).toBeNull();
+  });
+
   it('closes the sky over under rain and snow, and fills the air with dust and ash', () => {
     const clear = skyLookOf(weathered(at(0.8), { kind: 'none', amount: 0 }, { clouds: 0.2, haze: 0 }), { star: STAR });
     const rain = skyLookOf(weathered(at(0.8), { kind: 'rain', amount: 1 }, { clouds: 0.2, haze: 0 }), { star: STAR });

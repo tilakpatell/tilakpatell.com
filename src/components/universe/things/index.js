@@ -5,11 +5,13 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap })
-//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none)
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap, resting, surface })
+//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none;
+//   resting(id) → whether a mined thing rests, the market's isEmpty: its presses start again once it doesn't;
+//   none given, they never do; surface(id, toward) → { at, out } | null: a lone rock's drawn surface facing a point, the expanse's)
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship, t) → the line said, or null (t: the shared
 //   clock, the last update's if none),
-//   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r } | null (the mined-out moon whose band of
+//   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r, moon, planet } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
@@ -46,7 +48,7 @@ import { WORK_AS } from '../cargo/work';
 import { gradeOf } from '../market/yields';
 import { beamDirs } from './layout';
 import { planetRange, planetSystemsNear, withinCometRange, withinPlanetRange } from './proximity';
-import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
+import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, startsAgain, stormDrain, wormholeThrows } from './rules';
 
 // a field's or lone rock's ore grade, as its yields read it (cargo/work.js's WORK_AS: a lone rock as a field)
 const gradeAt = (n) => gradeOf(WORK_AS[n.kind] ?? n.kind, n.id);
@@ -56,7 +58,7 @@ const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E',
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E', resting = null, surface = null,
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -109,7 +111,7 @@ export function createThingPlay({
             const dm = len(mc, ship);
             const w = actionOf('workings').near;
             if (dm < mm.radius * 1.2 || dm > mm.radius * w) continue;
-            band = { id: mm.id, at: mc, r: mm.radius };
+            band = { id: mm.id, at: mc, r: mm.radius, moon: mm, planet: p }; // (the moon and its planet: its ring's dust, cargo/rigs.js's ringFrame)
             if (ledger.paid(`${mm.id}:workings`)) continue;
             if (dm - mm.radius * w < best) {
               best = dm - mm.radius * w;
@@ -207,6 +209,8 @@ export function createThingPlay({
   // broken loose by the hold's stow, at the rock's face or the wreck's side toward the ship; the line said
   const work = (n, ship, at = now) => {
     const traits = n.kind === 'workings' ? {} : traitsOf(n.row);
+    // (a rock mined out whose rest has ended gives its presses again: the store's rest, startsAgain's rule)
+    if (resting && actionOf(n.kind)?.verb === 'mine' && n.id != null && startsAgain(ledger.count(n.id), n.kind, resting(n.id))) ledger.restart(n.id);
     const r = act(ledger, { kind: n.kind, id: n.id, traits });
     if (!r) return null;
     const id = n.id ?? `${n.sector?.id}:t${n.i}`;
@@ -214,7 +218,10 @@ export function createThingPlay({
     // (the moon where it is now, not where it was at the last look, LOOK seconds ago at most: it goes round its planet)
     const rig = n.kind === 'workings' && n.planet && ship ? struckAt(n.row, moonAt(n.row, n.planet, at), ship, at) : null;
     const body = rig ?? n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
-    const face = rig ? { at: rig.at, out: rig.out } : ship ? faceOf(body, ship) : { at: body.at, out: null };
+    // (a lone rock or shard breaks where it's drawn, its lumps inside its solid: the expanse's surface(); a field's rock,
+    // a wreck or a moon's rig at its sphere or face as before)
+    const drawn = !rig && (n.kind === 'rock' || n.kind === 'ice') && n.rock && ship && Number.isInteger(n.i) && n.sector ? surface?.(thingRow(n.sector, n.i).id, ship) : null;
+    const face = rig ? { at: rig.at, out: rig.out } : drawn ? drawn : ship ? faceOf(body, ship) : { at: body.at, out: null };
     const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r, carry: rig?.carry ?? null }) ?? null;
     if (stowed) {
       if (r.trap && stowed !== HOLD.stripped(n.row?.name ?? null)) trap?.(n.row);

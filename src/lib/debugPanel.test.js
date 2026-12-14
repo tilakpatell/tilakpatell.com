@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copyText, debugOn, debugPanel, keep, restore, toCode } from './debugPanel';
+import { copyText, debugOn, debugPanel, keep, ownKey, placeOf, restore, toCode } from './debugPanel';
 
 describe('whether the tuning panel is asked for', () => {
   it('reads ?debug from the address or after the hash route', () => {
@@ -102,5 +102,44 @@ describe('one panel, worlds in turn', () => {
     expect(() => p.open([], { title: 'x', id: 'x' })).not.toThrow();
     expect(() => p.close()).not.toThrow();
     expect(() => p.dispose()).not.toThrow();
+  });
+});
+
+describe('several panels open at once', () => {
+  it('keeps each one’s values under its own key, the first under its id', () => {
+    expect(ownKey('roy', [])).toBe('roy');
+    expect(ownKey('roy', ['universe'])).toBe('roy');
+    expect(ownKey('roy', ['roy'])).toBe('roy-2');
+    expect(ownKey('roy', ['roy', 'roy-2'])).toBe('roy-3');
+    expect(ownKey('roy', ['roy', 'roy-3'])).toBe('roy-2');
+    expect(ownKey(null, [null])).toBeNull(); // (no id, nothing kept, as before)
+  });
+
+  it('so two stages of one page never put back each other’s values', () => {
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+    const bloom = (v) => {
+      const pass = { threshold: v };
+      return { pass, groups: [{ name: 'bloom', items: [{ key: 'threshold', type: 'range', get: () => pass.threshold, set: (x) => (pass.threshold = x) }] }] };
+    };
+    const a = bloom(0.9);
+    const b = bloom(0.2);
+    const keyA = ownKey('stage', []);
+    const keyB = ownKey('stage', [keyA]);
+    keep(keyA, a.groups, storage);
+    keep(keyB, b.groups, storage);
+    const a2 = bloom(0);
+    const b2 = bloom(0);
+    restore(keyA, a2.groups, storage);
+    restore(keyB, b2.groups, storage);
+    expect([a2.pass.threshold, b2.pass.threshold]).toEqual([0.9, 0.2]);
+  });
+
+  it('stands them side by side from the top-right corner, never over each other', () => {
+    expect(placeOf(0)).toEqual({ top: 12, right: 12 });
+    const [one, two, three] = [placeOf(0), placeOf(1), placeOf(2)];
+    expect(two.top).toBe(one.top);
+    expect(two.right - one.right).toBeGreaterThanOrEqual(260 + 2 * 10 + 2);
+    expect(three.right - two.right).toBe(two.right - one.right);
   });
 });

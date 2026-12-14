@@ -14,6 +14,8 @@ import FootHint from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
+const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
+const HomeSay = lazy(() => import('./places/HomeSay'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
 const BayFilm = lazy(() => import('./places/BayFilm'));
 import UniverseLoading from './UniverseLoading.jsx';
@@ -68,7 +70,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -116,6 +118,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [homeIn, setHomeIn] = useState(null);
   const [homeCard, setHomeCard] = useState(null);
   const closeHomeCard = useCallback(() => setHomeCard(null), []);
+  // (its things to do, places/HomeDo.jsx: E at a use spot ('homeUse', what the station's scene said), and a sheet up, the walk held)
+  const [homeUse, setHomeUse] = useState(null);
+  const [homeHeld, setHomeHeld] = useState(false);
+  const [homeSay, setHomeSay] = useState(null); // (someone's line there, E at them: 'homeSay', { name, line }; places/HomeSay.jsx)
+  const closeHomeSay = useCallback(() => setHomeSay(null), []);
   const navigate = useNavigate();
   const closeStall = useCallback(() => setStall(null), []);
   const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller in use: the hint on foot names its buttons)
@@ -153,6 +160,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
+      pocketName: pocket ? pocketName : null, // (a pocket's name, for where a cargo pod went down: signatures/pod.js)
       reduced,
       selected,
       ship,
@@ -180,7 +188,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       cargo: cargoEl,
       sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard), // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
+      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
+      covered, // (the menu's still over the page: stepped, not drawn, scene.js's underStill)
       drive,
       charting,
       startAt,
@@ -223,10 +232,14 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setStall(null);
         setHomeIn(null);
         setHomeCard(null);
+        setHomeUse(null);
+        setHomeSay(null);
       }
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
       if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
+      if (e.type === 'homeUse') setHomeUse({ id: e.id, spot: e.spot, did: e.did, at: performance.now() });
+      if (e.type === 'homeSay') setHomeSay((was) => ({ name: e.name, line: e.line, n: (was?.n ?? 0) + 1 }));
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
@@ -363,6 +376,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     climb: (x) => view.current?.climb?.(x),
     // (the slide rocker, while the flight settings' A and D is Strafe: controls.js's steerInput)
     strafe: !onFoot && controls?.ad === 'strafe' ? (x) => view.current?.strafe?.(x) : null,
+    target: onFoot ? null : (down, at) => view.current?.target?.(down, at), // (the Target button: a tap the next target, held what's on you)
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
     viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),
@@ -546,13 +560,23 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <BayFilm stage={homeBay.stage} air={homeBay.air} alarm={homeBay.alarm} name={homeBay.name} colour={homeBay.colour} landing={homeBay.landing} />
                 </Suspense>
               )}
-              {homeIn && inStation && !homeCard && !homeIn.stepping && (
+              {homeIn && inStation && !homeCard && !homeHeld && !homeIn.stepping && (
                 <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
                   <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
                   <kbd className="universe-wayin-key" aria-hidden="true">
                     R
                   </kbd>
                 </button>
+              )}
+              {homeIn && inStation && (
+                <Suspense fallback={null}>
+                  <HomeDo station={homeIn} card={homeCard} used={homeUse} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} quiet={Boolean(homeCard) || Boolean(homeIn.stepping)} onHold={setHomeHeld} onEarn={(n) => events.current?.({ type: 'earn', what: 'homeDone', n })} />
+                </Suspense>
+              )}
+              {homeSay && inStation && !homeCard && (
+                <Suspense fallback={null}>
+                  <HomeSay say={homeSay} onDone={closeHomeSay} />
+                </Suspense>
               )}
               {homeCard && inStation && (
                 <Suspense fallback={null}>

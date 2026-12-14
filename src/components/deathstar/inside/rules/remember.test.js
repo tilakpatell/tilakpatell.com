@@ -63,6 +63,8 @@ describe('the Death Star’s people, on the cast', () => {
     const g2 = newGame({ station: 'ds1', side: 'imperial', mode: 'roam', seed: 5, cast: castOf({ [id]: { met: 1, again: true, known: true, spoke: 1, last: 'met' } }) });
     const line = greetFor(g2, g2.crew.byId.get(officer.id), () => 0);
     expect(GREETS.map((r) => r.say[0][1])).toContain(line);
+    // once a visit, though two rules fit him (met before, and talked to)
+    expect(greetFor(g2, g2.crew.byId.get(officer.id), () => 0)).toBeNull();
   });
 
   it('names a person met before by the world’s own designation, and nobody else', () => {

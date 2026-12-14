@@ -117,6 +117,11 @@ describe('the flight’s face for the universe', () => {
     const r = link.route(rock, { dir: dirOfLatLon(-20, 135), track: frameAt(dirOfLatLon(-20, 135)).north });
     expect(r.to).toBe(`/fly/${rock.id.toLowerCase()}?at=-20.0000,135.0000,0.0000`);
     expect(r.state).toEqual({ from: 'universe', row: rogueRowOf(rock.row, 'rock'), cover: link.cover(rock) });
+    // (the way in the flight flies, as the dive came: kept only when it is one)
+    const way = { dir: dirOfLatLon(-20, 135), track: frameAt(dirOfLatLon(-20, 135)).north };
+    expect(link.route(rock, { ...way, arrival: 'crash' }).state.arrival).toBe('crash');
+    expect(link.route(rock, { ...way, arrival: 'smooth' }).state.arrival).toBe('smooth');
+    expect('arrival' in link.route(rock, { ...way, arrival: 'film' }).state).toBe(false);
     // (a rogue whose type isn't given, or isn't one, is no row)
     for (const junk of [{ ...rock, type: undefined }, { ...rock, type: 'plasma' }, { ...rock, row: null }]) expect(link.rowFor({ ...junk, id: `${rock.id}x` })).toBeNull();
   });

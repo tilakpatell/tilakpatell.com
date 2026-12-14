@@ -8,7 +8,10 @@
 // leads the world's canvas: its own and the world's) and the page's
 // errors. Exit 1 when a stop never draws or the page logs an error.
 //
-//   node handover.mjs [--root <checkout>] [--rounds 2]
+// `--scene cartridges` does the same with the projects page's cartridges,
+// `--scene motifs` with the experience page's first motif (scrolled to).
+//
+//   node handover.mjs [--root <checkout>] [--rounds 2] [--scene plane|cartridges|motifs]
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +38,9 @@ await page.addInitScript(() => {
 });
 
 let bad = 0;
+// a scene: its page, and its box (useScene's wrap, which carries data-gl)
+const SCENES = { plane: { route: '/contact', box: '.paper-plane', name: 'the plane' }, cartridges: { route: '/projects', box: '.cartridges-stage', name: 'the cartridges' }, motifs: { route: '/experience', box: '.motif-3d', name: 'the first motif' } };
+const scene = SCENES[arg('scene', 'plane')];
 const stop = async (route, test, what) => {
   const t0 = Date.now();
   await page.evaluate((r) => (window.location.hash = r), route);
@@ -42,23 +48,24 @@ const stop = async (route, test, what) => {
     () => true,
     () => false,
   );
-  const seen = await page.evaluate(() => ({
-    plane: document.querySelectorAll('.paper-plane canvas').length,
+  const seen = await page.evaluate((box) => ({
+    canvases: document.querySelectorAll(`${box} canvas`).length,
     world: Boolean(document.querySelector('.page-world')),
-  }));
-  console.log(`${route.padEnd(12)} ${what} ${ok ? 'drawn' : 'NEVER DRAWN'} in ${Date.now() - t0} ms · canvases in the plane’s box ${seen.plane} · pages’ world box ${seen.world ? 'up' : 'none'}`);
+  }), scene.box);
+  console.log(`${route.padEnd(12)} ${what} ${ok ? 'drawn' : 'NEVER DRAWN'} in ${Date.now() - t0} ms · canvases in the scene’s box ${seen.canvases} · pages’ world box ${seen.world ? 'up' : 'none'}`);
   if (!ok) bad++;
   await page.waitForTimeout(1500);
 };
 
 try {
-  await page.goto(`${base}/#/contact`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  const plane = () => document.querySelector('.paper-plane')?.dataset.gl === 'on';
+  await page.goto(`${base}/#${scene.route}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  // (the box scrolled to as it's waited for: a scene is made near the viewport)
+  const drawn = new Function(`const b = document.querySelector(${JSON.stringify(scene.box)}); b?.scrollIntoView({ block: 'center' }); return b?.dataset.gl === 'on';`);
   const ds = () => Boolean(document.querySelector('.ds-gl canvas[data-on]'));
-  await stop('/contact', plane, 'the plane');
+  await stop(scene.route, drawn, scene.name);
   for (let i = 0; i < rounds; i++) {
     await stop('/deathstar', ds, 'the Death Star');
-    await stop('/contact', plane, 'the plane');
+    await stop(scene.route, drawn, scene.name);
   }
 } finally {
   if (errors.length) console.log('errors:', errors.slice(0, 10));

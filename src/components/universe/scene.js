@@ -82,7 +82,9 @@
 // targeting HUD's box: the reticle, the lock, the lead and the nav bracket
 // are its children), net (online/client.js's link to the other pilots, or
 // null), tags (a ref to the box their callsigns go in), frozen (the page
-// is leaving: stop drawing), onPick(id), onOpen(id) (a station's sign was
+// is leaving: stop drawing), covered (the menu's opaque still is over the
+// whole page: stepped, not drawn, ./underStill.js; the 'uncovered' event
+// says a fresh frame is drawn under it), onPick(id), onOpen(id) (a station's sign was
 // clicked: go to its page), onEvent(event), onLand(), onCrash(id, page) (the ship
 // went into a planet or a station too fast and the impact has played, or
 // fell into the black hole and is gone: true if the page goes on into its
@@ -150,7 +152,8 @@ import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
-import { DEAL, cacheYield, dealAt } from './market/events';
+import { DEAL, EVENT_SHOCKS, cacheYield, dealAt, eventShock } from './market/events';
+import { minutesLeft, nearStation, shortNews, stationSystems } from './market/shortage';
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
@@ -162,7 +165,7 @@ import { takeBack } from '../../lib/homeLanded';
 import { GOODS, goodName } from './market/goods';
 import { createScanner } from './explore/scanner';
 import { PATROL, inspect, labEvery, labStep, patrolScan, portalReady, r2Patch, rangeOf } from './signatures';
-import { dropPod, nearPod, recoverInto } from './signatures/pod';
+import { dropPod, nearPod, podSpace, recoverInto, settlePod } from './signatures/pod';
 import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
@@ -172,7 +175,7 @@ import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
 import { createLedger } from '../../lib/npc/ledger';
 import { backLine, castWordOf, createSpaceCast, downLine, labelOf as castLabel, spaceLines } from './spaceCast';
-import { ION, shipVelocity } from './hunterRules';
+import { shipVelocity } from './hunterRules';
 import { difficultyOf } from './difficulty';
 import { createSliver } from './director';
 import { AHEAD_OF, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
@@ -180,8 +183,7 @@ import { FOOT_FOV, TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
 import { createHullBuilds } from '../../lib/combat/hullBuilds';
 import { createHitHulls } from './hitHulls';
-import { createOwnHull } from './ownHull';
-import { createBucket } from '../../lib/combat/bucket';
+import { createStruck } from './struck';
 import { createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 import { ECLIPSE } from './eclipse';
 import { createKeyShade } from './keyShade';
@@ -213,17 +215,15 @@ import { createGunPortal } from './gunPortalFx';
 import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
 import { createArrivalHold } from './arrivalHold';
+import { createUnderStill } from './underStill';
 import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
-import { createCurve } from './curve';
-import { createSectorFleet } from './sectorFleetView';
-import { PORTALS, portalHit, transit } from './portals';
+import { PORTALS, curveHold, portalHit, transit } from './portals';
 import { ROCK_RELIEF } from '../../lib/three/rock';
 import { ROCK_HIT, boxOf, nearBox, nearRing, rockDamage, rockGrid, sweep, toBelt, worldRing } from './rockHits';
 import { createFarFights, fightLabel } from './farFights';
 import { createWhere } from './whereNow';
-import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
@@ -258,7 +258,7 @@ import { crewLooks, takeShip } from './shipLoad';
 import { swapFlare, veilShip } from './shipSwap';
 import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
 import { paintById } from './paint';
-import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
+import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } from './outfit';
 import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { addVisitor, npcStation } from './npcs/portWatch';
@@ -271,12 +271,15 @@ import { createLaw } from './law';
 import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
-import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
+import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, missileLockSound, missileWarnSound, ringSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
-import { AIM, aimHand, nose } from './targeting';
+import { AIM, aimHand, nose, sideOf as sideToYou } from './targeting';
+import { createFriends } from '../../lib/combat/flight/friends';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, throttleMem, throttleOff } from './controls';
+import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
+import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, targetMem, throttleMem, throttleOff } from './controls';
 import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
 import { createPilotRadio } from './npcs/radio';
@@ -285,7 +288,7 @@ import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
-import { arsenalOf, createArmory, fan } from './weapons';
+import { arsenalOf, createArmory, fan, nextBarrel } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
 import { createTrips } from './trips';
 import { CORE, GENS, citadelGeometry, createSiege, segmentSphere } from './siege';
@@ -298,6 +301,7 @@ import { createSteady } from '../../runtime/hud/steady';
 import { createAbilitiesWriter } from '../../runtime/hud/cluster.js';
 import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
+import { distText as tagDist } from './online/tagRules';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { clusterView } from './clusterView';
 import { createRiftFeed } from './riftFeed';
@@ -338,7 +342,7 @@ import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
 import { createOreLabel } from './cargo/oreLabel';
 import { mkOf } from './cargo/work';
 import { planetsAround } from './places/planetsAround';
-import { richFields } from './cargo/richFields';
+import { createHeldOre, richFields } from './cargo/richFields';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey } from './cabs';
 import { createRide } from './ride/ride';
 import { heldBySeat } from './ride/rideRules';
@@ -627,12 +631,13 @@ export async function create(canvas, ctx) {
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
   const arrival = createArrivalHold();
   const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
+  const underStill = createUnderStill(); // (the menu's still over the map, props.covered: stepped, not drawn, ./underStill.js)
+  const stillCover = {}; // (and lib/screenCover's owner for it: a beat not drawn is not judged)
+  let sized = false; // the drawing buffer sized again since the last beat (cleared: drawn even under the still)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
   let approach = null; // E at a planet, flown in under the ship's own physics (landing/approach.js): its run
-  // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
-  const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
   for (const tr of trenches) map.add(tr.group);
   // and the Vault a short flight out of the home system, under its beacon, a phone hung inside it as its lock (phone.js)
@@ -769,6 +774,7 @@ export async function create(canvas, ctx) {
   const goneHere = goneRow({ sun: planetPlay.cosmos.sun, record: planetPlay.cosmos.record, eaten: mawEats.eaten }); // (a place gone for this visitor, left off the chart, the names and the aim: charted/gone.js)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT, isGone: goneHere }); // (the nav map's chart of them, and the places you know, less what's gone for this visitor: charted/sceneChart.js, charted/gone.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
+  const heldOre = createHeldOre(); // (the rich lone rocks the scan has listed this visit, for the nav map: cargo/richFields.js)
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true, isGone: goneHere }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
@@ -784,6 +790,30 @@ export async function create(canvas, ctx) {
     hold.lots.splice(0, hold.lots.length, ...r.lots);
     props.market.changed();
     state.note = { text: SIGNS.lab(goodName(r.out, 1)), until: wall() + 2.5 };
+  };
+  // a far fight's shortage at the nearest system's station, said once a fight on the note line (market/shortage.js)
+  let shortT = 0;
+  let shortSaid = null;
+  // and an event's shock at it (market/events.js's eventShock), said once the event's own line has gone
+  let shockSaid = null;
+  const shockHere = (id) => {
+    if (!Object.hasOwn(EVENT_SHOCKS, id) || !props.market || !state.ship) return;
+    const st = nearStation(expanse.nearestSystem([state.ship.x, state.ship.y, state.ship.z]));
+    const s = st && eventShock({ market: props.market, id, stationId: st.id, t: Date.now() });
+    if (s) shockSaid = { ...s, label: st.label };
+  };
+  const shortTick = (dt) => {
+    if ((shortT += dt) < 2 || !props.market || !flying() || onFoot() || !state.ship) return;
+    shortT = 0;
+    if (shockSaid && !(state.note?.until > wall())) {
+      if (shockSaid.until > Date.now()) state.note = { text: MARKET.shockNews(shockSaid.what, shockSaid.label, shockSaid.mul, minutesLeft(shockSaid.until, Date.now())), until: wall() + 4 };
+      shockSaid = null;
+      return;
+    }
+    const n = shortNews(expanse.nearestSystem([state.ship.x, state.ship.y, state.ship.z]), Date.now());
+    if (!n || n.key === shortSaid) return;
+    shortSaid = n.key;
+    state.note = { text: MARKET.shortNews(n.label, n.mul, minutesLeft(n.until, Date.now())), until: wall() + 4 };
   };
   const tradeOf = (stationId) => {
     const cube = parseSpaceId(stationId);
@@ -826,37 +856,50 @@ export async function create(canvas, ctx) {
   podMark.name = 'cargo-pod';
   map.add(podMark);
   upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, from mid up: meshyProps.js)
+  // (the space a pod goes down in: null for the shared universe, a pocket's seed and its name)
+  const podHere = () => (universe === UNIVERSE ? null : String(universe));
+  // (this crew's pod, in this space: the one a course, a mark or a tag is for)
+  const podMine = () => {
+    const pod = props.market?.pod();
+    return pod && pod.crew === state.kind && podSpace(pod, podHere()) ? pod : null;
+  };
   const showPod = () => {
     const pod = props.market?.pod();
-    podMark.visible = Boolean(pod && pod.crew === state.kind);
+    podMark.visible = Boolean(pod && pod.crew === state.kind && podSpace(pod, podHere()));
     if (podMark.visible) podMark.position.set(...pod.at);
   };
   const podDrop = () => {
     const hold = crewHold();
     if (!hold || !state.ship) return;
     const lots = hold.lots.map((l) => ({ ...l, from: { ...l.from } }));
-    const { pod, keep } = dropPod({ crew: state.kind, room: state.core.hold, lots, at: [state.ship.x, state.ship.y, state.ship.z], sector: null, t: Date.now() });
+    const { pod, keep } = dropPod({ crew: state.kind, room: state.core.hold, lots, at: [state.ship.x, state.ship.y, state.ship.z], sector: sectorAt(state.ship.x, state.ship.y ?? 0, state.ship.z), t: Date.now(), space: podHere(), spaceName: props.pocketName ?? null });
     if (!pod) return;
     hold.lots.splice(0, hold.lots.length, ...keep);
-    props.market.setPod(pod);
-    // (an insured hold: the insurer pays a share of what went into the pod, market/sinks.js)
+    // (an insured hold: the insurer pays a share of what went into the pod, market/sinks.js, kept on it to repay if it's taken back)
+    let back = 0;
     if (props.wallet && props.market.insuredOf(state.kind) > 0) {
-      const back = payout(props.market.claim(state.kind), holdWorth(pod.lots));
-      if (back > 0) {
-        props.wallet.credit(back, 'insurance');
-        state.note = { text: HOLD.insuredPaid(back), until: wall() + 5 };
-      }
+      back = payout(props.market.claim(state.kind), holdWorth(pod.lots));
+      if (back > 0) props.wallet.credit(back, 'insurance');
     }
+    props.market.setPod(back > 0 ? { ...pod, claimed: back } : pod);
+    if (back > 0) state.note = { text: HOLD.insuredPaid(back), until: wall() + 5 };
     showPod();
     emit({ type: 'pod', at: pod.at });
   };
   const podTake = () => {
     const pod = props.market?.pod();
     if (!pod || pod.crew !== state.kind || !nearPod(pod, state.ship)) return false;
-    const r = recoverInto(pod, crewHold());
-    props.market.setPod(r.pod);
+    const hold = crewHold();
+    const r = recoverInto(pod, hold);
+    // (a pod taken back is no loss: the claim paid for it repaid as its goods come back, the credits first)
+    const s = settlePod({ pod, lots: r.lots, left: r.pod, credits: props.wallet?.credits ?? 0 });
+    if (s.repay > 0) props.wallet.spend(s.repay);
+    for (const l of s.back) hold.remove(l.good, l.n);
+    props.market.setPod(r.pod ? { ...r.pod, ...(s.claimed > 0 ? { claimed: s.claimed } : { claimed: 0 }) } : null);
+    props.market.changed();
     showPod();
-    state.note = { text: r.got ? SIGNS.podTaken(r.got, Boolean(r.pod)) : HOLD.full, until: wall() + 3 };
+    const took = s.repay + s.back.reduce((n, l) => n + l.n * (GOODS[l.good]?.base ?? 0), 0);
+    state.note = { text: r.got ? SIGNS.podTaken(r.got, Boolean(r.pod), took) : HOLD.full, until: wall() + 4 };
     return true;
   };
   // the explorer's record (props.record, made beside the wallet): a generated sector charted the first time
@@ -868,7 +911,8 @@ export async function create(canvas, ctx) {
     const n = props.record.chart(cube, worthOf('sector', area.d, area.richness));
     return n ? EXPLORE.charted(id, n) : null;
   };
-  const scanner = createScanner({ emit: (event) => emit(event), note: (text, seconds) => {
+  const scanner = createScanner({ emit: (event) => (event.type === 'scan' && (heldOre.take(event.ore), props.market?.see?.(event.stations ?? [])), emit(event)), // (a rich lone rock the pulse listed is on the map for the visit: cargo/richFields.js; the stations it reached known as charted, market/store.js's see)
+    note: (text, seconds) => {
     state.note = { text, until: wall() + seconds };
     ctx.invalidate();
   } });
@@ -906,10 +950,12 @@ export async function create(canvas, ctx) {
   // the market's own listener, as the menus' is, EconomyProvider.jsx; taken again when the page's market changes)
   let holdMarket = null;
   let holdOff = null;
+  const stationSystemOf = stationSystems(expanse); // (a generated station's system, for its far fight's shortage: market/shortage.js)
   const followHold = () => {
     if ((props.market ?? null) === holdMarket) return;
     holdOff?.();
     holdMarket = props.market ?? null;
+    holdMarket?.setSystems?.(stationSystemOf);
     holdOff = holdMarket?.on?.(() => cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind))) ?? null;
   };
   followHold();
@@ -962,7 +1008,7 @@ export async function create(canvas, ctx) {
       return null;
     }
   };
-  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
+  const thingPlay = createThingPlay({ resting: (id) => Boolean(props.market?.isEmpty?.(id)), surface: (id, toward) => expanse.surface?.(id, toward) ?? null, sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
@@ -1164,7 +1210,7 @@ export async function create(canvas, ctx) {
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const { engines, exhaust } = createPlumes({ parent: map, small }); // (the cutscene’s ship wears the same: ./shipDress.js)
-  const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
+  const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls, wells: (x, y, z) => wellAt(x, y, z) }); // (black holes' pulls on it too: wellAt, declared further down, wellFall.js)
   const pops = createCrash(map, { tier });
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
   // shakes still says its k (state.shake, the most of them), and the feel
@@ -1230,9 +1276,8 @@ export async function create(canvas, ctx) {
     heldNow.length = 0;
     const piece = pieces.shapes;
     if (piece) heldNow.push(piece);
-    // (the freighters and cruisers on the lanes, the sector's standing fleets)
+    // (the freighters and cruisers on the lanes)
     traffic?.shapes(state.ship, 12, heldNow);
-    sectorFleet.shapes(heldNow);
     return heldNow;
   };
   // (a solid that one of those hulls stands in for: it has the hull's id, or its ids start with the hull's `prefix`)
@@ -1351,7 +1396,7 @@ export async function create(canvas, ctx) {
   const castFlush = () => castLedger.flush();
   const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines, hulls: hitHulls, graze: true, zones: true, wells: wellAt, cast: spaceCast }); // (every side's: another pilot's hunters, whoever they are)
   if (hunters) hunters.difficulty = diff;
-  const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow }) : null; // (friends in a long fight)
+  const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow, wells: wellAt }) : null; // (friends in a long fight)
   // a hit one ship took from another and lived (a wingman's bolt on a hunter,
   // a hunter's on an escort or the freighter): a flash on the plating it
   // landed on, a hair off it. Their fight's, not yours: nothing on the reticle
@@ -1470,10 +1515,6 @@ export async function create(canvas, ctx) {
     return { stars: wanted.stars, bounty: wanted.bounty, lawless: Boolean(here.lawless), elsewhere };
   };
   const npcs = hunters ? createNpcs(map, { fleet, memory: npcMemory, hulls: hitHulls }) : null; // (the named characters: npcRules.js's brains)
-  // the Rick and Morty sector's standing ships: the Federation's fleet and
-  // the Council's patrol, in the galaxy's models (sectorFleet.js)
-  let battleModels = null;
-  const sectorFleet = createSectorFleet(map, () => (battleModels ??= createBattleModels({ prepare: sendAndWarm })));
   renderer.localClippingEnabled = true; // (the broken flagship's halves are cut by planes)
   let hunts = 0; // packs the director has sent this visit (the first is a small one)
   const SPOTTED_EVERY = 60; // seconds between the law's patrols reporting you (traffic.js's spotted)
@@ -1504,7 +1545,7 @@ export async function create(canvas, ctx) {
   const riftFeed = createRiftFeed({ meteors, hunters, traffic, side: () => sideHere() ?? undefined, reduced });
   // what the director sets going, played (events/playExisting.js, with the escort, the eclipse and what's due a moment on, `play.later`; the far fights and the battle, playFar.js; the signals, playSignals.js; the waylay, the smuggler and the derelict, playFights.js; the storm front, the comet's pass and the tide, playSweeps.js), and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
-  const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT });
+  const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT, gone: (at) => mawEats.eaten(at) || wellAt(at[0], at[1], at[2])?.k >= 1 }); // (no fight out burns where the Maw has torn, or past a black hole's point of no return: a pull's k is 1 there, maw.js's pullAt)
   const work = createWorkPlay({ group: map, fleet, reduced, prepare: sendAndWarm, spaceT: () => state.spaceT, note: (text) => (state.note = { text, until: wall() + 4 }) });
   const events = createSceneEvents({ play, players: [far, work, createSignalsPlay({ group: map, hunters, traffic, npcs, pieces, universe, burn, reduced, side: sideHere, emit: (e) => emit(e), deed, pay, note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow, pick: (id) => { if (state.auto || state.jump || props.selected) return false; state.sel = id; props.onPick?.(id); return true; }, setCameFrom: (o) => events.setCameFrom(o), stowCache, deal: dealHere }), createFightsPlay({ hunters, traffic, places, side: sideHere, state: () => state, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), flash: (p) => crashFx.arrive({ point: new THREE.Vector3(p.x, p.y, p.z), kind: state.kind, heading: p.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) }), spaceT: () => state.spaceT, solids: () => solidsNow, group: map, bolts: () => powerBolts, hurt: (n) => hurt(n), burn, deed, prepare: (o) => sendAndWarm(o), reduced }), createSweepsPlay({ group: map, pieces, meteors, traffic, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow }), createHerdsPlay({ group: map, small, reduced, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow })], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
   const first = createFirstMinute({ saves: ctx.rt?.saves ?? null, shared: universe === UNIVERSE, places, traffic, events, charted, note: (text, secs) => (state.note = { text, until: wall() + secs }), invalidate: () => ctx.invalidate(), travel: (id, drive) => travel(id, drive), crew: (sector) => traffic?.setCrew(crewAt(state.kind, sector)), bodies: () => expanse.solids(), onFoot, frozen: () => props.frozen, here: () => places.here()?.id ?? null, shown: () => renderer.domElement.parentElement?.dataset.gl === 'on', wall: () => wall(), now: () => state.spaceT, worldT: () => state.worldT, view: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect }) }); // (the first minute and the saves: arrival/firstMinute.js; state, size, wall and travel are declared further down, and making it calls none of its thunks)
@@ -1619,7 +1660,7 @@ export async function create(canvas, ctx) {
     lastInput: performance.now(),
     idleSaid: false,
     side: 1, // which wing the X-wing fires from next
-    barrel: 0, // and which of the fitted guns' barrels
+    barrels: {}, // and which of each line's mouths fired last (weapons.js's nextBarrel: a count a line)
     loadout: STOCK_LOADOUT, // what's fitted in the hangar (outfit.js)
     build: null, // the garage build flown in place of the stock hull (shipyard/), or null
     tune: {}, // the crew's own ship tuned with modules ({ slot: module id }); applies while the hull is the stock one
@@ -2189,6 +2230,7 @@ export async function create(canvas, ctx) {
     }
     first.heard(e);
     if (e.type === 'kill') feel.hitstop(HITSTOP.kill); // (yours: a hunter, a pilot, a ship of the traffic)
+    if (e.type === 'event') shockHere(e.id); // (a battle, an escort lost, a storm front, meteors: the nearest station's prices)
     props.onEvent?.(e);
   };
 
@@ -2246,6 +2288,7 @@ export async function create(canvas, ctx) {
       camQOn = false;
     },
     resolve: (id) => places.resolve(id), fetch: (id) => places.fetch(id), missing: (id) => places.missing(id),
+    pod: () => podMine(), // (a course to your cargo pod: trips.js's toPod)
     range: () => rangeOf(state.core), // (the hyperdrive's reach into generated space, R2's sector more: explore/route.js, signatures/)
     // (the cruiser's portal gun: straight to a charted sector past the range, every few minutes)
     portal: (sector) => {
@@ -2471,19 +2514,20 @@ export async function create(canvas, ctx) {
     state.tiers = next;
     if (reshow) refit(); // (a cargo pod or a dish to put on, or to grow)
     else restat();
+    armory?.refit(state.loadout, armsFx()); // (a bigger reactor: a unique waiting on power may come live)
     exhaust.paint(coat().glow, state.tiers.engines);
   };
   const refit = () => {
     restat();
     if (!state.kind || !state.model) return;
     dressed.outfit(state.loadout, state.tiers); // (the parts and their plumes: ./shipDress.js)
-    state.barrel = 0;
+    state.barrels = {};
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw);
     const was = state.loadout;
     state.loadout = next;
-    armory?.refit(next); // (the same line stays picked; the rack's rounds carry over)
+    armory?.refit(next, armsFx(next)); // (the same line stays picked; the rack's rounds carry over)
     if (next.paint !== was.paint) dress();
     if (PARTS_CHANGED(was, next)) refit();
     ctx.invalidate();
@@ -2529,7 +2573,7 @@ export async function create(canvas, ctx) {
     if (key === skillsAt) return;
     skillsAt = key;
     restat();
-    armory?.refit(state.loadout, state.fx);
+    armory?.refit(state.loadout, armsFx());
     powers.setCrew(state.kind, crewSkills(state.kind));
   };
 
@@ -2698,7 +2742,7 @@ export async function create(canvas, ctx) {
     }
     state.model = dressed.model;
     restat();
-    state.barrel = 0;
+    state.barrels = {};
     rounds.setColor(arsenalOf(kind).heavy);
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
@@ -2798,6 +2842,16 @@ export async function create(canvas, ctx) {
   let padBefore = null;
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   const padOut = [];
+  // the target button, a key's (T), a pad's (RB) or the touch Target button's: a tap the next target, held what's on you
+  // (lane 2, slice 4: targeting.js's onYou)
+  const targetSays = (k) => {
+    heard();
+    state.cycle = k === 'hold' ? 'threat' : 1;
+    ctx.invalidate();
+  };
+  const targetKey = createTargetButton(targetSays);
+  const touchTarget = createTargetButton(targetSays);
+  const rbHold = targetMem();
   const padDo = (does) => {
     heard();
     if (does === 'prevTarget' || does === 'nextTarget') {
@@ -2844,8 +2898,18 @@ export async function create(canvas, ctx) {
   const controls = () => props.controls ?? CONTROL_DEFAULTS;
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
+  // the ordnance line's missile lock (lib/combat/flight/ordnance.js): gathered on the guns' lock while the heavy line
+  // is in hand, a round homing on a full one only; its tone's beat
+  state.missile = createMissileLock();
+  const missileTone = { next: 0 };
+  const warnMem = { next: 0 }; // (a missile on you: the warning's beat)
+  const LOCK_QUIET = { beep: 0, held: false };
   const foeBuf = [];
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
+  const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
+  // (the frame's fight, as steps, worked out before the sight: the scene steps its targets after it, adventure(), so
+  // the lead is taken from where this frame's fight will carry the lock, a hunter's slowed by Force Focus: sight.js's ahead)
+  const sightStep = { n: 1, each: 0 };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, ahead: (t) => sightStep.n * sightStep.each * (hunters?.targets.includes(t) ? powers.mods.slow : 1), foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
@@ -2939,8 +3003,14 @@ export async function create(canvas, ctx) {
   // secondary and ordnance the loadout fits (stock: the spread and the
   // heavy rack), R or 1 2 3 to change
   let armory = null;
+  // the skill tree's effects as the guns take them: only the live uniques open (outfit.js's liveFx: a unique part
+  // after a skill reset, or with no room on the reactor, is dormant, its line stock's, from the stock mouths)
+  const armsFx = (loadout = state.loadout) => {
+    state.asleep = dormantLines(state.kind, loadout, state.fx, state.build, state.tune, state.core);
+    return liveFx(state.kind, loadout, state.fx, state.build, state.tune, state.core);
+  };
   const arms = () => {
-    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, state.fx), { kind: state.kind });
+    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, armsFx()), { kind: state.kind });
     return armory;
   };
   const shotAt = new THREE.Vector3();
@@ -2948,7 +3018,7 @@ export async function create(canvas, ctx) {
   const jitter = () => Math.random() * 2 - 1;
   // a heavy round away, homing on whatever the guns have locked
   const launch = (at, d, speed, w, g) => {
-    rounds.launch(at, d, speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arms().id) });
+    rounds.launch(at, d, speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, homing: w.homing, targetId: homingId(state.missile, state.lockTarget && sideToYou(state.lockTarget) !== 'friend' ? state.lockTarget.id : null), look: shotLook(state.kind, arms().id) }); // (on a full missile lock only, never on a friend)
     state.kick = Math.max(state.kick, 0.4);
   };
 
@@ -2977,19 +3047,21 @@ export async function create(canvas, ctx) {
     traffic?.shock('shots', s); // (the everyday ships near hear it, and the timid turn away)
     state.lastInput = now;
     const [fx, fz] = forward(s.heading);
-    const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
+    const ahead = nose(s);
     // from the part fitted for the line (the guns' barrels, the secondary's
     // pods, the ordnance's launcher), each in turn; or the ship's own
     const mods = state.model?.modules;
-    const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
+    const asleep = state.asleep?.has(arm.line); // (a dormant unique's line: the stock shot from the stock mouths)
+    const mouths = (asleep ? null : mods?.muzzlesFor?.(arm.line)) ?? mods?.muzzles;
     if (mouths?.length) {
-      state.barrel = (state.barrel + 1) % mouths.length;
-      map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel])));
-      mods.fire(arm.line);
+      map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel(state.barrels, arm.line, mouths.length)])));
+      mods.fire(asleep ? 'primary' : arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
-      shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
+      shotAt.set(s.x + ahead[0] * 0.16 - fz * side, s.y + ahead[1] * 0.16, s.z + ahead[2] * 0.16 + fx * side);
     }
+    // bent onto the lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
+    const dir = sight.aim(ahead, shotAt, powers.aim(controls()).assist);
     const speed = AIM.bolt * w.speed + Math.max(0, s.speed);
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, shotPunch(w, g, gun));
@@ -3116,6 +3188,7 @@ export async function create(canvas, ctx) {
       state.flare = Math.max(state.flare, 3);
       state.kick = 1;
     }
+    if (mine && near) state.killMark = 1; // (the Citadel down, yours: the reticle's kill X)
     emit({ type: 'siege', what: 'down', mine: mine || siegeMine, near });
   };
   const popDir = new THREE.Vector3();
@@ -3185,6 +3258,7 @@ export async function create(canvas, ctx) {
     pops.hit({ point: h.at, normal, radius: h.glance ? 0.25 : h.size * 1.6 });
     if (!h.glance) burn(h.at, h.size);
     if (!h.glance) {
+      state.killMark = 1; // (the reticle's kill X: traffic too, lane 2's slice 7)
       emit({ type: 'kill', kind: h.kind, ...(ram ? { ram } : null) });
       state.heat += h.civil ? 1.5 : 1;
       deed(h.outlaw ? 'killPirate' : h.civil ? 'killCivil' : 'killPatrol'); // (an outlaw: a runner the law's after, events/playFights.js)
@@ -3223,6 +3297,7 @@ export async function create(canvas, ctx) {
     if (!r) return null;
     if (r.type === 'part' || r.type === 'bridge') {
       state.hitMark = 1;
+      if (r.down) state.killMark = 1; // (a shield part or the bridge gone: the reticle's kill X, lane 2's slice 7)
       if (capFight) capFight.hurt = true;
     } else if (r.type === 'shielded') capitalSay('shielded');
     return r;
@@ -3310,15 +3385,6 @@ export async function create(canvas, ctx) {
     if (round) boom(round, h.at, !h.glance);
     return h;
   };
-  // the sector's standing fleets (sectorFleetView.js): scenery, so a shot does them no harm, but it lands on their plating
-  const sectorHits = (from, to) => {
-    const h = sectorFleet.hit(from, to);
-    if (!h) return null;
-    pops.hit({ point: h.at, normal: h.normal, radius: 0.25 });
-    scarOn(h, 0.7, 5);
-    if (round) boom(round, h.at, false);
-    return h;
-  };
   const leviathanHits = (from, to) => {
     if (!leviathans.hit(from, to)) return null;
     if (round) boom(round, round.position.clone());
@@ -3348,7 +3414,7 @@ export async function create(canvas, ctx) {
     if (h.broke) state.note = { text: h.broke, until: wall() + 3 };
     return h;
   };
-  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, removerHits, trafficHits, sectorHits, leviathanHits, eventHits, rockHits, oreHits];
+  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, removerHits, trafficHits, leviathanHits, eventHits, rockHits, oreHits];
   const UNIQUE_HITS = BOLT_HITS.filter((s) => s !== heardHits && s !== pilotHits && s !== trafficHits); // (pilots: the arsenal spec; traffic: lane 4's)
   // a round's step (rounds.js flies it): true when it's spent
   const missileHit = (m, from, to) => {
@@ -3432,8 +3498,9 @@ export async function create(canvas, ctx) {
   const frame = createFrame();
   const flightPath = createFlightPath();
   const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
+  const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
   const navIn = { at: null, reach: 0, way: false, name: '', text: null }; // (the way to go in flight)
   const footBack = { at: [0, 0, 0], reach: 0, way: false, name: '', text: '', dist: 0 }; // (on foot, the way back to the ship)
   // where you're going: the autopilot's goal, the picked place you're not
@@ -3511,10 +3578,26 @@ export async function create(canvas, ctx) {
     v.bracket = undefined;
     v.lead = state.lead;
     v.life = sightIn.life;
+    v.missile = state.missile;
+    v.incoming = state.incoming ?? null;
+    v.shaken = state.clock < (state.shakenUntil ?? -1);
+    hitIn.from = state.hitFromAt == null ? null : hitFrom;
+    hitIn.age = state.clock - (state.hitFromAt ?? 0);
+    v.hitSide = hitIn;
+    v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunter, a character, a pilot whose shots have been landing)
     v.cands = sight.cands;
     // (your allies off the screen, and the pilot you're flying to, ally or not)
     v.mates = pilots.count ? pilots.mates : null;
+    // (your cargo pod, where you went down: a tag, or an arrow at the edge, with how far: one record kept)
+    const pod = on ? podMine() : null;
+    if (pod && state.ship) {
+      podTag.at.x = pod.at[0];
+      podTag.at.y = pod.at[1];
+      podTag.at.z = pod.at[2];
+      podTag.name = HOLD.podTag(tagDist(Math.hypot(pod.at[0] - state.ship.x, pod.at[1] - state.ship.y, pod.at[2] - state.ship.z)));
+      v.pod = podTag;
+    } else v.pod = null;
     v.to = null;
     if (on && pilots.count && state.auto?.pilot) {
       const at = pilots.at(state.auto.pilot);
@@ -3739,28 +3822,27 @@ export async function create(canvas, ctx) {
   // (ownHull.js; the hit itself is the hunters' rule). A flash there, and a
   // mark that rides the ship: a ripple off the shields while they hold, a
   // scorch once they're low
-  const ownHull = createOwnHull();
-  const fireBucket = createBucket();
-  const struckAt = new THREE.Vector3();
-  const struckOn = (from) => {
-    if (!from || !state.model || reduced) return;
-    const on = ownHull.landed(state.model, map.localToWorld(struckAt.set(from.x, from.y, from.z)));
-    if (!on) return;
-    const up = state.shield >= 35;
-    map.worldToLocal(struckAt.copy(on.point));
-    powerFlashes.at(struckAt, { size: 0.3, life: 0.3, color: up ? [0.9, 1.7, 3.2] : [3.0, 1.6, 0.6] });
-    try {
-      hullScars ??= createHullScars({ texture: scarTexture() });
-      hullScars.add(state.model.pivot, on.local, on.normal, { size: on.size * (up ? 0.5 : 0.3), life: up ? 0.6 : 8, shield: up });
-    } catch {
-      /* (no canvas to draw the mark on: the flash stands alone) */
-    }
-  };
+  // (and what a hunter's shot does: the bucket, that mark, the shake, the ion hold, who hit you; struck.js, the
+  // galaxy's too since lane 2's slice 6)
+  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
+  const struckOn = struck.mark;
   const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
-  const hurt = (damage, by = null, rammed = false) => {
+  // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
+  const hitFrom = { x: 0, y: 0, z: 0 };
+  const hitIn = { from: null, age: 0 };
+  const hitFromOf = (p) => {
+    if (!p) return;
+    hitFrom.x = p.x;
+    hitFrom.y = p.y;
+    hitFrom.z = p.z;
+    state.hitFromAt = state.clock;
+  };
+  const hurt = (damage, by = null, rammed = false, from = null) => {
     if (state.crash || !state.ship) return;
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
+    // where it came from, for the HUD's arc round the reticle (lane 2, slice 7): the point it's said to, else the pilot's
+    hitFromOf(from ?? (by ? pilots.at(by) : null));
     const before = state.shield;
     const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
     state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
@@ -4025,6 +4107,7 @@ export async function create(canvas, ctx) {
       if (at) pops.hit({ point: at, normal: new THREE.Vector3(0, 1, 0), radius: 0.55 });
       if (e.by && e.by === net?.selfId) {
         const ram = state.clock - (pilotRammedAt.get(e.id) ?? -Infinity) <= GUARD.killWindow / 1000; // (yours by your ram: said as one)
+        state.killMark = 1; // (the reticle's kill X: a pilot too, as the galaxy's)
         emit({ type: 'kill', kind: 'pilot', ...(ram ? { ram } : null) });
         pay('killPilot');
         if (!reduced) state.shake = Math.max(state.shake, 0.2);
@@ -4062,28 +4145,13 @@ export async function create(canvas, ctx) {
         emit({ type: 'interdicted', faction: e.faction });
       }
     } else if (e.type === 'laser') {
-      // (a pack's bolts landing in the same breath cost you the biggest of them, not all: lib/combat/bucket.js)
-      const taken = fireBucket.take(e.damage * diff().damage, state.clock);
-      if (taken > 0) hurt(taken);
-      struckOn(e.from);
-      state.hitBy = e.by ?? null; // (the wing goes for the one that hit you last)
-      if (e.by != null && taken > 0) spaceCast.hitYou(e.by);
-      // (a bomb's burst shakes the ship as a laser doesn't, nor a missile's, nor a rammer's)
-      if ((e.bomb || e.missile || e.ram) && !reduced) state.shake = Math.max(state.shake, e.ram ? 0.8 : 0.5);
-      // an ion bolt holds the boost and the pulse drive down a moment
-      if (e.ion) {
-        state.ionUntil = state.clock + ION.slow;
-        if (!reduced) state.static = Math.max(state.static, 0.6);
-        state.note = { text: 'Ion hit: drives down', until: wall() + 2 };
-      }
-    } else if (e.type === 'shot') emit(e);
-    else if (e.type === 'missile') {
-      // a missile after you: the HUD says so (once a few seconds)
-      if (state.clock - (state.missileSaid ?? -1e9) > 4) {
-        state.missileSaid = state.clock;
-        state.note = { text: 'Missile inbound: break hard, or outrun it', until: wall() + 2.5 };
-      }
-    } else if (e.type === 'rammed') burn(new THREE.Vector3(e.at.x, e.at.y, e.at.z), e.size * 2.2);
+      const taken = struck.laser(e, diff().damage); // (struck.js: the bucket, the mark, the shake, the ion hold, who hit you)
+      if (e.by != null && taken > 0) spaceCast.hitYou(e.by); // (the cast notes who hit you: spaceCast.js)
+    } else if (e.type === 'shot') emit(e); // (its cannon's sound: Comms.jsx)
+    // (a missile after you: the HUD's own warning shows while it is, with what to do, lib/combat/flight/incoming.js; and
+    // once a hard turn has thrown it off, the word that it worked)
+    else if (e.type === 'shaken') state.shakenUntil = state.clock + SHAKEN_FOR; // (the HUD's warning says so a moment: frame.js)
+    else if (e.type === 'rammed') burn(new THREE.Vector3(e.at.x, e.at.y, e.at.z), e.size * 2.2);
     else if (e.type === 'spotlit') {
       // pinned in a spotlight: the HUD whites out a moment, and the lock with it
       state.static = Math.max(state.static, 1.5);
@@ -4259,7 +4327,8 @@ export async function create(canvas, ctx) {
   const radar = createRadar();
   const radarPart = { points: null, range: 0, dpr: 1 }; // (a tick's picture, for flightHud.js to draw)
   let radarLock = null; // (the lock's id this tick)
-  const addHostile = (c) => radar.add(c.id, c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
+  // (a neutral, a rock or a pack after someone else, as a neutral: its own ring, never a hostile's dot; targeting.js's sideOf)
+  const addHostile = (c) => radar.add(c.id, sideToYou(c) === 'neutral' ? 'neutral' : c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
   const fillRadar = () => {
     frame.radar = null; // (between ticks: the picture drawn last stays)
     if (!flying() || onFoot() || state.crash || state.dive || props.frozen || state.view === 'map') return;
@@ -4313,6 +4382,7 @@ export async function create(canvas, ctx) {
     for (const e of r.events) {
       if (e.type === 'joined') emit({ type: 'event', id: 'wingmen', sub: e.kind });
       else if (e.type === 'leaving' && live) emit({ type: 'event', id: 'wingmenGone' });
+      else if (e.type === 'swallowed') state.note = { text: SIGNS.swallowed(NAMES[e.kind]), until: wall() + 3 }; // (one of the wing over a black hole's edge, as a hunter: wellFall.js)
     }
   };
 
@@ -4358,7 +4428,7 @@ export async function create(canvas, ctx) {
         if (npcs.live.find((m) => m.n === e.n)?.npc.brain === 'trickster') deed('paidToll'); // (you held still for a pirate)
       } else if (e.type === 'laser') {
         state.hitByNpc = { id, at: state.clock }; // (first: if this is the one that downs you, it remembers, startDestroyed)
-        hurt(e.damage); // (a character's bolt that met you: npcRules.js, the level's damage in it)
+        hurt(e.damage, null, false, e.from); // (a character's bolt that met you: npcRules.js, the level's damage in it)
       }
       else if (e.type === 'shot' && e.hit && e.at !== 'you') {
         const got = hunters.damage(e.at, e.damage);
@@ -4409,7 +4479,7 @@ export async function create(canvas, ctx) {
       capitalSay('fired');
     } else if (e.type === 'hit') {
       if (!live) return;
-      hurt(e.damage);
+      hurt(e.damage, null, false, e.from); // (a turbolaser's bolt: capitalRules.js, where it met you)
       if (!reduced) state.shake = Math.max(state.shake, 0.45);
     } else if (e.type === 'part') {
       if (e.left > 0) capitalSay('dome');
@@ -4501,7 +4571,7 @@ export async function create(canvas, ctx) {
       busy = true;
       for (const e of meteors.update(dt, live)) {
         pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 1.6 });
-        if (state.clock >= state.safeUntil) hurt(e.damage); // (just back: not even the rocks count)
+        if (state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at); // (just back: not even the rocks count)
         if (!reduced) state.shake = Math.max(state.shake, 0.5);
       }
     }
@@ -4511,7 +4581,7 @@ export async function create(canvas, ctx) {
     for (const e of mines.update(dt, live)) {
       burn(e.at, e.size * 4);
       pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 3 }); // (and on a low tier, where a blast is only this)
-      if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage);
+      if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at);
       if (e.damage > 0 && !reduced) state.shake = Math.max(state.shake, 0.4 + e.damage / 60);
     }
     // every event along its way (events/sceneEvents.js: the escort and the eclipse among them)
@@ -4521,13 +4591,14 @@ export async function create(canvas, ctx) {
       thingPlay.update(state, dt, state.spaceT);
       // loose cargo drifting, drawn in by the tractor flown slowly (by hand or the autopilot), taken aboard
       const aboard = flying() && !onFoot() && !state.crash && !state.jump;
-      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null });
+      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null, spaceT: state.spaceT });
       if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
+      shortTick(dt);
       patrolCheck();
       if (state.shield > 70) state.lowSaid = false;
       state.heat = Math.max(0, state.heat - dt / 45);
@@ -4771,7 +4842,8 @@ export async function create(canvas, ctx) {
       m.pivot.rotation.set(0, 0, 0);
       crashFx.arrive({ point: new THREE.Vector3(at.x, state.ship.y, at.z), kind: state.kind, heading: at.heading });
       emit({ type: 'respawn' });
-      if (props.market?.pod()?.crew === state.kind) state.note = { text: SIGNS.podLeft, until: wall() + 5 };
+      const pod = props.market?.pod();
+      if (pod?.crew === state.kind) state.note = { text: SIGNS.podLeft(podSpace(pod, podHere()) ? null : (pod.spaceName ?? (pod.space ? 'a pocket universe' : 'the universe'))), until: wall() + 6, keep: true }; // (kept over a sector's word as the ship comes back: scene's onSector)
       retarget(CRASH_CAM.back, gently);
     }
     if (c.back) {
@@ -4844,10 +4916,12 @@ export async function create(canvas, ctx) {
   // going on the way it went in at half the speed, a green flash where it
   // comes out, the hunters and the traffic left behind. A trip to the portal
   // is done there (the page takes a trip on through it on from here); a
-  // trip anywhere else that went through it is dropped
+  // trip anywhere else that went through it is dropped. Into the Curve Rift
+  // (or the gun's portal from home) the ship isn't put anywhere: it's held at
+  // the way in, and the page goes to the Curve ('curve')
   // The way home from a pocket of space, for the HUD's mark and U (nav.js's wayHome: in the Curve, its portal home); none on foot
   const wayHome = () => (onFoot() ? null : wayHomeOf(state.ship));
-  const portalThrough = (id, out = transit(state.ship, id)) => {
+  const portalThrough = (id, out = curveHold(state.ship, id) ?? transit(state.ship, id)) => {
     if (!out) return;
     portalShot.drop(); // (out the far side: the chase view's back, under the jump's flash)
     const then = state.then;
@@ -4861,6 +4935,14 @@ export async function create(canvas, ctx) {
     }
     exhaust.clear();
     state.ship = out.ship;
+    if (out.curve) {
+      // onto the Curve, its own universe: the ship held at the way in, and the
+      // page goes there at the crossing's peak (pages/Universe.jsx; curve/wayIn.js:
+      // `then`, where a trip through it goes on to, else the gun's world, else the Citadel)
+      const at = then?.id ?? out.world;
+      emit({ type: 'curve', through: id, ...(at ? { then: at } : {}) });
+      return;
+    }
     hunters?.clear();
     meteors.clear();
     wingmen?.clear();
@@ -4964,7 +5046,7 @@ export async function create(canvas, ctx) {
     if (!out) return;
     portalThrough(via, out);
     if (out.label) state.note = { text: `Through the portal: ${out.label}, in Rick’s dimension`, until: wall() + 4 };
-    emit({ type: 'event', id: 'gunThrough', sub: out.sector });
+    emit({ type: 'event', id: 'gunThrough', sub: out.curve ? 'rickmorty' : out.sector }); // (the crew's lines for it, by where it goes: crews.js)
   };
 
   // what the page is told of a hyperspace jump: how long its tunnel holds
@@ -5074,7 +5156,7 @@ export async function create(canvas, ctx) {
     if (!state.jump) (chasePilot(), followPlace());
     // the big ships moving through (the capital, the sector fleet, the big traffic), and what goes round a world (the Stones): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
-    const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, work.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids(), orbitSolids(planets, state.ship, goingRound));
+    const moving = solidsWith(NO_SHIPS, pieces.solids, work.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids(), orbitSolids(planets, state.ship, goingRound));
     // a controller, read once a flying frame: the rest of its buttons on their press, as their keys (Start
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
@@ -5096,6 +5178,9 @@ export async function create(canvas, ctx) {
       padRead = { ...padRead, a: false, x: false, y: false, lt: false, ltv: 0, rt: false, rtv: 0 };
     }
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
+    // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
+    const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
+    if (rbSays) targetSays(rbSays);
     aidPlay.pads(padRead, padBefore); // (L3 a shield cell, R3 an ammo pack: aidPlay.js)
     if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
@@ -5131,7 +5216,7 @@ export async function create(canvas, ctx) {
     const pack = state.interdicted ? clamp((state.clock - state.interdictAt) / INTERDICT_IN, 0, 1) : 0;
     input.interdicted = pack * pack * (3 - 2 * pack);
     // an ion hit: no boost and no pulse drive till it wears off
-    if (state.clock < (state.ionUntil ?? -1)) {
+    if (struck.ionHeld()) {
       input.boost = false;
       input.interdicted = 1;
     }
@@ -5292,7 +5377,14 @@ export async function create(canvas, ctx) {
     // (someone else's fight's hunters, while nothing's after you: yours come first; and the events' own, a battle's second fight and a waking derelict)
     const farCands = [...(skirmishes?.active && !hunters?.active ? skirmishes.targets : []), ...(npcs?.targets ?? []), ...events.targets];
     const capitalCands = pieces.destroyerHere ? pieces.targets : []; // (the capital ship's shield parts, then its bridge)
-    const cands = pilots.count || siegeCands.length || rocks.length || farCands.length || capitalCands.length ? [...(hunters?.targets ?? []), ...farCands, ...capitalCands, ...pilots.targets, ...siegeCands, ...rocks] : (hunters?.targets ?? []);
+    let cands = pilots.count || siegeCands.length || rocks.length || farCands.length || capitalCands.length ? [...(hunters?.targets ?? []), ...farCands, ...capitalCands, ...pilots.targets, ...siegeCands, ...rocks] : (hunters?.targets ?? []);
+    // (your friends, an ally pilot and your wing: for a tap to lock and read, never the guns' own pick nor any help
+    // onto them, lib/combat/flight/friends.js; in the lock's list only, never the foes' a shot looks through)
+    friends.start();
+    if (pilots.count) for (const m of pilots.mates) friends.add(`f:p:${m.id}`, m.at, null, 0.3, null, m.name);
+    if (wingmen?.active) for (const w of wingmen.ships) if (w.alive) friends.add(`f:w:${w.id}`, w.pos, w.vel, w.type?.size, w.kind, 'Wingman');
+    friends.done();
+    if (friends.list.length) cands = [...cands, ...friends.list];
     foeBuf.length = 0; // (every foe, ungated, for the sight's find)
     for (const c of hunters?.targets ?? []) if (!c.prey) foeBuf.push(c);
     foeBuf.push(...(skirmishes?.active ? skirmishes.targets : []), ...(npcs?.targets ?? []), ...events.targets, ...capitalCands, ...siegeCands);
@@ -5300,6 +5392,14 @@ export async function create(canvas, ctx) {
     shotReach(arms().weapon, ship, sightIn); // (the line picked: its shot's speed and life)
     sightIn.quiet = state.view === 'map'; // (no lock drawn there, no tick)
     if (sight.update(ship, cands, dt, sightIn) && state.shown && !document.hidden) lockSound();
+    stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
+    state.missile.flew = true;
+    missileLockSound(toneStep(state.missile, missileTone, dt), !state.shown || document.hidden || state.view === 'map');
+    // a missile on you (lane 2, slice 6; lib/combat/flight/incoming.js): the nearest, for the HUD's mark and its warning,
+    // and the warning's beat, quicker as it closes
+    state.incoming = nearestOf(hunters?.incoming, ship);
+    const warnHz = warnStep(warnMem, state.incoming ? state.incoming.dist : null, dt);
+    if (warnHz && state.shown && !document.hidden) missileWarnSound(warnHz);
     // and the camera leans a little toward the lock (eased, so a lock coming
     // or going doesn't jolt it)
     sight.lean(state.bias, ship, dt, reduced);
@@ -5766,6 +5866,13 @@ export async function create(canvas, ctx) {
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
     if (d.home) {
       if (d.spot.kind === 'page') return dock.page();
+      // (a thing to use, places/homeDo.js: the station's own scene answers, and the page acts on what it says)
+      if (d.spot.kind === 'use') return (emit({ type: 'homeUse', id: d.home, ...dock.use() }), true);
+      // (someone in the station: their next line, over the HUD's bubble; homeFolk.js's say has them talk)
+      if (d.spot.kind === 'talk') {
+        emit({ type: 'homeSay', id: d.spot.id, ...d.spot.say() });
+        return true;
+      }
       emit({ type: 'homeCard', id: d.home, slot: d.spot.slot });
       return true;
     }
@@ -5918,7 +6025,7 @@ export async function create(canvas, ctx) {
         plain = true;
       } else if (d.home && d.phase === 'inside' && d.spot && !d.near) {
         // (an exhibit: E reads it; the screen: E goes into the page)
-        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
+        text = d.spot.kind === 'page' ? HOME_WORDS.open(byId(d.home)?.label ?? d.station.name) : d.spot.kind === 'use' ? HOME_WORDS.usable(d.spot.verb, d.spot.sign) : d.spot.kind === 'talk' ? HOME_WORDS.talk(d.spot.name) : HOME_WORDS.read(spotSign(d.home, d.spot.slot));
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.home && d.phase === 'runIn') text = '';
@@ -6373,8 +6480,18 @@ export async function create(canvas, ctx) {
     let moving = false;
     // (seated as a gunner, the ship is the pilot's, ridden: ride/ride.js)
     ride.tick(now, net, { flying: flying() && !onFoot() && !state.crash && !state.dive && !props.frozen, kind: state.kind, jump: Boolean(state.jump), who: playing.kind === state.kind ? playing.who : null }, state.ship);
+    fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive?.generated) moving = landing.ride(dt, t);
     else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
+    // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
+    if (state.missile.flew) state.missile.flew = false;
+    else {
+      state.incoming = null; // (and no missile's warning)
+      if (state.missile.state !== 'none') {
+        stepMissileLock(state.missile, null, 0);
+        missileLockSound(LOCK_QUIET, true);
+      }
+    }
     if (ride.gunner()) moving = ride.step(dt, now, state.ship, pilots.targets) ?? true;
     else if (footOn()) footFrame(0, t); // (frozen: held where it is)
     else if (dock.hides()) dockFrame(0);
@@ -6591,8 +6708,9 @@ export async function create(canvas, ctx) {
     // the orbits fade while you fly down among them (edge-on they'd be stripes)
     const ringsWant = flying() && state.view !== 'map' ? 0.012 : 0.05;
     rings.material.opacity += (ringsWant - rings.material.opacity) * clamp01(dt * 3);
-    const shooting = moveBolts(dt);
-    const launching = moveMissiles(dt);
+    // (held while the menu freezes the fight, as the hunters are: adventure()'s)
+    const shooting = props.frozen ? false : moveBolts(dt);
+    const launching = props.frozen ? false : moveMissiles(dt);
     if (armory) armory.update(dt);
     sun.update(plasmaTime, camera);
     const drawnAt = followDrawn(); // (the pixels the post draws at, the sky's points sized by them: the quality may have softened them)
@@ -6667,6 +6785,7 @@ export async function create(canvas, ctx) {
     planetPlay.step(dt, state.spaceT, state.ship, state.ship ? noseOf(state.ship) : null, Boolean(state.held));
     expanse.update({ camera: eye, ship: state.ship, t, dt, now: nowMs, hidden: onFoot() || Boolean(state.dive && !state.dive.generated) || skySector === 'rickmorty' });
     if (planetPlay.draw(dt, camera, props.powers?.current ?? null, planetOn, props.sight?.current ?? null)) ctx.invalidate();
+    for (const e of mawEats.tears()) planetPlay.tear(e); // (a world the Maw tore up as you watched breaks apart: mawEats.js, play.js)
     // docked at a station: the data bank sold (explore/record.js; half as much again at a research station)
     const dockedNow = places.docked();
     if (dockedNow !== state.dockedAt) {
@@ -6680,8 +6799,6 @@ export async function create(canvas, ctx) {
     first.update(dt, state);
     sectorPortals.update(portalTime, eye);
     oddities.update(portalTime, eye, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
-    curve.update(t, sectorOf(camLocal.x, camLocal.y, camLocal.z) === 'rickmorty');
-    sectorFleet.update(t, Boolean(state.ship) && sectorOf(state.ship.x, state.ship.y, state.ship.z) === 'rickmorty');
     // the Citadel's siege: rebuilt or patched up when it's time, what's left
     // of it drawn, and your word on it out to everyone (soon after a hit of
     // yours; every few seconds while there's anything to tell)
@@ -6732,18 +6849,23 @@ export async function create(canvas, ctx) {
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all
-    drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
+    sized = false;
+    setScreenCover(stillCover, !under.draw);
+    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || state.clock - (state.hitFromAt ?? -Infinity) < HIT_ARC || state.clock < (state.shakenUntil ?? -1) || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──
   const held = new Set(); // the keys down now (as e.key, lower case) that steer
   const onKeyDown = (e) => {
+    if (state.parked) return; // (kept under a classic page, park() below: the keys are that page's)
     state.padSeen = false; // (the keys again: the prompt says E)
     setPadInUse(false);
     if (e.isTrusted) state.touchSeen = false; // (a real key: the prompt's own tap sends E's keydown too)
@@ -6872,12 +6994,18 @@ export async function create(canvas, ctx) {
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
       return;
     }
-    if (key === 't' || key === 'q') {
-      // the next target round the nose (Q, or Shift+T, the one before)
+    if (key === 'q' || (key === 't' && e.shiftKey)) {
+      // the target before, round the nose (Q, or Shift+T)
       e.preventDefault();
       heard();
-      state.cycle = key === 'q' || e.shiftKey ? -1 : 1;
+      state.cycle = -1;
       ctx.invalidate();
+      return;
+    }
+    if (key === 't') {
+      // T: a tap the next target round the nose, on its release; held, what's on you (controls.js's createTargetButton)
+      e.preventDefault();
+      targetKey.down(e.timeStamp);
       return;
     }
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at === 'citadel' && siegeSt.down) {
@@ -6996,7 +7124,9 @@ export async function create(canvas, ctx) {
   // go of D mustn't let go of the right arrow's turn, nor the up arrow of W's
   // throttle.)
   const onKeyUp = (e) => {
+    if (state.parked) return;
     const key = e.key.toLowerCase();
+    if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     if (ride.key(e, false)) return;
     // (Z let go on foot: the emote pointed at, or a tap's last)
@@ -7014,6 +7144,7 @@ export async function create(canvas, ctx) {
     }
   };
   const onBlur = () => {
+    targetKey.cancel();
     pilotRadio.reset();
     radioHint = null;
     held.clear();
@@ -7038,7 +7169,7 @@ export async function create(canvas, ctx) {
   let pollBefore = null;
   const pollOut = [];
   const onPad = () => {
-    if (padPoll) return;
+    if (padPoll || state.parked) return;
     padPoll = setInterval(() => {
       const r = readPad();
       for (const does of padPresses(r, pollBefore, pollOut)) {
@@ -7059,9 +7190,11 @@ export async function create(canvas, ctx) {
   const onHidden = () => {
     syncJumpPause();
     if (document.hidden) {
-      awayAt ||= performance.now();
+      missileLockSound(LOCK_QUIET, true); // (no frames while hidden: the held note mustn't ring on)
       castFlush(); // (the cast's save, as the page goes out of sight: never from a frame's step)
-    } else if (awayAt) {
+    }
+    if (document.hidden || state.parked) awayAt ||= performance.now();
+    else if (awayAt) {
       const away = performance.now() - awayAt;
       t0 += away;
       // and the camera's eases pick up where they were left, not finished
@@ -7378,7 +7511,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null, mate = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner), (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), asleep: () => [...(state.asleep ?? [])], seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner = null, mate = null) => ((playing = { kind: state.kind, who }), (gunnerKind = () => gunner), (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -7594,6 +7727,7 @@ export async function create(canvas, ctx) {
     resize(w, h) {
       size.w = Math.max(1, w);
       size.h = Math.max(1, h);
+      sized = true;
       followDrawn();
       measure(true);
       watchPanel();
@@ -7657,12 +7791,34 @@ export async function create(canvas, ctx) {
       syncJumpPause();
       if (!on) engine?.set({ speed: 0, on: false });
     },
+    // the two sites a step apart: begin
+    // Kept under a classic page (runtime/park.js; the runtime draws no frame
+    // meanwhile): deaf to the keys and the controller, the hands off, every
+    // sound of its own stopped and its clock stopped as a hidden tab's is, so
+    // shown again it goes on from where it was, the ship where it was left.
+    park(on) {
+      state.parked = Boolean(on);
+      if (on) {
+        onBlur();
+        endDrag();
+        stopPadPoll();
+        well?.stop();
+        well = null;
+        scraper?.stop();
+        scraper = null;
+        quietRoar();
+        stopVoiced();
+      } else if (readPad()) onPad();
+      onHidden(); // (the clock: stopped while parked, taken up again as it comes back)
+    },
+    // the two sites a step apart: end
     // the runtime's quality level (module.js's `sharpness: 'own'`): drawn
     // softer through the post a step at a time, over a canvas that keeps
     // its size (./qualityStep.js); one past the last step, the floor, the
     // passes go and the map stills, as its watchdog's onSlow had it (once:
     // the floor is the runtime's to reach once a world)
     lowerQuality(level) {
+      sized = true; // (a new level may size the buffer again)
       const at = paceTo(level);
       followDrawn();
       if (at.floor && !state.low) {
@@ -7813,6 +7969,11 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
     },
     // the phone's climb and dive buttons: 1 held to climb, −1 to dive, 0 let go
+    // the touch Target button: down and up (a tap the next target; held, what's on you)
+    target(down, at) {
+      if (down) touchTarget.down(at);
+      else touchTarget.up(at);
+    },
     climb(way) {
       heard();
       state.climbBtn = way;
@@ -7881,7 +8042,7 @@ export async function create(canvas, ctx) {
       return true;
     },
     ...places.handle, chart: (q) => charted.rows(q), // (the generated places: one found, or null and a 'found' event when its sector lands; one fetched; those round the ship; lane 3's lookup, which never fetches; and what the nav map's chart shows)
-    where: createWhere({ state, wall, onFoot, pilots, traffic, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), ore: () => richFields(expanse.sectors().values(), { record: props.record, left: (id) => !props.market?.isEmpty?.(id), ship: state.ship, t: state.spaceT, rowAt }), law: () => lawWhere() }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js; the rich fields scanned, cargo/richFields.js)
+    where: createWhere({ state, wall, onFoot, pilots, traffic, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), ore: () => richFields(expanse.sectors().values(), { record: props.record, left: (id) => !props.market?.isEmpty?.(id), ship: state.ship, t: state.spaceT, rowAt, held: heldOre.list() }), law: () => lawWhere(), pod: () => { const p = podMine(); return p && { at: [...p.at], units: p.lots.reduce((n, l) => n + l.n, 0) }; } }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js; the rich fields scanned, cargo/richFields.js)
     // the whole map: the view pulls out while you keep the ship (false
     // without one; the page clears the selection instead)
     whole() {
@@ -7914,8 +8075,10 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      missileLockSound(LOCK_QUIET, true);
       detachSocial();
       setScreenCover(arrivalCover, false);
+      setScreenCover(stillCover, false);
       unsetJumpShip();
       portalShot.dispose();
       emergeShot.dispose();
@@ -7927,6 +8090,7 @@ export async function create(canvas, ctx) {
       powers.dispose();
       planetPlay.dispose(); // (it saves the worlds first)
       holdOff?.();
+      holdMarket?.setSystems?.(null); // (no system known once the map's let go: no far fight's shortage off it)
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
@@ -7977,13 +8141,12 @@ export async function create(canvas, ctx) {
       crashFx.dispose();
       pops.dispose();
       hullScars?.dispose();
-      ownHull.dispose();
+      struck.dispose();
       blasts.dispose();
       hunters?.dispose();
       wingmen?.dispose();
       skirmishes?.dispose();
       farFights.dispose();
-      battleModels?.dispose();
       npcs?.dispose();
       netOff?.();
       pilots.dispose();
@@ -8008,8 +8171,6 @@ export async function create(canvas, ctx) {
       oddities.dispose();
       gunPortal.dispose();
       jumpDoor.dispose();
-      curve.dispose();
-      sectorFleet.dispose();
       for (const tr of trenches) tr.dispose();
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)

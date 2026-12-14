@@ -125,7 +125,9 @@ describe('a planet’s weather and its sky', () => {
   });
 
   it('gives a generated planet a sky of its own, with what its look asks', () => {
-    const ringed = createFlightScene({ spec: generated({ sky: { rings: true, moons: 2 } }), palette: STRIP });
+    // (a rock with two moons of its own, its rings asked for: ./moonsSeen.js reads its moons from the generator)
+    const rock = planetSpecOf('e:-14,-20:1:1');
+    const ringed = createFlightScene({ spec: { ...rock, sky: { ...rock.sky, rings: true } }, palette: STRIP });
     const m = ringed.sky.material;
     expect(ringed.sky.name).toBe('flight-sky');
     expect(Object.keys(m.defines).sort()).toEqual(['SKY_LIT', 'SKY_MOONS', 'SKY_OCTAVES', 'SKY_RINGS']);
