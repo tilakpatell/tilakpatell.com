@@ -2,8 +2,10 @@
 
 Everything in this folder is CC0 (public domain): free to use, no credit required.
 
+- The Star Destroyer tour in `../models/imperial/interior/` uses Rob Tuytel’s [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) from Poly Haven and [Metal 038](https://ambientcg.com/a/Metal038) from ambientCG. Both scans are CC0. The [fleet notes](../models/imperial/README.md) describe the files.
 - The wear on the Millennium Falcon’s deck plates uses [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) from Poly Haven, baked into the hull’s colour, normal and roughness maps. The hull itself is CC BY 4.0 and credited in `src/data/modelCredits.json`.
 - `../falcon/cockpit/` and `../falcon/hold/` are the Falcon explorer’s scans, all Poly Haven’s: Rob Tuytel’s [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) and [Fabric Leather 01](https://polyhaven.com/a/fabric_leather_01) and Dimitrios Savva and Dario Barresi’s [Scuffed Cement](https://polyhaven.com/a/scuffed_cement) in the cockpit (4K colour, 1K normal and roughness); Rob Tuytel’s [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) (4K colour, 2K normal and roughness) and [Leather White](https://polyhaven.com/a/leather_white) (2K) and Amal Kumar’s [Rusty Metal 05](https://polyhaven.com/a/rusty_metal_05) (1K) in the hold. [Sources and licences](../../docs/assets/millennium-falcon.md).
+
 - `../astra/woodland/bark.webp` and `barknormal.webp` are Rob Tuytel’s Bark Brown 01 colour and OpenGL normal maps, reduced from Astra’s 4K masters for the two tree species on a generated forest flight. [Poly Haven](https://polyhaven.com/a/bark_brown_01) · [Forest asset sources and licences](../../docs/assets/astra-woodland.md).
 
 - `lab.exr`, `workshop.exr`, `studio.exr`: HDRIs from [Poly Haven](https://polyhaven.com/hdris), resized to 512x256 and DWAB-compressed by [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0. Used as image-based lighting and reflections in the 3D games.
