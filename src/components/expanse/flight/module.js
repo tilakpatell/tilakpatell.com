@@ -186,7 +186,7 @@ export default {
     renderer.shadowMap.enabled = false;
 
     const tier = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
-    const view = createFlightScene({ spec, palette: STRIP, tier });
+    const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse: touchScreen() });
@@ -556,7 +556,7 @@ export default {
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at, clock);
-        ground.setTime(clock, at);
+        ground.setTime(clock, at, view.skyLook);
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;
@@ -597,6 +597,8 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (a crash's clearing, for the checks: the arrival makes the same call)
+      clear: (shapes) => ground.clear(shapes),
       // (the camera against the ship, for the checks: ./scene.js's sight())
       sight: () => view.sight(),
       tune: () => [

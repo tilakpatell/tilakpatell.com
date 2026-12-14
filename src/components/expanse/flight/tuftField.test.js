@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createTuftField, TUFT_FAST, TUFT_FLYING, TUFT_PRIORITY } from './tuftField';
-import { WORKER } from './groundCore';
+import { WORKER, inClearing } from './groundCore';
 import { MAP_PRIORITY } from './map';
 import { planetSpecOf } from './planets';
 import { createWorkerPool } from '../../../runtime/workers';
@@ -46,7 +46,7 @@ describe('the tuft field', () => {
       field.update({ x: 0, z: 0 });
       expect(workers.asked).toHaveLength(0);
       expect(root.children).toHaveLength(0);
-      expect(field.stats()).toEqual({ chunks: 0, flying: 0, waiting: 0, drawn: [0, 0], tris: 0, landed: 0, jobMs: 0, jobMax: 0 });
+      expect(field.stats()).toEqual({ chunks: 0, flying: 0, waiting: 0, drawn: [0, 0], tris: 0, landed: 0, jobMs: 0, jobMax: 0, clearings: 0 });
     }
   });
 
@@ -149,6 +149,40 @@ describe('the tuft field', () => {
     worker.onmessage({ data: { key: '6:0:0' } });
     await tick();
     expect(sent.map((m) => m.key)).toEqual(['tuft:0:0', '5:0:0', '6:0:0', 'tuft:1:0']);
+  });
+
+  it('clears the tufts in a crash’s way by groundCore’s own shapes, a chunk in later too', async () => {
+    const { workers, field } = make();
+    // (four tufts east of the eye at z 5: one in the furrow, one just past its side, one in the rest circle, one clear of it)
+    const rows = new Float32Array([
+      10, 0, 5, 0, 1, 90,
+      10, 0, 8.6, 0, 1, 90,
+      40, 0, 5, 0, 1, 90,
+      40, 0, 11.2, 0, 1, 90,
+    ]);
+    const furrow = { a: [0, 5], b: [20, 5], r: 3.5 };
+    const rest = { a: [40, 5], b: [40, 5], r: 6 };
+    expect([inClearing(10, 5, [furrow]), inClearing(10, 8.6, [furrow]), inClearing(40, 5, [rest]), inClearing(40, 11.2, [rest])]).toEqual([true, false, true, false]);
+    // (the clearing comes first: the chunk lands after it, and is cleared as it is drawn)
+    field.clear([furrow, rest]);
+    expect(field.stats().clearings).toBe(2);
+    // (asked one at a time, nearest first: answered till both chunks are in)
+    for (let i = 0; i < 60 && field.stats().landed < 60; i++) {
+      field.update({ x: 0, z: 5 });
+      for (const a of workers.asked.splice(0)) a.resolve({ key: a.msg.key, tufts: a.msg.chunk.iz === 0 && a.msg.chunk.ix >= 0 && a.msg.chunk.ix <= 1 ? rows.filter((_, k) => Math.floor(rows[Math.floor(k / 6) * 6] / TUFT.chunk) === a.msg.chunk.ix) : new Float32Array(0) });
+      await tick(8);
+    }
+    field.update({ x: 0, z: 5 });
+    // (the one past the furrow's side, 10 m off, full; the one clear of the rest circle, its LOD1)
+    expect(field.stats().drawn).toEqual([1, 1]);
+    // (cleared no more: all four, the eye not having moved)
+    field.clear([]);
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([2, 2]);
+    // (and cleared again, the frame it's said)
+    field.clear([furrow]);
+    field.update({ x: 0, z: 5 });
+    expect(field.stats().drawn).toEqual([1, 2]);
   });
 
   it('draws a tuft at its level, scaled in before its appear, never past it; takes shadows, casts none', async () => {

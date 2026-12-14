@@ -33,6 +33,7 @@
 // thingCardOf(kind) → THING_CARDS' row for a thing's kind, or the default's
 
 import { parseSpaceId } from '../../../lib/space/address.js';
+import { systemAtNumber } from '../../../lib/space/families';
 import { KINDS, THING_KINDS, WONDER_DRAWN, companionsOf, companionsReach, gargantuanStand } from '../../expanse/shared/gen';
 import { CATALOGUE_CARDS } from '../things/cards';
 import { PLACE } from '../words';
@@ -94,7 +95,7 @@ const NONE = { facts: [], solid: true, dock: false, land: false, faction: null, 
 function systemOf({ kind, row, sector, system }) {
   if (system) return system;
   if (kind === 'station') return sector?.systems?.[row.i];
-  return sector?.systems?.[parseSpaceId(row.id)?.system];
+  return systemAtNumber(sector, parseSpaceId(row.id)?.system);
 }
 
 // (a lattice thing, a sector's extra or a legacy wonder; a kind with no row

@@ -5,7 +5,7 @@
 //
 // fullSector(universe, sx, sy, sz, { things = true, lattice = things, extras = SECTOR_EXTRAS, arrivals, clearings } = {}) → {
 //   id: sectorKey, sx, sy, sz, seed, origin: [x, y, z],
-//   systems (addBodies'd; legacy first on sy 0, then appended; systems[i].i === i),
+//   systems (legacy first on sy 0, then appended, then named families with reserved numbers),
 //   wonders (today's on the middle layer, [] elsewhere),
 //   stations (stations.js's, one system in three; made whether or not things is),
 //   things (a ThingSet, empty when things is false), extras ({ [list]: rows }),
@@ -48,6 +48,8 @@
 //   sector's lattice and stations, a worker's moons before withMoons) is null, not a throw
 
 import { parseSpaceId, sectorCentre, sectorKey } from '../../../lib/space/address.js';
+import { systemAtNumber } from '../../../lib/space/families';
+import { appendFamilies } from './families';
 import { CUBE_HALF } from './cube';
 import { ARRIVAL_GARGANTUANS, ARRIVAL_MAX, GARGANTUAN, gargantuanKeeps, gargantuanOf } from './gargantuans';
 import { arrivalClearings } from './arrivalGiant';
@@ -224,6 +226,8 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
     sector.things = noThings();
     sector.extras = {};
   }
+  // Keep every ordinary stream, station and slot in its original order.
+  appendFamilies(sector, universe);
   return sector;
 }
 
@@ -281,7 +285,7 @@ export function placeOf(universe, id) {
 export function placeIn(sector, p) {
   if (!p) return null;
   if (p.wonder !== undefined) return wonderPlace(sector, p.wonder);
-  const system = sector.systems?.[p.system];
+  const system = systemAtNumber(sector, p.system);
   if (!system) return null;
   if (p.planet === undefined) return { kind: 'system', row: system, sector };
   const planet = system.planets?.[p.planet];

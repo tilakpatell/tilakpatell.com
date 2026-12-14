@@ -7,8 +7,8 @@
 // them back, made when first asked for.
 //
 // starsOf(sector, centre = sector.origin) → { at: Float32Array (xyz from centre),
-//   color: Uint8Array (rgb), r: Float32Array, count }: every system's star and every
-//   middle-layer wonder
+//   color: Uint8Array (rgb), r: Float32Array, count }: every generated star
+//   and middle-layer wonder. A named world's sun is already on the sky.
 // sectorJob({ type: 'sector', key, universe: bigint, sx, sy, sz }) → { answer: { key, sector, stars }, transfer }
 // beyondKeys(centre: [sx, sy, sz], ring) → [[sx, sy, sz]…]: the sectors at Chebyshev ring + 1
 //   (98 for ring 1, 218 for ring 2), the core sector included
@@ -59,7 +59,8 @@ function specks(rows, centre) {
 }
 
 export function starsOf(sector, centre = sector.origin) {
-  const rows = sector.systems.map((s) => [s.at, s.star.size, s.star.color]);
+  const rows = [];
+  for (const s of sector.systems) if (!s.host) rows.push([s.at, s.star.size, s.star.color]);
   for (const w of sector.wonders) {
     const look = WONDER_SPECK[w.kind] ?? WONDER_SPECK.rogue;
     rows.push([w.at, w.size * look.r, look.color]);
@@ -125,7 +126,7 @@ export function beyondJob({ key, universe, centre, ring, cap = Infinity }, cache
     const id = `${universe}:${sx},${sy},${sz}`;
     let systems = cache.get(id);
     if (systems) cache.delete(id); // (to the back: the most recently used)
-    else systems = make(universe, sx, sy, sz).systems.map((s, i) => [s.at, s.star.size, s.star.color, i]).sort((a, b) => b[1] - a[1] || a[3] - b[3]); // (biggest first)
+    else systems = make(universe, sx, sy, sz).systems.filter((s) => !s.host).map((s, i) => [s.at, s.star.size, s.star.color, i]).sort((a, b) => b[1] - a[1] || a[3] - b[3]); // (biggest first)
     cache.set(id, systems);
     if (cache.size > KEPT) cache.delete(cache.keys().next().value);
     for (let i = 0; i < systems.length && i < each; i++) rows.push(systems[i]);

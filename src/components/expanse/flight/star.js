@@ -17,19 +17,25 @@ import { orbitAt } from '../gen/orbits.js';
 import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
+import { systemAtNumber } from '../../../lib/space/families';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 
-export function starOf(spec) {
+export function starPlace(spec) {
   const canon = canonicalId(spec?.id);
   const a = canon && parseSpaceId(canon);
-  if (!a || a.system === undefined) return null;
+  if (!a || (a.system === undefined && a.wonder === undefined)) return null;
   // (a moon's id is its planet's and one part more)
   const planet = a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':'));
   const place = placeOf(UNIVERSE, planet);
-  const system = place?.sector?.systems?.[a.system];
-  const star = system?.star;
+  if (!place) return null;
+  const system = a.system === undefined ? null : systemAtNumber(place.sector, a.system);
+  return { system, row: place.row };
+}
+
+export function starOf(spec, source = starPlace(spec)) {
+  const star = source?.system?.star;
   if (!star) return null;
-  return { color: star.color, size: star.size, class: star.class, companions: companionsSeen(system, place.row) };
+  return { color: star.color, size: star.size, class: star.class, companions: companionsSeen(source.system, source.row) };
 }
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHARED_KEYS, createSharedWorld } from './shared';
-import { TERRAIN_VERSION } from '../../../lib/land/flight/planetSpec';
+import { TERRAIN_VERSION, planetSpecOf } from '../../../lib/land/flight/planetSpec';
+import { planetField } from '../../../lib/land/flight/field';
 import { BOLT, TURRET } from './turretRules';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -187,6 +188,24 @@ describe('what others build', () => {
     w.loader.emit({ type: 'add', entity: { id: 'new', type: 'beacon', owner: 'you', x: 5, y: 2, z: 5, rot: [0, 0, 0], terrainVersion: TERRAIN_VERSION } });
     expect(w.draw.structures.get('old').y).toBe(40);
     expect(w.draw.structures.get('new').y).toBe(2);
+  });
+
+  it('fits a pre-Astra build to the current generated ground without rewriting its owner’s row', async () => {
+    const row = { id: 'e:7,3:1:2', seed: '1311768467463790320', name: 'Ridge', radius: 47, type: 'forest', system: {} };
+    const spec = planetSpecOf(row.id, { expanse: [row] });
+    const { heightAt } = planetField(spec);
+    const w = world({ spec, groundAt: heightAt });
+    await flush();
+    const saved = Object.freeze({ id: 'prior', type: 'wreck', owner: 'you', x: 2635, z: -442, y: -800, rot: [0, 1, 0], terrainVersion: 4 });
+    w.loader.emit({ type: 'add', entity: saved });
+    const placed = w.draw.structures.get(saved.id);
+    expect(placed).toEqual({ ...saved, terrainVersion: TERRAIN_VERSION, y: heightAt(saved.x, saved.z) - 1 });
+    expect(w.loader.get(saved.id)).toBe(saved);
+    expect(w.loader.placed).toHaveLength(0);
+    const now = { ...saved, terrainVersion: TERRAIN_VERSION, y: 147 };
+    w.loader.emit({ type: 'change', entity: now });
+    expect(w.draw.structures.get(saved.id)).toEqual(now);
+    w.shared.dispose();
   });
 });
 

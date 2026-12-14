@@ -276,6 +276,20 @@ describe('the scene’s landings: generated planets in their orbit maps', () => 
     expect(landing.dress('moon-dust', { r: 30, of: planetOf }, build).opts.orbit.fine).toBeNull();
   });
 
+  it('releases a 4K map independently of the earlier refinement', async () => {
+    const ultra = later();
+    const d = deps();
+    d.link.orbit.mockReturnValue({ map: Promise.resolve(MAP), fine: () => Promise.resolve(MAP), ultra: () => ultra.promise });
+    const landing = createSceneLanding(d);
+    const body = landing.dress('moon-dust', { r: 30, of: planetOf }, fakeBuild());
+    await body.opts.orbit.fine();
+    body.opts.orbit.ultra();
+    body.dispose();
+    expect(d.link.release).toHaveBeenCalledExactlyOnceWith(planetOf, { ultra: true });
+    ultra.resolve(null);
+    await tick();
+  });
+
   it('still puts the ship outside a fandom planet’s air for a script', () => {
     const p = LANDABLE.find((o) => o.id === 'marvel');
     expect(p).toBeTruthy();
