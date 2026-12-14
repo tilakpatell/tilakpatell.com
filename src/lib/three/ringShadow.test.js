@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { bodyLight } from './bodyLight';
-import { RING_SHADE, installRingShadows, planetOnRing, planetUniforms, ringOnBody, ringUniforms } from './ringShadow';
+import { PLANET_SHADE_GLSL, RING_SHADE, installRingShadows, planetOnRing, planetShadeAt, planetUniforms, ringOnBody, ringUniforms } from './ringShadow';
 
 const compile = (mat, lib = THREE.ShaderLib.standard) => {
   const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
@@ -97,5 +97,36 @@ describe('installRingShadows', () => {
     expect(w.planet.material.onBeforeCompile.toString()).not.toContain('ring-shade');
     expect(Object.hasOwn(w.planet.material, 'customProgramCacheKey')).toBe(false);
     expect(w.disc.material.customProgramCacheKey()).toBe('planet-shade-basic');
+  });
+
+  it('puts its rocks in the planet’s shadow too, and a rock’s material swapped in later (meshyProps.js’s upgrade)', () => {
+    const w = world();
+    const rocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial(), 4);
+    w.disc.parent.add(rocks);
+    const sun = new THREE.Vector3(1, 0, 0);
+    const tick = installRingShadows({ planet: w.planet, lit: [], ring: { ...w.ring, shaded: [rocks] }, sun });
+    tick();
+    const first = compile(rocks.material);
+    expect(first.vertexShader).toContain('shadeW = instanceMatrix * shadeW;');
+    expect(first.fragmentShader).toContain('reflectedLight.directDiffuse *= shade;');
+    // (the ring and its rocks share the planet's place and size)
+    expect(first.uniforms.uPlanetC).toBe(compile(w.disc.material, THREE.ShaderLib.basic).uniforms.uPlanetC);
+    // a rock straight behind the planet from its star is dark, one beside it lit, one on the star's side lit
+    const C = first.uniforms.uPlanetC.value;
+    const R = first.uniforms.uPlanetR.value;
+    expect(planetShadeAt(C.clone().add(new THREE.Vector3(-1.5 * R, 0, 0)), C, R, sun)).toBe(0);
+    expect(planetShadeAt(C.clone().add(new THREE.Vector3(-1.5 * R, 0, 1.2 * R)), C, R, sun)).toBe(1);
+    expect(planetShadeAt(C.clone().add(new THREE.Vector3(1.5 * R, 0, 0)), C, R, sun)).toBe(1);
+    // (its edge soft, as the GLSL's: half lit at the planet's rim)
+    expect(planetShadeAt(C.clone().add(new THREE.Vector3(-1.5 * R, 0, R)), C, R, sun)).toBeCloseTo(0.5, 6);
+    expect(PLANET_SHADE_GLSL).toContain(`smoothstep( uPlanetR * ${(1 - RING_SHADE.soft).toFixed(3)}, uPlanetR * ${(1 + RING_SHADE.soft).toFixed(3)}, d )`);
+    // its model comes and its material is swapped: the next tick hooks the new one, once
+    const swapped = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+    rocks.material = swapped;
+    tick();
+    expect(swapped.customProgramCacheKey()).toBe('planet-shade');
+    tick();
+    expect(swapped.customProgramCacheKey()).toBe('planet-shade');
+    expect(compile(swapped).uniforms.uPlanetR).toBe(first.uniforms.uPlanetR);
   });
 });

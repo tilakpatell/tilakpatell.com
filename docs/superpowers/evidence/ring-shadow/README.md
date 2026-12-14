@@ -27,7 +27,7 @@ Worked out from the live uniforms at Music and at Invincible, each from 3.2 of i
 | Music | 100 / 152 | 1 | 18.1° | 14.9 % | 0.17 of the light |
 | Invincible (its dust) | 115 / 153 | 0.2 | 13.5° | 4.9 % | 0.91 of the light |
 
-Invincible’s ring is a faint band of dust (`DUST_OPACITY`), so its shadow is faint too. Its rocks cast nothing here. No page error and no shader error at either world.
+Invincible’s ring is a faint band of dust (`DUST_OPACITY`), so its shadow is faint too. Its rocks take the planet’s shadow with the dust, and cast none of their own. No page error and no shader error at either world.
 
 ![Music from its sunward side, on the map](music.jpg)
 

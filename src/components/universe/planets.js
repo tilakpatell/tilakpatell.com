@@ -1036,7 +1036,7 @@ const BUILDERS = {
       const dust = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: bands, transparent: true, opacity: DUST_OPACITY, depthWrite: false, side: THREE.DoubleSide }));
       dust.rotation.x = -Math.PI / 2;
       belt.add(dust);
-      p.rings.push({ mesh: dust, inner: IN, outer: OUT, band: 'dust', colours: ['#dc966e', '#9a6a50'] }); // (flown through, its grit rattles off the hull: ringScene.js)
+      p.rings.push({ mesh: dust, inner: IN, outer: OUT, band: 'dust', colours: ['#dc966e', '#9a6a50'], shaded: [rocks] }); // (flown through, its grit rattles off the hull: ringScene.js; its rocks in the planet's shadow with it: ringShadow.js)
     }
 
     // ── a moon, broken: cracks of light through it, and pieces drifting off its side ──

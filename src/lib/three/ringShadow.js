@@ -16,14 +16,17 @@
 //   BODY_SHADE); u its uniforms, ringUniforms()
 // planetOnRing(mat, u): the planet's shadow on its ring, a standard material's
 //   direct light or a basic one's colour, instanced or not; u, planetUniforms()
+// planetShadeAt(at, centre, r, sun) → 0 … 1: planetShade, the same sum in JS
 // ringUniforms(), planetUniforms() → their uniforms, each at nothing
 // installRingShadows({ planet, lit, ring, sun }) → tick(): both, for a world:
 //   `planet` its sphere's mesh; `lit` the meshes lit by bodyLight that take the
 //   ring's shadow (its ground and its cloud layer; none where bodyLight is not
-//   on); `ring` ({ mesh, inner, outer }: universe/planets.js's rings, the mesh
-//   a flat disc in its own xy plane, its map's alpha its strip from `inner` to
-//   `outer`); `sun` the way to its star, a Vector3 the scene turns. `tick` sets
-//   the ring's and the planet's places, as they are in the world, each frame
+//   on); `ring` ({ mesh, inner, outer, shaded }: universe/planets.js's rings,
+//   the mesh a flat disc in its own xy plane, its map's alpha its strip from
+//   `inner` to `outer`; `shaded` what else goes round in it and takes the
+//   planet's shadow, its rocks, instanced or not); `sun` the way to its star, a
+//   Vector3 the scene turns. `tick` sets the ring's and the planet's places, as
+//   they are in the world, each frame, and hooks a material swapped in since
 
 import * as THREE from 'three';
 
@@ -76,6 +79,20 @@ float planetShade() {
   float d = length( oc - l * b );
   return smoothstep( uPlanetR * ${f(1 - RING_SHADE.soft)}, uPlanetR * ${f(1 + RING_SHADE.soft)}, d );
 }`;
+
+// PLANET_SHADE_GLSL's planetShade, in JS: how much of its star's light reaches `at` past a planet
+// at `centre` of radius `r`, `sun` the way to the star (THREE.Vector3s)
+export function planetShadeAt(at, centre, r, sun) {
+  const l = sun.clone().normalize();
+  const oc = centre.clone().sub(at);
+  const b = oc.dot(l);
+  if (b <= 0) return 1;
+  const d = oc.addScaledVector(l, -b).length();
+  const lo = r * Number(f(1 - RING_SHADE.soft));
+  const hi = r * Number(f(1 + RING_SHADE.soft));
+  const k = Math.min(1, Math.max(0, (d - lo) / (hi - lo)));
+  return k * k * (3 - 2 * k);
+}
 
 export const ringUniforms = () => ({
   uRingC: { value: new THREE.Vector3() },
@@ -138,10 +155,24 @@ export function installRingShadows({ planet, lit = [], ring, sun }) {
   pu.uPlanetSun.value = sun;
   for (const m of lit) if (m?.material?.isMeshStandardMaterial) ringOnBody(m.material, ru);
   const disc = ring.mesh.material;
-  if (disc?.isMeshStandardMaterial || disc?.isMeshBasicMaterial) planetOnRing(disc, pu);
+  // (the ring and what else goes round in it, its rocks: each material hooked once, and again
+  // when one is swapped for another, as meshyProps.js's upgrade swaps a rock's when its model comes)
+  const hooked = new WeakSet();
+  const takers = [ring.mesh, ...(ring.shaded ?? [])];
+  const shadeTakers = () => {
+    for (const m of takers) {
+      const mat = m.material;
+      if (!mat || hooked.has(mat) || !(mat.isMeshStandardMaterial || mat.isMeshBasicMaterial)) continue;
+      planetOnRing(mat, pu);
+      mat.needsUpdate = true;
+      hooked.add(mat);
+    }
+  };
+  shadeTakers();
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3();
   return () => {
+    shadeTakers();
     ring.mesh.updateWorldMatrix(true, false);
     ring.mesh.matrixWorld.decompose(ru.uRingC.value, q, s);
     ru.uRingN.value.copy(Z).applyQuaternion(q);
