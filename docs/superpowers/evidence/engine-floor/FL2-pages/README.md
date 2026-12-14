@@ -208,6 +208,29 @@ On the branch, each box but the band’s holds 2 canvases (the scene’s and the
 
 A measurement on a real graphics chip, where the copy is not a readback, or the pages’ world asked for as a page opens, so that a scene in view on load does not wait for it.
 
+## FL3: the pages’ world on the node renderer, held
+
+2026-12-14, against `main` at `a4e49cc0` ([the decision](../../../../decisions/2026-12-14-the-pages-world-holds-on-the-classic-renderer.md)). The pages’ world is one renderer for every page scene, so it is ported whole. Before any twin was written, `runtime/pageWorld.js` was set to `shading: 'nodes'` on a scratch build: the node renderer over WebGL 2, as the container has no WebGPU. It was measured on the one group with no GLSL, the experience page’s six motifs.
+
+`tools/probe.mjs --scene motifs --built --seconds 8`, the classic and the node renderer interleaved, five runs each; the last two runs with `--main` (the main thread’s script and task time over the scroll, from Chrome’s own counters). All numbers are from **software GL**.
+
+| run | first frame, Low (ms) | first frame, High (ms) | frames a second, Low | frames a second, High | worst gap (ms) |
+| --- | --- | --- | --- | --- | --- |
+| classic | 1193, 995, 1094, 867, 1280 | 1689, 1433, 1650, 1605, 1243 | 53.6, 54.3, 55.6, 55.1, 52.6 | 51.1, 50.0, 51.5, 49.8, 42.0 | 100–250 |
+| node renderer | 1405, 1156, 1400, 1302, 1457 | 1820, 1863, 1722, 1776, 2080 | 51.4, 52.0, 52.9, 54.9, 51.4 | 42.9, 44.9, 40.1, 43.9, 38.9 | 200–367 |
+
+| `--main` run | script, Low (ms over 8 s) | script, High | script a frame, High (ms) |
+| --- | --- | --- | --- |
+| classic | 558, 710 | 668, 1001 | 1.7, 3.0 |
+| node renderer | 716, 992 | 1109, 1153 | 3.2, 3.7 |
+
+- High ran 14% slower (48.9 → 42.1 frames a second averaged), Low 3% slower (54.2 → 52.5). The p95 at High went from 33 to 50 ms in four runs of five.
+- The first frame came 0.26 s (Low) and 0.33 s (High) later, averaged.
+- All six motifs drew on the node renderer, with 3 WebGL contexts on both.
+- The main thread’s script a frame went up with no twin in the scene. That is the node renderer’s own cost a draw, which the design found on /fly (§1.7), so twinning the other scenes cannot win it back.
+
+What would reopen it: the same probe with the module flipped, run on WebGPU on the owner’s machine.
+
 ## Left
 
-The page scenes are done but the ambience, which stays on its own renderer on measurement (above). A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Phones are the owner’s ruling.
+The page scenes are done but the ambience, which stays on its own renderer on measurement (above). FL3 for the pages’ world is held for the owner’s WebGPU row (above). A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Phones are the owner’s ruling.
