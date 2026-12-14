@@ -96,6 +96,22 @@ describe('an event’s shock at the nearest station', () => {
     expect(shocked.buy / plain.buy).toBeCloseTo(EVENT_SHOCKS.meteors.mul, 1);
   });
 
+  it('says the end the station holds, not the one it asked: a shorter shock over a longer one returns the longer’s', () => {
+    const shared = EVENT_SHOCKS.stormfront.goods.find((g) => EVENT_SHOCKS.battle.goods.includes(g));
+    expect(shared).toBeTruthy();
+    const market = createMarket({ now: () => T });
+    const long = eventShock({ market, id: 'battle', stationId: station.stationId, t: T });
+    const short = eventShock({ market, id: 'stormfront', stationId: station.stationId, t: T + 60000 });
+    expect(long.until).toBe(T + EVENT_SHOCKS.battle.minutes * 60000);
+    // (its own would end at T + 11 min; the battle's, on the good they share, at T + 15)
+    expect(short.until).toBe(long.until);
+    expect(short.mul).toBe(EVENT_SHOCKS.battle.mul);
+    expect(market.dearAt(station.stationId, shared, T + 60000).until).toBe(short.until);
+    // (and alone, what it asked)
+    const fresh = eventShock({ market: createMarket({ now: () => T }), id: 'stormfront', stationId: station.stationId, t: T });
+    expect(fresh).toMatchObject({ mul: EVENT_SHOCKS.stormfront.mul, until: T + EVENT_SHOCKS.stormfront.minutes * 60000 });
+  });
+
   it('extends a shock still on rather than stacking it, and the price and the badge follow', () => {
     const market = createMarket({ now: () => T });
     eventShock({ market, id: 'meteors', stationId: station.stationId, t: T });

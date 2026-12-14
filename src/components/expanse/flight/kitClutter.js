@@ -24,7 +24,9 @@
 //     free(key), update(ship), epoch() (a count, on by one as each kind comes in),
 //     extent(kindIndex) → { r, h } as the kit draws it (a row's scale 1) | null,
 //     settled (a promise: every kind in, or given up on; the flight's prepare waits on it, bounded),
-//     stats() → { ready (kinds in), items, drawn ([full, LOD1, puff]) }, dispose() }
+//     stats() → { ready (kinds in), kinds (their names), items, drawn ([full, LOD1, puff]) },
+//     kit(pack) → the kit it loaded for a pack (null: none; ./tuftField.js draws the cover's
+//     tufts from it), dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
 
 import { createPool, loadKit } from '../../../lib/three/kit';
@@ -100,6 +102,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   const settled = Promise.all(waits).then(() => undefined);
 
   return {
+    kit: (pack) => (gone ? null : (kits.get(pack) ?? null)),
     add(rows) {
       let kitted = 0;
       const by = new Map(); // kind index → items
@@ -138,7 +141,8 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       for (const e of kinds.values()) e.pool?.update(camera, dt);
     },
     stats() {
-      const out = { ready: 0, items: 0, drawn: [0, 0, 0] };
+      // (`kinds`, the kinds the kit draws: a code-built one of them still drawn once they're in is a stand-in)
+      const out = { ready: 0, kinds: [...kinds.keys()].map((i) => CLUTTER_KINDS[i]), items: 0, drawn: [0, 0, 0] };
       for (const e of kinds.values()) {
         if (e.ready) out.ready++;
         out.items += e.pool?.stats?.total ?? 0;

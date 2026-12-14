@@ -20,7 +20,7 @@ export default function WorksPanel({ args, onSaid }) {
   const recipes = worksAt(station?.type);
   if (!market || !economy || !recipes.length) return null;
   const hold = market.hold(crew, room);
-  const t = Date.now();
+  const t = args.t ?? Date.now(); // (the dock tab's one moment, MarketTab's: its prices beside the rows' own)
   const here = { sector: station.sector, pocket: station.pocket ?? null };
   const run = (r, n) => {
     const done = runWork({ ...args, recipe: r, n });

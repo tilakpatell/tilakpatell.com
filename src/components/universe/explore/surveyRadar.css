@@ -16,7 +16,7 @@
   padding: 1px 5px;
   border-radius: var(--r-btn);
   background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8));
-  font: 600 0.65rem/1.2 var(--font-mono);
+  font: 600 var(--hud-min)/1.2 var(--font-mono);
 }
 .survey-scan:focus-visible, .survey-course:focus-visible {
   outline: 2px solid var(--engine, #9ef3ff);

@@ -30,9 +30,11 @@ import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
 import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
-import { WORKER, createGroundCore } from './groundCore';
+import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
+import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
+import { touchScreen } from './water';
 
 // slots a kind, at most (halved on low)
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
@@ -413,6 +415,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
       root.position.set(-at[0], -at[1], -at[2]);
     },
     tick: (ship) => kits?.update(ship),
+    kitOf: (pack) => kits?.kit?.(pack) ?? null,
     kitStats: () => kits?.stats() ?? null,
     // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
     clutterEpoch: () => kits?.epoch?.() ?? 0,
@@ -450,12 +453,15 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   const sink = three(scene, spec, tier, palette, kits, sun, touch);
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
   core.origin(rt.origin?.at ?? [0, 0, 0]);
+  // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
+  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: touch === undefined ? touchScreen() : Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
   return {
     root: sink.root,
     materials: sink.materials,
     update: (ship) => {
       core.update(ship);
       sink.tick(ship);
+      tufts.update(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
     topUnder: (x, z, pad, y) => core.topUnder(x, z, pad, y),
@@ -468,8 +474,9 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     heroTower: (made) => sink.heroTower(made),
     // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
     kitsIn: () => sink.kitsIn(),
-    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),
+    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),
     dispose() {
+      tufts.dispose();
       core.dispose();
       sink.dispose();
     },
