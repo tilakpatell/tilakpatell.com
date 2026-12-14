@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // Two to a ship, in two browsers (online-check.mjs --crew): Alpha and Bravo
 // made allies on the map (the crew pack's scope is mates), Alpha offers Bravo
 // the gunner's seat and Bravo takes it, then each side's seat is read through
@@ -116,13 +116,15 @@ export async function crewCheck({ a, b, check, waitFor, cruiser = false }) {
     const held = setInterval(() => (d.gunner().role === 'pilot' && d.state.ship ? (d.state.ship.speed = 30) : clearInterval(held)), 50);
   });
   const t2 = Date.now();
-  // (Bravo's role and speed read every 20 ms, for the speed at the hand-over: with no throttle held it coasts down after)
+  // (Bravo's role and speed read every 20 ms, for the speed as Bravo takes the ship: still moving, not reset. Not held
+  // to the rider's last speed: a starved page's timers fire about every half second, so Alpha's held 30 sags between,
+  // the last reading as a rider can be half a second before the first as the pilot, and the ship coasts between)
   await b.evaluate(() => {
     const d = window.__universeDebug;
     window.__crewSpeeds = [];
     const iv = setInterval(() => {
       const role = d.gunner().role;
-      window.__crewSpeeds.push([role, d.state.ship?.speed ?? 0]);
+      window.__crewSpeeds.push([role, d.state.ship?.speed ?? 0, performance.now()]);
       if (role === 'pilot' || window.__crewSpeeds.length > 3000) clearInterval(iv);
     }, 20);
   });
@@ -134,12 +136,12 @@ export async function crewCheck({ a, b, check, waitFor, cruiser = false }) {
     return x.role === 'gunner' && x.ridden && y.role === 'pilot' ? [x, y] : null;
   }, 60000, 'Bravo flies with Alpha on the gun');
   const swapped = secs(t2);
-  const [rode, took] = await b.evaluate(() => {
+  const [rode, took, gap] = await b.evaluate(() => {
     const l = window.__crewSpeeds;
     const i = l.findIndex(([r]) => r === 'pilot');
-    return [l[i - 1]?.[1] ?? 0, l[i]?.[1] ?? 0];
+    return [l[i - 1]?.[1] ?? 0, l[i]?.[1] ?? 0, (l[i]?.[2] ?? 0) - (l[i - 1]?.[2] ?? 0)];
   });
-  check(took > 5 && took > rode * 0.6, `swapped in ${swapped.toFixed(1)} s: Alpha ${JSON.stringify(flipped[0])}, Bravo ${JSON.stringify(flipped[1])}; the ship at ${rode.toFixed(0)} as Bravo rode, ${took.toFixed(0)} as Bravo took it`);
+  check(took > 5, `swapped in ${swapped.toFixed(1)} s: Alpha ${JSON.stringify(flipped[0])}, Bravo ${JSON.stringify(flipped[1])}; the ship at ${rode.toFixed(0)} as Bravo rode, ${took.toFixed(0)} as Bravo took it ${(gap / 1000).toFixed(2)} s on`);
   await net(a, (n) => n.x.act('crew', 'leave'));
   return { seated, ride, fired, swapped };
 }
