@@ -6,7 +6,7 @@
 // the same seed give the same bytes.
 //
 //   node scripts/giant-maps.mjs fetch <folder>     the measurements, each held to its size and SHA-256
-//   node scripts/giant-maps.mjs bake <folder> [saturn] [uranus] [neptune] [rings] [--width 8192]
+//   node scripts/giant-maps.mjs bake <folder> [saturn] [uranus] [neptune] [--width 8192]
 //                                                  into public/textures/solar/
 //
 // Measured, and kept: each planet's colour by latitude (Hubble's OPAL maps,
@@ -203,6 +203,8 @@ const PLANETS = {
     // (395 nm is violet: the blue a screen shows is nearer 450 nm, taken part of the way to the green)
     rgb: ([r, g, v]) => [r, g, v + 0.51 * (g - v)],
     photo: ['PIA06193.tif', [0.565, 0.4, 0.615, 0.6]],
+    // a line down the lit disc of the portrait, top to bottom as shares of its height, and the latitudes it spans (about)
+    line: [0.6, 0.33, 0.7, 45, -70],
     radius: 60268e3,
     wind: (dir) => byLatitude(table(join(dir, 'zenodo18362806_ds01_2018-2025_F631N_F763M_HST_1Dcorr_winds.dat'), [0, 1])),
     wound: 2.6e5,
@@ -372,7 +374,7 @@ async function bakePlanet(dir, name, W) {
   profile = profile.map((c, i) => ((i < first || i > last) && rows - 1 - i >= first && rows - 1 - i <= last ? profile[rows - 1 - i] : c));
   // (and the join between what was seen and what was turned over is eased across a few degrees, so no line shows)
   if (first > 0 || last < rows - 1) {
-    const r = Math.round(rows * 0.02);
+    const r = Math.round(rows * 0.045);
     const eased = profile.map((c) => [...c]);
     for (const edge of [first, last]) {
       for (let i = Math.max(0, edge - 3 * r); i <= Math.min(rows - 1, edge + 3 * r); i++) {
@@ -399,6 +401,43 @@ async function bakePlanet(dir, name, W) {
   const want = await patch(join(dir, P.photo[0]), P.photo[1]);
   const gain = want.map((v, c) => v / (mean[c] / area));
   profile = profile.map((c) => c.map((v, k) => v * gain[k]));
+  // The contrast between bands, and its colour, is the photograph's too: a line down the lit disc is measured for
+  // how far each colour strays from its own broad trend (which takes the limb's shading out), the profile likewise,
+  // and the profile's straying is scaled to the photograph's. Hubble gives where the bands are; the spacecraft,
+  // close by and above the haze's glare, gives how strongly they show.
+  if (P.line) {
+    const stray = (rowsOf) => {
+      const r = Math.max(2, Math.round(rowsOf.length * 0.08));
+      return [0, 1, 2].map((ch) => {
+        const col = rowsOf.map((c) => c[ch]);
+        const trend = smooth(Float64Array.from(col), r);
+        let sum = 0;
+        for (let i = r; i < col.length - r; i++) sum += ((col[i] - trend[i]) / trend[i]) ** 2;
+        return Math.sqrt(sum / Math.max(1, col.length - 2 * r));
+      });
+    };
+    const [lx, ly0, ly1, latTop, latBottom] = P.line;
+    const { width: pw, height: ph } = await sharp(join(dir, P.photo[0]), { limitInputPixels: false }).metadata();
+    const strip = { left: Math.round(lx * pw) - 8, top: Math.round(ly0 * ph), width: 16, height: Math.round((ly1 - ly0) * ph) };
+    const { data: pd } = await sharp(join(dir, P.photo[0]), { limitInputPixels: false }).extract(strip).resize(1, strip.height, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const seenLine = Array.from({ length: strip.height }, (_, i) => [0, 1, 2].map((ch) => toLinear(pd[i * 3 + ch] / 255)));
+    const i0 = Math.round((0.5 - latTop / 180) * rows);
+    const i1 = Math.round((0.5 - latBottom / 180) * rows);
+    const have = stray(profile.slice(i0, i1));
+    const wanted = stray(seenLine);
+    // (one figure for brightness alone: each colour scaled by its own made thin differences of hue into stripes of
+    // pink and green that no photograph shows)
+    const K = Math.min(P.contrastMax ?? 2.4, Math.max(1, (wanted[0] + wanted[1] + wanted[2]) / (have[0] + have[1] + have[2] + 1e-9)));
+    console.log(`  band contrast × ${K.toFixed(2)}`);
+    const r = Math.max(2, Math.round(rows * 0.08));
+    const lum = profile.map((c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+    const trend = smooth(Float64Array.from(lum), r);
+    profile = profile.map((c, i) => {
+      const was = lum[i] / trend[i];
+      const now = Math.max(0.2, 1 + K * (was - 1));
+      return c.map((v) => (v * now) / was);
+    });
+  }
   const colourAt = (lat, out) => {
     const f = Math.min(rows - 1.001, Math.max(0, (0.5 - lat / 180) * rows - 0.5));
     const i = Math.floor(f);
@@ -522,109 +561,10 @@ async function bakePlanet(dir, name, W) {
 const LEVELS = [16384, 8192, 4096, 2048, 1024];
 const LABEL = { 16384: '16k', 8192: '8k', 4096: '4k', 2048: '2k', 1024: '1k' };
 
-// Saturn's rings, by radius: a strip RING.inner to RING.outer kilometres
-// from the planet's middle, left to right. Two files a size:
-//   saturn-rings: the colour (Cassini's strip, its hue; Voyager's lit scan, its brightness), and in alpha how much
-//     of a ray straight through is stopped (1 − e^−τ, Cassini UVIS, averaged over the texel)
-//   saturn-rings-light: red, the lit side's brightness (Voyager 2); green, the unlit side's (Voyager 1: what comes
-//     through); blue, the optical depth itself over 5, for a renderer that slants its rays
-export const RING = Object.freeze({ inner: 74000, outer: 141000 });
-async function bakeRings(dir, W) {
-  console.log('rings');
-  const u = (r) => (r - RING.inner) / (RING.outer - RING.inner);
-  const bin = (rows, value) => {
-    const sum = new Float64Array(W);
-    const n = new Uint32Array(W);
-    for (const [r, v] of rows) {
-      const i = Math.floor(u(r) * W);
-      if (i < 0 || i >= W || !Number.isFinite(v)) continue;
-      sum[i] += value(v);
-      n[i]++;
-    }
-    const out = new Float64Array(W).fill(NaN);
-    for (let i = 0; i < W; i++) if (n[i]) out[i] = sum[i] / n[i];
-    return out;
-  };
-  // (UVIS: column 1 the radius, column 5 the normal optical depth, −1 where the star was lost)
-  const tau = table(join(dir, 'UVIS_HSP_2008_231_BETCEN_I_TAU01KM.TAB'), [0, 4]).filter(([, t]) => t >= 0);
-  const stopped = bin(tau, (t) => 1 - Math.exp(-t));
-  const depth = bin(tau, (t) => Math.min(5, t));
-  const lit = bin(table(join(dir, 'IS2_P0001_V01_KM002.TAB'), [0, 1]), (v) => Math.max(0, v));
-  const unlit = bin(table(join(dir, 'IS1_P0001_V01_KM002.TAB'), [0, 1]), (v) => Math.max(0, v));
-  const zero = (p) => p.map((v) => (Number.isNaN(v) ? 0 : v));
-  const litMax = Math.max(...zero(lit));
-  const unlitMax = Math.max(...zero(unlit));
-  // the hue by radius: Cassini's strip, 74,565 to 136,780 km left to right, each column's median
-  const strip = join(dir, 'PIA06175.tif');
-  const { width: sw, height: sh } = await sharp(strip).metadata();
-  const { data: sdata } = await sharp(strip).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  // (a column too dark to have a hue, the gaps and past the A ring's edge, or burnt out to white, the brightest of
-  // the B ring, takes the hue of the nearest column that has one)
-  const hues = [];
-  for (let x = 0; x < sw; x++) {
-    const col = [[], [], []];
-    for (let y = Math.round(sh * 0.3); y < sh * 0.7; y += 8) for (let c = 0; c < 3; c++) col[c].push(sdata[(y * sw + x) * 3 + c]);
-    const raw = col.map((v) => v.sort((a, b) => a - b)[v.length >> 1]);
-    const med = raw.map((v) => toLinear(v / 255));
-    const top = Math.max(...med);
-    hues.push(top < 0.02 || Math.max(...raw) >= 235 ? null : med.map((v) => v / top));
-  }
-  for (let x = 0, last = null; x < sw; x++) {
-    if (hues[x]) last = hues[x];
-    else if (last) hues[x] = last;
-  }
-  for (let x = sw - 1, last = null; x >= 0; x--) {
-    if (hues[x]) last = hues[x];
-    else hues[x] = last ?? [1, 0.93, 0.85];
-  }
-  // the hue taken broadly (about 600 km of radius), since the strip's three colours are not registered to a texel at
-  // a sharp edge; and never bluer than grey: the rings' ice reflects less toward the blue at every radius measured
-  const broad = hues.map((_, x) => {
-    const sum = [0, 0, 0];
-    let n = 0;
-    for (let k = -30; k <= 30; k++) {
-      const hgt = hues[Math.min(sw - 1, Math.max(0, x + k * 2))];
-      for (let c = 0; c < 3; c++) sum[c] += hgt[c];
-      n++;
-    }
-    const m = sum.map((v) => v / n);
-    return [1, Math.min(1, m[1] / m[0]), Math.min(m[1] / m[0], m[2] / m[0])];
-  });
-  const hue = (r) => broad[Math.min(sw - 1, Math.max(0, Math.round(((r - 74565) / (136780 - 74565)) * (sw - 1))))];
-  const rgba = Buffer.alloc(W * 4);
-  const light = Buffer.alloc(W * 3);
-  const L = zero(lit);
-  const U = zero(unlit);
-  const S = zero(stopped);
-  const T = zero(depth);
-  for (let i = 0; i < W; i++) {
-    const r = RING.inner + ((i + 0.5) / W) * (RING.outer - RING.inner);
-    const h = hue(r);
-    // where Voyager's scan stops short (past 138,700 km) the brightness follows what is stopped
-    const bright = Number.isNaN(lit[i]) ? S[i] * 0.6 : Math.min(1, L[i] / litMax);
-    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = Math.round(toDisplay(Math.min(1, h[c] * (0.25 + 0.75 * bright))) * 255);
-    rgba[i * 4 + 3] = Math.round(S[i] * 255);
-    light[i * 3] = Math.round(Math.min(1, L[i] / litMax) * 255);
-    light[i * 3 + 1] = Math.round(Math.min(1, U[i] / unlitMax) * 255);
-    light[i * 3 + 2] = Math.round((T[i] / 5) * 255);
-  }
-  await mkdir(OUT, { recursive: true });
-  for (const w of LEVELS.filter((v) => v <= W)) {
-    for (const [file, buf, channels] of [[`saturn-rings-${LABEL[w]}.webp`, rgba, 4], [`saturn-rings-light-${LABEL[w]}.webp`, light, 3]]) {
-      // (eight rows of the one line: a strip, kept lossless so the gaps stay sharp)
-      const rowsOf = Buffer.concat(new Array(8).fill(buf));
-      let img = sharp(rowsOf, { raw: { width: W, height: 8, channels } });
-      if (w !== W) img = img.resize(w, 8, { kernel: 'lanczos3', fit: 'fill' });
-      await img.webp({ lossless: true, effort: 6 }).toFile(join(OUT, file));
-      console.log(`  solar/${file}  ${w} × 8  ${((await stat(join(OUT, file))).size / 1024).toFixed(0)} kB`);
-    }
-  }
-}
-
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [cmd, dir, ...rest] = process.argv.slice(2);
   if (!dir || !['fetch', 'bake'].includes(cmd)) {
-    console.error('usage: node scripts/giant-maps.mjs fetch|bake <folder> [saturn] [uranus] [neptune] [rings] [--width 8192]');
+    console.error('usage: node scripts/giant-maps.mjs fetch|bake <folder> [saturn] [uranus] [neptune] [--width 8192]');
     process.exit(1);
   }
   if (cmd === 'fetch') await fetchAll(dir);
@@ -633,6 +573,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const W = at >= 0 ? Number(rest[at + 1]) : 8192;
     const only = rest.filter((a, i) => !a.startsWith('--') && i !== at + 1);
     for (const name of Object.keys(PLANETS)) if (!only.length || only.includes(name)) await bakePlanet(dir, name, W);
-    if (!only.length || only.includes('rings')) await bakeRings(dir, W);
   }
 }
