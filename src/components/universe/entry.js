@@ -65,6 +65,23 @@ export function velocityOf(s) {
   return [f[0] * v, vy, f[2] * v];
 }
 
+// Where the segment from a to b first meets a sphere (its middle c, radius R) from outside it: the point, or null
+// (a already inside it, the segment short of it, wide of it, or going away from it)
+export function crossing(a, b, c, R) {
+  const off = add(a, c, -1);
+  const c0 = dot(off, off) - R * R;
+  if (c0 < 0) return null;
+  const d = add(b, a, -1);
+  const A = dot(d, d);
+  if (A < 1e-12) return null;
+  const B = dot(off, d);
+  if (B >= 0) return null;
+  const disc = B * B - A * c0;
+  if (disc < 0) return null;
+  const t = (-B - Math.sqrt(disc)) / A;
+  return t >= 0 && t <= 1 ? add(a, d, t) : null;
+}
+
 // Whether the ship is going into a planet's air this frame: the first one
 // (of `planets`) it's inside the air of and coming down through. 'enter'
 // is a landing; 'hot'
@@ -72,9 +89,22 @@ export function velocityOf(s) {
 // HUD says so while it's in the air). With where it went in (n, out from
 // the middle, and h, its height above the ground) and how (vel), for the
 // way down. Null when it isn't going into any.
-export function entering(s, planets = LANDABLE) {
+// With `prev`, the ship as it was a frame before: the segment flown from it, so air crossed between two frames (a
+// small moon's, at the boost, or in a slow frame), or the ship stopped against the solid under it by the step, still
+// goes in, where the segment met the air's top and at the speed it came in at (prev's)
+export function entering(s, planets = LANDABLE, prev = null) {
   const pos = posOf(s);
+  const from = prev ? posOf(prev) : null;
   for (const p of planets) {
+    const hit = from ? crossing(from, pos, p.at, airTop(p)) : null;
+    if (hit) {
+      const n = unit(add(hit, p.at, -1));
+      const vel = velocityOf(prev);
+      const sink = -dot(vel, n);
+      if (sink < ENTRY.sink) continue;
+      const speed = len(vel);
+      return { id: p.id, kind: speed > ENTRY.fast ? 'hot' : 'enter', speed, sink, n, h: airTop(p) - p.r, vel };
+    }
     const off = add(pos, p.at, -1);
     const d = len(off);
     if (d >= airTop(p) || d < 1e-9) continue;
