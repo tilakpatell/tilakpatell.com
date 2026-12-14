@@ -64,6 +64,8 @@ and the same at `--quality low`, once on each branch. Astra lights a surface’s
 | giant, from the dark side | `night-giant-night-before.jpg`, `night-giant-night-after.jpg` | `night-giant-night-low-before.jpg`, `night-giant-night-low-after.jpg` |
 | giant, half phase | `night-giant-half-before.jpg`, `night-giant-half-after.jpg` | `night-giant-half-low-before.jpg`, `night-giant-half-low-after.jpg` |
 
+Both sides of every pair here were shot again after a first set went wrong: the checkout the before was shot from had stayed on an older `main`, which showed when Low’s before wore the old shader.
+
 What to look at: the dark side. Before, the ground’s own colours show faintly over the whole night hemisphere; after, it is black to the limb, where the air still glows. A painted world (the hand-made ones) keeps its night light: this touches generated worlds alone.
 
 ## Not measured
