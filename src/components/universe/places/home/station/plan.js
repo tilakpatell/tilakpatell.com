@@ -68,7 +68,21 @@ export const DOORS = Object.freeze(
 );
 
 // (the ship on the reference’s pad 01, its nose as the reference’s ship stands)
-export const PAD = Object.freeze({ room: 'bay', x: toDock([-2, 0, -3])[0], z: toDock([-2, 0, -3])[2], yaw: yawToDock(2.5) });
+const PAD_AT = toDock([-2, 0, -3]); // (pad 01’s middle)
+export const PAD = Object.freeze({ room: 'bay', x: PAD_AT[0], z: PAD_AT[2], yaw: yawToDock(2.5) });
+// Where a ship comes in, and how (places/hangarRun.js's berth): through the hangar's door on pad 01's line, the
+// middle of the door's twelve metres; a gentle landing stops on the pad, a fast one skids on past it, a crash
+// slides most of the way to the back wall. Metres, and metres a second.
+export const BERTH = Object.freeze({
+  door: Object.freeze([PAD_AT[0], 6, 61]),
+  yaw: 0,
+  reach: 30,
+  room: 48,
+  pad: Object.freeze({ x: PAD_AT[0], z: PAD_AT[2] }),
+  speeds: Object.freeze({ slow: 25, fast: 60, hot: 110 }),
+  lands: Object.freeze({ slow: Object.freeze({ stop: 61 - PAD_AT[2] }), fast: Object.freeze({ stop: 37, bounce: 0.5, drift: 2 }), hot: Object.freeze({ stop: 45, bounce: 1.6, drift: 4 }) }),
+  launch: Object.freeze({ slow: Object.freeze({ accel: 12, speed: 45, rise: 1.6 }), fast: Object.freeze({ accel: 60, speed: 150, rise: 0.7 }), burst: Object.freeze({ accel: 60, speed: 150, rise: 0.7 }) }),
+});
 
 // the walls’ thickness that the rooms’ boxes take in (so their doorways meet): solid, but for the doorways
 const strip = (room, own, gaps) => {

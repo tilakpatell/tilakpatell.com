@@ -6,7 +6,7 @@
 // to the walker, and makes each thing it lets you use a spot of the dock’s,
 // so E, the prompt and a touch are the dock’s own.
 //
-// createScene({ tier, things, add, stage: { renderer, scene }, keep }) → { ready, update(dt, me), view(camera),
+// createScene({ tier, things, add, stage: { renderer, scene }, keep }) → { ready, update(dt, me), view(camera, more),
 //   cube(), offers(spot), use(spot), dispose() }
 //   cube(): the hangar’s cube, for the ship and who walks to reflect (dockScene.js wears it on them)
 
@@ -62,10 +62,10 @@ export function createScene({ tier, things, add, stage: host, keep }) {
       since += dt;
     },
     // (the frame’s camera once it has its place: the rooms’ clocks, the pool, the lamps’ shadows, the mirror)
-    view(camera) {
+    view(camera, more) {
       if (!station) return;
       time += since;
-      station.frame(Math.min(since, 0.1), time, camera);
+      station.frame(Math.min(since, 0.1), time, camera, more);
       since = 0;
     },
     cube: () => station?.zones.hangar.env ?? null,

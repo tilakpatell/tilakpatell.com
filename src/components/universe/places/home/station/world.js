@@ -384,13 +384,15 @@ export function buildHangar(ctx) {
   b.box(L.hull, 3.9, 0.22, 1.5, 7.5, 0.55, -13);
   for (const sx of [-1.4, 1.4]) for (const sz of [-0.8, 0.8]) b.cyl(L.rubber, 0.34, 0.22, 7.5 + sx, 0.34, -13 + sz, { rx: Math.PI / 2, seg: 20 });
   b.box(L.pOrange, 0.5, 0.7, 0.6, 5.3, 1.1, -13);
+  // (the reference ran it up to its own ship's belly on the pad; no ship stands there till yours lands, so it
+  // lies on the deck beside the bowser, off the line a ship comes in on)
   const hose = new THREE.CatmullRomCurve3([
     new THREE.Vector3(5.1, 1.0, -13),
-    new THREE.Vector3(4.2, 0.12, -12.6),
-    new THREE.Vector3(3.0, 0.07, -11.2),
-    new THREE.Vector3(2.6, 0.07, -9.6),
-    new THREE.Vector3(1.4, 0.1, -8.4),
-    new THREE.Vector3(0.4, 0.9, -7.4),
+    new THREE.Vector3(4.6, 0.12, -12.4),
+    new THREE.Vector3(4.9, 0.07, -11.0),
+    new THREE.Vector3(6.1, 0.07, -10.4),
+    new THREE.Vector3(7.3, 0.07, -10.9),
+    new THREE.Vector3(7.6, 0.07, -11.6),
   ]);
   b.geo(L.rubber, new THREE.TubeGeometry(hose, 60, 0.055, 8), 0, 0, 0);
   // tool chest, cones, work lights

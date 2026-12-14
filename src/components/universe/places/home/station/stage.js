@@ -11,7 +11,7 @@
 //     ctx, zones, pool, planar, maps,
 //     zoneAt(point) → the room a point stands in, or null
 //     resize(width, height): the drawn size (the mirror’s is a share of it)
-//     frame(dt, time, camera, { outside }) → { zone, exposure }: the pool handed on, the rooms’ own
+//     frame(dt, time, camera, { outside, moving }) → { zone, exposure } (outside: an eye in no room is out in space; moving: a ship is flying in, so the sun’s shadow is drawn again): the pool handed on, the rooms’ own
 //       clocks, the shadows’ turn, the mirror drawn; the caller draws the picture after it
 //     dispose() }>
 //     scene: the three scene it is drawn in; root: what its things stand under (the scene, or a group turned
@@ -247,7 +247,7 @@ export async function createStation({ renderer, scene, root = scene, level, act 
       planar.setSize(width, height);
       if (ctx.dust) ctx.dust.material.uniforms.uPx.value = height / 900;
     },
-    frame(dt, time, camera, { outside = false } = {}) {
+    frame(dt, time, camera, { outside = false, moving = false } = {}) {
       frames += 1;
       // (the eye, in the station’s own frame)
       const cp = root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
@@ -270,7 +270,7 @@ export async function createStation({ renderer, scene, root = scene, level, act 
       ctx.skyU.uTime.value = time;
       // (the lamps’ shadows every frame, or every few on a lighter level; the sun’s when something sunlit moves)
       if (frames % level.shadowEvery === 0) for (const s of pool.spots) if (s.intensity > 0) s.shadow.needsUpdate = true;
-      if ((pool.applied.sunDyn && (level.sun >= 4096 || frames % 2 === 0)) || frames % 240 === 0) pool.sun.shadow.needsUpdate = true;
+      if (((pool.applied.sunDyn || moving) && (level.sun >= 4096 || frames % 2 === 0)) || frames % 240 === 0) pool.sun.shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
       PLANAR_U.uPlanarStrength.value = 1;
       planar.render(renderer, scene, camera);

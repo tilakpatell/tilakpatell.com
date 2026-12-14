@@ -14,6 +14,7 @@
 //     [--station home|experience|projects|resume|contact|terminal|all] [--quality high,low]
 //     [--views door,middle,bay] [--out docs/superpowers/evidence/home-stations]
 //     [--ship falcon] [--port 5310] [--size 1600x900] [--at "name:x,z,yaw;…"]
+//     [--film] [--launch] [--every 6] [--speed 0]   (the landing and the launch filmed: a picture every few frames, the ship pressed at a speed)
 //
 // A picture is `<station>-<view>-<tag>.jpg` at High and `<station>-<view>-<level>-<tag>.jpg`
 // at any other level, each a JPEG under 1 MB (docs/health/RULES.md, “Evidence is pictures
@@ -137,17 +138,51 @@ async function visit(id, quality) {
     if (!(await park())) throw new Error('never parked by the station');
     // E: its code may still be coming (the first press says so), so press till it runs in
     const ran = await until(
-      () => {
+      ([id, speed]) => {
         const d = window.__universeDebug;
         if (d.dock.now().phase) return true;
+        // (a ship given a speed flies off if the press only fetched the dock's code: parked again, and pressed again)
+        if (d.state.at !== id) {
+          const at = d.home.at(id);
+          if (at && d.state.ship) (d.state.ship.speed = 0), d.teleport(at[0] + 6, at[1], at[2] + 6);
+          return false;
+        }
+        d.dock.want();
+        if (speed > 0 && d.state.ship) d.state.ship.speed = speed;
         d.home.press();
+        if (!d.dock.now().phase && d.state.ship) d.state.ship.speed = 0;
         return false;
       },
-      null,
+      [id, Number(args.speed ?? 0)],
       120000,
     );
     if (!ran) throw new Error('the press did not land');
     console.error(`${id} ${quality}: landing`);
+    // (--film: the landing itself, a picture every few frames from the press to the walk, each named for the
+    // dock’s phase; --speed: how fast the ship is going as it is pressed, for a fast or a crashed landing)
+    if (args.film) {
+      await page.setViewportSize({ width: 800, height: 450 });
+      await page.addStyleTag({ content: '.universe-map > :not(canvas), .universe-map ~ *, #root > :not(:has(canvas)) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+      for (let i = 0; i < 400; i++) {
+        const now = await page.evaluate(() => ({ phase: window.__universeDebug.dock.now().phase, field: window.__universeDebug.dock.now().info?.field }));
+        if (!now.phase || (now.phase === 'inside' && i > 0)) break;
+        await page.screenshot({ path: join(out, `${id}-film-${tag}-${String(i).padStart(3, '0')}-${now.phase}${now.field ? '-field' : ''}.jpg`), type: 'jpeg', quality: 80, timeout: 120000 });
+        await page.evaluate((n) => window.__universe().frames(n), Number(args.every ?? 6));
+      }
+      await page.setViewportSize(SMALL);
+      // (what the ship is made of, for a ship that reads wrong in the hangar’s light)
+      console.error(
+        `ship: ${JSON.stringify(
+          await page.evaluate(() => {
+            const seen = new Map();
+            window.__universeDebug.state.model.group.traverse((o) => {
+              for (const m of o.isMesh ? [o.material].flat() : []) if (!seen.has(m.uuid)) seen.set(m.uuid, { type: m.type, colour: m.color?.getHexString(), map: Boolean(m.map), metal: m.metalness, rough: m.roughness, env: m.envMapIntensity, glow: m.emissiveIntensity, emissive: m.emissive?.getHexString(), keep: Boolean(m.userData?.keepEnv) });
+            });
+            return { materials: [...seen.values()].slice(0, 8), exposure: window.__universeDebug.renderer.toneMappingExposure };
+          }),
+        )}`,
+      );
+    }
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 1500000))) throw new Error(`never out on foot (${(await page.evaluate(() => window.__universeDebug.dock.now().phase)) ?? 'no phase'})`);
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(2500);
@@ -190,6 +225,19 @@ async function visit(id, quality) {
       await page.screenshot({ path: join(out, name), type: 'jpeg', quality: 86, timeout: 120000 });
       rows.push(row);
       console.log(JSON.stringify(row));
+    }
+    // (--launch: back aboard, and the way out filmed as the way in was)
+    if (args.launch) {
+      await page.setViewportSize({ width: 800, height: 450 });
+      await page.evaluate(() => window.__universe().frames(2));
+      const went = await page.evaluate(() => window.__universeDebug.dock.board());
+      if (!went) fail(`${id}: could not board`);
+      for (let i = 0; went && i < 200; i++) {
+        const phase = await page.evaluate(() => window.__universeDebug.dock.now().phase);
+        if (!phase) break;
+        await page.screenshot({ path: join(out, `${id}-out-${tag}-${String(i).padStart(3, '0')}-${phase}.jpg`), type: 'jpeg', quality: 80, timeout: 120000 });
+        await page.evaluate((n) => window.__universe().frames(n), Number(args.every ?? 6));
+      }
     }
   } catch (e) {
     fail(`${id} ${quality}: ${e.message}`);

@@ -14,7 +14,7 @@
 // What the dock’s three indoor lights give here is nothing (`grade`): the
 // station has no ambient light, as the reference has none.
 
-import { DOORS, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
+import { BERTH, DOORS, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
 
 // (the hangar’s name board, on its back wall: the way into the page, as the other stations’ screens are)
 const BOARD = toDock([-4, 8.6, 29.9]);
@@ -25,6 +25,8 @@ const DARK = Object.freeze({ key: 0, fill: 0, ambient: 0, haze: 0, strips: 0, re
 export default Object.freeze({
   id: 'projects',
   staged: true,
+  // (and its ships land in its own hangar: places/hangarRun.js)
+  berth: BERTH,
   // (homePlan.js lays a hall on the spine where a station has no plan; this one has, and no hall)
   hall: Object.freeze({ kind: 'bay', w: 44, d: 60, h: 16 }),
   kinds: KINDS,
