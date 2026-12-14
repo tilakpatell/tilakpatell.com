@@ -67,7 +67,7 @@
 
 import * as THREE from 'three';
 import { WONDERS, reachOf } from './deep';
-import { HOME_OUT, POSITIONS, REACH, SUN } from './layout';
+import { HOME_AT, HOME_OUT, POSITIONS, REACH } from './layout';
 import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
@@ -668,7 +668,8 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       parent.worldToLocal(camera.getWorldPosition(camAt));
       // (sat at the camera: what's in the buffers is from it, never bigger than the sky)
       points.position.copy(camAt);
-      const sunD = Math.hypot(SUN.at[0] - camAt.x, SUN.at[1] - camAt.y, SUN.at[2] - camAt.z);
+      // (the stations fold into home, the middle of their ring, layout.js's HOME_AT: not into the Sun, wherever it is)
+      const sunD = Math.hypot(HOME_AT[0] - camAt.x, HOME_AT[1] - camAt.y, HOME_AT[2] - camAt.z);
       for (let i = 0; i < n; i++) {
         const p = places[i];
         const dx = p.at[0] - camAt.x;
