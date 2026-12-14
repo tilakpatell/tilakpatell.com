@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import * as LO from '../../../src/components/universe/livery.js';
 import * as LN from '../../../src/components/universe/liveryNodes.js';
+import { CAPITAL_LIGHT } from '../../../src/components/universe/capitalLight.js';
 import * as MO from '../../../src/lib/three/fx/marks.js';
 import * as MN from '../../../src/lib/three/fx/marksNodes.js';
 import * as BO from '../../../src/lib/three/combat/bolts.js';
@@ -33,7 +34,7 @@ const hullMap = () => {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-const livery = (L) => ({ scene, camera }) => {
+const livery = (L, light) => ({ scene, camera }) => {
   camera.position.set(2.5, 1.5, 3.5);
   camera.lookAt(0, 0, 0);
   // the fill, from the rim's way (lighting.js's: the livery finds it by its direction)
@@ -43,7 +44,7 @@ const livery = (L) => ({ scene, camera }) => {
   const root = new THREE.Group();
   root.add(new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.38, 100, 16), new THREE.MeshStandardMaterial({ map: hullMap(), roughness: 0.6, metalness: 0.1 })));
   scene.add(root);
-  const l = L.createLivery();
+  const l = L.createLivery(light ? { light } : undefined);
   l.apply(root, { mid: 0.32, marks: [0.5, 0.7], dark: [0.03, 0.06, 0.5], keep: 0.02 });
   l.set({ hull: '#2f6fb0', trim: '#f0c020' });
   l.rim({ colour: [0.4, 0.5, 1], dir: fill.position.clone().normalize(), key: new THREE.Color(1, 0.9, 0.8) });
@@ -157,6 +158,8 @@ void main() {
 
 export default {
   'fx:livery': { node: livery(LN), classic: livery(LO) },
+  // (a capital ship's: the fill greyed, its light and its rim, capitalLight.js)
+  'fx:livery-grey': { node: livery(LN, CAPITAL_LIGHT), classic: livery(LO, CAPITAL_LIGHT) },
   'fx:marks:decal': { node: marks(MN, 'decal', { withRamp: false }), classic: marks(MO, 'decal', { withRamp: false }) },
   'fx:marks:decal-colour': { node: marks(MN, 'decal-colour'), classic: marks(MO, 'decal-colour') },
   'fx:marks:glow': { node: marks(MN, 'glow'), classic: marks(MO, 'glow') },

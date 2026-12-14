@@ -63,8 +63,28 @@ describe('a capital ship’s hull, lit to read in the dark', () => {
     light.dress('destroyer', holder);
     const shader = compiled(mesh.material);
     light.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 1, 0] });
-    expect(shader.uniforms.uRimColour.value.toArray()).toEqual([0.2, 0.3, 0.9]);
+    // (greyed by CAPITAL_LIGHT.grey toward its own brightness: the map's blue fill no longer lays its blue on the hull)
+    const l = 0.2126 * 0.2 + 0.7152 * 0.3 + 0.0722 * 0.9;
+    const g = CAPITAL_LIGHT.grey;
+    const want = [0.2, 0.3, 0.9].map((c) => c + (l - c) * g);
+    shader.uniforms.uRimColour.value.toArray().forEach((c, i) => expect(c).toBeCloseTo(want[i], 9));
     expect(shader.uniforms.uRimDir.value.toArray()).toEqual([0, 1, 0]);
+    light.dispose();
+  });
+
+  it('takes the fill’s strength but little of its colour, where a hero ship takes it all', () => {
+    expect(CAPITAL_LIGHT.grey).toBeGreaterThan(0.5);
+    expect(CAPITAL_LIGHT.grey).toBeLessThanOrEqual(1);
+    expect(SHIP_PROFILE.light.grey ?? 0).toBe(0);
+    const light = createCapitalLight();
+    const { holder, mesh } = hull();
+    light.dress('destroyer', holder);
+    const shader = compiled(mesh.material);
+    expect(shader.uniforms.uFillGrey.value).toBe(CAPITAL_LIGHT.grey);
+    // (a blue fill comes out near grey: its blue over its red, from 4.5 to under 1.5)
+    light.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 1, 0] });
+    const [r, , b] = shader.uniforms.uRimColour.value.toArray();
+    expect(b / r).toBeLessThan(1.5);
     light.dispose();
   });
 
