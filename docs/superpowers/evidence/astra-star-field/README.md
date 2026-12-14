@@ -31,6 +31,28 @@ The headless browser reported an 8192 texture limit and 16 GB.
 - The big lights with a glare or a cross in every picture are `farStars.js`’s places (worlds and suns as beacons), which this change stills but does not redraw. They are the next pull request.
 - Mid and Low were not shot. Mid’s survey and both tiers’ catalogue are held by tests (`sky/survey.test.js`, `sky/catalogSky.test.js`).
 
+## Low’s sky and the far places (PR #2477)
+
+Software GL, 1280 × 720, the same poses. The before is #2463 ahead of its catalogue fix, which on Low is `main`’s picture but for the star’s profile; the after is #2477.
+
+| pair | before | after | look at |
+| --- | --- | --- | --- |
+| Low, `home` | ![before](home-low-before.jpg) | ![after](home-low-after.jpg) | the procedural cloud band is the measured Milky Way; the catalogue’s 15,167 stars are there |
+| Low, `core` | ![before](core-low-before.jpg) | ![after](core-low-after.jpg) | the same along the plane |
+| High, `home` | ![before](far-home-before.jpg) | ![after](far-home-after.jpg) | the far places: no cross of spikes |
+| High, `core` | ![before](far-core-before.jpg) | ![after](far-core-after.jpg) | the far place by the blue landmark is a round point |
+
+Low’s page asked for nothing before and for `hyg-high.bin`, `ngc-high.bin` and `milky-way-4k.webp` after (drawn down to 2048). Its time a frame over ten frames, software GL, other runs sharing the four cores:
+
+| view | before | after |
+| --- | --- | --- |
+| `home` | 479 ms | 615 ms |
+| `core` | 436 ms | 478 ms |
+| `anti` | 422 ms | 515 ms |
+| `pole` | 382 ms | 366 ms |
+
+That is the cost of a full-screen sky shader where Low read two cubes, on a processor drawing every pixel; what it costs a real weak chip is not measured. Got worse: Low’s frame in software by up to 28% in the heaviest view. A small screen still has the baked sky.
+
 ## Ultra, both pull requests together
 
 Ultra, 1280 × 720, software GL. The before is `main` at the day’s head without #2463; the after is #2463 and #2477 together. Ultra already had the whole catalogue and the 8192 survey, so what changes here is the stars themselves.
