@@ -23,12 +23,12 @@
 //
 // As in Astra it is a far layer: in from 220 to 870 m, where the scans and
 // the close relief give way, and out to the fog. Every level draws it
-// (the owner, 2026-12-14): the master on High and Ultra, its own mip at 1024
-// on Mid and by touch and 512 on Low (scripts/astra-ground-copies.mjs), read
-// through a smooth (cubic) filter so a coarse copy leans the light in curves,
-// never in the facets of its texels.
+// (the owner, 2026-12-14): the master on High and Ultra, the orbit view's
+// own copies at 2048 on Mid and by touch and 1024 on Low
+// (scripts/astra-relief-tiers.mjs), read through a smooth (cubic) filter so
+// a coarse copy leans the light in curves, never in the facets of its texels.
 //
-//   reliefFor(spec, scans) → the map's name under public/astra/, at the scans' own size | null
+//   reliefFor(spec, scans) → the map's name under public/astra/, the orbit view's for that level | null
 //   erosionFrame(spec) → { globe: [east, up, north] (9 numbers, by column), radius (m),
 //     periods (a radius), metres (the height's whole range), phase: [x, y, z] }
 //   placeOn(frame, x, z) → the atlas's 3D place for a chart point (the shader's sum, in JS, for the tests)
@@ -36,10 +36,14 @@
 
 import { frameAt } from '../../../lib/land/flight/sphere';
 
-// the copy a level draws is its scans' own (./astraSurface.js's scanFor: the master, -md or -sm)
+// The map a level draws is the one the orbit view holds for it (galaxy/astraOrbit.js's ASTRA_MAPS:
+// the master on High and Ultra, relief-sm at 2048 on Mid, relief-xs at 1024 on Low), so a planet
+// seen from orbit and then flown is one texture and one download; a tablet takes Mid's, as its
+// scans do. Told from the scans' own copy (./astraSurface.js's scanFor).
+const HELD = { '': 'relief', '-md': 'relief-sm', '-sm': 'relief-xs' };
 export function reliefFor(spec, scans) {
   if (!spec.astra || spec.soft || !spec.round || !scans) return null;
-  return 'relief' + (/-(md|sm)$/.exec(scans[0])?.[0] ?? '');
+  return HELD[/-(md|sm)$/.exec(scans[0])?.[0] ?? ''];
 }
 
 const f32 = Math.fround;

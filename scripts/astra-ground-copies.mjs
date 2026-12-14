@@ -1,4 +1,4 @@
-// The flight ground's Astra maps at the sizes Mid and Low draw (src/lib/detail.js:
+// The flight ground's Astra scans at the sizes Mid and Low draw (src/lib/detail.js:
 // 1024 and 512), made from the committed 4096 masters in public/astra/. Run
 //
 //   node scripts/astra-ground-copies.mjs [--check]
@@ -8,9 +8,9 @@
 // what the graphics chip builds for the master (the scans are loaded as data,
 // not colour), so Mid and Low see the picture High sees two and three mips
 // down, and a tile still wraps (a block never straddles the edge). Nothing is
-// enlarged. The scans are packed lossy, as their masters are; the erosion
-// field stays lossless, as its master is: its channels are a height and two
-// masks, not a picture.
+// enlarged. The scans are packed lossy, as their masters are; a map named in
+// FIELDS (data, not a picture) would be packed lossless. The erosion field's
+// smaller copies are the orbit view's (scripts/astra-relief-tiers.mjs).
 //
 // It prints each copy's size and SHA-256 as scripts/astra-assets.mjs lists
 // them. `--check` writes nothing and fails if a committed copy is not what
@@ -22,7 +22,7 @@ import sharp from 'sharp';
 const root = new URL('../public/astra/', import.meta.url);
 export const SIZES = { md: 1024, sm: 512 };
 export const SCANS = ['strata', 'stratanormal', 'forestfloor', 'forestnormal', 'melt', 'meltgrain'];
-export const FIELDS = ['relief'];
+export const FIELDS = [];
 
 // the mean of each k × k block of an RGB8 image w wide
 export function shrink(data, w, h, k) {

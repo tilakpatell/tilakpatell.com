@@ -62,6 +62,7 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
+    'scripts/flight-ground-life-shot.mjs',
     'scripts/flight-survey-shot.mjs',
     // (the ground from high flight, low flight and on foot, at a chosen level: before against after)
     'scripts/flight-ground-shots.mjs',

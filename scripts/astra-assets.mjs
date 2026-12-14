@@ -16,6 +16,9 @@ const masters = {
   'melt.webp': [4096, 4096, 6331570, '567e11bb734e193b4d24ee05f5e8151cf9a197c45f7f7441d275b0d3dde16993'],
   'meltgrain.webp': [4096, 4096, 12676096, 'a862573fdca56c1a171896795f8da81af4d62ec0d83f24d8f5e40f5e61111d79'],
   'relief.webp': [4096, 4096, 25465182, '8b9b47a5966ad684392fa804c3f6fe98fb1e377edcc1d4f83840d1dd3a6fa865'],
+  // (Mid's and Low's, halved from the master: scripts/astra-relief-tiers.mjs)
+  'relief-sm.webp': [2048, 2048, 7991664, '7e56babfd7ac9ecd650beb2051f5b8cd185b1fd4ae22eb667eae78090101e78a'],
+  'relief-xs.webp': [1024, 1024, 2176018, 'dec2bb120172a366aaf19216c31ee3ce9575ec9048d87189ee975372524b69e5'],
   'seadetail.webp': [4096, 4096, 5862004, '189d9d595247feb616fd4f6d4e4d82a0e1d63595cadfa1b9bcf40103f0d40209'],
   'strata.webp': [4096, 4096, 5105160, '87551c421c4ecb510678a2f9203f1e396e4f28aa1b208bc5a77f3ca7196b86a1'],
   'stratanormal.webp': [4096, 4096, 6824572, '27b1b86f85973ad8119acb75dbec35788a3b1e04d113e7216be62e9fda2c8dfc'],
@@ -35,9 +38,6 @@ const masters = {
   'strata-sm.webp': [512, 512, 126414, 'a50b2e9d51a45dbf5d11bb578a3c6d7fefd3af60abcc4a8eacdc0da68ae434be'],
   'stratanormal-md.webp': [1024, 1024, 594078, '7d1a39034274d5f4374a917d8fb658f730292e3603b0a0265957b793f2155dc8'],
   'stratanormal-sm.webp': [512, 512, 143174, '40a1b90334b2a5e6766166da1e1740d18d09ae921b8a8c5b7db831b82ef13ee5'],
-  // and the erosion field as they draw it, lossless as its master is
-  'relief-md.webp': [1024, 1024, 2175596, '8e151782da9a3930134e76a892c7b969ce49a3f045e9a60f695e465ba8be2639'],
-  'relief-sm.webp': [512, 512, 579324, '03711d74df5d4ab27c4723810413bdaa218a6a21759e3654a532e81317ca523c'],
 };
 
 function check(ok, message) {
