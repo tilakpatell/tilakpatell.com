@@ -4,12 +4,18 @@
 // (the star square to the line of sight, the terminator down the middle).
 // The pictures the orbit view's work is judged by, before and after.
 //
-//   node scripts/orbit-planet-shots.mjs [--out lab/universe/orbit-planet/after] [--quality high|low|mid|ultra] [--dpr 1] [--only rocky,ocean,giant] [--probe] [--url http://127.0.0.1:5173]
+//   node scripts/orbit-planet-shots.mjs [--out lab/universe/orbit-planet/after] [--quality high|low|mid|ultra] [--dpr 1] [--only rocky,ocean,giant] [--views full,half,night] [--probe] [--url http://127.0.0.1:5173]
 //
 // The worlds are found, not listed: each system of SYSTEMS is visited and its
 // planets read off the page (their row's type), and the first of each kind
 // in ORDER is kept, so a generator that renumbers a system still gives the
 // script its three. --probe prints what it found and shoots nothing.
+// The HUD is put away for the shot (every element that is not the canvas or
+// round it), and the pace is held at its whole picture (runtime/quality.js's
+// setLevel(0)): a chip that draws in software calibrates down otherwise, and
+// a picture taken so is not the map's. The ship stays in the frame: the
+// camera is its chase camera. The clock is not stopped, so a world turns
+// between two runs.
 // Each shot is written as <kind>-<view>.jpg with its row: how tall the world
 // is in pixels, the frame's draw calls, the median of ten frames' time.
 // Headless Chromium draws in software here, so the times say little of a
@@ -30,6 +36,7 @@ const OUT = join(ROOT, arg('out', 'lab/universe/orbit-planet/after'));
 const ONLY = arg('only', null)?.split(',') ?? null;
 const DPR = Number(arg('dpr', 1));
 const PROBE = process.argv.includes('--probe');
+const WANT = arg('views', 'full,half').split(',');
 
 // the systems looked through, in order (scripts/generated-space-shots.mjs's six)
 export const SYSTEMS = ['E:1,0:164', 'E:1,0:112', 'E:-4,6:119', 'E:-4,6:52', 'E:3,1:14', 'E:3,1:54'];
@@ -37,9 +44,11 @@ export const SYSTEMS = ['E:1,0:164', 'E:1,0:112', 'E:-4,6:119', 'E:-4,6:52', 'E:
 export const KINDS = { rocky: ['rocky', 'desert', 'rock'], ocean: ['ocean', 'forest'], giant: ['gas', 'ringed'] };
 // full: three quarters of the frame's height, a little round from the star's
 // side; half: square to the star, the terminator down the middle
+// night: from the dark side, the star four fifths of the way behind the world
 export const VIEWS = [
   { view: 'full', off: 2.6, round: 0.45, up: 0.12 },
   { view: 'half', off: 3.2, round: Math.PI / 2, up: 0.06 },
+  { view: 'night', off: 3.2, round: 2.5, up: 0.06 },
 ];
 
 let server = null;
@@ -126,7 +135,7 @@ const rows = [];
 if (!PROBE)
   for (const [kind, w] of Object.entries(found)) {
     if (ONLY && !ONLY.includes(kind)) continue;
-    for (const v of VIEWS) {
+    for (const v of VIEWS.filter((x) => WANT.includes(x.view))) {
       const at = [w.system, w.planet, v];
       await until(near, w.system);
       if (!(await until(put, at))) {
@@ -136,6 +145,7 @@ if (!PROBE)
       if (!(await until((id) => window.__universeDebug.expanse.built().has(id), w.system))) console.log(`FAIL ${kind} ${v.view}: never built whole`);
       // (held at the view till the finer maps asked by its size have had time to bake and be worn)
       for (let i = 0; i < 6; i++) {
+        await page.evaluate(() => window.__RUNTIME__?.quality?.setLevel?.(0));
         await page.evaluate(put, at);
         await page.evaluate(() => window.__universe().frames(4));
         await page.waitForTimeout(2500);
@@ -158,7 +168,9 @@ if (!PROBE)
       }, at);
       await page.evaluate(put, at);
       await page.evaluate(() => window.__universe().frames(2));
+      const hud = await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' });
       await page.screenshot({ path: join(OUT, `${kind}-${v.view}.jpg`), type: 'jpeg', quality: 92 });
+      await hud.evaluate((el) => el.remove());
       rows.push({ kind, view: v.view, planet: w.planet, type: w.type, ...row });
       console.log(`${`${kind}-${v.view}`.padEnd(12)} ${JSON.stringify(row)}`);
     }
