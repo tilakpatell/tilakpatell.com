@@ -4,6 +4,8 @@
 
 The owner, 2026-12-14: “Give low everything too just make it work. for low and weak systems u need to make it work just increase performance or lower draw distance etc” (`docs/health/RULES.md`, “Photoreal”). [The survey](../research/2026-12-14-what-low-and-mid-leave-out.md) found the shared tables leaving things out before any world is asked: `src/lib/device.js`’s Low row had no multisampling, no shadows and no bloom, on the 2026-10-13 reading that Low is “the most compressed web settings”; `src/lib/budgets.js` gave Low no falling leaves. Every renderer starts from that row, so a world could not draw a shadow on Low if it wanted to.
 
+And the same day, sharper: “I think just make it so every iteration has the same as the best but mid and low is just more performant or something but visually try’s to mimic ultra”.
+
 ## Decision
 
 No row leaves a feature out. Low’s row has its edges smoothed (two samples), its shadows (its 512 map) and its bloom (a quarter of the glow), and 64 leaves fall there. `src/lib/video.js`’s multisampling preset on Low follows the row. Low is made to run by what the row scales: its pixel ratio of 1, its small maps, its counts, and under load `src/lib/shed.js`’s weak order.
