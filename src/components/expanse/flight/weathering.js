@@ -41,7 +41,19 @@ export function visibility(spec, reach, limit, extended) {
   return { near: near * 1.5, far: Math.min(limit, Math.max(far, limit * clear * reach)) };
 }
 
-export function localClimate(look, sky, fog, sun) {
+// The horizon under cloud. A clear day's horizon is the brightest part of its sky, but under a deck
+// the far air is lit by the deck's underside, not the sun: the same hue, greyer and darker, the more
+// the sky is closed. Linear colours in and out; `cover` 0…1. The fog takes the same colour, so the
+// far ground still melts into it (./sky.js draws no deck within a few degrees of the horizon).
+export const OVERCAST = { from: .45, to: .9, most: .85, grey: .6, dim: .45 };
+export function overcastLow(low, cover) {
+  const t = sat((cover - OVERCAST.from) / (OVERCAST.to - OVERCAST.from));
+  const k = OVERCAST.most * t * t * (3 - 2 * t);
+  const lum = .2126 * low[0] + .7152 * low[1] + .0722 * low[2];
+  return low.map(v => v + ((v + (lum - v) * OVERCAST.grey) * OVERCAST.dim - v) * k);
+}
+
+export function localClimate(look, sky, fog, sun, air = null) {
   if (!look?.astra?.air) return null;
   const state = look.weathering = surfaceClimate();
   const near = fog.near, far = fog.far, light = sun.intensity;
@@ -50,6 +62,7 @@ export function localClimate(look, sky, fog, sun) {
   const cover = look.clouds.cover;
   const veil = cloud.z;
   const glare = u.uSun.value.y;
+  const low = u.uLow.value.toArray();
   let dim = 0;
   return (sample, dt, event) => {
     if (!sample || !(dt > 0)) return;
@@ -61,6 +74,10 @@ export function localClimate(look, sky, fog, sun) {
     cloud.z = veil * (1 - .67 * cloud.x);
     dim = approach(dim, sat(.49 * rain + .29 * grit + .26 * closed), dt, 2.4);
     u.uSun.value.y = glare * (1 - dim);
+    // (the horizon greys and darkens under the deck, in the dome and in the fog's sky alike; while an
+    // event holds the sky, ./occurrenceScene.js, the dome's horizon is its own and the fog follows it)
+    if (!event) u.uLow.value.fromArray(overcastLow(low, cloud.x));
+    air?.low.copy(u.uLow.value).convertLinearToSRGB();
     // The director owns fog and incident light while an event is active.
     if (event) return;
     const obscured = sat(.82 * Math.max(rain, grit) + .14 * sample.humidity);

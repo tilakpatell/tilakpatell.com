@@ -76,3 +76,45 @@ The figures are counted at the top of each family, with no cuts or clip-only fil
 - `keepsake-owl-before.jpg` (1,400 triangles, 512) and `keepsake-owl-after.jpg` (4,000, 1,024). The head is faceted before and round after, and the feathers' pattern is sharper.
 
 `space-first-2026-12-14.json` lists the census rows in space that miss the bar, in the owner's order of the day ("work on universe and pocket dimensions and the exterior first"; "Dont do custom planets yet"): 107 models and 3,770 credits at `scripts/lib/meshy-spec.mjs`'s floor. The six Imperial TIEs come first and are not rows here. The twenty home stations are left out, because the exteriors lane is rebuilding them in code. So are the cockpit's seated figures, which their folder files as ships. Nothing has been generated.
+## 2026-12-14: the skies at 2,048
+
+The census found the world skies at 512 × 256. PMREM (three's prefilter) makes a cube a quarter of the map's width, so a mirror reflected a 128-texel face. Ten of the thirteen loaded skies have their source on Poly Haven. Each now has a 2,048 × 1,024 copy, cut from the 4K and taken on High and Ultra, which gives a 512 face.
+
+| sky | source | 512 file | 2,048 file |
+| --- | --- | ---: | ---: |
+| `hq/sky/airfield` | `evening_road_01_puresky` | 332 kB | 5.01 MB |
+| `hq/sky/dusk` | `kloppenheim_06_puresky` | 311 kB | 4.52 MB |
+| `hq/sky/hall` | `empty_warehouse_01` | 414 kB | 6.57 MB |
+| `hq/sky/midtown` | `the_sky_is_on_fire` | 383 kB | 6.00 MB |
+| `hq/sky/noon` | `kloofendal_48d_partly_cloudy_puresky` | 366 kB | 5.42 MB |
+| `hq/sky/pines` | `misty_pines` | 447 kB | 7.04 MB |
+| `hq/sky/storm` | `kloppenheim_07_puresky` | 327 kB | 5.04 MB |
+| `games/hdri/jasper` | `rogland_sunset` | 387 kB | 6.26 MB |
+| `games/hdri/kaon` | `abandoned_tank_farm_05` | 370 kB | 5.98 MB |
+| `games/hdri/mission` | `modern_buildings_night` | 427 kB | 6.52 MB |
+
+Why not 4K: Poly Haven's 4K `.hdr` is 18.7 MB a sky (`evening_road_01_puresky`), about four times the 2K, for a 1,024 face. `basisu` 1.16 has no HDR mode, so KTX2 does not shrink it. The 2,048 already gives a mirror four times the texels across.
+
+The pictures come in pairs, before (`main`) and after (this branch), at the same pose on High, at 1280 × 720 (SwiftShader: they show the look, never a frame time):
+
+- `compound-before.jpg`, `compound-after.jpg`: the Avengers compound as it opens, under the airfield's sky. Look at the glass wing and the roofs: they take more of the sky's own pattern. From this height the change is slight.
+- `spheres-before.jpg`, `spheres-after.jpg`: chrome (roughness 0.02), brushed metal (0.25) and glass (transmission 1) under Kaon's sky. Look at the background, drawn from the same map, and at the trees in the chrome.
+- `chrome-close-before.jpg`, `chrome-close-after.jpg`: the chrome sphere close up under the airfield's sky. The clouds are blocks at 512 and crisp at 2,048. This is how a car's body or a window seen near will read.
+
+Remake the material pairs with `node docs/superpowers/evidence/asset-census/skies/shot.mjs '[["spheres-before","games/hdri/kaon.hdr"],["spheres-after","games/hdri/kaon-hq.hdr"]]'` (a name with `close` in it looks close). The compound pair was shot from `vite` on each checkout at `/?quality=high#/avengers/compound` after 90 seconds. Mario 64's castle had not left its loading screen after 100 seconds in software rendering, so it has no pair.
+
+Not done: Scranton's `hdri/office.hdr` and Albuquerque's `cc0/lab.exr` and `cc0/workshop.exr` have no source recorded. The RV's `jasper.hdr` loaders are pull request #2447's files.
+
+## 2026-12-14, later: high definition, with a triangle target
+
+The owner, the same day: “I dont want it low poly slop i want it so it looks high definition”. The census now holds each model to the triangles its class needs, in a new `trisTarget` column. The targets are 200,000 for a hero ship or a station, 100,000 for a ship in space or a building, 50,000 for a figure seen close, and 20,000 for a crowd figure or a prop. A model under its target scores half a point for each doubling it falls short, up to two. A coarse mesh with large maps is listed as made again in high definition, not as fixed. The table above was written again with this rule, against `main` after #2441 and #2456 had merged:
+
+| | before | with the triangle target |
+| --- | ---: | ---: |
+| rows short of target | 1,497 | 1,701 |
+| models made again in high definition, with PBR maps at 4K | 941 | 1,029 |
+| models whose maps hold but whose mesh is too coarse | — | 190 |
+| models needing PBR maps only | 146 | 47 |
+| already meeting their target | 428 | 238 |
+
+The owner settled the Rick and Morty worlds the same day: photoreal, themed by subject and design. `remake-batches-2026-12-14.json` lists the models short of target in his order, 25 a batch, each with its score, triangles and largest map. It covers the Rick and Morty figures (99), their sets and props (136) and their crowd (35), then the other on-foot casts (211). [The hand-off](../../HANDOFF-asset-fidelity.md) has their credit cost.
