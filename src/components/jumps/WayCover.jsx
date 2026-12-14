@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from '../../lib/hooks';
-import { ARRIVAL, PART_FROM, wispsOf } from './arrival';
-import { paintPuff } from './cloudPuff';
+import { ARRIVAL, PART_FROM } from './arrival';
+import Wisps from './Wisps';
 import { COVER, DRAWING, carriesOn, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
 import './wayCover.css';
 
@@ -60,34 +60,6 @@ function carry(colour) {
     else carried = setTimeout(look, LOOK_MS);
   };
   carried = setTimeout(look, LOOK_MS);
-}
-
-const WISPS = wispsOf(ARRIVAL.wisps);
-let puff = null; // (painted once, the first time a world is come down into)
-
-// The cloud falling by: each wisp a copy of the one puff, falling in the
-// browser's own 3D (wayCover.css), never painted again
-function Wisps() {
-  const box = useRef(null);
-  useEffect(() => {
-    puff ??= paintPuff();
-    for (const c of box.current?.querySelectorAll('canvas') ?? []) {
-      c.width = puff.width;
-      c.height = puff.height;
-      c.getContext('2d')?.drawImage(puff, 0, 0);
-    }
-  }, []);
-  return (
-    <div ref={box} className="way-wisps">
-      {WISPS.map((w, i) => (
-        <canvas
-          key={i}
-          className="way-wisp"
-          style={{ '--wx': `${(w.x * 50).toFixed(2)}vw`, '--wy': `${(w.y * 50).toFixed(2)}vh`, '--ws': `${(w.size * 100).toFixed(1)}vmax`, '--wd': `${w.delay.toFixed(3)}s`, '--wt': `${w.turn}deg`, '--wo': (0.3 + 0.45 * w.light).toFixed(2) }}
-        />
-      ))}
-    </div>
-  );
 }
 
 export default function WayCover() {
