@@ -33,6 +33,11 @@
 // berthFor(helm, places, reach) → the place it has stopped beside, or null:
 //   the nearest of `places` ([{ id, at, reach }]) whose edge is within
 //   `reach` map units of it on the chart's plane
+// berthsOf(rows, sector, sectorOf) → [{ id, at, reach }]: the generated places
+//   the chart has (useCharted.js's rows: a planet, a moon, a station, a thing)
+//   in the ship's sector (sectorOf(x, y, z) → its key) to stop beside, as the
+//   hand-made ones are; never a system, whose reach would take a stop beside
+//   one of its worlds for itself, as the hand-made list has none
 
 export const HELM = Object.freeze({
   speed: 0.75, // (ranges a second, flat out: about a third of the stage)
@@ -138,6 +143,16 @@ export function helmCan(now) {
   if (now.going?.drive === 'hyper') return 'jumping';
   if (now.interdicted) return 'jammed';
   return null;
+}
+
+export function berthsOf(rows, sector, sectorOf) {
+  const out = [];
+  for (const r of rows ?? []) {
+    if (!r?.id || !Array.isArray(r.at) || r.place === 'system') continue;
+    if (sectorOf(r.at[0], r.at[1], r.at[2]) !== sector) continue;
+    out.push({ id: r.id, at: r.at, reach: r.reach ?? 0 });
+  }
+  return out;
 }
 
 export function berthFor(helm, places, reach) {
