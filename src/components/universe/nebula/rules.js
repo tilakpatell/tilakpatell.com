@@ -131,6 +131,64 @@ export const detailAt = (dist, r) => 1 - smoothstep(nearOf(r) * (1 - FADE), near
 
 export const stepsAt = (detail, row) => Math.round(row.farSteps + (row.nearSteps - row.farSteps) * detail);
 
+// Where the march's samples fall along a chord through a cloud (Astra's
+// nebula.js, its cubic spacing): u runs −1 … 1 over the chord, from where
+// the ray comes into the cloud's sphere to where it leaves, and marchAt(u)
+// is the share of the half chord a sample at u lies from the chord's middle,
+// the ray's nearest point to the cloud's heart. Its slope there is
+// MARCH_CORE (under 1: the steps packed where the young stars are) and
+// 3 − 2 · MARCH_CORE at either end. marchSlope is its slope; marchStart(y)
+// its inverse, the u a ray that starts part-way along (from inside, past the
+// fog) starts at, by Newton's steps (MARCH_NEWTON of them, as the shader
+// takes). A step's length is the difference of marchAt at its two ends, so
+// the steps' lengths add up to the chord left, whatever their number
+// (marchLengths). proofs/Proofs/Nebula.lean holds these; shaders.js is the
+// same, line for line.
+export const MARCH_CORE = 0.577;
+export const MARCH_NEWTON = 4;
+export const marchAt = (u) => u * (MARCH_CORE + (1 - MARCH_CORE) * u * u);
+export const marchSlope = (u) => MARCH_CORE + 3 * (1 - MARCH_CORE) * u * u;
+export function marchStart(y) {
+  const target = Math.min(1, Math.max(-1, y));
+  let u = target;
+  for (let i = 0; i < MARCH_NEWTON; i++) u -= (marchAt(u) - target) / marchSlope(u);
+  return Math.min(1, Math.max(-1, u));
+}
+// each step's length, as a share of the half chord, from u0 to the far end
+export function marchLengths(u0, steps) {
+  const du = (1 - u0) / steps;
+  return Array.from({ length: steps }, (_, i) => marchAt(u0 + du * (i + 1)) - marchAt(u0 + du * i));
+}
+
+// A bright front's light between two samples of the march (nursery.js's
+// nebFront, the same line for line). Astra's front is 2^(−k |f − f0|) of
+// the front's value f; the map draws it `sharp` times thinner and as many
+// times brighter, and counts it by its mean from the sample before
+// (`before`) to this one, in closed form: with K = k · sharp and
+// G(f) = sign(f − f0) (1 − 2^(−K |f − f0|)), (G(f) − G(before)) /
+// (k ln 2 (f − before)). So a sheet thinner than a step is counted whole,
+// once, whatever the steps, and never as more than `sharp`; with no sample
+// before (null) it is Astra's own. proofs/Proofs/Nebula.lean holds it.
+export function frontMean(f, f0, k, sharp = 1, before = null) {
+  if (before == null) return 2 ** (-k * Math.abs(f - f0));
+  const K = k * sharp;
+  const span = f - before;
+  if (Math.abs(span) < 1e-4) return sharp * 2 ** (-K * Math.abs(f - f0));
+  const G = (x) => Math.sign(x - f0) * (1 - 2 ** (-K * Math.abs(x - f0)));
+  return (G(f) - G(before)) / (k * Math.LN2 * span);
+}
+
+// The steps a cloud beyond its near reach is marched at while it still
+// fills the view (an ionised cloud's filaments, out to MID_OUT radii):
+// MID_STEPS drawn straight to the screen, a third of the near steps (never
+// fewer than MID_STEPS, never more than the near) where the cloud has a
+// slot of its own (index.js: the clouds nearest, marched apart at the row's
+// scale), tapering to the far steps by MID_OUT radii.
+export const MID_STEPS = 16;
+export const MID_IN = 4;
+export const MID_OUT = 12;
+export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(MID_STEPS, Math.round(row.nearSteps / 3)) : MID_STEPS);
+
 // the cloud you are in, the deepest of those that hold you, and how deep
 // (its gas where you are); null outside every one
 export function insideOf(entries, position) {

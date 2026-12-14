@@ -3,7 +3,8 @@ import { expect, it, vi } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
 import { nebulaAtStep, nebulaBudget } from '../budget';
 import { createNebulae } from './index';
-import { FORMS, fogLayers } from './rules';
+import { SHADE, SHARP } from './nursery';
+import { FORMS, MID_STEPS, fogLayers, midSteps } from './rules';
 
 const cam = (p, look, far = 45000) => {
   const c = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, far);
@@ -157,7 +158,7 @@ it('marches fewer steps near at the pace’s softer steps, and breathes on the c
 });
 
 it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the current quality step', form => {
-  for (const tier of ['mid', 'high', 'ultra']) {
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
     const { n } = made(tier);
     const row = nebulaBudget(tier);
     n.add({ ...VEIL, form, at: [0, 0, 0] });
@@ -165,19 +166,90 @@ it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the 
       n.update(cam([0, 0, VEIL.r * radii], [0, 0, 0]));
       return attr(n, 'aSteps', 0)[0];
     };
+    // (the one cloud in view has a slot: a third of the near steps while it fills the view)
     expect(samples(1)).toBe(row.nearSteps);
-    expect(samples(4)).toBe(16);
+    expect(samples(4)).toBe(midSteps(row, true));
     expect(samples(8)).toBeGreaterThan(row.farSteps);
-    expect(samples(8)).toBeLessThan(16);
+    expect(samples(8)).toBeLessThan(midSteps(row, true));
     expect(samples(15)).toBe(row.farSteps);
     n.setLevel(4);
     const reduced = nebulaAtStep(row, 4);
     expect(samples(1)).toBe(reduced.nearSteps);
-    expect(samples(4)).toBe(Math.min(16, reduced.nearSteps));
+    expect(samples(4)).toBe(midSteps(reduced, true));
     expect(samples(15)).toBe(reduced.farSteps);
     expect(clouds(n).material.fragmentShader).not.toContain('steps = max(steps,');
     n.dispose();
   }
+});
+
+it('marches the clouds nearest in slots of their own, and the rest in the frame', () => {
+  const { n } = made('high');
+  // (three nurseries in a row ahead: High has two slots)
+  for (const [id, z] of [['a', -1500], ['b', -4000], ['c', -7000]]) n.add({ ...VEIL, id, form: 'nursery', at: [0, 0, z] });
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  const rows = Array.from({ length: clouds(n).geometry.instanceCount }, (_, i) => i).filter((i) => attr(n, 'aKind', i)[0] === 0);
+  // (written far to near)
+  expect(rows.map((i) => attr(n, 'aSlot', i)[0])).toEqual([-1, 1, 0]);
+  expect(attr(n, 'aSteps', rows[0])[0]).toBeLessThanOrEqual(MID_STEPS);
+  // every young star is drawn in the frame, at its pixels
+  for (let i = 0; i < clouds(n).geometry.instanceCount; i++) if (attr(n, 'aKind', i)[0] > 0) expect(attr(n, 'aSlot', i)[0]).toBe(-1);
+  // each slot's own draw is the same cloud, alone
+  const march = n.group.getObjectByName('nebula-march');
+  expect(march.visible).toBe(false);
+  expect(march.material.defines).toMatchObject({ NEB_MARCH_PASS: 1, NEB_MAX_STEPS: nebulaBudget('high').nearSteps, NEB_SHARP: SHARP.toFixed(1), NEB_SHADE: SHADE.toFixed(3) });
+  // (the fog and the sky’s gas have no sample before: Astra’s own fronts there)
+  expect(n.group.getObjectByName('nebula-fog').material.defines.NEB_SHARP).toBeUndefined();
+  expect(march.material.fragmentShader).toMatch(/nebBefore = f\.y/);
+  expect(march.material.fragmentShader).toMatch(/rim=nebFront\(front,-\.021,15\.\)/);
+  expect(march.geometry.instanceCount).toBe(1);
+  expect(Array.from(march.geometry.attributes.aCentre.array)).toEqual(attr(n, 'aCentre', rows[2]));
+  expect(march.material.uniforms.uTime).toBe(clouds(n).material.uniforms.uTime);
+  // a cloud far off has none
+  n.update(cam([0, 0, 60000], [0, 0, 0]));
+  for (let i = 0; i < clouds(n).geometry.instanceCount; i++) expect(attr(n, 'aSlot', i)[0]).toBe(-1);
+  n.dispose();
+});
+
+it('draws a slot’s cloud into its target before the frame reads it, and puts the frame’s state back', () => {
+  const { n } = made('high');
+  n.add({ ...VEIL, form: 'nursery', at: [0, 0, -1500] });
+  const camera = cam([0, 0, 0], [0, 0, -1]);
+  n.update(camera);
+  const frame = { width: 1280, height: 720 };
+  const calls = [];
+  let target = frame;
+  const r = {
+    autoClear: false,
+    xr: { enabled: true },
+    shadowMap: { autoUpdate: true },
+    info: { autoReset: true },
+    getRenderTarget: () => target,
+    setRenderTarget: (t) => { target = t; calls.push(['target', t]); },
+    getClearAlpha: () => 1,
+    getClearColor: (c) => c.set(0x112233),
+    setClearColor: (c, a) => calls.push(['clear colour', typeof c === 'number' ? c : c.getHex(), a]),
+    clear: () => calls.push(['clear', target]),
+    render: (scene) => calls.push(['render', scene.children.filter((m) => m.visible).map((m) => m.name), r.info.autoReset]),
+  };
+  clouds(n).onBeforeRender(r, null, camera);
+  const slot = clouds(n).material.uniforms.uMarch0.value;
+  expect(slot).toBeTruthy();
+  expect([slot.image.width, slot.image.height]).toEqual([832, 468]); // (High, from outside the cloud: 0.65 of the frame each way)
+  expect(clouds(n).material.uniforms.uViewport.value.toArray()).toEqual([1280, 720]);
+  expect(calls.filter((c) => c[0] === 'render')).toEqual([['render', ['nebula-slot-0'], false]]);
+  expect(calls.at(-1)).toEqual(['clear colour', 0x112233, 1]);
+  expect(target).toBe(frame);
+  expect(r).toMatchObject({ autoClear: false, xr: { enabled: true }, shadowMap: { autoUpdate: true }, info: { autoReset: true } });
+  // from inside it, the smaller share (0.45): the same target, resized
+  n.update(cam([0, 0, -1500 + 100], [0, 0, -1500]));
+  clouds(n).onBeforeRender(r, null, camera);
+  expect([slot.image.width, slot.image.height]).toEqual([576, 324]);
+  // with nothing near, nothing is marched apart
+  n.update(cam([0, 0, 60000], [0, 0, 0]));
+  calls.length = 0;
+  clouds(n).onBeforeRender(r, null, camera);
+  expect(calls).toEqual([]);
+  n.dispose();
 });
 
 it('paints a far cloud as the landmarks did, its crossfade and light from rules.js and tone.js', () => {
@@ -216,12 +288,14 @@ it.each(['cloud', 'shell', 'nursery'])('renders %s with the same Astra volume in
   }
 });
 
-it('keeps the inexpensive gas and original star light for the smallest tier', () => {
+it('marches the same gas on the smallest tier, in fewer steps', () => {
   const { n } = made('low');
-  n.add({ ...VEIL, at: [0, 0, -600] });
+  n.add({ ...VEIL, form: 'nursery', at: [0, 0, -600] });
   n.update(cam([0, 0, 0], [0, 0, -1]));
-  expect(clouds(n).material.uniforms.uNurseryNoise).toBeUndefined();
-  expect(clouds(n).material.defines.ASTRA_NURSERY).toBeUndefined();
-  expect(attr(n, 'aKind', 1)[0]).toBe(1);
+  const m = clouds(n).material;
+  expect(m.uniforms.uNurseryNoise).toBeDefined();
+  expect(m.defines).toMatchObject({ ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: nebulaBudget('low').lightSteps, NEB_STAR_STEPS: nebulaBudget('low').starSteps });
+  expect(n.group.getObjectByName('nebula-fog').material.defines).toMatchObject({ ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: 1 });
+  expect(attr(n, 'aKind', 1)[0]).toBe(2); // (an ionising star, as on every level)
   n.dispose();
 });

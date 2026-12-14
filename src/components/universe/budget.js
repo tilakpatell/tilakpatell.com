@@ -19,10 +19,19 @@
 //   events        events at once
 //   nebula        the nebula renderer's row (./nebula/): { volume: the noise
 //                 volume's side in voxels, farSteps and nearSteps: the march's
-//                 steps at the far and the near level, nearMax: clouds near at
-//                 once, fog: the fog's layers round the ship inside a cloud,
-//                 stars: the young stars a near cloud shows, drawn: the most
-//                 clouds drawn at once }; Ultra's is High's
+//                 steps at the far and the near level (Ultra's near is Astra's
+//                 most, 146), lightSteps: the steps from a sample toward the
+//                 star that lights it, for the shadows the gas casts on itself,
+//                 starSteps: the steps from a young star to the eye, for the
+//                 dust that dims it, scale and scaleOut: the share of the
+//                 frame's pixels, each way, a near cloud is marched at (its
+//                 own target, then drawn over the scene), with the camera in
+//                 the cloud and outside it, nearMax: clouds near at once, each
+//                 with such a target, fog: the fog's layers round the ship
+//                 inside a cloud, stars: the young stars a near cloud shows,
+//                 drawn: the most clouds drawn at once }. Every level marches
+//                 the same gas, lit and shadowed the same way: a lower one
+//                 takes fewer steps
 //   gargantuan    the detail a gargantuan is built at ('low' | 'mid' | 'high'),
 //                 one level down from step 2, 'low' at the floor
 //   planetMap     a generated planet's orbit map, [width, height] (High and
@@ -38,25 +47,35 @@
 //   and, from 2, a ring of starfield; the nebula's near steps an eighth
 //   fewer a step (nebulaAtStep); `floor` is the quality's floor, a quarter
 //   of them. No step raises anything.
-// nebulaBudget(tier) → the nebula renderer's row for a device tier (Ultra's
-//   is High's; one it doesn't know, mid's), the same frozen object each time
+// nebulaBudget(tier) → the nebula renderer's row for a device tier (one it
+//   doesn't know, mid's), the same frozen object each time
 // nebulaAtStep(row, step) → that row at lib/three/pace's quality step (the
 //   scene's paceTo, through the renderer's setLevel): each step down takes an
 //   eighth of the near steps off, so the softest (4) marches half as many,
 //   never fewer than the far; the rest of the row stays, made once at the
 //   tier's
 
+// (2026-12-14, the owner's photoreal push: the near steps were 12, 20 and 32,
+// Ultra reading High's, and Low marched a plainer gas. A near cloud is now
+// marched in a target of its own at `scale` of the frame each way (from
+// inside the cloud, where it fills the frame), so High's 96 steps over a
+// fifth of the pixels are 19 steps' worth of the frame, under the 32 it
+// took before; Ultra's 146 are Astra's most. Low takes Astra's gas
+// too, in its 12 steps over an eighth of the pixels: a sample of that gas
+// is dearer than the plain gas Low drew. Not timed on a real GPU:
+// docs/superpowers/landed/universe.md has what software GL measured.)
 const NEBULA = {
-  low: Object.freeze({ volume: 32, farSteps: 4, nearSteps: 12, nearMax: 1, fog: 2, stars: 16, drawn: 8 }),
-  mid: Object.freeze({ volume: 48, farSteps: 5, nearSteps: 20, nearMax: 1, fog: 3, stars: 32, drawn: 12 }),
-  high: Object.freeze({ volume: 64, farSteps: 6, nearSteps: 32, nearMax: 2, fog: 4, stars: 64, drawn: 16 }),
+  low: Object.freeze({ volume: 32, farSteps: 4, nearSteps: 12, lightSteps: 1, starSteps: 12, scale: 0.36, scaleOut: 0.36, nearMax: 1, fog: 2, stars: 16, drawn: 8 }),
+  mid: Object.freeze({ volume: 48, farSteps: 6, nearSteps: 48, lightSteps: 2, starSteps: 16, scale: 0.45, scaleOut: 0.55, nearMax: 1, fog: 3, stars: 32, drawn: 12 }),
+  high: Object.freeze({ volume: 64, farSteps: 8, nearSteps: 96, lightSteps: 2, starSteps: 24, scale: 0.45, scaleOut: 0.65, nearMax: 2, fog: 4, stars: 64, drawn: 16 }),
+  ultra: Object.freeze({ volume: 64, farSteps: 10, nearSteps: 146, lightSteps: 4, starSteps: 24, scale: 0.6, scaleOut: 0.8, nearMax: 2, fog: 6, stars: 96, drawn: 16 }),
 };
 
 export const BUDGET = {
   low: { systemsBuilt: 1, discs: 400, slotSize: 400, nearSlots: 64, beyondRings: 1, thingsNear: 16, thingKinds: { rocks: 48, pieces: 16, bodies: 4, panels: 300 }, workers: 1, expanseMs: 1, traffic: 2, events: 1, nebula: NEBULA.low, gargantuan: 'low', planetMap: [256, 128], tags: 3 },
   mid: { systemsBuilt: 1, discs: 1200, slotSize: 400, nearSlots: 64, beyondRings: 1, thingsNear: 32, thingKinds: { rocks: 96, pieces: 32, bodies: 8, panels: 900 }, workers: 2, expanseMs: 1.5, traffic: 4, events: 2, nebula: NEBULA.mid, gargantuan: 'mid', planetMap: [256, 128], tags: 6 },
   high: { systemsBuilt: 2, discs: 2500, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 64, thingKinds: { rocks: 160, pieces: 56, bodies: 12, panels: 1800 }, workers: 3, expanseMs: 2, traffic: 6, events: 3, nebula: NEBULA.high, gargantuan: 'high', planetMap: [2048, 1024], tags: 6 },
-  ultra: { systemsBuilt: 3, discs: 4000, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 96, thingKinds: { rocks: 240, pieces: 80, bodies: 16, panels: 3000 }, workers: 4, expanseMs: 2, traffic: 8, events: 3, nebula: NEBULA.high, gargantuan: 'high', planetMap: [2048, 1024], tags: 6 },
+  ultra: { systemsBuilt: 3, discs: 4000, slotSize: 400, nearSlots: 64, beyondRings: 2, thingsNear: 96, thingKinds: { rocks: 240, pieces: 80, bodies: 16, panels: 3000 }, workers: 4, expanseMs: 2, traffic: 8, events: 3, nebula: NEBULA.ultra, gargantuan: 'high', planetMap: [2048, 1024], tags: 6 },
 };
 
 export const STEPS = [1, 0.75, 0.5, 0.35];
