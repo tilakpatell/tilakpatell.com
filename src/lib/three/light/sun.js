@@ -3,7 +3,9 @@
 // entry (entry.js), its shadow from the record's ShadowsComponentData and
 // OutdoorLightComponentData (lane S of the fidelity design).
 //
-// - Four cascades on ultra and high, two on mid, none on low, split by the
+// - Four cascades on ultra and high, two on mid and on low (low's at a
+//   512 map, and its far one on the cadence below unless told otherwise:
+//   LOW_CADENCE), split by the
 //   practical scheme at lambda 0.5 (CSMShadowNode's 'practical', the same
 //   as splitsFor), out to the record's SunShadowmapViewDistance for the
 //   tier: 30 m on low to high on Hoth, 70 m on its ultra; the site's ultra
@@ -88,7 +90,15 @@ const RAYS_BOX = 80; // m: half the side of the god rays' shadow box round the c
 const RAYS_FAR = 400; // m
 // Hoth's record where an entry has none
 const VIEW_DISTANCE = { low: 30, mid: 30, high: 30, ultra: 70 };
-const TIERS = { ultra: { n: 4, map: 2048 }, high: { n: 4, map: 2048 }, mid: { n: 2, map: 1024 }, low: { n: 0, map: 0 } };
+// Every level casts (the owner, 2026-12-14: Low gets the same picture, made
+// to run by amount). Low's cost, as arithmetic (no GPU here to measure on):
+// two 512² depth maps are 0.52 M texels, 2 MB, a quarter of mid's and a
+// thirty-second of high's; with its far cascade drawn every fourth frame
+// (LOW_CADENCE) that is 0.33 M texels filled and 1.25 passes of the casters
+// a frame, against a 1080p frame's 2.07 M pixels.
+const TIERS = { ultra: { n: 4, map: 2048 }, high: { n: 4, map: 2048 }, mid: { n: 2, map: 1024 }, low: { n: 2, map: 512 } };
+// low's cascades are cached on the cadence where the caller did not say
+export const LOW_CADENCE = true;
 // the video setting's shadow quality (lib/video.js `shadows`), over the tier's
 export const SHADOWS = { off: { n: 0, map: 0 }, low: { n: 2, map: 1024 }, medium: { n: 4, map: 2048 }, high: { n: 4, map: 2048 }, ultra: { n: 4, map: 4096 } };
 const RECORD_TIER = { low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra' };
@@ -147,6 +157,12 @@ export function biasFor(texel, base) {
   const k = Math.max(MIN_BIAS_SHARE, texel / REF_TEXEL);
   return { bias: base.bias * k, normalBias: base.normalBias * k };
 }
+
+// (the cadence a caller asked for, or low's own: true, rows, or none)
+const paceFor = (cadence, n, tier) => {
+  const asked = cadence ?? (tier === 'low' ? LOW_CADENCE : null);
+  return asked === true ? cadenceFor(n) : asked ? { ...cadenceFor(n), ...asked } : null;
+};
 
 export function cadenceFor(n) {
   if (!(n > 0)) return null;
@@ -358,7 +374,8 @@ async function sunCSM() {
 // The cascades on a DirectionalLight a world already has (the galaxy
 // surface's sun, which its weather, rooms and day move): the same cascades,
 // filter, clouds, cadence and shadow sun as createSun's, its colour, strength
-// and direction left to the world. No cascades on low (null).
+// and direction left to the world. Null only where the visitor's video
+// setting turned the shadows off.
 export async function castCascades(light, entry, { tier = 'high', filter = null, farShadow = null, cloud = null, cadence = null, video = null } = {}) {
   const { THREE } = await loadThree();
   const record = readShadowRecord(entry);
@@ -381,7 +398,7 @@ export async function castCascades(light, entry, { tier = 'high', filter = null,
   light.shadow.normalBias = params.shadow.normalBias;
   Object.assign(light.shadow.camera, { near: 0.5, far: LIGHT_MARGIN * 2 + far * 2 });
   const Csm = await sunCSM();
-  const pace = cadence === true ? cadenceFor(n) : cadence ? { ...cadenceFor(n), ...cadence } : null;
+  const pace = paceFor(cadence, n, tier);
   const csm = new Csm(light, { cascades: n, maxFar: Math.min(far, params.shadow.far ?? far), mode: 'practical', lightMargin: LIGHT_MARGIN }, { shadowDir, filter, farShadow, cloud, base: { bias: params.shadow.bias, normalBias: params.shadow.normalBias }, cadence: pace });
   csm.fade = true;
   light.shadow.shadowNode = csm;
@@ -444,7 +461,7 @@ export async function createSun(entry, { tier = 'high', rays = false, filter = n
     light.shadow.normalBias = params.shadow.normalBias;
     Object.assign(light.shadow.camera, { near: 0.5, far: LIGHT_MARGIN * 2 + far * 2 });
     const Csm = await sunCSM();
-    const pace = cadence === true ? cadenceFor(n) : cadence ? { ...cadenceFor(n), ...cadence } : null;
+    const pace = paceFor(cadence, n, tier);
     csm = new Csm(light, { cascades: n, maxFar: Math.min(far, params.shadow.far ?? far), mode: 'practical', lightMargin: LIGHT_MARGIN }, { shadowDir, filter, farShadow, cloud, base: { bias: params.shadow.bias, normalBias: params.shadow.normalBias }, cadence: pace });
     csm.fade = true;
     light.shadow.shadowNode = csm;
