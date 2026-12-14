@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createArrivalRun } from './run.js';
 import { forgetGivenUp } from './prepare.js';
+import { clearingOf } from './plan.js';
 
 const hills = (x, z) => 40 * Math.sin(x / 300) * Math.cos(z / 250) + 60;
 const SPEC = { id: 'e:1,2:3:0', seed: 77, palette: { low: '#776655' }, water: null };
@@ -26,12 +27,16 @@ describe('the arrival in the flight: readied, or the old start', () => {
 
   it('readies a crash on the ground drawn, its strike held, and draws its puffs in the scene', async () => {
     const scene = new THREE.Group();
-    const run = make({ scene });
+    const ground = { ...groundOf(), clear: vi.fn() };
+    const run = make({ scene, ground });
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
     const a = await run.ready({ wait: quick });
     log.mockRestore();
     expect(a?.kind).toBe('crash');
     expect(run.info()).toMatchObject({ want: 'crash', kind: 'crash', given: null });
+    // (its plough and rest cleared of clutter: set as it was planned, and again as it was made again)
+    expect(ground.clear).toHaveBeenCalledTimes(2);
+    expect(ground.clear.mock.calls.at(-1)[0]).toEqual(clearingOf(a));
     expect(scene.getObjectByName('flight-arrival')).toBeTruthy();
     // (streamed round the strike while it falls, round the ship once it has handed over)
     const ship = { x: 0, y: 900, z: 0 };
