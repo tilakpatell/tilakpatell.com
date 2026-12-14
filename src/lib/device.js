@@ -20,7 +20,9 @@
 //             Auto gives a laptop or desktop with a graphics chip the level
 //             its name earns (lib/gpuGrade's score, AUTO_BY_SCORE): a
 //             strong one 'ultra', a good one 'high', a weak one 'low', and
-//             'high' where the name doesn't say; a phone or a small computer its tier, software WebGL
+//             'high' where the name doesn't say, or 'ultra' there once the
+//             chip has measurably run High's picture with room to spare
+//             (lib/headroom: Safari's "Apple GPU" on a strong Mac); a phone or a small computer its tier, software WebGL
 //             'low'; and 'low' for a chip the renderer tier kept as weak,
 //             slow or lost (lib/gpuProbe's tierHold: the owner's word on
 //             2026-10-13, a weak chip or none is Low under Auto).
@@ -53,6 +55,7 @@
 // address pins one for that visit, over what is kept.
 
 import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
+import { raises, readHeadroom, screenKey } from './headroom';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -92,7 +95,11 @@ export const BUDGETS = {
 const AUTO_BY_SCORE = [[GRADE_AT.high, 'low'], [GRADE_AT.ultra, 'high']];
 // A chip whose name gives no score (Firefox's rounded names, Safari's
 // "Apple GPU", a built-in chip with no model): High, never Ultra on a guess.
+// Ultra once it is measured: lib/headroom's raise, the chip's own frames of
+// High's picture under its line (`room`)
+// (docs/decisions/2026-12-14-a-measured-chip-may-be-raised-to-ultra.md).
 const AUTO_UNGRADED = 'high';
+const AUTO_MEASURED = 'ultra';
 
 // What Auto picks from the tier and the chip: a laptop or desktop with a
 // graphics chip the level its score earns (AUTO_BY_SCORE), High where the
@@ -102,10 +109,10 @@ const AUTO_UNGRADED = 'high';
 // `why` is what holds it under the level the name earns, the last to lower
 // it: 'tier', 'measured' or 'struggled'; null where nothing does.
 const under = (a, b) => LEVELS.indexOf(b) < LEVELS.indexOf(a);
-function detailOf(tier, score, renderer, cap, hold) {
+function detailOf(tier, score, renderer, cap, hold, room = false) {
   let detail = tier;
   let why = null;
-  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([line]) => score < line)?.[1] ?? 'ultra') : AUTO_UNGRADED;
+  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([line]) => score < line)?.[1] ?? 'ultra') : room ? AUTO_MEASURED : AUTO_UNGRADED;
   if (LEVELS.includes(hold) && under(detail, hold)) {
     detail = hold;
     why = 'tier';
@@ -151,7 +158,7 @@ export function capStands(cap, now = Date.now()) {
 }
 
 // The tier from what the browser tells us. Pure, so it can be tested.
-export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, screen = 1920, memory = null, cores = null, saveData = false, net = '', renderer = '', software = false, override = null, cap = null, hold = null } = {}) {
+export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, screen = 1920, memory = null, cores = null, saveData = false, net = '', renderer = '', software = false, override = null, cap = null, hold = null, room = false } = {}) {
   const phone = MOBILE_UA.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) || (coarse && screen < 900);
   const lowData = Boolean(saveData) || /(^|-)2g$/.test(net);
   const why = [];
@@ -167,7 +174,7 @@ export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, scree
     if (why.length) tier = 'mid';
   }
   const grade = phone ? null : gpuGrade(renderer);
-  const { detail: auto, why: autoWhy } = detailOf(tier, phone ? null : gpuScore(renderer), renderer, cap, hold);
+  const { detail: auto, why: autoWhy } = detailOf(tier, phone ? null : gpuScore(renderer), renderer, cap, hold, Boolean(room) && !phone);
   let detail = auto;
   // (a level picked by hand: never capped)
   if (LEVELS.includes(override)) {
@@ -236,6 +243,8 @@ export function signals(gpuInfo = {}) {
     override: readOverride(),
     cap: readCap() ?? pageCap,
     hold: tierHold(readKey(TIER_KEY)) ?? pageHold,
+    // (lib/headroom: this chip's measured runs on this screen)
+    room: raises(readHeadroom(), { chip: gpuInfo.renderer ?? '', screen: screenKey(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1) }),
   };
 }
 

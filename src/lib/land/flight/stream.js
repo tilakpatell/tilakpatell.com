@@ -16,35 +16,23 @@
 // With `cover` (a depth), ground nothing has ever covered is covered coarse
 // first. On arrival, or after a jump, a wanted leaf whose square no loaded
 // leaf has drawn would be a hole until it came, with nothing stale to keep
-// drawn over it; so where a whole square at the cover depth has nothing
-// loaded under or over it, and a wanted leaf finer than it is in it, that
-// square's own leaf is asked first, ahead of the wanted ones. When it comes it
-// is loaded but not wanted (`covers` of them flying at most, the one over the
-// ship first, after `first`: the wanted leaves under the ship, asked ahead of all): a stale parent by the rules above, drawn until
-// every wanted leaf under it is in, then dropped. One no longer needed (its
-// wanted leaves all in first) is cancelled, or refused when it comes.
+// drawn over it. Ask first for the ship's own leaves, then for temporary
+// parents above any finer squares still partly bare. At most `covers` of
+// these parents fly at once. They stay visible until their children arrive
+// and take over together. An answer the children beat can be discarded.
 //
 // Pure: keys are quadtree.js's 'd:ix:iz'; the caller makes and frees meshes.
 //
 //   createLeafStream({ inFlight, keep, cover, covers }) → { update(leaves: Map, { first }?) → { ask,
 //     drop, cancel }, began(key, gen), done(key, gen) → boolean,
 //     failed(key, gen), block(key), shows(key) → boolean, holes() → wanted
-//     keys with no shown leaf over their ground, reset() → { drop, cancel },
+//     keys with any ground still bare, reset() → { drop, cancel },
 //     loaded: Set, flying: Map<key, gen>, blocked: Set, covering: Set, ahead: Set, gen }
 
 const parse = (key) => key.split(':').map(Number);
 
-// two leaves' squares share ground when the finer one's ancestor at the
-// coarser depth is the coarser one
-const overlaps = ([d1, x1, z1], [d2, x2, z2]) => {
-  if (d1 > d2) return overlaps([d2, x2, z2], [d1, x1, z1]);
-  const f = 2 ** (d2 - d1);
-  return Math.floor(x2 / f) === x1 && Math.floor(z2 / f) === z1;
-};
-
-// a key's ancestor at depth d (itself at or above it)
+// A key's ancestor at the shallower depth d.
 const ancestorOf = ([d0, x, z], d) => {
-  if (d0 <= d) return null;
   const f = 2 ** (d0 - d);
   return `${d}:${Math.floor(x / f)}:${Math.floor(z / f)}`;
 };
@@ -52,47 +40,60 @@ const ancestorOf = ([d0, x, z], d) => {
 export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers = 2 } = {}) {
   let wanted = new Map();
   const misses = new Map(); // a stale leaf over no wanted ground → updates so
-  const cells = new Map(); // key → parsed, for the keys it has seen
-  const cell = (key) => {
-    let c = cells.get(key);
-    if (!c) cells.set(key, (c = parse(key)));
-    return c;
-  };
-  // the loaded leaves no longer wanted, as of the last update (done only
-  // ever loads a wanted one, so it holds until the next)
-  let stale = [];
-  // a cover is needed while a wanted leaf finer than it, under it, is not in
-  const coverNeeded = (key) => {
-    const c = cell(key);
-    for (const w of wanted.keys()) {
-      const cw = cell(w);
-      if (cw[0] > c[0] && overlaps(c, cw) && !s.loaded.has(w)) return true;
+  // The same ancestors serve every update and every visibility check.
+  // Indexing the six levels avoids scanning the entire horizon per leaf.
+  const paths = new Map();
+  const parents = (key) => {
+    let path = paths.get(key);
+    if (!path) {
+      const c = parse(key);
+      path = Array.from({ length: c[0] }, (_, d) => ancestorOf(c, d));
+      paths.set(key, path);
     }
+    return path;
+  };
+  const stale = new Set();
+  const nearParents = new Set();
+  const area = new Map();
+  const underStale = (key) => stale.size > 0 && parents(key).some((p) => stale.has(p));
+  // Only the outermost fallback draws. Its contribution to each larger
+  // square is exact, down to a single quarter of a missing parent.
+  const indexStale = () => {
+    area.clear();
+    for (const key of stale) {
+      if (underStale(key)) continue;
+      const path = parents(key);
+      let fraction = 1;
+      for (let d = path.length - 1; d >= 0; d--) {
+        fraction *= 0.25;
+        area.set(path[d], (area.get(path[d]) ?? 0) + fraction);
+      }
+    }
+  };
+  // Wanted leaves never overlap, so any other ground over a wanted leaf
+  // is either a stale ancestor or the old, finer ground being merged.
+  const bare = (w) => !underStale(w) && (area.has(w) ? area.get(w) < 1 : !s.loaded.has(w));
+  // A moving ship may now need its own ground under a pending cover.
+  // Never hide it behind an answer from an earlier view.
+  const coverNeeded = (key) => {
+    if (nearParents.has(key)) return false;
+    for (const w of wanted.keys()) if (parents(w).includes(key) && bare(w)) return true;
     return false;
   };
-  // whether any leaf is in under or over a square (a cover over it would hide it until all its siblings came)
-  const drawnUnder = (key) => {
-    const c = cell(key);
-    for (const l of s.loaded) if (l !== key && overlaps(c, cell(l))) return true;
-    return false;
-  };
-  let firstKeys = [];
-  // the cover-depth squares to ask for: a wanted leaf finer than the cover depth is out in each,
-  // and nothing loaded, flying or blocked under or over it
+  // Ask once for each square with a gap in its finer ground.
   const coversWanted = () => {
     const out = [];
     const seen = new Set();
     // (the finest wanted leaves first: they lie round the ship, so the cover over it is asked first)
     for (const w of [...wanted.keys()].reverse()) {
       if (s.loaded.has(w)) continue;
-      const cw = cell(w);
+      const path = parents(w);
       // (the cover depth's square, or where that would lie over the ship's own ground, asked first, the
       // finest square over this leaf that doesn't: a cover over it would hide it when it came)
       let key = null;
-      for (let d = cover; d < cw[0]; d++) {
-        const k = ancestorOf(cw, d);
-        if (!firstKeys.some((f) => overlaps(cell(k), cell(f)))) {
-          key = k;
+      for (let d = cover; d < path.length; d++) {
+        if (!nearParents.has(path[d])) {
+          key = path[d];
           break;
         }
       }
@@ -102,10 +103,10 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
         seen.add(w);
         continue;
       }
-      if (seen.has(key)) continue;
+      if (seen.has(key) || !bare(w)) continue;
       seen.add(key);
       if (s.loaded.has(key) || s.flying.has(key) || s.blocked.has(key)) continue;
-      if (!drawnUnder(key)) out.push(key);
+      out.push(key);
     }
     return out;
   };
@@ -122,43 +123,52 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
 
     update(leaves, { first = null } = {}) {
       wanted = leaves;
-      firstKeys = first ?? [];
+      nearParents.clear();
+      for (const key of first ?? []) for (const p of parents(key)) nearParents.add(p);
+      const drop = [];
+      stale.clear();
+      for (const key of s.loaded) {
+        if (!wanted.has(key)) stale.add(key);
+        else misses.delete(key);
+      }
+      const branches = new Set(), waiting = new Set();
+      if (stale.size) {
+        for (const w of wanted.keys()) {
+          const missing = !s.loaded.has(w);
+          for (const p of parents(w)) {
+            branches.add(p);
+            if (missing) waiting.add(p);
+          }
+        }
+      }
+      for (const key of stale) {
+        const larger = parents(key).find((p) => wanted.has(p));
+        if (waiting.has(key) || (larger && !s.loaded.has(larger))) {
+          misses.delete(key);
+          continue;
+        }
+        const n = larger || branches.has(key) ? keep : (misses.get(key) ?? 0) + 1;
+        if (n >= keep) {
+          drop.push(key);
+          misses.delete(key);
+          s.loaded.delete(key);
+          stale.delete(key);
+        } else misses.set(key, n);
+      }
+      indexStale();
       const cancel = [];
       for (const key of s.flying.keys()) if (!wanted.has(key) && !s.covering.has(key)) cancel.push(key);
-      // (a cover still wanted while a wanted leaf under it is out; else cancelled)
-      for (const key of s.covering) if (!coverNeeded(key)) cancel.push(key);
+      for (const key of s.covering) {
+        // A cover carries the same grid as a regular leaf at its depth.
+        // If the view now wants this very square, keep the worker's job.
+        if (wanted.has(key)) s.covering.delete(key);
+        else if (!coverNeeded(key)) cancel.push(key);
+      }
       for (const key of cancel) {
         s.flying.delete(key);
         s.covering.delete(key);
         s.ahead.delete(key);
       }
-
-      const drop = [];
-      for (const key of [...s.loaded].filter((k) => !wanted.has(k))) {
-        const c = cell(key);
-        let over = 0;
-        let waiting = false;
-        for (const w of wanted.keys()) {
-          if (!overlaps(c, cell(w))) continue;
-          over++;
-          if (!s.loaded.has(w)) {
-            waiting = true;
-            break;
-          }
-        }
-        if (waiting) {
-          misses.delete(key);
-          continue;
-        }
-        const n = over ? keep : (misses.get(key) ?? 0) + 1;
-        if (n >= keep) {
-          drop.push(key);
-          misses.delete(key);
-          s.loaded.delete(key);
-        } else misses.set(key, n);
-      }
-
-      stale = [...s.loaded].filter((k) => !wanted.has(k));
       const ask = [];
       const room = Math.max(0, inFlight - s.flying.size);
       // (`first`: the ground under the ship, asked ahead of everything, so neither the covers nor the far
@@ -168,12 +178,13 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
         if (ask.length >= room) break;
         if (asking(key)) ask.push(key);
       }
-      // the covers first, where a cover-depth square has nothing loaded under or over it
+      // the covers first, where a cover-depth square is still partly bare
       // (at most `covers` of them flying at once, so a slot is always left for the fine ground)
-      if (cover !== null && room > 0) {
+      if (cover !== null && room > ask.length && covers > s.covering.size) {
         const free = Math.min(room, ask.length + covers - s.covering.size);
         for (const key of coversWanted()) {
           if (ask.length >= free) break;
+          if (ask.includes(key)) continue;
           ask.push(key);
           s.ahead.add(key);
         }
@@ -186,7 +197,7 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
         }
       }
       // keys of leaves long gone needn't stay parsed
-      if (cells.size > 4096) cells.clear();
+      if (paths.size > 4096) paths.clear();
       return { ask, drop, cancel };
     },
 
@@ -197,17 +208,18 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
     },
 
     done(key, gen) {
+      if (s.flying.get(key) !== gen || gen !== s.gen) return false;
       s.ahead.delete(key);
-      const ours = s.flying.get(key) === gen;
-      if (ours) s.flying.delete(key);
+      s.flying.delete(key);
       // (a cover: loaded, not wanted, while a wanted leaf under it is still out)
       if (s.covering.delete(key)) {
-        if (!ours || gen !== s.gen || !coverNeeded(key) || drawnUnder(key)) return false;
+        if (!coverNeeded(key)) return false;
         s.loaded.add(key);
-        stale = [...stale, key];
+        stale.add(key);
+        indexStale();
         return true;
       }
-      if (!ours || gen !== s.gen || !wanted.has(key)) return false;
+      if (!wanted.has(key)) return false;
       s.loaded.add(key);
       return true;
     },
@@ -224,25 +236,18 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
       s.blocked.add(key);
       s.flying.delete(key);
       s.covering.delete(key);
+      s.ahead.delete(key);
     },
 
-    // a loaded leaf is drawn unless it is wanted and a stale leaf still
-    // covers its ground (that one is drawn until this one's siblings are in)
+    // A second split can turn a waiting child stale before its siblings
+    // arrive. Only the outermost fallback may draw that ground.
     shows(key) {
-      if (!s.loaded.has(key)) return false;
-      if (!wanted.has(key)) return true;
-      const c = cell(key);
-      for (const k of stale) if (overlaps(c, cell(k))) return false;
-      return true;
+      return s.loaded.has(key) && !underStale(key) && !area.has(key);
     },
 
-    // the wanted leaves no shown leaf draws the ground of: holes, until they come
+    // A partial merge still leaves a gap until the whole square is in.
     holes() {
-      const shown = [...s.loaded].filter((k) => s.shows(k)).map(cell);
-      return [...wanted.keys()].filter((w) => {
-        const c = cell(w);
-        return !shown.some((h) => overlaps(c, h));
-      });
+      return [...wanted.keys()].filter(bare);
     },
 
     reset() {
@@ -254,7 +259,9 @@ export function createLeafStream({ inFlight = 6, keep = 2, cover = null, covers 
       s.ahead.clear();
       misses.clear();
       s.blocked.clear();
-      stale = [];
+      stale.clear();
+      nearParents.clear();
+      area.clear();
       s.gen++;
       return { drop, cancel };
     },

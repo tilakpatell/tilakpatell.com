@@ -31,7 +31,8 @@
 // GodraysNode marches a plain DirectionalLight's or a PointLight's shadow
 // map, not a CSM's cascades, so a chain with god rays asks for `rays`: a
 // DirectionalLight that casts and adds no light, following the camera,
-// whose one shadow map the rays read (assumption B2 is lane V's).
+// whose one shadow map the rays read (assumption B2 is lane V's), on every
+// level, its map and how often it is drawn by the level (RAYS).
 //
 // - The cadence (GPU-first lane N3, Virtual Shadow Maps' caching on
 //   cascades): with `cadence`, the near half of the cascades is drawn every
@@ -88,6 +89,11 @@ const LIGHT_MARGIN = 120; // m: casters this far sunward of a cascade still cast
 const SUN_DISTANCE = 1; // the light shines from its position to its target: only the direction counts
 const RAYS_BOX = 80; // m: half the side of the god rays' shadow box round the camera
 const RAYS_FAR = 400; // m
+// The rays' helper by level: its one shadow map's side, and every how many
+// frames it is drawn (it moves with the camera only when drawn, so the map
+// and its matrix stay together, as a cached cascade's do). Low's is a
+// sixteenth of ultra's texels and a quarter of a pass of the casters a frame.
+export const RAYS = { ultra: { map: 1024, every: 1 }, high: { map: 1024, every: 1 }, mid: { map: 512, every: 2 }, low: { map: 256, every: 4 } };
 // Hoth's record where an entry has none
 const VIEW_DISTANCE = { low: 30, mid: 30, high: 30, ultra: 70 };
 // Every level casts (the owner, 2026-12-14: Low gets the same picture, made
@@ -100,7 +106,8 @@ const TIERS = { ultra: { n: 4, map: 2048 }, high: { n: 4, map: 2048 }, mid: { n:
 // low's cascades are cached on the cadence where the caller did not say
 export const LOW_CADENCE = true;
 // the video setting's shadow quality (lib/video.js `shadows`), over the tier's
-export const SHADOWS = { off: { n: 0, map: 0 }, low: { n: 2, map: 1024 }, medium: { n: 4, map: 2048 }, high: { n: 4, map: 2048 }, ultra: { n: 4, map: 4096 } };
+// ('least' is Low's own amount, for lib/video.js's row to name)
+export const SHADOWS = { off: { n: 0, map: 0 }, least: TIERS.low, low: { n: 2, map: 1024 }, medium: { n: 4, map: 2048 }, high: { n: 4, map: 2048 }, ultra: { n: 4, map: 4096 } };
 const RECORD_TIER = { low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra' };
 // frames between draws: the near cascades every frame, the far every fourth (lane N3; the design's §4 "Shadows cached")
 export const CADENCE = { near: 1, far: 4 };
@@ -467,11 +474,14 @@ export async function createSun(entry, { tier = 'high', rays = false, filter = n
     light.shadow.shadowNode = csm;
   }
   let raysLight = null;
+  const raysOf = RAYS[tier] ?? RAYS.high;
+  let raysFrame = 0;
   if (rays && light.castShadow) {
     raysLight = new THREE.DirectionalLight(0xffffff, 0);
     raysLight.name = 'sun-rays';
     raysLight.castShadow = true;
-    raysLight.shadow.mapSize.set(1024, 1024);
+    raysLight.shadow.mapSize.set(raysOf.map, raysOf.map);
+    raysLight.shadow.autoUpdate = raysOf.every <= 1;
     Object.assign(raysLight.shadow.camera, { left: -RAYS_BOX, right: RAYS_BOX, top: RAYS_BOX, bottom: -RAYS_BOX, near: 1, far: RAYS_FAR });
     raysLight.shadow.camera.updateProjectionMatrix();
   }
@@ -506,6 +516,10 @@ export async function createSun(entry, { tier = 'high', rays = false, filter = n
         projection = key;
       }
       if (!raysLight || !camera) return;
+      if (raysOf.every > 1) {
+        if (raysFrame++ % raysOf.every !== 0) return;
+        raysLight.shadow.needsUpdate = true;
+      }
       raysLight.target.position.copy(camera.position);
       raysLight.position.copy(camera.position).addScaledVector(dir, RAYS_FAR / 2);
       raysLight.target.updateMatrixWorld();

@@ -159,8 +159,9 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       return budget;
     },
     // (the quality level its budget is: the one made with, or the last retuned to)
+    // (a level with no row of its own reads as its tier: the flight asks this for Ultra's longer view)
     get detail() {
-      return detail;
+      return BUDGETS[detail] ? detail : tier;
     },
     get level() {
       return level;
