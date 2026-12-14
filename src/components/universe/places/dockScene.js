@@ -146,7 +146,6 @@ import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
-const BLADE_GLOW = 5; // a blade's light aboard, times a world's: the deck is lit by panels, far brighter than a dusk
 const CLOSE = 0.75; // metres from your lead's head, aboard your own ship: a camera pulled in nearer leaves them out
 const WALL_CLEAR = 1.1; // metres the walk's camera keeps off a wall it is pulled in to (the slab and the kit's units on it)
 const PITCH = 0.18; // the look's rest, a little down
@@ -173,7 +172,7 @@ const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 // shaft (down and up), or the rooms (and the page gone into through the screen)
 const placeOf = (phase, from) => (phase === 'lift' || phase === 'rise' ? 'lift' : phase === 'inside' || (phase === 'page' && from === 'inside') ? 'rooms' : 'map');
 
-export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), decks = () => import('../aboard/shipDock'), blades = () => import('../../galaxy/shared/blade'), saberSound = null, tier = 'high', reduced = false, inside: insideOpts = {}, renderer = null, env: envMaker = renderer ? createIndoorEnv(renderer) : null }) {
+export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), decks = () => import('../aboard/shipDock'), blades = () => import('../../galaxy/shared/blade'), tier = 'high', reduced = false, inside: insideOpts = {}, renderer = null, env: envMaker = renderer ? createIndoorEnv(renderer) : null }) {
   let s = null; // dockStates.js's
   let clock = 0;
   let path = null;
@@ -211,7 +210,6 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let figure = null;
   let blade = null; // (a lead's lightsaber, aboard their own ship: galaxy/shared/blade.js's, in their own hand)
   let arming = 0;
-  let hum = null; // (its sounds, universe/sounds.js's saberSound, made when it is first heard)
   let drawn = false; // (lit, by F: the saber's own `lit` follows the blade as it comes out)
   let asking = null; // (the figure's fetch: { kind, done }, made as a walk's build starts, so it comes behind the run in and the lift)
   let warmed = false; // (the build's shaders made: a figure that comes after it readies its own)
@@ -373,8 +371,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       .then(({ bladeInHand }) => {
         if (mine !== arming || gone || built?.inside.root !== root || !figure || blade) return;
         holder.updateMatrixWorld(true);
-        // (its light on every level aboard, as the lamps' are: the one blade's point light, at the High level's strength below it)
-        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id, tier: tier === 'ultra' ? 'ultra' : 'high', glow: BLADE_GLOW, sound: (what) => (hum ??= saberSound?.() ?? null)?.(what) });
+        // (the galaxy's own saber as it is there: its look, its light and its levels are saberLight.js's and saber.js's, not the deck's)
+        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id });
         if (!blade) return;
         blade.light(false);
         blade.gun.visible = false;
@@ -386,8 +384,6 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     blade?.dispose();
     blade = null;
     drawn = false;
-    hum?.stop?.();
-    hum = null;
   };
   // the deck's own reflections worn in the hangar's place (wearEnv, as any indoor's are)
   const wearCube = (texture) => {

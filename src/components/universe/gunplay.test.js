@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BLADE, GUNS, buildGun, handFrame, stance } from './gunplay';
+import { GUNS, buildGun, handFrame, stance } from './gunplay';
 import * as held from '../../lib/three/held';
 
 describe('the guns', () => {
@@ -21,20 +21,10 @@ describe('the guns', () => {
       gun.traverse((o) => o.isMesh && meshes++);
       expect(meshes, kind).toBeGreaterThan(3);
       expect(owned.length, kind).toBeGreaterThan(0);
-      // (what is solid of it: a blade's glow, the shells of light round it, is not its size)
-      const glow = [];
-      gun.traverse((o) => o.name.startsWith('halo-') && glow.push(o));
-      for (const o of glow) o.visible = false;
-      const box = new THREE.Box3();
-      gun.updateMatrixWorld(true);
-      gun.traverse((o) => o.isMesh && o.visible && box.expandByObject(o));
-      for (const o of glow) o.visible = true;
+      const box = new THREE.Box3().setFromObject(gun);
       const size = box.getSize(new THREE.Vector3());
       const muzzleOf = gun.getObjectByName('muzzle');
       if (g.blade) {
-        // (and its glow: three shells of the sleeve's light, each wider and fainter than the last)
-        expect(glow.map((o) => o.material.opacity), kind).toEqual(BLADE.halo.map(([, k]) => k));
-        expect(BLADE.halo.every(([r, k], i, all) => !i || (r > all[i - 1][0] && k < all[i - 1][1]))).toBe(true);
         // a lightsaber: the hilt and blade stand along +y, the tip at the top
         expect(size.y, kind).toBeGreaterThan(1);
         expect(size.y, kind).toBeLessThan(1.6);
