@@ -109,7 +109,11 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
   numbers.stages = at;
   const stage = (v) => (v == null ? '–' : `${v.toFixed(1)} s`);
   const net = at.cell != null && at.heard != null ? at.heard - at.cell : null;
-  check(net != null && net <= NET_S, `Bravo at 1,1: Alpha hears their pose ${stage(net)} after Bravo’s change of cell (of ${NET_S} s)`);
+  // (on the fake relays, the room's leg split where the relay passed Bravo's first word on to Alpha)
+  const relayAt = at.cell != null ? (relays?.firstPass?.({ from: b.context(), to: a.context(), after: t1 + at.cell * 1000 }) ?? null) : null;
+  const split = relayAt != null && at.heard != null ? `: Bravo to the relay ${(since(relayAt) - at.cell).toFixed(2)} s, the relay to Alpha ${(at.heard - since(relayAt)).toFixed(2)} s` : '';
+  numbers.legs = { net, frame: at.heard != null ? at.seen - at.heard : null, toRelay: relayAt != null ? since(relayAt) - at.cell : null, fromRelay: relayAt != null && at.heard != null ? at.heard - since(relayAt) : null };
+  check(net != null && net <= NET_S, `Bravo at 1,1: Alpha hears their pose ${net == null ? '–' : `${net.toFixed(2)} s`} after Bravo’s change of cell (of ${NET_S} s)${split}`);
   check(at.seen <= SEEN_S, `Bravo at 1,1: Alpha’s frame draws their ship ${stage(at.seen)} after (of ${SEEN_S} s; the frame’s leg ${stage(at.heard != null ? at.seen - at.heard : null)}; Bravo says its cell at ${stage(at.cell)}, Alpha hears its pose at ${stage(at.heard)})`);
 
   numbers.two = await rate(a, b, { a: A, b: NEAR }, 5000);
