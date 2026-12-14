@@ -43,7 +43,7 @@ export function surfaceGrain({ seed, type, character }) {
 const profiles = { desert: 'DUNES', forest: 'FOREST', ice: 'ICE', lava: 'LAVA', ocean: 'COAST', rock: 'ROCK' };
 const clamp = (k) => Math.max(0, Math.min(1, k));
 
-export function astraSurface(material, spec, { tier, scans, fronts, load = loadTexture }) {
+export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, load = loadTexture }) {
   if (!spec.astra || spec.soft || tier === 'low') return null;
   const p = spec.astra;
   const weather = spec.weather;
@@ -59,6 +59,7 @@ export function astraSurface(material, spec, { tier, scans, fronts, load = loadT
     ...fronts,
     ...(ice ? { asIce: { value: new Vector4(...ice) } } : {}),
     asChart: { value: origin },
+    asGrass: { value: grass },
     asGrain: { value: grain },
     asRipple: { value: ripple },
     asClimate: { value: new Vector4(cold, p.temp - 273.15, 0, spec.water?.level ?? -10000) },

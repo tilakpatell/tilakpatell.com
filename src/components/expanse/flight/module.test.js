@@ -64,6 +64,7 @@ vi.mock('./arrive/run', async (importOriginal) => {
     },
   };
 });
+import { createQuality } from '../../../runtime/quality';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 
@@ -106,7 +107,7 @@ const snap = (axes = {}) => ({ axis: (n) => axes[n] ?? 0, stick: { x: 0, y: 0 } 
 describe('the flight module', () => {
   it('is whole: glsl, its download as WORLD_MB says', () => {
     expect(flight).toMatchObject({ id: 'flight', shading: 'glsl', mb: WORLD_MB['/fly'] });
-    expect(WORLD_MB['/fly']).toBe(24);
+    expect(WORLD_MB['/fly']).toBe(36);
   });
 
   it('binds its keys, and flies the ship from them', async () => {
@@ -141,7 +142,34 @@ describe('the flight module', () => {
     expect(inputOf({ axis: (n) => (n === 'pitch' ? -1 : 0), stick: { x: 0.5, y: -0.5 } })).toEqual({ pitch: -1, roll: 0.5, yaw: 0, throttle: 0 });
   });
 
+  it('uses the Ultra detail on desktop Astra land and keeps the tablet terrain budget', async () => {
+    const rt = fakeRt();
+    rt.quality = createQuality({ detail: 'ultra' });
+    expect(rt.quality.tier).toBe('high');
+    const spec = planetSpecOf('e:1,0:0:1');
+    const firstLeaf = async () => {
+      rt.asked.length = 0;
+      const world = await flight.create(rt, { spec });
+      try {
+        world.step(1 / 30, snap());
+        return rt.asked.find(m => m.leaf)?.tier;
+      } finally {
+        world.dispose();
+      }
+    };
+    expect(await firstLeaf()).toBe('ultra');
+    vi.stubGlobal('navigator', { maxTouchPoints: 5 });
+    vi.stubGlobal('matchMedia', q => ({ matches: q === '(any-pointer: coarse)' }));
+    try {
+      expect(await firstLeaf()).toBe('high');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sheds a tier as the pace steps down', () => {
+    expect(tierAt('ultra', 0)).toBe('ultra');
+    expect(tierAt('ultra', 2)).toBe('high');
     expect(tierAt('high', 0)).toBe('high');
     expect(tierAt('high', 2)).toBe('mid');
     expect(tierAt('high', 4)).toBe('low');

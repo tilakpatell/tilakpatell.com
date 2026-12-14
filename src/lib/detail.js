@@ -7,8 +7,8 @@
 //   level   texture scale  ceiling  segments  model maps kept  LOD reach  clearcoat
 //   low     ½              512      ½         512              0.6        –
 //   mid     1              1024     ¾         1024             0.8        –
-//   high    1              2048     1         4096             1          –
-//   ultra   2              4096     2         8192             1.5        on
+//   high    1              4096     1         4096             1          –
+//   ultra   2              8192     2         8192             1.5        on
 //
 // So an RTX 5090 paints the ships' panel skins at four times the texels of a
 // desktop's, turns their engines and domes with twice the segments (no flat
@@ -36,8 +36,8 @@ import { gpu } from './gpu';
 export const DETAIL = {
   low: { tex: 0.5, texMax: 512, seg: 0.5, modelTex: 512, lod: 0.6, clearcoat: 0 },
   mid: { tex: 1, texMax: 1024, seg: 0.75, modelTex: 1024, lod: 0.8, clearcoat: 0 },
-  high: { tex: 1, texMax: 2048, seg: 1, modelTex: 4096, lod: 1, clearcoat: 0 },
-  ultra: { tex: 2, texMax: 4096, seg: 2, modelTex: 8192, lod: 1.5, clearcoat: 1 },
+  high: { tex: 1, texMax: 4096, seg: 1, modelTex: 4096, lod: 1, clearcoat: 0 },
+  ultra: { tex: 2, texMax: 8192, seg: 2, modelTex: 8192, lod: 1.5, clearcoat: 1 },
 };
 
 // The smallest a painted texture is shrunk to, in texels on its longer side:

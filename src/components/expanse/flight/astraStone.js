@@ -7,6 +7,7 @@ import { glacierFunctions } from './astraGlacier';
 export const surfaceFunctions = /* glsl */ `
 varying vec4 vClimate; // normalized temperature, moisture, rock, sediment
 uniform vec4 asChart, asWeather;
+uniform float asGrass; // radius of the instanced blades in metres
 uniform vec4 asGrain; // noise texel, scan tiles per metre, bedding frequency
 uniform vec4 asRipple; // wave vector in cycles per metre, unit direction
 uniform vec4 asShadow; // sun offsets, strength, current rainfall
@@ -104,6 +105,22 @@ export const surfacePatch = /* glsl */ `
   base *= (1.+region.r*.32+region.a*.14+seams.g*.21+grains.a*.19);
   base *= 1.+ridge*(.12*bands + .29*seams.r);
   base = mix(base, mix(uRock, uHigh, .56), .28*sediment);
+  #if defined(AS_FOREST) || defined(AS_COAST)
+    // tufts.js uses the same bent waves, moisture and rock at each
+    // candidate root. Let litter show through sparse stands and wash.
+    // Beyond the blades, ease into the orbit map's biome coverage.
+    vec2 p = 6.2831853 * fract(vec2(dot(place,vec2(5.,3.))/128.,
+      dot(place,vec2(-3.,7.))/256.) + vec2(asChart.z,1.7*asChart.z));
+    float wave = .58*sin(p.x+1.15*sin(p.y))+.42*cos(p.y+.53*sin(p.x));
+    float growth = clamp(.87+.32*wave+.25*(vClimate.y-.4)-.5*vClimate.z,.12,1.);
+    float distant = smoothstep(1.2,6.,px);
+    float plants = mix(growth,1.,distant)*smoothstep(.80,.87,flatness)*smoothstep(.3,1.1,seaHeight);
+    float beyond = smoothstep(.32*asGrass,1.22*asGrass+1.,distanceM);
+    float lightness = dot(base,vec3(.2126,.7152,.0722));
+    vec3 earth = mix(vec3(1.27,.947,.68),vec3(1.58,.89,.44),clamp(.47+seams.b+.53*grains.r,0.,1.));
+    base = mix(lightness*earth,base,plants*beyond);
+    asAmbient *= 1.-.19*(1.-beyond)*plants;
+  #endif
   vec3 chips = vec3(.42,.0,.0);
   vec3 asSlope = vec3(0.);
   float finish = .78, scan = 0.;
@@ -175,7 +192,7 @@ export const surfacePatch = /* glsl */ `
     tilt += .14*asRipple.zw*cos(wave)*dune;
   #endif
   #ifdef AS_FOREST
-    // Dry bracken on the spurs, dark needle greens in damp pockets.
+    // Broken crowns above the grass, exposed stone on the spurs.
     // Tens-of-metres stands bridge the scale between mapped biomes and
     // the scanned forest floor. Both noise periods divide the chart wrap.
     vec4 stand = gTex(place/256.+region.rb*.24+phase.yx)-.5;
@@ -184,10 +201,6 @@ export const surfacePatch = /* glsl */ `
     float canopy = (.61*crown.r+.34*crown.g+.21*crown.a)*leafDetail;
     float exposure = 1.-flatness+.09*vClimate.z+.24*region.g+.24*stand.g+.17*canopy;
     float ledge = smoothstep(.15,.44,exposure);
-    float dry = smoothstep(.18,.71,.49-.32*moisture+.32*exposure+.84*stand.r+.37*region.a+.43*canopy);
-    float value = dot(base,vec3(.2126,.7152,.0722));
-    vec3 moss = mix(vec3(.54,.84,.46),vec3(1.27,1.,.47),dry);
-    base = mix(base,value*moss,.37+.26*dry);
     base *= max(.46,1.+.6*stand.g+.28*stand.a+.96*canopy);
     vec3 stone = mix(max(uRock,vec3(.11,.087,.069)),vec3(.18,.158,.135),.43);
     stone *= max(.54,1.+.36*region.g+.48*seams.b+.54*stand.b+.46*canopy+.13*bands);

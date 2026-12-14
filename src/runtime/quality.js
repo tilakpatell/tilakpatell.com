@@ -24,7 +24,7 @@
 // starts on the ultra row, more samples and a bigger shadow map), the tier
 // still the tier.
 //
-// createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier,
+// createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier, detail,
 //   budget, level, scale, ratio, ratioUnder(cap, { unscaled, screen }), on(fn) → undo,
 //   frame(now) → the new level or null, reset(), hold(ms), retune(level),
 //   setSharpness(k), setLevel(step), tune(pace) }
@@ -141,6 +141,9 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   return {
     get tier() {
       return tier;
+    },
+    get detail() {
+      return BUDGETS[detail] ? detail : tier;
     },
     get budget() {
       return budget;

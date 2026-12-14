@@ -176,7 +176,7 @@ export function spawnOf(spec, groundAt) {
 export default {
   id: 'flight',
   shading: 'glsl',
-  mb: 24, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks, the wonders' models)
+  mb: 36, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks, the wonders' models)
   label: 'A ship flying low over an endless planet',
   async create(rt, props = {}) {
     const spec = props.spec;
@@ -185,11 +185,16 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
-    const tier = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    // High and Ultra share a device tier. On desktop use the chosen
+    // detail for Astra’s terrain, vegetation and sky. Tablets keep the
+    // shorter view and lighter materials of their existing tier.
+    const coarse = touchScreen();
+    const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
     const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
-    const plan = shadowPlan(budget(), { coarse: touchScreen() });
+    const plan = shadowPlan(budget(), { coarse });
     const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null, fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
@@ -270,7 +275,7 @@ export default {
     };
     let castIn = 0;
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
-    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
+    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, touch: coarse, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);

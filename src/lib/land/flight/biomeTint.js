@@ -29,7 +29,9 @@
 //   MARK_PULL, paintOf(spec, w, rock, sed) → [r, g, b, k]: the tint with the character's marks over it,
 //     what a leaf's vertex and an orbit texel wear; paintAt(spec, dir, grain = 0) → the same, at a direction, as a sampler `grain` metres coarse sees it
 
-import { LINEAR, byteOf } from '../../colour.js';
+import { LINEAR, byteOf, linearOf, luma } from '../../colour.js';
+import { coverWeight, tuftRow } from './growth.js';
+import { bladeColour } from './floraLook.js';
 import { leanColour } from './biomeSets.js';
 import { weightsAt } from './biomes.js';
 import { sphereField } from './sphereField.js';
@@ -78,6 +80,52 @@ function tintsOf(spec) {
   });
 }
 
+// Separate bare minerals from the palette used by plants, skies and water.
+// Preserve each slot's brightness. Ochre replaces yellow-green sand and
+// olive stone, while a forest has loam beneath its leaf litter.
+function mineral(rgb, forest) {
+  const [r, g, b] = rgb;
+  if (g <= .65 * r + .35 * b && r >= b) return rgb;
+  if (!forest && g <= b) return rgb;
+  const light = luma(rgb);
+  const warmth = forest ? .39 : Math.min(.36, (g - b) / Math.max(.01, light) * .38);
+  return [light*(1+warmth), light*(1-.23*warmth), light*(1-1.3*warmth)];
+}
+
+export function soilPalette(spec, palette) {
+  if (!spec.round || !spec.astra || !['forest', 'ocean', 'desert', 'rock'].includes(spec.type)) return palette;
+  const p = { ...palette };
+  for (const slot of Object.keys(SLOT)) {
+    if (!hexBytes(p[slot])) continue;
+    const rgb = mineral(linearOf(p[slot]), spec.type === 'forest');
+    p[slot] = '#' + rgb.map((v) => byteOf(v).toString(16).padStart(2, '0')).join('');
+  }
+  return p;
+}
+
+// At distance the blades and crowns share a pixel with the soil. Only
+// eligible biomes pick up their colour. Exposed rock and silt go on last.
+function distantPaint(spec, linear) {
+  const row = tuftRow(spec);
+  const blades = row && bladeColour(spec);
+  const leaf = blades && linearOf(blades);
+  const trees = spec.clutter?.find((c) => c.kind === 'trunk');
+  const density = Math.min(1, spec.flora?.density ?? 0);
+  return linear.map(([r, g, b, k], i) => {
+    const id = spec.biomes[i].id;
+    const rgb = [r, g, b];
+    const soil = mineral(rgb, spec.type === 'forest');
+    const growth = leaf && density * coverWeight(row, id);
+    if (!growth) return [...soil, k];
+    const shade = trees?.where?.[id] ?? (trees ? 1 : 0);
+    const cover = leaf.map((v, c) => (.62*v + .38*rgb[c]) * (1 - .42*shade));
+    // The biome's usual pull against bare earth, plus foliage over it.
+    const weight = .78 * growth;
+    const pull = k * (1 - weight) + weight;
+    return [...soil.map((v, c) => v + (cover[c] - v) * weight / pull), pull];
+  });
+}
+
 // one table a spec, not one a call: a leaf asks a thousand vertices (the field is sphereField's, cached too)
 const tables = new WeakMap();
 function tableOf(spec) {
@@ -85,10 +133,12 @@ function tableOf(spec) {
   if (!t) {
     const tints = tintsOf(spec);
     // A 4K pass can paint over eight million texels from this palette.
-    const palette = (spec.ground ?? { palette: spec.palette }).palette ?? {};
+    const raw = (spec.ground ?? { palette: spec.palette }).palette ?? {};
+    const palette = soilPalette(spec, raw);
     const rockC = hexBytes(SLOT.rock(palette));
     const sedC = hexBytes(palette.deep);
-    t = { tints, rockC, sedC, linear: tints.map(([r, g, b, k]) => [LINEAR[r], LINEAR[g], LINEAR[b], k]) };
+    const linear = tints.map(([r, g, b, k]) => [LINEAR[r], LINEAR[g], LINEAR[b], k]);
+    t = { tints, rockC, sedC, linear, paint: palette === raw ? linear : distantPaint(spec, linear) };
     tables.set(spec, t);
   }
   return t;
@@ -111,9 +161,10 @@ export const MARK_PULL = { rock: 0.85, sed: 0.3 };
 // orbit map's texel carry it as they carried the tint. A cliff is rock from orbit and at the
 // horizon, where the mesh is too coarse for its slope to say so.
 export function paintOf(spec, w, rock = 0, sed = 0) {
-  const base = tintOf(spec, w);
-  if (!spec?.round || (!(rock > 0) && !(sed > 0))) return base;
-  const { rockC, sedC } = tableOf(spec);
+  if (!spec?.round || !spec.biomes?.length) return [...NONE];
+  const { rockC, sedC, paint } = tableOf(spec);
+  const base = blend(paint, w);
+  if (!(rock > 0) && !(sed > 0)) return base;
   let k = base[3];
   const c = [LINEAR[base[0]] * k, LINEAR[base[1]] * k, LINEAR[base[2]] * k];
   // (each layer laid over what is under it: the colour premultiplied by its pull)
@@ -137,7 +188,10 @@ export function paintAt(spec, dir, grain = 0) {
 
 export function tintOf(spec, w) {
   if (!spec?.round || !spec.biomes?.length) return [...NONE];
-  const { linear } = tableOf(spec);
+  return blend(tableOf(spec).linear, w);
+}
+
+function blend(linear, w) {
   let sum = 0;
   for (const v of w) sum += v;
   if (!(sum > 0)) return [...NONE];

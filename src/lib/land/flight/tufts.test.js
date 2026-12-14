@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TUFT, TUFT_COVERS, TUFT_WHERE, appearOf, fadeOf, tuftBase, tuftFull, tuftKindOn, tuftRadius, tuftRow, tuftsFor } from './tufts';
 import { COVER_KIT, coverOf } from './landmarkTables';
+import { coverWeight } from './growth';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { makeLeaf } from './leafMesh';
@@ -34,6 +35,15 @@ const around = (spec, f, reach = 4) => {
 };
 
 describe('tufts', () => {
+  it('shares the seeded cover’s biome weights with distant terrain', () => {
+    const row = { where: { meadow: 0.63, jungle: 0, dunes: 1 } };
+    expect(coverWeight(null, 'meadow')).toBe(0);
+    expect(coverWeight(row, 'meadow')).toBe(0.63);
+    expect(coverWeight(row, 'jungle')).toBe(0);
+    expect(coverWeight(row, 'dunes')).toBe(0);
+    expect(coverWeight(row, 'woods')).toBe(1);
+  });
+
   it('grows on a generated world with cover only, never on low or on hand-built terrain', () => {
     expect(specs.length).toBeGreaterThan(10);
     expect(tuftRadius('low')).toBe(0);
@@ -55,7 +65,7 @@ describe('tufts', () => {
     expect(tuftsFor(bare, { ix: 0, iz: 0 }, { field, tier: 'high' }).length).toBe(0);
   });
 
-  it('tufts only the covers cut out of their maps, never a grass', () => {
+  it('uses cut-out kit covers and grows procedural blades on worlds with a grass row', () => {
     // (a cover's materials, from its file: every tufted one wears only `Leaves`, alpha-cut)
     const root = fileURLToPath(new URL('../../../../public/kit/', import.meta.url));
     const index = JSON.parse(readFileSync(`${root}naturemega/index.json`, 'utf8'));
@@ -69,18 +79,27 @@ describe('tufts', () => {
     }
     const grass = all.filter((s) => s.clutter?.some((c) => c.kind === 'debris' && c.dry) && /^Grass_/.test(coverOf(s)?.name ?? ''));
     expect(grass.length).toBeGreaterThan(0);
-    for (const s of grass) expect(tuftRow(s)).toBe(null);
-    for (const s of specs) expect(TUFT_COVERS.test(coverOf(s).name)).toBe(true);
+    for (const s of grass) {
+      expect(TUFT_COVERS.test(coverOf(s).name)).toBe(false);
+      expect(tuftBase(s, 'high')).toBeGreaterThan(0);
+      expect(tuftBase(s, 'mid', true)).toBeGreaterThan(0);
+      expect(tuftBase(s, 'low')).toBe(0);
+    }
+    const s = { ...grass[0], pois: [], water: null };
+    const flat = { heightAt: () => 8 };
+    expect(tuftsFor(s, { ix: -1, iz: 1 }, { field: flat, tier: 'high' }).length).toBeGreaterThan(0);
+    for (const type of ['ice', 'desert', 'lava', 'rock']) expect(tuftRow({ ...s, type })).toBeNull();
+    expect(tuftRow({ ...s, astra: { air: 0 } })).toBeNull();
   });
 
   it('gates each kind by tier: a fern or a plant on every tier but Low, clover on High and Ultra only', () => {
-    expect(Object.keys(TUFT_WHERE).sort()).toEqual(['Clover', 'Fern', 'Plant']);
-    for (const name of ['Fern_1', 'Fern_2', 'Plant_4', 'Plant_1_Big']) {
+    expect(Object.keys(TUFT_WHERE).sort()).toEqual(['Clover', 'Fern', 'Grass', 'Plant']);
+    for (const name of ['Fern_1', 'Fern_2', 'Plant_4', 'Plant_1_Big', 'Grass_Common_Short']) {
       for (const tier of ['mid', 'high', 'ultra']) expect(tuftKindOn(name, tier), `${name} ${tier}`).toBe(true);
       expect(tuftKindOn(name, 'mid', true)).toBe(true);
     }
     expect([tuftKindOn('Clover_1', 'high'), tuftKindOn('Clover_1', 'ultra')]).toEqual([true, true]);
-    expect([tuftKindOn('Clover_1', 'mid'), tuftKindOn('Clover_1', 'high', true), tuftKindOn('Grass_Common_Short', 'high')]).toEqual([false, false, false]);
+    expect([tuftKindOn('Clover_1', 'mid'), tuftKindOn('Clover_1', 'high', true), tuftKindOn('Grass_Common_Short', 'low')]).toEqual([false, false, false]);
     // (by the world's cover, whatever the world: a clover world has none on Mid, a fern world has)
     const many = randomSystems(1500, 11).flat();
     const more = lookupOf(many);
@@ -114,6 +133,33 @@ describe('tufts', () => {
       cells.add(`${cx},${cz}`);
     }
     expect(cells.size).toBeLessThanOrEqual((TUFT.chunk / TUFT.cell) ** 2);
+  });
+
+  it('grows thicker, taller patches on moist soil at the same anchors, clearing pads and bare biomes', () => {
+    const s = { ...wet, water: null, pois: [{ at: [0, 0], r: 10, edge: 80 }] };
+    const patch = (moist, rock, biome = 'meadow') => {
+      const flat = {
+        heightAt: () => 10,
+        biomeAt: () => 0,
+        groundAt(x, z, step, climate) {
+          climate.set([128, moist, rock, 0]);
+          return { h: 10 };
+        },
+      };
+      const clutter = [{ kind: 'debris', dry: true }];
+      const rows = tuftsFor({ ...s, clutter, biomes: [{ id: biome }] }, { ix: 0, iz: 0 }, { field: flat, tier: 'high', n: 65 });
+      const anchors = new Map();
+      for (let i = 0; i < rows.length; i += 6) {
+        expect(Math.hypot(rows[i], rows[i + 2])).toBeGreaterThanOrEqual(10);
+        anchors.set(`${rows[i]},${rows[i + 2]}`, rows[i + 4]);
+      }
+      return anchors;
+    };
+    const green = patch(255, 0), stony = patch(0, 255);
+    expect(stony.size).toBeGreaterThan(0);
+    expect(green.size).toBeGreaterThan(1.5 * stony.size);
+    for (const [key, size] of stony) expect(green.get(key)).toBeGreaterThan(size);
+    for (const id of ['desert', 'dunes', 'volcano', 'deep', 'reef', 'shoals']) expect(patch(255, 0, id).size).toBe(0);
   });
 
   it('thins by each cell’s own threshold: a tuft shown at a distance shows at every nearer one, and fades in', () => {

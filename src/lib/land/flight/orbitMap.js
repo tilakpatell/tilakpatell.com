@@ -50,7 +50,7 @@
 
 import { LINEAR, byteOf, linearOf } from '../../colour.js';
 import { planetField } from './field.js';
-import { paintOf } from './biomeTint.js';
+import { paintOf, soilPalette } from './biomeTint.js';
 import { noise3For } from './fnl.js';
 import { dirOfUv } from './sphere.js';
 import { SLOPE_STEP, sphereField } from './sphereField.js';
@@ -100,7 +100,7 @@ function waterLook({ water, round }, accent) {
 
 function looksOf(spec) {
   const palette = { ...GREY, ...(spec.palette ?? {}) };
-  const p = { ...palette, ...(spec.ground?.palette ?? { hLow: 0, hHigh: 120 }) };
+  const p = soilPalette(spec, { ...palette, ...(spec.ground?.palette ?? { hLow: 0, hHigh: 120 }) });
   return {
     low: lin(p.low),
     high: lin(p.high),

@@ -10,9 +10,13 @@ describe('how finely to paint a texture at each level', () => {
   });
 
   it('keeps under each level’s ceiling, halving until it fits', () => {
-    // (a 1024 design is 2048 at ultra, a 2048 one stays 4096 at most)
+    // Large procedurally painted surfaces keep 4K on High and can reach 8K on Ultra.
+    expect(texScale(4096, { level: 'high' })).toBe(1);
+    expect(texScale(8192, { level: 'high' })).toBe(.5);
+    expect(texScale(8192, { level: 'ultra' })).toBe(1);
+    expect(texScale(4096, { level: 'ultra', max: 4096 })).toBe(1);
     expect(texScale(1024, { level: 'ultra' })).toBe(2);
-    expect(texScale(4096, { level: 'ultra' })).toBe(1);
+    expect(texScale(4096, { level: 'ultra' })).toBe(2);
     expect(texScale(2048, { level: 'mid' })).toBe(0.5);
     expect(texScale(1024, { level: 'low' })).toBe(0.5);
     expect(texScale(2048, { level: 'low' })).toBe(0.25);

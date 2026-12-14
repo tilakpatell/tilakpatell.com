@@ -8,6 +8,7 @@ import { createWorkerPool } from '../../../runtime/workers';
 import { TUFT, fadeOf } from '../../../lib/land/flight/tufts';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
+import { seeded } from '../../../lib/seeded';
 
 const tick = async (n = 4) => {
   for (let i = 0; i < n; i++) await Promise.resolve();
@@ -40,13 +41,71 @@ const make = (opts = {}) => {
 };
 
 describe('the tuft field', () => {
+  it('leaves a seeded minority of flower models in a full field of blades', async () => {
+    const { workers, field } = make({ spec: planetSpecOf('e:1,0:0:1') });
+    const eye = { x: 15, z: 15 };
+    const rnd = seeded(93);
+    const rows = [];
+    for (let i = 0; i < 100; i++) rows.push(1.5 + 3 * (i % 10), 0, 1.5 + 3 * Math.floor(i / 10), rnd() * Math.PI * 2, 1, 90);
+    field.update(eye);
+    workers.asked[0].resolve({ tufts: new Float32Array(rows) });
+    await tick(8);
+    field.update(eye);
+    const { grass, drawn } = field.stats();
+    expect(grass).toBe(100);
+    expect(drawn[0]).toBeGreaterThan(24);
+    expect(drawn[0]).toBeLessThan(41);
+    field.setWind(2, .8);
+    field.clear([]);
+    field.update(eye);
+    expect(field.stats().drawn).toEqual(drawn);
+    field.dispose();
+  });
+
+  it('grows a meadow on a vegetated shore without asking for the opaque grass model', async () => {
+    const shore = { ...spec, type: 'ocean', flora: { family: 'ocean', density: 1, pick: 0 }, weather: { kind: 'none' } };
+    expect(clutterKitOf(shore).debris.name).toMatch(/^Grass_/);
+    const kitOf = vi.fn();
+    const heightUnder = (x, z) => .24 * x - .08 * z;
+    const counts = [];
+    for (const touch of [false, true]) {
+      const { field, workers, root } = make({ spec: shore, tier: 'ultra', touch, kitOf, heightUnder });
+      const eye = { x: 11, z: 5 };
+      field.update(eye);
+      const rows = new Float32Array([10, 2, 5, .82, 1, 90, 26, heightUnder(26, 6), 6, 1.3, .8, 90]);
+      workers.asked[0].resolve({ tufts: rows });
+      await tick();
+      field.update(eye);
+      const blades = root.getObjectByName('flight-grass');
+      expect(blades.isInstancedMesh).toBe(true);
+      expect(blades.count).toBe(2);
+      expect(field.stats().tris).toBe(blades.count * blades.geometry.index.count / 3);
+      counts.push(field.stats().tris);
+      const m = new THREE.Matrix4();
+      blades.getMatrixAt(0, m);
+      const foot = new THREE.Vector3(.4, 0, -.25).applyMatrix4(m);
+      expect(foot.y).toBeCloseTo(heightUnder(foot.x, foot.z), 4);
+      field.clear([{ a: [10, 5], b: [10, 5], r: 1 }]);
+      field.update(eye);
+      expect(blades.count).toBe(1);
+      field.update({ ...eye, speed: TUFT_FAST + 1 });
+      expect(blades.visible).toBe(false);
+      const dispose = vi.fn();
+      for (const item of [blades.geometry, blades.material, blades]) item.addEventListener('dispose', dispose);
+      field.dispose();
+      expect(dispose).toHaveBeenCalledTimes(3);
+    }
+    expect(kitOf).not.toHaveBeenCalled();
+    expect(counts[1]).toBeLessThan(counts[0]);
+  });
+
   it('grows nothing on low, on the fifty, or without the cover’s kit', () => {
     for (const opts of [{ tier: 'low' }, { spec: planetSpecOf('endor') }, { kitOf: () => null }]) {
       const { root, workers, field } = make(opts);
       field.update({ x: 0, z: 0 });
       expect(workers.asked).toHaveLength(0);
       expect(root.children).toHaveLength(0);
-      expect(field.stats()).toEqual({ chunks: 0, flying: 0, waiting: 0, drawn: [0, 0], tris: 0, landed: 0, jobMs: 0, jobMax: 0, clearings: 0 });
+      expect(field.stats()).toEqual({ chunks: 0, flying: 0, waiting: 0, drawn: [0, 0], grass: 0, grassFar: 0, tris: 0, landed: 0, jobMs: 0, jobMax: 0, clearings: 0 });
     }
   });
 
@@ -202,8 +261,14 @@ describe('the tuft field', () => {
     }
     field.update({ x: 0, z: 5 });
     const meshes = root.children[0].children;
-    expect(meshes).toHaveLength(2);
-    const [full, lod1] = meshes;
+    expect(meshes).toHaveLength(4);
+    const [full, lod1] = meshes.filter(m => m.name.startsWith('tuft:'));
+    const grass = root.getObjectByName('flight-grass');
+    expect(root.getObjectByName('flight-grass-far').count).toBe(2);
+    expect(field.stats().grassFar).toBe(2);
+    expect(grass.count).toBe(1);
+    expect(grass.material.vertexColors).toBe(true);
+    expect(grass.material.side).toBe(THREE.DoubleSide);
     expect(full.geometry).toBe(kit.lod0[0].geometry);
     expect(lod1.geometry).toBe(kit.lod1s[0].geometry);
     for (const m of meshes) {
