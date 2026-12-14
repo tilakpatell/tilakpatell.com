@@ -67,6 +67,29 @@ const placeMark = (d) => {
   });
 };
 
+// The galaxy's systems, through the Star Wars gate: nav.js has each at the gate's own place (a trip to one is a
+// trip to the gate, and on through it), so on the chart they were one dot, left to the list. Close in, each is its
+// own star on a ring round the gate's dot, evenly spaced, in its own colour, to pick as the list picks it. Where
+// it's drawn only: its destination, its trips and its distances are the gate's, as before. In the gate's part of
+// space (its group's, groups.js): named when that's open, a light when it's closed, never some of each; thinned
+// where they crowd as any names are. Not the mini-map's (its own small map): NavMap.jsx merges them in.
+// The gate goes round with its world (worldsNow.js moves its `at` in place), so the ring is laid round where it
+// is when it's asked for, never kept: a ring kept would be left behind (worldsFollow.test.js).
+// FAN: { ring } (the ring's radius, in the gate's reaches); fanMarks() → the marks, round the gate as it is now
+export const FAN = Object.freeze({ ring: 2.5 });
+const GATE = DESTINATIONS.find((d) => d.id === 'starwars');
+const FANNED = GATE ? DESTINATIONS.filter((d) => d.kind === 'system' && d.via === GATE.id) : [];
+const FAN_LEVELS = Object.freeze(['system']);
+export function fanMarks() {
+  if (!GATE) return [];
+  const g = GATE.at;
+  const r = GATE.reach * FAN.ring;
+  return FANNED.map((d, i) => {
+    const a = (i / FANNED.length) * Math.PI * 2;
+    return { id: d.id, kind: 'system', name: d.name, at: [g[0] + Math.cos(a) * r, g[1], g[2] + Math.sin(a) * r], priority: 35, color: d.color, levels: FAN_LEVELS, shape: 'star', reach: 0, pickable: true, group: groupOf(GATE.id), fan: GATE.id };
+  });
+}
+
 const PRIORITY_OF = { 'chart:core': 92, 'chart:home': 90 };
 export const HAND_MARKS = Object.freeze([
   ...DESTINATIONS.filter((d) => d.kind !== 'system').map(placeMark),
@@ -90,6 +113,7 @@ export const REGIONS = Object.freeze([
 // the scene's where(), each at its own height on its stem: the other pilots
 // (unnamed, as they always were, and at every level: another pilot is worth
 // seeing from anywhere), the far fights, the traffic close in (unnamed), the
+// hunters still after you, close in (unnamed, a red chevron each), the
 // events going on by their names, and the way back. A height missing (an
 // older pilot's pose, a where() from before the traffic) sits level with the
 // ship, as everything did before. An entry with no id, a second with the same
@@ -113,6 +137,8 @@ export function liveMarks(now) {
     ...each(now.pilots, 'pilot', () => ({ kind: 'pilot', name: '', priority: 70, color: '#9fd8ff', levels: ALL, shape: 'pilot', pickable: false })),
     ...each(now.farFights, 'fight', (f) => ({ kind: 'fight', name: f.label ?? '', priority: 35, color: '#ff8a5c', levels: NEAR, shape: 'fight', pickable: false })),
     ...each(now.traffic, 'traffic', () => ({ kind: 'traffic', name: '', priority: 10, color: '#9fd8ff', levels: ['system'], shape: 'traffic', pickable: false })),
+    // (the hunters still after you, close in: unnamed, as the traffic is, so no name gives way to them)
+    ...each(now.hunters, 'hunter', () => ({ kind: 'hunter', name: '', priority: 40, color: '#ff5a4e', levels: NEAR, shape: 'hunter', pickable: false })),
     ...each(now.events, 'event', (e) => ({ kind: 'event', name: typeof e.name === 'string' ? e.name : '', priority: e.big ? 48 : 36, color: '#ffb347', levels: NEAR, shape: 'event', pickable: false })),
     ...wayBack(now.cameFrom),
     // (the generated planets round the ship, in their own looks' colours, with their traits' tags: places/genMarks.js)
@@ -137,7 +163,7 @@ function oreMarks(list, fresh) {
   return (Array.isArray(list) ? list : []).filter((f) => ok(f) && fresh(canonicalPlace(f.id))).map((f) => ({ id: canonicalPlace(f.id), kind: 'wonder', name: f.name ?? '', type: f.type, at: [f.at[0], f.at[1], f.at[2]], priority: ORE.priority, color: ORE.color, levels: ORE.levels, shape: 'dot', pickable: true, generated: true, named: true }));
 }
 
-const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came', 'wake']); // (the Maw's wake's name too: chart/wake.js)
+const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came', 'wake', 'hunter']); // (the Maw's wake's name too: chart/wake.js; the hunters after you)
 export const isLive = (mark) => LIVE.has(mark?.kind);
 
 function wayBack(c) {

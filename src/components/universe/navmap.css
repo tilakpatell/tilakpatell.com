@@ -320,6 +320,7 @@
 .navmap-course[data-drive='plot'] { stroke-opacity: 0.75; }
 /* the helm flying itself to a point clicked on the chart (chart/useHelm.js): its course, and a ring where it ends */
 .navmap-course[data-drive='helm'] { stroke: var(--nm-accent); stroke-width: 1.5; stroke-dasharray: 3 5; stroke-opacity: 0.85; animation-duration: 0.6s; }
+.navmap-hunter { fill: none; stroke: #ff5a4e; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(255, 90, 78, 0.6)); } /* the hunters after you (chart/marks.js) */
 .navmap-helm-goal { fill: none; stroke: var(--nm-accent); stroke-width: 1.5; stroke-opacity: 0.85; }
 @keyframes navmap-dash { to { stroke-dashoffset: -30; } }
 /* the trip, halfway along the course: the time by the drive and how far, on a plate in the place's colour */

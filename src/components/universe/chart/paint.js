@@ -618,7 +618,7 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor, captions = null
   for (const p of [...placed].sort((a, b) => a.depth - b.depth)) {
     const { mark, x, y } = p;
     const shape = mark.shape ?? 'dot';
-    if (shape === 'pilot' || shape === 'fight' || shape === 'traffic' || shape === 'event') continue; // (the SVG's: they move)
+    if (shape === 'pilot' || shape === 'fight' || shape === 'traffic' || shape === 'event' || shape === 'hunter') continue; // (the SVG's: they move)
     if (p.under) continue; // (hidden under another's name or dot, as its button is, till the list lights it)
     const k = near(p);
     g.globalAlpha = shine(p);
