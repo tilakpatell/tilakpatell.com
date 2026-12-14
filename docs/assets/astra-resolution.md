@@ -7,9 +7,7 @@ The Universe shares the solar and planetary files in [Astra Explorer’s manifes
 | File under `public/` | Pixels | Where it appears |
 | --- | ---: | --- |
 | `astra/explorer/assets/sun.webp` | 4096 × 2048 | The home sun. Its red channel modulates the moving photosphere. |
-| `astra/explorer/assets/earth.jpg` | 8192 × 4096 | Earth’s daytime colour on the Travel globe |
-| `astra/explorer/assets/earth_nightmap.webp` | 8192 × 4096 | City lights on Earth’s night side |
-| `astra/explorer/assets/topo.jpg` | 4096 × 2048 | Earth’s height field, sampled as linear data |
+| `astra/explorer/assets/earth.jpg`, `earth_nightmap.webp`, `topo.jpg` | 8192 × 4096, 8192 × 4096, 4096 × 2048 | Astra Explorer’s own Earth. The Travel globe no longer reads them: its day, night, relief and seas are [measured maps](real-bodies.md) |
 | `textures/universe/earth-clouds-4k.webp` | 4096 × 2048 | The drifting cloud layer and the shadows it casts |
 
 [INOVE’s Solar System Scope](https://www.solarsystemscope.com/textures/) supplies the Sun, Earth day and night images, clouds, other planets, Moon and Saturn’s ring strip under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Astra converted several of these images to WebP and resized some maps. The site reuses the encoded Explorer files. Its shaders add granulation, faculae, sunspots, limb darkening and streamers. The named and generated stars use their own colours with those same effects.
@@ -32,13 +30,13 @@ The relief is [Bjørn Sandvik’s WebGL Earth elevation map](https://github.com/
 
 | Device and setting | Sun | Earth in orbit | Authored worlds in orbit |
 | --- | --- | --- | --- |
-| High or Ultra desktop with room for 8K | 4096 | 8192 day and night, 4096 clouds and relief | 4096 KTX2 colours |
+| High or Ultra desktop with room for 8K | 4096 | 8192 day, night and normals, 4096 clouds and seas | 4096 KTX2 colours |
 | High or Ultra desktop limited to 4K | 4096 | 4096 day, night, clouds and relief | 4096 KTX2 colours |
 | Mid chosen manually on an otherwise High or Ultra desktop | 4096 | 4096 day, night, clouds and relief | 4096 KTX2 colours, one nearby world at a time |
 | Automatic Mid, Low, phones, data saving or limited memory | Site sizes | Site sizes and flat relief | Site sizes |
 
 - Widths are in pixels. The large maps require a texture limit of at least 4096, a desktop without data saving and more than 4 GB of memory when reported. The 8192 Earth pair also requires a texture limit of at least 8192 and either 8 GB of reported memory or an automatic Ultra rating when memory is unknown.
-- The Sun loads at startup. A planet enters the near set within 12 radii and stays until 15 radii, subject to a two-world limit on High and Ultra. A jump can prefetch its destination into the second slot. One flat texel keeps Earth’s bump shader ready between visits. Failed requests fall back to local sizes or keep the current texture. Eviction restores the originals and releases the close-up maps.
+- The Sun loads at startup. A planet enters the near set within 12 radii and stays until 15 radii, subject to a two-world limit on High and Ultra. A jump can prefetch its destination into the second slot. One level texel keeps Earth’s normal-mapped shader ready between visits. Failed requests fall back to local sizes or keep the current texture. Eviction restores the originals and releases the close-up maps.
 - A 4096 × 2048 RGBA8 texture with a full mip chain costs about 43 MiB on the GPU. Two 8192 × 4096 images cost about 341 MiB before temporary decode buffers. Downloads are compressed and much smaller. GPU storage for the KTX2 colour maps depends on the device’s transcode target.
 - All ten authored colour files below have 4096 × 2048 KTX2 headers. The site generates them with the [planet bakers](../../scripts/build-fandom-planets.mjs), [Invincible baker](../../scripts/build-invincible-planet.mjs) and [Cybertron baker](../../scripts/build-cybertron-planet.mjs). Their own coastlines, normals, roughness and painted clouds stay in use. The bakers trace some coastlines from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) and use Solar System Scope’s night lights on the two Earth variants.
 
@@ -50,7 +48,7 @@ The relief is [Bjørn Sandvik’s WebGL Earth elevation map](https://github.com/
 
 ## Verification
 
-Run from the repository root with Node 22 and the locked dependencies. The first check verifies the 75 Explorer files, including the deep-space sources. The second checks the Astra master images and woodland assets. The checksum list below covers the solar and Earth files and all ten authored 4096 colour maps.
+Run from the repository root with Node 22 and the locked dependencies. The first check verifies the 75 Explorer files, including the deep-space sources. The second checks the Astra master images and woodland assets. The checksum list below covers the solar file, Astra’s Earth files, the clouds and all ten authored 4096 colour maps; the Travel globe’s own Earth files are checked on [their page](real-bodies.md).
 
 ```sh
 node scripts/astra-explorer.mjs --verify

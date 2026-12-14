@@ -1167,8 +1167,8 @@ const BUILDERS = {
     p.body.material = new THREE.MeshStandardMaterial({
       map: T.earth ?? null,
       color: T.earth ? '#ffffff' : u.palette.base,
-      bumpMap: T['earth-bump'] ?? null,
-      bumpScale: r * 0.002,
+      // (the land's slopes from measured heights: scripts/real-maps.mjs)
+      normalMap: T['earth-normal'] ?? null,
       roughnessMap: T['earth-rough'] ?? null,
       roughness: T['earth-rough'] ? 1 : 0.85,
       metalness: 0,

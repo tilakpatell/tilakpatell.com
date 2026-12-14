@@ -81,3 +81,5 @@ In `../models/sketchfab/`. Each is its author's, used under [CC BY 4.0](https://
 Megatron's own change on that page uses two models the site owner made with Meshy for Roll out (`../games/meshy/rollout/seeker.glb`, the jet, and `megatron.glb` with `megatron-idle.glb`, rigged): `src/components/cybertron/transform3d.js` animates between them, and builds his fusion cannon.
 
 The optional [Astra explorer](../astra/explorer/index.html) includes its own [data and software notices](../astra/explorer/credits.txt). Those sources have individual terms, including the Copernicus licence, the Open Font License and the Three.js MIT notice.
+
+- `../textures/universe/earth{,-sm,-hq,-8k}.webp`, `earth-night{,-sm,-hq,-8k}.webp`, `earth-normal-{4k,8k}.webp`, `earth-rough{,-4k}.webp` and `scan-moon.webp`: the universe map’s Earth and the Wanderer’s scan, baked by `scripts/real-maps.mjs` from public-domain United States government data: NASA’s Blue Marble Next Generation and Black Marble 2016, NOAA’s ETOPO 2022 and NASA SVS’s CGI Moon Kit. [Sources, sizes and checksums](../../docs/assets/real-bodies.md).

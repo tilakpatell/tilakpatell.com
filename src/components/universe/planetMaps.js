@@ -15,10 +15,13 @@ import { MAP_SLOTS, loadTexture, sharpen } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 import { device } from '../../lib/device';
 import K8_BAKED from '../../../public/textures/universe/k8.json';
+import REAL16_BAKED from '../../../public/textures/universe/real16.json';
 
 const BASE = '/textures/universe/';
 const ASTRA = '/astra/explorer/assets/';
-const EARTH = { earth: 'earth.jpg', 'earth-night': 'earth_nightmap.webp' };
+// Earth's measured maps at 8,192 (scripts/real-maps.mjs: NASA's Blue Marble
+// and Black Marble), worn near where the device has room for them.
+const EARTH = { earth: 'earth-8k.webp', 'earth-night': 'earth-night-8k.webp' };
 // Each map: whether it's a colour (sRGB) or data (normals, roughness, a
 // cloud's alpha), and which sizes it comes in: `sm`, a half-size copy for a
 // phone or a weak device; `hq`, a copy at twice the texels for a strong
@@ -64,7 +67,7 @@ export const MAP_NAMES = Object.keys(MAPS);
 // wrapping it was sent with (clamped, its last column smeared into stripes
 // along the latitudes past the turn). wrapRound(name, texture) → texture
 export function wrapRound(name, t) {
-  if (t && (name.endsWith('-clouds') || name === 'sun' || name === 'earth-bump')) t.wrapS = THREE.RepeatWrapping;
+  if (t && (name.endsWith('-clouds') || name === 'sun' || name === 'earth-normal')) t.wrapS = THREE.RepeatWrapping;
   return t;
 }
 
@@ -92,13 +95,18 @@ export function mapFile(name, level = 'high', { xl: big = true, far = false } = 
 // published with the site, and nothing asks for one that isn't listed.
 export const K8 = new Set(K8_BAKED);
 
+// The real bodies' day sides baked at 16,384 (scripts/real-maps.mjs --16k
+// writes `<name>-16k.ktx2` and lists it in real16.json): worn near at ultra
+// on a chip whose textures go that wide, over the 8,192.
+export const REAL16 = new Set(REAL16_BAKED);
+
 // A planet's own maps: those named for it ('middleearth', 'middleearth-normal'…;
 // Earth's world is 'travel', its maps 'earth').
 const MAP_PREFIX = { travel: 'earth' };
 export function mapsOf(id) {
   const pre = MAP_PREFIX[id] ?? id;
   const names = MAP_NAMES.filter((n) => n === pre || n.startsWith(`${pre}-`));
-  if (id === 'travel') names.push('earth-bump');
+  if (id === 'travel') names.push('earth-normal');
   return names;
 }
 
@@ -120,16 +128,17 @@ function farFile(name, level, large) {
   return mapFile(name, size, { xl: false, far: true });
 }
 
-// The ten authored colour maps stay their own even at 4096. Earth uses
-// Astra's day, night and relief sources. A local fallback must never alias
+// The ten authored colour maps stay their own even at 4096. Earth wears
+// its measured day, night, relief and seas (docs/assets/real-bodies.md). A local fallback must never alias
 // the resident far texture, which stays alive when the near set is freed.
-export function nearSet(id, level, { k8 = K8, maxTextureSize = Infinity, hardware = device() } = {}) {
+export function nearSet(id, level, { k8 = K8, real16 = REAL16, maxTextureSize = Infinity, hardware = device() } = {}) {
   if (level === 'low') return [];
   const { large, native } = mapLimits(level, maxTextureSize, hardware);
   const set = [];
   for (const name of mapsOf(id)) {
-    if (name === 'earth-bump') {
-      if (large) set.push({ name, file: ASTRA + 'topo.jpg', colour: false });
+    if (name === 'earth-normal') {
+      if (native) set.push({ name, file: 'earth-normal-8k.webp', fallback: 'earth-normal-4k.webp', colour: false });
+      else if (large) set.push({ name, file: 'earth-normal-4k.webp', colour: false });
       continue;
     }
     const { colour, xl } = MAPS[name];
@@ -137,8 +146,10 @@ export function nearSet(id, level, { k8 = K8, maxTextureSize = Infinity, hardwar
     const files = [mapFile(name, standard ? 'high' : 'ultra', { xl: false })];
     if (large && xl) files.unshift(mapFile(name, 'ultra'));
     if (large && name === 'earth-clouds') files.unshift('earth-clouds-4k.webp');
+    if (large && name === 'earth-rough') files.unshift('earth-rough-4k.webp');
     if (large && level === 'ultra' && maxTextureSize >= 8192 && k8.has(name)) files.unshift(`${name}-8k.ktx2`);
-    else if (native && EARTH[name]) files.unshift(ASTRA + EARTH[name]);
+    else if (native && EARTH[name]) files.unshift(EARTH[name]);
+    if (native && level === 'ultra' && maxTextureSize >= 16384 && real16.has(name)) files.unshift(`${name}-16k.ktx2`);
     const far = farFile(name, level, large);
     const [file, fallback] = files.filter((f) => f !== far);
     if (file) set.push({ name, file, ...(fallback ? { fallback } : {}), colour });
@@ -172,11 +183,11 @@ export async function loadTextures({ small = false, level = small ? 'mid' : deta
   await Promise.all(
     all.map(([name, { colour }]) => get(name, colour).then(() => onStep?.(++done / all.length))),
   );
-  // Compile the ground's relief path once. A single flat texel lives on
-  // the far globe and is restored when the 4K height field is evicted.
+  // Compile the ground's relief path once. A single level texel lives on
+  // the far globe and is restored when the measured normals are evicted.
   if (T.earth && large) {
-    const flat = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat);
-    T['earth-bump'] = wrapRound('earth-bump', sharpen(flat, { color: false }));
+    const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat);
+    T['earth-normal'] = wrapRound('earth-normal', sharpen(flat, { color: false }));
   }
   return T;
 }

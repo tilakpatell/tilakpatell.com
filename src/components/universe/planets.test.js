@@ -440,13 +440,13 @@ describe('a planet’s near maps', () => {
     const THREE = await import('three');
     const { buildPlanet } = await import('./planets');
     const { byId } = await import('./universes');
-    const make = () => Object.fromEntries(['earth', 'earth-night', 'earth-clouds', 'earth-bump'].map((name) => [name, new THREE.Texture()]));
+    const make = () => Object.fromEntries(['earth', 'earth-night', 'earth-clouds', 'earth-normal'].map((name) => [name, new THREE.Texture()]));
     const far = make(), near = make();
     const p = buildPlanet(byId('travel'), far);
     const mat = p.body.material;
     const check = (T) => {
       expect(mat.map).toBe(T.earth);
-      expect(mat.bumpMap).toBe(T['earth-bump']);
+      expect(mat.normalMap).toBe(T['earth-normal']);
       expect(mat.userData.air.uNight.value).toBe(T['earth-night']);
       expect(mat.userData.ground.uClouds.value).toBe(T['earth-clouds']);
       expect(p.group.children.some((o) => o.material?.alphaMap === T['earth-clouds'])).toBe(true);

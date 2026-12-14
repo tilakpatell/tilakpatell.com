@@ -73,18 +73,39 @@ describe('native planet detail within the texture and memory budgets', () => {
     const options = { maxTextureSize: 8192, hardware: capable };
     const T = await loadTextures({ only: ['earth'], level: 'high', ...options });
     expect(T.earth.url).toBe('/textures/universe/earth.webp');
-    expect(T['earth-bump'].image.width).toBe(1);
+    expect(T['earth-normal'].image.width).toBe(1);
+    expect([...T['earth-normal'].image.data]).toEqual([128, 128, 255, 255]);
     const set = nearSet('travel', 'high', options);
     expect(set).toEqual(expect.arrayContaining([
-      { name: 'earth', file: '/astra/explorer/assets/earth.jpg', fallback: 'earth-hq.webp', colour: true },
-      { name: 'earth-night', file: '/astra/explorer/assets/earth_nightmap.webp', fallback: 'earth-night-hq.webp', colour: true },
+      { name: 'earth', file: 'earth-8k.webp', fallback: 'earth-hq.webp', colour: true },
+      { name: 'earth-night', file: 'earth-night-8k.webp', fallback: 'earth-night-hq.webp', colour: true },
       { name: 'earth-clouds', file: 'earth-clouds-4k.webp', fallback: 'earth-clouds-hq.webp', colour: false },
-      { name: 'earth-bump', file: '/astra/explorer/assets/topo.jpg', colour: false },
+      { name: 'earth-rough', file: 'earth-rough-4k.webp', colour: false },
+      { name: 'earth-normal', file: 'earth-normal-8k.webp', fallback: 'earth-normal-4k.webp', colour: false },
     ]));
     // Ultra already holds the HQ pair. Eviction must never dispose it.
     const ultra = nearSet('travel', 'ultra', options);
-    expect(ultra).toHaveLength(4);
-    expect(ultra.every((m) => !m.fallback)).toBe(true);
+    expect(ultra).toHaveLength(5);
+    expect(ultra.filter((m) => m.fallback).map((m) => m.name)).toEqual(['earth-normal']);
+  });
+
+  it('wears the 16,384 day side only at Ultra, where it is baked and the chip goes that wide', () => {
+    const real16 = new Set(['earth']);
+    const day = (level, options) => nearSet('travel', level, { hardware: capable, real16, ...options }).find((m) => m.name === 'earth');
+    expect(day('ultra', { maxTextureSize: 16384 })).toEqual({ name: 'earth', file: 'earth-16k.ktx2', fallback: 'earth-8k.webp', colour: true });
+    expect(day('ultra', { maxTextureSize: 8192 }).file).toBe('earth-8k.webp');
+    expect(day('high', { maxTextureSize: 16384 }).file).toBe('earth-8k.webp');
+    expect(day('ultra', { maxTextureSize: 16384, real16: new Set() }).file).toBe('earth-8k.webp');
+    // (under 8 GB the far 4,096 it already holds is what it keeps)
+    expect(day('ultra', { maxTextureSize: 16384, hardware: { memory: 6, auto: 'high', detail: 'high' } })).toBeUndefined();
+  });
+
+  it('keeps the relief and the seas at 4,096 where the device stops there', () => {
+    const set = nearSet('travel', 'high', { hardware: capable, maxTextureSize: 4096 });
+    expect(set).toEqual(expect.arrayContaining([
+      { name: 'earth-normal', file: 'earth-normal-4k.webp', colour: false },
+      { name: 'earth-rough', file: 'earth-rough-4k.webp', colour: false },
+    ]));
   });
 
   it('uses native 4096 maps at manual Mid only on a capable desktop, without pulling in 8192', async () => {
@@ -107,7 +128,7 @@ describe('native planet detail within the texture and memory budgets', () => {
       const T = await loadTextures({ level: 'ultra', only: ['sun', 'earth'], ...cap });
       expect(T.sun.url).toBe('/textures/universe/sun-hq.webp');
       expect(T.earth.url).toBe('/textures/universe/earth.webp');
-      expect(T['earth-bump']).toBeUndefined();
+      expect(T['earth-normal']).toBeUndefined();
     }
   });
 });
