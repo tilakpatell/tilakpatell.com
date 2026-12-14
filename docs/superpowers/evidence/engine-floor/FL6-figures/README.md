@@ -143,6 +143,7 @@ What the surface needed beyond the station:
 - **Skin after the morphs.** A hand’s grip is a morph target (`lib/three/grip.js`), so both skins now lay the skin where three’s own goes, after the morphs, and a batch of one shares its mesh’s morph weights. Twin parity’s `fl6-figures:morph` and `morph-nodes`: 63.3 dB, 0 % off.
 - **Drawn by the frame’s walk.** A gun’s arm is laid after the clips, so a figure is drawn as the renderer’s walk reaches it, after all the game’s posing.
 - **A batch drawn anew** when its mesh gets another material or geometry (a grip’s morphs). It is culled by its mesh’s bounds, and calls its mesh’s `onBeforeRender`.
+- **The world’s look and the one picture.** A batch draws with a copy of its mesh’s material, so it gets what the world gives its materials the same way the mesh does. On the surface, `house.adopt(scene)` (every 2 s) puts the mesh’s node twin in, and the batch is drawn anew with that twin. The look’s mark isn’t copied, so the next sweep hooks the batch’s copy as well (`skinNodes.test.js`, the look within two sweeps). The node picture’s air is the scene’s `fogNode`, which every node material takes. The classic picture (`picture.js`) patches through `onBeforeCompile` and chains what is there (the skin’s), with a mark a copy doesn’t take, and its frame guard adopts what is added.
 - **The gun’s grip.** `gunplay.js` closes the fingers when the gun hangs from the figure’s holder (`gun.parent === holder && !socket`), not only from the hand.
 
 ### The figures, both ways
