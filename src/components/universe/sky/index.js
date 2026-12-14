@@ -56,7 +56,7 @@ export function createBand({ renderer = null, small = false, level = null, seed 
   const held = fine ? fineCuts(size) : null;
   const fields = createFields({ size, seed, noise, held });
   const geometry = new THREE.SphereGeometry(SKY_R, 64, 32);
-  const survey = canSurvey(renderer, small, level) ? createSurvey(renderer) : null;
+  const survey = canSurvey(renderer, small, level) ? createSurvey(renderer, level) : null;
   const defines = { GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep), SCATTER: glsl(LOOK.scatter) };
   Object.assign(defines, { HEART_GOLD: glsl(LOOK.heartGold), HEART_SIZE: glsl(LOOK.heartSize), HEART_GLOW: glsl(LOOK.heartGlow), HEART_SAT: glsl(LOOK.heartSat), HEART_DIM: glsl(LOOK.heartDim), DUST_DEEP: glsl(LOOK.dustDeep) });
   if (fine) {

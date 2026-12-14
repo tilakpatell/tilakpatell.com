@@ -26,6 +26,8 @@ import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { createFog } from './fog';
 import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
+import { nurserySources } from './nursery';
+import { createNurseryTexture } from './nurseryTexture';
 
 
 // a colour at full strength: its hue is the palette's, how bright is the gas's
@@ -41,6 +43,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const group = new THREE.Group();
   group.name = 'nebulae';
   const volume = volumeTexture(row.volume);
+  const nurseryTexture = row.volume >= 48 ? createNurseryTexture(volume) : null;
   renderer?.initTexture?.(volume);
 
   // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
@@ -60,8 +63,8 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: CLOUD_VERT,
     fragmentShader: CLOUD_FRAG,
-    defines: { NEB_MAX_STEPS: row.nearSteps, NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3) },
-    uniforms: { uVolume: { value: volume }, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 } },
+    defines: { NEB_MAX_STEPS: row.nearSteps, NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ...(row.volume >= 48 && { ASTRA_NURSERY: 1 }) },
+    uniforms: { uVolume: { value: volume }, ...nurseryTexture?.uniforms, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 } },
     transparent: true,
     side: THREE.DoubleSide, // (the square facing the view is wound either way round)
     depthTest: true,
@@ -89,7 +92,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   quad.dispose(); // (its buffers live on in geo)
 
   // ── the fog round the ship, inside one ──
-  const fog = createFog({ volume, row });
+  const fog = createFog({ volume, row, nurseryTexture });
   group.add(fog.mesh);
 
   // ── the clouds known: id → { desc, colours, seed, form, stars, handles } ──
@@ -122,11 +125,22 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   }
 
   // a near cloud's young stars, made the first time it comes near
-  const starsOf = (e) =>
-    (e.stars ??= youngStars(e.desc, row.stars).map((s) => {
+  const starsOf = (e) => {
+    if (e.stars) return e.stars;
+    const sources = row.volume >= 48 && e.form === FORM_INDEX.nursery ? nurserySources(e.seed) : null;
+    e.stars = youngStars(e.desc, row.stars).map((s, i) => {
       const c = STAR_WHITE.clone().lerp(e.colours[s.pal], 0.2).multiplyScalar(s.bright);
+      if (sources) {
+        const core = i < sources.length;
+        const base = sources[i % sources.length];
+        const at = base.map((v, k) => v * e.desc.r + (core ? 0 : s.at[k] * 0.42));
+        const size = core ? Math.max(s.size, e.desc.r * 0.017) : s.size;
+        return { at, size, core, colour: core ? [2.2, 2.55, 3.1] : [c.r, c.g, c.b] };
+      }
       return { at: s.at, size: s.size, colour: [c.r, c.g, c.b] };
-    }));
+    });
+    return e.stars;
+  };
 
   const camWorld = new THREE.Vector3();
   const camMap = new THREE.Vector3();
@@ -201,15 +215,24 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       put('aSeed', n, ...e.seed, e.form);
       put('aSteps', n, stepsAt(detail, paced), p.scale);
       n++;
-      if (detail <= 0) continue;
+      const nursery = row.volume >= 48 && e.form === FORM_INDEX.nursery;
+      if (nursery) nurseryTexture?.load();
+      const light = nursery ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, 4, 12) : 0;
+      if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
+        if (!s.core && detail <= 0) break;
         put('aCentre', n, p.centre[0] + s.at[0] * p.scale, p.centre[1] + s.at[1] * p.scale, p.centre[2] + s.at[2] * p.scale);
         put('aRadius', n, 0);
         put('aDist', n, Math.max(1e-3, p.dist));
-        put('aDetail', n, detail);
+        put('aDetail', n, s.core ? Math.max(detail, light) : detail);
         put('aStart', n, 0);
-        put('aKind', n, 1);
+        put('aKind', n, s.core ? 2 : 1);
         put('aC0', n, ...s.colour);
+        if (s.core) {
+          put('aSeed', n, ...e.seed, e.form);
+          put('aC1', n, s.at[0] / e.desc.r, s.at[1] / e.desc.r, s.at[2] / e.desc.r);
+          put('aC2', n, (cam[0] - e.desc.at[0]) / e.desc.r, (cam[1] - e.desc.at[1]) / e.desc.r, (cam[2] - e.desc.at[2]) / e.desc.r);
+        }
         put('aSteps', n, 0, s.size);
         n++;
       }
@@ -248,6 +271,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       mat.dispose();
       fog.dispose();
       volume.dispose();
+      nurseryTexture?.dispose();
     },
   };
 }

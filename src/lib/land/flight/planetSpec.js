@@ -50,7 +50,8 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, 
 // ./characters.js's scale. The fifty's ground did not move.)
 // (5: Astra's ridges, shelves and erosion on generated spherical terrain.
 // The fifty keep their planes, including the thirteen seeded Expanse sites.)
-export const TERRAIN_VERSION = 5;
+// (6: tectonic margins, volcanic provinces and spillways on generated spheres.)
+export const TERRAIN_VERSION = 6;
 
 export { TYPE_BIOMES };
 

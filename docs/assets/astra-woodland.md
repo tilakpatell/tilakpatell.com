@@ -1,0 +1,9 @@
+# Astra woodland
+
+Generated forest flights draw two species from Astra’s eighteen woodland forms. The source is `grove.js` (`buildTree`) and `woodland.js` in the editable Astra archive. The close mesh has tapered forks, roots and folded shoots. The middle mesh keeps the same branching pattern with fewer faces. Both fit the original flight tree’s height and crown radius. High and Ultra desktop visits load the two selected models and share their bark maps. Other device tiers draw their existing kit trees.
+
+Generated worlds with planted cover select from sixteen undergrowth forms in Astra’s `jungle.js` and `flowers.js`. Ferns retain their arching fronds. Seed and climate guide the other plants, including trillium in temperate forests, irises on wet ground and succulents on desert worlds. One GLB supplies vertex colours and both detail levels. Decorative tufts use the source plant’s height in metres. Scattered plants fit the flight’s established collision solids.
+
+- Rebuild with `node scripts/astra-woodland.mjs <Astra source directory>` after installing the standalone archive’s dependencies. Check the committed meshes, maps, notices and normalised bounds with `node scripts/astra-assets.mjs`.
+- The two 4096 × 4096 bark maps are Astra’s original copies of Rob Tuytel’s Bark Brown 01 colour and OpenGL normal scans, released by Poly Haven under CC0. [Bark Brown 01](https://polyhaven.com/a/bark_brown_01) · [Poly Haven licence](https://polyhaven.com/license).
+- The ash, oak and pine cutouts are Astra’s original 1024 × 1024 textures from Daniel Greenheck’s EZ Tree. Flight gives each crown a subtle planetary tint. The original MIT notice ships in `public/astra/woodland/EZ-Tree-LICENSE.txt`. [EZ Tree source](https://github.com/dgreenheck/ez-tree/tree/dcf309bd86bd521083d9c70f01f2de45fdc7c457/src/app/public/textures/leaves) · [MIT notice](https://github.com/dgreenheck/ez-tree/blob/dcf309bd86bd521083d9c70f01f2de45fdc7c457/LICENSE).

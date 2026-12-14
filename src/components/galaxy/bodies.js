@@ -34,7 +34,7 @@
 //   Without `orbit`, the shader and uniforms are exactly what they were
 
 import * as THREE from 'three';
-import { astraFragment, astraOrbit } from './astraOrbit';
+import { astraFragment, astraOrbit, giantOf } from './astraOrbit';
 import { sphereGeometry } from '../../lib/three/sphere';
 import { SHIELD_FRAG, SHIELD_VERT, SURFACE_VERT, surfaceFrag } from './bodyShaders';
 import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
@@ -588,7 +588,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   const geo = sphereGeometry(r, ws, hs);
   const airField = L.astra && (tier === 'high' || tier === 'ultra') ? astraOrbit(L.astra, tier, uniforms, load) : null;
   const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), hd: Boolean(orbit) && (tier === 'high' || tier === 'ultra') });
-  const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: airField ? astraFragment(frag) : frag, uniforms, defines });
+  const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: airField ? astraFragment(frag, giantOf(L.astra)) : frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);
   // (where its middle is as it's drawn, which a map drawn round the camera
   // has moved since update(): universe/relative.js; and how tall it is on
@@ -668,7 +668,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       const dt = lastT === null ? 0 : Math.max(0, Math.min(0.1, t - lastT));
       lastT = t;
       shared.uTime.value = t;
-      airField?.step(step == null ? dt : Math.max(0, Math.min(0.1, step)));
+      airField?.step(step == null ? dt : Math.max(0, Math.min(0.1, step)), t);
       if (shield && shield.material.uniforms.uHit.value > 0) shield.material.uniforms.uHit.value = Math.max(0, shield.material.uniforms.uHit.value - dt * 1.1); // (a bump's flash dies away in about a second)
       group.updateWorldMatrix(true, false);
       shared.uCenter.value.setFromMatrixPosition(group.matrixWorld);

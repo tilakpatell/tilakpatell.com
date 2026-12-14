@@ -1,5 +1,7 @@
-// The far galaxies, drawn: ./galaxies.js's rows as one set of quads on the
-// sky. Each galaxy is a disc in its own plane, a small model of the real one
+// The far galaxies, drawn: ./galaxies.js's rows as one instanced draw on the
+// sky. Mid and higher integrate Astra’s stellar emission and dust extinction
+// through each galaxy’s volume (./galaxyVolume.js). On low each galaxy is
+// a disc in its own plane, a small model of the real one
 // set where it lies (so it is seen as it is turned to you: face on a wheel
 // of arms, edge on a line), and a round light for its heart that faces the
 // ship (so an edge-on one is still there). Its arms wind as its own numbers
@@ -27,12 +29,15 @@ import * as THREE from 'three';
 import { DEEP_GLSL, bandWidth } from './deep';
 import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
+import { GALAXY_VOLUME_FRAG, GALAXY_VOLUME_VERT, createGalaxyTurbulence } from './galaxyVolume';
+import { createGalaxyStars } from './galaxyStars';
 
 const SKY_R = 5200 * 0.985; // (between the band's sphere and the stars')
 const STEP = 4000; // how far the ship flies before the rows are made again
 const KIND = { spiral: 0, barred: 1, elliptical: 2, ring: 3 };
 // a heart's round light, as a share of its disc's radius
 const HEART = { spiral: 0.3, barred: 0.26, elliptical: 0.85, ring: 0.2 };
+const VOLUME_STEPS = { mid: 32, high: 64, ultra: 98 };
 
 export const GALAXY_VERT = /* glsl */ `
 attribute vec3 aCentre; // the way to it, at the sky's radius
@@ -196,11 +201,14 @@ void main() {
 
 export function createGalaxyField({ small = false, level = null } = {}) {
   const most = galaxyMost({ small, level });
-  const count = most * 2; // (a disc and a heart each)
+  const steps = small ? 0 : VOLUME_STEPS[level];
+  const turbulence = steps ? createGalaxyTurbulence() : null;
+  const copies = steps ? 1 : 2; // a volume, or a disc with its separate heart
+  const count = most * copies;
   const geometry = new THREE.InstancedBufferGeometry();
-  const plane = new THREE.PlaneGeometry(2, 2);
-  geometry.index = plane.index;
-  geometry.setAttribute('position', plane.getAttribute('position'));
+  const shapeGeometry = steps ? new THREE.BoxGeometry(2.24, 2.24, 2.24) : new THREE.PlaneGeometry(2, 2);
+  geometry.index = shapeGeometry.index;
+  geometry.setAttribute('position', shapeGeometry.getAttribute('position'));
   geometry.instanceCount = count;
   const make = (name, size) => {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(count * size), size);
@@ -211,33 +219,39 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   const attrs = { centre: make('aCentre', 3), u: make('aU', 3), v: make('aV', 3), shape: make('aShape', 4), old: make('aOld', 3), young: make('aYoung', 3), show: make('aShow', 4) };
   const material = skyMaterial({
     name: 'sky.galaxies',
-    vertexShader: GALAXY_VERT,
-    fragmentShader: GALAXY_FRAG,
-    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) } },
+    vertexShader: steps ? GALAXY_VOLUME_VERT : GALAXY_VERT,
+    fragmentShader: steps ? GALAXY_VOLUME_FRAG : GALAXY_FRAG,
+    defines: steps ? { GALAXY_STEPS: steps } : {},
+    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }) },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,
-    side: THREE.DoubleSide,
+    side: steps ? THREE.BackSide : THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -19.5;
+  const stars = steps ? createGalaxyStars(level, material.uniforms) : null;
+  if (stars) mesh.add(stars.points);
   let gone = false;
   let madeAt = null;
   let list = [];
   let aims = null;
   let focused = null;
+  if (turbulence) mesh.onBeforeRender = () => { if (list.length) turbulence.load(); };
 
   const write = () => {
     const { centre, u, v, shape, old, young, show } = attrs;
     show.array.fill(0);
     const hit = focused ? (aims ??= galaxyTargets(list)).find((t) => t.id === focused)?.galaxy : null;
+    const nearest = list[0];
+    stars?.update(nearest, nearest?.id === hit, SKY_R, KIND[nearest?.kind]);
     list.forEach((g, n) => {
       const size = Math.tan(g.drawn ?? g.span) * SKY_R;
       // (its axis, across its disc's two ways: a heart's dust lane edge on)
       const axis = [g.u[1] * g.v[2] - g.u[2] * g.v[1], g.u[2] * g.v[0] - g.u[0] * g.v[2], g.u[0] * g.v[1] - g.u[1] * g.v[0]];
-      for (const heart of [0, 1]) {
-        const i = n * 2 + heart;
+      for (let heart = 0; heart < copies; heart++) {
+        const i = n * copies + heart;
         for (let j = 0; j < 3; j++) {
           centre.array[i * 3 + j] = g.dir[j] * SKY_R;
           u.array[i * 3 + j] = heart ? (j ? 0 : size * HEART[g.kind]) : g.u[j] * size;
@@ -286,8 +300,10 @@ export function createGalaxyField({ small = false, level = null } = {}) {
       if (gone) return;
       gone = true;
       geometry.dispose();
-      plane.dispose();
+      shapeGeometry.dispose();
       material.dispose();
+      stars?.dispose();
+      turbulence?.dispose();
     },
   };
 }

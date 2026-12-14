@@ -63,6 +63,31 @@ it('shares a wrapped relief map until the last visible planet releases it', asyn
   expect(dispose).toHaveBeenCalledOnce();
 });
 
+it('shares Astra turbulence without a download and moves the four giant storms on the scene clock', () => {
+  const look = planetLook({ ...row, type: 'gas' });
+  const load = vi.fn(async () => new T.Texture());
+  const a = buildBody(look, { tier: 'ultra', load });
+  const b = buildBody(look, { tier: 'high', load });
+  const uniforms = a.group.children[0].material.uniforms;
+  renderAt(a, 1900);
+  renderAt(b, 1900);
+  a.update(1, null, .05);
+  const before = [...uniforms.uGiantCells.value];
+  const deck = uniforms.uGiantNoise.value;
+  const dispose = vi.spyOn(deck, 'dispose');
+  expect(deck).toBe(b.group.children[0].material.uniforms.uGiantNoise.value);
+  expect(deck.image.width).toBe(512);
+  expect(before.filter((_, i) => i % 4 === 3)).toHaveLength(4);
+  expect(before.filter((_, i) => i % 4 === 3).every(r => r > .02 && r < .16)).toBe(true);
+  a.update(1400, null, .05);
+  expect([...uniforms.uGiantCells.value]).not.toEqual(before);
+  a.dispose();
+  expect(dispose).not.toHaveBeenCalled();
+  b.dispose();
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(load).not.toHaveBeenCalled();
+});
+
 it('never replaces a completed close pass with a later 1K or first map', async () => {
   const map = w => ({ width: w, height: 2, rgba: new Uint8Array(w * 8) });
   let sendFine;

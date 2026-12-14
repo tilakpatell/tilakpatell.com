@@ -119,8 +119,8 @@ export function createOccurrences({ spec, field, draw, director = createFlightDi
     placed: () => list,
     active: () => playing,
     // (the checks: something now, as if rolled here)
-    force(kind) {
-      const ev = director.force(kind);
+    force(kind, at) {
+      const ev = director.force(kind, at);
       if (ev) sync();
       return ev;
     },

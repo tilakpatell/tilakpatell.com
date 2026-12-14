@@ -24,13 +24,40 @@ const f32 = (list) => Array.from(new Float32Array(list));
 const marked = (f) => Array.from({ length: f.count }, (_, i) => i).filter((i) => read(f, 'aShow', i)[3] === 1);
 
 describe('the far galaxies, drawn', () => {
+  it('integrates one volume per galaxy above the low tier, in the disc’s original frame', () => {
+    for (const [level, steps] of [['mid', 32], ['high', 64], ['ultra', 98]]) {
+      const f = createGalaxyField({ level });
+      f.setPlace(FAR);
+      expect(f.count).toBe(galaxyMost({ level }));
+      expect(f.mesh.geometry.instanceCount).toBe(f.count);
+      expect(f.mesh.material.side).toBe(THREE.BackSide);
+      expect(f.mesh.material.defines.GALAXY_STEPS).toBe(steps);
+      expect(f.mesh.geometry.attributes.position.count).toBe(24);
+      const g = f.rows()[0];
+      expect(read(f, 'aShape', 0).slice(1)).toEqual(f32([g.arms, g.wind, g.seed]));
+      expect(read(f, 'aOld', 0)).toEqual(f32(g.old));
+      expect(read(f, 'aShow', 0)[0]).toBeCloseTo(g.fade * g.light, 6);
+      f.focus(f.targets()[0].id);
+      expect(marked(f)).toHaveLength(1);
+      expect(f.mesh.material.uniforms.turbulence.value.image.data.slice(0, 3)).toEqual(new Uint8Array([128, 128, 128]));
+      const stars = f.mesh.children[0];
+      expect(stars.isPoints).toBe(true);
+      expect(stars.visible).toBe(true);
+      expect(stars.geometry.attributes.position.count).toBe({ mid: 12000, high: 56000, ultra: 186000 }[level]);
+      const version = stars.geometry.attributes.position.version;
+      f.focus(null);
+      expect(stars.geometry.attributes.position.version).toBe(version);
+      f.dispose();
+    }
+  });
+
   it('is one draw: a disc and a heart for each galaxy the tier shows', () => {
     const f = field(null);
     const most = galaxyMost({ small: true });
     expect(f.mesh).toBeInstanceOf(THREE.Mesh);
     expect(f.mesh.geometry.isInstancedBufferGeometry).toBe(true);
     expect([f.count, f.mesh.geometry.instanceCount]).toEqual([most * 2, most * 2]);
-    expect(createGalaxyField({ level: 'ultra' }).count).toBe(galaxyMost({ level: 'ultra' }) * 2);
+    expect(createGalaxyField({ small: true, level: 'ultra' }).count).toBe(most * 2);
     const sizes = { aCentre: 3, aU: 3, aV: 3, aShape: 4, aOld: 3, aYoung: 3, aShow: 4 };
     for (const [name, size] of Object.entries(sizes)) {
       expect(attr(f, name).isInstancedBufferAttribute).toBe(true);

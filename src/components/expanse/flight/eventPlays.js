@@ -22,6 +22,7 @@ import { seeded } from '../../../lib/seeded';
 import { createWeather, strikeAt } from '../../galaxy/shared/weather';
 import { modelGeometry } from './lifeScene';
 import { FALL } from './weather';
+import { seismicPlay } from './astraSeismic';
 
 const GRAVITY = 30; // m/s², a little light: rocks hang long enough to be seen from a cockpit
 const ROCKS = 40; // a shower's or an eruption's, at most, and the craters it leaves
@@ -375,6 +376,8 @@ const fade = (age, ttl, inS = 4) => Math.max(0, Math.min(1, age / inS, (ttl - ag
 
 export function makePlay(ev, ctx, ship) {
   switch (ev.play) {
+    case 'seismic':
+      return seismicPlay(ev, ctx);
     case 'weather':
       return weatherPlay(ev, ctx);
     case 'dusk':
