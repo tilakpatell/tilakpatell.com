@@ -3,7 +3,7 @@ import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, P
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
-import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, SUN, sectorOf } from './layout';
+import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, sectorOf } from './layout';
 
 const inMain = (at) => sectorOf(...at) === 'main';
 // where a trip to a place starts: from the home system's edge for one in the

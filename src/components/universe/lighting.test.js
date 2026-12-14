@@ -7,7 +7,6 @@ import { WONDERS } from './deep';
 
 const len = (a) => Math.hypot(...a);
 const norm = (a) => a.map((v) => v / len(a));
-const neg = (a) => a.map((v) => -v);
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const close = (want) => ({ asymmetricMatch: (got) => got.every((v, i) => Math.abs(v - want[i]) < 1e-3), toString: () => `close to ${want}` });
 
