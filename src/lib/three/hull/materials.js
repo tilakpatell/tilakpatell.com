@@ -9,8 +9,9 @@
 //   HULL_SIZE: { [level]: '4k' | '2k' | '1k' }; hullMapUrl(set, role, level)
 //   hullMaterials({ renderer, level }) → Promise<{ [slot]: material }>, the maps loaded
 //       (lib/three/textures' loadTexture: one download and one texture a file, whoever asks)
-//   hullMaterialsNow({ renderer, level }) → { [slot]: material } at once, each set's maps laid on its
-//       materials as they come in (a thing far off when it is first drawn, whose maker cannot wait)
+//   hullMaterialsNow({ renderer, level, live }) → { [slot]: material } at once (a thing far off when it is
+//       first drawn, whose maker cannot wait): `live` lays each set's maps on them as they come in;
+//       without it the maker lays them on its own copies (`whenMaps(lay)`)
 //   hullGeometry({ position, normal, uv, color }) → BufferGeometry
 //   BAY_LIGHT: what a bay's baked light of 1 is worth to the room (its lightMap's strength)
 //
@@ -90,7 +91,7 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
 // The same materials at once, their maps laid on as they come: for a maker that cannot wait (a gate's ring, a
 // relay's mast), whose thing is far off when it is first drawn. A material made of one that has its maps
 // (a clone) has them too; one made before they came is told through `whenMaps`.
-export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture } = {}) {
+export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture, live = false } = {}) {
   const out = {};
   const waits = [];
   for (const [slot, s] of Object.entries(SETS)) {
@@ -124,5 +125,11 @@ export function hullMaterialsNow({ renderer = null, level = 'high', load = loadT
         ),
       ),
   });
+  // (live: the maps are laid on these very materials, for a maker that keeps them as they are)
+  if (live)
+    out.whenMaps((slot, maps) => {
+      Object.assign(out[slot], maps);
+      out[slot].needsUpdate = true;
+    });
   return out;
 }

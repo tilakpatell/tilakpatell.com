@@ -119,7 +119,7 @@ const fieldSum = (p, n) => {
 };
 const FIELD_AT_RIM = fieldSum([RING.inner, 0, 0], [-1, 0, 0]);
 export const fieldLight = (p, n) => Math.min(1, fieldSum(p, n) / FIELD_AT_RIM);
-export const TILE = 0.12; // (mouth radii a repeat of the plating: three and a half across the ring's face)
+export const TILE = 0.32; // (mouth radii a repeat of the plating: its panels a fortieth of the mouth, plates a far ship can read)
 const GLOW_GAIN = 21; // (the field's light on the rim against the glow it was given: the rim about as bright as the field's edge)
 
 // a built piece's maps' UVs: `uv` flat across the way each corner faces, a repeat a `tile`; `uv1` the field's light
