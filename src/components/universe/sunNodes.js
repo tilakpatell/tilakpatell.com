@@ -116,7 +116,7 @@ function surfaceMaterial(u) {
   const warm = mix(vec3(1.5, 0.32, 0.045), vec3(2, 1.12, 0.36), clamp(cells.add(0.55).add(fine.mul(0.55)), 0, 1));
   const st = uv().add(vec2(turn.div(6.2831853), 0.0));
   const solar = select(u.uHasMap.greaterThan(0.5), u.uMap.sample(st).r, float(0.585));
-  material.colorNode = warm.mul(brightness).mul(solar.mul(0.7).add(0.59)).mul(u.uHeat.mul(0.5));
+  material.colorNode = warm.mul(brightness).mul(solar.mul(0.7).add(0.59)).mul(u.uHeat);
   material.uniforms = u;
   return material;
 }
@@ -128,20 +128,22 @@ function coronaMaterial(u) {
   const c = uv().mul(2.0).sub(1.0).mul(u.uReach); // in the sun's radii
   const r = c.length();
   const n = vec3(c.div(max(r, 1e-6)), 0);
-  const field = astraGranules(u.uTerrainNoise, n.mul(11).add(u.uTime.mul(.018)), 0);
+  // (sun.js's CORONA_FRAG: the three near falls, the far one held to FAR of itself, no streamers unless asked)
+  const field = astraGranules(u.uTerrainNoise, n.mul(11).add(u.uTime.mul(.018)), 0).mul(u.uStreamers);
   const h = max(0, r.sub(1)).negate();
-  const light = exp(h.mul(4)).mul(.21)
-    .add(exp(h.mul(.77)).mul(.057))
-    .add(exp(h.mul(float(34).sub(field.mul(22)))).mul(.46))
-    .add(exp(h.mul(120)).mul(.56));
+  const light = exp(h.mul(120)).mul(.56)
+    .add(exp(h.mul(float(34).sub(field.mul(22)))).mul(.46).mul(field.mul(.63).add(1)))
+    .add(exp(h.mul(4)).mul(.21))
+    .add(exp(h.mul(.77)).mul(.057 * FAR));
   const fade = smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus();
-  material.colorNode = u.uColor.mul(field.mul(.63).add(1)).mul(light).mul(fade);
+  material.colorNode = u.uColor.mul(light).mul(smoothstep(0.97, 1.0, r)).mul(fade);
   material.maskNode = r.greaterThanEqual(0.97).and(r.lessThan(u.uReach));
   material.uniforms = u;
   return material;
 }
 
 export const CORONA_COLOUR = Object.freeze([1, 0.34, 0.054]); // (sun.js's)
+const FAR = 0.3; // (sun.js's)
 const REACH = CORONA.reach; // the corona's reach, in the sun's radii (layout.js: the stations' ring is set by it)
 
 // (what the surface samples when there's no map: never shown, uHasMap is 0)
@@ -151,9 +153,9 @@ export function buildSun(T = {}) {
   const group = new THREE.Group();
   group.position.set(...SUN.at);
   const map = texture(T.sun ?? blank());
-  const surfaceMat = surfaceMaterial({ uTerrainNoise: texture(starNoise()), uMap: map, uHasMap: uniform(T.sun ? 1 : 0), uTime: uniform(0), uHeat: uniform(3.0) });
+  const surfaceMat = surfaceMaterial({ uTerrainNoise: texture(starNoise()), uMap: map, uHasMap: uniform(T.sun ? 1 : 0), uTime: uniform(0), uHeat: uniform(1) }); // (sun.js's HEAT)
   const surface = solarSurface(SUN.r, T.small, surfaceMat);
-  const coronaMat = coronaMaterial({ uTerrainNoise: texture(starNoise()), uTime: uniform(0), uReach: uniform(REACH), uColor: uniform(new THREE.Color(...CORONA_COLOUR)) });
+  const coronaMat = coronaMaterial({ uTerrainNoise: texture(starNoise()), uTime: uniform(0), uReach: uniform(REACH), uStreamers: uniform(T.streamers ?? 0), uColor: uniform(new THREE.Color(...CORONA_COLOUR)) });
   const corona = new THREE.Mesh(new THREE.PlaneGeometry(SUN.r * REACH * 2, SUN.r * REACH * 2), coronaMat);
   corona.renderOrder = 1;
   group.add(surface, corona);
