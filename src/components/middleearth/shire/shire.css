@@ -76,7 +76,7 @@
   .town-menu .hud-btn::after { content: ''; position: absolute; inset: -9px -4px; }
   .town-menu .hud-menu-list > :is(button, a) { min-height: 44px; display: flex; align-items: center; }
 }
-.shire-world kbd { margin-left: 0.35rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
+.shire-key { margin-left: 0.35rem; opacity: 0.75; } /* (a key: the house HUD cap, kbd.hud-cap, quieter and set off from its words) */
 
 .shire-meter { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 700 0.72rem/1 var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; }
 .shire-meter-label { white-space: nowrap; }
@@ -103,7 +103,7 @@
 
 .shire-door { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.45rem; width: min(22rem, calc(100% - 2rem)); padding: 0.85rem 1rem 0.95rem; border: 1px solid rgba(240, 192, 64, 0.55); border-radius: var(--r-panel); background: var(--shire-glass-hi); color: var(--shire-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
 /* the key first, as the guide writes it ("E Go in") */
-.shire-world kbd.key-first { margin: 0 0.35rem 0 0; }
+.shire-key.key-first { margin: 0 0.35rem 0 0; }
 .shire-door-name { margin: 0; font: 600 1.15rem/1.15 'Cinzel', Georgia, serif; letter-spacing: 0.03em; }
 .shire-world .btn-primary { background: var(--shire-gold); color: #1d160a; border-color: transparent; }
 .shire-world .btn-ghost { background: rgba(255, 255, 255, 0.08); color: var(--shire-ink); border-color: rgba(255, 255, 255, 0.35); }
