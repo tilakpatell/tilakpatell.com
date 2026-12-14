@@ -154,3 +154,37 @@ Low and Mid are the same ship made to run (the owner's rule), so every new hull,
 - **`<name>.far.glb`:** one vertex-coloured mesh with no maps, about 4,000 triangles and 30 kB, made by `scripts/galaxy-lod.mjs imperial-hd/<name>`. This is a new mode, the same as its `space/` one. It matches the form of the fleet's own `.far`, which Low draws close.
 
 The fleet lane wires them. Until then nothing draws any of these files.
+
+## 2026-12-14: the next three, the Lambda shuttle, the universe map's X-wing and the B-wing
+
+The orchestrator asked for the next three rows of the space-first list: the worst-looking among the models a visitor meets early, with one pull request for all three.
+
+- **The Lambda shuttle** (`galaxy/shuttle.glb`) has no maps. It also stands in for the Scimitar, Sentinel and Zeta, and flies in the universe map's battles.
+- **The universe map's X-wing traffic** is the first ships a visitor sees, on 256 maps.
+- **The B-wing** has no maps.
+
+They meet the same bar as the TIEs: the galaxy's light, beside the Star Destroyer, wide and close; real glass where the model has it; a `.lo` and a `.far`; credits listed for the wiring. `three-gate.jpg` has one row per ship: today's wide, new wide, today's close, new close.
+
+| ship | found, judged | verdict |
+| --- | --- | --- |
+| Lambda | KasraHomayoniAfshar's (CC BY, 188,722 triangles, 24 maps at 4,096; made for his own parody game, by his page) | **out**: scaled to the 20 m length, its wings span 28.8 m and its fin is 30 m tall, against the films' 16.6 and 21.8 (`tops.jpg` was the check) |
+| Lambda | tegnemaskin's | flat colour, and "not totally canon" by its own page |
+| Lambda | boittemike1's | CC BY-NC, smudged up close |
+| Lambda | DanielAndersson's (CC BY, 35,416) | the films' proportions, 16.8 × 23.7 × 20.0 m. It is the mesh today's file already is, untextured. **Retextured** |
+| X-wing | Heataker's (CC BY, 145,764 triangles, colour and metal-roughness at 1,024 to 2,048, painted in Blender, by its page) | **accepted**: the T-65 with Red Squadron's red stripes, crisp, where today's is blurred and orange-striped |
+| X-wing | Nullifiedit's | blurred up close |
+| B-wing | DrEgguin's (CC BY, 27,721 triangles, "as seen in Return of the Jedi") | accurate, but flat grey: **retextured** |
+
+How each was made:
+
+- **Lambda:** the first retexture took the style of a weathered Lambda picture. It came back dark, mottled grey, where the films' shuttle is near-white, and was not used (15 credits, kept in the task list as `shuttle-re-dark`). The second took a sentence of style instead, now allowed by `meshy-imperial.mjs retexture <name> <mesh> "<style text>"`: clean off-white paint, fine panel lines, light weathering. It passes. It packs at 35,213 triangles with its glass (`ReflectiveGlass`, 2,324 triangles) given back from the source, and is 16.81 × 23.66 × 20.02 m, today's frame. `shuttle-sheet.jpg` shows lit, shade and close; `shuttle-levels.jpg` shows High, Mid and Low.
+- **B-wing:** a retexture styled from the accepted X-wing's close-up, so the Rebel ships match. It has 27,461 triangles, with its glass (`BW_transBlack`, 276 triangles) given back, at today's 5.32 m.
+- **X-wing:** packed as found, its roughness remapped to matte. It has 145,764 triangles and 1.7 MB in today's unit box. Its canopy is painted into the colour map, with no glass of its own. At the range the universe map's traffic is seen, it reads as glass.
+
+`scripts/sketchfab-imperial.mjs` now takes ships outside the TIE table (`--length <m> --node <top node> --out <dir under public/models>`). `scripts/galaxy-lod.mjs` makes the `.far` for any `models/<world>-hd/` file. The files are `public/models/galaxy-hd/{shuttle,bwing}` and `public/models/universe-hd/xwing-traffic`, each with its `.lo.glb` and `.far.glb`. Their credits go in with the wiring:
+
+- "Star Wars: Lambda Shuttle" by DanielAndersson, https://sketchfab.com/3d-models/star-wars-lambda-shuttle-9d160e16845a4b518a2d30a7c716f20d
+- "Star Wars; X-wing Fighter" by Heataker, https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9
+- "A/SF-01 B-wing starfighter" by DrEgguin, https://sketchfab.com/3d-models/asf-01-b-wing-starfighter-af8de96df4424197aad06e6e0d25e22e
+
+All three are CC-BY-4.0. Spent: 45 credits (B-wing 15, Lambda 15 twice).
