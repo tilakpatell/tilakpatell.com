@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { check, diff, openDraft, rollDraft, setHull, setModule, setPart } from '../yardRules';
+import { useSkills } from '../../hangar/skills/useSkills';
 
 export const openYard = (live, kind = null) => ({ draft: openDraft(live), touched: false, kind });
 
@@ -46,6 +47,7 @@ export function yardReducer(state, action) {
 export const settle = (state, live, result) => ({ state: openYard(live), why: result?.ok ? null : (result?.why ?? 'refused') });
 
 export function useYard({ live, kind, unlocked = [], economy = null, version = 0, onApply }) {
+  const { fx } = useSkills(); // (the skill tree's: a unique part without its skill is dormant, drawing nothing)
   const [state, dispatch] = useReducer(yardReducer, null, () => openYard(live, kind));
   const [looking, setLooking] = useState(null);
   // (the page makes a new object each render: what matters is what's in it)
@@ -55,7 +57,7 @@ export function useYard({ live, kind, unlocked = [], economy = null, version = 0
 
   const { draft } = state;
   // (`version` is the wallet's: a purchase or an earning changes the bill)
-  const checked = useMemo(() => (version >= 0 ? check(draft, { kind, unlocked, economy }) : null), [draft, kind, unlocked, economy, version]);
+  const checked = useMemo(() => (version >= 0 ? check(draft, { kind, unlocked, economy, fx }) : null), [draft, kind, unlocked, economy, version, fx]);
   const changes = useMemo(() => diff(draft, liveNow), [draft, liveNow]);
 
   const apply = useCallback(() => {

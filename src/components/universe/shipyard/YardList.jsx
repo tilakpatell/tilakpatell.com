@@ -4,6 +4,9 @@ import { RAIL_LABEL } from './rail';
 import { STOCK_BUILD, buildCode } from './build';
 import { pillOf } from '../shop';
 import { GROUPS, idsIn, rowsFor, statusOf } from './yardRows';
+import { uniquesOf } from '../outfit';
+import { coreOf } from '../ships/tiers';
+import { useSkills } from '../../hangar/skills/useSkills';
 import { priced } from '../../../lib/money';
 
 // The shipyard's list, a game garage's: one column over the showroom's left.
@@ -194,6 +197,10 @@ function FrontDoor({ draft, live, unlocked, ship, changed, onOpen, sell, onRecor
 // one category's items, a row each
 function Category({ slot, ship, draft, live, unlocked, economy, onStage, onLook, onHull, onRoll, onPaste, onSay, code, setCode, formId }) {
   const ids = idsIn(slot, draft, live);
+  // (a unique part fitted here, dormant: after a skill reset, or with no room on the reactor; its row says which)
+  const { fx } = useSkills();
+  const sleeper = ship ? uniquesOf(ship, draft.loadout, fx, draft.build, draft.tune, economy ? coreOf(economy, ship, draft.build) : null).find((u) => u.slot === slot && !u.live) : null;
+  const asleep = sleeper ? { id: draft.loadout[slot], why: sleeper.why } : null;
   const rows = rowsFor(slot, unlocked, ids.tuning, ship, economy);
   const press = (r) => {
     if (!r.open) return onSay(`Locked. ${r.hint}.`);
@@ -268,7 +275,7 @@ function Category({ slot, ship, draft, live, unlocked, economy, onStage, onLook,
       {ids.tuning && <p className="yl-quiet">On the crew’s own ship this tunes it: its numbers, not its looks.</p>}
       {rows.map((r) => {
         const pill = pillOf(economy, r.item);
-        const st = statusOf(r, pill, ids);
+        const st = statusOf(r, pill, ids, asleep);
         return (
           <div key={r.id} role="listitem">
             <button

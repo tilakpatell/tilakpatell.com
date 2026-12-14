@@ -20,12 +20,14 @@ import { useWallet, useWalletValue } from '../useWallet';
 import { droppedParts, loadoutOf } from '../outfit';
 import { applyYardDraft, keepBuild, keepLoadouts, keepTune, readSaves } from './yardPage';
 import { coreOf } from '../ships/tiers';
+import { useSkills } from '../../hangar/skills/useSkills';
 import { priced } from '../../../lib/money';
 
 const NOTE_MS = 3200;
 const NO_TUNE = Object.freeze({}); // (one object for no tune, so what depends on it isn't rebuilt)
 
 export function useShipyardPage({ ship, unlocked = [] }) {
+  const { fx } = useSkills(); // (the skill tree's: a unique you can fire but haven't the room for isn't put on dormant)
   const [loadouts, setLoadouts] = useState(() => readSaves().loadouts);
   // the hull each crew flies: its stock ship, or a garage build, and each crew's last build, flown or not
   const [hulls, setHulls] = useState(() => readSaves().hulls);
@@ -62,7 +64,7 @@ export function useShipyardPage({ ship, unlocked = [] }) {
     return () => clearTimeout(t);
   }, [yardNote]);
   const applyDraft = (draft) => {
-    const r = applyYardDraft({ ship, economy, loadouts, tunes, unlocked }, draft);
+    const r = applyYardDraft({ ship, economy, loadouts, tunes, unlocked, fx }, draft);
     if (!r.result.ok) return r.result;
     if (r.build !== undefined) setBuild(r.build);
     if (r.tune !== undefined) setTune(r.tune);

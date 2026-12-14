@@ -49,4 +49,13 @@ describe('the shipyard’s list', () => {
     expect(statusOf(row(), { kind: 'owned', text: 'Owned' }, { staged: 'srb', flown: STOCK })).toEqual({ kind: 'staged', text: 'Staged' });
     expect(statusOf(row(), { kind: 'owned', text: 'Owned' }, { staged: STOCK, flown: 'srb' })).toEqual({ kind: 'flown', text: 'Flying' });
   });
+
+  it('says a unique part fitted but dormant needs its skill, or power, in place of Fitted (lane 2, slice 8)', () => {
+    const ids = { staged: 'crystal', flown: 'crystal' };
+    const cluster = row({ id: 'crystal' });
+    expect(statusOf(cluster, null, ids, { id: 'crystal', why: 'skill' })).toEqual({ kind: 'dormant', text: 'Needs its skill' });
+    expect(statusOf(cluster, null, ids, { id: 'crystal', why: 'power' })).toEqual({ kind: 'dormant', text: 'Needs power' });
+    expect(statusOf(cluster, null, ids)).toEqual({ kind: 'fitted', text: 'Fitted' });
+    expect(statusOf(row(), null, { staged: STOCK, flown: STOCK }, { id: 'crystal', why: 'skill' }).kind).not.toBe('dormant'); // (another row: as it was)
+  });
 });
