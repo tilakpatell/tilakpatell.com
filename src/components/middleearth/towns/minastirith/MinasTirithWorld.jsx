@@ -841,7 +841,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
           <div className="shire-side">
             <TownMenu chapter="minas-tirith" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             {zone === 'court' && <Travellers trav={trav} />}
           </div>
@@ -863,7 +863,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -948,7 +948,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
           </p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm minas-big" data-next={Si.loaded || undefined} onPointerDown={(e) => (e.preventDefault(), doLoose())}>
-              Loose {!touch && <kbd>Space</kbd>}
+              Loose {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>

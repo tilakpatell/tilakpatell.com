@@ -1,0 +1,218 @@
+{
+  "sha": "ba70e59d15",
+  "ref": "HEAD",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "shots": {
+        "travel-mist-hero": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 24282,
+          "canvases": 2
+        },
+        "travel-mist-band": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 34750,
+          "canvases": 1
+        },
+        "travel-globe": {
+          "box": ".globe3d",
+          "drawn": true,
+          "tookMs": 47763,
+          "canvases": 2
+        },
+        "travel-lamplight": {
+          "box": ".peace-gl",
+          "drawn": true,
+          "tookMs": 58254,
+          "canvases": 2
+        },
+        "travel-akd": {
+          "box": ".akd-gl",
+          "drawn": true,
+          "tookMs": 70184,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "high": {
+      "shots": {
+        "travel-mist-hero": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 5543,
+          "canvases": 2
+        },
+        "travel-mist-band": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 16271,
+          "canvases": 1
+        },
+        "travel-globe": {
+          "box": ".globe3d",
+          "drawn": true,
+          "tookMs": 29743,
+          "canvases": 2
+        },
+        "travel-lamplight": {
+          "box": ".peace-gl",
+          "drawn": true,
+          "tookMs": 40990,
+          "canvases": 2
+        },
+        "travel-akd": {
+          "box": ".akd-gl",
+          "drawn": true,
+          "tookMs": 53134,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "low-still": {
+      "shots": {
+        "travel-mist-hero": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 1803,
+          "canvases": 2
+        },
+        "travel-mist-band": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 11646,
+          "canvases": 1
+        },
+        "travel-globe": {
+          "box": ".globe3d",
+          "drawn": true,
+          "tookMs": 21897,
+          "canvases": 2
+        },
+        "travel-lamplight": {
+          "box": ".peace-gl",
+          "drawn": true,
+          "tookMs": 31449,
+          "canvases": 2
+        },
+        "travel-akd": {
+          "box": ".akd-gl",
+          "drawn": true,
+          "tookMs": 41588,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "high-still": {
+      "shots": {
+        "travel-mist-hero": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 2327,
+          "canvases": 2
+        },
+        "travel-mist-band": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 12176,
+          "canvases": 1
+        },
+        "travel-globe": {
+          "box": ".globe3d",
+          "drawn": true,
+          "tookMs": 22824,
+          "canvases": 2
+        },
+        "travel-lamplight": {
+          "box": ".peace-gl",
+          "drawn": true,
+          "tookMs": 32492,
+          "canvases": 2
+        },
+        "travel-akd": {
+          "box": ".akd-gl",
+          "drawn": true,
+          "tookMs": 42799,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "phone-on": {
+      "shots": {
+        "travel-mist-hero": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 1713,
+          "canvases": 1
+        },
+        "travel-mist-band": {
+          "box": ".mist-3d",
+          "drawn": true,
+          "tookMs": 11671,
+          "canvases": 1
+        },
+        "travel-globe": {
+          "box": ".globe3d",
+          "drawn": true,
+          "tookMs": 22153,
+          "canvases": 1
+        },
+        "travel-lamplight": {
+          "box": ".peace-gl",
+          "drawn": true,
+          "tookMs": 31982,
+          "canvases": 1
+        },
+        "travel-akd": {
+          "box": ".akd-gl",
+          "drawn": true,
+          "tookMs": 42222,
+          "canvases": 1
+        }
+      },
+      "errors": []
+    },
+    "phone-auto": {
+      "shots": {
+        "travel-mist-hero": {
+          "box": ".mist-3d",
+          "drawn": false,
+          "tookMs": 23211,
+          "canvases": 0
+        },
+        "travel-mist-band": {
+          "box": ".mist-3d",
+          "drawn": false,
+          "tookMs": 34543,
+          "canvases": 0
+        },
+        "travel-globe": {
+          "box": ".globe3d",
+          "drawn": false,
+          "tookMs": 301839,
+          "canvases": 0
+        },
+        "travel-lamplight": {
+          "box": ".peace-gl",
+          "drawn": false,
+          "tookMs": 312985,
+          "canvases": 0
+        },
+        "travel-akd": {
+          "box": ".akd-gl",
+          "drawn": false,
+          "tookMs": 324131,
+          "canvases": 0
+        }
+      },
+      "errors": []
+    }
+  }
+}

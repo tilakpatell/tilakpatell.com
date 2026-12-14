@@ -18,7 +18,7 @@ export default function Reading({ reading, touch, desk, onStand }) {
   const p = PAGES[index] ?? null;
   const back = p ? null : BACK[index - PAGES.length];
   const last = PAGES.length + BACK.length - 1;
-  const key = (k) => !touch && <kbd className="key-first">{k}</kbd>;
+  const key = (k) => !touch && <kbd className="hud-cap shire-key key-first">{k}</kbd>;
   const help = touch ? 'Touch what stands up on the page, or anything in the study.' : 'Click what stands up on the page, or anything in the study. Drag to look round.';
   return (
     <div className="shire-panel shire-panel-read" role="region" aria-label="The Red Book, at Bilbo’s desk">
