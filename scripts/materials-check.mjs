@@ -35,6 +35,7 @@ import { checkPadAids } from './materials-pad-aids.mjs';
 import { touchFloor } from './materials-touch.mjs';
 import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
 import { checkShortage } from './materials-shortage.mjs';
+import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -221,6 +222,8 @@ try {
     });
     await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
     await page.waitForTimeout(1000);
+    // (in flight, an event beside a station shocks its prices and the note line says so: materials-shock.mjs)
+    if (!BEFORE) await checkShockFlight({ page, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
     // the Cargo tab: I opens the menu on it
     const tab = page.locator('.fm-cargo');
     for (let i = 0; i < 3 && !(await tab.isVisible().catch(() => false)); i++) {
@@ -526,6 +529,8 @@ try {
         await page.screenshot({ path: join(OUT, `wanted-market-${size.name}.png`) });
         // (a far fight's shortage on a war good's row: materials-shortage.mjs)
         await checkShortage({ page, market, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
+        // (and an event's shock on one: materials-shock.mjs)
+        await checkShockDocked({ page, market, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
         // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
         // the same with a delivery taken on for some of it, which stays aboard)
         await page.evaluate(() => {

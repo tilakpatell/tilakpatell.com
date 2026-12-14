@@ -157,7 +157,7 @@ import { LASER, createBolts, createFlashes } from './fx';
 import { buildSystem } from './world';
 import { holeIn, holeOf, outOf } from './holes';
 import { createHoleDraw } from './holeDraw';
-import { createHoleFlight } from './holeFlight';
+import { STRAIN, createHoleFlight, strainStart, strainStep } from './holeFlight';
 import { fallAt, fallWatch, plungeAt, pullAt, startFall, wellSound } from '../universe/shared/holes';
 import { AHEAD, FACTIONS, KINDS, NAMES } from './hunted';
 import { createPayLedger, hunterEarn } from '../universe/earnRules';
@@ -1800,7 +1800,21 @@ export async function create(canvas, ctx) {
       state.ship = step(s, input, dt, state.space.solids, state.space).ship;
       // (coming round in a black hole's grip, it still has you: it can win)
       if (holeHold(dt)) return input;
-      if (aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align) {
+      const ready = aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align;
+      // in its grip, the drive strains against it first, its pull still on you, then it's torn out (holeFlight.js's strain, the map's)
+      if (ready && !j.strained) {
+        j.strained = true;
+        j.strain = strainStart(holeWell(state.ship.x, state.ship.y, state.ship.z)?.k ?? 0);
+        if (j.strain) emit({ type: 'note', text: STRAIN });
+      }
+      if (j.strain) {
+        const { feel, done } = strainStep(j.strain, dt);
+        if (!reduced) (state.escFov = feel.fov), (state.shake = Math.max(state.shake, feel.shake)), (state.flare = Math.max(state.flare, feel.flare));
+        if (!done) return input;
+        j.strain = null;
+        if (!reduced) (state.flare = Math.max(state.flare, 2.8)), (state.kick = 1);
+      }
+      if (ready) {
         j.phase = 'spool';
         j.age = 0;
         pickups.clear(); // (none go into the next system; before this, a jump the pilot takes back keeps what it had)

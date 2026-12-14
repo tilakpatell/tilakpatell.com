@@ -3,8 +3,9 @@
 // account): a model a project for its bench, the emulator’s arcade cabinet
 // and the fabricator’s keepsake. Part one of the lane stood CC0 models in
 // their places (scripts/home-projects-cc0.mjs: Poly Haven’s, a project a
-// model); these are the station’s own, to take those places as each is made
-// and judged. The words on the panels are drawn in code, never by Meshy.
+// model); these are the station’s own, and since 2026-12-13 have taken those
+// places (home/projects.js’s benches; the cabinet and the keepsake stood by
+// home/projectsUse.js). All ten made, 360 credits. The words on the panels are drawn in code, never by Meshy.
 // Each faces +z, stood on y = 0, `metres` along its widest side ('w') or its
 // height ('h').
 //
@@ -30,6 +31,9 @@
 //
 //   MESHY_TASKS=scripts/meshy-home-projects-tasks.json MESHY_REVIEW=lab/meshy/home-projects \
 //     MESHY_API_KEY="$(grep '^MESHY_API_KEY=' .env.local | cut -d= -f2-)" node scripts/meshy-galaxy-buildings.mjs <step> <name …>
+// (In a cloud session whose network proxy holds the key: MESHY_API_KEY=msy_placeholder NODE_USE_ENV_PROXY=1,
+// so Node’s own fetch goes through the proxy; without that flag Meshy answers 402 or 401. The light and the
+// high cuts share the full one’s tasks: their ids are copied in the tasks file before `fetch`.)
 //
 // The lane’s share is 900 credits (docs/superpowers/HANDOFF-home-insides.md,
 // “Meshy”): ten pieces at 36 each (an image 6, a model 30) is 360.

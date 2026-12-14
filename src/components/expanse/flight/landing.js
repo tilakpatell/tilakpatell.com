@@ -18,6 +18,15 @@
 // bound for 'fly' at a standstill), R or Shift lifts off and climbs away as
 // ever, and T leaves for orbit.
 //
+// 'arrive' comes first, when the page came in from the universe's dive with an
+// arrival (./arrive/plan.js's: out of the cloud and level, a crash, a skim):
+// the arrival's own path on the wall clock, no key acting, the HUD offering
+// nothing; at its end it hands over to 'fly', or to 'down' parked at a
+// crash's rest. A crash hands over the moment it is at rest, its camera's glide
+// playing on behind the wreck's own buttons until anything is pressed; a skim
+// from its `still` on any input. parkAt
+// starts 'down' at a pose straight away (a crash with motion calmed).
+//
 // Every path runs on the wall clock (`now`, seconds), so it takes as long at
 // a frame or two a second as at sixty. A key acts on its press
 // (snap.pressed), once, never while held, and so does the touch throttle
@@ -37,8 +46,9 @@
 //   walkInput(snap, jump) → { move, turn, strafe, run, jump }: the walk's input, the stick added in
 //   createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, now })
 //     → { phase, keys() → { keys, axes }, step(ship, snap, dt, touch) → { ship, walker, place },
+//         arrive(arrival) → boolean (begun: 'arrive'), arriving() → { t, beat, camera } | null, parkAt(ship),
 //         land(ship?) → [x, z] | null, touch(ship) → boolean, out(), board(), takeoff(), rise() → boolean,
-//         teleport(x, z), at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave, rise },
+//         teleport(x, z), at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave, rise, take },
 //         back: { dist } | null, ship } }
 //   `place` and at() are where the walker is ([x, y, z] in metres, footing.at's,
 //   read-only), worked out once as it's put down or steps, for all that reads
@@ -57,7 +67,7 @@ export const BOARD = 14;
 export const STEP_OUT = { side: 9, back: 2 };
 
 const PARKED_R = 6; // m round the ship's middle the walker goes round
-const CAN = { land: 1, out: 2, in: 4, takeoff: 8, leave: 16, rise: 32 }; // the HUD's buttons, as bits
+const CAN = { land: 1, out: 2, in: 4, takeoff: 8, leave: 16, rise: 32, take: 64 }; // the HUD's buttons, as bits (take: an arrival's stick may be had)
 export const TOUCH_WORDS = { down: 'Touched down.', rise: 'Rise' };
 const TELL_EVERY = 0.25; // s between the HUD's 'landing' events, a phase change aside
 const ROUGH_EVERY = 4; // s between “too rough” as a pilot skims ground it won't set down on
@@ -106,6 +116,11 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   let place = null; // where it is, footing.at's: worked out once each time it's put or steps
   let left = false;
   let roughAt = -Infinity; // when “too rough” was last said
+  let arrival = null; // the way in flown (./arrive/plan.js's), while 'arrive'
+  let arriveT = 0; // its seconds, as the last step had them
+  // a crash handed over at its rest: its camera's glide round onto the wreck plays on into 'down'
+  // until it ends or anything is pressed ({ arrival, began })
+  let tail = null;
   const jump = createJump();
   // what the HUD was last told, field by field (info's, the way back's metres to a tenth)
   const told = { phase: null, can: -1, back: null, ship: null };
@@ -115,6 +130,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
 
   const go = (next) => {
     phase = next;
+    if (next !== 'down') tail = null; // (the crash's camera lets go as the wreck is left)
     if (next === 'leave' && !left) {
       left = true;
       tell('toast', { text: LAND_WORDS.leaving(spec.name) });
@@ -204,12 +220,13 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     (phase === 'fly' && walkable && seen && canLand(seen, groundAt) ? CAN.land : 0) |
     (phase === 'down' ? CAN.out | CAN.takeoff | CAN.rise : 0) |
     (phase === 'walk' && near() ? CAN.in : 0) |
-    (phase === 'fly' && canLeave ? CAN.leave : 0);
+    (phase === 'fly' && canLeave ? CAN.leave : 0) |
+    (phase === 'arrive' && arrival?.still != null && arriveT >= arrival.still ? CAN.take : 0);
   const info = () => {
     const c = cans();
     return {
       phase,
-      can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave), rise: Boolean(c & CAN.rise) },
+      can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave), rise: Boolean(c & CAN.rise), take: Boolean(c & CAN.take) },
       back: phase === 'walk' && walker ? { dist: dist() } : null,
       ship: who(),
     };
@@ -231,9 +248,52 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     tell('landing', info());
   };
 
+  // the arrival's: begun from 'fly' only, before anything has flown
+  const arrive = (a) => {
+    if (phase !== 'fly' || !a || typeof a.at !== 'function') return false;
+    arrival = a;
+    arriveT = 0;
+    began = null; // (its clock starts with its first step: the first frame shown, not the readying under the cover)
+    go('arrive');
+    return true;
+  };
+  // parked at a pose straight away: a crash's rest with motion calmed
+  const parkAt = (ship) => {
+    if (phase !== 'fly' && phase !== 'arrive') return false;
+    arrival = null;
+    rest = { ...ship, pitch: 0, roll: 0, speed: 0, vy: 0 };
+    seen = rest;
+    go('down');
+    return true;
+  };
+  // (anything pressed, tapped or pushed since the last frame: the stick handed over once still)
+  const stirred = (snap, touch) =>
+    (snap?.pressed?.size ?? 0) > 0 || Object.values(snap?.tapped ?? {}).some(Boolean) || Math.hypot(snap?.stick?.x ?? 0, snap?.stick?.y ?? 0) > 0.2 || (touch !== 0 && !(touched !== 0));
+
   const step = (ship, snap, dt, touch = 0) => {
     let s = ship;
-    if (phase === 'fly') {
+    if (phase === 'arrive') {
+      if (began == null) began = now();
+      const t = now() - began;
+      arriveT = t;
+      s = arrival.at(t).ship;
+      const done = t >= arrival.T;
+      const still = arrival.still != null && t >= arrival.still;
+      // (a crash is handed over the moment it is at rest, parked: the wreck's own buttons offered at
+      // once, by touch too, and its camera's glide plays on behind them as its tail)
+      const end = arrival.end;
+      if (end.phase === 'down' && (done || still)) {
+        tail = done ? null : { arrival, began };
+        arrival = null;
+        rest = end.ship;
+        s = rest;
+        go('down');
+      } else if (done || (still && stirred(snap, touch))) {
+        arrival = null;
+        if (done) s = end.ship;
+        go('fly');
+      }
+    } else if (phase === 'fly') {
       seen = s;
       if (walkable && (pressed(snap, ['KeyL']) || snap?.tapped?.x)) land(s);
       else if (canLeave && (pressed(snap, ['KeyT']) || snap?.tapped?.y)) takeoff();
@@ -247,6 +307,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       }
     } else if (phase === 'down') {
       s = rest;
+      // (anything pressed, or the glide's end, lets the crash's camera go)
+      if (tail && (stirred(snap, touch) || now() - tail.began >= tail.arrival.T)) tail = null;
       if (pressed(snap, DOWN_KEYS.out) || snap?.tapped?.x) out();
       else if (pressed(snap, DOWN_KEYS.takeoff) || snap?.tapped?.y) lift('leave');
       else if (pressed(snap, DOWN_KEYS.rise) || snap?.tapped?.a) rise();
@@ -265,6 +327,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   };
 
   const keys = () => {
+    // (arriving, every key the next phase may want is heard, so a press can hand the stick over; none acts)
+    if (phase === 'arrive') return { keys: { ...flyKeys({ walkable, canLeave }), ...DOWN_KEYS }, axes: {} };
     if (phase === 'fly') return { keys: flyKeys({ walkable, canLeave }), axes: AXES };
     if (phase === 'down') return { keys: DOWN_KEYS, axes: {} };
     if (phase === 'walk') return { keys: WALK_KEYS, axes: WALK_AXES };
@@ -280,6 +344,19 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     },
     keys,
     step,
+    arrive,
+    parkAt,
+    // (the arrival's moment, while it flies: its time, its beat and its camera, null for the chase)
+    arriving: () => {
+      if (phase === 'down' && tail) {
+        const t = now() - tail.began;
+        const at = tail.arrival.at(t);
+        return { t, beat: at.beat, camera: at.camera, kind: tail.arrival.kind };
+      }
+      if (phase !== 'arrive' || !arrival) return null;
+      const at = arrival.at(arriveT);
+      return { t: arriveT, beat: at.beat, camera: at.camera, kind: arrival.kind };
+    },
     land,
     touch,
     rise,
