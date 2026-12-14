@@ -68,6 +68,8 @@ export const ISLAND = {
     // Astra's bundled build: both stand on the flight's field and its row maker)
     'scripts/astra-seed-compare.mjs',
     'scripts/orbit-planet-astra-side.mjs',
+    // (the ground from high flight, low flight and on foot, at a chosen level: before against after)
+    'scripts/flight-ground-shots.mjs',
     // (the dive onto a generated planet, filmed: it fails on a loading card)
     'scripts/descent-film.mjs',
     // (the wonders' Meshy lane, and its tasks)
