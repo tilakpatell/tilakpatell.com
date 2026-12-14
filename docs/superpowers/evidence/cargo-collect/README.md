@@ -570,3 +570,41 @@ The pictures:
 **In CSS pixels at any pixel ratio.** `MOTE.px` (1.5 to 16) and the trail’s cap (28) are CSS pixels, scaled by the renderer’s pixel ratio as the dust is drawn. On a screen at twice the pixels a mote and its trail are the same size to the eye (`draw.test.js`). The largest point the shader can make is 16 plus two trails, 72 px at a ratio of 1, against the chip’s `ALIASED_POINT_SIZE_RANGE` of 1–1023 (logged in the step). The check’s pages run at a ratio of 1, so the scaling is held by the unit test only.
 
 **A tag says no distance once it would read 0.** Parked at a lone rock, its tag read “Alosiselia 0”, which read as a fault. `places/placeTags.js`’s `farText` now says nothing once the distance would read 0 (in the place’s reach, parked at it), and the chip drops the gap with it (`hud.css`’s `small:empty`). `placeTags.test.js` holds it.
+
+## A lone rock met and parked at the face it’s drawn with
+
+Since its shape was brought inside its solid (above), a lone rock’s drawn face lay inside the ball the ship met and parked off. A course parked 4 off the ball, so 16 to 98 off the rock the pilot saw, and a ship flown into it stopped at the ball, 25 off the rock on a big one. The collision was the ball (`ship.js`’s step, `p.r`); `shipHits.js` is ship against ship only. So the face had to move first: had the park alone moved in, the ship would have parked inside the solid and been pushed out.
+
+**The face, one place** (`expanse/shared/loneShape.js`). The shape (`loneShape`), its turn on the shared clock (`loneTurn`, the turn `nearThings.js` draws it with) and how far its face is from its middle along a way (`faceRadius`, a ray in along it against the unturned shape). The ray is tested only against the triangles filed under its direction (a 32 × 64 grid of latitude and longitude, a cell’s padding round each, every column at a pole): 0.69 µs a look, where a raycast against all 1,280 took about 15. `nearThings.js` draws from it, and gives a lone rock’s and an ice shard’s solid `face(dir)` at that frame’s moment.
+
+**Met at the face.** `ship.js`’s step reads the ball first. Only inside it, for a solid with a face, does it read the face the way the ship is from the middle, and push the ship out to that: one look, only while inside a lone rock’s ball.
+
+**Parked off it** (`places/park.js`’s `loneGap`). Along the way in the course chooses, the face at its most over the next minute (`faceSoon`, one look a second: a rock turns at most a hundredth of a radian a second), and `PARK_GAP.near` past it. It is read again along the line to the park it gives, and only ever moves out. Where a part’s ring is near, the ways are scored at the face at that moment, one look a way. A park takes 0.155 ms at a lone rock, 0.123 ms with a ring near, once a trip. (Through three’s raycaster it took 7.1 ms, and `resolve.test.js`’s park of every place by Tempest ran 327 s; it runs in 4.4.) E’s reach is from the middle, so the nearer ship is still in it.
+
+**Held** (`places/park.test.js`, `nearThings.test.js`, `loneShape.test.js`):
+- the park, for 60 lone rocks and shards at two moments: `PARK_GAP.near` to 0.5 more off the face at its most over the minute, and more than 0.95 of that off it read four times a second (3.96 at the least), inside E’s reach, mostly inside the ball;
+- parked at it, stepped 10 s at 60 a second with its solid’s face turning: no bump, no crash, not touching, not moved (12 rocks);
+- flown at it at 0.3 throttle: it bumps, never crashes, and comes to rest at the face a ship’s radius off, at least 5 inside the ball, and more than 30 inside it on one. Without the face in the step, both fail;
+- `face(dir)` is where `surface()` finds the drawn mesh, every way, at three moments, rock and ice. Read with a turn 100 s off, it fails;
+- `faceRadius` is a raycast against every triangle to 1e-6, 2,000 ways a kind, the poles and the longitude seam among them. With no padding round a triangle’s columns, it fails;
+- a lone rock’s park in every kind’s card test (`things/cards.test.js`) is `PARK_GAP.near` off its face, not 1 off its ball;
+- the ring test’s row 0 is a lone rock: it parks `PARK_GAP.near` off the face, and scoring the ways at the old distance had pushed it out of the ring 41 into the rock.
+
+**In the browser** (`scripts/cargo-check.mjs`, its steps `still`, `lone` and `park`; `cargo-check-face.mjs`; run on main too with `--before`): `lone-face/check.txt`, `lone-face/check-before.txt`.
+
+| | main (`--before`) | this branch |
+| --- | --- | --- |
+| a course’s park off a lone rock (ball 62.3): off its drawn face | 29.64 | 4.14 |
+| a course’s park off an ice shard (ball 151.8): off its drawn face | 68.94 | 7.07 |
+| left 10 s at the park: touching, crashed, the shield’s least, moved | 0, no, 100, 0 | 0, no, 100, 0 |
+| a lone rock flown at nose-on at cruise: where it stops, off the face | 24.98 (at the ball) | 0.16 (11.3 inside the ball) |
+| parked at 48 moments: the camera inside the drawn rock / ice | 0 / 0 | 0 / 0 |
+| the drawn surface off the camera at the park, at least: rock / ice | 16.48 / 59.09 | 4.92 / 4.73 |
+| the park off the ball over the 48 moments: rock / ice | 4 | −28.6 to −7.5 / −88.8 to −49.4 |
+
+A second run, after the face was read through the grid (`check.txt`’s run 2): the park 6.58 off the rock’s face and 8.13 off the ice’s, 10 s untouched and unmoved, the fly-in stopping 0.16 off the face; the still step’s clock isn’t pinned, so the moment, and the face at it, differs run to run. The ice shard’s park is 7.07 off its face in the browser where the unit test holds 4 to 4.5: the page reads the face along the line from the ship, and the park is read a minute ahead along the line it parks on, so a lump that will turn round is what it keeps 4 off.
+
+Pictures, the first moment of the pinned clock, nose on at the park (a big lone rock fills the view from either park; the ship at rest, E’s prompt up):
+- `lone-face/park-face-rock.jpg`, `park-face-rock-before.jpg`; `park-face-ice.jpg`, `park-face-ice-before.jpg`: desktop, 1280×800, after 10 s parked.
+- `lone-face/park-face-rock-tablet.jpg`, `park-face-rock-tablet-before.jpg`: a 744×1133 tablet, by touch.
+- `lone-face/park-rock-park.jpg`, `park-ice-park.jpg` and their `-before`: the park step’s pose at the same park.
