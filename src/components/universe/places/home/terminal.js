@@ -234,8 +234,9 @@ export default Object.freeze({
     ];
   },
   // ── its light (places/homeLights.js says the shape): dark, green and amber from the racks, the core’s own
-  // glow, warm lamps over the operators’ desks, cold over the chillers. Rows are still: the red strips that
-  // say the core is down, and its pulse, are the scene’s own glow (terminalScene.js) ──
+  // light, red while it is down and green once it is up, its pulse falling down the column as real light
+  // (rows that answer what terminalScene.js’s `lit()` says), warm lamps over the operators’ desks, cold over
+  // the chillers. The red strips that say the core is down are the scene’s own glow ──
   lights({ B, H }) {
     const rows = [];
     // the cold aisles: a green strip along each one’s middle; the hot aisles, amber, under their glass
@@ -243,11 +244,13 @@ export default Object.freeze({
     for (const [x0, x1] of AISLES.hot) rows.push({ kind: 'strip', room: 'hall', from: [(x0 + x1) / 2, H.z0 + 1.5], to: [(x0 + x1) / 2, H.z1 - 1.5], colour: '#ffb347', strength: 2.2, reach: 4.5, spill: 1.2 });
     // (and the way to the screen, down the middle aisle: two cool spots from the roof)
     for (const f of [0.3, 0.7]) rows.push({ kind: 'spot', room: 'hall', at: [0, H.h - 0.4, H.z0 + (H.z1 - H.z0) * f], to: [0, 0, H.z0 + (H.z1 - H.z0) * f], colour: '#bfe9ff', strength: 120, reach: 12, angle: 0.5, soft: 0.8, cone: 0.6 });
-    // the core: a low green glow on the deck round the well (low, since a row is still and the core is down
-    // till its breakers are in: its own glow says which), and a work light on the bridge to the platform
+    // the core: its light on the deck round the well, red and low while it is down, green once its breakers
+    // are in (the scene’s `core`, its power, 0 … 1), breathing as its glow does, and going down the column
+    // with each pulse that falls (the scene’s `beat` and `beatY`), so the shadows move; and a work light on
+    // the bridge to the platform
     const C = B.core;
     const [cx, cz] = [(C.x0 + C.x1) / 2, (C.z0 + C.z1) / 2];
-    rows.push({ kind: 'point', room: 'core', at: [cx, 4.5, cz], colour: '#4dff86', strength: 40, reach: 14, glow: 0, pool: 0.35 });
+    rows.push({ kind: 'point', room: 'core', at: [cx, 4.5, cz], colour: '#4dff86', strength: 60, reach: 14, glow: 0, pool: 0.35, flag: 'core', off: { colour: '#ff2b2b', strength: 20 }, pulse: { period: 3.7, depth: 0.12 }, path: (_t, said) => pulseLamp(said, cx, cz, C.h) });
     rows.push({ kind: 'spot', room: 'core', at: [cx + CORE.well + 2, C.h - 0.6, cz], to: [cx + CORE.platform, 0, cz], colour: '#e8f4ff', strength: 90, reach: 16, angle: 0.36, soft: 0.7, cone: 0.6 });
     // the den: a warm lamp over each operator’s desk and one over the old terminal
     const D = B.den;
@@ -288,7 +291,20 @@ export const BREAKERS = Object.freeze([
 //   coreLook(p) → { light, spin, beat, alarm }, each 0 … 1: how bright its inner light and its rings, how fast
 //     they turn, how strong the pulse falling down it (none until it is two thirds up), how red the strips
 //     round the hall and the chamber (all of it down, none up)
+//   pulseLamp(said, cx, cz, h) → { at, k }: the core’s light going with its pulse, where the scene says it is
 export const UP_TIME = 3.2;
+// the core’s light following its pulse (its `lights` row’s path): at rest 4.5 m up the column; as a pulse
+// falls (the scene’s `beat`, how strong, and `beatY`, where) it goes with it, as far as it has come in from
+// the top (over 3 m) and has not yet gone into the well (over the 4.6 m to 4 m under the deck), so it
+// never jumps; held to the room’s air, and brighter by a third as the pulse passes
+const REST = 4.5;
+export function pulseLamp(said, cx, cz, h) {
+  const y = Number.isFinite(said?.beatY) ? said.beatY : h;
+  const beat = Number.isFinite(said?.beat) ? Math.min(1, Math.max(0, said.beat)) : 0;
+  const w = beat * Math.min(1, Math.max(0, (h - y) / 3)) * Math.min(1, Math.max(0, (y + 4) / 4.6));
+  const along = Math.min(h - 0.6, Math.max(0.6, y));
+  return { at: [cx, REST + (along - REST) * w, cz], k: 0.65 + 0.35 * w };
+}
 const DIM = 0.08; // a core that is down still glows this much: you can see there is one
 const SLOW = 0.1; // and turns this fast
 const BEAT_FROM = 2 / 3;

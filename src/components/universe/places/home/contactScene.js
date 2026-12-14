@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
-import { BOOTH, boothsOf, listenDesk, tubesOf } from './contact';
+import { BOOTH, DISH, beamTurn, boothsOf, dishTurn, listenDesk, tubesOf } from './contact';
 import { outbox } from './contactPost';
 
 // something of each world’s for its booth: [the model, metres along its longest side]
@@ -161,7 +161,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
   {
     const R = 6.4;
     const F = 4.4;
-    const at = v3(H.x1 + 20, 1.2, mid);
+    const at = v3(H.x1 + DISH.out, 1.2, mid);
     const dish = new THREE.Group();
     dish.name = 'contact-great-dish';
     dish.position.copy(at);
@@ -244,12 +244,12 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     steps.push((dt, t) => {
       dish.visible = shows('hall') || shows('deck') || shows('post');
       if (!shows('hall')) wash.visible = false;
-      else sweep(t * 1.1 + az.rotation.y);
+      else sweep(beamTurn(t) + Math.PI / 2); // (contact.js’s, which its light follows)
       if (!dish.visible) return;
       // (its bowl turned toward the hull and up, so the control room looks into it as it tracks)
-      az.rotation.y = 1.15 + Math.sin(t * 0.11) * 0.6;
+      az.rotation.y = dishTurn(t);
       el.rotation.x = -0.95 + Math.sin(t * 0.17 + 1) * 0.14;
-      beacon.rotation.y = t * 1.1;
+      beacon.rotation.y = t * DISH.spin;
       beat.color.copy(white).multiplyScalar(0.5 + 2 * Math.max(0, Math.sin(t * 2.4)) ** 6);
     });
   }
@@ -715,6 +715,8 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
   let clock = 0;
   return {
     ready: Promise.all([...rowReady, ...postReady]).then(() => undefined),
+    // what its lamps read (contact.js’s rows): its clock, which the beacon’s light goes round on
+    lit: () => ({ t: clock }),
     update(dt) {
       clock += dt;
       // (the words sent while the sheet was up go once the post room is in sight again)

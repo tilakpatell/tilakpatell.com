@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fakeRelays } from './fake-relays.mjs';
 
 // A browser context as fake-relays.mjs sees it: routeWebSocket keeps the
@@ -140,5 +143,31 @@ describe('fakeRelays', () => {
     relays.publish(event('app/room', 'from-node'));
     expect(events(one)).toHaveLength(1);
     expect(events(two)).toHaveLength(1);
+  });
+
+  it('traces, when asked, where each word went: kinds and ids, never what was said', async () => {
+    const trace = join(mkdtempSync(join(tmpdir(), 'relay-')), 'trace.jsonl');
+    const relays = fakeRelays({ trace });
+    const alpha = context();
+    const bravo = context();
+    await relays.attach(alpha);
+    await relays.attach(bravo);
+    const a = alpha.open('wss://one.example');
+    const b = bravo.open('wss://one.example');
+    b.send(['REQ', 'tp1', { kinds: [KIND], '#x': ['app/room'] }]);
+    const words = [
+      ['party', { t: 'join', p: '0101010101010101' }, 'b'.repeat(64)],
+      ['psay', { p: '0101010101010101', s: ['sealed-line'] }],
+      ['hi', { n: 'Alpha', pt: '0101010101010101', pe: 2 }],
+    ];
+    const ev = { ...event('app/room', JSON.stringify(words)), pubkey: 'a'.repeat(64) };
+    a.send(['EVENT', ev]);
+    const lines = readFileSync(trace, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.map((l) => l.d)).toEqual(['open', 'open', 'listen', 'event']);
+    const sent = lines.at(-1);
+    expect(sent).toMatchObject({ s: 1, e: ev.id.slice(0, 8), pk: 'aaaaaaaa', to: [2] });
+    expect(sent.w).toEqual([['party', 'bbbbbbbb', { t: 'join' }], ['psay'], ['hi', { pt: '01010101', pe: 2 }]]);
+    // (no line of chat, no name)
+    expect(JSON.stringify(lines)).not.toMatch(/sealed-line|Alpha/);
   });
 });

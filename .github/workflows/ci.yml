@@ -281,7 +281,7 @@ jobs:
 
       - shell: bash
         run: |
-          RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --universe 2>&1 | tee online-check.log
+          RELAY=fake RELAY_TRACE=relay-universe.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --universe 2>&1 | tee online-check.log
 
       # the fly-to check, whatever the first came to. Reported, but it doesn't
       # turn the job red: two pages drawing in software on a runner send their
@@ -303,7 +303,7 @@ jobs:
       - if: ${{ !cancelled() }}
         shell: bash
         run: |
-          RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --fly 2>&1 | tee fly-check.log
+          RELAY=fake RELAY_TRACE=relay-fly.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --fly 2>&1 | tee fly-check.log
       # planet flight: end
 
       # the party (online-check.mjs --party): Alpha invites Bravo from the
@@ -313,13 +313,24 @@ jobs:
       - if: ${{ !cancelled() }}
         shell: bash
         run: |
-          RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --party 2>&1 | tee party-check.log
+          RELAY=fake RELAY_TRACE=relay-party.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --party 2>&1 | tee party-check.log
 
       - name: Play Noughts and Crosses together
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          RELAY=fake CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --grid 2>&1 | tee grid-check.log
+          RELAY=fake RELAY_TRACE=relay-grid.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --grid 2>&1 | tee grid-check.log
+
+      # a check failed: the fake relay's trace of each (scripts/lib/fake-relays.mjs's
+      # RELAY_TRACE: each event's kinds, ids and the sockets it went on to, never
+      # what was said), so a word that never arrived shows where it stopped
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relay-traces
+          path: relay-*.jsonl
+          retention-days: 3
+          if-no-files-found: ignore
 
       # what each said, as a note on the check (readable where the log isn't)
       - if: always()

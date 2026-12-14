@@ -137,4 +137,29 @@ describe('a home station’s lamps, drawn', () => {
     lamps.update(0.016, { x: 0, z: 5, room: 'bay' });
     lamps.dispose();
   });
+
+  it('a lamp that moves or answers a flag is one of the same lights: red while the core is down, green up, the crane’s where it is', () => {
+    const lamps = createHomeLamps('terminal', { tier: 'low' });
+    const sig = () => lightsIn(lamps.pool).map((l) => `${l.id}:${l.castShadow}`).join();
+    const was = sig();
+    const core = homeInteriorOf('terminal').rooms.find((r) => r.id === 'core');
+    const me = { x: core.x + 3, z: core.z, room: 'core' };
+    const lit = () => lightsIn(lamps.pool).find((l) => l.isPointLight && l.intensity > 0);
+    lamps.update(0.016, me, () => true, { t: 1, core: 0, beat: 0 });
+    expect(lit().color.r).toBeGreaterThan(lit().color.g * 5);
+    lamps.update(0.016, me, () => true, { t: 1, core: 1, beat: 0 });
+    expect(lit().color.g).toBeGreaterThan(lit().color.r * 5);
+    expect(sig()).toBe(was);
+    lamps.dispose();
+    const shop = createHomeLamps('projects', { tier: 'mid' });
+    const before = lightsIn(shop.pool).map((l) => l.id).join();
+    const at = (x, z) => {
+      shop.update(0.016, { x, z: z + 1, room: 'hall' }, () => true, { t: 2, crane: [x, 8.7, z], arcs: [] });
+      return lightsIn(shop.pool).filter((l) => l.isSpotLight && l.intensity > 0).map((l) => `${l.position.x},${l.position.z}`);
+    };
+    expect(at(-3.15, -23.9)).toContain('-3.15,-23.9');
+    expect(at(1.4, -20)).toContain('1.4,-20');
+    expect(lightsIn(shop.pool).map((l) => l.id).join()).toBe(before);
+    shop.dispose();
+  });
 });

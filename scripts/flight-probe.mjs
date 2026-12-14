@@ -1,4 +1,4 @@
-/* global window, document, requestAnimationFrame */
+/* global window, document, requestAnimationFrame, getComputedStyle */
 // What a shot does, checked in a browser, against a dev server already up
 // (the scenes' DEV hooks; scripts/lib/flight-probes.mjs puts things where
 // they're wanted):
@@ -30,15 +30,20 @@
 //                 torpedo fired then homes on it and takes it; a second swung off the nose, the lock breaks, and a
 //                 round fired flies straight (lane 2, slice 5)
 //   galaxy-missile the same in the galaxy
+//   arc           a TIE held on the ship's left, facing it and free to fire: once its bolt lands, the arc round the
+//                 reticle is on the left, by its angle and by the red of it in the picture (lane 2, slice 7)
+//   galaxy-arc    the same in the galaxy
+//   tablet-arc    the same on a tablet (1024 × 768, touch, its controls showing): and the arc lies over none of them
+//                 nor the HUD's panels
 //
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many
 // FAILs. A Chromium: CHROMIUM (CHROME for the galaxy's), else the
 // container's.
-import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { chromium } from 'playwright-core';
-import { LOCK_SPOT, lockSpot, pageScript } from './lib/flight-probes.mjs';
+import { LOCK_SPOT, lockSpot } from './lib/flight-probes.mjs';
+import sharp from 'sharp';
+import { openGalaxy, openUniverse } from './lib/flight-open.mjs';
 
 const argv = process.argv.slice(2);
 const scenario = argv[0];
@@ -49,7 +54,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc', 'tablet-arc'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -59,53 +64,6 @@ const say = (ok, what) => {
 };
 if (shotDir) await mkdir(shotDir, { recursive: true });
 const shoot = async (page, name) => shotDir && page.screenshot({ path: join(shotDir, `${name}.png`) });
-
-// ── the universe map, as universe-check.mjs opens it, at low ──
-async function openUniverse() {
-  const exe = process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium'].find(existsSync);
-  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  await ctx.addInitScript(() => {
-    window.localStorage.setItem('tp-intro', '1');
-    window.localStorage.setItem('tp-start', '"universe"');
-    window.localStorage.setItem('tp-quality', 'low');
-    window.localStorage.setItem('tp-universe-ship', '"falcon"');
-    window.localStorage.setItem('tp-sound', 'off');
-    window.__tpKeepFrames = true;
-  });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-  await page.goto(`${url}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-  await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
-  await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
-  await page.addScriptTag({ content: pageScript() });
-  return { browser, page, errors };
-}
-
-// ── the galaxy, as galaxy-hud-check opens it ──
-// (straight into a system, as galaxy-pad-check.mjs opens it: galaxy-hud-check's opener waits for a ship's
-// button, "An X-wing", that the galaxy's page no longer shows, so every galaxy scenario here timed out)
-async function openGalaxy() {
-  const exe = process.env.CHROME ?? process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium'].find(existsSync);
-  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => {
-    for (const [k, v] of Object.entries({ 'tp-intro': '1', 'tp-start': '"universe"', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-universe-ship': '"xwing"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-sound': 'off', 'tp-3d': 'on' })) window.localStorage.setItem(k, v);
-    window.sessionStorage.setItem('tp-gl-anyway', 'true');
-    window.sessionStorage.setItem('tp-galaxy-intro', '1');
-  });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => m.type() === 'error' && !/GPU stall|swiftshader|WebGL|403/i.test(m.text()) && errors.push(m.text().slice(0, 200)));
-  await page.goto(`${url}/?quality=low#/galaxy/tatooine`, { timeout: 300000 });
-  await page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump, null, { timeout: 300000, polling: 500 });
-  await page.waitForFunction(() => !document.body.innerText.includes('Tuning for this screen'), null, { timeout: 200000, polling: 1000 }).catch(() => {});
-  await page.waitForTimeout(3000);
-  await page.addScriptTag({ content: pageScript() });
-  return { browser, page, errors };
-}
 
 // the trigger held (state.fireBtn) a frame at a time until `done` (a page
 // function) says so, 20 frames at most; then let go and three more
@@ -650,8 +608,78 @@ async function missile(page, galaxy = false) {
   say(swung.homes === null, `${map}and a round fired then flies straight (${swung.homes === undefined ? 'none fired' : (swung.homes ?? 'straight')})`);
 }
 
-const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile';
-const { browser, page, errors } = galaxy ? await openGalaxy() : await openUniverse();
+// Where a hit came from (lane 2, slice 7): a TIE kept on the ship's left, facing it, free to fire, till one of its
+// bolts lands; then the arc round the reticle is on the left, by its angle and by where its red is in the picture
+async function arc(page, galaxy = false, tablet = false) {
+  const map = galaxy ? 'the galaxy: ' : tablet ? 'a tablet: ' : '';
+  const got = await page.evaluate(async (galaxy) => {
+    const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
+    const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
+    if (galaxy) d.pin({});
+    else await window.__universe().pose('far-rim');
+    d.state.ship = { ...d.state.ship, speed: 0 };
+    if (d.throttleSet) d.throttleSet.set = 0;
+    d.hunters.clear();
+    d.hunters.pack('empire', d.state.ship, { size: 1, ace: false, kinds: ['tie'], more: 0 });
+    for (let i = 0; i < 240 && !d.hunters.targets.length; i++) await frame();
+    const t = d.hunters.targets[0];
+    if (!t) return { skipped: 'no TIE came in' };
+    const was = d.state.hitFromAt ?? null;
+    let n = 0;
+    // (on the left of the nose, level, 5 out, crawling at you: its guns on you)
+    for (; n < 600 && (d.state.hitFromAt ?? null) === was; n++) {
+      const s = d.state.ship;
+      Object.assign(t.at, { x: s.x - Math.cos(s.heading) * 5, y: s.y, z: s.z + Math.sin(s.heading) * 5 });
+      Object.assign(t.vel, { x: (s.x - t.at.x) * 0.05, y: 0, z: (s.z - t.at.z) * 0.05 });
+      d.state.shield = 100;
+      await frame();
+    }
+    if ((d.state.hitFromAt ?? null) === was) return { skipped: `no bolt landed in ${n} frames` };
+    d.hunters.clear(); // (no more: the picture is of the one hit)
+    await frame();
+    const el = document.querySelector('.universe-hitarc');
+    const ret = document.querySelector('.universe-reticle').getBoundingClientRect();
+    // (on a tablet: the touch controls and the HUD's panels the ring might lie over)
+    const r = el.getBoundingClientRect();
+    const others = [...document.querySelectorAll('.universe-thumbs > *, .universe-thumbs .hud-power, .hud-cluster > *, .fc-ship')].filter((o) => o.getBoundingClientRect().width > 0 && getComputedStyle(o).opacity !== '0');
+    const over = others.filter((o) => {
+      const b = o.getBoundingClientRect();
+      return r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+    });
+    return { frames: n, on: Boolean(el?.hasAttribute('data-on')), a: el?.style.getPropertyValue('--a') ?? '', at: { x: ret.left + ret.width / 2, y: ret.top + ret.height / 2 }, thumbs: document.querySelectorAll('.universe-thumbs > *').length, over: over.map((o) => o.className.split(' ')[0]) };
+  }, galaxy);
+  if (got.skipped) return say(false, `${map}a hit's arc (${got.skipped})`);
+  const png = await page.screenshot();
+  if (shotDir) await sharp(png).toFile(join(shotDir, `${galaxy ? 'galaxy-' : tablet ? 'tablet-' : ''}arc.png`));
+  // (the arc's red, within its ring round the reticle: where it lies)
+  const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+  let sx = 0;
+  let sy = 0;
+  let k = 0;
+  for (let y = Math.max(0, Math.round(got.at.y - 72)); y < Math.min(info.height, got.at.y + 72); y++) {
+    for (let x = Math.max(0, Math.round(got.at.x - 72)); x < Math.min(info.width, got.at.x + 72); x++) {
+      const r = Math.hypot(x - got.at.x, y - got.at.y);
+      if (r < 58 || r > 68) continue;
+      const i = (y * info.width + x) * info.channels;
+      if (data[i] > 190 && data[i + 1] < 120 && data[i + 2] < 110) {
+        sx += x - got.at.x;
+        sy += y - got.at.y;
+        k++;
+      }
+    }
+  }
+  const angle = Number.parseFloat(got.a);
+  say(got.on && Math.abs(angle + Math.PI / 2) < 0.35, `${map}a TIE's bolt from the left: the arc on, turned to the left (${got.a || 'no angle'}, ${got.frames} frames)`);
+  say(k > 40 && sx / k < -30 && Math.abs(sy / k) < 25, `${map}and its red in the picture on the left of the reticle (${k} px, centred ${k ? Math.round(sx / k) : '-'}, ${k ? Math.round(sy / k) : '-'})`);
+  if (tablet) {
+    say(got.thumbs > 0, `${map}its touch controls showing (${got.thumbs})`);
+    say(got.over.length === 0, `${map}the arc lies over no touch control nor panel (${got.over.join(', ') || 'clear'})`);
+  }
+}
+
+const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile' || scenario === 'galaxy-arc';
+const tablet = scenario === 'tablet-arc';
+const { browser, page, errors } = galaxy ? await openGalaxy(url) : await openUniverse(url, tablet ? { viewport: { width: 1024, height: 768 }, touch: true } : {});
 try {
   if (scenario === 'order') await order(page);
   if (scenario === 'lead') await lead(page);
@@ -660,6 +688,9 @@ try {
   if (scenario === 'galaxy-sides') await sides(page, true);
   if (scenario === 'missile') await missile(page);
   if (scenario === 'galaxy-missile') await missile(page, true);
+  if (scenario === 'arc') await arc(page);
+  if (scenario === 'galaxy-arc') await arc(page, true);
+  if (scenario === 'tablet-arc') await arc(page, false, true);
   if (scenario === 'crash') await crash(page);
   if (scenario === 'galaxy-bolt') await galaxyBolt(page);
   if (scenario === 'unique-pilots') await uniquePilots(page);

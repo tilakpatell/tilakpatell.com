@@ -2976,9 +2976,9 @@ export async function createRoyScene(canvas, { onLost, calm = reduced() } = {}) 
 
   // ── the camera: eased toward each stage's shot, with a shake for the knocks ──
   // (the site's one shake, lib/three/feel: trauma², with Roy's numbers, its
-  // decay of 1.6 a second, 0.28 off-centre and 0.05 of roll at the most;
-  // still under `calm`)
-  const feel = createFeel({ calm, offset: 0.28 });
+  // decay of 1.6 a second, 0.28 off-centre across and 0.22 up and down, and
+  // 0.05 of roll at the most; still under `calm`)
+  const feel = createFeel({ calm, offset: 0.28, offsetY: 0.22 });
   feel.set({ decay: 1.6, roll: 0.05 });
   const shake = (k) => feel.trauma(k);
   let aspect = 16 / 9;

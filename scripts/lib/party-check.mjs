@@ -59,10 +59,24 @@ const placeAlpha = async (a, b, dist, from) => {
 // that passes says how long it took (`secs`), so the green runs show how
 // near their limit they came.
 const saying = (a, b, last = () => ({})) => async (e) => {
-  const read = async () => ({ ...(await last()), kept: await bothSides(a, b, kept), corner: await bothSides(a, b, corner), dialog: await bothSides(a, b, dialogText) });
+  const read = async () => ({ ...(await last()), kept: await bothSides(a, b, kept), corner: await bothSides(a, b, corner), dialog: await bothSides(a, b, dialogText), view: { Alpha: await viewOf(a, 'Bravo'), Bravo: await viewOf(b, 'Alpha') } });
   const seen = await read().catch((err) => `unread: ${err.message.split('\n')[0]}`);
   throw new Error(`${e.message.split('\n')[0]}; last seen ${JSON.stringify(seen)}`);
 };
+// one page's client's row for the other pilot, as it holds it (client.js's
+// peers): what a word from them meets as it comes in. So a dump says whether
+// the side that didn't hear was holding them blocked, saw their hello name
+// another party or none, or had gone without a word from them a while.
+export const viewOf = (page, who) =>
+  page
+    .evaluate((who) => {
+      const net = window.__universeDebug?.net?.();
+      if (!net) return 'no client';
+      const p = [...net.peers.values()].find((q) => q.name === who);
+      if (!p) return 'not in peers';
+      return { blocked: p.blocked, ally: p.ally, mate: p.mate, pt: p.pt?.slice(0, 8) ?? null, pe: p.pe ?? null, heardMsAgo: Math.round(window.performance.now() - p.seen), poses: p.snaps.length, where: p.where };
+    }, who)
+    .catch((err) => `unread: ${err.message.split('\n')[0]}`);
 const kept = (page) =>
   page.evaluate(() => {
     try {
