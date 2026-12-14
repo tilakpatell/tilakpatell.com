@@ -20,7 +20,8 @@
 // components. --before only takes the pictures (main, before the change);
 // --only desktop (or laptop, tablet) checks the one size; --only pad the
 // controller's stick clicks alone (materials-pad-aids.mjs, its own context);
-// --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs).
+// --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs); --only charted a station
+// the scan charts, known and flown to (materials-charted.mjs).
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -35,6 +36,7 @@ import { checkPadAids } from './materials-pad-aids.mjs';
 import { touchFloor } from './materials-touch.mjs';
 import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
 import { checkShortage } from './materials-shortage.mjs';
+import { checkCharted } from './materials-charted.mjs';
 import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -785,6 +787,7 @@ try {
   // (a controller's stick clicks, in a context of its own so the rest stays out of pad mode: materials-pad-aids.mjs)
   // (a galaxy port of every other kind than Tatooine's, its works: materials-galaxy-ports.mjs, --only ports alone)
   if (!BEFORE && (!args.only || args.only === 'ports')) await checkGalaxyPorts({ browser, base, root: ROOT, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
+  if (!BEFORE && (!args.only || args.only === 'charted')) await checkCharted({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
   if (!BEFORE && (!args.only || args.only === 'pad')) await checkPadAids({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
 } catch (e) {
   fail(String(e.message ?? e));

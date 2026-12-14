@@ -186,7 +186,7 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
 export function WayThere({ way, onFly, now = Date.now() }) {
   return (
     <p className="fm-good-way" data-to={way?.station.stationId ?? undefined}>
-      <span>{way ? CARGO.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, now) } : null) : CARGO.wantedNone}</span>
+      <span>{way ? CARGO.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, now) } : null, way.station.seen) : CARGO.wantedNone}</span>
       {way && onFly && (
         <button type="button" className="fm-chip fm-good-go" onClick={() => onFly(way.station.stationId)}>
           {CARGO.wantedGo}
