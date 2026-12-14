@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../../lib/rooms/layout';
 import { homeInteriorOf, homeThingsOf } from '../homePlan';
 import { castOf } from '../homeCast';
-import { lightProblems } from '../homeLights';
+import { lampNow, lampsOf, lightProblems } from '../homeLights';
 import { roles } from '../../../../data/roles';
-import terminal, { AISLES, BREAKERS, CORE, PLANT, UP_TIME, coreLook, coreToward, roleLog } from './terminal';
+import terminal, { AISLES, BREAKERS, CORE, PLANT, UP_TIME, coreLook, coreToward, pulseLamp, roleLog } from './terminal';
 
 const plan = homeInteriorOf('terminal');
 const layout = buildLayout(plan);
@@ -173,5 +173,41 @@ describe('the Terminal, a mainframe', () => {
     }
     // (on one month an end is logged before a start, as it was)
     expect(roleLog([{ short: 'A', shortTitle: 'a', start: '2025-01', end: '2025-06' }, { short: 'B', shortTitle: 'b', start: '2025-06', end: null }]).map((e) => `${e.what} ${e.short}`)).toEqual(['start B', 'end A', 'start A']);
+  });
+});
+
+describe('the core’s light, real', () => {
+  const core = lampsOf('terminal').find((l) => l.room === 'core' && l.flag === 'core');
+  it('is red and low while the core is down, green and full once it is up', () => {
+    const down = lampNow(core, 0, { core: 0 }, true);
+    const up = lampNow(core, 0, { core: 1 }, true);
+    expect(down.colour[0]).toBeGreaterThan(down.colour[1] * 5);
+    expect(up.colour[1]).toBeGreaterThan(up.colour[0] * 5);
+    expect(down.shine).toBeLessThan(up.shine / 2);
+    // (it breathes, and holds still at its mean while less motion is asked for)
+    const seen = new Set(Array.from({ length: 20 }, (_, i) => lampNow(core, i * 0.3, { core: 1 }).shine.toFixed(2)));
+    expect(seen.size).toBeGreaterThan(5);
+    expect(up.shine).toBeCloseTo(core.strength * 0.65);
+  });
+  it('goes down the column with each pulse, back to rest as it falls into the well, never jumping', () => {
+    const h = 14;
+    const rest = pulseLamp(null, 0, 0, h);
+    expect(rest.at[1]).toBe(4.5);
+    expect(rest.k).toBeCloseTo(0.65);
+    expect(pulseLamp({ beat: 0, beatY: 8 }, 0, 0, h).at[1]).toBe(4.5);
+    expect(pulseLamp({ beat: 1, beatY: 8 }, 0, 0, h).at[1]).toBe(8);
+    expect(pulseLamp({ beat: 1, beatY: 8 }, 0, 0, h).k).toBe(1);
+    // (a pulse falling from the top to deep in the well: no step of 5 cm moves the light more than 30 cm)
+    let was = pulseLamp({ beat: 1, beatY: h }, 0, 0, h).at[1];
+    expect(was).toBe(4.5);
+    for (let y = h; y > -26; y -= 0.05) {
+      const p = pulseLamp({ beat: 1, beatY: y }, 0, 0, h);
+      expect(Math.abs(p.at[1] - was)).toBeLessThan(0.3);
+      expect(p.at[1]).toBeGreaterThanOrEqual(0.6);
+      expect(p.at[1]).toBeLessThanOrEqual(h - 0.6);
+      was = p.at[1];
+    }
+    expect(was).toBe(4.5);
+    expect(lampNow(core, 0, { core: 1, beat: 1, beatY: 6 }).at[1]).toBe(6);
   });
 });
