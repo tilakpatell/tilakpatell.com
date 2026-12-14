@@ -2,7 +2,10 @@
 // air past the camera as it goes fast (thicker on the burn), and low over
 // the ground the dust its wash throws up (spray over water), in the
 // ground's own colour, thickest under a hovering ship whose jets push
-// straight down. Two draws, each one buffer rewritten a frame; nothing is
+// straight down; the frame it sets down, a ring of that dust thrown out
+// from under it; and on the way down through a planet's cloud, the cloud
+// torn off the hull behind it (none where the planet has no cloud deck:
+// src/lib/space/descentAir.js, off the planet's Astra profile). Two draws, each one buffer rewritten a frame; nothing is
 // made while flying. The numbers are pure (./flightFxRules.js); this draws
 // them, relative to the floating origin (`at`).
 //
@@ -11,7 +14,8 @@
 //   under: the ground's height under the ship (NaN: not in yet); water: the sea's level or null
 
 import * as THREE from 'three';
-import { DUST, STREAK, dustColourOf, dustRate, puffAlpha, streakLook } from './flightFxRules';
+import { BURST, DUST, STREAK, VAPOUR, burstOf, dustColourOf, dustRate, puffAlpha, streakLook, vapourRate } from './flightFxRules';
+import { descentAir } from '../../../lib/space/descentAir';
 import { seeded } from '../../../lib/seeded';
 
 export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
@@ -45,7 +49,7 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
 
   // the dust: world places, drawn less the origin
   const nDust = small ? DUST.count / 2 : DUST.count;
-  const motes = Array.from({ length: nDust }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: Infinity, life: 1 }));
+  const motes = Array.from({ length: nDust }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: Infinity, life: 1, c: null }));
   const dustAt = new Float32Array(nDust * 3);
   const dustRgba = new Float32Array(nDust * 4);
   const dustGeo = new THREE.BufferGeometry();
@@ -68,8 +72,18 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
   group.add(dust);
   const ground = new THREE.Color(dustColourOf(spec, false));
   const spray = new THREE.Color(dustColourOf(spec, true));
+  const vapour = new THREE.Color(VAPOUR.colour);
+  const deck = spec?.astra ? descentAir(spec.astra).deck : 0;
   let next = 0;
   let owed = 0;
+  let owedVapour = 0;
+  let was = null;
+  const take = () => {
+    const m = motes[next];
+    next = (next + 1) % nDust;
+    m.age = 0;
+    return m;
+  };
 
   return {
     update(dt, { ship, at, camera, phase, under, water }) {
@@ -102,8 +116,8 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
       const tint = wet ? spray : ground;
       while (owed >= 1) {
         owed -= 1;
-        const m = motes[next];
-        next = (next + 1) % nDust;
+        const m = take();
+        m.c = tint;
         const a = rnd() * Math.PI * 2;
         const r = rnd() * DUST.spread;
         m.x = ship.x + Math.cos(a) * r;
@@ -113,8 +127,36 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
         m.vx = Math.cos(a) * out;
         m.vz = Math.sin(a) * out;
         m.vy = DUST.rise * (0.4 + rnd());
-        m.age = 0;
         m.life = DUST.life * (0.6 + 0.8 * rnd());
+      }
+      // (set down: one ring thrown out from under it, low and fast)
+      const ring = Number.isFinite(floor) ? Math.min(nDust, burstOf(was, phase)) : 0;
+      was = phase;
+      for (let i = 0; i < ring; i++) {
+        const m = take();
+        m.c = tint;
+        const a = (i / ring) * Math.PI * 2 + rnd() * 0.2;
+        const out = BURST.out * (0.7 + 0.6 * rnd());
+        m.x = ship.x + Math.cos(a) * 3;
+        m.z = ship.z + Math.sin(a) * 3;
+        m.y = floor + 0.5;
+        m.vx = Math.cos(a) * out;
+        m.vz = Math.sin(a) * out;
+        m.vy = BURST.rise * rnd();
+        m.life = BURST.life * (0.7 + 0.6 * rnd());
+      }
+      // (coming down: the cloud torn off the hull is left where it was, the ship gone on)
+      owedVapour = Math.min(nDust / 2, owedVapour + vapourRate({ phase, speed: ship.speed, deck }) * dt);
+      while (owedVapour >= 1) {
+        owedVapour -= 1;
+        const m = take();
+        m.c = vapour;
+        m.x = ship.x + (rnd() - 0.5) * 2 * VAPOUR.spread;
+        m.y = ship.y + (rnd() - 0.5) * VAPOUR.spread;
+        m.z = ship.z + (rnd() - 0.5) * 2 * VAPOUR.spread;
+        m.vx = m.vz = 0;
+        m.vy = 1.5 * rnd();
+        m.life = VAPOUR.life * (0.6 + 0.8 * rnd());
       }
       for (let i = 0; i < nDust; i++) {
         const m = motes[i];
@@ -136,10 +178,11 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
         dustAt[o3 + 1] = m.y - at[1];
         dustAt[o3 + 2] = m.z - at[2];
         const k = m.age / m.life;
-        dustRgba[o4] = tint.r;
-        dustRgba[o4 + 1] = tint.g;
-        dustRgba[o4 + 2] = tint.b;
-        dustRgba[o4 + 3] = DUST.alpha * Math.sin(Math.PI * Math.min(1, k));
+        const c = m.c ?? tint;
+        dustRgba[o4] = c.r;
+        dustRgba[o4 + 1] = c.g;
+        dustRgba[o4 + 2] = c.b;
+        dustRgba[o4 + 3] = (c === vapour ? VAPOUR.alpha : DUST.alpha) * Math.sin(Math.PI * Math.min(1, k));
       }
       dustGeo.attributes.position.needsUpdate = true;
       dustGeo.attributes.color.needsUpdate = true;
