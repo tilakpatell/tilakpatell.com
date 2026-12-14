@@ -1,8 +1,11 @@
 // What scripts/galaxy-check.mjs holds a world to at a quality level (pure,
 // tested): its baseline's draw calls and triangles +10%, never over the
 // level's row of the budget table (src/lib/budgets.js), the row's model
-// megabytes, and at ultra no triangle ceiling but, on a real graphics chip,
-// a frame p95 of 16.7 ms.
+// megabytes, and at ultra, on a real graphics chip, a frame p95 of 16.7 ms.
+// A row with no ceiling on a number (High's and Ultra's triangles, draw
+// calls and megabytes, since 2026-12-14: docs/decisions/2026-12-14-the-
+// universe-is-photoreal.md) holds a world to none, its baseline included:
+// a world may grow there. The floor, a world held back while measured, stays.
 //
 // KNOWN_OVER: worlds whose baseline is already over their row's triangles,
 // as main stands. Each is held to its own baseline +10% (it may not grow)
@@ -44,14 +47,14 @@ export const BUCKET_SOURCE = {
 // (`over`: the list a world is looked up in, KNOWN_OVER unless a test hands its own)
 export function limitsFor({ id, quality, row, base, scale = 1, realGpu = false, bucket = false, over = KNOWN_OVER }) {
   const known = base ? (over[id] ?? null) : null;
-  const calls = Math.min(row.calls, (base?.calls ?? row.calls) * 1.1) * scale;
+  const calls = row.calls === Infinity ? Infinity : Math.min(row.calls, (base?.calls ?? row.calls) * 1.1) * scale;
   const ownTris = (base?.triangles ?? row.tris) * 1.1;
   const tris = row.tris === Infinity ? Infinity : (known ? ownTris : Math.min(row.tris, ownTris)) * scale;
   const frame = quality === 'ultra' && realGpu ? 16.7 * scale : Infinity;
   // (a quarter of the baseline's calls: fewer is a world held back while
   // measured, the frame guard or a cover, not one made lighter)
-  const mb = (bucket && BUCKET_MB[quality]) || row.modelsMB;
-  return { calls, tris, mb: mb * scale, bucket: Boolean(bucket && BUCKET_MB[quality]), frame, known, baseCalls: base?.calls ?? null, floor: base ? base.calls * 0.25 : 0 };
+  const mb = row.modelsMB === Infinity ? Infinity : (bucket && BUCKET_MB[quality]) || row.modelsMB;
+  return { calls, tris, mb: mb * scale, bucket: Boolean(bucket && BUCKET_MB[quality] && row.modelsMB !== Infinity), frame, known, baseCalls: base?.calls ?? null, floor: base ? base.calls * 0.25 : 0 };
 }
 
 // What a run went over, as short phrases; none means it passes. A run that
