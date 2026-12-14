@@ -67,6 +67,30 @@ describe('the planet flight’s page', () => {
     expect(cover).toContain('background:#ffffff');
   });
 
+  it('puts no loading card over a way down from the universe: the cloud falls by, and says where to a screen reader', () => {
+    const entry = { pathname: `/fly/${ID}`, search: SEARCH, state: { from: 'universe', row: expanseRow(ID), cover: '#ffffff' } };
+    const html = render(entry);
+    expect(html).not.toContain('loading-veil');
+    expect(html).toContain('way-wisps');
+    expect(html).toMatch(/<p class="fly-down" role="status">Coming down over [^<]+<\/p>/);
+    // (with less motion the cloud stands still: no wisps)
+    hooks.useReducedMotion.mockReturnValueOnce(true);
+    expect(render(entry)).not.toContain('way-wisps');
+    // (a world the universe made behind its dive is on as the page comes: nothing is waited under)
+    seen.status = 'on';
+    try {
+      const on = render(entry);
+      expect(coverOf(on)).not.toContain('data-on');
+      expect(on).not.toContain('fly-down');
+      expect(on).not.toContain('loading-veil');
+      expect(on).not.toContain('way-wisps');
+    } finally {
+      seen.status = 'loading';
+    }
+    // (any other way in keeps the veil every world waits under)
+    expect(render({ pathname: '/fly/hoth' })).toContain('loading-veil');
+  });
+
   it('covers only a flight from the universe while it loads', () => {
     const html = render({ pathname: '/fly/hoth' });
     const [props] = seen.props;
