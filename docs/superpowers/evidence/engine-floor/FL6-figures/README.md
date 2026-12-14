@@ -102,4 +102,4 @@ Every stage is within 19 px of 172,800, at 64.7 dB or better. The comparison fou
 
 - **Script a frame:** 24% less at Low (2.24 → 1.70 ms averaged) and 22% less at High (2.73 → 2.12). The gate was at most 2.0 at Low and 2.3 at High, and every run meets it.
 - **The walk a frame:** under 0.3 ms at High, as the gate asked.
-- **The objects.** The gate’s “under 500 objects” stood for what the frame walks and draws, which fell from about 1,640 to about 125. The bones are still in the tree, neither walked nor drawn, so every world read stays current; the tree gained 35 (the batches’ meshes and the helmets’ carriers). The gate now reads “visible objects” (the plan’s Task 3).
+- **The objects.** The gate’s “under 500 objects” stood for what the frame walks and draws, which fell from about 1,640 to about 125. The bones are still in the tree, neither walked nor drawn, so every world read stays current; the tree gained 35 (the batches’ meshes and the helmets’ carriers). The gate now reads “visible (walked and drawn) objects under 500” (the plan’s Task 3), and both counts are given here: the tree 3,380 → 3,415, the visible 1,640 → 125.

@@ -78,7 +78,7 @@
 
 ## Task 3: The first world on the batch
 
-The census chose the Death Star’s inside (`deathstar/inside/scene/figures.js`), on the classic renderer; its gate is in the evidence README. The galaxy surface is second, after the TSL skin. Its object count reads “visible objects”, what the frame walks and draws: the bones stay in the tree, not walked, so every world read stays current (found in Task 3).
+The census chose the Death Star’s inside (`deathstar/inside/scene/figures.js`), on the classic renderer; its gate is in the evidence README. The galaxy surface is second, after the TSL skin. Its object count is “visible (walked and drawn) objects under 500”: the bones stay in the tree, neither walked nor drawn, so every world read stays current (found in Task 3; the tree’s own count, 3,380 → 3,415, is given beside it).
 
 **Files:** the first world’s figure file or files (Task 1 names them), and its check script’s expectations where they read bones. Nothing else of the world.
 
