@@ -103,7 +103,9 @@ describe('the roster', () => {
   it('names a flying asset for each of the game’s fighters', () => {
     expect(FIGHTER_PHYSICS.xwing).toBe('XWing_T65/Vehicle_Air_XWing_T65_Physics_Win32.glb');
     expect(FIGHTER_PHYSICS.xwing65).toBe(FIGHTER_PHYSICS.xwing);
-    expect(Object.keys(FIGHTER_PHYSICS)).toHaveLength(17);
+    // (the four TIEs left on 2026-12-14: the galaxy draws the site's own, each on a site hull)
+    expect(Object.keys(FIGHTER_PHYSICS)).toHaveLength(13);
+    for (const kind of ['tie', 'interceptor', 'tiebomber', 'tieadvanced']) expect(FIGHTER_PHYSICS[kind], kind).toBeUndefined();
   });
 });
 
@@ -149,7 +151,7 @@ describe('a capital’s parts’ names', () => {
 describe('the capitals’ kits', () => {
   it('CAPITAL_KITS names the kit each capital’s fleet file was made from (bf2017-fleet.mjs)', () => {
     for (const [file, , , from] of FLEET) if (from.space) expect(CAPITAL_KITS[file], file).toEqual({ space: from.space, model: from.model });
-    expect(CAPITAL_KITS.destroyer).toEqual({ space: 'endor', model: 'endor-isd' });
+    expect(CAPITAL_KITS.destroyer).toBeUndefined(); // (the site's own Star Destroyer, on a site hull)
     expect(CAPITAL_KITS.lightcruiser).toEqual({ space: 'fondor', model: 'fondor-arquitens' });
     expect(CAPITAL_KITS.nebulon.physics).toBe('Objects/Props/Landmarks/_RebelAlliance/BD_FrigateNebulonB_01/FrigateNebulonB_01_Physics_Win32');
     expect(CAPITAL_KITS['hq/nebulon'].physics).toBe(CAPITAL_KITS.nebulon.physics);
@@ -491,11 +493,14 @@ describe('every kind the galaxy flies has a hull', () => {
       expect(facing(Float32Array.from(own.flatMap((x) => [...x.points])), drawnPoints(doc, frame)).better, key).toBeNull();
       n++;
     }
-    expect(n).toBe(18);
+    expect(n).toBe(25); // (the 18, and the Star Destroyer and the six TIEs of public/models/imperial/)
   }, 120000);
 
   it('a kind the game has, drawn on the site’s hull, says why and keeps the game’s property', () => {
-    expect(HULLS.interceptor).toMatchObject({ source: 'site', property: 68, publish: true });
+    // (the Imperial ships are the site's own models: a site hull each, a fighter's property or a capital's, committed)
+    for (const kind of ['tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender']) expect(HULLS[kind], kind).toMatchObject({ source: 'site', property: 68, parts: 1, from: expect.stringMatching(/^\/models\/imperial\/tie-[a-z]+\.glb$/) });
+    expect(HULLS.destroyer).toMatchObject({ source: 'site', property: 132, from: '/models/imperial/star-destroyer.glb' });
+    for (const kind of ['destroyer', 'tie', 'interceptor']) expect(HULLS[kind].publish, kind).toBeUndefined();
     for (const kind of Object.keys(SITE_OVER_GAME)) {
       expect(HULLS[kind].source, kind).toBe('site');
       expect(HULLS[kind].why, kind).toBe(SITE_OVER_GAME[kind]);
