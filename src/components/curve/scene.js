@@ -146,7 +146,7 @@ export function create(canvas, ctx) {
   scene.add(sunLight, sunLight.target);
 
   const sky = createSky(scene, { small, level: detail });
-  const wall = createWall(scene, bubbles());
+  const wall = createWall(scene, bubbles(), { small });
   const sun = createSun(scene, { small });
   // what metal reflects, and what lights a hull's shade: the sky's own band, with its sun where the sun is from
   // the ship (universe/spaceEnvironment.js, the map's). The Curve is small against its sun's distance, so the
