@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, dearAt, jettison, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, shortAt, stationFor } from '../market/trade';
+import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, shortAt, stationFor } from '../market/trade';
 import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
@@ -80,7 +80,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     return () => clearTimeout(gone);
   }, [said]);
   // (a look again every few seconds while it's open: a job's minutes, the prices' drift)
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     const every = setInterval(() => setTick((n) => n + 1), 5000);
     return () => clearInterval(every);
@@ -115,8 +115,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const dealOf = (good) => (vendor ? { kind: vendor.kind, level: vendor.level, k: deals[good]?.k ?? 0 } : null);
   // (a stall's: the rows of its family alone, StallDialog.jsx, at its vendor's prices)
   const rows = useMemo(
-    () => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now(), deals: vendor ? (good) => ({ kind: vendor.kind, level: vendor.level, k: deals[good]?.k ?? 0 }) : null }).filter((r) => !family || GOODS[r.id].family === family) : []),
-    [market, economy, station, crew, room, version, family, vendor, deals],
+    () => (version >= 0 && tick >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now(), deals: vendor ? (good) => ({ kind: vendor.kind, level: vendor.level, k: deals[good]?.k ?? 0 }) : null }).filter((r) => !family || GOODS[r.id].family === family) : []),
+    [market, economy, station, crew, room, version, family, vendor, deals, tick], // (the tick's too: a price and its badge drawn at one t, boardOf's)
   );
   // (each good from where the oldest of it held was got, as it would sell: else from here)
   const tips = useMemo(() => {
@@ -201,10 +201,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   };
   // (where your own selling has a good's price here down a twentieth or more: by how much, and when it's back, prices.js)
   const downs = Object.fromEntries(rows.map((r) => [r.id, yoursDown(market.yours(station.stationId, r.id, args.t))]).filter(([, d]) => d && d.down >= 0.05));
-  // (a war good short here while this station's system fights, market/shortage.js: its row says by how much and how long)
-  const shorts = Object.fromEntries(rows.map((r) => [r.id, shortAt(market, station, r.id, args.t)]).filter(([, v]) => v));
-  // (and a good an event near has made dearer to buy here, market/events.js: its row says so, its Buy the dearer)
-  const dears = Object.fromEntries(rows.map((r) => [r.id, dearAt(market, station, r.id, args.t)]).filter(([, v]) => v));
+  // (a war good short here while this station's system fights, market/shortage.js, and a good an event near has made
+  // dearer to buy here, market/events.js: each row's own, r.short and r.dear, at its prices' t, boardOf's)
   // (a held good this station already pays more for, by its kind or its area: no word of elsewhere on its row)
   const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);
   const dump = (r) => {
@@ -276,9 +274,9 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               </span>
               {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
               {downs[r.id] && <span className="universe-market-yours">{MARKET.yoursDown(Math.round(downs[r.id].down * 100), downs[r.id].back)}</span>}
-              {shorts[r.id] && <span className="universe-market-short" data-short="">{MARKET.shortHere(shorts[r.id].mul, minutesLeft(shorts[r.id].until, args.t))}</span>}
-              {dears[r.id] && r.buy !== null && <span className="universe-market-short" data-dear="">{MARKET.dearHere(dears[r.id].mul, minutesLeft(dears[r.id].until, args.t))}</span>}
-              {r.have > 0 && !paysMore(r.id) && !shorts[r.id] && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)} · {wayOf(r.id)}</span>}
+              {r.short && <span className="universe-market-short" data-short="">{MARKET.shortHere(r.short.mul, minutesLeft(r.short.until, args.t))}</span>}
+              {r.dear && r.buy !== null && <span className="universe-market-short" data-dear="">{MARKET.dearHere(r.dear.mul, minutesLeft(r.dear.until, args.t))}</span>}
+              {r.have > 0 && !paysMore(r.id) && !r.short && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)} · {wayOf(r.id)}</span>}
               {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
               {tips[r.id] && (
                 <span className="universe-market-tip">
