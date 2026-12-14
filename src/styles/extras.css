@@ -627,7 +627,8 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .place-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ─── Hyperspace ─────────────────────────────────────────────────────────── */
-.hyperspace-canvas { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 5); width: 100vw; height: 100vh; pointer-events: none; }
+/* (the window's size, its scrollbar not counted: 100vw counted it; the jumps refit their canvases to it on a resize, components/jumps/fit.js) */
+.hyperspace-canvas { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 5); width: 100%; height: 100%; pointer-events: none; }
 /* a jump torn out of a black hole's grip: the hole carried on over whichever jump plays (components/jumps/StrainCover.jsx) */
 .jump-strain { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 6); pointer-events: none; opacity: 0; }
 /* the galaxy’s loading, a thin line inside a tunnel held long for it (components/hyperspace3d/scene.js), just over

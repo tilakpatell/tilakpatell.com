@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { crossingStart } from './timing';
 import { giveBack, startGL, takeShader } from './jumpGL';
+import { fitJump, refit } from './fit';
 import { T, clampStart, darkAt, flashAt, holdStart, jumpStarted } from '../hyperspace3d/timeline';
 
 // A jump drawn over the whole page by a fragment shader, on the jump to
@@ -38,14 +39,20 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, o
   useEffect(() => {
     const el = box.current;
     if (!el) return undefined;
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const view = { W, H, aspect: W / H };
+    // Fitted to the window, and again on the frame after a resize (fit.js).
     // The in-flight effect is broad bands of colour. Bound its backing
     // surface on Retina and wide screens while the flight scene is drawing.
-    const dpr = Math.min(window.devicePixelRatio || 1, frag ? 1.5 : Math.min(1, 960 / Math.max(W, H)));
-    const w = Math.max(1, Math.round(W * dpr));
-    const h = Math.max(1, Math.round(H * dpr));
+    const fitNow = () => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      return fitJump({ width, height, ratio: window.devicePixelRatio || 1, cap: frag ? 1.5 : Math.min(1, 960 / Math.max(width, height, 1)) });
+    };
+    let size = fitNow();
+    let { W, H, dpr, w, h } = size;
+    let view = { W, H, aspect: size.aspect };
+    let stale = false;
+    const onResize = () => (stale = true);
+    window.addEventListener('resize', onResize);
     const make = (c = document.createElement('canvas')) => {
       c.width = w;
       c.height = h;
@@ -105,7 +112,25 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, o
     let t0 = 0;
     let last = 0;
     let raf = 0;
+    // (resized mid-jump: each canvas's backing surface, its scale and the view the jump is drawn for, read again;
+    // its clock goes on as it was)
+    const refitted = () => {
+      if (!stale) return;
+      stale = false;
+      const next = fitNow();
+      if (!refit(size, next)) return;
+      size = next;
+      ({ W, H, dpr, w, h } = next);
+      view = { W, H, aspect: next.aspect };
+      for (const c of [canvas, under]) {
+        if (!c) continue;
+        c.width = w;
+        c.height = h;
+      }
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
     const frame = (now) => {
+      refitted();
       // (a crossing keeps the wall's time up to its peak, the ship flying into the goo on it; after it, as any
       // jump, a stall moves it on 50 ms only: the scene's arrival frame, starved, skipped the flash and the vortex)
       if (start !== null) start = from && !peaked ? crossingStart(start, now) : clampStart(start, last, now);
@@ -171,6 +196,7 @@ export default function JumpCanvas({ frag, uniforms, fallback, onPeak, onDone, o
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
       canvas.remove();
       if (gl) drop(true);
       under?.remove();
