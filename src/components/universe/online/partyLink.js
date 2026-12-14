@@ -85,7 +85,11 @@ const INVITE_MS = 120000; // an invite waits this long for an answer, and a yes 
 const NO_AGAIN_MS = 60000; // after you turn an invite down, how long before they may ask again (as an alliance); a join turned away, before the next is answered
 const JOIN_GRACE_MS = 20000; // a new member’s hello may name no party this long (one sent before the roster reached them: a heartbeat and more)
 const SAY_GAP = 150; // ms between lines of chat sent: past nostr.js’s FLUSH_MS, so never two in a bundle
-const CATCH_MS = 10000; // a roster to catch a pilot up, again at most this often (under a heartbeat: one sent before they’d read your hello is dropped)
+// A roster to catch a pilot up goes again at most this often: under a
+// heartbeat (15 s), so a roster a new member missed is sent again once
+// before JOIN_GRACE_MS (20 s) ends, and one sent before they’d read your
+// hello is dropped.
+const CATCH_MS = 10000;
 const PARTINGS = 4; // parties you’re out of whose last roster you keep, for the visit
 
 // a line as it goes: trimmed, and cut to CHAT_MAX characters (whole ones: an emoji isn’t split)
@@ -137,6 +141,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
   const invited = new Map(); // id → { party, at }: whom you asked
   const asked = new Map(); // (leading) id → { party, at }: asked into that party, by you or a member
   const added = new Map(); // id → when they came into the party as you hold it, whoever let them in (should you lead before their hello names it)
+  const onIt = new Set(); // members whose hello has named the party since they came in (joiners() leaves them out)
   const dropped = new Set(); // whom you saw go from the party you’re in, this visit (put out, or leaving): taken out by you, leading it, or by your leader
   const caught = new Map(); // id → { k, at }: the roster ('party:epoch') last sent them to catch up, and when
   const answered = new Map(); // id → the roster ('party:epoch') last sent back to one you didn’t believe
@@ -155,6 +160,10 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
   // (applyRoster’s: whether a leader’s here to say how the party stands; you,
   // as leader, only once what you hold is more than the store’s word)
   const present = (id) => (id === key() ? !stale : here(id));
+  // members the leader let in within JOIN_GRACE_MS whose hello hasn't named
+  // the party since (one whose hello did, and now names none, has left it:
+  // their goodbye may be on its way, and they're owed no roster)
+  const joiners = () => (party ? party.members.map((m) => m.id).filter((id) => id !== key() && added.has(id) && !onIt.has(id) && now() - added.get(id) <= JOIN_GRACE_MS && peers.get(id)?.name) : []);
   const nameOf = (id) => peers.get(id)?.name || party?.members.find((m) => m.id === id)?.name || 'Someone';
   const couldnt = (name) => feed(`Couldn’t join ${name}’s party`, 'info');
 
@@ -216,12 +225,18 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
     if (was?.id !== next?.id) {
       asked.clear();
       added.clear();
+      onIt.clear();
       dropped.clear();
       stale = held = false;
       prior = lapsed = ousted = back = null;
     }
     if (party?.leader !== key()) ousted = null;
-    if (was && party && was.id === party.id) for (const m of party.members) if (!isMember(was, m.id)) added.set(m.id, now());
+    if (was && party && was.id === party.id)
+      for (const m of party.members)
+        if (!isMember(was, m.id)) {
+          added.set(m.id, now());
+          onIt.delete(m.id);
+        }
     if (party) keep();
     else forget();
     if (told && was && party && was.id === party.id) news(was, party);
@@ -641,6 +656,9 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
           }
           return;
         }
+        // (only just in, and not on it yet: the roster that lets them in, again)
+        if (!is && joiners().includes(p.id)) offer(p, rosterMsg(party));
+        if (is) onIt.add(p.id);
         if (is) offer(p, rosterMsg(party), { arrived });
       } else if (p.id === party.leader && !is) lead();
       else if (is) offer(p, rosterMsg(party));
@@ -710,6 +728,8 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
         lapsed = out;
         lead(sure);
       } else if (party?.members.some((m) => m.id !== key() && here(m.id))) tell(rosterMsg(party));
+      // (one only just in whose hello hasn't named it yet: the roster that lets them in may not have reached them)
+      if (isLeader(party, key())) for (const id of joiners()) offer(peers.get(id), rosterMsg(party));
       // (asked afresh: what a takeover said may have been answered already, and changed the party again)
       if (party) {
         // (one of it still ahead a heartbeat on, past any roster on its way: they may hold a word yours puts right)
@@ -745,7 +765,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       mine = null;
       outOf = prior = lapsed = ousted = back = null;
       stale = held = false;
-      for (const m of [invites, declined, invited, asked, added, dropped, caught, answered, turned, partings]) m.clear();
+      for (const m of [invites, declined, invited, asked, added, onIt, dropped, caught, answered, turned, partings]) m.clear();
     },
   };
 }
