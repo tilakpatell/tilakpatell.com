@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { METEOR_SIZE, createMeteors, stormPlan } from './meteors';
+import { METEOR_SIZE, createMeteors, meetsRock, meteorTurn, stormPlan } from './meteors';
+import { stone } from '../../lib/three/stone';
+import { faceGridOf } from '../../lib/three/faceGrid';
+import { parseGlb } from '../../lib/three/fixtures/glb.js';
+import { fitted, fromScene } from './meshyProps';
 import { ROCK_SCALE } from './scale';
 
 // (how far a storm scatters its rocks across its lane and up from it: four and three, grown by ROCK_SCALE)
@@ -210,6 +214,122 @@ describe('rocks near an open rift', () => {
     const [id] = m.add([{ at: [10, 2, 0], vel: [0, 0, 0], size: 2 }]);
     expect(m.take(id)).toEqual({ at: new THREE.Vector3(10, 2, 0), size: 2 });
     expect(m.take(id)).toBeNull();
+    expect(m.count).toBe(0);
+  });
+});
+
+describe('a meteor met where it’s drawn', () => {
+  const T = 3.7;
+  // (the rock as it's drawn: its shape, turned and scaled by meteorTurn at the clock, where it is)
+  const drawn = (r, geometry) => {
+    const q = new THREE.Quaternion();
+    const sc = new THREE.Vector3();
+    meteorTurn(r, T, q, sc);
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.compose(r.at, q, sc);
+    mesh.matrixWorld.copy(mesh.matrix);
+    return mesh;
+  };
+  // (how far the drawn face stands from its middle along the line out through p: the outermost three's raycaster meets)
+  const faceThrough = (mesh, at, p) => {
+    const u = p.clone().sub(at).normalize();
+    const far = 50;
+    const hits = new THREE.Raycaster(at.clone().addScaledVector(u, far), u.clone().negate(), 0, far).intersectObject(mesh, false);
+    return hits.length ? far - hits[0].distance : 0;
+  };
+  const rockOf = (o) => ({ at: new THREE.Vector3(4, -2, 9), vel: new THREE.Vector3(0.3, 0, 1), size: 0.6, spin: [0.7, -1.1, 0.4], stretch: 0, ...o });
+  let seed = 3;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+
+  it('holds a point as inside where it lies within the drawn face along the line from the middle: stone, Meshy’s, turned and drawn out', async () => {
+    const base = stone(4242, { detail: 3, smooth: true });
+    const shapes = { stone: base };
+    for (const name of ['asteroid', 'ice']) shapes[name] = fitted(fromScene((await parseGlb(`public/models/universe/props/${name}.glb`)).scene).geometry, base);
+    let inside = 0;
+    let outside = 0;
+    for (const [name, geometry] of Object.entries(shapes))
+      for (const stretch of [0, 1.6]) {
+        const r = rockOf({ stretch });
+        const mesh = drawn(r, geometry);
+        for (let n = 0; n < 300; n++) {
+          const p = r.at.clone().add(new THREE.Vector3(rand(), rand(), rand()).multiplyScalar(r.size * 1.3 * (stretch ? 2.2 : 1)));
+          const face = faceThrough(mesh, r.at, p);
+          const d = p.distanceTo(r.at);
+          // (well clear of the face either way: the instance's matrix is 32-bit, and a point on the face is either)
+          if (Math.abs(d - face) < 1e-3) continue;
+          const met = meetsRock(r, p, p, 0, geometry, T);
+          expect(met, `${name} stretch ${stretch} ${n}`).toBe(d < face);
+          if (met) inside++;
+          else outside++;
+        }
+      }
+    expect(inside).toBeGreaterThan(200);
+    expect(outside).toBeGreaterThan(200);
+  }, 120000);
+
+  it('hits a ship that passes a lump past the old ball, and not one through a hollow inside it', () => {
+    const geometry = stone(4242, { detail: 3, smooth: true });
+    const grid = faceGridOf(geometry);
+    // (a still rock, unturned: its face along a way is the shape's own)
+    const r = { at: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), size: 1, spin: [0, 0, 0], stretch: 0 };
+    let lump = null;
+    let hollow = null;
+    for (let n = 0; n < 4000 && !(lump && hollow); n++) {
+      const u = new THREE.Vector3(rand(), rand(), rand()).normalize();
+      const f = grid.face(u.x, u.y, u.z);
+      if (!lump && f > 1.25) lump = { u, f };
+      if (!hollow && f < 0.7) hollow = { u, f };
+    }
+    expect(lump && hollow).toBeTruthy();
+    // (the ship's way, a short straight across the line out at distance d: its nearest point to the middle is there)
+    const across = (u, d) => {
+      const side = new THREE.Vector3().crossVectors(u, Math.abs(u.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+      const at = u.clone().multiplyScalar(d);
+      return [at.clone().addScaledVector(side, 0.5), at.clone().addScaledVector(side, -0.5)];
+    };
+    const old = (a, b) => {
+      // (main's test: the ship's way within SHIP_R + the size of the middle)
+      const ab = b.clone().sub(a);
+      const t = Math.min(1, Math.max(0, -a.dot(ab) / ab.lengthSq()));
+      return a.clone().addScaledVector(ab, t).length() < 0.3 + r.size;
+    };
+    // past the old ball (1 + 0.3), inside the lump's face and the ship's reach
+    const [la, lb] = across(lump.u, (lump.f + 0.3 + 1.3) / 2);
+    expect(old(la, lb)).toBe(false);
+    expect(meetsRock(r, la, lb, 0.3, geometry, 0)).toBe(true);
+    // inside the old ball, past the hollow's face and the ship's reach
+    const [ha, hb] = across(hollow.u, (hollow.f + 0.3 + 1.3) / 2);
+    expect(old(ha, hb)).toBe(true);
+    expect(meetsRock(r, ha, hb, 0.3, geometry, 0)).toBe(false);
+    // and the stream itself, a ship flown across each in a frame
+    for (const [{ u, f }, want] of [[lump, true], [hollow, false]]) {
+      const m = createMeteors(new THREE.Group());
+      m.add([{ at: [0, 0, 0], vel: [0, 0, 0], size: 1 }]);
+      m.targets[0].spin = [0, 0, 0];
+      const [a, b] = across(u, (f + 0.3 + 1.3) / 2);
+      m.update(1 / 60, { x: a.x, y: a.y, z: a.z });
+      const events = m.update(1 / 60, { x: b.x, y: b.y, z: b.z });
+      expect(events.some((e) => e.type === 'meteor'), String(want)).toBe(want);
+    }
+  });
+
+  it('pops a rock a bolt meets at its drawn face, not one it passes in a hollow of the old ball', () => {
+    const geometry = stone(4242, { detail: 3, smooth: true });
+    const grid = faceGridOf(geometry);
+    let lump = null;
+    for (let n = 0; n < 4000 && !lump; n++) {
+      const u = new THREE.Vector3(rand(), rand(), rand()).normalize();
+      if (grid.face(u.x, u.y, u.z) > 1.25) lump = u;
+    }
+    const m = createMeteors(new THREE.Group());
+    m.add([{ at: [0, 0, 0], vel: [0, 0, 0], size: 1 }]);
+    m.targets[0].spin = [0, 0, 0];
+    m.update(1 / 60, null);
+    // (a bolt across the lump at 1.2 of the size: past the old ball's 1 + BOLT_R, inside the lump)
+    const side = new THREE.Vector3().crossVectors(lump, Math.abs(lump.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+    const at = lump.clone().multiplyScalar(1.2);
+    expect(m.hit(at.clone().addScaledVector(side, 2), at.clone().addScaledVector(side, -2))).not.toBeNull();
     expect(m.count).toBe(0);
   });
 });
