@@ -5276,6 +5276,10 @@ export async function create(canvas, ctx) {
     if (scrape && !scraper && engine) scraper = scrapeSound();
     scraper?.set(scrape);
     if (scrape && !reduced && Math.abs(state.ship.speed) > 0.3) state.shake = Math.max(state.shake, SCRAPE_SHAKE);
+    // (met a solid this frame at a crash's speed: the air it crossed on the way in has the first word, so a dive at the
+    // boost, or a slow frame's, into a body's air goes in rather than to the map's crash; entry.js's segment from
+    // `before`, sceneLanding.js. The step stops it against the solid within the frame; the air went first)
+    if (!state.jump && !state.auto && !state.held && stepEvents.some((e) => e.type === 'crash' && !byId(e.id)?.portal) && landing.air(state.ship, before)) return true;
     for (const e of stepEvents) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
