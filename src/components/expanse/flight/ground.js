@@ -459,6 +459,8 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
   const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: touch === undefined ? touchScreen() : Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
+  // (the tufts cleared by a crash's way as the clutter is: one of the layers onClear tells)
+  clearers.add(tufts.clear);
   return {
     root: sink.root,
     materials: sink.materials,
