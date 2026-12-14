@@ -207,7 +207,7 @@ try {
       const at = { box: scene.box, nth: scene.nth ?? 0 };
       if (scene.nth != null) {
         await until(`${name}'s box`, ({ box, nth }) => document.querySelectorAll(box).length > nth, at);
-        await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth].scrollIntoView({ block: 'center' }), at);
+        await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth]?.scrollIntoView({ block: 'center' }), at); // (none without 3D, as the globe's)
       }
       if (run.three) drawn = await until(name, ({ box, nth }) => document.querySelectorAll(box)[nth]?.dataset.gl === 'on', at);
       else {
