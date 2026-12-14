@@ -82,7 +82,7 @@ function soundOf(e) {
 export default {
   id: 'mario64',
   shading: 'nodes', // (everything it reaches is TSL: ./nodes.js, and the runtime's chain through ./looks.js; the node renderer, on WebGPU or WebGL 2)
-  mb: 7,
+  mb: 19, // (worlds.js's WORLD_MB['/dot-matrix/64']: the two skies' 2,048 light on High and Ultra)
   label: 'Super Mario 64, a fan tribute: Mario at Peach’s castle',
   async create(rt, props = {}) {
     const renderer = rt.gfx.renderer;
