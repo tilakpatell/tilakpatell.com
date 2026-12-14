@@ -8,6 +8,7 @@ import { TOUR_EVENT, TOUR_KEY, TOUR_MINUTES, TOUR_NAMES, isLightRoute, offerFirs
 import { seenBefore } from '../../lib/visit';
 import { planOf } from './plan';
 import { isMapPath } from '../../lib/view';
+import { goAcross } from '../../lib/viewWay';
 import { handheld, openBigScreen } from '../../lib/handheld';
 import { goOrAsk } from '../handheld/go';
 import './offer.css';
@@ -91,6 +92,8 @@ export default function TourHost() {
   const { pathname, search } = location;
   const navType = useNavigationType();
   const navigate = useNavigate();
+  // (the tour's moves: across the views, under the veil a press there would take; lib/viewWay.js's goAcross)
+  const move = (to, options) => goAcross(navigate, to, options);
   const { unlock } = useAchievements();
   // the one running: { kind: 'tour', name: 'universe' | 'classic' }, an
   // audience's { kind: 'tour', name, audience, view, here, chapter?, stop?,
@@ -170,7 +173,7 @@ export default function TourHost() {
       // its own is still a place to go
       if (got.none) {
         setRun(null);
-        if (run.to) goOrAsk(navigate, run.to); // (a world, on a phone: its card, not a page that goes and comes again)
+        if (run.to) goOrAsk((to, o) => goAcross(navigate, to, o), run.to); // (a world, on a phone: its card, not a page that goes and comes again)
         return;
       }
       setLoaded({ run, ...got });
@@ -311,7 +314,7 @@ export default function TourHost() {
     expected.current = path;
     // (the address moves at once, the page a moment later: asked twice
     // before it's drawn, it's one page, not two in the history)
-    if (window.location.hash.replace(/^#/, '').split('?')[0] !== path) navigate(path);
+    if (window.location.hash.replace(/^#/, '').split('?')[0] !== path) move(path);
   };
   // A stop's action: another tour (the end card's "Take the player's
   // tour"), or a place. A light page is an excursion: the tour stops there,
@@ -327,7 +330,7 @@ export default function TourHost() {
     if (!a.to) return;
     const p = readProgress(local.get(TOUR_KEY, null));
     end(isLightRoute(a.to) ? 'excursion' : 'left');
-    goOrAsk(navigate, a.to);
+    goOrAsk(move, a.to);
     if (isLightRoute(a.to) && was?.audience && !was.only && p?.chapter) {
       storage.set(NUDGED, true); // (this note is the visit's: the arrival one doesn't follow it)
       carryOn({ audience: was.audience, chapter: p.chapter, stop: p.stop }, 'excursion');

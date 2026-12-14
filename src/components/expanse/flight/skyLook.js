@@ -137,6 +137,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   if (!hangs) return null;
   const sky = spec.sky;
   const at = star ? sunOver(spec) : null;
+  const vacuum = spec.astra?.air === 0;
   const hour = at ? hourOf(at.h) : { day: 0, low: 0, night: 1, dusk: 0 };
   const { day, night, dusk } = hour;
   const starC = star ? rgbOf(star.color) : [1, 1, 1];
@@ -146,7 +147,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   const amount = clamp01(Number(spec.weather?.amount) || 0);
   const wet = WET.has(spec.weather?.kind) ? amount : 0;
   const murk = clamp01((DUSTY.has(spec.weather?.kind) ? 0.35 + 0.5 * amount : 0) + 0.25 * clamp01(sky.haze ?? 0));
-  const cover = clamp01(Math.max(sky.clouds ?? 0, wet * (0.5 + 0.38 * amount)));
+  const cover = vacuum ? 0 : clamp01(Math.max(sky.clouds ?? 0, wet * (0.5 + 0.38 * amount)));
   const closed = smooth(0.55, 0.95, cover); // how much of the sun the clouds keep
 
   // the air: the planet's own colours by day, the low sun's through them at dusk, their
@@ -182,7 +183,7 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
     cover,
     lit: hexOf(lit(dayLit, times(mix(cloudC, warm, 0.55), 0.95), nightLit)),
     shade: hexOf(lit(dayShade, duskShade, nightShade)),
-    drift: hangs.clouds.drift,
+    drift: hangs.clouds.drift * (spec.astra?.jet ?? 1),
     // (a thin high veil where the sky is mostly open)
     veil: 0.5 * (1 - closed),
   };
@@ -231,15 +232,16 @@ export function skyLookOf(spec, { star = null, moons = null } = {}) {
   light.second = second;
 
   return {
+    astra: spec.astra,
     sun: at ? { dir: at.dir, h: at.h, colour: hexOf(sunC), size, glow: through } : null,
     companions,
     hour,
-    low: hexOf(low),
-    high: hexOf(high),
+    low: hexOf(vacuum ? times(low, .048) : low),
+    high: hexOf(vacuum ? times(high, .014) : high),
     // (the haze under the horizon is the horizon's own colour: no step where the far ground ends)
     below: 1,
     halo: hexOf(halo),
-    stars: night * night * (1 - 0.6 * murk) * (1 - 0.5 * closed),
+    stars: vacuum ? .31+.67*night : night * night * (1 - 0.6 * murk) * (1 - 0.5 * closed),
     murk,
     clouds,
     moons: hangs.moons,

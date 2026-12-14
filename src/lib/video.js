@@ -71,7 +71,7 @@ export const CONTROLS = Object.freeze([
   choice('godRays', 'Post', 'God rays', 'Shafts of sunlight through the air.', [['off', 'Off'], ['on', 'On']], row('off', 'off', 'off', 'on'), true, 'light/post.js', onOff),
   choice('depthOfField', 'Post', 'Depth of field', 'Focus in the cinematic cameras.', [['off', 'Off'], ['on', 'On']], row('on', 'on', 'on', 'on'), true, 'light/post.js', onOff),
   choice('motionBlur', 'Post', 'Motion blur', 'Blur with movement, where the record asks for it.', [['off', 'Off'], ['camera', 'Camera'], ['full', 'Full']], row('off', 'off', 'full', 'full'), true, 'light/post.js'),
-  choice('filmGrain', 'Post', 'Film grain', 'The universe’s grain.', [['off', 'Off'], ['low', 'Low'], ['full', 'Full']], row('off', 'full', 'full', 'full'), true, 'lib/three/noise.js'),
+  choice('filmGrain', 'Post', 'Film grain', 'The universe’s grain.', [['off', 'Off'], ['low', 'Low'], ['full', 'Full']], row('off', 'off', 'off', 'off'), true, 'lib/three/noise.js'),
   choice('aberration', 'Post', 'Chromatic aberration', 'Colour fringing at speed.', [['off', 'Off'], ['on', 'On']], row('off', 'on', 'on', 'on'), true, 'universe/post.js', onOff),
   choice('textures', 'Textures', 'Texture quality', 'The size of the maps a level loads.', [['low', 'Low'], ['mid', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], row('low', 'mid', 'high', 'ultra'), false, 'lib/level/lod.js'),
   choice('anisotropy', 'Textures', 'Anisotropic filtering', 'Keeps a surface sharp at a glancing angle.', [['1', 'Off'], ['4', '4×'], ['8', '8×'], ['16', '16×']], row('1', '4', '16', '16'), false, 'lib/device.js'),

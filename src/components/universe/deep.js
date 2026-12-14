@@ -145,6 +145,14 @@ export const WONDERS = [
   // (and Lodestar, the white sun the Maelstrom's glare came from, the Star Wars gate's, by the owner's word of 2026-12-06 that
   // every world has a sun: it lights the gate as the glare did)
   { id: 'lodestar', kind: 'star', name: 'Lodestar', at: [0, 0, 0], r: 65, color: '#cfe0ff', planets: [], sun: true, light: { full: 7300 } },
+  // The rest of each system comes from the sector seed. Only its star
+  // belongs to the landmarks, so it stays visible before the sector loads.
+  { id: 'brio', kind: 'star', name: 'Brio', at: [0, 0, 0], r: 68, color: '#fff1d9', planets: [], sun: true, light: { full: 4050 } },
+  { id: 'volt', kind: 'star', name: 'Volt', at: [0, 0, 0], r: 95, color: '#e4edff', planets: [], sun: true, light: { full: 3100 } },
+  { id: 'auryn', kind: 'star', name: 'Auryn', at: [0, 0, 0], r: 66, color: '#ffd09e', planets: [], sun: true, light: { full: 3740 } },
+  { id: 'laurel', kind: 'star', name: 'Laurel', at: [0, 0, 0], r: 73, color: '#fff0db', planets: [], sun: true, light: { full: 4190 } },
+  { id: 'maris', kind: 'star', name: 'Maris', at: [0, 0, 0], r: 79, color: '#fff8ee', planets: [], sun: true, light: { full: 4360 } },
+  { id: 'solano', kind: 'star', name: 'Solano', at: [0, 0, 0], r: 64, color: '#ffce8d', planets: [], sun: true, light: { full: 3910 } },
   { id: 'lantern', kind: 'pulsar', name: 'The Lantern', at: [-6200, 300, 2600], r: 12, color: '#bfe0ff' },
   // (both suns grown when the worlds grew half again, 2026-12-08, the smaller, a 42, to stay a fifth past the biggest world, and
   // the first so the point they go round is still inside it, as it was: a ship flown at the middle meets a sun, not the gap)

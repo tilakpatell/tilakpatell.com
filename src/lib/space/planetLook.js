@@ -15,7 +15,7 @@
 // Pure: plain data, no three.js; runs in Node and in a worker.
 //
 //   FLAG_SETS[family] → the flag lists a look of that shader family may carry
-//   planetLook(row) → a LOOKS entry: { name, swatch, family, bump, flags, pal, p, clouds?, atmo? }
+//   planetLook(row) → a LOOKS entry: { name, swatch, family, bump, flags, pal, p, clouds?, atmo?, astra }
 //     row: a planet's or moon's row (id, seed, type, rings, moons, parent for a moon, …)
 //   swatchOf(look) → '#rrggbb': the look's mean colour from far off (the far layer's disc)
 //   lookDistance(a, b) → how far apart two looks are (0 the same; a family apart is 100)
@@ -30,6 +30,7 @@
 //   rogueSwatch(id, seed, type) → its look's swatch, the last 256 kept by id and seed
 
 import { fold } from './hash64.js';
+import { astraOf } from './astra.js';
 import { seeded } from '../seeded.js';
 import { FAMILIES, colourDistance, hexOf, varietyOf } from './variety.js';
 
@@ -337,8 +338,52 @@ function minedLook(look, rnd) {
 const memo = new Map();
 const MEMO = 4096;
 
+// Preserve the family's colour slots and shader variants. Mineral and cloud
+// chemistry tint the existing pigments, and the column, winds and heat give
+// them a different rim and motion. The sea and cloud colours stay the ones
+// used in the dive. The shell stays a little thicker than scale for a small
+// disc, where a physical scale height alone would vanish below a pixel.
+function climateLook(look, a) {
+  look.astra = a;
+  const { atmo, clouds, p, pal } = look;
+  const tint = '#' + a.tint.toString(16).padStart(6, '0');
+  if (atmo) {
+    const depth = Math.max(...a.ray);
+    const scatter = depth ? hexRgb(a.ray.map((x) => Math.sqrt(x / depth))) : tint;
+    atmo.color = mix(atmo.color, scatter, 0.16 + 0.11 * a.haze);
+    atmo.top = 1 + (atmo.top - 1) * 0.61 + a.air * 0.68;
+    atmo.density *= 0.55 + 0.56 * a.column / (0.35 + a.column) + 0.17 * a.haze;
+    atmo.sunset = mix(atmo.sunset, tint, 0.12 * a.haze);
+  }
+  if (clouds) {
+    clouds.cover = 0.76 * clouds.cover + 0.24 * a.cloud;
+    clouds.drift *= a.jet;
+    clouds.sharp *= 1.06 - 0.26 * a.haze;
+  }
+  if (look.family === 'gas') {
+    for (const key of ['band1', 'band2', 'band3', 'band4', 'band5']) pal[key] = mix(pal[key], tint, 0.09 + 0.08 * a.haze);
+    p.flow *= a.jet;
+    p.turb *= 0.75 + 0.25 * a.jet;
+  } else if (look.family === 'lush') {
+    p.caps = Math.max(p.caps, 0.82 * a.ice);
+    pal.snow = mix(pal.snow, tint, 0.08 * a.cloud);
+  } else if (look.family === 'lava') {
+    p.glow *= 0.8 + 0.34 * clamp((a.temp - 1100) / 900, 0, 1);
+    pal.ash = mix(pal.ash, tint, 0.17);
+  } else if (look.family === 'ice') {
+    pal.ice = mix(pal.ice, tint, 0.13);
+    p.crevasses *= 0.94 + 0.15 * Math.min(1, a.tidalHeating);
+  } else if (look.family === 'desert') {
+    pal.sand = mix(pal.sand, tint, 0.12);
+    pal.rock = mix(pal.rock, tint, 0.16);
+  } else {
+    pal.base = mineral(mix(pal.base, tint, 0.11));
+    pal.bright = mineral(mix(pal.bright, tint, 0.07));
+  }
+}
+
 export function planetLook(row) {
-  const key = `${row.id}|${row.seed}`;
+  const key = `${row.id}|${row.seed}|${row.type}|${row.parent ?? ''}|${+!!row.rogue}|${+!!row.mined}`;
   const hit = memo.get(key);
   if (hit) return hit;
   const v = varietyOf(row);
@@ -360,6 +405,7 @@ export function planetLook(row) {
   }
   if (!look.clouds) delete look.clouds;
   if (!look.atmo) delete look.atmo;
+  climateLook(look, astraOf(row));
   look.swatch = swatchOf(look);
   if (memo.size >= MEMO) memo.delete(memo.keys().next().value);
   memo.set(key, look);

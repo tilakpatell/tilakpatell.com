@@ -11,11 +11,9 @@
 // and speeds of orbit etc". So every hand-made world is in one of three
 // states, said plainly here and nowhere else:
 // - round a star: every one. The stations, Aurelia, Glacia and the Wanderer
-//   round the home sun; the Heroes' worlds round Ember, Earthside's round
-//   Halcyon, Games round the Twins; Middle-earth and the Wizarding World round
-//   Vesper, Music round Chorus, Rick and Morty's world round Schism (the
-//   three suns drawn on 2026-12-05 where a glow with nothing at its source lit
-//   them before); the Star Wars gate round Lodestar, the sun the Maelstrom's
+//   round the home sun. Each named world has its own sun and takes one
+//   orbit among the Expanse's planets (lib/space/families.js).
+//   The Star Wars gate goes round Lodestar, the sun the Maelstrom's
 //   glare came from; the Curve's worlds round the Curve's Sun, over the
 //   Citadel. `star` is that star, `out` how far from it, `share` its light
 //   there by the square of that.

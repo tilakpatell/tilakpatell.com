@@ -19,6 +19,7 @@
 //     hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
 
 import * as THREE from 'three';
+import { beacon, cloudWorld, plume } from './astraGiant';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, lumpy } from '../../../lib/three/grain';
 import { loadGLTF } from '../../../lib/three/gltfCache';
@@ -199,6 +200,8 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
   const sea = spec?.water ? spec.water.level : -Infinity;
   // (a giant's deck: its isles are cloud, flown through and named so)
   const soft = Boolean(spec?.soft);
+  const giant = cloudWorld(spec);
+  const gust = { value: 0 };
   const cloudy = (kind) => soft && kind === 'isle';
   const nameOf = (kind) => (cloudy(kind) ? 'A cloud heap' : WONDER_KINDS[kind].name);
   const kinds = new Map(); // kind → { meshes, cap, float }
@@ -211,6 +214,8 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       const meshes = Object.entries(SHAPES[k.kind](soft)).map(([part, geo]) => {
         // (a cloud wears the deck's pale band, not the isle's rock)
         const mat = lookOf(part, part === 'cloud' ? { ...k, colour: spec?.palette?.high ?? k.colour } : k);
+        if (giant && part === 'cloud') plume(mat,gust);
+        if (giant && k.kind === 'orb') beacon(mat,part === 'glow');
         materials.push(mat);
         if (part === 'glow') glows.push(mat);
         const mesh = new THREE.InstancedMesh(geo, mat, cap);
@@ -359,6 +364,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
     update(ship, dt = 0) {
       if (!plan || !ship) return;
       clock += dt;
+      gust.value = clock;
       const ci = Math.floor(ship.x / CELL);
       const cj = Math.floor(ship.z / CELL);
       const key = `${ci},${cj}`;

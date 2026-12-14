@@ -1,0 +1,94 @@
+// Astra's Deep Star Maps 2020 strip (Ernie Wright, NASA/Goddard SVS,
+// ESA/Gaia/DPAC). Its pixels encode survey weights, decoded in the shader.
+// The local sky already has live foreground stars and its own extinction.
+import * as THREE from 'three';
+import { budget, device } from '../../../lib/device';
+import { HOME_GALAXY } from './place';
+
+export const STAR_WIDTH = 0.98; // Gaussian e-folding radius in pixels
+
+export function canSurvey(renderer, small, level, signals) {
+  if (small || (level !== 'high' && level !== 'ultra') || !(renderer?.capabilities?.maxTextureSize >= 8192)) return false;
+  const dev = signals ?? device();
+  return !dev.phone && !dev.saveData && (dev.memory == null || dev.memory >= 4);
+}
+
+export function surveyGain({ galaxy, drift, band = 1 }) {
+  if (galaxy !== HOME_GALAXY.id || !drift || !band) return 0;
+  // The scan describes our neighbourhood. Lose it before reaching the heart,
+  // where its bearing is undefined. The model continues through the centre.
+  return 1 - THREE.MathUtils.smoothstep(Math.hypot(...drift), 0.045, 0.48);
+}
+
+export function createSurvey(renderer) {
+  const uniforms = { uSurvey: { value: null }, uSurveyGain: { value: 0 } };
+  let asked = false;
+  let gone = false;
+  let start = 0;
+  return {
+    uniforms,
+    update(vantage) {
+      const gain = surveyGain(vantage);
+      if (!asked && gain > 0) {
+        asked = true;
+        // Never hold the launch or a jump open for this optional detail.
+        new THREE.TextureLoader().load('/astra/galactic16.webp', (t) => {
+          if (gone || t.image.width !== 8192 || t.image.height !== 5504) {
+            t.dispose();
+            return;
+          }
+          t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+          t.generateMipmaps = true;
+          t.minFilter = THREE.LinearMipmapLinearFilter;
+          t.anisotropy = Math.min(budget().aniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
+          uniforms.uSurvey.value = t;
+          start = performance.now();
+        });
+      }
+      uniforms.uSurveyGain.value = uniforms.uSurvey.value ? gain * THREE.MathUtils.smoothstep(performance.now() - start, 0, 1100) : 0;
+    },
+    dispose() {
+      gone = true;
+      uniforms.uSurvey.value?.dispose();
+      uniforms.uSurvey.value = null;
+    },
+  };
+}
+
+export const SURVEY_GLSL = /* glsl */ `
+#ifdef SKY_SURVEY
+uniform sampler2D uSurvey;
+uniform float uSurveyGain;
+
+vec3 surveyLight(vec3 d, vec3 pole, float footprint, vec3 model, vec3 tint) {
+  if (uSurveyGain <= 0.0 || abs(d.y) > 0.26) return model;
+  vec2 centre = pole.xz;
+  float planar = length(centre);
+  if (planar < 0.01) return model;
+  centre /= planar;
+  vec2 dir = vec2(dot(d.xz, centre), dot(d.xz, vec2(-centre.y, centre.x)));
+  vec2 uv = vec2(0.5 - atan(dir.y, dir.x) / 6.28318531, 0.5 + asin(d.y) / 3.14159265);
+  float weight = uSurveyGain * smoothstep(0.01, 0.3, planar);
+  weight *= 1.0 - smoothstep(0.058, 0.082, abs(uv.y - 0.5));
+  weight *= smoothstep(0.0012, 0.014, min(uv.x, 1.0 - uv.x));
+  // Derivatives of the direction were taken before wrapping longitude or
+  // changing tiles. Retain trilinear filtering at the split and on a turn.
+  float lod = max(0.0, log2(max(0.001, footprint * 2607.595 / length(dir))));
+  weight *= 1.0 - smoothstep(2.4, 3.5, lod);
+  if (weight <= 0.0) return model;
+  vec2 p = uv * vec2(16384.0, 8192.0) + vec2(-8.0, 32.0);
+  vec2 pitch = vec2(1.0 / 8192.0, 1.0 / 5504.0);
+  // Both halves contain the central sixteen columns. Blend inside that
+  // gutter, leaving four source texels each side for the filter.
+  float seam = smoothstep(8180.0, 8188.0, p.x);
+  vec3 light = vec3(0.0);
+  if (seam < 1.0) light = textureLod(uSurvey, p * pitch, lod).rgb;
+  if (seam > 0.0) light = mix(light, textureLod(uSurvey, (p - vec2(8176.0, 2752.0)) * pitch, lod).rgb, seam);
+  float y = dot(light, vec3(0.299, 0.587, 0.114));
+  float resolved = 2.32 * max(0.0, y - 0.016) / (1.0 + 0.84 * y);
+  vec3 chroma = (light + 0.023) / (y + 0.023);
+  vec3 stars = resolved * mix(chroma, tint, 0.26);
+  return mix(model, 0.37 * model + 0.73 * stars, weight);
+}
+#endif
+`;

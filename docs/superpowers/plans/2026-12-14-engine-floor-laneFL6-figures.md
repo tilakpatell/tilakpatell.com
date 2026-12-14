@@ -67,13 +67,13 @@
   - `skin.js` (the classic `onBeforeCompile` chunk) and `skinNodes.js` (its TSL twin);
   - their tests;
   - `scripts/twin-parity/cases/fl6-figures.js` (a figure at the gallery poses: `SkinnedMesh` on the classic side against the batch on the node renderer, and the batch on both).
-- Modify: `lib/three/animator.js` and `rig.js`, only so a figure can be posed off the graph. `createAnimator(model, { …, offGraph: true })` poses the flat skeleton; the default is as today.
+- Modify: none. `animator.js` and `rig.js` read world transforms only through `getWorldPosition` and `getWorldQuaternion`, which climb a figure’s own parents in a scene or not, so a figure is posed off the graph by keeping its model out of the scene. No `offGraph` option was needed (found in Task 2).
 
 - [ ] **Step 1: Failing tests.** `solve` against three’s own `Skeleton.update()`: the same figure, `rig.js`’s Meshy and Mixamo skeletons, five clips at three times each; every row equal to within 1e-5.
 - [ ] **Step 2:** `pose.js` until they pass: no allocation a frame (a test counts it, as `crowd.js`’s `frameAt` test does).
 - [ ] **Step 3:** `palette.js` and `batch.js`: slots compacted as figures come and go, the instance count the drawn figures, `commit()` uploading only the rows written this frame (`addUpdateRange`).
 - [ ] **Step 4:** `skin.js`, then `skinNodes.js` beside it; `twin-parity` at the gallery poses: the batch against `SkinnedMesh` at or above 32 dB and under 2 % off, on the classic renderer and on `nodes-webgl`.
-- [ ] **Step 5:** `animator.js`’s `offGraph`: the bones never added to the scene, the head’s look and the layers posing the flat skeleton. Its tests run both ways and agree.
+- [ ] **Step 5:** ~~`animator.js`’s `offGraph`~~: not needed. The batch reads a figure’s bones where its animator moves them, and the model stays out of the scene.
 - [ ] **Step 6:** The pull request: no world uses it yet; the twin table and the tests. It merges on green.
 
 ## Task 3: The first world on the batch

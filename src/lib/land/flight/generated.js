@@ -24,6 +24,7 @@ import { biomeSetOf, settleLeans } from './biomeSets.js';
 import { COVER_PER_KM2, coverOf } from './landmarkTables.js';
 import { varietyOf } from './variety.js';
 import { planetLook } from '../../space/planetLook.js';
+import { astraOf } from '../../space/astra.js';
 import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, roundBiomes } from './planetTables.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -166,7 +167,9 @@ export function generatedSpecOf(row, family) {
   const fog = { near: Math.round(1500 - 900 * v.sky.haze), far: Math.round(21000 - 9000 * v.sky.haze) };
   const extra = { kind: moon ? 'moon' : 'planet', parent: row.parent ?? null, buildable: false };
   const varied = { character: v.character, sky: v.sky, weather: v.weather, flora: v.flora, fauna: v.fauna, exotic: v.exotic, settled: v.settled };
-  const common = { id: row.id, name: row.name, seed, type: family };
+  // Derive the optics from the original row, including its full seed and
+  // subtype. The local chart's much smaller radius is for flying only.
+  const common = { id: row.id, name: row.name, seed, type: family, astra: astraOf(row) };
   if (!v.character) {
     // a gas giant: a plane cloud deck as it always was, in the colours its look wears from space
     const d = deckOf(row, v);

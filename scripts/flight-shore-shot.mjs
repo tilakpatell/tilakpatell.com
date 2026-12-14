@@ -10,6 +10,7 @@
 //                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought;
 //                             low over the spot, looking ahead along the ground: what grows on it; the nearest
 //                             plant of the ground cover, close by the ship's side; eye: there, out of the cockpit at a walker's 1.7 m)
+//   CLEAR=1 …                 (a crash's furrow and rest circle cleared ahead of the seat before the shot)
 //   TUFTS=off …               (the ground cover's tufts hidden: a before on the same page)
 //   CRUISE=<m/s> …           (risen, the frames timed flown on at that speed 4 m over the ground: the cost of
 //                             streaming; `landing`, the frames a tuft chunk came in on against the rest, and `flown`, metres)
@@ -192,6 +193,12 @@ for (const arg of process.argv.slice(2)) {
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
       // (TUFTS=off: the tufts hidden before the shot and the frames, the same page's ground without them, a fair before)
       if (process.env.TUFTS === 'off') await page.evaluate(() => window.__FLIGHT__.scene.traverse((o) => { if (o.name === 'flight-tufts') o.visible = false; }));
+      // (CLEAR=1: a crash's way cleared straight ahead of the seat, as an arrival would: a furrow 56 m long, 4 m
+      // either side, and a rest circle of 8 m at its near end, by the flight's own ground.clear; the shot then shows what it took)
+      if (process.env.CLEAR) {
+        await page.evaluate((p) => window.__FLIGHT__.clear([{ a: [p.x, p.z - 70], b: [p.x, p.z - 14], r: 4 }, { a: [p.x, p.z - 14], r: 8 }]), plan);
+        await page.waitForTimeout(1500);
+      }
       const stood = await standIns();
       if (stood) {
         failed++;

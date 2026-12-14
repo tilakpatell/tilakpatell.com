@@ -17,6 +17,7 @@ import { viewOf } from './view';
 //   glideFrom(from, to, screen) → { x, y } the switch starts off by, or null
 //   hostWays(can | null): the shell's host, and whether a way may play now
 //   takeWay({ view, to, from, now }) → true if taken (one at a time)
+//   goAcross(navigate, to, options, { from, at }): a move in code (the tour's), under the veil when it crosses
 //   setWayPhase('cover' | 'hold' | 'lift'), endWay()
 //   viewWay() → { id, view, to, from, started, phase } | null; wayView() → its view | null
 //   onViewWay(fn) → off(); afterWay(fn): fn once the way has gone (at once with none)
@@ -127,6 +128,22 @@ export function takeWay({ view, to, from, now }) {
   if (way || !can?.()) return false;
   way = { id: ++ids, view, to, from, started: now, phase: 'cover' };
   tell();
+  return true;
+}
+
+// A move made in code, not by a press (the tour's steps and its places):
+// across the views it takes the way, as a link pressed there would, and the
+// way's host tells the router once the veil is whole; inside one view, or
+// where no way may play (a phone, less motion), the router is told now. A
+// move across while another way plays is let go, as a second press is.
+// (`from`: the page it goes from, the address's by default.)
+const hashPath = () => (typeof window === 'undefined' ? '/' : pathOf(window.location.hash.replace(/^#/, '')));
+const now = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
+export function goAcross(navigate, to, options, { from = hashPath(), at = now() } = {}) {
+  const target = typeof to === 'string' ? to : `${to?.pathname ?? '/'}${to?.search ?? ''}${to?.hash ?? ''}`;
+  const view = crossing(from, target);
+  if (view && (way || takeWay({ view, to: target, from: pathOf(from), now: at }))) return true;
+  navigate(to, options);
   return true;
 }
 

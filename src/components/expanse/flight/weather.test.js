@@ -130,7 +130,9 @@ describe('a planet’s weather and its sky', () => {
     const ringed = createFlightScene({ spec: { ...rock, sky: { ...rock.sky, rings: true } }, palette: STRIP });
     const m = ringed.sky.material;
     expect(ringed.sky.name).toBe('flight-sky');
-    expect(Object.keys(m.defines).sort()).toEqual(['SKY_LIT', 'SKY_MOONS', 'SKY_OCTAVES', 'SKY_RINGS']);
+    expect(Object.keys(m.defines).sort()).toEqual(['AS_AIR', 'AS_CHART', 'SKY_LIT', 'SKY_MOONS', 'SKY_OCTAVES', 'SKY_RINGS']);
+    expect(m.uniforms.asRay.value.toArray().slice(0,3)).toEqual(rock.astra.ray);
+    expect(m.uniforms.asAir.value.w).toBe(rock.astra.seed);
     expect(m.uniforms.uMoonCount.value).toBe(2);
     expect(m.vertexShader).toBe(DOME.vertexShader);
     expect(m.fragmentShader).not.toBe(DOME.fragmentShader);
