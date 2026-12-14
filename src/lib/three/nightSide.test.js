@@ -47,9 +47,9 @@ describe('a world’s night side', () => {
     expect(t[2]).toBeGreaterThan(t[1]);
     expect(t[1]).toBeGreaterThan(t[0]);
     for (const full of [0.75, 1.2]) expect(luma(nightLight(full))).toBeCloseTo(NIGHT.share * full, 6);
-    // (dim: a seventh or so of the sun, enough to read the ground, never a second day)
-    expect(NIGHT.share).toBeGreaterThan(0.04);
-    expect(NIGHT.share).toBeLessThan(0.2);
+    // (dark: a fiftieth or so of the sun, as a camera exposed for the day side sees it, never a second day)
+    expect(NIGHT.share).toBeGreaterThan(0.005);
+    expect(NIGHT.share).toBeLessThanOrEqual(0.03);
   });
 
   it('says the same in GLSL: the same edges, the same tightness, the edges in GLSL’s order', () => {

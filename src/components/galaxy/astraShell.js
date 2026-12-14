@@ -117,7 +117,7 @@ void astraRelief(vec3 n,inout vec3 gradient,inout Surf s) {
   vec3 p=q*freq+fract(uAstraWorld.x*vec3(.113,.547,.731));
   vec3 bend=sin(1.73*p.zxy+.48*sin(p.yzx*2.11));
   p+=.13*bend+.041*sin(3.41*p.yzx+.7*bend.zxy);
-  float lod=log2(max(1.,gFoot*freq*4096.));
+  float lod=log2(max(1.,gFoot*freq*float(textureSize(uRockField,0).x)));
   vec3 c=textureLod(uRockField,p.yz,lod).rgb*w.x
         +textureLod(uRockField,p.zx,lod).rgb*w.y
         +textureLod(uRockField,p.xy,lod).rgb*w.z;

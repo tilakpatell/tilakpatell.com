@@ -8,6 +8,7 @@
 //
 //   node scripts/traced-light-shots.mjs [--quality high|ultra] [--poses falcon-sun,belt,station]
 //     [--out lab/traced-light] [--url http://127.0.0.1:5173] [--level 0]
+//   --pairs also writes <pose>-before.jpg and <pose>-after.jpg (<pose>-<tier>-… off High), each alone
 //   a pose `umbra-<world>` parks the ship straight behind that world from its star, in its umbra
 //
 // It starts the dev server (the poses and `window.__universeDebug.light` are
@@ -203,6 +204,12 @@ try {
         )
         .jpeg({ quality: 82 })
         .toFile(join(out, `${tier}-${name}.jpg`));
+      // (and each alone, the trace held off as before it and on as after: the pairs the owner is shown)
+      if (args.pairs) {
+        const view = tier === 'high' ? name : `${name}-${tier}`;
+        await sharp(off.png).jpeg({ quality: 88 }).toFile(join(out, `${view}-before.jpg`));
+        await sharp(on.png).jpeg({ quality: 88 }).toFile(join(out, `${view}-after.jpg`));
+      }
       // (the mean of each picture, 0 … 255, and of how far each pixel moved between them)
       const mean = async (png) =>
         (await sharp(png).stats()).channels
