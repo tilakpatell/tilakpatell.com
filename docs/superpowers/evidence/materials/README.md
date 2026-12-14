@@ -541,3 +541,10 @@ Every lone rock graded, not just the rich ones, cost 200 B for a pulse and 3.6 K
   - the galaxy chart’s stars, 36 high.
 - **Overlaps at 1133 × 744:** none in play. The docked panel lies right of the flight controls with no overlap. The paused menu covers the HUD, as it is modal, and the galaxy’s labels lie under the port’s panel. A chip at the dock panel’s foot passes under its exits bar as the list scrolls, and is reached by scrolling on.
 
+| picture | what it shows, at 1133 × 744 |
+| --- | --- |
+| `market-tablet-landscape.webp` | docked at the Core’s exchange: the Market tab on the right, the flight controls clear of it on the left |
+| `works-tablet-landscape.webp` | the works: the count stepper, − and +, 32 × 44 beside the count |
+| `wants-tablet-landscape.webp` | the station’s wants and the bulk sales |
+| `orders-tablet-landscape.webp` | the Cargo tab’s orders at stations you know, Take it and Fly there |
+
