@@ -251,3 +251,4 @@ Why the site works the way it does.
 | 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
 | 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |
+| 2026-12-14 | [In space, the light probe is a hull’s one diffuse light](2026-12-14-the-probe-is-the-one-diffuse-light-in-space.md) |
