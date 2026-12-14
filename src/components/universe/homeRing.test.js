@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BELT, CORONA, HOME_OUT, HOME_RADIUS, LAID, REACH, RING, RING_OUT, SUN } from './layout';
+import { BELT, CORONA, EARTH, HOME_AT, HOME_OUT, HOME_RADIUS, LAID, MOON, REACH, RING, RING_CLEAR, RING_OUT, SUN } from './layout';
+import { EARTH_R, orbitOf } from '../../lib/space/milkyway';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { hotEdge } from './starHeat';
 import { PARK_GAP, SHIP, parkAt } from './ship';
@@ -14,13 +15,17 @@ import { cover, overviewPose } from './flight';
 // proves held on the real constants.
 const STATIONS = Object.keys(LAID).filter((id) => byId(id).kind === 'core');
 const reach = Math.max(...STATIONS.map((id) => REACH[id]));
-const flat = (a, b = SUN.at) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const fade = CORONA.fade * CORONA.reach * SUN.r; // where the corona starts to fade (242)
+// (the ring's middle is home, where Earth is: the Sun is an orbit off, layout.js)
+const flat = (a, b = HOME_AT) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const fade = RING_CLEAR; // what the ring is laid clear of (242: once the old home sun's glow, now all Earth reaches and half again)
 
 describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)', () => {
-  it('is RING_OUT of the sun’s radius out, the corona’s fade read from the shader it is set by', () => {
+  it('is 3.3 of Earth’s radii out, round home, the corona’s fade read from the shader it is set by', () => {
+    // (RING_OUT of the ring's old unit, the home sun's radius while it stood here, 110: the same 286)
     expect(RING_OUT).toBe(2.6);
-    expect(RING / SUN.r).toBeCloseTo(RING_OUT, 12);
+    expect(RING / 110).toBeCloseTo(RING_OUT, 12);
+    expect(RING / EARTH_R).toBeCloseTo(3.33, 2);
+    expect(LAID[EARTH]).toEqual([...HOME_AT]);
     expect(RING).toBeCloseTo(286, 9);
     for (const id of STATIONS) expect(flat(LAID[id]), id).toBeCloseTo(RING, 6);
     // (sun.js's corona and its node twin fade from `uReach * fade`, their reach CORONA's)
@@ -30,11 +35,14 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
 
   it('keeps every station’s reach and a ship parked off it past the glow’s fade, and so past the hot zone (ring_clear, ring_numbers)', () => {
     expect(fade).toBeCloseTo(242, 9);
-    expect(fade).toBeGreaterThan(hotEdge(SUN.r));
+    // past all Earth reaches (its air and where a ship is at it) by half again, and inside the Moon, its body and all
+    expect(fade).toBeGreaterThan(REACH[EARTH] * 1.45);
     expect(RING - reach - PARK_GAP.near).toBeGreaterThanOrEqual(fade);
-    expect(RING - reach - PARK_GAP.near - hotEdge(SUN.r)).toBeGreaterThan(100);
-    // (the rule's least ring is 2.57 radii: 2.6 the next tenth)
-    expect((fade + reach + PARK_GAP.near) / SUN.r).toBeCloseTo(2.572, 3);
+    expect(RING + reach + PARK_GAP.near).toBeLessThan(MOON.out - MOON.r - 100);
+    // and the Sun's hot zone is an orbit away
+    expect(orbitOf(1) - RING - reach - hotEdge(SUN.r)).toBeGreaterThan(100000);
+    // (the rule's least ring is 2.57 of the ring's unit: 2.6 the next tenth)
+    expect((fade + reach + PARK_GAP.near) / 110).toBeCloseTo(2.572, 3);
     for (const id of STATIONS) {
       // the station's whole reach, its landing bay and where the autopilot parks off it from the sun's side
       expect(flat(LAID[id]) - REACH[id], id).toBeGreaterThan(fade);

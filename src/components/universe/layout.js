@@ -51,6 +51,9 @@ export const RING_OUT = 2.6; // the stations' ring, in the sun's radii
 // belt and the system's edge are still stated in it; the Sun's own size is the law's, below)
 const RING_UNIT = 75 * SUN_SCALE;
 export const RING = RING_OUT * RING_UNIT; // the stations' ring (286: 3.3 of Earth's radius, clear of its air, inside the Moon)
+// what the ring was laid clear of: the old home sun's glow, 2.2 of its radii (242). It is Earth at the ring's middle
+// now, and the same clear room is past all Earth reaches (its air, and where a ship counts as at it) by half again
+export const RING_CLEAR = CORONA.fade * CORONA.reach * RING_UNIT;
 export const HOME_OUT = RING / (140 * SUN_SCALE); // how much further out than the ring of 2026-12-09 (1.39)
 
 export const ORDER = UNIVERSES.map((u) => u.id);

@@ -1,3 +1,4 @@
+import { orbitOf, starRadius } from '../../lib/space/milkyway';
 import { describe, expect, it } from 'vitest';
 import { HOME_SCALE, HOME_SPREAD, LENGTH, SPREAD, SUN_SCALE, WORLD_SCALE } from './scale';
 import { LENGTH as SHIP_MODEL_LENGTH } from './shipModels';
@@ -97,10 +98,16 @@ describe('the home system against the ships (scale.js)', () => {
     });
   });
 
-  it('keeps every station smaller than any world, and the sun under the ceiling', () => {
+  it('keeps every station smaller than any world, and Earth at the ring’s middle under the ceiling; the Sun is the law’s size, an orbit off', () => {
     const smallest = Math.min(...worlds.map((w) => w.r));
     for (const s of stations) expect(s.r).toBeLessThan(smallest);
-    expect(SUN.r).toBeLessThan(SHIP.ceiling - 20);
+    // (what stands at home must leave the ship room over it: it was the sun, it is Earth)
+    expect(worlds.find((w) => w.id === 'travel').r).toBeLessThan(SHIP.ceiling - 20);
+    // the Sun: 109.2 Earths across on the 0.6 power every system is drawn on (lib/space/milkyway.js), bigger than any world
+    expect(SUN.r).toBeCloseTo(starRadius(1), 9);
+    expect(Math.round(SUN.r)).toBe(1437);
+    expect(Math.hypot(...SUN.at)).toBeCloseTo(orbitOf(1), 6);
+    for (const w of worlds) expect(SUN.r, w.id).toBeGreaterThan(w.r * 10);
   });
 
   // (a sun out-sizes every world it lights, by a fifth, and the home sun every
