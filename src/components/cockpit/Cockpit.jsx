@@ -419,7 +419,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
                 }}
                 data-id={o.id}
               >
-                <kbd aria-hidden="true">{i + 1}</kbd>
+                <kbd className="hud-cap cockpit-key" aria-hidden="true">{i + 1}</kbd>
                 {o.short}
               </button>
             ))}
@@ -436,7 +436,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
           >
             <span className="cockpit-go-ring" aria-hidden="true" />
             <span className="cockpit-go-text">{cruising ? 'Charting the universe' : launching ? v.going : ready ? v.go : queued ? 'Launching once seated…' : 'Boarding…'}</span>
-            {!launching && <kbd aria-hidden="true">Space</kbd>}
+            {!launching && <kbd className="hud-cap cockpit-key" aria-hidden="true">Space</kbd>}
             {cruising && <span className="cockpit-go-bar" aria-hidden="true" />}
           </button>
           <p className="cockpit-hint" aria-hidden="true">

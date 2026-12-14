@@ -272,7 +272,7 @@ export default function Cabinet({ game = 'cabinet2', onWin, onLeave }) {
                 'Tap a chute to smash it.'
               ) : (
                 <>
-                  <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> smash a chute · <kbd>P</kbd> or <kbd>Esc</kbd> pauses
+                  <kbd className="hud-cap rm-key">←</kbd> <kbd className="hud-cap rm-key">↓</kbd> <kbd className="hud-cap rm-key">→</kbd> or <kbd className="hud-cap rm-key">A</kbd> <kbd className="hud-cap rm-key">S</kbd> <kbd className="hud-cap rm-key">D</kbd> smash a chute · <kbd className="hud-cap rm-key">P</kbd> or <kbd className="hud-cap rm-key">Esc</kbd> pauses
                 </>
               )}
             </p>

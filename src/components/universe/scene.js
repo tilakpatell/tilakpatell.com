@@ -7889,6 +7889,11 @@ export async function create(canvas, ctx) {
         emit({ type: 'foot', id: 'swap', who });
       }
     },
+    // a controller's B on foot (footInput.js's FOOT_PRESSES): a home station's list of things to do, open and
+    // shut, as L is (places/HomeDo.jsx); nothing anywhere else
+    todo() {
+      if (dock.hides() && dock.info()?.home) emit({ type: 'homeTodo', id: dock.info().home });
+    },
     // landing at a home station: the way chip's buttons ('walk' | 'page'), and the HUD's Open the page
     homeWay(way) {
       return homeSwitch(way);
