@@ -18,7 +18,7 @@ export default function DeedCard({ deed, touch = false, api }) {
           {choices.map((word, i) => (
             <li key={word}>
               <button type="button" className="road-deed-word" data-wrong={wrong === i || undefined} onClick={() => api()?.pick(i)}>
-                {!touch && <kbd>{i + 1}</kbd>} {word}
+                {!touch && <kbd className="hud-cap road-key">{i + 1}</kbd>} {word}
               </button>
             </li>
           ))}
@@ -27,7 +27,7 @@ export default function DeedCard({ deed, touch = false, api }) {
         <>
           {!touch && (
             <p className="road-deed-keys">
-              <kbd>{keys}</kbd>
+              <kbd className="hud-cap road-key">{keys}</kbd>
               {verb === 'rhythm' && <span> in turn</span>}
             </p>
           )}

@@ -742,19 +742,19 @@ function Keys({ touch, work = 'chop, wash, scrape' }) {
       ) : (
         <>
           <li>
-            <kbd>W</kbd>
-            <kbd>A</kbd>
-            <kbd>S</kbd>
-            <kbd>D</kbd> walk
+            <kbd className="hud-cap rush-key">W</kbd>
+            <kbd className="hud-cap rush-key">A</kbd>
+            <kbd className="hud-cap rush-key">S</kbd>
+            <kbd className="hud-cap rush-key">D</kbd> walk
           </li>
           <li>
-            <kbd>E</kbd> or <kbd>Space</kbd> pick up, put down, serve
+            <kbd className="hud-cap rush-key">E</kbd> or <kbd className="hud-cap rush-key">Space</kbd> pick up, put down, serve
           </li>
           <li>
-            hold <kbd>F</kbd> {work}
+            hold <kbd className="hud-cap rush-key">F</kbd> {work}
           </li>
           <li>
-            <kbd>Shift</kbd> dash
+            <kbd className="hud-cap rush-key">Shift</kbd> dash
           </li>
         </>
       )}

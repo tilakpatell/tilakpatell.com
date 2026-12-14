@@ -295,34 +295,34 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
       {walking ? (
         <p key="walk" className="px-hint">
           <span>
-            <kbd className="hud-cap">W</kbd>
-            <kbd className="hud-cap">S</kbd> walk
+            <kbd className="hud-cap px-key">W</kbd>
+            <kbd className="hud-cap px-key">S</kbd> walk
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">A</kbd>
-            <kbd className="hud-cap">D</kbd> step aside
+            <kbd className="hud-cap px-key">A</kbd>
+            <kbd className="hud-cap px-key">D</kbd> step aside
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">←</kbd>
-            <kbd className="hud-cap">→</kbd> turn
+            <kbd className="hud-cap px-key">←</kbd>
+            <kbd className="hud-cap px-key">→</kbd> turn
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Shift</kbd> run
+            <kbd className="hud-cap px-key">Shift</kbd> run
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Space</kbd> jump
+            <kbd className="hud-cap px-key">Space</kbd> jump
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">V</kbd> your own eyes
+            <kbd className="hud-cap px-key">V</kbd> your own eyes
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Esc</kbd> stop
+            <kbd className="hud-cap px-key">Esc</kbd> stop
           </span>
         </p>
       ) : (
@@ -332,7 +332,7 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
           <span>Scroll to come closer</span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Esc</kbd> to leave
+            <kbd className="hud-cap px-key">Esc</kbd> to leave
           </span>
         </p>
       )}

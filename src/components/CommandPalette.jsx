@@ -301,10 +301,10 @@ export default function CommandPalette({ onClose }) {
           })}
         </ul>
         <p className="palette-foot">
-          <span>
+          <span className="palette-foot-keys">
             <KeyCap k="↑" /> <KeyCap k="↓" /> to move
           </span>
-          <span>
+          <span className="palette-foot-keys">
             <KeyCap k="↵" /> to open
           </span>
           <span className="ml-auto hidden sm:inline">Type a word anywhere on the site, too.</span>

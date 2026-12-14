@@ -736,7 +736,7 @@ function Game({ soft, fail, onUsed }) {
                 const have = game.current?.ups[id] ?? 0;
                 return (
                   <button key={id} type="button" className="pp-pick" onClick={() => pick(i)}>
-                    <kbd>{i + 1}</kbd>
+                    <kbd className="hud-cap pp-pick-key">{i + 1}</kbd>
                     <strong>{u.name}</strong>
                     <span>{u.note}</span>
                     <small>
@@ -842,25 +842,25 @@ function Game({ soft, fail, onUsed }) {
       <div className="g3-below">
         <div className="g3-keys">
           <span>
-            <kbd>W</kbd>
-            <kbd>A</kbd>
-            <kbd>S</kbd>
-            <kbd>D</kbd> move
+            <kbd className="kbd g3-key">W</kbd>
+            <kbd className="kbd g3-key">A</kbd>
+            <kbd className="kbd g3-key">S</kbd>
+            <kbd className="kbd g3-key">D</kbd> move
           </span>
           <span>mouse aims, hold to fire</span>
           <span>
-            <kbd>Space</kbd> portal dash
+            <kbd className="kbd g3-key">Space</kbd> portal dash
           </span>
           <span>
-            <kbd>F</kbd> auto-fire
+            <kbd className="kbd g3-key">F</kbd> auto-fire
           </span>
           <span>
-            <kbd>1</kbd>
-            <kbd>2</kbd>
-            <kbd>3</kbd> pick a gadget
+            <kbd className="kbd g3-key">1</kbd>
+            <kbd className="kbd g3-key">2</kbd>
+            <kbd className="kbd g3-key">3</kbd> pick a gadget
           </span>
           <span>
-            <kbd>P</kbd> pause
+            <kbd className="kbd g3-key">P</kbd> pause
           </span>
         </div>
       </div>
