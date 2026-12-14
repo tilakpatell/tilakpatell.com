@@ -8628,15 +8628,6 @@
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
     "use": "Its master carries an 8,192 px hull colour map, 2,048 px normal and roughness maps and a 1,024 px machinery map. star-destroyer.lo.glb is the same mesh with every map at 1,024 px (scripts/lighter-cuts.mjs) and star-destroyer.far.glb one vertex-coloured mesh with no maps."
   },
-  "imperial/tie-fighter": {
-    "source": "https://github.com/tilakpatell/tilakpatell.com",
-    "name": "the TIE/ln fighter, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",
-    "authors": [
-      "Tilak Patel"
-    ],
-    "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-fighter.glb is the whole fighter with two 512 px maps; tie-fighter.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
-  },
   "imperial/tie-interceptor": {
     "source": "https://github.com/tilakpatell/tilakpatell.com",
     "name": "the TIE interceptor, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",

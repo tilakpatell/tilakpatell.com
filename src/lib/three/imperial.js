@@ -10,15 +10,21 @@ const models = {
   tiedefender: 'tie-defender',
 };
 
+// The kinds with a lower level of their own mesh, <name>.lo.glb: fewer
+// triangles and 1,024-texel maps (scripts/imperial-cuts.mjs). Low and Mid draw
+// it close, so they see the same ship as High does.
+const LEVELLED = new Set(['tie']);
+
 // Which file a ship is drawn from. Range 'far' is the single mesh with no
 // maps, for a formation of glints. Close by, High and Ultra take the master.
-// Mid takes the destroyer's own mesh with 1,024-texel maps (the shared loader
-// swaps in star-destroyer.lo.glb, ./lighter.js) and the fighters' far mesh.
-// Low takes the far mesh of every ship, so neither level fetches a master.
+// Low and Mid name the master too where the kind has a lower level, and the
+// shared loader fetches its .lo.glb (./lighter.js). Without one, Mid takes
+// the destroyer's own mesh with 1,024-texel maps and the fighters' far mesh,
+// and Low the far mesh of every ship. Neither level fetches a master.
 export function imperialHull(kind, range = 'near', level = detailLevel()) {
   if (!Object.hasOwn(models, kind)) return null;
   const capital = kind === 'destroyer';
-  const light = level === 'low' || (level === 'mid' && !capital);
+  const light = !LEVELLED.has(kind) && (level === 'low' || (level === 'mid' && !capital));
   const cut = range === 'far' || light ? '.far' : '';
   return { url: '/models/imperial/' + models[kind] + cut + '.glb', nose: capital ? Math.PI : 0 };
 }
@@ -29,10 +35,13 @@ const stern = [[0, 0, 800, 50], [-211, 0, 731, 50], [211, 0, 731, 50],
   [-106, 39, 737, 29], [106, 39, 737, 29], [-106, -39, 737, 29], [106, -39, 737, 29]];
 const twin = (z) => [[-0.678, 0, z, 0.101], [0.678, 0, z, 0.101]];
 const fighter = twin(-0.985), deep = twin(-1.95);
+// The TIE fighter's two ports, read from its emissive map: smaller and wider apart.
+const ln = [[-0.751, 0, -0.795, 0.06], [0.751, 0, -0.795, 0.06]];
 
 export function imperialEngines(kind) {
   if (kind === 'destroyer') return stern;
   if (!Object.hasOwn(models, kind)) return [];
+  if (kind === 'tie') return ln;
   return kind === 'tieadvanced' || kind === 'tiebomber' || kind === 'tiestriker' ? deep : fighter;
 }
 

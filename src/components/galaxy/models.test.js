@@ -459,6 +459,12 @@ describe('the galaxy’s models', () => {
       for (const key of ['gen3d/tie-fighter', 'gen3d/tie-interceptor']) expect(games[key], key).toBeUndefined();
       for (const kind of IMPERIAL) {
         const name = modelsAt('ultra')[kind].url.split('/').pop().replace(/\.glb$/, '');
+        // (the TIE fighter is Cristianolop's since 2026-12-14, CC BY 4.0, credited with the Sketchfab models)
+        if (kind === 'tie') {
+          expect(credits['imperial-tie-fighter']).toMatchObject({ author: 'Cristianolop', license: 'CC-BY-4.0', file: '/models/imperial/tie-fighter.glb' });
+          expect(games['imperial/tie-fighter']).toBeUndefined();
+          continue;
+        }
         expect(games[`imperial/${name}`]?.authors, name).toEqual(['Tilak Patel']);
       }
       for (const key of ['galaxy-moncal', 'galaxy-nebulonhq']) expect(credits[key].author, key).not.toBe('Daniel');
@@ -500,7 +506,8 @@ describe('the galaxy’s models', () => {
         const file = at(lodUrl(kind));
         expect(existsSync(file), kind).toBe(true);
         // (the Star Destroyer's far mesh is 8,742 triangles, 145 KB: it is also the hull a Low device sees close)
-        expect(statSync(file).size, kind).toBeLessThan((kind === 'destroyer' ? 160 : 120) * 1024);
+        // (and the TIE fighter's is 12,000 to 13,000 triangles, about 210 KB: cut further, the simplifier prunes its pylons' ends, scripts/imperial-cuts.mjs)
+        expect(statSync(file).size, kind).toBeLessThan((kind === 'tie' ? 240 : kind === 'destroyer' ? 160 : 120) * 1024);
         expect(primitives(file), kind).toBe(1);
       }
       // (the kits' plain and ultra cuts and the fighters' light and plain cuts

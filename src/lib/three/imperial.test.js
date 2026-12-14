@@ -36,6 +36,12 @@ describe('The Imperial fleet outside Battlefront', () => {
 
   it('keeps the masters from Low and Mid', () => {
     for (const kind of KINDS) {
+      // (the TIE fighter has a lower level of its own mesh: both levels name the master and are served its .lo.glb)
+      if (kind === 'tie') {
+        for (const [level, cap] of [['low', 512], ['mid', 1024]]) expect(lighterUrl(imperialHull(kind, 'near', level).url, cap)).toBe('/models/imperial/tie-fighter.lo.glb');
+        expect(lighterUrl(imperialHull(kind, 'near', 'high').url, 8192)).toBe('/models/imperial/tie-fighter.glb');
+        continue;
+      }
       expect(imperialHull(kind, 'near', 'low')).toEqual(imperialHull(kind, 'far', 'low'));
       if (kind !== 'destroyer') expect(imperialHull(kind, 'near', 'mid')).toEqual(imperialHull(kind, 'far', 'mid'));
     }
@@ -44,6 +50,12 @@ describe('The Imperial fleet outside Battlefront', () => {
     expect(lighterUrl(mid, 1024)).toBe('/models/imperial/star-destroyer.lo.glb');
     expect(lighterUrl(mid, 512)).toBe('/models/imperial/star-destroyer.lo.glb');
     expect(lighterUrl(mid, 8192)).toBe(mid);
+  });
+
+  it('puts the TIE fighter’s two ports where its hull has them', () => {
+    expect(imperialEngines('tie')).toEqual([[-0.751, 0, -0.795, 0.06], [0.751, 0, -0.795, 0.06]]);
+    expect(imperialEngines('interceptor')).toHaveLength(2);
+    expect(imperialEngines('interceptor')[0][2]).toBe(-0.985);
   });
 
   it('ships every file it names, none over 25 MiB, with maps that fit the level', async () => {

@@ -229,9 +229,9 @@
   },
   "tie": {
     "source": "site",
-    "bytes": 19084,
+    "bytes": 13792,
     "parts": 1,
-    "radius": 0.8459,
+    "radius": 0.7982,
     "from": "/models/imperial/tie-fighter.glb",
     "property": 68
   },
