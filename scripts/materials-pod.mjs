@@ -65,6 +65,7 @@ async function visit({ browser, base, size, check, until, shot }) {
     await until(page, () => /Fly there from the Cargo tab/.test(window.__universeDebug.state.note?.text ?? ''), null, 15000);
     const said = await page.evaluate(() => window.__universeDebug.state.note?.text ?? '');
     check(back && /Fly there from the Cargo tab/.test(said), `${size.name}: back flying, the note says it: “${said}”`);
+    await shot(page, `pod-respawn-${size.name}`);
     // (home again: the pod two sectors off)
     await page.evaluate((w) => window.__universeDebug.teleport(...w), home);
     await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
@@ -106,7 +107,20 @@ async function visit({ browser, base, size, check, until, shot }) {
     check(Boolean(box) && (!size.hasTouch || (box.width >= 44 && box.height >= 44)), `${size.name}: its Fly there ${box ? `${Math.round(box.width)}×${Math.round(box.height)} px` : 'missing'}${size.hasTouch ? ', a finger’s size' : ''}`);
     await line.scrollIntoViewIfNeeded().catch(() => {});
     await shot(page, `pod-cargo-${size.name}`);
-    if (!size.fly || !box) return;
+    if (!size.fly) {
+      // (the same pod said as in another space: where it is, and no way there from here; then put back)
+      await page.evaluate(() => {
+        const m = window.__universeDebug.market();
+        m.setPod({ ...m.pod(), space: '987654321', spaceName: 'the Curve' });
+      });
+      const away = await until(page, () => /in the Curve: go back there to take it$/.test(document.querySelector('.fm-pod[data-pod="away"] span')?.textContent ?? ''), null, 15000);
+      const button = await page.locator('.fm-pod .fm-good-go').count();
+      const awayText = (await page.locator('.fm-pod span').first().innerText().catch(() => '')).trim();
+      check(away && button === 0, `${size.name}: a pod in another space says where, with no Fly there: “${awayText}”`);
+      await shot(page, `pod-away-${size.name}`);
+      return;
+    }
+    if (!box) return;
     // Fly there, and E beside it: the pod back, the claim repaid
     await go.click();
     const near = await until(page, (at) => {
