@@ -194,6 +194,28 @@
     translate: none;
     text-align: left;
   }
+  /* a dormant unique on the line picked (lane 2, slice 9): its name and why, beside the grid's left edge at the Weapon
+     button's height, over the open screen, clear of the reticle in the middle and of the rocker in the grid */
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep {
+    position: absolute;
+    right: calc(100% + 10px);
+    bottom: calc(var(--touch-primary) + 8px);
+    display: grid;
+    justify-items: end;
+    gap: 1px;
+    max-width: 11rem;
+    padding: 4px 8px;
+    border-radius: var(--r-panel, 8px);
+    background: var(--hud-glass-ui);
+    color: var(--text);
+    font-size: var(--hud-fs-label);
+    line-height: 1.25;
+    text-align: right;
+    pointer-events: none;
+  }
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep[hidden] { display: none; }
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep > .universe-weapon-sleep-name { opacity: 0.7; }
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep > .universe-weapon-sleep-why { color: #ffc070; }
 }
 
 /* (a tablet: with a button up, the line about it is a row over the grid's

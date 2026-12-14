@@ -3,7 +3,7 @@
 //
 //   node scripts/dormant-check.mjs [flight|galaxy|yard|tablet ...] [--url http://127.0.0.1:5188] [--shot dir]
 //
-// With none named, all four.
+// With none named, all nine.
 //   flight, galaxy  in flight (the universe map's Falcon, the galaxy's X-wing), with the Blue sky cluster fitted and
 //                   the rest of the loadout filling the reactor to within less than its 1 MW: no skill, it is
 //                   dormant, its line the stock rack's; the skill retaken, there's no room, so it stays dormant and
@@ -11,6 +11,11 @@
 //   yard, tablet    the Shipyard (1280 × 720, and a tablet at 1024 × 768 by touch), the cluster bought and fitted,
 //                   its skill not taken: its row in the Ordnance says “Needs its skill”, seen (a box inside the
 //                   screen, shown, on top at its middle), its picture taken.
+//   hud, galaxy-hud, hud-tablet, hud-portrait, galaxy-hud-tablet
+//                   in flight on the ordnance line, dormant for its skill and then for power: the line's name is
+//                   what fires, and the mark beside it says “Blue sky cluster · Needs its skill” / “· Needs power”
+//                   (the arms' block on a desk, beside the thumbs by touch, at 1024 × 768 and 744 × 1133), seen, clear
+//                   of the reticle's ring and, by touch, of the rocker and every button; a picture of each.
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many FAILs.
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -23,7 +28,7 @@ const flag = (k, d = null) => {
 };
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const RUNS = ['flight', 'galaxy', 'yard', 'tablet'];
+const RUNS = ['flight', 'galaxy', 'yard', 'tablet', 'hud', 'galaxy-hud', 'hud-tablet', 'hud-portrait', 'galaxy-hud-tablet'];
 const asked = argv.filter((a, i) => RUNS.includes(a) && !String(argv[i - 1] ?? '').startsWith('--'));
 let failed = 0;
 const say = (ok, what) => {
@@ -137,7 +142,115 @@ async function yard(tablet) {
   }
 }
 
+// ── the mark in flight (lane 2, slice 9): the line's name what fires, and beside it the dormant unique and why ──
+// (on a desk the arms' block, by touch beside the thumbs; a fight's key pressed so the quiet HUD has them out)
+const HUDS = {
+  hud: { galaxy: false, viewport: { width: 1280, height: 720 }, touch: false },
+  'galaxy-hud': { galaxy: true, viewport: { width: 1280, height: 720 }, touch: false },
+  'hud-tablet': { galaxy: false, viewport: { width: 1024, height: 768 }, touch: true },
+  'hud-portrait': { galaxy: false, viewport: { width: 744, height: 1133 }, touch: true },
+  'galaxy-hud-tablet': { galaxy: true, viewport: { width: 1024, height: 768 }, touch: true },
+};
+async function hudMark(name) {
+  const { galaxy, viewport, touch } = HUDS[name];
+  const map = `${name} (${viewport.width} × ${viewport.height}${touch ? ', touch' : ''}): `;
+  const store = touch ? { 'tp-universe-controls': JSON.stringify({ ad: 'strafe' }) } : null; // (the rocker out, to be kept clear of)
+  const open = galaxy ? openGalaxy : openUniverse;
+  const { browser, page, errors } = await open(url, { viewport, touch, store });
+  try {
+    for (const why of ['skill', 'power']) {
+      await page.keyboard.press('3'); // (the ordnance line, a fight key: the quiet HUD has the guns out six seconds)
+      const got = await page.evaluate(
+        async ({ galaxy, tight, why, touch }) => {
+          const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
+          const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
+          d.fit(tight[d.state.kind]);
+          d.skills({ arms: why === 'skill' ? [] : ['crystal'] });
+          const a = d.arms();
+          a.select(2);
+          d.hurt?.(5); // (a hit: the quiet HUD has the guns out a fight's while)
+          for (let i = 0; i < 2; i++) await frame();
+          await new Promise((done) => setTimeout(done, 400)); // (its fade in)
+          await frame();
+          const fight = document.querySelector('.hud-cluster')?.hasAttribute('data-fight') ?? null;
+          const mark = document.querySelector(touch ? '.universe-weapon-sleep' : '.hud-arms-sleep');
+          const box = (el) => {
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+          };
+          const seen = (el) => {
+            if (!el) return 'not there';
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0)) return 'no box';
+            if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return `cut by the screen's edge (${Math.round(r.left)}, ${Math.round(r.top)} to ${Math.round(r.right)}, ${Math.round(r.bottom)})`;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none') return 'display none';
+            if (cs.visibility !== 'visible') return 'hidden';
+            let op = 1;
+            for (let e = el; e; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
+            if (op < 0.3) return `faint (opacity ${op.toFixed(2)})`;
+            const let_ = [];
+            for (let e = el; e; e = e.parentElement) {
+              if (getComputedStyle(e).pointerEvents === 'none') {
+                let_.push([e, e.style.pointerEvents]);
+                e.style.pointerEvents = 'auto';
+              }
+            }
+            const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+            for (const [e, v] of let_) e.style.pointerEvents = v;
+            if (!top || !(top === el || el.contains(top))) return `under ${top ? top.className || top.tagName : 'nothing'}`;
+            return 'seen';
+          };
+          // (what it must keep clear of: the reticle's ring, the rocker, and by touch every button in the grid)
+          const ring = box(document.querySelector('.universe-reticle'));
+          const rocker = box(document.querySelector('.universe-strafes'));
+          const buttons = touch ? [...document.querySelectorAll('.universe-thumbs button')].map((b) => ({ cls: b.className, at: box(b) })).filter((b) => b.at) : [];
+          return {
+            id: a.id,
+            hudName: touch ? a.name : (document.querySelector('.hud-arms-name')?.textContent ?? ''),
+            name: mark?.querySelector(touch ? '.universe-weapon-sleep-name' : '.hud-arms-sleep-name')?.textContent ?? '',
+            why: mark?.querySelector(touch ? '.universe-weapon-sleep-why' : '.hud-arms-sleep-why')?.textContent ?? '',
+            seen: seen(mark),
+            at: box(mark),
+            ring,
+            rocker,
+            buttons,
+            asleep: d.asleep(),
+            fight,
+          };
+        },
+        { galaxy, tight: TIGHT, why, touch },
+      );
+      const words = why === 'skill' ? 'Needs its skill' : 'Needs power';
+      const meets = (a, b) => Boolean(a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b);
+      const pad = (b, k) => b && { l: b.l - k, t: b.t - k, r: b.r + k, b: b.b + k };
+      say(got.id === 'heavy' && got.asleep.includes('ordnance'), `${map}dormant for its ${why}: the stock rack fires (${got.id})`);
+      say(got.hudName && !/Blue sky/.test(got.hudName), `${map}the line's name is what fires (“${got.hudName}”)`);
+      say(got.name === 'Blue sky cluster' && got.why === words, `${map}the mark: “${got.name} · ${got.why}”`);
+      say(got.seen === 'seen', `${map}and it's seen (${got.seen}; the fight's HUD ${got.fight ? 'out' : 'not out'})`);
+      say(!meets(got.at, pad(got.ring, 8)), `${map}clear of the reticle's ring${got.ring ? '' : ' (no ring drawn)'}`);
+      if (touch) {
+        say(Boolean(got.rocker) && !meets(got.at, got.rocker), `${map}clear of the rocker${got.rocker ? '' : ' (no rocker: FAIL, it should be out)'}`);
+        const over = got.buttons.filter((b) => meets(got.at, b.at)).map((b) => b.cls);
+        say(over.length === 0, `${map}over no button in the grid${over.length ? ` (${over.join(', ')})` : ''}`);
+      }
+      if (shotDir) {
+        await page.keyboard.press('3');
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: join(shotDir, `dormant-mark-${name}-${why}.png`) });
+      }
+    }
+  } catch (e) {
+    say(false, `${map}${String(e.message ?? e).split('\n')[0]}`);
+  } finally {
+    say(errors.length === 0, `${map}no page errors${errors.length ? ` (${errors.slice(0, 3).join(' | ')})` : ''}`);
+    await browser.close();
+  }
+}
+
 for (const name of asked.length ? asked : RUNS) {
+  if (HUDS[name]) await hudMark(name);
   if (name === 'flight') await flight(false);
   if (name === 'galaxy') await flight(true);
   if (name === 'yard') await yard(false);
