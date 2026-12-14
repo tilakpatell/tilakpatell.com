@@ -171,6 +171,36 @@ describe('a generated planet’s arrival: the crash', () => {
     expect(along(b, (t) => b.at(t).beat)).toContain('skim');
   });
 
+  it('skims low, 5 m over the water, and climbs back onto the flight’s start within the stick’s time', () => {
+    const b = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: sea, water: WATER });
+    expect(b.over).toBe(ARRIVE_IN.skim.over);
+    expect(ARRIVE_IN.skim.over).toBe(5);
+    const s = b.at(b.still).ship;
+    expect(s.y).toBeGreaterThan(3);
+    expect(s.y).toBeLessThan(8);
+    // (the pull-up: from 5 m to the flight's start, its nose at most 0.52 rad, as from 14 m it was 0.51)
+    const ships = along(b, (t) => b.at(t).ship);
+    expect(Math.max(...ships.map((q) => q.pitch))).toBeLessThan(0.55);
+    expect(b.still).toBeLessThanOrEqual(HANDS_BY);
+  });
+
+  it('never skims through rock: a stack under the low path lifts it to 14 m, a taller one gives the smooth path', () => {
+    const low = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: sea, water: WATER });
+    const bottom = low.at(low.still - 0.5).ship;
+    // (a sea stack 30 m across, standing under the low path half a second before its bottom)
+    const stack = (h) => (x, z) => (Math.hypot(x - bottom.x, z - bottom.z) < 30 ? h : -40);
+    const lifted = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: stack(8), water: WATER });
+    expect(lifted.kind).toBe('skim');
+    expect(lifted.over).toBe(ARRIVE_IN.skim.high);
+    for (let t = 0; t <= lifted.T; t += 1 / 30) {
+      const q = lifted.at(t).ship;
+      expect(q.y - stack(8)(q.x, q.z)).toBeGreaterThanOrEqual(ARRIVE_IN.skim.clear - 1e-6);
+    }
+    const tall = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: stack(40), water: WATER });
+    expect(tall.kind).toBe('smooth');
+    expect(tall.still).toBeNull();
+  });
+
   it('is the wreck at once with motion calmed: no fall', () => {
     const b = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: hills, reduced: true });
     expect(b.T).toBe(0);

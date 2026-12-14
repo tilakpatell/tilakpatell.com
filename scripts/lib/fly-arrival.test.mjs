@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASES, FURROW_MAX, MATRIX, SIZES, judge, routeOf, runsOf, summary } from './fly-arrival.mjs';
+import { CASES, FURROW_MAX, MATRIX, SIZES, SPRAY_SEEN, judge, routeOf, runsOf, summary } from './fly-arrival.mjs';
 
 const byId = (all, id) => all.find((x) => x.id === id);
 const clean = (over = {}) => ({
@@ -68,9 +68,13 @@ describe('the arrivals’ gates', () => {
     const s = clean({ arrival: { kind: 'smooth', given: null, T: 6, still: 6 }, handover: { phase: 'fly', t: 6.1 }, buttons: { thumbs: true }, furrow: null });
     expect(failed(judge(s, smooth, tablet))).toEqual([]);
     const skim = byId(CASES, 'skim');
-    const k = clean({ arrival: { kind: 'skim', given: null, T: 12.7, still: 5 }, handover: null, takeAt: 5.2, buttons: { thumbs: true }, furrow: null });
+    const k = clean({ arrival: { kind: 'skim', given: null, T: 12.7, still: 5 }, handover: null, takeAt: 5.2, buttons: { thumbs: true }, furrow: null, spray: { seen: 30, live: 60 } });
     expect(failed(judge(k, skim, tablet))).toEqual([]);
     expect(failed(judge({ ...k, takeAt: null }, skim, tablet))).toEqual(['stick back']);
+    // (a skim whose spray is out of the chase's view, as at 14 m: thrown, never seen)
+    expect(failed(judge({ ...k, spray: { seen: 0, live: 60 } }, skim, tablet))).toEqual(['spray seen']);
+    expect(failed(judge({ ...k, spray: { seen: SPRAY_SEEN, live: 60 } }, skim, tablet))).toEqual([]);
+    expect(failed(judge({ ...k, spray: null }, skim, tablet))).toEqual(['spray seen']);
   });
 });
 

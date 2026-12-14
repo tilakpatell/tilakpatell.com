@@ -16,7 +16,6 @@ What has landed here is recorded in [`landed/entry-cutscenes.md`](landed/entry-c
 
 - **Generated planets’ arrivals: what is left** ([the design](specs/2026-12-13-generated-arrivals-design.md), lane E2). Parts 1 to 4 are in: the plan in `expanse/flight/arrive/`, the flight flying it, a hot dive from the map crashing in it, and its check (`scripts/fly-arrival-check.mjs`).
   - **Smaller things seen in part 2:**
-    - A skim throws no spray.
     - **The parked chase camera can stand inside a clutter rock** (seen 2026-12-14 at 1024 × 768 by touch, Biamiale, `#/fly/e:1,0:256:2?at=49.1925,157.1699,1.1007,-0.2995,-44.3790` after the map’s hot dive, a second after the rest). The chase is the planet-flying lane’s (`expanse/flight`); passed to it by the coordinator.
     - The HUD’s gauge and map show while the arrival flies.
   - **A reading on a real chip and a supported tablet:** run `node scripts/fly-arrival-check.mjs` there (`--tiers low,mid,high`) and write its frame times beside the software GL ones (`evidence/generated-arrivals/README.md`, “Part 4”).

@@ -41,7 +41,9 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 - Its end is the flight’s `'down'` phase, the ship level on its rest.
 - Beats: `out`, `fall`, `strike`, `plough`, `rest`, `down`.
 
-**Skim.** A crash with no dry strike in reach (a sea or lava world) is the smooth path flown down to 14 m over the surface, along it, and up onto `ARRIVE`: about 13 s whole. Its `still` is the bottom of the skim, about 5 s in, level and low. Any input from there hands the stick over, flying on from where it is. Only with no input does it fly the pull-up itself.
+**Skim.** A crash with no dry strike in reach (a sea or lava world) is the smooth path flown down to 5 m over the surface, along it, and up onto `ARRIVE`: about 13 s whole. Its `still` is the bottom of the skim, about 5 s in, level and low. Any input from there hands the stick over, flying on from where it is. Only with no input does it fly the pull-up itself.
+
+The skim's height was 14 m until 2026-12-14. From a chase 19 m behind and 5 m above, the water under a ship 14 m up is below the bottom of the view, so a skim did not read as one, and its spray could not be seen. At 5 m the hull is about 3 m over the water. The pull-up from there is no steeper than from 14 m: the nose at most 0.52 rad (0.51 from 14 m), the climb at most 74.6 m/s (72.4). Nothing under the low path may stand within 4 m of it (`ARRIVE_IN.skim.clear`): where an islet, a stack or a reef would, the skim flies at 14 m (`high`), and where even that would meet it, the smooth path, never a skim through rock.
 
 **The stick.** No kind keeps it past `HANDS_BY` (9.6 s): a smooth arrival’s whole, a crash’s rest, a skim’s bottom. A test holds all three.
 
@@ -52,7 +54,7 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 - **The cloud:** the deck dived through (the page’s state), else the sky’s clouds, else its high sky.
 - **The dust:** the ground’s paint at the strike (`biomeTint.js`’s `paintAt`), a quarter of the way to white.
 - **The smoke:** a burnt dark with a little of the low sky in it.
-- **The spray:** the water’s colour, paler.
+- **The spray:** the water’s colour, paler, thrown off a skim’s bow and its sides as puffs (`arrive/spray.js`): carried on with the hull’s speed, which the air takes off it over 0.6 s, so the chase sees it round the ship; its most at 8 m over the water or lower, none above 16 m; at most 60 at once, never more than the tier’s puffs. Drawn in the landing’s own puffs (`lib/three/landing.js`’s `puffsWith`), as their dust kind in the spray’s colour, so no shader of its own.
 - **The weather and the sky:** the flight’s own, already round the camera.
 
 **A smooth arrival has no cloud of its own** (decided 2026-12-14, and reversible). The cloud it comes out of is the page’s cover, in the deck’s colour, which fades over its first second (0.8 s, `.fly-cover` in `flight.css`). A calm dive into Biamiale on the map, at 1024 × 768 by touch, shows the cover at 41 % at 0.84 s, the ship 700 m up and falling ([the picture](../evidence/generated-arrivals/smooth-dissolve-1024x768-touch.webp)). Puffs of cloud under the cover would be a second cloud behind the first, fading out as it did. A crash keeps its own cloud: it comes out 170 m over the ground, close enough for the cloud to stand round the camera after the cover has gone.

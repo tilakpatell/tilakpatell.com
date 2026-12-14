@@ -90,6 +90,38 @@ describe('the arrival in the flight: readied, or the old start', () => {
     expect(far.info().drawn).toBe(false);
   });
 
+  it('throws a skim’s spray in the puffs alone, its last puffs played out after the hand-over, none calmed', async () => {
+    const sea = () => -40;
+    const WET = { ...SPEC, water: { level: 0, colour: '#204060' } };
+    const scene = new THREE.Group();
+    const compile = vi.fn();
+    const run = make({ scene, spec: WET, groundAt: sea, tier: 'low', compile });
+    const a = await run.ready({ wait: quick });
+    expect(a?.kind).toBe('skim');
+    expect(compile).toHaveBeenCalledTimes(1);
+    const puffs = scene.getObjectByName('landing:puffs');
+    expect(puffs).toBeTruthy();
+    expect(scene.getObjectByName('landing:furrow')).toBeUndefined();
+    let bottom = 0;
+    while (a.at(bottom).beat !== 'skim') bottom += 0.05;
+    const at = [0, 0, 0];
+    run.step(0.016, at, { t: bottom + 1, camera: null });
+    expect(puffs.count).toBeGreaterThan(10);
+    expect(puffs.count).toBeLessThanOrEqual(60);
+    expect(run.info().drawn).toBe(true);
+    run.step(0.5, at, null);
+    expect(run.info().drawn).toBe(true);
+    for (let i = 0; i < 4; i++) run.step(0.5, at, null);
+    expect(run.info().drawn).toBe(false);
+    expect(scene.getObjectByName('flight-arrival')).toBeUndefined();
+    const calm = make({ scene: new THREE.Group(), spec: WET, groundAt: sea, reduced: true });
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    // (calmed, a skim is none: the flight starts level, as it always has, and throws nothing)
+    expect(await calm.ready({ wait: quick })).toBeNull();
+    log.mockRestore();
+    expect(calm.info().drawn).toBe(false);
+  });
+
   it('holds the camera while the arrival gives one, then lets it go once, snapped', async () => {
     const run = make();
     await run.ready({ wait: quick });

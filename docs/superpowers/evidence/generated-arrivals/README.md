@@ -156,3 +156,22 @@ Flown at 1,024 × 768 by touch on the dev server, software GL, `?arrival=crash`.
 ## The HUD over an arrival (2026-12-14)
 
 `hud-over-smooth-1024x768-touch.webp`: a smooth arrival into Qaiquio at its 3 s, 384 m up and falling at 47 m/s, from `scripts/fly-arrival-check.mjs`'s `smooth` case at 1024 × 768 by touch. The brand, the map (top right) and the gauge (bottom left) show while it flies; the stick does not. The HUD is the planet-flying lane’s (`FlightHud.jsx`), which was asked about it.
+
+## A skim’s spray, and the skim at 5 m (2026-12-14)
+
+`scripts/fly-arrival-check.mjs`’s `skim` case (Biadi’s open sea, `e:1,0:82:0?at=18,54,90`), the dev server, software GL, at the skim’s bottom.
+
+| picture | what it shows |
+| --- | --- |
+| `skim-before-14m-1024x768-touch.webp` | `main`: the skim 16 m up by the HUD, no spray |
+| `skim-after-5m-spray-1024x768-touch.webp` | this change: the skim 7 m up by the HUD, its spray round and behind the hull |
+
+- **The spray in view at the skim’s bottom:** 26 to 35 puffs of 60 on the three tablets at mid and low; the check fails a skim under 10. With this spray on a 14 m skim: none thrown at all. Spray tuned for 14 m threw 54 to 60, but none of it in view, which is why the skim was lowered.
+- **Frame times** at 1024 × 768 while it arrives, from the check’s own report, two runs each:
+
+  | | mid p50 / p95 / longest | low p50 / p95 / longest |
+  | --- | --- | --- |
+  | `main` (14 m, no spray) | 100 / 200 / 267 to 283 ms | 50 / 117 / 133 ms |
+  | this change (5 m, spray) | 83 / 200 / 267 ms | 50 / 117 to 133 / 150 to 167 ms |
+
+  Low’s longest frame is one or two frames longer. Software GL, so comparable run to run, not a chip’s.
