@@ -18,7 +18,7 @@
 //   createFlightScene({ spec, palette, tier }) → { scene, camera, sun, hemi, ship
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
-//     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null),
+//     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
 //   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
@@ -198,7 +198,8 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
         camera.position.fromArray(foot.pos);
         camera.up.fromArray(foot.up);
         camera.lookAt(look.fromArray(foot.look));
-        lens(FOOT_FOV, NEAR.foot);
+        // (a view may bring its own lens: an arrival's camera, far off the ground, keeps the chase's near plane)
+        lens(foot.fov ?? FOOT_FOV, foot.near ?? NEAR.foot);
       } else {
         const [fx, fy, fz] = forwardOf(s);
         const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
