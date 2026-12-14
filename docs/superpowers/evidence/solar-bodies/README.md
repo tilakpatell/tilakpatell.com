@@ -17,3 +17,17 @@ Pictures for [the Solar System’s bodies from measured maps](../../../assets/so
 | `moon-low-lit-after.jpg`, `moon-low-terminator-after.jpg`, `mars-low-lit-after.jpg`, `mars-low-terminator-after.jpg` | Low’s level, 1,024 colour and normals: the same body, softer |
 
 Software rendering says nothing of a graphics chip’s frame time. Take them again with the dev server up (`npx vite`) at `/scripts/preview/solar.html?body=moon&dist=4.2&sun=85`, adding `&map=/astra/explorer/assets/moon.webp` for a before and `&width=1024` for Low.
+
+## Saturn’s rings
+
+Taken the same way on `claude/saturn-rings` with `&rings=<degrees above the ring plane>`: a flat ring wearing the strip, unlit and unshaded, round a sphere in Solar System Scope’s Saturn map (the same in both). “Before” wears Astra’s ring strip (`public/astra/explorer/assets/rings.png`, Solar System Scope’s, 8,192 × 500), stretched over the same radii, which is near but not exactly where it belongs; “after” wears the measured strip.
+
+| Pair | What to look at |
+| --- | --- |
+| `saturn-rings-open-before.jpg`, `saturn-rings-open-after.jpg` | 22 degrees above the plane: the B ring is opaque and bright, as it is, and the C ring thin enough to see the planet through; the Cassini Division and the Encke gap are sharp |
+| `saturn-rings-edge-before.jpg`, `saturn-rings-edge-after.jpg` | 3 degrees above |
+| `saturn-rings-close-before.jpg`, `saturn-rings-close-after.jpg` | closer in: the measured ringlets, a texel 8 km of radius |
+| `saturn-rings-low-open-after.jpg` | Low’s 1,024 strip |
+
+The measured rings are brighter against the planet and paler than the painted ones; with no shading in this preview that is the strip’s own values, not a judgement of how they will look lit.
+

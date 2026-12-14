@@ -44,3 +44,20 @@ export function solarMap(body, kind = 'colour', wanted = 2048) {
   const width = widths.find((w) => w <= wanted) ?? widths[widths.length - 1];
   return { url: `${BASE}${body}${kind === 'normal' ? '-normal' : ''}-${LABEL[width]}.webp`, width };
 }
+
+// Saturn's rings by radius, measured (scripts/ring-maps.mjs): a strip from
+// `inner` to `outer` kilometres from the planet's middle, left to right
+// (Saturn's own equatorial radius is `planet`). Two files a size:
+// `colour` (its alpha: how much of a ray straight through is stopped) and
+// `light` (red: brightness on the lit side; green: on the unlit side, what
+// comes through; blue: the optical depth over 5, for a ray on a slant).
+export const SOLAR_RINGS = Object.freeze({
+  saturn: { inner: 74000, outer: 141000, planet: 60268, widths: FULL },
+});
+//   solarRing(body, kind, wanted) → { url, width } | null
+export function solarRing(body, kind = 'colour', wanted = 2048) {
+  const ring = SOLAR_RINGS[body];
+  if (!ring || !['colour', 'light'].includes(kind)) return null;
+  const width = ring.widths.find((w) => w <= wanted) ?? ring.widths[ring.widths.length - 1];
+  return { url: `${BASE}${body}-rings${kind === 'light' ? '-light' : ''}-${LABEL[width]}.webp`, width };
+}
