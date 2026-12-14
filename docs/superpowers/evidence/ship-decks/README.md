@@ -29,8 +29,8 @@ From the “after” run’s rows (`report.json`’s shape), in the command pass
 | --- | ---: | ---: |
 | draw calls, a whole frame (behind Vader) | 41 | 44 |
 | triangles, a whole frame | 359,202 | 428,076 |
-| draw calls and triangles, blade lit, from the front | 73 and 223,620 | 110 and 423,372 |
-| a frame in software GL | 1.6 to 1.9 s | 2.4 to 2.9 s |
+| draw calls and triangles, blade lit, from the front | 90 and 317,104 | 110 and 423,372 |
+| a frame in software GL | 1.7 to 1.8 s | 2.4 to 2.9 s |
 
 - The triangles are more because the deck is drawn a second time for its mirror. A frame costs more on a CPU for that and for the six panels of light; neither is measured on a GPU.
 - Six panels of light are lit at once on High (`LEVELS`: 2, 4, 6 and 10 by level).
