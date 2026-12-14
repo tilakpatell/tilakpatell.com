@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { TRIES, createGroundCore, wholeAnswer } from './groundCore';
 import { createGround, heroOf } from './ground';
+import { createWater } from './water';
+import { createHouse } from '../../../lib/three/house';
 import flight from './module';
 import { answerFor, fakeSink, fakeWorkers, flush, settle, spec } from './fixtures/ground';
 import { MAX_DEPTH, keyOf, sizeAt } from '../../../lib/land/flight/quadtree';
@@ -108,6 +110,27 @@ function fakeRt({ answer } = {}) {
 }
 
 describe('the ground in three.js', () => {
+  it('fades a generated ocean and its floor at one radius across a wide view, keeping authored fog', () => {
+    for (const id of ['e:1,0:1:1', 'scarif']) {
+      const spec = planetSpecOf(id);
+      const scene = new THREE.Scene();
+      const ground = createGround(scene, { rt: fakeRt(), spec, tier: 'ultra', palette: STRIP });
+      const water = createWater(scene, spec, { tier: 'ultra', touch: false });
+      const house = createHouse();
+      for (const mat of [ground.materials[0], water.mesh.material]) {
+        house.adopt(new THREE.Mesh(undefined, mat));
+        const shader = { ...THREE.ShaderLib.standard, defines: mat.defines, uniforms: {} };
+        mat.onBeforeCompile(shader);
+        expect(shader.fragmentShader).toContain('houseSky(lkDir)');
+        // A plain sea has only four vertices. Measure its distance per pixel.
+        const depth = id === 'scarif' ? 'vFogDepth' : 'length( vViewPosition )';
+        expect(shader.fragmentShader.includes(`smoothstep( fogNear, fogFar, ${depth} )`), mat.name).toBe(true);
+      }
+      water.dispose();
+      ground.dispose();
+    }
+  });
+
   it('frees a dropped leaf’s geometry and its clutter slots', async () => {
     const rt = fakeRt();
     const scene = new THREE.Scene();

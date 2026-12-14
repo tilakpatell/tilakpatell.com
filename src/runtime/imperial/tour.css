@@ -1,0 +1,46 @@
+.imperial-tour {
+  position: relative;
+  height: calc(100svh - var(--nav-h));
+  min-height: 320px;
+  background: #07080a;
+  overflow: hidden;
+}
+
+.imperial-tour canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.imperial-tour canvas:active { cursor: grabbing; }
+.imperial-tour .hud-brand { pointer-events: auto; }
+.imperial-rooms, .imperial-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.imperial-tour .hud-btn { min-height: 36px; }
+.imperial-tour [aria-pressed=true] {
+  background: var(--hud-ink);
+  color: #0b1016;
+}
+.imperial-status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.imperial-hint {
+  justify-self: start;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .imperial-tour .hud-btn { min-height: 44px; }
+}
+@media (max-width: 940px) {
+  .imperial-tour .hud-foot { flex-wrap: wrap-reverse; }
+  .imperial-tour .hud-btn { padding-inline: 8px; }
+  .imperial-hint { display: none; }
+}
