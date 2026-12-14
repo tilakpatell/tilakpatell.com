@@ -6,7 +6,7 @@
 // reads the same shadowMap switch and the light's own shadow.
 //
 //   BACK: metres the light stands back along its ray
-//   createKey(renderer, sun, plan: pictureRules.js's shadowPlan) → { plan, follow(focus, dir), dispose() }
+//   createKey(renderer, sun, plan: pictureRules.js's shadowPlan) → { plan, follow(focus, dir, level), dispose() }
 
 import * as THREE from 'three';
 import { snapTo } from './pictureRules';
@@ -38,7 +38,8 @@ export function createKey(renderer, sun, plan) {
   return {
     plan,
     // the square round `focus` in the sun's own frame, on whole texels, reaching down its ray to the ground
-    follow(focus, dir) {
+    // (`level`: there is ground under it, so the map reaches down the ray to it; in space, twice the square)
+    follow(focus, dir, level = true) {
       frame.lookAt(dir, zero, Math.abs(dir.y) > 0.99 ? NORTH : UP);
       right.setFromMatrixColumn(frame, 0);
       up.setFromMatrixColumn(frame, 1);
@@ -46,7 +47,7 @@ export function createKey(renderer, sun, plan) {
       sun.target.position.copy(centre);
       sun.position.copy(centre).addScaledVector(dir, BACK);
       sun.target.updateMatrixWorld();
-      const far = BACK + Math.min(3000, plan.span / Math.max(0.08, dir.y)) + 200;
+      const far = BACK + (level ? Math.min(3000, plan.span / Math.max(0.08, dir.y)) : plan.span * 2) + 200;
       if (Math.abs(cam.far - far) > 50) {
         cam.far = far;
         cam.updateProjectionMatrix();

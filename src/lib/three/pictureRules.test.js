@@ -47,6 +47,10 @@ describe('one sun', () => {
     expect(keyLevel({ sinEl: 1, cover: 2 })).toBe(0);
     expect(keyLevel({ sinEl: -1 })).toBe(0);
   });
+  it('in space crosses no air: the full sun from any side, less what hides it', () => {
+    for (const sinEl of [1, 0.1, 0, -1]) expect(keyLevel({ sinEl, space: true })).toBe(SUN);
+    expect(keyLevel({ sinEl: -0.5, cover: 0.25, space: true })).toBeCloseTo(SUN * 0.75, 12);
+  });
 });
 
 describe('one sky', () => {

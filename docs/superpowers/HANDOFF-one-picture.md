@@ -14,16 +14,22 @@ What has landed here is recorded in [`landed/one-picture.md`](landed/one-picture
 
 ## Left
 
-A world joins by calling `joinPicture`, removing its hemisphere, ambient and fill lights, its `scene.fog` and its exposure, and checking its dome against a photographed sky. Each pull request is shot before and after on High, from the lit and the unlit side. Most seen first:
+How a world joins, a self-contained change to its own folder:
 
-- **The named planets’ surfaces** (`src/components/galaxy/surface/`, both renderers): three hemisphere lights, a second sun used as fill, its dome’s environment at 0.4, `FogExp2` a site, ACES at its own exposure.
-- **The generated planets and the landings** (`src/components/expanse/flight/`, `src/components/universe/landings/`): already physical; the meter (`lightRules.js`’s `exposureFor`), the two hemisphere lights and the measured gain go. Other open pull requests hold `flight/module.js`: after them.
-- **The galaxy, the cabins and hyperspace** (`src/components/galaxy/`, `cockpit/`, `hyperspace3d/`): an ambient of 0.32 in space; ten hemisphere and twenty-three directional lights across the cabins. The galaxy’s tone map is the map’s post, another lane’s.
-- **Middle-earth**: the Shire and the twelve towns (`createHouse()` as it comes, a hemisphere light and a fog each), then the road, the rush, the Bridge and Gorgoroth.
-- **Albuquerque, Scranton, the music terrace, the Caribbean**: three’s `RoomEnvironment` in the casa and Metherria is replaced by the room’s own light.
-- **Cybertron, the Death Star, the Avengers’ worlds.**
-- **Hogwarts**, its grounds and rooms: 46 Lamberts in `castle/materials.js`.
-- **C-137** (the street, Roy, the citadel, the arenas): the light only. Its ink lines and toon ramps are the owner’s: ask before touching one.
+1. Call `joinPicture({ renderer, scene, tier, sun, sunDir, dome: { material, drawn }, ground, visibility, cover })` from `src/lib/three/picture.js` (a classic renderer) or `pictureNodes.js` (the node renderer), in place of `houseOn` or `createHouse`. `sun` is the world’s one directional light; `dome.material` is its sky’s own material without the sun’s disc, `drawn: 'picture'` where it writes display colour and `'light'` where it writes radiance (on the node renderer, draw the dome as `pictureLight(colour)` and say `'light'`); `ground` is its ground’s colour; `visibility` is how far its air lets a dark thing be seen, in metres. A scene in space says `space: true` and gives no ground or visibility.
+2. Each frame, `picture.follow(focus, { value, now })`: `focus` is what the camera follows, `value` the hour (0 to 1) or whatever the sky moves by. When the sun or the weather moves, `picture.set({ sunDir, cover, visibility })`.
+3. `picture.cast(root)` for what throws a shadow, `picture.receive(root)` for ground that only takes it; `picture.adopt(root)` for what comes in late; `picture.material(opts)` for a new material.
+4. Remove from the folder: every hemisphere and ambient light, every fill or rim directional light, `scene.fog`, `scene.environmentIntensity` and any `RoomEnvironment`, its `toneMapping` and exposure, and the sun’s own intensity. Lamps that are in the scene (a window, a torch, a sign) stay.
+5. Hold its dome against a photographed sky: at this exposure a clear zenith is near (0.05, 0.12, 0.38) and a horizon near (0.42, 0.52, 0.68), linear. A brighter dome floods the shade; repaint the dome, never dim the light.
+6. Shoot it before and after on High from the lit and the unlit side, into `docs/superpowers/evidence/<lane>/` as `<view>-before.jpg` and `<view>-after.jpg`, and on Low where Low changes.
+
+The order is the owner’s (2026-12-14): the universe and its pocket dimensions and what is seen from space first; the hand-made worlds wait for his word; the generated planets wait for a route of their own.
+
+- **Space**: the universe map (`src/components/universe/`, the map lane’s), the pocket universes that fly on its rig (the Curve, the Star Wars galaxy’s systems, the Vault, the sectors and portals) and the exteriors in space (stations, gates, structures) call `joinPicture` with `space: true`. Other lanes hold these. In the galaxy the ambient of 0.32 and any hull fill go; a ship takes the sun, the stars’ light and a shadow.
+- **The cabins and hyperspace** (`src/components/cockpit/`, `hyperspace3d/`): ten hemisphere and twenty-three directional lights across the cabins.
+- **Waiting for the owner’s word**: the named planets’ surfaces (`src/components/galaxy/surface/`), Middle-earth, Albuquerque, Scranton, the music terrace, the Caribbean, Cybertron, the Death Star, the Avengers’ worlds, Hogwarts, and C-137 on foot. C-137 moves whole when it does: its toon ramps, flat fills and ink lines go (`docs/health/RULES.md`, “Photoreal”). The survey in the design says what each adds today.
+- **Waiting for a route**: the generated planets and the landings (`src/components/expanse/flight/`, `src/components/universe/landings/`).
+- **A world’s loaders that flatten a model** (flat shading, one colour sheet, bare shapes) are taken off on High and Ultra as the world moves, and the models too low to hold up are listed for the remake batches.
 - **The shared stages** (`src/lib/stage3d.js`, `rickmorty/stage.js`, `middleearth/nodes/stage.js`) default to the picture; `kitNodes.js`, `puffsNodes.js` and `palette.js` make standard materials; `worlds/looks.js`’s tone becomes the film.
 - **The house look goes**: `LOOK`, the shade colour’s GLSL and nodes, `shadowFor`, `houseTuning.js`, once nothing calls them.
 - **The air on unlit materials**: a world’s own shader takes it from `PICTURE_AIR_GLSL`; a basic material takes none yet.
@@ -33,12 +39,14 @@ A world joins by calling `joinPicture`, removing its hemisphere, ambient and fil
 ## Checks
 
 - `npx vitest run src/lib/three/picture`: the numbers, the classic pipeline and the twin’s parity.
-- `node scripts/picture-check.mjs`: the test scene shot on both renderers, lit side, unlit side and far off, into `lab/picture/`; it fails where the two disagree.
+- `node scripts/picture-check.mjs`: the test scene shot on both renderers, lit side, unlit side, far off and in space, into `lab/picture/`; it fails where the two disagree. `--pairs docs/superpowers/evidence/one-picture` remakes the before and after pictures.
 - `cd proofs && lake build`: `Proofs/Picture.lean` with the rest, no warning.
 - A world that has joined: its own check script, and a shot from the lit and the unlit side.
 
 ## The owner’s rules
 
 - 2026-12-14: “i want one choesive thing like astra”; “I want it so it makes everything else look amazing”.
-- 2026-12-14: Rick and Morty’s figures keep their theme and take photoreal light, reflections, shadows and animation; Mario 64 and Minecraft are undecided.
-- Low and Mid keep a cheaper version of the same pipeline, never a different look.
+- 2026-12-14: “work on universe and pocket dimensions and the exterior first”; “Dont do custom planets yet.”
+- 2026-12-14: “Rick and morty the worlds can be that photorealsitic too. I just want it like so its rick and morty themed”; “I dont want it low poly slop i want it so it looks high definition”. Mario 64 and Minecraft are undecided.
+- 2026-12-14: “Give low everything too just make it work. for low and weak systems u need to make it work just increase performance or lower draw distance etc”. No tier on which the key casts no shadow or a material falls back to a Lambert.
+- 2026-12-14: “show me before and after picteus of all the work you and your sessions do.”

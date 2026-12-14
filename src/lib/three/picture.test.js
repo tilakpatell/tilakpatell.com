@@ -199,4 +199,18 @@ describe('joining the picture', () => {
     expect(renderer.shadowMap.enabled).toBe(false);
     expect(picture.info().sky).toBe(false);
   });
+
+  it('in space keeps the full key from any side, hazes nothing and reaches only as far as its square', () => {
+    const renderer = fakeRenderer();
+    const { scene, sun } = world();
+    const picture = joinPicture({ renderer, scene, sun, space: true, tier: 'high', visibility: 500, sunDir: new THREE.Vector3(0.2, -0.9, 0.3) });
+    expect(sun.intensity).toBe(SUN);
+    expect(picture.uniforms.uPictureAir.value).toBe(0);
+    picture.set({ visibility: 100, cover: 0.5 });
+    expect(picture.uniforms.uPictureAir.value).toBe(0);
+    expect(sun.intensity).toBeCloseTo(SUN / 2, 12);
+    picture.follow(new THREE.Vector3(0, 0, 0));
+    expect(sun.shadow.camera.far).toBe(600 + shadowPlan('high').span * 2 + 200);
+    expect(sun.position.clone().sub(sun.target.position).normalize().y).toBeCloseTo(-0.9 / Math.hypot(0.2, 0.9, 0.3), 6);
+  });
 });

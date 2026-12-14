@@ -68,6 +68,18 @@ describe('pictureNodes, the twin of picture', () => {
     expect(pn.exposure).toBe(pa.exposure);
   });
 
+  it('in space is the classic’s space: the full key from below, no haze', () => {
+    const a = world();
+    const n = world();
+    const opts = { shadows: false, space: true, visibility: 400, cover: 0.2, sunDir: new THREE.Vector3(0.1, -1, 0.2) };
+    const pa = glsl.joinPicture({ renderer: fakeRenderer(), scene: a.scene, sun: a.sun, ...opts });
+    const pn = nodes.joinPicture({ renderer: fakeRenderer(), scene: n.scene, sun: n.sun, ...opts });
+    expect(n.sun.intensity).toBe(a.sun.intensity);
+    expect(n.sun.intensity).toBeCloseTo(SUN * 0.8, 12);
+    expect(pn.uniforms.uPictureAir.value).toBe(0);
+    expect(pa.uniforms.uPictureAir.value).toBe(0);
+  });
+
   it('puts the air on the scene as its fog node, and takes it off again', () => {
     const { scene, sun } = world();
     const renderer = fakeRenderer();

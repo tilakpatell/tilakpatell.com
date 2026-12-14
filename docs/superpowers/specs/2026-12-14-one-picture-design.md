@@ -56,6 +56,7 @@ One set of numbers (`src/lib/three/pictureRules.js`, pure), one pipeline a rende
 - **The ground’s bounce.** Under the horizon the environment holds what the ground sends back: its albedo times the key on a level face and the sky over it, measured off the same cube.
 - **One air.** Distance keeps `e^(−σd)` of what is seen and puts the horizon’s light, measured off that sky toward and away from the sun, in the rest; before the tone map. `σ` is from the visibility the world gives (Koschmieder). A world on the picture sets no `scene.fog`.
 - **Physical materials.** A made material is a standard one. A world’s Lamberts and toon ramps are its own to move, in its own pull request.
+- **Space.** A scene with no ground and no air says so: the key is the full sun less whatever hides it, from any side; the dome, if there is one, lights from all round; nothing bounces and nothing hazes. A side the star does not reach is as dark as the stars leave it, as Astra’s is.
 - **A weaker chip, the same picture.** The shadow map and its square shrink together (4,096 over 160 m to 1,024 over 60 m), the sky’s cube from 256 to 32. Nothing else changes by tier.
 
 A dome authored brighter than a photograph of a sky at this exposure floods the shade, because that is what such a sky would do. The dome is corrected in the world’s own pull request; the light is not turned down.
@@ -63,12 +64,12 @@ A dome authored brighter than a photograph of a sky at this exposure floods the 
 ## Tested, and checked
 
 - `pictureRules.test.js`, `picture.test.js`, `pictureNodes.test.js` (the twin’s names, uniforms and key the same as the classic’s) and `proofs/Proofs/Picture.lean`.
-- `node scripts/picture-check.mjs` shoots one test scene (a grey card, white, chrome and red paint under a painted dome, a far wall for the air) on both renderers from the lit side, the unlit side and far off, and fails where the two disagree: the sky’s measure the same, and no more than 2.5% of a frame’s pixels further apart than 8 in 255 (the two filter a shadow’s edge differently).
+- `node scripts/picture-check.mjs` shoots one test scene (a grey card, white, chrome and red paint under a painted dome, a far wall for the air) on both renderers from the lit side, the unlit side and far off, and in space from both sides, and fails where the two disagree: the sky’s measure the same, and no more than 2.5% of a frame’s pixels further apart than 8 in 255 (the two filter a shadow’s edge differently).
 - Each world’s pull request: before and after on High, from the lit and the unlit side.
 
 ## The order
 
-The walkable planet surfaces and the galaxy first, then by how much is seen: [the hand-off](../HANDOFF-one-picture.md) keeps the list.
+The owner’s: space first (the map, the pocket universes, the exteriors), the hand-made worlds and the generated planets after. [The hand-off](../HANDOFF-one-picture.md) keeps the list and says how a world joins.
 
 ## Not in scope
 

@@ -27,7 +27,7 @@
 //   pictureShader({ fragmentShader }) → { fragmentShader, swapped }: the air on a lit shader
 //   PICTURE_LIGHT_GLSL: `vec3 pictureLight(vec3 c)`, a sky's display colour as light
 //   PICTURE_AIR_GLSL: the air's uniforms and `vec3 pictureAir(vec3 dir)`, for a world's own shader
-//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span }) → {
+//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space }) → {
 //     exposure, film, uniforms,
 //     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it,
 //     cast(root), receive(root): what throws the key's shadow, and what only takes it,
@@ -36,6 +36,10 @@
 //       hour, 0 … 1), baked again when it has moved (skyEnv.js's throttle),
 //     info(), dispose() }
 //   dome: { material, drawn: 'picture' (display colour, the default) | 'light' (radiance already) }
+//   space: true for a scene with no ground and no air (the map, a pocket universe, a battle in
+//     orbit): the key is the full sun less `cover`, whatever its direction; the dome, if one is
+//     given, lights from all round; nothing bounces and nothing hazes. A side the star does not
+//     reach is as dark as the stars leave it.
 
 import * as THREE from 'three';
 import { FILM, FILM_GLSL } from './filmTone';
@@ -81,7 +85,8 @@ vec3 skyAt(vec3 d) {
 const DEVELOP = {
   vertexShader: 'varying vec3 vDir;\nvoid main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   // (the ground under the horizon, the sky easing into it over a few degrees)
-  fragmentShader: `${SKY_AT}\nuniform vec3 uGround;\nvarying vec3 vDir;\nvoid main() { vec3 d = normalize(vDir); gl_FragColor = vec4(mix(uGround, skyAt(vec3(d.x, max(d.y, 0.0), d.z)), smoothstep(-0.06, 0.02, d.y)), 1.0); }`,
+  // (in space there is no ground: the sky all the way round)
+  fragmentShader: `${SKY_AT}\nuniform vec3 uGround;\nuniform float uSpace;\nvarying vec3 vDir;\nvoid main() { vec3 d = normalize(vDir); gl_FragColor = vec4(mix(mix(uGround, skyAt(vec3(d.x, max(d.y, 0.0), d.z)), smoothstep(-0.06, 0.02, d.y)), skyAt(d), uSpace), 1.0); }`,
 };
 const READ = {
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -99,7 +104,7 @@ function createSky(renderer, size) {
   const domeScene = new THREE.Scene().add(dome);
   const domeCam = new THREE.CubeCamera(0.1, 100, drawn);
   const shared = { uDrawn: { value: drawn.texture }, uPicture: { value: 1 } };
-  const develop = new THREE.ShaderMaterial({ ...DEVELOP, uniforms: { ...shared, uGround: { value: new THREE.Color(0, 0, 0) } }, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false });
+  const develop = new THREE.ShaderMaterial({ ...DEVELOP, uniforms: { ...shared, uGround: { value: new THREE.Color(0, 0, 0) }, uSpace: { value: 0 } }, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false });
   const lightScene = new THREE.Scene().add(new THREE.Mesh(geo, develop));
   const lightCam = new THREE.CubeCamera(0.1, 100, light);
   const read = new THREE.ShaderMaterial({ ...READ, uniforms: shared, depthTest: false, depthWrite: false, toneMapped: false });
@@ -116,8 +121,9 @@ function createSky(renderer, size) {
   return {
     texture: null,
     // the dome drawn, measured, developed over the ground it lights, and filtered
-    bake(material, { drawnAs = 'picture', sunDir = null, groundOf = null } = {}) {
+    bake(material, { drawnAs = 'picture', sunDir = null, groundOf = null, space = false } = {}) {
       dome.material = material;
+      develop.uniforms.uSpace.value = space ? 1 : 0;
       shared.uPicture.value = drawnAs === 'light' ? 0 : 1;
       domeCam.update(renderer, domeScene);
       const was = renderer.getRenderTarget();
@@ -168,11 +174,11 @@ const STANDARD = { roughness: 0.6, metalness: 0 };
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
-export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null } = {}) {
+export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false } = {}) {
   const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, environment: scene.environment, intensity: scene.environmentIntensity, sun: sun?.intensity };
   const film = filmOn(renderer);
   const uniforms = {
-    uPictureAir: { value: airSigma(visibility) },
+    uPictureAir: { value: space ? 0 : airSigma(visibility) },
     uPictureHorizon: { value: new THREE.Color(0, 0, 0) },
     uPictureSunSide: { value: new THREE.Color(0, 0, 0) },
     uPictureSunDir: { value: new THREE.Vector3(0, 1, 0) },
@@ -208,7 +214,7 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
   };
   const meshes = (root, fn) => root?.traverse?.((o) => (o.isMesh || o.isInstancedMesh) && [].concat(o.material).every(LIT) && fn(o));
   const level = () => {
-    if (sun) sun.intensity = keyLevel({ sinEl: state.dir.y, cover: state.cover });
+    if (sun) sun.intensity = keyLevel({ sinEl: state.dir.y, cover: state.cover, space });
   };
   // what the ground sends back, a channel at a time: the key on a level face, in its colour, and the sky over it
   const groundOf = ({ up }) => {
@@ -219,7 +225,7 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
   };
   const bake = () => {
     const d = state.dir;
-    state.measure = sky.bake(state.dome.material, { drawnAs: state.dome.drawn, sunDir: [d.x, d.y, d.z], groundOf });
+    state.measure = sky.bake(state.dome.material, { drawnAs: state.dome.drawn, sunDir: [d.x, d.y, d.z], groundOf: space ? null : groundOf, space });
     uniforms.uPictureHorizon.value.fromArray(state.measure.horizon);
     uniforms.uPictureSunSide.value.fromArray(state.measure.sunSide);
     scene.environment = sky.texture;
@@ -255,7 +261,7 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
     set({ sunDir: dir = null, cover: c = null, visibility: v = null, ground: g = null, dome: d = null } = {}) {
       if (dir) state.dir.copy(dir).normalize();
       if (c != null) state.cover = c;
-      if (v != null) uniforms.uPictureAir.value = airSigma(v);
+      if (v != null && !space) uniforms.uPictureAir.value = airSigma(v);
       if (g != null) colour(g, state.ground);
       if (d) state.dome = d;
       if (c != null || g != null || d) state.last = null;
@@ -263,7 +269,7 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
     },
     follow(focus, { value = 0, now = 0, force = false } = {}) {
       level();
-      if (key && focus) key.follow(focus, state.dir);
+      if (key && focus) key.follow(focus, state.dir, !space);
       else if (sun && !key) sun.position.copy(sun.target.position).addScaledVector(state.dir, BACK);
       if (sky && state.dome?.material && (force || skyEnvDue(state.last, value, now, { step: 0.01, period: 1, minMs: 2000, big: 0.05 }))) {
         bake();

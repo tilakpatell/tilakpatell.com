@@ -32,7 +32,8 @@
 //   SUN, EXPOSURE, TAU, KOSCHMIEDER
 //   airMass(sinEl) → how many zenith airs the sun's ray crosses (1 overhead, ~38 at the horizon)
 //   sunThrough(sinEl) → 0 … 1, the direct beam kept (1 overhead, 0 under the horizon)
-//   keyLevel({ sinEl, cover }) → the key light's intensity
+//   keyLevel({ sinEl, cover, space }) → the key light's intensity (`space`: no air to cross, so no
+//     elevation; `cover` is then whatever share of the star is hidden or too far to count)
 //   skyLight(c) → the radiance a dome drawn as display colour `c` (0 … 1, linear) is
 //   groundLight({ albedo, key, sinEl, skyUp }) → the radiance the ground sends back
 //   airSigma(visibility) → σ, a metre; airThrough(d, σ) → the share kept over d metres
@@ -65,7 +66,7 @@ export function sunThrough(sinEl) {
   return Math.exp(-TAU * Math.max(0, airMass(sinEl) - 1));
 }
 
-export const keyLevel = ({ sinEl = 1, cover = 0 } = {}) => SUN * sunThrough(sinEl) * (1 - clamp01(cover));
+export const keyLevel = ({ sinEl = 1, cover = 0, space = false } = {}) => SUN * (space ? 1 : sunThrough(sinEl)) * (1 - clamp01(cover));
 
 export const skyLight = (c) => filmInverse(clamp01(c)) / EXPOSURE;
 
