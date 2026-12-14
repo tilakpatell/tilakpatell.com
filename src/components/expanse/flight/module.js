@@ -49,7 +49,7 @@
 // shuts (./still.js); a controller's Start and Back still reach the page.
 
 import * as THREE from 'three';
-import { houseOn } from '../../../lib/three/house';
+import { PHYSICAL, houseOn } from '../../../lib/three/house';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
@@ -252,7 +252,7 @@ export default {
     });
 
     // (declared before the models' fetches above resolve; assigned here)
-    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true } });
+    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, ...PHYSICAL } });
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)

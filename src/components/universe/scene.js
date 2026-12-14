@@ -142,7 +142,7 @@ import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
 import { createShots } from './shotForms';
 import { BOLT_COLOURS, shotLook } from './shotLooks';
-import { houseOn } from '../../lib/three/house';
+import { PHYSICAL, houseOn } from '../../lib/three/house';
 import { houseGroups } from '../../lib/three/houseTuning';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
@@ -451,11 +451,11 @@ export async function create(canvas, ctx) {
   // the worlds still in their stars' light are given back (keyFix: lib/three/bodyLight.js)
   const keyFull = { color: key.color.clone(), intensity: key.intensity };
   const keyFix = { value: new THREE.Color(1, 1, 1) };
-  // the house look (lib/three/house) on the map's ships, stations and
-  // landmarks: their shade the colour of the space light, as in every world.
-  // (The post pass tone-maps the house's way itself, and space has no fog:
-  // both left as they are. The planets draw in shaders of their own.)
-  const house = houseOn({ renderer, scene, sun: keyFull, ambient, toneMap: false, look: { fog: false } });
+  // the map's ships, stations and landmarks under the physical look (lib/three/
+  // house's PHYSICAL: three's own light, no shade colour laid over it; the
+  // owner's rule, docs/health/RULES.md, "Photoreal"). (The post pass maps the
+  // tone itself, and space has no fog. The planets draw in shaders of their own.)
+  const house = houseOn({ renderer, scene, sun: keyFull, ambient, toneMap: false, look: { fog: false, ...PHYSICAL } });
   let houseFrames = 0;
   // the key's direction in world space, shared with every planet, which
   // puts its own sun in the key's place (lib/three/bodyLight.js, through planets.js)
@@ -8104,6 +8104,12 @@ export async function create(canvas, ctx) {
       if (!state.kind) return null;
       return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
+    // the one-shot way down onto a generated planet (landing/sceneLanding.js's hold, release and free,
+    // and the flight's world for the dive's route; pages/Universe.jsx makes that world behind the dive)
+    landHold: (id) => landing.hold(id),
+    landRelease: (id) => landing.release(id),
+    landFree: (id) => landing.free(id),
+    landWorld: (to, st, o) => landing.world(to, st, o),
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {
       // (already on its way down, the landing's dive: flown in, the page's way in follows it)

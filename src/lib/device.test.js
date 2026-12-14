@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDGETS, budget, classifyDevice, device, holdAuto, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
+import { BUDGETS, budget, classifyDevice, device, holdAuto, holdsSharp, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
@@ -357,5 +357,19 @@ describe('budget with the video settings (lane V1)', () => {
     expect(budget('mid', { msaa: 8, anisotropy: 16 })).toMatchObject({ samples: 2, aniso: 4 });
     expect(budget('high', {})).toBe(BUDGETS.high);
     expect(budget('high', null)).toBe(BUDGETS.high);
+  });
+});
+
+describe('which devices keep their sharpness under load', () => {
+  it('is those drawn at High or Ultra, never Mid or Low', () => {
+    expect(['low', 'mid', 'high', 'ultra'].map((detail) => holdsSharp({ detail }))).toEqual([false, false, true, true]);
+  });
+
+  it('lets a weak chip, and one held at Low, soften', () => {
+    const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+    expect(holdsSharp(classifyDevice({ ua: WIN, memory: 16, cores: 12, renderer: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)' }))).toBe(false);
+    expect(holdsSharp(classifyDevice({ ua: WIN, memory: 16, cores: 12, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11)', hold: 'low' }))).toBe(false);
+    expect(holdsSharp(classifyDevice({ ua: WIN, memory: 16, cores: 12, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11)' }))).toBe(true);
+    expect(holdsSharp(classifyDevice({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', memory: 16, cores: 10, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)' }))).toBe(true);
   });
 });

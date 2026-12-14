@@ -231,4 +231,6 @@ Why the site works the way it does.
 | 2026-12-14 | [One Imperial fleet across the site](2026-12-14-one-imperial-fleet.md) |
 | 2026-12-14 | [Ultra keeps native texture detail up to the device limit](2026-12-14-native-texture-detail.md) |
 | 2026-12-14 | [The Imperial fleet takes its cut from the detail level, and nothing else is drawn](2026-12-14-imperial-cuts-by-level.md) |
+| 2026-12-14 | [A generated planet is come down onto in one shot](2026-12-14-a-generated-planet-is-come-down-onto-in-one-shot.md) |
 | 2026-12-14 | [Auto follows the chip’s grade](2026-12-14-auto-follows-the-chips-grade.md) |
+| 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
