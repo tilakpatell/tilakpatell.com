@@ -62,8 +62,16 @@ READINESS CONTRACT, draft, NOT yet sent to the ground lane (session_01HdSkfCeWPA
   runtime's handover holds the old world drawing until prepare resolves; the dive holds in cloud
   (sceneLanding hold/release); on failure it turns back over the air with a line, never a cover.
 
-THREE FAULTS HANDED ON (node-material prop, wind reading, black rock on Low): never reached this session;
-ask the orchestrator for them.
+THREE FAULTS HANDED ON by the orchestrator (arrived after this file was first written; none looked at).
+The owner: "Fix any faults the things found don't stop them until they are done": fixed, not listed.
+1. A MeshBasicNodeMaterial campfire is said to stop /fly/e:1,0:0:6 at its default spawn on the classic
+   renderer. #2438 moved the fire and pyre to a GLSL flame (galaxy/surface/kit.js `flame`,
+   props/shaders.js): look for any other landmark prop making a node-only material in the WebGL flight.
+   The rule lives in src/runtime/shading.test.js.
+2. The HUD's wind reads 30 to 36 m/s in calm air: weather.js / astraClimate.js's sample reaching the HUD
+   (weatherStep divides by 33 for its 0..1).
+3. On Low the floating rock of wonderScene.js draws as flat black islands outside the fog (look.js lists
+   it as owed a standard material).
 
 LEARNED THE HARD WAY: editing src while the dev server runs reloads the page under a running probe; a
 pipe into tail hides a probe's output, write the log to a file; never wait on a probe at High from the map.
