@@ -72,7 +72,7 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 1024, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level: the owner's "give low everything")
+  low: { worlds: false, shadow: 512, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
   ultra: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.ultra },
