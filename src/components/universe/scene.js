@@ -116,7 +116,8 @@ import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
 import { diveOf, undiveOf } from './dive';
 import { createChaseFollow } from './chaseFollow';
-import { SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
+import { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
+import { boostingAt, dustToward, fadeFlare, fadeKick, readSpeed, shakeAtLeast } from './speedLook';
 import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
@@ -1231,9 +1232,8 @@ export async function create(canvas, ctx) {
   // shakes still says its k (state.shake, the most of them), and the feel
   // takes it as trauma, decaying at 1.4 a second as the old shake did and as
   // far (0.09 at 1), position only; a crash and a kill stop the game a moment
-  const feel = createFeel({ calm: reduced, offset: 0.09 });
-  feel.set({ decay: 1.4, roll: 0 });
-  const HITSTOP = { crash: 90, kill: 60 }; // ms
+  const feel = createFeel({ calm: reduced, offset: FLIGHT_FEEL.offset }); // (every map's: flightRig.js)
+  feel.set({ decay: FLIGHT_FEEL.decay, roll: FLIGHT_FEEL.roll });
   // a bump (ship.js's force; a rock's below): on the hit law (lib/impact.js)
   // a puff where it touched and a nudge of the camera; its thud is Comms.jsx's
   const bumpLaw = createImpacts();
@@ -4328,8 +4328,7 @@ export async function create(canvas, ctx) {
     // (in a ship: the speed against the boost's top, and the kills; on foot, neither)
     const s = c.flying && !c.onFoot ? state.ship : null;
     if (s) {
-      speedPart.v = Number.isFinite(s.speed) ? s.speed : 0; // (never a NaN on the HUD)
-      speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && s.speed > SHIP.cruise;
+      readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn, tune: state.stats }); // (against its own boost's, as the galaxy's: speedLook.js)
       // (the speed the throttle's set to, its mark on the bar: only with the flight settings' Set it)
       speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats) : null;
       speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
@@ -5432,7 +5431,7 @@ export async function create(canvas, ctx) {
     jumpRun.stepDrop(dt * state.catchUp);
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
-    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, boosting: state.streak > 0.3, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, streak: state.streak, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
       state.idleSaid = true;
@@ -6678,23 +6677,19 @@ export async function create(canvas, ctx) {
       camera.updateProjectionMatrix();
       tanHalf = Math.tan((fov * Math.PI) / 360);
     }
-    if (state.kick > 0) state.kick = Math.max(0, state.kick - dt * 1.8);
+    state.kick = fadeKick(state.kick, dt);
     // a crash shakes the camera a moment (not with reduced motion: the
     // feel's calm), and the glare flares. The k said this frame is the
     // feel's trauma if it's more than what's left
-    if (state.shake > 0) {
-      const left = feel.state().trauma;
-      if (state.shake > left) feel.trauma(state.shake - left);
-      state.shake = 0;
-    }
+    if (state.shake > 0) shakeAtLeast(feel, state.shake);
+    state.shake = 0;
     if (feel.state().trauma > 0) {
       feel.setBaseFov(camera.fov); // (the lens is the scene's: the feel only shakes)
       feel.update(dt, camera);
       camera.updateMatrixWorld();
     }
     if (state.flare > 1) {
-      state.flare = 1 + (state.flare - 1) * Math.exp(-dt * 2.5);
-      if (state.flare < 1.01) state.flare = 1;
+      state.flare = fadeFlare(state.flare, dt);
       post.flare(state.flare);
     }
     pulse.update(dt, camLocal.toArray()); // the arrival ring: from the planet's edge out past its moons, fading
@@ -6787,7 +6782,7 @@ export async function create(canvas, ctx) {
     // anyone down on the same planet walk about with yours
     if (net) {
       const s = flying() ? state.ship : null;
-      net.pose(s, { hidden: Boolean(state.crash || state.dive || props.frozen || onFoot() || powers.hidden || ride.gunner()), boost: state.streak > 0.3, safe: state.clock < state.safeUntil, shield: state.shield }); // (powers.hidden: between a portal hop's two ends, as the galaxy's)
+      net.pose(s, { hidden: Boolean(state.crash || state.dive || props.frozen || onFoot() || powers.hidden || ride.gunner()), boost: boostingAt(state.streak), safe: state.clock < state.safeUntil, shield: state.shield }); // (powers.hidden: between a portal hop's two ends, as the galaxy's)
       net.pack?.(() => (s && !state.crash && !state.dive && !props.frozen && !onFoot() ? (hunters?.wire() ?? []) : []));
       net.foot?.(footOn() && !props.frozen ? foot.crew() : null);
       if (footOn()) foot.guests(guestsOnFoot(now));
@@ -6870,8 +6865,7 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
-    const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
-    dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
+    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !onFoot() && state.view !== 'map', dt);
     // (brighter looking towards the key star, as strong as its light is here: flightDust.js, lib/three/phase.js)
     const dustStar = dustAmount > 0.01 ? lensStar(litBy.key, starOf, lightsNow) : null;
     if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));
