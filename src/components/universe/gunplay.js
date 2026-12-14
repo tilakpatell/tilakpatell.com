@@ -26,7 +26,9 @@
 //   throw (once), holdLeft(anchor, fingers, axis, pole, w) (a blade's other
 //   hand on its hilt, after set), twist(rad) (the chest turned that much
 //   more from the next set: a stroke), dispose() } or null
-//   for a figure with no right hand. `fig`: { model, bones? }; `unit`:
+//   for a figure with no right hand. `fig`: { model, bones?, attach? }
+//   (attach(bone, object): how a figure drawn by lib/three/gpuFigures hangs
+//   a prop on a bone; left out, the gun goes on the bone itself); `unit`:
 //   world units to the metre where the figure stands (METRE on the
 //   universe map, 1 on the galaxy's worlds).
 // set(dt, { aim, look, dir, forward, up, move }): all directions in world
@@ -1083,12 +1085,16 @@ export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
       .negate()
       .add(curl.shape.R.centre);
   } else gun.position.copy(m.R.mean).addScaledVector(m.R.normal, m.R.toLocal(fix?.along ? 0 : 0.018)); // (where the fingers close, a little out from the palm)
+  // (a figure drawn by lib/three/gpuFigures hangs what it holds through its
+  // attach: a bone's children aren't walked or drawn there; any other, on
+  // the bone as ever)
+  const hang = fig.attach ? (bone) => fig.attach(bone, gun) : (bone) => bone.add(gun);
   if (socket) {
     gun.scale.setScalar(unit / (socket.getWorldScale(new V()).x || 1));
     gun.quaternion.fromArray(WEAPON_FRAME.quaternion);
     gun.position.fromArray(WEAPON_FRAME.position).multiplyScalar(unit / (socket.getWorldScale(new V()).x || 1));
-    socket.add(gun);
-  } else hand.add(gun);
+    hang(socket);
+  } else hang(hand);
   const holder = gun.parent; // (the hand, or the socket)
   // where the other hand's grip is, in its own space: what it closes round goes there
   const leftAt = m.L ? (curl?.shape.L?.centre.clone() ?? m.L.mean.clone().addScaledVector(m.L.normal, m.L.toLocal(0.012 + (spec.fore?.r ?? CUP)))) : null;

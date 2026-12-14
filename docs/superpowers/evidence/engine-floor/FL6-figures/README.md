@@ -118,3 +118,17 @@ Every stage is within 19 px of 172,800, at 64.7 dB or better. The comparison fou
 | `dancers-nodes` | the batch, `skinNodes` | `SkinnedMesh` | 61.9 dB | 0.00 % |
 
 Each pair differs only by the two renderers drawing the same scene, so both skins land where three’s does. The node side’s pictures were looked at: the dancers posed, the chains bent.
+
+## The shared figure, and the attach seam through gunplay
+
+2026-12-14. Before the galaxy surface:
+- **The shared figure.** The Death Star’s `gpuSkin` moved out of `scene/figures.js` into `lib/three/gpuFigures/figure.js` as `skinFigure`, unchanged for the station. It gains two things for the surface:
+  - an injected `skin`, for the node renderer;
+  - `walk: 'frame'`, with `frameWalk(scene)`: only the renderer’s own walk of the scene skips a model’s bones, because the surface’s game code asks for 43 walks of its own (`updateMatrixWorld(true)`), many at a figure’s setup.
+- **The attach seam.** `universe/gunplay.js` hangs a gun through `fig.attach` when the figure has one, else on the hand or socket as ever. `ground/groundFigures.js`, `activity/activity.js` and `heldBlade.js` pass the figure’s `attach` in. No figure on the surface has one yet, so nothing there changes.
+
+The proof:
+- `tools/ds-figures.mjs`, re-run: every GPU picture is the same as with the station’s own helper, 0 px apart in all twelve.
+- `gunplay.stance.test.js`: a figure with no attach still has its gun on the socket; one with attach has it hung through it.
+
+`createGunplay`’s callers, checked: the universe’s on-foot places (`universe/footScene.js`, five calls) and other players’ figures (`galaxy/surface/peers.js`) pass figures with no `attach`, and keep today’s path. The surface’s `scene.js` and `missions/hvvScene.js` are looked at again with the surface’s own pull request.
