@@ -6,7 +6,7 @@
 // round the ship are looked at only while the guns are firing; the gauge is
 // read four times a second and written only when what it shows changes.
 //
-// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst, mk, reduced }) → {
+// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst, mk, reduced, spaceT }) → {
 //   stow: work.js's stow (things/index.js's `stow`),
 //   step(dt, { ship, pull, show, t, band }): the pieces moved and drawn, what reaches the ship taken
 //     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
@@ -38,13 +38,14 @@ import { gaugeOf } from './gauge';
 import { pickLot, why } from './jettison';
 import { createCargoSound } from './sound';
 import { ROCKS, fieldRocksAt, rayHit } from './rocks';
+import { OUTER, shapeHit } from './rockShape';
 import { createWork, dropOf } from './work';
 
 const LOOK = 0.5; // (seconds the rocks round the ship are kept for, while the guns fire)
 const GAUGE_EVERY = 0.25;
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
-export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null, mk = () => 1, reduced = false }) {
+export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null, mk = () => 1, reduced = false, spaceT = () => 0 }) {
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier, reduced });
   let shipWas = null; // (where the ship was last step: its velocity, for the dust's trail)
@@ -75,7 +76,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
       for (const kind of ['field', 'icefield'])
         for (const row of s.extras?.[kind] ?? []) {
           if (Math.hypot(row.at[0] - ship[0], row.at[1] - ship[1], row.at[2] - ship[2]) > row.size * 1.1 + ROCKS.range) continue;
-          for (const r of fieldRocksAt(row, shown())) rocks.push({ ...r, target: { kind, id: row.id, row, sector: s } });
+          for (const r of fieldRocksAt(row, shown())) rocks.push({ ...r, shape: kind, out: r.drawn * OUTER[kind], target: { kind, id: row.id, row, sector: s } });
         }
       const th = s.things;
       for (let i = 0; i < (th?.count ?? 0); i++) {
@@ -84,10 +85,14 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
         const r = th.size[i] * KINDS[THING_KINDS[th.kind[i]].kind].body; // (its solid, as nearThings.js draws it: a shot meets it inside its lumps' furthest)
         if (Math.hypot(at[0] - ship[0], at[1] - ship[1], at[2] - ship[2]) - r > ROCKS.range) continue;
         // (its row only when it's hit: made from the sector, as things/index.js's look does)
-        rocks.push({ k: 0, at, r, target: { kind: THING_KINDS[th.kind[i]].kind, sector: s, i, row: null, id: null } });
+        const kind = THING_KINDS[th.kind[i]].kind;
+        // (drawn within that ball, turning: the shot meets the face it's drawn with, expanse/shared/loneShape.js)
+        rocks.push({ k: 0, at, r, drawn: r, lone: true, shape: kind, out: r * OUTER[kind], target: { kind, sector: s, i, row: null, id: null } });
       }
     }
   };
+  // (a shot through a rock's outer ball meets it where it's drawn, at the shared clock it's turned by)
+  const narrow = (r, from, u, far) => shapeHit(r, from, u, far, spaceT());
   const cracks = new Map(); // (each rock's hits since its last piece, and when that piece broke)
 
   const accept = (p) => {
@@ -174,7 +179,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
         rocksFrom = ship;
       }
       if (!rocks.length) return null;
-      const h = rayHit(rocks, ship, [to.x ?? to[0], to.y ?? to[1], to.z ?? to[2]]);
+      const h = rayHit(rocks, ship, [to.x ?? to[0], to.y ?? to[1], to.z ?? to[2]], narrow);
       if (!h) return null;
       const tg = h.target;
       if (!tg.row) {
