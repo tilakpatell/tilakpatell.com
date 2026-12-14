@@ -54,7 +54,7 @@ vi.mock('../../universe/shared/dress', async () => {
     exhaust: { mount: vi.fn(), fit: vi.fn(), paint: vi.fn(), mounted: vi.fn(), set: vi.fn(), update: vi.fn(), dispose: vi.fn() },
     engines: { update: vi.fn(), dispose: vi.fn() },
   });
-  return { dressShip, createPlumes: vi.fn(plumes), shipMaps: vi.fn(async () => ({})), takeShip: vi.fn((kind) => h.take(kind)) };
+  return { dressShip, createPlumes: vi.fn(plumes), shipMaps: vi.fn(async () => ({})), takeShip: vi.fn((kind, level) => h.take(kind, level)) };
 });
 
 const { Group, Mesh, BoxGeometry, MeshStandardMaterial } = await import('three');
@@ -77,7 +77,7 @@ async function begin() {
   vi.resetModules();
   await import('./worker');
   self.onmessage({
-    data: message('start', { canvas: {}, width: 1280, height: 720, ratio: 1, world: 'hogwarts', way: 'dive', firstVisit: true, dress: { kind: 'rv', loadout: readLoadout({ paint: STOCK }) }, level: 1, tier: 'mid' }),
+    data: message('start', { canvas: {}, width: 1280, height: 720, ratio: 1, world: 'hogwarts', way: 'dive', firstVisit: true, dress: { kind: 'rv', loadout: readLoadout({ paint: STOCK }) }, level: 'high', tier: 'mid' }),
   });
 }
 
@@ -108,6 +108,7 @@ describe('the cutscene’s worker', () => {
     h.take = vi.fn(async () => made);
     await begin();
     await vi.waitFor(() => expect(h.step).toBeTypeOf('function'));
+    expect(h.take).toHaveBeenCalledWith('rv', 'high'); // the detail the map sent, independent of the film’s tier
     expect(made.parent).not.toBeNull(); // (on, before the first frame)
     expect(h.stage.draw).not.toHaveBeenCalled();
     expect(beats()).toHaveLength(0);

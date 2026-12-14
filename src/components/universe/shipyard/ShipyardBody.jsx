@@ -11,6 +11,7 @@ import { coreOf } from '../ships/tiers';
 import { useSkills } from '../../hangar/skills/useSkills';
 import { draftKeys, hullName, pasteDraft, sellable, setModule, setPart } from '../yardRules';
 import { keptShowroom } from './showroom';
+import FalconExplorer from './FalconExplorer';
 import YardList from './YardList';
 import YardStats from './YardStats';
 import YardCart from './YardCart';
@@ -106,7 +107,7 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
       const r = statsEl.current?.getBoundingClientRect();
       const over = l && r && l.right < r.left && l.top < b.top + b.height / 2;
       const middle = over ? (l.right + r.left) / 2 - b.left : b.width / 2;
-      room.current?.frame({ shift: b.width ? Math.round(((middle - b.width / 2) / b.width) * 100) / 100 : 0 });
+      room.current?.frame({ shift: b.width ? Math.round(((middle - b.width / 2) / b.width) * 100) / 100 : 0, span: over && b.width ? (r.left - l.right) / b.width : 1 });
     };
     const watch = new ResizeObserver(measure);
     watch.observe(el);
@@ -169,9 +170,13 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
             {hint}
           </p>
         )}
-        <p className="yard-caption">
-          {crew?.label ?? ''} · {hullName(draft)}
-        </p>
+        {ship === 'falcon' && !draft.build ? (
+          <FalconExplorer room={room} />
+        ) : (
+          <p className="yard-caption">
+            {crew?.label ?? ''} · {hullName(draft)}
+          </p>
+        )}
       </div>
 
       <div ref={listEl} className="yz-list">
