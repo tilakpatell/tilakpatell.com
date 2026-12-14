@@ -31,7 +31,7 @@ Ranked by the census score. A stylised cast keeps its style; what it lacks is PB
 
 | # | the model | today | where it is seen | how | brought in by |
 | ---: | --- | --- | --- | --- | --- |
-| — | the A-wing (`public/models/galaxy/hero/`) | made again by the owner, being fitted by another session | the hero ship | done | `src/components/galaxy/models.js` |
+| — | the A-wing (public/models/galaxy/hero/, landing in another session) | made again by the owner, being fitted by another session | the hero ship | done | `src/components/galaxy/models.js` |
 | 1 | the galaxy's B-wing, gunboat and Lambda shuttle (`models/galaxy/{bwing,gunboat,shuttle}.glb`) | 12,000 to 14,000 triangles, no maps (Sketchfab, CC-BY) | ships at the gate and in fights | Meshy image-to-3d with PBR at 4K, from a still of each | `scripts/meshy-galaxy.mjs`'s importer, or `scripts/gen3d/web.mjs` through the desktop-jobs skill (`.claude/skills/desktop-jobs/`) |
 | 2 | the Venator, Mon Calamari and Arquitens cruisers (`models/galaxy/{venator,moncal,lightcruiser}.glb`) | 19,000 to 24,000 triangles, ten or more 256 colour maps with 128 normals (Battlefront 2017 data) | capital ships that fill the screen at the gate | the bf2017 picture job for the not-uploaded textures at full size (desktop-jobs skill), then a fresh export; failing that, a Meshy remake | the desktop job's bf2017 row |
 | 3 | Cybertron's palette-coloured cast: Soundwave, the Prime truck, Vehicon, Predaking, Dreadwing, Megatron (`models/cybertron/*-tfp.glb`, `vehicon.glb`, `predaking.glb`, `dreadwing-jet.glb`) | 32 to 256 pixel palettes or no maps (Sketchfab, CC-BY) | the Cybertron world and the home station's cast | Meshy remake with PBR at 4K, rigged | `scripts/meshy.mjs` (its Roll out set already asks for PBR) |
