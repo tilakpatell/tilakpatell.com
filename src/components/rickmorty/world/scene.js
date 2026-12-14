@@ -45,6 +45,7 @@ import { createGhosts } from '../../middleearth/towns/ghosts';
 import { groundWorld } from '../../../lib/three/groundwork';
 import { defaultLook } from '../wardrobe/looks';
 import { bodyAsset, bodyKind, dress, withWardrobe } from '../wardrobe/wear';
+import { cruiserPlasma } from '../cruiserPlasma';
 import { CANS, CREW, TALL, glassDome } from '../cruiser3d';
 import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS, MORTY, OUTDOOR, ROAD, ROAD_Y, TREES, behindYaw, camBlocked, supportAt, wallsIn } from './rules';
 import { gentleRamp, kitMaterials } from './kit';
@@ -147,8 +148,8 @@ export const LAZY = {
 // The cruiser's headlights, which are its eyes (the saucer's, in the hull's
 // frame: its nose is +z): where each is, and how far round it looks out
 const EYES = [
-  { x: -0.79, y: 0.86, z: 1.37, turn: -0.5 },
-  { x: 0.79, y: 0.86, z: 1.37, turn: 0.5 },
+  { x: -0.79, y: 0.845, z: 1.75, turn: -0.5 },
+  { x: 0.79, y: 0.845, z: 1.75, turn: 0.5 },
 ];
 const EYES_STANDIN = EYES.map((e) => ({ ...e, y: 0.95, z: 1.45 }));
 
@@ -163,7 +164,7 @@ const ASKS = new Set(['npcs', 'residents', 'people', 'bodies', 'posed', 'meter',
 
 // the models the world loads (public/models/c137/), shared with the builders by name
 const MORTY_H = 1.7; // how tall Morty stands here
-const SAUCER = 2.4; // the cruiser's height (it's 3.8 m across): cruiser3d.js's saucer, bigger
+const SAUCER = 2.4; // the cruiser's height (it's 5 m across): cruiser3d.js's saucer, bigger
 const K = SAUCER / TALL; // and its measurements to match
 const SEAT_UP = 0.55; // (hand: the pilot's eyes over the cruiser's middle, from the seat (V), m)
 // how far round the camera may swing (radians) to get out from behind a piece of furniture
@@ -290,7 +291,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
       const [make] = await Promise.all([
         LAZY[id]?.() ?? plain,
         ...modelsForArea(id).map(loadModel),
-        id === 'street' ? need(['saucer'], { clips: [] }) : null,
+        id === 'street' ? need(['cruiser'], { clips: [] }) : null,
       ]);
       if (stage.disposed) return null;
       a = await make(kit, id);
@@ -366,6 +367,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   hull.position.y = -SAUCER / 2;
   cruiser.add(hull);
   let saucer = null;
+  let jets;
   // Morty at the wheel (where cruiser3d.js sits Rick), sat, as big as he'd be beside him
   const seatPilot = (l) => {
     const p = makeMorty(l);
@@ -373,14 +375,24 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     p.group.scale.setScalar((CREW.morty[0] * K) / p.height);
     p.group.position.set(CREW.rick[1] * K, CREW.y * K, CREW.z * K);
     // (sat through his animator: his own sat clip, breathing as he flies)
-    p.base?.('sit');
+    const seated = p.base?.('sit', { fade: 0 });
     hull.add(p.group);
+    // The sat clip places the feet first. Fit its hips at the wheel, in
+    // the cruiser's frame even if the street has moved it in the meantime.
+    Promise.resolve(seated).then(() => {
+      if (p.group.parent !== hull) return;
+      p.update?.(0, 0, 0, { dt: 0 });
+      const hips = p.group.getObjectByName('Hips');
+      if (!hips) return;
+      const at = hull.worldToLocal(hips.getWorldPosition(new THREE.Vector3()));
+      p.group.position.add(new THREE.Vector3(CREW.rick[1], CREW.hips, CREW.z).multiplyScalar(K).sub(at));
+    });
     p.undress = dress(p, l);
     return p;
   };
   let pilot = null;
   // the exhaust cans' glow, at the back
-  const glowMat = new THREE.SpriteMaterial({ map: fx.spot, color: new THREE.Color(0x9dff6a).multiplyScalar(2.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const glowMat = new THREE.SpriteMaterial({ map: fx.spot, color: new THREE.Color(0x62cfff).multiplyScalar(2.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
   const glows = CANS.map(([x, y, z]) => {
     const g = new THREE.Sprite(glowMat);
     g.position.set(x * K, y * K, z * K);
@@ -516,10 +528,11 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   let floorLight = null;
   const equipStreet = (street) => {
     if (eyes) return;
-    saucer = cast.prop('saucer', SAUCER);
+    saucer = cast.prop('cruiser', SAUCER);
     if (saucer) {
       hull.add(saucer);
       glassDome(saucer);
+      jets = cruiserPlasma(hull, CANS.map((p) => p.map((v) => v * K)), 3.54 * K / 8.532, -1);
     } else hull.add(standInSaucer(mats));
     pilot = seatPilot(look);
     eyes = shipEyes(hull, saucer ? EYES : EYES_STANDIN);
@@ -846,6 +859,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
         glows[i].visible = !!state.flying;
         glows[i].scale.setScalar(0.5 + Math.sin(t * 13 + i * 2) * 0.05);
       }
+      jets?.update(dt, clamp(Math.abs(c.speed ?? 0) / CRUISER.top, 0, 1), 0, state.flying ? 1 : 0);
       const hy = cruiser.position.y;
       cruiserShadow.visible = true;
       cruiserShadow.position.set(c.x, Math.abs(c.z - ROAD.z) < ROAD.w / 2 ? ROAD_Y + 0.03 : 0.03, c.z);
@@ -1100,6 +1114,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
       fx.dispose();
       bolts?.dispose();
       glowMat.dispose();
+      jets?.dispose();
       saucer?.traverse((o) => o.userData.glass?.dispose());
       cast.dispose();
       mats.dispose();

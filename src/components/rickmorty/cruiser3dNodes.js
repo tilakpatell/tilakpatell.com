@@ -25,15 +25,21 @@ export { CANS, CREW, GLASS, TALL, crewLife } from './cruiser3dCore';
 // copy of its material, its hooks kept (in userData.glass, to dispose);
 // returns the rim's height in the meshes' units.
 export function glassDome(body) {
+  const bubble = body.getObjectByName('Bubble');
   let glassY = null;
   body.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || (bubble && o !== bubble)) return;
     o.geometry.computeBoundingBox();
     const { min, max } = o.geometry.boundingBox;
-    glassY = min.y + (max.y - min.y) * GLASS;
+    glassY = bubble ? min.y - 0.005 : min.y + (max.y - min.y) * GLASS;
     const y = glassY;
     const m = cloneShaded(asNode(o.material));
     m.transparent = true;
+    if (bubble) {
+      m.opacity = 0.63;
+      m.depthWrite = false;
+      o.userData.noPaint = true;
+    }
     onColor(
       m,
       (diffuse) => {

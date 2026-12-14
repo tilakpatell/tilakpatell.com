@@ -35,3 +35,20 @@ describe('cruiser3dNodes, the twin of cruiser3d', () => {
     expect(key).toContain(`glass-${yn}`);
   });
 });
+
+describe('the split canopy', () => {
+  it.each([glsl, nodes])('keeps the solid deck opaque and gives the bubble its own glass', ({ glassDome }) => {
+    const body = new THREE.Group();
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshStandardMaterial());
+    glass.name = 'Bubble';
+    body.add(panel, glass);
+    const solid = panel.material;
+    glassDome(body);
+    expect(panel.material).toBe(solid);
+    expect(panel.material.transparent).toBe(false);
+    expect(glass.material.transparent).toBe(true);
+    expect(glass.material.depthWrite).toBe(false);
+    expect(glass.userData.noPaint).toBe(true);
+  });
+});

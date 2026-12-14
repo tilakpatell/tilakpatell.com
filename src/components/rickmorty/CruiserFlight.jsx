@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { use3D } from '../../lib/gpu';
 import { prefersReducedMotion } from '../../lib/hooks';
 import PortalSwirl from './PortalSwirl';
+import { arrivalArt } from './shared/arrivalArt';
 import { TALL, along, breakage, cruiserAt, flight, riftAt } from './flight';
 import { approach } from '../../lib/ease';
 
@@ -13,14 +14,15 @@ import { approach } from '../../lib/ease';
 // the cruiser dives in, and it comes out of another below on the other side.
 // The geometry is ./flight.js. It sits over the page but never takes a click.
 // Where 3D is on the cruiser is the 3D one (./cruiser3d.js), turned to fly
-// the way it's going; the flat drawing below is for everywhere else, and
-// while the 3D one loads.
+// the way it's going. The arrival cutout flies while the model loads and
+// wherever 3D is off.
 //
 // Every frame changes transforms and two custom properties per portal only,
 // and the trail is shown down to the cruiser by a window sliding down while
 // its contents slide up (as the plane's is). A portal's swirl only runs while
 // the cruiser is near it.
 
+const CUTOUT = arrivalArt('c137', 'cruiser').ship;
 const NEAR = 1000; // how near (px) a portal is to the cruiser to run its swirl
 const AHEAD = 40; // how far on (px) to look to see which way it's turning
 const FOLLOW = 7.67; // the cruiser's follow (1/s): −60·ln(1 − 0.12), the 0.12 a frame it had at 60 Hz
@@ -47,7 +49,7 @@ export default function CruiserFlight() {
 
   // the 3D cruiser: loaded only where 3D is on; it breathes (the crew's
   // clip, the exhaust) only while the tab is in view, and holds still for
-  // reduced motion; anything wrong and it's the drawing
+  // reduced motion; any load failure leaves the cutout in place
   useEffect(() => {
     if (!want3D || !host.current) return undefined;
     // a canvas of its own each time, so one being let go never takes
@@ -271,58 +273,9 @@ export default function CruiserFlight() {
       <div className="rm-flight rm-flight-front" aria-hidden="true">
         <div ref={ship} className={`rm-cruiser${is3D ? ' is-3d' : ''}`}>
           <div ref={host} />
-          {!is3D && <Cruiser />}
+          {!is3D && <img className="rm-cruiser-art" src={CUTOUT} alt="" decoding="async" draggable={false} />}
         </div>
       </div>
     </>
-  );
-}
-
-const INK = '#1b1424';
-
-// The Space Cruiser from the side, nose to the right: Rick at the wheel,
-// Morty behind him, a green flame out the back.
-function Cruiser() {
-  return (
-    <svg viewBox="-100 -46 180 92" className="rm-cruiser-art">
-      <g className="rm-cruiser-flame">
-        <path d="M-60 2 C-72 -8 -92 -3 -100 3 C-92 9 -72 13 -60 5 Z" fill="#9ff25a" />
-        <path d="M-60 3 C-68 -2 -80 0 -86 3.5 C-80 7 -68 8 -60 5 Z" fill="#effcc4" />
-      </g>
-      <path d="M-46 -2 L-62 -20 L-56 -21 L-34 -8 Z" fill="#aab4bb" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-      {/* Morty, in the back */}
-      <g stroke={INK} strokeWidth="1.6">
-        <path d="M-16 -8 Q-6 -14 4 -8 Z" fill="#f3d84b" />
-        <circle cx="-6" cy="-19" r="8.5" fill="#f2d3b8" />
-        <path d="M-14.5 -20 Q-14 -29 -6 -29.5 Q2 -29 2.5 -20 Q-2 -24.5 -6 -24.5 Q-10 -24.5 -14.5 -20 Z" fill="#6a3d1f" />
-        <circle cx="-3" cy="-18.5" r="2.6" fill="#fff" strokeWidth="1" />
-        <circle cx="2.2" cy="-18.5" r="2.6" fill="#fff" strokeWidth="1" />
-        <circle cx="-2.6" cy="-18.5" r="0.7" fill={INK} stroke="none" />
-        <circle cx="2.6" cy="-18.5" r="0.7" fill={INK} stroke="none" />
-        <path d="M-1 -13.5 Q0.5 -14.5 2 -13.5" fill="none" strokeWidth="1.2" />
-      </g>
-      {/* Rick, driving */}
-      <g stroke={INK} strokeWidth="1.6" strokeLinejoin="round">
-        <path d="M14 -8 Q24 -14 34 -8 Z" fill="#f4f3ee" />
-        <path d="M18 -25 L4 -33 L13 -23 L0 -24 L12 -18 L3 -13 L16 -15 Z" fill="#a9d7e8" />
-        <path d="M17 -26 Q24 -31 31 -26 L30 -14 Q24 -10 18 -14 Z" fill="#f2d3b8" />
-        <path d="M19 -25.5 Q24 -28 30 -25.5" fill="none" stroke="#7d98a6" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="23" cy="-22" r="2.6" fill="#fff" strokeWidth="1" />
-        <circle cx="28.4" cy="-22" r="2.6" fill="#fff" strokeWidth="1" />
-        <circle cx="23.6" cy="-22" r="0.7" fill={INK} stroke="none" />
-        <circle cx="29" cy="-22" r="0.7" fill={INK} stroke="none" />
-        <path d="M24 -15.5 Q27 -14 30 -15.5" fill="none" strokeWidth="1.2" />
-      </g>
-      {/* the hull */}
-      <path d="M-62 4 C-60 -7 -36 -10 -8 -10 L34 -10 C54 -10 70 -3 76 6 C70 16 44 20 4 20 L-38 20 C-54 18 -64 12 -62 4 Z" fill="#c4ccd2" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M-58 12 C-36 19 40 21 70 11 C62 17 44 20.5 4 20.5 L-38 20.5 C-48 19.5 -55 16.5 -58 12 Z" fill="#8a949b" />
-      <path d="M-54 5 L66 5" stroke="#5c6a74" strokeWidth="2" strokeLinecap="round" />
-      <path d="M-30 -10 L-30 -3 M10 -10 L10 -3" stroke="#8a949b" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="69" cy="8" r="3.2" fill="#ffd34a" stroke={INK} strokeWidth="1.4" />
-      <circle cx="-57" cy="2" r="2.4" fill="#ff5a4a" stroke={INK} strokeWidth="1.2" />
-      {/* the windshield */}
-      <path d="M36 -10 C40 -22 50 -24 56 -9 Z" fill="rgba(170, 225, 255, 0.55)" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M41 -12 C43 -17 46 -19 49 -18" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
   );
 }

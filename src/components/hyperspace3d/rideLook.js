@@ -4,7 +4,8 @@
 // ship’s own frame (so the side of the hull that was lit is lit, whichever
 // way the ride shows it), and what its metal reflects is made again on this
 // renderer as the page made it (universe/spaceEnvironment.js: the sky’s glow
-// brought up, its key star’s light where the key is, a cool fill opposite).
+// brought up, its key star’s light where the key is, a second sun’s where the
+// page has one (`sunsOf`), a cool fill opposite).
 // With its materials drawn by the page’s own shaders on the page’s own
 // numbers (shipCopy.js’s `same`), and no tone mapping as no page maps any
 // (each world’s look.js, `tone: 'none'`), it is the ship you were flying.
@@ -32,6 +33,23 @@ function sceneOf(object) {
 
 const lit = (l) => l?.isLight && l.visible !== false && (l.isDirectionalLight || l.isAmbientLight || l.isHemisphereLight);
 
+// A page's suns among its directional lights. Where the page says which are
+// suns (`userData.sun`, set where each is made: the galaxy's keys), those are
+// they: the strongest lit one the key, the next lit one the second, however
+// dim. Where it says nothing, by strength: the strongest is the key, and the
+// next a second sun when it's at least SECOND_SUN of the key (the galaxy's
+// twin suns, 1.1 against 2.2), not a fill (the map's cool fill, 0.36 against
+// 2.35). `lights`: [{ intensity, userData }, …] → { key, second } (either null).
+export const SECOND_SUN = 0.3;
+export function sunsOf(lights) {
+  const by = [...lights].filter((l) => l && l.intensity > 0).sort((a, b) => b.intensity - a.intensity);
+  const told = by.filter((l) => l.userData?.sun);
+  if (told.length) return { key: told[0], second: told[1] ?? null };
+  const key = by[0] ?? null;
+  const next = by[1] ?? null;
+  return { key, second: key && next && next.intensity >= SECOND_SUN * key.intensity ? next : null };
+}
+
 export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
   const object = ship?.object;
   const page = sceneOf(object);
@@ -46,22 +64,25 @@ export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const lights = [];
-  let key = null;
+  const directional = [];
   for (const l of given.filter(lit)) {
     if (l.isDirectionalLight) {
       l.updateWorldMatrix(true, false);
       l.target.updateWorldMatrix(true, false);
       const way = turn(l.getWorldPosition(a).sub(l.target.getWorldPosition(b)));
       const own = new THREE.DirectionalLight(l.color.clone(), l.intensity);
+      if (l.userData?.sun) own.userData.sun = true;
       own.position.copy(way);
       lights.push(own);
-      if (!key || l.intensity > key.intensity) key = own;
+      directional.push(own);
     } else if (l.isHemisphereLight) {
       const own = new THREE.HemisphereLight(l.color.clone(), l.groundColor.clone(), l.intensity);
       own.position.copy(turn(a.set(0, 1, 0)));
       lights.push(own);
     } else lights.push(new THREE.AmbientLight(l.color.clone(), l.intensity));
   }
+
+  const { key, second } = sunsOf(directional);
 
   const made = [];
   let gone = false; // (disposed: nothing more is made, here or in a step still waiting)
@@ -88,7 +109,10 @@ export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
       // (the jump stopped while it linked: a sky made now would stay on the
       // overlay’s renderer, which is kept between jumps)
       if (gone) return null;
-      const target = maker.make({ light: key ? key.position.clone() : undefined });
+      // (and a second sun's star where the page has one, as bright beside the first as its light is)
+      const twin = second ? { light: second.position.clone(), colour: second.color.toArray(), strength: second.intensity / key.intensity } : null;
+      // (both stars tinted by their lights' colours, as the map and the galaxy's systems tint every sun)
+      const target = maker.make({ light: key ? key.position.clone() : undefined, colour: key ? key.color.toArray() : null, second: twin });
       made.push(target);
       return target.texture;
     },

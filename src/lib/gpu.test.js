@@ -4,14 +4,15 @@ import { classify, gpuStatus, probe, resolve3D } from './gpu';
 // `caveat`: the browser refuses a context that asks for no major performance
 // caveat (what Chrome and Firefox do when hardware acceleration is off) but
 // hands out a software one when asked without it.
-const fakeDoc = (renderer, { webgl2 = true, webgl = true, caveat = false } = {}) => ({
+const fakeDoc = (renderer, { webgl2 = true, webgl = true, caveat = false, limit } = {}) => ({
   createElement: () => ({
     getContext: (kind, opts = {}) => {
       if (caveat && opts.failIfMajorPerformanceCaveat) return null;
       if ((kind === 'webgl2' && !webgl2) || (kind !== 'webgl2' && !webgl)) return null;
       return {
         getExtension: (name) => (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 1 } : name === 'WEBGL_lose_context' ? { loseContext: () => {} } : null),
-        getParameter: () => renderer,
+        getParameter: (id) => (id === 3 ? limit : renderer),
+        MAX_TEXTURE_SIZE: 3,
         RENDERER: 2,
       };
     },
@@ -33,6 +34,18 @@ describe('telling a real GPU from software WebGL', () => {
 
   it('finds WebGL 2 on a GPU', () => {
     expect(probe(fakeDoc('Apple M2'))).toMatchObject({ webgl: true, webgl2: true, software: false, ok: true });
+  });
+
+  it('reads the texture limit on either version, even from a relaxed context', () => {
+    expect(probe(fakeDoc('RTX 5090', { limit: 32768 })).maxTextureSize).toBe(32768);
+    expect(probe(fakeDoc('Adreno', { webgl2: false, limit: 4096 })).maxTextureSize).toBe(4096);
+    expect(probe(fakeDoc('SwiftShader', { caveat: true, limit: 8192 })).maxTextureSize).toBe(8192);
+  });
+
+  it('keeps the GPU when the limit is unavailable', () => {
+    for (const limit of [undefined, NaN, 0, -1, 'unknown']) {
+      expect(probe(fakeDoc('Apple M2', { limit }))).toMatchObject({ ok: true, maxTextureSize: null });
+    }
   });
 
   it('falls back to WebGL 1 and still works', () => {

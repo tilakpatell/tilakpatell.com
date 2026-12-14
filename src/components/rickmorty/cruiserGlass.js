@@ -13,14 +13,20 @@ import { GLASS } from './cruiser3dCore';
 // copy of its material (in userData.glass, to dispose); returns the rim's
 // height in the meshes' units.
 export function glassDome(body) {
+  const bubble = body.getObjectByName('Bubble');
   let glassY = null;
   body.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || (bubble && o !== bubble)) return;
     o.geometry.computeBoundingBox();
     const { min, max } = o.geometry.boundingBox;
-    glassY = min.y + (max.y - min.y) * GLASS;
+    glassY = bubble ? min.y - 0.005 : min.y + (max.y - min.y) * GLASS;
     const m = o.material.clone();
     m.transparent = true;
+    if (bubble) {
+      m.opacity = 0.63;
+      m.depthWrite = false;
+      o.userData.noPaint = true;
+    }
     // (on top of what its material already does to its shaders: its rim of light)
     const before = o.material.onBeforeCompile;
     const key = o.material.customProgramCacheKey;

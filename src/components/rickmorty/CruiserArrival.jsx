@@ -58,7 +58,7 @@ export default function CruiserArrival({ place, ship = 'cruiser', crash = false,
         <div className="rm-arrival-contact" />
         {portal ? <div className="rm-arrival-mouth" /> : (
           <>
-            <div className="rm-arrival-cruiser">
+            <div className="rm-arrival-cruiser" data-ship={ship}>
               <i className="rm-arrival-exhaust" />
               <img src={art.ship} fetchPriority="high" alt="" onLoad={() => setSilhouette(true)} onError={() => setSilhouette(true)} />
             </div>

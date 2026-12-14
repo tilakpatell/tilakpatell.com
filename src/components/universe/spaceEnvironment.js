@@ -42,8 +42,15 @@ export function spaceEnvironment(renderer, sky, opts) {
 // compiles nothing.
 //
 // createSpaceEnvironment(renderer, sky) → { prime({ frame }) → Promise,
-//   make({ light, colour }) → a PMREM render target (yours to dispose),
+//   make({ light, colour, second }) → a PMREM render target (yours to dispose);
+//     second: { light, colour, strength } a second sun's star, where a system has two (its strength the key's share)
 //   setSky(cube | null, gain), again() → make() with the last options, dispose() }
+// (a star's colour as a tint, half way: its brightest channel kept at the white's; `k` its strength, the key's 1)
+function tint(mesh, colour, k) {
+  mesh.material.color.setRGB(9 * k, 8.2 * k, 7.2 * k);
+  if (colour) mesh.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
+}
+
 export function createSpaceEnvironment(renderer, sky) {
   const env = new THREE.Scene();
   const made = [];
@@ -72,6 +79,10 @@ export function createSpaceEnvironment(renderer, sky) {
   live.visible = false;
   let last = {};
   const star = add(new THREE.SphereGeometry(1.5, 24, 12), new THREE.MeshBasicMaterial());
+  // (a second sun, where the light it's made for has one: the galaxy's twin-sunned systems, hyperspace3d/rideLook.js;
+  // the same material's program as the first's, so it primes and compiles nothing new, and hidden with none)
+  const twin = add(star.geometry, new THREE.MeshBasicMaterial());
+  twin.visible = false;
   add(new THREE.SphereGeometry(2.2, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.45, 1.1) })).position.copy(FILL).multiplyScalar(7);
   const pmrem = new THREE.PMREMGenerator(renderer);
   return {
@@ -105,12 +116,15 @@ export function createSpaceEnvironment(renderer, sky) {
         for (const thing of quad) thing.dispose();
       }
     },
-    make({ light = LIGHT, colour = null } = {}) {
-      last = { light, colour };
-      // (a star's colour as a tint, half way: its brightest channel kept at the white's)
-      star.material.color.setRGB(9, 8.2, 7.2);
-      if (colour) star.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
+    make({ light = LIGHT, colour = null, second = null } = {}) {
+      last = { light, colour, second };
+      tint(star, colour, 1);
       star.position.copy(light).normalize().multiplyScalar(7);
+      twin.visible = Boolean(second?.light);
+      if (twin.visible) {
+        tint(twin, second.colour ?? null, Math.max(0, Math.min(1, second.strength ?? 1)));
+        twin.position.copy(second.light).normalize().multiplyScalar(7);
+      }
       return pmrem.fromScene(env, 0.02);
     },
     setSky(cube, gain = 1) {

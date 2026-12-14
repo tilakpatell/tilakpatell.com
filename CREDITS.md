@@ -1,6 +1,6 @@
 # Credits
 
-[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 261 3D models from 137 artists on Sketchfab, 182 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
+[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 261 3D models from 137 artists on Sketchfab, 183 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
 
 > **Made something here and I've missed you, got your name wrong, or you'd like it taken down?** Message me at [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell) and I'll fix it straight away, or open a pull request.
 
@@ -353,7 +353,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 **Kits:** [Quaternius](https://quaternius.com)'s *Downtown City MegaKit* (146 models), *Farm Animals* (7 models), *Stylized Nature Pack* (25 models), *Stylized Nature MegaKit* (116 models), *Ultimate Space Kit* (92 models) and *Street Pack* (24 models), under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): trees, plants, rocks, space props, farm animals, a city's streets, tenements and walls (its brick, stone and metal facades, cornices, doors and roofs) and its street lamps, traffic lights, signs and bridges for the worlds, in [`public/kit`](public/kit) (brought in by [`scripts/kit/import.mjs`](scripts/kit/README.md)).
 
 <details>
-<summary>All 100 scans and skies</summary>
+<summary>All 102 scans and skies</summary>
 
 | Asset | From | By |
 | --- | --- | --- |
@@ -381,6 +381,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky) | Poly Haven | Greg Zaal, Dimitrios Savva, Jarod Guest |
 | [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) | Poly Haven | Rob Tuytel |
 | [brick (texture, Avengers HQ)](https://polyhaven.com/a/red_brick_03) | Poly Haven | Rob Tuytel |
+| [Brown Leather](https://polyhaven.com/a/brown_leather) | Poly Haven | Rob Tuytel |
 | [Cliff Side](https://polyhaven.com/a/cliff_side) | Poly Haven | James Ray Cock, Jenelle van Heerden, Dario Barresi |
 | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Poly Haven | Dimitrios Savva, Rico Cilliers |
 | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Poly Haven | Charlotte Baglioni |
@@ -404,6 +405,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [grass-clump (model, Avengers HQ)](https://polyhaven.com/a/grass_medium_02) | Poly Haven | Rico Cilliers |
 | [grass-sparse (texture, Avengers HQ)](https://polyhaven.com/a/sparse_grass) | Poly Haven | Amal Kumar |
 | [Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | Poly Haven | Dario Barresi |
+| [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) | Poly Haven | Rob Tuytel |
 | [hall (sky, Avengers HQ)](https://polyhaven.com/a/empty_warehouse_01) | Poly Haven | Sergej Majboroda |
 | [hay (texture, Avengers HQ)](https://polyhaven.com/a/reed_roof_04) | Poly Haven | Rob Tuytel |
 | [Industrial Sunset (Pure Sky)](https://polyhaven.com/a/industrial_sunset_puresky) | Poly Haven | Jarod Guest, Sergej Majboroda |
@@ -555,6 +557,8 @@ The short clips from the films and shows belong to their studios; where each cam
 ## Made for this site
 
 The worlds' own characters, buildings and props (the Albuquerque town and its people, the Caribbean's ships, Middle-earth's places, Mark Grayson and more) were made for this site with [Meshy](https://www.meshy.ai), or modelled in code. The task behind each one is recorded next to it (`scripts/*-tasks.json`, `public/games/credits.json`).
+
+[Rick’s Space Cruiser](docs/assets/cruiser.md) was modelled in Blender for the site. The hull, upholstery and floor use Rob Tuytel’s CC0 maps from Poly Haven. Rick, Morty and Evil Morty have new sculpted heads on the original Meshy bodies. The other updated cast members keep their original textures and animation clips.
 
 The terminal's screen (the tube switching on, the scan lines, text decoding out of noise, the tears) follows effects [Shreyaan Pathak](https://github.com/shreyaanpathak/portfolio) built for his portfolio.
 

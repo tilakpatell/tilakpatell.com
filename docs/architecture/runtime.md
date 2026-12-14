@@ -4,7 +4,7 @@
 
 ## The world runtime
 
-`src/lib/detail.js` allows a painted texture or a model map up to 4096 pixels across on High and 8192 on Ultra. Smaller assets keep their design scale. `src/runtime/quality.js` reports the current detail selection separately from the device tier, so an Ultra desktop can use its longer view in Astra even though it shares the High device tier.
+`src/lib/detail.js` sets each level’s texture limits. High paints up to 4096 pixels across and keeps model maps up to 8192. Ultra reads the graphics device’s own limit ([the decision](../decisions/2026-12-14-native-texture-detail.md)). Smaller assets keep their design scale. `src/runtime/quality.js` reports the current detail selection separately from the device tier, so an Ultra desktop can use its longer view in Astra even though it shares the High device tier.
 
 Planet flight reads a controller's sticks and triggers in `components/expanse/flight/keys.js`; `landing.js` handles the phase-specific land, board, walk and take-off presses, and `shared.js` reads turret and fire controls. Their tests exercise those inputs alongside the keyboard and touch paths. Start opens the world menu and View opens the planet map; `padGate.js` gives panels the controller and waits for held buttons and sticks to return to rest before gameplay resumes. The map offers pan and centre-waypoint buttons as well as pointer input.
 
