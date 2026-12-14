@@ -57,7 +57,7 @@ export const MODELS = {
   // (the X-wing is charles.woods's High Poly X-Wing Fighter since the hero-ship
   // lane, 2026-12-14: scripts/hero-ships.mjs, docs/assets/hero-ships.md;
   // 620,145 triangles with its cockpit, nose to -z as it came; mid and low
-  // fetch its 130,006-triangle light cut, xwing.lo.glb, which a desktop
+  // fetch its 153,860-triangle light cut, xwing.lo.glb, which a desktop
   // steps down to past MID_REACH)
   xwing: { url: '/models/galaxy/hero/xwing.glb', nose: Math.PI, asMade: true, mid: '/models/galaxy/hero/xwing.lo.glb' },
   interceptor: { url: '/models/galaxy/surface/tieinterceptor.glb', nose: 0 },
