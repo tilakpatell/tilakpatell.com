@@ -86,7 +86,7 @@ function measure({ ring, panels }) {
   const fight = document.querySelector('.hud-cluster')?.hasAttribute('data-fight') ?? false;
   // (the nose's two buttons: the gap between them, the touch rule's 8 px or more)
   const climbs = [...document.querySelectorAll('.universe-climb')].filter(shown).map((el) => el.getBoundingClientRect());
-  const noseGap = climbs.length === 2 ? Math.round(Math.abs(climbs[1].top - climbs[0].bottom)) : null;
+  const noseGap = climbs.length === 2 ? Math.round(climbs[1].top - climbs[0].bottom) : null; // (below nothing: they overlap)
   const planet = Boolean(document.querySelector('.hud-power[data-slot="planet"]'));
   return { noseGap, centre: c && `${Math.round(c.x)}, ${Math.round(c.y)}`, reticle: Boolean(c), controls: controls.length, panels: blocks.length, onRing, pairs, fight, planet, warn: Boolean(document.querySelector('.universe-warn[data-on], .universe-warn:not([hidden])')) };
 }

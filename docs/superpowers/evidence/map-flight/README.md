@@ -496,7 +496,7 @@ No page errors. Pictures: [after](air-crossing-after.jpg), the dive’s white-ou
 
 ## The tablet HUD’s overlaps, measured before any fix (2026-12-14)
 
-The coordinator’s item 2: the flight HUD on a supported tablet, every state, for what overlaps what. This is the report; nothing is fixed yet.
+The coordinator’s item 2: the flight HUD on a supported tablet, every state, for what overlaps what. This was the report, before anything was fixed; the fixes follow in the next section.
 
 `node scripts/hud-overlap-check.mjs [--strafe]` flies the universe map and the galaxy by touch, at 1024 × 768, 744 × 1133 and 1133 × 744, in three states: calm, a fight (a hit) and a missile on you (a missile boat’s, held still ahead). `--strafe` flies at Strafe and Set it, with the slide rocker out. In each state it fails on two things:
 
@@ -507,9 +507,35 @@ Against `main` 166f605c it failed 30 of 60 findings, both without `--strafe` and
 
 | what | where | what it does |
 | --- | --- | --- |
-| the nose’s two buttons, Nose up and Nose down, 4 px | every size, both maps, every state | the quiet grid joins them as one pill (`quiet.css`, `gap: 0`), each 56 px tall in a 52 px row, so the lower one’s top 4 px lies over the upper one’s foot: a thumb at the join presses Nose down. [Picture](overlap-nose.jpg) |
-| the missile warning on the reticle’s ring | every size, both maps | `flight.css` puts it 40 px under the reticle’s middle, inside the 66 px ring: a hit’s arc or the lock’s ring at the foot is drawn under it. On the universe at 1024 × 768, 415–609 × 218–247 with the reticle at 512, 206. [Picture, the ring dashed](overlap-warn-ring.jpg) |
-| the galaxy’s touch Home button (the gate home) on the ring | the galaxy at 1024 × 768 and 1133 × 744 | the galaxy’s reticle sits high (512, 178), the button over it at 473–551 × 76–120, its foot 58 px from the reticle. [Picture, the ring dashed](overlap-home-ring.jpg) |
+| the nose’s two buttons, Nose up and Nose down, 4 px | every size, both maps, every state | the quiet grid joins them as one pill (`quiet.css`, `gap: 0`), each 56 px tall in a 52 px row, so the lower one’s top 4 px lies over the upper one’s foot: a thumb at the join presses Nose down. [Picture](fix-nose-before.jpg) |
+| the missile warning on the reticle’s ring | every size, both maps | `flight.css` puts it 40 px under the reticle’s middle, inside the 66 px ring: a hit’s arc or the lock’s ring at the foot is drawn under it. On the universe at 1024 × 768, 415–609 × 218–247 with the reticle at 512, 206. [Picture, the ring dashed](fix-warn-before.jpg) |
+| the galaxy’s touch Home button (the gate home) on the ring | the galaxy at 1024 × 768 and 1133 × 744 | the galaxy’s reticle sits high (512, 178), the button over it at 473–551 × 76–120, its foot 58 px from the reticle. [Picture, the ring dashed](fix-home-before.jpg) |
 | the crew’s line on the ring | once, the galaxy at 744 × 1133 in a fight, while Luke spoke | not met again in the run after; a line that comes and goes |
 
 The rest of the failures are the galaxy’s names on the sky (`universe-label`, `galaxy-star`: Tatooine, A comet, Kessel, Eadu): buttons placed in the scene that move with the view. They cross one another and, as the view has it, the jump button and the slide rocker. [Picture](overlap-sky-labels.jpg), at 1133 × 744 with Strafe, Kessel under ◀. They are the scene’s, not the HUD’s layout, and the check counts them as controls; whether a sky name should yield to the HUD is the coordinator’s call.
+
+## The tablet HUD’s overlaps fixed: the nose, the warning, the way home (2026-12-14)
+
+The coordinator’s picks from the report above, the first of three changes:
+
+- **The nose’s two buttons stand apart**, 8 px between them (the touch rule: 44 × 44, 8 px between targets), each a row tall (`quiet.css`). They are no longer one pill whose lower half lay over the upper one’s foot.
+- **The missile’s warning sits 76 px under the reticle** (`flight.css`), clear of the 66 px ring that a hit’s arc and the lock’s ring are drawn on, and of every control, at all three sizes.
+- **The way home by touch is a 44 px button beside the top row**, with the other ways out. `FlightHud.jsx` measures the row and sets `--home-x` and `--home-y` on it, and `quiet.css` places it there; its name stays its label. It is not over the galaxy’s reticle, which stays where it was (the aim and the feel of the flight are the reticle’s), and not in the thumbs’ grid, where a thumb mid-fight would find it. Measured in the galaxy at 1024 × 768, 744 × 1133 and 1133 × 744: 44 × 44 at 323–367 × 16–60, 8 px after the top row (16–315), clear of the jump button.
+
+`hud-overlap-check.mjs` now also measures the nose’s gap, and it leaves the names on the sky out. They are the scene’s, and a name under a control giving way is the next change.
+
+| run (six each: the universe and the galaxy at 1024 × 768, 744 × 1133, 1133 × 744) | `main` 166f605c | this branch |
+| --- | --- | --- |
+| as it comes | 46 of 78 fail | 78 of 78 |
+| Strafe and Set it, the rocker out | 46 of 78 fail | 78 of 78 |
+
+On `main` the failures are the nose’s overlap (18 states a run, its gap −4 px), the warning on the ring (6 states) and the galaxy’s way home on the ring (6). On the branch the nose’s gap reads 8 px in all 18 states of each run. The names on the sky are left out on both, so the two are counted the same.
+
+The pictures, the ring dashed where it is drawn:
+
+| | before | after |
+| --- | --- | --- |
+| the nose, 1024 × 768 | [before](fix-nose-before.jpg) | [after](fix-nose-after.jpg) |
+| the warning, 1024 × 768 | [before](fix-warn-before.jpg) | [after](fix-warn-after.jpg) |
+| the warning, 744 × 1133 | [before](fix-portrait-before.jpg) | [after](fix-portrait-after.jpg) |
+| the way home, the galaxy at 1024 × 768 | [before](fix-home-before.jpg) | [after](fix-home-after.jpg) |
