@@ -25,6 +25,7 @@ What has landed here is recorded in [`landed/black-holes.md`](landed/black-holes
 - `npx vitest run src/components/universe/ship.test.js src/components/universe/landmarks.test.js src/components/universe/waypoints.test.js src/components/expanse/shared/links.test.js`: the autopilot to the Maw and back in time, its landmark inside the far plane, the far fights’ nodes and the links held.
 - `npx vitest run src/components/galaxy/holes.test.js src/components/galaxy/holeFlight.test.js src/components/galaxy/holeDraw.test.js src/components/galaxy/space.test.js src/components/galaxy/lines.test.js`: the galaxy’s two placed and clear, pulling and falling by the map’s rules, drawn and traced, the drive’s edge, the crews’ words.
 - `cd proofs && lake build` (`proofs/Proofs/Fall.lean`): the fall’s watch, `maw.js`’s `fallWatch`, starts at the witness, only ever closes and never jumps.
+- Moving the worlds’ clock on for a check (`window.__universe().worldsBy(seconds)`): step it, don’t leap. `mawEats.js` forgets what it hasn’t seen for a minute of that clock, so one leap of half an hour makes every star and world a first sight, which tells of no tear; 30 s at a time, a frame or so apart, does (the tear’s evidence, `evidence/maw-wake/README.md`).
 - In a browser: `window.__universe().pose('maw')`, then `window.__universeDebug.teleport(x, y, z, heading, pitch)` round it (its shadow’s radius 180): the shadow ringed, no edge, no orange wall; `window.__universeDebug.post.composer.passes[1]` is the trace’s pass.
 
 ## The owner’s rules
