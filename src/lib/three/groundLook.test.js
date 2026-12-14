@@ -91,3 +91,10 @@ describe('the ground’s material', () => {
     }
   });
 });
+
+describe('a small ground', () => {
+  it('keeps the palette’s sparkle: a smaller ground is not a plainer one', () => {
+    expect(groundMaterial(site, { small: true }).uniforms.uGrain.value.y).toBe(0.2);
+    expect(groundMaterial(site).uniforms.uGrain.value.y).toBe(0.2);
+  });
+});
