@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, shortAt, stationFor } from '../market/trade';
-import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
+import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, shortAt, stationFor } from '../market/trade';
+import { offersAt, orderAt } from '../market/contracts';
+import { deliverHere, dumpOne, haggleHour, onDock, takeOffer } from './marketPress';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
 import { coreOf, tiersOf } from '../ships/tiers';
@@ -60,7 +61,6 @@ import './market.css';
 // a line the width of the dialog, the goods' names left to be read.
 // (how long a press's answer is said for)
 const ANSWER_MS = 4000;
-const HOUR_MS = 3600 * 1000;
 
 // (what of it shows: the side panel's, all of it; a stall's, given `family`, its rows; a station's
 // service's, given `part` (StallDialog.jsx: the workshop's bench, the job board), its own)
@@ -103,10 +103,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   useEffect(() => {
     if (!market) return;
     market.know(station);
-    const t = Date.now();
-    lapse(market, t);
     const room = economy && crew ? coreOf(economy, crew).hold : 0;
-    const done = deliverAt({ market, economy, crew, room, station, t });
+    const { done } = onDock({ market, economy, crew, room, station });
     if (done.length) setSaid(MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)), 'head');
   }, [market, economy, crew, station]);
   const room = useMemo(() => (version >= 0 && crew ? coreOf(economy, crew).hold : 0), [economy, crew, version]);
@@ -157,17 +155,17 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   // (a counter at a stall, haggle.js's: both the row's prices a step your way, said in the vendor's words;
   // the price said is theirs to sell you it, if they do, else to buy it)
   const haggle = (r) => {
-    const next = counter({ quote: r.quote, deal: { ...dealOf(r.id), gone: deals[r.id]?.gone }, station: station.stationId, good: r.id, hour: Math.floor(args.t / HOUR_MS) });
+    const next = counter({ quote: r.quote, deal: { ...dealOf(r.id), gone: deals[r.id]?.gone }, station: station.stationId, good: r.id, hour: haggleHour() });
     setDeals((was) => ({ ...was, [r.id]: { k: next.k, gone: next.gone, last: next.last } }));
     const price = r.quote.buy ? stallBuy(r.quote.buy, next) : stallSell(r.quote.sell, next);
     setSaid(HAGGLE.said(vendor.kind, vendor.family, { ...next, price, feared: vendor.feared }), ...rowAt(r));
   };
   const take = (o) => {
-    const r = accept({ ...args, offer: o, station });
+    const r = takeOffer({ ...args, offer: o, station });
     setSaid(r.ok ? (o.kind === 'order' ? MARKET.tookOrder(o, goodName(o.good, o.n)) : MARKET.took(o, goodName(o.good, o.n))) : MARKET.jobWhy[r.why], `job:${o.id}`);
   };
   const deliver = (j) => {
-    const done = deliverAt({ ...args, station });
+    const done = deliverHere({ ...args, station });
     setSaid(done.length ? MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)) : MARKET.jobWhy.short, `job:${j.id}`);
   };
   const jobs = market.jobs();
@@ -210,7 +208,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   // (a held good this station already pays more for, by its kind or its area: no word of elsewhere on its row)
   const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);
   const dump = (r) => {
-    const n = jettison({ ...args, good: r.id, n: 1 });
+    const n = dumpOne({ ...args, good: r.id, n: 1 });
     setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null, ...rowAt(r));
   };
   return (
