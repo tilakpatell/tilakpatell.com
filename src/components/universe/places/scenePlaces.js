@@ -77,6 +77,7 @@ import { mouthOf, stationKindOf } from './stationKit';
 import { areaOf } from '../regionOf';
 import { markOf, markersNow } from '../finding';
 import { tradesOf } from '../market/stations';
+import { prefersReducedMotion } from '../../../lib/hooks';
 
 // (a station's interior seed from its id: FNV-1a, a whole number, the same on every visit)
 const seedOf = (id) => {
@@ -124,7 +125,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
   let budget = universeBudget(device, 0);
-  const look3 = createStationLook(group, { prepare, tier: device.tier });
+  const look3 = createStationLook(group, { prepare, tier: device.tier, level: device.detail ?? device.tier, workers, still: prefersReducedMotion() });
   // (a station's look by its id, as its market reads its area and type: made once a station, the few hundred of a flight)
   const kinds = new Map();
   let dressed = undefined; // (debug.lookAs's: every station as one model, or null as the built one)
