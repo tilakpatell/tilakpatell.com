@@ -1,7 +1,8 @@
 // How far a shape's face stands from its middle along a way, read off its triangles fast: a ray in from outside
 // along the way, tested only against the triangles filed under that way. Each geometry's triangles are filed once by
-// the directions they span (a grid of latitude and longitude, a cell's padding round each, every column at a pole),
-// so a look tests a handful, not every triangle. The same sums as three's raycaster, both sides of a face. In the
+// the directions they span (a grid of latitude and longitude: each under every cell the cap round its corners
+// reaches, a cell's padding round it, every column where the cap holds a pole), so a look tests a handful, not
+// every triangle. The same sums as three's raycaster, both sides of a face. In the
 // geometry's own frame and units: the caller turns the way into it (a lone rock's turn, a meteor's instance).
 //
 // faceGridOf(geometry) → { outer, face(x, y, z), faces(x, y, z) }, made once a geometry (a WeakMap):
@@ -20,6 +21,58 @@ const cellOf = (x, y, z) => {
   return [row, col];
 };
 
+// (the cells a triangle can be seen through from the middle: the cap round its corners' mean direction, out to the
+// widest of them, holds the whole triangle (a triangle seen from the middle is the arcs between its corners, inside
+// any cap holding them while the cap is under a half sphere); every row the cap reaches, and in each row the
+// columns it spans there, wider toward a pole, a cell's padding round all; a cap round a pole, every column)
+const ROW_ANGLE = Math.PI / ROWS;
+const COL_ANGLE = (2 * Math.PI) / COLS;
+function cellsOf(tri, o, file) {
+  const dirs = [0, 3, 6].map((k) => {
+    const x = tri[o + k];
+    const y = tri[o + k + 1];
+    const z = tri[o + k + 2];
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  });
+  let cx = dirs[0][0] + dirs[1][0] + dirs[2][0];
+  let cy = dirs[0][1] + dirs[1][1] + dirs[2][1];
+  let cz = dirs[0][2] + dirs[1][2] + dirs[2][2];
+  const cl = Math.hypot(cx, cy, cz);
+  let r = Math.PI;
+  if (cl > 1e-9) {
+    cx /= cl;
+    cy /= cl;
+    cz /= cl;
+    r = 0;
+    for (const [x, y, z] of dirs) r = Math.max(r, Math.acos(Math.max(-1, Math.min(1, x * cx + y * cy + z * cz))));
+  }
+  // (past a quarter turn the cap no longer surely holds the arcs between its corners: every cell)
+  if (r >= Math.PI / 2) {
+    for (let cell = 0; cell < ROWS * COLS; cell++) file(cell);
+    return;
+  }
+  const pad = r + Math.max(ROW_ANGLE, COL_ANGLE);
+  const th = Math.acos(Math.max(-1, Math.min(1, cy)));
+  const ph = Math.atan2(cz, cx) + Math.PI;
+  const row0 = Math.max(0, Math.floor((th - pad) / ROW_ANGLE));
+  const row1 = Math.min(ROWS - 1, Math.floor((th + pad) / ROW_ANGLE));
+  for (let row = row0; row <= row1; row++) {
+    // (the narrowest the row gets within the cap, where its columns are widest; a cap over a pole takes them all)
+    const a = Math.max(row * ROW_ANGLE, th - pad);
+    const b = Math.min((row + 1) * ROW_ANGLE, th + pad);
+    const least = a <= 0 || b >= Math.PI ? 0 : Math.min(Math.sin(a), Math.sin(b));
+    const wide = least <= Math.sin(pad) ? Math.PI : Math.asin(Math.sin(pad) / least);
+    if (wide >= Math.PI - COL_ANGLE) {
+      for (let col = 0; col < COLS; col++) file(row * COLS + col);
+      continue;
+    }
+    const c0 = Math.floor((ph - wide) / COL_ANGLE) - 1;
+    const c1 = Math.floor((ph + wide) / COL_ANGLE) + 1;
+    for (let c = c0; c <= c1; c++) file(row * COLS + (((c % COLS) + COLS) % COLS));
+  }
+}
+
 function build(geo) {
   const pos = geo.attributes.position;
   const index = geo.index;
@@ -28,37 +81,21 @@ function build(geo) {
   const cells = Array.from({ length: ROWS * COLS }, () => []);
   let outer = 0;
   for (let i = 0; i < count; i++) {
-    let r0 = ROWS;
-    let r1 = -1;
-    const cols = [];
     for (let k = 0; k < 3; k++) {
       const v = index ? index.getX(i * 3 + k) : i * 3 + k;
       const x = pos.getX(v);
       const y = pos.getY(v);
       const z = pos.getZ(v);
       tri.set([x, y, z], i * 9 + k * 3);
-      const l = Math.hypot(x, y, z);
-      outer = Math.max(outer, l);
-      const [row, col] = cellOf(x / (l || 1), y / (l || 1), z / (l || 1));
-      r0 = Math.min(r0, row);
-      r1 = Math.max(r1, row);
-      cols.push(col);
+      outer = Math.max(outer, Math.hypot(x, y, z));
     }
-    r0 = Math.max(0, r0 - 1);
-    r1 = Math.min(ROWS - 1, r1 + 1);
-    // (the columns it spans, the short way round, and one either side; at a pole, or a face round the middle, every one)
-    cols.sort((m, n) => m - n);
-    let c0 = cols[0];
-    let span = cols[2] - cols[0];
-    for (let k = 1; k < 3; k++) {
-      const wrap = cols[k - 1] + COLS - cols[k];
-      if (wrap < span) [c0, span] = [cols[k], wrap];
-    }
-    const all = r0 === 0 || r1 === ROWS - 1 || span + 3 >= COLS;
-    for (let row = r0; row <= r1; row++) {
-      if (all) for (let col = 0; col < COLS; col++) cells[row * COLS + col].push(i);
-      else for (let c = -1; c <= span + 1; c++) cells[row * COLS + ((c0 + c + COLS) % COLS)].push(i);
-    }
+    let last = -1;
+    cellsOf(tri, i * 9, (cell) => {
+      // (a cell once: the columns of a row come in order, and wrap at most once)
+      if (cell === last || cells[cell][cells[cell].length - 1] === i) return;
+      last = cell;
+      cells[cell].push(i);
+    });
   }
   return { tri, cells, outer };
 }
