@@ -125,7 +125,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     return tipsFor({ market, station, goods: rows.map((r) => ({ id: r.id, from: lots.find((l) => l.good === r.id)?.from })), t: Date.now() });
   }, [market, station, crew, room, rows, version]);
   if (!market || !economy || !crew) return <p className="mt-4 text-sm text-muted">{MARKET.opening}</p>;
-  // the stations a contract can send you to: those you've docked at, and the hand-made places' markets
+  // the stations a contract can send you to: those you know (docked at, or only charted by the scan, a delivery
+  // there said “(charted)”), and the hand-made places' markets
   const places = [...market.known(), ...Object.keys(PLACE_MARKETS).map(placeMarket)].filter((p, i, all) => p && all.findIndex((q) => q?.stationId === p.stationId) === i);
   const hold = market.hold(crew, room);
   const args = { market, economy, station, crew, room, t: Date.now() };

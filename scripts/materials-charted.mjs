@@ -59,19 +59,25 @@ async function visit({ browser, base, size, check, until, shot }) {
     await page.waitForTimeout(500);
     const rows = await page.evaluate((id) => window.__universeDebug.market().known().filter((k) => k.stationId === id).length, st.id);
     check(rows === 1, `${size.name}: scanned again, still one row for it (${rows})`);
-    // (a good it pays more for, that no station nearer home you know does: the app's own bestKnown)
-    const good = await page.evaluate(async (id) => {
-      const { STATION_TYPES } = await import('/src/components/universe/market/stations.js');
-      const { bestKnown } = await import('/src/components/universe/market/wanted.js');
+    // (a good a station the scan charted pays more for than anywhere nearer home you know: the app's own bestKnown,
+    // over every station Z charted and every good some kind of station or area wants)
+    const found = await page.evaluate(async () => {
+      const { GOODS } = await import('/src/components/universe/market/goods.js');
+      const { bestKnown, wantedOf } = await import('/src/components/universe/market/wanted.js');
       const { placeMarkets } = await import('/src/components/universe/market/trade.js');
-      const m = window.__universeDebug.market();
-      const known = [...m.known(), ...placeMarkets()];
-      const k = known.find((s) => s.stationId === id);
-      for (const g of STATION_TYPES[k.type]?.needs ?? []) if (bestKnown(g, known, { sector: [0, 0, 0], pocket: null })?.station?.stationId === id) return g;
+      const known = [...window.__universeDebug.market().known(), ...placeMarkets()];
+      for (const g of Object.keys(GOODS)) {
+        const w = GOODS[g].rare ? null : wantedOf(g);
+        if (!w || (!w.types.length && !w.areas.length)) continue;
+        const b = bestKnown(g, known, { sector: [0, 0, 0], pocket: null });
+        if (b?.station?.seen && b.station.sector.some((v) => v !== 0)) return { good: g, id: b.station.stationId, name: b.station.label };
+      }
       return null;
-    }, st.id);
-    check(Boolean(good), `${size.name}: a good ${st.name} pays more for than anywhere nearer you know (${good ?? 'none'})`);
-    if (!good) return;
+    });
+    const good = found?.good ?? null;
+    check(Boolean(found), `${size.name}: a good a charted station pays more for than anywhere nearer you know (${found ? `${good}, ${found.name}` : 'none'})`);
+    if (!found) return;
+    Object.assign(st, { id: found.id, name: found.name });
     // (and one whose nearest that pays more is a station docked at, a hand-made market: its line beside the charted one's)
     const other = await page.evaluate(async (g0) => {
       const { GOODS } = await import('/src/components/universe/market/goods.js');

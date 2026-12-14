@@ -429,6 +429,9 @@ export const SIGNS = {
 // (a sum in the money of the ship you fly: lib/money.js)
 const credits = (n) => priced(n);
 const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
+// a station you know only as the scan charted it (market/store.js's see: never docked at), said as such
+export const charted = (label, seen = false) => (seen ? `${label ?? 'A station'} (charted)` : label);
+
 // (an event's shock, MARKET.shockNews: the goods it's short of, and why; dearer there, not paid more for)
 const SHOCK_GOODS = { war: 'war goods', trade: 'trade goods', electronics: 'electronics', raw: 'ore and ice' };
 const SHOCK_WHY = { war: 'after the battle', trade: 'with the convoy lost', electronics: 'with the storm front through', raw: 'with the meteors about' };
@@ -454,7 +457,7 @@ export const MARKET = {
   deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
   // the delivery contracts (market/contracts.js)
   jobs: 'Contracts',
-  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
+  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${charted(o.toLabel, o.toSeen) ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
   // what a station needs (market/stations.js), paid for at PRICE.need; and now and then an order for one (contracts.js's orderAt)
@@ -490,8 +493,8 @@ export const MARKET = {
   insure: (fee) => `Insure · ${credits(fee)}`,
   insured: (worth, fee) => `Insured ${credits(worth)} of goods for ${credits(fee)}.`,
   flyTo: (label) => `Fly to ${label ?? 'that station'}`,
-  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
-  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
+  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${charted(o.toLabel, o.toSeen) ?? 'the station'} in ${o.minutes} minutes.`,
+  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${charted(j.toLabel, j.toSeen) ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
   deliver: (paid) => `Deliver · ${credits(paid)}`,
   delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
   // (short of money said in the ship's own, lib/money.js: Schmeckles in the cruiser, as its prices are)
@@ -559,9 +562,6 @@ export const AIDS = {
 };
 
 // the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
-// a station you know only as the scan charted it (market/store.js's see: never docked at), said as such
-export const charted = (label, seen = false) => (seen ? `${label ?? 'A station'} (charted)` : label);
-
 export const CARGO_TAB = {
   empty: 'Nothing in the hold. What you mine, salvage and buy to trade is kept here, and a station’s works make it into more.',
   tradeHere: (name) => `Trade here · ${name ?? 'this station'}`,

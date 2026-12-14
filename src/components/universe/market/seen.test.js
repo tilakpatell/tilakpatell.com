@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
 import { spaceId } from '../../../lib/space/address.js';
 import { STATION_BASE } from '../../expanse/shared/gen';
+import { offersAt, orderAt, ordersKnown } from './contracts';
 import { eventShock } from './events';
 import { createMarket, MARKET_KEY, SEEN_KEEP } from './store';
 import { dearAt, priceAt, shortAt, stationFor } from './trade';
@@ -129,5 +130,41 @@ describe('a station the scan charted', () => {
     expect(CARGO_TAB.best({ sell: 40, label: 'Far Station', seen: true })).toMatch(/at Far Station \(charted\)$/);
     expect(MARKET.tip({ sell: 40, label: 'Far Station', d: 2, seen: true })).toMatch(/at Far Station \(charted\), 2 sectors off$/);
     expect(MARKET.tip({ sell: 40, label: 'Far Station', d: 2 })).toMatch(/at Far Station, 2 sectors off$/);
+  });
+
+  it('shows no order of its own till you dock there: a place you know of, not its live state', () => {
+    // (a charted station with an order this hour, found by the rules)
+    let t = T;
+    let pick = null;
+    for (let i = 0; i < 400 && !pick; i++) {
+      const id = idAt([2 + (i % 7), 0, Math.floor(i / 7)], i % 13);
+      const m = createMarket({ now: () => t });
+      m.see([{ id, label: `S${i}` }]);
+      if (orderAt({ market: m, station: m.known()[0], t })) pick = { id, label: `S${i}`, sector: m.known()[0].sector };
+    }
+    expect(pick).not.toBeNull();
+    const m = createMarket({ now: () => t });
+    m.see([pick]);
+    expect(ordersKnown({ market: m, from: { sector: [0, 0, 0], pocket: null }, t })).toEqual([]);
+    m.know({ ...stationFor({ id: pick.id, cube: pick.sector }), label: pick.label });
+    const listed = ordersKnown({ market: m, from: { sector: [0, 0, 0], pocket: null }, t });
+    expect(listed.map((x) => x.station.stationId)).toEqual([pick.id]);
+  });
+
+  it('may be a delivery’s destination, said charted on the offer and on the job, kept so through a reload', () => {
+    const local = memory();
+    const m = open(local, T);
+    const far = idAt([5, 0, 0], 1);
+    m.see([{ id: far, label: 'Far Station' }]);
+    const here = stationFor({ id: 'home', cube: [0, 0, 0] });
+    const offers = offersAt({ market: m, station: { ...here, label: 'Here' }, places: m.known(), t: T });
+    expect(offers.length).toBeGreaterThan(0);
+    expect(offers.every((o) => o.to === far && o.toSeen === true)).toBe(true);
+    expect(MARKET.offer(offers[0], 'Iron')).toMatch(/to Far Station \(charted\), 5 sectors off$/);
+    m.addJob({ id: offers[0].id, from: offers[0].from, to: far, toLabel: 'Far Station', toSeen: true, good: offers[0].good, n: 1, deposit: 0, pay: 10, until: T + 60000 });
+    m.changed();
+    const back = open(local, T + 1);
+    expect(back.jobs()[0].toSeen).toBe(true);
+    expect(MARKET.onJob(back.jobs()[0], 'Iron', 1)).toMatch(/to Far Station \(charted\)/);
   });
 });
