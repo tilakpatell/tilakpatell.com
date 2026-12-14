@@ -250,6 +250,9 @@ const FANDOMS = [
   },
   {
     id: 'travel',
+    // (Earth is home, the middle of the stations' ring: it reaches as far as the home sun did while it stood there,
+    // 154, so the hops between stations go round it as they went round the sun; a far world's is 1.9 of its size)
+    reach: 1.8,
     air: { colour: '#8fc1ff', density: 2.2, top: 1.05 },
     label: 'Travel',
     world: 'Earth',

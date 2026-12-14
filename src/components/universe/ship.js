@@ -213,7 +213,7 @@ export const isGoal = (id) => goalAt(id) !== null;
 // a station's door, and well clear of the sun, which the autopilot goes round)
 const HOME_RAMP = 300; // (the ship's own room to slow in, so not grown with the home system about its sun: scale.js)
 const HOME_TOP = 0.4;
-const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p) => ({ at: p.at, r: p.r, room: 8 })), { at: SUN.at, r: SUN.r, room: 20 * SUN_SCALE }]; // (a door's room is the ship's; the sun's grew with it)
+const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p) => ({ at: p.at, r: p.r, room: 8 })), { at: HOME_AT, r: 75 * SUN_SCALE, room: 20 * SUN_SCALE }]; // (a door's room is the ship's; and what stands at the ring's middle, Earth where the home sun was, keeps the room the sun had, so the drive opens between the stations as it did)
 // how much of the home system's own handling there is at (x, z): 1 in it
 // and out past it till deep space's drive is open all the way, then easing
 // to 0. There the boost gets going harder, and the autopilot comes in to
