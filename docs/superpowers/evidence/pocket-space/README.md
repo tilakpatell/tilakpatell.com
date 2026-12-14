@@ -18,3 +18,7 @@ Each view is `<view>-before.jpg` and `<view>-after.jpg` from the same camera on 
 | `map-rift` | the Curve Rift on the map |
 | `map-home` | the map where a visit starts, for comparison |
 | `galaxy-<system>`, `galaxy-<system>-night` | a system’s planet from the sun’s side and from its night side |
+
+## How the after frames were taken
+
+The after frames are the newest of each view, so they change as the lane’s pull requests land. On 2026-12-14: `curve-world`, `curve-night` (High, Low) and `curve-world-ultra-after` are from `claude/curve-globes-lit` (the windows and the Vault in, the film and the portals not yet); `curve-portal-after` and `map-rift-after` are from `claude/portals-as-light` (cut from `main` before the windows landed, so its windows are the old cards); `curve-night-with-2480-after` is the globes branch with the map’s night-side change (#2480) merged locally and not pushed, to show the pair together. Low is judged beside Ultra at the same camera: `curve-world-low-after` beside `curve-world-ultra-after`.
