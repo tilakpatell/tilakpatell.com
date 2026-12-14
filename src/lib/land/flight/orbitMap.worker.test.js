@@ -15,6 +15,14 @@ const ask = (msg) => {
 };
 
 describe('the orbit-map worker', () => {
+  it('transfers only its assigned rows of a large map', () => {
+    const out = ask({ key: 'rows', row: MOONS[0], width: 24, height: 12, start: 3, rows: 4 });
+    expect(out.data).toMatchObject({ key: 'rows', width: 24, start: 3, rows: 4 });
+    expect(out.data.rgba).toHaveLength(24 * 4 * 4);
+    expect(out.data.biome).toHaveLength(24 * 4);
+    expect(out.transfer).toEqual([out.data.rgba.buffer, out.data.biome.buffer, out.data.relief.buffer]);
+  });
+
   it('answers a bake with its buffers handed over', () => {
     const out = ask({ key: 'k', spec: roundSpec(), width: 16, height: 8 });
     expect(out.data).toMatchObject({ key: 'k', width: 16, height: 8 });

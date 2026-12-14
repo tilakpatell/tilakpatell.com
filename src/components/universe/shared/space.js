@@ -3,7 +3,7 @@
 // expanse's generator. palette.js imports nothing, so the worker carries no
 // more for it.
 
-export { PLACES } from '../deep';
+export { PLACES, WONDERS } from '../deep';
 export { MOVERS, ringAt, systemOf } from '../systems';
 export { SECTORS, SECTOR_RADIUS, mapSectorOf, sectorOf } from '../layout';
 export { PALETTE, tint } from '../palette';

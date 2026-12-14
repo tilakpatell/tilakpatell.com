@@ -1,0 +1,81 @@
+import { it, expect, vi } from 'vitest';
+import * as T from 'three';
+import { buildBody } from './bodies';
+import { planetLook } from '../../lib/space/planetLook';
+import { orbitGrade } from './astraOrbit';
+
+const renderAt = (b, height) => {
+  const m = b.group.children[0];
+  const c = new T.PerspectiveCamera(60, 1, 0.1, 900);
+  c.position.set(0, 0, 120);
+  m.onBeforeRender({ getDrawingBufferSize: (v) => v.set(height, height) }, null, c);
+};
+const row = { id: 'e:3,4:0:3', type: 'forest', radius: 40, seed: '9966647', moons: 2 };
+
+it('resolves survey detail only when the body covers a substantial part of the frame', () => {
+  expect(orbitGrade(0)).toBe(0);
+  expect(orbitGrade(480)).toBeGreaterThan(.4);
+  expect(orbitGrade(1080)).toBe(1);
+});
+
+it('installs the same orbital field for seeded pocket planets and keeps painted surfaces untouched', async () => {
+  const base = buildBody('hoth', { tier: 'ultra' });
+  expect(base.group.children[0].material.fragmentShader).not.toContain('astraSun');
+  base.dispose();
+  const textures = [], load = vi.fn(async () => {
+    const t = new T.Texture();
+    vi.spyOn(t, 'dispose');
+    textures.push(t);
+    return t;
+  });
+  for (const type of ['forest', 'lava', 'desert', 'ocean', 'ice', 'rock', 'ringed', 'gas']) {
+    const look = planetLook({ ...row, type });
+    const b = buildBody(look, { tier: 'ultra', load });
+    const mat = b.group.children[0].material;
+    expect(mat.fragmentShader).toContain('astraSun');
+    expect(mat.uniforms.uAstraWorld.value.x).toBe(look.astra.seed);
+    renderAt(b, 1900);
+    await Promise.resolve();
+    b.update(1, null, .05);
+    b.dispose();
+  }
+  expect(load.mock.calls.some(([url]) => url.endsWith('/weather.webp'))).toBe(true);
+});
+
+it('shares a wrapped relief map until the last visible planet releases it', async () => {
+  const t = new T.Texture();
+  const dispose = vi.spyOn(t, 'dispose');
+  const load = vi.fn(async () => t);
+  const look = planetLook({ ...row, type: 'rock' });
+  const a = buildBody(look, { tier: 'high', load });
+  const b = buildBody(look, { tier: 'high', load });
+  renderAt(a, 1800);
+  renderAt(b, 1900);
+  await vi.waitFor(() => expect(b.group.children[0].material.uniforms.uRockField.value).toBe(t));
+  expect(t.wrapS).toBe(T.RepeatWrapping);
+  expect(t.wrapT).toBe(T.RepeatWrapping);
+  expect(load.mock.calls.filter(([url]) => url.endsWith('relief.webp'))).toHaveLength(1);
+  a.dispose();
+  await Promise.resolve();
+  expect(dispose).not.toHaveBeenCalled();
+  b.dispose();
+  await Promise.resolve();
+  expect(dispose).toHaveBeenCalledOnce();
+});
+
+it('never replaces a completed close pass with a later 1K or first map', async () => {
+  const map = w => ({ width: w, height: 2, rgba: new Uint8Array(w * 8) });
+  let sendFine;
+  const orbit = { map: Promise.resolve(map(512)), fine: () => new Promise(resolve => { sendFine = resolve; }), ultra: vi.fn(async () => map(4096)) };
+  const b = buildBody(planetLook(row), { tier: 'ultra', orbit, load: async () => new T.Texture() });
+  renderAt(b, 600);
+  expect(orbit.ultra).not.toHaveBeenCalled();
+  renderAt(b, 1800);
+  renderAt(b, 1800);
+  await Promise.resolve();
+  sendFine(map(1024));
+  await Promise.resolve();
+  expect(orbit.ultra).toHaveBeenCalledOnce();
+  expect(b.group.children[0].material.uniforms.uSkinColor.value.image.width).toBe(4096);
+  b.dispose();
+});

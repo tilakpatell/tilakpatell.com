@@ -51,6 +51,7 @@ export function fallColour(kind, day = 1) {
 }
 
 export function createPlanetWeather(root, spec, { small = false } = {}) {
+  if (spec.astra?.air === 0) return null;
   const fall = weatherOf(spec);
   if (!fall) return null;
   // (in the light of the spot's hour, as the sky is: ./scene.js reads the same look)

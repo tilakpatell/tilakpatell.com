@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FAMILIES, LOOKS, buildBody } from './bodies';
+import { buildBody as buildNodeBody } from './nodes/bodies';
+import { anisotropyFor } from '../../lib/three/textures';
 import { surfaceFrag } from './bodyShaders';
 import { ORBIT_SKIN, SKIN_FINE, SKIN_HD, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinRelief, withSkin } from './bodySkin';
 
@@ -177,6 +179,34 @@ const RED = [255, 0, 0, 255];
 const BLUE = [0, 0, 255, 0];
 
 describe('an orbit map as a skin', () => {
+  it('passes through the two ready buffers from the close orbit workers without copying them', () => {
+    const map = { width: 2, height: 2, skinReady: true, rgba: new Uint8Array(16), relief: new Uint8Array(16) };
+    map.rgba.set([12, 27, 58, 255, 220, 182, 71, 0]);
+    map.relief.set([108, 224, 128, 255]);
+    expect(skinBytes(map)).toBe(map.rgba);
+    expect(skinRelief(map)).toBe(map.relief);
+    expect(skinRelief({ ...map, relief: null })).toBeNull();
+    expect(map.rgba[3]).toBe(255);
+    expect(map.relief[1]).toBe(224);
+  });
+
+  it('keeps anisotropy, mip filtering and both original arrays in the two renderers', async () => {
+    const map = { width: 8, height: 4, skinReady: true, rgba: new Uint8Array(128), relief: new Uint8Array(128) };
+    for (const build of [buildBody, buildNodeBody]) {
+      const body = build('moon-grey', { r: 30, tier: 'high', orbit: { map: Promise.resolve(map) } });
+      await settle();
+      const uniforms = body.surface.material.uniforms;
+      for (const [name, bytes, space] of [['uSkinColor', map.rgba, THREE.SRGBColorSpace], ['uSkinNormal', map.relief, THREE.NoColorSpace]]) {
+        const t = uniforms[name].value;
+        expect(t.image.data).toBe(bytes);
+        expect(t.colorSpace).toBe(space);
+        expect(t.anisotropy).toBe(anisotropyFor(16));
+        expect([t.generateMipmaps, t.minFilter, t.magFilter]).toEqual([true, THREE.LinearMipmapLinearFilter, THREE.LinearFilter]);
+      }
+      body.dispose();
+    }
+  });
+
   it('lays a baked map as the skin reads it', () => {
     const map = bakedMap(4, 2, [RED, BLUE]);
     const out = skinBytes(map);
