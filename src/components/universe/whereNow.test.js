@@ -42,6 +42,7 @@ describe('where(), for the nav map', () => {
       ore: [],
       pod: null,
       wake: null,
+      hunters: [],
       law: null,
     });
   });
@@ -54,6 +55,13 @@ describe('where(), for the nav map', () => {
     expect(where().ore).toEqual([]);
   });
 
+  it('hands on the hunters after you, each at its height, and nothing that isn’t one', () => {
+    const targets = [{ id: 7, at: { x: 1, y: 2, z: 3 }, faction: 'pirates', hp: 3 }, { id: 8, at: [4, 5, 6] }, { at: [0, 0, 0] }, { id: 9 }];
+    expect(createWhere(fakes({ hunters: () => targets }))().hunters).toEqual([
+      { id: 7, x: 1, y: 2, z: 3, faction: 'pirates' },
+      { id: 8, x: 4, y: 5, z: 6, faction: null },
+    ]);
+  });
   it('hands on the Maw’s wake, read at each ask', () => {
     const wake = { path: [[0, 0, 0], [300, 0, 0]], r: 2160 };
     expect(createWhere(fakes({ wake: () => wake }))().wake).toBe(wake);
