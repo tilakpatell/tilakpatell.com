@@ -1,28 +1,11 @@
-// The cruiser's cockpit, finer (./cruiser.js builds the rest, and its node
-// twin builds this the same way): still the show's look, flat colours and
-// dark lines, only more of the right shapes. On the dash: seams between its
-// panels, bolts round its edge, a bank of toggles each under a flip-up guard
-// with a lamp over it and a label under it, three big push buttons on
-// Morty's side, a strip of lamps along the lip that blink by turns, a round
-// scope in a pod over the wheel and a pod of gauges beside it (both reading
-// the flight, ten times a second at most), the squiggle screen framed, and
-// a sheen on all their glass. Between the seats a pedestal with the
-// throttle on it, a T-handle that goes forward with the speed and past the
-// stop into the boost; a cradle on the dash for the portal gun while you
-// fly. On the wheel, grip wraps worn pale where hands go and a button on
-// the hub. Through the glass, panel lines and vents on the hood, bolts round
-// the cabin's rim, chrome rings round the headlamps. With `rich`, the seats'
-// tuck-and-roll and piping, and conduit clamped along the tub's walls.
-//
-// Each kind is one draw however many there are: everything that stands
-// still is merged by material (the small coloured things on one material by
-// their vertex colours), and what moves (the throttle, the wheel's wraps) is
-// one shape each. The small things take a thin ink line of their own (with
-// `rich`).
+// Live instruments and controls, shared by both renderers. The model
+// supplies the panel, seats and outer skin. When it can't load the
+// procedural cockpit also needs its own fine details. Each static kind
+// gets one draw and all its shapes are merged at construction.
 //
 //   cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel, rich })
 //     → { materials, lever, dock, update(t, s) }
-//   dash: { DASH, onDash }, hood: { HOOD, onHood } (./cruiser.js's)
+//   dash: { top } or { DASH, onDash } with hood: { HOOD, onHood } for the fallback
 //   lever.handle(P, A, back): where the throttle's grip is now (ship space)
 //   dock: where the gun lies while you fly
 //   update(t, { throttle, boost, turn, climb, roll, reduced })
@@ -277,7 +260,6 @@ function drawGauges(g, w, h, t, s) {
 
 export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel, rich }) {
   const { DASH, onDash } = dash;
-  const { HOOD, onHood } = hood;
   // what the screens read, set each frame
   const state = { throttle: 0, boost: 0, turn: 0, climb: 0, roll: 0 };
   const paint = cel(0xffffff, { vertexColors: true });
@@ -288,25 +270,27 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
   const materials = [paint, lampA, lampB, sheen, label];
   const mats = { dark: M.black, bolt: M.chrome, housing: M.dash, paint, lampA, lampB, sheen, label, seat: M.seat, piping: M.seatDark };
   const B = gather();
-  const TOP = DASH.y + DASH.h / 2 + 0.006; // the dash's top face
+  const TOP = dash.top ?? DASH.y + DASH.h / 2 + 0.006; // the dash's top face
+  const boltGeo = () => new THREE.SphereGeometry(0.0085, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
   const centre = (y) => [0, y, DASH.z];
 
-  // ── the dash top: its panels' seams, bolts round its edge ──
-  for (const a of [-0.95, -0.55, -0.18, 0.18, 0.55, 0.95]) {
-    const p = onDash(a, TOP, 0.125);
-    B.add('dark', new THREE.BoxGeometry(0.008, 0.004, 0.23), { at: p.toArray(), look: [0, TOP, DASH.z] });
+  if (hood) {
+    // ── the dash top: its panels' seams, bolts round its edge ──
+    for (const a of [-0.95, -0.55, -0.18, 0.18, 0.55, 0.95]) {
+      const p = onDash(a, TOP, 0.125);
+      B.add('dark', new THREE.BoxGeometry(0.008, 0.004, 0.23), { at: p.toArray(), look: [0, TOP, DASH.z] });
+    }
+    const arc = (r, y, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => onDash(a0 + ((a1 - a0) * i) / n, y, DASH.r - r).toArray());
+    B.add('dark', kit.tubeAlong(arc(0.87, TOP, -1.1, 1.1, 40), 0.004, { segs: 80, radial: 4 }));
+    // (and the face below the lip: a seam along it, and down it between the panels)
+    B.add('dark', kit.tubeAlong(arc(0.973, DASH.y + 0.05, -1.1, 1.1, 40), 0.004, { segs: 80, radial: 4 }));
+    for (const a of [-0.8, -0.35, 0.35, 0.8]) B.add('dark', new THREE.BoxGeometry(0.008, DASH.h - 0.02, 0.006), { at: onDash(a, DASH.y, 0.006).toArray(), look: centre(DASH.y) });
+    for (let a = -1.08; a <= 1.081; a += 0.072) B.add('bolt', boltGeo(), { at: onDash(a, TOP, 0.03).toArray(), scale: [1, 0.55, 1] });
   }
-  const arc = (r, y, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => onDash(a0 + ((a1 - a0) * i) / n, y, DASH.r - r).toArray());
-  B.add('dark', kit.tubeAlong(arc(0.87, TOP, -1.1, 1.1, 40), 0.004, { segs: 80, radial: 4 }));
-  // (and the face below the lip: a seam along it, and down it between the panels)
-  B.add('dark', kit.tubeAlong(arc(0.973, DASH.y + 0.05, -1.1, 1.1, 40), 0.004, { segs: 80, radial: 4 }));
-  for (const a of [-0.8, -0.35, 0.35, 0.8]) B.add('dark', new THREE.BoxGeometry(0.008, DASH.h - 0.02, 0.006), { at: onDash(a, DASH.y, 0.006).toArray(), look: centre(DASH.y) });
-  const boltGeo = () => new THREE.SphereGeometry(0.0085, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-  for (let a = -1.08; a <= 1.081; a += 0.072) B.add('bolt', boltGeo(), { at: onDash(a, TOP, 0.03).toArray(), scale: [1, 0.55, 1] });
 
   // ── the scope, in a pod over the wheel, turned up to your eye ──
   const toEye = (at) => [at[0] - 0.1 * (at[0] + 0.36), at[1] + 0.5, at[2] + 1.15];
-  const SCOPE = [-0.36, TOP + 0.085, -0.69];
+  const SCOPE = [hood ? -0.36 : -0.131, TOP + 0.085, -0.69];
   const podGeo = (w, h, d) => kit.roundedBox(w - 0.0216, h - 0.0216, d, 0.012);
   // (a pod's middle, its face just behind what's set on it at `at`)
   const behind = (at, look, d, dy = 0) => {
@@ -329,7 +313,7 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.add('bolt', boltGeo(), { at: new THREE.Vector3(sx * 0.068, sy * 0.064, 0.006).applyQuaternion(pod.quaternion).add(pod.position).toArray(), look: toEye(SCOPE), rot: [Math.PI / 2, 0, 0], scale: [0.8, 0.5, 0.8] });
 
   // ── the gauges, in a pod right of the wheel ──
-  const GAUGE = [-0.09, TOP + 0.06, -0.72];
+  const GAUGE = [hood ? -0.09 : 0.063, TOP + 0.06, -0.72];
   B.add('housing', podGeo(0.2, 0.11, 0.08), { at: behind(GAUGE, toEye(GAUGE), 0.08, -0.004), look: toEye(GAUGE) });
   B.add('dark', bezel(0.16, 0.08, 0.01, 0.012), { at: GAUGE, look: toEye(GAUGE) });
   const gauges = kit.screen(0.16, 0.08, (g, w, h, t) => drawGauges(g, w, h, t, state), { px: 256, fps: 10, glow: 1.2 });
@@ -337,10 +321,6 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
   gauges.mesh.lookAt(...toEye(GAUGE));
   gauges.mesh.translateZ(0.003);
   ship.add(gauges.mesh);
-
-  // (the squiggle screen on the face: framed too)
-  const SQUIGGLE = onDash(-0.1, 0.78, 0.012);
-  B.add('dark', bezel(0.2, 0.12, 0.012, 0.014), { at: SQUIGGLE.toArray(), look: centre(0.78) });
 
   // the glass's sheen on all three: two bars across each, as the show paints glass
   const sheenBar = (at, look, w, h, lift) => {
@@ -357,10 +337,14 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
   };
   sheenBar(SCOPE, toEye(SCOPE), 0.1, 0.1, 0.004);
   sheenBar(GAUGE, toEye(GAUGE), 0.16, 0.07, 0.005);
-  sheenBar(SQUIGGLE.toArray(), centre(0.78), 0.2, 0.11, 0.004);
+  if (hood) {
+    const at = onDash(-0.1, 0.78, 0.012).toArray();
+    B.add('dark', bezel(0.2, 0.12, 0.012, 0.014), { at, look: centre(0.78) });
+    sheenBar(at, centre(0.78), 0.2, 0.11, 0.004);
+  }
 
   // ── the toggle bank, left of the wheel: guards, lamps, labels ──
-  const BANK = [-0.66, TOP + 0.03, -0.42];
+  const BANK = hood ? [-0.66, TOP + 0.03, -0.42] : [-0.563, TOP + 0.041, -0.755];
   const bank = new THREE.Object3D();
   bank.position.set(...BANK);
   bank.lookAt(...toEye(BANK));
@@ -381,7 +365,7 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
   }
 
   // ── three big push buttons on Morty's side, and their labels ──
-  const PUSH = [0.5, TOP + 0.02, -0.6];
+  const PUSH = [0.5, TOP + 0.02, hood ? -0.6 : -0.782];
   const push = new THREE.Object3D();
   push.position.set(...PUSH);
   push.lookAt(0.3, TOP + 0.6, 0.2);
@@ -396,11 +380,13 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
     B.add('label', labelPlane(0.05, 0.016, [9, 12, 14][i]), { at: onPush(x, -0.038, 0.006), look: pushLook(x, -0.038), uv: true });
   });
 
-  // ── lamps along the lip, by turns ──
-  for (let i = 0, a = -0.95; a <= 0.951; a += 0.1, i++) {
-    const p = onDash(a, TOP, DASH.r - 0.79);
-    B.add(i % 2 ? 'lampB' : 'lampA', new THREE.CircleGeometry(0.008, 12), { at: [p.x, TOP + 0.0015, p.z], rot: [-Math.PI / 2, 0, 0], color: LAMPS[(i * 3) % 4] });
-    B.add('dark', new THREE.RingGeometry(0.008, 0.012, 14), { at: [p.x, TOP + 0.001, p.z], rot: [-Math.PI / 2, 0, 0] });
+  if (hood) {
+    // ── lamps along the lip, by turns ──
+    for (let i = 0, a = -0.95; a <= 0.951; a += 0.1, i++) {
+      const p = onDash(a, TOP, DASH.r - 0.79);
+      B.add(i % 2 ? 'lampB' : 'lampA', new THREE.CircleGeometry(0.008, 12), { at: [p.x, TOP + 0.0015, p.z], rot: [-Math.PI / 2, 0, 0], color: LAMPS[(i * 3) % 4] });
+      B.add('dark', new THREE.RingGeometry(0.008, 0.012, 14), { at: [p.x, TOP + 0.001, p.z], rot: [-Math.PI / 2, 0, 0] });
+    }
   }
 
   // ── the pedestal between the seats, the throttle's slot and scale on top ──
@@ -418,68 +404,71 @@ export function cruiserDetail({ ship, M, cel, basic, kit, ink, dash, hood, wheel
 
   // the cradle the gun lies in while you fly, on its side behind the can,
   // along the dash (its top away from you, the grip toward you)
-  const DOCK = [0.21, TOP, -0.76];
+  const DOCK = [hood ? 0.21 : 0.252, TOP, -0.76];
   for (const dx of [-0.055, 0.05]) B.add('housing', kit.roundedBox(0.03 - 0.0108, 0.03 - 0.0108, 0.08, 0.006), { at: [DOCK[0] + dx, DOCK[1] + 0.012, DOCK[2] + 0.01] });
   const dock = new THREE.Group();
   dock.position.set(DOCK[0], DOCK[1] + 0.04, DOCK[2]);
   dock.rotation.set(0, -Math.PI / 2 + 0.12, Math.PI / 2);
   ship.add(dock);
 
-  // ── through the glass: the hood's panel lines and vents, the rim's bolts, the lamps' rings ──
-  const lift = (p, k = 1.004) => [p.x * k, HOOD.y + (p.y - HOOD.y) * k, 0.12 + (p.z - 0.12) * k];
-  const hoodLine = (pts, r = 0.007) => B.add('dark', kit.tubeAlong(pts, r, { segs: pts.length * 3, radial: 5 }));
-  hoodLine(Array.from({ length: 17 }, (_, i) => lift(onHood(-1.2 + i * 0.15, 1.08))));
-  for (const sx of [-1, 1]) hoodLine(Array.from({ length: 9 }, (_, i) => lift(onHood(sx * 0.55, 0.62 + i * 0.07))));
-  for (let i = 0; i < 3; i++) {
-    const p = onHood(-0.11 + i * 0.11, 0.86);
-    const n = new THREE.Vector3((p.x / HOOD.rx ** 2) * 1, (p.y - HOOD.y) / HOOD.ry ** 2, (p.z - 0.12) / HOOD.rz ** 2).normalize();
-    B.add('dark', kit.roundedBox(0.2 - 0.0108, 0.05 - 0.0108, 0.014, 0.006), { at: lift(p, 1.002), look: p.clone().add(n).toArray() });
-  }
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2;
-    B.add('bolt', boltGeo(), { at: [Math.cos(a) * 1.16, 1.03, 0.12 + Math.sin(a) * 1.24], scale: [1.2, 0.6, 1.2] });
-  }
-  for (const sx of [-1, 1]) {
-    const base = onHood(sx * 0.95, 1.3);
-    B.add('bolt', new THREE.TorusGeometry(0.118, 0.014, 8, 28), { at: [base.x, base.y + 0.28, base.z - 0.37] });
-  }
-
-  // ── the seats' tuck-and-roll and piping, conduit along the walls ──
-  if (rich) {
-    for (const x of [0.36, -0.36]) {
-      const tilt = [-0.18, 0, 0];
-      for (let i = 0; i < 4; i++) {
-        const dx = -0.15 + i * 0.1;
-        B.add('seat', new THREE.CapsuleGeometry(0.034, 0.34, 4, 12), { at: [x + dx, 0.81, 0.638], rot: tilt });
-        B.add('seat', new THREE.CapsuleGeometry(0.03, 0.3, 4, 12), { at: [x + dx, 0.51, 0.42], rot: [Math.PI / 2, 0, 0] });
-      }
-      const edge = (pts) => B.add('piping', kit.tubeAlong(pts, 0.009, { segs: 24, radial: 6 }));
-      edge([
-        [x - 0.24, 0.5, 0.67],
-        [x - 0.245, 0.5, 0.42],
-        [x - 0.24, 0.5, 0.17],
-      ]);
-      edge([
-        [x + 0.24, 0.5, 0.67],
-        [x + 0.245, 0.5, 0.42],
-        [x + 0.24, 0.5, 0.17],
-      ]);
-      edge([
-        [x - 0.24, 0.5, 0.17],
-        [x, 0.505, 0.165],
-        [x + 0.24, 0.5, 0.17],
-      ]);
+  if (hood) {
+    const { HOOD, onHood } = hood;
+    // ── through the glass: the hood's panel lines and vents, the rim's bolts, the lamps' rings ──
+    const lift = (p, k = 1.004) => [p.x * k, HOOD.y + (p.y - HOOD.y) * k, 0.12 + (p.z - 0.12) * k];
+    const hoodLine = (pts, r = 0.007) => B.add('dark', kit.tubeAlong(pts, r, { segs: pts.length * 3, radial: 5 }));
+    hoodLine(Array.from({ length: 17 }, (_, i) => lift(onHood(-1.2 + i * 0.15, 1.08))));
+    for (const sx of [-1, 1]) hoodLine(Array.from({ length: 9 }, (_, i) => lift(onHood(sx * 0.55, 0.62 + i * 0.07))));
+    for (let i = 0; i < 3; i++) {
+      const p = onHood(-0.11 + i * 0.11, 0.86);
+      const n = new THREE.Vector3((p.x / HOOD.rx ** 2) * 1, (p.y - HOOD.y) / HOOD.ry ** 2, (p.z - 0.12) / HOOD.rz ** 2).normalize();
+      B.add('dark', kit.roundedBox(0.2 - 0.0108, 0.05 - 0.0108, 0.014, 0.006), { at: lift(p, 1.002), look: p.clone().add(n).toArray() });
+    }
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      B.add('bolt', boltGeo(), { at: [Math.cos(a) * 1.16, 1.03, 0.12 + Math.sin(a) * 1.24], scale: [1.2, 0.6, 1.2] });
     }
     for (const sx of [-1, 1]) {
-      const run = (k) => Array.from({ length: 13 }, (_, i) => {
-        const a = sx * (Math.PI * (0.42 + i * 0.035));
-        const r = 1.06 - k * 0.022;
-        return [Math.sin(a) * r, 0.74 - k * 0.026, 0.12 - Math.cos(a) * r * 1.07];
-      });
-      for (let k = 0; k < 3; k++) B.add('paint', kit.tubeAlong(run(k), 0.011, { segs: 36, radial: 8 }), { color: [C.grey, C.dark, C.steel][k] });
-      for (let i = 1; i < 12; i += 3) {
-        const a = sx * (Math.PI * (0.42 + i * 0.035));
-        B.add('paint', new THREE.BoxGeometry(0.03, 0.1, 0.03), { at: [Math.sin(a) * 1.05, 0.715, 0.12 - Math.cos(a) * 1.05 * 1.07], look: [0, 0.715, 0.12], color: C.dark });
+      const base = onHood(sx * 0.95, 1.3);
+      B.add('bolt', new THREE.TorusGeometry(0.118, 0.014, 8, 28), { at: [base.x, base.y + 0.28, base.z - 0.37] });
+    }
+
+    // ── the seats' tuck-and-roll and piping, conduit along the walls ──
+    if (rich) {
+      for (const x of [0.36, -0.36]) {
+        const tilt = [-0.18, 0, 0];
+        for (let i = 0; i < 4; i++) {
+          const dx = -0.15 + i * 0.1;
+          B.add('seat', new THREE.CapsuleGeometry(0.034, 0.34, 4, 12), { at: [x + dx, 0.81, 0.638], rot: tilt });
+          B.add('seat', new THREE.CapsuleGeometry(0.03, 0.3, 4, 12), { at: [x + dx, 0.51, 0.42], rot: [Math.PI / 2, 0, 0] });
+        }
+        const edge = (pts) => B.add('piping', kit.tubeAlong(pts, 0.009, { segs: 24, radial: 6 }));
+        edge([
+          [x - 0.24, 0.5, 0.67],
+          [x - 0.245, 0.5, 0.42],
+          [x - 0.24, 0.5, 0.17],
+        ]);
+        edge([
+          [x + 0.24, 0.5, 0.67],
+          [x + 0.245, 0.5, 0.42],
+          [x + 0.24, 0.5, 0.17],
+        ]);
+        edge([
+          [x - 0.24, 0.5, 0.17],
+          [x, 0.505, 0.165],
+          [x + 0.24, 0.5, 0.17],
+        ]);
+      }
+      for (const sx of [-1, 1]) {
+        const run = (k) => Array.from({ length: 13 }, (_, i) => {
+          const a = sx * (Math.PI * (0.42 + i * 0.035));
+          const r = 1.06 - k * 0.022;
+          return [Math.sin(a) * r, 0.74 - k * 0.026, 0.12 - Math.cos(a) * r * 1.07];
+        });
+        for (let k = 0; k < 3; k++) B.add('paint', kit.tubeAlong(run(k), 0.011, { segs: 36, radial: 8 }), { color: [C.grey, C.dark, C.steel][k] });
+        for (let i = 1; i < 12; i += 3) {
+          const a = sx * (Math.PI * (0.42 + i * 0.035));
+          B.add('paint', new THREE.BoxGeometry(0.03, 0.1, 0.03), { at: [Math.sin(a) * 1.05, 0.715, 0.12 - Math.cos(a) * 1.05 * 1.07], look: [0, 0.715, 0.12], color: C.dark });
+        }
       }
     }
   }

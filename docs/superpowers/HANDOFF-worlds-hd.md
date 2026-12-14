@@ -19,7 +19,7 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 - **The sun’s own shed.** `sunlight.js` sheds the map at 26 ms and never takes it back, beside the stage’s ladder, which climbs back. The two could be one rung.
 - **The compound’s glass curtain takes the shade.** `stageOcclusion` draws the crescent’s glazing into its normals (it is opaque `roomGlass`), so the mullion grid darkens a little across the façade. A flag in `occludes` for glass that should not occlude would fix it; that is `stageOcclusion.js`, a shared helper.
 - **The HQ games** draw through the same `hq/stage.js` and could ask for `occlusion` too (Ricochet, Infiltration, Titan): one line each, measured against the row first.
-- **The compound’s sky** is Poly Haven’s `airfield` at 512 × 256 (`public/hq/sky/airfield/env.hdr`): an outdoor sky, not a studio room, but soft in its reflections. A 1K or 2K copy (WebP is not an HDR format: an `.hdr` of 2K at most) would sharpen the glass.
+- **The compound’s sky** uses Poly Haven’s `airfield` at 512 × 256 (`public/hq/sky/airfield/env.hdr`). The glass reflections are soft. Fetch a higher-resolution HDR source for the [desktop levels](../decisions/2026-12-14-native-texture-detail.md) and compare the glass at the same viewing angle.
 - Owed: frame times on a real chip (`scripts/perf-probe.mjs`), and Casa Tranquila looked at on the new ladder (it drew through the old watchdog the same way).
 
 ## Checks

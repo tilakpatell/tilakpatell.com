@@ -8,7 +8,7 @@
 import { fromScene } from '../../runtime/module';
 
 export default fromScene('curve', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
-  mb: 6, // (WORLD_MB['/curve']: the ten worlds' maps, the Citadel and the cruiser)
+  mb: 22, // (WORLD_MB['/curve']: the ten worlds' maps, the Citadel and the cruiser)
   ratio: 2,
   label: 'The Central Finite Curve: Rick’s cruiser among the Citadel and the Curve’s worlds',
 });

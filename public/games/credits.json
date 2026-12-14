@@ -210,7 +210,28 @@
       "Rob Tuytel"
     ],
     "license": "CC0 1.0",
-    "size": "1K"
+    "size": "1K",
+    "use": "The detailed cruiser uses 4K colour and normal maps for the cabin floor. Its lighter version uses 512 px maps."
+  },
+  "hull/cruiser": {
+    "source": "https://polyhaven.com/a/green_metal_rust",
+    "id": "green_metal_rust",
+    "name": "Green Metal Rust",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "use": "The detailed cruiser uses a recoloured 8K hull map and a 4K normal map. The lighter cruiser uses 1K maps. The traffic model uses the 512 px colour map."
+  },
+  "seats/cruiser": {
+    "source": "https://polyhaven.com/a/brown_leather",
+    "id": "brown_leather",
+    "name": "Brown Leather",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "use": "The detailed cruiser uses 4K colour and normal maps for the seats. The lighter cruiser uses 1K maps. The traffic model uses the 256 px colour map."
   },
   "tex/concrete": {
     "source": "https://polyhaven.com/a/concrete_floor_worn_001",
@@ -622,7 +643,8 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "use": "Also as a body on Star Wars Battlefront II (2017)’s skeleton, rick.glb in public/models/guests/, by scripts/guest-rig.mjs (the skeleton is credited as bf2017/walrus)"
+    "use": "Also as a body on Star Wars Battlefront II (2017)’s skeleton, rick.glb in public/models/guests/, by scripts/guest-rig.mjs (the skeleton is credited as bf2017/walrus)",
+    "derived": "The site fitted a new sculpted head to the original Meshy body, preserving the costume, skeleton and animation clips. The lighter model and the guest body use the same new head."
   },
   "meshy/pickle": {
     "source": "https://www.meshy.ai",
@@ -631,7 +653,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/morty": {
     "source": "https://www.meshy.ai",
@@ -641,7 +664,8 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "use": "Also as a body on Star Wars Battlefront II (2017)’s skeleton, morty.glb in public/models/guests/, by scripts/guest-rig.mjs (the skeleton is credited as bf2017/walrus)"
+    "use": "Also as a body on Star Wars Battlefront II (2017)’s skeleton, morty.glb in public/models/guests/, by scripts/guest-rig.mjs (the skeleton is credited as bf2017/walrus)",
+    "derived": "The site fitted a new sculpted head to the original Meshy body, preserving the costume, skeleton and animation clips. The lighter model and the guest body use the same new head."
   },
   "meshy/meeseeks": {
     "source": "https://www.meshy.ai",
@@ -650,7 +674,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/gromflomite": {
     "source": "https://www.meshy.ai",
@@ -686,7 +711,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/snowball": {
     "source": "https://www.meshy.ai",
@@ -713,16 +739,26 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site fitted a new sculpted head to the original Meshy body, preserving the costume, skeleton and animation clips."
   },
   "meshy/cruiser": {
-    "source": "https://www.meshy.ai",
-    "id": "01a1081a-85cc-75fd-876a-2c61acc7439b",
-    "name": "cruiser, generated for this site with Meshy AI",
+    "source": "https://www.blender.org/",
+    "id": "cruiser",
+    "name": "Rick’s Space Cruiser with a fitted cockpit, modelled in Blender and compressed with meshoptimizer",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "tilakpatell.com with OpenAI Codex"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Fan model made for this site. Rick and Morty belongs to its rights holders.",
+    "materials": [
+      "hull/cruiser",
+      "seats/cruiser",
+      "tex/plate-deck"
+    ],
+    "replaces": {
+      "source": "https://www.meshy.ai",
+      "id": "01a1081a-85cc-75fd-876a-2c61acc7439b"
+    }
   },
   "meshy/garage": {
     "source": "https://www.meshy.ai",
@@ -887,13 +923,21 @@
     "license": "Meshy paid-plan output, owned by the site owner"
   },
   "meshy/saucer": {
-    "source": "https://www.meshy.ai",
-    "id": "01a10863-acfa-71cb-a592-4d30821167e5",
-    "name": "saucer, generated for this site with Meshy AI",
+    "source": "https://www.blender.org/",
+    "id": "saucer",
+    "name": "Traffic version of Rick’s Space Cruiser, simplified from the detailed Blender model with smaller maps",
     "authors": [
-      "Tilak Patel, with Meshy AI"
+      "tilakpatell.com with OpenAI Codex"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Fan model made for this site. Rick and Morty belongs to its rights holders.",
+    "materials": [
+      "hull/cruiser",
+      "seats/cruiser"
+    ],
+    "replaces": {
+      "source": "https://www.meshy.ai",
+      "id": "01a10863-acfa-71cb-a592-4d30821167e5"
+    }
   },
   "meshy/rollout/optimus": {
     "source": "https://www.meshy.ai",
@@ -1072,7 +1116,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/beth": {
     "source": "https://www.meshy.ai",
@@ -1081,7 +1126,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/jerry": {
     "source": "https://www.meshy.ai",
@@ -1090,7 +1136,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/c137/smith-house": {
     "source": "https://www.meshy.ai",
@@ -1318,7 +1365,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/councilrick-b": {
     "source": "https://www.meshy.ai",
@@ -1327,7 +1375,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/councilrick-c": {
     "source": "https://www.meshy.ai",
@@ -1336,7 +1385,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/cowboyrick": {
     "source": "https://www.meshy.ai",
@@ -1345,7 +1395,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/factoryrick": {
     "source": "https://www.meshy.ai",
@@ -1354,7 +1405,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/copmorty": {
     "source": "https://www.meshy.ai",
@@ -1363,7 +1415,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/constructionrick": {
     "source": "https://www.meshy.ai",
@@ -1372,7 +1425,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/sweaterrick": {
     "source": "https://www.meshy.ai",
@@ -1381,7 +1435,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/suitrick": {
     "source": "https://www.meshy.ai",
@@ -1390,7 +1445,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/detectiverick": {
     "source": "https://www.meshy.ai",
@@ -1399,7 +1455,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/crowd/rick": {
     "source": "https://www.meshy.ai",
@@ -1777,7 +1834,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/rm/zigerion-ship": {
     "source": "https://www.meshy.ai",
@@ -1930,7 +1988,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/drwong": {
     "source": "https://www.meshy.ai",
@@ -2011,7 +2070,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/poopybutthole": {
     "source": "https://www.meshy.ai",
@@ -2020,7 +2080,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "gen3d/x-wing": {
     "source": "https://github.com/microsoft/TRELLIS.2",
@@ -2107,7 +2168,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/slickmorty": {
     "source": "https://www.meshy.ai",
@@ -2116,7 +2178,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/campaignmorty": {
     "source": "https://www.meshy.ai",
@@ -2125,7 +2188,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/rickd3": {
     "source": "https://www.meshy.ai",
@@ -2134,7 +2198,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/simplerick": {
     "source": "https://www.meshy.ai",
@@ -2143,7 +2208,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/evilrick": {
     "source": "https://www.meshy.ai",
@@ -2152,7 +2218,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/loco-a": {
     "source": "https://www.meshy.ai",
@@ -2548,7 +2615,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/birdperson": {
     "source": "https://www.meshy.ai",
@@ -2557,7 +2625,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "meshy/phoenixperson": {
     "source": "https://www.meshy.ai",
@@ -2620,7 +2689,8 @@
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
-    "license": "Meshy paid-plan output, owned by the site owner"
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "The site smoothed the full model’s contours and shading across texture seams, preserving the original maps and animation clips."
   },
   "war/councildread": {
     "source": "https://www.meshy.ai",

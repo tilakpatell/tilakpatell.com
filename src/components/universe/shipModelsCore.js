@@ -312,6 +312,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     },
     // the parts' lights and vanes, as it flies: { throttle, boost, turn, climb }
     drive(dt, motion) {
+      mounted?.drive?.(motion);
       modules?.update(dt, motion);
     },
     // the light on its edges from the stars that aren't its key (livery.js), each frame

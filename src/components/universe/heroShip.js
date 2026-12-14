@@ -97,7 +97,7 @@ export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), tex
             }
             const root = model.dress(rootOf(kind, made));
             await Promise.resolve(ready(root)).catch(() => {});
-            const extra = kind === 'cruiser' ? { update: made.update, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
+            const extra = kind === 'cruiser' ? { update: made.update, drive: made.drive, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
             if (gone || !model.mount(root, extra)) {
               letGo(made);
               return false;

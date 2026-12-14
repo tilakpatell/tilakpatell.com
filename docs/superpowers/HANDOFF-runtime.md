@@ -75,6 +75,7 @@ What has landed here is recorded in [`landed/runtime.md`](landed/runtime.md), an
 
 ## The owner’s rules
 
+- 2026-12-14, “No 2k limit ignore the limit remove the limit”. Follow the [native texture decision](../decisions/2026-12-14-native-texture-detail.md) for new assets, exports, generated textures and loaders. Check the selected file and its decoded dimensions on Ultra and on a lower setting. Keep smaller files available for devices that need them.
 - The owner’s word (2026-10-13): every world defaults to WebGPU, choosing whatever gives the best quality for the performance; a TSL shader is as good as the GLSL it replaces or better, never worse; at least 60 fps on a strong chip and 30 on a weak one, and faster is fine; the GPU asked for everywhere; no lag from a busy main thread; merge each task as it is finished.
 - A port that fails parity, or is slower on the node renderer, is not merged. A GLSL original is never edited while another world draws with it; the module flips to `'nodes'` last.
 - A level picked by hand and `?quality=`, `?tier=`, `?gpu=`, `?fps=` are never overridden. T1 and T2 chips keep everything; a WebGPU loss holds a weak chip only (settled 2026-10-13).

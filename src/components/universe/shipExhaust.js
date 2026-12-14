@@ -10,7 +10,7 @@
 // main bank burns: the throttle's flame, more with the boost; 0 unlit: the
 // engines' light, universe/spaceLight.js) }.
 import * as THREE from 'three';
-import { FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
+import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { BUILT, LENGTH } from './shipModels';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
@@ -18,7 +18,7 @@ import { createExhaustSparks } from './exhaustSparks';
 import { themeFor } from './exhaustSparkRules';
 
 const WAKE = {
-  cruiser: { core: '#e6ffd2', life: 0.42, wobble: 1.3, sparks: 40 },
+  cruiser: { core: '#ebf9ff', life: 0.42, wobble: 1.3, sparks: 40 },
   falcon: { core: '#eef8ff', life: 0.45 },
   xwing: { core: '#fff0dc', life: 0.38 },
   rv: { core: '#fff0d8', life: 0.4 },
@@ -27,14 +27,9 @@ const WAKE = {
 const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
-// The cruiser's cans: a flame as wide as a can's mouth, from just inside it,
-// on the can's own axis. Its glow is not on that axis: it sits a can's radius
-// behind the back rim and a third of a radius inboard and up (in the pivot,
-// measured on the mounted model: the rim's middle ±0.1219, 0.0094, 0.1459,
-// 0.0256 round; the glow ±0.1143, 0.0174, 0.1708). A flame from the glow
-// shows a gap and burns off-centre in its can.
-const CAN_R = 0.022;
-const CAN_IN = new THREE.Vector3(0.0076, -0.008, -0.029); // (outboard: x mirrored by the can's side)
+// The mounted saucer spans BUILT across. Its glow sprites mark the
+// centres of the can rims, with the flame starting just inside each rim.
+const CAN_R = CRUISER_CAN.radius * BUILT / CRUISER_CAN.width;
 
 // (a ship that moves further than this many of its lengths in a frame has jumped: its sparks don't streak across the gap)
 const JUMPED = 40;
@@ -160,7 +155,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
       const list = cans?.length
         ? cans.map((can) => {
             const at = model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3()));
-            return { at: at.add(nozzle.set(Math.sign(at.x) * CAN_IN.x, CAN_IN.y, CAN_IN.z)).toArray(), r: CAN_R, colour: '#7dff9a' };
+            at.z -= 0.002;
+            return { at: at.toArray(), r: CAN_R, colour: CRUISER_CAN.colour };
           })
         : MOUNTED_ENGINES[kind];
       if (list) setNozzles(list);
