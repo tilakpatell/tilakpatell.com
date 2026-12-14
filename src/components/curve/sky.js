@@ -1,180 +1,336 @@
-// The auroral belt follows a tilted great circle, so the pilot can follow it
-// all the way round the Curve. The dark lane between its folds lets the
-// Citadel and the worlds read against it. One draw, on a camera-centred dome.
-import * as THREE from 'three';
-import { SUN } from './places';
+// The Curve's sky. The Curve is a universe of its own, so its sky is not
+// ours: it is drawn to the universe map's standard from its own numbers.
+//
+// Three things, all riding with the camera:
+//   - its stars, points of light (lib/three/starLook.js, as every sky on the
+//     site draws a star that is a place): skyStars.js makes them, each a
+//     class at a distance, so most are faint and a few bright;
+//   - its band, baked once into a cube: glowing gas along a tilted great
+//     circle, in the two lights a real nebula shines by and the Curve's two
+//     colours at once, doubly ionised oxygen's blue-green and hydrogen's
+//     red; dark dust across it that takes the blue first; the unresolved
+//     light of the band's far stars, and the bulge toward its middle. The
+//     blue-green bank and the mulberry one meet off the Citadel's bow, as
+//     they did when the sky was painted;
+//   - three neighbour galaxies, spirals seen at their own tilts, drawn each
+//     frame from where the eye looks so they stay sharp under a narrow lens.
+//
+// Nothing here is toned or glows by itself: the values are light, in the
+// scene's own unit, and the Curve's lens (the universe map's post chain)
+// exposes them with the rest. bake(renderer) draws the band; until then the
+// dome shows the galaxies alone. `cube` is the band's cube, for what metal
+// reflects (scene.js's environment).
+//
+// createSky(parent, { level, small }) → { cube, bake(renderer), update(camera, t), setRatio(r), dispose() }
+// BAKE: a face of the band's cube in pixels, by lib/device's detail level
 
-const VERT = `
+import * as THREE from 'three';
+import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '../../lib/three/starLook';
+import { BAND_AXIS, curveStars, starCount } from './skyStars';
+
+// (the map's lens is narrow, 34°, so the sky is magnified: the more pixels a face, the sharper its filaments)
+export const BAKE = Object.freeze({ ultra: 2048, high: 1536, mid: 1024, low: 512 });
+export const bakeSize = (level) => BAKE[level] ?? BAKE.high;
+const OCTAVES = Object.freeze({ ultra: 7, high: 7, mid: 6, low: 5 });
+const STAR_R = 100; // how far out the points sit (they are drawn on the far plane whatever this is)
+
+// the way the blue-green bank lies from the mulberry one, and where the band's bulge is
+const SPLIT = new THREE.Vector3(0, 0.38, 1).normalize();
+const CORE = new THREE.Vector3(0.94, -0.26, 0.22).normalize();
+// the two lights, linear: [O III] at 496 and 501 nm, and hydrogen's red with its blue-green line mixed in
+const TEAL = [0.03, 0.52, 0.47];
+const BERRY = [0.66, 0.07, 0.3];
+const GOLD = [1.0, 0.82, 0.62]; // the far stars' light, unresolved
+
+// where each neighbour galaxy lies, how big it is (radians), how far it leans from face-on, which way its long
+// axis runs, how its arms wind, and its seed
+const GALAXIES = [
+  { dir: [-1.0, 0.27, 0.47], r: 0.067, lean: 1.05, turn: 0.5, wind: 2.6, seed: 3.1 },
+  { dir: [0.62, 0.48, -0.76], r: 0.054, lean: 0.55, turn: 2.1, wind: -3.1, seed: 7.7 },
+  { dir: [0.1, -0.6, 0.79], r: 0.041, lean: 1.28, turn: 1.2, wind: 2.2, seed: 12.4 },
+];
+
+const NOISE = /* glsl */ `
+float hash3(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float vnoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}`;
+
+const DIR_VERT = /* glsl */ `
 varying vec3 vDir;
 void main() {
   vDir = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-const FRAG = `
-uniform float uTime;
-uniform vec3 uSun;
-uniform vec3 uNight;
-uniform vec3 uDusk;
-uniform vec3 uTeal[3];
-uniform vec3 uBerry[3];
-uniform vec4 uGal[3];
-uniform vec3 uGalCol[3];
+// The band, drawn once. Noise twisted by noise, so the gas has filaments
+// and cavities and not the even mottle of a single fbm; a ridged field for
+// the shock fronts, where it is brightest and reddest.
+const BAND_FRAG = /* glsl */ `
+uniform vec3 uAxis;
+uniform vec3 uSplit;
+uniform vec3 uCore;
+uniform vec3 uTeal;
+uniform vec3 uBerry;
+uniform vec3 uGold;
+uniform float uSeed;
 varying vec3 vDir;
-
-// A value noise without trigonometric hashes. All samples use directions
-// on the sphere, so the folds and stars meet across the dome's UV seam.
-vec3 hash33(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.xxy + p.yxx) * p.zyx);
-}
-
-float noise(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  vec4 low = vec4(hash33(i).x, hash33(i + vec3(1,0,0)).x,
-                  hash33(i + vec3(0,1,0)).x, hash33(i + vec3(1,1,0)).x);
-  vec4 high = vec4(hash33(i + vec3(0,0,1)).x, hash33(i + vec3(1,0,1)).x,
-                   hash33(i + vec3(0,1,1)).x, hash33(i + vec3(1,1,1)).x);
-  vec4 layer = mix(low, high, f.z);
-  vec2 row = mix(layer.xz, layer.yw, f.x);
-  return mix(row.x, row.y, f.y);
-}
-
-float stroke(float x, float width) {
-  float aa = max(fwidth(x), 0.0001);
-  return 1.0 - smoothstep(width - aa, width + aa, abs(x));
-}
-
-vec3 skyPaint(vec3 d) {
-  vec3 col = mix(uNight, uDusk, 0.06 + 0.7 * pow(max(dot(d, uSun), 0.0), 2.0));
-  // The blue-green and mulberry banks meet above the Citadel, off its bow.
-  float sea = smoothstep(-0.45, 0.45, d.z + 0.38 * d.y);
-  vec3 shade = mix(uBerry[0], uTeal[0], sea);
-  vec3 face = mix(uBerry[1], uTeal[1], sea);
-  vec3 edge = mix(uBerry[2], uTeal[2], sea);
-  // The cool violet fold bridges the two banks above the ship.
-  face.b += 0.13 * (1.0 - abs(2.0 * sea - 1.0));
-  float broad = noise(d * 3.8 + 4.7);
-  float cloud = noise(d * 10.0 + vec3(broad * 2.5, 9.1, -1.3));
-  float curl = noise(d * 22.0 + cloud * 2.3);
-  float tide = dot(d, vec3(0.11, 0.88, 0.46)) +
-    0.10 * sin(5.0 * d.z + 3.0 * d.x) + 0.11 * (broad - 0.5);
-  float fold = tide + (cloud - 0.5) * 0.18 + (curl - 0.5) * 0.048;
-  float width = 0.17 + 0.23 * broad;
-  float bank = 1.0 - smoothstep(0.018, width, abs(fold));
-  col = mix(col, shade, bank * bank * 0.91);
-
-  // Tapered shelves of cel colour, divided by one darker river of dust.
-  // A few sections catch the light, as on the edge of a painted cloud.
-  float shelf = fold - 0.068 * sin(5.8 * d.z - 8.2 * d.x + cloud * 4.0);
-  float bankLight = (0.3 + 0.7 * cloud) * (0.6 + 0.4 * broad);
-  col = mix(col, face, (1.0 - smoothstep(0.02, 0.15, abs(shelf))) * bankLight * 0.60);
-  col = mix(col, shade * 0.48, stroke(shelf + 0.039, 0.027) * 0.66);
-  col = mix(col, face, stroke(fold - 0.06, 0.018) * (0.3 + 0.5 * cloud));
-  float lit = smoothstep(0.35, 0.72, cloud);
-  float ink = stroke(shelf + 0.009, 0.0032) * lit;
-  ink += stroke(fold - 0.080, 0.0017) * smoothstep(0.4, 0.65, curl);
-  col = mix(col, edge, min(0.78, ink * 0.77));
-  return col;
-}
-
-// One bright speck per occupied cell. The angular anti-aliasing gives
-// subpixel stars a dimmer core on the tablet tier instead of a glitter.
-float stars(vec3 d, float scale, float chance, float size, bool rays) {
-  vec3 c = floor(d * scale);
-  vec3 h = hash33(c);
-  vec3 at = normalize(c + 0.18 + h * 0.64);
-  vec3 offset = (d - at) * scale;
-  float r = length(offset);
-  float aa = max(length(fwidth(d)) * scale * 0.45, 0.001);
-  float radius = size * (0.6 + 0.8 * h.z);
-  float lit = (1.0 - smoothstep(max(0.0, radius - aa), radius + aa, r)) * min(1.0, radius / aa);
-  if (rays) {
-    vec3 right = normalize(cross(at, vec3(0.0, 1.0, 0.001)));
-    vec2 q = abs(vec2(dot(offset, right), dot(offset, cross(at, right))));
-    float pulse = 0.76 + 0.24 * sin(uTime * 0.55 + h.y * 25.0);
-    float ray = min(q.x + 6.5 * q.y, q.y + 6.5 * q.x);
-    lit += (1.0 - smoothstep(0.0, radius * 5.6 * pulse, ray)) * 0.85;
+${NOISE}
+float fbm(vec3 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < OCT; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.4);
+    a *= 0.5;
   }
-  return h.x < chance ? min(lit, 1.0) : 0.0;
+  return s;
 }
-
-vec3 galaxy(vec3 col, vec3 d, vec4 g, vec3 paint) {
-  vec3 at = g.xyz;
-  if (dot(d, at) < 0.98) return col;
-  vec3 right = normalize(cross(at, vec3(0, 1, 0)));
-  vec2 uv = vec2(dot(d, right), dot(d, cross(at, right))) / g.w;
-  vec2 q = vec2(uv.x, (uv.y + uv.x * 0.30) * 2.4);
-  float r = length(q);
-  float taper = 1.0 - smoothstep(0.5, 1.0, r);
-  float phase = 2.0 * atan(q.y, q.x + 0.000001) - 7.2 * sqrt(r) + uTime * 0.014;
-  float arm = 0.5 + 0.5 * cos(phase);
-  col = mix(col, paint, taper * (0.04 + 0.46 * smoothstep(0.54, 0.95, arm)));
-  return mix(col, mix(paint, vec3(1.0), 0.45), 0.9 * (1.0 - smoothstep(0.02, 0.15, r)));
+// ridges: bright along the creases of the noise, each octave weighed by the one before so a crest carries fine
+// crests and the flats stay flat
+float ridge(vec3 p) {
+  float s = 0.0;
+  float a = 0.5;
+  float w = 1.0;
+  for (int i = 0; i < OCT; i++) {
+    float n = 1.0 - abs(2.0 * vnoise(p) - 1.0);
+    n *= n;
+    s += a * n * w;
+    w = clamp(n * 1.7, 0.0, 1.0);
+    p = p * 2.07 + vec3(4.1, 2.7, 8.3);
+    a *= 0.5;
+  }
+  return s;
 }
-
 void main() {
   vec3 d = normalize(vDir);
-  vec3 col = skyPaint(d);
-  for (int i = 0; i < 3; i++) col = galaxy(col, d, uGal[i], uGalCol[i]);
+  float lat = dot(d, uAxis);
+  // (bent a little, once: bent hard, noise through noise comes out as marbling, which no gas does)
+  vec3 w1 = vec3(fbm(d * 1.4 + vec3(11.3, 0.0, 0.0)), fbm(d * 1.4 + vec3(0.0, 27.1, 0.0)), fbm(d * 1.4 + vec3(0.0, 0.0, 43.7))) - 0.5;
+  vec3 q = d + 0.38 * w1;
+  // where along the band the gas piles up, and how far its mid-line wanders
+  float broad = fbm(q * 1.1 + 3.1);
+  float thick = smoothstep(0.36, 0.62, broad);
+  float width = mix(0.06, 0.25, thick);
+  float mid = lat + 0.13 * (fbm(d * 1.9 + 60.0) - 0.5);
+  float band = exp(-(mid * mid) / (width * width));
 
-  float dust = stars(d, 190.0, 0.070, 0.056, false);
-  float dots = stars(d, 81.0, 0.085, 0.070, false);
-  float spark = stars(d, 31.0, 0.032, 0.052, true);
-  col = mix(col, vec3(0.48, 0.64, 0.88), dust * 0.48);
-  col = mix(col, vec3(0.91, 0.83, 0.70), dots * 0.82);
-  col = mix(col, vec3(0.87, 0.97, 1.0), spark);
+  // the gas. What glows goes with the square of how much gas there is along the line of sight, so thin gas
+  // is very faint and a knot is bright: a wide range, and no edge drawn round anything
+  vec3 q2 = q * 3.1 + 0.55 * (vec3(fbm(q * 2.7 + 5.0), fbm(q * 2.7 + 9.0), fbm(q * 2.7 + 13.0)) - 0.5);
+  float dens = smoothstep(0.26, 0.78, fbm(q2));
+  float glow = dens * dens;
+  // sheets of it seen edge-on: thin bright wisps, coarse and fine, only where there is gas to make them
+  float wisp = pow(ridge(q2 * 1.9 + 7.0), 2.2) + 0.6 * pow(ridge(q2 * 4.6 + 19.0), 2.6);
+  float gas = band * (0.1 + 0.9 * thick) * (glow + 1.15 * wisp * dens);
+  // and thin gas well off the band, in long faint streamers: the sky between is not a cut-out
+  float high = exp(-(mid * mid) / 0.2) * (1.0 - band);
+  gas += high * 0.05 * pow(ridge(q * 2.2 + 33.0), 2.0) * smoothstep(0.35, 0.7, broad);
 
+  // which light. In a cloud lit from inside, the oxygen glows blue-green at the hot heart and the hydrogen red
+  // round it; and across the whole sky the Curve has its two banks, which meet off the Citadel's bow
+  float sea = smoothstep(-0.45, 0.45, dot(d, uSplit) + 0.4 * (fbm(q * 1.6 + 80.0) - 0.5));
+  float oxygen = clamp(mix(smoothstep(0.2, 0.7, glow), sea, 0.72) + 0.25 * (sea - 0.5), 0.0, 1.0);
+  vec3 light = mix(uBerry, uTeal, oxygen);
+  // (only the heart of a knot runs toward white, as an exposure that holds the faint gas loses the colour of
+  // the brightest)
+  vec3 col = mix(light, vec3(0.9, 0.95, 1.0), 0.4 * smoothstep(0.6, 1.0, glow) * dens) * gas * 1.25;
+
+  // the far stars' light: a thin disc along the band, in clouds, swelling to a bulge toward the Curve's middle,
+  // flattened along the band as a galaxy's is
+  float along = dot(d, uCore);
+  float across = lat / 0.2;
+  float away = (1.0 - along) / 0.16;
+  float bulge = exp(-(across * across + away)) * step(0.0, along);
+  float disc = exp(-(lat * lat) / (0.1 * 0.1));
+  float clouds = fbm(d * 9.0 + 70.0);
+  col += uGold * (disc * (0.012 + 0.05 * smoothstep(0.35, 0.7, clouds)) * (0.4 + 0.6 * smoothstep(-0.6, 0.8, along)) + bulge * (0.55 + 0.9 * clouds) * 0.17);
+
+  // dust: cold clouds in front, with an edge, thickest down the middle of the band, in masses and in threads. It
+  // dims everything behind it and takes the blue first; and where a cloud's edge faces glowing gas, the gas
+  // lights its rim
+  float dn = fbm(q * 4.3 + 50.0 + 0.6 * w1) + 0.1 * (ridge(q * 11.0 + 5.0) - 0.35);
+  float wide = width * 1.3 + 0.06;
+  float reach = exp(-(mid * mid) / (wide * wide));
+  float dust = reach * smoothstep(0.5, 0.58, dn) * (0.5 + 0.5 * smoothstep(0.58, 0.74, dn));
+  float edge = reach * smoothstep(0.46, 0.5, dn) * (1.0 - smoothstep(0.5, 0.55, dn));
+  col *= exp(-dust * vec3(2.8, 3.3, 4.0));
+  col += light * edge * (0.2 + 0.8 * dens) * band * 0.3;
+
+  // (kept under the cube's white: only the bulge's heart gets near it)
+  float top = max(col.r, max(col.g, col.b));
+  if (top > 0.7) col *= (0.7 + 0.3 * (1.0 - exp(-(top - 0.7) / 0.3))) / top;
+  // half a step of the cube's 8 bits either way before they round it, so its long faint gradients come out smooth
+  float n = hash3(vec3(gl_FragCoord.xy, uSeed + 7.0)) - 0.5;
+  col = sRGBTransferEOTF(vec4(max(sRGBTransferOETF(vec4(col, 1.0)).rgb + n / 255.0, 0.0), 1.0)).rgb;
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
 
-// Direction and angular radius of three distant galaxies. From the Citadel
-// the first reads just above the bank, apart from the cruiser's silhouette.
-const GALAXIES = [
-  [[-1.0, 0.27, 0.47], 0.067, '#e9bcac'],
-  [[0.62, 0.48, -0.76], 0.054, '#df9cba'],
-  [[0.1, -0.6, 0.79], 0.041, '#f5bd94'],
-];
-const palette = (colours) => colours.map((colour) => new THREE.Color(colour));
+const DOME_VERT = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = vec4(p.xy, p.w * 0.99999, p.w); // (on the far plane, whatever its distance)
+}`;
 
-export function createSky(parent, { small = false } = {}) {
-  const geo = new THREE.SphereGeometry(1, small ? 40 : 56, small ? 24 : 32);
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: VERT,
-    fragmentShader: FRAG,
-    uniforms: {
-      uTime: { value: 0 },
-      uSun: { value: new THREE.Vector3(...SUN.at).normalize() },
-      uNight: { value: new THREE.Color('#0b1028') },
-      uDusk: { value: new THREE.Color('#35325f') },
-      uTeal: { value: palette(['#134461', '#2c9398', '#92e6cf']) },
-      uBerry: { value: palette(['#393061', '#ac5898', '#ffb2bd']) },
-      uGal: { value: GALAXIES.map(([dir, radius]) => new THREE.Vector4(...new THREE.Vector3(...dir).normalize().toArray(), radius)) },
-      uGalCol: { value: palette(GALAXIES.map(([, , colour]) => colour)) },
-    },
-    side: THREE.BackSide,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  const ball = new THREE.Mesh(geo, mat);
-  ball.name = 'curve-sky';
-  ball.renderOrder = -10;
-  ball.frustumCulled = false;
-  parent.add(ball);
+// What is drawn each frame: the band's cube, looked up the way the eye
+// looks, and the three galaxies. A galaxy is a thin disc seen at its tilt:
+// a warm bulge, two arms on a logarithmic spiral with young blue stars and
+// the red knots where they are being made, and dust along the arms' inner
+// edges.
+const DOME_FRAG = /* glsl */ `
+uniform samplerCube uSky;
+uniform float uBaked;
+uniform vec4 uGal[${GALAXIES.length}];
+uniform vec4 uGalLook[${GALAXIES.length}];
+varying vec3 vDir;
+${NOISE}
+vec3 galaxy(vec3 d, vec4 at, vec4 look) {
+  float c = dot(d, at.xyz);
+  if (c < cos(at.w * 1.5)) return vec3(0.0);
+  vec3 right = normalize(cross(at.xyz, vec3(0.0, 1.0, 0.001)));
+  vec3 up = cross(right, at.xyz);
+  vec2 p = vec2(dot(d, right), dot(d, up)) / at.w;
+  float ca = cos(look.y);
+  float sa = sin(look.y);
+  p = vec2(ca * p.x + sa * p.y, ca * p.y - sa * p.x);
+  // (the disc's own plane: across its lean the picture is squeezed)
+  vec2 q = vec2(p.x, p.y / max(0.18, cos(look.x)));
+  float r = length(q);
+  if (r > 1.35) return vec3(0.0);
+  float a = atan(q.y, q.x);
+  float spiral = 2.0 * a - look.z * log(r + 0.04);
+  float arm = pow(0.5 + 0.5 * cos(spiral), 2.4);
+  float lane = pow(0.5 + 0.5 * cos(spiral + 0.9), 3.0);
+  float grain = vnoise(vec3(q * 22.0, look.w));
+  float knots = smoothstep(0.62, 0.9, vnoise(vec3(q * 34.0, look.w + 9.0))) * arm;
+  float disc = exp(-r / 0.26);
+  // (seen near edge-on its light piles up along the line of sight)
+  float pile = 1.0 / max(0.3, cos(look.x));
+  vec3 col = vec3(1.0, 0.8, 0.58) * exp(-r * r / 0.012) * 0.55;
+  col += vec3(1.0, 0.86, 0.7) * exp(-r / 0.09) * 0.11;
+  col += mix(vec3(0.62, 0.74, 1.0), vec3(0.95, 0.9, 0.85), smoothstep(0.5, 0.0, r)) * disc * (0.03 + 0.2 * arm * (0.55 + 0.9 * grain)) * pile;
+  col += vec3(1.0, 0.22, 0.34) * knots * disc * 0.5;
+  col *= 1.0 - 0.62 * lane * smoothstep(0.05, 0.25, r) * (1.0 - smoothstep(0.7, 1.1, r)) * (0.5 + 0.5 * grain);
+  return col * (1.0 - smoothstep(0.85, 1.3, r));
+}
+void main() {
+  vec3 d = normalize(vDir);
+  vec3 col = uBaked > 0.5 ? textureCube(uSky, d).rgb : vec3(0.0);
+  // (the lens is narrow, so the cube is magnified past its texels: the gas is broken up finer than they are, two
+  // octaves of grain that take a fifth of its light either way, so a knot keeps its threads close to)
+  float fine = vnoise(d * 170.0) * 0.6 + vnoise(d * 410.0 + 7.0) * 0.4;
+  col *= 0.8 + 0.4 * fine;
+  for (int i = 0; i < ${GALAXIES.length}; i++) col += galaxy(d, uGal[i], uGalLook[i]);
+  // (a fraction of a step either way, against bands in the faint gradients once the lens has exposed them)
+  col += (hash3(vec3(gl_FragCoord.xy, 3.0)) - 0.5) * 0.0015;
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+}`;
+
+const STAR_VERT = /* glsl */ `
+attribute float aStops; // how much of its light arrives
+attribute vec3 aColor;
+attribute float aSeed;
+${STAR_UNIFORMS}
+${STAR_OUT}
+void main() {
+  starOut(position, aStops, aColor, aSeed, 1.0);
+}`;
+
+export function createSky(parent, { level = 'high', small = false } = {}) {
+  const made = [];
+  const keep = (x) => (made.push(x), x);
+  const dome = new THREE.Mesh(
+    keep(new THREE.SphereGeometry(1, small ? 32 : 48, small ? 16 : 24)),
+    keep(
+      new THREE.ShaderMaterial({
+        name: 'curve.sky',
+        vertexShader: DOME_VERT,
+        fragmentShader: DOME_FRAG,
+        uniforms: {
+          uSky: { value: null },
+          uBaked: { value: 0 },
+          uGal: { value: GALAXIES.map((g) => new THREE.Vector4(...new THREE.Vector3(...g.dir).normalize().toArray(), g.r)) },
+          uGalLook: { value: GALAXIES.map((g) => new THREE.Vector4(g.lean, g.turn, g.wind, g.seed)) },
+        },
+        side: THREE.BackSide,
+        depthWrite: false,
+        depthTest: false,
+        toneMapped: false,
+      }),
+    ),
+  );
+  dome.name = 'curve-sky';
+  dome.renderOrder = -10;
+  dome.frustumCulled = false;
+
+  const list = curveStars(starCount('ultra'), { keep: starCount(level) });
+  const starGeo = keep(new THREE.BufferGeometry());
+  starGeo.setAttribute('position', new THREE.BufferAttribute(list.dirs, 3));
+  starGeo.setAttribute('aStops', new THREE.BufferAttribute(list.stops, 1));
+  starGeo.setAttribute('aColor', new THREE.BufferAttribute(list.tints, 3));
+  starGeo.setAttribute('aSeed', new THREE.BufferAttribute(list.seeds, 1));
+  const starMat = keep(new THREE.ShaderMaterial({ name: 'curve.stars', vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, defines: starDefines(STAR_R), uniforms: starUniforms(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+  const stars = new THREE.Points(starGeo, starMat);
+  stars.name = 'curve-stars';
+  stars.renderOrder = -9;
+  stars.frustumCulled = false;
+  parent.add(dome, stars);
+
+  // the band's bake: its own little scene, a camera at its middle and the cube it draws into
+  let cube = null;
+  let bakeMat = null;
   return {
-    update(camera, t) {
-      ball.position.copy(camera.position);
-      ball.scale.setScalar(camera.far * 0.9);
-      mat.uniforms.uTime.value = t;
+    get cube() {
+      return cube?.texture ?? null;
+    },
+    bake(renderer) {
+      if (cube || !renderer) return;
+      cube = new THREE.WebGLCubeRenderTarget(small ? BAKE.low : bakeSize(level), { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      bakeMat = keep(
+        new THREE.ShaderMaterial({
+          name: 'curve.skyBand',
+          vertexShader: DIR_VERT,
+          fragmentShader: BAND_FRAG,
+          defines: { OCT: OCTAVES[level] ?? OCTAVES.high },
+          uniforms: { uAxis: { value: new THREE.Vector3(...BAND_AXIS) }, uSplit: { value: SPLIT }, uCore: { value: CORE }, uTeal: { value: new THREE.Vector3(...TEAL) }, uBerry: { value: new THREE.Vector3(...BERRY) }, uGold: { value: new THREE.Vector3(...GOLD) }, uSeed: { value: 137 } },
+          side: THREE.BackSide,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      const stage = new THREE.Scene();
+      stage.add(new THREE.Mesh(dome.geometry, bakeMat));
+      const eye = new THREE.CubeCamera(0.1, 10, cube);
+      const was = renderer.getRenderTarget();
+      eye.update(renderer, stage);
+      renderer.setRenderTarget(was);
+      dome.material.uniforms.uSky.value = cube.texture;
+      dome.material.uniforms.uBaked.value = 1;
+    },
+    // the ratio the points are sized by: the lens's, as it softens (galaxy/drawnAt.js's followRatio)
+    setRatio(r) {
+      starMat.uniforms.uDpr.value = r;
+    },
+    update(camera) {
+      dome.position.copy(camera.position);
+      stars.position.copy(camera.position);
     },
     dispose() {
-      parent.remove(ball);
-      geo.dispose();
-      mat.dispose();
+      parent.remove(dome, stars);
+      for (const x of made) x.dispose();
+      cube?.dispose();
+      cube = null;
     },
   };
 }
