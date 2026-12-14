@@ -28,7 +28,7 @@ describe('the Curve’s fleet, drawn', () => {
     expect(scene.children).not.toContain(fleet.root);
   });
 
-  it('draws a wing of three and its two portals, and puts the ships back when the trip is done', () => {
+  it('draws a wing of three coming in by a fold of its own, never a portal, and puts the ships back when the trip is done', () => {
     const fleet = createCurveFleet(new THREE.Scene());
     const trip = { id: 1, kind: 'patrol', size: 1.1, crew: 3, from: [0, 0, 0], dir: [1, 0, 0], long: 40, speed: 4, born: 0 };
     const mid = (0.45 + (trip.long / 2 + trip.size) / trip.speed);
@@ -37,8 +37,16 @@ describe('the Curve’s fleet, drawn', () => {
     const s = tripAt(trip, mid);
     const lead = shown(fleet.root, 'traffic-patrol').map((o) => o.position.distanceTo(new THREE.Vector3(...s.at)));
     expect(Math.min(...lead)).toBeLessThan(1e-6);
+    // (a patrol is not Rick's: no green portal opens for it at any point of its trip)
+    for (const t of [0.2, 0.45, 1, mid]) {
+      fleet.update(t, { trips: [trip] });
+      expect(shown(fleet.root, 'curve-traffic-portal'), `at ${t}`).toHaveLength(0);
+    }
+    fleet.update(0.45, { trips: [trip] });
+    expect(shown(fleet.root, 'curve-fold')).toHaveLength(1);
     const before = fleet.root.children.length;
     fleet.update(mid + 1, { trips: [] });
+    expect(shown(fleet.root, 'curve-fold')).toHaveLength(0);
     expect(shown(fleet.root, 'traffic-')).toHaveLength(0);
     expect(shown(fleet.root, 'curve-traffic-portal')).toHaveLength(0);
     fleet.update(mid + 2, { trips: [{ ...trip, id: 2, born: mid + 2 - mid }] });
@@ -46,7 +54,16 @@ describe('the Curve’s fleet, drawn', () => {
     fleet.dispose();
   });
 
-  it('draws the Council’s rings only near the Citadel, and the hunting pack with its portal', () => {
+  it('opens a green portal at each end of a trip for the Council of Ricks’ saucers alone', () => {
+    const fleet = createCurveFleet(new THREE.Scene());
+    const trip = { id: 7, kind: 'councilship', size: 1.4, crew: 1, from: [0, 0, 0], dir: [1, 0, 0], long: 40, speed: 4, born: 0 };
+    fleet.update(0.45, { trips: [trip] });
+    expect(shown(fleet.root, 'curve-traffic-portal')).toHaveLength(1);
+    expect(shown(fleet.root, 'curve-fold')).toHaveLength(0);
+    fleet.dispose();
+  });
+
+  it('draws the Council’s rings only near the Citadel, and the hunting pack folding in, with no portal', () => {
     const fleet = createCurveFleet(new THREE.Scene());
     fleet.update(1, { ringNear: false });
     expect(shown(fleet.root, 'traffic-councilship')).toHaveLength(0);
@@ -55,8 +72,10 @@ describe('the Curve’s fleet, drawn', () => {
     const hunt = { ships: [0, 1, 2].map((i) => ({ at: [i * 4, 0, 10], dir: [0, 0, 1] })), portal: { at: [0, 0, 0], normal: [0, 0, 1], k: 1 } };
     fleet.update(2, { hunt });
     expect(shown(fleet.root, 'traffic-').length).toBeGreaterThanOrEqual(3);
-    expect(shown(fleet.root, 'curve-traffic-portal')).toHaveLength(1);
+    expect(shown(fleet.root, 'curve-traffic-portal')).toHaveLength(0);
+    expect(shown(fleet.root, 'curve-fold')).toHaveLength(1);
     fleet.update(3, { hunt: { ships: [], portal: null } });
+    expect(shown(fleet.root, 'curve-fold')).toHaveLength(0);
     expect(shown(fleet.root, 'traffic-')).toHaveLength(0);
     fleet.dispose();
   });
