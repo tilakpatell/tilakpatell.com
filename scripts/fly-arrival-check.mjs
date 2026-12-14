@@ -36,6 +36,14 @@
 //   the furrow   the ground over the furrow's 0.08 m lift at ≤ 1 % of the points read on its
 //                triangles, a second after the hand-over (the probe of landed/entry-cutscenes.md's
 //                "the furrow in the ground's colour": 44 % on this slope before the fix, 0.1 % after)
+//   spray seen   a skim's spray at its bottom: at least SPRAY_SEEN (10) puffs a tenth opaque inside the
+//                chase's view (the camera read off the renderer's render, wrapped by this check)
+//   in frame    a crash's wreck seen at rest, a second after the hand-over and five on: the
+//                flight's sight() (expanse/flight/scene.js) has the ship's place within ±0.9 of
+//                the picture's middle, in front of the camera, and nothing the ground holds (the
+//                ground, a rock, a tree) on the line between them past the hull. crash-wood fails
+//                it (2026-12-14, #2391): its wreck rests inside a pine's crown (sight()'s `buried`),
+//                so no camera sees it whole until the crash clears what it ploughs into
 //   no page error
 // Reported, not gated: frame times while it arrives (software GL: comparable run to run, not a
 // chip's), and the leaves' depths under the furrow.
@@ -94,6 +102,39 @@ const SAMPLER = () => {
   window.__ARRIVAL_CHECK__ = s;
 };
 
+// a skim's spray in the chase's view: the camera the flight last drew its scene with (the renderer's
+// render wrapped, in the page, by this check), each puff of `landing:puffs` at least a tenth opaque
+// put through its view and lens
+const CAMERA = () => {
+  const r = window.__RUNTIME__?.gfx?.renderer;
+  if (!r || r.__arrivalCheck) return;
+  const draw = r.render.bind(r);
+  r.render = (scene, camera) => {
+    if (scene === window.__FLIGHT__?.scene) window.__ARRIVAL_CAMERA__ = camera;
+    return draw(scene, camera);
+  };
+  r.__arrivalCheck = true;
+};
+const SPRAY = () => {
+  const f = window.__FLIGHT__;
+  const cam = window.__ARRIVAL_CAMERA__;
+  const m = f.scene.getObjectByName('landing:puffs');
+  if (!m || !cam) return { seen: 0, live: m ? m.count : 0 };
+  const mul = (e, v) => [0, 1, 2, 3].map((i) => e[i] * v[0] + e[4 + i] * v[1] + e[8 + i] * v[2] + e[12 + i] * v[3]);
+  const at = m.geometry.attributes.aAt.array;
+  const look = m.geometry.attributes.aLook.array;
+  let seen = 0;
+  for (let i = 0; i < m.count; i++) {
+    if (look[i * 4] < 0.1) continue;
+    const w = mul(m.matrixWorld.elements, [at[i * 4], at[i * 4 + 1], at[i * 4 + 2], 1]);
+    const c = mul(cam.projectionMatrix.elements, mul(cam.matrixWorldInverse.elements, w));
+    if (c[3] <= 0) continue;
+    const [x, y, z] = [c[0] / c[3], c[1] / c[3], c[2] / c[3]];
+    if (Math.abs(x) <= 1 && Math.abs(y) <= 1 && z >= -1 && z <= 1) seen++;
+  }
+  return { seen, live: m.count };
+};
+
 // the furrow against the ground drawn: points on each of its triangles shown, the ground under each
 // (the ship moved under it for the read, put back before the next frame)
 const FURROW = () => {
@@ -150,6 +191,7 @@ async function fly(c, size, tier) {
   }
   const pageOn = (Date.now() - began) / 1000;
   await page.evaluate(SAMPLER);
+  await page.evaluate(CAMERA);
   const arrival = await page.evaluate(() => window.__FLIGHT__.landing.arrival?.() ?? null);
   const T = arrival?.T ?? 0;
   const still = arrival?.still ?? T;
@@ -162,6 +204,7 @@ async function fly(c, size, tier) {
   });
   const end = Date.now() + 300000;
   const took = { out: false, strike: false };
+  let spray = null;
   for (;;) {
     const s = await read();
     if (!took.out && s.t != null && s.t >= 0.5) {
@@ -169,6 +212,7 @@ async function fly(c, size, tier) {
       took.out = true;
     }
     if (!took.strike && s.t != null && (mid == null ? s.beat === 'plough' : s.t >= mid)) {
+      if (c.kind === 'skim') spray = await page.evaluate(SPRAY);
       await shot('2-strike');
       took.strike = true;
     }
@@ -177,9 +221,12 @@ async function fly(c, size, tier) {
   }
   await page.waitForTimeout(1000);
   await shot('3-handover');
+  const sight = () => page.evaluate(() => window.__FLIGHT__.sight?.() ?? null);
+  const sights = [await sight()];
   const furrow = c.kind === 'crash' ? await page.evaluate(FURROW) : null;
   await page.waitForTimeout(4000);
   await shot('4-after');
+  sights.push(await sight());
   const s = await page.evaluate(() => {
     const x = window.__ARRIVAL_CHECK__;
     x.done = true;
@@ -198,6 +245,8 @@ async function fly(c, size, tier) {
       takeAt: s.takeAt,
       buttons: { getOut: s.getOutAt != null, thumbs: s.thumbsAt != null },
       furrow,
+      spray,
+      sights: c.kind === 'crash' ? sights : null,
       errors,
     },
     frames: summary(s.frames),
@@ -213,7 +262,7 @@ for (const tier of tiers) {
     const gates = judge(r.run, c, size);
     const bad = gates.filter((g) => !g.ok);
     failed += bad.length ? 1 : 0;
-    report.push({ tag: r.tag, ok: !bad.length, gates, frames: r.frames, pageOn: r.pageOn, wall: r.wall, beats: r.beats, furrow: r.run.furrow, arrival: r.run.arrival });
+    report.push({ tag: r.tag, ok: !bad.length, gates, frames: r.frames, pageOn: r.pageOn, wall: r.wall, beats: r.beats, furrow: r.run.furrow, sights: r.run.sights, arrival: r.run.arrival });
     console.log(`${bad.length ? 'FAIL' : 'ok  '} ${r.tag}  page on ${r.pageOn?.toFixed(1) ?? '?'} s, run ${r.wall?.toFixed(0) ?? '?'} s, frames ${r.frames ? `p50 ${r.frames.p50} p95 ${r.frames.p95} max ${r.frames.max} ms (${r.frames.n})` : 'none'}`);
     for (const g of gates) console.log(`     ${g.ok ? '·' : '✗'} ${g.gate}: ${g.got} (want ${g.want})`);
     if (r.run.furrow) console.log(`     furrow: worst ${r.run.furrow.worst} m, depths ${JSON.stringify(r.run.furrow.depths)}`);

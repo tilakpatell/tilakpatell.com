@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { CLASSIC, classicWith } from './landingClassic';
-import { drawLandingWith } from './landing';
+import { PUFFS, drawLandingWith, puffsWith } from './landing';
 import { makeLanding } from '../landing';
 
 const tile = new THREE.DataTexture(new Uint8Array(64 * 64), 64, 64, THREE.RedFormat);
@@ -132,5 +132,20 @@ describe('a furrow on ground that folds under it', () => {
     const two = rise();
     expect(two.count).toBe(two.points * 2);
     expect(two.worst).toBeGreaterThan(0.5);
+  });
+});
+
+describe('the puffs alone', () => {
+  it('are the landing’s own puffs, as many as the tier draws, in the same look, gone when let go', () => {
+    const scene = new THREE.Group();
+    const p = puffsWith(CLASSIC, { scene, tier: 'low' });
+    expect(p.count).toBe(PUFFS.low);
+    expect(p.mesh.name).toBe('landing:puffs');
+    expect(p.mesh.parent).toBe(scene);
+    expect(p.mesh.material.fragmentShader).toBe(CLASSIC.puffs(tile).fragmentShader);
+    p.set([{ at: [1, 2, 3], size: 4, opacity: 0.5, turn: 1, kind: 'dust' }]);
+    expect(p.mesh.count).toBe(1);
+    p.dispose();
+    expect(scene.children).toHaveLength(0);
   });
 });

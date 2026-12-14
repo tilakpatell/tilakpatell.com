@@ -179,6 +179,58 @@ On the branch, each box but the band’s holds 2 canvases (the scene’s and the
 - On High, the first frame is the same: 1556 ms averaged against 1555.
 - On Low, the hero’s mist draws its first frame about 0.3 s later on a fresh load: 1275 ms averaged against 1001. Its box is on screen from the start, so the pages’ world is made before it draws, where `main`’s mist made a small renderer of its own. The CSS fog is there meanwhile, and the page isn’t held.
 
+## The ambience: measured, and kept out
+
+2026-12-14, against `main` at `a586a323`. The ambience is the fan themes’ scene, full-screen behind every portfolio page. Its move was two lines: `ambience/Layer.jsx` called `usePageScene` in place of `useScene`, and `kit.js`’s one renderer was `(ctx.createRenderer ?? createRenderer)(canvas, …)`. That change was built and measured, then dropped ([the decision](../../../../decisions/2026-12-14-the-ambience-keeps-its-own-renderer.md)). The tools stay:
+- `tools/probe.mjs --scene ambience` (or `ambience-travel`) `--theme jedi`: the theme pinned for the session (`tp-theme-pin`, a plain id), the ambience’s first frame, then the page scrolled with its own scenes over it. The ambience is off on Low, so it runs `--tiers mid,high`.
+- `tools/pages-shots.mjs --scenes ambience`: four families (Star Wars, Stark, Dunder Mifflin, Middle-earth) on `/resume`, a page with no scene of its own.
+
+### The probe
+
+`--built`, 10 s, `main` and the branch interleaved. All numbers are from **software GL** in the container, where `views.js`’s copy of a view is a readback.
+
+| page | | first frame, mid (ms) | first frame, High (ms) | frames a second, mid | frames a second, High | worst gap (ms) | WebGL contexts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/experience` (2 runs) | main | 1265, 1275 | 1134, 1306 | 45.4, 43.2 | 29.5, 33.1 | 1017–1117 | 4 |
+| | branch | 1338, 1320 | 1433, 1309 | 43.6, 48.4 | 33.0, 28.7 | 1000–1083 | 3 |
+| `/travel` (4 runs) | main | 1323, 1131, 1531, 1447 | 1682, 1638, 1291, 1344 | 22.5, 26.3, 22.8, 21.6 | 19.1, 20.5, 20.2, 17.8 | 333–467 | 4 |
+| | branch | 1830, 1672, 2004, 1757 | 1738, 1768, 1801, 1976 | 22.7, 22.2, 23.3, 23.1 | 17.7, 17.2, 19.1, 18.2 | 317–450 | 3 |
+
+- On `/experience` it was even: a context fewer, and the same pace.
+- On `/travel`, the scroll at High ran 7% slower (19.4 → 18.1 frames a second averaged). The ambience’s first frame came 0.46 s later at mid (1358 → 1816 ms) and 0.33 s later at High (1489 → 1821 ms). It waited for the pages’ world to be made, where on `main` it made a small renderer of its own.
+- Why: the ambience covers the screen, so as a view it becomes the world’s lead. The hero’s mist, which led before, is then shown by the per-frame copy, as are the band’s mist, the globe, the lamplight and Akshardham.
+
+### The pictures
+
+`tools/pages-shots.mjs --scenes ambience --runs high,mid,high-still,phone-on --frames 20`, `main` against the branch. On a phone’s width, all four families were 0 px off (each keeps its own renderer there). Elsewhere the Middle-earth shots were 0 to 4 px off. The others were 13 to 9,945 px off in 1,024,000, at thin lines and edges, by up to 150. That is most likely the multisampling: the world’s canvas takes the tier’s, while the ambience multisamples only Middle-earth, and only at High. It was not run down further once the change was dropped.
+
+### What would reopen it
+
+A measurement on a real graphics chip, where the copy is not a readback, or the pages’ world asked for as a page opens, so that a scene in view on load does not wait for it.
+
+## FL3: the pages’ world on the node renderer, held
+
+2026-12-14, against `main` at `a4e49cc0` ([the decision](../../../../decisions/2026-12-14-the-pages-world-holds-on-the-classic-renderer.md)). The pages’ world is one renderer for every page scene, so it is ported whole. Before any twin was written, `runtime/pageWorld.js` was set to `shading: 'nodes'` on a scratch build: the node renderer over WebGL 2, as the container has no WebGPU. It was measured on the one group with no GLSL, the experience page’s six motifs.
+
+`tools/probe.mjs --scene motifs --built --seconds 8`, the classic and the node renderer interleaved, five runs each; the last two runs with `--main` (the main thread’s script and task time over the scroll, from Chrome’s own counters). All numbers are from **software GL**.
+
+| run | first frame, Low (ms) | first frame, High (ms) | frames a second, Low | frames a second, High | worst gap (ms) |
+| --- | --- | --- | --- | --- | --- |
+| classic | 1193, 995, 1094, 867, 1280 | 1689, 1433, 1650, 1605, 1243 | 53.6, 54.3, 55.6, 55.1, 52.6 | 51.1, 50.0, 51.5, 49.8, 42.0 | 100–250 |
+| node renderer | 1405, 1156, 1400, 1302, 1457 | 1820, 1863, 1722, 1776, 2080 | 51.4, 52.0, 52.9, 54.9, 51.4 | 42.9, 44.9, 40.1, 43.9, 38.9 | 200–367 |
+
+| `--main` run | script, Low (ms over 8 s) | script, High | script a frame, High (ms) |
+| --- | --- | --- | --- |
+| classic | 558, 710 | 668, 1001 | 1.7, 3.0 |
+| node renderer | 716, 992 | 1109, 1153 | 3.2, 3.7 |
+
+- High ran 14% slower (48.9 → 42.1 frames a second averaged), Low 3% slower (54.2 → 52.5). The p95 at High went from 33 to 50 ms in four runs of five.
+- The first frame came 0.26 s (Low) and 0.33 s (High) later, averaged.
+- All six motifs drew on the node renderer, with 3 WebGL contexts on both.
+- The main thread’s script a frame went up with no twin in the scene. That is the node renderer’s own cost a draw, which the design found on /fly (§1.7), so twinning the other scenes cannot win it back.
+
+What would reopen it: the same probe with the module flipped, run on WebGPU on the owner’s machine.
+
 ## Left
 
-The rest of the page scenes, a pull request a group: the ambience last. A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Each opts in with `usePageScene` and `ctx.createRenderer`. Phones are the owner’s ruling.
+The page scenes are done but the ambience, which stays on its own renderer on measurement (above). FL3 for the pages’ world is held for the owner’s WebGPU row (above). A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Phones are the owner’s ruling.

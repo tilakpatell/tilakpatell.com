@@ -2,6 +2,8 @@
    (each imports it), not with every page. */
 .dundie-trophy { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-text); }
 .crawl-controls { position: absolute; top: 16px; right: 16px; z-index: 2; display: flex; gap: 0.5rem; }
+/* (by touch its Sound on and Close are a thumb's 44 px: .btn-sm's is the pages' own) */
+@media (pointer: coarse) { .crawl-controls .btn-sm { min-height: 44px; } }
 .crawl[data-variant='intro'] .crawl-stage .crawl-text { animation-duration: 31s; }
 .crawl-static-go { position: absolute; left: 0; right: 0; bottom: 2rem; display: flex; justify-content: center; }
 .crawl-intro {

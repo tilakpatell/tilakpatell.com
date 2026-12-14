@@ -245,9 +245,9 @@ export default {
     };
     // the chase camera kept over the ground drawn and the rocks and trees on it, never inside one
     // (CAM_PAD wider than each, for the lens's own reach); where nothing is drawn, the field's ground
-    view.setFloor((x, z) => {
+    view.setFloor((x, z, y, pad = CAM_PAD) => {
       const at = rt.origin?.at ?? [0, 0, 0];
-      const top = ground.topUnder(x + at[0], z + at[2], CAM_PAD);
+      const top = ground.topUnder(x + at[0], z + at[2], pad, y + at[1]);
       return (Number.isFinite(top) ? top : groundAt(x + at[0], z + at[2])) - at[1];
     });
 
@@ -597,6 +597,10 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (a crash's clearing, for the checks: the arrival makes the same call)
+      clear: (shapes) => ground.clear(shapes),
+      // (the camera against the ship, for the checks: ./scene.js's sight())
+      sight: () => view.sight(),
       tune: () => [
         {
           name: 'Ground',

@@ -2,11 +2,15 @@
 // flown frame by frame. ./plan.js says where the ship and the camera are; this asks the ground for the
 // strike, makes the plan on the heights drawn, waits for the hull, and draws the puffs and the furrow
 // in the planet's colours (./look.js, lib/three/landingClassic.js's classicWith, no ship of its own:
-// the flight's own is the one posed).
+// the flight's own is the one posed). A skim throws spray off the water (./spray.js, in the puffs
+// alone: lib/three/landing.js's puffsWith), its last puffs playing out after the hand-over.
 //
 // The ground: a crash streams round its strike while it falls, not round the ship, so the ground it
 // strikes and ploughs is the finest there is, real leaves and never covers (groundCore's `under`: the
 // finest wanted leaf under the focus drawn), and the plan is made again on them, the strike held.
+// Its plough and its rest are cleared of clutter for the visit (./plan.js's clearingOf, groundCore's
+// clear), set as it is first planned, before the finest leaves there come in, and again as it is
+// made again.
 // A smooth arrival streams round the ship as the flight does, its first pose's ground (none of it
 // missing: groundCore's `holes`) in before the cover lifts.
 //
@@ -21,16 +25,18 @@
 //       relative to the origin while the arrival holds the camera; `snap` once, on the frame it lets go
 //       (the chase put straight where it sits, no glide from where it last was)
 //     info() → { want, kind, given, hit, T, still, drawn } (the checks'; drawn: its puffs and furrow
-//       still in the scene, let go LET_GO.s after the hand-over or LET_GO.m away)
+//       still in the scene, let go LET_GO.s after the hand-over or LET_GO.m away; or a skim's spray,
+//       let go SPRAY.life after it)
 //     dispose() }
 //   want: the page's `arrival` prop, 'smooth' or 'crash' (anything else: none is made)
 
 import * as THREE from 'three';
-import { arrivalOf } from './plan';
+import { arrivalOf, clearingOf } from './plan';
 import { lookOf } from './look';
 import { givenUp, readyArrival } from './prepare';
 import { classicWith } from '../../../../lib/three/landingClassic';
-import { drawLandingWith } from '../../../../lib/three/landing';
+import { drawLandingWith, puffsWith } from '../../../../lib/three/landing';
+import { SPRAY, sprayAt, sprayCap } from './spray';
 import { chartOf } from '../../../../lib/land/flight/sphere';
 import { paintAt } from '../../../../lib/land/flight/biomeTint';
 import { nextFrame } from '../../../../lib/three/gpuWork';
@@ -59,6 +65,9 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
   let strike = null; // a crash's strike, held as the plan is made again
   let lastT = null;
   let since = 0; // seconds since the arrival let the camera go: its drawing let go at LET_GO
+  let spray = null; // a skim's spray (./spray.js), in the puffs alone
+  let sprayLast = null; // the arrival's moment at its last step: after the hand-over no puff is born past it
+  let sprayAfter = 0; // s since the hand-over: the spray's last puffs play out SPRAY.life, then it goes
  // the arrival's seconds at the last step: the chase eased by them, as the ship moves by them
 
   const make = (opts = {}) => arrivalOf({ outcome: want, landing, spec, groundAt, water: spec.water ?? null, scale: HULL / FALCON.long, view: { back: view.back, up: view.up, fov: view.fov }, reduced, ...opts });
@@ -85,6 +94,9 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       run: async (a, signal) => {
         const crash = a.kind === 'crash';
         if (crash) strike = a.hit;
+        // (a crash's plough and rest cleared of clutter before the leaves there come in: it comes to
+        // rest in the open, not inside a crown or a rock)
+        if (crash) ground.clear?.(clearingOf(a));
         const first = a.at(0).ship;
         const at = crash ? { x: a.hit[0], y: first.y, z: a.hit[1] } : first;
         while (!(crash ? groundIn(a) : true) || ground.stats().holes > 0 || ground.stats().leaves <= 0) {
@@ -92,8 +104,13 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
           ground.update(at);
           await nextFrame();
         }
-        // (a crash made again on the heights drawn, the strike held where it was)
-        return crash ? (make({ strike }) ?? null) : a;
+        if (!crash) return a;
+        // (a crash made again on the heights drawn, the strike held where it was, so its clearing is
+        // the first one's but for the slew: set again, not waited on, since groundCore's `stale`
+        // counts the kit's models coming in too, which would hold the cover past WITHIN)
+        const again = make({ strike });
+        if (again) ground.clear?.(clearingOf(again));
+        return again ?? null;
       },
     },
     {
@@ -107,6 +124,15 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
 
   // the puffs and the furrow: in a group the origin moves, the planet's colours
   const dress = (a) => {
+    if (a.kind === 'skim' && spec.water && !reduced) {
+      const look = lookOf(spec, { cover });
+      // (the spray as the puffs' 'dust' kind in the water's colour, not a kind of its own: the same
+      // material as a crash's puffs, so no shader of its own to make)
+      spray = puffsWith(classicWith({ ...look, dust: look.spray, near: SPRAY.near }), { scene: group, tier });
+      scene.add(group);
+      compile?.(group);
+      return;
+    }
     if (a.kind !== 'crash' || !a.landing) return;
     let paint = null;
     if (spec.round) {
@@ -167,6 +193,20 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
           } else drawn.after(dt);
         }
       }
+      if (spray) {
+        const o = { water: spec.water, scale: HULL / FALCON.long, cap: sprayCap(spray.count) };
+        if (arriving) {
+          sprayLast = arriving.t;
+          spray.set(sprayAt(arrival, arriving.t, o));
+        } else if (sprayLast != null && sprayAfter <= SPRAY.life) {
+          sprayAfter += dt;
+          spray.set(sprayAt(arrival, sprayLast + sprayAfter, { ...o, until: sprayLast }));
+        } else {
+          spray.dispose();
+          spray = null;
+          if (!drawn) group.removeFromParent();
+        }
+      }
       // (the arrival flies on the wall clock: the chase eases by the same seconds, not the frame's, which
       // the runtime caps, or a slow frame leaves the camera hundreds of metres behind a diving ship)
       const span = arriving && lastT != null ? Math.max(0, arriving.t - lastT) : dt;
@@ -180,10 +220,12 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       held = false;
       return { dt: span, look: null, snap };
     },
-    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null, drawn: Boolean(drawn) }),
+    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null, drawn: Boolean(drawn || spray) }),
     dispose() {
       drawn?.dispose();
       drawn = null;
+      spray?.dispose();
+      spray = null;
       group.removeFromParent();
     },
   };

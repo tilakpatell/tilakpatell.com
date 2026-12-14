@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASES, FURROW_MAX, MATRIX, SIZES, judge, routeOf, runsOf, summary } from './fly-arrival.mjs';
+import { CASES, FURROW_MAX, MATRIX, SIZES, SPRAY_SEEN, judge, routeOf, runsOf, summary } from './fly-arrival.mjs';
 
 const byId = (all, id) => all.find((x) => x.id === id);
 const clean = (over = {}) => ({
@@ -9,6 +9,7 @@ const clean = (over = {}) => ({
   takeAt: null,
   buttons: { getOut: true, thumbs: false },
   furrow: { over: 8, all: 8400 },
+  sights: [{ boom: 22, ndc: [0.02, -0.1, 0.98], clear: true }, { boom: 26, ndc: [0, -0.2, 0.98], clear: true }],
   errors: [],
   ...over,
 });
@@ -55,6 +56,13 @@ describe('the arrivals’ gates', () => {
     expect(failed(judge(clean({ furrow: { over: 415, all: 954 } }), crash, tablet))).toEqual(['furrow over the ground']);
     expect(failed(judge(clean({ furrow: { over: Math.floor(FURROW_MAX * 8400), all: 8400 } }), crash, tablet))).toEqual([]);
     expect(failed(judge(clean({ errors: ['TypeError: x'] }), crash, tablet))).toEqual(['no page error']);
+    // (the wreck at rest: behind a rock, out of the picture, behind the camera, or never read)
+    const sight = (over) => ({ boom: 20, ndc: [0, 0, 0.98], clear: true, ...over });
+    expect(failed(judge(clean({ sights: [sight(), sight({ clear: false })] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [sight({ ndc: [0, -0.97, 0.98] })] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [sight({ ndc: [0, 0, 1.02] })] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [null] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [] }), crash, tablet))).toEqual(['ship in frame at rest']);
   });
 
   it('wants the buttons by touch only', () => {
@@ -68,9 +76,13 @@ describe('the arrivals’ gates', () => {
     const s = clean({ arrival: { kind: 'smooth', given: null, T: 6, still: 6 }, handover: { phase: 'fly', t: 6.1 }, buttons: { thumbs: true }, furrow: null });
     expect(failed(judge(s, smooth, tablet))).toEqual([]);
     const skim = byId(CASES, 'skim');
-    const k = clean({ arrival: { kind: 'skim', given: null, T: 12.7, still: 5 }, handover: null, takeAt: 5.2, buttons: { thumbs: true }, furrow: null });
+    const k = clean({ arrival: { kind: 'skim', given: null, T: 12.7, still: 5 }, handover: null, takeAt: 5.2, buttons: { thumbs: true }, furrow: null, spray: { seen: 30, live: 60 } });
     expect(failed(judge(k, skim, tablet))).toEqual([]);
     expect(failed(judge({ ...k, takeAt: null }, skim, tablet))).toEqual(['stick back']);
+    // (a skim whose spray is out of the chase's view, as at 14 m: thrown, never seen)
+    expect(failed(judge({ ...k, spray: { seen: 0, live: 60 } }, skim, tablet))).toEqual(['spray seen']);
+    expect(failed(judge({ ...k, spray: { seen: SPRAY_SEEN, live: 60 } }, skim, tablet))).toEqual([]);
+    expect(failed(judge({ ...k, spray: null }, skim, tablet))).toEqual(['spray seen']);
   });
 });
 

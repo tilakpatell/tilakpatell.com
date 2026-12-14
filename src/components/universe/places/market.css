@@ -6,7 +6,7 @@
 .universe-market-name b { white-space: nowrap; }
 .universe-market-rows .universe-market-acts { order: 1; margin-left: auto; }
 .universe-market-rows .universe-market-tip { flex-basis: 100%; order: 2; }
-.universe-market-name em { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentcolor; border-radius: 999px; color: var(--c, var(--accent)); font-size: 0.66rem; font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; }
+.universe-market-name em { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentcolor; border-radius: 999px; color: var(--c, var(--accent)); font-size: var(--hud-min); font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; }
 .universe-market-name em[data-grade='Contraband'] { color: var(--hud-warn, #ffb35c); }
 .universe-market-makes { flex-basis: 100%; order: 3; color: color-mix(in srgb, var(--c, var(--accent)) 65%, var(--text)); font-size: 0.72rem; }
 .universe-market-wanted { flex-basis: 100%; order: 3; color: var(--muted); font-size: 0.72rem; }
@@ -35,6 +35,10 @@
    one and Haggle, a family's chip, the works, the jobs' Take it, at least 44 px each way */
 @media (pointer: coarse) {
   .universe-market :is(.chip, .universe-market-fly) { min-width: 44px; min-height: 44px; }
+  /* (the works' count, − and +: its own min-width above is narrower and wins on weight, so the floor here too,
+     and 8 px between them, the count and the make, so a finger lands on the one it meant) */
+  .universe-market-works .universe-market-count .chip { min-width: 44px; }
+  .universe-market-works :is(.universe-market-count, .universe-market-make) { gap: 8px; }
 }
 /* A panel holding a market (a dock's or a galaxy port's): its glass laid over an opaque ground, so the
    flight HUD (the hold's gauge) and the ship behind never read through the goods and the works. The

@@ -90,7 +90,7 @@ function Tips({ touch, story, onDone }) {
       <ul>
         {(touch ? TOUCH_TIPS : TIPS).map(([k, v]) => (
           <li key={k}>
-            {touch ? <span className="ds-tip-key">{k}</span> : <kbd className="kbd">{k}</kbd>} {v}
+            {touch ? <span className="ds-tip-key">{k}</span> : <kbd className="kbd ds-tip-key">{k}</kbd>} {v}
           </li>
         ))}
       </ul>

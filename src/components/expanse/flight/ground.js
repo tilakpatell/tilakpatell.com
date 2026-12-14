@@ -17,7 +17,9 @@
 // shadow map.
 //
 //   createGround(scene, { rt, spec, tier, palette, sun, warn, touch }) → { update(ship),
-//     heightUnder(x, z), depthUnder(x, z), topUnder(x, z, pad) (the ground and its clutter's tops:
+//     heightUnder(x, z), depthUnder(x, z), clear(shapes) (./groundCore.js's: no clutter in a crash's way),
+//     onClear(fn) → off (another layer told the same shapes, at once with those held),
+//     topUnder(x, z, pad, y) (the ground and its clutter's tops:
 //     ./groundCore.js's), setTime(t, at), kitsIn() → a promise (the kit's
 //     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
@@ -29,9 +31,11 @@ import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
 import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
-import { WORKER, createGroundCore } from './groundCore';
+import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
+import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
+import { touchScreen } from './water';
 
 // slots a kind, at most (halved on low)
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
@@ -412,6 +416,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
       root.position.set(-at[0], -at[1], -at[2]);
     },
     tick: (ship) => kits?.update(ship),
+    kitOf: (pack) => kits?.kit?.(pack) ?? null,
     kitStats: () => kits?.stats() ?? null,
     // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
     clutterEpoch: () => kits?.epoch?.() ?? 0,
@@ -448,16 +453,37 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
   const sink = three(scene, spec, tier, palette, kits, sun, touch);
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
+  // the clearings (clear()), held for the visit, and every other layer that clears by them (onClear)
+  let held = [];
+  const clearers = new Set();
   core.origin(rt.origin?.at ?? [0, 0, 0]);
+  // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
+  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: touch === undefined ? touchScreen() : Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
+  // (the tufts cleared by a crash's way as the clutter is: one of the layers onClear tells)
+  clearers.add(tufts.clear);
   return {
     root: sink.root,
     materials: sink.materials,
     update: (ship) => {
       core.update(ship);
       sink.tick(ship);
+      tufts.update(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
-    topUnder: (x, z, pad) => core.topUnder(x, z, pad),
+    topUnder: (x, z, pad, y) => core.topUnder(x, z, pad, y),
+    // a crash's way: the clutter's (./groundCore.js's clear) and every layer's that asked (onClear)
+    clear(shapes = []) {
+      held = shapes.map(({ a, b = a, r }) => ({ a: [a[0], a[1]], b: [b[0], b[1]], r }));
+      core.clear(held);
+      for (const fn of clearers) fn(held);
+    },
+    // another layer (a grass's tufts) cleared by the same shapes: called with each set, at once with
+    // the one held if there is one; groundCore's inClearing(x, z, shapes) is the one test → off()
+    onClear(fn) {
+      clearers.add(fn);
+      if (held.length) fn(held);
+      return () => clearers.delete(fn);
+    },
     depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
     // the scene's time and the origin, once a frame, for the shore's foam (none: nothing to do)
@@ -466,8 +492,9 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     heroTower: (made) => sink.heroTower(made),
     // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
     kitsIn: () => sink.kitsIn(),
-    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),
+    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),
     dispose() {
+      tufts.dispose();
       core.dispose();
       sink.dispose();
     },

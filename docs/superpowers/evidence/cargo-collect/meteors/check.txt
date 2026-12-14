@@ -1,0 +1,16 @@
+# cargo-check.mjs --only meteor and --only meteor-cost, at low and mid: the branch, then main (--before)
+ok   a bolt along a line that meets a lump of a still meteor (size 8, drawn with 180 triangles, the lump 1.235 of its size out, the line past its old ball by a unit or more; nose along it 1): 30 calls of its hit test, 1 hits, the rock popped
+note on main, a bolt along a line that meets a lump of a still meteor (size 8, drawn with 180 triangles, the lump 1.235 of its size out, the line past its old ball by a unit or more; nose along it 1): 16 calls of its hit test, 0 hits, the rock still there
+ok   a stream at low (drawn with 180 triangles), 20 s: 60 frames, 16 rocks a frame on the mean, the meteors' update 0.0783 ms a frame, their bolts' hit test 0.1367 ms a frame (909 calls)
+note on main, a stream at low (drawn with 180 triangles), 20 s: 58 frames, 16 rocks a frame on the mean, the meteors' update 0.0466 ms a frame, their bolts' hit test 0.0362 ms a frame (877 calls)
+ok   a bolt along a line that meets a lump of a still meteor (size 8, drawn with 2500 triangles, the lump 1.207 of its size out, the line past its old ball by a unit or more; nose along it 1): 31 calls of its hit test, 1 hits, the rock popped
+note on main, a bolt along a line that meets a lump of a still meteor (size 8, drawn with 2500 triangles, the lump 1.207 of its size out, the line past its old ball by a unit or more; nose along it 1): 32 calls of its hit test, 0 hits, the rock still there
+ok   a stream at mid (drawn with 2500 triangles), 20 s: 70 frames, 16 rocks a frame on the mean, the meteors' update 0.0386 ms a frame, their bolts' hit test 0.0657 ms a frame (1069 calls)
+note on main, a stream at mid (drawn with 2500 triangles), 20 s: 70 frames, 16 rocks a frame on the mean, the meteors' update 0.0343 ms a frame, their bolts' hit test 0.0229 ms a frame (1069 calls)
+
+# node: 2,000 seeded streams, the ship sat 30 s where each crosses (hits on the ship; meteors' update a frame)
+branch {"low":{"storms":2000,"hits":92,"hitsPerMinute":0.092,"msPerFrame":0.0058,"frames":3600000},"mid":{"storms":2000,"hits":108,"hitsPerMinute":0.108,"msPerFrame":0.0054,"frames":3600000}}
+main   {"low":{"storms":2000,"hits":96,"hitsPerMinute":0.096,"msPerFrame":0.00352,"frames":3600000},"mid":{"storms":2000,"hits":96,"hitsPerMinute":0.096,"msPerFrame":0.00335,"frames":3600000}}
+
+# a fruitless walk of the scene for a mesh not drawn (#2392's look, before this): scene.getObjectByName over 1,244 nodes
+0.036 ms a call

@@ -86,5 +86,5 @@
 @keyframes g3-flash { from { opacity: 1; } to { opacity: 0; } }
 .g3-below { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-top: 1rem; }
 .g3-keys { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted); }
-.g3-keys kbd { display: inline-block; min-width: 1.6em; margin-right: 0.15rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: min(5px, var(--r-chip)); font: 600 0.72rem/1.4 var(--font-mono); text-align: center; color: var(--text); background: var(--surface); }
+.g3-key { margin-right: 0.15rem; } /* (a key in the list: the house's raised .kbd) */
 @media (prefers-reduced-motion: reduce) { .g3-callout { animation-duration: 1.6s; } .g3-loading-bar::after { animation: none; width: 100%; } .g3-flash[data-on] { animation: none; } }

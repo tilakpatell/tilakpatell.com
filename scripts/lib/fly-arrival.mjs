@@ -8,8 +8,12 @@
 //   runsOf({ cases, sizes }) → [{ case, size }], the matrix narrowed to what was asked (by id; throws on an unknown one)
 //   routeOf(c) → the page's hash: '#/fly/<id>?at=<spot>&arrival=<want>' (?arrival= is the dev server's)
 //   FURROW_MAX   the share of points on the furrow's triangles the ground may stand over its lift
+//   SPRAY_SEEN   the fewest of a skim's spray puffs in the chase's view at its bottom
 //   HANDOVER_BY  s past the plan's own moment the hand-over may come
-//   judge(run, c, size) → [{ gate, ok, got, want }]: the gates, each with what was read
+//   IN_FRAME     how far out from the picture's middle (±1 its edges) a wreck at rest may fall
+//   judge(run, c, size) → [{ gate, ok, got, want }]: the gates, each with what was read (a crash's
+//     `sights`, the flight's sight() at rest, its wreck in frame)
+//   seen(sight) → whether a sight() reading has the ship in frame, nothing between
 //   summary(ms) → { n, p50, p95, max } of frame times, or null
 
 export const CASES = [
@@ -62,7 +66,16 @@ export const routeOf = (c) => `#/fly/${c.planet}?at=${c.at}&arrival=${c.want}`;
 // (main before the furrow's nine across: 415 of 954 points on this slope, 44 %; after: 8 of 8,400,
 // 0.1 %. One per cent gates the strip's cross-section with room for a leaf's own folds.)
 export const FURROW_MAX = 0.01;
+// (a skim's spray, seen: puffs at least a tenth opaque inside the chase's view at the skim's bottom. The
+// 14 m skim threw 54 to 60 and showed none in view; the 5 m skim showed 26 to 35 of 60 on the three
+// tablets, at mid and low (2026-12-14). Ten is a wake, not a stray puff at the frame's edge.)
+export const SPRAY_SEEN = 10;
 export const HANDOVER_BY = 1;
+export const IN_FRAME = 0.9;
+
+// whether a reading of the flight's sight() has the ship in the picture, in front, and nothing
+// the ground holds (the ground, a rock, a tree) between it and the camera
+export const seen = (s) => Boolean(s) && Math.abs(s.ndc[0]) <= IN_FRAME && Math.abs(s.ndc[1]) <= IN_FRAME && s.ndc[2] < 1 && s.clear;
 
 export function judge(run, c, size) {
   const gates = [];
@@ -75,6 +88,7 @@ export function judge(run, c, size) {
   const due = a ? (c.kind === 'smooth' ? a.T : a.still) : null;
   const into = c.kind === 'smooth' ? 'fly' : c.kind === 'crash' ? 'down' : null;
   if (c.kind === 'skim') {
+    gate('spray seen', (run.spray?.seen ?? 0) >= SPRAY_SEEN, run.spray ? `${run.spray.seen} of ${run.spray.live} puffs in view` : 'none read', `≥ ${SPRAY_SEEN}`);
     gate('stick back', run.takeAt != null && due != null && run.takeAt <= due + HANDOVER_BY, run.takeAt == null ? 'never' : `${run.takeAt.toFixed(2)} s`, `by ${due == null ? '?' : (due + HANDOVER_BY).toFixed(2)} s`);
   } else {
     const ok = run.handover && due != null && run.handover.t <= due + HANDOVER_BY && run.handover.phase === into;
@@ -88,6 +102,10 @@ export function judge(run, c, size) {
     const f = run.furrow;
     const share = f && f.all ? f.over / f.all : null;
     gate('furrow over the ground', share != null && share <= FURROW_MAX, f ? `${f.over} of ${f.all} (${(100 * (share ?? 0)).toFixed(2)} %)` : 'none', `≤ ${FURROW_MAX * 100} %`);
+    // the wreck seen at rest, a second after the hand-over and five on (the arrival's camera or the chase)
+    const sights = run.sights ?? [];
+    const say = (s) => (s ? `${s.chase ? 'chase' : 'arrival’s camera'}${s.clear ? '' : ' blocked'} at ${s.ndc.slice(0, 2).map((v) => v.toFixed(2)).join(', ')}, ${s.boom.toFixed(1)} m` : 'none');
+    gate('ship in frame at rest', sights.length > 0 && sights.every(seen), sights.length ? sights.map(say).join('; ') : 'none', `in ±${IN_FRAME}, nothing between`);
   }
   gate('no page error', run.errors.length === 0, run.errors.length ? run.errors[0] : 'none', 'none');
   return gates;

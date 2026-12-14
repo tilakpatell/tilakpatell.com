@@ -604,7 +604,7 @@ span.navmap-area { pointer-events: none; }
 .navmap-list-meta { flex: none; color: var(--nm-muted); font-family: var(--nm-num); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
 .navmap-list button[aria-current='location'] .navmap-list-meta { color: #7dff9a; }
 .navmap-keys { margin: auto 0 0; padding-top: 0.5rem; color: var(--nm-muted); font-size: 0.7rem; }
-.navmap-keys kbd { padding: 0 0.3rem; border: 1px solid var(--nm-line); border-radius: min(4px, var(--r-chip)); font-family: var(--font-mono); font-size: 0.7rem; }
+.navmap-key { border-color: var(--nm-line); } /* (the house HUD cap, kbd.hud-cap, in the chart's line) */
 
 /* A phone: the list or the chart (NavMap.jsx's mode, the list first), the
    kinds or the charts in a row that scrolls under the search, and the go

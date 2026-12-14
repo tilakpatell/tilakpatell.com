@@ -18,7 +18,7 @@ import { moreOf } from './navList';
 // lookup by id are made again only then.
 //
 // useCharted({ chart, view, ship, search, preview, clock }) → { rows, known,
-//   rim, left, marks, more, rowOf, previewing }
+//   rim, left, torn, marks, more, rowOf, tornOf, previewing }
 //   chart: the handle's chart(q), or null with no scene (nothing asked,
 //   nothing had); view: useChartView's; ship: where() ship's, the list's
 //   nearest first from where it was when the answer came; search: whether
@@ -27,12 +27,14 @@ import { moreOf } from './navList';
 //   clock() → seconds
 //   rows, the places in view; known, every place you know the scene has
 //   found; rim, the nearest you know past the range; left, those it's still
-//   looking for; marks, the rows' marks and the rim's pinned; more, the list's
-//   generated rows (navList.js's moreOf); rowOf(id) → a light row, by any
-//   spelling of its id, or null
+//   looking for; torn, the places the Maw has torn up the scene had in view or
+//   knows, each with `torn: { back }` (drawn nowhere); marks, the rows' marks
+//   and the rim's pinned; more, the list's generated rows, the torn last
+//   (navList.js's moreOf); rowOf(id) → a light row, by any spelling of its id,
+//   or null; tornOf(id) → a torn place's { back }, or null
 
 const NONE = Object.freeze([]);
-const EMPTY = Object.freeze({ rows: NONE, known: NONE, rim: NONE, left: 0, ship: null, preview: null, previewing: false });
+const EMPTY = Object.freeze({ rows: NONE, known: NONE, rim: NONE, torn: NONE, left: 0, ship: null, preview: null, previewing: false });
 const TICK = 250; // (ms: as NavMap reads where())
 
 export function useCharted({ chart, view, ship = null, search = false, preview = null, clock = () => performance.now() / 1000 }) {
@@ -62,10 +64,11 @@ export function useCharted({ chart, view, ship = null, search = false, preview =
     const a = c(q);
     if (!a || !Array.isArray(a.rows) || !Array.isArray(a.known)) return;
     const rim = Array.isArray(a.rim) ? a.rim : NONE;
+    const torn = Array.isArray(a.torn) ? a.torn : NONE;
     const left = Number.isFinite(a.left) ? a.left : 0;
     const preview = q.preview ?? null;
     const previewing = a.previewing === true;
-    setAnswer((was) => (was.rows === a.rows && was.known === a.known && was.rim === rim && was.left === left && was.preview === preview && was.previewing === previewing ? was : { rows: a.rows, known: a.known, rim, left, ship: shipRef.current, preview, previewing }));
+    setAnswer((was) => (was.rows === a.rows && was.known === a.known && was.rim === rim && was.torn === torn && was.left === left && was.preview === preview && was.previewing === previewing ? was : { rows: a.rows, known: a.known, rim, torn, left, ship: shipRef.current, preview, previewing }));
   }, []);
 
   const query = chartQuery(view, { search: search === true, preview });
@@ -81,17 +84,23 @@ export function useCharted({ chart, view, ship = null, search = false, preview =
 
   const had = chart ? answer : EMPTY;
   const { rows, known, rim, left } = had;
+  const torn = had.torn ?? NONE;
   const marks = useMemo(() => mergeMarks(generatedMarks(rows), generatedMarks(rim, { pinned: true })), [rows, rim]);
-  const more = useMemo(() => moreOf(rows, known, had.ship), [rows, known, had.ship]);
+  const more = useMemo(() => moreOf(rows, known, had.ship, torn), [rows, known, had.ship, torn]);
   const byId = useMemo(() => {
     const m = new Map();
-    for (const list of [rows, known, rim]) for (const r of list) if (r?.id && !m.has(r.id)) m.set(r.id, r);
+    for (const list of [rows, known, rim, torn]) for (const r of list) if (r?.id && !m.has(r.id)) m.set(r.id, r);
     return m;
-  }, [rows, known, rim]);
+  }, [rows, known, rim, torn]);
   const rowOf = useCallback((id) => {
     const canon = canonicalPlace(id);
     return canon === null ? null : (byId.get(canon) ?? null);
   }, [byId]);
+  const tornIds = useMemo(() => new Map(torn.map((r) => [r.id, r.torn])), [torn]);
+  const tornOf = useCallback((id) => {
+    const canon = canonicalPlace(id);
+    return canon === null ? null : (tornIds.get(canon) ?? null);
+  }, [tornIds]);
   const previewing = Boolean(chart && query?.preview && (had.preview !== query.preview || had.previewing));
-  return { rows, known, rim, left, marks, more, rowOf, previewing };
+  return { rows, known, rim, left, torn, marks, more, rowOf, tornOf, previewing };
 }

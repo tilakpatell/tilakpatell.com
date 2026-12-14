@@ -608,3 +608,93 @@ Pictures, the first moment of the pinned clock, nose on at the park (a big lone 
 - `lone-face/park-face-rock.jpg`, `park-face-rock-before.jpg`; `park-face-ice.jpg`, `park-face-ice-before.jpg`: desktop, 1280×800, after 10 s parked.
 - `lone-face/park-face-rock-tablet.jpg`, `park-face-rock-tablet-before.jpg`: a 744×1133 tablet, by touch.
 - `lone-face/park-rock-park.jpg`, `park-ice-park.jpg` and their `-before`: the park step’s pose at the same park.
+
+## A bolt meets a rock where it’s drawn
+
+A field rock was hit at a ball 0.9 of its drawn radius, while its lumps reach 1.37 of it (a shard’s 1.61): 1.52 and 1.79 times the ball. A bolt could pass through a lump it was seen to strike, and could hit the air in a hollow the ball covered. A lone rock was hit at its whole ball, though it is drawn inside it.
+
+**The test now** (`cargo/rocks.js`’s `rayHit`, with a narrow test from `cargo/rockShape.js`):
+- **The broad pass** is each rock’s outer ball, its lumps’ furthest (`OUTER`, read off the shape).
+- **The narrow pass** runs only for a bolt that crosses that ball: a ray against that one rock’s own triangles. They are turned and sized as `things/drawers.js` puts them (a field rock, 320 triangles) or as `expanse/shared/loneShape.js` turns a lone rock (1,280), by the scene’s `spaceT`.
+- **E** still mines a field rock at its 0.9 ball. The look is unchanged.
+- **The shape read is the one drawn.** From the mid tier up, `things/drawers.js` draws a field’s rocks and shards as Meshy’s `asteroidlo` and `icelo`, fitted to the stone’s box (`meshyProps.js`’s `upgradePart`). Cargo is handed the field drawer’s mesh by name (the scene’s `find`) and reads its geometry each time the rocks round the ship are looked at again. That is the stone at the low tier and before the model loads, and the model after. `rockShape.js` files each geometry’s triangles and outer radius once (a `WeakMap`). `asteroidlo` has 600 triangles (the stone 320) and `icelo` 1,048, so no lighter copy is needed: the narrow test costs 0.037 ms a frame at mid with the model in. A lone rock is never swapped (`expanse/scene/nearThings.js:181`, its only shape `loneShape(kind)`; the file loads no Meshy model).
+
+**Held:**
+- `cargo/rockShape.test.js`: 300 shots for each of a field rock, a shard, a lone rock and a lone ice shard, against three’s raycaster on `drawers.js`’s own instance matrices. Read with a field rock turned at time 0, it fails. A lump past the old ball is hit, and air inside it is missed, both seen.
+- `cargo/rockShape.test.js`, “meets a field rock drawn with another model”: a stone fitted to the field’s as `meshyProps.js`’s `fitted` fits a model is set as the drawn mesh’s geometry. The hit follows it, and the stone’s own shape in its place gives a different answer on more than 20 shots of 400.
+- `things/index.test.js`, “mines a field rock from its 0.9 ball”: E mines in `ROCKS.reach` of the 0.9 ball, and not 0.05 past it; every field rock’s ball is 0.9 of its drawn radius. With the ball grown to the drawn radius, it fails.
+
+**The lump, pictured** (`cargo-check.mjs --only lump`, on main with `--before`). The clock is pinned, so the rock is turned the same on both. A line is found in the page that meets a lump of a field rock 1.119 of its drawn radius out, and a bundle of lines a gun’s width apart all miss the old ball by a unit or more. The ship sits on the line, nose along it, and the trigger is held a moment.
+- At the low tier (the stone, 320 triangles, the lump 1.119 drawn radii out), on the branch the first hit is on the lump, 0.00 from it: `shots/lump.jpg`, the spark on the lump above the reticle. On main the bolts go through it, 0 hits: `shots/lump-before.jpg`.
+- At mid (Meshy’s model, 600 triangles, its lump 1.296 out), on the branch the first hit is on the model’s lump, 0.00 from it: `shots/lump-mid.jpg`, the spark on its rim. On main the bolts go through it, 0 hits: `shots/lump-mid-before.jpg`.
+- The step moves into the field, waits until the drawn geometry is no longer the stone’s, and only then pins the clock. The first run at mid found its line on the stone and missed the lump by 5.33. From the start point the field is only seen from afar, where the model never swaps in, and a pinned clock held its loading up. That is why the step waits. It also checks that the first thing its line meets in the field as drawn is the lump, with no rock in front.
+
+**The cost, against main** (`cargo-check.mjs --only shots`, the trigger held 10 s in a field, nose on a rock; `shots/check.txt`):
+
+| | main | this branch |
+| --- | --- | --- |
+| the hit test, a call (mid) | 0.0328 ms | 0.0305 ms |
+| the hit test, a frame (mid, about 6 bolts in flight) | 0.207 ms | 0.195 ms |
+| narrow raycasts a frame (mid) | 0 | 1.27 (408 triangles) |
+| node bench, 60 bolts a frame among 520 rocks | 0.31 to 0.39 ms | 0.04 to 0.07 ms more (4.2 raycasts) |
+| mid, Meshy’s model in: the hit test, a call | 0.0259 ms | 0.0379 ms |
+| mid, Meshy’s model in: the hit test, a frame (71 frames each) | 0.158 ms | 0.221 ms |
+| mid, Meshy’s model in: the narrow test’s own time, a frame | 0 | 0.037 ms (0.93 raycasts, 558 triangles) |
+
+The step holds the narrow test’s own time a frame under 0.3 ms, what this change adds, not the whole hit test’s. At the low tier, software GL draws a frame every 350 ms, each carrying a dozen bolts, so the whole test came to 0.32 ms a frame there (0.0256 ms a call, as cheap as main’s), and the step failed on that first gate. The whole test’s broad pass is main’s: its dense cost, over 0.3 ms already, is an item in the cargo lane’s hand-off.
+
+## A meteor met where it’s drawn
+
+A meteor hit the ship at `SHIP_R` (0.3) + its size from its middle, and a bolt at `BOLT_R` (0.12) + its size. Its lumps stand 0.49 to 1.37 of that size as the stone (`stone(4242)`, the low tier), and from the mid tier up it is drawn as Meshy’s asteroid or ice fitted to the stone (`meshyProps.js`’s `upgrade`). A ship passed through lumps, and was hit in hollows.
+
+**Now** (`meteors.js`’s `meetsRock`):
+- **The broad pass:** past the drawn geometry’s furthest corner, nothing meets the rock.
+- **The narrow pass:** inside it, the way’s point nearest the rock’s middle is carried into the rock’s own frame. That uses `meteorTurn`, the tumble and a rift’s stretch the rock is drawn with. The point is held against the face along the line from the middle (`lib/three/faceGrid.js`).
+- **The same test** serves the ship’s sweep and a bolt.
+
+**The radial rule’s worst case.** The test takes the outermost face along the line from the middle, so a pocket along that line counts as rock. Over 8,192 lines from the middle:
+- **the stone:** no line meets more than one face;
+- **Meshy’s asteroid:** 8 lines do, the deepest pocket 0.064 of the meteor’s size;
+- **Meshy’s ice:** 1 line does, 0.017.
+
+At a meteor’s largest size, 2.1, the asteroid’s worst is 0.13 units. That is under half the ship’s reach of 0.3, so it never shows as a hit where the eye sees a gap. I’d draw the line for a radial test at a pocket deeper than the ship’s reach.
+
+**The grid, moved to `lib/three/faceGrid.js`** from `loneShape.js`, which now calls it. A geometry’s triangles are filed once by the directions they span. Filed by their corners’ cells, a large triangle of Meshy’s ice was missed at the pole and at 56 degrees south, because its edges bow past its corners’ cells. Each triangle is now filed under every cell the cap round its corners reaches.
+
+The grid is made as each shape comes: 3.7 ms for the stone and 18 ms for Meshy’s asteroid. A look takes 0.6 to 1.9 µs. It was first made on the first hit, mid-fight.
+
+**Held:**
+- `faceGrid.test.js`: on the stone and on Meshy’s asteroid and ice, every face along 1,156 ways is as three’s raycaster meets it, to 1e-6. With half the cap, it fails.
+- `meteors.test.js`, the drawn instance:
+  - A point is held inside where it lies within the drawn face along the line from the middle, as the raycaster finds it: stone, asteroid and ice, tumbling and stretched.
+  - A ship passing a lump past the old ball is hit, by the test and by the stream itself.
+  - A ship through a hollow inside the old ball isn’t.
+  - A bolt across a lump pops the meteor.
+  - With the rock a ball again, three tests fail.
+- `ships/pacing.test.js` passes. `pacing.js` models no meteor hits.
+
+**Hits a minute** (node, 2,000 seeded streams, the ship sat 30 s where each crosses, the same streams on both):
+
+| | main | this branch |
+| --- | --- | --- |
+| hits on the ship, low (the stone) | 96 | 92 |
+| hits on the ship, mid (Meshy’s asteroid) | 96 | 108 |
+| hits a minute in a stream’s path, low / mid | 0.096 / 0.096 | 0.092 / 0.108 |
+
+A count of about 100 moves by about 10 from chance. The low rate is unchanged. The mid rate is up an eighth, from Meshy’s lumps where the stone had none: a note for the owner’s pacing, which models none.
+
+**Pictures** (`cargo-check.mjs --only meteor`, on main with `--before`; the clock pinned, and above the low tier once Meshy’s model has swapped in). A still meteor of size 8 sits ahead in open space, big so a lump clears the old ball by more than a gun’s width. A line is found that meets a lump and misses the old ball by a unit or more.
+- Low, the stone (180 triangles, the lump 1.235 of its size out): on the branch the bolt pops it, `meteors/low.jpg`. On main the bolts go through, 0 hits, and the rock stays: `meteors/low-before.jpg`.
+- Mid, Meshy’s asteroid (2,500 triangles, the lump 1.207 out): on the branch it pops, `meteors/mid.jpg`. On main the bolts go through the lump by the reticle, 0 hits: `meteors/mid-before.jpg`.
+
+**The cost** (`cargo-check.mjs --only meteor-cost`: a stream of 16 rocks, 20 s, the trigger held; and the node bench):
+
+| a frame | main | this branch |
+| --- | --- | --- |
+| the meteors’ update (the collision step), low / mid, in the page | 0.047 / 0.034 ms | 0.078 / 0.039 ms |
+| their bolts’ hit test, low / mid, in the page | 0.036 / 0.023 ms | 0.137 / 0.066 ms |
+| the meteors’ update, low / mid, node (2,000 streams) | 0.0035 / 0.0034 ms | 0.0058 / 0.0054 ms |
+
+The page’s low figures were taken before the grid was made as the shape comes, so its 3.7 ms build, on the first hit over 60 frames, is in them. Every figure is under 0.3 ms a frame.
+
+**#2392’s 0.03 ms a frame.** Cargo looked for the field drawer’s meshes by name every half second the guns fired. With no ice field near, the shards’ mesh isn’t drawn, so each look walked the whole scene and found nothing: 0.036 ms a walk, over 1,244 nodes. At software GL’s four frames a second that is about 0.018 ms a frame, about half of the 0.03. The hit test’s time a call is the same on main and the branch (0.051 and 0.052 ms against 0.049 and 0.053, mid), so the rest is run-to-run noise: two runs of the same code moved 0.29 to 0.57 ms a frame. A kind’s mesh is now looked for only once a field of its kind is in range.

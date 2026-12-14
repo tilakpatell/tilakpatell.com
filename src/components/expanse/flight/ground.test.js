@@ -169,6 +169,35 @@ describe('the ground in three.js', () => {
   });
 });
 
+describe('a crash’s clearing, told to every layer', () => {
+  it('hands the same shapes to the clutter and to each layer that asks, late or not, until it lets go', () => {
+    const ground = createGround(new THREE.Scene(), { rt: fakeRt(), spec: { ...planetSpecOf('hoth'), id: 'c' }, tier: 'mid', palette: STRIP });
+    const early = [];
+    const off = ground.onClear((s) => early.push(s));
+    ground.clear([{ a: [0, 0], b: [100, 0], r: 20 }, { a: [100, 0], r: 30 }]);
+    expect(early).toEqual([[{ a: [0, 0], b: [100, 0], r: 20 }, { a: [100, 0], b: [100, 0], r: 30 }]]);
+    // (a layer come later: told at once of the set held)
+    const late = [];
+    ground.onClear((s) => late.push(s));
+    expect(late).toEqual(early);
+    off();
+    ground.clear([]);
+    expect(early).toHaveLength(1);
+    expect(late).toEqual([...early, []]);
+    ground.dispose();
+  });
+
+  it('clears the tufts by the same shapes as the clutter', () => {
+    const ground = createGround(new THREE.Scene(), { rt: fakeRt(), spec: { ...planetSpecOf('hoth'), id: 't' }, tier: 'mid', palette: STRIP });
+    expect(ground.stats().tufts.clearings).toBe(0);
+    ground.clear([{ a: [0, 0], b: [100, 0], r: 20 }, { a: [100, 0], r: 30 }]);
+    expect(ground.stats().tufts.clearings).toBe(2);
+    ground.clear([]);
+    expect(ground.stats().tufts.clearings).toBe(0);
+    ground.dispose();
+  });
+});
+
 describe('a generated planet’s ground', () => {
   // a round forest of the Expanse, and its leaves' answers with a tint a vertex (bytes by vertex)
   const forest = planetSpecOf('e:1,0:6:0');

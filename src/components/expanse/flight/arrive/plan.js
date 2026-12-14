@@ -20,8 +20,10 @@
 //
 //   ARRIVE_IN → { smooth, skim, crash }: the numbers each kind flies by
 //   seedOf(spec, start) → (k) → 0…1: the arrival's dice, the same for one planet and spot
-//   smoothPath({ start, yaw }, groundAt, rnd, { water, low }) → { T, at(t) → ship, beat(t) }:
-//     out of the cloud and level onto ARRIVE (`low`: down to skim the surface on the way)
+//   smoothPath({ start, yaw }, groundAt, rnd, { water, low }) → { T, at(t) → ship, beat(t), low, over }:
+//     out of the cloud and level onto ARRIVE (`low`: down to skim the surface on the way, `over` m
+//     over it: ARRIVE_IN.skim's `over`, else its `high` where the low path meets the ground, else no
+//     skim, `low` and `over` null)
 //   strikeSpot(groundAt, aim, yaw, { water, reach }) → { x, z } | null: the nearest dry, not too steep
 //     point to `aim` within `reach` whose plough line ahead (PLOUGH m along `yaw`) is dry too
 //   crashWorld({ start, yaw }, groundAt, rnd, { water, scale, view, strike }) → { hit, facing, world } | null:
@@ -34,6 +36,8 @@
 //     none for a smooth one, whose whole is short; HANDS_BY at most), at(t) → { ship, camera: { at, look, fov } | null (the flight's own chase), beat },
 //     end: { phase: 'fly' | 'down', ship }, landing (makeLanding's, for the puffs), plan, hit }
 //   poseOf(q, lift) → the flight's ship from a landing's ship pose
+//   clearingOf(arrival) → [{ a: [x, z], b?, r }]: what a crash clears of clutter (../groundCore.js's
+//     clear): capsules along its plough, strike to rest, and a circle round its rest; none for another kind
 
 import { arrivalShip, ARRIVE } from '../../../../lib/land/flight/arrival.js';
 import { hash64 } from '../../../../lib/land/flight/hash.js';
@@ -56,8 +60,9 @@ export const ARRIVE_IN = {
   // turns onto the track (rad off it, seeded either way)
   smooth: { T: 6, pitch: -0.75, speed: 230, off: [0.12, 0.35], clear: 60, out: [0, 1.2], level: 1.5 },
   // down to `over` m above the surface over T1 s, along it level at `speed`, `far` m short of the
-  // start, then up onto ARRIVE
-  skim: { T1: 5, over: 14, speed: 150, far: 1000 },
+  // start, then up onto ARRIVE; `high` where anything under the low path (an islet, a stack, a reef)
+  // stands within `clear` m of it, and no skim at all (the smooth path) where even that would meet it
+  skim: { T1: 5, over: 5, high: 14, clear: 4, speed: 150, far: 1000 },
   // out of the cloud `out` m over the strike, going `level` m/s along and `sink` down (each seeded by
   // ±`vary`), aimed `aim` m ahead within `off` rad of the track; the strike looked for within the
   // plough's length and a kilometre more of the aim, no steeper than `slope`
@@ -132,40 +137,67 @@ export function smoothPath(landing, groundAt, rnd, { water = null, low = false }
     const dy = (T * (vTo[1] + vFrom[1])) / 2;
     return add([from[0], from[1] - dy, from[2]], ahead(yawBack), -h);
   };
-  let legs;
-  if (!low) {
-    const P0 = back(E, v0, v1, S.T, (yaw0 + end.yaw) / 2);
-    legs = [{ T: S.T, place: quintic(P0, v0, E, v1, S.T) }];
-  } else {
-    const K = ARRIVE_IN.skim;
+  const K = ARRIVE_IN.skim;
+  const legsAt = (over) => {
+    if (over == null) {
+      const P0 = back(E, v0, v1, S.T, (yaw0 + end.yaw) / 2);
+      return [{ T: S.T, place: quintic(P0, v0, E, v1, S.T) }];
+    }
     const L0 = add(E, ahead(end.yaw), -K.far);
     const floor = Math.max(groundAt(L0[0], L0[2]), water?.level ?? -Infinity);
-    const L = [L0[0], (finite(floor) ? floor : E[1] - ARRIVE.up) + K.over, L0[2]];
+    const L = [L0[0], (finite(floor) ? floor : E[1] - ARRIVE.up) + over, L0[2]];
     const vL = velocity(end.yaw, 0, K.speed);
     const P0 = back(L, v0, vL, K.T1, (yaw0 + end.yaw) / 2);
     const T2 = (2 * K.far) / (K.speed + Math.hypot(v1[0], v1[2]));
-    legs = [
+    return [
       { T: K.T1, place: quintic(P0, v0, L, vL, K.T1) },
       { T: T2, place: quintic(L, vL, E, v1, T2) },
     ];
-  }
-  const T = legs.reduce((s, l) => s + l.T, 0);
+  };
   // (one place along all the legs; past the ends, flown on straight at the end's velocity, so the
   // differences at the ends see the speed the path has there)
-  const place = (t) => {
-    if (t <= 0) return add(legs[0].place(0), v0, t);
-    let u = t;
-    for (const l of legs) {
-      if (u <= l.T) return l.place(u);
-      u -= l.T;
-    }
-    return add(E, v1, t - T);
+  const placeOn = (legs) => {
+    const T = legs.reduce((s, l) => s + l.T, 0);
+    return (t) => {
+      if (t <= 0) return add(legs[0].place(0), v0, t);
+      let u = t;
+      for (const l of legs) {
+        if (u <= l.T) return l.place(u);
+        u -= l.T;
+      }
+      return add(E, v1, t - T);
+    };
   };
-  const clear = low ? 0 : S.clear;
+  // (a low path clear of the ground under all of it, `clear` m: never a skim through rock)
+  const clears = (legs) => {
+    const T = legs.reduce((s, l) => s + l.T, 0);
+    const p = placeOn(legs);
+    for (let t = 0; t <= T; t += 1 / 30) {
+      const q = p(t);
+      const g = groundAt(q[0], q[2]);
+      if (finite(g) && g + K.clear > q[1]) return false;
+    }
+    return true;
+  };
+  let over = null;
+  let legs = legsAt(null);
+  if (low) {
+    for (const h of [K.over, K.high]) {
+      const tried = legsAt(h);
+      if (clears(tried)) {
+        over = h;
+        legs = tried;
+        break;
+      }
+    }
+  }
+  const T = legs.reduce((s, l) => s + l.T, 0);
+  const place = placeOn(legs);
+  const clear = over != null ? 0 : S.clear;
   const at = (t) => (t >= T ? { ...end, vy: v1[1] } : shipOn(place, Math.max(0, t), (x, z) => Math.max(groundAt(x, z), water?.level ?? -Infinity), clear));
-  const beat = (t) => (t < S.out[1] ? 'out' : t >= T ? 'flight' : t >= T - S.level ? 'level' : low && t >= legs[0].T - 1 && t < legs[0].T + 2 ? 'skim' : 'dive');
+  const beat = (t) => (t < S.out[1] ? 'out' : t >= T ? 'flight' : t >= T - S.level ? 'level' : over != null && t >= legs[0].T - 1 && t < legs[0].T + 2 ? 'skim' : 'dive');
   // (a skim's bottom: level along the surface, the stick handed over from here on any input)
-  return { T, at, beat, place, low: low ? legs[0].T : null };
+  return { T, at, beat, place, low: over != null ? legs[0].T : null, over };
 }
 
 // ── the crash ──
@@ -290,7 +322,8 @@ export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.wate
     if (reduced) return null; // (calmed: the flight starts where it always has)
     const p = smoothPath(landing, groundAt, rnd, { water, low });
     const end = { phase: 'fly', ship: p.at(p.T) };
-    return { kind: low ? 'skim' : 'smooth', T: p.T, still: p.low, at: (t) => ({ ship: p.at(t), camera: null, beat: p.beat(t) }), end, landing: null, plan: null, hit: null };
+    // (a skim with no clear low path at either height flies the smooth one: kind 'smooth')
+    return { kind: p.low != null ? 'skim' : 'smooth', T: p.T, still: p.low, over: p.over, at: (t) => ({ ship: p.at(t), camera: null, beat: p.beat(t) }), end, landing: null, plan: null, hit: null };
   };
   if (outcome === 'smooth') return flown(false);
   const crash = crashArrival(landing, groundAt, rnd, { water, scale, view, strike });
@@ -299,3 +332,28 @@ export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.wate
   // (calmed: no fall; the wreck where it came to rest, already smoking)
   return { ...crash, T: 0, at: () => ({ ship: crash.end.ship, camera: null, beat: 'down' }) };
 }
+
+// the ground a crash clears of clutter for the visit (../groundCore.js's clear): the hull's width along
+// its plough, strike to rest, and round the wreck where it rests, so it comes to rest in the open, not
+// inside a tree's crown or a rock (seen on Biadi's pines), and the chase sees it
+export const CLEARING = { every: 30, plough: 3, rest: 6 }; // m: a capsule's length at most; past the hull's half-width; past its reach
+export function clearingOf(arrival) {
+  if (arrival?.kind !== 'crash' || !arrival.landing || !arrival.plan) return [];
+  const pts = arrival.landing.scarOf(arrival.plan).map((p) => [p.at[0], p.at[2]]);
+  const rest = arrival.plan.rest.at;
+  const line = [[arrival.hit[0], arrival.hit[1]], ...pts, [rest[0], rest[2]]];
+  const shapes = [];
+  const r = arrival.landing.SPAN + CLEARING.plough;
+  let a = line[0];
+  for (let i = 1; i < line.length; i++) {
+    const b = line[i];
+    const last = i === line.length - 1;
+    if (last || Math.hypot(b[0] - a[0], b[1] - a[1]) >= CLEARING.every) {
+      if (b[0] !== a[0] || b[1] !== a[1]) shapes.push({ a, b, r });
+      a = b;
+    }
+  }
+  shapes.push({ a: [rest[0], rest[2]], r: arrival.landing.LONG + CLEARING.rest });
+  return shapes;
+}
+

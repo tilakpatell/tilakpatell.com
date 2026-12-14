@@ -435,7 +435,7 @@
 }
 /* (Esc stops the tour on a keyboard; a touch screen has the button alone) */
 @media (pointer: coarse) {
-  :root .universe-page:not(.galaxy-page) .universe-tour kbd { display: none; }
+  :root .universe-page:not(.galaxy-page) .universe-tour-key { display: none; }
 }
 
 /* the crew's line, by touch on either map, kept to the left of the ring round the reticle (the middle of the screen):

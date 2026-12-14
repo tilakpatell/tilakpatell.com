@@ -44,6 +44,11 @@
 .fly-gauge small { margin-right: 0.6rem; font-size: 0.75rem; color: #2b3d55; }
 .fly-thumbs { display: flex; align-items: flex-end; justify-content: space-between; width: 100%; }
 .fly-throttle { display: flex; flex-direction: column; gap: 0.75rem; pointer-events: auto; }
+/* while a generated planet's way in flies itself (FlightHud's data-arriving) the gauge and the map are
+   put away, nothing on them the pilot's; back in 0.3 s at the hand-over, at once with less motion */
+.fly-hud .fly-gauge, .fly-hud .fly-minimap, .fly-hud .fly-waypoint { transition: opacity 0.3s ease, visibility 0s; }
+.fly-hud[data-arriving] .fly-gauge, .fly-hud[data-arriving] .fly-minimap, .fly-hud[data-arriving] .fly-waypoint { opacity: 0; visibility: hidden; transition: none; }
+@media (prefers-reduced-motion: reduce) { .fly-hud .fly-gauge, .fly-hud .fly-minimap, .fly-hud .fly-waypoint { transition: none; } }
 /* by touch, the prompts (Land, Get out, Rise, Take off, Build turret…) are 44 px at least: docs/health/RULES.md's floor (the house prompt is about 35) */
 .fly-hud[data-touch] .hud-prompt { min-height: 44px; }
 /* the ship's mode, hovering or burning, and the way up to orbit (./hudNumbers.js paints them) */

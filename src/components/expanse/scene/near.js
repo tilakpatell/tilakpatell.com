@@ -24,7 +24,8 @@
 //   disturb: where a world something has disturbed is (universe/cataclysm/cosmos.js's place: 0 on its
 //   orbit, 1 moved, its place written into the one given, 2 gone: not drawn, no solid, and back from it it swells to its size over FORM seconds); null, every one on its orbit.
 //   Its optional star(system) → { heat, gone } | null: a star heated swells and blazes (STAR_SWELL) and lights
-//   its worlds the brighter; a gone one is hidden, lights nothing, is no solid (nor are its companions, gone with it), and leaves its worlds REMNANT_LIGHT
+//   its worlds the brighter; a gone one is hidden, lights nothing, is no solid (nor are its companions, gone with it), and leaves its worlds REMNANT_LIGHT;
+//   back from it, it swells to its size over FORM seconds, as a world does (the Maw's wake gone by: universe/mawEats.js)
 //   dress(look, opts, build) → body: each planet and moon built through it, if given, with its
 //   build and its context in opts.of ({ id, row, system }, a moon's `planet` too), so the scene
 //   can dress a body (its map from orbit) without importing the build itself
@@ -298,6 +299,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           sys.gone = gone;
           sys.solid.gone = gone;
           if (!gone && sys.starReady) sys.star.visible = true;
+          if (!gone) sys.form = 0;
           // (its companions go with it: inside its vapour line, so the front boils them away within a second, cataclysm/stars.js)
           for (const k of sys.companions) k.solid.gone = gone;
         }
@@ -308,6 +310,11 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           const h2 = heat * heat;
           sys.star.scale.setScalar(s.star.size * (1 + STAR_SWELL.size * h2));
           sys.starMat.uniforms.uGlow.value = STAR_GLOW * (1 + STAR_SWELL.glow * h2);
+        }
+        // (back from gone: its disc swells to its size over FORM seconds, as a world's body does)
+        if (!gone && sys.form < 1) {
+          sys.form = Math.min(1, sys.form + (dt > 0 ? dt : 0) / FORM);
+          sys.star.scale.setScalar(s.star.size * (1 + STAR_SWELL.size * heat * heat) * formed(sys.form));
         }
         const light = gone ? REMNANT_LIGHT : 1 + STAR_SWELL.light * heat * heat;
         for (const b of sys.bodies) {

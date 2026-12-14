@@ -628,16 +628,7 @@
   cursor: pointer;
   animation: galaxy-land-in 0.3s ease-out;
 }
-.galaxy-land kbd {
-  display: grid;
-  place-items: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  border-radius: min(4px, var(--r-chip));
-  background: var(--accent);
-  color: var(--btn-ink);
-  font: 700 0.76rem var(--font-mono);
-}
+.galaxy-land-key { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; padding: 0; --hud-key-weight: 700; border-color: var(--accent); background: var(--accent); color: var(--btn-ink); } /* (the house HUD cap, kbd.hud-cap, filled in the accent) */
 .galaxy-land:hover { background: rgb(14 30 60 / 0.85); }
 @keyframes galaxy-land-in { from { opacity: 0; translate: var(--galaxy-mid, calc(-50% - (var(--panel-w) + 24px) / 2)) 8px; } }
 /* (a phone: flying, over the compass, not on it: runtime/hud/flight/flight.css puts it 66 px over the sheet and 76 px tall;
