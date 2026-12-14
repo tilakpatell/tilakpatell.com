@@ -4,6 +4,10 @@
 </head><body><canvas id="host"></canvas><script>
 // Astra's own asset names, served from its checkout (the bundled build maps the same names onto the site's files)
 (() => {
+  // The switches Astra's lifted picture reads (its src/elevate.js, every one off by default), named
+  // by the site's level: the host sets the list before Astra's modules load. Empty until they exist.
+  const ELEVATE = { low: [], mid: [], high: [], ultra: [] };
+  globalThis.__ASTRA_ELEVATE__ = ELEVATE[new URLSearchParams(window.location.search).get('level') ?? 'high'] ?? [];
   const special = { earthdem: 'earthdem.gz', glaciers: 'glaciers.png', khumbu: 'khumbu.png', quasars: 'quasars.gz', earth: 'earth.jpg', topo: 'topo.jpg', rings: 'rings.png', hyg: 'hyg.gz', galaxies: 'galaxies.gz', exoplanets: 'exoplanets.gz' };
   // (a .gz would be inflated by the dev server's HTTP stack: the bundled build's .bin copies are the same bytes)
   window.ASSETS = new Proxy({}, { get: (_, k) => (String(special[k]).endsWith('.gz') ? '/astra/explorer/assets/' + k + '.bin' : '__ASTRA_ASSETS__' + (special[k] || k + '.webp')) });
