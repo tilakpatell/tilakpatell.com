@@ -422,6 +422,8 @@ describe('the battle as it is drawn', () => {
     await view.ready;
     expect(asked.length).toBe(5);
     expect(new Set(asked).size).toBe(5);
+    expect(asked).toContain('/models/imperial/star-destroyer.far.glb');
+    expect(asked).toContain('/models/imperial/tie-fighter.far.glb');
     let instanced = 0;
     view.object.traverse((o) => o.isInstancedMesh && o.name.startsWith('fleet') && instanced++);
     expect(instanced).toBe(5);

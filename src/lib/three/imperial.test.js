@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { imperialHull, imperialEngines, lightImperial } from './imperial';
+import { lighterUrl } from './lighter';
+
+const KINDS = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
+
+// each embedded WebP's size, read from the file's own header (VP8X, lossy or lossless)
+function mapSizes(file) {
+  const b = readFileSync(file);
+  const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  const bin = b.subarray(20 + b.readUInt32LE(12) + 8);
+  return (json.images ?? []).map((im) => {
+    const v = json.bufferViews[im.bufferView];
+    const w = bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
+    const kind = w.toString('latin1', 12, 16);
+    if (kind === 'VP8X') return [1 + w.readUIntLE(24, 3), 1 + w.readUIntLE(27, 3)];
+    if (kind === 'VP8L') return [1 + (w.readUInt32LE(21) & 0x3fff), 1 + ((w.readUInt32LE(21) >> 14) & 0x3fff)];
+    return [w.readUInt16LE(26) & 0x3fff, w.readUInt16LE(28) & 0x3fff];
+  });
+}
+
+describe('The Imperial fleet outside Battlefront', () => {
+  it('uses one master for every close hull on High and Ultra and its own cut for distant glints', () => {
+    for (const kind of KINDS) {
+      const master = imperialHull(kind, 'near', 'ultra');
+      expect(master.url).toMatch(/^\/models\/imperial\/[a-z-]+\.glb$/);
+      expect(imperialHull(kind, 'near', 'high')).toEqual(master);
+      for (const level of ['low', 'mid', 'high', 'ultra']) expect(imperialHull(kind, 'far', level).url).toBe(master.url.replace(/\.glb$/, '.far.glb'));
+      expect(master.nose).toBe(kind === 'destroyer' ? Math.PI : 0);
+    }
+    expect(imperialHull('venator')).toBeNull();
+    expect(imperialHull('constructor')).toBeNull();
+  });
+
+  it('keeps the masters from Low and Mid', () => {
+    for (const kind of KINDS) {
+      expect(imperialHull(kind, 'near', 'low')).toEqual(imperialHull(kind, 'far', 'low'));
+      if (kind !== 'destroyer') expect(imperialHull(kind, 'near', 'mid')).toEqual(imperialHull(kind, 'far', 'mid'));
+    }
+    // Mid names the destroyer’s plain file, and the shared loader fetches its 1,024-texel cut
+    const mid = imperialHull('destroyer', 'near', 'mid').url;
+    expect(lighterUrl(mid, 1024)).toBe('/models/imperial/star-destroyer.lo.glb');
+    expect(lighterUrl(mid, 512)).toBe('/models/imperial/star-destroyer.lo.glb');
+    expect(lighterUrl(mid, 8192)).toBe(mid);
+  });
+
+  it('ships every file it names, none over 25 MiB, with maps that fit the level', async () => {
+    for (const kind of KINDS) {
+      for (const [range, level, cap] of [['near', 'ultra', 8192], ['near', 'mid', 1024], ['near', 'low', 1024], ['far', 'high', 0]]) {
+        const file = new URL('../../../public' + lighterUrl(imperialHull(kind, range, level).url, cap || 8192, undefined, '/'), import.meta.url);
+        expect(existsSync(file), file.pathname).toBe(true);
+        expect(statSync(file).size).toBeLessThan(25 * 1024 * 1024);
+        for (const [w, h] of mapSizes(file)) expect(Math.max(w, h), file.pathname).toBeLessThanOrEqual(cap);
+      }
+    }
+  });
+
+  it('lights the seven bell mouths and retains the animation on a clone', () => {
+    const root = new Group();
+    expect(lightImperial('destroyer', root)).toBeNull();
+    root.name = 'Imperial_II';
+    const light = lightImperial('destroyer', root);
+    expect(lightImperial('destroyer', root)).toBe(light);
+    expect(imperialEngines('destroyer')).toHaveLength(7);
+    expect(root.children).toHaveLength(1);
+    expect(light.material.depthWrite).toBe(false);
+    expect(light.geometry.boundingBox.min.z).toBeGreaterThan(700);
+    expect(light.geometry.boundingBox.max.z).toBeGreaterThan(800);
+    const copy = root.clone().children[0];
+    expect(copy.onBeforeRender).toBe(light.onBeforeRender);
+    expect(copy.userData.imperialExhaust).toBe(true);
+    expect(copy.material).toBe(light.material);
+    copy.flicker(0);
+    const before = copy.material.map.offset.y;
+    copy.flicker(0.25);
+    expect(copy.material.map.offset.y).not.toBe(before);
+  });
+  it('carries a fill in flight that the paint map shades, and only the viewer’s small one in its studio', () => {
+    const hull = () => {
+      const root = new Group();
+      root.name = 'Imperial_II';
+      const map = new Texture();
+      const painted = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ map, name: 'Painted alloy' }));
+      const plain = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ name: 'Painted alloy' }));
+      const lamp = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial({ map, name: 'Warm lights' }));
+      root.add(painted, plain, lamp);
+      return { root, painted, plain, lamp, map };
+    };
+    const flight = hull();
+    lightImperial('destroyer', flight.root);
+    expect(flight.painted.material.emissiveMap).toBe(flight.map);
+    expect(flight.painted.material.emissive.b).toBeCloseTo(0.12);
+    expect(flight.plain.material.emissive.getHex()).toBe(0); // (no map to shade it: left alone)
+    expect(flight.lamp.material.emissiveMap).toBeNull();
+    const studio = hull();
+    lightImperial('destroyer', studio.root, { studio: true });
+    expect(studio.painted.material.emissive.b).toBeCloseTo(0.017);
+    expect(studio.painted.material.emissive.b).toBeLessThan(flight.painted.material.emissive.b / 5);
+  });
+});
