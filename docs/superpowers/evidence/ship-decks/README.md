@@ -23,4 +23,17 @@ The “before” set is the same script in a checkout of `f2703f79`, with `--shi
 
 ### What it measured
 
-Filled in with the “after” set: a frame’s draw calls and triangles in the passage, the lit panels, the deck’s baked points, what Vader is drawn in.
+From the “after” run’s rows (`report.json`’s shape), in the command passage on High:
+
+| | before | after |
+| --- | ---: | ---: |
+| draw calls, a whole frame (behind Vader) | 41 | 44 |
+| triangles, a whole frame | 359,202 | 428,076 |
+| draw calls and triangles, blade lit, from the front | 73 and 223,620 | 110 and 423,372 |
+| a frame in software GL | 1.6 to 1.9 s | 2.4 to 2.9 s |
+
+- The triangles are more because the deck is drawn a second time for its mirror. A frame costs more on a CPU for that and for the six panels of light; neither is measured on a GPU.
+- Six panels of light are lit at once on High (`LEVELS`: 2, 4, 6 and 10 by level).
+- The deck’s baked corners: 323,746 points, 311,418 of them with some occlusion, a mean of 0.42 (a passage is a closed place: most of it is near something).
+- Vader is drawn in six repainted materials (`MeshPhysicalMaterial`, colour and normal maps at 4,096 on High), 32,958 triangles in the suit, helmet, gloves and capes; before, the model’s own 1,024 maps (the cape’s 512), because the paint was not reaching a body swapped on before its first frame.
+- `flying-after.jpg` is the ship row’s fifth ship flown, as the run began: the Star Destroyer with the Imperial HUD. It has no “before”: there was no such ship.
