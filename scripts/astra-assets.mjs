@@ -16,6 +16,9 @@ const masters = {
   'melt.webp': [4096, 4096, 6331570, '567e11bb734e193b4d24ee05f5e8151cf9a197c45f7f7441d275b0d3dde16993'],
   'meltgrain.webp': [4096, 4096, 12676096, 'a862573fdca56c1a171896795f8da81af4d62ec0d83f24d8f5e40f5e61111d79'],
   'relief.webp': [4096, 4096, 25465182, '8b9b47a5966ad684392fa804c3f6fe98fb1e377edcc1d4f83840d1dd3a6fa865'],
+  // (Mid's and Low's, halved from the master: scripts/astra-relief-tiers.mjs)
+  'relief-sm.webp': [2048, 2048, 7991664, '7e56babfd7ac9ecd650beb2051f5b8cd185b1fd4ae22eb667eae78090101e78a'],
+  'relief-xs.webp': [1024, 1024, 2176018, 'dec2bb120172a366aaf19216c31ee3ce9575ec9048d87189ee975372524b69e5'],
   'seadetail.webp': [4096, 4096, 5862004, '189d9d595247feb616fd4f6d4e4d82a0e1d63595cadfa1b9bcf40103f0d40209'],
   'strata.webp': [4096, 4096, 5105160, '87551c421c4ecb510678a2f9203f1e396e4f28aa1b208bc5a77f3ca7196b86a1'],
   'stratanormal.webp': [4096, 4096, 6824572, '27b1b86f85973ad8119acb75dbec35788a3b1e04d113e7216be62e9fda2c8dfc'],
@@ -121,7 +124,7 @@ async function audit() {
       check(m.width === w && m.height === h, 'expected ' + w + 'x' + h + ', found ' + m.width + 'x' + m.height);
       check(m.channels === 3 && m.depth === 'uchar' && !m.hasProfile && (m.orientation ?? 1) === 1,
         'expected unprofiled, upright RGB8');
-      if (name === 'relief.webp' || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
+      if (name.startsWith('relief') || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
         check(file.toString('ascii', 12, 16) === 'VP8L', 'expected lossless packed WebP');
       }
       const data = await image.raw().toBuffer();
@@ -129,7 +132,7 @@ async function audit() {
       const stats = channels(data);
       let extra = '';
       if (name === 'galactic16.webp') extra = survey(data, w, h);
-      if (name === 'relief.webp') {
+      if (name.startsWith('relief')) {
         const x = joinRatio(data, w, h, 0), y = joinRatio(data, w, h, 0, true);
         check(x < 2 && y < 2, 'discontinuous height at relief tile edge');
         extra = 'height seam X/Y ' + x.toFixed(2) + '/' + y.toFixed(2) + 'x';

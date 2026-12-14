@@ -78,6 +78,11 @@ describe('coreNodes, the twin of core', () => {
     expect(done).toBe(1);
     expect(mats.stone.isNodeMaterial).toBe(true);
     expect(mats.stone.userData.core.uCoreMap.value).toBe(scan.map);
-    expect(await nodes.dress({ stone: new THREE.MeshStandardMaterial() }, { stone: 'stone' }, { tier: 'low' })).toBe(0);
+    // (low is dressed too, from the scan's small set)
+    const asked = [];
+    const low = { stone: new THREE.MeshStandardMaterial({ color: 0x808080 }) };
+    expect(await nodes.dress(low, { stone: 'stone' }, { keep: true, load: (role, opts) => (asked.push(opts), Promise.resolve(scan)), tier: 'low' })).toBe(1);
+    expect(asked).toEqual([{ small: true }]);
+    expect(low.stone.userData.core.uCoreMap.value).toBe(scan.map);
   });
 });

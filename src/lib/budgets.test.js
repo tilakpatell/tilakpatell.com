@@ -20,7 +20,8 @@ describe('how much each quality level draws', () => {
     expect(LEVELS.map((l) => budget(l).water)).toEqual([0.5, 0.75, 1, 2]);
     expect(LEVELS.map((l) => budget(l).near)).toEqual([30, 45, 70, 110]);
     expect(LEVELS.map((l) => budget(l).mid)).toEqual([90, 140, 220, 400]);
-    expect(LEVELS.map((l) => budget(l).leaves)).toEqual([0, 256, 1024, 2048]);
+    // (no level leaves a thing out: Low has a quarter of Mid's leaves, not none)
+    expect(LEVELS.map((l) => budget(l).leaves)).toEqual([64, 256, 1024, 2048]);
     expect(LEVELS.map((l) => budget(l).far)).toEqual([500, 650, 900, 1200]);
     // (lane N4: the boot slice's bytes and a visit's, in megabytes)
     expect(LEVELS.map((l) => budget(l).bootMB)).toEqual([3, 6, 12, 12]);
