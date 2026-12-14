@@ -7,6 +7,7 @@ import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { guard } from '../../lib/three/frameGuard';
 import { MAP_LENS, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
 import { HoleTracePass } from './holeLens';
+import { glareLine } from '../../lib/three/filmTone';
 
 // (the device's row: High, unless a test says otherwise)
 const row = { tier: 'high' };
@@ -162,6 +163,21 @@ describe('the finished render', () => {
     expect(gradeOf(post).uniforms.uExposure.value).toBe(1);
     post.exposure(1.2);
     expect(gradeOf(post).uniforms.uExposure.value).toBeCloseTo(1.2);
+  });
+
+  it('maps the map’s tone through its film when asked, the glare’s line following the exposure', () => {
+    const plain = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { chain: true });
+    expect(gradeOf(plain).material.defines.MAP_FILM).toBeUndefined();
+    const chainOf = (post) => post.composer.passes.find((p) => p instanceof ChainBloomPass);
+    plain.exposure(2);
+    expect(chainOf(plain).threshold).toBeCloseTo(1.8);
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { chain: true, film: true });
+    expect(gradeOf(post).material.defines.MAP_FILM).toBe(1);
+    expect(gradeOf(post).material.fragmentShader).toContain('vec3 film(vec3 x)');
+    post.exposure(1);
+    expect(chainOf(post).threshold).toBeCloseTo(glareLine(1));
+    post.exposure(2);
+    expect(chainOf(post).threshold).toBeCloseTo(glareLine(1) / 2);
   });
 
   it('drops the flare at pace step 2 and the aberration at 3, and brings them back', () => {

@@ -23,7 +23,7 @@ describe('grain', () => {
     expect(() => grainMaps('velvet')).toThrow(/no kind/);
   });
 
-  it('puts a kind’s grain on a material with none of its own, sharing the image, and leaves the low tier be', () => {
+  it('puts a kind’s grain on a material with none of its own, sharing the image, on the low tier too', () => {
     const a = grain(new THREE.MeshStandardMaterial({ flatShading: true }), 'stone', { repeat: 3, strength: 0.5 });
     const b = grain(new THREE.MeshStandardMaterial(), 'stone', { repeat: 1 });
     expect(a.flatShading).toBe(false);
@@ -37,8 +37,9 @@ describe('grain', () => {
     // (a Lambert takes the normal map and has no roughness)
     expect(grain(new THREE.MeshLambertMaterial(), 'leaf').normalMap).toBeTruthy();
     const low = grain(new THREE.MeshStandardMaterial({ flatShading: true }), 'stone', { tier: 'low' });
-    expect(low.normalMap).toBe(null);
-    expect(low.flatShading).toBe(true);
+    expect(low.normalMap.source).toBe(b.normalMap.source);
+    expect(low.roughnessMap).toBeTruthy();
+    expect(low.flatShading).toBe(false);
   });
 
   it('creases: a box keeps its corners, a cylinder’s side goes round', () => {

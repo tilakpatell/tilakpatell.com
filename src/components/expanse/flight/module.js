@@ -38,7 +38,7 @@
 //
 // Its `prepare` waits for the first ground and draws the whole scene once
 // out of sight, so the first frame shown makes no shader (./firstGround.js);
-// between them it waits, KIT_WAIT at most, for the kit's trees and rocks
+// alongside it the flight waits, KIT_WAIT at most, for the kit’s trees and rocks
 // (./kitClutter.js), so none stands as its code-built stand-in at the start.
 // Come from the universe's dive with `props.arrival` ('smooth' or 'crash'), it
 // readies the way in flown before that draw (./arrive/run.js), and the flight
@@ -50,6 +50,7 @@
 
 import * as THREE from 'three';
 import { PHYSICAL, houseOn } from '../../../lib/three/house';
+import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
@@ -187,11 +188,16 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
-    const tier = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    // High and Ultra share a device tier. On desktop use the chosen
+    // detail for Astra’s terrain, vegetation and sky. Tablets keep the
+    // shorter view and lighter materials of their existing tier.
+    const coarse = touchScreen();
+    const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
     const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
-    const plan = shadowPlan(budget(), { coarse: touchScreen() });
+    const plan = shadowPlan(budget(), { coarse });
     const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null, fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
@@ -254,11 +260,14 @@ export default {
     });
 
     // (declared before the models' fetches above resolve; assigned here)
-    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, ...PHYSICAL } });
+    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, ...PHYSICAL } });
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
+    // the air between the eye and the ground (./aerial.js): the planet's own, thinning with height; the
+    // fog's far as it stands now is the clear day's, and anything nearer the weather's or an event's haze
+    house.air({ ...aerialUniforms(aerialOf(spec, view.scene.fog.far)), fade: FADE, clear: view.scene.fog.far });
     // the meter: bright ground (snow, salt) held under the tone map's shoulder, every tier; then
     // on High and Ultra the sun's shadows and the sky as the light (./flightLight.js)
     meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
@@ -272,7 +281,7 @@ export default {
     };
     let castIn = 0;
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
-    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
+    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, touch: coarse, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
@@ -285,8 +294,14 @@ export default {
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
       clock += dt;
+      // (the air thins from where the eye is: the camera's height over the datum)
+      house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
-      if (climate) view.climate?.(climate, dt, view.eventLight);
+      if (climate && view.climate) {
+        view.climate(climate, dt, view.eventLight);
+        // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
+        house.sky({ low: view.air.low });
+      }
     };
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
@@ -462,11 +477,13 @@ export default {
           view.place(ship, rt.origin?.at ?? [0, 0, 0]);
         }
         const ask = () => ground.update(run ? run.focus(ship, landing.phase) : ship);
-        await firstGround({ ask, leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
-        if (!on()) return;
-        // the kit's trees and rocks in under the cover, KIT_WAIT at most (./kitClutter.js): none is drawn as
-        // its code-built stand-in and then swapped as you watch; the clutter already in put in again as of them
-        await Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]);
+        // Keep the terrain queue moving while the models and scans arrive.
+        // An uncovered tile behind the ship can otherwise leave rocks in midair.
+        const coverWait = spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
+        await Promise.all([
+          firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait }),
+          Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]),
+        ]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
         onProgress?.(0.7, 'first draw');

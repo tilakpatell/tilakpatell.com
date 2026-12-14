@@ -35,25 +35,25 @@
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "3f72ff0c319bbdfe23b86294966b1ec2fb921bde",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "01c8bc15927be65c62b020f84a87501e63231c2f",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   },
   "a lava planet": {
     "defines": {
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "28da5d82b08011d8bd61deb12a5d7c663b5756c2",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "acc64c08ab7ad18928d95cb00f3a3afc33ef06f2",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   },
   "a rock planet": {
     "defines": {},
-    "fragment": "d6ca4760090e3b312c902ad903177af18f48c93b",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "560c885e81000c0cc1950c0583796552f187cb60",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   },
   "a rocky moon": {
     "defines": {},
-    "fragment": "d6ca4760090e3b312c902ad903177af18f48c93b",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "560c885e81000c0cc1950c0583796552f187cb60",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   }
 }

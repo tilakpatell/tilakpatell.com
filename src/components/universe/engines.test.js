@@ -32,6 +32,16 @@ describe('the ships’ engines', () => {
     for (const kind of ['falcon', 'xwing', 'rv', 'cruiser']) expect(HERO_ENGINES[kind].length, kind).toBeGreaterThan(0);
   });
 
+  it('keeps a lit Imperial hull’s own exhaust without a second guessed glow', () => {
+    const parent = new THREE.Group();
+    const engines = createEngines({ parent });
+    const ship = new THREE.Group();
+    ship.userData.ownExhaust = true;
+    expect(engines.add('tie', ship).list).toEqual([]);
+    expect(engines.add('tie', new THREE.Group()).list).toEqual(enginesFor('tie'));
+    engines.dispose();
+  });
+
   it('centres the Council ship’s twin jets in the saucer’s cans, with shock diamonds only in the cruiser plasma', () => {
     const list = enginesFor('councilship', { x: 8.532, y: 4.085, z: 6.919 });
     expect(list).toHaveLength(2);

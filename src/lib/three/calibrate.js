@@ -22,6 +22,9 @@
 // pickLevel(samples: [{ level, ms }], budget) → level   (pure)
 // gpuTimer(gl) → { measure(fn) → Promise<ms | null>, dispose() } | null
 // calibrate({ renderer, draw, setLevel, levels, budget, frames, frame, alive, start }) → Promise<level>
+// frameTime({ renderer, draw, frames, frame, alive }) → Promise<ms | null>: the typical frame of the picture as
+//   it is, timed the same way and nothing moved, for a level that takes no calibrated step (High and Ultra:
+//   lib/device's holdMeasured reads from it whether the chip carries the level its name earned)
 // recall(key, now) → the level to start from | null; remember(key, level, now); calibrationKey(renderer, id, w, h) → string
 // startOf(kept, now) → level | null; keptNext(kept, level, now) → kept   (pure; kept is { l, n, at })
 
@@ -109,6 +112,33 @@ const waited = (gl, fn) => {
   return performance.now() - t0;
 };
 
+// `frames` draws timed, after a couple that are not (the size's buffers
+// made, whatever's left sent)
+async function timed(gl, timer, { draw, frames, frame, alive }) {
+  for (let i = 0; i < 2 && alive(); i++) {
+    draw();
+    await frame();
+  }
+  const times = [];
+  for (let i = 0; i < frames && alive(); i++) {
+    const ms = timer ? await timer.measure(draw) : waited(gl, draw);
+    if (ms != null) times.push(ms);
+    if (!timer) await frame();
+  }
+  return times;
+}
+
+export async function frameTime({ renderer, draw, frames = 12, frame = nextFrame, alive = () => true }) {
+  let gl = null;
+  try {
+    gl = renderer.getContext();
+  } catch {
+    return null;
+  }
+  const times = await timed(gl, gpuTimer(gl, { frame }), { draw, frames, frame, alive });
+  return times.length ? median(times) : null;
+}
+
 export async function calibrate({ renderer, draw, setLevel, levels = [0, 1, 2, 3, 4], budget = BUDGET, frames = 12, frame = nextFrame, alive = () => true, start = 0 }) {
   let gl = null;
   try {
@@ -121,17 +151,7 @@ export async function calibrate({ renderer, draw, setLevel, levels = [0, 1, 2, 3
   for (const level of levels.filter((l) => l >= start)) {
     if (!alive()) break;
     setLevel(level);
-    // (a couple first: the new size's buffers made, whatever's left sent)
-    for (let i = 0; i < 2; i++) {
-      draw();
-      await frame();
-    }
-    const times = [];
-    for (let i = 0; i < frames && alive(); i++) {
-      const ms = timer ? await timer.measure(draw) : waited(gl, draw);
-      if (ms != null) times.push(ms);
-      if (!timer) await frame();
-    }
+    const times = await timed(gl, timer, { draw, frames, frame, alive });
     for (const ms of times) samples.push({ level, ms });
     if (times.length && median(times) <= budget) break; // (sharpest that fits: the softer ones needn't be tried)
   }

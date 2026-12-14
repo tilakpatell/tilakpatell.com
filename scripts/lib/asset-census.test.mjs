@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flatIn, familyOf, topOfFamily, areaOf, capsIn, deficit, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, mapsSummary, memMiB, refsIn, score, seenOf } from './asset-census.mjs';
+import { STYLES, styleOf, trisTarget, flatIn, familyOf, topOfFamily, areaOf, capsIn, deficit, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, mapsSummary, memMiB, refsIn, score, seenOf } from './asset-census.mjs';
 
 describe('what the census reads', () => {
   it('takes models, pictures and skies, and leaves Battlefront and the classic page out', () => {
@@ -54,6 +54,9 @@ describe('how close it is seen, and how far short it falls', () => {
     expect(seenOf('textures/galaxy/sky/hoth-probe-64-px.hdr').cls).toBe('light probe');
     expect(seenOf('menu/ships/cruiser.webp').weight).toBe(1);
     expect(seenOf('kit/space/planet.glb').cls).toBe('kit piece');
+    expect(trisTarget('games/meshy/rick.glb')).toBe(50000);
+    expect(trisTarget('games/meshy/cruiser.glb')).toBe(200000);
+    expect(trisTarget('hq/tex/brick/color.webp')).toBe(0);
     expect(seenOf('hq/sky/noon/env.hdr').weight).toBeGreaterThan(seenOf('games/meshy/cruiser.glb').weight);
   });
   it('counts the doublings a map is short of its target', () => {
@@ -64,21 +67,27 @@ describe('how close it is seen, and how far short it falls', () => {
     expect(deficit(0, 4096)).toBe(6);
   });
   it('ranks by how it is seen times what it lacks, and a cut, a clip file or an orphan not at all', () => {
-    const base = { kind: 'model', tris: 30000, normal: true, mr: true, loaders: ['src/a.js'] };
+    const base = { kind: 'model', tris: 200000, normal: true, mr: true, loaders: ['src/a.js'] };
     const hero = score({ ...base, file: 'games/meshy/cruiser.glb', maxMap: 1024 });
     const prop = score({ ...base, file: 'models/hogwarts/props/stand.glb', maxMap: 256 });
     expect(hero).toBe(10);
     expect(prop).toBe(4);
     expect(score({ ...base, file: 'models/middleearth/cast/gimli.glb', maxMap: 1024, normal: false, mr: false })).toBe(14);
+    // a figure of 12,500 triangles is two doublings short of 50,000: one point more
+    expect(score({ ...base, file: 'models/middleearth/cast/gimli.glb', maxMap: 1024, normal: false, mr: false, tris: 12500 })).toBe(18);
+    // a hero ship's maps at 4K are no fix on 25,000 triangles (three doublings short, held to two points)
+    expect(score({ ...base, file: 'games/meshy/saucer.glb', maxMap: 4096, tris: 25000 })).toBe(7.5);
     expect(score({ ...base, file: 'games/meshy/cruiser.lo.glb', maxMap: 256, cut: true })).toBe(0);
     expect(score({ ...base, file: 'games/meshy/act-bow.glb', maxMap: 0, clip: true })).toBe(0);
     expect(score({ ...base, file: 'games/meshy/cruiser.glb', maxMap: 256, loaders: [] })).toBe(0);
   });
   it('sorts each into the fix it wants', () => {
     const r = (o) => fixFor({ kind: 'model', normal: false, mr: false, loaders: ['x'], caps: [], ...o });
-    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 1024 })).toMatch(/made again with PBR maps at a higher resolution/);
+    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 1024 })).toMatch(/made again in high definition, with PBR maps at 4K/);
     expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096 })).toMatch(/enable_pbr/);
-    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096, normal: true, mr: true })).toBe('none needed');
+    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096, normal: true, mr: true, tris: 60000 })).toBe('none needed');
+    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096, normal: true, mr: true, tris: 12000 })).toMatch(/high definition \(its mesh too coarse\)/);
+    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096, tris: 12000 })).toMatch(/high definition, with PBR maps/);
     expect(r({ file: 'kit/space/planet.glb', maxMap: 32 })).toMatch(/palette/);
     expect(r({ kind: 'texture', file: 'hq/tex/brick/color.webp', maxMap: 1024 })).toMatch(/CC0 PBR/);
     expect(r({ kind: 'env', file: 'hq/sky/noon/env.hdr', maxMap: 512 })).toMatch(/HDRI/);
@@ -123,6 +132,18 @@ describe('where it is loaded, and what the loader does to it', () => {
     expect(flatIn('const house = createHouse(look); house.adopt(scene);')).toEqual(['house look']);
     expect(flatIn('new THREE.MeshLambertMaterial({ map })')).toEqual(['Lambert or toon']);
     expect(flatIn('new THREE.MeshStandardMaterial({ map, normalMap })')).toEqual([]);
+  });
+  it('marks each row with its world’s style, a drawn design never a pass', () => {
+    expect(styleOf('models/galaxy/venator.glb')).toBe('starwars');
+    expect(styleOf('models/imperial/tie-fighter.glb')).toBe('starwars');
+    expect(styleOf('games/meshy/gromflomite.glb', 'rickmorty')).toBe('rickmorty');
+    expect(styleOf('models/c137/rm/gazorp-ship.glb')).toBe('rickmorty');
+    expect(styleOf('games/meshy/rollout/vehicon.glb', 'cybertron')).toBe('photoreal');
+    expect(styleOf('models/mario64/king.glb')).toBe('owner');
+    expect(styleOf('models/middleearth/cast/gimli.glb', 'middleearth')).toBe('photoreal');
+    expect(styleOf('hq/sky/noon/env.hdr', 'avengers, mario64')).toBe('photoreal');
+    expect(styleOf('hq/tex/grass/color.webp', 'mario64')).toBe('owner');
+    expect(STYLES.rickmorty).toMatch(/full PBR maps/);
   });
   it('sums a model’s maps a slot at a time', () => {
     expect(mapsSummary([{ slot: 'baseColor', w: 256, h: 256 }, { slot: 'baseColor', w: 512, h: 256 }, { slot: 'normal', w: 128, h: 128 }])).toBe('baseColor 512 ×2, normal 128');

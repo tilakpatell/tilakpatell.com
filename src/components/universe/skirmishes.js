@@ -64,6 +64,11 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
   // a thing's model, where it is, nose along `vel`, banked, at `size`
   const draw = (thing, kind, pos, vel, bank, size, t) => {
     let model = shown.get(thing);
+    if (model && !model.model && fleet.loaded(kind)) {
+      model.group.removeFromParent();
+      model.dispose();
+      model = null;
+    }
     if (!model) {
       model = take(kind);
       shown.set(thing, model);
