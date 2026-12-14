@@ -122,7 +122,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   if (home) {
     loadHero('bennu', { tier }).then((hero) => {
       if (!hero || gone) return;
-      const closeMat = rockMaterial({ tier });
+      const closeMat = rockMaterial({ paint: 0.2 });
       closeMat.flatShading = false;
       closeMat.normalMap = hero.normalMap;
       closeMat.aoMap = hero.aoMap;

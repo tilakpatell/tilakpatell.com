@@ -107,18 +107,18 @@ export { AIRLESS, airless, surge } from './airless'; // (the node material is no
 export const ROCK_FILL = 0; // (rock.js's: no fill since 2026-12-14)
 
 // (a `tier` given is not read: every tier is pitted alike, as rock.js's)
-export function rockMaterial({ scale = 1 } = {}) {
+export function rockMaterial({ scale = 1, paint = 1 } = {}) {
   return rockHook(
     new MeshStandardNodeMaterial({
       roughness: 0.92,
       metalness: 0,
       envMapIntensity: 0.4,
     }),
-    { scale },
+    { scale, paint },
   );
 }
 
-export function rockHook(mat, { scale = 1 } = {}) {
+export function rockHook(mat, { scale = 1, paint = 1 } = {}) {
   // (stone, whatever the tier, as rock.js's)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
@@ -131,6 +131,7 @@ export function rockHook(mat, { scale = 1 } = {}) {
     uRockScale: uniform(4 * scale),
     uSeed: uniform(new THREE.Vector3(17, 3, 41)),
     uRockRelief: ROCK_RELIEF,
+    uRockPaint: uniform(paint), // (rock.js's: how much of the pits' colour is laid on)
   };
   m.userData.rock = u;
   const { noise } = noiseWith(u.uSeed);
@@ -168,7 +169,7 @@ export function rockHook(mat, { scale = 1 } = {}) {
       const { pit, show } = parts(builder);
       return diffuse.rgb.mul(
         float(1.0).sub(
-          float(0.45)
+          float(0.45).mul(u.uRockPaint)
             .mul(pit)
             .mul(float(0.4).add(float(0.6).mul(show))),
         ),

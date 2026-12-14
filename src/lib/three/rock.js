@@ -147,6 +147,7 @@ varying vec3 vRockObj;
 varying float vRockSize;
 uniform float uRockScale;
 uniform float uRockRelief;
+uniform float uRockPaint;
 ${NOISE}
 float rockPits(vec3 p) {
   return noise(p * uRockScale) * 0.7 + noise(p * uRockScale * 2.7 + 11.0) * 0.3;
@@ -192,19 +193,21 @@ function airlessShader(fragment, chunks = THREE.ShaderChunk) {
 }
 
 // (a `tier` given is not read: every tier is pitted alike)
-export function rockMaterial({ scale = 1, stone = false, still = false } = {}) {
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still });
+export function rockMaterial({ scale = 1, stone = false, still = false, paint = 1 } = {}) {
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still, paint });
 }
 
 // (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
 
-export function rockHook(mat, { scale = 1, stone = false, still = false } = {}) {
+export function rockHook(mat, { scale = 1, stone = false, still = false, paint = 1 } = {}) {
   // (stone, whatever the tier: a dielectric, lit in its shade by the sky and the worlds round it)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
   // (the pits shade it: its faces needn't be flat to read as rock)
   mat.flatShading = false;
-  const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF };
+  // (uRockPaint: how much of the pits' darker colour is laid on, 1 unless a rock brings its own relief: a baked hero
+  // rock's hollows are shaded by its own maps, and the painted ones over them read as blotches)
+  const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF, uRockPaint: { value: paint } };
   mat.userData.rock = u;
   const prev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
   const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
@@ -226,7 +229,7 @@ export function rockHook(mat, { scale = 1, stone = false, still = false } = {}) 
         float rockPx = length(fwidth(vRockObj)) * uRockScale;
         float rockPit = smoothstep(0.05, -0.45, rockH);
         float rockShow = smoothstep(0.6, 0.2, rockPx);
-        diffuseColor.rgb *= 1.0 - 0.45 * rockPit * (0.4 + 0.6 * rockShow);
+        diffuseColor.rgb *= 1.0 - 0.45 * uRockPaint * rockPit * (0.4 + 0.6 * rockShow);
         // finer still, each only once it's a couple of pixels on the screen:
         // cracks (where a finer noise crosses nought: thin dark lines) and grit
         // (the cracks and grit go at the pace's step 3, and their two noises a pixel with them: the pits' colour stays)
