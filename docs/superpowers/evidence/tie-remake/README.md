@@ -78,3 +78,10 @@ The orchestrator and the fleet lane looked at the corrected pack, and three more
 - **Two stray materials** with no colour map are now named `trim`.
 
 The file has 117,033 triangles of unique mesh. Its wings and pylons are instanced, so it draws 174,821. Both are within the 100,000 ship-in-space target counted as unique mesh, but the fleet's budget counts what is drawn.
+
+### Provenance, and where its credit goes
+
+Cristianolop's [Tie Fighter](https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36) was published on Sketchfab on 2022-07-23. On 2026-12-14 its page licence read "CC Attribution: Author must be credited. Commercial use is allowed." (http://creativecommons.org/licenses/by/4.0/). It is tagged `tiefighter`, `movies`, `scifi`, `starwars` and `spaceship`, and it names no game, so it is taken as the author's own work. The archive is an FBX export (`tieFighter.fbx`) with the author's own material names, `Wings`, `Cockpit`, `WingsSupport` and `Glass`; no game file names or game packaging. Its maps are the author's own 2,048. Nothing was upscaled or invented; only roughness was remapped, as above.
+
+`src/data/modelCredits.test.js` credits only a file the site's code draws. So the credit goes into `src/data/modelCredits.json` and `CREDITS.md` with the fleet lane's wiring pull request, the one that draws it:
+`"imperial-hd-tie-fighter": { "title": "Tie Fighter", "author": "Cristianolop", "authorUrl": "https://sketchfab.com/Cristianolop", "license": "CC-BY-4.0", "licenseUrl": "http://creativecommons.org/licenses/by/4.0/", "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36", "where": "galaxy", "as": "the TIE fighters", "file": "<its path once wired>" }`.
