@@ -1148,7 +1148,7 @@ const ENDOR = {
     parts.push(part(new THREE.PlaneGeometry(1.4, 1.9), { at: [0, top + 0.02, -0.4], rot: [-PI / 2, 0, 0], color: '#0a0a0c', to: 'cloth' }));
     const object = k.build(parts, { name: 'pyre' });
     // the flames, licking up round it
-    const mat = k.own(flameMaterial('#ff8a30', 1.5, { nodes: Boolean(k.looks?.material) }));
+    const mat = k.own((k.looks?.flame ?? flameMaterial)('#ff8a30', 1.5));
     const flames = [];
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * TAU;

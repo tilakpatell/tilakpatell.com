@@ -16,41 +16,11 @@ const { PI, cos, sin } = Math;
 // flat colour three times over with a hard outline read as a cone of orange
 // card, not fire); `heat` its colour's multiple, enough for the bloom and no
 // more: the fire's real light, beside it, lights what is round it
-const FLAME = { toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
-// (`nodes`: the kit's own answer, `k.looks.material` there on the node renderer alone. The
-// classic renderer has no shader for a node material, and the planet flight's landmarks are
-// drawn by it: the same sums in GLSL.)
-export function flameMaterial(color, heat = 1.5, { nodes = false } = {}) {
-  if (!nodes) {
-    return new THREE.ShaderMaterial({
-      ...FLAME,
-      uniforms: { uColour: { value: new THREE.Color(color) }, uHeat: { value: heat } },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        varying vec3 vFlameNormal, vFlameView;
-        void main() {
-          vUv = uv;
-          vec4 at = modelViewMatrix * vec4(position, 1.);
-          vFlameNormal = normalMatrix * normal;
-          vFlameView = -at.xyz;
-          gl_Position = projectionMatrix * at;
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uColour;
-        uniform float uHeat;
-        varying vec2 vUv;
-        varying vec3 vFlameNormal, vFlameView;
-        void main() {
-          float up = vUv.y;
-          float along = smoothstep(0., .12, up) * pow(1. - up, 1.4);
-          float edge = pow(abs(dot(normalize(vFlameNormal), normalize(vFlameView))), 1.5);
-          vec3 tint = mix(uColour, vec3(1., .86, .6), pow(1. - up, 3.) * .6);
-          gl_FragColor = vec4(tint * along * edge * uHeat, 1.);
-          #include <colorspace_fragment>
-        }`,
-    });
-  }
-  const m = new MeshBasicNodeMaterial(FLAME);
+// (the classic renderer's kit brings its own, the same sums in GLSL, as `k.looks.flame`:
+// ./shaders.js. The planet flight draws its landmarks with that renderer, which has no
+// shader for a node material.)
+export function flameMaterial(color, heat = 1.5) {
+  const m = new MeshBasicNodeMaterial({ toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const up = uv().y; // (0 at the cone's root, 1 at its tip)
   const along = smoothstep(0, 0.12, up).mul(pow(up.oneMinus(), 1.4));
   const edge = pow(abs(dot(normalView, positionViewDirection)), 1.5);
@@ -239,7 +209,7 @@ export const PROPS = {
     }
     for (let i = 0; i < 4; i++) parts.push(rod([cos(i) * 0.5, 0.05, sin(i) * 0.5], [-cos(i) * 0.4, 0.25, -sin(i) * 0.4], 0.06, 0.05, { color: '#3a2a1c', to: 'bark' }));
     const object = k.build(parts, { name: 'fire' });
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 12, 1, true), flameMaterial('#ff9a3a', 1.6, { nodes: Boolean(k.looks?.material) }));
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 12, 1, true), (k.looks?.flame ?? flameMaterial)('#ff9a3a', 1.6));
     k.own(flame.geometry);
     k.own(flame.material);
     flame.position.y = 0.5;
