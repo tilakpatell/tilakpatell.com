@@ -186,3 +186,23 @@ Flown at 1,024 × 768 by touch on the dev server, software GL, `?arrival=crash`.
 
 `--cases crash-wood,crash-slope` on the three tablets: 6 of 6 passed, the wreck at the middle of the frame from the arrival’s camera (14.6 to 46.0 m off) and from the chase (19.4 m).
 
+## A calm dive set down (2026-12-14)
+
+`scripts/fly-arrival-check.mjs`’s `land` case (Qaiquio, `e:-14,-18:1:0?at=10,20,0&arrival=smooth`), the dev server, software GL. The whole matrix, now 16 runs at mid: 16 of 16 passed in 12 min.
+
+| picture | what it shows |
+| --- | --- |
+| `land-hover-1024x768-touch.webp` | the hover over the site, turning; the HUD’s gauge and map hidden while it arrives (#2400) |
+| `land-set-down-1024x768-touch.webp` | a second after it set down: parked, Get out, Rise and Take off by touch |
+| `land-at-rest-1024x768-touch.webp` | five seconds on, the camera come round behind it |
+| `land-set-down-744x1133-touch.webp` | the same set-down, the tablet held upright |
+
+- Set down at 6.60 s on all three tablets (`still` 6.6, gated by 7.6), parked in `'down'`; the ship in frame at rest from the arrival’s camera and the chase, nothing between; no hole; no page error.
+- The `smooth` case, now Biadi’s open sea with no site in reach, flies on as before: `'fly'` at 5.6 to 6.0 s.
+- **Frame times** while it arrives, 1024 × 768, two runs each, from the check’s report (p50 / p95 / longest):
+
+  | | mid | low |
+  | --- | --- | --- |
+  | `main`: Qaiquio’s calm dive flown on | 250 / 267 to 283 / 283 to 300 ms | 150 / 167 / 167 ms |
+  | this change: set down | 183 / 250 to 267 / 267 to 283 ms | 117 / 167 to 183 / 183 ms |
+

@@ -6,8 +6,9 @@
 // fight's aids in the galaxy's flight (materials-galaxy-aids.mjs)
 // (src/components/universe/market/looks.js, manifest.js and works.js;
 // ships/tiers.js's parts), and the exchange's wants and order (stations.js's
-// needs, contracts.js's orderAt: the page's clock started in an hour it posts
-// one, found by the app's own modules through Vite).
+// needs; contracts.js's orderAt, in a context of its own, materials-orders.mjs, the page's clock installed at an hour
+// it posts one, found by the app's own modules through Vite; the rest on the page's own time, as Playwright's
+// installed clock ran the page's time slower than real time in stretches).
 //
 //   node scripts/materials-check.mjs [--url http://127.0.0.1:5173] [--out lab/materials] [--chromium /path] [--before]
 //
@@ -40,6 +41,7 @@ import { checkLone } from './materials-lone.mjs';
 import { auditTouch } from './touch-audit.mjs';
 import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
 import { checkPanelEnd } from './materials-panel-end.mjs';
+import { checkOrders } from './materials-orders.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -201,7 +203,6 @@ try {
       sessionStorage.setItem('tp-galaxy-intro', '1'); // (the galaxy's opening crawl seen)
       window.__tpKeepFrames = true;
     });
-    if (ORDER_T && !BEFORE) await ctx.clock.install({ time: ORDER_T });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
@@ -355,6 +356,21 @@ try {
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
       // (a fight's aid used in the fight, not from a menu, aidPlay.js: 4 on the keys, the chip on a tablet; the fight carries
       // on, nothing paused; a held key one aid; a refusal, the rack full, spends nothing and says why)
+      // (the shields each frame, kept the frame before the cells' count drops: the cell's use, the frame it's spent)
+      const cellUse = (p) =>
+        p.evaluate(() => {
+          const d = window.__universeDebug;
+          const count = () => d.market().hold('rv', d.state.core.hold).count('cells');
+          let last = { shield: d.state.shield, cells: count() };
+          window.__cellUse = null;
+          const step = () => {
+            const now = { shield: d.state.shield, cells: count() };
+            if (now.cells < last.cells) return void (window.__cellUse = { before: last.shield });
+            last = now;
+            window.requestAnimationFrame(step);
+          };
+          window.requestAnimationFrame(step);
+        });
       const aidRead = () =>
         page.evaluate(() => {
           const d = window.__universeDebug;
@@ -369,7 +385,7 @@ try {
         d.hurt(50);
       });
       await page.waitForTimeout(400);
-      const pre = await aidRead();
+      let pre = await aidRead();
       const tablet = Boolean(size.isMobile); // (the tablet either way round: its touch chips)
       if (tablet) {
         const chip = page.locator('.universe-aid[data-aid="cells"]');
@@ -398,8 +414,12 @@ try {
         await page.screenshot({ path: join(OUT, `aids-${size.name}-landscape.png`) });
         await page.setViewportSize(size.viewport);
         await page.waitForTimeout(800);
+        pre = await aidRead(); // (read again as it's tapped: the fight carried on through the turns and pictures)
+        await cellUse(page);
         await chip.tap().catch(() => chip.click());
       } else {
+        pre = await aidRead();
+        await cellUse(page);
         // (held down: the key's repeats use nothing more)
         await page.keyboard.down('4');
         await page.keyboard.down('4');
@@ -407,7 +427,11 @@ try {
       }
       await page.waitForTimeout(500);
       const post = await aidRead();
-      check(post.cells === pre.cells - 1 && (post.shield - pre.shield >= 39.5 || post.shield >= 99.5), `${size.name}: a shield cell ${tablet ? 'by its chip' : 'by 4, held'}, mid-fight: the shields ${Math.round(pre.shield)}% to ${Math.round(post.shield)}%, one cell spent (${pre.cells} to ${post.cells})`);
+      // (the cell's own: the shields the frame before it's spent and as its line says them, the fight's hits on either side
+      // not counted; on the page's own time a hit lands between a reading and the press)
+      const use = await page.evaluate(() => window.__cellUse);
+      const at = Number(/the shields at (\d+)%/.exec(post.note)?.[1] ?? NaN);
+      check(post.cells === pre.cells - 1 && use && (at - use.before >= 39.5 || at >= 99.5), `${size.name}: a shield cell ${tablet ? 'by its chip' : 'by 4, held'}, mid-fight: the shields ${Math.round(use?.before ?? pre.shield)}% to ${at}% as it's spent, one cell spent (${pre.cells} to ${post.cells})`);
       check(/^Shield cell spent/.test(post.note), `${size.name}: the HUD says so: “${post.note}”`);
       check(post.clock > pre.clock && post.lock === pre.lock && post.lock !== null && post.hunters.includes(post.lock), `${size.name}: the fight carried on: nothing paused (the clock ${pre.clock.toFixed(1)} to ${post.clock.toFixed(1)} s), the hunter there and still locked`);
       if (tablet) {
@@ -473,19 +497,11 @@ try {
       const icons = await market.locator('.universe-market-rows .good-icon').count();
       check(icons > 5, `${size.name}: ${icons} goods on the board with their icons`);
       if (!BEFORE) {
-        // (what the Core's exchange wants: an industry hub's, drive coils and control boards among them; and its order)
+        // (what the Core's exchange wants: an industry hub's, drive coils and control boards among them; its order: materials-orders.mjs)
         const wants = await market.locator('.universe-market-wants').innerText().catch(() => '');
         check(/Pays 1\.25× for/.test(wants) && /drive coils/.test(wants) && /control boards/.test(wants), `${size.name}: the exchange says what it wants: ${wants.replace(/\s+/g, ' ')}`);
         const tagged = await market.locator('.universe-market-rows li em[data-wanted]').count();
         check(tagged > 0, `${size.name}: ${tagged} goods on the board tagged as wanted here`);
-        const order = market.locator('.universe-market-jobs li[data-order]');
-        const said = (await order.innerText().catch(() => '')).replace(/\s+/g, ' ');
-        check(/Wanted here: \d+ (drive coils|control boards)/.test(said) && /no deposit/.test(said), `${size.name}: the exchange's order: ${said}`);
-        if (said) {
-          await order.scrollIntoViewIfNeeded();
-          await page.waitForTimeout(300);
-          await page.screenshot({ path: join(OUT, `order-${size.name}.png`) });
-        }
         await market.locator('.universe-market-wants').scrollIntoViewIfNeeded();
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(OUT, `wants-${size.name}.png`) });
@@ -683,50 +699,6 @@ try {
           await page.screenshot({ path: join(OUT, `answer-${size.name}-bought.png`) });
           await page.waitForTimeout(4200);
         }
-        // (this hour's order at the exchange, from the Cargo tab's panel of orders at the stations you know: taken there,
-        // then the goods brought and delivered at the dock for its pay; contracts.js's ordersKnown and takeOrder)
-        const orderTab = page.locator('.fm-cargo');
-        for (let i = 0; i < 3 && !(await orderTab.isVisible().catch(() => false)); i++) {
-          await page.keyboard.press('i');
-          if (await orderTab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
-        }
-        const ord = page.locator('.fm-orders li[data-order]').first();
-        await ord.waitFor({ timeout: 5000 }).catch(() => {});
-        const ordSaid = (await ord.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-        const ordId = await ord.getAttribute('data-order').catch(() => null);
-        check(Boolean(ordId) && / wants \d+ .+ within 60 min/.test(ordSaid) && new RegExp(`Pays ${await sumPattern(page)} on delivery, this sector`).test(ordSaid) && /aboard/.test(ordSaid), `${size.name}: the Cargo tab lists the exchange’s order: “${ordSaid}”`);
-        check((await ord.locator('.fm-job-go').count()) === 1, `${size.name}: the order has its way there`);
-        await ord.scrollIntoViewIfNeeded().catch(() => {});
-        await page.waitForTimeout(300);
-        const seenOrd = await clear(page, '.fm-orders li[data-order]');
-        check(seenOrd.ok, `${size.name}: the order is in view, nothing drawn over it (${seenOrd.why})`);
-        await page.screenshot({ path: join(OUT, `orders-${size.name}.png`) });
-        await ord.locator('.fm-order-take').click();
-        await page.waitForTimeout(300);
-        const job = await page.evaluate((id) => window.__universeDebug.market().jobs().find((j) => j.id === id) ?? null, ordId);
-        const listed = await page.locator(`.fm-orders li[data-order="${ordId}"]`).count();
-        const asJob = await page.locator('.fm-jobs .fm-job').count();
-        check(job && job.kind === 'order' && listed === 0 && asJob > 0, `${size.name}: taken from the panel: a delivery now (${job ? `${job.n} ${job.good}, ${job.pay} ¢` : 'none'}), off the panel`);
-        await page.locator('.fm-jobs').scrollIntoViewIfNeeded().catch(() => {});
-        await page.screenshot({ path: join(OUT, `orders-${size.name}-taken.png`) });
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(300);
-        // (the goods brought: made room for, put aboard; then delivered at the dock, its pay on delivery)
-        const paidBefore = await page.evaluate((j) => {
-          const d = window.__universeDebug;
-          const h = d.market().hold('rv', d.state.core.hold);
-          for (const g of ['spice', 'scrap', 'contraband']) h.remove(g, 99);
-          h.add(j.good, j.n, { sector: [0, 0, 0], pocket: null });
-          return d.economy.credits;
-        }, job);
-        const deliver = market.locator(`.universe-market-jobs li[data-job="${ordId}"] button`);
-        await deliver.waitFor({ timeout: 5000 }).catch(() => {});
-        await deliver.click().catch(() => {});
-        await page.waitForTimeout(300);
-        const paidAfter = await page.evaluate((id) => ({ credits: window.__universeDebug.economy.credits, left: window.__universeDebug.market().jobs().some((j) => j.id === id) }), ordId);
-        check(job && paidAfter.credits - paidBefore === job.pay && !paidAfter.left, `${size.name}: delivered at the dock, its pay on delivery: ${paidAfter.credits - paidBefore} ¢`);
-        await market.locator('[role="status"]').scrollIntoViewIfNeeded().catch(() => {});
-        await page.screenshot({ path: join(OUT, `orders-${size.name}-delivered.png`) });
       }
     }
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map
@@ -786,6 +758,9 @@ try {
     check(!errors.length, `${size.name}: no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
     await ctx.close();
   }
+  // (the exchange's order and the Cargo tab's, in a context of their own with the page's clock at an hour it posts one,
+  // the rest on the page's own time: materials-orders.mjs)
+  if (!BEFORE && ORDER_T) await checkOrders({ browser, base, sizes: SIZES.filter((z) => !args.only || z.name === args.only), orderT: ORDER_T, check, until, sumPattern, clear, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
   // (a controller's stick clicks, in a context of its own so the rest stays out of pad mode: materials-pad-aids.mjs)
   // (a galaxy port of every other kind than Tatooine's, its works: materials-galaxy-ports.mjs, --only ports alone)
   if (!BEFORE && (!args.only || args.only === 'ports')) await checkGalaxyPorts({ browser, base, root: ROOT, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });

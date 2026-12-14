@@ -362,6 +362,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // (the trip, written on the course: the time by the drive in use and how far, for the place picked; how far is
   // left, for the one being gone to)
   const useDrive = fallsBack ? 'super' : drive;
+  // (the helm flying itself to a point clicked on the chart: its course there, over the place picked's while it goes)
+  const helmGoal = helm.ship?.goal ?? null;
+  const helmCourse = helmGoal ? { to: [helmGoal[0], helm.ship.y, helmGoal[1]], drive: 'helm', tag: null } : null;
   const courseTag = !courseTo ? null : course === picked ? `${formatTime(times[useDrive])} · ${formatDistance(distanceTo(now.ship, course.id, found))}` : formatDistance(distanceTo(now.ship, course.id, found));
   // the marks: the hand-made, the live (the way back before a place in view that's it too; then the
   // planets round the ship, theirs before the chart's own of the same planet), the
@@ -513,7 +516,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             driving={helm.driving}
             helmNote={flying ? (helm.why ? CHART_WORDS.helm[helm.why] : coarse ? CHART_WORDS.helm.tap : CHART_WORDS.helm.keys) : null}
             helmHeld={Boolean(flying && helm.why)}
-            course={courseTo ? { to: courseTo, drive: goingTo && course === goingTo ? now.going.drive : 'plot', tag: courseTag } : null}
+            course={helmCourse ?? (courseTo ? { to: courseTo, drive: goingTo && course === goingTo ? now.going.drive : 'plot', tag: courseTag } : null)}
             pick={pick}
             here={atId}
             hover={hover}

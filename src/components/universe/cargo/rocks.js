@@ -11,7 +11,9 @@
 // fieldRocksAt(row, n) → [{ k, at, r, drawn, turn }]: a field's rocks in the world (cached by the row's id): r the
 //   ball E mines at, drawn the radius drawers.js draws it at, turn its own row (x, y, z, shape: rockShape.js's fieldTurn)
 // nearestRock(rocks, ship) → { k, at, r, gap } | null: the rock whose skin is nearest
-// rayHit(rocks, from, to, narrow?) → { k, at, r, point, normal, t } | null: the first rock a shot's way meets. Given
+// meetRock(r, from, u, L, far, narrow) → { t, normal } | null: one rock against a shot, nearer(t, i, best), asHit(…)
+// rayHit(rocks, from, to, narrow?) → { k, at, r, point, normal, t, i } | null: the first rock a shot's way meets, every
+//   rock tried (the oracle rockGrid.js's gridHit is held to; the guns use the grid). On a tie, the first in the list. Given
 //   `narrow` (rock, from, u, far) → { t, normal } | null, a rock's ball is its `out` (its lumps' furthest), and a shot
 //   through it hits only where `narrow` meets its drawn face (rockShape.js's shapeHit)
 // faceOf(rock, toward) → { at, out }: the point on a rock's skin facing `toward` and the way out of it
@@ -45,33 +47,47 @@ export function nearestRock(rocks, ship) {
   return best;
 }
 
+// (one rock against a shot from `from`, unit way `u`, `L` long: where it meets it, no further than `far`, or null.
+// Through its ball (its `out`, given a narrow test, where the shot is then met as the rock is drawn), else at its
+// ball. The one rayHit and rockGrid.js's gridHit both use, so they can't differ on a rock)
+export function meetRock(r, from, u, L, far, narrow) {
+  const R = narrow ? (r.out ?? r.r) : r.r;
+  const m0 = from[0] - r.at[0];
+  const m1 = from[1] - r.at[1];
+  const m2 = from[2] - r.at[2];
+  const b = m0 * u[0] + m1 * u[1] + m2 * u[2];
+  const c = m0 * m0 + m1 * m1 + m2 * m2 - R * R;
+  if (c > 0 && b > 0) return null;
+  const disc = b * b - c;
+  if (disc < 0) return null;
+  const t = Math.max(0, -b - Math.sqrt(disc));
+  if (t > far) return null;
+  if (narrow) {
+    const h = narrow(r, from, u, far);
+    return h && h.t <= far ? { t: h.t, normal: h.normal } : null;
+  }
+  const n0 = from[0] + u[0] * t - r.at[0];
+  const n1 = from[1] + u[1] * t - r.at[1];
+  const n2 = from[2] + u[2] * t - r.at[2];
+  const nl = Math.hypot(n0, n1, n2) || 1;
+  return { t, normal: [n0 / nl, n1 / nl, n2 / nl] };
+}
+
+// (the nearer of two meetings: the shorter way, and on a tie the rock first in the list)
+export const nearer = (t, i, best) => !best || t < best.t || (t === best.t && i < best.i);
+
+export const asHit = (r, i, h, from, u) => ({ ...r, point: [from[0] + u[0] * h.t, from[1] + u[1] * h.t, from[2] + u[2] * h.t], normal: h.normal, t: h.t, i });
+
+// (every rock tried: the plain way, and the oracle rockGrid.js's gridHit is held to)
 export function rayHit(rocks, from, to, narrow = null) {
   const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const L = Math.hypot(d[0], d[1], d[2]);
   if (!(L > 0)) return null;
   const u = [d[0] / L, d[1] / L, d[2] / L];
   let best = null;
-  for (const r of rocks) {
-    const R = narrow ? (r.out ?? r.r) : r.r;
-    const m = [from[0] - r.at[0], from[1] - r.at[1], from[2] - r.at[2]];
-    const b = m[0] * u[0] + m[1] * u[1] + m[2] * u[2];
-    const c = m[0] * m[0] + m[1] * m[1] + m[2] * m[2] - R * R;
-    if (c > 0 && b > 0) continue;
-    const disc = b * b - c;
-    if (disc < 0) continue;
-    const t = Math.max(0, -b - Math.sqrt(disc));
-    if (t > L || (best && t >= best.t)) continue;
-    if (narrow) {
-      // (through its outer ball: where the shot meets the rock as it's drawn, if it does, short of the one met first)
-      const h = narrow(r, from, u, best ? Math.min(L, best.t) : L);
-      if (!h) continue;
-      best = { ...r, point: [from[0] + u[0] * h.t, from[1] + u[1] * h.t, from[2] + u[2] * h.t], normal: h.normal, t: h.t };
-      continue;
-    }
-    const point = [from[0] + u[0] * t, from[1] + u[1] * t, from[2] + u[2] * t];
-    const n = [point[0] - r.at[0], point[1] - r.at[1], point[2] - r.at[2]];
-    const nl = Math.hypot(n[0], n[1], n[2]) || 1;
-    best = { ...r, point, normal: [n[0] / nl, n[1] / nl, n[2] / nl], t };
+  for (let i = 0; i < rocks.length; i++) {
+    const h = meetRock(rocks[i], from, u, L, best ? best.t : L, narrow);
+    if (h && nearer(h.t, i, best)) best = asHit(rocks[i], i, h, from, u);
   }
   return best;
 }

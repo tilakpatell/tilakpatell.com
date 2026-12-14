@@ -62,15 +62,26 @@ describe('the arrival in the flight: readied, or the old start', () => {
     expect(ground.update.mock.calls.length).toBeLessThanOrEqual(n + 1);
   });
 
-  it('gives it up when the hull never comes, and readies a smooth one on its first pose’s ground', async () => {
+  it('gives it up when the hull never comes, readies a calm dive set down on its site, and one flown on over the sea', async () => {
     const run = make({ want: 'smooth', flown: { ready: new Promise(() => {}) } });
     const log = vi.spyOn(console, 'info').mockImplementation(() => {});
     expect(await run.ready({ wait: quick })).toBeNull();
     expect(run.info().given).toBe('the arrival took over 4000 ms, at hull');
     log.mockRestore();
-    // (a smooth one waits for no strike, only for its first pose's ground whole)
-    const ground = groundOf();
-    const smooth = make({ want: 'smooth', ground });
+    // (a calm dive set down: its site's ground in and cleared, as a crash's strike, drawn with no furrow)
+    const scene = new THREE.Group();
+    const ground = { ...groundOf(), clear: vi.fn() };
+    const set = make({ want: 'smooth', ground, scene });
+    const s = await set.ready({ wait: quick });
+    expect(s?.kind).toBe('land');
+    expect(set.info().given).toBeNull();
+    expect(ground.clear).toHaveBeenCalledTimes(2);
+    expect(ground.clear.mock.calls.at(-1)[0]).toEqual(clearingOf(s));
+    expect(scene.getObjectByName('landing:puffs')).toBeTruthy();
+    expect(scene.getObjectByName('landing:furrow')).toBeUndefined();
+    expect(set.focus({ x: 0, y: 900, z: 0 }, 'arrive')).toMatchObject({ x: s.hit[0], z: s.hit[1] });
+    // (one flown on, over the sea: no site; it waits for no strike, only for its first pose's ground whole)
+    const smooth = make({ want: 'smooth', ground: groundOf(), spec: { ...SPEC, water: { level: 0 } }, groundAt: () => -40 });
     const a = await smooth.ready({ wait: quick });
     expect(a?.kind).toBe('smooth');
     expect(smooth.info().given).toBeNull();

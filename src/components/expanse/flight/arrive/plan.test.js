@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVE, arrivalShip } from '../../../../lib/land/flight/arrival.js';
-import { ARRIVE_IN, CLEARING, HANDS_BY, PLOUGH, arrivalOf, clearingOf, seedOf, smoothPath, strikeSpot } from './plan.js';
+import { ARRIVE_IN, CLEARING, HANDS_BY, PLOUGH, arrivalOf, clearingOf, landSpot, seedOf, smoothPath, strikeSpot } from './plan.js';
 
 // rolling hills, all dry
 const hills = (x, z) => 40 * Math.sin(x / 300) * Math.cos(z / 250) + 60;
@@ -39,8 +39,8 @@ describe('a generated planet’s arrival: the dice', () => {
   });
 });
 
-describe('a generated planet’s arrival: smooth', () => {
-  const a = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+describe('a generated planet’s arrival: smooth, flown on (ARRIVE_IN.smooth.ends \'fly\')', () => {
+  const a = arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec: SPEC, groundAt: hills });
 
   it('comes out of the cloud high, steep and fast', () => {
     expect(a.kind).toBe('smooth');
@@ -79,21 +79,99 @@ describe('a generated planet’s arrival: smooth', () => {
   });
 
   it('turns onto the track it dove along, one way or the other by the planet', () => {
-    const yaws = [SPEC, SPEC2, { seed: 7 }, { seed: 8 }, { seed: 9 }, { seed: 10 }].map((spec) => arrivalOf({ outcome: 'smooth', landing: LANDING, spec, groundAt: hills }).at(0).ship.yaw);
+    const yaws = [SPEC, SPEC2, { seed: 7 }, { seed: 8 }, { seed: 9 }, { seed: 10 }].map((spec) => arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec, groundAt: hills }).at(0).ship.yaw);
     expect(yaws.some((y) => y > 0.05) && yaws.some((y) => y < -0.05)).toBe(true);
     expect(yaws.every((y) => Math.abs(y) <= ARRIVE_IN.smooth.off[1] + 0.05)).toBe(true);
   });
 
   it('is the same every time', () => {
-    const b = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+    const b = arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec: SPEC, groundAt: hills });
     expect(along(b, (t) => b.at(t).ship)).toEqual(along(a, (t) => a.at(t).ship));
   });
 
   it('is none with motion calmed, or with nothing to start from', () => {
-    expect(arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills, reduced: true })).toBeNull();
+    expect(arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec: SPEC, groundAt: hills, reduced: true })).toBeNull();
     expect(arrivalOf({ outcome: 'smooth', landing: null, spec: SPEC, groundAt: hills })).toBeNull();
     expect(arrivalOf({ outcome: 'film', landing: LANDING, spec: SPEC, groundAt: hills })).toBeNull();
     expect(arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC })).toBeNull();
+  });
+});
+
+describe('a generated planet’s arrival: smooth, set down (the default)', () => {
+  const a = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+
+  it('sets a calm dive down on its gear, parked, by default; flies on with `ends` \'fly\'', () => {
+    expect(ARRIVE_IN.smooth.ends).toBe('land');
+    expect(a.kind).toBe('land');
+    expect(a.end.phase).toBe('down');
+    expect(arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec: SPEC, groundAt: hills }).kind).toBe('smooth');
+  });
+
+  it('hands the stick over within HANDS_BY, set down, and parks at once with motion calmed', () => {
+    expect(a.still).toBeLessThanOrEqual(HANDS_BY);
+    expect(a.still).toBe(ARRIVE_IN.land.down);
+    const calm = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills, reduced: true });
+    expect(calm.kind).toBe('land');
+    expect(calm.T).toBe(0);
+    expect(calm.at(0).ship).toEqual(a.end.ship);
+    expect(calm.at(0).beat).toBe('down');
+  });
+
+  it('comes down on a flat dry site, on its gear, turned at the hover, and its approach clears the ground', () => {
+    const [x, z] = a.hit;
+    for (let k = 0; k < 8; k++) {
+      const w = (k / 8) * Math.PI * 2;
+      expect(Math.abs(hills(x + Math.cos(w) * 25, z + Math.sin(w) * 25) - hills(x, z))).toBeLessThanOrEqual(ARRIVE_IN.land.flat * 25 + 1e-9);
+    }
+    const rest = a.plan.rest;
+    expect(Math.hypot(rest.at[0] - x, rest.at[2] - z)).toBeLessThan(0.5);
+    expect(rest.at[1]).toBeCloseTo(hills(x, z) + a.landing.LIFT, 3);
+    // (turned at the hover, off the way it came in, by the seeded turn)
+    const turned = Math.abs(Math.atan2(Math.sin(rest.heading - a.way), Math.cos(rest.heading - a.way)));
+    expect(turned).toBeGreaterThanOrEqual(ARRIVE_IN.land.turn[0] - 1e-6);
+    expect(turned).toBeLessThanOrEqual(ARRIVE_IN.land.turn[1] + 1e-6);
+    for (let i = 0; i * a.plan.step <= ARRIVE_IN.land.low; i++) {
+      const q = a.plan.ship[i];
+      expect(q.at[1]).toBeGreaterThanOrEqual(hills(q.at[0], q.at[2]) + ARRIVE_IN.land.clear);
+    }
+    // (never under the ground at all, to the set-down)
+    for (let t = 0; t <= a.T; t += STEP) {
+      const s = a.at(t).ship;
+      expect(s.y).toBeGreaterThan(hills(s.x, s.z) - 0.01);
+    }
+    expect(along(a, (t) => a.at(t).beat)).toEqual(expect.arrayContaining(['out', 'descent', 'hover', 'set', 'rest']));
+  });
+
+  it('is the same every time, and flies on where there is nowhere to set down', () => {
+    const b = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+    expect(b.hit).toEqual(a.hit);
+    expect(along(b, (t) => b.at(t).ship)).toEqual(along(a, (t) => a.at(t).ship));
+    const wet = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: sea, water: WATER });
+    expect(wet.kind).toBe('smooth');
+    expect(wet.end.phase).toBe('fly');
+  });
+
+  it('holds its site when made again on finer ground', () => {
+    const again = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: (x, z) => hills(x, z) + 0.02 * Math.sin(x), strike: a.hit, way: a.way });
+    expect(again.kind).toBe('land');
+    expect(again.hit).toEqual(a.hit);
+    expect(again.way).toBe(a.way);
+  });
+
+  it('looks for its site in a bounded number of reads: 9 a point at most, to the reach', () => {
+    let reads = 0;
+    const counted = (f) => (x, z) => {
+      reads++;
+      return f(x, z);
+    };
+    // (dry and level but for one point of eight: every point read whole, then refused)
+    const almost = (x, z) => (Math.round((x * 7 + z * 13) * 1000) % 5 === 0 ? 50 : 10);
+    expect(landSpot(counted(sea), [0, 0], { water: WATER })).toBeNull();
+    const sea_ = reads;
+    reads = 0;
+    landSpot(counted(almost), [0, 0]);
+    expect(sea_).toBeLessThanOrEqual(9 * 3577);
+    expect(reads).toBeLessThanOrEqual(9 * 3577);
   });
 });
 
@@ -117,7 +195,7 @@ describe('a generated planet’s arrival: the crash', () => {
     const falling = a.at(a.plan.impact * 0.6).ship;
     expect(falling.vy).toBeLessThan(-5);
     expect(a.at(a.plan.still + 0.5).ship.vy).toBeCloseTo(0, 1);
-    const smooth = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+    const smooth = arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec: SPEC, groundAt: hills });
     expect(smooth.at(1).ship.vy).toBeLessThan(-50);
   });
 
@@ -223,10 +301,13 @@ describe('a generated planet’s arrival: the crash', () => {
 });
 
 describe('the stick, never kept long', () => {
-  it('is handed over within HANDS_BY seconds in every kind: a smooth one’s whole, a crash’s rest, a skim’s bottom', () => {
+  it('is handed over within HANDS_BY seconds in every kind: a smooth one’s whole, a set-down, a crash’s rest, a skim’s bottom', () => {
     for (const spec of [SPEC, SPEC2, { seed: 1 }, { seed: 2 }, { seed: 3 }]) {
-      const smooth = arrivalOf({ outcome: 'smooth', landing: LANDING, spec, groundAt: hills });
+      const smooth = arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec, groundAt: hills });
       expect(smooth.T).toBeLessThanOrEqual(HANDS_BY);
+      const land = arrivalOf({ outcome: 'smooth', landing: LANDING, spec, groundAt: hills });
+      expect(land.kind).toBe('land');
+      expect(land.still).toBeLessThanOrEqual(HANDS_BY);
       const crash = arrivalOf({ outcome: 'crash', landing: LANDING, spec, groundAt: hills });
       expect(crash.still).toBeLessThanOrEqual(HANDS_BY);
       const skim = arrivalOf({ outcome: 'crash', landing: LANDING, spec, groundAt: sea, water: WATER });
@@ -293,7 +374,12 @@ describe('what a crash clears of clutter', () => {
   });
 
   it('clears nothing for a smooth arrival or a skim, and is the same for the same crash', () => {
-    expect(clearingOf(arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills }))).toEqual([]);
+    expect(clearingOf(arrivalOf({ outcome: 'smooth', ends: 'fly', landing: LANDING, spec: SPEC, groundAt: hills }))).toEqual([]);
+    // (a set-down clears round where it sets down, through the same shapes)
+    const set = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+    const round = clearingOf(set);
+    expect(round.at(-1)).toEqual({ a: [set.plan.rest.at[0], set.plan.rest.at[2]], r: set.landing.LONG + CLEARING.rest });
+    expect(round.every((c) => Math.hypot(c.a[0] - set.hit[0], c.a[1] - set.hit[1]) < 1)).toBe(true);
     expect(clearingOf(arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: sea, water: WATER }))).toEqual([]);
     expect(clearingOf(null)).toEqual([]);
     expect(clearingOf(crash)).toEqual(clearingOf(arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: hills })));
