@@ -9,6 +9,8 @@
 //   HULL_SIZE: { [level]: '4k' | '2k' | '1k' }; hullMapUrl(set, role, level)
 //   hullMaterials({ renderer, level }) → Promise<{ [slot]: material }>, the maps loaded
 //       (lib/three/textures' loadTexture: one download and one texture a file, whoever asks)
+//   hullMaterialsNow({ renderer, level }) → { [slot]: material } at once, each set's maps laid on its
+//       materials as they come in (a thing far off when it is first drawn, whose maker cannot wait)
 //   hullGeometry({ position, normal, uv, color }) → BufferGeometry
 //   BAY_LIGHT: what a bay's baked light of 1 is worth to the room (its lightMap's strength)
 //
@@ -82,5 +84,45 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
   out.pane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.9, vertexColors: true, name: 'hull-pane' });
   out.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-glow' });
   out.blink = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-blink' });
+  return out;
+}
+
+// The same materials at once, their maps laid on as they come: for a maker that cannot wait (a gate's ring, a
+// relay's mast), whose thing is far off when it is first drawn. A material made of one that has its maps
+// (a clone) has them too; one made before they came is told through `whenMaps`.
+export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture } = {}) {
+  const out = {};
+  const waits = [];
+  for (const [slot, s] of Object.entries(SETS)) {
+    const m = s.plain ? new THREE.MeshStandardMaterial({ metalness: 0, roughness: 0.94 }) : new THREE.MeshStandardMaterial({ metalness: s.metalness, roughness: 0.6, vertexColors: true });
+    m.normalScale.setScalar(s.plain && level === 'low' ? s.normal * 0.6 : s.normal);
+    if (slot === 'bay') {
+      m.lightMap = whiteTexel();
+      m.lightMapIntensity = BAY_LIGHT;
+    }
+    m.name = `hull-${slot}`;
+    out[slot] = m;
+    const roles = s.plain ? ['color', 'normal'] : ['color', 'normal', 'arm'];
+    waits.push(
+      Promise.all(roles.map((role) => load(hullMapUrl(s.set, role, level), { renderer, color: role === 'color', wrap: true })))
+        .then(([map, normalMap, arm]) => ({ slot, maps: arm ? { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: s.roughness } : { map, normalMap } }))
+        .catch(() => null),
+    );
+  }
+  out.pane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.9, vertexColors: true, name: 'hull-pane' });
+  out.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-glow' });
+  out.blink = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-blink' });
+  // whenMaps(lay): `lay(slot, maps)` for each set as it comes in (the caller lays them on its own materials)
+  Object.defineProperty(out, 'whenMaps', {
+    enumerable: false,
+    value: (lay) =>
+      Promise.all(
+        waits.map((w) =>
+          w.then((r) => {
+            if (r) lay(r.slot, r.maps);
+          }),
+        ),
+      ),
+  });
   return out;
 }
