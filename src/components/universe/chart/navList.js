@@ -26,8 +26,9 @@
 //   place is listed or faint, never both; none with neither
 // groupsOf(list) → [{ id, name, places }], a group a kind with any places
 //   (generated systems under "Star systems")
-// moreOf(rows, known, ship) → the rows in view nearest the ship first (as
-//   given with no ship), then the known not among them, in their order
+// moreOf(rows, known, ship, torn) → the rows in view nearest the ship first (as
+//   given with no ship), then the known not among them, in their order, then
+//   the places the Maw has torn up not among either (useCharted.js's torn)
 // cameraGoes(d) → whether the camera takes you there without a ship: a
 //   hand-made station, world or system, never a wonder or a generated place
 // holderLine(holder) → "Held by …", or null
@@ -93,11 +94,13 @@ export function groupsOf(places, nearby = new Set()) {
 }
 
 const far = (ship, d) => Math.hypot(d.at[0] - ship.x, d.at[1] - (ship.y ?? 0), d.at[2] - ship.z);
-export function moreOf(rows, known, ship) {
+export function moreOf(rows, known, ship, torn = []) {
   const view = list(rows);
   const near = ship && Number.isFinite(ship.x) && Number.isFinite(ship.z) ? [...view].sort((a, b) => far(ship, a) - far(ship, b)) : [...view];
   const seen = new Set(view.map((d) => d.id));
-  return [...near, ...list(known).filter((d) => !seen.has(d.id))];
+  const out = [...near, ...list(known).filter((d) => !seen.has(d.id))];
+  for (const d of out) seen.add(d.id);
+  return [...out, ...list(torn).filter((d) => !seen.has(d.id))];
 }
 
 export const cameraGoes = (d) => Boolean(d) && d.generated !== true && d.kind !== 'wonder';

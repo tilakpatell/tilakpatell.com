@@ -114,6 +114,12 @@ describe('the nav map’s list', () => {
     expect(moreOf(rows, known, ship).map((d) => d.id)).toEqual(['E:1,0:1', 'E:1,0:3', 'E:1,0:5', 'E:1,0:9', 'E:1,0:2']);
     expect(moreOf(rows, known, null).map((d) => d.id)).toEqual(['E:1,0:5', 'E:1,0:1', 'E:1,0:3', 'E:1,0:9', 'E:1,0:2']);
   });
+  it('puts what the Maw has torn up last, once', () => {
+    const torn = [{ ...row(7), torn: { back: 600 } }, { ...row(9), torn: { back: 600 } }];
+    const out = moreOf([row(5)], [row(9)], null, torn);
+    expect(out.map((d) => d.id)).toEqual(['E:1,0:5', 'E:1,0:9', 'E:1,0:7']);
+    expect(out.at(-1).torn).toEqual({ back: 600 });
+  });
   it('sends the camera only to a hand-made station or world: a generated place asks for a ship', () => {
     expect(cameraGoes(DESTINATIONS.find((d) => d.kind === 'station'))).toBe(true);
     expect(cameraGoes(DESTINATIONS.find((d) => d.kind === 'wonder'))).toBe(false);
