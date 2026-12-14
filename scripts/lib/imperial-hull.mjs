@@ -42,3 +42,29 @@ export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
   const after = getBounds(scene);
   return { scale, size: after.max.map((v, i) => v - after.min[i]) };
 }
+
+// A found hull's material response put right for the galaxy's light, in
+// place: every metal-roughness map's roughness (green) remapped to
+// lo + (hi − lo) × g, so a glossy author's map reads as the films' matte
+// paint and keeps its wear; metalness (blue) is left as it is. The glass
+// (`viewport`) becomes dark, smooth, non-metal glass.
+//   rough(g, lo, hi) → the remapped byte
+//   painted(doc, sharp, { lo, hi }) → the number of maps remapped
+export const rough = (g, lo, hi) => Math.round(255 * (lo + (hi - lo) * (g / 255)));
+
+export async function painted(doc, sharp, { lo, hi }) {
+  const seen = new Set();
+  for (const m of doc.getRoot().listMaterials()) {
+    if (m.getName() === 'viewport') {
+      m.setBaseColorFactor([0.02, 0.025, 0.03, 1]).setMetallicFactor(0).setRoughnessFactor(0.06);
+      continue;
+    }
+    const t = m.getMetallicRoughnessTexture();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    const { data, info } = await sharp(Buffer.from(t.getImage())).raw().toBuffer({ resolveWithObject: true });
+    for (let i = 1; i < data.length; i += info.channels) data[i] = rough(data[i], lo, hi);
+    t.setImage(new Uint8Array(await sharp(data, { raw: info }).png().toBuffer())).setMimeType('image/png');
+  }
+  return seen.size;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Document } from '@gltf-transform/core';
-import { SIZE, shape } from './imperial-hull.mjs';
+import sharp from 'sharp';
+import { SIZE, painted, rough, shape } from './imperial-hull.mjs';
 
 const box = (sx, sy, sz) => {
   const doc = new Document();
@@ -26,5 +27,19 @@ describe('a generated hull in the fleet’s frame', () => {
     const { size } = shape(doc, 'Imperial striker', 'tie-striker', { yaw: Math.PI / 2 });
     expect(size[2]).toBeCloseTo(SIZE['tie-striker'][2], 3);
     expect(size[0]).toBeCloseTo(size[2] * 4, 2);
+  });
+  it('makes a glossy map matte, keeping its wear and its metalness, and the glass smooth', async () => {
+    expect(rough(0, 0.45, 0.9)).toBe(115);
+    expect(rough(255, 0.45, 0.9)).toBe(230);
+    const doc = box(1, 1, 1);
+    const png = await sharp(Buffer.from([255, 77, 40, 255, 128, 40]), { raw: { width: 2, height: 1, channels: 3 } }).png().toBuffer();
+    const mr = doc.createTexture('mr').setImage(new Uint8Array(png)).setMimeType('image/png');
+    doc.getRoot().listMaterials()[0].setMetallicRoughnessTexture(mr);
+    const glass = doc.createMaterial('viewport').setRoughnessFactor(1);
+    expect(await painted(doc, sharp, { lo: 0.45, hi: 0.9 })).toBe(1);
+    const px = await sharp(Buffer.from(mr.getImage())).raw().toBuffer();
+    expect([...px]).toEqual([255, rough(77, 0.45, 0.9), 40, 255, rough(128, 0.45, 0.9), 40]);
+    expect(glass.getRoughnessFactor()).toBe(0.06);
+    expect(glass.getMetallicFactor()).toBe(0);
   });
 });

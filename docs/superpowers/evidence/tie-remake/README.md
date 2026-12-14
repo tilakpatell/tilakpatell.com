@@ -55,3 +55,16 @@ The same search for a Republic attack cruiser found three CC-BY candidates; none
 - ForkyForklift's (402k triangles), `ven-forky.jpg`: dark blue-grey where the films' hull is white and red; inaccurate.
 - A308's (uid `5c2d88be90384395a2b4c23c7203e7d6`), `ven-a308.jpg`: accurate and coherent, but 2,048 maps on a 1.1 km hull read soft up close, no better than today's at the distance it is seen. Packed as a test (95,620 triangles, 3.7 MB), not committed.
 - s28011's (uid `f779713062c143be9658369e19ea27d9`), `ven-s28-pair.jpg`: built from voxel blocks; a different art style.
+
+### The gate under the galaxy's light, and the paint put right
+
+The orchestrator's gate: the fighter under the light it flies in, beside the ship it flies with, lit side and shade side, on High and on Low, and a wireframe. A viewer was given the galaxy flight's light from `src/components/galaxy/scene.js`: one white key at 2.2, ambient `#9fb0d8` at 0.32, its `systemEnvironment` for reflections, and Neutral tone mapping. It put the fighter close, with today's Star Destroyer behind it at true scale. `gate-sheet.jpg` shows today's fighter on the left and the new one on the right. Its rows are: lit, shade, close lit (`g-close-before.jpg`, `g-close-after.jpg`), close shade (`g-close-shade-*.jpg`), and Low beside the wireframe.
+
+The first pack failed the light half of the bar. Its maps were not chrome (metalness 0.13 to 0.26), but the author's roughness averaged 0.30. Under the galaxy's dark sky that mirrored black, so the hull and struts went near black on the shade side. The glass was matte black. `scripts/sketchfab-imperial.mjs --rough 0.45,0.9` now remaps roughness to 0.45 + 0.45 × the author's, which averages 0.59 and keeps its wear and metalness. The glass becomes dark, smooth, non-metal glass (`painted` in `scripts/lib/imperial-hull.mjs`, tested). The file is still 117,033 triangles and 4.7 MB.
+
+**After the correction:**
+
+- **Close by, lit and shade:** plainly better than today's, with panel lines, hatches, wear and real paint, and the same grey as the Star Destroyer.
+- **At range:** about even. The struts stay dark in shade, as the films' do.
+- **One loss:** today's fighter shows a lit cockpit interior behind clear glass. The new glass is dark, with no interior.
+- **Low:** Low and Mid draw `tie-fighter.far.glb`, so the Low picture is today's until the fleet lane makes a `.far` and a `.lo` from this mesh.
