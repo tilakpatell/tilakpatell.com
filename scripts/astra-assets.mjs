@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { checkWoodland } from './astra-woodland-check.mjs';
 
 const root = new URL('../public/astra/', import.meta.url);
 // Width, height, encoded bytes, SHA-256. Use the original encoded samples:
@@ -10,6 +11,7 @@ const root = new URL('../public/astra/', import.meta.url);
 const masters = {
   'forestfloor.webp': [4096, 4096, 4207348, 'eec174d85a838410d1ca6fd42608a5824a38f9b7fb4742458e765dec28f0909c'],
   'forestnormal.webp': [4096, 4096, 7674090, 'afb452a2b70d37f3882a4c1e43f11e5d795061decb3c39d4e49a2dce80cc6246'],
+  'galaxy-turbulence.webp': [512, 512, 561288, '117d716aca3639ed38571425aa78e9e6fc20778e620886ac655a9a6ddd66d7b3'],
   'galactic16.webp': [8192, 5504, 8789202, 'b9728d382782c4ee9f3852cd4bfff7e49eb94b6486d6adab75a1e86a4eabc305'],
   'melt.webp': [4096, 4096, 6331570, '567e11bb734e193b4d24ee05f5e8151cf9a197c45f7f7441d275b0d3dde16993'],
   'meltgrain.webp': [4096, 4096, 12676096, 'a862573fdca56c1a171896795f8da81af4d62ec0d83f24d8f5e40f5e61111d79'],
@@ -119,7 +121,7 @@ async function audit() {
       check(m.width === w && m.height === h, 'expected ' + w + 'x' + h + ', found ' + m.width + 'x' + m.height);
       check(m.channels === 3 && m.depth === 'uchar' && !m.hasProfile && (m.orientation ?? 1) === 1,
         'expected unprofiled, upright RGB8');
-      if (name === 'relief.webp' || name.startsWith('weather')) {
+      if (name === 'relief.webp' || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
         check(file.toString('ascii', 12, 16) === 'VP8L', 'expected lossless packed WebP');
       }
       const data = await image.raw().toBuffer();
@@ -156,3 +158,4 @@ async function audit() {
 }
 
 await audit();
+await checkWoodland();

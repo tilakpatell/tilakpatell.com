@@ -18,6 +18,8 @@
 // moonAt(moon, planet, t) → [x, y, z]: the moon round its planet
 // bodiesAt(system, t) → [{ id, kind: 'star' | 'planet' | 'moon', at, r }]
 
+import { apoapsisPosition } from '../../../lib/space/kepler';
+
 export const ORBIT_CYCLE = 65536;
 export const REV_K = 4;
 // (whole turns a cycle would round a year past 1,900 out to one turn, and give
@@ -68,7 +70,16 @@ export function orbitAt(planet, t) {
   const m = [r0[1] * yx[2] - r0[2] * yx[1], r0[2] * yx[0] - r0[0] * yx[2], r0[0] * yx[1] - r0[1] * yx[0]];
   const ml = Math.hypot(m[0], m[1], m[2]);
   const n = ml > 0 ? [m[0] / ml, m[1] / ml, m[2] / ml] : [0, 1, 0];
-  const p = rotate(r0, n, turnAt(planet.revs, t));
+  const angle = turnAt(planet.revs, t);
+  if (ml > 0 && planet.inwardShare > 0) {
+    const [along, across] = apoapsisPosition(angle, planet.inwardShare);
+    return [
+      centre[0] + r0[0] * along + (n[1] * r0[2] - n[2] * r0[1]) * across,
+      centre[1] + r0[1] * along + (n[2] * r0[0] - n[0] * r0[2]) * across,
+      centre[2] + r0[2] * along + (n[0] * r0[1] - n[1] * r0[0]) * across,
+    ];
+  }
+  const p = rotate(r0, n, angle);
   return [centre[0] + p[0], centre[1] + p[1], centre[2] + p[2]];
 }
 

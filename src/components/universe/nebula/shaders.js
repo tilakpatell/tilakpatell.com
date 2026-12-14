@@ -11,6 +11,8 @@
 // the forms' numbers (rules.js's FORMS, as uniforms) and the field: the
 // envelope is rules.js's envelope, line for line
 import { VORTEX } from './rules';
+import { NURSERY } from './nursery';
+import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 
 // (exported: the sky's gas is marched by this same field, ../sky/gasPass.js)
 export const FIELD = /* glsl */ `
@@ -84,6 +86,19 @@ vec3 nebColour(int form, vec3 p, vec3 f, vec3 c0, vec3 c1, vec3 c2) {
   c = mix(c, c2, smoothstep(0.55, 0.95, f.x));
   float heart = 1.0 - smoothstep(0.0, 0.45, length(p));
   return c * (1.0 + (uCore[form] - 1.0) * heart);
+}
+
+${NURSERY}
+${ASTRA_SKY_LIGHT}
+void nebSample(int form, vec3 p, vec3 seed, float detail, vec3 c0, vec3 c1, vec3 c2, out vec3 field, out vec3 colour) {
+  #ifdef ASTRA_NURSERY
+  if (form == 2) {
+    nurserySample(p, seed, c0, c1, c2, field, colour);
+    return;
+  }
+  #endif
+  field = nebField(form, p, seed, detail);
+  colour = nebColour(form, p, field, c0, c1, c2);
 }
 
 // interleaved gradient noise: the march's jitter, so too few steps read as
@@ -298,7 +313,26 @@ void main() {
     float r2 = dot(vCorner, vCorner);
     float a = exp(-r2 * 30.0) * 1.6 + exp(-r2 * 5.0) * 0.35;
     a *= 1.0 - smoothstep(0.6, 1.0, r2);
-    gl_FragColor = vec4(vC0 * a * vDetail, 0.0);
+    vec3 light = vC0 * a;
+    #ifdef ASTRA_NURSERY
+    if (vKind > 1.5) {
+      vec3 ray = vC2-vC1;
+      float dist = length(ray);
+      float ds = min(dist, 2.)/8.;
+      vec3 stepDir = ray * (ds/max(dist,.0001));
+      float tau = 0.;
+      for (int i=0; i<8; i++) {
+        vec3 f, unused;
+        nurserySample(vC1+stepDir*(float(i)+.5), vSeed.xyz, vC0, vC0, vC0, f, unused);
+        tau += ds*(.54*f.x+3.4*f.z);
+      }
+      float r = sqrt(r2);
+      float l = exp(-r2*110.)+.19*exp(-9.*r)+.04*exp(-4.*r);
+      l += .17*exp(-53.*min(abs(vCorner.x),abs(vCorner.y))-4.*r);
+      light = vC0*exp(-tau*vec3(.65,.93,1.21))*l*(1.-smoothstep(.61,1.,r));
+    }
+    #endif
+    gl_FragColor = vec4(light * vDetail, 0.0);
     #include <colorspace_fragment>
     return;
   }
@@ -318,6 +352,9 @@ void main() {
   // far off, the painting; within FAR_IN radii the volume, crossfaded over
   // the radii between (by distance alone: nothing pops as you come in)
   float far = smoothstep(FAR_IN, FAR_OUT, length(vCentre) / vRadius);
+  #ifdef ASTRA_NURSERY
+  if (form == 2) far = 0.; // keep the nursery’s dust lanes at the same bearings on approach
+  #endif
   vec4 painted = vec4(0.0);
   if (far > 0.001) {
     vec3 dir = normalize(vCentre);
@@ -337,6 +374,9 @@ void main() {
   vec3 o = toMap * (-vCentre) * k;
   vec3 dirMap = toMap * rd * k;
   float steps = max(vSteps, 1.0);
+  #ifdef ASTRA_NURSERY
+  if (form == 2) steps = max(steps, min(16., float(MAX_STEPS)));
+  #endif
   float dt = (t1 - t0) / steps;
   float dtR = dt / vRadius;
   float t = t0 + dt * nebJitter(gl_FragCoord.xy);
@@ -345,17 +385,21 @@ void main() {
   for (int i = 0; i < MAX_STEPS; i++) {
     if (float(i) >= steps || trans < 0.02) break;
     vec3 p = o + dirMap * t;
-    vec3 f = nebField(form, p, vSeed.xyz, vDetail);
+    vec3 f, c;
+    nebSample(form, p, vSeed.xyz, vDetail, vC0, vC1, vC2, f, c);
     // (from inside, the gas beyond the fog half as thick: the old sky and its
     // stars show through it, the owner's ask, rather than a wall of colour)
     float sigma = (f.x * uAbsorb + f.z * 3.0) * (vStart > 0.0 ? 0.5 : 1.0);
     float a = 1.0 - exp(-sigma * dtR);
-    vec3 c = nebColour(form, p, f, vC0, vC1, vC2) * uEmit;
+    c *= uEmit;
     // emitted light where the gas is, dimmed by the dust in it
     light += trans * a * c * (f.x / max(sigma, 1e-4)) * uAbsorb;
     trans *= 1.0 - a;
     t += dt;
   }
+  #ifdef ASTRA_NURSERY
+  if (form == 2) light = astraSkyLight(1. - exp(-light));
+  #endif
   gl_FragColor = mix(vec4(light, 1.0 - trans), painted, far);
   #include <colorspace_fragment>
 }`;
@@ -393,7 +437,8 @@ void main() {
   float s2 = dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz);
   vec3 centre = (modelViewMatrix * vec4(uCentre, 1.0)).xyz;
   vec3 p = toMap * (vView - centre) / (s2 * uRadius);
-  vec3 f = nebField(form, p, uSeed.xyz, 1.0);
+  vec3 f, c;
+  nebSample(form, p, uSeed.xyz, 1.0, uC0, uC1, uC2, f, c);
   // wisps at the ship's own scale: the gas tapped again every 350 units of
   // the world, whatever the cloud's size, so a vast cloud streams past in
   // threads, not one smooth wash
@@ -402,7 +447,10 @@ void main() {
   // never quite clear inside: a floor of haze, so a gap in the gas is thin, not empty
   float dens = max(f.x * mix(0.45, 1.3, wisp), 0.04 * nebEnvelope(form, p));
   float a = (1.0 - exp(-(dens * uAbsorb + f.z * 2.0) * vLayer.y / uRadius)) * uDepth;
-  vec3 c = nebColour(form, p, f, uC0, uC1, uC2) * uEmit;
+  c *= uEmit;
+  #ifdef ASTRA_NURSERY
+  if (form == 2) c = astraSkyLight(1. - exp(-c));
+  #endif
   // the ship's lights, scattering in the gas just ahead of the eye
   vec3 ship = vView - vec3(0.0, 0.0, -2.0);
   c += uGlow * dens * exp(-dot(ship, ship) / 36.0);

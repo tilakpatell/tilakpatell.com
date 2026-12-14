@@ -78,7 +78,8 @@ export function createFlightDirector({ spec, list = eventsFor(spec), now = () =>
     const id = idOf(t0, row.kind, cell);
     const r = rngOf(seed, cell, id);
     const [cx, cz] = cellAt(cell);
-    return { ...row, id, t0, cell, at: at ?? [cx + (r() - 0.5) * NET_CELL * 0.6, cz + (r() - 0.5) * NET_CELL * 0.6], seed: s ?? hashOf(id), mine };
+    const spot = at ?? (row.play === 'seismic' ? [...ctx.at] : [cx + (r() - 0.5) * NET_CELL * 0.6, cz + (r() - 0.5) * NET_CELL * 0.6]);
+    return { ...row, id, t0, cell, at: spot, seed: s ?? hashOf(id), mine };
   };
   const end = (t) => {
     const ev = current;
@@ -169,12 +170,12 @@ export function createFlightDirector({ spec, list = eventsFor(spec), now = () =>
     wire: (ev) => ({ id: ev.id, kind: ev.kind, at: [Math.round(ev.at[0]), Math.round(ev.at[1])], t: Math.max(0, Math.round((secs() - ev.t0) * 10) / 10), seed: ev.seed }),
     clock: () => clock(),
     // (the checks: start one of this planet's kinds now, as if rolled here)
-    force(kind) {
+    force(kind, at = null) {
       const row = byKind.get(kind);
       if (!row) return null;
       if (current) replaced.push(end(secs()));
       cool.delete(kind);
-      current = make(row, secs(), ctx.cell, true, row.at ? ctx.at : null);
+      current = make(row, secs(), ctx.cell, true, at ?? (row.at ? ctx.at : null));
       return current;
     },
     clear() {

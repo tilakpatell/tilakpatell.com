@@ -3,9 +3,36 @@
 // Both texture objects live for the lifetime of the visible set, not per star.
 import * as T from 'three';
 import { forgetTexture } from '../../lib/three/textures';
+import { giantTracks, placeGiantTracks } from '../../lib/space/giantWeather';
+import { giantDeck } from './astraGiantDeck';
 import { atmosphere, light, minerals } from './astraShell';
 
 const shared = new Map();
+let turbulence = null;
+let giantUsers = 0;
+
+// Astra's surface lattice stores consecutive depth slices in R/G. Only
+// those two channels are needed here. Terrain erosion never runs for a gas
+// giant, and the 512² RG8 texture is shared across every active giant.
+function giantNoise() {
+  if (turbulence) return turbulence;
+  const size = 512;
+  const data = new Uint8Array(size * size * 2);
+  let seed = 118009;
+  for (let i = 0; i < data.length; i += 2) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    data[i] = seed >>> 24;
+  }
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    data[2 * (y * size + x) + 1] = data[2 * (((y + 17) & 511) * size + ((x + 37) & 511))];
+  }
+  turbulence = new T.DataTexture(data, size, size, T.RGFormat);
+  turbulence.wrapS = turbulence.wrapT = T.RepeatWrapping;
+  turbulence.minFilter = turbulence.magFilter = T.LinearFilter;
+  turbulence.needsUpdate = true;
+  return turbulence;
+}
+
 function take(url, load) {
   let entry = shared.get(url);
   if (!entry) {
@@ -36,10 +63,15 @@ export function orbitGrade(px) {
   return t * t * (3 - 2 * t);
 }
 
+export const giantOf = (profile) => profile.k === 3 || profile.k === 4;
+
 export function astraOrbit(profile, tier, uniforms, load) {
   const sharp = tier === 'ultra' || tier === 'high';
   const cloud = profile.air > 0 && profile.cloud > .005;
-  const gas = profile.k >= 3 && profile.k <= 5;
+  const gas = giantOf(profile);
+  const tracks = gas ? giantTracks(profile) : null;
+  const cells = gas ? new Float32Array(16) : null;
+  const flow = gas ? new Float32Array(16) : null;
   const bindings = [];
   const state = new T.Vector4();
   const ray = profile.ray ?? [0, 0, 0];
@@ -51,7 +83,16 @@ export function astraOrbit(profile, tier, uniforms, load) {
     uWeatherVolume: { value: null },
     uRockField: { value: null },
   });
-  let gone = false, seenAir = false, seenRock = false;
+  if (gas) {
+    Object.assign(uniforms, {
+      uGiantCells: { value: cells },
+      uGiantDynamics: { value: flow },
+      uGiantTint: { value: new T.Color(profile.tint ?? 0xcca785) },
+      uGiantNoise: { value: null },
+      uGiantTime: { value: 0 },
+    });
+  }
+  let gone = false, seenAir = false, seenRock = false, giantTime = -Infinity;
   const read = (name, slot) => {
     const ref = take('/astra/' + name + '.webp', load);
     bindings.push(ref);
@@ -63,20 +104,33 @@ export function astraOrbit(profile, tier, uniforms, load) {
       state.x = orbitGrade(px);
       if (!seenAir && px > 52 && (gas || cloud)) {
         seenAir = true;
-        read('weather', uniforms.uWeatherVolume);
+        if (gas) {
+          uniforms.uGiantNoise.value = giantNoise();
+          giantUsers++;
+        } else read('weather', uniforms.uWeatherVolume);
       }
       if (!seenRock && px > 190 && !gas && sharp) {
         seenRock = true;
         read('relief', uniforms.uRockField);
       }
     },
-    step(dt) {
-      if (uniforms.uWeatherVolume.value) state.y = Math.min(1, state.y + dt * .96);
+    step(dt, time) {
+      if (gas && seenAir && Math.abs(giantTime - time) >= .1) {
+        giantTime = time;
+        placeGiantTracks(cells, flow, tracks, profile.radiusKm, time);
+        uniforms.uGiantTime.value = time % 98304;
+      }
+      if (uniforms.uWeatherVolume.value || (gas && seenAir)) state.y = Math.min(1, state.y + dt * .96);
       if (uniforms.uRockField.value) state.z = Math.min(1, state.z + dt * 1.2);
       state.w = sharp ? 1 : 0;
     },
     dispose() {
+      if (gone) return;
       gone = true;
+      if (gas && seenAir && --giantUsers === 0) {
+        turbulence.dispose();
+        turbulence = null;
+      }
       for (const ref of bindings) ref.dispose();
       bindings.length = 0;
     },
@@ -85,12 +139,15 @@ export function astraOrbit(profile, tier, uniforms, load) {
 
 // Apply after the skin splice so orbit and non-orbit planets sample the same
 // atmosphere. The shader key includes code, never the seed or the texture.
-export function astraFragment(frag) {
+export function astraFragment(frag, gas = false) {
+  const clouds = gas
+    ? 'if (uAstraDetail.y > 0.) astraGiantDeck(P, eyeDir, s, Gt);'
+    : 'astraClouds(P, eyeDir, s, thick);';
   return frag
-    .replace('void main() {', atmosphere + minerals + light + '\nvoid main() {')
+    .replace('void main() {', atmosphere + minerals + light + (gas ? giantDeck : '') + '\nvoid main() {')
     .replace('  vec3 N = normalize(R * normalize(P - Gt));', `  vec3 eyeDir = normalize(transpose(R) * (cameraPosition - vWorld));
   astraRelief(P, Gt, s);
-  astraClouds(P, eyeDir, s, thick);
+  ${clouds}
   vec3 N = normalize(R * normalize(P - Gt));`)
     .replace('  vec3 ccol = vec3(0.0);', `  vec3 ccol = vec3(0.0);
   float variance = min(.18, .32 * (dot(dFdx(N),dFdx(N)) + dot(dFdy(N),dFdy(N))));

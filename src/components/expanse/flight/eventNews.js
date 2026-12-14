@@ -17,6 +17,12 @@ export function setEvent(ev) {
 
 export const eventNow = () => now;
 
+export function setSeismogram(id, reading) {
+  if (now?.id !== id) return;
+  now = { ...now, reading };
+  for (const fn of ears) fn();
+}
+
 export function listen(fn) {
   ears.add(fn);
   return () => ears.delete(fn);

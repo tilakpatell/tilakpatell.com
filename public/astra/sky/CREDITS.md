@@ -1,0 +1,9 @@
+# Astra sky data
+
+**HYG v4.1** by David Nash, The Astronomy Nexus. The `hyg-*.bin` tables adapt Astra’s distance-filtered HYG catalogue. They store Galactic-frame positions in parsecs, absolute visual magnitudes and RGB estimates from the B−V colour index. The High table retains apparent visual magnitudes through 7. Both adapted tables are distributed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). [HYG source](https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT)
+
+**OpenNGC** by Mattia Verga. The `ngc-*.bin` tables adapt Astra’s galaxy selection, retaining directions, angular major and minor diameters, position angles, broad morphological classes and catalogue numbers. The High table retains major diameters of at least two arcminutes. Both adapted tables are distributed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/). [OpenNGC source](https://github.com/mattiaverga/OpenNGC)
+
+**Deep Star Maps 2020** by Ernie Wright, NASA/Goddard Space Flight Center Scientific Visualization Studio, using ESA/Gaia/DPAC data. Astra tone-mapped the 8K Galactic-coordinate scan and cropped the 16K midplane atlas. The 8K image is reproduced from Astra and the 4K version is a downsample for a lower memory budget. The renderer adds simulated light and extinction. [NASA SVS source](https://svs.gsfc.nasa.gov/4851/)
+
+**Saturn ring strip** by INOVE / Solar System Scope. `ring-bands.webp` uses rows 248–251 of Astra’s 8192 × 500 Saturn ring strip. Generated rings take their inclinations and dimensions from the site’s planet generator. The texture is distributed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). [Solar System Scope textures](https://www.solarsystemscope.com/textures/)

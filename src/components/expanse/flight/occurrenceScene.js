@@ -222,6 +222,7 @@ export function createOccurrenceDraw(view, { spec, field }) {
     camera: view.camera,
     field,
     spec,
+    observer: () => view.lastObserver,
     fire: (from, to) => live.length < BOLT.cap && live.push({ from, to, age: 0 }),
     crater: (x, y, z) => holes.length < CRATERS && holes.push([x, y + 0.3, z]),
   };
@@ -336,6 +337,7 @@ export function withOccurrences(spec, view) {
   view.place = (s, at, dt = 0, observer = s) => {
     place(s, at, dt, observer);
     view.lastShip = s;
+    view.lastObserver = observer;
     const t0 = performance.now();
     try {
       layer.step(s, at, dt);

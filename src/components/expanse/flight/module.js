@@ -359,6 +359,12 @@ export default {
     // held still under the page's menu, offline (./still.js): one frame owed, then none asked for
     const still = createStill();
     let padOn = false; // a controller in the last snapshot: its Start shuts the menu through the step
+    const quake = () => {
+      if (!spec.astra || !spec.round || spec.soft) return;
+      const [x, y, z] = landing.at() ?? [ship.x, ship.y, ship.z];
+      if (y - groundAt(x, z) < 1000) view.occurrences.force('quake', [x, z]);
+      else tell('toast', { text: 'Descend below 1 km to simulate an earthquake.' });
+    };
     const world = {
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
@@ -377,6 +383,7 @@ export default {
       },
       // the HUD's buttons and the checks: as the keys do (./landing.js)
       landing: {
+        quake,
         get phase() {
           return landing.phase;
         },
@@ -473,6 +480,7 @@ export default {
         if (choice.owns) snap = { ...snap, pad: null, tapped: {} };
         // (V in any phase: a press is read off the snapshot, as the landing reads its own)
         if (snap?.pressed?.has?.(VIEW_CODE) || snap?.tapped?.r3) turnView();
+        if (snap?.pressed?.has?.('KeyY')) quake();
         if (landing.phase === 'walk' && snap?.tapped?.up) tell('pad-harvest', {});
         view.seat(firstNow());
         // after a crash, back up 200 m over the ground drawn, never under it:

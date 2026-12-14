@@ -35,6 +35,7 @@ import { FORM_INDEX, seedOf } from '../nebula/rules';
 import { FIELD } from '../nebula/shaders';
 import { ABSORB, EMIT } from '../nebula/tone';
 import { formUniforms, volumeTexture } from '../nebula/uniforms';
+import { createNurseryTexture } from '../nebula/nurseryTexture';
 import { createCubeDraw, cubeTarget } from './cube';
 import { GAS_MOST, gasSize } from './gas';
 import { gasFrag } from './shaders';
@@ -54,9 +55,11 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   let parts = base; // (the strips a face of the sky being made is in)
   let slow = 1;
   const volume = volumeTexture(nebulaBudget(small ? 'low' : tier).volume);
+  const nurseryTexture = volume.image.width >= 48 ? createNurseryTexture(volume) : null;
   const list = (make) => Array.from({ length: GAS_MOST }, make);
   const uniforms = {
     uVolume: { value: volume },
+    ...nurseryTexture?.uniforms,
     ...formUniforms(),
     uTime: { value: 0 }, // (no clock: the same place is the same sky)
     uEmit: { value: EMIT * LIGHT },
@@ -71,7 +74,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   };
   // (8 bits in sRGB, as the galaxy's baked sky: the dark end keeps its steps fine)
   const made = { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace };
-  const draw = createCubeDraw({ name: 'sky.gas', size, fragmentShader: gasFrag(FIELD), uniforms, defines: { GAS_MOST, GAS_STEPS: STEPS }, ...made });
+  const draw = createCubeDraw({ name: 'sky.gas', size, fragmentShader: gasFrag(FIELD), uniforms, defines: { GAS_MOST, GAS_STEPS: STEPS, ...(nurseryTexture && { ASTRA_NURSERY: 1 }) }, ...made });
   const cubes = [draw.target, cubeTarget(size, made)];
 
   let gone = false;
@@ -88,6 +91,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
     uniforms.uCount.value = n;
     for (let i = 0; i < n; i++) {
       const b = gas.bodies[i];
+      if (b.form === 'nursery') nurseryTexture?.load();
       uniforms.uBody.value[i].set(b.centre[0], b.centre[1], b.centre[2], b.r);
       const s = seedOf(b.seed);
       uniforms.uKind.value[i].set(s[0], s[1], s[2], FORM_INDEX[b.form] ?? 0);
@@ -193,6 +197,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
       draw.dispose();
       cubes[1].dispose();
       volume.dispose();
+      nurseryTexture?.dispose();
     },
   };
 }

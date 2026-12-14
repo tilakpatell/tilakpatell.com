@@ -5,7 +5,7 @@
 import { FAMILIES, FAMILY_REACH } from '../../../lib/space/families';
 import { WONDERS, systemOf } from '../../universe/shared/space';
 import { UNIVERSE, hash64 } from './seed';
-import { addBodies, LAW, planetsOf } from './systems';
+import { addBodies, archOrbits, LAW, planetsOf } from './systems';
 import { revsFor } from './orbits';
 import { extentOf } from './extent';
 import { companionsOf } from './companions';
@@ -74,7 +74,7 @@ function makeFamily(universe, f) {
     // Use the planet's public id and authored orbit in place of the
     // generated body. Never issue a second landing id for the same place.
     const replacement = { id: f.world, slot: worlds.at(-1).id, orbit: custom.ring.r, at: custom.at };
-    const planets = kept.map((p, j) => ({ ...p, name: `${name} ${f.slots[j].number}` }));
+    const planets = archOrbits(kept.map((p, j) => ({ ...p, name: `${name} ${f.slots[j].number}` })));
     return { ...candidate, planets, replacement, reach, claim: reach };
   }
   throw new Error(`No safe orbits for ${f.sun}`);

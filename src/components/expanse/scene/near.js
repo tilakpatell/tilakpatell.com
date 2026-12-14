@@ -186,7 +186,11 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           const { inner, outer } = p.ringBand;
           const geo = new THREE.RingGeometry(inner, outer, 96, 1);
           // (lit by its star, its planet's shadow across it: ringLook.js)
-          const mat = createRingMaterial({ colours: ringColours(look), inner, outer, radius: p.radius, seed: Number(BigInt.asUintN(20, BigInt(p.seed ?? 0))) / 1048576 });
+          const mat = createRingMaterial({
+            colours: ringColours(look), inner, outer, radius: p.radius,
+            seed: Number(BigInt.asUintN(20, BigInt(p.seed ?? 0))) / 1048576,
+            survey: tier === 'high' || tier === 'ultra',
+          });
           const ring = new THREE.Mesh(geo, mat);
           ring.name = `ring:${p.id}`;
           ring.quaternion.setFromUnitVectors(Z, axisOf(p));
