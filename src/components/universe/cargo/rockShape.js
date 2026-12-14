@@ -9,7 +9,7 @@
 //   from fieldRocks' own row (r.x, r.y, r.z, r.shape)
 // shapeHit(rock, from, u, far, t) → { t, normal } | null: the first face of `rock` ({ shape, at, drawn, turn | lone })
 //   along the ray from `from`, unit way `u`, within `far`, at time t
-// counts → { narrow, triangles }: how many rays and triangle tests, for the checks
+// counts → { narrow, triangles, ms }: how many rays and triangle tests, and their time, for the checks
 
 import * as THREE from 'three';
 import { stone } from '../../../lib/three/stone';
@@ -45,7 +45,7 @@ export const OUTER = Object.freeze(Object.fromEntries(Object.keys(makers).map((k
 
 export const fieldTurn = (r, t) => [r.x, r.y + t * 0.01 * (r.shape - 1), r.z];
 
-export const counts = { narrow: 0, triangles: 0 };
+export const counts = { narrow: 0, triangles: 0, ms: 0 };
 
 const q = new THREE.Quaternion();
 const e = new THREE.Euler();
@@ -53,6 +53,13 @@ const o = new THREE.Vector3();
 const d = new THREE.Vector3();
 const nrm = new THREE.Vector3();
 export function shapeHit(rock, from, u, far, t) {
+  const t0 = performance.now();
+  const h = meet(rock, from, u, far, t);
+  counts.ms += performance.now() - t0;
+  return h;
+}
+
+function meet(rock, from, u, far, t) {
   const { tri, count } = shapeOf(rock.shape);
   // (into its own frame, a unit of it its drawn radius: turned back, and scaled down)
   if (rock.lone) loneTurn(rock.at, t, q);
