@@ -293,6 +293,13 @@ export function capDetail(level = 'high') {
   cached = classifyDevice({ ...signals(gpuLook ?? {}), cap: { renderer: gpuLook?.renderer ?? '', level } });
 }
 
+// Whether this device keeps its sharpness whatever the frames do: any that
+// draws at High or Ultra (the owner, 2026-12-14: no dropping the resolution
+// under load unless the machine is weak). A weak chip is Low by Auto's own
+// lines, and a hold or a cap puts a struggling one there, so Low and Mid
+// still soften (docs/decisions/2026-12-14-the-universe-is-photoreal.md).
+export const holdsSharp = (d = device()) => d.detail === 'high' || d.detail === 'ultra';
+
 // The renderer's numbers. With no tier given, this device's: the ultra row
 // for a strong card, otherwise its level's.
 // (the detail level's row: it is the tier's, or ultra on a strong card, or

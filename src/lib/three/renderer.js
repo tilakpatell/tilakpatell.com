@@ -5,7 +5,7 @@
 // page that never draws in 3D never downloads three.js.
 
 import * as THREE from 'three';
-import { budget, pixelRatio } from '../device';
+import { budget, holdsSharp, pixelRatio } from '../device';
 import { guard as guardRenderer } from './frameGuard';
 import { compileSlices, revealAll } from './gpuWork';
 import { outlivers } from './outlivers';
@@ -100,6 +100,7 @@ export function createRenderer(canvas, { alpha = true, antialias = true, ratio =
     },
     onSlow: () => onSlow?.(),
     shed: shed ? () => shed() : undefined,
+    steady: holdsSharp,
   });
 
   return {
@@ -151,7 +152,7 @@ export function createRenderer(canvas, { alpha = true, antialias = true, ratio =
 // the frames are found slow: it gives back something dearer than sharpness
 // (a glow's size, a shadow) and says true, and the sharpness stays; once it
 // has nothing left to give (false), the steps go on as above.
-export function watchdog({ ratio, set, onSlow, shed, floor = 0.75, slow = 22 }) {
+export function watchdog({ ratio, set, onSlow, shed, floor = 0.75, slow = 22, steady = false }) {
   const gaps = [];
   let window0 = 0;
   let lastAt = 0;
@@ -199,6 +200,9 @@ export function watchdog({ ratio, set, onSlow, shed, floor = 0.75, slow = 22 }) 
     if (slowRuns < 2 || settled) return;
     slowRuns = 0;
     if (shed?.() === true) return;
+    // (a device that keeps its sharpness, lib/device's holdsSharp: the scene
+    // gave what it had, and the picture stays as sharp as it was)
+    if (typeof steady === 'function' ? steady() : steady) return;
     if (pixelRatio > floor) {
       tried = { from: pixelRatio, before: typical, steps: 1 };
       down();
