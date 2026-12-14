@@ -443,3 +443,17 @@ What carries to a real graphics chip is what is painted, so 300 frames were trac
 Calm, the paints are the same and the paint time within 3 ms over 300 frames; the branch updates fewer layers. In a fight the branch paints 9 more times over the 300 frames, and rasters 0.16 ms a frame more: those are the guns and the powers, drawn now, which on `main` were laid out and clipped away.
 
 The pictures: [a desk, for its skill](mark-desk-skill.jpg), [a desk, for power](mark-desk-power.jpg), [a tablet, for its skill](mark-tablet-skill.jpg), [a tablet, for power](mark-tablet-power.jpg), [a tablet upright](mark-portrait-skill.jpg), [the galaxy on a tablet](mark-galaxy-tablet-power.jpg).
+
+## A hit’s side from the ship’s whole orientation (2026-12-14)
+
+Lane 2’s slice 10, the coordinator’s note on #2347: the arc round the reticle read where a hit came from by the ship’s heading alone, so a hit while the ship was banked or pitched showed the side it would have been on level. `incoming.js`’s `hitAngle` now takes the hit’s direction in the ship’s own frame, from its heading, pitch and bank (`lib/flight/orient.js`’s `fromAngles`, the nose and the right turned by it). Level flight gives the same numbers as before.
+
+**The tests**, `incoming.test.js`:
+
+- banked 90° to the right, a hit from the world’s above is at the ship’s left (−π/2), and banked to the left, at its right, whichever way it faces;
+- pitched 60° up, a hit from below and a little ahead on the map is behind (π), and one from above and a little behind is ahead (0), the opposite of what the heading alone said, while its right is still its right;
+- level, at 17 headings and five points about the ship, the numbers equal the old heading-only rule to nine places.
+
+**In a browser**, `node scripts/flight-probe.mjs banked-arc`: the ship is held rolled 90° to its right, and a TIE is kept straight over it on the map until a bolt lands. The arc is turned to −1.570 rad, and its red in the picture is centred 58 px left of the reticle, level with it. On slice 9’s head (4a1e279d) the same run fails: the arc is at −0.323 rad, its red 18 px left and 54 px up, near the top, where the heading alone puts a hit from overhead. `arc`, `galaxy-arc` and `tablet-arc` (level, from the left) still pass, the tablet’s arc over no control or panel.
+
+The pictures: [banked, after](arc-banked.jpg), [banked, before](arc-banked-before.jpg).
