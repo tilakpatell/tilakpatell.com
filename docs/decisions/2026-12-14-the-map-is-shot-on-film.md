@@ -12,7 +12,7 @@ The map’s last pass maps light through `src/lib/three/filmTone.js`’s `film`:
 
 ## Consequences
 
-- A lit white hull lands near 0.7 of white and rolls off; a sun and an engine go to white through a shoulder and lose their hue as film does, where Neutral kept it.
+- A white face in the key’s full light lands at 0.78 of white, a grey card at 0.24, and both roll off; a sun and an engine go to white through a shoulder and lose their hue as film does, where Neutral kept it.
 - The picture no longer brightens and dims as a sun crosses the frame (the old exposure ran from 0.7 to 1.25): dusk is dark and a sun is bright, at one exposure.
 - The dark is never under half its light as far as a scene light of 1.5 (`proofs/Proofs/FilmTone.lean`’s `toe_kept`), and the curve never falls (`curve_mono`).
 - The numbers were set in software GL, where a picture is the same as on a chip but no frame is timed: the pass costs what the old one did (one curve for another), and the owner’s eye on a real screen is owed for `METER` and the toe.
