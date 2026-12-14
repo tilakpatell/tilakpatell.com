@@ -28,8 +28,8 @@
 //   ready(root) → a promise: the model's shaders made before it's shown (the caller's warm-up)
 
 import { local } from '../../lib/hooks';
-import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { SHIP_KEY, parseShip } from './crews';
+import { heroFile, loadHeroModel } from './heroModel';
 import { readLoadout } from './outfit';
 import { paintById } from './paint';
 import { loadTextures } from './planetMaps';
@@ -57,7 +57,7 @@ export function heroFit(kind, saves) {
 export function takePlain(kind) {
   // (the cruiser's code a chunk of its own: only its pilots fetch it)
   if (kind === 'cruiser') return import('../rickmorty/shared/plain').then((m) => m.buildPlainCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK }));
-  if (SHIP_MODELS[kind]) return loadGLTF(SHIP_MODELS[kind]).then((g) => g && cloneScene(g));
+  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]));
   return Promise.resolve(null);
 }
 

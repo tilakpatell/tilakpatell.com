@@ -2,6 +2,7 @@
 
 Everything in this folder is CC0 (public domain): free to use, no credit required.
 
+- The wear on the Millennium Falcon’s deck plates uses [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) from Poly Haven, baked into the hull’s colour, normal and roughness maps. The hull itself is CC BY 4.0 and credited in `src/data/modelCredits.json`.
 - `../astra/woodland/bark.webp` and `barknormal.webp` are Rob Tuytel’s Bark Brown 01 colour and OpenGL normal maps, reduced from Astra’s 4K masters for the two tree species on a generated forest flight. [Poly Haven](https://polyhaven.com/a/bark_brown_01) · [Forest asset sources and licences](../../docs/assets/astra-woodland.md).
 
 - `lab.exr`, `workshop.exr`, `studio.exr`: HDRIs from [Poly Haven](https://polyhaven.com/hdris), resized to 512x256 and DWAB-compressed by [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0. Used as image-based lighting and reflections in the 3D games.
