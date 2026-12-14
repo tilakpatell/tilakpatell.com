@@ -44,6 +44,7 @@ import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
 import { bossMug, elementTile, shardCluster } from './props';
 import { bodyLight } from '../../lib/three/bodyLight';
+import { installRingShadows } from '../../lib/three/ringShadow';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { fadeStep, mapFade, mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, NIGHT_LIGHT, RIM, airGlow, celShade, cloudShade, ditherShade, duskLight, groundHooks, halo, styleFor, takesDusk } from './planetShading';
@@ -1322,6 +1323,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
+  // its ring's shadow on it and its clouds (before bodyLight, which dims its star by it), and its own on its ring (lib/three/ringShadow.js)
+  if (p.rings[0]) p.tick.push(installRingShadows({ planet: p.body, lit: lit ? [p.body, cloudMesh] : [], ring: p.rings[0], sun: sunW }));
   // lit by its own star alone, it and its clouds (last of their hooks: it rewrites three's light loop)
   if (lit) {
     const light = { key, sun: sunW, share, fix, hue, air: u.air ?? null };
