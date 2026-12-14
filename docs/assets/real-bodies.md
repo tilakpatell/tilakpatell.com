@@ -66,6 +66,19 @@ Far is what the globe wears from the start; near is what [`planetMaps.js`](../..
 | Mid | 1,024 → 2,048 | 1,024 → 2,048 | flat | 1,024 |
 | Low, phones | 1,024 | 1,024 | flat | 1,024 |
 
+## In a browser
+
+Headless Chromium 1243 on software WebGL (textures to 8,192, 16 GB), 1280 × 720, the `travel-day` pose (`poses.js`), 2026-12-14. Each level fetched only its own files, and no page raised an error. Bytes are what the response carried.
+
+| Level | From the start | Put on near | Largest textures the chip was sent for Earth |
+| --- | --- | --- | --- |
+| Ultra | `earth-hq` 685,866, `earth-night-hq` 258,338, `earth-clouds-hq` 544,924, `earth-rough` 28,116 | `earth-8k` 3,602,868, `earth-night-8k` 1,311,766, `earth-normal-8k` 3,058,994, `earth-clouds-4k` 3,134,130, `earth-rough-4k` 182,742 | three at 8,192 × 4,096, two at 4,096 × 2,048 |
+| High | `earth` 182,562, `earth-night` 65,380, `earth-clouds` 140,598, `earth-rough` 28,116 | the same five, 11,290,500 bytes | the same |
+| Mid | `earth-sm` 59,830, `earth-night-sm` 18,524, `earth-clouds-sm` 37,772, `earth-rough` 28,116 | `earth` 182,562, `earth-night` 65,380, `earth-clouds` 140,598 | none over 2,048 |
+| Low | the same four as Mid, 144,242 bytes | nothing | none over 1,024 |
+
+Before, on `main` at High: `earth.jpg` 4,565,076, `earth_nightmap.webp` 885,302, `topo.jpg` 413,118 and `earth-clouds-4k` 3,134,130 near, 8,997,626 bytes, two textures at 8,192 × 4,096. Seen side by side at the same pose, the Blue Marble’s seas and forests are darker than Solar System Scope’s painted blue and green: it is the ground’s measured colour with the air taken out, and nothing here brightens it. The 16,384 file was not drawn: software WebGL stops at 8,192.
+
 ## Verification
 
 ```sh
