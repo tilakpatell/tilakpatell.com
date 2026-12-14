@@ -242,5 +242,6 @@ Why the site works the way it does.
 | 2026-12-14 | [The planet flight’s fog is the depth of its air](2026-12-14-the-flights-fog-is-its-airs-depth.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
 | 2026-12-14 | [One shedding order](2026-12-14-one-shedding-order.md) |
+| 2026-12-14 | [Low’s row has every feature](2026-12-14-lows-row-has-every-feature.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
 | 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |
