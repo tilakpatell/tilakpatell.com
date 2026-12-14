@@ -62,7 +62,7 @@ The X-wing comes 12.262 long on z, nose to −z, 10.98 across the foils. The gal
 ## Left
 
 - The pilot’s seat still shows the game’s cockpit, fitted to the game’s exterior (`galaxy/cabs.js`, `cockpit/vehicles/game.js`). Seating it in this model’s own cockpit is not done.
-- The universe map’s X-wing traffic is still the game’s light cut (`universe/glbFleet.js`’s `GLB.xwing`, a file another pull request holds).
+- The universe map’s X-wing traffic is still the game’s light cut (`universe/glbFleet.js`’s `GLB.xwing`; not done here).
 - No normal or roughness maps for the X-wing.
 - Frame times on a graphics chip.
 
