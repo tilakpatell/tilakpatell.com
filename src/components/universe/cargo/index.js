@@ -37,7 +37,8 @@ import { DRIFT, createDrift } from './drift';
 import { gaugeOf } from './gauge';
 import { pickLot, why } from './jettison';
 import { createCargoSound } from './sound';
-import { ROCKS, fieldRocksAt, rayHit } from './rocks';
+import { ROCKS, fieldRocksAt } from './rocks';
+import { buildRockGrid, gridHit } from './rockGrid';
 import { OUTER, outerOf, shapeHit } from './rockShape';
 import { createWork, dropOf } from './work';
 
@@ -75,6 +76,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
   };
   // ── the rocks round the ship, for the guns ──
   let rocks = [];
+  let grid = null;
   let rocksAt = -Infinity;
   let rocksFrom = null;
   const look = (ship) => {
@@ -193,11 +195,13 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
       // (looked again every half second while shooting, or once the ship has moved far)
       if (clock - rocksAt > LOOK || !rocksFrom || Math.hypot(ship[0] - rocksFrom[0], ship[1] - rocksFrom[1], ship[2] - rocksFrom[2]) > ROCKS.range / 4) {
         look(ship);
+        // (filed in a grid by their outer balls, made again with the list: a bolt tries the rocks along its way)
+        grid = rocks.length ? buildRockGrid(rocks, { narrow: true }) : null;
         rocksAt = clock;
         rocksFrom = ship;
       }
       if (!rocks.length) return null;
-      const h = rayHit(rocks, ship, [to.x ?? to[0], to.y ?? to[1], to.z ?? to[2]], narrow);
+      const h = gridHit(grid, ship, [to.x ?? to[0], to.y ?? to[1], to.z ?? to[2]], narrow);
       if (!h) return null;
       const tg = h.target;
       if (!tg.row) {
