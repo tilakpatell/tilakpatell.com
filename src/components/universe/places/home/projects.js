@@ -72,14 +72,15 @@ export const SET = Object.freeze({
 
 // the benches, a project each: [slot, wall, along it, the model on it, its turn on the desk]
 const BENCHES = [
-  ['project0', 's', -8, 'books', 0],
-  ['project1', 's', 8, 'laptop', 0],
-  ['project2', 's', -14, 'instrument', 0],
-  ['other0', 's', 14, 'drawers', 0],
-  ['other1', 's', 20, 'multimeter', 0],
-  ['other2', 'w', Z0 + 11, 'register', 0],
-  ['other3', 'e', Z0 + 15, 'stapler', 0],
-  ['other4', 'n', 6, 'board', 0],
+  // (each the station’s own, made with Meshy for its project: scripts/meshy-home-projects.mjs)
+  ['project0', 's', -8, 'translator', 0],
+  ['project1', 's', 8, 'devspace', 0],
+  ['project2', 's', -14, 'copilot', 0],
+  ['other0', 's', 14, 'fusefs', 0],
+  ['other1', 's', 20, 'shell', 0],
+  ['other2', 'w', Z0 + 11, 'finance', 0],
+  ['other3', 'e', Z0 + 15, 'summarizer', 0],
+  ['other4', 'n', 6, 'gpu', 0],
 ];
 const DESK = Object.freeze({ w: 2.4, d: 1.14, h: 0.95 });
 

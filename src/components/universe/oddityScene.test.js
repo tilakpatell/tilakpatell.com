@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { THROWN, createOddityScene } from './oddityScene';
 import { ODD, ZONES } from './sectorOddities';
-import { HOME_SHIPS, HOME_THINGS, SHIPS, THINGS } from './portalSpillPlan';
-import { portalById } from './portals';
+import { SHIPS, THINGS } from './portalSpillPlan';
 import { SHOWS, surgeAt } from './portalShow';
 
 const [RIFT, GATE] = ZONES;
@@ -32,14 +31,7 @@ const setup = () => {
   const fly = (ship, from, to) => {
     for (let t = from; t < to; t += 0.05) scene.update(t, camera, ship);
   };
-  const nearHome = (far = 300) => {
-    const at = portalById('rmportal-back').at;
-    camera.position.set(at[0] + far, at[1] + 10, at[2]);
-    camera.lookAt(...at);
-    camera.updateMatrixWorld(true);
-    return { x: at[0] + far, y: at[1], z: at[2], heading: 0.4 };
-  };
-  return { parent, scene, events, opened, made, camera, near, nearHome, fly, burps: () => burps, burped };
+  return { parent, scene, events, opened, made, camera, near, fly, burps: () => burps, burped };
 };
 
 describe('the odd things near the gates, made to happen', () => {
@@ -111,30 +103,5 @@ describe('the odd things near the gates, made to happen', () => {
     expect(events).toEqual([]);
     scene.dispose();
     expect(parent.children).toHaveLength(0);
-  });
-
-  it('has the way home by the Citadel leak its own things, burping its own portal, and nothing near the rift', () => {
-    const { scene, nearHome, fly, burped, events, made } = setup();
-    fly(nearHome(), 0, 70);
-    expect(scene.home.group.visible).toBe(true);
-    expect(scene.spill.group.visible).toBe(false);
-    expect(burped.length).toBeGreaterThan(5);
-    expect(new Set(burped)).toEqual(new Set(['rmportal-back']));
-    for (const kind of made) expect(HOME_SHIPS).toContain(kind);
-    expect(events).toEqual([]); // (only the rift has oddities)
-  });
-
-  it('spits one of the Citadel’s things out of the way home as each of its surges ends', () => {
-    const { scene, camera, nearHome } = setup();
-    nearHome(500);
-    let end = 0;
-    while (surgeAt(SHOWS.back, end) === 0) end += 0.01;
-    while (surgeAt(SHOWS.back, end) > 0) end += 0.01;
-    const asked = () => scene.home.group.children.filter((o) => o.isMesh).slice(-3).filter((m) => m.visible);
-    for (let t = 0; t < end - 0.1; t += 0.05) scene.update(t, camera, null);
-    expect(asked()).toHaveLength(0);
-    for (let t = end - 0.1; t < end + 1; t += 0.05) scene.update(t, camera, null);
-    expect(asked()).toHaveLength(1);
-    expect(HOME_THINGS.length).toBeGreaterThan(0);
   });
 });

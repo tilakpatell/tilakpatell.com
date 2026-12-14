@@ -2,27 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { GROUP, GROUPS, groupById, groupOf, groupPx, groupStates, rangeToOpen } from './groups';
 import { HAND_MARKS, presetView } from './marks';
 import { stageFrame, stageView } from './stage';
+import { destinationById } from '../nav';
 
 const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
 const at = (range, focus = [0, 0, 0]) => groupStates(stageView({ range, focus }), frame);
 
 describe('the parts of space the hand-made places belong to', () => {
-  it('puts every hand-made place in one, and only one', () => {
-    const places = HAND_MARKS.filter((m) => m.pickable);
+  it('puts every hand-made place of the map’s in one, and only one (the old pocket’s, still in Fly to, in none)', () => {
+    const places = HAND_MARKS.filter((m) => m.pickable && destinationById(m.id)?.sector !== 'rickmorty');
     for (const m of places) expect(groupOf(m.id), m.id).not.toBeNull();
     const all = GROUPS.flatMap((g) => g.members.filter((id) => !id.startsWith('chart:')));
     expect(new Set(all).size).toBe(all.length);
     expect(all.length).toBe(places.length);
   });
-  it('knows the Home system’s six stations, the Core round it, the neighbourhoods and the Curve', () => {
+  it('knows the Home system’s six stations, the Core round it and the neighbourhoods', () => {
     expect(groupById('chart:home')).toMatchObject({ key: 'home', parent: 'chart:core', sub: '6 stations', levels: ['system'] });
     expect(groupById('chart:home').members).toHaveLength(6);
     expect(groupById('chart:core')).toMatchObject({ key: 'core', name: 'The Core', parent: null, sub: '6 stations, 6 wonders', levels: null, plain: true });
     expect(groupById('chart:core').members).toEqual(expect.arrayContaining(['chart:home', 'maw', 'aurelia', 'glacia', 'wanderer', 'graveyard', 'vault']));
     expect(groupById('chart:heroes').members).toEqual(expect.arrayContaining(['marvel', 'invincible', 'transformers', 'ember']));
     expect(groupOf('rmportal')).toBe('chart:rift'); // (the portal stands by Dimension C-137, in its neighbourhood)
-    expect(groupById('chart:curve')).toMatchObject({ key: 'rickmorty', levels: ['system'] });
-    expect(groupOf('citadel')).toBe('chart:curve');
+    // (the Curve is a universe of its own, /curve: none of the map's)
+    expect(groupById('chart:curve')).toBeNull();
+    expect(groupOf('citadel')).toBeNull();
     expect(groupById('nowhere')).toBeNull();
     expect(groupOf('nowhere')).toBeNull();
   });
@@ -47,19 +49,16 @@ describe('the parts of space the hand-made places belong to', () => {
     const far = at(437000);
     expect(far.get('chart:core')).toMatchObject({ open: false, shown: true });
     expect(far.get('chart:home')).toMatchObject({ open: false, shown: false });
-    for (const id of ['chart:heroes', 'chart:oldroads', 'chart:earthside', 'chart:stage', 'chart:arcade', 'chart:rift', 'chart:maelstrom', 'chart:curve']) expect(far.get(id), id).toMatchObject({ open: false, shown: true });
+    for (const id of ['chart:heroes', 'chart:oldroads', 'chart:earthside', 'chart:stage', 'chart:arcade', 'chart:rift', 'chart:maelstrom']) expect(far.get(id), id).toMatchObject({ open: false, shown: true });
   });
   it('gives the Core no caption once it’s open, and drops any caption that would fill the stage', () => {
     expect(at(60000).get('chart:core')).toMatchObject({ open: true, shown: false });
     expect(at(300).get('chart:home')).toMatchObject({ open: true, shown: false }); // (over GROUP.caption px: it fills the stage)
     expect((groupById('chart:home').radius / 300) * frame.r).toBeGreaterThan(GROUP.caption);
   });
-  it('opens the Curve and the Home system only where their places are drawn: at a system’s zoom', () => {
-    const curve = groupById('chart:curve');
-    expect(groupPx(stageView({ range: 20000 }), frame, curve)).toBeGreaterThan(GROUP.open);
-    expect(at(20000, curve.at).get('chart:curve').open).toBe(false);
-    expect(at(6000, curve.at).get('chart:curve').open).toBe(true);
-    expect(rangeToOpen(curve, frame.r)).toBe(8000);
+  it('opens a group by its size, and the Home system only where its places are drawn: at a system’s zoom', () => {
+    const home = groupById('chart:home');
+    expect(rangeToOpen(home, frame.r)).toBe(Math.min((home.radius * frame.r) / GROUP.open, 8000));
     expect(rangeToOpen(groupById('chart:heroes'), frame.r)).toBeCloseTo((groupById('chart:heroes').radius * frame.r) / GROUP.open, 6);
   });
   it('opens on a small stage too: a phone’s chart, by a share of its range', () => {

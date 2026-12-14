@@ -25,7 +25,7 @@ import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
 import { SET } from './projects';
 import { ARM, BELT, armAt, beltAt, craneAt, pressAt, printAt, targetAt } from './projectsMoves';
-import { createUse, dressUse } from './projectsUse';
+import { createUse, dressUse, standOwn } from './projectsUse';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const hex = (h) => new THREE.Color(h);
@@ -649,8 +649,10 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
       inRoom('arcade', wash);
     }
   }
-  // the cabinets, two makes in turn
-  const cabs = SET.arcade.cabinets;
+  // the cabinet that plays is the station’s own (projectsUse.js), the keepsake by it; the rest two makes in turn
+  const own = standOwn({ cut: CUTS[tier] ?? '', modelIn, setAll, put, cabinet: SET.arcade.cabinets[0], bed: [f.x + f.w / 2 - 0.75, BED, f.z + f.d / 2 - 0.75] });
+  loads.push(...own.loads);
+  const cabs = SET.arcade.cabinets.slice(1);
   for (const [k, url] of ['/models/c137/arcade.glb', '/models/c137/roy-cabinet.glb'].entries()) {
     const mine = cabs.filter((_, i) => i % 2 === k);
     loads.push(
@@ -751,6 +753,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
   }
   function stepFab() {
     const p = printAt(t - using.printFrom());
+    own.show(Boolean(doing?.seen('use', 'print')) && (using.printFrom() === 0 || p.done >= 1));
     const top = BED + PRINT_H * p.done;
     gantry.position.z = f.z + p.z;
     head.position.x = p.x;

@@ -147,10 +147,10 @@ describe('the nav map’s chart', () => {
   });
   it('only gives regions with a visible name a button when their marks overlap', () => {
     const home = markById('chart:home');
-    const curve = { ...markById('chart:curve'), at: home.at };
-    const html = draw({ marks: [home, curve] });
+    const heroes = { ...markById('chart:heroes'), at: home.at };
+    const html = draw({ marks: [home, heroes] });
     expect(html).toMatch(/data-id="chart:home"[^>]*><button type="button" class="navmap-place navmap-region-btn">/);
-    expect(html).toMatch(/data-id="chart:curve"[^>]*data-quiet="true"[^>]*><\/li>/);
+    expect(html).toMatch(/data-id="chart:heroes"[^>]*data-quiet="true"[^>]*><\/li>/);
   });
   it('has no rim: a place past the range is on the chart where it’s drawn, one off the stage isn’t', () => {
     const mark = (id, at) => ({ id, kind: 'world', name: id, at, priority: 1, color: '#fff', levels: ['neighbourhood'], pickable: true });

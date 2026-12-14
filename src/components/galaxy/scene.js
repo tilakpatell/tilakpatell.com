@@ -107,10 +107,11 @@ import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
-import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
+import { lockSound, missileLockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
+import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
@@ -155,7 +156,7 @@ import { LASER, createBolts, createFlashes } from './fx';
 import { buildSystem } from './world';
 import { holeIn, holeOf, outOf } from './holes';
 import { createHoleDraw } from './holeDraw';
-import { createHoleFlight } from './holeFlight';
+import { STRAIN, createHoleFlight, strainStart, strainStep } from './holeFlight';
 import { fallAt, fallWatch, plungeAt, pullAt, startFall, wellSound } from '../universe/shared/holes';
 import { AHEAD, FACTIONS, KINDS, NAMES } from './hunted';
 import { createPayLedger, hunterEarn } from '../universe/earnRules';
@@ -506,6 +507,11 @@ export async function create(canvas, ctx) {
   if (hunters) hunters.difficulty = diff;
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
+  // the ordnance line's missile lock (lib/combat/flight/ordnance.js): gathered on the guns' lock while the heavy line
+  // is in hand, a round homing on a full one only; its tone's beat
+  state.missile = createMissileLock();
+  const missileTone = { next: 0 };
+  const LOCK_QUIET = { beep: 0, held: false };
   const foeBuf = [];
   const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
   let lockWar = NO_TARGETS; // (this frame's war list: the nose follows the war's ships too)
@@ -1195,7 +1201,7 @@ export async function create(canvas, ctx) {
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, punch);
     else if (w.heavy) {
-      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null, look: shotLook(state.kind, arm.id) }); // (never homing on a friend)
+      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: homingId(state.missile, state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null), look: shotLook(state.kind, arm.id) }); // (on a full missile lock only, never on a friend)
       state.kick = Math.max(state.kick, 0.4);
     } else {
       guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
@@ -1788,7 +1794,21 @@ export async function create(canvas, ctx) {
       state.ship = step(s, input, dt, state.space.solids, state.space).ship;
       // (coming round in a black hole's grip, it still has you: it can win)
       if (holeHold(dt)) return input;
-      if (aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align) {
+      const ready = aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align;
+      // in its grip, the drive strains against it first, its pull still on you, then it's torn out (holeFlight.js's strain, the map's)
+      if (ready && !j.strained) {
+        j.strained = true;
+        j.strain = strainStart(holeWell(state.ship.x, state.ship.y, state.ship.z)?.k ?? 0);
+        if (j.strain) emit({ type: 'note', text: STRAIN });
+      }
+      if (j.strain) {
+        const { feel, done } = strainStep(j.strain, dt);
+        if (!reduced) (state.escFov = feel.fov), (state.shake = Math.max(state.shake, feel.shake)), (state.flare = Math.max(state.flare, feel.flare));
+        if (!done) return input;
+        j.strain = null;
+        if (!reduced) (state.flare = Math.max(state.flare, 2.8)), (state.kick = 1);
+      }
+      if (ready) {
         j.phase = 'spool';
         j.age = 0;
         pickups.clear(); // (none go into the next system; before this, a jump the pilot takes back keeps what it had)
@@ -2158,6 +2178,9 @@ export async function create(canvas, ctx) {
     lockWar = warCands;
     shotReach(arms().weapon, ship, sightIn); // (the line picked: its shot's speed and life)
     if (sight.update(ship, cands, dt, sightIn) && state.shown && !document.hidden) lockSound();
+    stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
+    state.missile.flew = true;
+    missileLockSound(toneStep(state.missile, missileTone, dt), !state.shown || document.hidden || state.view === 'map');
     sight.lean(state.bias, ship, dt, reduced);
 
     shipToModel(dt, t, input);
@@ -2420,7 +2443,7 @@ export async function create(canvas, ctx) {
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
   const flightHud = createFlightHud({ distText });
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
   // its `at` moved with the ship each frame. "· J" only where there's a key to press.
@@ -2459,6 +2482,8 @@ export async function create(canvas, ctx) {
     v.bracket = undefined;
     v.lead = state.lead;
     v.life = sightIn.life;
+    v.missile = state.missile;
+    v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunters, the war's, a pilot whose shots have been landing)
     v.cands = sight.cands;
     // (your allies off the screen, and the pilot you're flying to, ally or not)
@@ -2611,6 +2636,12 @@ export async function create(canvas, ctx) {
     fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive && flying()) moving = stepDive(dt, t);
     else if (flying() && !props.frozen) moving = fly(dt, t);
+    // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
+    if (state.missile.flew) state.missile.flew = false;
+    else if (state.missile.state !== 'none') {
+      stepMissileLock(state.missile, null, 0);
+      missileLockSound(LOCK_QUIET, true);
+    }
     if (!flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying()) follow(dt);
 
@@ -2967,6 +2998,7 @@ export async function create(canvas, ctx) {
   };
   const onHidden = () => {
     syncJumpPause();
+    if (document.hidden) missileLockSound(LOCK_QUIET, true); // (no frames while hidden: the held note mustn't ring on)
     engine?.set({ speed: 0, on: !document.hidden && state.shown });
   };
   window.addEventListener('keydown', onKeyDown);
@@ -3437,6 +3469,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       holo.dispose();
+      missileLockSound(LOCK_QUIET, true);
       disposed = true;
       unsetJumpShip();
       unhearOut?.();

@@ -26,13 +26,12 @@ export const ARRIVAL_WORDS = {
 export const LOADING_WORDS = {
   universe: 'Charting the universe',
   pocket: (name) => `Charting ${name}`,
-  curve: 'Charting the Central Finite Curve',
   pocketKicker: 'Pocket universe',
   arrive: 'Arriving at the home system',
   back: ARRIVAL_WORDS.back,
   bound: (name) => (name ? `Bound for ${name}` : 'Bound for deep space'),
   out: (n) => `${n} sector${n === 1 ? '' : 's'} out`,
-  centre: { universe: 'Home system', curve: 'The Citadel' },
+  centre: { universe: 'Home system' },
   tags: { arrive: 'You arrive', resume: 'Your ship', bound: 'Destination' },
 };
 
