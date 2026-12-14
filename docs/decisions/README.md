@@ -234,3 +234,4 @@ Why the site works the way it does.
 | 2026-12-14 | [The map’s light is traced against the worlds as spheres first](2026-12-14-light-is-traced-against-the-worlds-as-spheres.md) |
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
+| 2026-12-14 | [A world’s night side is dark: a fiftieth of its day, where it was a seventh](2026-12-14-the-night-side-is-dark.md) |
