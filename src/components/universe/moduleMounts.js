@@ -210,8 +210,9 @@ export const RACK_FRONT = 5.4;
 const cannonOf = (at) => [0, at.belly[1], +Math.min(at.belly[2], at.rack[2] - (RACK_FRONT + CANNON_LONG + 0.3) * at.u).toFixed(5)];
 const AS_THEY_ARE = new Set(['finSize', 'finCant', 'podSeat', 'cargoSeat']); // (a share, an angle, a way: not a length)
 // The Star Destroyer's, set out at BUILT's size straight from its model's box
-// (shipModelsCore.js's DESTROYER: the hull's plane 0.0252 under the box's
-// middle, the wedge 0.101 to a side at its stern, the bells at 0.166 aft) and
+// (shipModelsCore.js's DESTROYER, the fleet's hull: its plane 0.0232 under the
+// box's middle, the wedge 0.109 to a side at its stern, the outer bells at
+// 0.164 aft and the middle one at the hull's end, 0.18) and
 // not through the fit probe, which nobody has run on it: the seat pass
 // settles each part on the hull it finds. The parts are a size smaller than a
 // fighter's (`u`), on a hull this broad. Under the wedge either side of the
@@ -221,36 +222,36 @@ const AS_THEY_ARE = new Set(['finSize', 'finCant', 'podSeat', 'cargoSeat']); // 
 const SET_OUT = {
   destroyer: {
     u: 0.006,
-    pod: [0.064, -0.04, 0.1, 0.07, 0.007, 0],
+    pod: [0.064, -0.038, 0.1, 0.07, 0.007, 0],
     podSeat: 'up',
     corner: [
-      [0.074, -0.014, 0.12],
-      [0.056, -0.014, 0.03],
+      [0.074, -0.012, 0.12],
+      [0.056, -0.012, 0.03],
     ],
     pipe: [
-      [0.024, -0.042, 0.12],
-      [0.024, -0.044, 0.168],
+      [0.024, -0.04, 0.12],
+      [0.024, -0.042, 0.168],
     ],
-    gun: [0.02, -0.036, -0.1],
+    gun: [0.02, -0.034, -0.1],
     gunLen: 0.07,
-    belly: [0, -0.046, -0.02],
-    rack: [0, -0.046, 0.05],
-    second: [0.04, -0.04, 0.0],
-    cargo: [0.044, -0.04, 0.062, 0.04, 0.007],
-    plate: [0.05, -0.016, -0.03, 0.06],
-    emitter: [0.03, -0.004, 0.09],
-    scan: [0.05, -0.008, 0.06],
-    badge: [0, -0.012, -0.06, 0.014, 0.1],
-    fin: [0.04, -0.01, 0.14],
+    belly: [0, -0.044, -0.02],
+    rack: [0, -0.044, 0.05],
+    second: [0.04, -0.038, 0.0],
+    cargo: [0.044, -0.038, 0.062, 0.04, 0.007],
+    plate: [0.05, -0.014, -0.03, 0.06],
+    emitter: [0.03, -0.002, 0.09],
+    scan: [0.05, -0.006, 0.06],
+    badge: [0, -0.01, -0.06, 0.014, 0.1],
+    fin: [0.04, -0.008, 0.14],
     finSize: 0.6,
-    canard: [0.03, -0.022, -0.09],
+    canard: [0.03, -0.02, -0.09],
     // (its three great bells: shipModelsCore.js's DESTROYER_ENGINES.big, which modules.test.js holds these to)
     engines: [
-      [-0.04676, -0.02516, 0.16603],
-      [0, -0.02516, 0.16603],
-      [0.04676, -0.02516, 0.16603],
+      [-0.04747, -0.0232, 0.16447],
+      [0, -0.0232, 0.18],
+      [0.04747, -0.0232, 0.16447],
     ],
-    ring: 0.0109, // (a collar just clear of a bell's mouth, 0.01054)
+    ring: 0.0116, // (a collar just clear of a bell's mouth, 0.01125)
   },
 };
 export const MOUNTS = Object.fromEntries([

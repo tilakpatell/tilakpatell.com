@@ -103,14 +103,14 @@ import { createSeatProbe, createSeatSky, seatProbeLevel } from './seatProbe';
 import { audioContext } from '../../lib/audio';
 import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
-import { calibrate, calibrationKey, recall, remember } from '../../lib/three/calibrate';
+import { calibrate, calibrationKey, frameTime, recall, remember } from '../../lib/three/calibrate';
 import { prepFrame, readingIn } from './prepFrame';
 import { breather } from '../../lib/breathe';
 import { foreground } from '../../lib/foreground';
 import { forgetShip, shipMounted, shipPending } from '../../lib/shipReady';
 import { setJumpShip } from '../../lib/jumpShip';
 import { settle as settleWithin } from '../../lib/settle';
-import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
+import { device, holdMeasured, measuresAuto, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
@@ -135,7 +135,8 @@ import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
 import { createLensCover, lensStar } from './stellarLens';
 import { createFlare, flareWeight } from '../../lib/three/flare';
-import { exposureFor, sunShareOf } from '../../lib/three/exposure';
+import { sunShareOf } from '../../lib/three/exposure';
+import { exposureOf, meteredExposure } from '../../lib/three/filmTone';
 import { frameFade } from '../../lib/three/light/shafts';
 import { DUST, createDustLight, gainOf, mediumAt } from './dustLight';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
@@ -322,6 +323,7 @@ import { flownInto, wayIn, worldName } from './landings/wayin';
 import { figureVoice } from './landings/voicelines';
 import { reserveLights } from './landings/lamps';
 import { daylit } from './landings/daylight';
+import { createSkyLight } from './landings/skyEnv';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { createNearMaps } from './nearMaps';
@@ -556,7 +558,7 @@ export async function create(canvas, ctx) {
   // ratio)
   const targetLimit = { side: maxSide(renderer) };
   const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2), targetLimit);
-  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, shafts: device().detail !== 'low' });
+  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, shafts: device().detail !== 'low' });
   let videoValues = ctx.rt?.video;
   let video = universeVideo(videoValues, qualityNow().level);
   let adaptiveSharpness = 1;
@@ -2817,7 +2819,7 @@ export async function create(canvas, ctx) {
     if (again) refilling = true;
     const want = Object.entries(AHEAD_OF(side));
     const next = () => {
-      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k) && fleet.builds(k));
       if (!job) {
         if (again) refilling = false;
         return;
@@ -6233,7 +6235,10 @@ export async function create(canvas, ctx) {
   const starAt = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
-  let exposure = 1;
+  // (lib/three/filmTone.js: Astra's exposure on the map's own unit, a white face in the key's full light, and
+  // held there: one exposure everywhere, as Astra holds one)
+  const CARD = exposureOf(KEY_FULL);
+  let exposure = CARD;
   // the key star's light in the dust round you, and the shadows through it of what stands in that light
   // (dustLight.js, lib/three/light/shafts.js): whole in the belt and a nebula's gas, a trace in open space;
   // none on low, over the chart or on foot, and gone at the pace's step 2 (post.js's shafts)
@@ -6308,8 +6313,8 @@ export async function create(canvas, ctx) {
       post.shafts(shaft);
     } else post.shafts(null);
     share = Math.min(1, share);
-    exposure = exposureFor({ sunShare: share, darkShare: 1 - share, last: exposure, dt, reduced });
-    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) : exposure; // (in a home station: its room's grade, places/homeLights.js)
+    exposure = meteredExposure({ key: litBy.key.strength, full: KEY_FULL, sunShare: share, last: exposure, dt, reduced });
+    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) * CARD : exposure; // (in a home station: its room's grade, places/homeLights.js)
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
@@ -6326,6 +6331,9 @@ export async function create(canvas, ctx) {
   // (what lit the last frame: the flares are drawn for its key and fill)
   let litBy = { key: null, fill: null };
   let envStar = null; // (the star the reflections' glow was made for)
+  // on foot by day, what everything reflects and is lit by is the sky it stands under,
+  // not space's star field (landings/skyEnv.js; space's back as the day goes or you leave)
+  const skyLight = createSkyLight({ renderer, scene, space: () => env.texture });
   // a world between the ship and the star that lights it: its shadow on the ship (keyShade.js)
   const keyShade = createKeyShade({ solids: SOLIDS, lights: LIGHTS.map((o) => o.id), airOf: (id) => (byId(id)?.airless ? null : (byId(id)?.air ?? null)), generated: () => expanse.bodies() });
   const shadeEye = [0, 0, 0];
@@ -6400,7 +6408,9 @@ export async function create(canvas, ctx) {
     // (dimmed by a moon across it: the eclipse)
     const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
     keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
-    fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
+    // (under a day sky the fill, a star's from below and behind, gives way to the sky's own light)
+    const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
+    fill.intensity += Math.max(-k, Math.min(k, l.fill.strength * (skyOn ? 1 - foot.sky.day : 1) - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
     // tinted at the ship (never quite nothing: bodyLight.js's fix divides by it),
     // not on foot, where the key is the ground's day
@@ -7499,6 +7509,7 @@ export async function create(canvas, ctx) {
   if (!reduced) {
     const kinds = new Set([...Object.values(FACTIONS).flatMap((f) => [...f.kinds.map(([k]) => k), f.ace].filter(Boolean)), ...BUILT_KINDS, ...Object.keys(GLB).filter((k) => GLB[k].built)]);
     for (const k of kinds) {
+      if (!fleet.builds(k)) continue; // (an Imperial ship waits for its file: glbFleet.js)
       const made = buildTrafficShip(k);
       spares.add(made.group);
       stock.push([k, made]);
@@ -7604,7 +7615,8 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
-    window.__universeDebug.planets = planetPlay.debug; // (the planet powers: cataclysm/play.js)
+    window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
+    window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
     window.__universe = () => ({
       diving: landing.diving(), t: state.spaceT, place: places.here()?.id ?? null, docked: places.docked(),
@@ -7692,6 +7704,19 @@ export async function create(canvas, ctx) {
   // buffers 64 across and one pixel of the canvas; it's what's sent that
   // counts, not the picture, and the first real frame sizes them back up.
   let calibrated = null; // (the level the prepare found, till the first frame has it)
+  // (timed at the size it will be drawn at: the runtime sizes the canvas
+  // after the world is made, where useScene had sized it before its
+  // prepare; its box, or the window while the box isn't laid out yet)
+  const sizeToBox = () => {
+    const box = (ctx.rt.host ?? ctx.el)?.getBoundingClientRect?.();
+    if (box?.width > 0 && box?.height > 0) {
+      size.w = box.width;
+      size.h = box.height;
+    } else if (typeof window !== 'undefined' && size.w <= 1) {
+      size.w = window.innerWidth;
+      size.h = window.innerHeight;
+    }
+  };
   const prepare = async (onProgress, { alive = () => true } = {}) => {
     // (the models of the planets near where the map opens: the rest come as
     // each comes near, nearby.js. Once the shaders are made the bar tells
@@ -7738,7 +7763,27 @@ export async function create(canvas, ctx) {
     });
     if (!alive() || disposed) return;
     if (videoValues !== ctx.rt?.video) handle.onVideo(ctx.rt?.video);
-    if (video.fixedResolution) return;
+    // (a level that keeps its sharpness takes no calibrated step, but under Auto its frames are timed
+    // all the same, at its own pixels and nothing softened: a chip its name flattered is held lower
+    // from the next load, and the panel says so, lib/device's holdMeasured. Not while the cockpit
+    // draws over the map, the chip's time being the cockpit's too)
+    if (video.fixedResolution) {
+      if (!measuresAuto()) return;
+      onProgress?.(0.97, 'tune');
+      sizeToBox();
+      let shared = Boolean(foreground());
+      const ms = await frameTime({
+        renderer,
+        draw: () => borrowed.during(() => post.render(size.w, size.h)),
+        frame: () => {
+          shared ||= Boolean(foreground());
+          return prepFrame();
+        },
+        alive: () => alive() && !disposed,
+      });
+      if (alive() && !disposed && !(shared || foreground())) holdMeasured(ms);
+      return;
+    }
     // how sharp this machine can afford it, found now rather than see-sawed
     // into while flying (lib/three/calibrate): the runtime's quality level
     // from here, its ceiling (module.js's `calibrate: false`: the runtime's
@@ -7748,17 +7793,7 @@ export async function create(canvas, ctx) {
     // the map times its passes, as it always has, a frame or, under the
     // intro, an idle moment apart)
     onProgress?.(0.97, 'tune');
-    // (timed at the size it will be drawn at: the runtime sizes the canvas
-    // after the world is made, where useScene had sized it before its
-    // prepare; its box, or the window while the box isn't laid out yet)
-    const box = (ctx.rt.host ?? ctx.el)?.getBoundingClientRect?.();
-    if (box?.width > 0 && box?.height > 0) {
-      size.w = box.width;
-      size.h = box.height;
-    } else if (typeof window !== 'undefined' && size.w <= 1) {
-      size.w = window.innerWidth;
-      size.h = window.innerHeight;
-    }
+    sizeToBox();
     // Recalibrate when the requested ratio changes or after the lens update.
     const ratio = mostRatio();
     const key = calibrationKey(renderer, `universe-clear-${ratio}`, size.w, size.h);
@@ -7792,7 +7827,11 @@ export async function create(canvas, ctx) {
       return;
     }
     setLevel(level);
-    if (!(shared || foreground())) remember(key, level);
+    // (and Auto follows what was measured: a chip that needed the soft steps is named so in the panel, lib/device's holdMeasured)
+    if (!(shared || foreground())) {
+      remember(key, level);
+      holdMeasured(level);
+    }
     calibrated = level;
   };
 
@@ -7916,6 +7955,8 @@ export async function create(canvas, ctx) {
       }
       ctx.invalidate();
     },
+    // (the pixels drawn for each of the page's, softened as it is now: the settings panel says it)
+    drawnRatio: () => post.ratio,
     // The picture controls apply in place, including after the loading screen.
     onVideo(values) {
       videoValues = values;
@@ -8303,6 +8344,7 @@ export async function create(canvas, ctx) {
       spaceLit.dispose();
       disposeTree(scene);
       post.dispose();
+      skyLight.dispose();
       env.dispose();
       envMaker.dispose();
       skyReflect?.dispose();

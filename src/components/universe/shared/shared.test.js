@@ -30,6 +30,7 @@ import * as loading from './loading';
 import * as ride from './ride';
 import * as foes from './foes';
 import * as places from './places';
+import * as lens from './lens';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
@@ -54,6 +55,7 @@ const FACE = [
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
   [places, ['MOONS', 'byId']],
+  [lens, ['createPost', 'fitCorona', 'solarSurface']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'strainFeel', 'strainFor', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 

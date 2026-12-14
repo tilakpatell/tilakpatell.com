@@ -51,6 +51,16 @@ describe('the system’s card', () => {
     expect(html).toContain('Fly to the Death Star');
     expect(html).not.toContain('planets.svg');
   });
+  it('offers one boarding action where a Star Destroyer is in pursuit or on station', () => {
+    const label = 'Board a Star Destroyer';
+    for (const id of ['tatooine', 'hoth', 'endor', 'scarif']) {
+      const html = panel(id, { ship: 'xwing' });
+      expect(html.split(label), id).toHaveLength(2);
+    }
+    expect(panel('coruscant', { ship: 'xwing' })).not.toContain(label);
+    expect(panel('tatooine', { onBoard: null })).not.toContain(label);
+    expect(panel('tatooine', { tucked: true })).not.toContain(label);
+  });
   it('makes an uncharted system’s card in the same words and shapes, without the films: where it is, what it is, its stars', () => {
     const esc = (t) => t.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;');
     const wilds = allWilds();

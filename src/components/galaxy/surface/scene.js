@@ -70,7 +70,7 @@ import { GUNS, createGunplay } from '../../universe/gunplay';
 import { createGunFx } from '../../universe/gunfx';
 import { spring } from '../../../lib/three/ik';
 import { METRE } from '../../universe/foot';
-import { buildGalaxyShip } from '../fleet';
+import { surfaceShip } from './ships';
 import { audioContext } from '../../../lib/audio';
 import { SURFACE_MODELS } from './catalog';
 import { HALF, heightGrid, makeHeight } from './terrain';
@@ -809,7 +809,7 @@ export async function create(canvas, ctx) {
     const side = new V(dir.z, 0, -dir.x);
     const centre = new V(you.x, 0, you.z).addScaledVector(side, (r() - 0.5) * 200);
     for (let i = 0; i < n; i++) {
-      const m = buildGalaxyShip(spec.kind);
+      const m = surfaceShip(spec.kind);
       m.group.scale.setScalar(spec.metres ?? 10);
       m.group.traverse((o) => {
         if (o.isMesh) o.castShadow = false;
@@ -824,7 +824,7 @@ export async function create(canvas, ctx) {
     }
   };
   const skyships = site.skyships.map((s) => {
-    const m = buildGalaxyShip(s.kind);
+    const m = surfaceShip(s.kind, { sky: true });
     m.group.scale.setScalar(s.metres);
     m.group.position.set(...s.at);
     m.group.rotation.y = s.yaw ?? 0;

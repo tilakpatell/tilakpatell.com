@@ -192,6 +192,36 @@ describe('createQuality', () => {
 });
 
 describe('a quality level changed while a world is up', () => {
+  // (Auto came to hold a lower level while a world was up, lib/device's
+  // holdMeasured: the world up keeps the budget it was made with, and the
+  // next one is made on the level in force, so the panel's level is drawn)
+  it('says the level it is on, and takes the device’s before the next world is made', () => {
+    let now = 'high';
+    const q = createQuality({ detail: 'high', pace: fakePace([null]), dpr: 1, follow: () => now });
+    expect(q.detail).toBe('high');
+    now = 'low';
+    // (the world that is up keeps its budget, through a reset too)
+    q.reset();
+    expect(q.detail).toBe('high');
+    expect(q.budget.ratio).toBe(2);
+    q.follow();
+    expect(q.detail).toBe('low');
+    expect(q.tier).toBe('low');
+    expect(q.budget.ratio).toBe(1);
+    // (a level it does not know, or none, moves nothing)
+    now = 'nonsense';
+    q.follow();
+    expect(q.detail).toBe('low');
+    now = null;
+    q.follow();
+    expect(q.detail).toBe('low');
+    // (and with nothing to follow, nothing moves)
+    const plain = createQuality({ detail: 'ultra', pace: fakePace([null]) });
+    plain.retune('mid');
+    plain.follow();
+    expect(plain.detail).toBe('mid');
+  });
+
   it('takes the new level’s budget', () => {
     const q = createQuality({ tier: 'high', pace: fakePace([null]), dpr: 2 });
     q.retune('low');
