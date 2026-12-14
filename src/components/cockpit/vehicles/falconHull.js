@@ -1,18 +1,92 @@
 // The Falcon round its cockpit, out of the glass (./falcon.js puts it in,
 // with the cabin, so it flies with you): the saucer away to the left, its
 // upper hull rising to the middle, and the starboard mandible reaching on
-// ahead past the canopy, low on the left. Plated as the cabin is, one draw;
-// boxes of machinery on the mandible's back and round the saucer's front
-// rim, one more (not at the lowest level). In metres, in the cockpit's
-// space: the cockpit hangs off the saucer's starboard side on its tube.
+// ahead past the canopy, low on the left. The same ship as the map's, at the
+// size the tier flies (lib/heroFile.js): the plates the seat can see, cut
+// from its file. The hull built here in code is only what stands in if that
+// file never comes: plated as the cabin is, one draw; boxes of machinery on
+// the mandible's back and round the saucer's front rim, one more (not at the
+// lowest level). In metres, in the cockpit's space: the cockpit hangs off
+// the saucer's starboard side on its tube.
 //
-//   falconHull({ mat, greeble, lite }) → { group }
+//   hullForSeat(tier) → Promise<Group | null>, the map's ship, or null if its file failed
+//   falconHull({ mat, greeble, lite }) → { group }, the stand-in built in code
 //     mat: the plated hull's material (plates a metre or so across, by its
 //     own uv in metres); greeble: the machinery's
 
 import * as THREE from 'three';
+import { FULL, heroFile } from '../../../lib/heroFile';
+import { loadGLTF } from '../../../lib/three/gltfCache';
 import { rng } from '../kit';
 import { lathe, merged } from './falconParts';
+
+// Keep the plates ahead of the seat, clear of the cockpit's own glass and
+// tube. The file's nose is +z. Test whole triangles so a long plate running
+// back under the cabin still meets the ones in front of it.
+function forwardPlates(geometry, toSeat) {
+  const { attributes, index } = geometry;
+  const point = new THREE.Vector3();
+  const flags = new Uint8Array(attributes.position.count);
+  for (let i = 0; i < flags.length; i++) {
+    const { x, y, z } = point.fromBufferAttribute(attributes.position, i).applyMatrix4(toSeat);
+    // The back ring blocks anything more than 65° to the left, even
+    // leaning in. The nearer mandible hides the far side and the keel.
+    flags[i] = (x > -1.57 ? 1 : 0) | (x < 2.2 * z - 0.6 ? 2 : 0) | (x < -14 ? 4 : 0) | (y < -0.07 ? 8 : 0);
+  }
+  const remap = new Int32Array(flags.length).fill(-1);
+  const kept = [];
+  const faces = [];
+  for (let i = 0; i < (index?.count ?? flags.length); i += 3) {
+    const a = index ? index.getX(i) : i;
+    const b = index ? index.getX(i + 1) : i + 1;
+    const c = index ? index.getX(i + 2) : i + 2;
+    if ((flags[a] | flags[b] | flags[c]) & 1) continue;
+    if (flags[a] & flags[b] & flags[c]) continue;
+    for (const j of [a, b, c]) {
+      if (remap[j] < 0) remap[j] = kept.push(j) - 1;
+      faces.push(remap[j]);
+    }
+  }
+  if (!faces.length) return null;
+  // Copy just those vertices, keeping the file's packed normals, colours
+  // and texture coordinates. The map still owns the full ship's buffers.
+  const cut = new THREE.BufferGeometry();
+  cut.setIndex(faces);
+  for (const [name, attr] of Object.entries(attributes)) {
+    const { array, itemSize, normalized } = attr;
+    const stride = attr.data?.stride ?? itemSize;
+    const offset = attr.offset ?? 0;
+    const values = new array.constructor(kept.length * itemSize);
+    for (let i = 0; i < kept.length; i++) {
+      const from = kept[i] * stride + offset;
+      for (let k = 0; k < itemSize; k++) values[i * itemSize + k] = array[from + k];
+    }
+    cut.setAttribute(name, new THREE.BufferAttribute(values, itemSize, normalized));
+  }
+  return cut;
+}
+
+export async function hullForSeat(tier, load = loadGLTF) {
+  // (the file the map already flies at this tier: lib/heroFile.js)
+  const model = await load(heroFile('falcon', FULL, tier));
+  if (!model?.scene) return null;
+  const group = new THREE.Group();
+  // Align the 34.15 m ship's starboard window axis and its front ring to
+  // the cabin's (x = 0, y = 1.24, z = −1.86).
+  group.rotation.y = Math.PI;
+  group.position.set(-10.47, 1.18, 5.82);
+  group.updateMatrix();
+  model.scene.updateMatrixWorld(true);
+  model.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const plates = forwardPlates(o.geometry, group.matrix.clone().multiply(o.matrixWorld));
+    if (!plates) return;
+    const mesh = new THREE.Mesh(plates, o.material.clone());
+    mesh.applyMatrix4(o.matrixWorld);
+    group.add(mesh);
+  });
+  return group.children.length ? group : null;
+}
 
 // the saucer's middle, and its outline: [r, y] from its foot to its crown
 const CENTRE = new THREE.Vector3(-16.5, 0.76, 5.5);

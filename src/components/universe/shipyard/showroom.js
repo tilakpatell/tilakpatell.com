@@ -12,10 +12,11 @@
 // fins, the flank for boosters), easing there, and turns slowly at the
 // yard's front door; a drag has the ship till the next part is picked. The
 // ship is framed close, and `shift` moves it right of the middle, out from
-// under a list over the left of the canvas.
+// under a list over the left of the canvas. The Falcon opens on its
+// exterior overview with an orbit, shift-drag pan and double-click reset.
 //
 // createShowroom(canvas, { reduced, shift }) → { show({ kind, build, loadout }),
-//   focus(slot | null), frame({ shift }), park(), wake({ reduced, shift }),
+//   focus(slot | null), frame({ shift, span }), park(), wake({ reduced, shift }),
 //   lost(), dispose() } | null (no WebGL)
 // The page keeps one (keptShowroom, lib/keptView): `park` as the Shipyard
 // closes stops its loop and puts its view back at the front door, keeping
@@ -33,12 +34,17 @@ import { paintById } from '../paint';
 import { writeBuild } from './build';
 import { BUILD_SLOTS } from './parts';
 import { FPS, createFling, fitDistance, glowCopy, pulseAt, yawFromDrag } from './showroomRules';
-import { dockLights, mountHero as mountOver, stageRenderer } from './shipStage';
+import { EXTERIOR_UNIT, mountHero as mountOver, stageLighting, stageRenderer } from './shipStage';
 import { HOME_VIEW, easeAngle, easeTo, viewFor } from './showroomViews';
 
 const FOV = 30;
 const FRAME = 0.8; // (closer than showroomRules' fit, a garage's framing: the views' `near` brings it nearer still)
 const PULSE_COLOR = new THREE.Color('#7cc8ff');
+// The exterior overview, measured from its look-at point. The mount
+// centres the model's bounds and sets the saucer back over its engines.
+const OVERVIEW = new THREE.Spherical().setFromVector3(new THREE.Vector3(-13.4, 12.28, -13.14));
+const FALCON_VIEW = { yaw: -OVERVIEW.theta, lift: Math.PI / 2 - OVERVIEW.phi, near: HOME_VIEW.near };
+const FALCON_AIM = new THREE.Vector3(0, -0.044, -0.107).multiplyScalar(LENGTH);
 
 export function createShowroom(canvas, { reduced: reducedAt = false, shift: shiftAt = 0 } = {}) {
   let reduced = reducedAt;
@@ -47,7 +53,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   if (!renderer) return null;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20);
-  scene.add(...dockLights());
+  const lights = stageLighting(scene, renderer);
   // the dock's floor: a dark disc with a faint grid, under the ship
   const R = LENGTH * 1.25;
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, LENGTH * 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.8, metalness: 0.2 }));
@@ -66,8 +72,16 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
 
   // the camera where the view has it: `cam` eased toward the view each frame, `zoom` the wheel's
   const cam = { lift: HOME_VIEW.lift, near: HOME_VIEW.near };
+  const aim = FALCON_AIM.clone();
   let shift = shiftAt;
+  let span = 1;
   const place = () => {
+    if (lights.falcon) {
+      const d = OVERVIEW.radius * EXTERIOR_UNIT * (cam.near / HOME_VIEW.near);
+      camera.position.setFromSphericalCoords(d, Math.PI / 2 - cam.lift, -yaw).add(aim);
+      camera.lookAt(aim);
+      return;
+    }
     const d = fitDistance(camera.aspect, LENGTH, FOV) * FRAME * cam.near * zoom;
     camera.position.set(0, d * cam.lift, d * Math.sqrt(Math.max(0.2, 1 - cam.lift * cam.lift * 0.5)));
     camera.lookAt(0, 0, 0);
@@ -78,6 +92,9 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
     renderer.setPixelRatio(pixelRatio(2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.fov = lights.falcon ? 31.8 : FOV;
+    // Keep the overview's perspective and leave room between the panels.
+    camera.zoom = lights.falcon ? Math.min(1, (camera.aspect * span) / 1.33) / zoom : 1;
     // (the ship right of the middle by `shift` of the width: the frame's own window, moved)
     if (shift) camera.setViewOffset(w, h, -shift * w, 0, w, h);
     else camera.clearViewOffset();
@@ -124,7 +141,8 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   const mountHero = (shown, kind, build) =>
     mountOver(shown, kind, build, {
       still: () => !gone && model === shown,
-      mounted: () => {
+      mounted: (hull) => {
+        lights.mounted(hull);
         dirty = true;
       },
     });
@@ -140,28 +158,46 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   const fling = createFling();
   let movedAt = 0;
   const pointers = new Map();
+  // Moving the point of interest keeps details in reach at full zoom.
+  const delta = new THREE.Vector3();
+  const pan = (dx, dy) => {
+    const height = 2 * camera.position.distanceTo(aim) * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
+    delta.set(-dx, dy, 0).applyQuaternion(camera.quaternion);
+    aim.addScaledVector(delta, height / Math.max(1, canvas.clientHeight)).clampLength(0, LENGTH * 0.7);
+    dirty = true;
+  };
   const down = (e) => {
-    pointers.set(e.pointerId, e.clientX);
+    pointers.set(e.pointerId, new THREE.Vector2(e.clientX, e.clientY));
     fling.grab();
     movedAt = performance.now();
-    if (pointers.size === 1) drag = { x: e.clientX, yaw };
+    if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, yaw, lift: cam.lift };
     held = true; // (the pilot's turn now: the view leaves the yaw alone till another part's picked)
     canvas.setPointerCapture?.(e.pointerId);
   };
   const move = (e) => {
-    if (!pointers.has(e.pointerId)) return;
+    const pointer = pointers.get(e.pointerId);
+    if (!pointer) return;
+    const dx = e.clientX - pointer.x;
+    const dy = e.clientY - pointer.y;
     if (pointers.size === 2) {
-      const xs = [...pointers.values()];
-      const was = Math.abs(xs[0] - xs[1]);
-      pointers.set(e.pointerId, e.clientX);
-      const now = [...pointers.values()];
-      setZoom(zoom * (1 - (Math.abs(now[0] - now[1]) - was) * 0.004));
+      const [a, b] = pointers.values();
+      const was = lights.falcon ? a.distanceTo(b) : Math.abs(a.x - b.x);
+      pointer.set(e.clientX, e.clientY);
+      if (lights.falcon) {
+        pan(dx / 2, dy / 2);
+        setZoom(zoom * (Math.max(1, was) / Math.max(1, a.distanceTo(b))));
+      } else setZoom(zoom * (1 - (Math.abs(a.x - b.x) - was) * 0.004));
       return;
     }
-    pointers.set(e.pointerId, e.clientX);
+    pointer.set(e.clientX, e.clientY);
+    if (lights.falcon && (e.shiftKey || e.buttons === 2)) {
+      pan(dx, dy);
+      return;
+    }
     if (drag) {
       const was = yaw;
       yaw = drag.yaw + yawFromDrag(e.clientX - drag.x);
+      if (lights.falcon) cam.lift = THREE.MathUtils.clamp(drag.lift + (e.clientY - drag.y) * 0.008, -1.55, 1.55);
       const t = performance.now();
       fling.track(yaw - was, (t - movedAt) / 1000);
       movedAt = t;
@@ -177,7 +213,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
     drag = null;
   };
   const setZoom = (z) => {
-    zoom = Math.min(1.2, Math.max(0.7, z));
+    zoom = lights.falcon ? THREE.MathUtils.clamp(z, 0.2, 1.5) : THREE.MathUtils.clamp(z, 0.7, 1.2);
     fit();
   };
   const wheel = (e) => {
@@ -185,11 +221,43 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
     setZoom(zoom * (1 + Math.sign(e.deltaY) * 0.06));
   };
   const keydown = (e) => {
+    if (lights.falcon && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      held = true;
+      cam.lift = THREE.MathUtils.clamp(cam.lift + (e.key === 'ArrowUp' ? 0.15 : -0.15), -1.55, 1.55);
+      dirty = true;
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
+      if (lights.falcon) held = true;
       yaw += e.key === 'ArrowLeft' ? -0.2 : 0.2;
       dirty = true;
     }
+  };
+  const viewForShip = () => {
+    const view = viewFor(wantFocus);
+    return lights.falcon && view === HOME_VIEW ? FALCON_VIEW : view;
+  };
+  const resetView = () => {
+    const view = viewForShip();
+    aim.copy(FALCON_AIM);
+    yaw = view.yaw;
+    cam.lift = view.lift;
+    cam.near = view.near;
+    zoom = 1;
+    held = false;
+    drag = null;
+    pointers.clear();
+    fling.grab();
+    dirty = true;
+  };
+  const doubleClick = () => {
+    if (!lights.falcon) return;
+    resetView();
+    fit();
+  };
+  const contextMenu = (e) => {
+    if (lights.falcon) e.preventDefault();
   };
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
@@ -197,14 +265,17 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', wheel, { passive: false });
   canvas.addEventListener('keydown', keydown);
+  canvas.addEventListener('dblclick', doubleClick);
+  canvas.addEventListener('contextmenu', contextMenu);
 
   // the frame loop: at most FPS, and none while the tab's hidden or the
   // canvas is out of view (lib/shownLoop: no frame asked for at all)
   let last = performance.now();
   let drawn = 0;
+  let covered = false;
   const t0 = last;
   const frame = (now) => {
-    if (now - drawn < 1000 / FPS - 1) return;
+    if (covered || now - drawn < 1000 / FPS - 1) return;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     drawn = now;
@@ -213,21 +284,22 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
       dirty = true;
     }
     // the view: a slot's, eased to, or the front door's, turning slowly (a drag's yaw holds till the slot changes)
-    const view = viewFor(wantFocus);
+    const view = viewForShip();
+    const rotating = lights.falcon ? 0 : spin;
     let settling = false;
-    if (wantFocus && !drag && !fling.moving && !held) {
+    if ((wantFocus || lights.falcon) && !drag && !fling.moving && !held) {
       const was = yaw;
       yaw = reduced ? view.yaw : easeAngle(yaw, view.yaw, dt);
       settling = Math.abs(yaw - was) > 1e-4;
-    } else if (!wantFocus && !drag && !fling.moving) yaw += spin * dt;
-    const lift = reduced ? view.lift : easeTo(cam.lift, view.lift, dt);
+    } else if (!wantFocus && !drag && !fling.moving) yaw += rotating * dt;
+    const lift = lights.falcon && held ? cam.lift : reduced ? view.lift : easeTo(cam.lift, view.lift, dt);
     const near = reduced ? view.near : easeTo(cam.near, view.near, dt);
     if (Math.abs(lift - cam.lift) > 1e-4 || Math.abs(near - cam.near) > 1e-4) settling = true;
     cam.lift = lift;
     cam.near = near;
-    if (spin || dirty || focused || settling) {
+    if (rotating || dirty || focused || settling) {
       place();
-      turn.rotation.y = yaw;
+      turn.rotation.y = lights.falcon ? 0 : yaw;
       if (focused) {
         const k = pulseAt((now - t0) / 1000);
         // (a breath of light, not a wash: the part keeps its skin, as a garage's camera on it says enough)
@@ -245,15 +317,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   const home = () => {
     unfocus();
     wantFocus = null;
-    yaw = HOME_VIEW.yaw;
-    held = false;
-    drag = null;
-    pointers.clear();
-    fling.grab();
-    zoom = 1;
-    cam.lift = HOME_VIEW.lift;
-    cam.near = HOME_VIEW.near;
-    dirty = true;
+    resetView();
   };
   const park = () => {
     if (!loop) return;
@@ -277,6 +341,14 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
         model.setThrottle?.(0.2);
         turn.add(model.group);
         shownKey = k;
+        const wasFalcon = lights.falcon;
+        lights.show(kind, build);
+        if (wasFalcon !== lights.falcon) {
+          // An unobstructed orbit, including the underside.
+          disc.visible = grid.visible = !lights.falcon;
+          resetView();
+          fit();
+        }
         mountHero(model, kind, build);
       }
       model.paint(paintById(loadout.paint));
@@ -287,15 +359,25 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
     },
     focus(slot) {
       const next = slot ?? null;
-      if (next !== wantFocus) held = false;
+      if (next !== wantFocus) {
+        held = false;
+        aim.copy(FALCON_AIM);
+      }
       wantFocus = next;
       applyFocus(wantFocus);
       dirty = true;
     },
-    frame({ shift: s = 0 } = {}) {
-      if (s === shift) return;
+    frame({ shift: s = 0, span: width = 1 } = {}) {
+      if (s === shift && width === span) return;
       shift = s;
+      span = width;
       fit();
+    },
+    // Pause without losing the orbit, selected part or zoom.
+    cover(on) {
+      covered = on;
+      if (on) fling.grab();
+      else dirty = true;
     },
     park,
     wake({ reduced: r = false, shift: s = 0 } = {}) {
@@ -319,12 +401,15 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
       canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('wheel', wheel);
       canvas.removeEventListener('keydown', keydown);
+      canvas.removeEventListener('dblclick', doubleClick);
+      canvas.removeEventListener('contextmenu', contextMenu);
       unfocus();
       model?.dispose();
       disc.geometry.dispose();
       disc.material.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
+      lights.dispose();
       renderer.dispose();
       releaseContext(renderer);
     },

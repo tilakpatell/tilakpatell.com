@@ -1,14 +1,12 @@
 // A landing uses the ship and wardrobe selected on the map. The untouched
-// Falcon has a dedicated BF2 material set; every fit or garage build takes
+// Falcon carries its own paint and lights; every fit or garage build takes
 // the map's dressing path, including C-137's crew, toon ramp and outlines.
 import { Box3, Group, Vector3 } from 'three';
-import { loadGltf } from '../../lib/three/gltf';
-import { cloneScene } from '../../lib/three/gltfCache';
+import { FULL } from '../../lib/heroFile';
 import { disposeTree } from '../../lib/three/renderer';
 import { dressShip, shipMaps, takeShip } from '../universe/shared/dress';
 import { STOCK_LOADOUT } from '../universe/shared/hangar';
-
-const FALCON = '/models/universe/arrivals/falcon.glb';
+import { heroFile, loadHeroModel } from '../universe/shared/hull';
 
 // Flight effects are drawn by the arrival scene. Fitting the hull still
 // runs the exact same materials, modules and seats as the universe map.
@@ -41,15 +39,17 @@ function centered(root, turn) {
   return group;
 }
 
-export async function openArrivalShip(dress, renderer) {
+export async function openArrivalShip(dress) {
   if (!dress?.kind) return null;
   if (stockFalcon(dress)) {
-    const asset = await loadGltf(FALCON, { renderer });
-    if (asset) {
-      const model = cloneScene(asset.gltf);
+    const model = await loadHeroModel(heroFile('falcon', FULL, dress.level));
+    if (model) {
+      const drive = model.getObjectByName('Drive')?.material;
+      const strength = drive?.emissiveIntensity;
+      const power = k => { if (drive) drive.emissiveIntensity = strength * k; };
       const group = centered(model, 0);
       return {
-        group, stockFalcon: true, park() {}, seated() {}, setThrottle() {}, update() {},
+        group, stockFalcon: true, park(on) { power(on ? 0 : 1); }, seated() {}, setThrottle: power, update() {},
         dispose() {
           group.removeFromParent();
           // The asset cache owns geometry and maps. Only copy materials
