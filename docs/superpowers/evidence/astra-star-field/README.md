@@ -96,7 +96,9 @@ Time a frame over ten frames, software GL, one run at a time:
 
 Low’s before was timed with another run sharing the cores, so its true gap is wider than shown. Got worse: Low’s frame in software GL, by about a quarter where the band fills the frame. Not measured on a real chip; if a real Low machine cannot hold it, the disc’s samples go first (three to two), then the sky’s resolution, never the sky.
 
-What still differs from Astra after this, by eye on the orbit lane’s frames: Astra’s soft blue-grey haze behind the stars away from home (its regional sky’s level against the site’s), and everything that is not this lane’s (landmark glares, the suns’ coronas, the nebula ellipsoids, bloom).
+The orbit lane’s frame, three ways (the site on High before, the site after, Astra’s own build; the orbit lane’s `scripts/orbit-planet-shots.mjs` and its Astra picture): ![three-way](orbit-rocky-three-way.jpg) The background goes from a crowd of equal dots to a near-black with fine faint points and a few brighter, as Astra’s is.
+
+What still differs from Astra after this, by eye on that frame: Astra’s soft blue-grey haze behind the stars away from home (its regional sky’s level against the site’s), and everything that is not this lane’s (landmark glares, the suns’ coronas, the nebula ellipsoids, bloom).
 
 ## What is left
 
