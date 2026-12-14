@@ -775,7 +775,6 @@
   font-size: 12px;
   color: var(--ds-dim);
 }
-.ds-tips li .kbd,
 .ds-tip-key {
   margin-right: 4px;
   color: var(--ds-ink);

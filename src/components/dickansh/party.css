@@ -426,18 +426,7 @@
   to { opacity: 0; visibility: hidden; }
 }
 .px-hint [aria-hidden] { color: var(--px-muted); }
-.px-hint kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.6em;
-  margin-right: 0.15em;
-  padding: 0.05em 0.35em;
-  border: 1px solid var(--px-line-hi);
-  border-radius: 5px;
-  background: rgb(255 240 220 / 0.08);
-  color: var(--px-ink);
-  font: 600 0.7rem / 1.35 var(--font-sans, sans-serif);
-}
+.px-key { --hud-key-radius: 5px; --hud-key-face: var(--font-sans, sans-serif); margin-right: 0.15em; border-color: var(--px-line-hi); background: rgb(255 240 220 / 0.08); color: var(--px-ink); } /* (the house HUD cap, kbd.hud-cap, in the party's line and glow) */
 
 /* on foot, for a thumb: the universe's stick on the left, a jump on the right */
 .px-hud > .px-stick,

@@ -53,5 +53,5 @@
   .doom-end { left: 0.7rem; transform: none; width: calc(100% - 5.4rem); }
   .doom-remember { top: auto; bottom: 0.7rem; width: calc(100% - 5.4rem); }
   .doom-memory { font-size: 0.74rem; padding-left: 0.45rem; padding-right: 0.45rem; }
-  .doom-memory kbd { display: none; }
+  .doom-memory .shire-key { display: none; }
 }

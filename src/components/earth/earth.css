@@ -74,7 +74,6 @@ html[data-world] .earth-brand { margin-top: max(0px, calc(var(--world-row) - var
 .earth-chip[aria-pressed='true'] { border-color: var(--earth-gold); }
 /* (a chip's key is the house cap, kbd.hud-cap in src/index.css, dimmed by colour; the hint's is the guide's own cue) */
 .earth-key { color: var(--hud-muted); }
-.earth-hint kbd { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.7rem/1.4 var(--font-mono); }
 /* (by touch a chip, the Menu among them, is 44 px tall) */
 @media (pointer: coarse) { .earth-chip, .earth-menu .hud-btn { min-height: 44px; } }
 .earth-chip-sm { padding: 0.3rem 0.6rem; font-size: 0.74rem; }
