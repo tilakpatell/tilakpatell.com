@@ -6,7 +6,7 @@
 // to the flying. A page error, a ride that never ends on the deck or one that never comes back fails it.
 //
 //   node scripts/aboard-check.mjs [--kind destroyer] [--quality high] [--ship xwing] [--out lab/aboard]
-//     [--port 5297] [--rooms mid,cross] [--at "x,z,yaw;…"] [--eyes] [--walk] [--blade] [--front]
+//     [--port 5297] [--rooms mid,cross] [--at "x,z,yaw;…"] [--eyes] [--walk] [--blade] [--front] [--size 1280x720]
 //
 // --ship is the ship flown as the map opens (its own L is used when it has decks; otherwise the decks
 // of --kind are gone down to by the debug hook, the walker --kind's lead). --at adds views of your own.
@@ -37,7 +37,8 @@ process.chdir(ROOT);
 const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
-const screen = { width: 1280, height: 800 };
+const [sw, sh] = String(args.size ?? '1280x800').split('x').map(Number);
+const screen = { width: sw || 1280, height: sh || 800 };
 const rows = [];
 const errors = [];
 let failed = false;
@@ -151,6 +152,17 @@ try {
   if (args.front) {
     // (who walks, from the front and from either side, in the main passage: the lit side and the unlit)
     await put(2.2, 0, -Math.PI / 2);
+    // (and what they are drawn in: each of their materials, whether it is the repainted one, and its maps' sizes)
+    const wears = await page.evaluate(() => {
+      const who = window.__universeDebug.scene.getObjectByName('dock-walker-figure');
+      const seen = new Map();
+      who?.traverse((o) => {
+        for (const m of [o.material].flat().filter(Boolean)) if (o.isMesh && !seen.has(m)) seen.set(m, { name: m.name, type: m.type, painted: Boolean(m.userData?.painted), map: m.map?.image ? `${m.map.image.width}x${m.map.image.height}` : null, normal: m.normalMap?.image?.width ?? null, tris: 0 });
+        if (o.isMesh) for (const m of [o.material].flat().filter(Boolean)) seen.get(m).tris += Math.round((o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3);
+      });
+      return [...seen.values()];
+    });
+    console.log(JSON.stringify({ lead: wears }));
     for (const [name, a] of [['front', Math.PI], ['left', Math.PI / 2], ['right', -Math.PI / 2]]) {
       await page.evaluate((a) => window.__universeDebug.dock.orbit(a), a);
       await page.waitForTimeout(900);
