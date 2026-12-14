@@ -41,6 +41,7 @@ describe('where(), for the nav map', () => {
       generated: [],
       ore: [],
       pod: null,
+      wake: null,
       law: null,
     });
   });
@@ -53,6 +54,10 @@ describe('where(), for the nav map', () => {
     expect(where().ore).toEqual([]);
   });
 
+  it('hands on the Maw’s wake, read at each ask', () => {
+    const wake = { path: [[0, 0, 0], [300, 0, 0]], r: 2160 };
+    expect(createWhere(fakes({ wake: () => wake }))().wake).toBe(wake);
+  });
   it('hands on what the law has on you where the ship is, read at each ask', () => {
     let law = { stars: 2, bounty: 450, lawless: false, elsewhere: [] };
     const where = createWhere(fakes({ law: () => law }));

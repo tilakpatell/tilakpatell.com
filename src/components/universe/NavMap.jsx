@@ -10,6 +10,7 @@ import { levelOf } from './chart/projection';
 import { areaView } from './chart/areaMarks';
 import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
+import { wakeMark } from './chart/wake';
 import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
 import { useWide } from './chart/useWide';
@@ -314,7 +315,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // can the place picked be gone to, and how (with a ship, by its drive;
   // without one, the camera goes to a hand-made station or world; a system
   // at whose gate you already are goes straight in)
-  const goable = (d) => d && !(at(d.id) && !d.via) && (canFly || (!flying && cameraGoes(d)));
+  // (nor one the Maw has torn up, till it re-forms: charted.tornOf)
+  const goable = (d) => d && !charted.tornOf(d.id) && !(at(d.id) && !d.via) && (canFly || (!flying && cameraGoes(d)));
   const go = (id = pick) => {
     const d = dest(id);
     if (!goable(d)) return;
@@ -362,8 +364,15 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // planets round the ship, theirs before the chart's own of the same planet), the
   // generated, and a generated pick that's none of them, kept on the chart
   const moving = useMemo(() => liveMarks(now), [now]);
-  const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]) : NO_MARKS;
-  const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, charted.marks, pickMark), [moving, charted.marks, pickMark]);
+  // (one the Maw has torn up is a hollow ring where it was, no light: chart/paint.js's 'torn')
+  const pickTorn = picked ? charted.tornOf(picked.id) : null;
+  const pickMark = picked?.generated && !charted.marks.some((m) => m.id === picked.id) ? generatedMarks([chartRow(picked)]).map((m) => (pickTorn ? { ...m, shape: 'torn' } : m)) : NO_MARKS;
+  // (and the Maw's wake, one name where its path comes nearest the chart's middle: chart/wake.js)
+  const wakeNamed = useMemo(() => {
+    const m = wakeMark(now?.wake, [fx, fy, fz]);
+    return m ? [m] : NO_MARKS;
+  }, [now?.wake, fx, fy, fz]);
+  const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, wakeNamed, charted.marks, pickMark), [moving, wakeNamed, charted.marks, pickMark]);
   // (the card's kind line: a scanned rich field's says its grade, as its mark does (chart/marks.js's ore marks); the scene's lookup has its kind alone)
   const kindOf = (d) => marks.find((m) => m.id === d.id && m.named === true)?.type ?? d.type;
   // A remote view gets its own local places before the list's generated limit.
@@ -386,6 +395,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
 
   const verb = (d) => {
     if (!d) return '';
+    if (charted.tornOf(d.id)) return CHART_WORDS.torn(charted.tornOf(d.id).back);
     if (!flying) return !cameraGoes(d) ? PICK_A_SHIP.replace(/\.$/, '') : d.via ? `Show me the gate` : `Show me ${d.name}`;
     if (now?.foot) return 'Back in the ship first (G)';
     if (at(d.id)) return d.via ? `Through the gate to ${d.name}` : `You’re at ${d.name}`;
@@ -485,6 +495,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
           <NavChart
             view={chart.view}
             marks={marks}
+            wake={now?.wake ?? null}
             ship={shipNow}
             shipLook={shipLook}
             driving={helm.driving}
@@ -569,7 +580,11 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                 <h3 className="navmap-place-name" style={{ color: picked.color }}>
                   {picked.name}
                 </h3>
-                <p className="navmap-about">{picked.about}</p>
+                {pickTorn ? (
+                  <p className="navmap-about">{CHART_WORDS.tornAbout}</p>
+                ) : (
+                  <p className="navmap-about">{picked.about}</p>
+                )}
                 {flying && (
                   <dl className="navmap-stats">
                     <div>
@@ -636,7 +651,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
                               <span className="navmap-dot" aria-hidden="true" />
                               <span className="navmap-list-name">
                                 {d.name}
-                                {flying && <span className="navmap-list-type">{d.type}</span>}
+                                {d.torn ? <span className="navmap-list-type">{CHART_WORDS.torn(d.torn.back)}</span> : flying && <span className="navmap-list-type">{d.type}</span>}
                               </span>
                               <span className="navmap-list-meta">{at(d.id) ? 'Here' : flying ? formatDistance(distanceTo(now.ship, d.id, found)) : d.type}</span>
                             </button>

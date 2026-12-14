@@ -137,7 +137,7 @@ function oreMarks(list, fresh) {
   return (Array.isArray(list) ? list : []).filter((f) => ok(f) && fresh(canonicalPlace(f.id))).map((f) => ({ id: canonicalPlace(f.id), kind: 'wonder', name: f.name ?? '', type: f.type, at: [f.at[0], f.at[1], f.at[2]], priority: ORE.priority, color: ORE.color, levels: ORE.levels, shape: 'dot', pickable: true, generated: true, named: true }));
 }
 
-const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came']);
+const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came', 'wake']); // (the Maw's wake's name too: chart/wake.js)
 export const isLive = (mark) => LIVE.has(mark?.kind);
 
 function wayBack(c) {
