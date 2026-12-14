@@ -5,8 +5,9 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap })
-//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none)
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap, surface })
+//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none;
+//   surface(id, toward) → { at, out } | null: a lone rock's drawn surface facing a point, the expanse's)
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship, t) → the line said, or null (t: the shared
 //   clock, the last update's if none),
 //   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r, moon, planet } | null (the mined-out moon whose band of
@@ -56,7 +57,7 @@ const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E',
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E', surface = null,
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -214,7 +215,10 @@ export function createThingPlay({
     // (the moon where it is now, not where it was at the last look, LOOK seconds ago at most: it goes round its planet)
     const rig = n.kind === 'workings' && n.planet && ship ? struckAt(n.row, moonAt(n.row, n.planet, at), ship, at) : null;
     const body = rig ?? n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
-    const face = rig ? { at: rig.at, out: rig.out } : ship ? faceOf(body, ship) : { at: body.at, out: null };
+    // (a lone rock or shard breaks where it's drawn, its lumps inside its solid: the expanse's surface(); a field's rock,
+    // a wreck or a moon's rig at its sphere or face as before)
+    const drawn = !rig && (n.kind === 'rock' || n.kind === 'ice') && n.rock && ship && Number.isInteger(n.i) && n.sector ? surface?.(thingRow(n.sector, n.i).id, ship) : null;
+    const face = rig ? { at: rig.at, out: rig.out } : drawn ? drawn : ship ? faceOf(body, ship) : { at: body.at, out: null };
     const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r, carry: rig?.carry ?? null }) ?? null;
     if (stowed) {
       if (r.trap && stowed !== HOLD.stripped(n.row?.name ?? null)) trap?.(n.row);
