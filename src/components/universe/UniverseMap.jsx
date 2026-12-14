@@ -161,6 +161,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
+      pocketName: pocket ? pocketName : null, // (a pocket's name, for where a cargo pod went down: signatures/pod.js)
       reduced,
       selected,
       ship,

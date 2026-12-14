@@ -167,7 +167,8 @@
 :where(.universe-hud) .universe-lock-dist,
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
-:where(.universe-hud) .universe-mate-name {
+:where(.universe-hud) .universe-mate-name,
+:where(.universe-hud) .universe-pod-name {
   position: absolute;
   left: 50%;
   translate: -50% 0;
@@ -239,7 +240,8 @@
 .universe-hud > span.universe-lock[data-off][data-neutral] { outline: 0; }
 .universe-hud > span[data-off] .universe-lock-name,
 .universe-hud > span[data-off] .universe-nav-name,
-.universe-hud > span[data-off] .universe-mate-name { top: calc(50% + 14px); bottom: auto; }
+.universe-hud > span[data-off] .universe-mate-name,
+.universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
 .universe-hud > span[data-off] .universe-lock-dist,
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
 /* a tough one's bracket shows what it has left: a bar under its name */
@@ -265,6 +267,17 @@
 :where(.universe-hud) .universe-lock[data-tough] .universe-lock-hp { display: block; }
 .universe-hud > span[data-off] .universe-lock-hp { top: calc(50% + 41px); }
 /* one coming at you, off the screen: a red arrow at the edge, pulsing */
+/* where a hit came from (lane 2, slice 7): a red arc round the reticle, a quarter of a ring centred on that side (0 at
+   the top, ahead; clockwise), at the reticle (flightHud.js moves it there and turns it once a hit), fading as it goes */
+:where(.universe-hud) .universe-hitarc {
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  border-radius: 50%;
+  background: conic-gradient(from calc(var(--a, 0rad) - 45deg), rgb(255 70 50 / 0.9) 0deg 90deg, transparent 90deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  transition: opacity 0.5s ease-out;
+}
 /* a missile on you (lane 2, slice 6): a diamond where it is, pulsing, its range under it; off the screen, the arrow at
    the edge the way it's coming from. And the warning, under the reticle, with what to do about it now */
 :where(.universe-hud) .universe-incoming { width: 16px; height: 16px; margin: -8px 0 0 -8px; color: #ff3b2f; } /* (a box of its own: the diamond, or the arrow, inside it) */
@@ -313,6 +326,11 @@
    (as typed: no capitals forced on it) */
 :where(.universe-hud) .universe-mate { color: #8dffad; }
 :where(.universe-hud) .universe-mate-name { font-size: var(--hud-fs-label); }
+/* your cargo pod: a gold tag where it is, or an arrow at the edge, its name and distance by it */
+:where(.universe-hud) .universe-pod { color: #ffd166; }
+:where(.universe-hud) .universe-pod-name { font-size: var(--hud-fs-label); white-space: nowrap; }
+.universe-hud > span.universe-pod[data-off][data-right] .universe-pod-name { left: auto; right: 0; translate: 0 0; }
+.universe-hud > span.universe-pod[data-off][data-left] .universe-pod-name { left: 0; translate: 0 0; }
 
 @media (max-width: 767px) {
   :where(.universe-hud) .universe-lock-name,

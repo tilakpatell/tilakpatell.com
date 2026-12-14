@@ -363,6 +363,8 @@ describe('a battle', () => {
     const you = { x: 0, y: 0, z: 0, alive: true };
     const events = run(b, 30, you);
     expect(events.some((e) => e.type === 'hurt' && e.damage > 0)).toBe(true);
+    // (each where it met you, for the HUD's arc: a frame's flight of the shot off you, no further)
+    for (const e of events.filter((x) => x.type === 'hurt')) expect(Math.hypot(e.from.x, e.from.y, e.from.z)).toBeLessThan(6);
   });
 
   it('no respawn without tickets', () => {

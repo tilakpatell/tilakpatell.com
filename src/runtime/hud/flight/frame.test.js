@@ -168,3 +168,20 @@ describe('a missile on you', () => {
     expect(fill({ incoming: null, shaken: true, on: false }).incoming.shaken).toBe(false);
   });
 });
+
+describe('where a hit came from', () => {
+  // (SHIP's heading is π/2: its nose along −x, its right −z)
+  it('an arc on the side the hit came from, in the ship’s own frame, while it’s fresh', () => {
+    const ahead = fill({ hitSide: { from: P(700, 450, 0), age: 0.1 } }).arc;
+    expect(ahead.on).toBe(true);
+    expect(ahead.angle).toBeCloseTo(0);
+    expect(fill({ hitSide: { from: P(720, 450, -20), age: 0.1 } }).arc.angle).toBeCloseTo(Math.PI / 2); // (its right)
+    expect(fill({ hitSide: { from: P(720, 450, 20), age: 0.1 } }).arc.angle).toBeCloseTo(-Math.PI / 2); // (its left)
+  });
+  it('none once it’s old, with no hit, on foot, or with the HUD off', () => {
+    expect(fill({ hitSide: { from: P(700, 450, 0), age: 2 } }).arc.on).toBe(false);
+    expect(fill({ hitSide: null }).arc.on).toBe(false);
+    expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, ship: null }).arc.on).toBe(false);
+    expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, on: false }).arc.on).toBe(false);
+  });
+});

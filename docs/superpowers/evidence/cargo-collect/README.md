@@ -472,3 +472,56 @@ The chips where ore broke off a rock stayed for the whole visit, even once the r
 **A rock drawn but not seen, from 4 off.** At first the step parked 4 off the skin, and in some pictures the sky showed where the rock stood. The cause, found since: `stone()`’s lumps stand up to 37% past a lone rock’s solid (65% for an ice shard), and as the rock turns, one comes round over a ship parked there and its camera is inside it. That is fixed apart, in “A lone rock never drawn past its solid”; the step parks 18 off, with the rock square in view.
 
 **The presses come back with the rock.** A press is held by two counts for the visit: the ledger’s (`things/rules.js`’s `createLedger`, which pays a rock at most its cap) and the hold’s (`work.js`’s `worked`, the press each yield is rolled for). Neither started again when the rest ended. A healed rock’s next press was paid nothing by the ledger, so `stow` rested it again with nothing given and said “mined out”. Both now start again on one rule, `things/rules.js`’s `startsAgain` (all its presses made, and the store says the rest has ended). The ledger reads it through `createThingPlay`’s `resting`, the market’s `isEmpty`, before the press. `things/index.test.js` holds it through the press, `act` then `stow` with a real store: a lone rock and a field mined out give nothing while they rest, then their full 2 and 5 again, goods each time, then rest again. The test fails on the first round of this PR at a lone rock’s third press. The browser step presses again after the heal: 2 presses, each breaking something loose (2 spills), then resting again (“Ore: 2 titanium.”). Mining per minute doesn’t move (`ships/pacing.js`’s `mining` counts a field’s presses and the jump to the next, never a visit’s count). `pacing.test.js` passes; the worst mining against three times the least other play is still a rich field for the RV at Mk III, 0.986.
+| off the skin | pictures | the rock seen |
+| --- | --- | --- |
+| 18 | 9, in 3 runs | 9 |
+| 4 | 15, in 5 runs | 11; in 4 the sky shows where it stands |
+
+In every one of those frames the rock is drawn the same way: one mesh, `things:rock`, shown, never culled (`frustumCulled` off), opaque, its middle on the screen (0, 0.61), the camera 4.9 off the skin with its near plane at 0.06. Its surface toward the camera is 6 to 11.6 inside the skin, so the camera is not inside it. Nothing read here tells a frame where it shows from one where it doesn’t. What’s left to look at is what the GPU draws, as against the geometry: the depth at the middle of the screen in a missing frame, and anything that moves the rock’s corners in its shader (`stone()`’s material, `grained()`). The parking distance a player sees, `ship.js`’s `PARK_GAP.near` (`places/park.js` parks a lone rock there), is 4 off a lone rock’s skin, the same as the missing frames, so this is worth a lane of its own. Not fixed here.
+
+**The presses come back with the rock.** A rock’s presses are counted for the visit (`work.js`’s `worked`), and the count never reset when its rest ended: a rock healed within the visit gave one press before resting again (a lone rock 1 of its 2, a field 1 of its 5). `stow` now starts a rock’s count again once it has reached the cap and the rock no longer rests. `work.test.js` holds it: a lone rock and a field mined out give no press while they rest, then their full 2 and 5 again; the test fails without the line. Mining per minute doesn’t move (`ships/pacing.js`’s `mining` counts a field’s presses and the jump to the next, never a visit’s count). `pacing.test.js` passes; the worst mining against three times the least other play is still a rich field for the RV at Mk III, 0.986.
+
+## A lone rock never drawn past its solid
+
+From 4 off a lone rock’s solid, where a ship parks (`ship.js`’s `PARK_GAP.near`), the rock sometimes wasn’t in the picture: the sky showed where it stood. The cause is the rock’s shape. `stone()` lumps run from 0.43 to 1.37 of its radius (a lone rock, `stone(7, { detail: 7 })`), and an ice shard’s from 0.59 to 1.65 (`stone(19)`). A lone rock and an ice shard were drawn with that shape scaled to their solid, so a lump stood up to 37% past the solid (65% for ice). As the rock turns (`expanse/scene/nearThings.js`, by `spaceTime`), a lump came round over the parked ship and its camera. From inside the mesh, its outward faces aren’t drawn, so the sky showed through.
+
+Ruled out first: the rock’s shader doesn’t move its corners (`rock.js`’s `VERT` sets only varyings). It writes no depth of its own: no logarithmic depth, no `gl_FragDepth`, no polygon offset. Its program was ready in every frame. Hiding everything else in the scene left the frame as it was. The cockpit’s depth mask isn’t drawn in the chase view.
+
+**The fix** (`nearThings.js`’s `withinSolid`): the shape of a lone rock and an ice shard is scaled into the unit sphere once, as it’s made. Drawn at its solid’s radius, no lump can stand past the solid, however the rock is turned. The solids, the park, the course line, the fights and everything else that reads `gen/catalogue.js`’s body are unchanged.
+
+**Held:** `nearThings.test.js` checks that every corner of a drawn lone rock and ice shard is within its solid at four moments. Without the fix it fails at 1.374. The new check step, `node scripts/cargo-check.mjs --only park` (`cargo-check-park.mjs`), parks 4 off the nearest big lone rock and ice shard, nose on. At 48 moments of the pinned clock, 1,013 s apart, it casts a ray from the camera to the thing’s middle through the drawn mesh. An even count of crossings means the camera is inside.
+
+| | main (`--before`) | this branch |
+| --- | --- | --- |
+| lone rock (solid 62.3): moments with the camera inside | 3 of 48 | 0 of 48 |
+| lone rock: the drawn surface off the camera, at least | 0.34 | 16.48 (16.5 to 38.0) |
+| ice shard (solid 151.8): moments with the camera inside | 5 of 48 | 0 of 48 |
+| ice shard: the drawn surface off the camera, at least | 1.08 | 59.09 (59.1 to 97.8) |
+
+**How the parked view reads now.** The drawn rock is smaller inside the same solid: 27% smaller for a rock and 40% for ice at their furthest. From the park its visible surface is further off, 16 to 38 for a rock and 59 to 98 for ice, against 0 to 27 and 1 to 59 before. Both still fill the view from 4 off and from 18. In the pictures they read better than before. Before, the rock was a flat wall right on the camera. Now its shading, its silhouette against space and, on ice, the glints of its faces show. Ice at 40% smaller doesn’t read wrong: it reads as a big pale body with faces, so no smaller lumps for ice are proposed. In a hollow the ship can now stop further off the surface it faces, by up to 0.7 of the radius. That was already so before in the hollows (0.57 off a rock’s); now it is so at every bearing.
+
+- `lone-inside/rock-4.jpg`, `rock-4-before.jpg`: 4 off the lone rock at the first pinned moment. Main shows a flat wall; here, the rock’s shading and its edge.
+- `lone-inside/rock-18.jpg`, `rock-18-before.jpg`: 18 off.
+- `lone-inside/ice-4.jpg`, `ice-4-before.jpg`, `ice-18.jpg`, `ice-18-before.jpg`: the ice shard, likewise.
+- `lone-inside/rock-tablet.jpg`, `rock-tablet-before.jpg`: at the park on a 744×1133 tablet, by touch.
+
+**What places things on that surface.** Each of these now follows the drawn surface, or never read it:
+- A press or a shot at a lone rock or ice shard breaks where the rock is drawn. `things/index.js`’s `work` takes the expanse’s new `surface(id, toward)` (`nearThings.js`: a ray from the ship to the middle through the instance’s own mesh) in place of `cargo/rocks.js`’s `faceOf` on the solid. A gun hit carries the rock’s index for it (`cargo/index.js`).
+- From that face, through `work`: the chips (`draw.js`’s `chip`), the pieces that break loose (`drift.js`’s spill), the press’s puff and its burst. They sat on the solid before, sunk in a lump or off a hollow.
+- Still on the solid, as they should be: E’s reach and prompt (the distance to the solid, `nearestRock`); the gun’s hit test (`rayHit`, a sphere 0.9 of a field rock’s drawn radius, or a lone rock’s solid); the park and the lone-rock checks’ “off its skin”.
+- They never read the surface: the scan’s marks and the map’s rich rock (the thing’s middle); the band’s dust (a moon’s ring).
+
+**Other `stone()` meshes and their lumps** (not changed here):
+
+| mesh | reach of its corners | scaled to |
+| --- | --- | --- |
+| a field’s rocks (`things/shapes.js`’s `field`, `stone(7)`) | 0.43 to 1.37 | the field’s rock radius. Mining and shots test a sphere 0.9 of it (`cargo/rocks.js`’s `BODY`), so a lump stands up to 1.52× that sphere. A ship parks at the field’s edge, not at a rock, and no field rock is a ship’s solid. |
+| an icefield’s shards (`stone(19, ice)`) | 0.59 to 1.61 | the same as a field’s rocks; up to 1.79× the 0.9 sphere. |
+| `things/shapes.js`’s rock (`stone(11)`) | 0.48 to 1.36 | its row’s size; not read further. |
+| a comet’s nucleus (`stone(31)`) | 0.28 to 1.42 | its row’s size. A comet’s solid is its nucleus and a little of its coma (`gen/catalogue.js`), not checked against this. |
+| `meteors.js` (`stone(4242)`) | 0.49 to 1.37 | its size. A hit counts within `SHIP_R` (0.3) plus the size, so a lump stands up to 37% past where a meteor hits. |
+| `planets.js` rocks and shards (`stone(61)`, `stone(67)`) | 0.56 to 1.34, 0.34 to 1.31 | scenery: no solid read. |
+| `citadelSiege.js`’s chunks, `cataclysm/glow.js` | 0.51 to 1.30, 0.50 to 1.36 | debris: no solid read. |
+| cargo’s pieces (`pieces.js`) and chips (`draw.js`) | 0.48 to 1.36 (ore), 0.50 to 1.56 (ice), 0.33 to 1.04 (chips) | the piece’s size, gathered by the tractor’s reach; not a solid. |
+
+The meteors and the field rocks’ hit sphere are the ones with the same overhang against a radius something reads. Neither puts a camera inside, but a shot can graze a lump the hit test doesn’t count.

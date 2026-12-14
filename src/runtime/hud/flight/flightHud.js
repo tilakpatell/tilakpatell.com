@@ -72,6 +72,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       lockDist: q('.universe-lock-dist'),
       lead: q('.universe-lead'),
       incoming: q('.universe-incoming'),
+      arc: q('.universe-hitarc'),
       incomingDist: q('.universe-incoming-dist'),
       warn: q('.universe-warn'),
       nav: q('.universe-nav'),
@@ -79,6 +80,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       navDist: q('.universe-nav-dist'),
       threats: all('.universe-threat'),
       mates,
+      pod: q('.universe-pod'),
+      podName: q('.universe-pod-name'),
       cluster,
       clusterRoot: box(cluster),
       speed: p('.fc-speed'),
@@ -226,6 +229,15 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         }
       }
     }
+    // where a hit came from (lane 2, slice 7): an arc round the reticle on that side, turned once a hit (its angle in
+    // thousandths of a radian, written only when it changes)
+    if (e.arc) {
+      flag(e.arc, 'data-on', f.arc.on);
+      if (f.arc.on) {
+        if (reticle.on) move(e.arc, tenths(reticle.x), tenths(reticle.y));
+        prop(e.arc, '--a', Math.round(f.arc.angle * 1000), rad);
+      }
+    }
     // a missile on you (lane 2, slice 6): its mark, or an arrow at the edge, and the warning with what to do about it
     const inc = f.incoming;
     if (e.incoming) {
@@ -261,6 +273,17 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
           text(e.mates[i].name, f.mates.at[i].name);
           mark(e.mates[i], f.mates.at[i], f.rect, false);
         }
+      }
+    }
+    if (e.pod && f.pod) {
+      flag(e.pod, 'data-on', f.pod.on);
+      if (f.pod.on) {
+        text(e.podName, f.pod.name);
+        mark(e.pod, f.pod, f.rect, false);
+        // (at the edge, its name, longer than a callsign, kept on the screen: set in from the side the arrow's on)
+        const off = !onScreen(f.pod, f.rect);
+        flag(e.pod, 'data-right', off && Boolean(f.rect) && edge.x > f.rect.x + f.rect.w / 2);
+        flag(e.pod, 'data-left', off && Boolean(f.rect) && edge.x <= f.rect.x + f.rect.w / 2);
       }
     }
     if (e.lead) {

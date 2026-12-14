@@ -259,6 +259,23 @@ describe('mining at a rock', () => {
     }
   });
 
+  it('breaks a lone rock where it is drawn: the expanse’s surface facing the ship, not its solid round it', () => {
+    const L = fullSector(UNIVERSE, 1, 0, 0);
+    const i = Array.from({ length: L.things.count }, (_, k) => k).find((k) => THING_KINDS[L.things.kind[k]].kind === 'rock');
+    const at = [L.origin[0] + L.things.at[i * 3], L.origin[1] + L.things.at[i * 3 + 1], L.origin[2] + L.things.at[i * 3 + 2]];
+    const ship = [at[0], at[1], at[2] + 200];
+    const drawn = { at: [at[0], at[1], at[2] + 31], out: [0, 0, 1] };
+    const surface = vi.fn(() => drawn);
+    const stow = vi.fn(() => 'ore');
+    const { p } = createThingPlayWith({ stow, surface, sectors: () => [L] });
+    p.work({ kind: 'rock', id: thingRow(L, i).id, row: thingRow(L, i), sector: L, i, rock: { at, r: 62 } }, ship);
+    expect(surface).toHaveBeenCalledWith(thingRow(L, i).id, ship);
+    expect(stow.mock.calls[0][0]).toMatchObject({ at: drawn.at, toward: drawn.out });
+    // (no drawing to read, the solid's skin as before)
+    const stow2 = vi.fn(() => 'ore');
+    createThingPlayWith({ stow: stow2, sectors: () => [L] }).p.work({ kind: 'rock', id: thingRow(L, i).id, row: thingRow(L, i), sector: L, i, rock: { at, r: 62 } }, ship);
+    expect(stow2.mock.calls[0][0].at.map((v) => +v.toFixed(6))).toEqual([at[0], at[1], at[2] + 62].map((v) => +v.toFixed(6)));
+  });
   it('works a target the guns broke a piece off as a press, under the same cap', () => {
     const f = field();
     expect(f).toBeTruthy();

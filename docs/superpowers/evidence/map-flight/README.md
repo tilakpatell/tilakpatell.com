@@ -319,3 +319,82 @@ On the way, the galaxy stopped drawing: its scene made `struck` before its `stat
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five pairs were run on one dev server, its checkout switched between this branch and `main` at `35543eee`, each measured run after a warm one. With the branch first in a pair: 30.3, 31.8 and 29.8 here against 28.9, 27.7 and 30.8. With `main` first: 27.7 and 30.6 here against 31.3 and 32.4. That makes 30.0 against 30.2 on average, the second of a pair the slower whichever it is. The change a frame is a pass over the hunters’ shots (28) for the missiles after you, the nearest of a handful, and two of the HUD’s marks. The galaxy has no figure (slice 4’s section).
 
 The pictures: the warning and the mark on [the universe map](incoming-universe-warn.jpg) and [in the galaxy](incoming-galaxy-warn.jpg), and on [a tablet](incoming-tablet-warn.jpg) with the arrow at the edge and the controls showing; “Missile shaken off” on [the map](incoming-universe-shaken.jpg), [in the galaxy](incoming-galaxy-shaken.jpg) and [on the tablet](incoming-tablet-shaken.jpg).
+
+## Where a hit came from, and the kill marks (2026-12-14)
+
+Lane 2’s slice 7 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A hit shows a red quarter-ring round the reticle on the side it came from, for 1.2 s, fading. Its side is in the ship’s own frame: ahead at the top, clockwise, level, the heading (`incoming.js`’s `hitAngle`). The arc is turned once a hit: one transform. Every hit says where it met you:
+
+- a hunter’s bolt (`struck.js`, both maps);
+- another pilot’s shot or ram (their position);
+- a character’s bolt;
+- a capital’s turbolaser (`capitalRules`’ `hit` now carries it);
+- a rock and a mine;
+- in the galaxy, the war’s fire (`battle.js`’s `hurt` carries it; `warfront.js` hands back `hurtFrom`).
+
+The galaxy’s `hurt` takes the source now as the map’s does.
+
+The reticle’s kill mark comes for every kill of yours. It came for hunters before. It now comes for traffic, a pilot you down (the galaxy already had this), a capital’s shield part or bridge, and the Citadel when it’s yours. The galaxy’s busy-frame list now holds the marks, the arc and the shaken word, so none of them can hang on a resting map.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs arc`, `galaxy-arc` and `tablet-arc`, software GL), on the map at 1280 × 720, in the galaxy at 1440 × 900 and on a tablet at 1024 × 768 with touch and its controls showing. A real TIE is kept on the ship’s left, facing it, free to fire, until one of its bolts lands (21 frames on the map, 20 in the galaxy, 22 on the tablet). Then, on each:
+
+- the arc is on and turned to the left (−1.570 rad);
+- its red in the picture lies left of the reticle (371 px centred 58 px left on the map and the tablet, 401 px 58 px left in the galaxy, level within a pixel): seen, by what’s drawn;
+- on the tablet, its controls showing, the arc lies over none of them nor the HUD’s panels.
+
+In Node:
+
+- `incoming.test.js` (`hitAngle`: ahead, right, left, behind; turning with the ship; from straight above);
+- `K/frame.test.js` (the arc on the hit’s side in the ship’s frame while fresh, none when old, on foot or off);
+- `K/flightHud.test.js` (drawn at the reticle and turned once, nothing written again until it changes);
+- `capitalRules.test.js` and `battle.test.js` (their hits carry where they met you);
+- `struck.test.js` (the bucket hands the hit’s point on).
+
+The kill marks are not checked in a browser. Each is the one line `state.killMark = 1` at the kill, as the hunters’ is.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, three warmed pairs on one dev server with its checkout switched against `main` at `1592b44c`. With the branch first: 32.3 and 33.3 here against 29.3 and 32.7. With `main` first: 29.1 here against 31.1. That makes 31.6 against 31.0 on average, and the first of a pair was the slower each time. The first pair ran beside the tablet check. The change a frame is a few numbers for the HUD, and one transform a hit.
+
+The pictures: [the universe map](hit-arc.jpg), [the galaxy](hit-galaxy-arc.jpg) and [a tablet](hit-tablet-arc.jpg).
+
+## A clock per weapon line, and a unique part dormant after a reset (2026-12-14)
+
+Lane 2’s slice 8 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)).
+
+**A clock per line.** The armoury keeps each line’s last shot, so a switch doesn’t take on the wait of the line just fired. Each line also turns its own mouths (`weapons.js`’s `nextBarrel`). Before, one clock served all three lines, and one barrel count did on both maps: the universe map shared it as the galaxy did.
+
+`node scripts/flight-probe.mjs switch` and `galaxy-switch` fire the blaster, pick the heavy line, and require its round to be away on the scene’s next tick:
+
+| | this branch | `main` |
+| --- | --- | --- |
+| universe map | away, 343 ms on | held back (344 ms on) |
+| galaxy | away, 238 ms on | held back (247 ms on) |
+
+**A unique part dormant after a reset** (the decision in the design, and the coordinator’s on power). A unique part stays fitted. It is live only with its skill taken and room on the reactor for it after everything else fitted (`outfit.js`’s `uniquesOf`). Otherwise it is dormant:
+
+- it draws no power, in the readout, the Shipyard’s check and `fits`;
+- it is worth the stock rack;
+- it fires stock from the stock mouths;
+- its row says “Needs its skill”, or “Needs power” when the skill is retaken without room;
+- the Shipyard won’t fit a unique you could fire but can’t power;
+- its sale and refund are its catalogue price’s, unchanged.
+
+`scripts/dormant-check.mjs`, 16 of 16. In flight, on both maps (the map’s Falcon, the galaxy’s X-wing), the Blue sky cluster is fitted with the rest of the loadout filling the reactor to within less than its 1 MW:
+
+- with no skill, it is dormant and the line is the stock rack’s;
+- with the skill retaken and no room, it is still dormant, and a round fired is the stock one;
+- with the Reactor at Mk II, it is live.
+
+In the Shipyard, on a desk at 1280 × 720 and a tablet at 1024 × 768 by touch, the cluster is bought with its skill not taken. Its row in the Ordnance says “Needs its skill”, and it is seen: a box inside the screen, shown, on top at its middle.
+
+In Node: `weapons.test.js` (a switch fires at once, each line its own pace; the barrels a line at a time); `outfit.dormant.test.js`:
+
+- no draw in all three places;
+- worth stock while dormant;
+- live with room, dormant without (a tight loadout found by searching every mix of the other parts);
+- the Shipyard refuses one you could fire but can’t power;
+- across every ship, every unique and every other part: no loadout that fits draws past its reactor with a unique live, and the armoury fires a unique only when it’s live.
+
+Also `yardRows.test.js` (the row’s word). The model keeps its launcher’s look while dormant, as decided: the part stays fitted.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five warmed pairs were run on one dev server, its checkout switched against `main` at `da488a41`, the order alternating: 28.8, 28.1, 26.5, 27.6 and 31.0 here against 26.5, 25.6, 26.8, 30.7 and 26.0 on `main`. That makes 28.4 against 27.1 on average, inside each side’s spread of 4 to 5 ms; the branch was the slower in four of the five. Nothing in this slice runs a frame: the armoury’s clock is read as it fires, and the live skills are worked out on a refit. The branch also carries slice 7 (#2347), not yet on `main` when these ran.
+
+The pictures: the Shipyard [on a desk](dormant-yard.jpg) and [on a tablet](dormant-tablet.jpg).
