@@ -40,10 +40,16 @@ export function surveyGain({ galaxy, drift, band = 1 }) {
 export function createSurvey(renderer, plan) {
   const uniforms = { uSurvey: { value: null }, uSurveyGain: { value: 0 }, uAllSky: { value: null }, uAllSkyGain: { value: 0 } };
   const most = renderer.capabilities.maxTextureSize >= 8192;
-  const { strip: atlas, wide } = typeof plan === 'object' ? plan : { strip: most, wide: most && plan === 'ultra' && device().memory >= 8 ? 8192 : 4096 };
+  // (a landing hands its tier: Ultra takes the 8192 map on a card that holds it, a browser that does not report its
+  // memory counting as roomy)
+  const { memory } = typeof plan === 'object' ? {} : device();
+  const { strip: atlas, wide } = typeof plan === 'object' ? plan : { strip: most, wide: most && plan === 'ultra' && (memory == null || memory >= 8) ? 8192 : 4096 };
+  // The 8192 map falls back to the 4096 one if its download fails or a proxy hands back another size.
+  const standard = { name: '/astra/sky/milky-way-4k.webp', w: 4096, h: 2048 };
+  const allSky = wide === 8192 ? { name: '/astra/sky/milky-way-8k.webp', w: 8192, h: 4096, fallback: standard } : standard;
   const plates = [
     atlas && { name: '/astra/galactic16.webp', w: 8192, h: 5504, slot: uniforms.uSurvey, gain: uniforms.uSurveyGain, wrap: THREE.ClampToEdgeWrapping },
-    { name: '/astra/sky/milky-way-' + (wide === 8192 ? '8k' : '4k') + '.webp', w: wide, h: wide / 2, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping },
+    { ...allSky, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping },
   ].filter(Boolean);
   let asked = false;
   let gone = false;
@@ -55,19 +61,26 @@ export function createSurvey(renderer, plan) {
         asked = true;
         // Never hold the launch or a jump open for this optional detail.
         const loader = new THREE.TextureLoader();
-        for (const plate of plates) loader.load(plate.name, (t) => {
-          if (gone || t.image.width !== plate.w || t.image.height !== plate.h) {
-            t.dispose();
-            return;
-          }
-          t.wrapS = plate.wrap;
-          t.wrapT = THREE.ClampToEdgeWrapping;
-          t.generateMipmaps = true;
-          t.minFilter = THREE.LinearMipmapLinearFilter;
-          t.anisotropy = Math.min(budget().aniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
-          plate.slot.value = t;
-          plate.start = performance.now();
-        });
+        function request(plate, source = plate) {
+          const retry = () => {
+            if (!gone && source.fallback) request(plate, source.fallback);
+          };
+          loader.load(source.name, (t) => {
+            if (gone || t.image.width !== source.w || t.image.height !== source.h) {
+              t.dispose();
+              retry();
+              return;
+            }
+            t.wrapS = plate.wrap;
+            t.wrapT = THREE.ClampToEdgeWrapping;
+            t.generateMipmaps = true;
+            t.minFilter = THREE.LinearMipmapLinearFilter;
+            t.anisotropy = Math.min(budget().aniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
+            plate.slot.value = t;
+            plate.start = performance.now();
+          }, undefined, retry);
+        }
+        for (const plate of plates) request(plate);
       }
       for (const plate of plates) plate.gain.value = plate.slot.value ? gain * THREE.MathUtils.smoothstep(performance.now() - plate.start, 0, 1100) : 0;
     },

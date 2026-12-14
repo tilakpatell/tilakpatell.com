@@ -183,3 +183,38 @@ describe('paintOf: the tint with the land’s marks over it', () => {
   });
 });
 
+describe('generated soil and plant cover', () => {
+  const forest = planetSpecOf('e:1,0:0:1');
+  const view = (spec, id, rock = 0) => {
+    const weights = spec.biomes.map((b) => Number(b.id === id));
+    expect(weights).toContain(1);
+    return groundColour(spec, { h: 80, slope: 0, tint: paintOf(spec, weights, rock) }).rgb;
+  };
+
+  it('gets its distant green from the cover planted there and keeps bare biomes clear', () => {
+    const cleared = { ...forest, clutter: [] };
+    const airless = { ...forest, astra: { ...forest.astra, air: 0 } };
+    const planted = view(forest, 'plains');
+    const bare = view(cleared, 'plains');
+    expect(planted[1]).toBeGreaterThan(planted[0] + 20);
+    expect(bare[0]).toBeGreaterThan(bare[1]);
+    expect(view(airless, 'plains')).toEqual(bare);
+    expect(view({ ...forest, flora: { ...forest.flora, density: 0 } }, 'plains')).toEqual(bare);
+    expect(view(forest, 'desert')).toEqual(view(cleared, 'desert'));
+    expect(view(forest, 'redwoods')[1]).toBeLessThan(planted[1] - 15);
+    const wall = view(forest, 'plains', 1);
+    expect(wall[1] - wall[0]).toBeLessThan(10);
+  });
+
+  it('keeps exposed sand and rock mineral where the original palette has a green cast', () => {
+    for (const id of ['e:1,0:0:6', 'e:1,0:0:4']) {
+      const spec = planetSpecOf(id);
+      const original = { ...spec.ground.palette };
+      for (const b of spec.biomes) {
+        const [r, g] = view(spec, b.id);
+        expect(r).toBeGreaterThan(g);
+      }
+      expect(spec.ground.palette).toEqual(original);
+    }
+  });
+});

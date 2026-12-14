@@ -42,9 +42,6 @@ const GAME = 'https://www.ea.com/games/starwars/battlefront/star-wars-battlefron
 // drop's with the cut to take (`parts`: the globs of the parts beside it), or
 // a space level's kit (`space`, `model`; `ultra`: its ultra cut written too)]
 export const FLEET = [
-  ['tie', 0, 'galaxy-tie', { kind: 'tiefighter' }],
-  ['tiebomber', 0, 'galaxy-tiebomber', { kind: 'tiebomber' }],
-  ['tieadvanced', 0, 'galaxy-tieadvanced', { kind: 'tieadvanced' }],
   ['ywing', 0, 'galaxy-ywing', { kind: 'ywing' }],
   ['uwing', Math.PI, 'galaxy-uwing', { kind: 'uwing' }],
   ['n1', 0, 'galaxy-n1', { kind: 'n1fighter' }],
@@ -81,7 +78,6 @@ export const FLEET = [
   // and the corvette's along +z, the Venator's along −z, the Providence's
   // along +x, each read off a shot of the written file, 2026-10-11;
   // `turn` brings it to +z)
-  ['destroyer', 0, 'galaxy-destroyer', { space: 'endor', model: 'endor-isd', as: 'the Imperial Star Destroyers', turn: 0, ultra: true }],
   ['moncal', 0, 'galaxy-moncal', { space: 'endor', model: 'endor-mc80', as: 'the Mon Calamari cruisers', turn: Math.PI, ultra: true }],
   ['venator', 0, 'galaxy-venator', { space: 'kamino', model: 'kamino-venator', as: 'the Venator-class Star Destroyers', turn: Math.PI, ultra: true }],
   ['corvette', 0, 'galaxy-corvette', { space: 'endor', model: 'corvettecr90-01', as: 'the CR90 corvettes', turn: 0, ultra: true }],

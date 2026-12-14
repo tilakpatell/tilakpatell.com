@@ -34,13 +34,15 @@ export const WORLD_MB = {
   '/curve': 24, // the crewed cruiser, the ten worlds' maps, the Citadel and the Gazorpians' ship
   '/albuquerque': 24, // the town's buildings, cars, the RV and the cast, and Metherria's cast and lab; and Rapier (1.7 MB) for the street's props, on a computer that loads it (never a phone); on High and Ultra the kit's trees (1.4 MB) and the desert's scan (0.66 MB)
   '/scranton': 5, // the office cast and set (the walkable office and the one from above share them)
-  '/galaxy': 32, // (17 until the 2017 cast, phase 2: Hoth's models at a phone's level went from 18.1 to 19.3 MB with its troopers', pilots', droids' and tauntauns' light cuts and their packs, galaxy-check's measure; 10 until the 2017 heroes: a world with Luke and Vader adds their light cuts and the game's clip packs, 7 MB at mid, measured on Hoth when the light cuts carried 1024 maps; at 512 they are 0.6 and 0.7 MB, so the true figure is lower and 17 holds; at high their plain files, 1.9 and 2.4 MB) drawn in code (its planets, most of its ships), but for the big ships, the Death Star and its trench, Slave I and the Falcon; and down on a world, its models (its people, walkers, landmarks: a few MB a world); and Rapier (1.7 MB) for the loose crates by a site's stacks, on a computer that loads it (never a phone)
-  '/deathstar': 2, // drawn in code, but for the X-wing (a third of an MB) and the trench run's TIEs, the game's TIE fighter and TIE Advanced (1.2 MB on a desktop, a thirtieth of that on the low tier's far copies)
+  '/galaxy': 34, // (32 until 2026-12-14's Imperial fleet: an arrival at mid is 5.36 MB where it was 3.76, the Star Destroyer the site's own mesh with 1,024 maps, public/models/imperial/star-destroyer.lo.glb, galaxy/models.test.js's sum; 17 until the 2017 cast, phase 2: Hoth's models at a phone's level went from 18.1 to 19.3 MB with its troopers', pilots', droids' and tauntauns' light cuts and their packs, galaxy-check's measure; 10 until the 2017 heroes: a world with Luke and Vader adds their light cuts and the game's clip packs, 7 MB at mid, measured on Hoth when the light cuts carried 1024 maps; at 512 they are 0.6 and 0.7 MB, so the true figure is lower and 17 holds; at high their plain files, 1.9 and 2.4 MB) drawn in code (its planets, most of its ships), but for the big ships, the Death Star and its trench, Slave I and the Falcon; and down on a world, its models (its people, walkers, landmarks: a few MB a world); and Rapier (1.7 MB) for the loose crates by a site's stacks, on a computer that loads it (never a phone)
+  '/deathstar': 2, // drawn in code, but for the X-wing (a third of an MB) and the trench run's TIEs, the site's own TIE fighter and TIE Advanced (public/models/imperial/: 1.16 MB on a desktop, 0.1 MB as the far meshes low and mid draw)
   // planet flight: begin (scripts/flight-island.mjs removes this block)
   // the ground is made in a worker from the planet's seed and wears the galaxy's scans (a few at a planet, under 2 MB); Coruscant adds its film-made Senate, Temple and tower (2.2 MB);
   // the POIs' buildings and the kit clutter round where it starts add the heaviest planet's 16.8 MB at mid (Naboo, its AAT, MTT, N-1 and droidekas
   // the game's own, natively, at their light cut since lane V; Middle-earth 11.2, Geonosis 10.8, Mustafar 7.8, Yavin 7.5, Lothal 7.4, Tatooine 5.9,
   // the rest 5.2 or less, an Expanse planet 1.5 at most: expanse/flight/landmarkFiles.test.js); and its wonders' models, 2.4 MB if a planet had all five (expanse/flight/wonderModels.js)
+  // The 4K strata pair adds at most 11.93 MB for close rocks and landmarks on High and Ultra.
+  // Planets already using it on the ground share those files. Mid and touch keep the lighter set.
   '/fly': 24,
   // planet flight: end
   '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips) (3.8 MB measured 2026-10-21 at a phone's mid, lane C3, the cast on the game's bodies: 2.7 before; a Rebel's story start, the Falcon's crew on the heroes' light cuts, fetches 16.7 MB of models where it was 5.4, past this row's first room)
@@ -49,7 +51,7 @@ export const WORLD_MB = {
   '/music': 7, // the music planet's courtyard: its instruments, chhatri, lamps and gaddi (Meshy models) and sandstone; its skies, dressing, jal tarang and codex are drawn in code
   '/dot-matrix': 1, // drawn in code
   '/dot-matrix/64': 19, // the castle's and Bob-omb Ridge's texture sets at phone size, two skies, and Mario, the cast and the props (fan-made Sketchfab models, 2 MB): 7 MB; on High and Ultra the two skies' 2,048 light (public/hq/sky/{noon,hall}/env-hq.hdr, 2026-12-14) adds 11.2 MB
-  '/earth': 2, // NASA's globe at phone size, the stars and the plane
+  '/earth': 6, // Globe, sky and plane on disk, 2026-12-14. Ultra's 8K day, night and sky and 4K clouds, water and relief total 5.72 MB with the plane. High takes 4.56 MB and the small set 1.69 MB.
   '/dot-matrix/minecraft': 2, // drawn in code from the pack's tiles: the block strip, the skins and the sky's and HUD's sprites (under a tenth of an MB today)
   '/battlefront': 0, // bf2-web's engine: its own page and build, from the private bucket (cloudflare/play.js), not the site's files
 };
