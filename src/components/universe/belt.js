@@ -15,7 +15,7 @@
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
 //   (lib/three/rock; meteors.js uses it too)
-// createDust({ small }) → { points, update(cameraInParent, amount) }
+// createDust({ small }) → { points, update(cameraInParent, amount, dpr, sun) } (sun: the way to the key star, flightDust.js)
 
 import * as THREE from 'three';
 import { drawBelt } from './beltCells';
@@ -24,6 +24,7 @@ import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
 import { smoothRock } from '../../lib/three/stone';
+import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
 
 export const rock = (seed, options) => smoothRock(shape(seed, options));
 
@@ -103,21 +104,30 @@ uniform float uBox;
 uniform float uDpr;
 attribute float aSize;
 varying float vFade;
+varying vec3 vDir;
 void main() {
   // each speck's place in a box round the camera, wrapping as it moves
   vec3 p = mod(position - uCam + uBox * 0.5, uBox) - uBox * 0.5;
+  vDir = p;
   vFade = 1.0 - smoothstep(uBox * 0.28, uBox * 0.5, length(p));
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_PointSize = clamp(aSize * uDpr * (6.0 / -mv.z), 1.0, 3.0 * uDpr);
   gl_Position = projectionMatrix * mv;
 }`;
 
+// (brighter looking towards the key star, dimmer with it behind: lib/three/phase.js; uSun the way to
+// it, as long as its light is strong here (to 1), or nothing for none, which is as even as it was)
 const DUST_FRAG = `
 uniform float uAmount;
+uniform vec3 uSun;
 varying float vFade;
+varying vec3 vDir;
+${PHASE_GLSL}
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.15, 0.5, d)) * vFade * uAmount;
+  float c = dot(vDir / max(length(vDir), 1e-4), uSun);
+  a *= phaseLift(c, ${PHASE.dust.g.toFixed(2)}, ${PHASE.dust.weight.toFixed(2)} * length(uSun));
   gl_FragColor = vec4(vec3(0.75, 0.82, 1.0) * a * 0.6, 1.0);
 }`;
 
@@ -136,7 +146,7 @@ export function createDust({ small = false } = {}) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: DUST_VERT,
     fragmentShader: DUST_FRAG,
-    uniforms: { uCam: { value: new THREE.Vector3() }, uBox: { value: DUST_BOX }, uDpr: { value: 1 }, uAmount: { value: 0 } },
+    uniforms: { uCam: { value: new THREE.Vector3() }, uBox: { value: DUST_BOX }, uDpr: { value: 1 }, uAmount: { value: 0 }, uSun: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
