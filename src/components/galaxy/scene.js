@@ -924,7 +924,7 @@ export async function create(canvas, ctx) {
   // behind the ship, and from its seat: the universe map's (flightRig.js), written into viewTo
   // (leaning in on the ship from the frame V is pressed, seatSwap.js's stepLean; back at the speed eased, speedFeel's pace,
   // in the boost's streak and its surge: the Engine burn's, the ship leaping ahead as the boost lights)
-  const chaseView = () => chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size }, viewTo); // (further off a bigger ship by its size: universe/scale.js's SHIP_SIZE)
+  const chaseView = () => chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size, reach: state.model?.reach }, viewTo); // (further off a bigger ship by its size: universe/scale.js's SHIP_SIZE)
   const cockpitView = () => cockpitViewOf(state.ship, camQ, EYE, viewTo);
   // after a crash: back and up from where it went in
   const crashView = () => {

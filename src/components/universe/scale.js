@@ -62,6 +62,12 @@ export const LENGTH = 0.26;
 // those could not come in to a station half its size). A garage build is 1.
 export const SHIP_SIZE = Object.freeze({ cruiser: 1, xwing: 1, falcon: 1, rv: 1, destroyer: 3.5 });
 export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : 1);
+// How far back the chase camera stands off a ship, times what its size alone would set (flightRig.js's
+// chaseViewOf). A fighter is 1. The Star Destroyer is 1.5: by its size alone the camera sat as close to its stern as
+// to a fighter's tail, and a wedge 970 across where a fighter is an exhaust or two filled the foot of the view,
+// behind the flight panel at 720 px high. From half as far again the whole dagger reads, its stern clear of the panel.
+export const CHASE_REACH = Object.freeze({ destroyer: 1.5 });
+export const chaseReachOf = (kind) => (typeof kind === 'string' && Object.hasOwn(CHASE_REACH, kind) ? CHASE_REACH[kind] : 1);
 export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
 export const WORLD_SCALE = 4.5;

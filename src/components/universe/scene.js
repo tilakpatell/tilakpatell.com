@@ -1924,7 +1924,7 @@ export async function create(canvas, ctx) {
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
     // (and further off a bigger ship by its size, the model's own: scale.js's SHIP_SIZE)
-    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size });
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size, reach: state.model?.reach });
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with

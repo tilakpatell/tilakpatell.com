@@ -12,7 +12,7 @@
 //   HITSTOP { crash, kill }: ms the game holds on each
 //   SCRAPE_SHAKE: the shake while it scrapes along something solid (scrapeSound.js's rasp with it)
 //   newView() → { target, quat, dist }: a view to write into
-//   chaseViewOf(ship, camQ, { bias, pace, streak, surge, lean, size }, out) → view:
+//   chaseViewOf(ship, camQ, { bias, pace, streak, surge, lean, size, reach }, out) → view:
 //     behind the ship and a little above it (above as the ship sees it), the
 //     camera's own way round `camQ` (easing after the ship's: createShipFollow),
 //     looking down at it by CHASE.tilt, further back the faster it goes
@@ -69,8 +69,9 @@ const p = new THREE.Vector3();
 
 export const newView = () => ({ target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 });
 
-export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, streak = 0, surge = 0, lean: leanIn = 0, size = 1 } = {}, out = newView()) {
+export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, streak = 0, surge = 0, lean: leanIn = 0, size = 1, reach = 1 } = {}, out = newView()) {
   const k = size > 0 ? size : 1; // (a fighter's for no size, or one that isn't)
+  const far = reach > 0 ? reach : 1; // (and a fighter's distance for no reach: scale.js's CHASE_REACH, a broad hull stood further off)
   f.set(0, 0, -1).applyQuaternion(camQ);
   u.set(0, 1, 0).applyQuaternion(camQ);
   r.set(1, 0, 0).applyQuaternion(camQ);
@@ -80,7 +81,7 @@ export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, streak = 0, 
     .addScaledVector(u, CHASE.up * k)
     .addScaledVector(r, (ship.lean || 0) * 0.45 * k);
   out.quat.copy(camQ).multiply(TILT);
-  out.dist = chaseDist({ speed: pace, boost: SHIP.boost, streak, surge }) * (1 - SEAT_LEAN * leanIn) * k;
+  out.dist = chaseDist({ speed: pace, boost: SHIP.boost, streak, surge }) * (1 - SEAT_LEAN * leanIn) * k * far;
   return out;
 }
 

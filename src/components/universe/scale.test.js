@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_SCALE, HOME_SPREAD, LENGTH, SHIP_SIZE, SPREAD, SUN_SCALE, WORLD_SCALE, sizeOf } from './scale';
+import { CHASE_REACH, HOME_SCALE, HOME_SPREAD, LENGTH, SHIP_SIZE, SPREAD, SUN_SCALE, WORLD_SCALE, chaseReachOf, sizeOf } from './scale';
 import { CREW_IDS } from './crewIds';
 import { LENGTH as SHIP_MODEL_LENGTH } from './shipModels';
 import { POSITIONS, SUN } from './layout';
@@ -37,6 +37,13 @@ describe('the home system against the ships (scale.js)', () => {
     expect(sizeOf('destroyer')).toBeLessThanOrEqual(4);
     // (anything else, a garage build's kind or junk, is a fighter's)
     for (const kind of [null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(sizeOf(kind)).toBe(1);
+    // (the chase camera's reach: a fighter's for every ship but the broad one, which is stood further off, and no
+    // row for a ship that isn't flown)
+    for (const kind of Object.keys(CHASE_REACH)) expect(Object.hasOwn(SHIP_SIZE, kind), kind).toBe(true);
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv']) expect(chaseReachOf(kind), kind).toBe(1);
+    expect(chaseReachOf('destroyer')).toBeGreaterThan(1);
+    expect(chaseReachOf('destroyer')).toBeLessThanOrEqual(2);
+    for (const kind of [null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(chaseReachOf(kind)).toBe(1);
     // and it is still a ship of this map: far smaller than the smallest station it docks at, and than the traffic's own Destroyers
     expect((LENGTH * sizeOf('destroyer')) / (2 * Math.min(...stations.map((s) => s.r)))).toBeLessThan(0.05);
     expect(LENGTH * sizeOf('destroyer')).toBeLessThan(TYPES.destroyer.size / 10);

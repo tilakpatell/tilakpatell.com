@@ -41,7 +41,7 @@ import { tiled } from './kit';
 import { buildModules } from './modules';
 import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } from './hulls';
 import { assemble } from './shipyard/modules3d';
-import { LENGTH, sizeOf } from './scale';
+import { LENGTH, chaseReachOf, sizeOf } from './scale';
 import { hasCanvas } from '../../lib/canvas';
 
 // (small against the planets, and much smaller than the stations: scale.js)
@@ -379,6 +379,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     },
     build, // (the garage build it is, or null)
     size, // (its length in ship lengths: what frames it or stands it somewhere reads this, not its kind)
+    reach: build ? 1 : chaseReachOf(kind), // (how far back the chase camera stands off it, times its size's: scale.js)
     // the wardrobe's looks on a crew its model seats (the cruiser's Rick and Morty)
     setLooks(looks) {
       mounted?.setLooks?.(looks);
