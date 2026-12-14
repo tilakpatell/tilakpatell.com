@@ -26,6 +26,8 @@
 //     solids() → the walk’s circles where it rests, once begun,
 //     after(dt): the wreck’s smoke on after the hand-over, dispose() }
 //   landing: a world’s makeLanding(…) (its scale is the ship’s); ground(x, z) → y, the world’s
+//   puffsWith(look, { scene, tier }) → { mesh, count, set(list), dispose() }: the puffs alone (list: { at, size,
+//     opacity, turn, kind }), for a way in with no plan of its own; PUFFS: how many each tier draws
 //   look (./landingClassic.js’s CLASSIC, ./landingNodes.js’s NODES):
 //     look.puffs(tile) → the puffs’ material (instanced cards: aAt x, y, z, size; aLook opacity,
 //       turn, kind 0 smoke 1 dust 2 cloud, seed), look.furrow(tile) → the furrow’s (uv: x metres
@@ -38,7 +40,7 @@ import { gearOf } from './shipGear';
 import { loadGltf } from './gltf';
 
 export const FALCON_URL = '/models/universe/arrivals/falcon.glb';
-const PUFFS = { low: 90, mid: 140, high: 200, ultra: 240 };
+export const PUFFS = { low: 90, mid: 140, high: 200, ultra: 240 };
 const KIND = { smoke: 0, dust: 1, cloud: 2 };
 
 function tileOf(seed) {
@@ -191,6 +193,22 @@ function furrowOf(points, ground, scale, look, across = 2) {
       mat.map?.dispose();
       mat.dispose();
       tile.dispose();
+    },
+  };
+}
+
+// the puffs alone, for a way in with no landing plan of its own (a generated planet's skim, its spray):
+// the same cards in the same look, as many as the tier draws, set from a list each frame
+export function puffsWith(look, { scene, tier = 'high' }) {
+  const puffs = puffsOf(PUFFS[tier] ?? 200, look);
+  scene.add(puffs.mesh);
+  return {
+    mesh: puffs.mesh,
+    count: PUFFS[tier] ?? 200,
+    set: (list) => puffs.set(list),
+    dispose() {
+      puffs.mesh.removeFromParent();
+      puffs.dispose();
     },
   };
 }
