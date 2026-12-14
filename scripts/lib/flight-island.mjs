@@ -62,6 +62,7 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
+    'scripts/flight-ground-life-shot.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',
