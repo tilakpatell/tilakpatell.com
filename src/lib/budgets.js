@@ -9,7 +9,7 @@
 // (scripts/galaxy-check.mjs holds every world to its level's row).
 //
 //   level  triangles  calls  models MB  props  LOD1  grass  terrain  gen3d cut  water  boot MB  visit MB  near  mid  leaves  far
-//   low    0.8M       350    20         0.5    yes   0.25   0.5      .lo        0.5    3        40        30    90   0       500
+//   low    0.8M       350    20         0.5    yes   0.25   0.5      .lo        0.5    3        40        30    90   64      500
 //   mid    1.5M       500    40         0.75   yes   0.5    0.75     (plain)    0.75   6        120       45    140  256     650
 //   high   none       none   none       1      yes   1      1        .hq        1      12       none      70    220  1024    900
 //   ultra  none       none   none       1.5    no    2      2        .ultra     2      12       none      110   400  2048    1200
@@ -52,7 +52,7 @@ const row = (tris, calls, modelsMB, props, lod1, grass, terrain, cut, water, boo
   Object.freeze({ tris, calls, modelsMB, props, lod1, grass, terrain, cut, water, bootMB, visitMB, near, mid, leaves, far });
 
 export const BUDGET_ROWS = Object.freeze({
-  low: row(0.8e6, 350, 20, 0.5, true, 0.25, 0.5, '.lo', 0.5, 3, 40, 30, 90, 0, 500),
+  low: row(0.8e6, 350, 20, 0.5, true, 0.25, 0.5, '.lo', 0.5, 3, 40, 30, 90, 64, 500),
   mid: row(1.5e6, 500, 40, 0.75, true, 0.5, 0.75, '', 0.75, 6, 120, 45, 140, 256, 650),
   high: row(Infinity, Infinity, Infinity, 1, true, 1, 1, '.hq', 1, 12, Infinity, 70, 220, 1024, 900),
   ultra: row(Infinity, Infinity, Infinity, 1.5, false, 2, 2, '.ultra', 2, 12, Infinity, 110, 400, 2048, 1200),

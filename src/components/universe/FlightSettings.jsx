@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
-import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP, LONG_JUMPS, THROTTLES } from './controls';
+import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP, LONG_JUMPS, MARKERS, THROTTLES } from './controls';
+import { MARKER_HINT, MARKER_LABEL } from './finding';
 import { DIFFICULTY } from './difficulty';
 import { settingWords } from './flightWords';
 import { useMediaQuery } from '../../lib/hooks';
@@ -9,8 +10,8 @@ import { useMediaQuery } from '../../lib/hooks';
 // arrows start a turn, how quickly it rolls back upright, how far a drag
 // goes for full stick (and how far a mouse drag points the nose), how much the guns
 // help a shot home, how much the nose follows a lock, how tightly the camera follows, up and down turned
-// over, what A and D do, what dragging up and down does, and how hard the
-// fight is (difficulty.js).
+// over, what A and D do, what dragging up and down does, which places wear a
+// bracket on the glass (finding.js), and how hard the fight is (difficulty.js).
 // Every change is live (the scene reads them each frame) and kept between
 // visits by the page. Not modal: the map stays flyable behind it; Escape,
 // the close button or a click on the map puts it away.
@@ -178,6 +179,17 @@ export function FlightControls({ controls, onChange, longJumps = false }) {
         ))}
       </span>
       <span className="universe-setting-hint">{words.throttleHint}</span>
+    </fieldset>
+    <fieldset className="universe-setting">
+      <legend className="universe-setting-name">Markers</legend>
+      <span className="universe-seg">
+        {MARKERS.map((m) => (
+          <button key={m} type="button" aria-pressed={controls.markers === m} onClick={() => set({ markers: m })}>
+            {MARKER_LABEL[m]}
+          </button>
+        ))}
+      </span>
+      <span className="universe-setting-hint">{MARKER_HINT[controls.markers]}</span>
     </fieldset>
     <fieldset className="universe-setting">
       <legend className="universe-setting-name">Drag up and down</legend>
