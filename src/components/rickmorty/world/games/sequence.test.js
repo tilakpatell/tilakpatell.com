@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUNING, WORDS, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showLength, showing, stepSequence } from './sequence';
+import { TUNING, WORDS, hidden, litSets, memoryLength, memoryOrder, newSequence, runningOrder, sequenceNews, sequenceReadout, showLength, showing, stepSequence } from './sequence';
 
 const ITEMS = ['set-ants', 'set-legs', 'set-sneezy', 'set-field', 'set-doors', 'set-bits', 'set-shmlo'];
 const ORDER = ['set-sneezy', 'set-ants', 'set-bits', 'set-field', 'set-legs'];
@@ -257,10 +257,57 @@ describe('the sequence as a memory game (a replay’s: ../dimensions/stage.js)',
     expect(g.phase).toBe('won');
   });
 
-  it('grows a set a win, never past the place’s sets', () => {
+  it('grows a set a win, past the place’s sets (Heist-Con’s four booths too), up to TUNING.most', () => {
     expect(memoryLength({ need: 3, items: 5, wins: 0 })).toBe(3);
     expect(memoryLength({ need: 3, items: 5, wins: 1 })).toBe(4);
-    expect(memoryLength({ need: 3, items: 5, wins: 9 })).toBe(5);
-    expect(memoryLength({ need: 4, items: 4, wins: 2 })).toBe(4);
+    expect(memoryLength({ need: 4, items: 4, wins: 2 })).toBe(6);
+    expect(memoryLength({ need: 3, items: 5, wins: 9 })).toBe(TUNING.most);
+    // (a place with more sets than the most keeps its own count as the cap)
+    expect(memoryLength({ need: 3, items: 10, wins: 20 })).toBe(10);
+  });
+});
+
+// a seeded draw, the same sequence each time it's made
+const drawn = (seed) => {
+  let x = seed;
+  return () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646;
+};
+
+describe('a replay’s order', () => {
+  const BOOTHS = ['skull', 'booth', 'cars', 'hire'];
+  it('is the running order, draw for draw, while it fits the sets (every first run, and replays that fit)', () => {
+    for (const seed of [1, 7, 42, 999])
+      for (let n = 1; n <= BOOTHS.length; n++) expect(memoryOrder(BOOTHS, n, drawn(seed))).toEqual(runningOrder(BOOTHS, n, drawn(seed)));
+  });
+
+  it('past the sets, comes back to them, never one twice running, every one a set', () => {
+    for (const seed of [1, 7, 42, 999]) {
+      const o = memoryOrder(BOOTHS, TUNING.most, drawn(seed));
+      expect(o).toHaveLength(TUNING.most);
+      expect(o.slice(0, 4).sort()).toEqual([...BOOTHS].sort());
+      for (let i = 1; i < o.length; i++) expect(o[i]).not.toBe(o[i - 1]);
+      for (const id of o) expect(BOOTHS).toContain(id);
+    }
+  });
+
+  it('lets a set already on off free in an order with no repeats, as ever', () => {
+    let g = newSequence({ items: BOOTHS, order: ['cars', 'skull', 'hire'], s: 30, start: false });
+    for (const u of ['cars', 'skull', 'cars']) g = stepSequence(g, { use: u }, 0);
+    expect([g.on, g.last]).toEqual([2, 'again']);
+  });
+
+  it('in an order whose sets come again, lets off only the set just used: any other wrong one goes dark', () => {
+    const order = ['cars', 'skull', 'hire', 'booth', 'cars', 'hire'];
+    let g = newSequence({ items: BOOTHS, order, s: 30, start: false });
+    for (const u of ['cars', 'skull', 'hire']) g = stepSequence(g, { use: u }, 0);
+    // (the booth just lifted, pressed again: nothing lost)
+    g = stepSequence(g, { use: 'hire' }, 0);
+    expect([g.on, g.last]).toEqual([3, 'again']);
+    // (one lifted before but not the last: wrong, and all dark)
+    g = stepSequence(g, { use: 'cars' }, 0);
+    expect([g.on, g.last]).toEqual([0, 'dark']);
+    // (and the whole order played right is a win, its repeats and all)
+    for (const u of order) g = stepSequence(g, { use: u }, 0);
+    expect(g.phase).toBe('won');
   });
 });
