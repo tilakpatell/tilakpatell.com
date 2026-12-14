@@ -46,3 +46,13 @@ From `high.json`. `casters` are the worlds traced against, nearest first; `fix` 
 | umbra-caribbean | caribbean, travel, office | 20, 20, 20 | 47 → 46 | 55.13 → 55.12 | 13.2 % |
 
 Passes added by the trace: none. Its cost is in the lit materials’ fragment shader: per lit fragment, three worlds for the shadow (two `asin`, an `atan`, and the overlap’s two `acos` where a world is near the star’s disc) and, below `TRACE.rough`, three for the reflection.
+
+## Again, after the physical look
+
+`main` at 96fa4710 merged in (#2456: the map's physical look, the house shade off), three poses shot again the same way: every shader compiled, no page error, nothing added.
+
+| pose | fix | calls off → on | mean off → on |
+| --- | --- | --- | --- |
+| station | 1, 1, 1 | 104 → 104 | 119.56 → 119.08 |
+| middleearth-limb | 1, 1, 1 | 50 → 50 | 57.85 → 57.80 |
+| umbra-middleearth | 16.67, 20, 20 | 51 → 50 | 67.80 → 67.83 |
