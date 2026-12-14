@@ -6784,5 +6784,19 @@
     "also": [
       "galaxy"
     ]
+  },
+  "galaxy-xwing65hd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "galaxy",
+    "as": "Starfighter Assault's X-wings, far off",
+    "file": "/models/galaxy/lod/xwing65.glb",
+    "also": [
+      "galaxy"
+    ]
   }
 }

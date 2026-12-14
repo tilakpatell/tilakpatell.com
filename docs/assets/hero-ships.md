@@ -7,7 +7,7 @@ Two Sketchfab models the owner chose and handed over on 2026-12-14 (“Use full-
 | X-wing | [High Poly X-Wing Fighter](https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767) by [charles.woods](https://sketchfab.com/charles.woods) | CC BY 4.0 | the game’s X-wing (`surface/xwing.glb`, 3.1 MB; its `.lod1`, 7,000 triangles, on a laptop) and the fleet’s `xwing65.glb` |
 | Eta-2 | [Jedi Star Fighter](https://sketchfab.com/3d-models/jedi-star-fighter-0b641c2f2b854f1f9ae7f2a731e44dbd) by [Petri Liuhto](https://sketchfab.com/petri.liuhto) | CC BY-NC 4.0 | the Meshy Eta-2 (`eta2.glb`, 0.9 MB) |
 
-Both are credited in `src/data/modelCredits.json` (`galaxy-xwinghd`, `galaxy-eta2hd`). The retired files and their credits are gone.
+Both are credited in `src/data/modelCredits.json` (`galaxy-xwinghd`, `galaxy-eta2hd`), and `galaxy-xwing65hd` credits Starfighter Assault’s far copy (`lod/xwing65.glb`). The credits check (`scripts/ai-e2e/assets/credits.mjs`) takes a file in `hero/` as the original of the far copy of the same name in `lod/`; that is why `lod/xwing.glb` came off its allow-list. The retired files and their credits are gone.
 
 ## The files
 
