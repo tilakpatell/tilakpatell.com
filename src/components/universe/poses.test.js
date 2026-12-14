@@ -316,3 +316,22 @@ describe('the night side’s poses', () => {
     expect(dot(norm(sub([inner.at[0], 0, inner.at[2]], [inner.look[0], 0, inner.look[2]])), toStar)).toBeLessThan(-0.85);
   });
 });
+
+describe('the traced light’s pose', () => {
+  it('parks the ship behind a world from its own star, one radius off the shadow’s axis: on its edge', async () => {
+    const { TRACE_POSE_NAMES } = await import('./poses');
+    const { sunFor } = await import('./lighting');
+    const { byId } = await import('./universes');
+    expect(TRACE_POSE_NAMES).toEqual(['middleearth-edge']);
+    const me = poseFor('middleearth-edge');
+    const planet = POSITIONS.middleearth;
+    const star = sunFor('middleearth');
+    const level = norm([star[0], 0, star[2]]);
+    const off = sub(me.at, planet);
+    const along = dot(off, level);
+    expect(along).toBeLessThan(0); // (behind it)
+    const across = Math.sqrt(Math.max(0, dot(off, off) - along * along));
+    expect(across).toBeCloseTo(byId('middleearth').size, 6);
+    expect(me.look).toEqual(planet);
+  });
+});
