@@ -74,6 +74,34 @@ const whenIdle = (fn) => {
 // a prepare's next step: the next frame, or while covered the next idle moment
 const prepFrame = () => (covered() ? new Promise((resolve) => whenIdle(() => resolve())) : nextFrame());
 
+// whether a box is on screen now, by its rect
+export const onScreen = (r, w = window.innerWidth, h = window.innerHeight) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < h && r.left < w;
+
+// on(true | false) as `el` comes on and goes off screen; returns the stop.
+// An observer's entry is worked out in one frame and handed over in a later
+// one: a scroll in between (lib/viewScroll's restoreScroll, on the way back
+// to a page, lands in that very frame) leaves its "off screen" stale, and
+// Chromium may never work it out again, so the scene never drew. An "off
+// screen" for a box that is on screen as it comes is looked at afresh (the
+// box observed again: its first entry is worked out anew), once until it is
+// seen, so a box the rect calls on screen and the observer doesn't (clipped
+// by a scrolling box) is no loop.
+export function watchSeen(el, on, IO = IntersectionObserver) {
+  let looked = false;
+  const io = new IO(([e]) => {
+    if (!e.isIntersecting && !looked && onScreen(el.getBoundingClientRect())) {
+      looked = true;
+      io.unobserve(el);
+      io.observe(el);
+      return;
+    }
+    if (e.isIntersecting) looked = false;
+    on(e.isIntersecting);
+  });
+  io.observe(el);
+  return () => io.disconnect();
+}
+
 // a loop of its own: the scene makes its renderer (lib/three/renderer)
 export const ownLoop = {
   open({ frame, can }) {
@@ -126,17 +154,16 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
       },
       { rootMargin: nearMargin },
     );
-    const seenIO = new IntersectionObserver(([e]) => {
-      visible.current = e.isIntersecting;
-      view.current?.setVisible?.(e.isIntersecting);
-      if (e.isIntersecting) loop.current.kick();
+    const unseen = watchSeen(el, (on) => {
+      visible.current = on;
+      view.current?.setVisible?.(on);
+      if (on) loop.current.kick();
     });
     nearIO.observe(el);
-    seenIO.observe(el);
     return () => {
       clearTimeout(dropTimer);
       nearIO.disconnect();
-      seenIO.disconnect();
+      unseen();
     };
   }, [nearMargin, keep]);
 
