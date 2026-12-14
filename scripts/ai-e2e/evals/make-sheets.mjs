@@ -28,7 +28,7 @@ export const SHEETS = [
   ['x-wing.webp', M('gen3d/x-wing.glb')],
   ['tie-fighter.webp', M('imperial/tie-fighter.glb')],
   ['tie-interceptor.webp', M('imperial/tie-interceptor.glb')],
-  ['falcon.webp', M('universe/falcon.glb')],
+  ['falcon.webp', M('universe/arrivals/falcon.glb')],
   ['slave1.webp', M('universe/slave1.glb')],
   ['star-destroyer.webp', M('imperial/star-destroyer.lo.glb')],
   ['cr90.webp', M('universe/cr90.glb')],
@@ -38,7 +38,7 @@ export const SHEETS = [
   // the deliberate wrongs (labels.json asks the wrong question of the first three)
   ['tie-as-x-wing.webp', M('imperial/tie-fighter.glb')],
   ['x-wing-as-tie.webp', M('gen3d/x-wing.glb')],
-  ['falcon-as-star-destroyer.webp', M('universe/falcon.glb')],
+  ['falcon-as-star-destroyer.webp', M('universe/arrivals/falcon.glb')],
   ['sitar-as-guitar.webp', M('sketchfab/sitar.glb')],
   ['fake-box.webp', join(WORK, 'box.glb')],
   ['x-wing-on-its-back.webp', join(WORK, 'x-wing-on-its-back.glb')],
@@ -46,11 +46,11 @@ export const SHEETS = [
 
 // the pick sets: [set, the thing asked for's candidate first, then the others]
 export const PICKS = {
-  'x-wing': [M('gen3d/x-wing.glb'), M('imperial/tie-fighter.glb'), M('universe/falcon.glb'), join(WORK, 'box.glb')],
+  'x-wing': [M('gen3d/x-wing.glb'), M('imperial/tie-fighter.glb'), M('universe/arrivals/falcon.glb'), join(WORK, 'box.glb')],
   'tie-fighter': [M('imperial/tie-fighter.glb'), M('gen3d/x-wing.glb'), M('universe/slave1.glb'), M('universe/cr90.glb')],
-  falcon: [M('universe/falcon.glb'), M('imperial/tie-interceptor.glb'), M('imperial/star-destroyer.lo.glb'), M('sketchfab/rv.glb')],
+  falcon: [M('universe/arrivals/falcon.glb'), M('imperial/tie-interceptor.glb'), M('imperial/star-destroyer.lo.glb'), M('sketchfab/rv.glb')],
   sitar: [M('sketchfab/sitar.glb'), M('sketchfab/rv.glb'), M('gen3d/x-wing.glb'), join(WORK, 'box.glb')],
-  'star-destroyer': [M('imperial/star-destroyer.lo.glb'), M('universe/venator.glb'), M('universe/cr90.glb'), M('universe/falcon.glb')],
+  'star-destroyer': [M('imperial/star-destroyer.lo.glb'), M('universe/venator.glb'), M('universe/cr90.glb'), M('universe/arrivals/falcon.glb')],
 };
 
 async function work() {

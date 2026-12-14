@@ -61,7 +61,7 @@ import { settle as settleWithin } from '../../../lib/settle';
 import { dropTransmission } from '../../../lib/three/glass';
 import { device } from '../../../lib/device';
 import { detailLevel } from '../../../lib/detail';
-import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
+import { heroFile, loadHeroModel } from '../../universe/shared/hull';
 import { paintById } from '../../universe/paint';
 import { readLoadout, STOCK_LOADOUT } from '../../universe/outfit';
 import { flybySound, gadgetSound, gunSound, impactSound, popSound, portalSound, shipEngine } from '../../universe/sounds';
@@ -179,9 +179,6 @@ import { rideClip } from '../../../lib/three/walrusSets/vehicles';
 import { richClips } from '../../../lib/three/walrus';
 
 const V = THREE.Vector3;
-// a ship's model, a copy of the page's cached file (universe/planets.js's
-// loadModel, taken from its source: planets.js reaches the map's shaders)
-const loadModel = (url) => loadGLTF(url).then((g) => g && cloneScene(g));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -887,7 +884,7 @@ export async function create(canvas, ctx) {
   if (shipBuild) {
     // a garage build is whole as it is
   } else if (SHIP_MODELS[hull]) {
-    loadModel(SHIP_MODELS[hull])
+    loadHeroModel(heroFile(hull, SHIP_MODELS[hull], level))
       .then((m) => m && (dropTransmission(m), warm(ship.dress ? ship.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass)
       .then((m) => {
         if (!m) return;

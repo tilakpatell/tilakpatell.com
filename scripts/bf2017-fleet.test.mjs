@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PUBLISHED from '../src/data/galaxyAssets.json';
+import { FLEET_FALCON, heroFile } from '../src/lib/heroFile.js';
 import { HQ, ULTRA, lodUrl, modelsAt } from '../src/components/galaxy/models.js';
 import { MODELS as VEHICLES } from '../src/components/galaxy/surface/catalog/bf2017-vehicles.js';
 import { FLEET, writtenTurn } from './bf2017-fleet.mjs';
@@ -19,12 +20,15 @@ const at = (path) => new URL(`../public${path}`, import.meta.url);
 const bytesOf = (path) => (existsSync(at(path)) ? statSync(at(path)).size : PUBLISHED[path.slice(1)]?.bytes);
 
 describe('the fleets on the game’s ships', () => {
-  it('writes each over a file the galaxy flies, with the nose its row says, never a Meshy remake', () => {
+  it('keeps the exported hulls aligned with the fleet, including the Falcon on the bucket', () => {
     for (const [file, nose] of FLEET) {
       const row = rowOf(file);
       expect(row, file).toBeTruthy();
       // (at high the nebulon's row is its close-up cut, which this writes too)
-      expect([`/models/galaxy/${file}.glb`, `/models/galaxy/hq/${file}.glb`], file).toContain(row.url);
+      if (file === 'falcon') {
+        expect(row.url).toBe(FLEET_FALCON);
+        expect(PUBLISHED['models/galaxy/falcon.glb'].bytes).toBeGreaterThan(0);
+      } else expect([`/models/galaxy/${file}.glb`, `/models/galaxy/hq/${file}.glb`], file).toContain(row.url);
       expect(row.nose, file).toBeCloseTo(nose, 9);
     }
     // (the Falcon in flight is the drop's landmark Falcon without its legs)
@@ -78,13 +82,9 @@ describe('the fleets on the game’s ships', () => {
     expect(existsSync(at('/models/galaxy/hq/destroyer.glb'))).toBe(false);
   });
 
-  // (lane C2 of the Battlefront-by-default design: a kind the game has flies
-  // the game's file in space on every tier, the fleet's file of it, lane V's
-  // surface cut or the Falcon's landmark, with its far copy, never a
-  // Sketchfab or Meshy model; and every craft the game has is one the galaxy
-  // flies, but the snowspeeder, an atmosphere craft, and the LAAT, which no
-  // battle in space flies)
-  it('flies the game’s own file for every craft the game has, on every tier, and leaves none of its craft out', () => {
+  // The Falcon shares the pilot’s model. The other ships still take the
+  // game’s own fleet or surface cut. The snowspeeder and LAAT stay on land.
+  it('credits the ship flown on every tier and leaves none of the fleet out', () => {
     const credits = JSON.parse(readFileSync(new URL('../src/data/modelCredits.json', import.meta.url), 'utf8'));
     const byFile = new Map(Object.values(credits).map((c) => [c.file, c]));
     const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), xwing: 'xwing', falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar' };
@@ -92,7 +92,11 @@ describe('the fleets on the game’s ships', () => {
       const models = modelsAt(detail);
       for (const kind of Object.keys(ofKind)) {
         const { url } = models[kind];
-        expect(byFile.get(url.replace(/\.(lod1|ultra)\.glb$/, '.glb'))?.author, `${kind} at ${detail}: ${url}`).toBe('EA DICE');
+        const credit = byFile.get(url.replace(/\.(lod1|ultra)\.glb$/, '.glb'));
+        if (kind === 'falcon') {
+          expect(url, detail).toBe(heroFile('falcon', FLEET_FALCON, detail)); // (the whole hull near the camera on high and ultra)
+          expect(credit?.license, detail).toBe('CC-BY-4.0');
+        } else expect(credit?.author, `${kind} at ${detail}: ${url}`).toBe('EA DICE');
         expect(existsSync(at(lodUrl(kind, models))), `${kind}'s far copy`).toBe(true);
       }
     }

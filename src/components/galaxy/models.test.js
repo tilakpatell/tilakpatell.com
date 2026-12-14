@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PUBLISHED from '../../data/galaxyAssets.json';
 import HULL_FILES from '../../data/galaxyHulls.json';
+import { FAR_FALCON, FULL, SMALL } from '../../lib/heroFile';
 import { hitRadius } from '../universe/hunterRules';
 import { BY_SPAN, fitScale } from '../universe/shipFit';
 import { SHIP_MODELS } from '../universe/shipModels';
@@ -106,10 +107,23 @@ describe('the galaxy’s models', () => {
       }
     });
 
-    it('flies the X-wing, Slave I and the Scimitar as lane V imported them, native, and the Falcon gear up', () => {
-      // (the Falcon: the landmark Falcon with its legs, a material of their own, left out: scripts/bf2017-fleet.mjs)
-      expect(HIGH.falcon).toEqual({ url: '/models/galaxy/falcon.glb', nose: 0 });
-      for (const detail of ['low', 'mid', 'high', 'ultra']) expect(modelsAt(detail).falcon.url, detail).toBe('/models/galaxy/falcon.glb');
+    it('flies the whole Falcon near the camera on high and ultra and the small cut below, the distant copy centred and facing the same way', () => {
+      for (const detail of ['low', 'mid', 'high', 'ultra']) {
+        const models = modelsAt(detail);
+        expect(models.falcon, detail).toEqual({ url: detail === 'low' || detail === 'mid' ? SMALL : FULL, nose: 0 });
+        expect(lodUrl('falcon', models)).toBe(FAR_FALCON);
+      }
+      // All three sit in one frame, so a swap between them never moves the ship.
+      // The simplified outlines can lose a little trim.
+      const whole = boxOf(at(FULL));
+      for (const cut of [SMALL, FAR_FALCON]) {
+        const box = boxOf(at(cut));
+        expect(box.min.distanceTo(whole.min), cut).toBeLessThan(1);
+        expect(box.max.distanceTo(whole.max), cut).toBeLessThan(1);
+      }
+    });
+
+    it('flies the X-wing, Slave I and the Scimitar as lane V imported them, native', () => {
       const native = { xwing: 'xwing', slave1: 'slave1', scimitar: 'scimitar' };
       for (const [kind, file] of Object.entries(native)) {
         expect(HIGH[kind], kind).toEqual({ url: `/models/galaxy/surface/${file}.glb`, nose: 0 });

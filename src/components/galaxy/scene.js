@@ -106,7 +106,7 @@ import { createSetPieces } from '../universe/setpieces';
 import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
-import { loadModel } from '../universe/planets';
+import { heroFile, loadHeroModel } from '../universe/shared/hull';
 import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
@@ -809,7 +809,7 @@ export async function create(canvas, ctx) {
       // a garage build is whole as it is: no model to load over it
     } else if (SHIP_MODELS[kind]) {
       const model = state.model;
-      shipIn = loadModel(SHIP_MODELS[kind])
+      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]))
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
         .then((m) => {
           if (!m) return;
