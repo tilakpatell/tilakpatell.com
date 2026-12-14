@@ -12,6 +12,9 @@
 //   nearestOf(list, s) → { at, dist } | null   the nearest of the missiles after you (`list`: { x, y, z }, the
 //                                  hunters' `incoming`), from the ship `s`
 //   WARN_TONE, warnStep(mem, dist, dt) → Hz | 0   the warning's beat: a beep now and then, quicker as it closes
+//   hitAngle(s, at) → radians   where a hit came from, round the reticle in the ship's own frame: 0 ahead (the
+//                                  top), growing clockwise, π/2 its right, π behind (the foot); level, the ship's heading
+//                                  (a hit from straight above or below: ahead). HIT_ARC: how long the arc shows
 //   INCOMING   the HUD's words: the warning, what to do about it now (a warning someone can't act on is noise), and
 //              the word once it's thrown off, said in the warning's place for SHAKEN_FOR seconds
 
@@ -22,6 +25,15 @@ export const SEEKER = { grace: ORDNANCE.grace };
 // landing in the hunters' own fights against 150 of 160 left to fly on; a hard break close in throws a few, most land:
 // docs/superpowers/evidence/map-flight/README.md, “A missile on you”)
 export const INCOMING = { warn: 'Missile', act: 'Boost away: it burns out', shaken: 'Missile shaken off' };
+export const HIT_ARC = 1.2; // seconds the arc round the reticle shows a hit's side (K/frame.js)
+export function hitAngle(s, at) {
+  const dx = at.x - s.x;
+  const dz = at.z - s.z;
+  const h = s.heading || 0;
+  const ahead = -Math.sin(h) * dx - Math.cos(h) * dz; // (the nose along −z at heading 0, its right +x: universe/ship.js's frame)
+  const right = Math.cos(h) * dx - Math.sin(h) * dz;
+  return Math.abs(ahead) + Math.abs(right) < 1e-9 ? 0 : Math.atan2(right, ahead);
+}
 export const SHAKEN_FOR = 2; // seconds the HUD's warning says it's shaken off, in its place (not a note another can cover)
 
 export function seekerStep(m, sees, dt) {

@@ -6,9 +6,10 @@ import { createStruck } from './struck';
 const setUp = (reduced = false) => {
   const state = { clock: 0, shake: 0, static: 0, shield: 100, model: null, hitBy: null };
   const hurts = [];
+  const froms = [];
   const notes = [];
-  const struck = createStruck({ parent: null, flashes: null, reduced, state, hurt: (n) => hurts.push(n), note: (t) => notes.push(t) });
-  return { state, hurts, notes, struck };
+  const struck = createStruck({ parent: null, flashes: null, reduced, state, hurt: (n, from) => (hurts.push(n), froms.push(from)), note: (t) => notes.push(t) });
+  return { state, hurts, froms, notes, struck };
 };
 
 describe('what a hunter’s shot does to you (both maps)', () => {
@@ -21,6 +22,14 @@ describe('what a hunter’s shot does to you (both maps)', () => {
     state.clock = 5; // (a breath later: the next lands whole)
     struck.laser({ damage: 6, by: 'h1' });
     expect(hurts).toEqual([6, 3, 6]);
+  });
+
+  it('hands on where the hit met you, for the HUD’s arc', () => {
+    const { froms, struck } = setUp();
+    const from = { x: -1, y: 0, z: 0 };
+    struck.laser({ damage: 4, from });
+    struck.laser({ damage: 2 }); // (in the same breath, under the biggest: nothing taken, nothing said)
+    expect(froms).toEqual([from]);
   });
 
   it('scales the damage by the map’s difficulty', () => {
