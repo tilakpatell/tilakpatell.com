@@ -15,6 +15,7 @@
         …&turn=0                                          the body turned, degrees of longitude
         …&dist=2.6                                        the camera's distance, in radii
         …&map=/astra/explorer/assets/moon.webp            another colour file in its place, and no normals (a before)
+        …&normal=/textures/solar/moon-normal-4k.webp      with &map: that file's normals too
       window.__solar.ready is true once the maps are on and a frame is drawn;
       window.__solar.maps says which files and sizes it wears.
     -->
@@ -53,7 +54,7 @@
         });
       const before = q.get('map');
       const colour = before ? { url: before } : solarMap(body, 'colour', width);
-      const normal = before ? null : solarMap(body, 'normal', width);
+      const normal = q.get('normal') ? { url: q.get('normal') } : before ? null : solarMap(body, 'normal', width);
       const [map, normalMap] = await Promise.all([load(colour.url, true), normal ? load(normal.url, false) : null]);
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), new THREE.MeshStandardMaterial({ map, normalMap, roughness: 1, metalness: 0 }));
       mesh.rotation.y = -Math.PI / 2 + (Number(q.get('turn') ?? 0) * Math.PI) / 180;

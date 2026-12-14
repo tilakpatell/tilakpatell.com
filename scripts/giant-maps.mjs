@@ -206,9 +206,12 @@ const PLANETS = {
     radius: 60268e3,
     wind: (dir) => byLatitude(table(join(dir, 'zenodo18362806_ds01_2018-2025_F631N_F763M_HST_1Dcorr_winds.dat'), [0, 1])),
     wound: 2.6e5,
-    grain: 0.085,
+    grain: 0.07,
     streak: 0.08,
-    thin: 0.075,
+    thin: 0.13,
+    // (Saturn's cloud tops lie under haze and its eddies are small beside its jets: gently stirred, long drawn out)
+    eddy: 0.45,
+    shear: 0.11,
     wander: 0.55,
     // the hexagon: Cassini and Voyager put its jet at 78° north, six sides, about a degree of latitude from corner to flat
     hexagon: { lat: 77.6, depth: 1.25, width: 2.6 },
@@ -260,6 +263,90 @@ const PLANETS = {
   },
 };
 
+// The eddies a planet's clouds are carried through. Where the measured wind
+// shears most, on the flanks of its jets, waves and eddies grow (that is
+// where the real ones are seen to); each flank gets a band of them a few
+// degrees wide, riding at that flank's own wind, changing slowly, with a
+// weak field of small eddies everywhere between. The flow is kinematic: it
+// is laid down, not solved for, and it has no divergence (it is the curl of
+// a stream function), so cloud is folded and drawn out but never piled up.
+// The planet's whole wind is not used to carry the clouds, only a small
+// share of how it differs from latitude to latitude (`P.shear`): carried by
+// all of it for the days this takes, every cloud would be a hair-thin streak.
+//
+//   eddies(P, wind, name) → { G, GH, S, steps, u, v, drift(lat) }: u and v in degrees a step on a G × GH grid at S moments
+function eddies(P, wind, name) {
+  const G = 2048;
+  const GH = G / 2;
+  const S = 12;
+  const steps = P.steps ?? 72;
+  const noise = seeded(`${name}-flow`);
+  const D = Math.PI / 180;
+  // the flanks: latitudes where the wind changes fastest with latitude, at least 2.5° apart
+  const shear = [];
+  for (let lat = -84; lat <= 84; lat += 0.25) shear.push([lat, Math.abs(wind(lat + 0.5) - wind(lat - 0.5))]);
+  const flanks = [];
+  for (const [lat, sh] of [...shear].sort((a, b) => b[1] - a[1])) {
+    if (sh < 4 || flanks.length >= 40) break;
+    if (flanks.every((f) => Math.abs(f.lat - lat) > 2.5)) flanks.push({ lat, sh });
+  }
+  const top = Math.max(...flanks.map((f) => f.sh), 1);
+  // the share of the wind's difference that carries: degrees a step, eastward
+  const day = 86400;
+  const drift = (lat) => ((P.shear ?? 0.03) * wind(lat) * (day / steps) * 6) / (P.radius * D * Math.max(0.15, Math.cos(lat * D)));
+  const u = new Float32Array(S * G * GH);
+  const v = new Float32Array(S * G * GH);
+  const psi = new Float32Array(G * GH);
+  const strength = P.eddy ?? 1;
+  for (let s = 0; s < S; s++) {
+    const t = s / (S - 1);
+    psi.fill(0);
+    for (let y = 0; y < GH; y++) {
+      const lat = 90 - ((y + 0.5) / GH) * 180;
+      const cl = Math.max(0.2, Math.cos(lat * D));
+      // which flanks reach this latitude
+      const near = flanks.filter((f) => Math.abs(f.lat - lat) < 7);
+      for (let x = 0; x < G; x++) {
+        const lon = ((x + 0.5) / G) * 360;
+        let p = 0;
+        for (let j = 0; j < near.length; j++) {
+          const f = near[j];
+          const wdt = 2.2;
+          const env = Math.exp(-(((lat - f.lat) / wdt) ** 2));
+          if (env < 0.01) continue;
+          // eddies about as long as the band is wide, moving with the flank, changing as time goes
+          const l = (lon - drift(f.lat) * t * steps) * D;
+          const m = (360 * cl) / (2.6 * wdt);
+          const ring = m / (2 * Math.PI);
+          p += (f.sh / top) ** 0.6 * env * (noise.at(ring * Math.cos(l) + f.lat, ring * Math.sin(l), lat * 0.28 + t * 0.9) + 0.5 * noise.at(2 * ring * Math.cos(l) + 9, 2 * ring * Math.sin(l) + f.lat, lat * 0.6 + t * 1.6));
+        }
+        // the small eddies everywhere
+        const l = lon * D;
+        p += 0.22 * noise.at(40 * cl * Math.cos(l), 40 * cl * Math.sin(l), lat * 0.9 + t * 1.3) + 0.1 * noise.at(90 * cl * Math.cos(l) + 3, 90 * cl * Math.sin(l), lat * 2 + t * 2);
+        psi[y * G + x] = p;
+      }
+    }
+    // the flow round the stream function: east is its fall northward, north its rise eastward (degrees a step)
+    const scale = (strength * 5.5) / steps;
+    const dy = 180 / GH;
+    const dx = 360 / G;
+    for (let y = 0; y < GH; y++) {
+      const lat = 90 - ((y + 0.5) / GH) * 180;
+      const cl = Math.max(0.2, Math.cos(lat * D));
+      const yn = Math.max(0, y - 1);
+      const ys = Math.min(GH - 1, y + 1);
+      for (let x = 0; x < G; x++) {
+        const xe = (x + 1) % G;
+        const xw = (x + G - 1) % G;
+        const i = s * G * GH + y * G + x;
+        u[i] = (-scale * (psi[yn * G + x] - psi[ys * G + x])) / ((ys - yn) * dy) / cl;
+        v[i] = (scale * (psi[y * G + xe] - psi[y * G + xw])) / (2 * dx * cl);
+      }
+    }
+  }
+  return { G, GH, S, steps, u, v, drift };
+}
+
 async function bakePlanet(dir, name, W) {
   const P = PLANETS[name];
   const H = W / 2;
@@ -302,71 +389,89 @@ async function bakePlanet(dir, name, W) {
   const c = [0, 0, 0];
   const dither = seeded(`${name}-dither`).random;
   const D = Math.PI / 180;
+  const flow = eddies(P, wind, name);
+  const { G, GH, S, steps, u: FU, v: FV, drift } = flow;
   for (let y = 0; y < H; y++) {
     const lat0 = 90 - ((y + 0.5) / H) * 180;
-    // how far round the wind has carried this latitude in the time the turbulence was wound for
-    const turned = (wind(lat0) * P.wound) / (P.radius * Math.max(0.12, Math.cos(lat0 * D)));
-    const shear = Math.abs(wind(lat0 + 0.4) - wind(lat0 - 0.4));
-    const edge = Math.min(1, shear / 25);
     for (let x = 0; x < W; x++) {
       let lon = ((x + 0.5) / W) * 360;
       let lat = lat0;
       let tone = 0;
       // the ovals: the ground of the lookup turned about each one's middle, more the nearer it
       for (const [sLat, sLon, r, turn, shade, aspect] of P.spots) {
-        let dx = ((((lon - sLon + 540) % 360) - 180) * Math.cos(sLat * D)) / aspect;
+        const dx = ((((lon - sLon + 540) % 360) - 180) * Math.cos(sLat * D)) / aspect;
         const dy = lat - sLat;
         const q = (dx * dx + dy * dy) / (r * r);
         if (q > 9) continue;
-        const k = Math.exp(-q * 1.4);
-        const a = turn * k;
+        const a = turn * Math.exp(-q * 1.4);
         const rx = dx * Math.cos(a) - dy * Math.sin(a);
         const ry = dx * Math.sin(a) + dy * Math.cos(a);
         lon = sLon + (rx * aspect) / Math.cos(sLat * D);
         lat = sLat + ry;
-        dx = rx;
         // a core of its own shade inside a thin collar of the other
         tone += shade * (Math.exp(-q * 2.2) - 0.35 * Math.exp(-((Math.sqrt(q) - 1.15) ** 2) * 9));
       }
-      const l = lon * D - turned;
-      const cl = Math.cos(lat * D);
-      const px = cl * Math.cos(l);
-      const py = cl * Math.sin(l);
-      const pz = Math.sin(lat * D);
-      // the bands' edges wander, most where the wind shears; the hexagon's jet runs six-sided
-      let look = lat + P.wander * (0.35 + 0.65 * edge) * fbm(noise, px * 5, py * 5, pz * 22, 4);
+      // Where this cloud came from: the texel carried back through the eddies, step by step, to the start.
+      // (the flow is known on a grid at S moments; between them and between its points it is taken in proportion)
+      let lo = lon;
+      let la = lat;
+      for (let n = steps; n > 0; n--) {
+        const ts = (n / steps) * (S - 1);
+        const s0 = Math.min(S - 2, Math.floor(ts));
+        const ft = ts - s0;
+        const gx = (((lo % 360) + 360) % 360) * (G / 360) - 0.5;
+        const gy = Math.min(GH - 1.001, Math.max(0, (90 - la) * (GH / 180) - 0.5));
+        const x0 = Math.floor(gx);
+        const y0 = Math.floor(gy);
+        const fx = gx - x0;
+        const fy = gy - y0;
+        const xa = (x0 + G) % G;
+        const xb = (x0 + 1 + G) % G;
+        const i00 = y0 * G + xa;
+        const i10 = y0 * G + xb;
+        const i01 = (y0 + 1) * G + xa;
+        const i11 = (y0 + 1) * G + xb;
+        const w00 = (1 - fx) * (1 - fy);
+        const w10 = fx * (1 - fy);
+        const w01 = (1 - fx) * fy;
+        const w11 = fx * fy;
+        const a = s0 * G * GH;
+        const b = a + G * GH;
+        const uu = (FU[a + i00] * w00 + FU[a + i10] * w10 + FU[a + i01] * w01 + FU[a + i11] * w11) * (1 - ft) + (FU[b + i00] * w00 + FU[b + i10] * w10 + FU[b + i01] * w01 + FU[b + i11] * w11) * ft;
+        const vv = (FV[a + i00] * w00 + FV[a + i10] * w10 + FV[a + i01] * w01 + FV[a + i11] * w11) * (1 - ft) + (FV[b + i00] * w00 + FV[b + i10] * w10 + FV[b + i01] * w01 + FV[b + i11] * w11) * ft;
+        lo -= uu + drift(la);
+        la -= vv;
+        if (la > 89.9) la = 89.9;
+        else if (la < -89.9) la = -89.9;
+      }
+      const cl = Math.cos(la * D);
+      const px = cl * Math.cos(lo * D);
+      const py = cl * Math.sin(lo * D);
+      const pz = Math.sin(la * D);
+      // the colour is the band's the cloud started in: so a band's edge is folded and drawn out as its clouds were
+      let look = la;
       if (P.hexagon && lat > 60) look += P.hexagon.depth * Math.cos(6 * lon * D) * Math.exp(-(((lat - P.hexagon.lat) / P.hexagon.width) ** 2));
       colourAt(look, c);
-      // fine turbulence drawn out along the wind, and long thin streaks; both fade toward a pole
-      const calm = Math.min(1, cl * 2.2 + 0.25);
-      // (the fine field is looked up a little aside, by a broad field of its own: eddies fold into filaments)
-      const fx = 0.035 * fbm(noise, px * 7 + 3, py * 7 + 1, pz * 30, 3);
-      const fz = 0.012 * fbm(noise, px * 7 - 9, py * 7 + 4, pz * 30, 3);
-      const fine = fbm(noise, (px + fx) * 34 + 11, (py - fx) * 34, (pz + fz) * 150, 6);
-      const streak = fbm(noise, px * 9 - 7, py * 9, pz * 260, 4);
-      // the thin bands inside the measured ones (the telescope's rows are 0.2° to 0.5° of latitude; a spacecraft
-      // close by sees bands a tenth of that): a field of latitude that changes only slowly round the planet
+      // the clouds' own texture, laid down round at the start and carried: broad, fine, and the thin bands
+      const calm = Math.min(1, Math.cos(lat * D) * 2.2 + 0.25);
+      const broad = fbm(noise, px * 26 + 11, py * 26, pz * 26, 5);
+      const fine = fbm(noise, px * 120 - 7, py * 120, pz * 120, 5);
       const thin = fbm(noise, px * 1.3 + 40, py * 1.3, look * 2.3, 6);
-      // billows along a jet's flank: a train of waves riding the shear
-      const wave = Math.sin(lon * D * (38 + 14 * fbm(noise, 3, 7, lat0 * 0.35, 2)) + 9 * fbm(noise, px * 3, py * 3, pz * 12, 2)) * edge * edge;
-      // unwound eddies between the jets, at the turbulence's own scale
-      const lu = lon * D;
-      const eddy = fbm(noise, cl * Math.cos(lu) * 70, cl * Math.sin(lu) * 70 + 5, pz * 110, 5);
-      let k = 1 + calm * (P.grain * fine * (0.6 + 0.8 * edge) + P.streak * streak * (0.5 + edge) + P.grain * 0.7 * eddy * (0.35 + edge) + P.thin * thin + P.grain * 0.5 * wave * (0.5 + fine)) + tone;
+      let k = 1 + calm * (P.grain * (1.1 * broad + 0.7 * fine) + P.thin * thin) + tone;
       for (const [bLat, bLon, bw, bh, lift] of P.bright ?? []) {
-        // bright cloud: long along the wind, thin across it, broken by the fine field
+        // bright cloud: long along the wind, thin across it, broken by the carried texture
         const dx = (((lon - bLon + 540) % 360) - 180) * Math.cos(bLat * D);
         const dy = lat - bLat;
         const q = (dx / bw) ** 2 + (dy / bh) ** 2;
-        if (q < 6) k += lift * Math.exp(-q) * Math.max(0, 0.55 + 1.4 * streak + 0.8 * fine);
+        if (q < 6) k += lift * Math.exp(-q) * Math.max(0, 0.55 + 1.6 * broad + 0.8 * fine);
       }
       const i = (y * W + x) * 3;
       const d = (dither() - 0.5) / 255;
       for (let ch = 0; ch < 3; ch++) rgb[i + ch] = Math.min(255, Math.max(0, Math.round((toDisplay(Math.max(0, c[ch] * k)) + d) * 255)));
-      // the cloud tops' height: bright cloud stands higher, and the turbulence is its texture
-      height[y * W + x] = (0.6 * (c[1] * k) + 0.25 * fine + 0.3 * streak * (0.5 + edge) + 0.2 * eddy + 0.15 * thin + 0.5 * tone) * calm;
+      // the cloud tops' height: bright cloud stands higher, and the texture is its relief
+      height[y * W + x] = (0.6 * (c[1] * k) + 0.35 * broad + 0.12 * fine + 0.1 * thin + 0.5 * tone) * calm;
     }
-    if (y % 512 === 0) process.stdout.write(`  row ${y} of ${H}\r`);
+    if (y % 256 === 0) process.stdout.write(`  row ${y} of ${H}\r`);
   }
   await mkdir(OUT, { recursive: true });
   const full = sharp(rgb, { raw: { width: W, height: H, channels: 3 }, limitInputPixels: false });
@@ -384,7 +489,7 @@ async function bakePlanet(dir, name, W) {
         h[yy * w + xx] = (sum / (k * k)) * 40e3;
       }
     }
-    const n = normals(h, w, { radius: P.radius, steep: P.relief * 70 });
+    const n = normals(h, w, { radius: P.radius, steep: P.relief * 1.6 });
     const nfile = `${name}-normal-${LABEL[w]}.webp`;
     await sharp(n, { raw: { width: w, height: w / 2, channels: 3 }, limitInputPixels: false }).webp({ quality: 92, effort: 6 }).toFile(join(OUT, nfile));
     console.log(`  solar/${nfile}  ${((await stat(join(OUT, nfile))).size / 1048576).toFixed(2)} MB`);
