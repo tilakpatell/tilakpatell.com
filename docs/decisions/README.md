@@ -235,3 +235,4 @@ Why the site works the way it does.
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
 | 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |
+| 2026-12-14 | [In space, the light probe is a hull’s one diffuse light](2026-12-14-the-probe-is-the-one-diffuse-light-in-space.md) |

@@ -102,7 +102,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, also = null, touch = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -149,6 +149,8 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false } = 
     blasts,
     reflect,
     touch,
+    skyLevel,
+    ...(noAmbient ? { ambient: null } : {}),
   });
   return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
 }
@@ -351,6 +353,45 @@ describe('the space light’s parts, for a look with and without each', () => {
     expect(ambient.visible).toBe(false);
     expect(FINISH.uSlShade.value).toBe(1);
     expect(key.shadow.intensity).toBe(1);
+    light.dispose();
+  });
+});
+
+describe('the sky’s own light in place of the ambient', () => {
+  it('levels the probe by skyLevel() in space and takes the cube’s diffuse off, so a shade is lit once', () => {
+    const sky = [0.02, 0.025, 0.04];
+    const { light } = setUp('high', { skyLevel: () => sky, noAmbient: true });
+    light.frame({ yaw: 0 });
+    expect(close(FINISH.uSlMean.value.toArray(), sky, 1e-12)).toBe(true);
+    expect(FINISH.uSlEnvDiffuse.value).toBe(0);
+    light.parts({ probe: false });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1); // (no probe: the cube's diffuse back)
+    light.dispose();
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+  });
+  it('keeps the ambient’s level indoors, and today’s behaviour with no skyLevel given', () => {
+    const { light, ambient } = setUp('high', { skyLevel: () => [9, 9, 9] });
+    light.frame({ yaw: 0, indoors: true });
+    expect(FINISH.uSlMean.value.x).toBeCloseTo(ambient.color.r * ambient.intensity, 12);
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    light.dispose();
+    const plain = setUp('high');
+    plain.light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    plain.light.dispose();
+  });
+  it('teaches the finish to a material the picture marks, as to one the house look does', () => {
+    const { house, light } = setUp('low');
+    // (a phong one: the fake house look takes standard and lambert only)
+    const marked = new THREE.MeshPhongMaterial();
+    Object.defineProperty(marked.userData, 'picture', { value: {}, enumerable: false });
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+    root.children[1].material = marked;
+    // (the house adopts the plain one; the picture's own mark is enough for the other)
+    house.adopt(root);
+    expect(Boolean(marked.userData.spaceLight)).toBe(true);
     light.dispose();
   });
 });

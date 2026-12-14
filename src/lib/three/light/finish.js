@@ -53,6 +53,8 @@ export const FINISH = {
   // the probe's tint on the house look's shade, and its mean (the map's ambient level)
   uSlShade: { value: 0 },
   uSlMean: { value: new THREE.Vector3(1, 1, 1) },
+  // the environment's diffuse on a lit face (1, as three has it; 0 where a light probe is the one diffuse light)
+  uSlEnvDiffuse: { value: 1 },
 };
 
 export const FILL = Object.freeze({ colour: 0.5, cap: 0.35 });
@@ -84,6 +86,7 @@ uniform float uSlF90;
 uniform float uSlAo;
 uniform float uSlShade;
 uniform vec3 uSlMean;
+uniform float uSlEnvDiffuse;
 uniform float uSlFill;
 uniform float uSlLift;
 #ifdef SL_AO
@@ -166,8 +169,12 @@ const AO = `
 export const SHADE_FROM = 'lkAlbedo * uLookShadow, lkShade)';
 const SHADE_TO = 'lkAlbedo * slShade( normal, uLookShadow, uLookRef ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
 
+// (three r186's: the environment's irradiance on a face, scaled by uSlEnvDiffuse)
+export const ENV_DIFFUSE_FROM = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
+const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse;';
+
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk) {
-  const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false };
+  const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
   let vs = vertexShader;
   let fs = fragmentShader;
   if (!vs.includes('#include <begin_vertex>') || !fs.includes('#include <common>')) return { vertexShader, fragmentShader, swapped };
@@ -187,8 +194,9 @@ export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.Sh
   }
   const maps = chunks.lights_fragment_maps;
   if (fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
-    fs = fs.replace('#include <lights_fragment_maps>', maps.replace(REFLECT_FROM, TRACE_REFLECT));
+    fs = fs.replace('#include <lights_fragment_maps>', maps.replace(REFLECT_FROM, TRACE_REFLECT).replace(ENV_DIFFUSE_FROM, ENV_DIFFUSE_TO));
     swapped.reflected = true;
+    swapped.envDiffuse = maps.includes(ENV_DIFFUSE_FROM);
   }
   if (fs.includes('#include <lights_physical_fragment>')) {
     fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${F90}`);
