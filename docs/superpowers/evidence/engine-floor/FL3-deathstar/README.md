@@ -85,9 +85,9 @@ Then #2294 (merged): a chain’s `compile()` (`runtime/webgpu.js`) now warms the
 - **The worst 1 %:** at or under main at High in both runs. At Low, under main in one run and over in the other; the two sides’ spread between runs (main 843 and 677) is wider than the gap.
 - **The main thread:** still about 1.5 ms more a drawn frame in the trench. It is not the copy: in steady play the trench leads the canvas and nothing is copied. Counted at GL, 463 calls a drawn frame against main’s 350, about 82 draws on both: the node backend binds and writes uniform buffers per draw (`bindBufferBase` 126, `bindBuffer` 93, `bufferSubData` 68) where classic three sets uniforms (`uniformMatrix4fv` 136). In software every GL call is a command the GPU process must take; the renderer’s JavaScript in the profile is under 2 ms a frame.
 
-**The gate:** the worst 1 % is met at High and within the noise at Low. The main thread’s median is not met: about 1.5 ms more a drawn frame, from the node backend’s uniform-buffer calls. That is how three’s node renderer draws, not anything this world adds. The owner’s ruling is asked for (the orchestrator has put it to them): the software gate yielding to the real chip’s and WebGPU’s rows, as Mario 64’s High did.
+**The gate:** the worst 1 % is met at High and within the noise at Low. The main thread’s median is not met: about 1.5 ms more a drawn frame, from the node backend’s uniform-buffer calls. That is how three’s node renderer draws, not anything this world adds. The owner ruled on 2026-12-14 to land it so (#2230): the software gate yields to the real chip’s and WebGPU’s rows, as Mario 64’s High did.
 
 ## Left
 
-- The main thread’s median in software (above): the owner’s ruling.
+- The main thread’s median in software (above): accepted by the owner on 2026-12-14; a real chip’s probe says whether it shows there.
 - The WebGPU leg is the owner’s: the shots and the probe on a real WebGPU device (`ds-parity.mjs --gpu webgpu`, `GPU=webgpu node scripts/perf-probe.mjs deathstar`), and the probe on a real chip over WebGL 2 (`GPU=webgl`).
