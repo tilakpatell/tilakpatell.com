@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { createFigureBatch } from '../../../src/lib/three/gpuFigures/batch.js';
 import { withSkinNodes } from '../../../src/lib/three/gpuFigures/skinNodes.js';
+import { withSkin } from '../../../src/lib/three/gpuFigures/skin.js';
 import { bend, fixtureFigure } from '../../../src/lib/three/gpuFigures/fixture.js';
 import { FOLK } from '../../../src/lib/three/folk.js';
 import { loadGltf } from '../../../src/lib/three/gltf.js';
@@ -56,10 +57,10 @@ const chains = (batched, skin) => ({ scene, camera }) => {
   });
   if (!batched) for (const f of figs) scene.add(f.model);
   else {
-    const batch = createFigureBatch({ mesh: figs[0].mesh, max: 4, ...(skin && { skin }) });
+    const batch = createFigureBatch({ mesh: figs[0].mesh, max: 4, skin: skin ?? withSkin });
     // (each fixture's own geometry: one batch a figure, as three bodies)
     for (const f of figs) {
-      const b = f === figs[0] ? batch : createFigureBatch({ mesh: f.mesh, max: 1, ...(skin && { skin }) });
+      const b = f === figs[0] ? batch : createFigureBatch({ mesh: f.mesh, max: 1, skin: skin ?? withSkin });
       b.add(f.model, f.mesh);
       b.update();
       scene.add(b.mesh);
@@ -83,7 +84,7 @@ const dancers = (batched, skin) => async ({ scene, camera }) => {
   });
   if (!batched) for (const m of models) scene.add(m);
   else {
-    const batch = createFigureBatch({ mesh: skinnedIn(models[0]), max: 4, ...(skin && { skin }) });
+    const batch = createFigureBatch({ mesh: skinnedIn(models[0]), max: 4, skin: skin ?? withSkin });
     for (const m of models) batch.add(m);
     batch.update();
     scene.add(batch.mesh);
@@ -108,7 +109,7 @@ const morphed = (batched, skin) => ({ scene, camera }) => {
   bend(f.bones, 1.4);
   if (!batched) scene.add(f.model);
   else {
-    const b = createFigureBatch({ mesh: f.mesh, max: 1, ...(skin && { skin }) });
+    const b = createFigureBatch({ mesh: f.mesh, max: 1, skin: skin ?? withSkin });
     b.add(f.model, f.mesh);
     b.update();
     scene.add(b.mesh);

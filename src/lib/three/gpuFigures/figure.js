@@ -24,8 +24,8 @@
 //   model: the figure's root under its holder (the bones and skinned meshes
 //     under it); null where it can't be (no holder, no skinned mesh, one
 //     bound detached or morphed)
-//   skin: a batch's skin (./batch.js: the classic one unless given;
-//     ./skinNodes.js's withSkinNodes on the node renderer)
+//   skin: a batch's skin, needed: ./skin.js's withSkin on the classic
+//     renderer, ./skinNodes.js's withSkinNodes on the node one
 //   walk: 'always', the walk stops at the model whoever walks; 'frame', only
 //     the frame's walk of a scene frameWalk() has marked does, and a walk the
 //     game asks for itself (updateMatrixWorld(true) on a holder) still makes
@@ -119,7 +119,7 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
         clones.push(c);
         return c;
       });
-      const b = createFigureBatch({ mesh: m, max: 1, material: Array.isArray(m.material) ? mats : mats[0], ...(skin && { skin }), castShadow: m.castShadow, receiveShadow: m.receiveShadow });
+      const b = createFigureBatch({ mesh: m, max: 1, material: Array.isArray(m.material) ? mats : mats[0], skin, castShadow: m.castShadow, receiveShadow: m.receiveShadow });
       b.mesh.name = `${m.name || 'skin'}-gpu`;
       const at = relTo(model, m, new THREE.Matrix4());
       b.mesh.matrixAutoUpdate = false;

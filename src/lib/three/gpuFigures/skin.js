@@ -58,3 +58,5 @@ export function withSkin(material, palette) {
   material.needsUpdate = true;
   return material;
 }
+// (its shadows: the batch makes a depth and a distance material, skinned the same)
+withSkin.depth = true;

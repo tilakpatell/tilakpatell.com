@@ -8,12 +8,13 @@
 // instance's; the skin (./skin.js) does the rest on the GPU. On the classic
 // renderer; the node renderer's skin comes with the first world on it.
 //
-// createFigureBatch({ mesh, max = 64, material, castShadow, receiveShadow }) → batch
+// createFigureBatch({ mesh, max = 64, material, skin, castShadow, receiveShadow }) → batch
 //   mesh: a SkinnedMesh of the body (any copy: its geometry is shared)
 //   material: what the batch draws with, patched in place (one, or an array
 //     for the geometry's groups); left out, a clone of mesh's
 //   skin: how a material is skinned, (material, palette) → material: the
-//     classic renderer's (./skin.js's withSkin) unless given; on the node
+//     classic renderer's, ./skin.js's withSkin (given, never imported here,
+//     so a node world's closure reaches no GLSL); on the node
 //     renderer, ./skinNodes.js's withSkinNodes (a node material made from it),
 //     passed in so a classic world never loads the node renderer
 // batch.mesh: the InstancedMesh, for the scene
@@ -37,7 +38,6 @@
 import * as THREE from 'three';
 import { createPalette } from './palette';
 import { flatten, solve } from './pose';
-import { withSkin } from './skin';
 
 const skinnedOf = (model, geometry) => {
   let found = null;
@@ -49,14 +49,15 @@ const skinnedOf = (model, geometry) => {
 
 const cloneOf = (m) => (Array.isArray(m) ? m.map((x) => x.clone()) : m.clone());
 
-export function createFigureBatch({ mesh, max = 64, material: given = null, skin = withSkin, castShadow = false, receiveShadow = false }) {
+export function createFigureBatch({ mesh, max = 64, material: given = null, skin, castShadow = false, receiveShadow = false }) {
   if (!mesh?.isSkinnedMesh) throw new Error('createFigureBatch: not a SkinnedMesh');
   const bones = mesh.skeleton.bones.length;
   const palette = createPalette({ bones, max });
   const owned = !given; // (a clone the batch made is the batch's to free)
   const chosen = given ?? cloneOf(mesh.material);
   const material = Array.isArray(chosen) ? chosen.map((m) => skin(m, palette)) : skin(chosen, palette);
-  const nodes = skin !== withSkin; // (the node renderer's skin: its shadows skinned by the material itself)
+  if (typeof skin !== 'function') throw new Error('createFigureBatch: a skin is needed (./skin.js or ./skinNodes.js)');
+  const nodes = !skin.depth; // (the node renderer's skin: its shadows skinned by the material itself)
   const im = new THREE.InstancedMesh(mesh.geometry, material, max);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.count = 0;
@@ -64,8 +65,8 @@ export function createFigureBatch({ mesh, max = 64, material: given = null, skin
   im.castShadow = castShadow;
   im.receiveShadow = receiveShadow;
   if (castShadow && !nodes) {
-    im.customDepthMaterial = withSkin(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), palette);
-    im.customDistanceMaterial = withSkin(new THREE.MeshDistanceMaterial(), palette);
+    im.customDepthMaterial = skin(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), palette);
+    im.customDistanceMaterial = skin(new THREE.MeshDistanceMaterial(), palette);
   }
 
   const figures = new Map(); // id → { model, flat, on }
