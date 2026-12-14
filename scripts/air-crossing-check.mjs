@@ -1,4 +1,4 @@
-/* global window, requestAnimationFrame, performance */
+/* global window, requestAnimationFrame */
 // A body's air crossed between two frames (the coordinator's, from E2's dive): the ship flown at a generated moon, its
 // air thin (0.2 of its radius), checked in a browser against a dev server already up:
 //
