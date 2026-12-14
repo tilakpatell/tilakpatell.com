@@ -11,7 +11,8 @@
 //     v: { on, vitals: { value, max, low } | null, arms: ArmsView | null, abilities?: [Tile] }
 //     Tile: { name?, left (seconds, or a held one's share of its tank spent), full, on, held? } (Abilities.jsx's tiles, in order)
 //   createAbilitiesWriter() → { place(root, tiles) }   the same tiles anywhere else (a touch screen's thumbs)
-//     ArmsView: { name, line ('primary' | 'secondary' | 'ordnance'), index (0–2), ammo, max, filling (0–1) }
+//     ArmsView: { name, line ('primary' | 'secondary' | 'ordnance'), index (0–2), ammo, max, filling (0–1), sleep?, why? }
+//       (sleep: a dormant unique's name on the line picked, why its reason, in words; '' with none)
 //       or, a gun in the hand: { name, line: 'hand', heat (0–1), locked, vent (0–1, while locked) | null }
 //   PIPS                   the most rack pips drawn (a rack of more shows as many)
 //   vitalsPct(value, max)  the whole percent shown, 0–100
@@ -85,7 +86,7 @@ export function createAbilitiesWriter() {
 function partsOf(root) {
   const q = (c) => root?.querySelector(c) ?? null;
   const all = (c) => (root ? [...root.querySelectorAll(c)] : []);
-  return { root, vitals: q('.hud-vitals'), vitalsN: q('.hud-vitals-n'), arms: q('.hud-arms'), name: q('.hud-arms-name'), lines: all('.hud-arms-line'), pips: all('.hud-arms-pip'), heat: q('.hud-arms-heat'), abilities: q('.hud-abilities') };
+  return { root, vitals: q('.hud-vitals'), vitalsN: q('.hud-vitals-n'), arms: q('.hud-arms'), name: q('.hud-arms-name'), sleep: q('.hud-arms-sleep'), sleepName: q('.hud-arms-sleep-name'), sleepWhy: q('.hud-arms-sleep-why'), lines: all('.hud-arms-line'), pips: all('.hud-arms-pip'), heat: q('.hud-arms-heat'), abilities: q('.hud-abilities') };
 }
 
 export function createFlightCluster() {
@@ -123,6 +124,13 @@ export function createFlightCluster() {
       if (!a) return;
       put(els.arms, 'line', a.line, line);
       put(els.name, 'name', a.name, text);
+      // (a dormant unique on the line: named under it, and why; none on foot)
+      const sleep = a.line === 'hand' ? '' : (a.sleep ?? '');
+      put(els.sleep, 'sl', !sleep, hide);
+      if (sleep) {
+        put(els.sleepName, 'sln', sleep, text);
+        put(els.sleepWhy, 'slw', a.why ?? '', text);
+      }
       if (a.line === 'hand') {
         // (whole percents, so a gun cooling a hair a frame writes a few times a second, not every frame)
         put(els.heat, 'heat', Math.round(Math.max(0, Math.min(1, a.heat ?? 0)) * 100), heat);

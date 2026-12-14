@@ -412,6 +412,13 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   Weapon
                 </button>
               )}
+              {/* (a dormant unique on the line picked, by touch, where the arms' block isn't: its name and why, beside the thumbs; flightHud.js writes it) */}
+              {weapon && !foot && (
+                <span className="universe-weapon-sleep" aria-hidden="true" hidden>
+                  <span className="universe-weapon-sleep-name" />
+                  <span className="universe-weapon-sleep-why" />
+                </span>
+              )}
               {fire && (
                 <HeldButton className="universe-fire" onHold={fire}>
                   Fire
