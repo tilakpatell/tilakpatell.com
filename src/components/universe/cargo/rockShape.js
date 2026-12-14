@@ -1,9 +1,9 @@
 // A shot against a rock as it's drawn, not the ball round it: a field's rock or shard (things/shapes.js's `rocks` and
 // `shards`, turned and sized as things/drawers.js puts them: the stone at the low tier, Meshy's asteroid or ice
 // fitted to it above, meshyProps.js's upgradePart) and a lone rock or ice shard of the lattice (its shape and turn,
-// expanse/shared/loneShape.js). rocks.js's rayHit takes the rock's outer ball first (the furthest its lumps stand out,
-// read off the geometry it's drawn with), and only a shot that crosses it is met here, by a ray against that one
-// rock's triangles in its own frame.
+// expanse/shared/loneShape.js). The guns' hit test (rockGrid.js's gridHit, through rocks.js's meetRock) takes the
+// rock's outer ball first (the furthest its lumps stand out, read off the geometry it's drawn with), and only a shot
+// that crosses it is met here, by a ray against that one rock's triangles in its own frame.
 //
 // OUTER: { field, icefield, rock, ice } → how far each kind's own shape's furthest lump stands from its middle, in
 //   its drawn radii (the stone's; a field drawn with Meshy's model reads its own: outerOf)
