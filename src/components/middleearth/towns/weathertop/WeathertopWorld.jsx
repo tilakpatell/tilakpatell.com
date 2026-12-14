@@ -18,9 +18,10 @@ import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { flag, meter, style, text } from '../gauges';
 import { drawMap } from '../map';
 import { nearest } from '../story';
+import { useTownCast } from '../useTownCast';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
-import { BED, COLLIDERS, DELL, GAPS, HILL, PATCHES, PLANTS, RUIN, SAM_START, SPOTS, START, STAIR, WALLS, WORLD, castFor, spot, validAt } from './layout';
+import { CAST, BED, COLLIDERS, DELL, GAPS, HILL, PATCHES, PLANTS, RUIN, SAM_START, SPOTS, START, STAIR, WALLS, WORLD, castFor, spot, validAt } from './layout';
 import { CONVOS, QUESTS, SAYS, SEAL, SPEAKERS, weathertopProgress } from './story';
 import { ATHELAS, BRAND, FIRE, MARK, MARK_LINES, READINGS, RIDE, SIDE, newBrand, newFire, newHunt, newMark, newRide, pick, pickable, readMark, revealed, scrape, stamp, stampable, stepBrand, stepFire, stepHunt, stepRide, thrust } from './rules';
 import '../../shire/shire.css';
@@ -198,6 +199,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
+  const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
   // a toast; and `who`, whose words are in it, says them (lib/voiced.js)
   const say = useCallback((text, bad = false, who = null) => {
@@ -841,9 +843,8 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
       if (person) {
         const c = cast.find((x) => x.id === person);
         const reply = conversation.respond(person, socialAction, s.t);
-        const n = lines.current[person] ?? 0;
-        if (!reply) lines.current[person] = n + 1;
-        setBubble({ id: person, name: c.name, line: reply ?? c.lines[n % c.lines.length] });
+        // (a greeting first to someone met before, then the round: the living cast, ../useTownCast.js)
+        setBubble({ id: person, name: c.name, line: reply ?? townCast.line(c, lines.current) });
       } else setBubble(null);
     }
 

@@ -9,9 +9,12 @@
 // old) is a bubble over their wedge (lib/three/quipSprite.js), the same size
 // on the screen however far off they are; it's made the first time they say
 // something, hidden between lines and let go of with their slot, so a sky of
-// quiet pilots is still the one draw.
+// quiet pilots is still the one draw. When a pilot's wedge first takes a
+// slot, the clock then is kept (`drawnAt()`, one number, the latest such):
+// the checks time a newcomer seen by the page's own frame, not by when they
+// next asked (scripts/lib/fly-check.mjs).
 //
-//   createPeers(parent, palette) → { draw(list, at, ally?, quip?), count(), mesh, slot(id), dispose() }
+//   createPeers(parent, palette, now?) → { draw(list, at, ally?, quip?), count(), drawnAt(), mesh, slot(id), dispose() }
 
 import * as THREE from 'three';
 import { createQuipSprite } from '../../../lib/three/quipSprite';
@@ -23,7 +26,7 @@ export const ALLY = 0x8dffad; // the site's ally green (online.css's, the towns'
 const QUIP_H = 0.034; // a bubble's card, a share of the view (about a thirty-fifth of its height at the flight's 62°)
 const QUIP_UP = 3; // m over the wedge's middle, its tail's tip (the hull's back is under a metre up)
 
-export function createPeers(parent, palette) {
+export function createPeers(parent, palette, now = () => Date.now()) {
   // (white, so each slot's tint is its colour)
   const pool = createPool(parent, wedgeGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }), MAX_PEERS);
   const stranger = new THREE.Color(palette[3]);
@@ -31,11 +34,14 @@ export function createPeers(parent, palette) {
   const tinted = new Map(); // id → whether its slot wears the ally green
   const bubbles = new Map(); // id → its quick-chat bubble, once they've said something
   const seen = new Set();
+  let drawnAt = null; // when a pilot's wedge last took a slot it hadn't (ms, `now`'s clock)
   return {
     draw(list, at, ally = () => false, quip = () => null) {
       seen.clear();
       for (const { id, pose } of list) {
+        const fresh = !pool.has(id);
         if (pool.add(id) < 0) continue;
+        if (fresh) drawnAt = now();
         seen.add(id);
         const mate = Boolean(ally(id));
         if (tinted.get(id) !== mate) {
@@ -66,6 +72,7 @@ export function createPeers(parent, palette) {
       pool.draw(at);
     },
     count: () => pool.size,
+    drawnAt: () => drawnAt,
     // (for the checks: the pool's mesh, and a pilot's slot in it)
     mesh: pool.mesh,
     slot: (id) => (pool.has(id) ? pool.add(id) : -1),

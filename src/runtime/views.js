@@ -220,6 +220,16 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
     if (shared) fbts.set(key, shared);
     else fbts.delete(key);
   };
+  // (the node renderer's WebGL 2 backend clears with no target by clearing
+  // whatever framebuffer GL has bound, and its setRenderTarget(null) binds
+  // nothing: the clear below landed on the last target drawn between
+  // frames, a PMREM bake's, and its room light was gone before the first
+  // frame. The canvas's framebuffer, bound through three's own state cache)
+  const toCanvas = () => {
+    const state = renderer.backend?.isWebGLBackend ? renderer.backend.state : null;
+    const gl = renderer.backend?.gl;
+    if (state?.bindFramebuffer && gl) state.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
   // `v`'s corner of the buffer, with the renderer set for it
   const within = (v, fn) => {
     enter(v);
@@ -236,6 +246,7 @@ export function createViews(gfx, { observe = observeOnScreen } = {}) {
     // map differs from the last view's)
     renderer.toneMapping = 0; // (three's NoToneMapping)
     renderer.outputColorSpace = 'srgb-linear'; // (three's LinearSRGBColorSpace, its working space)
+    toCanvas();
     renderer.clear?.(true, true, true);
     putState(renderer, mine);
     const [bw, bh] = v.buffer;

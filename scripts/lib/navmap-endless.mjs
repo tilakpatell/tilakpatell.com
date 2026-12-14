@@ -24,7 +24,6 @@
 //      first (main's `wide`), which the search brings back.
 //   6. No page errors.
 // Shots: 19 to 25, JPEG at 80.
-import { CHART_WORDS } from '../../src/components/universe/words.js';
 import { toSystem } from './navmap.mjs';
 
 const SLOW = { timeout: 300000 };
@@ -120,11 +119,14 @@ async function timeOf(page, id, ms) {
 }
 const search = (page, text) => page.fill('.navmap-search input', text);
 // (the chart's last tool: the side panel put away, main's `wide`)
-const WIDE = `.navmap-tools button[aria-label="${CHART_WORDS.wide}"]`;
 
 export async function endlessMode({ open, check, click, jpg, namesClash, errors }) {
   // ── 0. at home: the core keeps its names, the generated places held off and let in ──
   const page = await open({ width: 1440, height: 900 }, 'falcon');
+  // the chart's words as the page has them (the dev server's module): plain Node can't import words.js,
+  // whose own import of '../../lib/money' has no extension, so this file stopped loading when that came
+  const CHART_WORDS = await page.evaluate(() => import('/src/components/universe/words.js').then((m) => ({ wide: m.CHART_WORDS.wide, looking: m.CHART_WORDS.looking })));
+  const WIDE = `.navmap-tools button[aria-label="${CHART_WORDS.wide}"]`;
   const hold = (on) => page.evaluate((o) => window.__universeDebug.charted.hold(o), on);
   await hold(true);
   await mapUp(page);

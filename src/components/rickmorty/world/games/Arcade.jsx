@@ -45,7 +45,7 @@ const GAMES = {
     how: 'Keep Morty’s head bouncing off the cruiser and knock out the Federation’s Gromflomites. Officers take two hits; a Mega Seed widens the cruiser for a while. Clear a wave for the next, faster. Three heads past the cruiser are the game.',
     keys: (
       <>
-        <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Space</kbd> serves · <kbd>P</kbd> or <kbd>Esc</kbd> pauses
+        <kbd className="hud-cap rm-key">←</kbd> <kbd className="hud-cap rm-key">→</kbd> or <kbd className="hud-cap rm-key">A</kbd> <kbd className="hud-cap rm-key">D</kbd> steer · <kbd className="hud-cap rm-key">Space</kbd> serves · <kbd className="hud-cap rm-key">P</kbd> or <kbd className="hud-cap rm-key">Esc</kbd> pauses
       </>
     ),
     touch: 'Drag along the screen to steer the cruiser; tap to serve.',
@@ -59,7 +59,7 @@ const GAMES = {
     how: 'Zap each Cronenberg before it gets back through its portal, and spare the Smiths. A Meeseeks is glad to go, and worth more. Zaps in a row build a streak that multiplies the score; a zap at an empty portal fizzles the gun.',
     keys: (
       <>
-        <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> / <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> or the number pad zap a portal · <kbd>P</kbd> or <kbd>Esc</kbd> pauses
+        <kbd className="hud-cap rm-key">Q</kbd> <kbd className="hud-cap rm-key">W</kbd> <kbd className="hud-cap rm-key">E</kbd> / <kbd className="hud-cap rm-key">A</kbd> <kbd className="hud-cap rm-key">S</kbd> <kbd className="hud-cap rm-key">D</kbd> / <kbd className="hud-cap rm-key">Z</kbd> <kbd className="hud-cap rm-key">X</kbd> <kbd className="hud-cap rm-key">C</kbd> or the number pad zap a portal · <kbd className="hud-cap rm-key">P</kbd> or <kbd className="hud-cap rm-key">Esc</kbd> pauses
       </>
     ),
     touch: 'Tap a portal to zap it.',
