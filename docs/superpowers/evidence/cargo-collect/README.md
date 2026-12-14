@@ -698,3 +698,39 @@ A count of about 100 moves by about 10 from chance. The low rate is unchanged. T
 The page’s low figures were taken before the grid was made as the shape comes, so its 3.7 ms build, on the first hit over 60 frames, is in them. Every figure is under 0.3 ms a frame.
 
 **#2392’s 0.03 ms a frame.** Cargo looked for the field drawer’s meshes by name every half second the guns fired. With no ice field near, the shards’ mesh isn’t drawn, so each look walked the whole scene and found nothing: 0.036 ms a walk, over 1,244 nodes. At software GL’s four frames a second that is about 0.018 ms a frame, about half of the 0.03. The hit test’s time a call is the same on main and the branch (0.051 and 0.052 ms against 0.049 and 0.053, mid), so the rest is run-to-run noise: two runs of the same code moved 0.29 to 0.57 ms a frame. A kind’s mesh is now looked for only once a field of its kind is in range.
+
+## The rocks round the ship in a grid
+
+The guns’ hit test tried every bolt against every rock round the ship, every frame. In a dense fight that went past the 0.3 ms a frame the lane holds itself to.
+
+**Now** (`cargo/rockGrid.js`):
+- **The grid is made as the list is** (every half second the guns fire, or once the ship has moved a quarter of the range). Each rock goes under every cell its outer ball touches.
+- **Cell width:** as wide as the rock nineteen in twenty are no wider than. Timed against the middle rock’s width (139 rocks too big for 27 cells, 0.33 ms), three quarters (0.10), nine tenths (0.056) and the widest (0.050), it was the fastest: 0.035 ms a frame for 60 shots, a shot trying 1.4 rocks.
+- **A rock that would fill more than 27 cells** is kept apart and tried on every bolt.
+- **A bolt walks the cells its way crosses,** nearest first, each rock once. It stops once the nearest met lies inside a cell walked. A nearer meeting has its point in a cell walked already, its ball touching it, so its rock was tried.
+- **The oracle:** `rocks.js`’s `rayHit`, every rock tried, stays in the code as the tests’ oracle. Nothing in the game calls it.
+- **One meeting, one tie:** both go through one meeting of a rock (`meetRock`) and one tie (`nearer`: the shorter way, then the rock first listed).
+
+**Held** (`rockGrid.test.js`):
+- **10,000 shots:** in a field at the ultra tier’s 240, a shard field, 40 lone rocks and one of 240 radius kept apart, with and without a narrow test, the same rock, point and normal as every rock tried.
+- **Awkward shots:** none long, along a cell’s wall, longer than the grid, from inside a rock.
+- **A near tie:** a farther rock whose ball reaches back into the cell before is passed over for a nearer one met 1e-7 sooner, wholly past the wall.
+- **An exact tie** goes to the first listed.
+- **Mutation:** with the walk stopping at the first rock met, two of these fail.
+
+**The cost** (node, the narrow test on both, the grid made every 30 frames and counted in; `grid/check.txt`):
+
+| a frame | main (every rock) | this branch (the grid) |
+| --- | --- | --- |
+| 60 bolts among 520 rocks | 0.640, 0.652 ms | 0.098 ms (the walk 0.079, its making 0.019; the narrow test 0.039 of it) |
+| 10 bolts among 100 rocks | 0.022, 0.015 ms | 0.018 ms |
+| hits, 600 frames | 271 / 14 | 271 / 14 |
+
+At 520 rocks, the grid takes 0.4 to 0.7 ms to make, every half second: 0.013 to 0.022 ms a frame. It is 481 cells, 1,277 entries, 109 KB (the heap’s growth over 100 grids, collected).
+
+**In the page** (`cargo-check.mjs --only lump` and `--only shots`, low and mid, the branch and main):
+- **The lump:** met 0.00 from it on both, at low and mid.
+- **The shots step, low:** the same 324 calls, 21 hits and 86 narrow raycasts on both. A call is 0.046 ms on the branch against 0.037: few rocks there, the grid’s making inside the timed call.
+- **The shots step, mid:** 0.035 ms a call against 0.041, 33 hits against 32 over 414 calls against 402.
+
+The page’s figures move by more than that from run to run in software GL (0.29 to 0.57 ms a frame for the same code, above).

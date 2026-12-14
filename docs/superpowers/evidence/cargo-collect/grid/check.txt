@@ -1,0 +1,24 @@
+# node bench (src/components/universe/cargo, 60 bolts x 520 rocks and 10 x 100; the grid made every 30 frames; the narrow test, rockShape.js's, on both)
+main, run 1: {"dense":{"rocks":520,"bolts":60,"everyMsPerFrame":0.6396,"everyHits":271},"light":{"rocks":100,"bolts":10,"everyMsPerFrame":0.0215,"everyHits":14}}
+main, run 2: {"dense":{"rocks":520,"bolts":60,"everyMsPerFrame":0.6523,"everyHits":271},"light":{"rocks":100,"bolts":10,"everyMsPerFrame":0.0148,"everyHits":14}}
+branch, the scalar walk: {"dense":{"rocks":520,"bolts":60,"everyMsPerFrame":0.6502,"everyHits":271,"narrowMsPerFrame":0.0394,"narrowRaysPerFrame":3.22,"gridMsPerFrame":0.098,"walkMsPerFrame":0.0786,"buildMs":0.582,"buildMsPerFrame":0.0194,"gridHits":271,"triedPerShot":2.33,"cell":76.6,"cells":481,"filed":1277,"always":0,"kb":-40.2,"keep":50},"light":{"rocks":100,"bolts":10,"everyMsPerFrame":0.0342,"everyHits":14,"narrowMsPerFrame":0.0018,"narrowRaysPerFrame":0.11,"gridMsPerFrame":0.0175,"walkMsPerFrame":0.015,"buildMs":0.077,"buildMsPerFrame":0.0026,"gridHits":14,"triedPerShot":0.24,"cell":58.1,"cells":246,"filed":310,"always":0,"kb":124.7,"keep":50}}
+branch, the first walk with its narrow share: {"dense":{"rocks":520,"bolts":60,"everyMsPerFrame":0.5028,"everyHits":271,"narrowMsPerFrame":0.0378,"narrowRaysPerFrame":3.22,"gridMsPerFrame":0.1298,"walkMsPerFrame":0.1134,"buildMs":0.491,"buildMsPerFrame":0.0164,"gridHits":271,"triedPerShot":2.33,"cell":76.6,"cells":481,"filed":1277,"always":0,"kb":-49.2,"keep":50},"light":{"rocks":100,"bolts":10,"everyMsPerFrame":0.0205,"everyHits":14,"narrowMsPerFrame":0.0012,"narrowRaysPerFrame":0.11,"gridMsPerFrame":0.0186,"walkMsPerFrame":0.0165,"buildMs":0.063,"buildMsPerFrame":0.0021,"gridHits":14,"triedPerShot":0.24,"cell":58.1,"cells":246,"filed":310,"always":0,"kb":-159.5,"keep":50}}
+a grid's memory, GC forced: 100 grids, 108.9 KB each (520 rocks, 481 cells, 1277 filed)
+
+# cargo-check.mjs --only lump and --only shots, low and mid: the branch, then main
+branch low lump 0
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 320 triangles, the lump 1.119 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 24 calls of the hit test, 2 hits, the first 0.00 from the lump
+main low lump 0
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 320 triangles, the lump 1.119 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 12 calls of the hit test, 1 hits, the first 0.00 from the lump
+branch low shots 0
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across (drawn with 320 triangles): 26 frames (median 400 ms), 324 calls of the hit test, 21 hits, 0.5769 ms a frame in it (0.0463 ms a call), 86 narrow raycasts (3.31 a frame, 1058 triangles, 0.0808 ms a frame of the hit test's time)
+main low shots 0
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across (drawn with 320 triangles): 26 frames (median 416.6 ms), 324 calls of the hit test, 21 hits, 0.4577 ms a frame in it (0.0367 ms a call), 86 narrow raycasts (3.31 a frame, 1058 triangles, 0.0885 ms a frame of the hit test's time)
+branch mid lump 0
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 600 triangles, the lump 1.296 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 22 calls of the hit test, 2 hits, the first 0.00 from the lump
+main mid lump 0
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 600 triangles, the lump 1.296 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 22 calls of the hit test, 2 hits, the first 0.00 from the lump
+branch mid shots 0
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across (drawn with 600 triangles): 62 frames (median 233.4 ms), 414 calls of the hit test, 33 hits, 0.2306 ms a frame in it (0.0345 ms a call), 66 narrow raycasts (1.06 a frame, 639 triangles, 0.0452 ms a frame of the hit test's time)
+main mid shots 0
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across (drawn with 600 triangles): 36 frames (median 266.7 ms), 402 calls of the hit test, 32 hits, 0.4556 ms a frame in it (0.0408 ms a call), 64 narrow raycasts (1.78 a frame, 1067 triangles, 0.0611 ms a frame of the hit test's time)
