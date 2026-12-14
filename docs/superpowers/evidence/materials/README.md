@@ -456,7 +456,7 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 | --- | --- |
 | `pod-respawn-*.jpg` | back flying after going down two sectors out: “Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.” |
 | `pod-tag-*.jpg` | home again: the pod tagged at the screen’s edge, “Cargo pod · 2388.3 km”, its name set in from the arrow’s side |
-| `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out |
+| `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out (on the tablet’s smaller chart its gold ring shows, the name giving way to the regions’) |
 | `pod-cargo-*.jpg` | the Cargo tab: “Your cargo pod: 9 units, worth $192, 2 sectors off”, Fly there 98×44 px |
 | `pod-away-laptop-touch.jpg`, `pod-away-tablet.jpg` | the same pod as if it were in the Curve: “… in the Curve: go back there to take it”, and no Fly there |
 | `pod-recovered-desktop.jpg` | flown to and E pressed: “Pod recovered: 9 units. The insurer took back $96.”, credits 2096 to 2000 |
