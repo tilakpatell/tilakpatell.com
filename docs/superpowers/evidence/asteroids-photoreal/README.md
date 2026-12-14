@@ -6,10 +6,13 @@ The owner, 2026-12-14: “Asterioids also have no detail and PBR and effect and 
 | --- | --- |
 | `belt-overview-before.jpg`, `belt-overview-low-before.jpg` | the home belt from the map’s overview, High and Low (`universe-check.mjs --level 0 --poses overview`), before pull request #2467 |
 | `belt-inside-before.jpg`, `belt-inside-low-before.jpg` | the `belt` pose, High and Low: Low’s rocks are smooth lit balls, with none of the pits and cracks |
-| `belt-rocks-close-before.jpg` | belt rocks a few of their own widths off, on #2467’s branch, the HUD on and the pace not held, so softer than High draws: four shapes repeat, none has a crater, a ridge or a broken face |
-| `belt-boulder-close-before.jpg` | a boulder (one rock in forty) filling a third of the frame, the same way: a 720-triangle ball with noise painted on it |
+| `belt-rock-before.jpg`, `belt-rock-low-before.jpg` | one belt rock (the third largest plain one, 6.9 across) a third of the frame, lit from the sun’s side, High and Low: on High a smooth lump with blotches and hairline cracks painted on; on Low a bare smooth ball |
+| `belt-boulder-before.jpg`, `belt-boulder-low-before.jpg` | a boulder (one rock in forty, 12.4 across) the same way: its eight craters are too shallow to read |
+| `debris-rock-before.jpg`, `debris-rock-low-before.jpg` | a rock of the deep-space debris stream: an 80-triangle shape whose facets show on High and whose silhouette is a few straight edges |
 
-Not shot yet: a loose rock by the ship (a meteor storm), a debris stream, a generated field. No pose reaches them; the first change of this lane adds named poses for each, so a before and an after are the same camera.
+The three close pairs are on full sharpness with the HUD hidden, the camera set by hand through the page’s debug hook (the belt held still: it turns while a software frame draws), on the commit `main` was at when the lane began plus pull request #2467; no named pose reaches a single rock yet.
+
+Not shot yet: a loose rock by the ship (a meteor storm) and a generated field. The first change of this lane adds named poses for every view here, so a before and an after are the same camera.
 
 ## What each rock is today
 
