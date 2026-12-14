@@ -287,14 +287,14 @@ export default function RmHud({
             )}
             <figcaption>
               {placeName}
-              {onMap && !touch && <kbd>N</kbd>}
+              {onMap && !touch && <kbd className="hud-cap rm-key">N</kbd>}
             </figcaption>
           </figure>
           {game && (
             <button type="button" className="rm-chip rm-chip-stop" onClick={stopRickall} aria-label="Stop the game">
               <RiCloseLine aria-hidden="true" />
               <span>Stop the game</span>
-              {!touch && <kbd>Esc</kbd>}
+              {!touch && <kbd className="hud-cap rm-key">Esc</kbd>}
             </button>
           )}
           <button ref={chip} type="button" className="rm-chip" onClick={onToggleList} aria-expanded={list} aria-controls="rm-list" aria-label={`Things to do, ${prog.count} of ${prog.total} done`}>
@@ -303,19 +303,19 @@ export default function RmHud({
             <b>
               {prog.count}/{prog.total}
             </b>
-            {!touch && <kbd>M</kbd>}
+            {!touch && <kbd className="hud-cap rm-key">M</kbd>}
           </button>
           {onHangar ? (
             <button type="button" className="rm-chip rm-hangar-btn" onClick={onHangar} aria-haspopup="dialog" aria-label="Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard" aria-keyshortcuts="H">
               <RiToolsLine aria-hidden="true" />
               <span>Hangar</span>
-              {!touch && <kbd>H</kbd>}
+              {!touch && <kbd className="hud-cap rm-key">H</kbd>}
             </button>
           ) : (
             <button type="button" className="rm-chip" onClick={onWardrobe} aria-haspopup="dialog" aria-label="Wardrobe: how Morty and Rick look">
               <RiShirtLine aria-hidden="true" />
               <span>Wardrobe</span>
-              {!touch && <kbd>C</kbd>}
+              {!touch && <kbd className="hud-cap rm-key">C</kbd>}
             </button>
           )}
           {/* the view (V): it says the one it's in, and a press goes to the other; a fight's is its own */}
@@ -323,7 +323,7 @@ export default function RmHud({
             <button type="button" className="rm-chip" onClick={onView} aria-pressed={isFirst(view)} aria-keyshortcuts="V" aria-label={`View: ${(hud.flying ? SEAT_WORDS : VIEW_WORDS)[view]}`}>
               <RiEyeLine aria-hidden="true" />
               <span>{(hud.flying ? SEAT_WORDS : VIEW_WORDS)[view]}</span>
-              {!touch && <kbd>V</kbd>}
+              {!touch && <kbd className="hud-cap rm-key">V</kbd>}
             </button>
           )}
           {!planet && !game && !duel && !hud.flying && <GunChip touch={touch} onOpen={openDial} />}
@@ -333,7 +333,7 @@ export default function RmHud({
             <button type="button" className="rm-chip" onClick={onMenu} aria-haspopup="dialog" aria-keyshortcuts="Escape" aria-label="Menu: your crew, your cargo and more">
               <RiMenuLine aria-hidden="true" />
               <span>Menu</span>
-              {!touch && <kbd>Esc</kbd>}
+              {!touch && <kbd className="hud-cap rm-key">Esc</kbd>}
             </button>
           )}
         </div>
@@ -374,13 +374,13 @@ export default function RmHud({
           {socialHint && <small>{socialHint}</small>}
           {!touch && (
             <button type="button" className="rm-btn" onClick={act}>
-              <kbd className="key-first">E</kbd> {here.verb}
+              <kbd className="hud-cap rm-key key-first">E</kbd> {here.verb}
             </button>
           )}
           {/* (two or more in reach: Q, right on the pad, or this, for the next) */}
           {onCycle && (
             <button type="button" className="rm-btn rm-btn-ghost rm-prompt-next" onClick={onCycle}>
-              {!touch && <kbd className="key-first">Q</kbd>} Next
+              {!touch && <kbd className="hud-cap rm-key key-first">Q</kbd>} Next
             </button>
           )}
         </div>
@@ -404,10 +404,10 @@ export default function RmHud({
           {!touch && (
             <div className="rm-prompt-acts">
               <button type="button" className="rm-btn rm-btn-ghost" onClick={tellRickall}>
-                <kbd className="key-first">E</kbd> Remember
+                <kbd className="hud-cap rm-key key-first">E</kbd> Remember
               </button>
               <button type="button" className="rm-btn rm-btn-shoot" onClick={shootRickall}>
-                <kbd className="key-first">F</kbd> Shoot
+                <kbd className="hud-cap rm-key key-first">F</kbd> Shoot
               </button>
             </div>
           )}
@@ -442,24 +442,24 @@ export default function RmHud({
           ) : (
             <>
               <span>
-                <kbd>W</kbd>
-                <kbd>S</kbd> speed
+                <kbd className="hud-cap rm-key">W</kbd>
+                <kbd className="hud-cap rm-key">S</kbd> speed
               </span>
               <span>
-                <kbd>A</kbd>
-                <kbd>D</kbd> steer
+                <kbd className="hud-cap rm-key">A</kbd>
+                <kbd className="hud-cap rm-key">D</kbd> steer
               </span>
               <span>
-                <kbd>Space</kbd> up
+                <kbd className="hud-cap rm-key">Space</kbd> up
               </span>
               <span>
-                <kbd>Shift</kbd> down
+                <kbd className="hud-cap rm-key">Shift</kbd> down
               </span>
               <span>
-                <kbd>F</kbd> fire
+                <kbd className="hud-cap rm-key">F</kbd> fire
               </span>
               <span>
-                <kbd>R</kbd> weapon
+                <kbd className="hud-cap rm-key">R</kbd> weapon
               </span>
               <span>Slow down over open ground, then E to land</span>
             </>
@@ -616,7 +616,7 @@ function EmoteWheel({ hover, touch, onPick, onClose }) {
       {EMOTES.map((id, i) => (
         <button key={id} type="button" role="menuitem" className="rm-wheel-item" data-on={hover === id || undefined} style={{ '--x': `${(Math.sin(wheelAngle(i)) * 118).toFixed(1)}px`, '--y': `${(-Math.cos(wheelAngle(i)) * 118).toFixed(1)}px` }} onClick={() => onPick(id)}>
           <span>{EMOTE_NAME[id]}</span>
-          {!touch && <kbd>{i + 1}</kbd>}
+          {!touch && <kbd className="hud-cap rm-key">{i + 1}</kbd>}
         </button>
       ))}
     </div>
@@ -768,7 +768,7 @@ export function GunChip({ touch, onOpen }) {
     <button type="button" className="rm-chip rm-chip-gun" onClick={onOpen} aria-haspopup="dialog" aria-label="Portal gun: pick where Rick’s garage portal goes">
       <RiTyphoonLine aria-hidden="true" />
       <span>Portal gun</span>
-      {!touch && <kbd>P</kbd>}
+      {!touch && <kbd className="hud-cap rm-key">P</kbd>}
     </button>
   );
 }

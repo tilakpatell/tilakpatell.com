@@ -324,7 +324,7 @@ export function createSharedWorld({
     // for the planet map's markers (./mapRules.js's markersOf): the pilots heard round you, what's held round you
     pilots: () => online?.peers() ?? [],
     built: () => all(),
-    stats: () => ({ structures: structures.count(), turrets: turrets.size, peers: peerShips.count(), bolts: bolts.length, shield, online: online?.status ?? 'off', room: online?.stats() ?? null, cell: online?.cell() ?? null, held: all().length }),
+    stats: () => ({ structures: structures.count(), turrets: turrets.size, peers: peerShips.count(), drawnAt: peerShips.drawnAt?.() ?? null, bolts: bolts.length, shield, online: online?.status ?? 'off', room: online?.stats() ?? null, cell: online?.cell() ?? null, held: all().length }),
     // (the checks read what's held by id)
     get: held,
     dispose() {

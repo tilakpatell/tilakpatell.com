@@ -63,12 +63,17 @@ import { packSkill } from './difficulty';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, NAMES, createHunt, hasTrait } from './hunterRules';
 import { fallShape } from './wellFall';
+import { castMaterial } from '../../lib/three/castLookNodes';
+import { scorchScars } from '../../lib/three/castMarks';
 
 export { FACTIONS, HUNTER_KINDS, NAMES };
 
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
-export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null } = {}) {
+// `cast`: the living cast's (spaceCast.js's createSpaceCast): who each one
+// is; a pack after you brings back whoever of its faction got away from you
+// with cause, its scorch drawn on its model, its name on the lock
+export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null, cast = null } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
   const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones, wells });
   const pool = {}; // kind → models not in use
@@ -111,8 +116,32 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     engines?.remove(model.engine);
     model.dispose();
   };
+  // a returner's marks as scorch on its own copy of its model's materials,
+  // given back as it leaves (the pool's models share their template's)
+  const scorch = (h) => {
+    const scars = scorchScars(h.cast?.scorch);
+    if (!scars.length || !h.view) return;
+    h.view.group.traverse((o) => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material) || o.userData.castWas) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      o.userData.castWas = o.material;
+      o.material = castMaterial(o.material, { tint: [0, 0, 0], scars }, { box: o.geometry.boundingBox });
+    });
+    h.view.scorched = true;
+  };
+  const unscorch = (view) => {
+    if (!view?.scorched) return;
+    view.group.traverse((o) => {
+      if (!o.userData.castWas) return;
+      o.material.dispose();
+      o.material = o.userData.castWas;
+      delete o.userData.castWas;
+    });
+    view.scorched = false;
+  };
   const give = (h) => {
     if (!h.view) return;
+    unscorch(h.view);
     h.view.group.removeFromParent();
     h.view.group.visible = true; // (one hidden as it went, shown when it's next out)
     (pool[h.kind] ??= []).push(h.view);
@@ -123,9 +152,11 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   // one flying its built stand-in, its model come since: the model takes over
   // where it is (the stand-in is not wanted again, so it goes, not to the pool)
   const swap = (h) => {
+    unscorch(h.view);
     h.view.group.removeFromParent();
     drop(h.view);
     h.view = take(h.kind);
+    scorch(h);
   };
   const look = new THREE.Vector3();
   const answer = (r) => {
@@ -168,13 +199,17 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       if (d?.pressure) hunt.tune(d.pressure); // (when a shot at you may land: the level's hit budget)
       const skill = opts.skill !== undefined ? opts.skill : d ? packSkill(d.skill, { heat: opts.heat ?? 0, promote: d.promote }) : null;
       const more = opts.more ?? (d ? d.size : 0);
-      const members = hunt.pack(faction, ship, { ...opts, skill, more, prey: preyOf(opts.prey ?? null) });
+      // (one of this faction that got away from you, with cause, comes along: not after someone else)
+      const back = cast && !opts.prey ? cast.due(faction) : null;
+      const members = hunt.pack(faction, ship, { ...opts, skill, more, prey: preyOf(opts.prey ?? null), ...(back ? { bring: [back.kind] } : null) });
+      cast?.join(members, faction, back);
       // (their models, the ones that are models and not here yet: nothing else
       // asks for a hunter's, and a kind flies as its built one until it comes)
       fleet.want?.([...new Set(members.map((h) => drawnAs(h.kind)))]);
       hulls?.want([...new Set(members.flatMap((h) => [`hunter/${drawnAs(h.kind)}`, drawnAs(h.kind)]))]);
       for (const h of members) {
         h.view = take(h.kind);
+        scorch(h);
         shown.add(h);
         if (h.jump) jumping.set(h, 0);
       }
@@ -289,7 +324,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     sees: (factions, range) => hunt.sees(factions, range),
     strength: (faction) => hunt.strength(faction),
     leave: (faction) => hunt.leave(faction),
-    // for checking from a browser
+    // for checking from a browser (live: the hunters themselves, each with its `cast`)
+    get live() {
+      return hunt.live;
+    },
     get packs() {
       return hunt.packs;
     },

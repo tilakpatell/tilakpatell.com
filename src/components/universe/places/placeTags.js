@@ -15,7 +15,8 @@
 //   aim: the one the nose is on, marked data-aim);
 //   frame: { w, h, rect?, obstacles? }, the scene's size in CSS pixels,
 //   its open part and any visible signs, names and the nose's reticle
-// tagSize(name, distText) → [w, h]: one line, the name and the distance in the mono face
+// farText(dist) → the distance as the tag says it, '' once it would read 0 (in its reach, parked at it)
+// tagSize(name, distText) → [w, h]: one line, the name and the distance in the mono face (no gap with none)
 //   at 12 px (the HUD’s label, hud.css), a gap between, in the chip's padding and border (TAG)
 
 import { placeLabels } from '../chartLabels';
@@ -25,7 +26,12 @@ import { shortDistance } from '../nav';
 // sky's labels were “too large and sometimes weird”: two lines 36 tall, now one 20 tall)
 export const TAG = Object.freeze({ h: 20, pad: 6, border: 1, gap: 5, advance: 6.6 });
 export const TAG_H = TAG.h;
-export const tagSize = (name, distText, { advance = TAG.advance, height = TAG.h } = {}) => [2 * (TAG.pad + TAG.border) + TAG.gap + advance * (name.length + distText.length), height];
+// (how far, as the tag says it: nothing once it would read 0, parked at it or in its reach, where a 0 read as a fault)
+export const farText = (dist) => {
+  const t = shortDistance(dist);
+  return t === '0' ? '' : t;
+};
+export const tagSize = (name, distText, { advance = TAG.advance, height = TAG.h } = {}) => [2 * (TAG.pad + TAG.border) + (distText ? TAG.gap : 0) + advance * (name.length + distText.length), height];
 const DOT = 4; // (the place's own point, which no other tag may cover)
 const SAMPLE = '0000000000';
 
@@ -75,7 +81,7 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
     show(list, frame) {
       if (!box || !doc) return [];
       const items = list.map((p) => {
-        const far = shortDistance(p.dist);
+        const far = farText(p.dist);
         const [w, h] = tagSize(p.name, far, metrics);
         return { id: p.id, x: p.x, y: p.y, w, h, r: p.r ?? DOT, far };
       });
