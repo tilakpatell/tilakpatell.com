@@ -69,6 +69,14 @@ export const LOOK = {
   exposure: 1.4,
 };
 
+// The physical look (docs/decisions/2026-12-14-the-universe-is-photoreal.md):
+// the light three worked out and nothing laid over it, so shade is the
+// sky's own light on the surface, a made material is a standard one (it
+// takes a highlight, by its roughness and metalness), and the tone mapper
+// is the filmic one, at the world's own exposure. The fog stays the sky's.
+// A world spreads it into its look: `look: { ...PHYSICAL }`.
+export const PHYSICAL = Object.freeze({ physical: true, mix: 0, exposure: 1 });
+
 const PARS = /* glsl */ `
 #ifndef LOOK_REF
 #define LOOK_REF
@@ -192,6 +200,7 @@ const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 export function createHouse(look = {}) {
   // (`fog: false`: a world whose fog is already the sky's, its own way)
   const fog = look.fog !== false;
+  const physical = look.physical === true;
   const uniforms = {
     uLookRef: { value: new THREE.Color(1, 1, 1) },
     uLookShadow: { value: new THREE.Color() },
@@ -265,8 +274,9 @@ export function createHouse(look = {}) {
   const tmp = new THREE.Color();
   return {
     uniforms,
-    toneMapping: THREE.NeutralToneMapping,
+    toneMapping: physical ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping,
     exposure: look.exposure ?? LOOK.exposure,
+    physical,
     set,
     // every lit material under `root` (a mesh, a group, a scene) in the
     // look; how many it took on (each is patched once, however often asked)
@@ -283,7 +293,8 @@ export function createHouse(look = {}) {
     // MeshStandardMaterial, rough 0.6 and not metal unless it says.
     //   standard: true, or { roughness, metalness }
     // Without it nothing changes: the same Lambert, the same program.
-    material({ standard = null, ...opts } = {}) {
+    // Under the physical look every made material is the standard one.
+    material({ standard = physical ? true : null, ...opts } = {}) {
       const m = standard ? new THREE.MeshStandardMaterial({ ...STANDARD, ...(standard === true ? {} : standard), ...opts }) : new THREE.MeshLambertMaterial(opts);
       patch(m);
       return m;

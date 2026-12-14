@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LOOK, createHouse, envLevel, houseOn, houseShader, shadowFor } from './house';
+import { LOOK, PHYSICAL, createHouse, envLevel, houseOn, houseShader, shadowFor } from './house';
 import { createGroundMap } from './groundmap';
 
 // three's chunks as this version has them (the lines the rewrite looks for)
@@ -466,5 +466,29 @@ describe('an environment that changes (a game\u2019s sky swapped for another)', 
     expect(envLevel(pmrem)).toBe(null);
     pmrem.userData.level = new THREE.Color(0.3, 0.3, 0.4);
     expect(envLevel(pmrem).b).toBeCloseTo(0.4, 5);
+  });
+});
+
+describe('the physical look', () => {
+  it('leaves three’s own light, under the filmic tone mapper at the world’s exposure', () => {
+    const house = createHouse({ ...PHYSICAL });
+    expect(house.physical).toBe(true);
+    expect(house.uniforms.uLookMix.value).toBe(0);
+    expect(house.toneMapping).toBe(THREE.ACESFilmicToneMapping);
+    expect(house.exposure).toBe(1);
+  });
+
+  it('makes a standard material unless told otherwise', () => {
+    const house = createHouse({ ...PHYSICAL });
+    expect(house.material().isMeshStandardMaterial).toBe(true);
+    expect(house.material({ standard: null }).isMeshLambertMaterial).toBe(true);
+    expect(createHouse().material().isMeshLambertMaterial).toBe(true);
+  });
+
+  it('keeps a world’s exposure as it set it', () => {
+    const renderer = { toneMapping: THREE.NoToneMapping, toneMappingExposure: 1.2 };
+    houseOn({ renderer, scene: new THREE.Scene(), look: { ...PHYSICAL } });
+    expect(renderer.toneMapping).toBe(THREE.ACESFilmicToneMapping);
+    expect(renderer.toneMappingExposure).toBeCloseTo(1.2, 6);
   });
 });

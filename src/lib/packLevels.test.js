@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FULL, SMALL, heroFile } from './heroFile';
 import { LEVELS, bytesAt, levelsOf, packBytes, wanted } from './packLevels';
 
 const LIGHTER = { 'models/c137/rm': ['house'] };
@@ -18,6 +19,15 @@ describe('pack levels: which device fetches which file', () => {
     expect(levelsOf('/models/c137/rm/house.glb', { lighter: LIGHTER })).toEqual({ from: 'high' });
     expect(levelsOf('/models/c137/rm/house.lo.glb', { lighter: LIGHTER })).toEqual({ upTo: 'mid' });
     expect(levelsOf('/models/c137/rm/shed.glb', { lighter: LIGHTER })).toEqual({});
+  });
+  it('the Falcon: the whole hull high and up, the small cut mid and down, so no install holds both', () => {
+    expect(levelsOf(FULL)).toEqual({ from: 'high' });
+    expect(levelsOf(SMALL)).toEqual({ upTo: 'mid' });
+    expect(levelsOf(FULL.slice(1))).toEqual({ from: 'high' }); // (a bucket file's local path has no leading slash)
+    for (const level of LEVELS) {
+      const took = [FULL, SMALL].filter((url) => wanted(levelsOf(url), { level }));
+      expect(took, level).toEqual([heroFile('falcon', SMALL, level)]);
+    }
   });
   it('a Rapier build by the browser it is for', () => {
     expect(levelsOf('/assets/rapier-a.js', { simd: new Map([['/assets/rapier-a.js', true]]) })).toEqual({ simd: true });
