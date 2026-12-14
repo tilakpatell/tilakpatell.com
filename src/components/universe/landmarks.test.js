@@ -37,6 +37,11 @@ describe('the rules', () => {
     expect(byId('maw').real).toBe(Math.min(maw.disk / Math.tan(deg(2)), 34000));
     expect(byId('maw').real * 1.2 + maw.disk).toBeLessThan(45000);
     expect(drawnAngle(byId('maw').r, byId('maw').real, byId('maw').least)).toBeGreaterThanOrEqual(byId('maw').least);
+    // (the Sun, a whole orbit from home: it hands over inside the far plane as the Maw does, and home sees it its true size)
+    expect(byId('sun').real).toBe(34000);
+    expect(byId('sun').real * 1.2 + byId('sun').r).toBeLessThan(45000);
+    expect(drawnAngle(byId('sun').r, 150000, byId('sun').least)).toBeCloseTo(2 * Math.atan(byId('sun').r / 150000), 9);
+    expect(byId('sun').least).toBeLessThan(deg(1.2));
     expect(byId('veil').real).toBeCloseTo(700 / Math.tan(deg(7)), -1);
     expect(byId('cradle').real).toBeCloseTo(600 / Math.tan(deg(7)), -1);
     expect(byId('ember').real).toBe(180 * 40);

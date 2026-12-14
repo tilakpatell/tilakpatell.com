@@ -1,0 +1,72 @@
+REAL-GALAXY LANE: hand-over (2026-12-14). Read docs/superpowers/HANDOFF-real-galaxy.md and the two designs first.
+
+WHAT THE LANE IS FOR (owner): "I dont like how ... we can see our custom planets and maw in the distance and they
+are scaled so bad. I want it realistic." "Like astra make it so we are using actual real NASA milky way galaxy and
+generated planets are ones that we dont really know or care about ... For custom planets choose a system and just
+replace a similar planet. Put the home system things around our solar system earth etc". Later: "Dont do custom
+planets yet" (place them in data, change nothing drawn on them); "Yes I approve everything"; never ask the owner a
+question; "Fix any faults the things found don't stop them until they are done" (faults, not new scope).
+Rules: CLAUDE.md and docs/SESSION.md to the letter; the merge-train captain (session_01HdSkfDQSaGRStJy86gr7Xx)
+merges, never you; checks once per head; no model's name in a commit, pull request or code comment; before/after
+picture pairs under docs/superpowers/evidence/real-galaxy/ (High and a Low pair, each under 1 MB), sent to the orchestrator.
+
+MERGED: 2484, 2491 (designs, docs/superpowers/specs/2026-12-14-*); 2495 (src/lib/space/milkyway.js the frame and
+system law, src/components/universe/realPlaces.js the placement table, proofs/Proofs/SystemLaw.lean); 2508 (finding:
+finding.js, marker modes, brackets, scripts/markers-shots.mjs); 2517 (plan: docs/superpowers/plans/2026-12-14-the-home-system-is-the-solar-system.md).
+
+OPEN PULL REQUEST: 2533, branch claude/real-galaxy-home-named, head 4c6fd0737 (step 1: HOME_AT named apart from the
+Sun, nothing moved). Green when handed over; with the captain. Check whether it has landed.
+
+BRANCHES, NO PULL REQUEST:
+- claude/real-galaxy-home-system (this branch; steps 2 and 3, which must land TOGETHER, orchestrator's ruling). Built
+  on home-named plus one merge of main. Every commit says "Work in progress, not for merge". On it: the Sun at
+  [-orbitOf(1),0,0] at the law's size (1,437 u at 150,000), Earth (id 'travel') at HOME_AT inside the stations' ring,
+  MOON constants, and every reader restated (layout, lighting, systems, regions, deep, ship, parks, keepOuts SUN_KEEP
+  8000, families, chart, fixtures re-taken with their why). Whole suite on the commit before the last: lint clean,
+  32,741 passed, 8 skipped. The last commit adds, UNCHECKED by the whole suite: landmarks.js sun row (least = its true
+  size from home, real capped at HOLE_REAL_MOST; landmarks tests pass, 17) and a pose 'home-sunward' in poses.js
+  (dist 2.2, off 2.3: not yet looked at; poses.test.js may pin the pose list).
+- claude/real-galaxy-astra-port, head b3bd7556: hand copies of Astra under src/lib/space/astra/ with golden rows.
+  Parked: the ground lane vendors Astra to vendor/astra/; reshape to a thin adapter plus the golden test, delete the copies.
+
+IN THE MIDDLE OF, AND THE NEXT THREE STEPS:
+1. Pictures. "Before" (main): node <script> /home/user/tilakpatell.com <out> before high route falcon-sun,travel-day
+   (falcon-sun on main shows home with the Sun beside it). "After" on this branch: travel-day (Earth among the
+   stations: looked right), home-sunward (Earth's limb with the Sun a whole orbit off: check the Sun shows at about
+   1.1 degrees and no wider), plus a Low pair. Commit as home-sunward-before/after.jpg, home-earth-before/after.jpg,
+   home-sunward-low-*.jpg, add them to the evidence README, send paths to the orchestrator.
+2. Pages: rewrite the hand-off's "in hand" entry (it still says two tests fail: none do), a record entry in
+   docs/superpowers/landed/universe.md, architecture entries (docs/architecture/universe.md is about 62.6 KB of a
+   64 KB cap: write in universe-space.md), a decision under docs/decisions/ with its index row, a line in
+   docs/stack/lean.md that HomeRing.lean's theorems hold with Earth at the ring's middle (ring unit still 110);
+   run ~/.elan/bin/lake build in proofs/.
+3. Merge main ONCE, run the five checks once on that head, open the pull request, hand the head to the captain and
+   the orchestrator; tell the star field lane (session_01HdSkfBwurxnrfXrbs3igJS: it switches the sky's eye to
+   pcOf(ship, SUN.at)) and the picture lane (session_01HdSkfEL2wQ6CXqJrYfgKUh: tell it the landmarks.js lines).
+
+LEARNED THE HARD WAY:
+- The map's origin is home (Earth) for good; only readers that confused home with the Sun change.
+- belt.js, beltNodes.js, stationOrbits.js need nothing while HOME_AT and BELT.at are the origin.
+- Do not widen the autopilot's pass or Earth's reach (breaks nav.test and lane fixtures): Earth's `berth` is the fix.
+  A 45,000 keep-out round the Sun breaks density tests; 8,000 holds.
+- docs-check refuses a backticked path to a file that does not exist yet; doc-paths budget is 3.
+- Pictures: scripts/markers-shots.mjs (on main) <repo root> <out dir> <suffix> <high|low> route <pose,pose>; headless
+  Chromium in software, about four minutes a run; nothing here measures a real graphics chip. Do not run it beside
+  the whole suite. A second worktree shares node_modules by symlink.
+- vitest for a slice: npx vitest run src/components/universe src/components/expanse src/lib/space.
+
+FAULT LIST (open): finding's N key, touch button and guide line (scene.js, UniverseMap.jsx: when the orchestrator says
+2481 and the scene.js trains have landed); the tick's faintness cut from the stars lane's apparent.js; brackets
+part-faded read faint on a bright limb; the home belt still rings Earth until rebuilt as the main belt (step 3);
+Aurelia, Glacia and Wanderer still ring home in the Sun's whole light; fandom neighbourhoods (150-400k u) lie inside
+the drawn Solar System until custom worlds move to hosts (drawing on hold); generated sectors overlap the Solar System
+until the Astra-address swap (SECTOR 40 pc); past the Solar System the Sun is still drawn at its size from home, not a
+point; the Moon and the other planets are constants only, not drawn; Maw not yet at Sagittarius A*.
+Cannot be done from a container (write down as such): touch on a tablet; frame time on a real graphics chip.
+
+AGREED WITH LANES: picture lane: one narrow change to the sun row of landmarks.js and its test, tell it the lines.
+Sun/belt lane (session_01HdSkfEiATKpSSrEampnfpA): belt and stationOrbits changes are mine; beltFines.js assumes the
+sun at the belt group's origin (a fault to hand it once the Sun has moved). Deep-space lane: adopts this frame and
+Astra addresses, restates galaxies.js cells in parsecs. NASA maps lane: bakes public/textures/solar/ maps, Moon first.
+Ground lane: vendors Astra; knows the exports the adapter needs. Astra reading list not yet read:
+claude/wizardly-heisenberg-pmemhp:docs/superpowers/evidence/open-source-order/ORDER.txt.

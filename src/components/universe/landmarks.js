@@ -63,6 +63,12 @@ const meets = (r, least) => r / Math.tan(least / 2);
 // (drawnAngle), so all through the crossfade it's whole and the two agree
 const HOLE_REAL_MOST = 34000;
 
+// The Sun stands a whole orbit from home (layout.js's SUN, the system law's 1 AU), past
+// the far plane too: it hands over as the Maw does, and it is never drawn wider than home
+// sees it (its true size from Earth's orbit, not the 4° a far star is held to: from home
+// the Sun is the Sun's size)
+const SUN_LEAST = 2 * Math.atan(SUN.r / Math.hypot(...SUN.at));
+
 const wonder = (id) => WONDERS.find((w) => w.id === id);
 const star = (w) => ({ id: w.id, kind: 'star', group: w.id, r: w.r, least: LEAST.star, real: w.r * STAR_REAL, colors: [w.color], sector: w.sector ?? 'main' });
 const twins = wonder('twins');
@@ -71,7 +77,7 @@ const lantern = wonder('lantern');
 export const LANDMARKS = [
   { id: 'maw', kind: 'hole', group: 'maw', r: maw.disk, least: LEAST.hole, real: Math.min(meets(maw.disk, LEAST.hole), HOLE_REAL_MOST), colors: ['#fff3e0', '#ff6a2a'], sector: 'main' },
   ...['ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism'].map((id) => star(wonder(id))),
-  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: SUN.r * STAR_REAL, colors: ['#ffcf6a'], sector: 'main' },
+  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: SUN_LEAST, real: Math.min(SUN.r * STAR_REAL, HOLE_REAL_MOST), colors: ['#ffcf6a'], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 0, r: twins.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.color], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 1, r: twins.pair.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.pair.color], sector: 'main' },
   { id: 'lantern', kind: 'pulsar', group: 'lantern', r: lantern.r, least: LEAST.pulsar, real: reachOf(lantern) * PULSAR_REAL, colors: [lantern.color], sector: 'main' },

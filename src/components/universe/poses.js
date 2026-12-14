@@ -48,6 +48,9 @@ export const POSES = {
   // `up` radians, over the belt, so the eye looks down across the ship's top
   // (`up` 0.22: the Sun is the law's size now, 1,437, and 3.8 of its radii out at 0.3 was over deep space's ceiling)
   'falcon-sun': { sunward: SUN.r * 3.8, up: 0.22, back: 1.2, side: 0.2, turn: Math.PI / 4 },
+  // home, looking sunward: out from Earth on its night side and a little round, so Earth's limb, the stations
+  // and the Sun a whole orbit off are in one frame (what the Sun's size from home is checked against)
+  'home-sunward': { planet: 'travel', dist: 2.2, off: 2.3 },
   'middleearth-limb': { planet: 'middleearth', dist: 1.75, off: 0.5 },
   rickmorty: { planet: 'rickmorty', dist: 2.4, off: 0 },
   gaming: { planet: 'gaming', dist: 2.4, off: 0 },
