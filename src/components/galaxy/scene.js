@@ -90,7 +90,8 @@ import { GLOW, glowAt } from '../universe/battleFx';
 import { bloomGroups } from '../../lib/three/bloom';
 import { LOOK } from './look';
 import { followRatio } from './drawnAt';
-import { houseOn } from '../../lib/three/house';
+import { PHYSICAL, houseOn } from '../../lib/three/house';
+import { exposureOf } from '../../lib/three/filmTone';
 import { OVERDRIVE, SHIP, TUNE, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
 import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, seatProbeLevel, steerInput } from '../universe/shared/rig';
@@ -214,8 +215,15 @@ const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay 
 // the wall clock, in seconds: every pilot's set pieces keep the same time
 const wall = () => Date.now() / 1000;
 
-// what metal reflects in a system: its star, a little of the sky
-function systemEnvironment(renderer, sys) {
+// a sun's light on a face square to it, and the one exposure the galaxy is held at: Astra's, on that key's unit
+// (lib/three/filmTone.js's exposureOf), as the universe map holds its own
+const KEY = 2.2;
+const CARD = exposureOf(KEY);
+
+// what metal reflects in a system, and what lights the side of a hull its suns do not: its suns, and its own sky
+// as the sky's bake drew it (sky.js's cube: the galaxy's band from where the system sits, its core, its nebulae).
+// Nothing else: no fill stands opposite the sun
+function systemEnvironment(renderer, sys, sky = null) {
   const env = new THREE.Scene();
   const made = [];
   const add = (geo, mat, pos) => {
@@ -224,16 +232,26 @@ function systemEnvironment(renderer, sys) {
     env.add(m);
     made.push(geo, mat);
   };
-  add(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#0c1220', side: THREE.BackSide }));
+  add(
+    new THREE.SphereGeometry(10, 32, 16),
+    sky
+      ? new THREE.ShaderMaterial({
+          name: 'galaxy.envSky',
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: { uSky: { value: sky } },
+          vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
+          fragmentShader: 'uniform samplerCube uSky;\nvarying vec3 vDir;\nvoid main() {\n  gl_FragColor = vec4(textureCube(uSky, normalize(vDir)).rgb, 1.0);\n}',
+        })
+      : new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.BackSide }),
+  );
   sys.suns.forEach((s, i) => add(new THREE.SphereGeometry(i ? 1.1 : 1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(s.color).multiplyScalar(i ? 5 : 8) }), new THREE.Vector3(...s.dir).normalize().multiplyScalar(7)));
-  add(new THREE.SphereGeometry(2.4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.38, 0.9) }), new THREE.Vector3(...s3(sys.suns[0].dir)).multiplyScalar(-7));
   const pmrem = new THREE.PMREMGenerator(renderer);
   const rt = pmrem.fromScene(env, 0.02);
   pmrem.dispose();
   for (const x of made) x.dispose();
   return rt;
 }
-const s3 = (d) => [d[0], -d[1] * 0.5, d[2]];
 
 // Just taken off from a system's planet (the surface page leaves its id in
 // the session as it goes): just off the planet on its sunny side, nose
@@ -287,7 +305,9 @@ export async function create(canvas, ctx) {
   // settings' render resolution is the next frame's)
   const mostRatio = () => rt?.quality?.ratioUnder?.(1.5, { unscaled: true }) ?? pixelRatio(1.5);
   // (with the black holes' trace close in, the map's: holeDraw.js)
-  const post = createPost(renderer, scene, camera, { small, bloom: LOOK.bloom, ratio: mostRatio(), upscale: true, top: mostRatio, hole: true });
+  const post = createPost(renderer, scene, camera, { small, bloom: LOOK.bloom, ratio: mostRatio(), upscale: true, top: mostRatio, hole: true, film: true });
+  // (the map's film in the last pass, lib/three/filmTone.js, at the one exposure the galaxy is held at)
+  post.exposure(CARD);
   // the visitor's video settings as the universe map takes them (lib/videoLook.js's
   // universeVideo): the bloom and its strength, the multisampling, the corner blur, the
   // flight's motion blur (rushOf) and a fixed resolution (lowerQuality), at the start and
@@ -312,21 +332,22 @@ export async function create(canvas, ctx) {
     return precompile(renderer, singlePass(root), cam, target, post.on ? post.composer.readBuffer : undefined);
   };
 
-  // light: each sun from its way, and a little ambient
-  const keys = [new THREE.DirectionalLight('#ffffff', 2.2), new THREE.DirectionalLight('#ffffff', 0)];
+  // light: each sun from its way, and nothing else. What a sun does not reach is lit by the system's own sky
+  // (systemEnvironment): there is no fill
+  const keys = [new THREE.DirectionalLight('#ffffff', KEY), new THREE.DirectionalLight('#ffffff', 0)];
   // (each a sun, said so where it's made: the ride ship's reflection home takes its suns by it, hyperspace3d/rideLook.js's sunsOf)
   for (const k of keys) {
     k.userData.sun = true;
     scene.add(k, k.target);
   }
-  const ambient = new THREE.AmbientLight('#9fb0d8', 0.32);
+  // (dark in space: kept for a level's area of its own, which sets it to its ground's light and gives it back)
+  const ambient = new THREE.AmbientLight('#9fb0d8', 0);
   // (inside a level's area of its own, the scene under its light: areaLook.js)
   let areaLook = null;
   scene.add(ambient);
-  // the house look (lib/three/house), as on the universe map: the ships'
-  // and stations' shade one colour, from the space light; the post pass
-  // already tone-maps the house's way, and space has no fog
-  house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } });
+  // the physical look (lib/three/house's PHYSICAL), as on the universe map: the ships and stations lit by
+  // three's own light and nothing laid over it; the post pass maps the tone, and space has no fog
+  house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false, ...PHYSICAL } });
   let houseFrames = 0;
 
   // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
@@ -576,11 +597,12 @@ export async function create(canvas, ctx) {
   // entered, since the shaders made then are made against an environment; a
   // jump's world is made against the last system's (the same shaders), and its
   // own comes with dressSystem
-  const reflect = (sys) => {
-    if (envOf === sys) return;
+  // (`baked`: its sky has just been drawn, so it is made again with the sky in it)
+  const reflect = (sys, baked = false) => {
+    if (envOf === sys && !baked) return;
     envOf = sys;
     env?.dispose();
-    env = systemEnvironment(renderer, sys);
+    env = systemEnvironment(renderer, sys, baked ? sky.cube : null);
     scene.environment = env.texture;
   };
   // The system built: its world, its space, its lights, its models asked for.
@@ -661,7 +683,7 @@ export async function create(canvas, ctx) {
   // the system's sky drawn into its cube (once, for as long as you're here), and what its metal reflects
   const dressSystem = (sys) => {
     sky.bake();
-    reflect(sys);
+    reflect(sys, true);
   };
 
   // ── The ship ──
@@ -2789,9 +2811,8 @@ export async function create(canvas, ctx) {
       }
       state.eclipse += (eclipse - state.eclipse) * clamp01(dt * 4);
       const light = state.eclipse;
-      keys[0].intensity = 2.2 * light;
+      keys[0].intensity = KEY * light;
       keys[1].intensity = world.sunLights[1] ? 1.1 * light : 0;
-      ambient.intensity = 0.22 + 0.12 * light;
     }
     const inTunnel = state.jump?.phase === 'tunnel';
     // (inside a level's area of its own, Kamino's storm, its dome is the sky: the galaxy's hidden)
@@ -2833,7 +2854,7 @@ export async function create(canvas, ctx) {
     rushFrom(post, rush, { seat: seat.inside, ship: state.model?.group, camera, heading: speedFx.heading, least: seat.rush * flightBlur });
     hazeFrom(post, exhaust.plume, { camera, space: scene, t, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
     // (dimmed between the seats: the galaxy sets no exposure of its own)
-    if (seatLight !== seatLit) post.exposure((seatLit = seatLight));
+    if (seatLight !== seatLit) post.exposure(CARD * (seatLit = seatLight));
     // the edges' red and blue apart with the rush and a hit, as the universe map's (none at rest)
     post.aberration(flying() ? aberrationFor({ rush, hit: reduced ? 0 : state.hurt, tier, base: 0 }) * video.aberration : 0);
     if (state.hitMark > 0) state.hitMark = Math.max(0, state.hitMark - dt * 4);

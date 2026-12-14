@@ -1,12 +1,14 @@
-// The galaxy map’s look (components/worlds/looks.js): its own. The planets,
-// the stars, most of the ships and the war’s fleets are drawn in code, with
-// a few models (the big ships, the Falcon, Slave I) lit under the house
-// look’s shade (houseOn with its tone mapper off, ./scene.js).
+// The galaxy map’s look (components/worlds/looks.js): its own, and the
+// universe map’s picture. The planets, the stars, most of the ships and the
+// war’s fleets are drawn in code, with a few models (the big ships, the
+// Falcon, Slave I); all of them are lit by the system’s suns alone, through
+// the physical look (lib/three/house’s PHYSICAL, ./scene.js), and where no
+// sun reaches by the system’s own sky. There is no fill.
 //
-// It shares the universe map’s lens (universe/post.js, lane 2C’s): that
-// pass tone-maps the picture itself (Khronos’ neutral shoulder without its
-// toe, so the faint Milky Way stays as drawn) and grades it. So the
-// renderer maps no tone.
+// It shares the universe map’s lens (universe/post.js): that pass exposes
+// the picture, at Astra’s exposure on the suns’ key, and maps it through
+// the map’s film (lib/three/filmTone.js: a toe that keeps the faint Milky
+// Way, a shoulder that goes to white). So the renderer maps no tone.
 //
 // The bloom is its own, a halo and not a veil. With the map’s (a threshold
 // of 1.7, strength 0.8, radius 0.55) a battle’s dogfight had the darkest
@@ -28,8 +30,8 @@ export const LOOK = {
   tone: 'none',
   bloom: Object.freeze({ threshold: 1.4, knee: 0.5, strength: 0.5, radius: 0, falloff: Object.freeze([1, 0.6, 0.3, 0.12, 0.04]), peak: Infinity, flareMax: 1.6, cap: 960 }),
   why: {
-    art: 'drawn in code: the planets, the stars, the lanes, most ships and the fleets; the few models take the house’s shade',
-    tone: 'the universe map’s lens (universe/post.js) tone-maps and grades the picture in its last pass, so the renderer maps none',
+    art: 'drawn in code: the planets, the stars, the lanes, most ships and the fleets; everything lit by the system’s suns alone and shaded by its own sky',
+    tone: 'the universe map’s lens (universe/post.js) exposes the picture and maps it through the map’s film in its last pass, so the renderer maps none',
     bloom: 'a halo, not a veil: only the light over 1.4 glows (a soft knee), the wide mips fall away, so a battle’s hundreds of bolts don’t fog the frame; the sun, engines and shots glow',
   },
 };
