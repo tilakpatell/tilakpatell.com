@@ -59,7 +59,7 @@ What it gives the Solar System:
 | Jupiter | 362 | 403,500 | 4 min 42 s |
 | Saturn | 324 | 582,000 | the jump |
 | Uranus | 197 | 883,000 | the jump |
-| Neptune | 193 | 1,156,000 | the jump |
+| Neptune | 194 | 1,156,000 | the jump |
 | the Kuiper belt | | 1,156,000 to 1,570,000 | the jump |
 
 From the stations the Sun’s disc is 0.55° in radius (the real one is 0.27°), Jupiter at its nearest 0.08°, Mars 0.08°: the Sun is a small hard disc, the planets are points that grow as they are flown at. This is the picture the owner asked for: nothing in the home sky is a big disc but Earth below and the Moon beside it.
