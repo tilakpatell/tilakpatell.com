@@ -60,7 +60,7 @@ describe('createKitScatter', () => {
     scatter.dispose();
   });
 
-  it('casts the sun’s shadow from the trees and rocks only, and none on low', async () => {
+  it('casts the sun’s shadow from the trees and rocks only, on every level', async () => {
     const shadowed = async (tier) => {
       const { scatter } = scatterOf({ tier });
       await scatter.set('a', [at('Birch_1', 0), at('Fern_1', 0), at('Rock_1', 0)]);
@@ -71,6 +71,6 @@ describe('createKitScatter', () => {
       return [...casting].sort();
     };
     expect(await shadowed('high')).toEqual(['Birch_1', 'Rock_1']);
-    expect(await shadowed('low')).toEqual([]);
+    expect(await shadowed('low')).toEqual(['Birch_1', 'Rock_1']);
   });
 });
