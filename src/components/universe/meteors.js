@@ -134,8 +134,11 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   ice.name = 'meteors ice';
   parent.add(ice);
   // (from mid up, Meshy's asteroid and ice in their places, when they come: meshyProps.js)
-  upgrade(mesh, 'asteroid', { tier });
-  upgrade(ice, 'ice', { tier });
+  // (each shape's face grid made as it comes, not on the first hit: 3.7 ms for the stone, 18 for Meshy's, once)
+  faceGridOf(geo);
+  const warm = (m) => () => !m.userData.propGone && faceGridOf(m.geometry);
+  upgrade(mesh, 'asteroid', { tier }).then(warm(mesh), () => {});
+  upgrade(ice, 'ice', { tier }).then(warm(ice), () => {});
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
