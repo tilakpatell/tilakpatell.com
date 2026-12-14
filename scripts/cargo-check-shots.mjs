@@ -15,14 +15,14 @@
 //   along it, the trigger held a moment. Where the hit test met anything, and the pictures: on the branch the spark
 //   sits on the lump; on main the bolt goes through it
 //
-// createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before }) → { shotsCost(), lumpShot() }
+// createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before, tier }) → { shotsCost(), lumpShot() }
 
 import { join } from 'node:path';
 
 const HOLD = 10000;
 const T0 = Date.UTC(2026, 11, 13, 12);
 
-export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before = false }) {
+export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before = false, tier = 'low' }) {
   async function shotsCost() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     const spot = await debug(page, async () => {
@@ -107,7 +107,20 @@ export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, 
     await debug(page, (ms) => (Date.now = () => ms), T0);
     // (the field drawn, and above the low tier its Meshy model loaded and swapped in, before the line is found)
     await until(page, () => Boolean(window.__universeDebug.scene.getObjectByName('things:field:rocks')), null, 30000);
-    await page.waitForTimeout(8000);
+    // (above the low tier, till the drawn geometry is no longer the stone's 320 triangles: Meshy's swapped in)
+    const swapped =
+      tier === 'low' ||
+      (await until(
+        page,
+        () => {
+          const g = window.__universeDebug.scene.getObjectByName('things:field:rocks')?.geometry;
+          return Boolean(g) && (g.index ? g.index.count : g.attributes.position.count) / 3 !== 320;
+        },
+        null,
+        120000,
+      ));
+    if (!swapped) fail('the field’s Meshy model never swapped in above the low tier');
+    await page.waitForTimeout(2000);
     // (near the field first, so it's drawn, then the line)
     const line = await debug(page, async () => {
       const d = window.__universeDebug;

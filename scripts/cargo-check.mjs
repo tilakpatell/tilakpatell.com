@@ -286,7 +286,7 @@ async function tiers() {
 
 const { gradedSpot, navmap, workings, loneScan, ringDust } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
 const { loneRock, parkedStill } = createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, before: BEFORE });
-const { shotsCost, lumpShot } = createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before: BEFORE });
+const { shotsCost, lumpShot } = createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before: BEFORE, tier: Q });
 const parkView = createParkStep({ open, debug, until, pass, fail, numbers, OUT });
 const chipsHeal = createHealStep({ open, debug, until, pass, fail, numbers, OUT });
 
