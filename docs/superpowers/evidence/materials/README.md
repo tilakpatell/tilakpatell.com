@@ -526,3 +526,18 @@ Every lone rock graded, not just the rich ones, cost 200 B for a pulse and 3.6 K
 | `lone-chart-desktop.jpg`, `lone-chart-tablet.jpg` | after the reload, put back by the rock: the nav map’s gold “Vaeo · rich”, from the record |
 
 **Storage full.** `runtime/saves.js`’s `set` wraps `localStorage.setItem` in a try and swallows a failure, with no log. The write is lost, the last save that landed stays, and the record in memory goes on. This is noted as open in the hand-off; nothing here changes it.
+
+## The materials screens on touch, the tablet both ways round
+
+2026-12-14. The full check had run on the tablet upright only (744 × 1133). It now runs at 1133 × 744 too, the tablet on its side, a supported device (`SIZES`’ `tablet-landscape`; the aids’ touch steps on either way round, `size.isMobile`). `--audit` reads each touch screen before its picture (`scripts/touch-audit.mjs`): 100 screens at 1024 × 768 on touch and the tablet both ways, then 34 again at 1133 × 744 with a target scrolled out of its panel’s view left out.
+
+- **The check:** 523 passed at the four sizes and one missed, on the laptop with no touch: the shock’s end read while its badge was still up. It passed at the other three sizes and on the laptop again, 86 of 86. At 1133 × 744 alone, 97 of 97.
+- **Keys named on touch:** none in the materials screens. The aids’ chips say “Cell ×n” and “Pack ×n”, with no 4 or 5. The one cap seen is E on the galaxy port’s Land button, the control itself.
+- **Targets under 44 px in the materials screens:** the works’ count stepper, − and +, 32 × 44 and within 8 px of each other and the count. Under 44 elsewhere, for their owners:
+  - the dock panel’s back and tuck buttons upright, 32 and 34 high;
+  - the top bar’s Universe and Classic site, 38 high;
+  - the menu’s Settings tab upright, 28 high;
+  - the nav map’s dots, regions, filters and views;
+  - the galaxy chart’s stars, 36 high.
+- **Overlaps at 1133 × 744:** none in play. The docked panel lies right of the flight controls with no overlap. The paused menu covers the HUD, as it is modal, and the galaxy’s labels lie under the port’s panel. A chip at the dock panel’s foot passes under its exits bar as the list scrolls, and is reached by scrolling on.
+
