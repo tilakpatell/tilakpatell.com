@@ -41,7 +41,7 @@
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
 //   parts({ probe, finish, shadow, lights, trace })   DEV: a part off (false) or on, at once, compiling nothing
-//   traced()                  DEV: what the trace has this frame ({ on, casters, star, fix, plan })
+//   traced()                  DEV: what the trace has this frame ({ on, casters, at, star, fix, plan })
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out besides it;
 //   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id), key? }
@@ -406,7 +406,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       return out;
     },
     // DEV: what is traced this frame (the casters, the star, the key's fix at the ship, which halves are on)
-    traced: () => ({ on: tracing ? [now.traceShadows, now.traceReflect] : [false, false], casters: casters.map((c) => c.p.id), star: { at: [...star.at], r: star.r }, fix: [...fix], plan: Boolean(plan.trace) }),
+    traced: () => ({ on: tracing ? [now.traceShadows, now.traceReflect] : [false, false], casters: casters.map((c) => c.p.id), at: casters.map((c) => ({ id: c.p.id, at: [...c.at], r: c.r })), star: { at: [...star.at], r: star.r }, fix: [...fix], plan: Boolean(plan.trace) }),
     parts(o = {}) {
       Object.assign(on, o);
       const k = on.finish ? 1 : 0;

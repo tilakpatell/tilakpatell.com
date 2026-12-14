@@ -175,13 +175,13 @@ try {
         await page.evaluate(() => window.__universe().frames(4));
         await page.evaluate((w) => {
           const d = window.__universeDebug;
-          const p = d.planets.find((o) => o.id === w);
-          const s = d.light.traced().star.at;
-          const at = p.group.position;
-          const u = [at.x - s[0], at.y - s[1], at.z - s[2]];
-          const l = Math.hypot(...u);
-          const k = (p.radius * 1.35) / l;
-          d.teleport(at.x + u[0] * k, at.y + u[1] * k, at.z + u[2] * k);
+          const t = d.light.traced();
+          const p = t.at.find((o) => o.id === w);
+          const s = t.star.at;
+          const [x, y, z] = p.at;
+          const u = [x - s[0], y - s[1], z - s[2]];
+          const k = (p.r * 1.35) / Math.hypot(...u);
+          d.teleport(x + u[0] * k, y + u[1] * k, z + u[2] * k);
         }, id);
       } else await page.evaluate((n) => window.__universe().pose(n), name);
       await page.waitForTimeout(3000);
