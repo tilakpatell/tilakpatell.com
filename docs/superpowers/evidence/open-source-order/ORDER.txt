@@ -53,3 +53,15 @@ THE CAMERA AND THE PICTURE (universe-picture lane)
 - Gaia Sky's post-processing (light glow, lens flare, HDR, tone mapping, motion blur); Stellarium's eye adaptation and glare (learn only); how SpaceEngine and Elite present exposure and glare (look only). Astra's film stays the baseline.
 REAL BODIES AND MAPS (NASA maps lane)
 - NASA/USGS/JPL sources first; Celestia Motherlode and other community texture packs only where a licence is stated; Gaia Sky's data packs (check each); Solar System Scope textures (CC BY 4.0: check).
+
+THE OWNER'S OWN LIST (added 21:20 UTC, 14 December 2026)
+His words: "Clone all these repos and make it so that you make the best possible space engine and AAA and generation you can" and "look at the different libraries and learn from them and research in depth to see whats best and what we can change and elevate from astra to make tilakpatell.com better nad make it like that".
+All twenty cloned and their licence files read by the orchestrator (github.com/<owner>/<repo>):
+ Whole-planet engines: zhongnanshan/proland-git (Proland; BSD-3 per README-DISTRIB.TXT and file headers; a mirror), Illation/ETEngine (MIT), kurtkuehnert/planetary_terrain_renderer and kurtkuehnert/terrain_renderer (MIT or Apache-2.0), enjiushi/VulkanLearn (MIT), fachammer/procedural-planets (MIT).
+ Terrain and erosion: Auburn/FastNoise2 (MIT), stephen-hqxu/superterrainplus (MIT), weigert/SimpleHydrology (README says MIT; no licence file), dandrino/terrain-erosion-3-ways (MIT), raguilar011095/planet_heightmap_generation (GPL-3: METHOD ONLY, no code).
+ Atmosphere and sky: ebruneton/precomputed_atmospheric_scattering (BSD-3), hoffstadt/pl-sky (no licence stated: METHOD ONLY), kotivas/skygl (MIT).
+ Clouds: whimSYZ/v-cloud (MIT), lighterbird/Rendering-of-Volumetric-Clouds (no licence stated: METHOD ONLY), the DennisSmolek gist e09693317cd6d692260d77f9a0c7679a (a list of links).
+ Weather and climate: FreezeDriedMangos/realistic-planet-generation-and-simulation (no licence stated: METHOD ONLY).
+ Oceans: micaalle/Vulkan-Spectral-Ocean (MIT), achalpandeyy/OceanFFT (MIT), SandorDeak/rcq (no licence stated: METHOD ONLY).
+A repository with no licence is all rights reserved: read it, learn the method, write your own. MIT and BSD code may be adapted with the notice kept and a CREDITS.md row. These are C++, Rust, Vulkan and OpenGL projects: what crosses into the site is shaders (GLSL to the site's GLSL and TSL), recipes and numbers, never a build of theirs.
+A study of all of them against Astra, subject by subject, is running in the orchestrator's container; its result (ELEVATE.md: what is best, what to change, where each change lands) will be pushed beside this file.
