@@ -508,18 +508,49 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.shows[0].dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('says when a ship is too fast to fly in', () => {
+  // (re-pinned 2026-12-13, the owner's ask: a hot entry into a generated planet the flight lands on
+  // dives into its flight as a crash, as Hogwarts' does into its world. Till then it was only said,
+  // and the ship went on into the solid: that is still so for a giant, below)
+  it('takes a ship come too fast down all the same, out of hand, and on into the flight to crash there', () => {
     const w = world();
     const at = [1000, 0, 0];
     w.put(ROCK, at);
+    expect(w.landing.air(inAir(at, { speed: 12 }))).toBe(true);
+    expect(w.of('begin')).toHaveLength(1);
+    expect(w.said()).toEqual([LAND_WORDS.plunge('Arden')]);
+    expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, how: 'land' });
+    for (let i = 1; i <= 50 && !w.of('hand').length; i++) {
+      w.clock.now = i * 0.1;
+      w.landing.ride(0.05, i);
+    }
+    const hands = w.of('hand');
+    expect(hands).toHaveLength(1);
+    // (the route asked for the crash's way in, a calm dive's the smooth one)
+    expect(hands[0].spot.arrival).toBe('crash');
+    // (no crash on the map: the flight brings it down)
+    expect(w.of('crash')).toEqual([]);
+  });
+
+  it('asks a calm dive’s route for the smooth way in', () => {
+    const w = world({ reduced: true });
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    expect(w.of('hand')[0].spot.arrival).toBe('smooth');
+  });
+
+  it('says when a ship is too fast into a giant, and on it goes into the solid', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(GAS, at);
     const held = w.d.state.ship;
     for (let i = 0; i < 3; i++) expect(w.landing.air(inAir(at, { speed: 12 }))).toBe(false);
     expect(w.d.begin).not.toHaveBeenCalled();
-    expect(w.said()).toEqual([LAND_WORDS.hot('Arden')]);
+    expect(w.said()).toEqual([LAND_WORDS.hot('Bellow')]);
     // (nothing turns it back: on it goes, into the solid)
     expect(w.d.state.ship).toBe(held);
     expect(w.of('turned')).toEqual([]);
-    expect(w.d.note).toHaveBeenCalledWith(LAND_WORDS.hot('Arden'), 2.5);
+    expect(w.d.note).toHaveBeenCalledWith(LAND_WORDS.hot('Bellow'), 2.5);
   });
 
   it('hands off at once with reduced motion', () => {

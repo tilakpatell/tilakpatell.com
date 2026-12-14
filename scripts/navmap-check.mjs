@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, MutationObserver */
 // A browser check of the universe nav map (NavMap.jsx). With the dev server
 // up (npx vite --port 5173) and Chrome at $CHROME (or /opt/google/chrome):
 //   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|minimap|far|endless]
@@ -181,10 +181,12 @@ if (run('desktop')) {
   await page.click(flatBtn);
   check(await until(async () => !(await pitched())), 'Look straight down flattens it again');
 
-  // a world: the go button says how
-  await pickByName(page, 'Avengers HQ');
+  // a world: the go button says how (Marvel's, by its universe's label: the world it opens on has been
+  // Avengers HQ and is the Citadel at the End of Time now, universes.js's `world`, and is read from the panel)
+  await pickByName(page, 'Marvel');
   await page.waitForTimeout(1500);
-  check((await page.textContent('.navmap-go')).includes('Race to Avengers HQ'), 'the go button reads “Race to Avengers HQ”');
+  const world = (await page.textContent('.navmap-place-name').catch(() => ''))?.trim();
+  check(Boolean(world) && (await page.textContent('.navmap-go')).includes(`Race to ${world}`), `the go button reads “Race to ${world}”`);
   const times = await page.$$eval('.navmap-drive-time', (els) => els.map((e) => e.textContent));
   check(times.every((t) => /s$/.test(t)), `a trip time for every drive (${times.join(', ')})`);
   await shot(page, '2-picked');
@@ -225,16 +227,28 @@ if (run('desktop')) {
     },
     [gx, gz],
   );
+  // the site's jump: its overlay's code first, as a visitor's page has it by now (App.jsx fetches it ahead,
+  // and the map warms its crew's jump: jumps/styles.js); in dev, fetched only at the jump, it came up after
+  // the scene's flash. And the overlay seen whenever it's up, however briefly, not only at a poll
+  await page.evaluate(() => import('/src/components/Hyperspace.jsx')).catch(() => {}); // (dev's path; a built site has it fetched ahead)
+  await page.evaluate(() => {
+    const SEL = '.hyperspace-canvas, canvas[class*="hyper"]';
+    window.__overlayAt = document.querySelector(SEL) ? performance.now() : null;
+    const seen = new MutationObserver(() => {
+      if (window.__overlayAt === null && document.querySelector(SEL)) window.__overlayAt = performance.now();
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+  });
   await click(page, '.navmap-go');
-  let overlay = false;
   for (let i = 0; i < 80; i++) {
-    overlay ||= await page.evaluate(() => Boolean(document.querySelector('.hyperspace-canvas, canvas[class*="hyper"]')));
     const s = await state(page);
     if (s.ship && Math.hypot(s.ship.x - gx, s.ship.z - gz) < 800) break;
     if (i === 2) await shot(page, '3-jumping');
     await page.waitForTimeout(250);
   }
-  check(overlay, 'the site’s jump plays over the map');
+  // (and a while for it after the ship's out: software GL's frames are slow)
+  await page.waitForFunction(() => window.__overlayAt !== null, null, { timeout: 30000 }).catch(() => {});
+  check(await page.evaluate(() => window.__overlayAt !== null), 'the site’s jump plays over the map');
   const timing = await page.evaluate(() => {
     const log = window.__jumpLog;
     const due = log.find((r) => r[1] !== null)?.[1];
@@ -245,7 +259,10 @@ if (run('desktop')) {
   check(timing && timing.before < 0.05 && timing.late <= timing.frame + 0.05, `the ship’s out at ${goal} on the first frame past the flash (${JSON.stringify(timing)})`);
   const after = await state(page);
   check(after.hash === '#/universe', `the world’s card is cleared from the panel (${after.hash})`);
-  check(Boolean(await page.$('.universe-panel .universe-title')), 'the panel’s back to the map’s own');
+  // (no world's card left: the map's own panel, tucked or not, its label UniversePanel.jsx's, or none at all,
+  // as flying in the quiet HUD has none, Universe.jsx's `panelNow`)
+  const panelIs = await page.evaluate(() => document.querySelector('.universe-panel')?.getAttribute('aria-label') ?? 'none');
+  check(panelIs === 'About the map' || panelIs === 'none', `the panel’s back to the map’s own (${panelIs})`);
   await page.waitForTimeout(2500);
   await shot(page, '4-after-jump');
 

@@ -104,7 +104,7 @@ const TICKS = Array.from({ length: 36 }, (_, i) => {
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
 // the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
-const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname' };
+const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname', pod: 'navmap-eventname' }; // (your cargo pod: marks.js's podMarks)
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 // (the generated places give way to the hand-made core, hidden under its names and dots and every live
 // mark's name, never under the dot of what moves: `over` speaks for the dots, `cover` for the names; what

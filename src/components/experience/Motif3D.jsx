@@ -1,4 +1,4 @@
-import { useScene } from '../../lib/three/useScene';
+import { usePageScene } from '../../runtime/usePageScene';
 import './motif3d/motif3d.css';
 
 // Each role's diagram as a small 3D model, laid over its SVG. The SVG stays
@@ -14,7 +14,7 @@ const SCENES = {
 
 export default function Motif3D({ name }) {
   const load = SCENES[name];
-  const { wrap, on } = useScene(load, { enabled: !!load, id: `motif-${name}` });
+  const { wrap, on } = usePageScene(load, { enabled: !!load, id: `motif-${name}` });
   if (!load) return null;
   return (
     <div ref={wrap} className="motif-3d" data-on={on || undefined} aria-hidden="true" />

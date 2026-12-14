@@ -6,7 +6,7 @@
 // round the ship are looked at only while the guns are firing; the gauge is
 // read four times a second and written only when what it shows changes.
 //
-// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst, mk }) → {
+// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst, mk, reduced }) → {
 //   stow: work.js's stow (things/index.js's `stow`),
 //   step(dt, { ship, pull, show, t, band }): the pieces moved and drawn, what reaches the ship taken
 //     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
@@ -44,9 +44,10 @@ const LOOK = 0.5; // (seconds the rocks round the ship are kept for, while the g
 const GAUGE_EVERY = 0.25;
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
-export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null, mk = () => 1 }) {
+export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null, mk = () => 1, reduced = false }) {
   const drift = createDrift();
-  const draw = createDriftDraw(group, { prepare, tier });
+  const draw = createDriftDraw(group, { prepare, tier, reduced });
+  let shipWas = null; // (where the ship was last step: its velocity, for the dust's trail)
   const sound = createCargoSound({ on: soundOn });
   const kit = createWork({ market, crew, room, areaOf, mk, puff: (at, toward) => burst?.(at, toward), spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size, id: o.id }), sound.play('loose', clock), drift.spill(o)) });
   let drawn = false;
@@ -139,8 +140,9 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
       // (by a mined-out moon's ring of tailings, within the dust's reach of it: its dust, in the ring, turning with
       // the moon, where it is by the clock it's drawn by: rigs.js's ringFrame; out of it, gone, one write)
       const ring = (ringNow = band?.moon && band.planet && ship && Number.isFinite(spaceT) ? ringFrame(band.moon, moonAt(band.moon, band.planet, spaceT), spaceT) : null);
-      if (ring && inRing(ring, [ship.x, ship.y, ship.z], Math.min(DUST_BOX, Math.max(6, band.r * 1.2)) / 2)) draw.dust(ship, band.r, ring), (dusty = true);
+      if (ring && inRing(ring, [ship.x, ship.y, ship.z], Math.min(DUST_BOX, Math.max(6, band.r * 1.2)) / 2)) draw.dust(ship, band.r, ring, shipWas && dt > 0 ? [(ship.x - shipWas[0]) / dt, (ship.y - shipWas[1]) / dt, (ship.z - shipWas[2]) / dt] : null), (dusty = true);
       else if (dusty) draw.dust(null), (dusty = false);
+      shipWas = ship ? [ship.x, ship.y, ship.z] : null;
       if (drift.count) {
         const r = drift.step(dt, ship, { accept, pull });
         // (the sounds of it: the beam taking a piece, a piece aboard, the hold refusing one; cues.js spaces them)
