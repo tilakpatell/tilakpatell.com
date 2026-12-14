@@ -3,12 +3,13 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
-import { HAND_MARKS, OPEN, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
+import { FAN, FAN_MARKS, HAND_MARKS, OPEN, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
 import { STAGE } from './stage';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { canonicalPlace } from '../places/ids';
+import { groupOf } from './groups';
 
 const places = DESTINATIONS.filter((d) => d.kind !== 'system');
 
@@ -39,6 +40,22 @@ describe('the chart’s marks', () => {
       expect.objectContaining({ id: 'fight:f1', kind: 'fight', name: 'Fighting near Ember', at: [500, 250, -500] }),
     ]);
     expect(liveMarks(null)).toEqual([]);
+  });
+  it('fans the galaxy’s systems round the gate’s dot close in, each its own star, where their trips still go to the gate', () => {
+    const gate = DESTINATIONS.find((d) => d.id === 'starwars');
+    const systems = DESTINATIONS.filter((d) => d.kind === 'system' && d.via === 'starwars');
+    expect(FAN_MARKS.map((m) => m.id)).toEqual(systems.map((d) => d.id));
+    const keys = new Set();
+    for (const m of FAN_MARKS) {
+      expect(Math.hypot(m.at[0] - gate.at[0], m.at[2] - gate.at[2])).toBeCloseTo(gate.reach * FAN.ring, 6);
+      expect(m.at[1]).toBe(gate.at[1]);
+      expect(m).toMatchObject({ kind: 'system', shape: 'star', pickable: true, levels: ['system'], group: groupOf('starwars'), fan: 'starwars' });
+      keys.add(m.at.map((v) => v.toFixed(3)).join());
+    }
+    expect(keys.size).toBe(FAN_MARKS.length);
+    // (where they're drawn only: a destination's own place is the gate's still; and not the mini-map's)
+    for (const d of systems) expect(d.at).toEqual(gate.at);
+    expect(HAND_MARKS.some((m) => m.id.startsWith('sys:'))).toBe(false);
   });
   it('makes a live, unnamed mark of each hunter after you, close in only', () => {
     const marks = liveMarks({ ship: { x: 0, y: 0, z: 0 }, hunters: [{ id: 7, x: 30, y: 5, z: -40, faction: 'pirates' }, { id: 7, x: 1, y: 0, z: 1 }, { id: 9, x: NaN, z: 0 }] });

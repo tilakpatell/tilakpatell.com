@@ -9,7 +9,7 @@ import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
 import { levelOf } from './chart/projection';
 import { areaView } from './chart/areaMarks';
-import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
+import { FAN_MARKS, HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { wakeMark } from './chart/wake';
 import { cameraGoes, dimOf, familyView, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
@@ -398,7 +398,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     const m = wakeMark(now?.wake, [fx, fy, fz]);
     return m ? [m] : NO_MARKS;
   }, [now?.wake, fx, fy, fz]);
-  const marks = useMemo(() => mergeMarks(HAND_MARKS, moving, wakeNamed, charted.marks, pickMark), [moving, wakeNamed, charted.marks, pickMark]);
+  // (and the galaxy's systems fanned round the gate close in: chart/marks.js's FAN_MARKS)
+  const marks = useMemo(() => mergeMarks(HAND_MARKS, FAN_MARKS, moving, wakeNamed, charted.marks, pickMark), [moving, wakeNamed, charted.marks, pickMark]);
   // (the card's kind line: a scanned rich field's says its grade, as its mark does (chart/marks.js's ore marks); the scene's lookup has its kind alone)
   const kindOf = (d) => marks.find((m) => m.id === d.id && m.named === true)?.type ?? d.type;
   // A remote view gets its own local places before the list's generated limit.
