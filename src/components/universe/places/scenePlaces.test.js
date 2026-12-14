@@ -39,7 +39,7 @@ const fakePool = () => ({
   request: vi.fn(async (name, m) => sectorJob(m).answer),
   cancel: vi.fn(),
 });
-function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named, isGone } = {}) {
+function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named, isGone, torn } = {}) {
   const shown = [];
   // (keyed as lane 2's chunk grid names a cell, not by the sector's id)
   const own = sectors ?? new Map([['1,0,0', universe ? fullSector(universe, 1, 0, 0) : s]]);
@@ -76,6 +76,7 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     frame: () => ({ w: 1280, h: 720 }),
     named,
     isGone,
+    torn,
   });
   const tick = (ship, more = {}) => {
     camera = fakeCamera(ship, group);
@@ -340,6 +341,21 @@ describe('the scene’s generated places', () => {
     tick(ship);
     expect(p.around().map((r) => r.id)).toEqual(was);
     expect(p.aimTargets('main', null).some((x) => x.id === st.system)).toBe(true);
+  });
+
+  it('keeps a star the Maw has torn up among the aim’s, marked torn, and nothing else gone', () => {
+    const gone = new Set();
+    const { p, tick } = make({ isGone: (r) => gone.has(r.id), torn: (r) => (r.id === st.system ? 3600 : 0) });
+    const ship = { ...park, speed: 0 };
+    tick(ship);
+    const was = p.aimTargets('main', null).find((x) => x.id === st.system);
+    expect(was.torn).toBeUndefined();
+    gone.add(st.system);
+    tick(ship);
+    expect(p.around().some((r) => r.id === st.system)).toBe(false);
+    const now = p.aimTargets('main', null).find((x) => x.id === st.system);
+    expect(now).toMatchObject({ id: st.system, at: was.at, torn: true });
+    expect(was.torn).toBeUndefined(); // (a copy: the kept row is untouched)
   });
 
   it('fetches a place outside its sectors from the worker pool, once a sector, and says when it’s found', async () => {

@@ -19,7 +19,9 @@
 //   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame; isGone(row) →
 //   a place gone for this visitor, ../charted/gone.js's: a star blown, a world broken, a place
 //   the Maw has torn up, left out of what's round the ship, its names and the aim's stars, as
-//   each is listed again)
+//   each is listed again; torn(row) → seconds till one the Maw has torn up re-forms, 0 for one it
+//   hasn't (mawEats.js's until): such a star stays among the aim's, a copy marked `torn: true`, so
+//   the nose on where it was is told so, not nothing: the scene's aimAt)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
 //   arrived, held, quiet, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
@@ -102,8 +104,18 @@ const len = (a, b) => {
 // near it takes the aim only where the nose is truer on it (a jump to one comes out at park.js's field edge)
 export const fieldTargets = (rows) => rows.filter((r) => FIELD_KINDS.has(r.src?.row?.kind) && r.at).map((r) => ({ id: r.id, at: r.at, reach: r.reach ?? null, gen: true }));
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null, hangarCap = () => 'H' }) {
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null, torn = null, hangarCap = () => 'H' }) {
   const still = (list) => (typeof isGone === 'function' ? list.filter((r) => !isGone(r)) : list);
+  // (the aim's stars: what's gone left out, but a star the Maw has torn up kept, a copy marked torn)
+  const aimable = (list) => {
+    if (typeof isGone !== 'function') return list;
+    const out = [];
+    for (const r of list) {
+      if (!isGone(r)) out.push(r);
+      else if (typeof torn === 'function' && torn(r) > 0) out.push({ ...r, torn: true });
+    }
+    return out;
+  };
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
@@ -331,7 +343,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         aimList = null;
       }
       if (wall - starsWhen >= STARS_EVERY) {
-        starList = still(aimStars(sectors(), cam, { max: 2000 }));
+        starList = aimable(aimStars(sectors(), cam, { max: 2000 }));
         starsWhen = wall;
         aimList = null;
       }
