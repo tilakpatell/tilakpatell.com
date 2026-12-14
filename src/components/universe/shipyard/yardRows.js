@@ -12,7 +12,7 @@
 // On the crew's own ship the build's slots after the hull offer tuning: the
 // slot's own module (and a None) are one row, "As it came", that clears it.
 
-import { STOCK, isOpen, partEffects, partsFor } from '../outfit';
+import { DORMANT, STOCK, isOpen, partEffects, partsFor } from '../outfit';
 import { BUILD_SLOTS, isModuleOpen, modulesFor } from './parts';
 import { STOCK_BUILD, isStockModule } from './build';
 import { itemOfModule, itemOfPart, lockHint, partOpen } from '../yardRules';
@@ -72,7 +72,7 @@ export function idsIn(slot, draft, live) {
 // (`asleep`: the slot's unique part, dormant, and why: 'skill' or 'power', outfit.js's uniquesOf; its word on its row)
 export function statusOf(r, pill, { staged, flown }, asleep = null) {
   if (!r.open || pill?.kind === 'locked') return { kind: 'locked', text: 'Locked' };
-  if (asleep && (staged === r.id || flown === r.id) && asleep.id === r.id) return { kind: 'dormant', text: asleep.why === 'power' ? 'Needs power' : 'Needs its skill' };
+  if (asleep && (staged === r.id || flown === r.id) && asleep.id === r.id) return { kind: 'dormant', text: DORMANT[asleep.why] ?? DORMANT.skill };
   if (flown === r.id && staged === r.id) return { kind: 'fitted', text: 'Fitted' };
   if (staged === r.id) return { kind: 'staged', text: pill?.kind === 'buy' ? cr(r.item.price) : 'Staged' };
   if (flown === r.id) return { kind: 'flown', text: 'Flying' };

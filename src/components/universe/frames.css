@@ -369,15 +369,29 @@
   clip-path: var(--fr-clip);
   mask: var(--fr-mask);
 }
-/* the instruments: one strip on a desk (runtime/hud/flight/quiet.css), its blocks apart on a touch screen */
+/* the instruments: one strip on a desk (runtime/hud/flight/quiet.css), its blocks apart on a touch screen. On a desk
+   the frame is a layer behind the strip, not the strip: the guns and the powers come out beside it for a fight, and a
+   clip or a mask on the strip itself cut them away (lane 2, slice 9) */
 @media (pointer: fine) and (min-width: 768px) {
   :root[data-hud-skin] .fc-quiet:not(.fc-foot) .hud-cluster-row {
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  :root[data-hud-skin] .fc-quiet:not(.fc-foot) .hud-cluster-row::before {
+    content: '';
+    position: absolute;
+    inset: -1px; /* (the strip's border box: its own 1 px border is kept, unseen, for its size) */
+    z-index: -1;
+    border: 1px solid var(--hud-cluster-line, rgb(127 214 255 / 0.28));
     border-radius: var(--fr-r);
     background: var(--fr-img), var(--fr-fill, var(--skin-glass));
     border-image: var(--fr-bimg);
     box-shadow: var(--fr-shadow);
     clip-path: var(--fr-clip);
     mask: var(--fr-mask);
+    pointer-events: none;
   }
 }
 @media not all and (pointer: fine) and (min-width: 768px) {

@@ -6,7 +6,7 @@ export default function GuideCue({ touch = false, menu = false }) {
   return touch ? <span className="guide-cue">{menu ? ' · Menu has the rest' : ' · Tap ? for the guide'}</span> : (
     <span className="guide-cue">
       {' · Press '}
-      <kbd>?</kbd> for the guide
+      <kbd className="hud-cap">?</kbd> for the guide
     </span>
   );
 }

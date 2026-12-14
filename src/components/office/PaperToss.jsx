@@ -425,14 +425,14 @@ export default function PaperToss({ onDone } = {}) {
 
       <div className="toss-bar">
         <div className="toss-keys" aria-hidden="true">
-          <kbd className="palette-kbd">
+          <kbd className="kbd" data-size="sm">
             <RiArrowLeftLine />
           </kbd>
-          <kbd className="palette-kbd">
+          <kbd className="kbd" data-size="sm">
             <RiArrowRightLine />
           </kbd>
           <span>aim</span>
-          <kbd className="palette-kbd">Space</kbd>
+          <kbd className="kbd" data-size="sm">Space</kbd>
           <span>hold to wind up</span>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" aria-pressed={guide} onClick={() => setGuide((v) => !v)}>

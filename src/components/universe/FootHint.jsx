@@ -8,21 +8,21 @@ export default function FootHint({ inStation = false, pad = false }) {
   const keys = pad ? (
     inStation ? (
       <>
-        <kbd>LS</kbd> walk, <kbd>RS</kbd> turn, <kbd>LT</kbd> run, <kbd>Y</kbd> first person, <kbd>X</kbd> at the ship, back in
+        <kbd className="hud-cap map-key">LS</kbd> walk, <kbd className="hud-cap map-key">RS</kbd> turn, <kbd className="hud-cap map-key">LT</kbd> run, <kbd className="hud-cap map-key">Y</kbd> first person, <kbd className="hud-cap map-key">X</kbd> at the ship, back in
       </>
     ) : (
       <>
-        <kbd>LS</kbd> walk, <kbd>RS</kbd> turn, <kbd>A</kbd> jump, <kbd>Y</kbd> the other one, <kbd>X</kbd> at the ship, back in
+        <kbd className="hud-cap map-key">LS</kbd> walk, <kbd className="hud-cap map-key">RS</kbd> turn, <kbd className="hud-cap map-key">A</kbd> jump, <kbd className="hud-cap map-key">Y</kbd> the other one, <kbd className="hud-cap map-key">X</kbd> at the ship, back in
       </>
     )
   ) : inStation ? (
     <>
-      <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> run, <kbd>P</kbd> first person, <kbd>E</kbd> at the ship, back in
+      <kbd className="hud-cap map-key">W</kbd> <kbd className="hud-cap map-key">A</kbd> <kbd className="hud-cap map-key">S</kbd> <kbd className="hud-cap map-key">D</kbd> walk, <kbd className="hud-cap map-key">Shift</kbd> run, <kbd className="hud-cap map-key">P</kbd> first person, <kbd className="hud-cap map-key">E</kbd> at the ship, back in
     </>
   ) : (
     // (the four that matter on foot; the guide has the rest)
     <>
-      <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>F</kbd> fire, <kbd>G</kbd> <kbd>V</kbd> your abilities (<kbd>G</kbd> at the ship, back in), <kbd>Enter</kbd> into the world
+      <kbd className="hud-cap map-key">W</kbd> <kbd className="hud-cap map-key">A</kbd> <kbd className="hud-cap map-key">S</kbd> <kbd className="hud-cap map-key">D</kbd> walk, <kbd className="hud-cap map-key">F</kbd> fire, <kbd className="hud-cap map-key">G</kbd> <kbd className="hud-cap map-key">V</kbd> your abilities (<kbd className="hud-cap map-key">G</kbd> at the ship, back in), <kbd className="hud-cap map-key">Enter</kbd> into the world
     </>
   );
   return (
