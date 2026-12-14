@@ -42,7 +42,7 @@ export function createKitScatter({ kitFor, tier = 'high', name = 'kit:scatter', 
         if (gone || !row) return null;
         // (only what stands casts: trees, bushes, rocks; grass, flowers and
         // pebbles casting into four cascades were most of a stage's triangles)
-        const pool = createPool(kit, model, { bands, shadows: tier !== 'low' && CASTS.has(row.kind), ...poolOptions(model, pack ?? null) });
+        const pool = createPool(kit, model, { bands, shadows: CASTS.has(row.kind), ...poolOptions(model, pack ?? null) });
         group.add(pool.group);
         live.push(pool);
         return pool;

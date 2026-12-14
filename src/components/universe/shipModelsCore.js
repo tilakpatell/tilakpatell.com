@@ -108,14 +108,15 @@ function cruiser(T) {
 
 // where the RV model's jets end (either side, low, a little ahead of the
 // middle), measured from the model in the frame it's built in
-const POD = [0.098, -0.0505, -0.029];
+// where the RV's jets leave, in BUILT units (the model's own: scripts/build-rv.mjs prints it)
+const POD = [0.0965, -0.0261, -0.0022];
 
-// Walt and Jesse's RV, until its model comes: a boxy camper (the cab under
-// the cab-over, a dark band of windows, the brown stripe, the wheels) with
-// a straight wing bolted on each side at floor height and a jet hanging
-// under each. Built to the model's own proportions (it's the wingspan that's
-// BUILT across), so the jets' glow sits where the model's exhausts are too
-// and stays put when the model comes.
+// Walt and Jesse's RV, until its model comes: a long flat-nosed motorhome
+// (a dark band of windows, the brown stripe, the wheels) with a straight wing
+// bolted on each side under the stripe and a jet hanging under each. Built
+// to the model's own proportions (it's the wingspan that's BUILT across), so
+// the jets' glow sits where the model's exhausts are too and stays put when
+// the model comes.
 function rv() {
   const group = new THREE.Group();
   const stand = new THREE.Group();
@@ -124,34 +125,32 @@ function rv() {
   const wheels = [];
   const glows = [];
   for (const sx of [-1, 1]) {
-    pods.push([tube(0.0105, 0.0085, 0.05), [sx * POD[0], POD[1] - 0.0025, -0.055], LAY]); // the intake forward
-    pods.push([new THREE.BoxGeometry(0.004, 0.012, 0.02), [sx * POD[0], -0.041, -0.055]]); // the pylon
-    wingStripes.push([new THREE.BoxGeometry(0.014, 0.008, 0.0535), [sx * 0.14, -0.038, -0.05]]);
-    for (const z of [-0.085, 0.062]) wheels.push([tube(0.015, 0.015, 0.014, 12), [sx * 0.048, -0.055, z], [0, 0, Math.PI / 2]]);
-    glows.push([new THREE.CircleGeometry(0.0095, segments(14)), [sx * POD[0], POD[1], POD[2]]]);
+    pods.push([tube(0.0099, 0.0085, 0.0535), [sx * POD[0], POD[1], -0.0303], LAY]); // the pod, its mouth forward
+    pods.push([new THREE.BoxGeometry(0.003, 0.008, 0.03), [sx * POD[0], -0.018, -0.026]]); // the pylon
+    wingStripes.push([new THREE.BoxGeometry(0.011, 0.0056, 0.0425), [sx * 0.0875, -0.0145, -0.019]]);
+    for (const z of [-0.0909, 0.0654]) wheels.push([tube(0.0115, 0.0115, 0.012, 12), [sx * 0.0293, -0.0332, z], [0, 0, Math.PI / 2]]);
+    glows.push([new THREE.CircleGeometry(0.0085, segments(14)), [sx * POD[0], POD[1], POD[2]]]);
   }
   const body = new THREE.Mesh(
     parts([
-      [new THREE.BoxGeometry(0.11, 0.115, 0.19), [0, 0.008, 0.025]], // the living box
-      [new THREE.BoxGeometry(0.106, 0.04, 0.034), [0, 0.042, -0.084]], // the cab-over
-      [new THREE.BoxGeometry(0.104, 0.072, 0.052), [0, -0.014, -0.094]], // the cab
-      [new THREE.BoxGeometry(0.36, 0.007, 0.052), [0, -0.038, -0.05]], // the wings, one plank right across
+      [new THREE.BoxGeometry(0.0669, 0.0718, 0.2632), [0, 0.0022, 0]], // the box, nose to tail
+      [new THREE.BoxGeometry(0.36, 0.005, 0.042), [0, -0.0145, -0.019]], // the wings, one plank right across
     ]),
-    lambert('#ebe2cc'),
+    lambert('#e6dec9'),
   );
-  const brown = new THREE.Mesh(parts([[new THREE.BoxGeometry(0.1126, 0.009, 0.1926), [0, 0, 0.025]], [new THREE.BoxGeometry(0.1066, 0.009, 0.052), [0, 0, -0.094]], ...wingStripes]), lambert('#8a5a34'));
+  const brown = new THREE.Mesh(parts([[new THREE.BoxGeometry(0.0675, 0.007, 0.2638), [0, -0.009, 0]], ...wingStripes]), lambert('#6e4526'));
   const dark = new THREE.Mesh(
     parts([
-      [new THREE.BoxGeometry(0.1124, 0.02, 0.15), [0, 0.034, 0.035]], // the side windows
-      [new THREE.BoxGeometry(0.1064, 0.022, 0.03), [0, 0.005, -0.1]], // the cab's
-      [new THREE.BoxGeometry(0.09, 0.024, 0.004), [0, 0.005, -0.12]], // the windscreen
-      [new THREE.BoxGeometry(0.044, 0.02, 0.004), [0, 0.034, 0.12]], // the back window
-      [new THREE.BoxGeometry(0.112, 0.01, 0.006), [0, -0.047, 0.12]], // the bumper
+      [new THREE.BoxGeometry(0.0673, 0.02, 0.2), [0, 0.0148, 0.005]], // the side windows
+      [new THREE.BoxGeometry(0.06, 0.03, 0.004), [0, 0.0156, -0.13]], // the windscreen
+      [new THREE.BoxGeometry(0.036, 0.017, 0.004), [0, 0.0148, 0.13]], // the back window
+      [new THREE.BoxGeometry(0.069, 0.006, 0.005), [0, -0.0293, -0.134]], // the bumpers
+      [new THREE.BoxGeometry(0.069, 0.004, 0.004), [0, -0.0277, 0.134]],
       ...wheels,
     ]),
     lambert('#2b2d33'),
   );
-  const grey = new THREE.Mesh(parts([...pods, [new THREE.BoxGeometry(0.04, 0.012, 0.04), [0, 0.07, 0.04]]]), lambert('#8d9097', { metalness: 0.3 }));
+  const grey = new THREE.Mesh(parts([...pods, [new THREE.BoxGeometry(0.0214, 0.0071, 0.0296), [0, 0.0415, 0.0174]]]), lambert('#8d9097', { metalness: 0.3 }));
   stand.add(body, brown, dark, grey);
   const glowM = glowMat('#ffa04a');
   group.add(stand, new THREE.Mesh(parts(glows), glowM));
@@ -235,8 +234,8 @@ const finish = (kind, model) =>
 // cruiser is built by the C-137 page's own code instead; see scene.js): the
 // X-wing charles.woods's High Poly X-Wing Fighter at 620,145 triangles with
 // its cockpit (galaxy/hero/, scripts/hero-ships.mjs, the hero-ship lane,
-// over the game's), the Falcon the fleet's, the RV the site owner's Meshy
-// one, and their stand-ins are built whole (hulls.js)
+// over the game's), the Falcon the fleet's, the RV built here
+// (scripts/build-rv.mjs), and their stand-ins are built whole (hulls.js)
 export const SHIP_MODELS = { xwing: '/models/galaxy/hero/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb' }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
 
 // the garage builds' panel skin (made once, in the browser)
