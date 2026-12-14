@@ -52,7 +52,7 @@ describe('the rings the hand-made worlds go round', () => {
       expect(s.held, id).toBe(id === 'travel' ? HELD.travel : s.kind === 'station' && !STATIONS_ORBIT ? s.held : null);
       if (id !== 'travel' && (s.kind !== 'station' || STATIONS_ORBIT)) expect(MOVERS, id).toContain(id);
     }
-    expect(MOVERS).toHaveLength(STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6);
+    expect(MOVERS).toHaveLength((STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6) - 1); // (all but Earth)
   });
 
   it('keeps every ring, a keep’s width round it, in its own neighbourhood’s sectors', () => {
