@@ -15,7 +15,7 @@
 //                                                 scripts/ktx2.mjs and lists it in real16.json;
 //                                                 it needs about 6 GB of memory and ten minutes)
 //
-// The sources (about 1.5 GB in all):
+// The sources (about 4.4 GB in all, 2.9 GB of it the other bodies’ elevation):
 //   Earth by day    NASA Blue Marble Next Generation, July 2004, with topography
 //                   and bathymetry, 21,600 × 10,800 (R. Stöckli, NASA Earth Observatory)
 //   Earth by night  NASA Black Marble 2016, 13,500 × 6,750 (NASA Earth Observatory,
@@ -54,6 +54,13 @@ export const SOURCES = Object.freeze([
   { file: 'lroc_color_poles_16k.tif', url: `${SVS}lroc_color_poles_16k.tif`, bytes: 187004094, sha256: 'dbff4356479764d89f9fd7722140043eddbc2cafbad4dec5950858e2df77ac54' },
   { file: 'mars_viking_mdim21_clrmosaic_1km.jpg', url: 'https://astrogeology.usgs.gov/ckan/dataset/7131d503-cdc9-45a5-8f83-5126c0fd397e/resource/5ea881c6-01b3-41fa-a7af-42d2131b54f1/download/mars_viking_mdim21_clrmosaic_1km.jpg', bytes: 36708552, sha256: 'fdfcd335559c3dc67052b7e8a9565d850e336ac0d1f3ea7f5eb7826ffb44ecb2' },
   { file: 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif', bytes: 796539539, sha256: '1f7af8fe53a02e46d9dca74b68b4eead8a451bf2578845a5a303a695bfd1c666' },
+  // (the Solar System's other bodies: `bake <folder> solar`)
+  { file: 'ldem_16.tif', url: `${SVS}ldem_16.tif`, bytes: 66378634, sha256: '1ea42bf44f7e9d694f79c3afa7145f97fbf06cc67372067d9fe73dce43bad796' },
+  { file: 'Mars_MGS_MOLA_DEM_mosaic_global_463m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Mars_MGS_MOLA_DEM_mosaic_global_463m.tif', bytes: 2125771142, sha256: '38a4eb0b4452855b8dabfac40a367b458555ab4c01b31235807ad0a53c031f4c' },
+  { file: 'Mercury_Messenger_USGS_DEM_Global_665m_v2.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Mercury_Messenger_USGS_DEM_Global_665m_v2.tif', bytes: 530934581, sha256: 'defce776241dcaf44cb0f081ee508c17dbea28aa5a22880bf7a5e8c25f96cbea' },
+  { file: 'Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m.tif', bytes: 100762261, sha256: '6bfcd1ccaa79bad8b6d6943a86b6c77b65c7cf48a6ecbf900e429e334f584f43' },
+  { file: 'Venus_Magellan_Topography_Global_4641m_v02.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Venus_Magellan_Topography_Global_4641m_v02.tif', bytes: 67142279, sha256: '92dd2c8850b128f9dcceb400f1367e3df96229f5309840fee4275b74f192ea11' },
+  { file: 'PIA07782.tif', url: 'https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia07/pia07782/PIA07782.tif', bytes: 19456427, sha256: 'f92ffc7a2fa0235c47ec8f1f168dd36bffeb6acc318292b237878a00a48cf7d9' },
 ]);
 
 const sha256 = (path) =>

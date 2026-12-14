@@ -5,7 +5,8 @@ import { SOLAR_MAPS, solarMap, solarWidth } from './solarMaps';
 describe('the real Solar System’s measured maps', () => {
   it('names a file that is there for every body, layer and size', () => {
     for (const [body, kinds] of Object.entries(SOLAR_MAPS)) {
-      for (const [kind, widths] of Object.entries(kinds)) {
+      expect(['ground', 'radar', 'clouds']).toContain(kinds.seen);
+      for (const [kind, widths] of Object.entries(kinds).filter(([k]) => k !== 'seen')) {
         for (const w of widths) {
           const { url, width } = solarMap(body, kind, w);
           expect(width).toBe(w);

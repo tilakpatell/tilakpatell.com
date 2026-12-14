@@ -5,7 +5,7 @@
 // where the device is; a size is never asked for that the source did not
 // hold (Jupiter's map is 3,601 across, so that is its largest).
 //
-//   SOLAR_MAPS → { body: { colour: [widths], normal?: [widths] } }
+//   SOLAR_MAPS → { body: { seen, colour: [widths], normal?: [widths] } }
 //   solarWidth(level, { near, maxTextureSize, memory }) → the width wanted
 //   solarMap(body, kind, wanted) → { url, width } | null (the largest it has at or under `wanted`)
 
@@ -13,12 +13,17 @@ const BASE = '/textures/solar/';
 const LABEL = { 8192: '8k', 4096: '4k', 3601: '3k', 2048: '2k', 1024: '1k' };
 const FULL = [8192, 4096, 2048, 1024];
 
+// `seen`: what the colour is a measurement of, so a scene can decline to
+// draw one as something it is not: 'ground' is the surface as a camera saw
+// it, 'radar' the ground's radar brightness tinted (Venus, under its
+// clouds: not what an eye would see), 'clouds' the cloud tops as a camera
+// saw them. A body with no entry has no measured map.
 export const SOLAR_MAPS = Object.freeze({
-  moon: { colour: FULL, normal: [4096, 2048, 1024] },
-  mercury: { colour: FULL, normal: FULL },
-  venus: { colour: FULL, normal: FULL },
-  mars: { colour: FULL, normal: FULL },
-  jupiter: { colour: [3601, 2048, 1024] },
+  moon: { seen: 'ground', colour: FULL, normal: [4096, 2048, 1024] },
+  mercury: { seen: 'ground', colour: FULL, normal: FULL },
+  venus: { seen: 'radar', colour: FULL, normal: FULL },
+  mars: { seen: 'ground', colour: FULL, normal: FULL },
+  jupiter: { seen: 'clouds', colour: [3601, 2048, 1024] },
 });
 
 // What a level wears from afar, and near (as Earth does: planetMaps.js).
