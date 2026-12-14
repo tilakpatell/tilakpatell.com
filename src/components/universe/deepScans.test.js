@@ -82,7 +82,7 @@ describe('Astra scans on the authored deep worlds', () => {
     const m = add(pool, 'ember-1');
     pool.update(camera, .1);
     await finish();
-    expect(load).toHaveBeenCalledWith('/astra/explorer/assets/' + source + '.webp');
+    expect(load).toHaveBeenCalledWith('/textures/universe/scan-' + source + '.webp');
     expect(m.uniforms.uScan.value).toBeTruthy();
     pool.dispose();
   });

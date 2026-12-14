@@ -17,9 +17,10 @@ export const DEEP_SCANS = Object.freeze({
 // Exclusively owned textures. Evicting a scan must never free a shared
 // material belonging to another world. At most one body is resident and
 // one file being decoded, even through a run of successive jumps.
-// A scan baked from measured data (scripts/real-maps.mjs: the Moon is the
-// LROC mosaic's brightness) is read in place of Astra's file of that name.
-const MEASURED = Object.freeze({ moon: '/textures/universe/scan-moon.webp' });
+// A scan baked from measured data (scripts/real-maps.mjs: the brightness of
+// the Moon's LROC mosaic, Mars's Viking mosaic and Mercury's MESSENGER one)
+// is read in place of Astra's file of that name.
+const MEASURED = Object.freeze(Object.fromEntries(['moon', 'mars', 'mercury'].map(name => [name, '/textures/universe/scan-' + name + '.webp'])));
 export const scanFile = name => MEASURED[name] ?? '/astra/explorer/assets/' + name + '.webp';
 
 const read = url => new THREE.TextureLoader().loadAsync(url);

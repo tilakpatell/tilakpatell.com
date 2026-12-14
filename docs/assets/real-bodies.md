@@ -1,6 +1,6 @@
 # The real bodies’ measured maps
 
-The owner’s rule, 2026-12-14: “Make the universe use NASA maps and stuff to make it look amazing and incredibly high res”. Earth on the universe map and the Wanderer’s scan now come from measured, public-domain data. [`scripts/real-maps.mjs`](../../scripts/real-maps.mjs) fetches the sources, checks each against its size and SHA-256, and bakes the files below into `public/textures/universe/`. Nothing is enlarged: every file is at or below its source’s own size. [The inventory](../research/2026-12-14-real-bodies-inventory.md) lists every real body and sky the Universe draws, and the best public source for each.
+The owner’s rule, 2026-12-14: “Make the universe use NASA maps and stuff to make it look amazing and incredibly high res”. Earth on the universe map and three of the deep worlds’ scans now come from measured, public-domain data. [`scripts/real-maps.mjs`](../../scripts/real-maps.mjs) fetches the sources, checks each against its size and SHA-256, and bakes the files below into `public/textures/universe/`. Nothing is enlarged: every file is at or below its source’s own size. [The inventory](../research/2026-12-14-real-bodies-inventory.md) lists every real body and sky the Universe draws, and the best public source for each.
 
 ## Sources
 
@@ -9,7 +9,9 @@ The owner’s rule, 2026-12-14: “Make the universe use NASA maps and stuff to 
 | [Blue Marble Next Generation, July 2004, with topography and bathymetry](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) | 21,600 × 10,800 | 27,201,049 | Reto Stöckli, NASA Earth Observatory. NASA imagery, public domain |
 | [Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/night-lights-2016-map-144898/) at 3 km | 13,500 × 6,750 | 8,106,233 | NASA Earth Observatory, Joshua Stevens, from Suomi NPP VIIRS data by Miguel Román, NASA GSFC. Public domain |
 | [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model), 60 arc-second surface elevation | 21,600 × 10,800, 32-bit metres | 465,969,062 | NOAA National Centers for Environmental Information, doi:10.25921/fd45-gt74. A United States government work, public domain |
-| [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), LROC WAC colour mosaic | 16,384 × 8,192 | 187,004,094 | Ernie Wright, NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Public domain |
+| [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), LROC WAC colour mosaic | 16,384 × 8,192 | 187,004,094 | Ernie Wright, NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. The studio’s page: “All of our content is in the public domain (unless otherwise noted)” |
+| [Mars Viking MDIM 2.1 colourised global mosaic](https://astrogeology.usgs.gov/search/map/mars_viking_colorized_global_mosaic_232m), the 1 km copy | 21,339 × 10,670 | 36,708,552 | USGS Astrogeology Science Center. Its page: access constraints “Public domain”, use constraints “None” |
+| [Mercury MESSENGER MDIS MD3 colour global mosaic, 665 m](https://astrogeology.usgs.gov/search/map/mercury_messenger_mdis_basemap_md3_color_global_mosaic_665m) | 23,040 × 11,520 | 796,539,539 | USGS Astrogeology, NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington. Its page: access constraints “None”, use constraints “Please cite authors” |
 
 The Earth Observatory’s old host, `eoimages.gsfc.nasa.gov`, reset every connection on 2026-12-14; the same files are served from `assets.science.nasa.gov`, which the script uses.
 
@@ -18,6 +20,8 @@ d225f1f35a6448a4d1d8f6de6e48f3433e470085b70a35800e64f384f269a7b0  world.topo.bat
 230aac448ae68c358be433dd518888cccb3a85ccf66f7b44326441c324ad6725  BlackMarble_2016_3km.jpg
 9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e  ETOPO_2022_v1_60s_N90W180_surface.tif
   lroc_color_poles_16k.tif
+fdfcd335559c3dc67052b7e8a9565d850e336ac0d1f3ea7f5eb7826ffb44ecb2  mars_viking_mdim21_clrmosaic_1km.jpg
+1f7af8fe53a02e46d9dca74b68b4eead8a451bf2578845a5a303a695bfd1c666  Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif
 ```
 
 ## What is baked
@@ -39,13 +43,16 @@ Sharp 0.35.5, Lanczos3, WebP at effort 6. Colour maps are read as sRGB, the norm
 | `earth-rough-4k.webp` | 4,096 × 2,048 | 182,742 | smooth sea, rough land |
 | `earth-rough.webp` | 1,024 × 512 | 28,116 | smooth sea, rough land |
 | `scan-moon.webp` | 4,096 × 2,048 | 1,086,686 | the Moon’s brightness, for the Wanderer’s scan |
+| `scan-mars.webp` | 8,192 × 4,096 | 6,681,048 | Mars’s brightness, for Ember’s first world |
+| `scan-mercury.webp` | 4,096 × 2,048 | 2,675,262 | Mercury’s brightness, for Halcyon’s first world, and Ember’s where 8,192 does not fit |
 
 - **The night side** is the Black Marble with its own dark ground taken off (5, 5, 15 of 255 over open sea, about 20, 21, 42 over dark land), so only the lights glow: each channel × 1.35, less 27, 30 and 60.
 - **The normals** are worked from ETOPO’s heights brought down to the file’s size: the slope across the true ground distance of a texel at its latitude, the sea level with its surface, and made 14 times steeper than life (at 5 km a texel the Himalaya’s real slope is a few degrees). Red is east, green north, three’s convention. They replace the 4,096 bump map from Natural Earth III.
 - **The roughness** is 0.37 where ETOPO’s surface is under 0 m and 0.92 elsewhere, made at 21,600 and brought down. Known wrong: land under sea level reads as sea (the shore north of the Caspian, the Dead Sea’s valley), and lakes above it read as land.
-- **The clouds** are still INOVE’s (CC BY 4.0, [Astra imagery in the Universe](astra-resolution.md)). NASA’s 2002 cloud layer is the measured one to take next.
+- **The scans** (`deepScans.js`’s `scanFile`) are one channel: a deep world’s own paint is modulated by a real body’s brightness, so only whose data it is changes. Mercury’s is the MD3 mosaic’s brightness, which is the ground’s reflectance with little relief shading; the 166 m monochrome basemap (4.2 GB) has the relief.
+- **The clouds** are still INOVE’s (CC BY 4.0, [Astra imagery in the Universe](astra-resolution.md)). NASA’s 2002 cloud layer answered on 2026-12-14 only at 2,048 × 1,024, under the 4,096 the globe wears, so it was not taken.
 
-`--16k` also bakes `earth-16k.ktx2` (16,384 × 8,192, past what a WebP holds, UASTC through `scripts/ktx2.mjs`) and lists it in `real16.json`. `planetMaps.js` wears it near at Ultra only where it is listed and the chip’s textures go that wide. The list is empty on `main`: the file is not committed, and that path has never been drawn on a graphics chip.
+`--16k` also bakes `earth-16k.ktx2` (16,384 × 8,192, past what a WebP holds, UASTC through `scripts/ktx2.mjs`) and lists it in `real16.json`. Baked here on 2026-12-14 it was 82,616,412 bytes in 12 minutes 31 seconds on four cores, SHA-256 `4805eee9049c224cb65ada878b8272a01cd4c00aec190167993bb11b99b1f9bd`. `planetMaps.js` wears it near at Ultra only where it is listed and the chip’s textures go that wide. The list is empty on `main`: the file is not committed, and that path has never been drawn on a graphics chip.
 
 ## Which file each level wears
 
@@ -82,4 +89,6 @@ d59314e1d8bae4aa832d6332825c3c024cf08dd54a82ce03c0cf8bbdb6e3b73e  public/texture
 0695e9c60ddb163768ef19ee62b9a0c8d549bb9bbf5f950804a5b10d6a6a4bd5  public/textures/universe/earth-rough-4k.webp
 1ea599b056fc19adc688eefdd069250737c558b2f777b66a32bf59ed2297c616  public/textures/universe/earth-rough.webp
 52477e098072525272b06bd55ead388d113d23b1b052b5e271144b3795244726  public/textures/universe/scan-moon.webp
+6828c671c0b29d01bc592a6cd826d1ffbfa238df519cbdc545bc01be79ecc142  public/textures/universe/scan-mars.webp
+2c536af5b6a4ca85bc324742c334ed9c97550dc7096a90697bc56f8f788de25b  public/textures/universe/scan-mercury.webp
 ```

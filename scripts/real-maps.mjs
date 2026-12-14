@@ -14,7 +14,7 @@
 //                                                 scripts/ktx2.mjs and lists it in real16.json;
 //                                                 it needs about 6 GB of memory and ten minutes)
 //
-// The sources (about 690 MB in all):
+// The sources (about 1.5 GB in all):
 //   Earth by day    NASA Blue Marble Next Generation, July 2004, with topography
 //                   and bathymetry, 21,600 × 10,800 (R. Stöckli, NASA Earth Observatory)
 //   Earth by night  NASA Black Marble 2016, 13,500 × 6,750 (NASA Earth Observatory,
@@ -23,6 +23,10 @@
 //                   21,600 × 10,800 metres as 32-bit floats (doi:10.25921/fd45-gt74)
 //   The Moon        NASA SVS CGI Moon Kit (E. Wright): the LROC WAC colour mosaic,
 //                   16,384 × 8,192
+//   Mars            USGS Astrogeology, Viking MDIM 2.1 colourised global mosaic,
+//                   the 1 km copy, 21,339 × 10,670
+//   Mercury         USGS Astrogeology, MESSENGER MDIS MD3 colour global mosaic,
+//                   665 m, 23,040 × 11,520 (NASA/JHUAPL/Carnegie Institution)
 //
 // Run from the repository root with Node 22 and the locked dependencies.
 
@@ -46,6 +50,8 @@ export const SOURCES = Object.freeze([
   { file: 'BlackMarble_2016_3km.jpg', url: `${EO}imagerecords/144000/144898/BlackMarble_2016_3km.jpg`, bytes: 8106233, sha256: '230aac448ae68c358be433dd518888cccb3a85ccf66f7b44326441c324ad6725' },
   { file: 'ETOPO_2022_v1_60s_N90W180_surface.tif', url: 'https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif', bytes: 465969062, sha256: '9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e' },
   { file: 'lroc_color_poles_16k.tif', url: `${SVS}lroc_color_poles_16k.tif`, bytes: 187004094, sha256: 'dbff4356479764d89f9fd7722140043eddbc2cafbad4dec5950858e2df77ac54' },
+  { file: 'mars_viking_mdim21_clrmosaic_1km.jpg', url: 'https://astrogeology.usgs.gov/ckan/dataset/7131d503-cdc9-45a5-8f83-5126c0fd397e/resource/5ea881c6-01b3-41fa-a7af-42d2131b54f1/download/mars_viking_mdim21_clrmosaic_1km.jpg', bytes: 36708552, sha256: 'fdfcd335559c3dc67052b7e8a9565d850e336ac0d1f3ea7f5eb7826ffb44ecb2' },
+  { file: 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif', bytes: 796539539, sha256: '1f7af8fe53a02e46d9dca74b68b4eead8a451bf2578845a5a303a695bfd1c666' },
 ]);
 
 const sha256 = (path) =>
@@ -202,6 +208,10 @@ const BIG_ARGS = process.argv.includes('--etc1s') ? ['--etc1s'] : [];
 async function bakeScans(dir) {
   console.log('The Moon (LROC WAC colour mosaic, SVS CGI Moon Kit)');
   await save(open(dir, 'lroc_color_poles_16k.tif').resize(4096, 2048, { kernel: 'lanczos3' }).greyscale(), 'scan-moon.webp', { quality: 86 });
+  console.log('Mars (Viking MDIM 2.1, USGS)');
+  await save(open(dir, 'mars_viking_mdim21_clrmosaic_1km.jpg').resize(8192, 4096, { kernel: 'lanczos3' }).greyscale(), 'scan-mars.webp', { quality: 86 });
+  console.log('Mercury (MESSENGER MDIS MD3 colour, USGS)');
+  await save(open(dir, 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif').resize(4096, 2048, { kernel: 'lanczos3' }).greyscale(), 'scan-mercury.webp', { quality: 86 });
 }
 
 const [cmd, dir, ...rest] = process.argv.slice(2);
