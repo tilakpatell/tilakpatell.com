@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { astraSurface, localPhase, scanFor, scanReach, surfaceGrain } from './astraSurface';
 import { iceFrame } from './astraGlacier';
+import { erosionFrame } from './astraErosion';
 import { groundMaterial } from '../../../lib/three/groundLook';
 import { siteOf } from './ground';
 import { teachShade } from './flightShade';
@@ -16,6 +17,8 @@ import { sphereField } from '../../../lib/land/flight/sphereField';
 import { chartOf } from '../../../lib/land/flight/sphere';
 
 const planet = planetSpecOf('e:1,0:6:0');
+// (the erosion field is not waited for by `ready`: a flight's first frame does not hang on it)
+const settled = () => new Promise((done) => setTimeout(done));
 function prepare(spec, load, tier = 'high') {
   const site = siteOf(spec);
   site.ground.detail = null;
@@ -145,11 +148,15 @@ describe('Astra generated land', () => {
     expect(reach.ultra).toBe(1);
   });
 
-  it('preserves the biome and horizon shaders, loads exactly the selected pair, and keeps its origin steady', async () => {
+  it('preserves the biome and horizon shaders, loads exactly the selected pair and the erosion field, and keeps its origin steady', async () => {
     const load = vi.fn(async (url) => url);
     const { layer, shader, material } = prepare(planet, load);
     await layer.ready;
-    expect(load).toHaveBeenCalledTimes(2);
+    await settled();
+    expect(load.mock.calls.map(([url]) => url).sort()).toEqual(['/astra/forestfloor.webp', '/astra/forestnormal.webp', '/astra/relief.webp']);
+    expect(material.defines.AS_ERODED).toBe(1);
+    expect(shader.fragmentShader).toContain('vec4 asErosion(vec2 local, float px)');
+    expect(shader.fragmentShader).toContain('+ asWorn;');
     expect(shader.vertexShader).toContain('vClimate = aClimate');
     expect(shader.vertexShader).toContain('vTint = aTint');
     expect(shader.vertexShader).toContain('vFlightLight = aLight');
@@ -175,6 +182,42 @@ describe('Astra generated land', () => {
       expect(localPhase(233.75+x+b)).toBe(localPhase(233.75));
       expect(weight).toBe(1);
     }
+    layer.dispose();
+    material.dispose();
+  });
+
+  it('lays the erosion field by the whole chart, brings it in once it is here, and draws each level’s own copy', async () => {
+    for (const [tier, name] of [['ultra', 'relief'], ['high', 'relief'], ['mid', 'relief-md'], ['low', 'relief-sm']]) {
+      const load = vi.fn(async (url) => ({ url }));
+      const { layer, shader, material } = prepare(planet, load, tier);
+      // (before the map is in, the field leans nothing)
+      layer.set(0, [0, 0, 0]);
+      expect(shader.uniforms.asErode.value.w).toBe(0);
+      await layer.ready;
+      await settled();
+      expect(shader.uniforms.asRelief.value).toEqual({ url: `/astra/${name}.webp` });
+      const frame = erosionFrame(planet);
+      expect(shader.uniforms.asErode.value.toArray().slice(0, 3)).toEqual([frame.radius, frame.periods, frame.metres]);
+      expect(shader.uniforms.asGlobe.value.elements).toEqual(frame.globe);
+      // The scans wrap every 32,768 m; the sphere is found from the place itself.
+      layer.set(10, [40000.25, 12, -70000.5]);
+      expect(shader.uniforms.asChart.value.x).toBe(localPhase(40000.25));
+      expect(shader.uniforms.asSpot.value.toArray()).toEqual([40000.25, -70000.5]);
+      expect(shader.uniforms.asErode.value.w).toBe(0);
+      layer.set(10.5, [40000.25, 12, -70000.5]);
+      expect(shader.uniforms.asErode.value.w).toBe(0.5);
+      layer.set(12, [40000.25, 12, -70000.5]);
+      expect(shader.uniforms.asErode.value.w).toBe(1);
+      layer.dispose();
+      material.dispose();
+    }
+    // a flight whose field never comes keeps the ground it has
+    const { layer, shader, material } = prepare(planet, async (url) => { if (url.includes('relief')) throw new Error('offline'); return url; });
+    await layer.ready;
+    await settled();
+    layer.set(5, [0, 0, 0]);
+    expect(shader.uniforms.asRelief.value).toBeNull();
+    expect(shader.uniforms.asErode.value.w).toBe(0);
     layer.dispose();
     material.dispose();
   });

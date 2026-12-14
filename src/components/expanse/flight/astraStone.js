@@ -1,5 +1,6 @@
 import { cloudSurvey } from './astraAir';
 import { glacierFunctions } from './astraGlacier';
+import { erosionFunctions, erosionPatch } from './astraErosion';
 
 // Adapted from Astra terrain.js trScan, glacier.js and lava.js. Spatial
 // inputs are now metres in the streamed chart. No displacement is applied
@@ -16,6 +17,7 @@ uniform vec4 asClimate; // baseline cold, ground temperature (C), wind, sea leve
 uniform vec4 asDeposit; // retained water, snow, runoff, dust
 ${cloudSurvey}
 ${glacierFunctions}
+${erosionFunctions}
 float asAmbient = 1.;
 float asKey = 1.;
 vec3 asGlow = vec3(0.);
@@ -122,7 +124,7 @@ export const surfacePatch = /* glsl */ `
     base = mix(lightness*earth,base,plants*beyond);
     asAmbient *= 1.-.19*(1.-beyond)*plants;
   #endif
-  vec3 chips = vec3(.42,.0,.0);
+${erosionPatch}  vec3 chips = vec3(.42,.0,.0);
   vec3 asSlope = vec3(0.);
   float finish = .78, scan = 0.;
   #ifdef AS_SCANNED
@@ -310,7 +312,7 @@ export const surfacePatch = /* glsl */ `
     asSlope *= 1.-.79*blanket;
     tilt *= 1.-.68*blanket;
   #endif
-  vec3 perturb = vec3(tilt.x,0.,tilt.y) + asSlope * (.58*scan);
+  vec3 perturb = vec3(tilt.x,0.,tilt.y) + asSlope * (.58*scan) + asWorn;
   perturb -= worldN*dot(worldN,perturb);
   normal = normalize(normal + (viewMatrix * vec4(perturb,0.)).xyz);
   // Specular antialiasing. Unresolved slope variance widens the lobe.

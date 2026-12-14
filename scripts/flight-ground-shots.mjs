@@ -13,6 +13,9 @@
 //   LABEL=<word> …                  (in the file's name: before, after)
 //   WIDTH=1280 HEIGHT=720 TOUCH=1 … (a tablet's screen, by touch)
 //   FREEZE=<ms> …                   (the page's clock pinned there, so every run meets the same weather)
+//   --without asErode.w            (each view shot twice from the one frame: first with that part of a
+//                                   ground uniform held at nought, the file named -without, then as it
+//                                   is; for a layer the ground sets every frame, so it comes back by itself)
 //
 // Each shot waits for the ground to settle (none of its leaves flying or
 // waiting to be made, two minutes at most, said if not), then prints the
@@ -29,6 +32,7 @@ const flag = (k, d) => {
   const i = argv.indexOf(`--${k}`);
   return i < 0 ? d : argv.splice(i, 2)[1];
 };
+const without = flag('without', null);
 const views = String(flag('views', 'high,low,foot,feet')).split(',');
 const out = process.env.OUT ?? 'lab/ground';
 const quality = process.env.QUALITY ?? 'high';
@@ -70,8 +74,34 @@ for (const arg of argv) {
     const ok = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
     if (!ok) console.log(`note ${arg} ${what}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
   };
+  // a part of one of the ground's uniforms held at nought as each frame is drawn, or let go
+  const hold = (part) => page.evaluate((part) => {
+    window.__groundHeld = part;
+    if (window.__groundHolds) return;
+    window.__groundHolds = true;
+    const f = window.__FLIGHT__;
+    const r = window.__RUNTIME__.gfx.renderer;
+    const draw = r.render.bind(r);
+    r.render = (scene, camera) => {
+      const [name, at] = (window.__groundHeld ?? '').split('.');
+      if (name && scene === f.scene) {
+        scene.traverse((o) => {
+          const u = o.material?.name === 'flight-ground' && r.properties.get(o.material).uniforms?.[name];
+          if (u) u.value[at] = 0;
+        });
+      }
+      return draw(scene, camera);
+    };
+  }, part);
   const shoot = async (v) => {
     const file = `${out}/${id.replace(/[:,]/g, '_')}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
+    if (without) {
+      await hold(without);
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: file.replace(/\.png$/, '-without.png'), timeout: 180000 });
+      await hold(null);
+      await page.waitForTimeout(2500);
+    }
     await page.screenshot({ path: file, timeout: 180000 });
     const frame = await page.evaluate(() => new Promise((done) => {
       const gaps = [];
@@ -119,16 +149,16 @@ for (const arg of argv) {
     const home = await page.evaluate(() => { const s = window.__FLIGHT__.ship; return [s.x, s.z]; });
     for (const v of views.filter((v) => FLOWN[v])) {
       const [over, pitch] = FLOWN[v];
-      const hold = () => page.evaluate(([x, z, over, pitch]) => {
+      const place = () => page.evaluate(([x, z, over, pitch]) => {
         const f = window.__FLIGHT__;
         const g = f.groundUnder();
         f.ship = { x, z, y: (Number.isFinite(g) ? g : 0) + over, yaw: 0.6, pitch, roll: 0, speed: 0, vy: 0 };
       }, [...home, over, pitch]);
-      await hold();
+      await place();
       await page.waitForTimeout(2500);
       await settle(v);
-      // (held again: the ship has sunk or run on while the ground came in)
-      await hold();
+      // (put there again: the ship has sunk or run on while the ground came in)
+      await place();
       await page.waitForTimeout(900);
       await shoot(v);
     }

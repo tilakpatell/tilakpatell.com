@@ -242,3 +242,4 @@ Why the site works the way it does.
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
 | 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
+| 2026-12-14 | [The ground’s erosion keeps Astra’s metres, not the orbit view’s scale](2026-12-14-the-grounds-erosion-keeps-astras-metres.md) |

@@ -35,6 +35,9 @@ const masters = {
   'strata-sm.webp': [512, 512, 126414, 'a50b2e9d51a45dbf5d11bb578a3c6d7fefd3af60abcc4a8eacdc0da68ae434be'],
   'stratanormal-md.webp': [1024, 1024, 594078, '7d1a39034274d5f4374a917d8fb658f730292e3603b0a0265957b793f2155dc8'],
   'stratanormal-sm.webp': [512, 512, 143174, '40a1b90334b2a5e6766166da1e1740d18d09ae921b8a8c5b7db831b82ef13ee5'],
+  // and the erosion field as they draw it, lossless as its master is
+  'relief-md.webp': [1024, 1024, 2175596, '8e151782da9a3930134e76a892c7b969ce49a3f045e9a60f695e465ba8be2639'],
+  'relief-sm.webp': [512, 512, 579324, '03711d74df5d4ab27c4723810413bdaa218a6a21759e3654a532e81317ca523c'],
 };
 
 function check(ok, message) {
@@ -135,7 +138,7 @@ async function audit() {
       check(m.width === w && m.height === h, 'expected ' + w + 'x' + h + ', found ' + m.width + 'x' + m.height);
       check(m.channels === 3 && m.depth === 'uchar' && !m.hasProfile && (m.orientation ?? 1) === 1,
         'expected unprofiled, upright RGB8');
-      if (name === 'relief.webp' || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
+      if (name.startsWith('relief') || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
         check(file.toString('ascii', 12, 16) === 'VP8L', 'expected lossless packed WebP');
       }
       const data = await image.raw().toBuffer();
@@ -143,7 +146,7 @@ async function audit() {
       const stats = channels(data);
       let extra = '';
       if (name === 'galactic16.webp') extra = survey(data, w, h);
-      if (name === 'relief.webp') {
+      if (name.startsWith('relief')) {
         const x = joinRatio(data, w, h, 0), y = joinRatio(data, w, h, 0, true);
         check(x < 2 && y < 2, 'discontinuous height at relief tile edge');
         extra = 'height seam X/Y ' + x.toFixed(2) + '/' + y.toFixed(2) + 'x';

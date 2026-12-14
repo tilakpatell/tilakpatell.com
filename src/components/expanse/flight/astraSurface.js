@@ -7,12 +7,14 @@
 // out). High and Ultra draw the 4096 masters; Mid and Low the same maps two
 // and three mips down (`-md` 1024, `-sm` 512: scripts/astra-ground-copies.mjs,
 // lib/detail.js's sizes), their scans fading out sooner (scanReach).
-import { Vector4 } from 'three';
+import { Matrix3, Vector2, Vector3, Vector4 } from 'three';
 import { seeded } from '../../../lib/seeded';
 import { loadTexture } from '../../../lib/three/textures';
 import { surfaceFunctions, surfaceLighting, surfacePatch } from './astraStone';
 import { modAir } from './astraAir';
 import { iceFrame } from './astraGlacier';
+import { erosionFrame, reliefFor } from './astraErosion';
+import { takeAstraMap } from '../../galaxy/shared/astraMaps';
 
 // the copy a level draws: the master, or its mip (a tablet never the master: its memory is a phone's)
 const COPY = { low: '-sm', mid: '-md', high: '', ultra: '' };
@@ -70,6 +72,10 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
   const origin = new Vector4(0, 0, salt, 0);
   const { grain, ripple } = surfaceGrain(spec);
   const ice = scans && iceFrame(p);
+  // Astra's erosion field, on the planet's own sphere (./astraErosion.js): shared with the orbit view
+  const relief = reliefFor(spec, scans);
+  const worn = relief ? erosionFrame(spec) : null;
+  const erode = new Vector4(worn?.radius ?? 1, worn?.periods ?? 1, worn?.metres ?? 0, 0);
   const uniforms = {
     ...fronts,
     ...(ice ? { asIce: { value: new Vector4(...ice) } } : {}),
@@ -84,16 +90,24 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
     asShadow: { value: new Vector4(0, 0, 0, rain) },
     asScan: { value: null },
     asFinish: { value: null },
+    ...(worn ? {
+      asRelief: { value: null },
+      asGlobe: { value: new Matrix3().fromArray(worn.globe) },
+      asErode: { value: erode },
+      asErodeAt: { value: new Vector3(...worn.phase) },
+      asSpot: { value: new Vector2() },
+    } : {}),
   };
   const mode = profiles[spec.type] ?? 'ROCK';
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '');
+  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '') + (worn ? '-worn' : '');
   material.defines = {
     ...material.defines, ['AS_' + mode]: 1,
     ...(scans ? { AS_SCANNED: 1 } : {}),
     ...(fronts ? { AS_FRONTS: 1 } : {}),
     ...(ice ? { AS_GLACIER: 1 } : {}),
+    ...(worn ? { AS_ERODED: 1 } : {}),
   };
   material.onBeforeCompile = (sh, renderer) => {
     before.call(material, sh, renderer);
@@ -126,11 +140,29 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
       }).catch(() => {}) // preserve the terrain if the network is unavailable
     : Promise.resolve();
 
+  // (the field comes in over a second once it is here; a flight without it keeps the ground it has)
+  let field = null, wornAt = -1;
+  // (the page's map is the one the orbit view holds, counted: galaxy/shared/astraMaps.js; a caller's own
+  // loader, a test's, is asked straight)
+  const eroded = !worn ? null
+    : load !== loadTexture ? { ready: Promise.resolve().then(() => load('/astra/' + relief + '.webp', { color: false, wrap: true })).catch(() => null), dispose() {} }
+    : typeof document !== 'undefined' ? takeAstraMap(relief) : null;
+  eroded?.ready.then((t) => {
+    if (!alive || !t) return;
+    uniforms.asRelief.value = field = t;
+  });
+
   return {
     ready,
     set(t, at, sky) {
       origin.x = localPhase(at[0]);
       origin.y = localPhase(at[2]);
+      if (worn) {
+        // (the whole chart, unwrapped: the sphere is found from it)
+        uniforms.asSpot.value.set(at[0], at[2]);
+        if (field && wornAt < 0) wornAt = t;
+        if (field) erode.w = clamp(t - wornAt);
+      }
       if (!installed || start < 0) start = t;
       if (installed && origin.w < 1) origin.w = clamp((t - start) * 1.8);
       uniforms.asWeather.value.x = t;
@@ -148,6 +180,9 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
         uniforms.asShadow.value.set(x/k, z/k, clamp(y*4), w ? clamp(w.rain ?? 0) : rain);
       } else uniforms.asShadow.value.set(0, 0, 0, w ? clamp(w.rain ?? 0) : rain);
     },
-    dispose() { alive = false; },
+    dispose() {
+      alive = false;
+      eroded?.dispose();
+    },
   };
 }
