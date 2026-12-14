@@ -101,9 +101,10 @@ describe('the hull’s light ratio', () => {
     const shader = compiled(m);
     expect(shader.uniforms.uRimStrength.value).toBe(0.5);
     expect(shader.uniforms.uFillScale.value).toBe(0.6);
+    expect(shader.uniforms.uFillGrey.value).toBe(0); // (a hero ship takes the fill's colour whole)
     // the scale goes on the light the rim comes from, as its info is read
     // in the loop, which is left for other hooks to find
-    expect(shader.fragmentShader).toMatch(/#include <lights_pars_begin>[\s\S]*il\.color \*= uFillScale[\s\S]*#define getDirectionalLightInfo/);
+    expect(shader.fragmentShader).toMatch(/#include <lights_pars_begin>[\s\S]*il\.color = mix\(il\.color, [\s\S]*uFillGrey\) \* uFillScale[\s\S]*#define getDirectionalLightInfo/);
     expect(shader.fragmentShader).toContain('#include <lights_fragment_begin>');
   });
 

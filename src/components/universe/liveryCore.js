@@ -7,7 +7,7 @@
 //
 // createLiveryWith(teach, { light }) → { apply(root, fit, { clone, only }), set(paint),
 //   rim({ colour, dir, key, back }), dispose() }
-//   light: { key, fill, rim, back }, how the hull takes the light (SHIP_PROFILE.light,
+//   light: { key, fill, rim, back, grey }, how the hull takes the light (SHIP_PROFILE.light,
 //   a hero ship's, unless it's given another: a capital ship's, capitalLight.js;
 //   `back`, the starlight rim's strength, BACK where it gives none)
 //   back: { dir (the way toward the key, in the world), strength (the key's
@@ -52,10 +52,13 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
     uRimDir: { value: new THREE.Vector3(0, 1, 0) },
     uRimStrength: { value: light.rim },
     uFillScale: { value: light.fill / light.key },
+    // (how much of the fill's colour it takes out, toward its own brightness: none on a hero ship; a capital's grey plating, capitalLight.js)
+    uFillGrey: { value: Math.min(1, Math.max(0, light.grey ?? 0)) },
     uBackColour: { value: new THREE.Color(0, 0, 0) },
     uBackDir: { value: new THREE.Vector3(0, 1, 0) },
   };
   const backK = light.back ?? BACK;
+  const grey = Math.min(1, Math.max(0, light.grey ?? 0));
   const copies = [];
   // (a material taught in place but handed back as another, its node twin:
   // the next mesh that shares it is given the same one)
@@ -96,6 +99,13 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
         const c = complement(Array.isArray(key) ? key : [key.r, key.g, key.b]);
         const r = shared.uRimColour.value;
         r.setRGB((r.r + c[0]) / 2, (r.g + c[1]) / 2, (r.b + c[2]) / 2);
+      }
+      // (greyed as the fill is, by light.grey: half the fill's colour and half the key's cool complement, it was the
+      // blue a capital ship's underside took, its whole face grazing toward the fill seen from below)
+      if (grey > 0) {
+        const r = shared.uRimColour.value;
+        const l = 0.2126 * r.r + 0.7152 * r.g + 0.0722 * r.b;
+        r.setRGB(r.r + (l - r.r) * grey, r.g + (l - r.g) * grey, r.b + (l - r.b) * grey);
       }
       if (Array.isArray(dir)) shared.uRimDir.value.set(dir[0], dir[1], dir[2]);
       else shared.uRimDir.value.copy(dir);
