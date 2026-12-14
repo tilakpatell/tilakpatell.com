@@ -47,7 +47,8 @@ export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
 // place: every metal-roughness map's roughness (green) remapped to
 // lo + (hi − lo) × g, so a glossy author's map reads as the films' matte
 // paint and keeps its wear; metalness (blue) is left as it is. The glass
-// (`viewport`) becomes dark, smooth, non-metal glass.
+// (`viewport`) becomes dark, smooth, see-through glass; a part with its own
+// emissive map is named `lamps`, one with no colour map `trim`.
 //   rough(g, lo, hi) → the remapped byte
 //   painted(doc, sharp, { lo, hi }) → the number of maps remapped
 export const rough = (g, lo, hi) => Math.round(255 * (lo + (hi - lo) * (g / 255)));
@@ -56,9 +57,13 @@ export async function painted(doc, sharp, { lo, hi }) {
   const seen = new Set();
   for (const m of doc.getRoot().listMaterials()) {
     if (m.getName() === 'viewport') {
-      m.setBaseColorFactor([0.02, 0.025, 0.03, 1]).setMetallicFactor(0).setRoughnessFactor(0.06);
+      m.setBaseColorFactor([0.02, 0.025, 0.03, 0.6]).setAlphaMode('BLEND').setMetallicFactor(0).setRoughnessFactor(0.05);
       continue;
     }
+    // (a hull part with lamps of its own keeps them: the fleet's fill lights
+    // every "hull" from its colour map; a part with no colour map is trim)
+    if (m.getEmissiveTexture()) m.setName('lamps');
+    else if (!m.getBaseColorTexture() && !['hull', 'solar'].includes(m.getName())) m.setName('trim');
     const t = m.getMetallicRoughnessTexture();
     if (!t || seen.has(t)) continue;
     seen.add(t);

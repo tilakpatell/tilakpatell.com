@@ -28,6 +28,14 @@ describe('a generated hull in the fleet’s frame', () => {
     expect(size[2]).toBeCloseTo(SIZE['tie-striker'][2], 3);
     expect(size[0]).toBeCloseTo(size[2] * 4, 2);
   });
+  it('names a lit part lamps and a part with no colour map trim', async () => {
+    const doc = box(1, 1, 1);
+    const lit = doc.createMaterial('hull').setEmissiveTexture(doc.createTexture('e'));
+    const stray = doc.createMaterial('Material.001');
+    await painted(doc, sharp, { lo: 0.45, hi: 0.9 });
+    expect(lit.getName()).toBe('lamps');
+    expect(stray.getName()).toBe('trim');
+  });
   it('makes a glossy map matte, keeping its wear and its metalness, and the glass smooth', async () => {
     expect(rough(0, 0.45, 0.9)).toBe(115);
     expect(rough(255, 0.45, 0.9)).toBe(230);
@@ -39,7 +47,8 @@ describe('a generated hull in the fleet’s frame', () => {
     expect(await painted(doc, sharp, { lo: 0.45, hi: 0.9 })).toBe(1);
     const px = await sharp(Buffer.from(mr.getImage())).raw().toBuffer();
     expect([...px]).toEqual([255, rough(77, 0.45, 0.9), 40, 255, rough(128, 0.45, 0.9), 40]);
-    expect(glass.getRoughnessFactor()).toBe(0.06);
+    expect(glass.getRoughnessFactor()).toBe(0.05);
     expect(glass.getMetallicFactor()).toBe(0);
+    expect(glass.getAlphaMode()).toBe('BLEND');
   });
 });

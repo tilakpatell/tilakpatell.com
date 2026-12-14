@@ -68,3 +68,13 @@ The first pack failed the light half of the bar. Its maps were not chrome (metal
 - **At range:** about even. The struts stay dark in shade, as the films' do.
 - **One loss:** today's fighter shows a lit cockpit interior behind clear glass. The new glass is dark, with no interior.
 - **Low:** Low and Mid draw `tie-fighter.far.glb`, so the Low picture is today's until the fleet lane makes a `.far` and a `.lo` from this mesh.
+
+### The glass, the lamps, and the triangle count
+
+The orchestrator and the fleet lane looked at the corrected pack, and three more things are now put right in the pack step:
+
+- **The glass** was opaque, so the cockpit read as a hole. It is now a dark, smooth, see-through pane at 0.6 alpha and 0.05 roughness. It reflects the sky and shows the frame's inner edge and a dim interior behind it (`g-close-after.jpg`, `g-close-shade-after.jpg`). Today's lit interior was not carried over.
+- **The second `hull` material** carries the author's own emissive map, so it is now named `lamps`. The fleet's fill, which lights every `hull` from its colour map, would otherwise overwrite it.
+- **Two stray materials** with no colour map are now named `trim`.
+
+The file has 117,033 triangles of unique mesh. Its wings and pylons are instanced, so it draws 174,821. Both are within the 100,000 ship-in-space target counted as unique mesh, but the fleet's budget counts what is drawn.
