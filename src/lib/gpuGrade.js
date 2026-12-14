@@ -147,6 +147,9 @@ function intel(s) {
     if (/^(4\d{3}|5000)$/.test(n)) return 6;
     return n ? 6 : 5;
   }
+  // (a bare "Intel(R) Graphics": the built-in chip of a Core Ultra or a
+  // late Core with no Arc name, about an Iris Xe)
+  if (/Intel(?:\(R\))?\s*Graphics/i.test(s)) return 40;
   return null;
 }
 
