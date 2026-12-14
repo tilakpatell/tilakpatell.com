@@ -32,6 +32,8 @@
 //                          grey); the shade with its fill at most `cap` of the full light, by luma
 //   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
 //   teachFinish(material, { ao, lift }) → whether it was taught (once each)
+//   (and ./traced.js's shadow and reflection, traced against the nearest worlds as spheres, its TRACED uniforms
+//   shared too: off till the scene turns them on, components/universe/spaceLight.js on High and Ultra)
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
 //     of one, the GLSL's sum as numbers (its tint by the probe left at one: on the map it is ~1; `ref`, the
 //     house look's full light, caps it; none, no cap)
@@ -42,6 +44,7 @@
 
 import * as THREE from 'three';
 import { luma } from '../../colour';
+import { DIRECT_FROM, REFLECT_FROM, TRACED, TRACE_DIRECT, TRACE_PARS, TRACE_REFLECT } from './traced';
 
 export const FINISH = {
   uSlBurley: { value: 1 },
@@ -164,17 +167,28 @@ export const SHADE_FROM = 'lkAlbedo * uLookShadow, lkShade)';
 const SHADE_TO = 'lkAlbedo * slShade( normal, uLookShadow, uLookRef ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
 
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk) {
-  const swapped = { burley: false, f90: false, ao: false, shade: false };
+  const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false };
   let vs = vertexShader;
   let fs = fragmentShader;
   if (!vs.includes('#include <begin_vertex>') || !fs.includes('#include <common>')) return { vertexShader, fragmentShader, swapped };
   vs = vs.replace('#include <common>', `#include <common>${VS_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VS_MAIN}`);
-  fs = fs.replace('#include <common>', `#include <common>${FS_PARS}`);
+  fs = fs.replace('#include <common>', `#include <common>${FS_PARS}${TRACE_PARS}`);
   const pars = chunks.lights_physical_pars_fragment;
   if (fs.includes('#include <lights_physical_pars_fragment>') && pars?.includes(BURLEY_FROM)) {
     // (expanded here, so its direct diffuse line can be reached)
     fs = fs.replace('#include <lights_physical_pars_fragment>', pars.replace(BURLEY_FROM, BURLEY_TO));
     swapped.burley = true;
+  }
+  // (the key's shadow traced from each point, and the worlds traced into a reflection: ./traced.js)
+  const begin = chunks.lights_fragment_begin;
+  if (fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
+    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, TRACE_DIRECT));
+    swapped.traced = true;
+  }
+  const maps = chunks.lights_fragment_maps;
+  if (fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
+    fs = fs.replace('#include <lights_fragment_maps>', maps.replace(REFLECT_FROM, TRACE_REFLECT));
+    swapped.reflected = true;
   }
   if (fs.includes('#include <lights_physical_fragment>')) {
     fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${F90}`);
@@ -214,7 +228,7 @@ export function teachFinish(material, { ao = false, lift = 1 } = {}) {
   };
   material.onBeforeCompile = function (sh, r) {
     before?.call(this, sh, r);
-    Object.assign(sh.uniforms, FINISH, own);
+    Object.assign(sh.uniforms, FINISH, TRACED, own);
     const out = finishShader(sh);
     sh.vertexShader = out.vertexShader;
     sh.fragmentShader = out.fragmentShader;

@@ -22,15 +22,26 @@
 // F. A pool of point lights for the ship's engines and the blasts (2 on
 //    mid, 4 on high and ultra), the count fixed for the visit.
 //
-// When the pace steps down: the probe first (from step 1: no captures, the
-// last environment kept), the shadow's size halved (2), the pool's lights out (3).
+// G. Light traced against the nearest worlds as spheres (High and Ultra, off
+//    by touch: lib/three/light/traced.js): the key's shadow worked out from
+//    each lit point (a world's shadow where things are, not one number at
+//    the ship), and the worlds a glossy face's reflected ray meets laid over
+//    what the probe saw. The casters and the key's star (lighting.js's
+//    litBy) are read in the map's axes each frame and handed to the shader
+//    in the view's as the frame is drawn; the probe's own captures draw
+//    without them (another camera).
+//
+// When the pace steps down: the probe and the traced reflection first (from
+// step 1: no captures, the last environment kept), the shadow's size halved
+// and the traced shadow gone (2), the pool's lights out (3).
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
 //   detail, hero, hide, worlds, engine, blasts, reflect }) → {
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
-//   parts({ probe, finish, shadow, lights })   DEV: a part off (false) or on, at once, compiling nothing
+//   parts({ probe, finish, shadow, lights, trace })   DEV: a part off (false) or on, at once, compiling nothing
+//   traced()                  DEV: what the trace has this frame ({ on, casters, star, fix, plan })
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out besides it;
 //   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id), key? }
@@ -40,7 +51,7 @@
 //   reflect: { probe() → ./skyReflect.js's, or null (low), ready() → whether
 //     the sky may be taken, whole() → the environment made from its cube }
 //
-// Pure, and tested: PLAN, shed, aoOf, worldLight.
+// Pure, and tested: PLAN, shed, aoOf, worldLight, tracePlan.
 
 import * as THREE from 'three';
 import { liftFor } from '../../lib/three/light/aoBake';
@@ -48,24 +59,39 @@ import { FINISH, teachFinish } from '../../lib/three/light/finish';
 import { createHeroShadow } from '../../lib/three/light/heroShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
 import { levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
+import { TRACE, TRACED, keyFix, shadeAt } from '../../lib/three/light/traced';
+import { litBy } from './lighting';
+import { tintOf } from './keyShade';
+import { byId } from './universes';
+import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 0, probe: false, lights: 0 },
-  mid: { worlds: true, shadow: 1024, probe: true, lights: 2 },
-  high: { worlds: true, shadow: 2048, probe: true, lights: 4 },
-  ultra: { worlds: true, shadow: 2048, probe: true, lights: 4 },
+  low: { worlds: false, shadow: 0, probe: false, lights: 0, trace: false },
+  mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: false },
+  high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: true },
+  ultra: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: true },
 };
 export const planOf = (detail) => PLAN[detail] ?? PLAN.low;
 
-// what's kept at the pace's step: the probe goes first, then the shadow's sharpness, then the lights
+// what's kept at the pace's step: the probe and the traced reflection go first, then the shadow's
+// sharpness and the traced shadow, then the lights
 export function shed(plan, step = 0) {
   return {
     probe: plan.probe && step < 1,
     shadow: plan.shadow ? (step >= 2 ? plan.shadow / 2 : plan.shadow) : 0,
     lights: step >= 3 ? 0 : plan.lights,
+    traceShadows: Boolean(plan.trace) && step < TRACE.shadowsFrom,
+    traceReflect: Boolean(plan.trace) && step < TRACE.reflectFrom,
   };
 }
+
+// the tier's plan, the trace off on a touch screen (a tablet's chip, whatever its level)
+export const tracePlan = (detail, touch = false) => {
+  const plan = planOf(detail);
+  return touch && plan.trace ? { ...plan, trace: false } : plan;
+};
+const coarse = () => (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) ?? false;
 
 // a mesh's baked occlusion: whether it has it, and how far its ambient is raised for it
 export function aoOf(geometry) {
@@ -116,8 +142,8 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky, detail, hero, hide, worlds, engine, blasts, reflect = null }) {
-  const plan = planOf(detail);
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse() }) {
+  const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
 
@@ -224,9 +250,84 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const eyeAt = new THREE.Vector3();
   const size = new THREE.Vector2();
 
+  // G: the trace (lib/three/light/traced.js), its casters in the map's axes from frame() to draw()
+  const casters = []; // ({ at, r, air, ring, sun, tone, p }), nearest first
+  const star = { at: [0, 0, 0], r: 0 };
+  let tracing = false;
+  const airs = new Map();
+  const airOf = (id) => {
+    if (!airs.has(id)) {
+      const w = byId(id);
+      airs.set(id, !w?.airless && w?.air?.sunset ? tintOf(w.air.sunset) : null);
+    }
+    return airs.get(id);
+  };
+  // (a world drawn as a ball: not a station's sign, not a hidden gate)
+  const traceable = (p) => p && !p.sign && p.body && p.body.material?.visible !== false && p.radius >= WORLD_SHADOW.least;
+  const fix = [1, 1, 1];
+  const traceFrame = (at, sunlit) => {
+    casters.length = 0;
+    const lit = at ? litBy([at.x, at.y, at.z]) : null;
+    tracing = Boolean(lit) && !indoorsNow && plan.trace && on.trace && (now.traceShadows || now.traceReflect);
+    if (!tracing) return;
+    star.at = lit.at;
+    star.r = lit.r ?? 0;
+    for (const n of worlds.near()) {
+      if (casters.length >= TRACE.casters) break;
+      const p = n.p;
+      if (!traceable(p)) continue;
+      const g = p.group.position;
+      const e = (sunlit.intensity * worlds.lit(p.id)) / Math.PI;
+      const a = albedoOf(p.id);
+      const air = airOf(p.id);
+      casters.push({ p, at: [g.x, g.y, g.z], r: p.radius, air, ring: air ? WORLD_SHADOW.ring : 0, sun: worlds.sun(p.id), tone: [a[0] * sunlit.color.r * e, a[1] * sunlit.color.g * e, a[2] * sunlit.color.b * e] });
+    }
+    // (the shadow the trace finds at the ship, undone on the key: the scene dimmed the key by it already)
+    const at3 = [at.x, at.y, at.z];
+    const k = now.traceShadows && star.r > 0 ? keyFix(shadeAt(at3, star, casters)) : [1, 1, 1];
+    fix[0] = k[0];
+    fix[1] = k[1];
+    fix[2] = k[2];
+  };
+  const toView = new THREE.Matrix4();
+  const camNow = new THREE.Matrix4();
+  const v3 = new THREE.Vector3();
+  const w3 = new THREE.Vector3();
+  const traceOff = () => TRACED.uSlTrace.value.set(0, 0);
+  const traceDraw = () => {
+    if (!tracing) return traceOff();
+    // (the map's axes into the view's, as this frame is drawn: the map's place and the camera's)
+    placeNow(camera, v3.set(0, 0, 0), v3);
+    camNow.copy(chain).invert();
+    placeNow(map, v3.set(0, 0, 0), v3);
+    toView.multiplyMatrices(camNow, chain);
+    const scale = Math.cbrt(Math.abs(toView.determinant())) || 1;
+    const u = TRACED;
+    v3.set(...star.at).applyMatrix4(toView);
+    u.uSlStar.value.set(v3.x, v3.y, v3.z, star.r * scale);
+    for (let i = 0; i < TRACE.casters; i++) {
+      const c = casters[i];
+      if (!c) {
+        u.uSlWorld.value[i].set(0, 0, 0, 0);
+        continue;
+      }
+      v3.set(...c.at).applyMatrix4(toView);
+      u.uSlWorld.value[i].set(v3.x, v3.y, v3.z, c.r * scale);
+      u.uSlWorldAir.value[i].set(c.air?.[0] ?? 1, c.air?.[1] ?? 1, c.air?.[2] ?? 1, c.ring);
+      u.uSlWorldSun.value[i].set(...c.sun).transformDirection(toView);
+      u.uSlWorldTone.value[i].set(...c.tone);
+    }
+    u.uSlKeyFix.value.set(...fix);
+    // (the way to the key as three works it out: the light's place less its target's, in the view)
+    placeNow(key, v3.set(0, 0, 0), v3);
+    placeNow(key.target, w3.set(0, 0, 0), w3);
+    u.uSlKeyDir.value.subVectors(v3, w3).transformDirection(camNow);
+    u.uSlTrace.value.set(now.traceShadows ? 1 : 0, now.traceReflect ? 1 : 0);
+  };
+
   let indoorsNow = false;
   // (DEV: each part off and on, compiling nothing: the same frame with and without it)
-  const on = { probe: true, finish: true, shadow: true, lights: true };
+  const on = { probe: true, finish: true, shadow: true, lights: true, trace: true };
   const me = {
     plan,
     probe,
@@ -254,6 +355,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           seen.push({ toCentre: [at.x - centre.x, at.y - centre.y, at.z - centre.z], R: p.radius, sun: s, albedo: albedoOf(p.id), E: [sunlit.color.r * e, sunlit.color.g * e, sunlit.color.b * e] });
         }
       }
+      traceFrame(b ? centre : null, worlds.key ?? key);
       lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level, worlds: seen, yaw }));
     },
     draw(render) {
@@ -289,7 +391,9 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         const focal = size.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
         pool.set(choose(candidates, now.lights, { eye: eyeAt, focal }));
       }
+      traceDraw();
       const out = render();
+      traceOff(); // (the probe's captures and anything else drawn after: another view)
       // B: a face of the probe, from the ship as it was drawn
       const cube = live && now.probe && on.probe && !indoorsNow ? live.probe() : null;
       if (cube) {
@@ -301,6 +405,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       }
       return out;
     },
+    // DEV: what is traced this frame (the casters, the star, the key's fix at the ship, which halves are on)
+    traced: () => ({ on: tracing ? [now.traceShadows, now.traceReflect] : [false, false], casters: casters.map((c) => c.p.id), star: { at: [...star.at], r: star.r }, fix: [...fix], plan: Boolean(plan.trace) }),
     parts(o = {}) {
       Object.assign(on, o);
       const k = on.finish ? 1 : 0;
