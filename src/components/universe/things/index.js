@@ -5,8 +5,10 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap })
-//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none)
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap, resting })
+//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none;
+//   resting(id) → whether a mined thing rests, the market's isEmpty: its presses start again once it doesn't;
+//   none given, they never do)
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship, t) → the line said, or null (t: the shared
 //   clock, the last update's if none),
 //   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r, moon, planet } | null (the mined-out moon whose band of
@@ -46,7 +48,7 @@ import { WORK_AS } from '../cargo/work';
 import { gradeOf } from '../market/yields';
 import { beamDirs } from './layout';
 import { planetRange, planetSystemsNear, withinCometRange, withinPlanetRange } from './proximity';
-import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
+import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, startsAgain, stormDrain, wormholeThrows } from './rules';
 
 // a field's or lone rock's ore grade, as its yields read it (cargo/work.js's WORK_AS: a lone rock as a field)
 const gradeAt = (n) => gradeOf(WORK_AS[n.kind] ?? n.kind, n.id);
@@ -56,7 +58,7 @@ const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E',
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E', resting = null,
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -207,6 +209,8 @@ export function createThingPlay({
   // broken loose by the hold's stow, at the rock's face or the wreck's side toward the ship; the line said
   const work = (n, ship, at = now) => {
     const traits = n.kind === 'workings' ? {} : traitsOf(n.row);
+    // (a rock mined out whose rest has ended gives its presses again: the store's rest, startsAgain's rule)
+    if (resting && actionOf(n.kind)?.verb === 'mine' && n.id != null && startsAgain(ledger.count(n.id), n.kind, resting(n.id))) ledger.restart(n.id);
     const r = act(ledger, { kind: n.kind, id: n.id, traits });
     if (!r) return null;
     const id = n.id ?? `${n.sector?.id}:t${n.i}`;

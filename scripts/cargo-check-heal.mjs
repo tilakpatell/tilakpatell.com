@@ -123,11 +123,24 @@ export function createHealStep({ open, debug, until, pass, fail, numbers, OUT })
     const healed = { ...(await state()), drawn: await drawn() };
     healed.prompt = await prompt();
     await page.screenshot({ path: join(OUT, 'chips-healed.jpg'), type: 'jpeg', quality: 82 });
-    numbers.heal = { id: rock.id, pressed, fresh, rested, healed, secs };
+    // (mined again: each press after the heal breaks something loose, counted as the drift is handed it, and the
+    // rock gives its full LONE_CAP presses before it rests again: the visit's ledger starts again with the store's rest)
+    await debug(page, () => {
+      const drift = window.__universeDebug.cargo.debug.drift;
+      window.__spilt = 0;
+      const was = drift.spill;
+      drift.spill = (o) => ((window.__spilt += 1), was(o));
+    });
+    let again = 0;
+    for (let i = 0; i < 4 && !(await state()).resting; i++) if (await mine()) again++;
+    const after = { ...(await state()), spilt: await debug(page, () => window.__spilt), note: await debug(page, () => window.__universeDebug.state.note?.text ?? null) };
+    numbers.heal = { id: rock.id, pressed, fresh, rested, healed, secs, again, after };
     if (rested.resting && rested.chips.includes(rock.id)) pass(`${rock.id} mined out in ${pressed} presses: resting, its chips on its face, the ship ${rested.off} off its skin (${rested.draws} cargo draws, the pieces loose with them), the prompt “${rested.prompt}”`);
     else fail(`the rock mined out: ${JSON.stringify(numbers.heal)}`);
     if (cleared && !healed.resting && !healed.chips.includes(rock.id) && /Mine/.test(healed.prompt)) pass(`its rest ended: its chips cleared ${secs} s on, wall time (HEAL_EVERY 3 s of the game's clock, slow in software GL; ${healed.draws} cargo draws), and it’s mined again: “${healed.prompt}”`);
     else fail(`the chips after the rest: ${JSON.stringify(numbers.heal)}`);
+    if (after.resting && after.spilt === pressed && again === pressed) pass(`mined again after the heal: ${again} presses, each breaking something loose (${after.spilt} spills), then resting again${after.note ? `: “${after.note}”` : ''}`);
+    else fail(`the presses after the heal: ${JSON.stringify({ again, after })}`);
     await ctx.close();
   };
 }

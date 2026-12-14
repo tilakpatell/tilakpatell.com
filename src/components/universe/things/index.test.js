@@ -3,6 +3,10 @@ import { THING_KINDS, UNIVERSE, fullSector, moonAt, orbitAt, rowAt, tailOf, thin
 import { HOLD, THINGS } from '../words';
 import { createThingPlay } from './index';
 import { struckAt } from '../cargo/rigs';
+import { createWork } from '../cargo/work';
+import { EMPTY_FOR, createMarket } from '../market/store';
+import { LONE_CAP } from './rules';
+import { MINED_OUT } from '../market/yields';
 
 const s = fullSector(UNIVERSE, 1, 0, 0, { lattice: false });
 const ship = (at) => ({ ship: { x: at[0], y: at[1], z: at[2], heading: 0, speed: 0 }, shield: 100, clock: 50, hitAt: 0, static: 0 });
@@ -11,6 +15,8 @@ const play = (opts = {}) => {
   const say = vi.fn();
   return { pay, say, p: createThingPlay({ sectors: () => [s], pay, say, universe: UNIVERSE, ...opts }) };
 };
+
+const createThingPlayWith = (opts) => ({ p: createThingPlay({ pay: vi.fn(), say: vi.fn(), universe: UNIVERSE, ...opts }) });
 
 describe('things in space played', () => {
   it('drains the shields in an ion storm without a hit, and holds the regen', () => {
@@ -218,6 +224,41 @@ describe('mining at a rock', () => {
     expect(Math.hypot(o.at[0] - mc[0], o.at[1] - mc[1], o.at[2] - mc[2])).toBeLessThan(m.radius * 1.5);
     expect(Math.hypot(...o.carry)).toBeGreaterThan(0);
   });
+  it('gives a rock its full presses again through the press once its rest has ended: the ledger and the hold alike', () => {
+    const L = fullSector(UNIVERSE, 1, 0, 0);
+    const i = Array.from({ length: L.things.count }, (_, k) => k).find((k) => THING_KINDS[L.things.kind[k]].kind === 'rock');
+    const row = thingRow(L, i);
+    const at = [L.origin[0] + L.things.at[i * 3], L.origin[1] + L.things.at[i * 3 + 1], L.origin[2] + L.things.at[i * 3 + 2]];
+    const f = field();
+    const targets = [
+      [{ kind: 'rock', id: row.id, row, sector: L, i, rock: { at, r: 62 } }, LONE_CAP],
+      [{ kind: f.kind, id: f.id, row: f, sector: s, rock: { at: f.at, r: 10 } }, MINED_OUT],
+    ];
+    for (const [target, cap] of targets) {
+      let t = 1000;
+      const market = createMarket({ now: () => t });
+      const spilled = [];
+      const kit = createWork({ market: () => market, crew: () => 'rv', room: () => 40, areaOf: () => ({ id: 'core', kind: 'region', danger: 0, richness: 0, d: 0 }), mk: () => 3, spill: (o) => spilled.push(o) });
+      const { p } = createThingPlayWith({ stow: kit.stow, resting: (id) => market.isEmpty(id), sectors: () => [L, s] });
+      const ship = target.rock.at.map((v, k) => v + (k === 2 ? 80 : 0));
+      for (let k = 0; k < cap; k++) p.work(target, ship);
+      expect(spilled, target.kind).toHaveLength(cap);
+      expect(market.isEmpty(target.id)).toBe(true);
+      // (resting: no press gives anything)
+      expect(p.work(target, ship)).toBe(HOLD.minedOut);
+      expect(spilled).toHaveLength(cap);
+      // (its rest ended: its full presses again, goods each time, then it rests again)
+      t += EMPTY_FOR + 1000;
+      for (let k = 0; k < cap; k++) {
+        p.work(target, ship);
+        expect(spilled, `${target.kind} press ${cap + k + 1}`).toHaveLength(cap + k + 1);
+        expect(spilled.at(-1).goods.length).toBeGreaterThan(0);
+      }
+      expect(market.isEmpty(target.id)).toBe(true);
+      expect(p.work(target, ship)).toBe(HOLD.minedOut);
+    }
+  });
+
   it('works a target the guns broke a piece off as a press, under the same cap', () => {
     const f = field();
     expect(f).toBeTruthy();
