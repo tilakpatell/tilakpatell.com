@@ -223,7 +223,8 @@ def body(S):
     smudge = noise(S, 40 * k, 400 * k, 13)
     hair = scratches(S, int(3000 * k), 12)
     # (the armour's gloss is even under its lacquer: the shipped map's compression blocks are smoothed out of it)
-    clean = cv2.bilateralFilter(orm[:, :, 1], 9, 0.12, 6 * k)
+    orm = cv2.bilateralFilter(orm, 9, 0.12, 6 * k)      # (occlusion and metal too: their blocks show in the lacquer)
+    clean = orm[:, :, 1]
     base = clean * soft + cv2.GaussianBlur(clean, (0, 0), 3 * k) * hard
     rough = base * (1 - 0.18 * (g - 0.5) * soft) * (1 - 0.15 * hard * (1 - smooth(smudge, 0.4, 0.8)))
     rough += 0.05 * hair * hard + 0.08 * (1 - contact) - 0.06 * rim * hard
