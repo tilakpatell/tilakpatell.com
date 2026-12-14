@@ -7,6 +7,9 @@
 // The ground: a crash streams round its strike while it falls, not round the ship, so the ground it
 // strikes and ploughs is the finest there is, real leaves and never covers (groundCore's `under`: the
 // finest wanted leaf under the focus drawn), and the plan is made again on them, the strike held.
+// Its plough and its rest are cleared of clutter for the visit (./plan.js's clearingOf, groundCore's
+// clear), set as it is first planned, before the finest leaves there come in, and again as it is
+// made again.
 // A smooth arrival streams round the ship as the flight does, its first pose's ground (none of it
 // missing: groundCore's `holes`) in before the cover lifts.
 //
@@ -26,7 +29,7 @@
 //   want: the page's `arrival` prop, 'smooth' or 'crash' (anything else: none is made)
 
 import * as THREE from 'three';
-import { arrivalOf } from './plan';
+import { arrivalOf, clearingOf } from './plan';
 import { lookOf } from './look';
 import { givenUp, readyArrival } from './prepare';
 import { classicWith } from '../../../../lib/three/landingClassic';
@@ -85,6 +88,9 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       run: async (a, signal) => {
         const crash = a.kind === 'crash';
         if (crash) strike = a.hit;
+        // (a crash's plough and rest cleared of clutter before the leaves there come in: it comes to
+        // rest in the open, not inside a crown or a rock)
+        if (crash) ground.clear?.(clearingOf(a));
         const first = a.at(0).ship;
         const at = crash ? { x: a.hit[0], y: first.y, z: a.hit[1] } : first;
         while (!(crash ? groundIn(a) : true) || ground.stats().holes > 0 || ground.stats().leaves <= 0) {
@@ -92,8 +98,13 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
           ground.update(at);
           await nextFrame();
         }
-        // (a crash made again on the heights drawn, the strike held where it was)
-        return crash ? (make({ strike }) ?? null) : a;
+        if (!crash) return a;
+        // (a crash made again on the heights drawn, the strike held where it was, so its clearing is
+        // the first one's but for the slew: set again, not waited on, since groundCore's `stale`
+        // counts the kit's models coming in too, which would hold the cover past WITHIN)
+        const again = make({ strike });
+        if (again) ground.clear?.(clearingOf(again));
+        return again ?? null;
       },
     },
     {
