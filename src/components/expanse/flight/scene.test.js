@@ -28,6 +28,27 @@ describe('the flight’s camera', () => {
     view.dispose();
   });
 
+  it('takes a view’s own lens when it brings one, and gives the chase’s back with the chase', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    view.look({ pos: [30, 340, 20], look: [10, 300, -10], up: [0, 1, 0], fov: 50, near: 1 });
+    view.place(ship, at, 0.016);
+    expect(view.camera.fov).toBe(50);
+    expect(view.camera.near).toBe(1);
+    expect(projected(view.camera)).toBe(true);
+    // (an arrival's camera let go: the chase's lens, not the arrival's, from the next frame)
+    view.look(null);
+    view.place(ship, at, 0);
+    expect(view.camera.fov).toBe(62);
+    expect(view.camera.near).toBe(1);
+    expect(projected(view.camera)).toBe(true);
+    // (a walker's view brings none: the foot's lens, as ever)
+    view.look({ pos: [12, 302, -8], look: [10, 301, -20], up: [0, 1, 0] });
+    view.place(ship, at, 0.016);
+    expect(view.camera.fov).toBe(FOOT_FOV);
+    view.dispose();
+  });
+
   it('stands on foot where a walker’s view puts it, and gives the chase back', () => {
     const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
     view.place(ship, at, 0);

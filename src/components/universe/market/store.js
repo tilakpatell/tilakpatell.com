@@ -4,16 +4,21 @@
 // and the wrecks you've salvaged (tp-market), and the stations you've docked
 // at (`known`: each its trade, for the Market tab's tips, trade.js's priceAt
 // working their prices out live). Deltas only, never a generated thing.
-// Shocks (an event's shortage) are the visit's, not kept, and so is the
-// scene's way to a generated station's system (setSystems), which a far
-// fight's shortage is worked out from (shortage.js). Pure.
+// Shocks (a hail's deal, both ways; and an event's near, `dear`, on what the
+// station asks alone, kept under the key's own `|dear`) are kept with their end, the past ones let go
+// and SHOCKS_KEEP at most, so a shortage you fly towards is still there after
+// a reload; one per station and good, a fresh one extending it (the larger
+// multiplier, the later end), never stacking. The scene's way to a generated
+// station's system (setSystems), which a far fight's shortage is worked out
+// from (shortage.js), is the visit's. Pure.
 //
 // createMarket({ saves, now, later, cancel }) → { hold(crew, room) → hold.js's
 //   ops on that crew's lots, cargo(crew, room) → { has, take } for the wallet,
 //   yours(stationId, good, t) → net units lately, note(stationId, good, n, t)
 //   (n sold +, bought −), empty(id, t), isEmpty(id, t), salvage(id),
-//   salvaged(id), shock(stationId, good, mul, until), shockOf(stationId, good,
-//   t), setSystems(fn) (fn(stationId) → its system, the scene's, while its sector's loaded),
+//   salvaged(id), shock(stationId, good, mul, until, { dear }), shockOf(stationId, good,
+//   t), shockAt(stationId, good, t) → { mul, until } | null (the shock on now), dearOf(stationId,
+//   good, t) and dearAt(stationId, good, t) (an event's, on what it asks), setSystems(fn) (fn(stationId) → its system, the scene's, while its sector's loaded),
 //   systemOf(stationId) → that system or null, pod() → the cargo pod or null, setPod(pod | null), know(station, t),
 //   known() → [station] (newest first), wearOf(crew) → 0…1, setWear(crew, w,
 //   { quiet }) (ships/repairs.js's hull wear, kept beside the hold; quiet:
@@ -23,7 +28,7 @@
 //   deliveries taken on), addJob(job), dropJob(id), changed(), on(fn) → off, flush() }
 //   (the pod: signatures/pod.js's, one at a time, kept in tp-market)
 // SHIPS_KEY, MARKET_KEY, EMPTY_FOR (ms a field stays empty), KEEP (the most of each kept),
-// KNOWN_KEEP (the most stations known; the oldest docked at dropped)
+// KNOWN_KEEP (the most stations known; the oldest docked at dropped), SHOCKS_KEEP (the most shocks kept)
 
 import { holdOps, readHold } from './hold';
 import { yoursAt } from './prices';
@@ -33,6 +38,7 @@ export const MARKET_KEY = 'tp-market';
 export const EMPTY_FOR = 2 * 3600 * 1000;
 export const KEEP = 2000;
 export const KNOWN_KEEP = 60;
+export const SHOCKS_KEEP = 32;
 const SAVE_AFTER = 500;
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -88,6 +94,16 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   let pod = readPod(raw.pod);
   if (pod && !pod.lots.length) pod = null;
   const shocks = new Map();
+  // (the shocks saved, an optional field an older save hasn't got: each [key, mul, until], the past ones left behind)
+  for (const v of Array.isArray(raw.shocks) ? raw.shocks : []) {
+    if (Array.isArray(v) && typeof v[0] === 'string' && Number.isFinite(v[1]) && v[1] > 0 && Number.isFinite(v[2]) && v[2] > now()) shocks.set(v[0], { mul: v[1], until: v[2] });
+  }
+  const shocksKept = () =>
+    [...shocks.entries()]
+      .filter(([, s]) => s.until > now())
+      .sort((a, b) => b[1].until - a[1].until)
+      .slice(0, SHOCKS_KEEP)
+      .map(([k, s]) => [k, s.mul, s.until]);
   let systemsOf = null; // (the scene's way to a generated station's system: setSystems)
   const listeners = new Set();
   let pending = null;
@@ -96,7 +112,8 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
     pending = null;
     const crews = new Set([...Object.keys(holds), ...Object.keys(wear), ...Object.keys(insured)]);
     saves?.set(SHIPS_KEY, Object.fromEntries([...crews].map((crew) => [crew, { hold: (holds[crew] ?? []).map((l) => ({ ...l, from: { ...l.from } })), ...(wear[crew] > 0 ? { wear: wear[crew] } : {}), ...(insured[crew] > 0 ? { insured: insured[crew] } : {}) }])));
-    saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP), jobs });
+    const kept = shocksKept();
+    saves?.set(MARKET_KEY, { yours: keepLast(yours, KEEP), emptied: keepLast(emptied, KEEP), salvaged: [...salvagedSet].slice(-KEEP), pod, known: keepLast(known, KNOWN_KEEP), jobs, ...(kept.length ? { shocks: kept } : {}) });
   };
   // (saved a moment later; told to the listeners unless quiet)
   const changed = ({ quiet = false } = {}) => {
@@ -145,13 +162,32 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
       changed();
     },
     salvaged: (id) => salvagedSet.has(id),
-    shock(stationId, good, mul, until) {
-      if (Number.isFinite(mul) && mul > 0 && Number.isFinite(until)) shocks.set(key(stationId, good), { mul, until });
+    shock(stationId, good, mul, until, { dear = false } = {}) {
+      if (Number.isFinite(mul) && mul > 0 && Number.isFinite(until)) {
+        const k = dear ? `${key(stationId, good)}|dear` : key(stationId, good);
+        const was = shocks.get(k);
+        // (a fresh event on a shock still on extends it: the larger multiplier, the later end, never the product)
+        shocks.set(k, was && was.until > now() ? { mul: Math.max(was.mul, mul), until: Math.max(was.until, until) } : { mul, until });
+        // (and the map kept small: the soonest to end dropped past the most kept; the past ones are let go as it's saved and read)
+        if (shocks.size > SHOCKS_KEEP) [...shocks.entries()].sort((a, b) => a[1].until - b[1].until).slice(0, shocks.size - SHOCKS_KEEP).forEach(([kk]) => shocks.delete(kk));
+      }
       changed();
     },
     shockOf(stationId, good, t = now()) {
       const s = shocks.get(key(stationId, good));
       return s && t < s.until ? s.mul : 1;
+    },
+    shockAt(stationId, good, t = now()) {
+      const s = shocks.get(key(stationId, good));
+      return s && t < s.until ? { mul: s.mul, until: s.until } : null;
+    },
+    dearOf(stationId, good, t = now()) {
+      const s = shocks.get(`${key(stationId, good)}|dear`);
+      return s && t < s.until ? s.mul : 1;
+    },
+    dearAt(stationId, good, t = now()) {
+      const s = shocks.get(`${key(stationId, good)}|dear`);
+      return s && t < s.until ? { mul: s.mul, until: s.until } : null;
     },
     setSystems(fn) {
       systemsOf = typeof fn === 'function' ? fn : null;

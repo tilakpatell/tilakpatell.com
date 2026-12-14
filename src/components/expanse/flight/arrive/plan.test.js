@@ -113,6 +113,14 @@ describe('a generated planet’s arrival: the crash', () => {
     expect(['out', 'fall', 'strike', 'plough', 'rest'].map((b) => along(a, (t) => a.at(t).beat).includes(b))).toEqual([true, true, true, true, true]);
   });
 
+  it('carries its climb as it falls, for the HUD: down while it falls, nothing at rest', () => {
+    const falling = a.at(a.plan.impact * 0.6).ship;
+    expect(falling.vy).toBeLessThan(-5);
+    expect(a.at(a.plan.still + 0.5).ship.vy).toBeCloseTo(0, 1);
+    const smooth = arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills });
+    expect(smooth.at(1).ship.vy).toBeLessThan(-50);
+  });
+
   it('never goes under the ground before it strikes', () => {
     const { plan } = a;
     for (let i = 0; i * plan.step < plan.impact; i++) {
@@ -168,6 +176,14 @@ describe('a generated planet’s arrival: the crash', () => {
     expect(b.T).toBe(0);
     expect(b.at(0).ship).toEqual(a.end.ship);
     expect(b.end.phase).toBe('down');
+  });
+
+  it('holds its strike when made again on finer ground, if that is dry still', () => {
+    const again = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: (x, z) => hills(x, z) + 0.4 * Math.sin(x), strike: a.hit });
+    expect(again.hit).toEqual(a.hit);
+    // (a strike now in the sea: looked for again)
+    const wet = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: island, water: WATER, strike: [0, -900] });
+    expect(island(...wet.hit)).toBeGreaterThanOrEqual(2);
   });
 
   it('comes down somewhere else on another planet', () => {

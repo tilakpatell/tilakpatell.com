@@ -109,6 +109,9 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
         </>
       }
       thumbs={
+        // (none while the way in flies itself: they come as the stick may be had, `can.take`, a touch of
+        // them handing it over)
+        phase === 'arrive' && !can.take ? null : (
         <div className="fly-thumbs">
           <Stick className="fly-stick" label={phase === 'walk' ? FOOT_WORDS.walk : 'Fly'} onMove={onStick} />
           {/* (gone on foot: a button held as you step out lets go as it goes) */}
@@ -123,6 +126,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
             </div>
           )}
         </div>
+        )
       }
     >
       <Toast toast={toast} className="fly-toast" />
