@@ -56,11 +56,13 @@ const FORM = -1; // a stand's forms are kinds of their own, below the planet's: 
 // shaded crowns to `reach`. The terrain plants trees out to its depth-4
 // leaves on High and Ultra (some 3.7 and 4.2 km) and its depth-5 ones below
 // (1.6 km), so a reach is where the rows end; nothing is drawn fake past it.
+// Every level's near trees cast shadows where its light draws them: a level
+// cuts ranges and map sizes, never a tree's shadow.
 export const STANDS = {
   ultra: { bands: [120, 420], reach: 4200, shadows: true },
   high: { bands: [90, 365], reach: 3700, shadows: true },
-  mid: { bands: [55, 240], reach: 1650, shadows: false },
-  low: { bands: [35, 160], reach: 1650, shadows: false },
+  mid: { bands: [55, 240], reach: 1650, shadows: true },
+  low: { bands: [35, 160], reach: 1650, shadows: true },
 };
 const GREENS = [[0.05, 0.12, 0.04], [0.1, 0.22, 0.07]]; // a crown's tones where the planet names none
 
