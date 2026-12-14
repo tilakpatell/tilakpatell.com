@@ -604,6 +604,18 @@ export function missileLockSound(t, quiet = false) {
   }
 }
 
+// A missile on you (lib/combat/flight/incoming.js's warnStep, its beat): a two-note warble, falling, through the
+// master volume
+export function missileWarnSound(hz) {
+  tones(
+    [
+      [hz, 0, 0.06],
+      [hz * 0.75, 0.07, 0.07],
+    ],
+    { type: 'sawtooth', gain: 0.02 },
+  );
+}
+
 // A hunter's shot going past: a short, thin zap
 export function enemyFireSound() {
   tones([[1400, 0, 0.07]], { type: 'sawtooth', gain: 0.012 });

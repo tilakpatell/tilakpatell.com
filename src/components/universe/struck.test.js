@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { ION } from './hunterRules';
+import { createStruck } from './struck';
+
+// (motion reduced: no mark, no shake, no static; the rest the same)
+const setUp = (reduced = false) => {
+  const state = { clock: 0, shake: 0, static: 0, shield: 100, model: null, hitBy: null };
+  const hurts = [];
+  const notes = [];
+  const struck = createStruck({ parent: null, flashes: null, reduced, state, hurt: (n) => hurts.push(n), note: (t) => notes.push(t) });
+  return { state, hurts, notes, struck };
+};
+
+describe('what a hunter’s shot does to you (both maps)', () => {
+  it('a pack’s bolts in the same breath cost the biggest of them, not all', () => {
+    const { state, hurts, struck } = setUp();
+    struck.laser({ damage: 6, by: 'h1' });
+    struck.laser({ damage: 6, by: 'h2' });
+    struck.laser({ damage: 9, by: 'h3' });
+    expect(hurts).toEqual([6, 3]);
+    state.clock = 5; // (a breath later: the next lands whole)
+    struck.laser({ damage: 6, by: 'h1' });
+    expect(hurts).toEqual([6, 3, 6]);
+  });
+
+  it('scales the damage by the map’s difficulty', () => {
+    const { hurts, struck } = setUp();
+    struck.laser({ damage: 10 }, 0.5);
+    expect(hurts).toEqual([5]);
+  });
+
+  it('keeps who hit you, for the wing', () => {
+    const { state, struck } = setUp();
+    struck.laser({ damage: 4, by: 'h7' });
+    expect(state.hitBy).toBe('h7');
+    struck.laser({ damage: 4 });
+    expect(state.hitBy).toBeNull();
+  });
+
+  it('a bomb, a missile and a ram shake the ship, a laser doesn’t; none with motion reduced', () => {
+    const { state, struck } = setUp();
+    struck.laser({ damage: 4 });
+    expect(state.shake).toBe(0);
+    struck.laser({ damage: 4, missile: true });
+    expect(state.shake).toBe(0.5);
+    struck.laser({ damage: 4, ram: true });
+    expect(state.shake).toBe(0.8);
+    const calm = setUp(true);
+    calm.struck.laser({ damage: 4, missile: true });
+    expect(calm.state.shake).toBe(0);
+  });
+
+  it('an ion bolt holds the drives down for ION.slow, and says so', () => {
+    const { state, notes, struck } = setUp();
+    expect(struck.ionHeld()).toBe(false);
+    struck.laser({ damage: 2, ion: true });
+    expect([struck.ionHeld(), notes]).toEqual([true, ['Ion hit: drives down']]);
+    expect(state.static).toBe(0.6);
+    state.clock = ION.slow + 0.01;
+    expect(struck.ionHeld()).toBe(false);
+  });
+});
