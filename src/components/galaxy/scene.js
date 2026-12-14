@@ -313,7 +313,11 @@ export async function create(canvas, ctx) {
 
   // light: each sun from its way, and a little ambient
   const keys = [new THREE.DirectionalLight('#ffffff', 2.2), new THREE.DirectionalLight('#ffffff', 0)];
-  for (const k of keys) scene.add(k, k.target);
+  // (each a sun, said so where it's made: the ride ship's reflection home takes its suns by it, hyperspace3d/rideLook.js's sunsOf)
+  for (const k of keys) {
+    k.userData.sun = true;
+    scene.add(k, k.target);
+  }
   const ambient = new THREE.AmbientLight('#9fb0d8', 0.32);
   // (inside a level's area of its own, the scene under its light: areaLook.js)
   let areaLook = null;

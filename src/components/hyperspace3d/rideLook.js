@@ -33,13 +33,18 @@ function sceneOf(object) {
 
 const lit = (l) => l?.isLight && l.visible !== false && (l.isDirectionalLight || l.isAmbientLight || l.isHemisphereLight);
 
-// A page's suns among its directional lights: the strongest is the key, and the
-// next is a second sun when it's at least SECOND_SUN of the key (the galaxy's
+// A page's suns among its directional lights. Where the page says which are
+// suns (`userData.sun`, set where each is made: the galaxy's keys), those are
+// they: the strongest lit one the key, the next lit one the second, however
+// dim. Where it says nothing, by strength: the strongest is the key, and the
+// next a second sun when it's at least SECOND_SUN of the key (the galaxy's
 // twin suns, 1.1 against 2.2), not a fill (the map's cool fill, 0.36 against
-// 2.35). `lights`: [{ intensity }, …] → { key, second } (either null).
+// 2.35). `lights`: [{ intensity, userData }, …] → { key, second } (either null).
 export const SECOND_SUN = 0.3;
 export function sunsOf(lights) {
   const by = [...lights].filter((l) => l && l.intensity > 0).sort((a, b) => b.intensity - a.intensity);
+  const told = by.filter((l) => l.userData?.sun);
+  if (told.length) return { key: told[0], second: told[1] ?? null };
   const key = by[0] ?? null;
   const next = by[1] ?? null;
   return { key, second: key && next && next.intensity >= SECOND_SUN * key.intensity ? next : null };
@@ -66,6 +71,7 @@ export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
       l.target.updateWorldMatrix(true, false);
       const way = turn(l.getWorldPosition(a).sub(l.target.getWorldPosition(b)));
       const own = new THREE.DirectionalLight(l.color.clone(), l.intensity);
+      if (l.userData?.sun) own.userData.sun = true;
       own.position.copy(way);
       lights.push(own);
       directional.push(own);
