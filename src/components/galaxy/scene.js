@@ -107,10 +107,13 @@ import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
-import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
-import { AIM, aimHand, nose } from '../../lib/combat/flight/targeting';
+import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine } from '../universe/sounds';
+import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
+import { createFriends } from '../../lib/combat/flight/friends';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, throttleMem, throttleOff } from '../universe/controls';
+import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
+import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { GALAXY_PRESSES } from './pad';
@@ -118,7 +121,7 @@ import { createGalaxyAids } from './aids';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
 import { GUARD } from '../universe/online/protocol';
 import { paintById } from '../universe/paint';
-import { FASTEST, STOCK_LOADOUT, readLoadout, statsOf } from '../universe/outfit';
+import { FASTEST, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } from '../universe/outfit';
 import { readBuildWire, readTune, tuneKey, writeBuild } from '../universe/shipyard/build';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
@@ -141,7 +144,7 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, nextBarrel, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -154,7 +157,7 @@ import { LASER, createBolts, createFlashes } from './fx';
 import { buildSystem } from './world';
 import { holeIn, holeOf, outOf } from './holes';
 import { createHoleDraw } from './holeDraw';
-import { createHoleFlight } from './holeFlight';
+import { STRAIN, createHoleFlight, strainStart, strainStep } from './holeFlight';
 import { fallAt, fallWatch, plungeAt, pullAt, startFall, wellSound } from '../universe/shared/holes';
 import { AHEAD, FACTIONS, KINDS, NAMES } from './hunted';
 import { createPayLedger, hunterEarn } from '../universe/earnRules';
@@ -505,9 +508,22 @@ export async function create(canvas, ctx) {
   if (hunters) hunters.difficulty = diff;
   // the player's targeting (lib/combat/flight/sight.js); foeBuf: every foe, ungated, for its find
   const sight = createSight(state);
+  // what a hunter's shot does to you, as on the universe map (its struck.js, lane 2's slice 6): the bucket, the mark on
+  // your plating, the shake, the ion hold, who hit you; the laser was a bare hurt here before
+  const struck = createStruck({ parent: scene, flashes, reduced, state, hurt: (n, from) => hurt(n, null, false, from), note: (text) => emit({ type: 'note', text }) });
+  // the ordnance line's missile lock (lib/combat/flight/ordnance.js): gathered on the guns' lock while the heavy line
+  // is in hand, a round homing on a full one only; its tone's beat
+  state.missile = createMissileLock();
+  const missileTone = { next: 0 };
+  const warnMem = { next: 0 }; // (a missile on you: the warning's beat)
+  const LOCK_QUIET = { beep: 0, held: false };
   const foeBuf = [];
+  const friends = createFriends(); // (the friends a tap may lock: lane 2, slice 3)
   let lockWar = NO_TARGETS; // (this frame's war list: the nose follows the war's ships too)
-  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
+  // (the frame's fight, as steps, worked out before the sight: the scene steps its targets after it, adventure(), so
+  // the lead is taken from where this frame's fight will carry the lock, a hunter's slowed by Force Focus: sight.js's ahead)
+  const sightStep = { n: 1, each: 0 };
+  const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, ahead: (t) => sightStep.n * sightStep.each * (hunters?.targets.includes(t) ? powers.mods.slow : 1), foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   const flying = () => Boolean(state.ship);
   // (the ship the crossing home takes with it, through the gate home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines } : null));
@@ -679,6 +695,7 @@ export async function create(canvas, ctx) {
     if (tiersKey(next) === tiersKey(state.tiers)) return;
     state.tiers = next;
     restat();
+    armory?.refit(state.loadout, armsFx()); // (a bigger reactor: a unique waiting on power may come live)
     exhaust.paint(coat().glow ?? null, state.tiers.engines);
   };
   const refit = () => {
@@ -690,7 +707,7 @@ export async function create(canvas, ctx) {
     const was = state.loadout;
     if (Object.keys(next).every((k) => next[k] === was[k])) return;
     state.loadout = next;
-    armory?.refit(next);
+    armory?.refit(next, armsFx(next));
     if (next.paint !== was.paint) dress();
     refit();
     ctx.invalidate();
@@ -730,7 +747,7 @@ export async function create(canvas, ctx) {
     if (key === skillsAt) return;
     skillsAt = key;
     restat();
-    armory?.refit(state.loadout, state.fx);
+    armory?.refit(state.loadout, armsFx());
     powers.setCrew(state.kind, crewSkills(state.kind));
   };
 
@@ -753,6 +770,7 @@ export async function create(canvas, ctx) {
     }
     if (state.model) {
       exhaust.mount(null, null);
+      struck.clear(state.model.pivot); // (the marks on it go with it, before its tree is disposed of: their plate and paint are the marks' own)
       scene.remove(state.model.group);
       state.model.dispose();
       disposeTree(state.model.group);
@@ -1071,6 +1089,16 @@ export async function create(canvas, ctx) {
   let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   let padBefore = null;
   const padOut = [];
+  // the target button, a key's (T), a pad's (RB) or the touch Target button's: a tap the next target, held what's on you
+  // (lane 2, slice 4: targeting.js's onYou)
+  const targetSays = (k) => {
+    heard();
+    state.cycle = k === 'hold' ? 'threat' : 1;
+    ctx.invalidate();
+  };
+  const targetKey = createTargetButton(targetSays);
+  const touchTarget = createTargetButton(targetSays);
+  const rbHold = targetMem();
   const padDo = (does) => {
     if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
     heard();
@@ -1133,8 +1161,14 @@ export async function create(canvas, ctx) {
   // 1 2 3 to change, or the touch screen's Weapon button. Each line fires at
   // the ship's pace (its guns fitted, a rapid-fire pickup) times its own.
   let armory = null;
+  // the skill tree's effects as the guns take them: only the live uniques open (outfit.js's liveFx: a unique part
+  // after a skill reset, or with no room on the reactor, is dormant, its line stock's, from the stock mouths)
+  const armsFx = (loadout = state.loadout) => {
+    state.asleep = dormantLines(state.kind, loadout, state.fx, state.build, state.tune, state.core);
+    return liveFx(state.kind, loadout, state.fx, state.build, state.tune, state.core);
+  };
   const arms = () => {
-    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, state.fx), { kind: state.kind });
+    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, armsFx()), { kind: state.kind });
     return armory;
   };
   const jitter = () => Math.random() * 2 - 1;
@@ -1166,11 +1200,11 @@ export async function create(canvas, ctx) {
     // from the part fitted for the line (the guns' barrels, the secondary's
     // pods, the ordnance's launcher), each in turn; or the ship's own
     const mods = state.model?.modules;
-    const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
+    const asleep = state.asleep?.has(arm.line); // (a dormant unique's line: the stock shot from the stock mouths)
+    const mouths = (asleep ? null : mods?.muzzlesFor?.(arm.line)) ?? mods?.muzzles;
     if (mouths?.length) {
-      state.barrel = ((state.barrel ?? 0) + 1) % mouths.length;
-      state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel]));
-      mods.fire(arm.line);
+      state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel((state.barrels ??= {}), arm.line, mouths.length)])); // (each line its own next mouth: weapons.js's nextBarrel)
+      mods.fire(asleep ? 'primary' : arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
       shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
@@ -1180,7 +1214,7 @@ export async function create(canvas, ctx) {
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, punch);
     else if (w.heavy) {
-      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arm.id) });
+      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: homingId(state.missile, state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null), look: shotLook(state.kind, arm.id) }); // (on a full missile lock only, never on a friend)
       state.kick = Math.max(state.kick, 0.4);
     } else {
       guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
@@ -1396,12 +1430,24 @@ export async function create(canvas, ctx) {
     retarget(650);
   };
   const sliver = createSliver(); // (one saved sliver a fight: the universe's director.js, in place of the old calm)
-  const hurt = (damage, by = null, rammed = false) => {
+  // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
+  const hitFrom = { x: 0, y: 0, z: 0 };
+  const hitIn = { from: null, age: 0 };
+  const hitFromOf = (p) => {
+    if (!p) return;
+    hitFrom.x = p.x;
+    hitFrom.y = p.y;
+    hitFrom.z = p.z;
+    state.hitFromAt = state.clock;
+  };
+  const hurt = (damage, by = null, rammed = false, from = null) => {
     if (state.crash || !state.ship || state.jump?.phase === 'tunnel') return;
     if (by && state.clock < state.safeUntil) return;
     // (a ghost, jinking or mid-portal, isn't there for the game's own ships to
     // hit; another pilot's hits still count: the powers are for the game's fights)
     if (!by && powers.mods.ghost) return;
+    // where it came from, for the HUD's arc round the reticle (lane 2, slice 7): the point it's said to, else the pilot's
+    hitFromOf(from ?? (by ? pilots.at(by) : null));
     // a bubble shield takes the hit first (pickups.js); what it can't is the deflectors'
     damage = pickups.absorb(damage);
     if (damage <= 0) {
@@ -1773,7 +1819,21 @@ export async function create(canvas, ctx) {
       state.ship = step(s, input, dt, state.space.solids, state.space).ship;
       // (coming round in a black hole's grip, it still has you: it can win)
       if (holeHold(dt)) return input;
-      if (aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align) {
+      const ready = aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align;
+      // in its grip, the drive strains against it first, its pull still on you, then it's torn out (holeFlight.js's strain, the map's)
+      if (ready && !j.strained) {
+        j.strained = true;
+        j.strain = strainStart(holeWell(state.ship.x, state.ship.y, state.ship.z)?.k ?? 0);
+        if (j.strain) emit({ type: 'note', text: STRAIN });
+      }
+      if (j.strain) {
+        const { feel, done } = strainStep(j.strain, dt);
+        if (!reduced) (state.escFov = feel.fov), (state.shake = Math.max(state.shake, feel.shake)), (state.flare = Math.max(state.flare, feel.flare));
+        if (!done) return input;
+        j.strain = null;
+        if (!reduced) (state.flare = Math.max(state.flare, 2.8)), (state.kick = 1);
+      }
+      if (ready) {
         j.phase = 'spool';
         j.age = 0;
         pickups.clear(); // (none go into the next system; before this, a jump the pilot takes back keeps what it had)
@@ -1941,6 +2001,9 @@ export async function create(canvas, ctx) {
     // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
     padRead = readPad();
     for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
+    // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
+    const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
+    if (rbSays) targetSays(rbSays);
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump) {
@@ -1976,6 +2039,7 @@ export async function create(canvas, ctx) {
     input.surge = pickups.mods().boost; // (Overcharge: the boost and the pull-up both, ×1.35, on top of what's fitted, whoever's flying)
     if (state.keys.fire || state.fireBtn || state.pad?.fire) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
+    if (struck.ionHeld()) input.boost = false; // (an ion hit: no boost, and the pulse drive held down, till it wears off)
     if (input.boost && input.throttle > 0 && !state.auto) {
       const f = forward(state.ship.heading);
       input.overdrive = state.space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, [f[0], 0, f[1]]);
@@ -1983,7 +2047,7 @@ export async function create(canvas, ctx) {
     // (under the Interdictor's hold, or a battle's gravity wells still up, the sublight drive stays shut: the boost is the boost)
     const before = state.ship;
     solidsNow = solidsWith(state.space.solids, moving);
-    const { ship: stepped, events } = step(state.ship, state.held || war?.interdicted ? { ...input, interdicted: true } : input, dt * state.catchUp, solidsNow, state.space); // (the wall clock's time on a slow device: handling.js)
+    const { ship: stepped, events } = step(state.ship, state.held || war?.interdicted || struck.ionHeld() ? { ...input, interdicted: true } : input, dt * state.catchUp, solidsNow, state.space); // (the wall clock's time on a slow device: handling.js)
     if (state.point) state.point = pointStep(state.point, stepped, dt * state.catchUp); // (a drag's aim, less what it turned)
     let ship = powers.afterStep(stepped, dt); // (Han's corkscrew: its sidestep)
     // the tractor beam (Alderaan's Death Star): drawn in, and harder the nearer
@@ -2117,6 +2181,22 @@ export async function create(canvas, ctx) {
       for (const c of pilots.targets) candBuf.push(c);
       cands = candBuf;
     }
+    // (your friends, an ally pilot, your wing and your side of the battle: for a tap to lock and read, never the
+    // guns' own pick nor any help onto them, lib/combat/flight/friends.js; in the lock's list only)
+    friends.start();
+    if (pilots.count) for (const m of pilots.mates) friends.add(`f:p:${m.id}`, m.at, null, 0.3, null, m.name);
+    if (wingmen?.active) for (const w of wingmen.ships) if (w.alive) friends.add(`f:w:${w.id}`, w.pos, w.vel, w.type?.size, w.kind, 'Wingman');
+    const ours = war?.battle;
+    if (ours && ours.you?.team !== null && !ours.over) for (const f of ours.fighters) if (f.alive && f.team === ours.you.team) friends.add(`f:t:${f.id}`, f.pos, f.vel, f.size, f.kind, f.name);
+    friends.done();
+    if (friends.list.length) {
+      if (cands !== candBuf) {
+        candBuf.length = 0;
+        for (const c of cands) candBuf.push(c);
+        cands = candBuf;
+      }
+      for (const c of friends.list) candBuf.push(c);
+    }
     foeBuf.length = 0; // (every foe, ungated, for the sight's find)
     for (const c of hunters?.targets ?? NO_TARGETS) if (!c.prey) foeBuf.push(c);
     for (const c of warCands) foeBuf.push(c);
@@ -2124,6 +2204,14 @@ export async function create(canvas, ctx) {
     lockWar = warCands;
     shotReach(arms().weapon, ship, sightIn); // (the line picked: its shot's speed and life)
     if (sight.update(ship, cands, dt, sightIn) && state.shown && !document.hidden) lockSound();
+    stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
+    state.missile.flew = true;
+    missileLockSound(toneStep(state.missile, missileTone, dt), !state.shown || document.hidden || state.view === 'map');
+    // a missile on you (lane 2, slice 6; lib/combat/flight/incoming.js): the nearest, for the HUD's mark and its warning,
+    // and the warning's beat, quicker as it closes
+    state.incoming = nearestOf(hunters?.incoming, ship);
+    const warnHz = warnStep(warnMem, state.incoming ? state.incoming.dist : null, dt);
+    if (warnHz && state.shown && !document.hidden) missileWarnSound(warnHz);
     sight.lean(state.bias, ship, dt, reduced);
 
     shipToModel(dt, t, input);
@@ -2152,7 +2240,8 @@ export async function create(canvas, ctx) {
       // (ace: the kind of the faction's ace, when it came along, for its own line)
       const ace = FACTIONS[e.faction]?.ace;
       if (!e.prey) emit({ type: 'hunted', faction: e.faction, ace: ace && e.kinds.includes(ace) ? ace : null });
-    } else if (e.type === 'laser') hurt(e.damage * diff().damage);
+    } else if (e.type === 'laser') struck.laser(e, diff().damage);
+    else if (e.type === 'shaken') state.shakenUntil = state.clock + SHAKEN_FOR; // (a missile thrown off: the HUD's warning says so a moment, frame.js)
     else if (e.type === 'shot') emit(e);
     else if (e.type === 'escaped' || e.type === 'cleared') {
       // (the last of them rammed down: the crew's ram line for it)
@@ -2218,7 +2307,7 @@ export async function create(canvas, ctx) {
       if (hunters) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, powers.shipFor(live), draw)) onHunters(e);
       // the escort's shots, put on the hunters after you
       if (wingmen && (wingmen.active || live)) {
-        const r = wingmen.update(fightStep.each, t, live, live ? hunters.targets.filter((o) => !o.prey) : [], {}, draw);
+        const r = wingmen.update(fightStep.each, t, live, live ? hunters.targets.filter((o) => !o.prey) : [], { grudge: state.hitBy ?? null }, draw); // (the wing goes for the one that hit you last, as the map's: struck.js)
         for (const h of r.hits) {
           const got = hunters.damage(h.id, h.damage);
           if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
@@ -2237,7 +2326,7 @@ export async function create(canvas, ctx) {
       const opts = powers.warOpts;
       if (state.clock < state.safeUntil) opts.ghost = true;
       const w = war.update(dt, t, camera, live, { shield: state.shield, down: Boolean(state.crash), ...opts });
-      if (w.hurt && live) hurt(w.hurt);
+      if (w.hurt && live) hurt(w.hurt, null, false, w.hurtFrom ?? null); // (the war's fire: where its last shot met you, warfront.js)
       powers.hold = Boolean(live && (w.ship || w.speedCap)); // (no portal out of a set piece's hold)
       // (a set piece's hold on the ship: kept inside a tunnel, slowed to fly it, caught in a reactor's blast)
       if (live && state.ship && !state.crash) {
@@ -2341,7 +2430,8 @@ export async function create(canvas, ctx) {
   // the radar: its contacts gathered and drawn, at most 20 times a second (radar.js keeps its records: nothing's made per tick)
   const radar = createRadar();
   let radarLock = null; // (the lock's id this tick)
-  const addHostile = (c) => radar.add(c.id, c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
+  // (a neutral, a rock or a pack after someone else, as a neutral: its own ring, never a hostile's dot; targeting.js's sideOf)
+  const addHostile = (c) => radar.add(c.id, sideOf(c) === 'neutral' ? 'neutral' : c.threat ? 'threat' : 'hostile', c.at, c.id === radarLock);
   const addAlly = (c) => radar.add(c.id, 'ally', c.at);
   const radarPart = { points: null, range: 0, dpr: 1 }; // (a tick's picture, for flightHud.js to draw)
   const fillRadar = () => {
@@ -2385,7 +2475,7 @@ export async function create(canvas, ctx) {
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
   const flightHud = createFlightHud({ distText });
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
   // its `at` moved with the ship each frame. "· J" only where there's a key to press.
@@ -2424,6 +2514,13 @@ export async function create(canvas, ctx) {
     v.bracket = undefined;
     v.lead = state.lead;
     v.life = sightIn.life;
+    v.missile = state.missile;
+    v.incoming = state.incoming ?? null;
+    v.shaken = state.clock < (state.shakenUntil ?? -1);
+    hitIn.from = state.hitFromAt == null ? null : hitFrom;
+    hitIn.age = state.clock - (state.hitFromAt ?? 0);
+    v.hitSide = hitIn;
+    v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunters, the war's, a pilot whose shots have been landing)
     v.cands = sight.cands;
     // (your allies off the screen, and the pilot you're flying to, ally or not)
@@ -2573,8 +2670,18 @@ export async function create(canvas, ctx) {
       }
     }
     let moving = false;
+    fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive && flying()) moving = stepDive(dt, t);
     else if (flying() && !props.frozen) moving = fly(dt, t);
+    // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
+    if (state.missile.flew) state.missile.flew = false;
+    else {
+      state.incoming = null; // (and no missile's warning)
+      if (state.missile.state !== 'none') {
+        stepMissileLock(state.missile, null, 0);
+        missileLockSound(LOCK_QUIET, true);
+      }
+    }
     if (!flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying()) follow(dt);
 
@@ -2701,6 +2808,7 @@ export async function create(canvas, ctx) {
     models.update(t);
     bolts.update(dt);
     flashes.update(dt);
+    struck.update(dt);
     speedFx.update(dt, speedFeel.look, { shown: flying() && !state.jump, velocity: travelVelocity, space: scene, camera }); // (none through a jump: the site's own is over it; poured toward where it's going)
     // (both, every frame: a portal's way in is the one and its way out the other, playing at once)
     const crashBusy = crashFx.update(dt, camera);
@@ -2751,7 +2859,7 @@ export async function create(canvas, ctx) {
       emit({ type: 'ready' });
     }
     if (props.frozen) return Boolean(state.crash?.through || (state.dive && !state.dive.done));
-    return !reduced || moving || shooting || fxBusy || worldBusy || adventuring || piloting || speedFx.busy || bolts.busy || flashes.busy || powers.busy || net?.peers.size > 0 || Boolean(state.model?.modules?.easing) || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || state.kick > 0 || state.flare > 1 || Boolean(state.stick?.on || state.point || state.jump || state.pad);
+    return !reduced || moving || shooting || fxBusy || worldBusy || adventuring || piloting || speedFx.busy || bolts.busy || flashes.busy || powers.busy || net?.peers.size > 0 || Boolean(state.model?.modules?.easing) || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || state.kick > 0 || state.flare > 1 || state.hitMark > 0 || state.killMark > 0 || state.clock - (state.hitFromAt ?? -Infinity) < HIT_ARC || state.clock < (state.shakenUntil ?? -1) || Boolean(state.stick?.on || state.point || state.jump || state.pad); // (the reticle's marks, a hit's arc and the shaken word fade out on a resting map: lane 2's slice 7)
   }
   let dustAmount = 0;
   const cabFrame = (dt, t) => {
@@ -2828,11 +2936,18 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
       return;
     }
-    if (key === 't' || key === 'q') {
+    if (key === 'q' || (key === 't' && e.shiftKey)) {
+      // the target before, round the nose (Q, or Shift+T)
       e.preventDefault();
       heard();
-      state.cycle = key === 'q' || e.shiftKey ? -1 : 1;
+      state.cycle = -1;
       ctx.invalidate();
+      return;
+    }
+    if (key === 't') {
+      // T: a tap the next target round the nose, on its release; held, what's on you (controls.js's createTargetButton)
+      e.preventDefault();
+      targetKey.down(e.timeStamp);
       return;
     }
     if (key === 'g' || key === 'x') {
@@ -2875,6 +2990,7 @@ export async function create(canvas, ctx) {
   const onKeyUp = (e) => {
     if (typeof e.key !== 'string') return;
     const key = e.key.toLowerCase();
+    if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     const k = KEYS[key];
     if (!k) return;
@@ -2883,6 +2999,7 @@ export async function create(canvas, ctx) {
     state.keys[k] = still;
   };
   const onBlur = () => {
+    targetKey.cancel();
     state.pad = null;
     held.clear();
     state.keys = {};
@@ -2922,6 +3039,7 @@ export async function create(canvas, ctx) {
   };
   const onHidden = () => {
     syncJumpPause();
+    if (document.hidden) missileLockSound(LOCK_QUIET, true); // (no frames while hidden: the held note mustn't ring on)
     engine?.set({ speed: 0, on: !document.hidden && state.shown });
   };
   window.addEventListener('keydown', onKeyDown);
@@ -3169,7 +3287,7 @@ export async function create(canvas, ctx) {
       const [fx, fz] = forward(s.heading);
       return pickups.drop({ x: s.x + fx * gap, y: s.y, z: s.z + fz * gap }, { ace: true, kind, shield: state.shield });
     };
-    window.__galaxyDebug = { throttleSet, seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
+    window.__galaxyDebug = { throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), asleep: () => [...(state.asleep ?? [])], seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
       // one of the system's hunters (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -3324,6 +3442,11 @@ export async function create(canvas, ctx) {
       heard();
       pickWeapon('next');
     },
+    // the touch Target button: down and up (a tap the next target; held, what's on you)
+    target(down, at) {
+      if (down) touchTarget.down(at);
+      else touchTarget.up(at);
+    },
     climb(way) {
       heard();
       state.climbBtn = way;
@@ -3387,6 +3510,8 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       holo.dispose();
+      struck.dispose();
+      missileLockSound(LOCK_QUIET, true);
       disposed = true;
       unsetJumpShip();
       unhearOut?.();

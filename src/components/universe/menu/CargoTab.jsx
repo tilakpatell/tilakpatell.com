@@ -1,9 +1,11 @@
 import { useEconomy } from '../EconomyProvider';
 import { GOODS, goodName } from '../market/goods';
 import { WORKS } from '../market/works';
-import { placeMarkets } from '../market/trade';
+import { placeMarkets, shortAt } from '../market/trade';
 import { bestKnown } from '../market/wanted';
+import { minutesLeft } from '../market/shortage';
 import { useState } from 'react';
+import { sectorAt } from '../../../lib/space/address.js';
 import { AIDS, MARKET, CARGO_TAB as CARGO } from '../words';
 import { AIDS as AID } from '../market/aids';
 import { headOf } from '../../hangar/hangarHead';
@@ -41,7 +43,7 @@ import './cargo.css';
 const HOLD = 12; // (the room drawn while there's no sheet to say it)
 const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '0');
 
-export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
+export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now(), podHere = null }) {
   const { economy, market } = useEconomy();
   // (the stations you know and the hand-made markets: where a good is paid more, the nearest of them)
   const known = market ? [...market.known(), ...placeMarkets()] : [];
@@ -54,6 +56,13 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
     if (!r) return;
     setSaid(r.ok ? (Number.isFinite(r.shield) ? AIDS.done.cells(Math.round(r.shield)) : AIDS.done.ammo(r.ammo)) : (AIDS.why[r.why] ?? AIDS.why.unknown));
   };
+  // (your cargo pod, where you went down: how much, how far and a course to it here; in another space, where, with
+  // no way from here; nothing said while the map can't say which: signatures/pod.js, trips.js's toPod)
+  const pod = market?.pod?.() ?? null;
+  const mine = pod && crew && pod.crew === crew ? pod : null;
+  const podUnits = mine ? mine.lots.reduce((k, l) => k + l.n, 0) : 0;
+  const podWorth = mine ? mine.lots.reduce((k, l) => k + (GOODS[l.good]?.base ?? 0) * l.n, 0) : 0;
+  const podLine = !mine || podHere === null ? null : podHere ? { here: true, text: CARGO.pod(podUnits, podWorth, from?.sector ? Math.max(...sectorAt(...podHere.at).map((v, i) => Math.abs(v - from.sector[i]))) : null) } : { here: false, text: CARGO.podAway(podUnits, podWorth, mine.spaceName ?? (mine.space ? 'a pocket universe' : 'the universe')) };
   const r = economy?.record?.() ?? null;
   const head = headOf(r);
   const rows = manifest?.rows ?? (hold?.goods ?? []).map((g) => ({ id: g.id, name: g.name, n: g.n, worth: (GOODS[g.id]?.base ?? 0) * g.n, story: null, best: null, makes: [], use: null }));
@@ -98,6 +107,16 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
           ))}
         </dl>
       </section>
+      {podLine && (
+        <p className="fm-good-way fm-pod" data-pod={podLine.here ? 'here' : 'away'}>
+          <span>{podLine.text}</span>
+          {podLine.here && onFly && (
+            <button type="button" className="fm-chip fm-good-go" onClick={() => onFly('pod')}>
+              Fly there
+            </button>
+          )}
+        </p>
+      )}
       <section className="fm-hold" aria-label="The hold">
         {/* (the hold's head, its room and the family bar: pinned over the cards as they scroll, above the body's edge fade) */}
         <div className="fm-hold-top">
@@ -132,7 +151,7 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
                   </p>
                   {g.makes?.length > 0 && <p className="fm-good-makes">{CARGO.makes(g.makes)}</p>}
                   {g.wanted && CARGO.wanted(g.wanted, near?.[g.id] ?? null) && <p className="fm-good-wanted">{CARGO.wanted(g.wanted, near?.[g.id] ?? null)}</p>}
-                  {g.wanted && CARGO.wanted(g.wanted) && <WayThere way={bestKnown(g.id, known, from)} onFly={onFly} />}
+                  {g.wanted && CARGO.wanted(g.wanted) && <WayThere way={bestKnown(g.id, known, from, { liveOf: (st) => shortAt(market, st, g.id, now) })} onFly={onFly} now={now} />}
                   {g.use === 'patch' && (
                     <button type="button" className="fm-chip fm-good-use" disabled={!onUse || !(wear > 0)} onClick={() => onUse?.(g.id)}>
                       {wear > 0 ? CARGO.patch(Math.round(wear * 100), Math.round(Math.min(wear, WORKS.mends) * 100)) : CARGO.sound}
@@ -182,10 +201,10 @@ export default function CargoTab({ trade = null, crew = null, room: roomOf = 0, 
 }
 
 // (the wanted line's way there: the nearest station you know that pays more, with Fly there where the page can fly)
-export function WayThere({ way, onFly }) {
+export function WayThere({ way, onFly, now = Date.now() }) {
   return (
     <p className="fm-good-way" data-to={way?.station.stationId ?? undefined}>
-      <span>{way ? CARGO.wantedAt(way.station.label, way.d) : CARGO.wantedNone}</span>
+      <span>{way ? CARGO.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, now) } : null, way.station.seen) : CARGO.wantedNone}</span>
       {way && onFly && (
         <button type="button" className="fm-chip fm-good-go" onClick={() => onFly(way.station.stationId)}>
           {CARGO.wantedGo}

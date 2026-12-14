@@ -71,7 +71,7 @@
 //   the visit's keys, and the reload it makes fires pagehide after the key
 //   is gone; so from then on nothing is written, however it's asked
 // - the cockpit's portal arrival: Rick's cruiser launched through his portal
-//   comes out in his dimension once it flies (lib/arrival.js; the cockpit's
+//   goes on into his dimension, the Curve, once it flies (lib/arrival.js; the cockpit's
 //   flash notes it, and the scene takes it as it's made or as tp:arrive
 //   says), and the arrival gives way to it
 //
@@ -135,7 +135,7 @@ import { WHERE, clearToResume, goesRound, inTheWay, readSaved, whereOf, writeSav
 export const FIRST = Object.freeze({ line: 6, cross: 1, crossBy: 20, name: 60 });
 export const LOOK = 0.25; // (a few frames at 60 a second; every frame in software GL, at one or two)
 
-const PORTAL = 12; // (seconds of the wall's the portal's sector is kept for the cruiser to fly out in it)
+const PORTAL = 12; // (seconds of the wall's the portal's arrival is kept for the cruiser to fly out and through)
 const AWAY = 200; // (the crossing isn't asked for once the ship is this far from its park)
 const DRIFT = 50; // (a resume isn't settled once something else has moved the ship this far: a trip, a teleport)
 const gap = (s, p) => Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z);
@@ -464,9 +464,9 @@ export function createFirstMinute({
         return false;
       }
       if (state.kind !== 'cruiser' || !state.ship || state.jump || state.held) return false;
-      const { sector: to } = portal;
+      // (through the gun's portal, which from the map opens on the Curve: scene.js's gunThrough, gunPortal.js)
       portal = null;
-      return mapSectorOf(state.ship.x, state.ship.y, state.ship.z) !== to;
+      return true;
     },
     save,
     debug,

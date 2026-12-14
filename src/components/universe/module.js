@@ -22,7 +22,7 @@ import { fromScene } from '../../runtime/module';
 
 export default {
   ...fromScene('universe', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
-    mb: 11, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
+    mb: 21, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
     ratio: 2, // (a 1× screen still draws at the budget’s least, lib/device’s minRatio)
     sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
     canvas: 'screen', // (the least and the render resolution are the post’s: its finish)
@@ -30,6 +30,9 @@ export default {
   // (its own calibration, in its prepare: scene.js times its passes, the
   // runtime's tune() a whole frame)
   calibrate: false,
+  // (kept under a classic page, whole and still, and shown again on its next
+  // frame: runtime/park.js, the scene's own park(); let go after a while unseen)
+  park: true,
   // (60 a second held: a run of frames slower than that, its hitches left
   // out, two runs in a row, is a step softer through the post, and with room
   // in the frame again it climbs back, since no step resizes the canvas:

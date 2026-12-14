@@ -3,8 +3,11 @@
 // Alpha and Bravo a cell apart on /fly/hoth, Alpha starts a blizzard
 // (the occurrences' dev hook, expanse/flight/occurrenceScene.js's
 // __FLIGHT_OCC__), and Bravo has the same event within a few seconds,
-// heard on the room. If either had one of its own on already, the earlier
-// of the two wins in both (lib/land/flight/director.js): still one event.
+// heard on the room. Both directors are cleared first (the hook's clear(), a
+// development build's only): by now both pilots have been on Hoth past the
+// director's first minute and roll their own, and one of theirs on, or the
+// same kind cooling, refuses a heard event by design, so the check is of the
+// room carrying one event, not of what each happened to roll.
 //
 // stormCheck({ a, b, check, waitFor }) → { seconds, kind }
 
@@ -24,6 +27,7 @@ export async function stormCheck({ a, b, check, waitFor }) {
   await hold(a, 1024, 1024);
   await hold(b, 3072, 3072);
   await waitFor(() => a.evaluate(() => window.__FLIGHT__.shared.stats().online === 'online'), 60000, 'Alpha online');
+  for (const page of [a, b]) await page.evaluate(() => window.__FLIGHT_OCC__.clear());
   const t = Date.now();
   await a.evaluate(() => window.__FLIGHT_OCC__.force('blizzard'));
   let ids = [null, null];

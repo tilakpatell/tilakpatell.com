@@ -181,3 +181,58 @@
   .bay-film-fill,
   .bay-film-steps > li { transition: none; }
 }
+
+/* ── things to do, walking a home station (HomeDo.jsx: places/homeDo.js counts them) ── */
+/* (the kit's list and toast hang in the map's own frame here: under the nav, clear of the guide's corner) */
+.home-do { --hud-under: calc(var(--nav-h, 68px) + 64px); --hud-pad: 16px; --hud-pad-r: max(16px, env(safe-area-inset-right, 0px)); --guide-clear: 96px; --hud-accent: var(--look); position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* the chip: how many are done, top right under the nav; L or a tap opens the list */
+.home-do-chip { position: absolute; top: calc(var(--nav-h, 68px) + 12px); right: var(--hud-pad-r); display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px 0 14px; border: 1px solid color-mix(in srgb, var(--look) 45%, transparent); border-radius: var(--r-btn); background: rgb(4 7 14 / 0.86); color: #fff; font: 600 var(--hud-fs-value, 13px)/1 var(--font-sans); pointer-events: auto; cursor: pointer; transition: background var(--t-fast, 0.15s); }
+.home-do-chip:hover,
+.home-do-chip[aria-expanded='true'] { background: color-mix(in srgb, var(--look) 22%, rgb(4 7 14 / 0.9)); }
+.home-do-chip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.home-do-chip-count { color: var(--look); font: 600 var(--hud-fs-value, 13px)/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.home-do[data-all] .home-do-chip-count::after { content: ' ✓'; }
+@media (pointer: coarse) { .home-do-chip { min-height: 44px; } .home-do-chip-key { display: none; } }
+.home-do .home-do-list { right: var(--hud-pad-r); }
+.home-do .home-do-toast { top: calc(var(--nav-h, 68px) + 16px); }
+
+/* ── a thing played or operated (HomeUse.jsx): the counter's sheet, the station's own body in it ── */
+.stall-body.home-use-body { display: grid; padding: 16px 20px 20px; min-height: 0; }
+/* the Terminal's shell (home/terminalSheets.jsx): green on black, the page's own lines */
+.home-shell { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; min-height: 0; }
+/* the screen: a CRT in its bezel, rain of code behind the words (canvas), scanlines and a vignette over them,
+   phosphor glow on the type, a power-on as it opens, a slow band of brightness rolling down */
+.home-shell-crt { position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; padding: 3px; background: linear-gradient(160deg, #1b211d, #070908 60%, #141a16); box-shadow: inset 0 0 0 1px rgb(125 255 154 / 0.22), inset 0 2px 0 rgb(255 255 255 / 0.05), 0 0 34px rgb(57 255 106 / 0.12); animation: home-crt-on 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.home-shell[data-core='down'] .home-shell-crt { box-shadow: inset 0 0 0 1px rgb(255 110 90 / 0.24), inset 0 2px 0 rgb(255 255 255 / 0.05), 0 0 34px rgb(255 60 40 / 0.1); }
+.home-shell-crt::before { content: ''; position: absolute; inset: 3px; z-index: 2; pointer-events: none; border-radius: 11px; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.26) 0 1px, transparent 1px 3px), radial-gradient(130% 100% at 50% 45%, transparent 58%, rgb(0 0 0 / 0.62) 100%); }
+.home-shell-crt::after { content: ''; position: absolute; inset: 3px; z-index: 3; pointer-events: none; border-radius: 11px; background: linear-gradient(180deg, transparent 0%, rgb(160 255 190 / 0.05) 48%, rgb(160 255 190 / 0.1) 50%, transparent 52%); background-size: 100% 260%; animation: home-crt-roll 7.5s linear infinite; mix-blend-mode: screen; }
+.home-shell-rain { position: absolute; inset: 3px; z-index: 0; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 11px; opacity: 0.34; pointer-events: none; }
+.home-shell-log { position: relative; z-index: 1; height: min(52svh, 30rem); overflow-y: auto; padding: 16px 18px 18px; border-radius: 11px; background: radial-gradient(120% 90% at 50% 40%, rgb(4 30 14 / 0.72), rgb(1 9 4 / 0.9)); color: #9dffb4; font: 500 0.78rem/1.6 var(--font-mono); text-shadow: 0 0 6px rgb(93 255 160 / 0.42), 0 0 1px rgb(200 255 220 / 0.6); cursor: text; animation: home-crt-flicker 6s steps(1) infinite; scrollbar-width: thin; scrollbar-color: rgb(125 255 154 / 0.35) transparent; }
+.home-shell-log > p { animation: home-crt-type 0.16s ease-out both; }
+@keyframes home-crt-on { 0% { transform: scaleY(0.012) scaleX(0.6); filter: brightness(5); opacity: 0.2; } 45% { transform: scaleY(0.012) scaleX(1); filter: brightness(4); opacity: 1; } 75% { transform: none; filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+@keyframes home-crt-roll { from { background-position: 0 -100%; } to { background-position: 0 160%; } }
+@keyframes home-crt-flicker { 0%, 100% { opacity: 1; } 31% { opacity: 0.94; } 32% { opacity: 1; } 77% { opacity: 0.97; } 78% { opacity: 1; } }
+@keyframes home-crt-type { from { opacity: 0; filter: brightness(2.4); transform: translateX(-3px); } to { opacity: 1; filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .home-shell-crt, .home-shell-crt::after, .home-shell-log, .home-shell-log > p { animation: none; } }
+.home-shell-log > p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.home-shell-log > p[data-pre] { white-space: pre; }
+.home-shell-log > p[data-kind='head'] { color: #eafff0; font-weight: 700; }
+.home-shell-log > p[data-kind='dim'],
+.home-shell-log > p[data-kind='sys'] { color: rgb(157 255 180 / 0.66); }
+.home-shell-log > p[data-kind='ok'] { color: #5dffa0; }
+.home-shell-log > p[data-kind='err'] { color: #ff8f7a; }
+.home-shell-log > p[data-kind='cmd'] { color: #eafff0; }
+.home-shell-gap { height: 0.7em; }
+.home-shell-line { display: flex; align-items: center; gap: 0.6em; margin-top: 4px; color: #5dffa0; }
+.home-shell-line > input { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; color: #eafff0; font: inherit; caret-color: #5dffa0; outline: none; }
+.home-shell-line:focus-within { box-shadow: 0 1px 0 rgb(125 255 154 / 0.5); }
+.home-shell-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.home-shell-quick > .home-card-link { font-family: var(--font-mono); }
+/* the hall of roles' three questions (home/experienceSheets.jsx): a question, four answers, where to read it */
+.home-quiz { display: grid; gap: 14px; max-width: 40rem; }
+.home-quiz > p { margin: 0; }
+.home-quiz-count { font: 600 0.72rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.home-quiz-ask { font-size: 1.05rem; line-height: 1.5; text-wrap: pretty; }
+.home-quiz-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 8px; }
+.home-quiz-answers > .home-card-link[data-out] { opacity: 0.4; text-decoration: line-through; }
+.home-quiz-say { min-height: 1.5em; font-size: 0.86rem; opacity: 0.78; }

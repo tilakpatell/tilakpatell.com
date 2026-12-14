@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan|ring|heal|park]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -20,6 +20,10 @@
 // course; at 1280 × 800, 1024 × 768 and 744 × 1133)
 // --only workings: a mined-out moon's workings alone (where a press's pieces break loose, their speed, the draws
 // and triangles before and after: it runs on main's checkout too, with --url)
+// --only lone-scan: the scan finds a rich lone rock at Mk I, its course parks in E's reach, its mark on the map, a pulse's time
+// --only park: parked off a lone rock and an ice shard at 48 moments, the camera outside each as drawn (on main too)
+// --only heal: a lone rock mined out keeps its chips; its rest ended, they clear and it's mined again
+// --only ring: the band's dust in its ring: lit motes inside it, none over it, the draws and triangles at both (on main too)
 // --only lone: a lone rock flown at nose-on, the ship stopped at its drawn skin, and a picture from just off it
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
@@ -30,6 +34,8 @@ import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { createHealStep } from './cargo-check-heal.mjs';
+import { createParkStep } from './cargo-check-park.mjs';
 import { createSteps } from './cargo-check-steps.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -273,7 +279,9 @@ async function tiers() {
   await tab.ctx.close();
 }
 
-const { gradedSpot, navmap, workings, loneRock } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const { gradedSpot, navmap, workings, loneRock, loneScan, ringDust } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const parkView = createParkStep({ open, debug, until, pass, fail, numbers, OUT });
+const chipsHeal = createHealStep({ open, debug, until, pass, fail, numbers, OUT });
 
 async function grades() {
   const { ctx, page } = await open({ width: 1280, height: 800 });
@@ -290,8 +298,9 @@ async function grades() {
   const read = await until(page, () => document.querySelector('.survey-ore'), null, 30000);
   const line = await page.locator('.survey-ore').innerText().catch(() => '');
   await page.screenshot({ path: join(OUT, 'scan-grades.png') });
-  if (read && line.includes(`${pick.rich.name} · rich`) && line.includes(`${pick.lean.name} · lean`)) pass(`the scan's readout: “${line}”`);
-  else fail(`the scan's readout “${line}”, wanted ${pick.rich.name} · rich and ${pick.lean.name} · lean`);
+  // (a lean one by its name alone, never “· lean”; the lattice's lone rocks among them, so the lean field may be past the four)
+  if (read && line.includes(`${pick.rich.name} · rich`) && !line.includes('· lean')) pass(`the scan's readout: “${line}” (${line.includes(pick.lean.name) ? `${pick.lean.name}, lean, by its name alone` : `${pick.lean.name}, lean, past the four`}, no “· lean”)`);
+  else fail(`the scan's readout “${line}”, wanted ${pick.rich.name} · rich and no “· lean”`);
   numbers.grades = { scan: line };
   // the lead: the rich field's course in the readout (a lean one has none), pressed, the autopilot there
   const lean = await page.locator(`[aria-label="Set course to ${pick.lean.name}, rich ore"]`).count();
@@ -666,6 +675,18 @@ try {
     await workings(w.page);
     await w.ctx.close();
   }
+  // a mined-out rock's chips clear when its rest ends (cargo/heal.js): cargo-check-heal.mjs
+  if (!BEFORE && (!ONLY || ONLY === 'heal')) await chipsHeal();
+  // parked off a lone rock and an ice shard, the camera outside each as it's drawn (run on main too): cargo-check-park.mjs
+  if (!ONLY || ONLY === 'park') await parkView({ before: BEFORE });
+  // the band's dust in the ring: lit inside it, none over it, and the draws and triangles at both (run on main too)
+  if (!ONLY || ONLY === 'ring') {
+    const w = await open({ width: 1280, height: 800 });
+    await ringDust(w.page, { before: BEFORE });
+    await w.ctx.close();
+  }
+  // the scan finds the lone rocks: named, a course that parks in E's reach, a mark on the map, a pulse's time
+  if (!BEFORE && (!ONLY || ONLY === 'lone-scan')) await loneScan();
   // a lone rock flown at nose-on: the ship stops at the skin it's drawn with
   if (!BEFORE && (!ONLY || ONLY === 'lone')) await loneRock();
   // the nav map's rich fields: marked after a scan, never a lean one, and a course from the list

@@ -221,6 +221,8 @@ describe('the capital ship', () => {
     const hits = events.filter((e) => e.type === 'hit');
     expect(hits.length).toBeGreaterThan(0);
     for (const h of hits) expect(h.damage).toBe(CAPITAL.bolt.damage);
+    // (and where it met you, for the HUD's arc: near you, the capital's side of you)
+    for (const h of hits) expect(Math.hypot(h.from.x - you.x, h.from.y - you.y, h.from.z - you.z)).toBeLessThan(CAPITAL.bolt.r + 3);
     // (sitting still right in front of it, most land; a bolt lands once)
     expect(hits.length).toBeLessThanOrEqual(volleys.length);
     // out of range, nothing

@@ -18,7 +18,7 @@
 //   createFlightScene({ spec, palette, tier }) → { scene, camera, sun, hemi, ship
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
-//     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null),
+//     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
 //   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
@@ -37,6 +37,7 @@ import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
 import { createSky, shownOf } from './sky';
 import { skyLookOf } from './skyLook';
+import { moonsSeen } from './moonsSeen';
 import { starOf } from './star';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
@@ -97,7 +98,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
   // drawn by ./sky.js): its air, its light and its fog are that look's. The fifty keep the
   // dome, the light and the fog they always had
-  const skyLook = skyLookOf(spec, { star: starOf(spec) });
+  const skyLook = skyLookOf(spec, { star: starOf(spec), moons: moonsSeen(spec) });
   const own = skyLook ? createSky(skyLook, { tier }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
@@ -132,9 +133,11 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     : { low: shownOf(p.skyLow ?? p.low), high: shownOf(p.skyHigh ?? palette[3]), sunDir };
   sun.position.copy(sunDir).multiplyScalar(1000);
   scene.add(sun, sun.target);
-  // (a second sun, Tatooine's: its own, weaker light from where it is)
-  const second = suns?.[1] ? new THREE.DirectionalLight(new THREE.Color(suns[1].color), 0.8) : null;
-  const secondDir = second ? sunDirOf(suns[1]) : null;
+  // (a second sun, Tatooine's: its own, weaker light from where it is; on a generated planet of
+  // a binary, its brightest companion over the horizon, ./skyLook.js's `light.second`)
+  const lit2 = skyLook?.light.second ?? null;
+  const second = suns?.[1] ? new THREE.DirectionalLight(new THREE.Color(suns[1].color), 0.8) : lit2 ? new THREE.DirectionalLight(new THREE.Color(lit2.colour), lit2.strength) : null;
+  const secondDir = suns?.[1] ? sunDirOf(suns[1]) : lit2 ? new THREE.Vector3(...lit2.dir) : null;
   if (second) scene.add(second, second.target);
   // (the ship's place, which `place` moves: the wedge in it, or the ship it wears)
   const ship = new THREE.Group();
@@ -195,7 +198,8 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
         camera.position.fromArray(foot.pos);
         camera.up.fromArray(foot.up);
         camera.lookAt(look.fromArray(foot.look));
-        lens(FOOT_FOV, NEAR.foot);
+        // (a view may bring its own lens: an arrival's camera, far off the ground, keeps the chase's near plane)
+        lens(foot.fov ?? FOOT_FOV, foot.near ?? NEAR.foot);
       } else {
         const [fx, fy, fz] = forwardOf(s);
         const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);

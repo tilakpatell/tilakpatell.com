@@ -18,19 +18,21 @@
 //   gauge(show): the gauge written now, for the hold changed outside a step (a fight's aid used from
 //     the menu, market/aids.js), so it says the new count at once
 //   jettison(ship) → the line said: the cheapest lot no contract wants, spilt behind the ship (jettison.js);
-//   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
+//   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws(), dust() → { shown, lit, ring }, chips() → the rocks with chips }, dispose() }
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
 //   shown() → how many of a field's rocks the tier draws (universe/budget.js's thingKinds.rocks), all hit-tested;
 //   burst(at, out): the scene's puff where a press breaks something loose; mk() → the ship's tier
 //   (work.js's mkOf of state.tiers: tier above is the drawing's, not the ship's)
 
-import { KINDS, THING_KINDS, thingRow } from '../../expanse/shared/gen';
+import { KINDS, THING_KINDS, moonAt, thingRow } from '../../expanse/shared/gen';
+import { HEAL_EVERY, createHeal } from './heal';
+import { inRing, ringFrame } from './rigs';
 import { soundOn } from '../../../lib/audio';
 import { goodName } from '../market/goods';
 import { CARGO } from '../words';
 import { actionOf } from '../things/rules';
-import { createDriftDraw } from './draw';
+import { DUST_BOX, createDriftDraw } from './draw';
 import { DRIFT, createDrift } from './drift';
 import { gaugeOf } from './gauge';
 import { pickLot, why } from './jettison';
@@ -46,12 +48,16 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier });
   const sound = createCargoSound({ on: soundOn });
-  const kit = createWork({ market, crew, room, areaOf, mk, puff: (at, toward) => burst?.(at, toward), spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
+  const kit = createWork({ market, crew, room, areaOf, mk, puff: (at, toward) => burst?.(at, toward), spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size, id: o.id }), sound.play('loose', clock), drift.spill(o)) });
   let drawn = false;
   let dusty = false; // (something drawn last frame: one more update hides it)
+  let ringNow = null; // (the ring the dust was last laid in, for the checks: debug.dust())
   let last = null;
   let lastAt = -Infinity;
   let gaugeT = 0;
+  // (a rock's chips cleared when its rest ends, looked at every few seconds: heal.js)
+  const heal = createHeal((id) => Boolean(market()?.isEmpty?.(id)));
+  let healT = HEAL_EVERY;
   let gaugeKey = null;
   let gaugeEl = null; // (the element written last: a new one, as the HUD's made again, is written whole)
   let clock = 0;
@@ -123,10 +129,17 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
 
   return {
     stow: kit.stow,
-    step(dt, { ship = null, pull = false, show = false, t = 0, band = null } = {}) {
+    step(dt, { ship = null, pull = false, show = false, t = 0, band = null, spaceT = null } = {}) {
       clock += dt;
-      // (in a mined-out moon's band of tailings: its dust round the ship; out of it, gone, one write)
-      if (band && ship) draw.dust(ship, band.r), (dusty = true);
+      healT -= dt;
+      if (healT <= 0) {
+        healT = HEAL_EVERY;
+        for (const id of heal.see(draw.chipIds())) draw.heal(id);
+      }
+      // (by a mined-out moon's ring of tailings, within the dust's reach of it: its dust, in the ring, turning with
+      // the moon, where it is by the clock it's drawn by: rigs.js's ringFrame; out of it, gone, one write)
+      const ring = (ringNow = band?.moon && band.planet && ship && Number.isFinite(spaceT) ? ringFrame(band.moon, moonAt(band.moon, band.planet, spaceT), spaceT) : null);
+      if (ring && inRing(ring, [ship.x, ship.y, ship.z], Math.min(DUST_BOX, Math.max(6, band.r * 1.2)) / 2)) draw.dust(ship, band.r, ring), (dusty = true);
       else if (dusty) draw.dust(null), (dusty = false);
       if (drift.count) {
         const r = drift.step(dt, ship, { accept, pull });
@@ -176,7 +189,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
         c.n = 0;
         c.at = clock;
         // (broken loose at the rock's skin where the shot met it, thrown back toward the gun)
-        broke = work({ kind: tg.kind, id: tg.id, row: tg.row, sector: tg.sector, rock: { at: h.at, r: h.r } }, h.point.map((v, a) => v + h.normal[a] * 4));
+        broke = work({ kind: tg.kind, id: tg.id, row: tg.row, sector: tg.sector, i: tg.i, rock: { at: h.at, r: h.r } }, h.point.map((v, a) => v + h.normal[a] * 4));
       }
       return { at: h.point, normal: h.normal, size: Math.min(1.2, h.r * 0.05), broke };
     },
@@ -219,6 +232,8 @@ export function createCargo({ group, prepare = null, tier = 'mid', shown = () =>
       drift,
       spill: (goods, at, toward = null) => drift.spill({ at, goods, seed: `debug:${drift.count}:${at.join(',')}`, toward }),
       draws: () => draw.draws(),
+      dust: () => ({ ...draw.dustNow(), ring: ringNow }),
+      chips: () => draw.chipIds(),
       rocks: () => rocks.length,
     },
     dispose() {

@@ -3,7 +3,8 @@
 // Every station, world and wonder of the portfolio's is in one: the six
 // stations in the Home system, the wonders round it (and the Home system
 // itself) in the Core, each fandom's worlds and landmarks in their
-// neighbourhood, everything past the portal in the Curve. A group is one
+// neighbourhood. (The Curve's worlds, in nav.js's DESTINATIONS for Fly to,
+// are in none: the Curve is a universe of its own, /curve.) A group is one
 // thing or its parts, never half of each: closed, it's its name and what's in
 // it ("Home system · 6 stations"), its members small lights with no names;
 // open, every member is named and the group's own name is a caption over
@@ -33,7 +34,7 @@
 //   range is r px (the least of its size's and its members' level's)
 
 import { DESTINATIONS, CHART_VIEWS } from '../nav';
-import { HOME_RADIUS, SECTORS } from '../layout';
+import { HOME_RADIUS } from '../layout';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from '../neighbourhoods';
 import { systemOf } from '../systems';
 import { SECTOR } from '../../../lib/space/address';
@@ -68,7 +69,6 @@ function build() {
   const taken = new Set();
   const take = (ids) => ids.filter((id) => !taken.has(id) && (taken.add(id), true));
   const stations = take(main.filter((d) => d.kind === 'station').map((d) => d.id));
-  const curve = take(PLACES.filter((d) => d.sector === 'rickmorty').map((d) => d.id));
   // a neighbourhood's own (neighbourhoods.js), and whatever else of the portfolio's stands within it (the portal by Dimension C-137)
   const hoods = NEIGHBOURHOODS.map((n) => {
     const own = take(main.filter((d) => NEIGHBOURHOOD_OF[d.id] === n.id).map((d) => d.id));
@@ -78,7 +78,7 @@ function build() {
   // the Core: what's left within a sector of the sun, the Home system among them
   const core = take(main.filter((d) => flat(d.at, [0, 0, 0]) <= SECTOR / 2).map((d) => d.id));
   const levelsOf = (ids) => {
-    const system = ids.every((id) => PLACES.find((d) => d.id === id).kind === 'station' || PLACES.find((d) => d.id === id).sector === 'rickmorty');
+    const system = ids.every((id) => PLACES.find((d) => d.id === id).kind === 'station');
     return system ? Object.freeze(['system']) : null;
   };
   const group = (id, key, name, at, radius, parent, members, sub = subOf(members)) => Object.freeze({ id, key, plain: key === 'core', name, at: Object.freeze([...at]), radius, parent, members: Object.freeze(members), levels: levelsOf(members.filter((m) => !m.startsWith('chart:'))), sub });
@@ -86,7 +86,6 @@ function build() {
     group('chart:core', 'core', 'The Core', [0, 0, 0], radiusOf([0, 0, 0], core, HOME_RADIUS * 4), null, ['chart:home', ...core], `${subOf(stations)}, ${subOf(core)}`),
     group('chart:home', 'home', CHART_VIEWS.home.name, [0, 0, 0], HOME_RADIUS, 'chart:core', stations),
     ...hoods.map(({ n, own, radius }) => group(`chart:${n.id}`, n.id, n.name, n.centre, radius, null, own)),
-    group('chart:curve', 'rickmorty', CHART_VIEWS.rickmorty.name, SECTORS.rickmorty.origin, SECTORS.rickmorty.edge, null, curve),
   ]);
 }
 

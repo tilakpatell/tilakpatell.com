@@ -60,6 +60,7 @@ export const ACHIEVEMENTS = {
   bluesky: { name: 'Blue Sky', desc: 'Served a 95% order at Walt’s Metherria' },
   purity: { name: '99.1% pure', desc: 'Found all twelve Blue Sky crystals in the Albuquerque desert' },
   snap: { name: 'Perfectly balanced', desc: 'Snapped half the page away' },
+  endoftime: { name: 'The end of time', desc: 'Walked through the Citadel’s doors' },
   dundie: { name: 'Dundie winner', desc: 'That’s what she said' },
   raga: { name: 'Raga', desc: 'Played eight notes on the sitar' },
   jugalbandi: { name: 'Jugalbandi', desc: 'Played the sitar, harmonium and tabla' },

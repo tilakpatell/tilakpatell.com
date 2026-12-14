@@ -25,15 +25,16 @@
 //     core?: true }   kept on the low tier, which draws only the core rows and every second of the rest
 //
 //   FOLK[id] → { world, name, url, lo?, hq?, tall (metres), rig, clips? }
-//     rig: 'meshy' (Meshy’s 24-bone skeleton: alive on the shared animator, the clip library’s calm idle
-//       and walk unless `clips` names files of its own: { idle?, walk? }, each a URL), 'own' (a skeleton of
+//     rig: 'meshy' (Meshy’s 24-bone skeleton: alive on the shared animator, the clip library’s idles and
+//       moves (homeMoves.js) and its walk unless `clips` names a file of its own: { walk }, a URL), 'own' (a skeleton of
 //       its own with its clips in its file: `clips` their names there), 'still' (no skeleton that plays
 //       here: a still copy only, as a droid parked or a statue)
 //   WORLDS: the worlds the table draws on, by id → label
 //   folkUrl(spec, tier) → the file for a quality level (its light cut on low, its high one on high and ultra)
 //   LIVE[tier]: how many are alive at once (a skeleton and a mixer each); the rest are still copies
 //   castOf(station, plan, things, { tier }) → [person]   everyone placed:
-//     { id, who, name, spec, room, x, z, yaw, does, lines, mate?, seat?, stops? }
+//     { id, who, name, spec, room, x, y, z, yaw, does, lines, mate?, seat?, stops? }
+//     (y: the floor they stand on, the highest of their room’s there: a gallery, a wing a deck up; a walker keeps it)
 //     (stops: a walker’s round, [{ x, z, room }]; mate: who a stander talks with; seat: sat)
 //   pickLive(people, me, n, held, shows) → Set<id>   the n alive, in rooms that are drawn: whoever walks first
 //     (a round is walked whether or not you stand by it), then the nearest; someone alive already stays so
@@ -66,6 +67,7 @@ export const WORLDS = Object.freeze({
   office: 'The Office',
   albuquerque: 'Albuquerque',
   invincible: 'Invincible',
+  cybertron: 'Cybertron',
   space: 'The outposts',
   own: 'The universe’s own',
 });
@@ -76,8 +78,9 @@ const rm = (id, name, tall, lo = true) => row('c137', name, `${MESHY}/${id}.glb`
 const sw = (id, name, tall) => row('galaxy', name, `${CREW}/${id}.glb`, tall);
 const hp = (id, name, tall) => row('hogwarts', name, `${HOGWARTS}/${id}.glb`, tall, { lo: `${HOGWARTS}/${id}.lo.glb`, hq: `${HOGWARTS}/${id}.hq.glb` });
 const me = (id, name, tall) => row('middleearth', name, `${MIDDLE}/${id}.glb`, tall);
-// (the universe’s own aliens: scripts/meshy-home-f1.mjs, three cuts, an idle and a walk of their own)
-const own = (id, name, tall) => row('own', name, `${OWN}/${id}.glb`, tall, { lo: `${OWN}/${id}lo.glb`, hq: `${OWN}/${id}hq.glb`, clips: Object.freeze({ idle: `${OWN}/${id}-idle.glb`, walk: `${OWN}/${id}-walk.glb` }) });
+// (the universe’s own aliens: scripts/meshy-home-f1.mjs, three cuts and a walk of their own; Meshy’s idle
+// made with each, <id>-idle.glb, is not played: homeMoves.js says why)
+const own = (id, name, tall) => row('own', name, `${OWN}/${id}.glb`, tall, { lo: `${OWN}/${id}lo.glb`, hq: `${OWN}/${id}hq.glb`, clips: Object.freeze({ walk: `${OWN}/${id}-walk.glb` }) });
 const astronaut = (id, name) => row('space', name, `/kit/space/astronaut_${id}.glb`, 1.5, { rig: 'own', clips: Object.freeze({ idle: 'Idle', walk: 'Walk', wave: 'Wave' }) });
 
 export const FOLK = Object.freeze({
@@ -136,6 +139,10 @@ export const FOLK = Object.freeze({
   saul: row('albuquerque', 'Saul', '/models/albuquerque/saul.glb', 1.75),
   mike: row('albuquerque', 'Mike', '/models/albuquerque/mike.glb', 1.78),
   jesse: row('albuquerque', 'Jesse', '/models/albuquerque/jesse.glb', 1.73, { lo: '/models/albuquerque/jesse.lo.glb' }),
+  // ── Cybertron (a skeleton with no clips in its file: a still copy) ──
+  soundwave: row('cybertron', 'Soundwave', '/models/cybertron/soundwave-tfp.glb', 2.95, { lo: '/models/cybertron/soundwave-tfp.lo.glb', rig: 'still' }),
+  // (and the Projects station’s: one whose file stands in its rig’s T, as Bumblebee’s does, is left out)
+  ratchet: row('cybertron', 'Ratchet', '/models/cybertron/ratchet.glb', 2.9, { rig: 'still', lo: '/models/cybertron/ratchet.lo.glb' }),
   // ── Invincible ──
   allen: row('invincible', 'Allen the Alien', '/models/invincible/allen.glb', 2.05, { lo: '/models/invincible/allen.lo.glb' }),
   eve: row('invincible', 'Atom Eve', '/models/invincible/eve.glb', 1.7, { lo: '/models/invincible/eve.lo.glb' }),
@@ -194,6 +201,8 @@ function hash(text) {
 }
 
 const boxOf = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
+// the floor under x, z in a room: its own height, or the highest of its floors there (the rooms library’s floors, about its middle)
+const floorOf = (r, x, z) => (r.floors ?? []).reduce((y, f) => (Math.abs(x - r.x - f.x) <= f.w / 2 && Math.abs(z - r.z - f.z) <= f.d / 2 ? Math.max(y, (r.y ?? 0) + f.y) : y), r.floors?.length ? -Infinity : (r.y ?? 0));
 const inBox = (b, x, z, grow = 0) => x > b.x0 - grow && x < b.x1 + grow && z > b.z0 - grow && z < b.z1 + grow;
 
 // the rows a station says, read: unknown people and doings dropped, each row whole
@@ -310,6 +319,7 @@ export function castOf(station, plan, things = { props: [], panels: [], spots: [
     } else if (r.at) p.fixed = true;
     p.x = at.x;
     p.z = at.z;
+    p.y = Math.max(0, floorOf(rooms[p.room], p.x, p.z));
     p.yaw = wrap(yaw ?? toMiddle(r.room, at.x, at.z));
     if (p.does === 'walk') {
       // (its round: where it starts, then a clear place in each room it names, or each point)

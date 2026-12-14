@@ -58,7 +58,8 @@
 //   point is in, else null
 // clearToResume(p, ...lists) → boolean: nothing in the way
 // readSaved(saves) → Where | null; writeSaved(saves, where) → boolean (false for one readWhere
-//   wouldn't take): through rt.saves, never throwing
+//   wouldn't take); forgetSaved(saves): through rt.saves, never throwing (forgetSaved for a save
+//   from the map's old pocket of the Curve, whose pilot the page sends on to /curve)
 // farFromHome(ship) → boolean: past WHERE.far from home, and not in the Rick and Morty pocket
 //   (its way home is its portal)
 
@@ -150,6 +151,14 @@ export function readSaved(saves) {
     return readWhere(registered(saves).get(WHERE.key));
   } catch {
     return null;
+  }
+}
+
+export function forgetSaved(saves) {
+  try {
+    registered(saves).remove(WHERE.key);
+  } catch {
+    // (a store that can't be written forgets nothing, as it kept nothing)
   }
 }
 

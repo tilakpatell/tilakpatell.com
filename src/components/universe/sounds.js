@@ -573,6 +573,49 @@ export function lockSound() {
   );
 }
 
+// The missile lock's tone (lib/combat/flight/ordnance.js's toneStep, a frame's `t`: { beep, held }): a short beep
+// while it acquires, rising and quickening as it fills, then a note held while it's locked; through the master
+// volume, so the sound setting mutes it. A frame with nothing (or `quiet`: the map hidden, put away) lets the note go.
+let lockNote = null;
+export function missileLockSound(t, quiet = false) {
+  if (!t.beep && !t.held && !lockNote) return; // (most frames: nothing to play, nothing to let go)
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!quiet && t.beep) tones([[t.beep, 0, 0.045]], { type: 'square', gain: 0.018 });
+  const want = Boolean(t.held && !quiet && ac && out);
+  if (want && !lockNote) {
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'square';
+    osc.frequency.value = t.note ?? 1480;
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.014, ac.currentTime + 0.03);
+    osc.connect(g).connect(out);
+    osc.start();
+    lockNote = { osc, g };
+  } else if (!want && lockNote) {
+    const { osc, g } = lockNote;
+    lockNote = null;
+    const at = ac ? ac.currentTime : 0;
+    g.gain.cancelScheduledValues(at);
+    g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+    osc.stop(at + 0.06);
+  }
+}
+
+// A missile on you (lib/combat/flight/incoming.js's warnStep, its beat): a two-note warble, falling, through the
+// master volume
+export function missileWarnSound(hz) {
+  tones(
+    [
+      [hz, 0, 0.06],
+      [hz * 0.75, 0.07, 0.07],
+    ],
+    { type: 'sawtooth', gain: 0.02 },
+  );
+}
+
 // A hunter's shot going past: a short, thin zap
 export function enemyFireSound() {
   tones([[1400, 0, 0.07]], { type: 'sawtooth', gain: 0.012 });
@@ -1012,6 +1055,31 @@ export function bayClearSound() {
     [
       [587, 0, 0.18],
       [880, 0.14, 0.34],
+    ],
+    { type: 'sine', gain: 0.045 },
+  );
+}
+
+// ── things to do inside a home station (places/homeDo.js, HomeDo.jsx) ──
+
+// a thing used: a lever home, a switch thrown; a heavy clunk and its ring
+export function homeUseSound() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return;
+  const t = ac.currentTime + 0.01;
+  burst(ac, out, { at: t, dur: 0.12, gain: 0.12, type: 'lowpass', f: 420, q: 0.9, decay: 3 });
+  blip(ac, out, { type: 'sine', f: 92, at: t, dur: 0.22, gain: 0.1, glide: 0.7 });
+  blip(ac, out, { type: 'triangle', f: 660, at: t + 0.03, dur: 0.12, gain: 0.02 });
+}
+
+// one of them done: three notes up
+export function homeDoneSound() {
+  tones(
+    [
+      [523, 0, 0.14],
+      [659, 0.11, 0.14],
+      [988, 0.22, 0.4],
     ],
     { type: 'sine', gain: 0.045 },
   );

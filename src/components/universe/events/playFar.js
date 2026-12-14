@@ -64,7 +64,8 @@
 // `expanse` (lane 2's: its loaded() sectors' systems; without it, the zones'),
 // `side()` (the scene's holder-aware side), `look` (lane 3's lookup: where autopilot's headed), `reduced`,
 // `rand`; and, read when wanted, `state()`, `emit`, `note(text)` (the
-// HUD's), `solids()` (the frame's), `spaceT()` (the shared clock, s).
+// HUD's), `solids()` (the frame's), `spaceT()` (the shared clock, s), `gone(at)` (a place no fight
+// out burns, nor is come up on: the Maw's tear, or past a black hole's point of no return).
 
 import * as THREE from 'three';
 import { EVENTS } from '../director';
@@ -99,7 +100,7 @@ const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system')
 export function createFarPlay(deps) {
   const { skirmishes = null, hunters = null, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse = null, side: sideNow, look = null, reduced = false, rand = Math.random } = deps;
   const { group = null, fleet = null, hulls = null, spark = null, makeFight = createSkirmishes } = deps;
-  const { state, emit, note = () => {}, solids = () => SOLIDS, spaceT = () => 0 } = deps;
+  const { state, emit, note = () => {}, solids = () => SOLIDS, spaceT = () => 0, gone = () => false } = deps;
   const popDir = new THREE.Vector3();
   const ahead = [0, 0, 0];
   let ctxNow = null; // (the last ctx: whose space and what's round the ship, as the events' step had them)
@@ -170,7 +171,7 @@ export function createFarPlay(deps) {
     for (const z of ctx.zones ?? []) {
       if (z.what !== 'system') continue;
       const f = fightOf(z, t);
-      if (!f || fought.has(f.id) || Math.hypot(f.at[0] - live.x, f.at[1] - live.y, f.at[2] - live.z) > FAR) continue;
+      if (!f || gone(f.at) || fought.has(f.id) || Math.hypot(f.at[0] - live.x, f.at[1] - live.y, f.at[2] - live.z) > FAR) continue;
       // (given up for its window only once it's started: one that couldn't is tried again)
       if (!begin(placeAt({ at: f.at }, solids()), side, { id: f.id, name: f.name })) return;
       fought.set(f.id, t);
@@ -281,7 +282,7 @@ export function createFarPlay(deps) {
     if (st.clock - outsAt < OUT_EVERY.every && far(cam, outsFrom) <= OUT_EVERY.moved) return outs;
     outsAt = st.clock;
     [outsFrom[0], outsFrom[1], outsFrom[2]] = cam;
-    outs = fightsAround(systemsOut(), cam, spaceT(), { far: FAR }).map((f) => ({ ...f, label: fightLabel(f.at, f.name) }));
+    outs = fightsAround(systemsOut(), cam, spaceT(), { far: FAR, gone }).map((f) => ({ ...f, label: fightLabel(f.at, f.name) }));
     return outs;
   };
 

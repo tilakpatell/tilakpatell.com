@@ -360,7 +360,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
           if (state.walking) state.walkTo(false);
           else view.current?.leave();
         }
-      } else if (action === 'near' || action === 'owner' || action === 'quit') party?.tiffin.act(action);
+      } else if (action === 'near' || action === 'owner' || action === 'quit' || action === 'shelf') party?.tiffin.act(action);
       else if (action === 'walk') state.walkTo(true);
       else if (action === 'view') party?.first();
     };

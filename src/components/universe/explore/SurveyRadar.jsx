@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CloseButton } from '../../ui';
-import { EXPLORE, THINGS } from '../words';
+import { EXPLORE } from '../words';
+import { oreName } from './scan';
 import './surveyRadar.css';
 
 // The native button sits over the existing radar canvas. Keyboard flight still
@@ -48,7 +49,7 @@ export default function SurveyRadar({ pulse = null, cooling = false, onScan, onC
             <>
               <strong>{complete ? 'Sector surveyed' : survey?.total ? `${survey.scanned} of ${survey.total} systems scanned` : 'Sector scan'}</strong>
               <small>{reading}</small>
-              {pulse.ore?.length > 0 && <small className="survey-ore">{EXPLORE.ore(pulse.ore.map((f) => `${f.name}${THINGS.graded(f.grade)}`).join(', '))}</small>}
+              {pulse.ore?.length > 0 && <small className="survey-ore">{EXPLORE.ore(pulse.ore.map(oreName).join(', '))}</small>}
             </>
           )}
         </span>
@@ -82,7 +83,7 @@ export default function SurveyRadar({ pulse = null, cooling = false, onScan, onC
               }
             }}
           >
-            <span>Set course</span> <strong>{`${f.name}${THINGS.graded(f.grade)}`}</strong>
+            <span>Set course</span> <strong>{oreName(f)}</strong>
           </button>
         ))}
         {pulse && <CloseButton label="Dismiss survey" onClick={dismiss} />}

@@ -19,6 +19,8 @@ import TourHost from './components/tour/TourHost';
 // itself fetched at idle on a bigger screen, below, so graphics tiering isn't in the shell)
 import { audioContext } from './lib/audio';
 import { local, prefersReducedMotion } from './lib/hooks';
+import { viewOf } from './lib/view';
+import { mayFetchMap } from './lib/viewWay';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
@@ -81,6 +83,8 @@ const loadAvengers = () => import('./pages/Avengers');
 const Avengers = lazy(loadAvengers);
 const loadAvengersCompound = () => import('./pages/AvengersCompound');
 const AvengersCompound = lazy(loadAvengersCompound);
+const loadMarvelCitadel = () => import('./pages/MarvelCitadel');
+const MarvelCitadel = lazy(loadMarvelCitadel);
 const loadCybertron = () => import('./pages/Cybertron');
 const Cybertron = lazy(loadCybertron);
 const loadAlbuquerque = () => import('./pages/Albuquerque');
@@ -147,6 +151,7 @@ setPageLoaders({
   '/avengers': loadAvengers,
   '/avengers/compound': compoundParts,
   '/avengers/compound/*': compoundParts,
+  '/avengers/citadel': () => [loadMarvelCitadel(), import('./components/avengers/citadel/module')],
   '/cybertron': () => [loadCybertron(), import('./components/cybertron/game/scene')],
   '/albuquerque': () => [loadAlbuquerque(), import('./components/albuquerque/world/scene')],
   '/c-137': () => [loadRickMorty(), import('./components/rickmorty/world/scene')],
@@ -407,6 +412,40 @@ const warmView = (view) => {
   ahead(import('./runtime'));
 };
 
+// The map made ahead while a classic page is read (the two sites a step
+// apart: docs/decisions/2026-12-13-the-map-is-kept-under-a-classic-page.md).
+// Its code (the page, the scene, the renderer) is fetched once the page is
+// idle, and the rest (the ship's model) as the switch is reached for, so a
+// first switch waits on less. Only on a device that may have the map and
+// would not be asked first (lib/viewWay's mayFetchMap): never a phone, not
+// with 3D off, not on a limited budget or with Data Saver on, and only from a
+// classic page. The graphics chip is looked at here, at idle, not in the shell.
+let mapCode = null;
+let mapRest = null;
+const mayMap = () =>
+  handheld()
+    ? Promise.resolve(false)
+    : Promise.all([import('./lib/gpu'), import('./lib/device'), import('./components/worlds/worlds')]).then(([g, d, w]) => {
+        const three = g.resolve3D(g.mode3D(), g.gpu()); // (the chip looked at first, so a weak one counts: WorldGate's look)
+        return mayFetchMap({ phone: handheld(), three, ask: d.worldCheck(w.WORLD_MB['/universe'] ?? 6, d.device()).ask, view: viewOf(window.location.hash.slice(1).split(/[?#]/)[0] || '/') });
+      });
+const fetchMap = () => (mapCode ??= Promise.all([import('./pages/Front'), import('./components/universe/scene'), import('./runtime/browser')]).catch(() => (mapCode = null)));
+const fetchMapRest = () =>
+  (mapRest ??= Promise.all([import('./components/universe/crews'), import('./components/universe/shipLoad')])
+    .then(([c, m]) => {
+      const ship = c.parseShip(local.get(c.SHIP_KEY));
+      if (ship) m.shipAhead(ship);
+    })
+    .catch(() => (mapRest = null)));
+const mapAhead = (rest = false) =>
+  ahead(
+    mayMap().then((ok) => {
+      if (!ok) return;
+      fetchMap();
+      if (rest) fetchMapRest();
+    }),
+  );
+
 // A foldable can cross the phone threshold while the site is open.
 function watchScreen(changed) {
   window.addEventListener('resize', changed);
@@ -461,6 +500,12 @@ function Shell() {
     // page: components/handheld.)
     const door = firstPage.current === '/universe' && !phone;
     let id = phone || door ? null : idle(fetchPages);
+    // (and the map's code after them, on a classic page: mapAhead above; never a phone)
+    const map = phone || door ? null : idle(() => mapAhead(), { timeout: 8000 });
+    // (the rest as the switch is reached for: a pointer over it, or the focus on it)
+    const reachMap = (e) => !phone && e.target.closest?.('.view-switch') && mapAhead(true);
+    document.addEventListener('pointerover', reachMap);
+    document.addEventListener('focusin', reachMap);
     let reached = false;
     const go = () => {
       if (reached) return;
@@ -487,7 +532,10 @@ function Shell() {
     document.addEventListener('focusin', reach);
     return () => {
       stop();
+      document.removeEventListener('pointerover', reachMap);
+      document.removeEventListener('focusin', reachMap);
       if (id != null) cancelIdle(id);
+      if (map != null) cancelIdle(map);
       if (warm != null) cancelIdle(warm);
     };
   }, []);
@@ -540,6 +588,7 @@ function Shell() {
                 <Route path="/scranton" element={<Scranton />} />
                 <Route path="/avengers" element={<Avengers />} />
                 <Route path="/avengers/compound/:place?" element={<AvengersCompound />} />
+                <Route path="/avengers/citadel" element={<MarvelCitadel />} />
                 <Route path="/avengers/*" element={<AvengersMoved />} />
                 <Route path="/cybertron" element={<Cybertron />} />
                 <Route path="/albuquerque" element={<Albuquerque />} />

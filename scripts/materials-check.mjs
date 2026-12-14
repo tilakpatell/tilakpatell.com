@@ -19,7 +19,9 @@
 // Market tab's goods have their icons and its works turn the scrap into
 // components. --before only takes the pictures (main, before the change);
 // --only desktop (or laptop, tablet) checks the one size; --only pad the
-// controller's stick clicks alone (materials-pad-aids.mjs, its own context).
+// controller's stick clicks alone (materials-pad-aids.mjs, its own context);
+// --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs); --only charted a station
+// the scan charts, known and flown to (materials-charted.mjs); --only pod the lost cargo pod found again (materials-pod.mjs).
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -31,6 +33,12 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { checkGalaxyAids } from './materials-galaxy-aids.mjs';
 import { checkPadAids } from './materials-pad-aids.mjs';
+import { touchFloor } from './materials-touch.mjs';
+import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
+import { checkShortage } from './materials-shortage.mjs';
+import { checkCharted } from './materials-charted.mjs';
+import { checkPod } from './materials-pod.mjs';
+import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -217,6 +225,8 @@ try {
     });
     await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
     await page.waitForTimeout(1000);
+    // (in flight, an event beside a station shocks its prices and the note line says so: materials-shock.mjs)
+    if (!BEFORE) await checkShockFlight({ page, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
     // the Cargo tab: I opens the menu on it
     const tab = page.locator('.fm-cargo');
     for (let i = 0; i < 3 && !(await tab.isVisible().catch(() => false)); i++) {
@@ -228,6 +238,8 @@ try {
     await page.screenshot({ path: join(OUT, `cargo-${size.name}${BEFORE ? '-before' : ''}.png`) });
     const cards = await page.locator('.fm-good').count();
     check(cards >= 6, `${size.name}: the Cargo tab draws ${cards} cards`);
+    // (a finger's floor on touch: every button the Cargo tab draws, at least 44 px each way: materials-touch.mjs)
+    if (size.hasTouch && !BEFORE) await touchFloor({ page, scope: '.fm-cargo', what: 'the Cargo tab', size, check });
     const story = await page.locator('.fm-good[data-good="voidcrystal-pure"] .fm-good-story').innerText().catch(() => '');
     check(/31 sectors out/.test(story), `${size.name}: the pure void crystal’s story: ${story}`);
     if (!BEFORE) {
@@ -500,6 +512,9 @@ try {
           return parts.length > 3 ? Number(parts[3]) : 1;
         });
         check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
+        // (and on touch every button it draws a finger's size, the rows' Sell, Buy and Dump one among them: materials-touch.mjs)
+        if (size.hasTouch && !BEFORE) await touchFloor({ page, scope: '.universe-market', what: 'the dock’s Market tab', size, check });
+        if (size.name !== 'desktop') await page.screenshot({ path: join(OUT, `touch-market-${size.name}${BEFORE ? '-before' : ''}.png`) });
         // (a held good the exchange doesn't pay more for says where it's paid more: the components, wanted in a reef)
         const compWant = market.locator('.universe-market-rows li[data-good="components"] .universe-market-wanted');
         await compWant.waitFor({ timeout: 5000 }).catch(() => {});
@@ -515,6 +530,10 @@ try {
         const seenComp = await clear(page, '.universe-market-rows li[data-good="components"] .universe-market-wanted');
         check(seenComp.ok, `${size.name}: the components’ line is in view, on top, clear of the gauge and the exits (${seenComp.why})`);
         await page.screenshot({ path: join(OUT, `wanted-market-${size.name}.png`) });
+        // (a far fight's shortage on a war good's row: materials-shortage.mjs)
+        await checkShortage({ page, market, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
+        // (and an event's shock on one: materials-shock.mjs)
+        await checkShockDocked({ page, market, size, check, until, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
         // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
         // the same with a delivery taken on for some of it, which stays aboard)
         await page.evaluate(() => {
@@ -767,6 +786,9 @@ try {
     await ctx.close();
   }
   // (a controller's stick clicks, in a context of its own so the rest stays out of pad mode: materials-pad-aids.mjs)
+  // (a galaxy port of every other kind than Tatooine's, its works: materials-galaxy-ports.mjs, --only ports alone)
+  if (!BEFORE && (!args.only || args.only === 'ports')) await checkGalaxyPorts({ browser, base, root: ROOT, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
+  for (const [only, run] of [['charted', checkCharted], ['pod', checkPod]]) if (!BEFORE && (!args.only || args.only === only)) await run({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
   if (!BEFORE && (!args.only || args.only === 'pad')) await checkPadAids({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
 } catch (e) {
   fail(String(e.message ?? e));

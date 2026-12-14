@@ -17,7 +17,7 @@ const el = () => {
   return e;
 };
 const setUp = () => {
-  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
+  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'hitarc', 'incoming', 'incoming-dist', 'warn', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
   const threats = [el(), el(), el()];
   const mates = [1, 2, 3, 4].map(() => Object.assign(el(), { firstChild: el() }));
   const root = Object.assign(el(), { querySelector: (c) => $[c.slice(10)], querySelectorAll: (c) => (c === '.universe-threat' ? threats : mates) });
@@ -35,12 +35,57 @@ describe('the flight HUD’s writer', () => {
   it('writes the gun line and the lock as placeHud did', () => {
     const { $, f, again } = setUp();
     expect($.reticle.at).toEqual({ 'data-on': true, transform: 'translate3d(720.0px, 450.0px, 0)', 'data-hot': true, 'data-hit': false, 'data-kill': true, 'data-crit': false });
-    expect($.lock.at).toEqual({ 'data-on': true, transform: 'translate3d(700.0px, 400.0px, 0)', 'data-off': false, '--r': '94px', 'data-hot': false, 'data-tough': true, '--hp': '0.667' });
+    expect($.lock.at).toEqual({ 'data-on': true, transform: 'translate3d(700.0px, 400.0px, 0)', 'data-off': false, '--r': '94px', 'data-hot': false, 'data-friend': false, 'data-neutral': false, 'data-acquiring': false, 'data-missile': false, 'data-tough': true, '--hp': '0.667' }); // (a foe: neither side's mark; no missile lock)
     expect([$['lock-name'].at.text, $['lock-dist'].at.text]).toEqual(['TIE', '12']);
     f.lock.dist = 9.96;
     const tenth = [again(), $['lock-dist'].at.text];
     f.lock.text = '12 m';
     expect([...tenth, again(), $['lock-dist'].at.text]).toEqual([1, '10.0', 1, '12 m']);
+  });
+  it('draws the missile lock’s ring: filling as it acquires, whole once locked', () => {
+    const { $, f, again } = setUp();
+    Object.assign(f.lock, { missile: 'acquiring', acq: 0.25 });
+    again();
+    expect([$.lock.at['data-acquiring'], $.lock.at['data-missile'], $.lock.at['--acq']]).toEqual([true, false, '0.250']);
+    Object.assign(f.lock, { missile: 'locked', acq: 1 });
+    again();
+    expect([$.lock.at['data-acquiring'], $.lock.at['data-missile'], $.lock.at['--acq']]).toEqual([false, true, '1.000']);
+    Object.assign(f.lock, { missile: 'none', acq: 0 });
+    again();
+    expect([$.lock.at['data-acquiring'], $.lock.at['data-missile']]).toEqual([false, false]);
+  });
+  it('draws a hit’s arc at the reticle, turned to its side once, and puts it away', () => {
+    const { $, f, again } = setUp();
+    expect($.hitarc.at['data-on']).toBe(false);
+    Object.assign(f.arc, { on: true, angle: -Math.PI / 2 });
+    const writes = again();
+    expect([$.hitarc.at['data-on'], $.hitarc.at['--a'], $.hitarc.at.transform]).toEqual([true, '-1.571rad', 'translate3d(720.0px, 450.0px, 0)']);
+    expect(again()).toBe(0); // (nothing again till it changes: a transform a hit)
+    expect(writes).toBeGreaterThan(0);
+    f.arc.on = false;
+    again();
+    expect($.hitarc.at['data-on']).toBe(false);
+  });
+  it('shows a missile on you: its mark (an arrow at the edge off the screen), its range, and the warning', () => {
+    const { $, f, again } = setUp();
+    expect($.incoming.at['data-on']).toBe(false);
+    expect($.warn.at['data-on']).toBe(false);
+    Object.assign(f.incoming, { on: true, x: 600, y: 300, z: 20, dist: 14.2 });
+    again();
+    expect([$.incoming.at['data-on'], $.incoming.at['data-off'], $.incoming.at.transform, $['incoming-dist'].at.text, $.warn.at['data-on']]).toEqual([true, false, 'translate3d(600.0px, 300.0px, 0)', '14', true]);
+    expect($.warn.at.transform).toBe('translate3d(720.0px, 450.0px, 0)'); // (at the reticle: flight.css puts it under)
+    Object.assign(f.incoming, { x: 2000, y: 300 }); // (off the screen to the right: an arrow at the edge)
+    again();
+    expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, false]);
+    Object.assign(f.incoming, { x: 700, y: 5000 }); // (below the screen: the arrow at the bottom edge, its range above it)
+    again();
+    expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, true]);
+    f.incoming.on = false;
+    again();
+    expect([$.incoming.at['data-on'], $.warn.at['data-on']]).toEqual([false, false]);
+    f.incoming.shaken = true; // (one thrown off: the warning's place says so)
+    again();
+    expect([$.incoming.at['data-on'], $.warn.at['data-on'], $.warn.at['data-shaken']]).toEqual([false, true, true]);
   });
   it('moves the flight path and restores its normal marker once clear of danger', () => {
     const { $, f, again } = setUp();
@@ -105,7 +150,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     };
   };
   // (the cluster's blocks, the kit's vitals and arms, and the parts round it: the altitude, the wanted strip, the radar)
-  const PARTS = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar'];
+  const PARTS = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar'];
   const MANY = { '.hud-arms-line': 3, '.hud-arms-pip': 8, '.universe-wanted-stars i': 5 };
   // (the map: the overlay's parent, holding the cluster, which is itself here)
   const clusterDom = () => {
@@ -187,6 +232,20 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     place({ nudging: true });
     expect(said()).toBe('SPD 60');
     expect(bar().hasAttribute('data-nudge')).toBe(false);
+  });
+  it('says the target’s side on its card, the law’s own as Law, and whether it’s after you', () => {
+    const { root, place } = setUpCluster();
+    const card = () => root.querySelector('.fc-target');
+    const side = () => root.querySelector('.fc-target-side').textContent;
+    const lock = (o) => ({ name: 'TIE Fighter', dist: 12, tough: false, hp: 0, side: 'foe', law: false, onYou: false, ...o });
+    place({ lock: lock({ onYou: true }) });
+    expect([side(), card().hasAttribute('data-on-you'), card().hasAttribute('data-friend')]).toEqual(['Foe', true, false]);
+    place({ lock: lock({ side: 'friend' }) });
+    expect([side(), card().hasAttribute('data-on-you'), card().hasAttribute('data-friend')]).toEqual(['Friend', false, true]);
+    place({ lock: lock({ side: 'neutral' }) });
+    expect([side(), card().hasAttribute('data-neutral')]).toEqual(['Neutral', true]);
+    place({ lock: lock({ law: true }) });
+    expect(side()).toBe('Law');
   });
   it('writes the target, and clears it', () => {
     const { root, place } = setUpCluster();

@@ -38,6 +38,10 @@
 //
 // Its `prepare` waits for the first ground and draws the whole scene once
 // out of sight, so the first frame shown makes no shader (./firstGround.js).
+// Come from the universe's dive with `props.arrival` ('smooth' or 'crash'), it
+// readies the way in flown before that draw (./arrive/run.js), and the flight
+// begins in the landing's 'arrive' phase; none asked for, or given up, it
+// starts where it always has.
 // `setStill(on)` is the page's while its menu is up and you are offline: one
 // more frame is drawn, then none is asked for and nothing flies until it
 // shuts (./still.js); a controller's Start and Back still reach the page.
@@ -76,6 +80,7 @@ import { canonicalId } from '../../../lib/space/planetIds';
 import { SHIP_NAMES } from '../../universe/shared/foot';
 import { createStill } from './still';
 import { firstGround } from './firstGround';
+import { createArrivalRun } from './arrive/run';
 import { nextFrame, warmDraw } from '../../../lib/three/gpuWork';
 
 // (the ship's keys and the snapshot read into its axes: ./keys.js's, pure, handed out here as ever)
@@ -285,6 +290,8 @@ export default {
     const fx = createFlightFx(view.scene, { spec, tier });
     let hinted = false;
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
+    // the way in flown, when the universe's dive asked for one (props.arrival: ./arrive/run.js); none, the old start
+    const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene) }) : null;
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
     // in the ship's words or the walker's
     setFirst(false);
@@ -368,6 +375,9 @@ export default {
         takeoff: () => act(landing.takeoff()),
         spot: props.landing?.start ?? null,
         first,
+        // (the arrival's, for the checks: its moment while it flies, and what was readied or why not)
+        arriving: () => landing.arriving(),
+        arrival: () => run?.info() ?? null,
         walker: {
           at: () => landing.at(),
           teleport: (x, z) => landing.teleport(x, z),
@@ -393,7 +403,19 @@ export default {
       async prepare(onProgress, { alive = () => true } = {}) {
         const on = () => !gone && alive();
         onProgress?.(0, 'load');
-        await firstGround({ ask: () => ground.update(ship), leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
+        // the arrival readied first (its plan, the ground round where it begins, the hull), or given up for
+        // the old start (./arrive/prepare.js); then the first ground under wherever the ship begins
+        // (should the readying itself fail, the old start too, said once: the loader never waits on it)
+        const a = run ? await run.ready({ alive: on, progress: onProgress, from: 0.05, to: 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
+        if (!on()) return;
+        if (a) {
+          if (a.T > 0) landing.arrive(a);
+          else landing.parkAt(a.end.ship);
+          ship = a.T > 0 ? a.at(0).ship : landing.phase === 'down' ? a.end.ship : ship;
+          sync();
+          view.place(ship, rt.origin?.at ?? [0, 0, 0]);
+        }
+        await firstGround({ ask: () => ground.update(run ? run.focus(ship, landing.phase) : ship), leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
         if (!on()) return;
         onProgress?.(0.7, 'first draw');
         await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
@@ -468,7 +490,7 @@ export default {
         const { ship: moved, walker: w, place: me } = landing.step(ship, snap, dt, touchThrottle);
         ship = moved;
         sync();
-        if (!out) ground.update(ship);
+        if (!out) ground.update(run ? run.focus(ship, landing.phase) : ship);
         // (a crash only on ground drawn: what isn't in yet can't be hit)
         const g = ground.heightUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
@@ -503,7 +525,11 @@ export default {
         }
         flown.step(dt, ship, landing.phase);
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
-        view.place(ship, at, dt, out ? foot : ship);
+        // (an arrival holds the camera while it gives one; let go, the chase is put straight where it sits)
+        const held = run?.step(dt, at, landing.arriving(), ship);
+        if (held?.look) view.look(held.look);
+        else if (held?.snap) view.look(null);
+        view.place(ship, at, held?.snap ? 0 : (held?.dt ?? dt), out ? foot : ship);
         light.follow(ship, dt, g);
         castIn -= dt;
         if (light.on && castIn <= 0) {
@@ -517,13 +543,14 @@ export default {
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;
-          const flying = landing.phase === 'fly';
+          // (an arrival flies too: its climb shown as it comes down)
+          const flying = landing.phase === 'fly' || landing.phase === 'arrive';
           tell('hud', {
             speed: ship.speed,
             alt: ship.y - groundAt(ship.x, ship.z),
             heading: headingOf(ship.yaw),
             climb: flying ? (ship.vy ?? 0) : 0,
-            mode: flying ? modeOf(ship) : 'fly',
+            mode: landing.phase === 'fly' ? modeOf(ship) : 'fly', // (an arrival coming to rest is no hover)
             orbit: generated && props.from === 'universe' ? LEAVE.alt : null,
           });
         }
@@ -568,6 +595,7 @@ export default {
         rt.input.unbind();
         walker.dispose();
         fx.dispose();
+        run?.dispose();
         wonders.dispose();
         flown.dispose(); // (out of the scene before the scene frees what is in it: its models' shapes are the cache's)
         shared.dispose();

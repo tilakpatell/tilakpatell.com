@@ -64,7 +64,7 @@
 //   damage(id, n) → hit or null, shape(hunter) → { hull, pose } or null,
 //   pull(at, r, speed, secs, daze) → how many,
 //   breakOff() → how many, swallow(at, r) → how many, clear(), live,
-//   lasers, targets, count, active, packs, wire() }
+//   lasers, targets, incoming (the missiles still after you), count, active, packs, wire() }
 // A hunter is { id, kind, type, pack, pos, vel, prev, hp, mode, bank, grow,
 // alive, view (the drawing's to use) }; pos, vel and prev are { x, y, z }.
 // `solids` is ship.js's ([{ at: [x, y, z], r }]) or a function giving them.
@@ -78,6 +78,7 @@
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
 
 import { intercept, nose, sweptHit } from './targeting';
+import { incomingOf, seekerStep } from '../../lib/combat/flight/incoming';
 import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
 import { grazeRadius, knock, shotRadius, touchAt } from '../../lib/combat/contact';
@@ -126,7 +127,7 @@ export const BOMB = { speed: 14, life: 2.4, damage: 30, burst: 1.2, slow: 0.6 };
 //   (event 'spotlit': the scene scrambles the HUD a moment; Hank's SUV)
 // - 'missile': now and then a homing missile as well as its lasers (MISSILE):
 //   it comes round after you, but it only sees ahead of itself, so a hard
-//   break close in throws it, and it burns out if you run far enough
+//   break close in throws some (event 'shaken'), and it burns out if you run far enough (incoming.js)
 // - 'ion': its bolts hardly hurt, but one that lands holds your boost and
 //   your pulse drive down a while (ION.slow seconds: the scene's to do)
 // - 'rammer': no guns; flat out straight at you, and it bursts on you (RAM)
@@ -391,7 +392,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   const live = []; // hunters in flight
   const packs = []; // { faction, members, lost, said, … }
   let nextId = firstId; // each hunter's own number, for the lock to follow (another hunt, a skirmish's, numbers its own from elsewhere)
-  const lasers = Array.from({ length: laserCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, at: null, faction: null, bomb: false, r: null, damage: null, by: null, seek: 0, missile: false, ion: false }));
+  const lasers = Array.from({ length: laserCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, at: null, faction: null, bomb: false, r: null, damage: null, by: null, seek: 0, lost: 0, missile: false, ion: false }));
   const yourVelObj = { x: 0, y: 0, z: 0 }; // (for the senses)
   const youNow = { straightFor: 0, jinking: false, boosting: false, distance: Infinity }; // (you as the budget reads you, a shot)
   const estVel = [0, 0, 0];
@@ -419,6 +420,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   const aim = { x: 0, y: 0, z: 0 };
   const zero = [0, 0, 0];
   const mDir = [0, 0, 1];
+  const incoming = []; // (the missiles after you, `incoming`'s: kept, written over)
   const mTo = [0, 0, 1];
 
   // a new station for one swinging out: off along the way the target's
@@ -690,6 +692,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.bomb = bomb;
     m.missile = missile;
     m.seek = missile ? MISSILE.seek : 0;
+    m.lost = 0; // (its seeker's time blind to you: lib/combat/flight/incoming.js)
     m.ion = ion;
     m.r = missile ? MISSILE.burst : bomb ? BOMB.burst : null;
     m.damage = missile ? MISSILE.damage : bomb ? BOMB.damage : ion ? ION.damage : (type.damage ?? (sniper ? SNIPER.damage : null));
@@ -784,7 +787,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           seesYou: true,
         };
         restation(h, [fx, 0, fz]);
-        h.target = { id: h.id, at: h.pos, vel: h.vel, size: type.size, kind, hp: h.hp, hpMax: type.hp, faction, threat: 0, meet: (from, to, r) => land(h, from, to, r) };
+        // (side: the guns' to you, targeting.js's sideOf, a pack after someone else neutral (in `targets`); law: the police's own)
+        h.target = { id: h.id, at: h.pos, vel: h.vel, size: type.size, kind, hp: h.hp, hpMax: type.hp, faction, threat: 0, side: 'foe', law: f.role === 'police', meet: (from, to, r) => land(h, from, to, r) };
         pack.members.push(h);
         live.push(h);
       });
@@ -1243,7 +1247,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         aim.x = m.x;
         aim.y = m.y;
         aim.z = m.z;
-        // a missile comes round after you, while it can still see you
+        // a missile comes round after you while it sees you; blind past its grace (incoming.js), it flies on straight
         if (m.seek && ship && m.at === 'you') {
           const sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy + m.vz * m.vz) || 1;
           mDir[0] = m.vx / sp;
@@ -1256,7 +1260,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           mTo[0] = tx / tl;
           mTo[1] = ty / tl;
           mTo[2] = tz / tl;
-          if (mDir[0] * mTo[0] + mDir[1] * mTo[1] + mDir[2] * mTo[2] > MISSILE.sees) {
+          if (seekerStep(m, mDir[0] * mTo[0] + mDir[1] * mTo[1] + mDir[2] * mTo[2] > MISSILE.sees, dt) === 'shaken') events.push({ type: 'shaken', by: m.by });
+          if (!m.lost) {
             turnToward(mDir, mTo, m.seek * dt);
             m.vx = mDir[0] * sp;
             m.vy = mDir[1] * sp;
@@ -1457,11 +1462,15 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // ones flying off), where they are and the way they're going (the same
     // objects frame to frame, kept up to date, and one list); threat is 1
     // for one on a run at you, or on your tail
+    get incoming() {
+      return incomingOf(lasers, incoming);
+    },
     get targets() {
       targets.length = 0;
       for (const h of live) {
         if (!h.alive || (h.pack.gone && !h.pack.flees) || h.hidden > 0 || h.falling) continue; // (one falling into a black hole is its, not yours; one sent off, or off after its prey's gone, isn't yours either)
         h.target.prey = Boolean(h.pack.prey && !h.pack.angry); // (after someone else, not you)
+        h.target.side = h.target.prey ? 'neutral' : 'foe';
         h.target.fleeing = h.pack.gone; // (broken off and flying home: still to be had)
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;

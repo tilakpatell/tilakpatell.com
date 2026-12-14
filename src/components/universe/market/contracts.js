@@ -23,7 +23,7 @@
 //   (offer: { id, kind: 'order', from, to, toLabel, good, n, deposit: 0, pay,
 //   minutes }); accept takes one on as a job, deliverAt pays it
 // ordersKnown({ market, places, from, t }) → [{ station, order, d }]: the orders posted this hour at the
-//   stations you know (store.js's known(), with the hand-made places' markets), not taken yet, nearest
+//   stations you know (store.js's known(), with the hand-made places' markets; none only charted), not taken yet, nearest
 //   first from `from` ({ sector, pocket }: d sectors apart, Infinity in another universe), then the best
 //   paid; seen from afar, as an order loads nothing and takes no deposit
 // takeOrder({ market, economy, crew, room, station, offer, t }) → { ok, why }: an order taken as it was
@@ -84,7 +84,7 @@ export function offersAt({ market, station, places = [], t }) {
     const pocket = (to.pocket ?? null) !== (station.pocket ?? null);
     const d = pocket ? 0 : apart(to.sector, station.sector);
     const deposit = n * priceAt(market, station, good, here, t).buy;
-    out.push({ id, from: station.stationId, to: to.stationId, toLabel: to.label ?? null, toSector: [...to.sector], toPocket: to.pocket ?? (pocket ? 'main' : null), good, n, deposit, pay: payOf(deposit, Math.max(1, d), to.area?.danger ?? 0), minutes: pocket ? JOBS.minutesPocket + JOBS.minutesBase : JOBS.minutesBase + JOBS.minutesPer * Math.max(1, d), d });
+    out.push({ id, from: station.stationId, to: to.stationId, toLabel: to.label ?? null, ...(to.seen ? { toSeen: true } : {}), toSector: [...to.sector], toPocket: to.pocket ?? (pocket ? 'main' : null), good, n, deposit, pay: payOf(deposit, Math.max(1, d), to.area?.danger ?? 0), minutes: pocket ? JOBS.minutesPocket + JOBS.minutesBase : JOBS.minutesBase + JOBS.minutesPer * Math.max(1, d), d });
   }
   return out;
 }
@@ -116,7 +116,7 @@ export function accept({ market, economy, crew, room, offer, station, t }) {
   if (hold.free < offer.n) return { ok: false, why: 'room' };
   if (!economy.spend(offer.deposit)) return { ok: false, why: 'credits' };
   hold.add(offer.good, offer.n, { sector: station?.sector ?? [0, 0, 0], pocket: station?.pocket ?? null });
-  market.addJob({ id: offer.id, from: offer.from, to: offer.to, toLabel: offer.toLabel, good: offer.good, n: offer.n, deposit: offer.deposit, pay: offer.pay, until: t + offer.minutes * 60 * 1000 });
+  market.addJob({ id: offer.id, from: offer.from, to: offer.to, toLabel: offer.toLabel, ...(offer.toSeen ? { toSeen: true } : {}), good: offer.good, n: offer.n, deposit: offer.deposit, pay: offer.pay, until: t + offer.minutes * 60 * 1000 });
   return { ok: true };
 }
 
@@ -148,7 +148,8 @@ export function ordersKnown({ market, places = [], from = null, t }) {
   const seen = new Set();
   const out = [];
   for (const station of [...market.known(), ...places]) {
-    if (!station?.stationId || seen.has(station.stationId)) continue;
+    // (a station only charted is a place you know of, not its live state: its orders wait till you've docked there)
+    if (!station?.stationId || station.seen || seen.has(station.stationId)) continue;
     seen.add(station.stationId);
     const order = orderAt({ market, station, t });
     if (!order) continue;

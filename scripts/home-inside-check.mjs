@@ -11,7 +11,7 @@
 //
 //   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
 //     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
-//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--eyes] [--no-budget]
+//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
 //
 // --rooms shoots only those rooms; --at adds views of your own (metres, the
 // station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
@@ -20,6 +20,10 @@
 // line; --follow stands you by one who walks for 560 frames and says how far
 // they went and through which rooms; --eyes looks through your own eyes, your lead out of the picture; a
 // row says how many are in the station and how many alive (`folk`);
+// --use stands you at each of the station’s use spots named (homePlan.js’s `usable` ids), facing it,
+// shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
+// `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
+// you there and walks you on (W held) that long, and says the room you end in (to try a door);
 // --no-budget reports the counts without failing on them.
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
@@ -190,6 +194,55 @@ async function visit(id) {
           await page.waitForSelector('.home-say span', { timeout: 20000 }).catch(() => {});
           await shot(`talk-${args.talk}-line`, { talk: args.talk, said: await page.evaluate(() => document.querySelector('.home-say span')?.textContent ?? null) });
         } else fail(`${id}: no standing before ${args.talk}`);
+      }
+    }
+    if (args.use) {
+      let walks = 0;
+      // (stood at a use spot, facing what it uses: its prompt, then E, and what is done after)
+      for (const uid of String(args.use).split(',')) {
+        // (`>x:z:yaw:secs`: a walk, W held that long from there, to try a door)
+        if (uid.startsWith('>')) {
+          const [x, z, yaw, secs] = uid.slice(1).split(':').map(Number);
+          if (!(await put(x, z, yaw))) {
+            fail(`${id}: no standing at ${uid}`);
+            continue;
+          }
+          await page.keyboard.down('KeyW');
+          await page.waitForTimeout(secs * 1000);
+          await page.keyboard.up('KeyW');
+          await page.waitForTimeout(800);
+          const end = await page.evaluate(() => {
+            const m = window.__universeDebug.dock.now().me;
+            return m ? { room: m.room, x: Math.round(m.x * 10) / 10, z: Math.round(m.z * 10) / 10 } : null;
+          });
+          await shot(`walk-${x}-${z}-${++walks}`, { walk: [x, z, yaw, secs], ...end });
+          continue;
+        }
+        // (`@<spot id>`: stood at any spot, facing it, and shot, E not pressed: to walk somewhere a use spot sent you)
+        const to = uid.startsWith('@') ? uid.slice(1) : null;
+        const s = await page.evaluate(([u, t]) => window.__universeDebug.dock.now().me?.spots?.find((x) => (t ? x.id === t : x.kind === 'use' && x.use === u)) ?? null, [uid, to]);
+        if (!s) {
+          fail(`${id}: --use ${uid} is no use spot here`);
+          continue;
+        }
+        if (!(await put(s.x, s.z, Math.atan2(-(s.px - s.x), -(s.pz - s.z))))) {
+          fail(`${id}: no standing at ${uid}`);
+          continue;
+        }
+        await page.waitForTimeout(2500);
+        if (to) {
+          await shot(`at-${to}`, { at: to, done: await page.evaluate(() => JSON.parse(window.localStorage.getItem('tp-home-done') ?? 'null')?.seen ?? null) });
+          continue;
+        }
+        await shot(`use-${uid}-prompt`, { use: uid });
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(2500);
+        const done = await page.evaluate(() => JSON.parse(window.localStorage.getItem('tp-home-done') ?? 'null')?.seen ?? null);
+        await shot(`use-${uid}-after`, { use: uid, done });
+        if (await page.$('.home-use')) {
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(800);
+        }
       }
     }
     if (args.follow) {

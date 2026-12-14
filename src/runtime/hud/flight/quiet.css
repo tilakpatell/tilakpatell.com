@@ -8,7 +8,10 @@
    bracket; the cluster's card and the speed's bar aren't drawn (the bar is,
    with the Throttle at Set it, for its mark). That's a
    keyboard's; a touch screen keeps its own layout (flight.css, thumbs.css)
-   and goes quiet in its own way, at the end of this sheet. The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md. */
+   and goes quiet in its own way, at the end of this sheet. Its corners are the
+   place's, as every other corner is (decisions/2026-12-07-corners-by-character.md): the
+   strip the kit's --hud-radius, the jump's mark and the way home --hud-pill. The design:
+   docs/superpowers/specs/2026-11-18-quiet-hud-design.md. */
 
 .fc-jump { display: none; }
 /* (the way home's button: a touch screen's, at the end of this sheet) */
@@ -23,7 +26,7 @@
     gap: 14px;
     padding: 6px 6px 6px 6px;
     border: 1px solid var(--hud-cluster-line, rgb(127 214 255 / 0.28));
-    border-radius: 999px;
+    border-radius: var(--hud-radius);
     background: var(--hud-cluster-glass, var(--hud-glass-ui));
     pointer-events: none;
   }
@@ -59,7 +62,7 @@
     min-height: 44px;
     padding: 0 14px 0 9px;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--hud-pill);
     background: none;
     color: rgb(217 243 255 / 0.62);
     font: 600 var(--hud-fs-label)/1 var(--hud-flight-face, var(--font-sans));
@@ -95,9 +98,9 @@
 
 /* Fight controls keep their slots as they fade. On foot, a touch reveals Switch. */
 @media (pointer: coarse), (max-width: 767px) {
-  .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
+  .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
   /* (each power's own button: the bar's box is display: contents in the grid, so it can't be faded itself) */
-  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power) { opacity: 0; pointer-events: none; }
+  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power) { opacity: 0; pointer-events: none; }
   .universe-thumbs[data-quiet]:not([data-awake]) .universe-view { opacity: 0; pointer-events: none; }
 }
 
@@ -120,18 +123,26 @@
     grid-template-columns: var(--touch-secondary) var(--touch-action) var(--touch-primary);
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2  p1     climb'
-      'out weapon climb'
-      '.   fire   boost';
+      'p2     p1     climb'
+      'out    weapon climb'
+      'target fire   boost';
   }
   /* (with the slide rocker, while A and D is Strafe: a row of its own beside the nose's, over Fire, Boost still in the corner) */
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet]:has(> .universe-strafes) {
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2     p1     .'
+      'p2     p1     planet'
       'out    weapon climb'
       'strafe strafe climb'
-      '.      fire   boost';
+      'target fire   boost';
+  }
+  /* (the planet power's tile, without the rocker: a column of its own on the left, by Target; the nine cells are taken) */
+  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet]:not(:has(> .universe-strafes)):has(.hud-power[data-slot='planet']) {
+    grid-template-columns: var(--touch-secondary) var(--touch-secondary) var(--touch-action) var(--touch-primary);
+    grid-template-areas:
+      '.      p2     p1     climb'
+      '.      out    weapon climb'
+      'planet target fire   boost';
   }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }
@@ -181,7 +192,7 @@
     min-height: 44px;
     padding: 0 14px 0 10px;
     border: 1px solid color-mix(in srgb, var(--star, #ffd27a) 55%, transparent);
-    border-radius: 999px;
+    border-radius: var(--hud-pill);
     background: var(--hud-glass-ui);
     color: var(--star, #ffd27a);
     font: 600 var(--hud-fs-label)/1 var(--hud-flight-face, var(--font-sans));

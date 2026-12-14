@@ -7,6 +7,7 @@
 //     sign over the bay’s door, the direction over the lobby’s
 //   homeCards(id) → the exhibits’ words for that station, by slot (homePlan.js places the slots):
 //     { [slot]: { panel: { title, sub, lines, foot }, card: { title, sub, lines, links, image?, alt? } } }
+//     (panel null: an exhibit that is a model alone, read by its card; card null: a panel nothing opens)
 //     links: [{ label, href, page? }]: page, a route of the site (the card goes there as the screen does);
 //     else a file or another site, opened beside the map
 //   crtLines() → the server room’s terminal, a session typed out on it (its help, the site’s commands)
@@ -25,7 +26,7 @@ export const HALLS = Object.freeze({
   projects: { name: 'The foundry floor', screen: 'The Projects screen', way: 'The workshop · the Projects screen' },
   resume: { name: 'The archive', screen: 'The Résumé screen', way: 'The archive · the Résumé screen' },
   contact: { name: 'The control room', screen: 'The Contact screen', way: 'The control room · the Contact screen' },
-  terminal: { name: 'The server room', screen: 'The Terminal screen', way: 'The server room · the Terminal screen' },
+  terminal: { name: 'The server hall', screen: 'The Terminal screen', way: 'The server hall · the Terminal screen' },
 });
 
 const short = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
@@ -167,6 +168,15 @@ function resumeHall() {
     },
     school: { panel: { title: 'Education', sub: education.school, lines: [`${education.degree} · ${grad}`, `GPA ${education.gpa}`] }, card: { title: 'Education', sub: education.school, lines: [education.degree, `Graduating ${grad}`, `GPA ${education.gpa}`, `Coursework: ${education.coursework.join(', ')}`], links: [] } },
     skills: { panel: { title: 'Skills', lines: skills.map((g) => `${g.label}: ${g.items.slice(0, 4).join(', ')}…`) }, card: { title: 'Skills', lines: skills.map((g) => `${g.label}: ${g.items.join(', ')}`), links: [{ label: 'The résumé, by skill', href: '/resume', page: true }] } },
+    // (the archive’s own: the globe, the archivist’s desk, the vault’s case and its catalogue, the press)
+    globe: { panel: null, card: { title: 'The celestial globe', sub: 'Where the work was done', lines: resume.experience.map((e) => `${e.title} · ${e.where}`), links: [{ label: 'The Experience page', href: '/experience', page: true }] } },
+    enquiry: {
+      panel: null,
+      card: { title: 'The archivist’s desk', sub: 'What the archive holds', lines: [`${resume.experience.length} roles, ${resume.projects.length} projects and ${skills.reduce((n, g) => n + g.items.length, 0)} skills, on one page.`, 'The four sections stand in frames along the reading room.', 'Up the stairs: the stacks and the vault to the west, the print room to the east.'], links: [{ label: 'The interactive résumé', href: '/resume', page: true }] },
+    },
+    vault: { panel: null, card: { title: 'The résumé, under glass', sub: resume.name, lines: [`${resume.experience.length} roles · ${resume.projects.length} projects · ${education.school}`, ...resume.contact.map((c) => c.label)], links: [pdf, { label: 'The interactive résumé', href: '/resume', page: true }] } },
+    catalogue: { panel: null, card: { title: 'The catalogue', sub: 'The résumé, by skill', lines: skills.map((g) => `${g.label}: ${g.items.length} entries`), links: [{ label: 'The résumé, by skill', href: '/resume', page: true }] } },
+    press: { panel: null, card: { title: 'The press', sub: 'One page, as a PDF', lines: ['Set from the same data as the rest of the site, so the page and the site never drift apart.'], links: [pdf] } },
   };
 }
 
@@ -222,6 +232,27 @@ function terminal() {
     fetch: {
       panel: { title: '~$ neofetch', lines: [`${profile.name}`, `role: ${profile.identity}`, `school: ${education.school}`, `shell: tilakpatell.com`, `focus: ${focusAreas.map((f) => f.id).join(', ')}`] },
       card: { title: '~$ neofetch', sub: profile.name, lines: [profile.identity, `${education.degree}, ${education.school}`, profile.focus], links: [{ label: 'The Home page', href: '/home', page: true }] },
+    },
+    // (the core’s wings: what each says is the site’s own way of being built, and counts read from its data)
+    cold: {
+      panel: { title: 'Cold aisle', lines: ['intake   18 °C', 'rows     face to face', 'screen   straight on'] },
+      card: { title: 'The cold aisles', sub: 'Where the racks breathe in', lines: ['The racks stand face to face across a cold aisle and back to back across a hot one, as a real hall’s do.', 'The middle aisle is cold and clear: the Terminal screen is straight down it.'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] },
+    },
+    hot: {
+      panel: { title: 'Hot aisle', lines: ['exhaust  34 °C', 'rows     back to back', 'drawn    to the plant, east'] },
+      card: { title: 'The hot aisles', sub: 'Shut in under a roof of their own', lines: ['What the racks breathe out is shut in between their backs and drawn off to the cooling plant, east of the hall.', 'The core chamber is west, the operator’s den north-east.'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] },
+    },
+    core: {
+      panel: { title: 'The data core', sub: 'Every page reads from here' },
+      card: { title: 'The data core', sub: 'Where every page reads from', lines: ['Every fact on this site lives once, as data: the profile, the roles, the projects, the résumé.', 'The pages and these stations read the same files, so one never says other than another.'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] },
+    },
+    well: {
+      panel: { title: '~$ ls /core', lines: [`roles       ${roles.length}`, `projects    ${featuredProjects.length + otherProjects.length}`, `skills      ${skills.reduce((n, g) => n + g.items.length, 0)}`, `focus       ${focusAreas.length}`, 'profile     1'] },
+      card: { title: 'What the core holds', sub: 'Counted from the site’s data as you read this', lines: [`${roles.length} roles`, `${featuredProjects.length + otherProjects.length} projects, ${featuredProjects.length} of them featured`, `${skills.reduce((n, g) => n + g.items.length, 0)} skills in ${skills.length} groups`, `${focusAreas.length} focus areas`], links: [{ label: 'The Experience page', href: '/experience', page: true }, { label: 'The Projects page', href: '/projects', page: true }, { label: 'The résumé, by skill', href: '/resume', page: true }] },
+    },
+    cooling: {
+      panel: { title: '~$ sensors', lines: ['loop A   6.0 °C   ok', 'loop B   6.4 °C   ok', 'fans     6 / 6', 'load     static'] },
+      card: { title: 'The cooling plant', sub: 'Six chillers for a site with nothing to cool', lines: ['This site is static: built once and served as files, with no server of its own running hot.', 'The plant is here because a mainframe should have one.'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] },
     },
     rack: { panel: { title: 'Rack 07', lines: ['uptime 99.98%'] }, card: { title: 'The racks', sub: 'What the shell runs on, in a manner of speaking', lines: ['This site is static: built once, served from the edge.', 'The shell is the site’s own pages, as commands.'], links: [{ label: 'The Terminal page', href: '/terminal', page: true }] } },
   };

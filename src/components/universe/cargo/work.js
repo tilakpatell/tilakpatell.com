@@ -2,8 +2,8 @@
 // straight into the hold but loose, out of the rock's face or the wreck's
 // side, to be gathered with the ship (drift.js). The goods a press gives are
 // the market's (yields.js's yieldOf, the same press for the same id), and so
-// are the rules on how often: a field (or a lone rock) gives MINED_OUT
-// presses and then rests EMPTY_FOR (store.js's two hours), a wreck is
+// are the rules on how often: a field gives MINED_OUT presses, a lone rock or
+// ice shard LONE_CAP (things/rules.js's capOf), and then rests EMPTY_FOR (store.js's two hours), a wreck is
 // stripped once for good. Nothing more is given than a press gave before;
 // what isn't gathered drifts off and is lost. Pure (the market and the
 // spill are handed in).
@@ -14,7 +14,7 @@
 //   stow({ kind, id, sector, worked, name, at, toward, size, carry }) → the line to say, or null for a kind
 //     that gives no goods (or no market, no crew); `worked`: whether the visit's ledger paid
 //     this press (things/rules.js's act); `at` and `toward`: where it breaks loose, and which way;
-//     `size`: the rock's or the wreck's radius (spill's, with `rocky`: a rock's chip is drawn there);
+//     `size`: the rock's or the wreck's radius (spill's, with `rocky`: a rock's chip is drawn there, kept by `id`, its rest's);
 //     `carry`: the speed of what it broke off (a mined-out moon's spin at the struck rig), spill's
 //   presses(id) → this visit's presses of a field so far }
 //   market(), crew(), room(): thunks (the scene's props.market, state.kind, state.core.hold);
@@ -29,7 +29,8 @@
 //   model counts it in a fight's pay: ships/pacing.js)
 
 import { GOODS, goodName } from '../market/goods';
-import { MINED_OUT, WORKS, yieldOf } from '../market/yields';
+import { WORKS, yieldOf } from '../market/yields';
+import { capOf, startsAgain } from '../things/rules';
 import { CARGO, HOLD } from '../words';
 
 export function mkOf(tiers) {
@@ -78,6 +79,8 @@ export function createWork({ market, crew, room, areaOf, spill, mk = () => 1, pu
     if (!(hold.free > 0)) return HOLD.full;
     const cube = [sector?.sx ?? 0, sector?.sy ?? 0, sector?.sz ?? 0];
     const area = areaOf(cube);
+    // (a rock whose rest has ended starts its presses again: things/rules.js's startsAgain, the visit's ledger's rule too)
+    if (startsAgain(worked.get(id) ?? 0, kind, m.isEmpty(id))) worked.delete(id);
     const press = worked.get(id) ?? 0;
     const got = yieldOf({ kind: as, id, press, area, d: area.d, tier: mk() }).filter((g) => g.n > 0);
     if (!got.length && !field) return HOLD.full;
@@ -85,12 +88,12 @@ export function createWork({ market, crew, room, areaOf, spill, mk = () => 1, pu
     // (a rock's press that broke off nothing, at a low tier: counted all the same, the field one nearer mined out)
     if (!got.length) {
       puff(at, toward); // (a puff of dust at the rock's face: the press seen, on a touch screen too, with nothing broken loose)
-      if (press + 1 >= MINED_OUT) m.empty(id);
+      if (press + 1 >= capOf(kind)) m.empty(id);
       return CARGO.dust;
     }
     if (!field) m.salvage(id);
-    else if (press + 1 >= MINED_OUT) m.empty(id);
-    spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field, carry });
+    else if (press + 1 >= capOf(kind)) m.empty(id);
+    spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field, carry, id });
     const what = field ? (as === 'icefield' ? CARGO.ice : CARGO.ore) : CARGO.salvage;
     if (told) return `${what}: ${listOf(got)}.`;
     told = true;

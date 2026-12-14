@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, viewFor, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
+import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
 import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
@@ -73,7 +73,7 @@ describe('where there is to go', () => {
     expect(DESTINATIONS.filter((d) => d.kind === 'world').map((d) => d.id)).toEqual(worlds);
     expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual(WONDERS.map((w) => w.id));
     // a world has its page; a wonder has none
-    expect(destinationById('marvel').to).toBe('/avengers/compound');
+    expect(destinationById('marvel').to).toBe('/avengers/citadel');
     expect(destinationById('aurelia').to).toBeNull();
     expect(destinationById('nope')).toBeNull();
   });
@@ -409,7 +409,7 @@ describe('finding a place by name', () => {
   it('takes an id first, then the first match by name, fandom or kind', () => {
     expect(findDestination('hoth')?.id).toBe('sys:hoth');
     expect(findDestination('marvel')?.id).toBe('marvel');
-    expect(findDestination('Avengers HQ')?.id).toBe('marvel');
+    expect(findDestination('The Citadel at the End of Time')?.id).toBe('marvel');
     expect(findDestination('  the maw ')?.id).toBe('maw');
     expect(findDestination('nebula')?.id).toBe('veil');
     expect(findDestination('nope')).toBeNull();
@@ -530,15 +530,6 @@ describe('across the sectors', () => {
     expect(t + r.t).toBeLessThan(60);
   });
 
-  it('charts the Rick and Morty sector round its own middle', () => {
-    expect(viewFor('main')).toBe('all');
-    expect(viewFor('rickmorty')).toBe('rickmorty');
-    const v = CHART_VIEWS.rickmorty;
-    expect(chartAt(...[SECTORS.rickmorty.origin[0], SECTORS.rickmorty.origin[2]], v)).toEqual([0.5, 0.5]);
-    for (const d of DESTINATIONS.filter((x) => x.sector === 'rickmorty')) expect(onChart(chartAt(d.at[0], d.at[2], v)), d.id).toBe(true);
-    // (the main map's places are far off it)
-    expect(onChart(chartAt(0, 0, v))).toBe(false);
-  });
 });
 
 describe('generated places', () => {

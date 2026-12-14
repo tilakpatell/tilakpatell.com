@@ -12,6 +12,8 @@
 
 .universe-hud {
   --hot: #ff6a52;
+  --hud-friend: #6dff9a; /* (an ally's, the radar's green) */
+  --hud-neutral: #c9d2dc; /* (a rock's, a pack after someone else) */
   --nav: var(--engine, #e8eefc);
   position: absolute;
   z-index: 1;
@@ -138,11 +140,35 @@
   from { scale: 1.9; opacity: 0; }
 }
 :where(.universe-hud) .universe-lock[data-hot] > i { border-color: #fff; border-width: 2px; }
+/* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring round the bracket filling clockwise as it
+   acquires, the rest of it faint; whole and white once locked. The fill comes in quarters with motion reduced
+   (frame.js), and no fill drawn off the screen (an arrow there) */
+:where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile])::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(currentColor calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.16) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
+:where(.universe-hud) .universe-lock[data-missile]::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
+.universe-hud > span.universe-lock[data-off]::after { content: none; }
+/* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend round (the corners bent into
+   a ring, never hot: no help onto it); a neutral a dashed square, its corners put away */
+:where(.universe-hud) .universe-lock[data-friend] { color: var(--hud-friend); }
+:where(.universe-hud) .universe-lock[data-friend] > i { border-color: var(--hud-friend); border-width: 1.5px; }
+:where(.universe-hud) .universe-lock[data-friend] > i:nth-child(1) { border-top-left-radius: 100%; }
+:where(.universe-hud) .universe-lock[data-friend] > i:nth-child(2) { border-top-right-radius: 100%; }
+:where(.universe-hud) .universe-lock[data-friend] > i:nth-child(3) { border-bottom-right-radius: 100%; }
+:where(.universe-hud) .universe-lock[data-friend] > i:nth-child(4) { border-bottom-left-radius: 100%; }
+:where(.universe-hud) .universe-lock[data-neutral] { color: var(--hud-neutral); outline: 1.5px dashed var(--hud-neutral); outline-offset: -1px; }
+:where(.universe-hud) .universe-lock[data-neutral] > i { display: none; }
 :where(.universe-hud) .universe-lock-name,
 :where(.universe-hud) .universe-lock-dist,
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
-:where(.universe-hud) .universe-mate-name {
+:where(.universe-hud) .universe-mate-name,
+:where(.universe-hud) .universe-pod-name {
   position: absolute;
   left: 50%;
   translate: -50% 0;
@@ -198,9 +224,24 @@
   rotate: var(--a, 0rad);
   filter: drop-shadow(0 0 4px rgb(3 4 10 / 0.8));
 }
+/* (a locked friend's or neutral's arrow keeps its side by shape too: a ring at its base, or a dashed square, as its bracket) */
+.universe-hud > span.universe-lock[data-off]:is([data-friend], [data-neutral])::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid currentColor;
+}
+.universe-hud > span.universe-lock[data-off][data-friend]::before { border-radius: 50%; }
+.universe-hud > span.universe-lock[data-off][data-neutral]::before { border-style: dashed; }
+.universe-hud > span.universe-lock[data-off][data-neutral] { outline: 0; }
 .universe-hud > span[data-off] .universe-lock-name,
 .universe-hud > span[data-off] .universe-nav-name,
-.universe-hud > span[data-off] .universe-mate-name { top: calc(50% + 14px); bottom: auto; }
+.universe-hud > span[data-off] .universe-mate-name,
+.universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
 .universe-hud > span[data-off] .universe-lock-dist,
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
 /* a tough one's bracket shows what it has left: a bar under its name */
@@ -226,6 +267,58 @@
 :where(.universe-hud) .universe-lock[data-tough] .universe-lock-hp { display: block; }
 .universe-hud > span[data-off] .universe-lock-hp { top: calc(50% + 41px); }
 /* one coming at you, off the screen: a red arrow at the edge, pulsing */
+/* where a hit came from (lane 2, slice 7): a red arc round the reticle, a quarter of a ring centred on that side (0 at
+   the top, ahead; clockwise), at the reticle (flightHud.js moves it there and turns it once a hit), fading as it goes */
+:where(.universe-hud) .universe-hitarc {
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  border-radius: 50%;
+  background: conic-gradient(from calc(var(--a, 0rad) - 45deg), rgb(255 70 50 / 0.9) 0deg 90deg, transparent 90deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  transition: opacity 0.5s ease-out;
+}
+/* a missile on you (lane 2, slice 6): a diamond where it is, pulsing, its range under it; off the screen, the arrow at
+   the edge the way it's coming from. And the warning, under the reticle, with what to do about it now */
+:where(.universe-hud) .universe-incoming { width: 16px; height: 16px; margin: -8px 0 0 -8px; color: #ff3b2f; } /* (a box of its own: the diamond, or the arrow, inside it) */
+:where(.universe-hud) .universe-incoming:not([data-off])::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px solid currentColor;
+  rotate: 45deg;
+  filter: drop-shadow(0 0 4px rgb(255 59 47 / 0.7));
+}
+:where(.universe-hud) .universe-incoming[data-on] { animation: universe-threat 0.5s ease-in-out infinite; }
+:where(.universe-hud) .universe-incoming-dist {
+  position: absolute;
+  left: 50%;
+  top: 20px;
+  translate: -50% 0;
+  font-size: var(--hud-fs-label);
+  white-space: nowrap;
+}
+.universe-hud > span[data-off] .universe-incoming-dist { top: calc(50% + 14px); }
+/* (near the bottom edge, its range above the arrow: never cut off by the screen's edge) */
+.universe-hud > span.universe-incoming[data-off][data-low] .universe-incoming-dist { top: auto; bottom: calc(50% + 14px); }
+.universe-hud > span.universe-warn {
+  margin-top: 40px; /* (placed at the reticle by flightHud.js: this far under it, centred) */
+  translate: -50% 0;
+  padding: 4px 10px;
+  border: 1px solid rgb(255 59 47 / 0.7);
+  border-radius: 3px;
+  background: rgb(40 6 4 / 0.78);
+  color: #ffd2cc;
+  font-size: var(--hud-fs-label);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  will-change: auto;
+}
+.universe-hud > span.universe-warn b { color: #ff5a4e; text-transform: uppercase; letter-spacing: 0.12em; }
+/* (a missile thrown off: the same place says so a moment, calm) */
+.universe-hud > span.universe-warn:not([data-shaken]) .universe-warn-off,
+.universe-hud > span.universe-warn[data-shaken] .universe-warn-on { display: none; }
+.universe-hud > span.universe-warn[data-shaken] { border-color: rgb(141 255 173 / 0.6); background: rgb(4 24 12 / 0.78); color: #c8ffd8; }
 :where(.universe-hud) .universe-threat { color: var(--hot); }
 :where(.universe-hud) .universe-threat[data-on] { animation: universe-threat 0.9s ease-in-out infinite; }
 @keyframes universe-threat { 50% { opacity: 0.45; } }
@@ -233,6 +326,11 @@
    (as typed: no capitals forced on it) */
 :where(.universe-hud) .universe-mate { color: #8dffad; }
 :where(.universe-hud) .universe-mate-name { font-size: var(--hud-fs-label); }
+/* your cargo pod: a gold tag where it is, or an arrow at the edge, its name and distance by it */
+:where(.universe-hud) .universe-pod { color: #ffd166; }
+:where(.universe-hud) .universe-pod-name { font-size: var(--hud-fs-label); white-space: nowrap; }
+.universe-hud > span.universe-pod[data-off][data-right] .universe-pod-name { left: auto; right: 0; translate: 0 0; }
+.universe-hud > span.universe-pod[data-off][data-left] .universe-pod-name { left: 0; translate: 0 0; }
 
 @media (max-width: 767px) {
   :where(.universe-hud) .universe-lock-name,
@@ -246,6 +344,7 @@
   :where(.universe-hud) .universe-reticle[data-crit],
   :where(.universe-hud) .universe-lock[data-on] > i { animation: none; }
   :where(.universe-hud) .universe-threat[data-on] { animation: none; }
+  :where(.universe-hud) .universe-incoming[data-on] { animation: none; }
   .universe-hud > span { transition: none; }
 }
 
@@ -339,3 +438,11 @@
   .fc-radar-place { left: var(--hud-edge, 12px); }
   .fc-ship { left: calc(var(--hud-edge, 12px) + 84px); }
 }
+
+/* the target's card: its side beside the label, the law's own as Law, and On you while it's after you (lane 2, slice 3) */
+.fc-target-side { font-weight: 700; color: var(--hot, #ff6a52); }
+.fc-target[data-friend] .fc-target-side { color: var(--hud-friend, #6dff9a); }
+.fc-target[data-neutral] .fc-target-side { color: var(--hud-neutral, #c9d2dc); }
+.fc-target-on { display: none; padding: 0 0.35em; border: 1px solid currentColor; border-radius: 3px; color: var(--hot, #ff6a52); font-size: max(0.7rem, var(--hud-fs-label, 0.7rem)); }
+.fc-target[data-on-you] .fc-target-on { display: inline-block; }
+

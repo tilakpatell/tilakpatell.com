@@ -97,7 +97,7 @@ describe('the target card', () => {
     const tie = { lock: { id: 't', at: P(720, 450, 14.2), size: 1, hp: 1, hpMax: 2 }, lockName: 'TIE Interceptor' };
     fillFlight(f, view(tie), project);
     const card = f.target;
-    expect(card).toEqual({ name: 'TIE Interceptor', dist: 14.2, tough: true, hp: 0.5 });
+    expect(card).toEqual({ name: 'TIE Interceptor', dist: 14.2, tough: true, hp: 0.5, side: 'foe', law: false, onYou: false });
     fillFlight(f, view(tie), project);
     expect(f.target).toBe(card);
     fillFlight(f, view({ ...tie, lock: { ...tie.lock, hpMax: 1 } }), project);
@@ -105,5 +105,83 @@ describe('the target card', () => {
     f.cluster.on = false;
     fillFlight(f, view(tie), project);
     expect(f.target).toBe(null);
+  });
+});
+
+// (lane 2, slice 3: the target's side on its bracket and its card, so friend and foe read apart)
+describe('a target’s side', () => {
+  const withCard = (lock, more = {}) => {
+    const f = createFrame();
+    f.cluster = { on: true };
+    fillFlight(f, view({ lock, lockName: 'X', lead: LEAD, ...more }), project);
+    return f;
+  };
+
+  it('is on the bracket and the card: foe as it comes, friend and neutral as marked', () => {
+    for (const [side, want] of [[undefined, 'foe'], ['friend', 'friend'], ['neutral', 'neutral']]) {
+      const f = withCard({ ...LOCK, side });
+      expect([f.lock.side, f.target.side]).toEqual([want, want]);
+    }
+  });
+
+  it('says on the card when it is after you, and never of a friend', () => {
+    expect(withCard({ ...LOCK, threat: 1 }).target.onYou).toBe(true);
+    expect(withCard({ ...LOCK, threat: 0 }).target.onYou).toBe(false);
+    expect(withCard({ ...LOCK, threat: 1, side: 'friend' }).target.onYou).toBe(false);
+  });
+
+  it('says on the card when it is the law’s own', () => {
+    expect(withCard({ ...LOCK, law: true }).target.law).toBe(true);
+    expect(withCard(LOCK).target.law).toBe(false);
+  });
+
+  it('draws no lead pip for a friend: nowhere to aim', () => {
+    expect(withCard(LOCK).lead.on).toBe(true);
+    expect(withCard({ ...LOCK, side: 'friend' }).lead.on).toBe(false);
+  });
+});
+
+
+describe('the missile lock’s ring', () => {
+  const acquiring = (fill) => ({ id: 'h1', state: 'acquiring', fill });
+  it('fills as it acquires, whole once locked, nothing for another target or none', () => {
+    expect(fill({ lock: LOCK, missile: acquiring(0.37) }).lock).toMatchObject({ missile: 'acquiring', acq: 0.37 });
+    expect(fill({ lock: LOCK, missile: { id: 'h1', state: 'locked', fill: 1 } }).lock).toMatchObject({ missile: 'locked', acq: 1 });
+    expect(fill({ lock: LOCK, missile: { ...acquiring(0.5), id: 'h2' } }).lock).toMatchObject({ missile: 'none', acq: 0 });
+    expect(fill({ lock: LOCK, missile: null }).lock).toMatchObject({ missile: 'none', acq: 0 });
+  });
+  it('goes in quarters with motion reduced, read without watching it move', () => {
+    expect([0.1, 0.3, 0.62, 0.99].map((k) => fill({ lock: LOCK, missile: acquiring(k), reduced: true }).lock.acq)).toEqual([0, 0.25, 0.5, 0.75]);
+  });
+});
+
+describe('a missile on you', () => {
+  it('marks the nearest where it is, with its range; none with none, or with the HUD off', () => {
+    const inc = { at: P(700, 400, 30), dist: 12.5 };
+    expect(fill({ incoming: inc }).incoming).toMatchObject({ on: true, x: 700, y: 400, z: 30, dist: 12.5 });
+    expect(fill({ incoming: null }).incoming.on).toBe(false);
+    expect(fill({ incoming: inc, on: false }).incoming.on).toBe(false);
+  });
+  it('says one was shaken off only while none is on you', () => {
+    expect(fill({ incoming: null, shaken: true }).incoming).toMatchObject({ on: false, shaken: true });
+    expect(fill({ incoming: { at: P(700, 400, 30), dist: 9 }, shaken: true }).incoming).toMatchObject({ on: true, shaken: false });
+    expect(fill({ incoming: null, shaken: true, on: false }).incoming.shaken).toBe(false);
+  });
+});
+
+describe('where a hit came from', () => {
+  // (SHIP's heading is π/2: its nose along −x, its right −z)
+  it('an arc on the side the hit came from, in the ship’s own frame, while it’s fresh', () => {
+    const ahead = fill({ hitSide: { from: P(700, 450, 0), age: 0.1 } }).arc;
+    expect(ahead.on).toBe(true);
+    expect(ahead.angle).toBeCloseTo(0);
+    expect(fill({ hitSide: { from: P(720, 450, -20), age: 0.1 } }).arc.angle).toBeCloseTo(Math.PI / 2); // (its right)
+    expect(fill({ hitSide: { from: P(720, 450, 20), age: 0.1 } }).arc.angle).toBeCloseTo(-Math.PI / 2); // (its left)
+  });
+  it('none once it’s old, with no hit, on foot, or with the HUD off', () => {
+    expect(fill({ hitSide: { from: P(700, 450, 0), age: 2 } }).arc.on).toBe(false);
+    expect(fill({ hitSide: null }).arc.on).toBe(false);
+    expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, ship: null }).arc.on).toBe(false);
+    expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, on: false }).arc.on).toBe(false);
   });
 });

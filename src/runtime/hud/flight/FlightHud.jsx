@@ -28,7 +28,8 @@
 //     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
 //     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
 //     wide: the touch button's words while it's new, saying where it goes
-//   controls: { fire | null, boost, climb, strafe?, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//   controls: { fire | null, boost, climb, strafe?, target?, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//     (target(down): the Target button, true as it's pressed and false let go: a tap the next target, held what's on you)
 //     (strafe: the slide rocker's, −1 / 1 held, 0 let go, given while the flight settings' A and D is Strafe: none, no rocker)
 //     (a null fire or weapon draws no button for it; viewName the view button's word, else Switch on foot and View flying)
 //     (.universe-thumbs, after the world's own `thumbs`): each the scene's, a held one called with
@@ -45,6 +46,7 @@ import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
+import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
 
@@ -136,7 +138,24 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
       <span className="universe-mate">
         <b className="universe-mate-name" />
       </span>
+      {/* your cargo pod, where you went down: its tag, or an arrow at the edge (the universe's, frame.js's pod) */}
+      <span className="universe-pod">
+        <b className="universe-pod-name" />
+      </span>
       <span className="universe-lead" />
+      {/* where a hit came from (lane 2, slice 7): an arc round the reticle on that side, a moment (flightHud.js) */}
+      <span className="universe-hitarc" />
+      {/* a missile on you (lane 2, slice 6): its mark where it is, or an arrow at the edge, and the warning with what to
+          do about it now (flightHud.js shows both while one is after you: lib/combat/flight/incoming.js) */}
+      <span className="universe-incoming">
+        <b className="universe-incoming-dist" />
+      </span>
+      <span className="universe-warn">
+        <span className="universe-warn-on">
+          <b>{INCOMING.warn}</b> {INCOMING.act}
+        </span>
+        <span className="universe-warn-off">{INCOMING.shaken}</span>
+      </span>
       <span className="universe-nav">
         <i />
         <b className="universe-nav-name" />
@@ -284,20 +303,23 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <Arms keys={armsKeys} />
             {!foot && (
               <div className="hud-glass fc-target" aria-hidden="true">
-                <span className="hud-label">Target</span>
+                <span className="hud-label">
+                  Target <b className="fc-target-side" /> <span className="fc-target-on">On you</span>
+                </span>
                 <b className="fc-target-name" />
                 <span className="hud-line">
                   <b className="fc-target-dist" />
-                  <span className="hud-keys">
-                    <kbd className="hud-cap">{pad ? PAD_CAPS.nextTarget : 'T'}</kbd> next <kbd className="hud-cap">{pad ? PAD_CAPS.prevTarget : 'Q'}</kbd> back
-                  </span>
+                  {/* (the hints by the hand in use: the keys', a pad's, and none by touch, which has its Target button) */}
+                  {(!touchy || pad) && (
+                    <span className="hud-keys">
+                      <kbd className="hud-cap">{pad ? PAD_CAPS.nextTarget : 'T'}</kbd> next <kbd className="hud-cap">{pad ? PAD_CAPS.prevTarget : 'Q'}</kbd> back
+                    </span>
+                  )}
                 </span>
                 <span className="hud-bar fc-target-hp">
                   <span />
                 </span>
-                <span className="fc-none">
-                  No target · <kbd className="hud-cap">{pad ? PAD_CAPS.nextTarget : 'T'}</kbd>
-                </span>
+                <span className="fc-none">{touchy && !pad ? 'No target · Target, or tap one' : <>No target · <kbd className="hud-cap">{pad ? PAD_CAPS.nextTarget : 'T'}</kbd></>}</span>
               </div>
             )}
             {powers}
@@ -370,6 +392,19 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               {(foot || !quiet) && (
                 <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
                   {controls.viewName ?? (foot ? 'Switch' : 'View')}
+                </button>
+              )}
+              {/* (the Target button: a tap the next target, held what's on you; the finger's own, as the held ones are) */}
+              {!foot && controls.target && (
+                <button
+                  type="button"
+                  className="universe-target"
+                  onPointerDown={(e) => (e.preventDefault(), e.currentTarget.setPointerCapture?.(e.pointerId), controls.target(true, e.timeStamp))}
+                  onPointerUp={(e) => controls.target(false, e.timeStamp)}
+                  onPointerCancel={(e) => controls.target(false, e.timeStamp)}
+                  onContextMenu={noMenu}
+                >
+                  Target
                 </button>
               )}
               {weapon && (

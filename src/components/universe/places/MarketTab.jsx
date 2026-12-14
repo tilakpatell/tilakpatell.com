@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, stationFor } from '../market/trade';
+import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, dearAt, jettison, placeMarket, placeMarkets, priceMoved, quoteKind, sellGood, sellKind, shortAt, stationFor } from '../market/trade';
 import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
@@ -18,6 +18,7 @@ import WorksPanel from './WorksPanel';
 import MarketAnswer from './MarketAnswer';
 import { useWantsNear } from '../menu/useWantsNear';
 import { bestKnown, wantedOf } from '../market/wanted';
+import { minutesLeft } from '../market/shortage';
 import { AREAS } from '../market/areas';
 import { CARGO_TAB } from '../words';
 import { useMoney } from '../../../lib/useMoney';
@@ -93,8 +94,9 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const near = useWantsNear({ sector: station.sector, pocket: station.pocket ?? null });
   // (and the nearest station you know that pays more, said but not flown to from a dock: wanted.js's bestKnown)
   const wayOf = (good) => {
-    const way = market ? bestKnown(good, [...market.known(), ...placeMarkets()], { sector: station.sector, pocket: station.pocket ?? null }) : null;
-    return way ? CARGO_TAB.wantedAt(way.station.label, way.d) : CARGO_TAB.wantedNone;
+    const t = Date.now();
+    const way = market ? bestKnown(good, [...market.known(), ...placeMarkets()], { sector: station.sector, pocket: station.pocket ?? null }, { liveOf: (st) => (st.stationId === station.stationId ? null : shortAt(market, st, good, t)) }) : null;
+    return way ? CARGO_TAB.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, t) } : null, way.station.seen) : CARGO_TAB.wantedNone;
   };
   // (into the trade log, as docked here: its name and where, for the tips at the other stations;
   // the late jobs dropped, and any due here delivered)
@@ -123,7 +125,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     return tipsFor({ market, station, goods: rows.map((r) => ({ id: r.id, from: lots.find((l) => l.good === r.id)?.from })), t: Date.now() });
   }, [market, station, crew, room, rows, version]);
   if (!market || !economy || !crew) return <p className="mt-4 text-sm text-muted">{MARKET.opening}</p>;
-  // the stations a contract can send you to: those you've docked at, and the hand-made places' markets
+  // the stations a contract can send you to: those you know (docked at, or only charted by the scan, a delivery
+  // there said “(charted)”), and the hand-made places' markets
   const places = [...market.known(), ...Object.keys(PLACE_MARKETS).map(placeMarket)].filter((p, i, all) => p && all.findIndex((q) => q?.stationId === p.stationId) === i);
   const hold = market.hold(crew, room);
   const args = { market, economy, station, crew, room, t: Date.now() };
@@ -198,6 +201,10 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   };
   // (where your own selling has a good's price here down a twentieth or more: by how much, and when it's back, prices.js)
   const downs = Object.fromEntries(rows.map((r) => [r.id, yoursDown(market.yours(station.stationId, r.id, args.t))]).filter(([, d]) => d && d.down >= 0.05));
+  // (a war good short here while this station's system fights, market/shortage.js: its row says by how much and how long)
+  const shorts = Object.fromEntries(rows.map((r) => [r.id, shortAt(market, station, r.id, args.t)]).filter(([, v]) => v));
+  // (and a good an event near has made dearer to buy here, market/events.js: its row says so, its Buy the dearer)
+  const dears = Object.fromEntries(rows.map((r) => [r.id, dearAt(market, station, r.id, args.t)]).filter(([, v]) => v));
   // (a held good this station already pays more for, by its kind or its area: no word of elsewhere on its row)
   const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);
   const dump = (r) => {
@@ -269,7 +276,9 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               </span>
               {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
               {downs[r.id] && <span className="universe-market-yours">{MARKET.yoursDown(Math.round(downs[r.id].down * 100), downs[r.id].back)}</span>}
-              {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)} · {wayOf(r.id)}</span>}
+              {shorts[r.id] && <span className="universe-market-short" data-short="">{MARKET.shortHere(shorts[r.id].mul, minutesLeft(shorts[r.id].until, args.t))}</span>}
+              {dears[r.id] && r.buy !== null && <span className="universe-market-short" data-dear="">{MARKET.dearHere(dears[r.id].mul, minutesLeft(dears[r.id].until, args.t))}</span>}
+              {r.have > 0 && !paysMore(r.id) && !shorts[r.id] && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)} · {wayOf(r.id)}</span>}
               {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
               {tips[r.id] && (
                 <span className="universe-market-tip">

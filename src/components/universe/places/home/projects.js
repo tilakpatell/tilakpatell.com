@@ -17,6 +17,8 @@
 //     north wall at z = −28): { conveyor, arms, cell, crane, stack, mill, press, pallet, catwalk, range,
 //     fab, arcade }
 
+import { DEMOS, MEND } from './projectsDo';
+
 const M = 'projects/'; // this station’s own models (scripts/home-projects-cc0.mjs), under the home pieces’ folder
 const HALL = Object.freeze({ w: 48, d: 20, h: 12 });
 const Z0 = -8 - HALL.d; // the hall’s north wall (the lobby is 8 m deep: homePlan.js)
@@ -43,6 +45,15 @@ export const SET = Object.freeze({
   // the range: three lanes running north from the firing line to the targets’ rail
   range: Object.freeze({ lanes: [-36, -32, -28], line: -14.5, rail: Z0 + 1.6 }),
   fab: Object.freeze({ x: 14, z: Z0 - 6.4, w: 4.4, d: 4.4, h: 5.2 }), // the printer’s frame
+  // the things to do (projectsDo.js): a demo console beside each featured project’s bench (its x on the south
+  // wall), the belt’s panel by the chute, the printer’s front and the cabinet that plays (the arcade’s first)
+  demos: Object.freeze([-6.1, 6.1, -12.1]),
+  // the mend’s three steps along the belt (projectsDo.js’s MEND): where you stand, and what you face
+  mend: Object.freeze({
+    'mend-clear': Object.freeze({ x: -4.9, z: Z0 + 5.8, px: -3.9, pz: Z0 + 3.9 }),
+    'mend-reset': Object.freeze({ x: -20.65, z: Z0 + 5.8, px: -20.65, pz: Z0 + 3.6 }),
+    'mend-start': Object.freeze({ x: -2.9, z: Z0 + 6.1, px: -2.75, pz: Z0 + 4.6 }),
+  }),
   arcade: Object.freeze({
     cabinets: [
       [27, Z0 + 1.4, 0],
@@ -61,14 +72,15 @@ export const SET = Object.freeze({
 
 // the benches, a project each: [slot, wall, along it, the model on it, its turn on the desk]
 const BENCHES = [
-  ['project0', 's', -8, 'books', 0],
-  ['project1', 's', 8, 'laptop', 0],
-  ['project2', 's', -14, 'instrument', 0],
-  ['other0', 's', 14, 'drawers', 0],
-  ['other1', 's', 20, 'multimeter', 0],
-  ['other2', 'w', Z0 + 11, 'register', 0],
-  ['other3', 'e', Z0 + 15, 'stapler', 0],
-  ['other4', 'n', 6, 'board', 0],
+  // (each the station’s own, made with Meshy for its project: scripts/meshy-home-projects.mjs)
+  ['project0', 's', -8, 'translator', 0],
+  ['project1', 's', 8, 'devspace', 0],
+  ['project2', 's', -14, 'copilot', 0],
+  ['other0', 's', 14, 'fusefs', 0],
+  ['other1', 's', 20, 'shell', 0],
+  ['other2', 'w', Z0 + 11, 'finance', 0],
+  ['other3', 'e', Z0 + 15, 'summarizer', 0],
+  ['other4', 'n', 6, 'gpu', 0],
 ];
 const DESK = Object.freeze({ w: 2.4, d: 1.14, h: 0.95 });
 
@@ -119,6 +131,7 @@ export default Object.freeze({
     box('hall', s.x - s.w / 2, s.x + s.w / 2, s.z - s.d / 2, s.z + s.d / 2, 2);
     for (const m of [SET.mill, SET.press, SET.pallet]) box('hall', m.x - m.w / 2, m.x + m.w / 2, m.z - m.d / 2, m.z + m.d / 2, m.h ?? 1.5);
     post('hall', SET.catwalk.ladder, SET.catwalk.z1 + 0.45, 0.5, 6); // the caged ladder
+    post('hall', SET.mend['mend-start'].px, SET.mend['mend-start'].pz, 0.4, 1.45); // the belt’s panel on its post (projectsUse.js draws it)
 
     // ── the test range: the firing line, the lanes, the targets’ rail (the Game Boy’s test suite) ──
     const R = B.range;
@@ -172,8 +185,16 @@ export default Object.freeze({
     spot('hall', SET.stack.x, SET.stack.z, [SET.stack.x, 1.4, SET.stack.z], { angle: 0.26 });
     spot('hall', SET.mill.x, SET.mill.z + 2.2, [SET.mill.x, 1.4, SET.mill.z + 0.8]);
     spot('hall', SET.press.x, SET.press.z + 2, [SET.press.x, 1.2, SET.press.z]);
-    // the welders’ orange, and cyan where a machine is lit from inside
-    for (const a of SET.arms.filter((x) => x.job === 'weld')) rows.push({ kind: 'point', room: 'hall', at: [(a.x + SET.cell.x) / 2, 1.9, a.z], colour: '#ff9a3c', strength: 26, reach: 7, glow: 0.05, pool: 0.5 });
+    // the crane’s lamp, going where the trolley goes (projectsScene.js’s `lit()` says where its lens is: the
+    // scene draws its lens, its cone and its pool, so the row draws none)
+    const cr = SET.crane;
+    const lens = [cr.drop[0] + 0.55, cr.y - 0.7, cr.drop[1] + 0.5];
+    rows.push({ kind: 'spot', room: 'hall', at: lens, to: [lens[0], 0, lens[2]], colour: COLD, strength: 1100, reach: 13, angle: 0.24, soft: 0.5, fitting: false, cone: 0, pool: 0, path: (_t, said) => (said.crane ? { at: said.crane } : {}) });
+    // the welders’ orange, at each arc’s tip while it is struck, flickering (the scene’s `arcs`: where and how
+    // strong; its bead and its wash on the floor are the scene’s), and cyan where a machine is lit from inside
+    SET.arms
+      .filter((x) => x.job === 'weld')
+      .forEach((a, j) => rows.push({ kind: 'point', room: 'hall', at: [(a.x + SET.cell.x) / 2, 1.9, a.z], colour: '#ff9a3c', strength: 30, reach: 7, glow: 0, pool: 0, pulse: { period: 0.45, depth: 0.5, shape: 'flicker', phase: j * 0.37 }, path: (_t, said) => said.arcs?.[j] ?? {} }));
     rows.push({ kind: 'point', room: 'hall', at: [SET.mill.x - 0.5, 1.6, SET.mill.z + SET.mill.d / 2 + 0.5], colour: CYAN, strength: 9, reach: 5, glow: 0.04, pool: 0.6 });
     rows.push({ kind: 'point', room: 'hall', at: [SET.conveyor.x0 + 0.6, 1.7, SET.conveyor.z], colour: CYAN, strength: 9, reach: 5, glow: 0.04, pool: 0 });
     // a line of light along the belt’s foot
@@ -203,4 +224,39 @@ export default Object.freeze({
     }),
     reflect: Object.freeze({ walls: '#10141a', deck: '#0c0f13', strips: '#dbe8ff' }),
   }),
+  // ── who works here (places/homeCast.js): Cybertron’s bots, astromechs and engineers of every world; each
+  // line true of the place it stands in, from src/data/ through what the walls say ──
+  cast: Object.freeze([
+    { who: 'ratchet', at: [19.4, Z0 + 7.4], yaw: -Math.PI / 2, core: true, line: ['Two arms weld the rover on the turntable. I check every seam.', 'Each bench along the walls is a project. The console beside a featured one runs its demo.'] },
+    { who: 'rae', at: [-18.6, -12.6], yaw: Math.PI / 4, line: ['The range is the Game Boy emulator’s test suite. Through the door to the west.', 'All eleven of Blargg’s cpu_instrs groups pass. I watched.'] },
+    { who: 'ugnaught', does: 'work', core: true, line: ['The belt jams at the chute now and then. Its panel is at the east end: clear it, reset the drive, start it.', 'Every prototype on the belt is a handheld. The arcade’s console is the big one.'] },
+    { who: 'tikk', does: 'walk', to: ['hall', 'fab', 'hall', 'range'], line: 'The fabricator prints keepsakes. Stand at the printer’s front and ask.' },
+    { who: 'gearhead', room: 'arcade', core: true, line: ['The console in the middle is the Game Boy emulator: all 500-odd LR35902 opcodes.', 'The cabinet on the north wall plays its game. Press E there.'] },
+    { who: 'finn', room: 'range', line: 'Three lanes, a probe on each. The panel at the back says what the emulator passes.' },
+    { who: 'mustafarian', room: 'fab', line: 'Every project’s stack is on that wall: what each one is made of.' },
+    { who: 'astromech', room: 'fab' },
+    { who: 'brakk', room: 'arcade', does: 'sit', line: 'Best seat in the foundry. The set plays whatever the cabinet does.' },
+  ]),
+  // ── things to do (places/homeDo.js): each featured project’s demo at its bench, a keepsake printed at the
+  // fabricator, the conveyor mended (three steps at its panel), the cabinet played ──
+  todo({ H, usable, onWall, wallOut }) {
+    DEMOS.forEach((d, i) => {
+      const t = SET.demos[i];
+      usable(d.spot, 'hall', onWall(H, 's', t, wallOut(H) + 1.7), onWall(H, 's', t, wallOut(H) + 0.35), { verb: 'Run', sign: `${d.title}’s demo`, sheet: d.sheet });
+    });
+    for (const step of MEND) {
+      const m = SET.mend[step.id];
+      usable(step.id, 'hall', [m.x, m.z], [m.px, m.pz], { verb: step.verb, sign: step.sign });
+    }
+    const f = SET.fab;
+    usable('print', 'fab', [f.x, f.z + f.d / 2 + 1.2], [f.x, f.z], { verb: 'Print', sign: 'A keepsake', reach: 2.2 });
+    const [cx, cz] = SET.arcade.cabinets[0];
+    usable('cabinet', 'arcade', [cx, cz + 1.6], [cx, cz], { verb: 'Play', sign: 'The cabinet', sheet: 'cabinet' });
+    return [
+      { id: 'demos', name: 'Run the projects’ demos', where: 'The foundry floor’s benches', blurb: 'The console beside each featured project', by: 'use', of: DEMOS.map((d) => d.spot), prize: 2 },
+      { id: 'mend', name: 'Mend the conveyor', where: 'Along the belt, the chute to the hood', blurb: 'Clear the jam, reset the drive, start it', by: 'use', of: MEND.map((s) => s.id) },
+      { id: 'keepsake', name: 'Print a keepsake', where: 'The fabricator', blurb: 'At the printer’s front', by: 'use', of: ['print'] },
+      { id: 'cabinet', name: 'Play the cabinet', where: 'The arcade', blurb: 'The Game Boy emulator’s game', by: 'use', of: ['cabinet'] },
+    ];
+  },
 });

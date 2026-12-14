@@ -26,13 +26,12 @@ export const ARRIVAL_WORDS = {
 export const LOADING_WORDS = {
   universe: 'Charting the universe',
   pocket: (name) => `Charting ${name}`,
-  curve: 'Charting the Central Finite Curve',
   pocketKicker: 'Pocket universe',
   arrive: 'Arriving at the home system',
   back: ARRIVAL_WORDS.back,
   bound: (name) => (name ? `Bound for ${name}` : 'Bound for deep space'),
   out: (n) => `${n} sector${n === 1 ? '' : 's'} out`,
-  centre: { universe: 'Home system', curve: 'The Citadel' },
+  centre: { universe: 'Home system' },
   tags: { arrive: 'You arrive', resume: 'Your ship', bound: 'Destination' },
 };
 
@@ -164,6 +163,13 @@ export const HOME_WORDS = {
   page: 'Straight to the page',
   switch: 'switch',
   read: (title) => `Read · ${title}`,
+  // things to do inside (places/homeDo.js): E at a thing to use, the HUD’s chip and list, a toast as one is done
+  usable: (verb, sign) => `${verb} · ${sign}`,
+  todo: 'Things to do',
+  todoAt: (station) => `Things to do · ${station}`,
+  todoCount: (done, all) => `${done}/${all}`,
+  done: (name) => `Done · ${name}`,
+  doneAll: (station) => `Everything done · ${station}`,
   talk: (name) => `Talk · ${name}`,
   open: (page) => `Open the ${page} page`,
   going: (page) => `To the ${page} screen`,
@@ -310,6 +316,7 @@ export const THINGS = {
   grade: { lean: 'lean', rich: 'rich' },
   graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
   richField: 'Rich asteroid field', // (a scanned rich field's kind on the nav map, its mark and its card: cargo/richFields.js)
+  richRock: 'Rich asteroid', // (a rich lone rock the scan listed, the same on the nav map: cargo/richFields.js)
   did: ({ verb, pay, lore, leads, trap, name }) => {
     if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
     if (verb === 'salvage') return !pay ? `Nothing left worth taking from ${name}.` : trap ? `Salvaged ${name}. Something on it has woken up.` : `Salvaged ${name}.`;
@@ -410,8 +417,10 @@ export const SIGNS = {
   // a patrol's scan in flight (signatures/'s patrolScan)
   patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${priced(fine)}` : ''}.`,
   patrolClean: 'A patrol scanned the hold and found nothing.',
-  podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
-  podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
+  // (a pod taken back: the claim the insurer paid for it repaid, signatures/pod.js's settlePod)
+  podTaken: (n, more, took = 0) => `Pod recovered: ${n} ${n === 1 ? 'unit' : 'units'}${more ? '; the hold’s full, the rest left in it' : ''}.${took > 0 ? ` The insurer took back ${priced(took)}.` : ''}`,
+  // (after the respawn: where it is, and the way to it; in another space, said plainly with no way from here)
+  podLeft: (elsewhere = null) => (elsewhere ? `Your hold’s in a pod in ${elsewhere}: go back there to take it.` : 'Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.'),
   // one of the ships after you, or in someone else's fight, taken by a black hole (wellFall.js)
   swallowed: (name) => `${name ? `The ${name}` : 'One of them'} went over the edge: the dark has it.`,
   // breaking free of a black hole's grip, by how (escape.js), and a jump fired in it straining first
@@ -422,6 +431,12 @@ export const SIGNS = {
 // (a sum in the money of the ship you fly: lib/money.js)
 const credits = (n) => priced(n);
 const POCKET_NAME = { curve: 'the Curve', starwars: 'the Star Wars galaxy', main: 'the universe' };
+// a station you know only as the scan charted it (market/store.js's see: never docked at), said as such
+export const charted = (label, seen = false) => (seen ? `${label ?? 'A station'} (charted)` : label);
+
+// (an event's shock, MARKET.shockNews: the goods it's short of, and why; dearer there, not paid more for)
+const SHOCK_GOODS = { war: 'war goods', trade: 'trade goods', electronics: 'electronics', raw: 'ore and ice' };
+const SHOCK_WHY = { war: 'after the battle', trade: 'with the convoy lost', electronics: 'with the storm front through', raw: 'with the meteors about' };
 export const MARKET = {
   title: 'Market',
   opening: 'The market’s opening…',
@@ -444,12 +459,19 @@ export const MARKET = {
   deal: (name, minutes) => `They’re paying well for ${name.toLowerCase()} there, for ${minutes} minutes`,
   // the delivery contracts (market/contracts.js)
   jobs: 'Contracts',
-  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
+  offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${charted(o.toLabel, o.toSeen) ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
   // what a station needs (market/stations.js), paid for at PRICE.need; and now and then an order for one (contracts.js's orderAt)
   wants: (k) => `Pays ${k}× for`,
   wanted: 'Wanted here',
+  // (a far fight's shortage on a war good here, market/shortage.js: by how much and how long it has left)
+  shortHere: (mul, min) => `Short here · ×${mul} · ${min} min`,
+  // (an event's shock at the nearest station, market/events.js's EVENT_SHOCKS: its goods by their words' key)
+  shockNews: (what, label, mul, min) => `${label ?? 'A station near'} is short of ${SHOCK_GOODS[what] ?? 'goods'} ${SHOCK_WHY[what] ?? 'after that'}: they cost ×${mul} there for ${min} min`,
+  // (an event's shock on a good here: dearer to buy, never paid more for)
+  dearHere: (mul, min) => `Dearer here · ×${mul} · ${min} min`,
+  shortNews: (label, mul, min) => `${label ?? 'A station near'} is short of war goods while its fight burns: paid ×${mul} for ${min} min`,
   order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
   orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,
   // the orders at the stations you know, seen from afar (contracts.js's ordersKnown): the Cargo tab's panel
@@ -473,8 +495,8 @@ export const MARKET = {
   insure: (fee) => `Insure · ${credits(fee)}`,
   insured: (worth, fee) => `Insured ${credits(worth)} of goods for ${credits(fee)}.`,
   flyTo: (label) => `Fly to ${label ?? 'that station'}`,
-  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${o.toLabel ?? 'the station'} in ${o.minutes} minutes.`,
-  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${j.toLabel ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
+  took: (o, name) => `Loaded: ${o.n} ${name.toLowerCase()}. Deliver to ${charted(o.toLabel, o.toSeen) ?? 'the station'} in ${o.minutes} minutes.`,
+  onJob: (j, name, left) => `${j.n} ${name.toLowerCase()} to ${charted(j.toLabel, j.toSeen) ?? 'a station'} · ${left ? `${left} min left` : 'late'}`,
   deliver: (paid) => `Deliver · ${credits(paid)}`,
   delivered: (paid) => `Delivered: ${credits(paid)}, the deposit and the pay.`,
   // (short of money said in the ship's own, lib/money.js: Schmeckles in the cruiser, as its prices are)
@@ -489,7 +511,7 @@ export const MARKET = {
     short: 'The goods for it aren’t all aboard.',
   },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
-  tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
+  tip: ({ sell, label, d, pocket, seen }) => `${credits(sell)} at ${charted(label, seen) ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
   why: {
     shop: 'The market’s opening…',
     unsold: 'They don’t sell that here.',
@@ -548,13 +570,16 @@ export const CARGO_TAB = {
   worth: (n) => `worth ${credits(n)}`,
   fill: (used, room) => `${used} of ${room} units of room used`,
   base: (n) => `${credits(n)} a unit`,
-  best: ({ sell, label }) => `${credits(sell)} at ${label ?? 'a station you know'}`,
+  best: ({ sell, label, seen }) => `${credits(sell)} at ${charted(label, seen) ?? 'a station you know'}`,
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
   // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
   // else the areas by name; and the kinds of station that need it), or null where nowhere does
   // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
-  wantedAt: (label, d) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  wantedAt: (label, d, short = null, seen = false) => `Nearest you know: ${charted(label, seen) ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
   wantedNone: 'Nearest you know: not charted yet',
+  // (your cargo pod, where you went down: menu/CargoTab.jsx; in another space, with no way there from here)
+  pod: (n, worth, d) => `Your cargo pod: ${n} ${n === 1 ? 'unit' : 'units'}, worth ${credits(worth)}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  podAway: (n, worth, where) => `Your cargo pod: ${n} ${n === 1 ? 'unit' : 'units'}, worth ${credits(worth)}, in ${where}: go back there to take it`,
   wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {
     const parts = [];
@@ -577,7 +602,9 @@ export const HOLD = {
   closed: 'The hold’s not ready yet.',
   workedOut: 'Worked out here for now. Come back in a couple of hours.',
   // the money sinks at a dock (market/sinks.js): the hold insured, the insurer's payout, a busy market's fee
-  insuredPaid: (n) => `The insurer pays ${priced(n)} for the hold you lost.`,
+  // (your cargo pod's tag in flight: how far it is)
+  podTag: (dist) => `Cargo pod · ${dist}`,
+  insuredPaid: (n) => `The insurer pays ${priced(n)} for the hold you lost, repaid if you take the pod back.`,
   dockFee: (n) => `Docking fee: ${priced(n)}`,
   dockWaived: () => `Docking fee waived: you’re short of ${moneyName()}`,
 };
@@ -728,6 +755,8 @@ export const CHART_WORDS = {
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
+  // (your cargo pod, where you went down: chart/marks.js)
+  pod: (n) => `Your cargo pod · ${n} ${n === 1 ? 'unit' : 'units'}`,
   spot: 'Star system', // (a spot picked on the open plane, till the scene has found its system: chart/spot.js)
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   // the law where the ship is (wanted.js: it's a sector's): the stars on

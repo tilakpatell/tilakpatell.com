@@ -7,13 +7,19 @@
 // one of them by more than a fifth fails the test (pacing.test.js). Pure.
 //
 // PLAY: the assumed rates; perMinute(tier, ship) → { combat, explore, trade,
-//   mean, mine, mineRich } (trade the best of a specialty's haul, a made good along the chain
-//   and the works' parts; mine and mineRich mining's, kept out of mean: mining(tier, ship, { rich, jump })); worksRun(hold, tier) → credits a minute the works'
+//   mean, mine, mineRich, mineLone, mineLoneRich } (trade the best of a specialty's haul, a made good along the chain
+//   and the works' parts; mine and mineRich mining's at fields, mineLone and mineLoneRich at the lattice's lone
+//   rocks, kept out of mean: mining(tier, ship, { rich, jump, lone })); worksRun(hold, tier) → credits a minute the works'
 //   parts trade makes; combatWithAids(tier, ship) → combat a minute with a
 //   fight's aids spent (held under the best of trade and exploring); minutesTo(credits, fromTier, toTier, ship) → minutes;
 //   targets(ship) → { mk2, allMk3, firstMk5 } in minutes; ordersGain() → credits a minute a station's
 //   orders add over selling the same goods there (their premium, an order every PLAY.ordersEvery minutes,
-//   the dearest good a station orders and the most units: an upper bound)
+//   the dearest good a station orders and the most units: an upper bound); shortageGain(tier, ship) →
+//   credits a minute a far fight's shortage adds (market/shortage.js): the trade's own takings, every
+//   sale of them a war good at a short station, raised by the shortage's multiplier for the share of the
+//   time a station whose system fights is short (SHORT_DUTY, the most of any day a station is short, as
+//   market/shortage.test.js holds it, over the measured 19.9 % mean and 22.5 % worst day: an upper
+//   bound, a pilot camped where a system fights, every sale a war good)
 
 import { EARN } from '../economy';
 import { DROP_WORTH } from '../cargo/work';
@@ -24,8 +30,10 @@ import { TIER_PRICE } from './tiers';
 import { GOODS } from '../market/goods';
 import { feeOf, makerOf } from '../market/works';
 import { yieldTier } from '../market/yields';
+import { LONE_CAP } from '../things/rules';
 import { ORDER, ORDERED } from '../market/contracts';
 import { STATION_TYPES } from '../market/stations';
+import { SHORTAGE } from '../market/shortage';
 
 // (assumed: what a steady player manages in a minute of each kind of play at
 // each tier, Mk I to Mk V, and how far out they work)
@@ -61,6 +69,11 @@ export const PLAY = Object.freeze({
   // a hold's worth (the sale at the goods' base, an upper bound); the ore iron and titanium, titanium three in
   // ten on the mean of every field's grade (mine), six in ten on a rich field (mineRich)
   mining: Object.freeze({ presses: 5, unitsAt1: 1.5, approach: 11, work: 16, jump: 7, jumpJ: 3.5, sale: 24, fine: 0.3, fineRich: 0.6 }),
+  // a lone rock of the lattice (the scan lists the nearest, a rich one with its course): LONE_CAP presses
+  // (things/rules.js), parked inside E's reach so it's a second to the first press (approach), its pressing
+  // the field's a press, and the same jump: a jump's seconds don't fall with how far it goes, measured
+  // (the cargo evidence, "The scan finds the lone rocks")
+  lone: Object.freeze({ presses: LONE_CAP, approach: 1 }),
 });
 
 // a tier's play, or between two (a pilot part way through buying the next)
@@ -89,17 +102,19 @@ export function perMinute(tier, ship = 'neutral') {
   const chain = PLAY.chain * (PRICE.need * sold - PRICE.make * PRICE.spread);
   const trade = Math.max(hold * margin / at(PLAY.runMinutes, tier), hold * chain / at(PLAY.chainMinutes, tier), worksRun(hold, tier));
   // (mining kept out of the mean: the spec's targets are the three kinds of play's, as they were)
-  return { combat, explore, trade, mean: (combat + explore + trade) / 3, mine: mining(tier, ship), mineRich: mining(tier, ship, { rich: true }) };
+  return { combat, explore, trade, mean: (combat + explore + trade) / 3, mine: mining(tier, ship), mineRich: mining(tier, ship, { rich: true }), mineLone: mining(tier, ship, { lone: true }), mineLoneRich: mining(tier, ship, { rich: true, lone: true }) };
 }
 
 // mining a minute at a tier: a field's ore at the goods' base over the seconds a field takes (PLAY.mining);
-// rich: every field a rich one; jump: the seconds the trip to the next field takes (the course's, unless said)
-export function mining(tier, ship = 'neutral', { rich = false, jump = PLAY.mining.jump } = {}) {
+// rich: every field a rich one; jump: the seconds the trip to the next field takes (the course's, unless said);
+// lone: a lone rock's in place of a field's (PLAY.lone: its presses, its approach, the work by its presses)
+export function mining(tier, ship = 'neutral', { rich = false, jump = PLAY.mining.jump, lone = false } = {}) {
   const m = PLAY.mining;
-  const units = m.presses * m.unitsAt1 * yieldTier(tier);
+  const presses = lone ? PLAY.lone.presses : m.presses;
+  const units = presses * m.unitsAt1 * yieldTier(tier);
   const fine = rich ? m.fineRich : m.fine;
   const worth = units * (GOODS.iron.base * (1 - fine) + GOODS.titanium.base * fine);
-  const seconds = m.approach + m.work + jump + (m.sale * units) / coreAt(ship, tier).hold;
+  const seconds = (lone ? PLAY.lone.approach : m.approach) + (m.work * presses) / m.presses + jump + (m.sale * units) / coreAt(ship, tier).hold;
   return (worth / seconds) * 60;
 }
 
@@ -142,3 +157,6 @@ export function ordersGain() {
   return ((ORDER.premium - 1) * ORDER.n[1] * dearest * PRICE.need) / PLAY.ordersEvery;
 }
 
+// the most of a day a station whose system fights is short (market/shortage.test.js holds every station to it)
+export const SHORT_DUTY = 0.25;
+export const shortageGain = (tier, ship = 'neutral') => perMinute(tier, ship).trade * (SHORTAGE.mul - 1) * SHORT_DUTY;

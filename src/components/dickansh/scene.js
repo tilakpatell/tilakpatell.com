@@ -703,6 +703,8 @@ export async function create(canvas, ctx) {
         thumb: (id) => stage.tiffin?.thumb(id) ?? '',
         // (the part of the screen its HUD leaves free, a station's view fitted into it: ./tiffin/framing.js)
         frame: (area) => stage.tiffin?.frame?.(area),
+        // (what the step wants the hand on, the first time at a station: ./tiffin/pointer.js)
+        point: (want) => stage.tiffin?.point?.(want),
         // The controller cursor uses the same ray picking as the pointer.
         pointer: (kind, x, y) => {
           if (!stage.on || !stage.tiffin?.holds) return false;

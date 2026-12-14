@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, REACH, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sweptHit, track } from './targeting';
+import { AIM, ASSIST_BY, REACH, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
 const hunter = (id, at, vel = [0, 0, 0]) => ({ id, at, vel, size: 0.3 });
@@ -429,5 +429,66 @@ describe('the help by the hand that aims (the living cast’s lane B)', () => {
     expect(turnOnly.turn).toBeCloseTo(free.turn, 12);
     const light = trackNudge(ship, lead, 1, { turn: right * AIM.gateFull * 0.25, climb: 0 }, true);
     expect(Math.abs(light.turn)).toBeCloseTo(Math.abs(free.turn) * 0.25, 12);
+  });
+});
+
+// (lane 2, slice 3: a side on every target, so the pick and the help know a friend from a foe)
+describe('a target’s side', () => {
+  const at = (id, x, z, more = {}) => ({ id, at: { x, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, ...more });
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0 };
+
+  it('is foe, friend or neutral, and a foe when it says nothing', () => {
+    expect([undefined, 'foe', 'friend', 'neutral', 'enemy'].map((side) => sideOf({ side }))).toEqual(['foe', 'foe', 'friend', 'neutral', 'foe']);
+    expect(sideOf(null)).toBe('foe');
+  });
+
+  it('never picks a friend up, however squarely ahead', () => {
+    const lock = track(ship, [at('f', 0, -10, { side: 'friend' })], null, 1 / 60);
+    expect(lock).toBeNull();
+    expect(track(ship, [at('f', 0, -10, { side: 'friend' }), at('e', 3, -20)], null, 1 / 60).id).toBe('e');
+  });
+
+  it('picks a foe before a neutral nearer the nose', () => {
+    expect(track(ship, [at('n', 0, -10, { side: 'neutral' }), at('e', 3, -20)], null, 1 / 60).id).toBe('e');
+    expect(track(ship, [at('n', 0, -10, { side: 'neutral' })], null, 1 / 60).id).toBe('n'); // (alone, a neutral still)
+  });
+
+  it('cycles round foes and neutrals, never a friend', () => {
+    const cands = [at('a', 0, -10), at('f', 1, -12, { side: 'friend' }), at('n', -2, -15, { side: 'neutral' })];
+    const seen = [];
+    let lock = track(ship, cands, null, 1 / 60);
+    for (let i = 0; i < 4; i++) {
+      lock = track(ship, cands, lock, 1 / 60, { cycle: 1 });
+      seen.push(lock.id);
+    }
+    expect(seen).not.toContain('f');
+    expect(new Set(seen)).toEqual(new Set(['a', 'n']));
+  });
+
+  it('keeps a friend locked by hand (a tap), to read its card', () => {
+    const lock = track(ship, [at('f', 0, -10, { side: 'friend' })], { id: 'f', out: 0, manual: true }, 1 / 60);
+    expect(lock?.id).toBe('f');
+  });
+});
+
+// (lane 2, slice 4: what's on you, picked by a hold of the target key, the pad's RB or the touch Target button)
+describe('what’s on you', () => {
+  const at = (id, x, z, more = {}) => ({ id, at: { x, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, ...more });
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0 };
+
+  it('picks the nearest one after you, wherever it is, behind too, locked as by hand', () => {
+    const cands = [at('ahead', 0, -10), at('far', 0, 40, { threat: 1 }), at('near', 5, 20, { threat: 1 })];
+    expect(track(ship, cands, { id: 'ahead', out: 0 }, 1 / 60, { cycle: 'threat' })).toEqual({ id: 'near', out: 0, manual: true });
+  });
+
+  it('never picks a friend or a neutral, whatever they’re doing', () => {
+    const cands = [at('f', 0, 10, { threat: 1, side: 'friend' }), at('n', 0, 12, { threat: 1, side: 'neutral' }), at('e', 0, 30, { threat: 1 })];
+    expect(track(ship, cands, null, 1 / 60, { cycle: 'threat' }).id).toBe('e');
+  });
+
+  it('keeps the lock as it was with nothing after you', () => {
+    const cands = [at('a', 0, -10)];
+    const lock = { id: 'a', out: 0 };
+    expect(track(ship, cands, lock, 1 / 60, { cycle: 'threat' })).toBe(lock);
   });
 });
