@@ -479,7 +479,7 @@ Three things the first run found and this one fixed:
 
 Three more lines named a key a touch player hasn’t got, each now tested against today’s touch text (`touchWords.test.js`):
 - docked, “H for the hangar and shop” is, on touch and a pad, “Hangar and shop on its card”;
-- a trader’s hail, “J to go” is, on touch, the Jump button’s own label (`jumpLabel.js`), and on a pad ↑;
+- a trader’s hail, “J to go” is, on touch, “tap Jump to go”, the button as it’s seen (aimed at a station it reads “Jump to …”), the station not said twice, and on a pad ↑;
 - the chart’s helm note, “W A S D to drive”, shown on touch at 1360 px wide and more (an iPad Pro’s landscape), is “Tap the chart to send the ship there” on a coarse pointer.
 
 **Found by the check.** Every E line on touch was 42 px high (0.6rem round 0.8rem type). It is now 44 px at least (`thumbs.css`).

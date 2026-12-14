@@ -4,7 +4,6 @@
 // System text is plain; the crews keep their own words (crews.js).
 
 import { moneyName, priced } from '../../lib/money';
-import { jumpLabel } from '../../runtime/hud/flight/jumpLabel.js';
 
 // What the map is, in one sentence, as the panel says it. The start choice,
 // the guide's entry (guide/abouts.js) and the tour's briefs say the same in
@@ -346,7 +345,7 @@ export const EVENT = {
   wormhole: 'A wormhole has opened: fly into it before it closes',
   thrown: (n) => `Thrown ${n} sectors from where you were`,
   // (cap: the Jump's key, J or a pad's; null on a touch screen, where the Jump button is named by its own label)
-  trader: (who, where, cap = 'J') => `${who} has a deal at ${where}: ${cap ? `${cap} to go` : `${jumpLabel(where)} to go`}`,
+  trader: (who, where, cap = 'J') => `${who} has a deal at ${where}: ${cap ? `${cap} to go` : 'tap Jump to go'}`,
   noTrader: 'No trader out here: nobody to deal with, or no station near',
   waylaid: 'Pulled out of the jump: pirates',
   smuggler: 'The law’s after a runner: help either side',

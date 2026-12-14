@@ -3,7 +3,8 @@
 // your cargo pod within reach (E, a pad's X or a tap takes it aboard: signatures/pod.js), then a world you could
 // fly down into (“Fly down into the air to enter …”). The note is said a while and then gone, so the pod's
 // prompt comes after it; and by the pod, taking the hold back comes before flying down, which would leave it.
-// Pure.
+// The note's place is placePrompt's own branch order (it is asked before the rest); promptOrder says it too, so
+// the order reads in one place, but in the scene it settles only the pod against the landable line. Pure.
 //
 // promptOrder({ note, pod, landable }) → 'note' | 'pod' | 'landable' | null (each a boolean: whether it's up)
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PAD_CAPS } from '../../lib/padInUse';
-import { jumpLabel } from '../../runtime/hud/flight/jumpLabel.js';
 import { PAD_ACT } from './cargo/padAct';
 import { promptOrder } from './promptOrder';
 import { CHART_WORDS, EVENT, PLACE, SIGNS } from './words';
@@ -20,7 +19,9 @@ describe('the words a touch player meets, the control named as they have it', ()
   it('names the Jump button by its own label on a touch screen, J or a pad’s key otherwise', () => {
     expect(EVENT.trader('Hondo', 'Kerrow Station', 'J')).toBe('Hondo has a deal at Kerrow Station: J to go');
     expect(EVENT.trader('Hondo', 'Kerrow Station', PAD_CAPS.jump)).toBe(`Hondo has a deal at Kerrow Station: ${PAD_CAPS.jump} to go`);
-    expect(EVENT.trader('Hondo', 'Kerrow Station', null)).toBe(`Hondo has a deal at Kerrow Station: ${jumpLabel('Kerrow Station')} to go`);
+    // (the button as a touch player sees it: aimed at a station, “Jump to <name>”, so “Jump” is on it; the station not said twice)
+    expect(EVENT.trader('Hondo', 'Kerrow Station', null)).toBe('Hondo has a deal at Kerrow Station: tap Jump to go');
+    expect(EVENT.trader('Hondo', 'Kerrow Station', null).match(/Kerrow Station/g)).toHaveLength(1);
     expect(EVENT.trader('Hondo', 'Kerrow Station', null)).not.toMatch(/\bJ to go/);
   });
 
