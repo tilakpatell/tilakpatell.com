@@ -110,3 +110,12 @@ The owner, the same day: “I dont want it low poly slop i want it so it looks h
 | already meeting their target | 428 | 238 |
 
 The owner settled the Rick and Morty worlds the same day: photoreal, themed by subject and design. `remake-batches-2026-12-14.json` lists the models short of target in his order, 25 a batch, each with its score, triangles and largest map. It covers the Rick and Morty figures (99), their sets and props (136) and their crowd (35), then the other on-foot casts (211). [The hand-off](../../HANDOFF-asset-fidelity.md) has their credit cost.
+
+## 2026-12-14: the keepsakes before and after, and the space-first list
+
+#2453 gave High and Ultra the archive's keepsakes as their full models, where they had taken the `.lo.glb` on every level. The keepsakes stand on the archive's upper galleries, 4.4 m up, where `scripts/home-inside-check.mjs` does not stand its camera. So each pair is the file on its own at one pose and light (`skies/model.html`: the hall sky's 2,048 light and a key light), the cut High fetched before against the model it fetches now. They were made with `skies/model-shot.mjs` in SwiftShader, 1280 × 720:
+
+- `keepsake-sorting-hat-before.jpg` (5,999 triangles, 512 maps) and `keepsake-sorting-hat-after.jpg` (20,000, 1,024). The folds and the brim's edge are rounder. The change is slight at this size.
+- `keepsake-owl-before.jpg` (1,400 triangles, 512) and `keepsake-owl-after.jpg` (4,000, 1,024). The head is faceted before and round after, and the feathers' pattern is sharper.
+
+`space-first-2026-12-14.json` lists the census rows in space that miss the bar, in the owner's order of the day ("work on universe and pocket dimensions and the exterior first"; "Dont do custom planets yet"): 107 models and 3,770 credits at `scripts/lib/meshy-spec.mjs`'s floor. The six Imperial TIEs come first and are not rows here. The twenty home stations are left out, because the exteriors lane is rebuilding them in code. So are the cockpit's seated figures, which their folder files as ships. Nothing has been generated.
