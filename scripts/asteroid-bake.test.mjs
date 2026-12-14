@@ -58,8 +58,8 @@ describe('the ladder', () => {
 
 describe('parseArgs', () => {
   it('reads a rock and its switches, and installs or fetches nothing unasked', () => {
-    expect(parseArgs(['bennu'])).toMatchObject({ id: 'bennu', setup: false, fetch: false, small: false, aoSamples: 64 });
-    expect(parseArgs(['bennu', '--small', '--dir', '/tmp/x', '--ao-samples', '128'])).toMatchObject({ small: true, dir: '/tmp/x', aoSamples: 128 });
+    expect(parseArgs(['bennu'])).toMatchObject({ id: 'bennu', setup: false, fetch: false, small: false, aoSamples: 128 });
+    expect(parseArgs(['bennu', '--small', '--dir', '/tmp/x', '--ao-samples', '256'])).toMatchObject({ small: true, dir: '/tmp/x', aoSamples: 256 });
   });
 
   it('refuses a rock it has no source for, and a switch it does not know', () => {

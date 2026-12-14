@@ -5,7 +5,7 @@
 // full measured surface. On the processor only: no GPU, no Blender.
 //
 //   node scripts/asteroid-bake.mjs <id> [--setup] [--fetch] [--small]
-//        [--dir <folder>] [--assemble-only] [--ao-samples 64] [--quality 90]
+//        [--dir <folder>] [--assemble-only] [--ao-samples 128] [--quality 90]
 //
 // Two halves. scripts/asteroid-bake/bake.py (a private venv: spiceypy,
 // fast-simplification, xatlas, embreex) reads the SPICE kernel, cuts and
@@ -49,8 +49,8 @@ const NAIF_OREX = 'https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/s
 export const ROCKS = {
   bennu: {
     name: '101955 Bennu',
-    source: { file: 'bennu_g_00880mm_alt_obj_0000n00000_v021a.bds', url: NAIF_OREX, sha256: null },
-    small: { file: 'bennu_g_12600mm_alt_obj_0000n00000_v021a.bds', url: NAIF_OREX, sha256: null },
+    source: { file: 'bennu_g_00880mm_alt_obj_0000n00000_v021a.bds', url: NAIF_OREX, sha256: 'da7f6dab511eafaee096b593a56b5aa5d10ee18011fa2a20e985e2d364e65d30' },
+    small: { file: 'bennu_g_12600mm_alt_obj_0000n00000_v021a.bds', url: NAIF_OREX, sha256: '8a4f3f9ce07766dafd0fce7b1eb22ddcf4d050af88971d0b7bf214dd0c41fbdf' },
     licence: 'CC0-1.0 (NASA science data)',
     licenceUrl: 'https://science.data.nasa.gov/about/license',
     credit: 'Shape model: NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF',
@@ -97,7 +97,7 @@ export function ladderFor(plates, ladder = LADDER) {
 }
 
 export function parseArgs(argv) {
-  const options = { id: null, setup: false, fetch: false, small: false, assembleOnly: false, dir: process.env.ASTEROID_BAKE_DIR || 'scripts/.cache/asteroid-bake', aoSamples: 64, quality: 90 };
+  const options = { id: null, setup: false, fetch: false, small: false, assembleOnly: false, dir: process.env.ASTEROID_BAKE_DIR || 'scripts/.cache/asteroid-bake', aoSamples: 128, quality: 90 };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--setup') options.setup = true;
