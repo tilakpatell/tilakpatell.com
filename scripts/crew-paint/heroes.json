@@ -1,0 +1,14 @@
+{
+  "han": { "parts": { "body": { "material": "mat_body" } } },
+  "luke": { "parts": { "body": { "material": "mat_body" }, "vest": { "material": "m_vest" } } },
+  "leia": { "parts": { "body": { "material": "Leia_body_m" } } },
+  "chewie": { "parts": { "bag": { "material": "M_Bag" } } },
+  "bobafett": { "parts": { "body": { "material": "mat_body", "cloth": 0.5 }, "backpack": { "material": "mat_backpack", "cloth": 0 } } },
+  "obiwan": { "parts": { "body": { "material": "M_body", "recolour": { "hue": [345, 14], "to": 24, "saturation": 0.55, "value": 0.62 } } } },
+  "lando": { "parts": { "body": { "material": "mat_body" }, "cape": { "material": "Cape_mat" } } },
+  "maul": { "parts": { "body": { "material": "m_body", "tone": 0.38 } } },
+  "palpatine": { "parts": { "robe": { "material": "geo_robe_sim_Quads6_blinn" } } },
+  "anakin": { "parts": { "body": { "material": "M_body" }, "glove": { "material": "M_Glove", "cloth": 0 } } },
+  "bossk": { "parts": { "body": { "material": "M_body" } } },
+  "dooku": { "parts": { "body": { "material": "mat_body" }, "cape": { "material": "mat_cape" } } }
+}

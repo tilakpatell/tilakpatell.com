@@ -1,9 +1,12 @@
 // A crew kind's repainted maps: larger, cleaner maps laid over the ones its
-// model came with, on the tiers that can hold them. Darth Vader is the first
-// (docs/assets/vader-paint.md: scripts/vader/ bakes them from his own maps and
-// his mesh, 8192 at Ultra and 4096 at High; his shape is not touched).
-// A painted material is a physical one with the lacquer's clear coat and the
-// wool's sheen; crewSurface.js leaves it as it is on either renderer.
+// model came with, on the tiers that can hold them (docs/assets/crew-paint.md:
+// scripts/crew-paint/ bakes them from the model's own maps and its mesh, 8192
+// at Ultra and 4096 at High; no shape, skin or clip is touched). Darth Vader
+// is painted whole (docs/assets/vader-paint.md); the other heroes' costumes
+// are, and their faces, hair and hands stay the game's own material.
+// A painted material is a physical one, with the lacquer's clear coat and the
+// wool's sheen where a part has them; crewSurface.js leaves it as it is on
+// either renderer.
 //
 //   PAINT: kind → { dir, parts: { <GLB material>: { set, orm, sizes, coat, look } } }
 //     (orm: the set its occlusion, roughness and metal come from, where not its own)
@@ -20,19 +23,40 @@ import { sharpenPack } from './level/levelGltf.js';
 const CUT = { 8192: '8k', 4096: '4k' };
 const WOOL = { sheen: 1, sheenRoughness: 0.55, sheenColor: [0.045, 0.045, 0.055] };
 
+// (a costume part baked from a 2,048 colour map, and one from a 1,024)
+const BIG = [8192, 4096];
+const SMALL = [4096];
+const costume = (dir, parts) => ({
+  dir: `/models/galaxy/paint/${dir}/`,
+  parts: Object.fromEntries(Object.entries(parts).map(([material, [set, sizes]]) => [material, { set, sizes, coat: false, look: {} }])),
+});
+
 export const PAINT = {
   vader: {
     dir: '/models/galaxy/paint/vader/',
     parts: {
-      mat_helmet: { set: 'helmet', sizes: [8192, 4096], coat: true, look: { clearcoat: 1, clearcoatRoughness: 0.06 } },
-      mat_body: { set: 'body', sizes: [8192, 4096], coat: true, look: { clearcoat: 0.5, clearcoatRoughness: 0.18 } },
+      mat_helmet: { set: 'helmet', sizes: BIG, coat: true, look: { clearcoat: 1, clearcoatRoughness: 0.06 } },
+      mat_body: { set: 'body', sizes: BIG, coat: true, look: { clearcoat: 0.5, clearcoatRoughness: 0.18 } },
       // (the belt, its boxes and its lamps are on the suit's sheet, with their own metal and their own glow)
-      mat_beltEmGreen: { set: 'body', orm: 'belt', sizes: [8192, 4096], coat: false, look: {} },
-      mat_glove: { set: 'glove', sizes: [4096], coat: false, look: {} },
-      mat_cape: { set: 'cape', sizes: [8192, 4096], coat: false, look: WOOL },
-      mat_innercape: { set: 'innercape', sizes: [4096], coat: false, look: WOOL },
+      mat_beltEmGreen: { set: 'body', orm: 'belt', sizes: BIG, coat: false, look: {} },
+      mat_glove: { set: 'glove', sizes: SMALL, coat: false, look: {} },
+      mat_cape: { set: 'cape', sizes: BIG, coat: false, look: WOOL },
+      mat_innercape: { set: 'innercape', sizes: SMALL, coat: false, look: WOOL },
     },
   },
+  // the heroes' costumes, by the GLB's material (scripts/crew-paint/heroes.json names the same parts)
+  han: costume('han', { mat_body: ['body', BIG] }),
+  luke: costume('luke', { mat_body: ['body', BIG], m_vest: ['vest', BIG] }),
+  leia: costume('leia', { Leia_body_m: ['body', BIG] }),
+  chewie: costume('chewie', { M_Bag: ['bag', SMALL] }),
+  bobafett: costume('bobafett', { mat_body: ['body', BIG], mat_backpack: ['backpack', BIG] }),
+  obiwan: costume('obiwan', { M_body: ['body', BIG] }),
+  lando: costume('lando', { mat_body: ['body', BIG], Cape_mat: ['cape', SMALL] }),
+  maul: costume('maul', { m_body: ['body', BIG] }),
+  palpatine: costume('palpatine', { geo_robe_sim_Quads6_blinn: ['robe', BIG] }),
+  anakin: costume('anakin', { M_body: ['body', BIG], M_Glove: ['glove', BIG] }),
+  bossk: costume('bossk', { M_body: ['body', BIG] }),
+  dooku: costume('dooku', { mat_body: ['body', BIG], mat_cape: ['cape', BIG] }),
 };
 
 export const cutOf = (sizes, most) => sizes.filter((s) => s <= most).sort((a, b) => b - a)[0] ?? null;

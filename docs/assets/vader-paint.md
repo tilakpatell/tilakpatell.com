@@ -20,12 +20,7 @@ Before and after, a pair a view: [the evidence](../superpowers/evidence/vader-pa
 
 ## How they are made
 
-Three scripts in `scripts/vader/`, run in a Python environment of their own (`pip install bpy numpy opencv-python-headless torch`); nothing of it is a dependency of the site.
-
-1. The model’s maps and meshes are dumped to PNG and raw buffers from `vader.ultra.glb`, in a browser (the GLB’s KTX2 maps and meshopt buffers are read by three’s loaders).
-2. `upscale.py <weights> <maps> <x4> <name>…` enlarges a map four times with Real-ESRGAN’s RRDBNet on the CPU. Used for the suit’s and the helmet’s colour maps. The weights are `RealESRGAN_x4plus.pth` from [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3-Clause); they are a tool here and are not shipped.
-3. `occlusion.py <dump> <out> <size> <samples>` builds the meshes in Blender (`bpy`) and bakes each part’s contact shadow with Cycles, reaching 9 cm, so the dome’s shadow on the mask and the armour’s on the suit are in the maps.
-4. `bake.py <maps> <x4> <ao> <out> [part…]` writes every cut. Each is baked at its own size: the shipped map enlarged and cleaned of its compression blocks, the contact shadow multiplied in, and the detail the game laid on at run time drawn for that size’s texels (the lacquer’s orange peel and wipe marks, leather grain, the twill).
+By the crew's bakers in `scripts/crew-paint/` ([how they are run](crew-paint.md#how-they-are-made)). Darth Vader has a baker of his own, `vader.py <maps> <x4> <ao> <out> [part…]`, because his finishes are his: the lacquer's orange peel and wipe marks under a masked clear coat, the brushed aluminium of the grille, the wool twill of the cape. His colour maps were enlarged with `RealESRGAN_x4plus.pth` (the slower, sharper network) and his contact shadows reach 9 cm.
 
 ## What it is from
 

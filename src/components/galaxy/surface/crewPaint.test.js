@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { PAINT, cutOf, paintCrew, paintPlan } from './crewPaint.js';
@@ -29,7 +30,33 @@ describe('paintPlan', () => {
     expect(ultra).toMatchObject({ mat_helmet: 8192, mat_body: 8192, mat_cape: 8192, mat_glove: 4096, mat_innercape: 4096 });
   });
   it('has nothing for a kind without paint', () => {
-    expect(paintPlan('luke', 'ultra', 16384)).toEqual([]);
+    expect(paintPlan('stormtrooper', 'ultra', 16384)).toEqual([]);
+  });
+});
+
+describe('PAINT', () => {
+  const CUT = { 8192: '8k', 4096: '4k' };
+  const files = Object.entries(PAINT).flatMap(([kind, paint]) =>
+    Object.values(paint.parts).flatMap((p) => p.sizes.flatMap((size) => ['color', 'normal', 'orm', ...(p.coat ? ['coat'] : [])].map((map) => [kind, `public${paint.dir}${map === 'orm' ? (p.orm ?? p.set) : p.set}-${map}.${CUT[size]}.webp`]))),
+  );
+  it('names only maps that are in the site, none over a static file’s 25 MiB', () => {
+    const missing = files.filter(([, file]) => !existsSync(file)).map(([, file]) => file);
+    expect(missing).toEqual([]);
+    const heavy = files.filter(([, file]) => statSync(file).size >= 25 * 1024 * 1024).map(([, file]) => file);
+    expect(heavy).toEqual([]);
+  });
+  it('paints the heroes’ costumes as the baker’s list has them', () => {
+    const heroes = JSON.parse(readFileSync('scripts/crew-paint/heroes.json', 'utf8'));
+    for (const [kind, { parts }] of Object.entries(heroes)) {
+      const baked = Object.fromEntries(Object.entries(parts).map(([set, p]) => [p.material, set]));
+      const painted = Object.fromEntries(Object.entries(PAINT[kind].parts).map(([material, p]) => [material, p.set]));
+      expect(painted, kind).toEqual(baked);
+    }
+    expect(Object.keys(PAINT).sort()).toEqual([...Object.keys(heroes), 'vader'].sort());
+  });
+  it('gives a hero’s 1,024 part its 4,096 cut at Ultra and its 2,048 parts their 8,192', () => {
+    const lando = Object.fromEntries(paintPlan('lando', 'ultra', 16384).map((p) => [p.set, p.cut]));
+    expect(lando).toEqual({ body: 8192, cape: 4096 });
   });
 });
 
@@ -122,6 +149,6 @@ describe('the crew’s dressing, with paint', () => {
     };
     expect(draw('vader', 'high')).toHaveBeenCalledTimes(1);
     expect(draw('vader', 'mid')).not.toHaveBeenCalled();
-    expect(draw('luke', 'high')).not.toHaveBeenCalled();
+    expect(draw('stormtrooper', 'high')).not.toHaveBeenCalled();
   });
 });

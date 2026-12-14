@@ -1,9 +1,11 @@
 """Enlarges Darth Vader's shipped maps four times with Real-ESRGAN, on the CPU.
 
-    python scripts/vader/upscale.py <RealESRGAN_x4plus.pth> <dir of PNG maps> <out dir> <name> [<name> ...]
+    python scripts/crew-paint/upscale.py <RealESRGAN_x4plus.pth> <dir of PNG maps> <out dir> <name> [<name> ...]
 
-The network (RRDBNet, x4) is written out here so nothing but torch is needed.
-Its weights are the published RealESRGAN_x4plus.pth (BSD-3-Clause, xinntao/Real-ESRGAN).
+Both networks (RRDBNet and the compact SRVGGNet, x4) are written out here so nothing
+but torch is needed; the weights file says which it is. Their weights are the published
+RealESRGAN_x4plus.pth and realesr-general-x4v3.pth (BSD-3-Clause, xinntao/Real-ESRGAN).
+A map already enlarged in the out dir is left as it is.
 The map is worked through in overlapping tiles, so a 2048 map fits in memory.
 bake.py reads <name>.x4.png where there is one, and the plain map where there is not.
 """
@@ -62,6 +64,24 @@ class RRDBNet(nn.Module):
         return self.conv_last(F.leaky_relu(self.conv_hr(f), 0.2))
 
 
+class Compact(nn.Module):
+    """SRVGGNetCompact, the network of realesr-general-x4v3.pth: some twenty times quicker, a little softer."""
+
+    def __init__(self, nf=64, convs=32):
+        super().__init__()
+        layers = [nn.Conv2d(3, nf, 3, 1, 1), nn.PReLU(nf)]
+        for _ in range(convs):
+            layers += [nn.Conv2d(nf, nf, 3, 1, 1), nn.PReLU(nf)]
+        layers.append(nn.Conv2d(nf, 3 * 16, 3, 1, 1))
+        self.body = nn.ModuleList(layers)
+
+    def forward(self, x):
+        out = x
+        for layer in self.body:
+            out = layer(out)
+        return F.pixel_shuffle(out, 4) + F.interpolate(x, scale_factor=4, mode='nearest')
+
+
 def enlarge(net, im, tile=192, pad=16):
     """im: HxWx3 float RGB in 0..1. Returns it four times the size."""
     h, w = im.shape[:2]
@@ -81,11 +101,14 @@ def enlarge(net, im, tile=192, pad=16):
 def main():
     weights, src, out, names = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
     os.makedirs(out, exist_ok=True)
-    net = RRDBNet()
     state = torch.load(weights, map_location='cpu', weights_only=True)
-    net.load_state_dict(state.get('params_ema', state), strict=True)
+    state = state.get('params_ema', state.get('params', state))
+    net = Compact() if 'body.0.weight' in state else RRDBNet()     # (the file says which network it is)
+    net.load_state_dict(state, strict=True)
     net.eval()
     for name in names:
+        if os.path.exists(os.path.join(out, name + '.x4.png')):
+            continue
         im = cv2.imread(os.path.join(src, name + '.png'), cv2.IMREAD_COLOR)[:, :, ::-1].astype(np.float32) / 255
         print(name, im.shape, flush=True)
         big = enlarge(net, np.ascontiguousarray(im))
