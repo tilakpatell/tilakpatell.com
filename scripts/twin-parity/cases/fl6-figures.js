@@ -90,9 +90,36 @@ const dancers = (batched, skin) => async ({ scene, camera }) => {
   }
 };
 
+// (a chain with a morph target set, as a grip's curl is: lib/three/grip.js;
+// the skin laid after the morph, where three's own goes)
+const morphed = (batched, skin) => ({ scene, camera }) => {
+  camera.position.set(0, 1, 3.2);
+  camera.lookAt(0, 0.8, 0);
+  lights(scene);
+  const f = fixtureFigure({ segments: 4, colour: 0xd8a070 });
+  const g = f.mesh.geometry;
+  const p = g.attributes.position;
+  const bulge = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) bulge[i * 3] = p.getX(i) * 0.9 * Math.sin((p.getY(i) / 1.6) * Math.PI);
+  g.morphAttributes.position = [new THREE.Float32BufferAttribute(bulge, 3)];
+  g.morphTargetsRelative = true;
+  f.mesh.updateMorphTargets();
+  f.mesh.morphTargetInfluences[0] = 0.8;
+  bend(f.bones, 1.4);
+  if (!batched) scene.add(f.model);
+  else {
+    const b = createFigureBatch({ mesh: f.mesh, max: 1, ...(skin && { skin }) });
+    b.add(f.model, f.mesh);
+    b.update();
+    scene.add(b.mesh);
+  }
+};
+
 export default {
   'fl6-figures:chains': { node: chains(false), classic: chains(true) },
   'fl6-figures:dancers': { node: dancers(false), classic: dancers(true) },
   'fl6-figures:chains-nodes': { node: chains(true, withSkinNodes), classic: chains(false) },
   'fl6-figures:dancers-nodes': { node: dancers(true, withSkinNodes), classic: dancers(false) },
+  'fl6-figures:morph': { node: morphed(false), classic: morphed(true) },
+  'fl6-figures:morph-nodes': { node: morphed(true, withSkinNodes), classic: morphed(false) },
 };

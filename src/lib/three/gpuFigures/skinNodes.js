@@ -5,7 +5,7 @@
 // skinning (nodes/accessors/Skinning.js) turns them, and then three's
 // instancing places the copy. A node material's positionNode comes after
 // the instancing, so the skin goes where three's own does: in the
-// material's setupPosition, before it.
+// material's setupPosition, before it (and after the morphs).
 //
 // toNodeMaterial(material) → a node material of the same kind with its
 //   values (as the node renderer makes one from a classic material), or the
@@ -15,7 +15,7 @@
 //   createFigureBatch's `skin` on the node renderer
 
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshMatcapNodeMaterial, MeshPhongNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, MeshToonNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, instanceIndex, int, ivec2, mat4, normalLocal, positionLocal, tangentLocal, textureLoad, vec4 } from 'three/tsl';
+import { Fn, attribute, instanceIndex, int, ivec2, mat4, morphReference, normalLocal, positionLocal, tangentLocal, textureLoad, vec4 } from 'three/tsl';
 
 const KINDS = {
   MeshBasicMaterial: MeshBasicNodeMaterial,
@@ -66,13 +66,26 @@ export const skinOf = (texture) =>
     }
   }, 'void');
 
+// (three's setupPosition, for a morphed geometry, morphs first: here the
+// morph goes first by hand, then the skin, then three's own with the morph
+// already done, so a hand's grip curled by a morph target, lib/three/grip.js,
+// is skinned with the hand, as three's own skin has it)
+const morphedOf = (g) => Boolean(g.morphAttributes.position || g.morphAttributes.normal || g.morphAttributes.color);
+const unmorphed = (geometry) => new Proxy(geometry, { get: (t, k) => (k === 'morphAttributes' ? {} : Reflect.get(t, k)) });
+
 export function withSkinNodes(material, palette) {
   const made = toNodeMaterial(material);
   const skin = skinOf(palette.texture);
   const own = Object.getPrototypeOf(made).setupPosition;
   made.setupPosition = function (builder) {
+    const { object, geometry } = builder;
+    if (!morphedOf(geometry)) {
+      skin();
+      return own.call(this, builder);
+    }
+    morphReference(object);
     skin();
-    return own.call(this, builder);
+    return own.call(this, { object, geometry: unmorphed(geometry) });
   };
   made.needsUpdate = true;
   return made;

@@ -1313,7 +1313,8 @@ export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
     // much as holdLeft last had it on the hilt)
     if (curl) {
       const k = 1 - Math.exp(-dt * 18);
-      st.curlR += ((gun.parent === hand ? 1 : LOOSE) - st.curlR) * k;
+      // (closed round it while it's in the hand: on the hand itself, or through a figure's attach on it; never in a socket)
+      st.curlR += ((gun.parent === holder && !socket ? 1 : LOOSE) - st.curlR) * k;
       const wantL = !left ? FREE.at : spec.blade ? LOOSE + (1 - LOOSE) * st.heldL : LOOSE + (1 - LOOSE) * w;
       st.curlL += (wantL - st.curlL) * k;
       curl.set({ R: st.curlR, L: st.curlL });

@@ -18,6 +18,7 @@
 //     passed in so a classic world never loads the node renderer
 // batch.mesh: the InstancedMesh, for the scene
 // batch.add(model, skinned = the SkinnedMesh under model with mesh's geometry, { matrix }) → id
+//   (in a batch of one, the batch shares the mesh's morph weights)
 //   matrix: a Matrix4 the caller keeps up, where the figure is drawn (in
 //   the batch mesh's own space); left out, the model's world matrix
 // batch.remove(id); batch.has(id)
@@ -81,6 +82,11 @@ export function createFigureBatch({ mesh, max = 64, material: given = null, skin
       if (skinned.skeleton.bones.length !== bones) throw new Error('createFigureBatch.add: another skeleton');
       const id = next++;
       figures.set(id, { model, flat: flatten(model, skinned), on: true, held: false, matrix });
+      // (a batch of one shares its mesh's morph weights: a grip curled by a morph target)
+      if (max === 1 && skinned.morphTargetInfluences) {
+        im.morphTargetInfluences = skinned.morphTargetInfluences;
+        im.morphTargetDictionary = skinned.morphTargetDictionary;
+      }
       dirty = true;
       return id;
     },
