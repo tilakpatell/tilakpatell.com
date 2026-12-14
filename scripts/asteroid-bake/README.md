@@ -13,7 +13,7 @@ node scripts/asteroid-bake.mjs bennu --setup --fetch
 - `--dir <folder>` is where the venv, the download and the work files live: `scripts/.cache/asteroid-bake` unless given, or `ASTEROID_BAKE_DIR`. It is not committed. The layout is `venv/`, `src/<id>/` (downloads only, no code beside them) and `work/<id>/`.
 - `--small` bakes the 12.6 m model (12,288 plates) in a few seconds and leaves its GLBs in `work/<id>-small/out/`. It is for trying a change, never for the site.
 - `--assemble-only` packs the GLBs again from the work folder’s baked maps, for a change of `--quality` (WebP, 90 unless given).
-- `--ao-samples <n>` is the occlusion rays a texel over its hemisphere, 64 unless given.
+- `--ao-samples <n>` is the occlusion rays a sample over its hemisphere, 128 unless given.
 
 It writes `public/models/universe/rocks/<id>-<triangles>.glb` for each level and `public/models/universe/rocks/<id>.json`, the rock’s record: each level’s file, triangles, vertices, bytes and map sizes, the source file, its plate count, licence and credit, and the rock’s size. The same inputs give the same bytes. Previews of the 30,000-triangle level’s normal, occlusion and height maps at 512 pixels go to `work/<id>/preview/`.
 
@@ -22,12 +22,14 @@ It writes `public/models/universe/rocks/<id>-<triangles>.glb` for each level and
 1. **Source** (`bake.py source`). Reads the DSK’s vertices and plates with SPICE. The kernel is in kilometres, in the body’s own frame, plates wound anticlockwise seen from outside. The mesh is centred on the centroid of its volume and scaled so the sphere of equal volume has radius 1 (Bennu: 244.62 m, kept in the record as `meanRadiusM`); the spin pole, the body’s +z, becomes the GLB’s +y.
 2. **Two layouts** (`bake.py unwrap`). The 150,000 and the 30,000-triangle levels are each cut from the source by quadric error and unwrapped by xatlas. The charts are cut on a copy of the mesh smoothed by 3 % of the radius, with the same triangles: cut on the rubble itself a 30,000-triangle Bennu falls into about 900 charts, and no cheaper level could keep that many seams.
 3. **Three cheaper levels** (`cutLevel`). 6,000, 1,200 and 250 triangles are cut from the 30,000-triangle level with meshoptimizer’s simplifier, which only drops vertices: each one left keeps its position and its UV, so the four levels read one layout. A level whose cut cannot reach its count gets its own unwrap instead, and the record says so (`uv`).
-4. **Maps** (`bake.py bake`), for every level, at 4096, 2048, 1024, 512 and 512 pixels. Each texel finds its point on the level, looks out and back along the level’s normal for the source (Embree), and takes:
+4. **Maps** (`bake.py bake`), for every level, at 4096, 2048, 1024, 512 and 512 pixels. Each sample finds its point on the level, looks out and back along the level’s normal for the source (Embree), and takes:
    - the **normal**, in tangent space, +y up as glTF has it;
-   - the **occlusion**: 64 rays over the hemisphere at the source point, each counted by its cosine, against the whole source. The directions are one fixed set, so the map has no grain;
+   - the **occlusion**: 128 rays over the hemisphere at the source point, each counted by its cosine, against the whole source. The directions are one fixed set, so the map has no grain;
    - the **height**: the signed distance from the level to the source along the level’s normal.
-   Texels no triangle covers take their nearest covered texel.
+   A 4K texel takes one sample; the smaller maps take 4 or 16 and keep the mean, because a texel wider than the source’s plates would otherwise pick one plate of several. A texel no triangle covers takes its nearest covered one within a few texels of a chart, so the mips stay on the chart; past that the map is flat.
 5. **GLBs** (`buildGlb`). gltf-transform; WebP pictures (`EXT_texture_webp`), meshopt compression (`EXT_meshopt_compression`), 16-bit attributes (`KHR_mesh_quantization`). Each is read back and checked before the record is written.
+
+`scripts/asteroid-bake.test.mjs` covers the Node half (the ladder, the cut, the GLB and the record) and runs with `npm test`; the worker is tried by `--small`.
 
 ## What a GLB holds
 
