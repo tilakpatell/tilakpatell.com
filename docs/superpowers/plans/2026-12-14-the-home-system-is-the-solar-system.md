@@ -23,10 +23,13 @@ The far plane is 45,000 (`scene.js`). `landmarks.js` hands a star from the sky t
 
 ### 1. Home is named, and nothing moves
 
-- `layout.js` gains `HOME_AT` (the middle of the ring: `[0, 0, 0]`) beside `SUN`. Every file in the first list above reads `HOME_AT` where it measured from the origin; the belt takes a centre (`BELT.at`, the Sun’s for now).
-- `scene.js`’s `sunLight` is placed at `SUN.at`.
-- No number changes. Every test passes unchanged; a new test moves `SUN.at` and `HOME_AT` apart in a copy of the layout’s rules and holds that each reader follows the right one.
-- Files in other lanes’ open pull requests are left for their owners or done after they land: `belt.js`, `beltNodes.js`, `sun.js`, `sunNodes.js`, `stationOrbits.js` (the sun and belt lane), `poses.js` (the picture lane), `farStars.js` (the star field lane).
+The design keeps the map’s origin at the middle of the stations’ ring for good, so a reader that measures home from the origin is right today and stays right: the first list above is left as it is, and nothing is renamed for its own sake. What changes is the smaller set that means one of the two and follows the other.
+
+- `layout.js` gains `HOME_AT` (the middle of the ring, `[0, 0, 0]`) beside `SUN`, and `BELT.at` (what the belt goes round: the Sun’s place).
+- Means home, follows the Sun: `systems.js`’s ring for a station (centred on its star’s place: it becomes `HOME_AT`); `ship.js`’s `STARTS`; `farStars.js`’s station hand-over; `aim.js`’s `home` goal.
+- Means the Sun, sits at the origin unsaid: `scene.js`’s `sunLight`; the belt’s rocks and its helpers (`belt.js`, `beltNodes.js`, `beltCells.js`, `beltDetail.js`, `rockHits.js`); the chart’s belt ring and the mini-map’s.
+- No number changes. Every test passes unchanged; new tests hold that a station’s ring is home’s and that a ring’s helpers follow its middle.
+- Files in other lanes’ open pull requests are left for their owners or done after they land: `ship.js` and `scene.js` (the Vader lane’s 2481), `belt.js`, `beltNodes.js`, `sun.js`, `sunNodes.js`, `stationOrbits.js` (the sun and belt lane), `poses.js` (the picture lane), `farStars.js` (the star field lane). The first pull request of this step takes what is free: `layout.js`, `systems.js`, `chart/marks.js`, `rockHits.js`.
 
 ### 2. Earth home, the Sun out, the Moon
 
