@@ -168,11 +168,12 @@ try {
   };
   for (const name of poses) {
     try {
-      if (name.startsWith('umbra-')) {
+      if (name.startsWith("umbra-")) {
         // (parked in a world's umbra: the world's pose, then the ship moved straight behind it from its star)
         const id = name.slice(6);
         await page.evaluate((n) => window.__universe().pose(n), id);
-        await page.evaluate(() => window.__universe().frames(4));
+        await page.waitForTimeout(3000);
+        await hold(); // (the trace is off at the pace's last step, where software GL calibrates: no casters to read)
         await page.evaluate((w) => {
           const d = window.__universeDebug;
           const t = d.light.traced();
