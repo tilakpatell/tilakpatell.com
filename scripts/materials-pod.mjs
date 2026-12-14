@@ -90,7 +90,7 @@ async function visit({ browser, base, size, check, until, shot }) {
       await until(page, () => document.querySelector('.navmap')?.dataset.mode === 'chart', null, 10000);
       await page.waitForTimeout(800);
     }
-    await page.locator('.navmap button', { hasText: /^Universe$/ }).first().click({ timeout: 15000 }).catch(() => {});
+    await page.locator('.navmap-views button').first().click({ timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(1500);
     const marked = await until(page, () => [...document.querySelectorAll('.navmap-place')].some((e) => /^Your cargo pod · \d+ units?$/.test(e.textContent)), null, 60000);
     check(marked, `${size.name}: the nav map marks it “Your cargo pod”`);
