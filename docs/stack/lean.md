@@ -93,6 +93,7 @@ Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s
 - One file per part, named for it (`Proofs/Sky.lean`), each a `module` with `public import Mathlib` and its theorems in a `public section`.
 - A theorem states the JS and GLSL rule with its constants as variables (`near`, `grow`, `soft`, `avoid`), and its doc comment names the function it mirrors, so a constant’s value can change without the proof.
 - `#print axioms <theorem>` lists only `propext`, `Classical.choice` and `Quot.sound`: no `sorry`.
+- A new proof is two files and no line anywhere else: `proofs/Proofs/<Module>.lean`, which `lake build` checks because the library is the folder (`globs` in `proofs/lakefile.toml`; `proofs/Proofs.lean` is the import list as it stood on 2026-12-14, and is not added to), and its note, `docs/stack/lean/<Module>.md`: what it proves, and of which file. The rows and the lists on this page stop at that day ([the decision](../decisions/2026-12-14-an-entry-is-a-file.md)).
 
 ## What the site does not use, and why
 
