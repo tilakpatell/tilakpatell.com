@@ -828,3 +828,15 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
 .galaxy-sfhud-abilities .game-icon { width: 2rem; height: 2rem; fill: currentColor; }
 .galaxy-sfhud-downed { right: var(--hud-pad, 1rem); top: 9rem; font-family: var(--font-bf-hud, inherit); font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
 .galaxy-warhud[data-sf] { top: calc(var(--sfhud-top, 4.2rem) + 12vh); }
+/* (the way home by touch, beside the top row, says its word: on a tablet the war's line, which takes the top line in
+   the band right of the menu's chip, starts after it rather than centred, 8 px on (FlightHud.jsx's --home-end), so the
+   two never meet however long the stage's words: centred at (W + 112) / 2 and as wide as its words, it reached back over
+   the way home at 1024 × 768 and 1133 × 744; and upright at 744 × 1133 the phone's place for it, 180 px under the nav,
+   lay on the reticle (236–286 against its middle at 263). hud-overlap-check.mjs, the evidence's “the way home”. Without
+   :has(), as on a browser before it, the line stays where it was) */
+@media (pointer: coarse) {
+  .galaxy-page:has(.fc-home-touch) .galaxy-warhud:not([data-sf]) { top: calc(env(safe-area-inset-top, 0px) + 14px); left: var(--home-end, 50%); align-items: flex-start; max-width: min(26rem, calc(100% - var(--home-end, 50%) - var(--hud-edge, 16px))); transform: none; }
+  /* (bounded on its right too, clear of anything at the top right: its words wrap rather than run on) */
+  .galaxy-page:has(.fc-home-touch) .galaxy-warhud:not([data-sf]) p { white-space: normal; }
+}
+
