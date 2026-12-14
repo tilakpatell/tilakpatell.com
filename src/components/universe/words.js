@@ -4,6 +4,7 @@
 // System text is plain; the crews keep their own words (crews.js).
 
 import { moneyName, priced } from '../../lib/money';
+import { jumpLabel } from '../../runtime/hud/flight/jumpLabel.js';
 
 // What the map is, in one sentence, as the panel says it. The start choice,
 // the guide's entry (guide/abouts.js) and the tour's briefs say the same in
@@ -344,7 +345,8 @@ export const EVENT = {
   cache: 'A cache, and it’s yours',
   wormhole: 'A wormhole has opened: fly into it before it closes',
   thrown: (n) => `Thrown ${n} sectors from where you were`,
-  trader: (who, where) => `${who} has a deal at ${where}: J to go`,
+  // (cap: the Jump's key, J or a pad's; null on a touch screen, where the Jump button is named by its own label)
+  trader: (who, where, cap = 'J') => `${who} has a deal at ${where}: ${cap ? `${cap} to go` : `${jumpLabel(where)} to go`}`,
   noTrader: 'No trader out here: nobody to deal with, or no station near',
   waylaid: 'Pulled out of the jump: pirates',
   smuggler: 'The law’s after a runner: help either side',
@@ -420,7 +422,11 @@ export const SIGNS = {
   // (a pod taken back: the claim the insurer paid for it repaid, signatures/pod.js's settlePod)
   podTaken: (n, more, took = 0) => `Pod recovered: ${n} ${n === 1 ? 'unit' : 'units'}${more ? '; the hold’s full, the rest left in it' : ''}.${took > 0 ? ` The insurer took back ${priced(took)}.` : ''}`,
   // (after the respawn: where it is, and the way to it; in another space, said plainly with no way from here)
-  podLeft: (elsewhere = null) => (elsewhere ? `Your hold’s in a pod in ${elsewhere}: go back there to take it.` : 'Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.'),
+  // (cap: the key the prompt by the pod answers to, the scene's keyCap: E, a pad's X, or null on a touch screen, where
+  // its line is itself the button)
+  podLeft: (elsewhere = null, cap = 'E') => (elsewhere ? `Your hold’s in a pod in ${elsewhere}: go back there to take it.` : `Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and ${cap ? `press ${cap}` : 'tap its line'} beside it.`),
+  // (the prompt by the pod, within its reach: E, a pad's X or a tap takes it aboard)
+  podPrompt: (n) => `Take the cargo pod aboard · ${n} ${n === 1 ? 'unit' : 'units'}`,
   // one of the ships after you, or in someone else's fight, taken by a black hole (wellFall.js)
   swallowed: (name) => `${name ? `The ${name}` : 'One of them'} went over the edge: the dark has it.`,
   // breaking free of a black hole's grip, by how (escape.js), and a jump fired in it straining first
@@ -717,7 +723,8 @@ export const PLACE = {
   fly: 'Fly here',
   dock: 'Dock here',
   hangar: 'Hangar and shop',
-  docked: (name) => `Docked at ${name} · H for the hangar and shop`,
+  // (cap: H on the keys; null with a pad or a finger, where the station's card has the button, PLACE.hangar)
+  docked: (name, cap = 'H') => `Docked at ${name} · ${cap ? `${cap} for the hangar and shop` : `${PLACE.hangar} on its card`}`,
   plotting: 'Plotting a course…', // (a link's card while the scene finds the place)
   flat: 'Out in the endless universe. Fly here in 3D.', // (a link's card with 3D off, failed or lost: no scene runs to find it)
 };
@@ -771,6 +778,7 @@ export const CHART_WORDS = {
   // the helm (chart/helm.js): the ship driven across the chart; what its bar says, and why it can't be driven
   helm: {
     keys: 'W A S D to drive',
+    tap: 'Tap the chart to send the ship there', // (a touch screen's: no keys, and a tap on the open chart is a click on it)
     drive: 'or the arrows drive the ship across the chart, and a click on it sends the ship there;',
     under: 'Under way',
     none: '',

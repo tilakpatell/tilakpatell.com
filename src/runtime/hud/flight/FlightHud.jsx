@@ -45,6 +45,7 @@ import Vitals from '../Vitals.jsx';
 import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
+import { jumpLabel } from './jumpLabel.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
@@ -73,7 +74,7 @@ function JumpMark({ jump }) {
       disabled={!jump}
       style={jump?.accent ? { '--star': jump.accent } : undefined}
       onClick={jump?.onPress}
-      aria-label={jump ? (jump.label ?? `Jump to ${jump.name}`) : 'Jump: put the nose on a star'}
+      aria-label={jump ? (jump.label ?? jumpLabel(jump.name)) : 'Jump: put the nose on a star'}
       aria-keyshortcuts="J"
     >
       <kbd className="hud-cap" aria-hidden="true">
@@ -353,7 +354,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <kbd className="hud-cap" aria-hidden="true">
                 {pad ? PAD_CAPS.jump : 'J'}
               </kbd>
-              <span className="universe-jump-label">{jump.label ?? `Jump to ${jump.name}`}</span>
+              <span className="universe-jump-label">{jump.label ?? jumpLabel(jump.name)}</span>
             </button>
           )}
           {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own */}
