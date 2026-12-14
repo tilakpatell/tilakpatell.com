@@ -269,6 +269,14 @@ describe('the renderer row a quality level starts from', () => {
     expect(q.tier).toBe('high');
     expect(q.budget.samples).toBe(8);
     expect(q.budget.shadowMap).toBe(4096);
+    expect(q.detail).toBe('ultra');
+    q.retune('high');
+    expect(q.detail).toBe('high');
+    expect(q.tier).toBe('high');
+    q.retune('ultra');
+    expect(q.detail).toBe('ultra');
+    q.retune('nonsense');
+    expect(q.detail).toBe('high');
   });
 
   it('keeps high on high’s row', () => {
