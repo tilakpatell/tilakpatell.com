@@ -334,7 +334,7 @@ export default function Schwifty({ onWin, onLeave }) {
                 'Tap a lane as its note reaches the line.'
               ) : (
                 <>
-                  <kbd>←</kbd> <kbd>↓</kbd> <kbd>↑</kbd> <kbd>→</kbd> or <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> hit a lane · <kbd>P</kbd> or <kbd>Esc</kbd> pauses
+                  <kbd className="hud-cap rm-key">←</kbd> <kbd className="hud-cap rm-key">↓</kbd> <kbd className="hud-cap rm-key">↑</kbd> <kbd className="hud-cap rm-key">→</kbd> or <kbd className="hud-cap rm-key">D</kbd> <kbd className="hud-cap rm-key">F</kbd> <kbd className="hud-cap rm-key">J</kbd> <kbd className="hud-cap rm-key">K</kbd> hit a lane · <kbd className="hud-cap rm-key">P</kbd> or <kbd className="hud-cap rm-key">Esc</kbd> pauses
                 </>
               )}
             </p>

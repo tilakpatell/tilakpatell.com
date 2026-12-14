@@ -104,8 +104,7 @@
 .cockpit-chip:hover { border-color: rgb(255 255 255 / 0.45); color: #fff; }
 .cockpit-chip[aria-checked='true'] { border-color: #f4f1ea; background: #f4f1ea; color: #0b0c10; }
 .cockpit-chip:disabled { cursor: default; }
-.cockpit-chip kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: min(4px, var(--r-chip)); background: rgb(255 255 255 / 0.12); font-family: var(--font-mono); font-size: 0.66rem; }
-.cockpit-chip[aria-checked='true'] kbd { background: rgb(0 0 0 / 0.12); }
+/* (a chip's and Go's key: the house's cap, kbd.hud-cap, in the ink it sits in; hidden here by its class alone) */
 
 .cockpit-go {
   position: relative;
@@ -132,7 +131,6 @@
 /* boarding: dim, and still a press (Cockpit.jsx queues it: the launch goes once you're sat down) */
 .cockpit-go[aria-disabled='true'] { opacity: 0.55; cursor: progress; }
 .cockpit-go[data-queued] { opacity: 0.8; }
-.cockpit-go kbd { padding: 3px 7px; border-radius: min(6px, var(--r-chip)); background: rgb(0 0 0 / 0.1); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .cockpit-go-ring { position: absolute; inset: -6px; border: 1.5px solid rgb(255 244 222 / 0.55); border-radius: calc(var(--r-btn) + 6px); pointer-events: none; animation: cockpit-ring 2.4s ease-out infinite; }
 .cockpit-go[aria-disabled='true']:not([data-queued]) .cockpit-go-ring { display: none; }
 @keyframes cockpit-ring { 0% { opacity: 0.9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
@@ -152,8 +150,7 @@
   .cockpit-hint-mouse { display: none; }
   .cockpit-hint-touch { display: inline; }
   /* no keyboard to hint at */
-  .cockpit-chip kbd,
-  .cockpit-go kbd { display: none; }
+  .cockpit-key { display: none; }
   .cockpit-chip { padding: 0 14px; }
 }
 
@@ -179,9 +176,8 @@
   .cockpit-bottom { grid-template-columns: 1fr; justify-items: stretch; gap: 10px; }
   .cockpit-pick { display: grid; grid-template-columns: repeat(4, 1fr); justify-self: stretch; gap: 6px; }
   .cockpit-chip { justify-content: center; min-height: 44px; padding: 0 6px; font-size: 0.82rem; }
-  .cockpit-chip kbd { display: none; }
+  .cockpit-key { display: none; }
   .cockpit-go { width: 100%; min-width: 0; min-height: 56px; }
-  .cockpit-go kbd { display: none; }
   .cockpit-hint { justify-self: center; margin: 0; }
   .cockpit-line { margin-bottom: 8px; }
   .cockpit-line-in { font-size: 0.85rem; }

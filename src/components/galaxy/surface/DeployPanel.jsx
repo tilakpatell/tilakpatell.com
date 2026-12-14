@@ -152,8 +152,8 @@ export default function DeployPanel({ hero, onChange, onClose, system = null, er
                         {ARM[x.weapon] ?? 'Blaster'}
                       </span>
                       <span className="surface-hero-powers">
-                        <span><kbd>G</kbd> <GameIcon name={`ability:${ab.power}`} className="surface-game-icon" /> {ABILITIES[ab.power].name}</span>
-                        <span><kbd>V</kbd> <GameIcon name={`ability:${ab.second}`} className="surface-game-icon" /> {ABILITIES[ab.second].name}</span>
+                        <span><kbd className="hud-cap">G</kbd> <GameIcon name={`ability:${ab.power}`} className="surface-game-icon" /> {ABILITIES[ab.power].name}</span>
+                        <span><kbd className="hud-cap">V</kbd> <GameIcon name={`ability:${ab.second}`} className="surface-game-icon" /> {ABILITIES[ab.second].name}</span>
                       </span>
                       <span className="surface-hero-blurb">{x.blurb}</span>
                       {x.soon && <span className="surface-hero-soon">{x.soon}</span>}

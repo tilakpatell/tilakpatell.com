@@ -775,12 +775,12 @@ function SurfacePage() {
             <div className="surface-quest-row">
               {site.quests.length > 0 && (
                 <button type="button" className="surface-quest-open" onClick={() => setList((l) => !l)} aria-expanded={Boolean(list)}>
-                  <kbd>Q</kbd> Things to do · {done.length}/{site.quests.length}
+                  <kbd className="hud-cap surface-key">Q</kbd> Things to do · {done.length}/{site.quests.length}
                 </button>
               )}
               {jobs.length > 0 && (
                 <button type="button" className="surface-quest-open" onClick={openJobs} aria-expanded={Boolean(list)}>
-                  <kbd>J</kbd> Jobs · {jobs.length}
+                  <kbd className="hud-cap surface-key">J</kbd> Jobs · {jobs.length}
                 </button>
               )}
             </div>
@@ -864,7 +864,7 @@ function SurfacePage() {
             return (
               <button key={eid} type="button" role="menuitem" className="surface-wheel-slice" data-on={emote.hover === eid || undefined} data-last={emote.last === eid || undefined} style={{ '--sx': Math.sin(a).toFixed(3), '--sy': (-Math.cos(a)).toFixed(3) }} onClick={() => view.current?.input?.('emote', eid)}>
                 <span>{EMOTE_NAME[eid]}</span>
-                {!coarse && <kbd>{i + 1}</kbd>}
+                {!coarse && <kbd className="hud-cap surface-key">{i + 1}</kbd>}
               </button>
             );
           })}
@@ -874,7 +874,7 @@ function SurfacePage() {
       {/* (a touch screen has no E: there the prompt is the button itself, the view's: surface/thumbs.css) */}
       {prompt && !coarse && phase !== 'landing' && phase !== 'leaving' && (
         <p className="surface-prompt" role="status">
-          <kbd>{padActive ? 'X / Square' : 'E'}</kbd> {prompt}
+          <kbd className="hud-cap surface-key">{padActive ? 'X / Square' : 'E'}</kbd> {prompt}
         </p>
       )}
       {talk && (
