@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
 import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
-import { FAN_MARKS, HAND_MARKS, liveMarks, markById, navOpen, openView } from './marks';
+import { HAND_MARKS, fanMarks, liveMarks, markById, navOpen, openView } from './marks';
 import { CAMERA } from './camera';
 import { AREAS, areaMarks } from './areaMarks';
 import { placeMarks } from './place';
@@ -438,15 +438,15 @@ describe('what moves, drawn, and the core over the generated places', () => {
   });
   it('fans the galaxy’s systems round the gate close in, each a place to pick, and none of them from the neighbourhood out', () => {
     const gate = markById('starwars');
-    const close = renderToStaticMarkup(<NavChart view={stageView({ focus: gate.at, range: 1600 })} frame={frame} marks={[...HAND_MARKS, ...FAN_MARKS]} />);
-    const drawn = FAN_MARKS.filter((m) => li(close, m.id));
-    expect(drawn.length).toBe(FAN_MARKS.length);
+    const close = renderToStaticMarkup(<NavChart view={stageView({ focus: gate.at, range: 1600 })} frame={frame} marks={[...HAND_MARKS, ...fanMarks()]} />);
+    const drawn = fanMarks().filter((m) => li(close, m.id));
+    expect(drawn.length).toBe(fanMarks().length);
     expect(drawn.every((m) => li(close, m.id).includes('data-kind="system"'))).toBe(true);
     // (some named, crowding thins the rest to their lights; a light is still a place to pick)
     expect(drawn.filter((m) => !li(close, m.id).includes('data-quiet')).length).toBeGreaterThan(0);
-    const far = renderToStaticMarkup(<NavChart view={stageView({ focus: gate.at, range: 30000 })} frame={frame} marks={[...HAND_MARKS, ...FAN_MARKS]} />);
+    const far = renderToStaticMarkup(<NavChart view={stageView({ focus: gate.at, range: 30000 })} frame={frame} marks={[...HAND_MARKS, ...fanMarks()]} />);
     expect(levelOf(30000)).toBe('neighbourhood');
-    expect(FAN_MARKS.some((m) => li(far, m.id))).toBe(false);
+    expect(fanMarks().some((m) => li(far, m.id))).toBe(false);
   });
   it('draws the hunters after you as red chevrons close in, with no name and no button, and none from far out', () => {
     const marks = liveMarks({ ship, hunters: [{ id: 7, x: 300, y: 0, z: 0, faction: 'pirates' }, { id: 8, x: -400, y: 0, z: 200 }] });

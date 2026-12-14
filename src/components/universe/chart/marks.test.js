@@ -3,7 +3,7 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { SECTORS } from '../layout';
 import { levelOf } from './projection';
-import { FAN, FAN_MARKS, HAND_MARKS, OPEN, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
+import { FAN, HAND_MARKS, fanMarks, OPEN, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
 import { STAGE } from './stage';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
@@ -44,18 +44,32 @@ describe('the chart’s marks', () => {
   it('fans the galaxy’s systems round the gate’s dot close in, each its own star, where their trips still go to the gate', () => {
     const gate = DESTINATIONS.find((d) => d.id === 'starwars');
     const systems = DESTINATIONS.filter((d) => d.kind === 'system' && d.via === 'starwars');
-    expect(FAN_MARKS.map((m) => m.id)).toEqual(systems.map((d) => d.id));
+    expect(fanMarks().map((m) => m.id)).toEqual(systems.map((d) => d.id));
     const keys = new Set();
-    for (const m of FAN_MARKS) {
+    for (const m of fanMarks()) {
       expect(Math.hypot(m.at[0] - gate.at[0], m.at[2] - gate.at[2])).toBeCloseTo(gate.reach * FAN.ring, 6);
       expect(m.at[1]).toBe(gate.at[1]);
       expect(m).toMatchObject({ kind: 'system', shape: 'star', pickable: true, levels: ['system'], group: groupOf('starwars'), fan: 'starwars' });
       keys.add(m.at.map((v) => v.toFixed(3)).join());
     }
-    expect(keys.size).toBe(FAN_MARKS.length);
+    expect(keys.size).toBe(fanMarks().length);
     // (where they're drawn only: a destination's own place is the gate's still; and not the mini-map's)
     for (const d of systems) expect(d.at).toEqual(gate.at);
     expect(HAND_MARKS.some((m) => m.id.startsWith('sys:'))).toBe(false);
+  });
+  it('lays the ring round the gate where it is now, as its world takes it round (worldsNow.js moves its place in place)', () => {
+    const gate = DESTINATIONS.find((d) => d.id === 'starwars');
+    const was = [...gate.at];
+    const before = fanMarks()[0].at;
+    try {
+      gate.at[0] += 500;
+      gate.at[2] -= 300;
+      const after = fanMarks()[0].at;
+      expect(after[0] - before[0]).toBeCloseTo(500, 6);
+      expect(after[2] - before[2]).toBeCloseTo(-300, 6);
+    } finally {
+      gate.at.splice(0, 3, ...was);
+    }
   });
   it('makes a live, unnamed mark of each hunter after you, close in only', () => {
     const marks = liveMarks({ ship: { x: 0, y: 0, z: 0 }, hunters: [{ id: 7, x: 30, y: 5, z: -40, faction: 'pirates' }, { id: 7, x: 1, y: 0, z: 1 }, { id: 9, x: NaN, z: 0 }] });
