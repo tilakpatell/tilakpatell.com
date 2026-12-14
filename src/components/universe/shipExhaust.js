@@ -10,15 +10,16 @@
 // main bank burns: the throttle's flame, more with the boost; 0 unlit: the
 // engines' light, universe/spaceLight.js) }.
 import * as THREE from 'three';
-import { FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
+import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { BUILT, LENGTH } from './shipModels';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { createExhaustSparks } from './exhaustSparks';
+import { cruiserPlasma } from '../rickmorty/shared/exhaust';
 import { themeFor } from './exhaustSparkRules';
 
 const WAKE = {
-  cruiser: { core: '#e6ffd2', life: 0.42, wobble: 1.3, sparks: 40 },
+  cruiser: { core: '#ebf9ff', life: 0.42, wobble: 1.3, sparks: 40 },
   falcon: { core: '#eef8ff', life: 0.45 },
   xwing: { core: '#fff0dc', life: 0.38 },
   rv: { core: '#fff0d8', life: 0.4 },
@@ -27,14 +28,9 @@ const WAKE = {
 const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
-// The cruiser's cans: a flame as wide as a can's mouth, from just inside it,
-// on the can's own axis. Its glow is not on that axis: it sits a can's radius
-// behind the back rim and a third of a radius inboard and up (in the pivot,
-// measured on the mounted model: the rim's middle ±0.1219, 0.0094, 0.1459,
-// 0.0256 round; the glow ±0.1143, 0.0174, 0.1708). A flame from the glow
-// shows a gap and burns off-centre in its can.
-const CAN_R = 0.022;
-const CAN_IN = new THREE.Vector3(0.0076, -0.008, -0.029); // (outboard: x mirrored by the can's side)
+// The mounted saucer spans BUILT across. Its glow sprites mark the
+// centres of the can rims, with the flame starting just inside each rim.
+const CAN_R = CRUISER_CAN.radius * BUILT / CRUISER_CAN.width;
 
 // (a ship that moves further than this many of its lengths in a frame has jumped: its sparks don't streak across the gap)
 const JUMPED = 40;
@@ -44,6 +40,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
   let kind = null;
   let main = null;
   let boosters = null;
+  let plasma = null;
   let glow = null;
   let tier = 1;
   let throttle = 0;
@@ -143,6 +140,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
 
   return {
     mount(nextKind, nextModel) {
+      plasma?.dispose();
+      plasma = null;
       remove(main);
       remove(boosters);
       main = boosters = null;
@@ -160,10 +159,15 @@ export function createShipExhaust({ parent, engines, small = false }) {
       const list = cans?.length
         ? cans.map((can) => {
             const at = model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3()));
-            return { at: at.add(nozzle.set(Math.sign(at.x) * CAN_IN.x, CAN_IN.y, CAN_IN.z)).toArray(), r: CAN_R, colour: '#7dff9a' };
+            at.z -= 0.002;
+            return { at: at.toArray(), r: CAN_R, colour: CRUISER_CAN.colour };
           })
         : MOUNTED_ENGINES[kind];
       if (list) setNozzles(list);
+      plasma?.dispose();
+      plasma = kind === 'cruiser' && cans?.length === 2
+        ? cruiserPlasma(model.pivot, list.map((e) => e.at), BUILT / CRUISER_CAN.width, 1)
+        : null;
     },
     fit(modules) {
       remove(boosters);
@@ -193,6 +197,12 @@ export function createShipExhaust({ parent, engines, small = false }) {
       const lit = model.group.visible && model.pivot.visible ? power : 0;
       if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: model.modules?.flame ?? 1 });
       if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: (main?.handle?.now?.boost ?? boost) * lit });
+      // Keep the normal flame until the six sculpted layers are in memory.
+      // The main bank still drives the engine glow, inertia and boost haze.
+      const drive = main?.handle?.now?.throttle ?? throttle;
+      const burn = main?.handle?.now?.boost ?? boost;
+      const sculpted = plasma?.update(dt, drive, burn, lit, model.modules?.flame ?? 1, glow);
+      if (plasma && main) main.handle.flame = !sculpted;
       if (!lit) {
         plume.k = 0;
         plume.heat = 0;
@@ -206,11 +216,9 @@ export function createShipExhaust({ parent, engines, small = false }) {
       local.multiplyMatrices(toParent, model.pivot.matrixWorld);
       eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(toParent);
       // (the wake goes by where the flames have got to, not the throttle: it grows with them)
-      const drive = main?.handle?.now?.throttle ?? throttle;
-      const burn = main?.handle?.now?.boost ?? boost;
       placePlume(burn * lit);
       plume.heat = main?.list?.length ? drive * (0.7 + 0.3 * burn) * lit : 0;
-      updateWake(main, dt, t, drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
+      updateWake(main, dt, t, (sculpted ? .08 : 1) * drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
       updateWake(boosters, dt, t, burn * lit, 1 + burn);
       // the ship's own motion, which its sparks are shed with (none across a jump)
       const shipLength = BUILT * stern.setFromMatrixColumn(local, 0).length();
@@ -221,7 +229,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       else if (dt > 0) velocity.copy(nozzle).sub(was).divideScalar(dt);
       was.copy(nozzle);
       seen = true;
-      if (main) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
+      if (main && !sculpted) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
       if (boosters) sparks.shed(boosters.sparks, dt, { local, throttle: 1, boost: burn, power: burn * lit, lengths: boosters.handle.lengths, velocity, shipLength, rings: false });
       sparks.update(dt, t, camera);
     },
@@ -235,6 +243,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
     },
     sparks,
     dispose() {
+      plasma?.dispose();
+      plasma = null;
       remove(main);
       remove(boosters);
       sparks.dispose();

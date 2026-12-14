@@ -109,13 +109,11 @@
 .rm-flight-front { z-index: 30; }
 .rm-trail-window { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; will-change: transform; }
 .rm-trail-inner { display: block; will-change: transform; }
-.rm-trail-glow { fill: none; stroke: rgba(151, 206, 76, 0.16); stroke-width: 12; stroke-linecap: round; }
-.rm-trail-line { fill: none; stroke: #86c947; stroke-width: 3; stroke-dasharray: 1 12; stroke-linecap: round; }
+.rm-trail-glow { fill: none; stroke: rgba(114, 98, 255, 0.16); stroke-width: 12; stroke-linecap: round; }
+.rm-trail-line { fill: none; stroke: #50cfff; stroke-width: 3; stroke-dasharray: 1 12; stroke-linecap: round; }
 .rm-cruiser { position: absolute; left: -100px; top: -46px; width: 180px; height: 92px; transform-origin: 100px 46px; will-change: transform, opacity; filter: drop-shadow(0 12px 10px rgba(15, 20, 30, 0.22)); transition: opacity 0.12s linear; }
-.rm-cruiser-art { display: block; width: 100%; height: 100%; overflow: visible; animation: rm-bob 1.4s ease-in-out infinite alternate; }
-.rm-cruiser-flame { transform-box: fill-box; transform-origin: 100% 50%; animation: rm-flame 0.12s steps(2, jump-none) infinite alternate; }
+.rm-cruiser-art { display: block; width: 100%; height: 100%; object-fit: contain; animation: rm-bob 1.4s ease-in-out infinite alternate; }
 @keyframes rm-bob { to { transform: translateY(-3px); } }
-@keyframes rm-flame { from { transform: scale(0.8, 0.88); } to { transform: scale(1.08, 1); } }
 @media (max-width: 639px) { .rm-cruiser { left: -70px; top: -32px; width: 126px; height: 64px; transform-origin: 70px 32px; } }
 /* the 3D one: a see-through canvas centred on the path */
 .rm-cruiser-3d { position: absolute; left: 50%; top: 50%; width: 260px; height: 190px; margin: -95px 0 0 -130px; display: block; }
@@ -134,7 +132,7 @@
 .rm-rift-fill { position: absolute; inset: 0; }
 .rm-rift-shards { filter: drop-shadow(0 calc(var(--open) * 6px) calc(var(--open) * 4px) rgba(10, 14, 20, 0.3)); }
 .rm-rift-shards path { fill: var(--bg); stroke: var(--text); stroke-width: 2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; transform: translate(calc(var(--sx) * var(--open) * 14px), calc(var(--sy) * var(--open) * 14px)) rotate(calc(var(--open) * var(--turn))); opacity: calc(var(--crack) * (0.35 + 0.65 * var(--open))); }
-@media (prefers-reduced-motion: reduce) { .rm-cruiser-art, .rm-cruiser-flame { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rm-cruiser-art { animation: none; } }
 
 /* how they do it: the plumbus factory */
 .rm-plumbus-factory { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2rem; align-items: center; padding: clamp(1.2rem, 0.8rem + 2vw, 2.2rem); }

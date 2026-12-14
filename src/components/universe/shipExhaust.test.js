@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { burnReach, createEngines } from './engines';
+import { BURN, burnReach, createEngines } from './engines';
+import { BUILT } from './shipModels';
 import { createShipExhaust } from './shipExhaust';
 
 function fixture() {
@@ -115,11 +116,16 @@ describe('the player ship’s exhaust on the flight maps', () => {
     const { pivot, group, exhaust, engines, model, frame } = fixture();
     exhaust.mount('cruiser', model);
     const stand = exhaust.meshes[0];
-    // (the mounted model's glows, a can's radius behind each can's back rim and off its axis, inboard and up)
+    // The hull is centred and turned to face -z when it's mounted. Its
+    // two glow sprites sit on the axes of the cans, at their back rims.
+    const hull = new THREE.Group();
+    pivot.add(hull);
+    hull.rotation.y = Math.PI;
+    hull.scale.setScalar(BUILT / 3.54);
     const cans = [-1, 1].map((side) => {
       const can = new THREE.Group();
-      can.position.set(side * 0.1143, 0.0174, 0.1708);
-      pivot.add(can);
+      can.position.set(-side * 1.486, 0.854 - 0.85, -0.692);
+      hull.add(can);
       return can;
     });
     exhaust.mounted(cans);
@@ -130,8 +136,10 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(engines.flames.count).toBe(3);
     // each flame from just inside its can's back rim, on the can's axis (the rim's middle, measured on the model)
     for (const [i, side] of [[0, -1], [1, 1]]) {
-      const mouth = pivot.localToWorld(new THREE.Vector3(side * 0.1219, 0.0094, 0.1459 - 0.004));
-      expect(new THREE.Vector3().setFromMatrixPosition(instance(engines.flames, i)).distanceTo(mouth)).toBeLessThan(1e-4);
+      const mouth = pivot.localToWorld(new THREE.Vector3(side * 0.15112, 0.00041, 0.07037 - 0.002));
+      const flame = instance(engines.flames, i);
+      expect(new THREE.Vector3().setFromMatrixPosition(flame).distanceTo(mouth)).toBeLessThan(1e-5);
+      expect(new THREE.Vector3().setFromMatrixScale(flame).x).toBeCloseTo(0.4 * BUILT / 8.532 * (1 + BURN.wide), 6);
     }
 
     const old = exhaust.meshes;

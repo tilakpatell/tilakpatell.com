@@ -27,7 +27,12 @@ async function worker(base) {
   const where = `https://site.test/sw.js${base ? `?base=${encodeURIComponent(base)}` : ''}`;
   const self = { location: new URL(where), addEventListener: (type, fn) => (on[type] = fn), skipWaiting() {}, clients: { claim() {} } };
   const caches = cachesOf({
-    'tp-pack-kit-v1': { [FAR]: 'crate from the pack', 'https://site.test/kit/house.glb': 'house from the pack', 'https://site.test/packs/kit.json?v=v1': '{}' },
+    'tp-pack-kit-v1': {
+      [FAR]: 'crate from the pack',
+      'https://site.test/kit/house.glb': 'house from the pack',
+      'https://site.test/packs/kit.json?v=v1': '{}',
+      'https://site.test/art/curve/ship-cruiser.webp': 'arrival cutout',
+    },
   });
   const fetch = vi.fn(async (req) => {
     if (req === '/packs/index.json') return Response.json({ '/kit': { slug: 'kit', bytes: 1, v: 'v1' } });
@@ -47,6 +52,14 @@ async function worker(base) {
 }
 
 describe('the service worker and the asset bucket', () => {
+  it('serves installed landing art from the pack and leaves other pictures alone', async () => {
+    const { ask, fetch } = await worker(BASE);
+    expect(await ask('https://site.test/art/curve/ship-cruiser.webp')).toBe('arrival cutout');
+    expect(await ask('https://site.test/h/0123456789ab/art/curve/ship-cruiser.webp')).toBe('arrival cutout');
+    expect(await ask('https://site.test/art/curve/missing.webp')).toBe('left alone');
+    expect(fetch.mock.calls.filter(([r]) => r !== '/packs/index.json')).toEqual([]);
+  });
+
   it('answers an installed pack’s bucket file from its cache', async () => {
     const { ask } = await worker(BASE);
     expect(await ask(FAR)).toBe('crate from the pack');

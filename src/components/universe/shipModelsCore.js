@@ -103,7 +103,7 @@ function cruiser(T) {
   const glow = new THREE.Mesh(new THREE.CircleGeometry(0.03, segments(16)), glowM);
   glow.position.set(0, 0, 0.162);
   group.add(stand, glow);
-  return { group, glow: [{ mat: glowM, color: new THREE.Color('#9df06b') }], stand, glowMesh: glow, nose: Math.PI }; // its model's nose (the headlights) is +z
+  return { group, glow: [{ mat: glowM, color: new THREE.Color('#50dfff') }], stand, glowMesh: glow, nose: Math.PI }; // its model's nose (the headlights) is +z
 }
 
 // where the RV model's jets end (either side, low, a little ahead of the
@@ -316,6 +316,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     },
     // the parts' lights and vanes, as it flies: { throttle, boost, turn, climb }
     drive(dt, motion) {
+      mounted?.drive?.(motion);
       modules?.update(dt, motion);
     },
     // the light on its edges from the stars that aren't its key (livery.js), each frame
