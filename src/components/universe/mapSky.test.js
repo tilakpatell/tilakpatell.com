@@ -562,3 +562,19 @@ describe('the map’s sky', () => {
     expect(band.bake).not.toHaveBeenCalled();
   });
 });
+
+describe('the catalogue, by tier', () => {
+  const held = (sky) => sky.sky.group.children.some((c) => c.name === 'Astra catalogues');
+  it('is drawn on every tier the scene calls small (all under High), and left out on a small screen alone', async () => {
+    for (const level of ['low', 'mid', 'high']) {
+      stub.group = new THREE.Group();
+      const sky = await made({ small: true, compact: false, level });
+      expect(held(sky), level).toBe(true);
+      sky.dispose();
+      stub.group = new THREE.Group();
+      const tiny = await made({ small: true, compact: true, level });
+      expect(held(tiny), level).toBe(false);
+      tiny.dispose();
+    }
+  });
+});
