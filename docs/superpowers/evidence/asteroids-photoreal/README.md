@@ -18,7 +18,7 @@ Not shot yet: a loose rock by the ship (a meteor storm) and a generated field.
 
 | step | pictures | what changed |
 | --- | --- | --- |
-| the airless light, no fill, the measured colours (2026-12-14) | `belt-rock-after.jpg`, `belt-inside-after.jpg`, `belt-overview-after.jpg` (High) | the rocks are stony grey and carbon-dark where they were orange-brown; their shapes and surfaces are not yet touched. Worse: the belt is darker from the overview, and without #2467’s small bodies (not on this branch’s `main` yet) it is thin |
+| the airless light, no fill, the measured colours (2026-12-14) | `belt-rock-after.jpg`, `belt-inside-after.jpg`, `belt-overview-after.jpg` (High); `belt-rock-low-after.jpg`, `belt-inside-low-after.jpg`, `belt-overview-low-after.jpg` (Low: the same light and colours, on its plain surface) | the rocks are stony grey and carbon-dark where they were orange-brown; their shapes and surfaces are not yet touched. Worse: the belt is darker from the overview, and without #2467’s small bodies (not on this branch’s `main` yet) it is thin |
 
 ## What each rock is today
 
