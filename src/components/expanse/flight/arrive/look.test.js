@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DUST_PALE, SMOKE, lookOf } from './look.js';
+import { DUST_PALE, FURROW_DARK, SMOKE, lookOf } from './look.js';
 
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lum = (hex) => [1, 3, 5].reduce((s, i) => s + parseInt(hex.slice(i, i + 2), 16), 0);
 const SPEC = { seed: 3, palette: { low: '#6a5a40', rock: '#555555', skyLow: '#c8a070', skyHigh: '#4070b0' }, sky: null };
 
@@ -19,6 +20,16 @@ describe('a generated planet’s arrival in its own colours', () => {
     // (no paint there: the palette's low)
     expect(lum(lookOf(SPEC, { ground: [0, 0, 0, 0] }).dust)).toBeGreaterThan(lum('#6a5a40'));
     expect(lookOf(SPEC).dust).toBe(lookOf(SPEC, { ground: null }).dust);
+  });
+
+  it('ploughs a furrow of its ground’s own paint where it strikes, darkened: not brown on snow', () => {
+    const k = FURROW_DARK;
+    expect(lookOf(SPEC, { ground: [240, 242, 250, 1] }).furrow).toBe(`#${[240, 242, 250].map((v) => Math.round(v * (1 - k)).toString(16).padStart(2, '0')).join('')}`);
+    const snow = rgb(lookOf(SPEC, { ground: [240, 242, 250, 1] }).furrow);
+    expect(snow[2]).toBeGreaterThanOrEqual(snow[0]); // (a cold grey, no red in it)
+    // (no paint there: the palette's low, darkened)
+    expect(lookOf(SPEC).furrow).toBe('#4a3f2d');
+    expect(lum(lookOf(SPEC).furrow)).toBeLessThan(lum(lookOf(SPEC).dust));
   });
 
   it('smokes a grey, never a black hole in pale ground, a little of its sky in it; sprays its water’s colour, paler', () => {

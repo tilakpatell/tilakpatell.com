@@ -794,7 +794,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="shire-side">
             <TownMenu chapter="mordor" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
           </div>
@@ -816,7 +816,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
           {sideHere && prog.next === 'carry' && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={startRemember}>
@@ -838,7 +838,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
             {SHIRE.map((m, i) => (
               <button key={m.id} type="button" className="btn btn-ghost btn-sm doom-memory" data-memory={m.id} data-lit={Re.telling === m.id || undefined} disabled={Re.phase !== 'ask'} onClick={() => sayBack(i)}>
                 <i aria-hidden="true" />
-                {!touch && <kbd>{i + 1}</kbd>} {m.name}
+                {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>} {m.name}
               </button>
             ))}
           </div>
@@ -858,11 +858,11 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="shire-panel-row">
             {Re.state === 'remembered' && (
               <button type="button" className="btn btn-primary btn-sm" onClick={startRemember}>
-                Again {!touch && <kbd>R</kbd>}
+                Again {!touch && <kbd className="hud-cap shire-key">R</kbd>}
               </button>
             )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={leaveRemember}>
-              {Re.state === 'remembered' ? 'Back' : 'Stop'} {!touch && <kbd>Esc</kbd>}
+              {Re.state === 'remembered' ? 'Back' : 'Stop'} {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
         </div>
@@ -920,10 +920,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </div>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-sm doom-big" data-next={Ca.last !== 'left' || undefined} onPointerDown={(e) => (e.preventDefault(), doStep('left'))}>
-              Left {!touch && <kbd>A</kbd>}
+              Left {!touch && <kbd className="hud-cap shire-key">A</kbd>}
             </button>
             <button type="button" className="btn btn-sm doom-big" data-next={Ca.last !== 'right' || undefined} onPointerDown={(e) => (e.preventDefault(), doStep('right'))}>
-              Right {!touch && <kbd>D</kbd>}
+              Right {!touch && <kbd className="hud-cap shire-key">D</kbd>}
             </button>
           </div>
         </div>

@@ -1,3 +1,6 @@
 /* someone’s line in a home station (HomeSay.jsx): the kit’s bubble, held over the middle of the view,
    where whoever you face stands (the kit’s own is moved by a world’s frame loop and starts unseen) */
 .hud-bubble.home-say { left: 50%; top: 42%; opacity: 1; }
+/* (Battlefront's Univers, the falcon's and the X-wing's skin, has no fi or fl: the kit's `font` shorthand puts the
+   ligatures back on, so “firmware” read “rmware”; skins.css's rule, here where the shorthand is) */
+.hud-bubble.home-say, .hud-bubble.home-say * { font-variant-ligatures: no-common-ligatures; }

@@ -168,6 +168,8 @@ export function viewRenderer(world, el, { alpha = true, ratio = 2, toneMapping =
       if (k === 'render') return render;
       if (k === 'getPixelRatio') return () => view.ratio;
       if (k === 'getSize') return (target) => target.set(view.size.w, view.size.h);
+      // (its pixels, as views.js says them while it draws: a shader sized in a resize, a picture of the frame)
+      if (k === 'getDrawingBufferSize') return (target) => target.set(Math.floor(view.size.w * view.ratio), Math.floor(view.size.h * view.ratio));
       if (k === 'setSize' || k === 'setPixelRatio' || k === 'setDrawingBufferSize') return () => {};
       const v = t[k];
       return typeof v === 'function' ? v.bind(t) : v;

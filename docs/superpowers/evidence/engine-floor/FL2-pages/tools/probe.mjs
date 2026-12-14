@@ -11,7 +11,7 @@
 // view for its first frame, then the page scrolled top to bottom over the
 // seconds measured, so each comes into view and draws.
 //
-//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges|motifs]
+//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges|motifs|travel]
 // (`--built`: the checkout's built site, its dist/, served as the deploy serves it)
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,7 @@ const tiers = String(arg('tiers', 'low,high')).split(',');
 const seconds = Number(arg('seconds', 10));
 const built = argv.includes('--built');
 // a scene: its page, and its box (useScene's wrap, which carries data-gl)
-const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' }, motifs: { route: '/experience', box: '.motif-3d', scroll: true } };
+const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' }, motifs: { route: '/experience', box: '.motif-3d', scroll: true }, travel: { route: '/travel', box: '.mist-3d, .globe3d, .peace-gl, .akd-gl', scroll: true } };
 const scene = SCENES[arg('scene', 'plane')];
 
 const vite = await import('vite');

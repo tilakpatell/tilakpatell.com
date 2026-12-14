@@ -990,16 +990,16 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
             <canvas ref={map} className="shire-map dm-map" width="150" height="150" aria-hidden="true" />
             {hud.room && <p className="dm-room">{ROOM_NAMES[hud.room]}</p>}
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             {/* the view (V): it says the one it's in, and a press goes to the other */}
             <button type="button" className="shire-chip" onClick={turnView} aria-pressed={first} aria-keyshortcuts="V" aria-label={`View: ${VIEW_WORDS[first ? 'first' : 'third']}`}>
-              {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd>V</kbd>}
+              {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd className="hud-cap shire-key">V</kbd>}
             </button>
             <Visitors trav={trav} />
             {/* the menu every world has: your crew, your cargo, the ways on (Esc) */}
             <button type="button" className="shire-chip" onClick={() => menu.openMenu()} aria-haspopup="dialog" aria-keyshortcuts="Escape">
-              Menu {!touch && <kbd>Esc</kbd>}
+              Menu {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
             {hud.carry === 'chili' && (
               <div className="shire-meter dm-slosh" role="meter" aria-label="How close the chili is to spilling" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.slosh * 100)}>
@@ -1028,7 +1028,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
         <div className="shire-door">
           <p className="shire-door-name">{here ? here[0] : thingHere.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => (here ? enter(hud.near) : lookAt(hud.thing))}>
-            {!touch && <kbd className="key-first">E</kbd>} {here ? here[1] : 'Look'}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here ? here[1] : 'Look'}
           </button>
         </div>
       )}
@@ -1094,7 +1094,7 @@ function Hoops({ hud, touch, sim, onShoot, onLeave }) {
           Shoot
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onLeave}>
-          Done {!touch && <kbd>Esc</kbd>}
+          Done {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
         </button>
       </div>
     </div>
@@ -1190,7 +1190,7 @@ function Place({ id, onClose, complete }) {
           </h2>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
-          Back to the office <kbd>Esc</kbd>
+          Back to the office <kbd className="hud-cap shire-key">Esc</kbd>
         </button>
       </header>
       <div className="dm-place-body shell py-6 md:py-10">
