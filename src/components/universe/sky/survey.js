@@ -5,12 +5,28 @@ import * as THREE from 'three';
 import { budget, device } from '../../../lib/device';
 import { HOME_GALAXY } from './place';
 
-export const STAR_WIDTH = 0.98; // Gaussian e-folding radius in pixels
+export { STAR_WIDTH } from '../../../lib/three/starLook'; // Gaussian e-folding radius in pixels
 
+const roomy = (dev) => !dev.phone && !dev.saveData && (dev.memory == null || dev.memory >= 4);
+
+// A landing's night sky: High and Ultra alone, beside its terrain.
 export function canSurvey(renderer, small, level, signals) {
   if (small || (level !== 'high' && level !== 'ultra') || !(renderer?.capabilities?.maxTextureSize >= 4096)) return false;
+  return roomy(signals ?? device());
+}
+
+// The map's sky, which holds little else. Astra samples the 8192 survey on
+// every machine: High and Ultra take it and the 16K midplane strip wherever
+// the card holds an 8192 texture (about 420 MB with mips, so a browser that
+// reports under 8 GB keeps the 4096 survey), and Mid takes the 4096 survey.
+// → null | { wide: 4096 | 8192, strip: whether the midplane strip is loaded }
+export function surveyPlan(renderer, small, level, signals) {
+  const most = renderer?.capabilities?.maxTextureSize;
+  if (small || !['mid', 'high', 'ultra'].includes(level) || !(most >= 4096)) return null;
   const dev = signals ?? device();
-  return !dev.phone && !dev.saveData && (dev.memory == null || dev.memory >= 4);
+  if (!roomy(dev)) return null;
+  const full = level !== 'mid' && most >= 8192;
+  return { wide: full && (dev.memory == null || dev.memory >= 8) ? 8192 : 4096, strip: full };
 }
 
 export function surveyGain({ galaxy, drift, band = 1 }) {
@@ -20,13 +36,17 @@ export function surveyGain({ galaxy, drift, band = 1 }) {
   return 1 - THREE.MathUtils.smoothstep(Math.hypot(...drift), 0.045, 0.48);
 }
 
-export function createSurvey(renderer, level) {
+// plan: surveyPlan's, or a landing's tier (the strip where the card holds it; the 8192 survey on Ultra with 8 GB)
+export function createSurvey(renderer, plan) {
   const uniforms = { uSurvey: { value: null }, uSurveyGain: { value: 0 }, uAllSky: { value: null }, uAllSkyGain: { value: 0 } };
-  const atlas = renderer.capabilities.maxTextureSize >= 8192;
-  const { memory } = device();
-  const wide = atlas && level === 'ultra' && (memory == null || memory >= 8);
+  const most = renderer.capabilities.maxTextureSize >= 8192;
+  // (a landing hands its tier: Ultra takes the 8192 map on a card that holds it, a browser that does not report its
+  // memory counting as roomy)
+  const { memory } = typeof plan === 'object' ? {} : device();
+  const { strip: atlas, wide } = typeof plan === 'object' ? plan : { strip: most, wide: most && plan === 'ultra' && (memory == null || memory >= 8) ? 8192 : 4096 };
+  // The 8192 map falls back to the 4096 one if its download fails or a proxy hands back another size.
   const standard = { name: '/astra/sky/milky-way-4k.webp', w: 4096, h: 2048 };
-  const allSky = wide ? { name: '/astra/sky/milky-way-8k.webp', w: 8192, h: 4096, fallback: standard } : standard;
+  const allSky = wide === 8192 ? { name: '/astra/sky/milky-way-8k.webp', w: 8192, h: 4096, fallback: standard } : standard;
   const plates = [
     atlas && { name: '/astra/galactic16.webp', w: 8192, h: 5504, slot: uniforms.uSurvey, gain: uniforms.uSurveyGain, wrap: THREE.ClampToEdgeWrapping },
     { ...allSky, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping },
@@ -111,7 +131,8 @@ vec3 surveyLight(vec3 d, vec3 pole, float footprint, vec3 model, vec3 tint) {
     float resolved = smoothstep(0.04, 0.26, dot(broad, vec3(0.299, 0.587, 0.114)));
     vec3 plate = max(vec3(0.0), mix(broad, base, 0.22 + 0.48 * resolved) - 0.005);
     vec3 field = surveyRadiance(plate);
-    model = mix(model, 0.65 * model + 0.70 * field, uAllSkyGain * smoothstep(0.01, 0.3, planar));
+    // At home the measured sky leads; the model keeps a quarter beneath it.
+    model = mix(model, 0.25 * model + 1.10 * field, uAllSkyGain * smoothstep(0.01, 0.3, planar));
   }
   if (uSurveyGain <= 0.0 || abs(d.y) > 0.26) return model;
   float weight = uSurveyGain * smoothstep(0.01, 0.3, planar);
