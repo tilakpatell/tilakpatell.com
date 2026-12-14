@@ -172,3 +172,22 @@ for (const name of cast) {
 console.log(cast.length, triangles, size);
 JS
 ```
+
+
+## The RV and its wings, 2026-12-14
+
+The [RV](../../../assets/rv.md) and its one wing, before and after `scripts/build-rv.mjs`, read with `inspect` in `scripts/ai-e2e/assets/glb.mjs`. Map widths are in pixels in the file’s order.
+
+| File | Triangles | Bytes | Maps |
+| --- | ---: | ---: | --- |
+| `universe/rv-wings.glb`, before | 13,306 | 862,660 | 2,048 colour |
+| `universe/rv-wings.glb` | 139,370 | 6,340,180 | body 8,192 colour, 4,096 normal, 4,096 ORM; wings 4,096, 2,048, 2,048 |
+| `universe/rv-wings.lo.glb`, before | 13,306 | 609,396 | 1,024 colour |
+| `universe/rv-wings.lo.glb` | 139,370 | 1,672,164 | six of 1,024 |
+| `cockpit/rv-wing.glb`, before | 4,803 | 216,616 | 1,024 colour |
+| `cockpit/rv-wing.glb` | 6,841 | 1,007,976 | 4,096 colour, 2,048 normal, 2,048 ORM |
+| `cockpit/rv-wing.lo.glb`, new | 6,841 | 274,616 | three of 1,024 |
+
+The baked occlusion (`scripts/bake-ao.mjs`) has a mean of 0.873 over 121,382 corners. A pilot near you used to draw `saucer.glb` (26,816 triangles, 512 colour, no normal) and now draws `cruiser.lo.glb` (290,016 triangles, 4,063,060 bytes, maps of 1,024 and 512), the file a Mid or Low visitor flying the cruiser has already fetched.
+
+Looked at in headless Chromium with software GL: the model from eight sides beside the old one (`scripts/glb-shot.mjs`), the map’s exhaust sheet (`scripts/exhaust-shots.mjs rv`, flames at both pods at idle and on boost) and the launch from the driver’s seat on Ultra (`scripts/cockpit-shots.mjs rv`, the wing through the side window and the RV from outside with its jets and wingtip lamps in place). Frame times on a real GPU are not measured.
