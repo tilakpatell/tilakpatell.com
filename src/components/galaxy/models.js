@@ -81,7 +81,9 @@ export const MODELS = {
   // lighter.js), and every tier's far copy is baked from it. `asMade`: its
   // maps say how rough and how metal each texel is, so tune() leaves its
   // factors at the export's (docs/assets/awing.md)
-  awing: { url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true },
+  // `mid`: its light cut again, drawn on a desktop from MID_REACH lengths
+  // out, so a battle's A-wings past a few lengths cost 40,000 triangles each
+  awing: { url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true, mid: '/models/galaxy/hero/awing.lo.glb' },
   ywing: { url: '/models/galaxy/ywing.glb', nose: 0 },
   uwing: { url: '/models/galaxy/uwing.glb', nose: Math.PI },
   n1: { url: '/models/galaxy/n1.glb', nose: 0 },
@@ -311,6 +313,13 @@ export const STAND_IN = {
 // LOD_FAR times. Tinted and skinned slots keep the full model at every range.
 export const LOD_NEAR = 45;
 export const LOD_FAR = 900;
+// A row's `mid` cut (the A-wing's light cut) between its model and its far
+// copy, from this many times its size, where a device draws the full model
+// (high and ultra: elsewhere the loader already fetched the light cut as the
+// model). At 6 lengths a 9.6 m fighter is about 150 pixels long on a 1080p
+// screen, where 40,000 triangles still hold its silhouette.
+export const MID_REACH = 6;
+const midOf = (def) => (def?.mid && HQ_DETAILS.has(device().detail) ? def.mid : null);
 export const lodUrl = (kind, models = MODELS) => (models[kind] && kind !== 'deathstar' ? `/models/galaxy/lod/${models[kind].hq ? 'hq/' : ''}${kind}.glb` : null);
 // A kind's far copy as another map flies it, whole and at every range: the
 // universe map's fleet (universe/glbFleet.js, through galaxy/shared/models.js),
@@ -440,6 +449,7 @@ const unidle = (id) => (typeof requestIdleCallback === 'function' ? cancelIdleCa
 export function createModels({ prepare = null, load: fetchModel = loadGLTF, hulls = createHulls({ models: MODELS }) } = {}) {
   const loaded = new Map(); // kind → { holder, size, fit } (a loaded model, normalised)
   const lods = new Map(); // kind → the LOD's scene, in the shared material
+  const mids = new Map(); // kind → its `mid` cut's holder, fitted like the full model and warmed
   const lodReady = new Map(); // kind → its holder, fitted like the full model and warmed
   const lodLoading = new Set();
   const lodMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 });
@@ -470,6 +480,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
         loaded.set(kind, n);
         for (const s of slots) if (s.kind === kind && !s.real) fill(s);
         fitLod(kind);
+        loadMid(kind);
       })
       .catch(() => {});
     loading.set(kind, p);
@@ -478,6 +489,27 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
 
   // the kind's LOD: its normals worked out (the file has none) and the one
   // material for them all, then fitted once the full model's here too
+  // a row's `mid` cut, in its own materials (tuned as the model's), put where
+  // the model is, once the model's here
+  const loadMid = (kind) => {
+    const url = midOf(MODELS[kind]);
+    const full = loaded.get(kind);
+    if (!url || !full || mids.has(kind)) return;
+    mids.set(kind, null); // (coming)
+    fetchModel(url)
+      .then(async (gltf) => {
+        if (!gltf || dead) return;
+        const root = cloneScene(gltf);
+        tune(root, MODELS[kind]);
+        const holder = fitLike(root, full.fit);
+        if (prepare) await prepare(holder);
+        if (dead) return;
+        mids.set(kind, holder);
+        for (const s of slots) if (s.kind === kind && s.lod && !s.mid) fill(s);
+      })
+      .catch(() => {});
+  };
+
   const loadLod = (kind) => {
     const url = lodUrl(kind);
     if (!url || lodLoading.has(kind)) return;
@@ -552,10 +584,12 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     if (s.tint) owned.push(...tinted(copy, s.tint));
     // (the loaded model near, its LOD farther, nothing past that)
     const far = real && !s.tint && !real.skinned ? lodReady.get(s.kind) : null;
+    const midCut = far ? mids.get(s.kind) : null;
     if (far) {
       const lod = new THREE.LOD();
       const [[near], [mid], [end]] = lodLevels(s.size);
       lod.addLevel(copy, near);
+      if (midCut) lod.addLevel(midCut.clone(true), MID_REACH * s.size);
       lod.addLevel(far.clone(true), mid);
       lod.addLevel(new THREE.Object3D(), end);
       copy = lod;
@@ -563,6 +597,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     s.model = copy;
     s.real = Boolean(real);
     s.lod = Boolean(far);
+    s.mid = Boolean(midCut);
     s.ready = true;
     s.inner.add(copy);
     if (prepare && !real) {
@@ -689,6 +724,16 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       for (const l of lods.values()) l.traverse((o) => o.isMesh && o.geometry.dispose());
       lods.clear();
       lodReady.clear();
+      // (a mid cut's geometry and maps are the page's cached ones, freed as a loaded model's are)
+      for (const h of mids.values()) {
+        h?.traverse((o) => {
+          if (!o.isMesh) return;
+          o.geometry.dispose();
+          for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose();
+          o.material.dispose();
+        });
+      }
+      mids.clear();
       lodMaterial.dispose();
       for (const m of owned) m.dispose();
     },

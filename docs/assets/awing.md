@@ -6,8 +6,10 @@ The galaxy’s A-wings are the owner’s own model, generated with Meshy on 2026
 | --- | --- | --- | --- | --- |
 | `public/models/galaxy/hero/awing.glb` | 300,000 | normal and metal-roughness 4,096 inside; colour beside it | 5.1 MB | High, Ultra |
 | `public/models/galaxy/hero/awing-hq.webp` | — | colour 8,192 | 7.8 MB | High, Ultra |
-| `public/models/galaxy/hero/awing.lo.glb` | 40,000 | all three at 1,024 inside | 0.9 MB | Mid, Low |
+| `public/models/galaxy/hero/awing.lo.glb` | 40,000 | all three at 1,024 inside | 0.9 MB | Mid, Low; High and Ultra from 6 to 45 lengths |
 | `public/models/galaxy/lod/awing.glb` | 1,500 | none: its colour baked into the vertices | 11 KB | every tier, past 45 lengths |
+
+On High and Ultra a battle’s A-wing is the full model within 6 lengths of the camera (`MID_REACH`), the light cut to 45 (`LOD_NEAR`), the far copy to 900, then only its engine glow. Every A-wing in a scene shares one geometry and one set of maps for each cut (the page’s one parse, `gltfCache.js`). The hunters and wingmen fly the full model at every range, because their fleet (`universe/glbFleet.js`) has no levels.
 
 Keep `awing.glb` and `awing-hq.webp` together. The model names its colour map by a relative URI, as [the cruiser](cruiser.md) does, so an install can leave the `-hq` picture out where it is not wanted. The shared loader fetches `awing.lo.glb` in place of `awing.glb` wherever the device keeps no map over 1,024 (`src/lib/three/lighter.js`; the folder is listed in `lighterCuts.js` because the light cut carries `scripts/lighter-cuts.mjs`’s stamp). Which maps a device keeps is the [shared texture policy](../decisions/2026-12-14-native-texture-detail.md).
 

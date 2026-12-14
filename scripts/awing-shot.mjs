@@ -34,6 +34,29 @@ const POSES = [
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+// (galaxy-check.mjs's start: past the intro, the worlds' and the Star Wars
+// worlds' GPU gates, an X-wing, no battle menu; and its seeded randomness and
+// held clock, so before and after are the same system)
+await page.addInitScript(() => {
+  const set = (k, v) => window.localStorage.setItem(k, JSON.stringify(v));
+  window.localStorage.setItem('tp-intro', '1');
+  set('tp-start', 'universe');
+  set('tp-universe-ship', 'xwing');
+  set('tp-galaxy-panel', 'tucked');
+  window.sessionStorage.setItem('tp-galaxy-intro', '1');
+  set('tp-worlds', 'load');
+  set('tp-software', 'on');
+  set('tp-galaxy-mode-ask', 'never');
+  let a = 0x2f6b9c1d;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const held = Date.UTC(2026, 9, 5, 12);
+  Date.now = () => held;
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/endor`, { waitUntil: 'domcontentloaded' });

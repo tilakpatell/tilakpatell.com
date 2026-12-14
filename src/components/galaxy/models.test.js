@@ -10,7 +10,7 @@ import { BUILT_KINDS } from '../universe/trafficModels';
 import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -129,7 +129,7 @@ describe('the galaxy’s models', () => {
 
     it('draws the owner’s A-wing on every tier, nose to +z, its light cut fetched by the loader on a phone or a laptop, its own far copy', () => {
       for (const detail of ['low', 'mid', 'high', 'ultra']) {
-        expect(modelsAt(detail).awing, detail).toEqual({ url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true });
+        expect(modelsAt(detail).awing, detail).toEqual({ url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true, mid: '/models/galaxy/hero/awing.lo.glb' });
         expect(lodUrl('awing', modelsAt(detail)), detail).toBe('/models/galaxy/lod/awing.glb');
       }
       expect(HIGH_CUTS.awing).toBeUndefined(); // (the game’s surface cut no longer stands over it on a desktop)
@@ -517,6 +517,23 @@ describe('the galaxy’s models', () => {
       expect(m.roughness).toBeCloseTo(0.6);
       expect(m.metalness).toBeCloseTo(0.3);
       one.models.dispose();
+    });
+
+    it('puts a row’s mid cut between its model and its far copy, at MID_REACH times its size, where the model is', async () => {
+      const { models, slot, load } = await loaded(undefined, 'awing');
+      expect(load).toHaveBeenCalledWith(MODELS.awing.mid);
+      const lod = lodIn(slot);
+      expect(lod.levels.map((l) => l.distance)).toEqual([0, MID_REACH * 0.3, LOD_NEAR * 0.3, LOD_FAR * 0.3]);
+      const [full, mid] = lod.levels.map((l) => l.object);
+      slot.holder.updateMatrixWorld(true);
+      const a = new THREE.Box3().setFromObject(full);
+      const b = new THREE.Box3().setFromObject(mid);
+      for (const k of ['min', 'max']) for (const c of ['x', 'y', 'z']) expect(b[k][c]).toBeCloseTo(a[k][c], 5);
+      expect(slot.mid).toBe(true);
+      // (a row with none keeps three levels)
+      const other = await loaded(undefined, 'ywing', models);
+      expect(lodIn(other.slot).levels).toHaveLength(3);
+      models.dispose();
     });
 
     it('never gives a tinted slot an LOD', async () => {
