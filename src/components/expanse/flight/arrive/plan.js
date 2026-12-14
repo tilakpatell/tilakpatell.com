@@ -24,9 +24,9 @@
 //     out of the cloud and level onto ARRIVE (`low`: down to skim the surface on the way)
 //   strikeSpot(groundAt, aim, yaw, { water, reach }) → { x, z } | null: the nearest dry, not too steep
 //     point to `aim` within `reach` whose plough line ahead (PLOUGH m along `yaw`) is dry too
-//   crashWorld({ start, yaw }, groundAt, rnd, { water, scale, view }) → { hit, facing, world } | null:
+//   crashWorld({ start, yaw }, groundAt, rnd, { water, scale, view, strike }) → { hit, facing, world } | null:
 //     makeLanding's world, its strike, and the rest's heading the camera's last view is set behind
-//   arrivalOf({ outcome, landing, spec, groundAt, water, scale, view, reduced }) → null (none: the
+//   arrivalOf({ outcome, landing, spec, groundAt, water, scale, view, reduced, strike }) → null (none: the
 //     flight starts as it always has, at ARRIVE; `outcome` the page's `arrival` prop, 'smooth' or
 //     'crash', and `landing` the flight's own, lib/land/flight/arrival.js's landingOf), or {
 //     kind: 'smooth' | 'skim' | 'crash', T (s), still (s: from here any input hands over at once: the
@@ -203,13 +203,15 @@ export function strikeSpot(groundAt, aim, yaw, { water = null, reach = ARRIVE_IN
   return null;
 }
 
-export function crashWorld(landing, groundAt, rnd, { water = null, scale = 1, view = {} } = {}) {
+export function crashWorld(landing, groundAt, rnd, { water = null, scale = 1, view = {}, strike = null } = {}) {
   const C = ARRIVE_IN.crash;
   const off = (rnd(3) * 2 - 1) * C.off;
   const way = landing.yaw + off;
   const dist = mix(C.aim[0], C.aim[1], rnd(4));
   const aim = [landing.start[0] + ahead(way)[0] * dist, landing.start[1] + ahead(way)[2] * dist];
-  const hit = strikeSpot(groundAt, aim, way, { water });
+  // (a strike held: the plan made again on finer ground comes down where the first did, if it is dry still)
+  const held = strike && dryAt(groundAt, water)(strike[0], strike[1]) ? { x: strike[0], z: strike[1] } : null;
+  const hit = held ?? strikeSpot(groundAt, aim, way, { water });
   if (!hit) return null;
   const k = 1 + (rnd(5) * 2 - 1) * C.vary;
   const v = [ahead(way)[0] * C.level * k, -C.sink * (2 - k), ahead(way)[2] * C.level * k];
@@ -272,12 +274,15 @@ function crashArrival(landing, groundAt, rnd, opts) {
   const at = (t) => {
     if (t >= plan.T) return { ship: end.ship, camera: plan.camera[plan.camera.length - 1], beat: 'down' };
     const now = land.landingAt(plan, Math.max(0, t));
-    return { ship: poseOf(now.ship, lift), camera: now.camera, beat: beat(t) };
+    // (its climb, as the flight's HUD reads it: how fast it falls, from the plan round t)
+    const h = plan.step;
+    const vy = t > h ? (land.landingAt(plan, t + h).ship.at[1] - land.landingAt(plan, t - h).ship.at[1]) / (2 * h) : 0;
+    return { ship: { ...poseOf(now.ship, lift), vy }, camera: now.camera, beat: beat(t) };
   };
   return { kind: 'crash', T: plan.T, still: plan.still, at, end, landing: land, plan, hit: made.hit };
 }
 
-export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.water ?? null, scale = 1, view = {}, reduced = false } = {}) {
+export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.water ?? null, scale = 1, view = {}, reduced = false, strike = null } = {}) {
   if (!landing?.start || !finite(landing.yaw) || typeof groundAt !== 'function') return null;
   if (outcome !== 'smooth' && outcome !== 'crash') return null;
   const rnd = seedOf(spec, landing.start);
@@ -288,7 +293,7 @@ export function arrivalOf({ outcome, landing, spec, groundAt, water = spec?.wate
     return { kind: low ? 'skim' : 'smooth', T: p.T, still: p.low, at: (t) => ({ ship: p.at(t), camera: null, beat: p.beat(t) }), end, landing: null, plan: null, hit: null };
   };
   if (outcome === 'smooth') return flown(false);
-  const crash = crashArrival(landing, groundAt, rnd, { water, scale, view });
+  const crash = crashArrival(landing, groundAt, rnd, { water, scale, view, strike });
   if (!crash) return flown(true);
   if (!reduced) return crash;
   // (calmed: no fall; the wreck where it came to rest, already smoking)

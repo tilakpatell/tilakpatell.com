@@ -113,6 +113,7 @@ describe('the feel’s defaults, its groups and the loop rule', () => {
     expect(group.items.map((it) => [it.key, it.min, it.max])).toEqual([
       ['decay', 0, 4],
       ['offset', 0, 1],
+      ['offsetY', 0, 1],
       ['roll', 0, 0.2],
       ['punchTau', 0.05, 0.6],
       ['stopScale', 0, 0.5],
@@ -126,5 +127,35 @@ describe('the feel’s defaults, its groups and the loop rule', () => {
     expect(feel.state().trauma).toBeCloseTo(0.7, 9);
     // a game’s own offset is the panel’s starting value
     expect(feelGroups(createFeel({ calm: true, offset: 0.4 }))[0].items[1].get()).toBe(0.4);
+  });
+
+  it('shakes across and up and down by one offset, or by one each', () => {
+    // (the camera's furthest off-centre over a second of full trauma, each way)
+    const reach = (opts) => {
+      const feel = createFeel({ calm: false, seed: 3, ...opts });
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i < 120; i++) {
+        feel.trauma(1);
+        const c = camera();
+        feel.update(1 / 120, c);
+        x = Math.max(x, Math.abs(c.position.x));
+        y = Math.max(y, Math.abs(c.position.y));
+      }
+      return { x, y };
+    };
+    const one = reach({ offset: 0.3 });
+    const each = reach({ offset: 0.3, offsetY: 0.1 });
+    expect(each.x).toBeCloseTo(one.x, 9);
+    expect(each.y).toBeCloseTo(one.y / 3, 9);
+    // tied, y follows the offset as it's set; once set, it keeps its own
+    const feel = createFeel({ calm: true, offset: 0.2 });
+    expect(feel.values()).toMatchObject({ offset: 0.2, offsetY: 0.2 });
+    feel.set({ offset: 0.5 });
+    expect(feel.values().offsetY).toBe(0.5);
+    feel.set({ offsetY: 0.1 });
+    feel.set({ offset: 0.7 });
+    expect(feel.values()).toMatchObject({ offset: 0.7, offsetY: 0.1 });
+    expect(createFeel({ calm: true, offset: 0.28, offsetY: 0.22 }).values().offsetY).toBe(0.22);
   });
 });

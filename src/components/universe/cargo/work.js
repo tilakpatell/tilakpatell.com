@@ -14,7 +14,7 @@
 //   stow({ kind, id, sector, worked, name, at, toward, size, carry }) → the line to say, or null for a kind
 //     that gives no goods (or no market, no crew); `worked`: whether the visit's ledger paid
 //     this press (things/rules.js's act); `at` and `toward`: where it breaks loose, and which way;
-//     `size`: the rock's or the wreck's radius (spill's, with `rocky`: a rock's chip is drawn there);
+//     `size`: the rock's or the wreck's radius (spill's, with `rocky`: a rock's chip is drawn there, kept by `id`, its rest's);
 //     `carry`: the speed of what it broke off (a mined-out moon's spin at the struck rig), spill's
 //   presses(id) → this visit's presses of a field so far }
 //   market(), crew(), room(): thunks (the scene's props.market, state.kind, state.core.hold);
@@ -30,7 +30,7 @@
 
 import { GOODS, goodName } from '../market/goods';
 import { WORKS, yieldOf } from '../market/yields';
-import { capOf } from '../things/rules';
+import { capOf, startsAgain } from '../things/rules';
 import { CARGO, HOLD } from '../words';
 
 export function mkOf(tiers) {
@@ -79,6 +79,8 @@ export function createWork({ market, crew, room, areaOf, spill, mk = () => 1, pu
     if (!(hold.free > 0)) return HOLD.full;
     const cube = [sector?.sx ?? 0, sector?.sy ?? 0, sector?.sz ?? 0];
     const area = areaOf(cube);
+    // (a rock whose rest has ended starts its presses again: things/rules.js's startsAgain, the visit's ledger's rule too)
+    if (startsAgain(worked.get(id) ?? 0, kind, m.isEmpty(id))) worked.delete(id);
     const press = worked.get(id) ?? 0;
     const got = yieldOf({ kind: as, id, press, area, d: area.d, tier: mk() }).filter((g) => g.n > 0);
     if (!got.length && !field) return HOLD.full;
@@ -91,7 +93,7 @@ export function createWork({ market, crew, room, areaOf, spill, mk = () => 1, pu
     }
     if (!field) m.salvage(id);
     else if (press + 1 >= capOf(kind)) m.empty(id);
-    spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field, carry });
+    spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field, carry, id });
     const what = field ? (as === 'icefield' ? CARGO.ice : CARGO.ore) : CARGO.salvage;
     if (told) return `${what}: ${listOf(got)}.`;
     told = true;

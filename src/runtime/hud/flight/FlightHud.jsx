@@ -46,6 +46,7 @@ import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
+import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
 
@@ -138,6 +139,17 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
         <b className="universe-mate-name" />
       </span>
       <span className="universe-lead" />
+      {/* a missile on you (lane 2, slice 6): its mark where it is, or an arrow at the edge, and the warning with what to
+          do about it now (flightHud.js shows both while one is after you: lib/combat/flight/incoming.js) */}
+      <span className="universe-incoming">
+        <b className="universe-incoming-dist" />
+      </span>
+      <span className="universe-warn">
+        <span className="universe-warn-on">
+          <b>{INCOMING.warn}</b> {INCOMING.act}
+        </span>
+        <span className="universe-warn-off">{INCOMING.shaken}</span>
+      </span>
       <span className="universe-nav">
         <i />
         <b className="universe-nav-name" />
