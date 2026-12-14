@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { meteorLane } from './lanes';
 import { SOLIDS } from './ship';
 import { rockHook, stone } from '../../lib/three/rock';
+import { faceGridOf } from '../../lib/three/faceGrid';
 import { upgrade } from './meshyProps';
 import { RIFT_WELL, riftFall, riftStretch } from './riftRules';
 import { ROCK_SCALE } from './scale';
@@ -38,8 +39,8 @@ import { ROCK_SCALE } from './scale';
 const METEOR = { count: 24, speed: [12, 16], size: [0.25 * ROCK_SCALE, 0.7 * ROCK_SCALE], spread: 40, across: 4 * ROCK_SCALE, up: 3 * ROCK_SCALE, damage: 8, life: 30 };
 const ICE = { count: 36, small: 24, color: '#d6ecf7', roughness: 0.35, metalness: 0.05 }; // (a comet's shower: more and smaller to the eye, pale)
 export const METEOR_SIZE = METEOR.size;
-const SHIP_R = 0.3; // how close a rock must come to the ship's way to hit it, plus its size
-const BOLT_R = 0.12; // and a bolt to a rock, plus the rock's size
+const SHIP_R = 0.3; // how close a rock must come to the ship's way to hit it, past its drawn face (meetsRock)
+const BOLT_R = 0.12; // and a bolt to a rock, past its drawn face
 
 // n rocks along the lane's first `spread` units from its start, scattered a
 // little across and up, none on top of another, each moving the lane's way
@@ -68,15 +69,49 @@ export function stormPlan([from, to], rand, n = METEOR.count) {
   return rocks;
 }
 
-// how close a segment from a to b passes the point c, at the nearest
-const segmentDistance = (a, b, c) => {
+// the point of a segment from a to b nearest the point c (into `out`)
+const nearestOn = (a, b, c, out) => {
   const abx = b.x - a.x;
   const aby = b.y - a.y;
   const abz = b.z - a.z;
   const l2 = abx * abx + aby * aby + abz * abz;
   const t = l2 > 1e-9 ? Math.min(1, Math.max(0, ((c.x - a.x) * abx + (c.y - a.y) * aby + (c.z - a.z) * abz) / l2)) : 0;
-  return Math.hypot(a.x + abx * t - c.x, a.y + aby * t - c.y, a.z + abz * t - c.z);
+  return out.set(a.x + abx * t, a.y + aby * t, a.z + abz * t);
 };
+
+// A rock's turn and its scale at `clock`, as it's drawn: tumbling, or drawn out along a rift's fall and thinned
+const tmpV = new THREE.Vector3();
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const spinQ = new THREE.Quaternion();
+const spinE = new THREE.Euler();
+export function meteorTurn(r, clock, q, sc) {
+  if (r.stretch > 0.01) {
+    const l = Math.sqrt(1 + r.stretch);
+    q.setFromUnitVectors(Z_AXIS, tmpV.copy(r.vel).normalize()).multiply(spinQ.setFromAxisAngle(Z_AXIS, r.spin[2] * clock * 3));
+    return sc.set(r.size / l, r.size / l, r.size * (1 + r.stretch));
+  }
+  q.setFromEuler(spinE.set(r.spin[0] * clock, r.spin[1] * clock, r.spin[2] * clock));
+  return sc.setScalar(r.size);
+}
+
+// Whether the segment from a to b comes within `reach` of rock r as it's drawn (`geometry`, the shape its draw
+// has now: the stone, or Meshy's from the mid tier up): past its furthest corner it can't; inside, the segment's
+// point nearest its middle, in the rock's own frame, against its face along the way from the middle to that point
+// (lib/three/faceGrid.js: the outermost face, so a pocket along that way counts as rock)
+const hq = new THREE.Quaternion();
+const hs = new THREE.Vector3();
+const hp = new THREE.Vector3();
+export function meetsRock(r, a, b, reach, geometry, clock) {
+  const grid = faceGridOf(geometry);
+  meteorTurn(r, clock, hq, hs);
+  const most = Math.max(hs.x, hs.y, hs.z);
+  nearestOn(a, b, r.at, hp);
+  if (hp.distanceTo(r.at) >= reach + most * grid.outer) return false;
+  hp.sub(r.at).applyQuaternion(hq.invert()).divide(hs);
+  const l = hp.length();
+  if (l < 1e-9) return true;
+  return l < grid.face(hp.x, hp.y, hp.z) + reach / Math.min(hs.x, hs.y, hs.z);
+}
 
 export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   const MAX = small ? 16 : METEOR.count;
@@ -103,11 +138,8 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   upgrade(ice, 'ice', { tier });
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
   const sc = new THREE.Vector3();
   const along = new THREE.Vector3();
-  const Z = new THREE.Vector3(0, 0, 1);
-  const spun = new THREE.Quaternion();
   const fell = [0, 0, 0];
   const here = [0, 0, 0];
   const live = []; // { id, at: Vector3, vel: Vector3, size, spin: [x, y, z], age, hp, hpMax, kind, faction, threat }
@@ -122,14 +154,8 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
     let rocks = 0;
     let shards = 0;
     for (const r of live) {
-      q.setFromEuler(e.set(r.spin[0] * clock, r.spin[1] * clock, r.spin[2] * clock));
-      sc.setScalar(r.size);
-      if (r.stretch > 0.01) {
-        // (falling into a rift: drawn out along its fall and thinned, still turning about it)
-        const l = Math.sqrt(1 + r.stretch);
-        q.setFromUnitVectors(Z, along.copy(r.vel).normalize()).multiply(spun.setFromAxisAngle(Z, r.spin[2] * clock * 3));
-        sc.set(r.size / l, r.size / l, r.size * (1 + r.stretch));
-      }
+      // (falling into a rift: drawn out along its fall and thinned, still turning about it; else tumbling)
+      meteorTurn(r, clock, q, sc);
       if (r.ice) ice.setMatrixAt(shards++, m.compose(r.at, q, sc));
       else mesh.setMatrixAt(rocks++, m.compose(r.at, q, sc));
     }
@@ -216,7 +242,7 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
           drop(r);
           continue;
         }
-        if (ship && segmentDistance(was, now, r.at) < SHIP_R + r.size) {
+        if (ship && meetsRock(r, was, now, SHIP_R, (r.ice ? ice : mesh).geometry, clock)) {
           drop(r);
           events.push({ type: 'meteor', damage: r.damage, at: r.at.clone(), size: r.size });
         }
@@ -229,7 +255,7 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
     // a bolt from `from` to `to` (Vector3s) into a rock: pops it
     hit(from, to) {
       for (const r of live) {
-        if (segmentDistance(from, to, r.at) < BOLT_R + r.size) {
+        if (meetsRock(r, from, to, BOLT_R, (r.ice ? ice : mesh).geometry, clock)) {
           drop(r);
           draw();
           return { at: r.at.clone(), size: r.size };
