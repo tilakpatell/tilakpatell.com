@@ -1,0 +1,88 @@
+THE BRIEF FOR EVERY "AAA" PLACE LANE  (hand-over on branch claude/wizardly-heisenberg-pmemhp; not for main)
+
+The owner's words, 14 December 2026:
+  "The current hangar stuff we have on live tilakpatell.com took so many fable and claude sessions and came up
+   with that bullshit on the site rn but one fable session with this specific task was able to make it so nicely
+   and photorealistic."
+  "I want you to make it so it doesnt look like shit and looks like this hangar and the quality like that. Fix the
+   site to make it go from that to AAA and nice."
+  "Everything that has low textures and no proper lighting and AAA style like the hangar needs work and make more
+   sessions to do that."
+
+THE BAR
+  reference-01.jpeg to reference-15.jpeg beside this file are screenshots from the owner's own hangar and station
+  project, built by one session with one goal. Look at 01, 13, 14 and 15 before anything else. Your place must
+  stand beside them: not their subject, their quality.
+
+YOUR ONE GOAL
+  One place on the site, named in your prompt. Make it look like that. Nothing else is your job.
+
+WHY THE REFERENCE WORKS (what is visible in its pictures; its code is being recovered and I will send you the
+verified notes when I have them)
+  1. The architecture is built, not generated: walls, floors, beams, frames, doors and fittings are crisp
+     hard-surface pieces made in code or from a kit, with real edges, seams, trims and depth. No soft generated
+     blob with a picture of detail painted on it.
+  2. Every surface is a tiled PBR material: base colour, normal, roughness, metalness and occlusion maps, dense
+     enough to hold up with the camera a metre away. 4K maps on High and Ultra, 2K on Mid, 1K on Low. Take them
+     from CC0 scan libraries (Poly Haven, ambientCG; check the repo's docs/stack/ pages and credits rules) or make
+     them in code. One colour map on a mesh with a fixed roughness is the thing being replaced.
+  3. Light comes from fixtures you can see: panels, strips, lamps, windows, screens, fire. Each is emissive
+     geometry in true HDR with a light that matches it and casts a shadow. No flat ambient holding the room up,
+     no light from nowhere.
+  4. Surfaces reflect the room: an environment map made from the place itself, and a real reflection where a
+     floor or water is polished or wet.
+  5. One film curve at a fixed exposure, bloom only from what is truly bright, contact shadow and occlusion where
+     things meet. No lifts, no glow added by hand.
+  6. The frame is composed: there is something to look at and through (a door onto a sky, a window, a long axis),
+     and the scale is believable.
+  7. It was judged by eye every round. The session took its own screenshots, compared them with what it wanted,
+     and fixed what was weak before doing anything else. Do the same: shoot, look, name the weakest thing in the
+     frame, fix it, shoot again. Never report a round you have not looked at.
+
+HOW TO WORK
+  - First hour: read CLAUDE.md and the pages it names, find every file that draws your place, and shoot it as it
+    is today on High from three to five fixed cameras (and one on Low). Those are your "before" pictures. Send
+    them to me with a short plan of small pull requests.
+  - Then build. Prefer building in code and scanned materials over generating props. Keep the place's subject,
+    layout, play and content; change how it is built, surfaced and lit.
+  - Small pull requests, each one a visible step, each with before/after pairs.
+
+THE SITE'S RULES THAT BIND YOU (beyond CLAUDE.md)
+  - Photoreal: "Photoreal" in docs/health/RULES.md and docs/decisions/2026-12-14-the-universe-is-photoreal.md.
+    The look is PHYSICAL in src/lib/three/house.js and houseNodes.js; the old "house look" goes. The film curve
+    is src/lib/three/filmTone.js (pull request 2458). Classic WebGL and the WebGPU node twin must match.
+  - Every level gets every feature: Low and Mid get the same place, the same lights, shadows and reflections,
+    scaled by resolution, map size, counts, draw distance and update rate. Never a fake, never a missing feature.
+  - Phones use the Classic site; touch is tested on a tablet.
+  - Tests are never skipped, loosened or deleted to pass. A test that pins the old look is rewritten to hold the
+    new truth with the same strength.
+  - Never edit a file that another lane's open pull request touches. Before each pull request list the open ones
+    (gh api "repos/tilakpatell/tilakpatell.com/pulls?state=open&per_page=100") and their files.
+  - Nothing here is measured on a real graphics card. Say so wherever you give a frame time.
+  - If you generate a model at all: only through scripts/lib/meshy-spec.mjs (pull request 2472; Meshy 7.5, mesh
+    as generated with ultra geometry, 4K or 8K maps, full PBR, no fallback), key only in the environment variable
+    `meshy`, never printed or committed. The owner has said every lane may generate on those terms; if you hold
+    that spending needs his word in your own session, ask him there and carry on with code-built work meanwhile.
+    Triangle targets: 200,000 hero ship or station, 100,000 ship or building, 50,000 close figure, 20,000 prop.
+  - Do not model likenesses of real actors. Characters and ships of films and shows already in the repository may
+    be relit, resurfaced and rebuilt as they are; if you judge something is not yours to make, say so and do the
+    rest.
+
+LANES YOU SHARE GROUND WITH (message them before touching their files)
+  - One picture for every world, session_01HdSkfDC8uSEUc1JU4aQstf: src/lib/three/picture.js, pictureNodes.js
+    (joinPicture: the one call that gives a scene the look, the film curve, the light and the post chain). Use it
+    as soon as it is on main; until then call the PHYSICAL look directly.
+  - Low and Mid materials and light, session_01HdSkfCTiVjCmia3ZJPvF4J: shadows on every level, the one post chain.
+  - Figures on foot, session_01HdSkfBoKRbdW2qKpn64Soo: how a person is lit, shadowed and grounded.
+  - Asset census, session_01HdSkfAopQzy8WpcQEwRRZ1: which models are below the bar, and the generation module.
+  - Scaling, session_01HdSkfEze9uBPb9hWVvgMEH: the quality levels and what each sheds.
+  - The owner's hangar session builds the home stations' hangars itself; you do not.
+
+PICTURES (the owner sees every one)
+  Push each pair to your branch under docs/superpowers/evidence/<your-lane>/ as <view>-before.jpg and
+  <view>-after.jpg (same camera, High; plus a -low- pair; each under 1 MB) the moment it exists, and message me
+  the branch, the pull request number, the file paths and one honest line per pair, including anything that got
+  worse. Do not wait to be asked.
+
+REPORT TO
+  The orchestrating session, with the send_message tool of the Claude Code Remote MCP server, session_id "@parent".
