@@ -597,6 +597,8 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (a crash's clearing, for the checks: the arrival makes the same call)
+      clear: (shapes) => ground.clear(shapes),
       // (the camera against the ship, for the checks: ./scene.js's sight())
       sight: () => view.sight(),
       tune: () => [
