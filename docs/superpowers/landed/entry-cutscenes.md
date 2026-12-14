@@ -59,4 +59,8 @@ What has landed in the entry cutscenes’ lane (a world come into on film from t
   - **The fix.** `arrive/run.js` asks for nine vertices across (`FURROW_ACROSS`), each on the ground, through `lib/three/landing.js`’s new `across` (2 unless asked, so every other world’s furrow is as it was). In Node, five across still left 0.28 m; nine left 0.10 m at the same 0.08 m lift, so no float on flat ground. Laid once: the leaves under it never changed, so no refit.
   - **The colour.** `look.js` gives the furrow its ground’s paint 0.3 of the way to black (`FURROW_DARK`), and `classicWith({ furrow })` bakes it, its foot 0.6 of its top. `CLASSIC`’s furrow is pinned by its bytes’ hash.
   - Pictures: `evidence/generated-arrivals/furrow-*.webp`.
+- **Generated planets’ arrivals, part 4: the check**, 2026-12-14, lane E2. `scripts/fly-arrival-check.mjs`, its matrix and gates in `scripts/lib/fly-arrival.mjs` (pure, tested).
+  - **What it flies.** Two crashes (Biamiale’s worst slope for the furrow, Biadi among pines), a smooth arrival (Qaiquio) and a skim (Biadi’s open sea), on 1024 × 768, 744 × 1133 and 1133 × 744 by touch, and the slope’s crash on a 1280 × 800 desktop: 13 runs.
+  - **What fails a run.** The arrival given up; a hole before the hand-over; a hand-over more than a second after the plan’s own `still` or `T`; no wreck buttons or stick by touch; the ground over the furrow at more than 1 % of the points read on its triangles (the probe of the furrow’s fix above: 44 % before, 0.1 % after); a page error.
+  - **Measured** at mid, in software GL: 13 of 13 passed in 9 min 46 s. On `main` before #2379 it failed both crashes’ furrows (35.5 % and 15.4 %). The numbers and pictures: `evidence/generated-arrivals/README.md`, “Part 4”.
 
