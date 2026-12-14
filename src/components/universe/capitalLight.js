@@ -5,7 +5,10 @@
 // and more of both: the fill whole and then some on its shade side (a hero
 // ship's takes 0.6 of it), and a stronger line of light on its edges, half
 // the fill's colour and half the key's complement, so its outline reads
-// whatever lights the rest. No paint: its texture as it is.
+// whatever lights the rest. No paint: its texture as it is. The fill comes
+// to it all but grey (`grey`, livery.js's uFillGrey): the map's cool fill is
+// blue and from below, and taken whole and then some it laid the map's blue
+// over a grey hull's underside, where the films saw it; its strength stays.
 //
 // Its model's materials are taught once, as the model comes (glbFleet.js's
 // `dress`, before its shaders are made): every copy of it shares them, so a
@@ -15,7 +18,7 @@
 // model has is no dark slab either: in place, its materials being its own
 // (trafficKit.js's, one kit a ship), so nothing's copied however many are.
 //
-// CAPITAL_LIGHT = { key, fill, rim }: how a capital ship's hull takes the light
+// CAPITAL_LIGHT = { key, fill, rim, grey }: how a capital ship's hull takes the light
 // createCapitalLight({ make }) → { dress(kind, holder), standIn(kind, model), rim({ colour, dir, key, back }), dispose() }
 //   make: the livery to teach with (livery.js's createLivery, the default)
 //   dress: the fleet's hook, a capital ship's model (capitalRules.js's LENGTH) only
@@ -27,7 +30,7 @@ import { LENGTH } from './capitalRules';
 import { GLB } from './glbFleet';
 import { createLivery } from './livery';
 
-export const CAPITAL_LIGHT = Object.freeze({ key: 1, fill: 1.8, rim: 0.9 });
+export const CAPITAL_LIGHT = Object.freeze({ key: 1, fill: 1.8, rim: 0.9, grey: 0.8 });
 // (the paint stays off, so the fit only has to be one: a plain panel's)
 const FIT = Object.freeze({ mid: 0.5, marks: [0.5, 0.6], keep: 0 });
 

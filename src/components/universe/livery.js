@@ -69,7 +69,8 @@ uniform vec3 uRimDir;
 uniform float uRimStrength;
 uniform vec3 uBackColour;
 uniform vec3 uBackDir;
-uniform float uFillScale;`;
+uniform float uFillScale;
+uniform float uFillGrey;`;
 
 // after the texture's been read into diffuseColor (linear)
 const PAINT = `
@@ -103,7 +104,8 @@ const RIM = `
 }`;
 
 // in three's light loop, as each directional light's info is read: the one
-// that comes from the rim's way (the fill) is scaled. (A light's direction
+// that comes from the rim's way (the fill) is scaled, and greyed by uFillGrey (its colour mixed toward its own
+// brightness: 0 keeps it, a capital ship's hull takes most of it out). (A light's direction
 // is the way toward it in view space, as uRimDir is made.) It wraps the
 // function by a macro rather than rewriting the loop, so a hook that expands
 // the loop itself (grounding.js's sun) still finds what it looks for, in
@@ -111,7 +113,7 @@ const RIM = `
 const FILL = `
 void liveryDirectional( const in DirectionalLight dl, out IncidentLight il ) {
   getDirectionalLightInfo( dl, il );
-  if (dot(dl.direction, normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz)) > 0.9999) il.color *= uFillScale;
+  if (dot(dl.direction, normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz)) > 0.9999) il.color = mix(il.color, vec3(dot(il.color, vec3(0.2126, 0.7152, 0.0722))), uFillGrey) * uFillScale;
 }
 #define getDirectionalLightInfo( dl, il ) liveryDirectional( dl, il )`;
 
