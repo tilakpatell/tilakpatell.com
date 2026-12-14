@@ -10,6 +10,7 @@
 //   tex/<name>/emission.webp  lit windows, where the source has them
 //   models/<name>.glb         simplified, meshopt-compressed, WebP textures
 //   hdri/<name>.hdr           environment light, 512 × 256 Radiance HDR
+//   hdri/<name>-hq.hdr        the same at 2,048 × 1,024 (from the 4K), High's and Ultra's
 //   sky/<name>.webp           the sky you see: the upper half of a 2K pure-sky
 //                             HDRI, range-compressed into 8 bits (x / (1 + x),
 //                             then gamma 2.2; the game undoes both)
@@ -289,7 +290,22 @@ async function hdri(name, id) {
       }
   await mkdir(join(OUT, 'hdri'), { recursive: true });
   await writeFile(join(OUT, 'hdri', `${name}.hdr`), writeHdr({ w, h, px }));
-  return { source: `https://polyhaven.com/a/${id}`, id, name: info.name, authors: Object.keys(info.authors ?? {}), license: 'CC0 1.0', size: `${w} × ${h}` };
+  // High's and Ultra's: the 4K halved to 2,048 × 1,024 (<name>-hq.hdr). PMREM
+  // makes a cube a quarter of the map's width, so metal and glass reflect a
+  // 512 face where the 512 map gave them 128.
+  const big = readHdr(await get(files.hdri['4k'].hdr.url, 'buffer'));
+  const hw = big.w / 2;
+  const hh = big.h / 2;
+  const hpx = new Float32Array(hw * hh * 3);
+  for (let y = 0; y < hh; y++)
+    for (let x = 0; x < hw; x++)
+      for (let c = 0; c < 3; c++) {
+        let s = 0;
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) s += big.px[((y * 2 + dy) * big.w + x * 2 + dx) * 3 + c];
+        hpx[(y * hw + x) * 3 + c] = s / 4;
+      }
+  await writeFile(join(OUT, 'hdri', `${name}-hq.hdr`), writeHdr({ w: hw, h: hh, px: hpx }));
+  return { source: `https://polyhaven.com/a/${id}`, id, name: info.name, authors: Object.keys(info.authors ?? {}), license: 'CC0 1.0', size: `${w} × ${h}; ${hw} × ${hh} for High and Ultra` };
 }
 
 // The sky: the top half of the 2K HDRI (and a little below the horizon),

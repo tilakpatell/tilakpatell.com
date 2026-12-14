@@ -1,0 +1,3081 @@
+{
+ "made": "node: the census rows short of target, model fixes, grouped and ranked by score, 25 a batch",
+ "credits": "image 9 + image-to-3d 30 + rig 5 for a figure; 39 for a prop; the prices scripts/meshy-galaxy.mjs gives",
+ "batches": [
+  {
+   "batch": 1,
+   "group": "Rick and Morty: figures",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "games/meshy/gromflomite.glb",
+     "score": 23.16,
+     "tris": 8356,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/gazorpian.glb",
+     "score": 22.83,
+     "tris": 9380,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/cronenberg.glb",
+     "score": 22.82,
+     "tris": 9405,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/cop.glb",
+     "score": 21.96,
+     "tris": 12690,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/meeseeks.glb",
+     "score": 21.96,
+     "tris": 12691,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/garage.glb",
+     "score": 19.34,
+     "tris": 7864,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/general.glb",
+     "score": 18.56,
+     "tris": 10307,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/secretservice.glb",
+     "score": 18.54,
+     "tris": 10350,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/fedagent.glb",
+     "score": 18.53,
+     "tris": 10390,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/jessica.glb",
+     "score": 18.04,
+     "tris": 12330,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/cromulon.glb",
+     "score": 18.03,
+     "tris": 12366,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/goldenfold.glb",
+     "score": 18.02,
+     "tris": 12416,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/principal.glb",
+     "score": 18.02,
+     "tris": 12412,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/president.glb",
+     "score": 18.02,
+     "tris": 12403,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/tammy.glb",
+     "score": 18.02,
+     "tris": 12411,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/ethan.glb",
+     "score": 18.01,
+     "tris": 12440,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/brad.glb",
+     "score": 18.01,
+     "tris": 12448,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/pickle.glb",
+     "score": 17.73,
+     "tris": 13732,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/snowball.glb",
+     "score": 17.57,
+     "tris": 14499,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/tinyrick.glb",
+     "score": 17.18,
+     "tris": 16637,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/summer.glb",
+     "score": 17.16,
+     "tris": 16733,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/beth.glb",
+     "score": 17.15,
+     "tris": 16796,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/jerry.glb",
+     "score": 17.14,
+     "tris": 16815,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/councilrick-b.glb",
+     "score": 16.85,
+     "tris": 18616,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/councilrick-c.glb",
+     "score": 16.85,
+     "tris": 18629,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 2,
+   "group": "Rick and Morty: figures",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "games/meshy/suitrick.glb",
+     "score": 16.85,
+     "tris": 18599,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/councilrick-a.glb",
+     "score": 16.84,
+     "tris": 18717,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/detectiverick.glb",
+     "score": 16.83,
+     "tris": 18768,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/cowboyrick.glb",
+     "score": 16.82,
+     "tris": 18805,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/sweaterrick.glb",
+     "score": 16.82,
+     "tris": 18829,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/constructionrick.glb",
+     "score": 16.82,
+     "tris": 18819,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/copmorty.glb",
+     "score": 16.81,
+     "tris": 18874,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/factoryrick.glb",
+     "score": 16.81,
+     "tris": 18901,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/evilmorty.glb",
+     "score": 15.68,
+     "tris": 27890,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/courier-moth.glb",
+     "score": 15.47,
+     "tris": 30000,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/krombopulos.glb",
+     "score": 15.1,
+     "tris": 34095,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/phoenixperson.glb",
+     "score": 11.48,
+     "tris": 29924,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/crocubot.glb",
+     "score": 11.48,
+     "tris": 29974,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/pencilvester.glb",
+     "score": 11.43,
+     "tris": 30454,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/amishcyborg.glb",
+     "score": 11.42,
+     "tris": 30557,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/glipglop.glb",
+     "score": 11.42,
+     "tris": 30591,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/atlantean.glb",
+     "score": 11.42,
+     "tris": 30542,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/nancy.glb",
+     "score": 11.42,
+     "tris": 30563,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/frankenstein.glb",
+     "score": 11.42,
+     "tris": 30578,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/marsha.glb",
+     "score": 11.41,
+     "tris": 30632,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/miles.glb",
+     "score": 11.41,
+     "tris": 30695,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/kingjellybean.glb",
+     "score": 11.41,
+     "tris": 30623,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/mrbeauregard.glb",
+     "score": 11.41,
+     "tris": 30630,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/poncho.glb",
+     "score": 11.41,
+     "tris": 30677,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/gearhead.glb",
+     "score": 11.4,
+     "tris": 30795,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 3,
+   "group": "Rick and Morty: figures",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "games/meshy/needful.glb",
+     "score": 11.4,
+     "tris": 30733,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/drwong.glb",
+     "score": 11.4,
+     "tris": 30787,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/scroopy.glb",
+     "score": 11.4,
+     "tris": 30797,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/sleepygary.glb",
+     "score": 11.4,
+     "tris": 30807,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/risotto.glb",
+     "score": 11.4,
+     "tris": 30808,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/ticketsguy.glb",
+     "score": 11.39,
+     "tris": 30930,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/loco-a.glb",
+     "score": 11.39,
+     "tris": 30839,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/noobnoob.glb",
+     "score": 11.39,
+     "tris": 30896,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/glexo.glb",
+     "score": 11.39,
+     "tris": 30854,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/loco-c.glb",
+     "score": 11.39,
+     "tris": 30901,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/tricia.glb",
+     "score": 11.39,
+     "tris": 30833,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/alanrails.glb",
+     "score": 11.39,
+     "tris": 30895,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/annie.glb",
+     "score": 11.39,
+     "tris": 30920,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/cousinnicky.glb",
+     "score": 11.39,
+     "tris": 30939,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/flippynips.glb",
+     "score": 11.39,
+     "tris": 30868,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/hamurai.glb",
+     "score": 11.38,
+     "tris": 30953,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/unity.glb",
+     "score": 11.38,
+     "tris": 31042,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/arthricia.glb",
+     "score": 11.38,
+     "tris": 31006,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/kyle.glb",
+     "score": 11.38,
+     "tris": 30965,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/loco-b.glb",
+     "score": 11.38,
+     "tris": 30953,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/xenonbloom.glb",
+     "score": 11.38,
+     "tris": 31009,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/diane.glb",
+     "score": 11.38,
+     "tris": 31003,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/cornvelious.glb",
+     "score": 11.37,
+     "tris": 31069,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/nebulon.glb",
+     "score": 11.37,
+     "tris": 31064,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/tommy.glb",
+     "score": 11.36,
+     "tris": 31216,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 4,
+   "group": "Rick and Morty: figures",
+   "models": 24,
+   "creditsEach": 44,
+   "credits": 1056,
+   "files": [
+    {
+     "file": "games/meshy/millionants.glb",
+     "score": 11.35,
+     "tris": 31263,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/bigmorty.glb",
+     "score": 11.16,
+     "tris": 33394,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/mortyjr.glb",
+     "score": 11.15,
+     "tris": 33620,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/evilrick.glb",
+     "score": 11.14,
+     "tris": 33655,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/campaignmorty.glb",
+     "score": 11.14,
+     "tris": 33648,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/slickmorty.glb",
+     "score": 11.14,
+     "tris": 33689,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/simplerick.glb",
+     "score": 11.12,
+     "tris": 33887,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/morty.glb",
+     "score": 10.65,
+     "tris": 39888,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/storylord.glb",
+     "score": 10.57,
+     "tris": 40969,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/zeep.glb",
+     "score": 10.57,
+     "tris": 41082,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/hemorrhage.glb",
+     "score": 10.56,
+     "tris": 41166,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/vance.glb",
+     "score": 10.56,
+     "tris": 41112,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/scaryterry.glb",
+     "score": 10.56,
+     "tris": 41240,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/supernova.glb",
+     "score": 10.56,
+     "tris": 41160,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/nimbus.glb",
+     "score": 10.56,
+     "tris": 41248,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/jaguar.glb",
+     "score": 10.55,
+     "tris": 41362,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/watert.glb",
+     "score": 10.54,
+     "tris": 41466,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/frundlesman.glb",
+     "score": 10.53,
+     "tris": 41586,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/rick.glb",
+     "score": 10.45,
+     "tris": 42817,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/birdperson.glb",
+     "score": 10.39,
+     "tris": 43694,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/rickprime.glb",
+     "score": 10.38,
+     "tris": 43762,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/spacebeth.glb",
+     "score": 10.37,
+     "tris": 44024,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/poopybutthole.glb",
+     "score": 10.36,
+     "tris": 44103,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/squanchy.glb",
+     "score": 10.34,
+     "tris": 44388,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 5,
+   "group": "Rick and Morty: sets and props",
+   "models": 25,
+   "creditsEach": 39,
+   "credits": 975,
+   "files": [
+    {
+     "file": "games/meshy/saucer.glb",
+     "score": 29.75,
+     "tris": 26816,
+     "maxMap": 512
+    },
+    {
+     "file": "models/c137/rm/sm/gearcog.glb",
+     "score": 16.48,
+     "tris": 6303,
+     "maxMap": 512
+    },
+    {
+     "file": "models/c137/rm/sm/suckulent.glb",
+     "score": 15.76,
+     "tris": 8802,
+     "maxMap": 512
+    },
+    {
+     "file": "models/c137/rm/curiolanyard.glb",
+     "score": 13.5,
+     "tris": 5068,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiocube.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiofeather.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiotrumpet.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiofish.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiosnail.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiocrane.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiothunder.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiospoon.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioegglamp.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiobarometer.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiorobot.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioslipper.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiotag.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioteacup.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiokey.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioshell.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiomarble.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiognome.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioglobe.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiocapsule.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/megaseed.glb",
+     "score": 13.5,
+     "tris": 6000,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 6,
+   "group": "Rick and Morty: sets and props",
+   "models": 25,
+   "creditsEach": 39,
+   "credits": 975,
+   "files": [
+    {
+     "file": "models/c137/rm/curiocompass.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiolunchbox.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiohourglass.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiostamp.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioowl.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiopebble.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curioqueue.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiocandle.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/curiobell.glb",
+     "score": 13.5,
+     "tris": 5000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/gearperson-a.glb",
+     "score": 12.67,
+     "tris": 9156,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/gearperson-b.glb",
+     "score": 12.66,
+     "tris": 9227,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/jerry-track.glb",
+     "score": 12.66,
+     "tris": 9198,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/jerry-gown.glb",
+     "score": 12.66,
+     "tris": 9215,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/jerry-robe.glb",
+     "score": 12.65,
+     "tris": 9263,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/jerry-cardigan.glb",
+     "score": 12.65,
+     "tris": 9269,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/zigerion-c.glb",
+     "score": 12.65,
+     "tris": 9256,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/plutonian-b.glb",
+     "score": 12.65,
+     "tris": 9248,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/jerry-tux.glb",
+     "score": 12.65,
+     "tris": 9261,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/plutonian-a.glb",
+     "score": 12.65,
+     "tris": 9251,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/magdalian-b.glb",
+     "score": 12.64,
+     "tris": 9301,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/zigerion-b.glb",
+     "score": 12.63,
+     "tris": 9364,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/magdalian-c.glb",
+     "score": 12.63,
+     "tris": 9356,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/jerry-golf.glb",
+     "score": 12.62,
+     "tris": 9385,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/zigerion.glb",
+     "score": 12.62,
+     "tris": 9377,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/magdalian-a.glb",
+     "score": 12.62,
+     "tris": 9382,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 7,
+   "group": "Rick and Morty: sets and props",
+   "models": 25,
+   "creditsEach": 39,
+   "credits": 975,
+   "files": [
+    {
+     "file": "models/c137/rm/gazorp-ship.glb",
+     "score": 12.09,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/frundlesdog.glb",
+     "score": 12.01,
+     "tris": 12466,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/frundles.glb",
+     "score": 12,
+     "tris": 12478,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/suburb-colonial.glb",
+     "score": 10.5,
+     "tris": 4200,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/suburb-ranch.glb",
+     "score": 10.5,
+     "tris": 4200,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/suburb-split.glb",
+     "score": 10.5,
+     "tris": 4200,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gearcog.glb",
+     "score": 10.27,
+     "tris": 27824,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/stairgoblin.glb",
+     "score": 10.16,
+     "tris": 29215,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/purgewell.glb",
+     "score": 10.15,
+     "tris": 29344,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/babywizard.glb",
+     "score": 10.05,
+     "tris": 30720,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/plague.glb",
+     "score": 10.04,
+     "tris": 30934,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/ecoli.glb",
+     "score": 10.02,
+     "tris": 31245,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/tinkles.glb",
+     "score": 10.02,
+     "tris": 31212,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/tuberculosis.glb",
+     "score": 10.02,
+     "tris": 31159,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/snuffles.glb",
+     "score": 10.02,
+     "tris": 31141,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/gonorrhoea.glb",
+     "score": 10.02,
+     "tris": 31200,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/ghostinajar.glb",
+     "score": 10.02,
+     "tris": 31254,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/hepatitis.glb",
+     "score": 10.01,
+     "tris": 31307,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/c137/rm/snake-a.glb",
+     "score": 9.01,
+     "tris": 12461,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/sewerrat.glb",
+     "score": 9,
+     "tris": 12496,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/snake-b.glb",
+     "score": 8.99,
+     "tris": 12541,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/realfakedoors.glb",
+     "score": 8.83,
+     "tris": 13543,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/primedrone.glb",
+     "score": 8.79,
+     "tris": 13770,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/simman.glb",
+     "score": 8.75,
+     "tris": 14018,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/poptart.glb",
+     "score": 8.73,
+     "tris": 14156,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 8,
+   "group": "Rick and Morty: sets and props",
+   "models": 25,
+   "creditsEach": 39,
+   "credits": 975,
+   "files": [
+    {
+     "file": "models/c137/rm/fart.glb",
+     "score": 8.73,
+     "tris": 14188,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/regularlegs.glb",
+     "score": 8.72,
+     "tris": 14253,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/lilbits.glb",
+     "score": 8.71,
+     "tris": 14317,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/babylegs.glb",
+     "score": 8.71,
+     "tris": 14296,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/resortguest-a.glb",
+     "score": 8.7,
+     "tris": 14372,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/resortguest-b.glb",
+     "score": 8.69,
+     "tris": 14406,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/snakeastronaut.glb",
+     "score": 8.69,
+     "tris": 14433,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gloopnurse.glb",
+     "score": 8.69,
+     "tris": 14392,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/mrspancakes.glb",
+     "score": 8.69,
+     "tris": 14439,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gazorpazorpfield.glb",
+     "score": 8.69,
+     "tris": 14425,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/tophatjones.glb",
+     "score": 8.69,
+     "tris": 14412,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/heister-a.glb",
+     "score": 8.69,
+     "tris": 14446,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/deathstalker-a.glb",
+     "score": 8.68,
+     "tris": 14486,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/antsjohnson.glb",
+     "score": 8.68,
+     "tris": 14515,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/deathstalker-b.glb",
+     "score": 8.68,
+     "tris": 14525,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/mrsneezy.glb",
+     "score": 8.68,
+     "tris": 14500,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/trunkperson.glb",
+     "score": 8.68,
+     "tris": 14514,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/agencyguard.glb",
+     "score": 8.68,
+     "tris": 14481,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/froopy-b.glb",
+     "score": 8.68,
+     "tris": 14507,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/heister-b.glb",
+     "score": 8.67,
+     "tris": 14555,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/mytholog.glb",
+     "score": 8.66,
+     "tris": 14609,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/froopy-a.glb",
+     "score": 8.66,
+     "tris": 14595,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/purgesiren.glb",
+     "score": 7.54,
+     "tris": 24491,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/jerry-ship.glb",
+     "score": 7.37,
+     "tris": 26533,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/snakerocket.glb",
+     "score": 7.27,
+     "tris": 27799,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 9,
+   "group": "Rick and Morty: sets and props",
+   "models": 25,
+   "creditsEach": 39,
+   "credits": 975,
+   "files": [
+    {
+     "file": "models/c137/rm/dirlycar.glb",
+     "score": 7.24,
+     "tris": 28159,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/toasterhouse.glb",
+     "score": 7.24,
+     "tris": 28222,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/mrsrefrigerator.glb",
+     "score": 7.23,
+     "tris": 28363,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/shrimply.glb",
+     "score": 7.2,
+     "tris": 28675,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/brainalyzer.glb",
+     "score": 7.2,
+     "tris": 28741,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/nuptiamachine.glb",
+     "score": 7.16,
+     "tris": 29301,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/croncar.glb",
+     "score": 7.09,
+     "tris": 30227,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/photographyraptor.glb",
+     "score": 7.09,
+     "tris": 30265,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/birdperch.glb",
+     "score": 7.08,
+     "tris": 30371,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/armothy.glb",
+     "score": 7.06,
+     "tris": 30577,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/icet.glb",
+     "score": 7.05,
+     "tris": 30771,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/reversegiraffe.glb",
+     "score": 7.04,
+     "tris": 30962,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/suckulent.glb",
+     "score": 7.03,
+     "tris": 31084,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/giant.glb",
+     "score": 7.03,
+     "tris": 31059,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gearbig.glb",
+     "score": 6.69,
+     "tris": 36304,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/creepymorty.glb",
+     "score": 6.65,
+     "tris": 37017,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/thirstystep.glb",
+     "score": 6.64,
+     "tris": 37212,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/purgecottage.glb",
+     "score": 6.63,
+     "tris": 37320,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/purgebarn.glb",
+     "score": 6.62,
+     "tris": 37481,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/mortymart.glb",
+     "score": 6.6,
+     "tris": 37885,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/zigerion-ship.glb",
+     "score": 6.6,
+     "tris": 37956,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/vindicators-ship.glb",
+     "score": 6.58,
+     "tris": 38220,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/cronhouse.glb",
+     "score": 6.57,
+     "tris": 38477,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/storytrain.glb",
+     "score": 6.57,
+     "tris": 38367,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/citadel-exterior.glb",
+     "score": 6.55,
+     "tris": 38731,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 10,
+   "group": "Rick and Morty: sets and props",
+   "models": 11,
+   "creditsEach": 39,
+   "credits": 429,
+   "files": [
+    {
+     "file": "models/c137/rm/needful-shop.glb",
+     "score": 6.55,
+     "tris": 38860,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/spacebeth-ship.glb",
+     "score": 6.53,
+     "tris": 39111,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gazorpgate.glb",
+     "score": 6.51,
+     "tris": 39586,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/heistotron.glb",
+     "score": 6.51,
+     "tris": 39429,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/omegadevice.glb",
+     "score": 6.5,
+     "tris": 39628,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/frundleshouse.glb",
+     "score": 6.5,
+     "tris": 39735,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gotron.glb",
+     "score": 6.46,
+     "tris": 40424,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/gotron-ferret.glb",
+     "score": 6.46,
+     "tris": 40510,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/nx5.glb",
+     "score": 6.45,
+     "tris": 40529,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/birdperson-house.glb",
+     "score": 6.44,
+     "tris": 40737,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/c137/rm/squanchy-house.glb",
+     "score": 6.4,
+     "tris": 41616,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 11,
+   "group": "Rick and Morty: crowd",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "games/meshy/crowd/overallsmorty.glb",
+     "score": 15.03,
+     "tris": 2466,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/beaniemorty.glb",
+     "score": 14.86,
+     "tris": 2666,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/retrorick.glb",
+     "score": 14.8,
+     "tris": 2742,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/sheriffmorty.glb",
+     "score": 14.77,
+     "tris": 2774,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/punkmorty.glb",
+     "score": 14.7,
+     "tris": 2870,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/garmentrick.glb",
+     "score": 14.49,
+     "tris": 3166,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/morty.glb",
+     "score": 14.48,
+     "tris": 3179,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/cop.glb",
+     "score": 14.46,
+     "tris": 3208,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/doofusrick.glb",
+     "score": 14.45,
+     "tris": 3216,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/wizardrick.glb",
+     "score": 14.45,
+     "tris": 3226,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/maskmorty.glb",
+     "score": 14.44,
+     "tris": 3238,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/glassesmorty.glb",
+     "score": 14.42,
+     "tris": 3267,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/pilotrick.glb",
+     "score": 14.3,
+     "tris": 3456,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/astronautmorty.glb",
+     "score": 14.29,
+     "tris": 3478,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/visorrick.glb",
+     "score": 14.23,
+     "tris": 3576,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/hazmatrick.glb",
+     "score": 14.22,
+     "tris": 3592,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/chefrick.glb",
+     "score": 14.12,
+     "tris": 3756,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/sheriffrick.glb",
+     "score": 14.09,
+     "tris": 3806,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/rick.glb",
+     "score": 14.04,
+     "tris": 3890,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/constructionrick.glb",
+     "score": 13.97,
+     "tris": 4030,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/mulletrick.glb",
+     "score": 13.9,
+     "tris": 4155,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/hobbitmorty.glb",
+     "score": 13.9,
+     "tris": 4152,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/copmorty.glb",
+     "score": 13.84,
+     "tris": 4270,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/factoryrick.glb",
+     "score": 13.83,
+     "tris": 4284,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/supremeguard.glb",
+     "score": 13.79,
+     "tris": 4383,
+     "maxMap": 256
+    }
+   ]
+  },
+  {
+   "batch": 12,
+   "group": "Rick and Morty: crowd",
+   "models": 10,
+   "creditsEach": 44,
+   "credits": 440,
+   "files": [
+    {
+     "file": "games/meshy/crowd/sweaterrick.glb",
+     "score": 13.79,
+     "tris": 4372,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/suitrick.glb",
+     "score": 13.71,
+     "tris": 4531,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/detectiverick.glb",
+     "score": 13.68,
+     "tris": 4599,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/cowboyrick.glb",
+     "score": 13.57,
+     "tris": 4831,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/simplerick.glb",
+     "score": 13.1,
+     "tris": 6010,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/punkrick.glb",
+     "score": 13.02,
+     "tris": 6242,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/slickmorty.glb",
+     "score": 12.63,
+     "tris": 7483,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/bigmorty.glb",
+     "score": 12.35,
+     "tris": 8506,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/rickd3.glb",
+     "score": 12.21,
+     "tris": 9064,
+     "maxMap": 256
+    },
+    {
+     "file": "games/meshy/crowd/evilrick.glb",
+     "score": 12.1,
+     "tris": 9567,
+     "maxMap": 256
+    }
+   ]
+  },
+  {
+   "batch": 13,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/cybertron/dreadwing-jet.glb",
+     "score": 38,
+     "tris": 1742,
+     "maxMap": 0
+    },
+    {
+     "file": "models/cybertron/soundwave-tfp.glb",
+     "score": 33.72,
+     "tris": 27559,
+     "maxMap": 32
+    },
+    {
+     "file": "models/cybertron/vehicon.glb",
+     "score": 32.12,
+     "tris": 11991,
+     "maxMap": 64
+    },
+    {
+     "file": "models/cybertron/truck-tfp.glb",
+     "score": 32,
+     "tris": 25000,
+     "maxMap": 64
+    },
+    {
+     "file": "models/cybertron/predaking.glb",
+     "score": 31.87,
+     "tris": 26125,
+     "maxMap": 0
+    },
+    {
+     "file": "models/cybertron/bumblebee-car-tfp.glb",
+     "score": 26,
+     "tris": 1102,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/inquisitor.glb",
+     "score": 24.7,
+     "tris": 4905,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/fennec.glb",
+     "score": 24.31,
+     "tris": 5619,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/tiepilot.glb",
+     "score": 24.11,
+     "tris": 6008,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/caradune.glb",
+     "score": 24,
+     "tris": 6242,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/greef.glb",
+     "score": 23.5,
+     "tris": 7429,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/bokatan.glb",
+     "score": 23.31,
+     "tris": 7935,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/megatron-tfp.glb",
+     "score": 23.27,
+     "tris": 16098,
+     "maxMap": 256
+    },
+    {
+     "file": "models/cybertron/trypticon.glb",
+     "score": 22.12,
+     "tris": 11997,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/troops/battledroid.glb",
+     "score": 22,
+     "tris": 2592,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/ratchet.glb",
+     "score": 22,
+     "tris": 2811,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/matrix.glb",
+     "score": 22,
+     "tris": 2972,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/megatron-orbit.glb",
+     "score": 20.92,
+     "tris": 9088,
+     "maxMap": 256
+    },
+    {
+     "file": "models/cybertron/leaper.glb",
+     "score": 20.29,
+     "tris": 5652,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/sniper.glb",
+     "score": 20.26,
+     "tris": 5716,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/energon.glb",
+     "score": 20,
+     "tris": 399,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/optimus-tfp.glb",
+     "score": 19.86,
+     "tris": 3278,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/troops/stormtrooper.glb",
+     "score": 19.72,
+     "tris": 6895,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/jetfire-jet.glb",
+     "score": 19.57,
+     "tris": 7258,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/thundercracker-jet.glb",
+     "score": 19.47,
+     "tris": 7513,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 14,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/cybertron/skywarp-jet.glb",
+     "score": 19.47,
+     "tris": 7513,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/dex.glb",
+     "score": 19.03,
+     "tris": 8759,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/wingguard.glb",
+     "score": 18.95,
+     "tris": 9007,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/trooper.glb",
+     "score": 18.64,
+     "tris": 10027,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/warpath-foc.glb",
+     "score": 18.61,
+     "tris": 10105,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/kelly.glb",
+     "score": 18.57,
+     "tris": 10243,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/stanley.glb",
+     "score": 18.57,
+     "tris": 10242,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/bank.glb",
+     "score": 18.56,
+     "tris": 10295,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/erin.glb",
+     "score": 18.55,
+     "tris": 10324,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/pam.glb",
+     "score": 18.55,
+     "tris": 10348,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/creed.glb",
+     "score": 18.55,
+     "tris": 10345,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/michael.glb",
+     "score": 18.55,
+     "tris": 10328,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/andy.glb",
+     "score": 18.55,
+     "tris": 10323,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/kevin.glb",
+     "score": 18.55,
+     "tris": 10332,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/toby.glb",
+     "score": 18.55,
+     "tris": 10347,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/jim.glb",
+     "score": 18.54,
+     "tris": 10349,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/phyllis.glb",
+     "score": 18.54,
+     "tris": 10366,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/meredith.glb",
+     "score": 18.54,
+     "tris": 10358,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/ryan.glb",
+     "score": 18.54,
+     "tris": 10361,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/dwight.glb",
+     "score": 18.53,
+     "tris": 10388,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/angela.glb",
+     "score": 18.53,
+     "tris": 10386,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/darryl.glb",
+     "score": 18.53,
+     "tris": 10406,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/office/cast/oscar.glb",
+     "score": 18.52,
+     "tris": 10432,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/truck.glb",
+     "score": 18.3,
+     "tris": 11273,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/ironhide-foc.glb",
+     "score": 18.26,
+     "tris": 11435,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 15,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/cybertron/shockwave-foc.glb",
+     "score": 18.24,
+     "tris": 11517,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/rohirrim.glb",
+     "score": 18.19,
+     "tris": 11695,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/ratchet-foc.glb",
+     "score": 18.16,
+     "tris": 11833,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/meshy/mario.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/groomsman.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/aunty.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/dancer.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/drummer.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/woman.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/showman.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/people/man.glb",
+     "score": 18.12,
+     "tris": 12000,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/starscream-foc.glb",
+     "score": 18.11,
+     "tris": 12025,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/jetfire.glb",
+     "score": 18.07,
+     "tris": 12199,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/saruman.glb",
+     "score": 18.05,
+     "tris": 12287,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/elrond.glb",
+     "score": 18.04,
+     "tris": 12321,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/gus.glb",
+     "score": 18.04,
+     "tris": 12319,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/saul.glb",
+     "score": 18.03,
+     "tris": 12364,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/lydia.glb",
+     "score": 18.03,
+     "tris": 12373,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/orc.glb",
+     "score": 18.02,
+     "tris": 12430,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/elf.glb",
+     "score": 18.02,
+     "tris": 12427,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/gandalfwhite.glb",
+     "score": 18.02,
+     "tris": 12427,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/badger.glb",
+     "score": 18.02,
+     "tris": 12432,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/mike.glb",
+     "score": 18.02,
+     "tris": 12430,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/declan.glb",
+     "score": 18.02,
+     "tris": 12413,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/grimlock.glb",
+     "score": 18.01,
+     "tris": 12444,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 16,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/middleearth/cast/gondorguard.glb",
+     "score": 18.01,
+     "tris": 12446,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/boromir.glb",
+     "score": 18.01,
+     "tris": 12446,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/galadriel.glb",
+     "score": 18.01,
+     "tris": 12454,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/hobbit.glb",
+     "score": 18.01,
+     "tris": 12459,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/merry.glb",
+     "score": 18.01,
+     "tris": 12449,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/faramir.glb",
+     "score": 18.01,
+     "tris": 12460,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/uruk.glb",
+     "score": 18.01,
+     "tris": 12441,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/butterbur.glb",
+     "score": 18.01,
+     "tris": 12466,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/arwen.glb",
+     "score": 18.01,
+     "tris": 12462,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/nurse.glb",
+     "score": 18.01,
+     "tris": 12476,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/hector.glb",
+     "score": 18.01,
+     "tris": 12440,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/hank.glb",
+     "score": 18.01,
+     "tris": 12445,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/gimli.glb",
+     "score": 18,
+     "tris": 12513,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/easterling.glb",
+     "score": 18,
+     "tris": 12482,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/frodo.glb",
+     "score": 18,
+     "tris": 12519,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/sam.glb",
+     "score": 18,
+     "tris": 12512,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/theoden.glb",
+     "score": 18,
+     "tris": 12492,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/gandalf.glb",
+     "score": 18,
+     "tris": 12488,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/aragorn.glb",
+     "score": 18,
+     "tris": 12481,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/legolas.glb",
+     "score": 18,
+     "tris": 12499,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/breeman.glb",
+     "score": 18,
+     "tris": 12508,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/pippin.glb",
+     "score": 18,
+     "tris": 12500,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/eowyn.glb",
+     "score": 18,
+     "tris": 12502,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/goblin.glb",
+     "score": 18,
+     "tris": 12491,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/pete.glb",
+     "score": 18,
+     "tris": 12485,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 17,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/albuquerque/tuco.glb",
+     "score": 18,
+     "tris": 12486,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/bilbo.glb",
+     "score": 17.99,
+     "tris": 12532,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/middleearth/cast/rosie.glb",
+     "score": 17.99,
+     "tris": 12536,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/heli.glb",
+     "score": 17.57,
+     "tris": 14498,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/jango.glb",
+     "score": 17.52,
+     "tris": 14759,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/rollout/seeker.glb",
+     "score": 17.39,
+     "tris": 7730,
+     "maxMap": 512
+    },
+    {
+     "file": "models/cybertron/metroplex.glb",
+     "score": 17.29,
+     "tris": 15995,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/senateguard.glb",
+     "score": 17.29,
+     "tris": 15976,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/aqualish.glb",
+     "score": 17.27,
+     "tris": 16105,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/neimoidian.glb",
+     "score": 17.25,
+     "tris": 16225,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/bibfortuna.glb",
+     "score": 17.25,
+     "tris": 16205,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/rollout/vehicon-car.glb",
+     "score": 17.25,
+     "tris": 8106,
+     "maxMap": 512
+    },
+    {
+     "file": "models/galaxy/crew/ahsoka.glb",
+     "score": 17.24,
+     "tris": 16268,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/quigon.glb",
+     "score": 17.23,
+     "tris": 16326,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/jedi3.glb",
+     "score": 17.23,
+     "tris": 16298,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/han.glb",
+     "score": 17.22,
+     "tris": 16387,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/jedi.glb",
+     "score": 17.21,
+     "tris": 16454,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/hondo.glb",
+     "score": 17.2,
+     "tris": 16485,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/ackbar.glb",
+     "score": 17.2,
+     "tris": 16518,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/officer.glb",
+     "score": 17.2,
+     "tris": 16499,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/tusken.glb",
+     "score": 17.19,
+     "tris": 16546,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/jedi2.glb",
+     "score": 17.19,
+     "tris": 16566,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/twilek.glb",
+     "score": 17.19,
+     "tris": 16568,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/lobot.glb",
+     "score": 17.19,
+     "tris": 16567,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/ugnaught.glb",
+     "score": 17.18,
+     "tris": 16592,
+     "maxMap": 1024
+    }
+   ]
+  },
+  {
+   "batch": 18,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/galaxy/crew/gamorrean.glb",
+     "score": 17.18,
+     "tris": 16611,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/greedo.glb",
+     "score": 17.18,
+     "tris": 16581,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/wuher.glb",
+     "score": 17.18,
+     "tris": 16606,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/mustafarian.glb",
+     "score": 17.17,
+     "tris": 16674,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/jabba.glb",
+     "score": 17.17,
+     "tris": 16678,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/bith.glb",
+     "score": 17.16,
+     "tris": 16698,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/optimus-orbit.glb",
+     "score": 16.94,
+     "tris": 9028,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/rollout/vehicon.glb",
+     "score": 16.86,
+     "tris": 9279,
+     "maxMap": 512
+    },
+    {
+     "file": "games/meshy/rollout/starscream.glb",
+     "score": 16.25,
+     "tris": 11444,
+     "maxMap": 512
+    },
+    {
+     "file": "models/meshy/megatron.glb",
+     "score": 16.12,
+     "tris": 23992,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/meshy/optimus-prime.glb",
+     "score": 16.12,
+     "tris": 23990,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/bumblebee-car-wfc.glb",
+     "score": 16.11,
+     "tris": 6012,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/bumblebee-tfp.glb",
+     "score": 16.08,
+     "tris": 24310,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/bulkhead.glb",
+     "score": 15.73,
+     "tris": 6868,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/rex.glb",
+     "score": 15.38,
+     "tris": 30961,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/hogwarts/cast/harry.hq.glb",
+     "score": 15.36,
+     "tris": 13875,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/burbage.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/hermione.hq.glb",
+     "score": 15.33,
+     "tris": 13994,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/filch.hq.glb",
+     "score": 15.33,
+     "tris": 13997,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/hagrid.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/babbling.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/student-e.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/student-f.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/ron.hq.glb",
+     "score": 15.33,
+     "tris": 13999,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/student-a.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    }
+   ]
+  },
+  {
+   "batch": 19,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/hogwarts/cast/pomfrey.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/student-d.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/student-b.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/student-c.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/lupin.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/binns.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/sinistra.hq.glb",
+     "score": 15.33,
+     "tris": 14000,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/snape.hq.glb",
+     "score": 15.33,
+     "tris": 13996,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/galaxy/crew/shaakti.glb",
+     "score": 15.31,
+     "tris": 31795,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/rollout/shockwave.glb",
+     "score": 15.27,
+     "tris": 16103,
+     "maxMap": 512
+    },
+    {
+     "file": "models/hogwarts/cast/vector.hq.glb",
+     "score": 15.27,
+     "tris": 14316,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/dumbledore.hq.glb",
+     "score": 15.25,
+     "tris": 14415,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/hooch.hq.glb",
+     "score": 15.25,
+     "tris": 14418,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/trelawney.hq.glb",
+     "score": 15.23,
+     "tris": 14524,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/sprout.hq.glb",
+     "score": 15.23,
+     "tris": 14506,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/pince.hq.glb",
+     "score": 15.23,
+     "tris": 14486,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/mcgonagall.hq.glb",
+     "score": 15.23,
+     "tris": 14504,
+     "maxMap": 1536
+    },
+    {
+     "file": "games/meshy/rollout/megatron.glb",
+     "score": 15.22,
+     "tris": 16404,
+     "maxMap": 512
+    },
+    {
+     "file": "models/hogwarts/cast/flitwick.hq.glb",
+     "score": 15.22,
+     "tris": 14553,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/hogwarts/cast/rosmerta.hq.glb",
+     "score": 15.22,
+     "tris": 14546,
+     "maxMap": 1536
+    },
+    {
+     "file": "models/cybertron/cybertruck.glb",
+     "score": 15.11,
+     "tris": 8516,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/wheeljack-car.glb",
+     "score": 15.04,
+     "tris": 8717,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/bulkhead-car.glb",
+     "score": 14.72,
+     "tris": 4875,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/jazz.glb",
+     "score": 14.69,
+     "tris": 9847,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/flaxan.glb",
+     "score": 14.64,
+     "tris": 10000,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 20,
+   "group": "Other on-foot casts",
+   "models": 25,
+   "creditsEach": 44,
+   "credits": 1100,
+   "files": [
+    {
+     "file": "models/cybertron/space-bridge.glb",
+     "score": 14.38,
+     "tris": 5484,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/civ-c.glb",
+     "score": 14.12,
+     "tris": 11997,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/civ-a.glb",
+     "score": 14.12,
+     "tris": 11998,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/civ-b.glb",
+     "score": 14.12,
+     "tris": 11999,
+     "maxMap": 2048
+    },
+    {
+     "file": "games/meshy/rollout/optimus-truck.glb",
+     "score": 13.88,
+     "tris": 11564,
+     "maxMap": 768
+    },
+    {
+     "file": "games/meshy/rollout/bumblebee-car.glb",
+     "score": 13.72,
+     "tris": 12228,
+     "maxMap": 768
+    },
+    {
+     "file": "models/cybertron/zeta-prime.glb",
+     "score": 13.65,
+     "tris": 14094,
+     "maxMap": 1024
+    },
+    {
+     "file": "games/meshy/rollout/bumblebee.glb",
+     "score": 13.37,
+     "tris": 13823,
+     "maxMap": 768
+    },
+    {
+     "file": "games/meshy/rollout/optimus.glb",
+     "score": 13.09,
+     "tris": 15229,
+     "maxMap": 768
+    },
+    {
+     "file": "models/cybertron/soundwave-foc.glb",
+     "score": 12.75,
+     "tris": 9639,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/deathstar/obiwan.glb",
+     "score": 12.56,
+     "tris": 20625,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/cybertron/ultra-magnus-foc.glb",
+     "score": 12.53,
+     "tris": 20772,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/rodian.glb",
+     "score": 12.1,
+     "tris": 12082,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/optimus-wfc.glb",
+     "score": 11.59,
+     "tris": 14415,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/luke.glb",
+     "score": 11.48,
+     "tris": 29950,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/vader.glb",
+     "score": 11.47,
+     "tris": 29996,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/thragg.glb",
+     "score": 11.44,
+     "tris": 30400,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/cybertron/bumblebee-wfc.glb",
+     "score": 11.42,
+     "tris": 15276,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/invincible/eve.glb",
+     "score": 11.42,
+     "tris": 30594,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/cecil.glb",
+     "score": 11.39,
+     "tris": 30862,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/allen.glb",
+     "score": 11.38,
+     "tris": 30971,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/seismic.glb",
+     "score": 11.38,
+     "tris": 31017,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/omni-man.glb",
+     "score": 11.38,
+     "tris": 31016,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/debbie.glb",
+     "score": 11.38,
+     "tris": 30945,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/invincible/mark.glb",
+     "score": 11.37,
+     "tris": 31115,
+     "maxMap": 2048
+    }
+   ]
+  },
+  {
+   "batch": 21,
+   "group": "Other on-foot casts",
+   "models": 11,
+   "creditsEach": 44,
+   "credits": 484,
+   "files": [
+    {
+     "file": "models/invincible/mauler.glb",
+     "score": 11.37,
+     "tris": 31153,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/galaxy/crew/leia.glb",
+     "score": 11.23,
+     "tris": 32672,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/barricade.glb",
+     "score": 11.18,
+     "tris": 16602,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/albuquerque/walt.glb",
+     "score": 10.55,
+     "tris": 41350,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/albuquerque/jesse-lab.glb",
+     "score": 10.54,
+     "tris": 41489,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/albuquerque/jesse.glb",
+     "score": 10.53,
+     "tris": 41548,
+     "maxMap": 2048
+    },
+    {
+     "file": "models/cybertron/megatron-foc.glb",
+     "score": 10.28,
+     "tris": 22693,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/dindjarin.glb",
+     "score": 9.47,
+     "tris": 29992,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/cybertron/arcee.glb",
+     "score": 9.47,
+     "tris": 29992,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/galaxy/crew/palpatine.glb",
+     "score": 8.06,
+     "tris": 48889,
+     "maxMap": 1024
+    },
+    {
+     "file": "models/marvel/spiderman.glb",
+     "score": 7.85,
+     "tris": 26294,
+     "maxMap": 2048
+    }
+   ]
+  }
+ ]
+}

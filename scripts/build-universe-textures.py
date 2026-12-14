@@ -13,8 +13,10 @@ Sources (credited on the map itself, in its panel):
   apart from its stars, so they stay pinpoints), its arms cooled toward blue
   and its core warmed, with a fine field of faint stars of our own laid
   over, 4096x2048 (2048 on phones).
-- Earth's night lights (Solar System Scope, from Commons' 1920 px copy), and
-  a roughness map made from its day map, so the oceans catch the sun.
+- Earth's day side, night lights, relief and seas are no longer made here:
+  scripts/real-maps.mjs bakes them from NASA's Blue Marble and Black Marble
+  and NOAA's ETOPO 2022 (docs/assets/real-bodies.md). This script still reads
+  Solar System Scope's day map for Alderaan, and bakes Earth's clouds.
 
 Each planet map is 1024x512 WebP (Earth 2048x1024) with a half-size `-sm`
 copy for phones; the tiling materials are 512 px.
@@ -26,11 +28,9 @@ worked from Solar System Scope's own 8K originals (their site serves them;
 Commons rate-limits originals from some networks and caps thumbnails at
 3840 px). It writes only the `-hq` files: the standard set stays as it is.
 
-`--ultra` builds Earth's 8192x4096 day map from Solar System Scope's 8K
-original as `earth-8k.ktx2` (UASTC through scripts/ktx2.mjs, flipped for
-three's UVs), worn near at ultra (planetMaps.js's nearSet), and lists it in
-k8.json; nothing else. Too big to keep in the repository: made on the
-owner's machine and published with the site.
+`--ultra` is retired: it built Earth's 8192x4096 day map from Solar System
+Scope's 8K original as `earth-8k.ktx2`. Earth's 8,192 and 16,384 day sides
+are scripts/real-maps.mjs's now, from the Blue Marble.
 
 Run: python3 scripts/build-universe-textures.py [--hq | --ultra]   (needs Pillow and numpy)
 """
@@ -240,7 +240,8 @@ def save(a, name, full=(1024, 512), small=True, quality=84, hq=True):
 
 
 def ultra():
-    """Earth's day map at 8192x4096, as KTX2, listed in k8.json."""
+    """Retired: Earth's day side is scripts/real-maps.mjs's (measured, from NASA's Blue Marble)."""
+    raise SystemExit('--ultra is retired: run `node scripts/real-maps.mjs bake <folder> earth [--16k]` (docs/assets/real-bodies.md)')
     import subprocess
     OUT.mkdir(parents=True, exist_ok=True)
     day = Image.open(io.BytesIO(fetch(SSS_HQ.format(size='8k', name='earth_daymap'), '8k_earth_daymap.jpg'))).convert('RGB').resize((8192, 4096), Image.LANCZOS)
@@ -297,13 +298,8 @@ def main():
     # (Cybertron's maps are worked out on their own: scripts/build-cybertron-planet.mjs)
 
     # Earth, as it is, and its clouds; Alderaan is Earth turned over and greener
-    save(P['earth_daymap'], 'earth', full=(2048, 1024))
-    # the oceans smooth (they catch the sun), the land rough
-    e = P['earth_daymap']
-    sea = np.clip((e[..., 2] - np.maximum(e[..., 0], e[..., 1]) - 0.04) * 8, 0, 1)
-    save(np.stack([0.92 - sea * 0.55] * 3, -1), 'earth-rough', small=False, hq=False)
-    night = arr(Image.open(io.BytesIO(fetch(SSS_HQ.format(size='8k', name='earth_nightmap'), '8k_earth_nightmap.jpg') if HQ else fetch(NIGHT, 'earth_nightmap.jpg'))).convert('RGB').resize((W, H), Image.LANCZOS))
-    save(np.clip(night * np.array([1.15, 0.95, 0.7]) * 1.3, 0, 1), 'earth-night', full=(2048, 1024))
+    # (Earth's day side, its night lights and its seas' roughness are measured
+    # maps now, baked by scripts/real-maps.mjs: nothing here writes them)
     save(np.stack([lum(P['earth_clouds'])] * 3, -1), 'earth-clouds')
     e = P['earth_daymap'][::-1]
     alderaan = e * np.array([0.85, 1.05, 0.95]) + np.stack([lum(P['earth_clouds'])[::-1]] * 3, -1) * 0.45
