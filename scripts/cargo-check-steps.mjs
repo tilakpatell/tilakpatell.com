@@ -544,10 +544,10 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
   // reach but still in the band, none; the draws and triangles at both. On main (--before) the same two poses,
   // laid by hand from the moon's spin (no ringFrame there), for the draws and triangles before.
   const ringDust = async (page, { before = false, tag = '' } = {}) => {
-    const pose = async (over) =>
+    const pose = async (over, heading = null) =>
       debug(
         page,
-        async ({ over }) => {
+        async ({ over, heading }) => {
           const d = window.__universeDebug;
           const { moonAt, workingsOf } = await import('/src/components/expanse/shared/gen.js');
           const { spinAngle, spinOf, spinQuat } = await import('/src/lib/space/spin.js');
@@ -577,8 +577,26 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
           const c = Math.abs(n0[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
           const raw = [c[1] * n0[2] - c[2] * n0[1], c[2] * n0[0] - c[0] * n0[2], c[0] * n0[1] - c[1] * n0[0]];
           const l = Math.hypot(...raw);
-          const u = turn(raw.map((v) => v / l));
           const n = turn(n0);
+          // (round the ring to where, flying level along it, the ship's heading is `heading`, if one's asked: the map
+          // turns with it, state.yaw; else where the ring's own frame starts)
+          const u0 = turn(raw.map((v) => v / l));
+          const v0 = [n[1] * u0[2] - n[2] * u0[1], n[2] * u0[0] - n[0] * u0[2], n[0] * u0[1] - n[1] * u0[0]];
+          const headingAt = (uu) => {
+            const al = [n[1] * uu[2] - n[2] * uu[1], n[2] * uu[0] - n[0] * uu[2], n[0] * uu[1] - n[1] * uu[0]];
+            const lk = [0, 1, 2].map((k) => al[k] * 0.95 + uu[k] * 0.3);
+            return Math.atan2(-lk[0], -lk[2]);
+          };
+          let u = u0;
+          if (heading != null) {
+            let best = Infinity;
+            for (let a = 0; a < 360; a++) {
+              const th = (a * Math.PI) / 180;
+              const uu = [0, 1, 2].map((k) => u0[k] * Math.cos(th) + v0[k] * Math.sin(th));
+              const e = Math.abs(Math.atan2(Math.sin(headingAt(uu) - heading), Math.cos(headingAt(uu) - heading)));
+              if (e < best) (best = e), (u = uu);
+            }
+          }
           const at = moonAt(m, p, t);
           window.__ringPose = { t, at, reach: Math.min(56, Math.max(6, m.radius * 1.2)) / 2 };
           const rho = ((w.ring.inner + w.ring.outer) / 2) * m.radius;
@@ -592,9 +610,9 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
           const ll = Math.hypot(...raw2);
           const look = raw2.map((v) => v / ll);
           d.teleport(ship[0], ship[1], ship[2], Math.atan2(-look[0], -look[2]), Math.asin(look[1]));
-          return { id: m.id, r: Math.round(m.radius), up: Math.round(up) };
+          return { id: m.id, r: Math.round(m.radius), up: Math.round(up), heading: +Math.atan2(-look[0], -look[2]).toFixed(2) };
         },
-        { over },
+        { over, heading },
       );
     // (the shared clock pinned, so main's pictures and these are of the same moment: the moon, its ring and the
     // camera where they were; the scene's clock is the page's Date.now, scene.js's spaceTime)
@@ -705,17 +723,35 @@ export function createSteps({ open, debug, until, frames, pass, fail, numbers, O
     await pose(false);
     await page.waitForTimeout(400);
     const speed = await atSpeed(page, { path: join(OUT, `ring-speed${tag}${before ? '-before' : ''}.jpg`) });
+    // (and again round the ring where the heading is about 1.2 rad, the map turned with it: the trail must still run
+    // back along each mote's motion, the map's turn in it)
+    const turned = await pose(false, 1.2);
+    await page.waitForTimeout(400);
+    const readsTurned = await parallaxOf(page, { debug, frames, sharp, step: 2, out: join(OUT, `ring-parallax-turned${tag}${before ? '-before' : ''}.jpg`) });
+    await pose(false, 1.2);
+    await page.waitForTimeout(400);
+    const speedTurned = await atSpeed(page, { path: join(OUT, `ring-speed-turned${tag}${before ? '-before' : ''}.jpg`), seconds: 3 }); // (3 s: on longer the ship flies straight out of the curving ring)
+    const points = await debug(page, () => {
+      const gl = window.__universeDebug.renderer.getContext();
+      return { range: Array.from(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)), ratio: window.__universeDebug.renderer.getPixelRatio() };
+    });
     const high = await pose(true);
     await page.waitForTimeout(250);
     const seenOver = before ? null : await look();
     const over = await shot('over');
-    numbers[`${before ? 'ringBefore' : 'ring'}${tag}`] = { moon, up: high.up, inside, over, seenIn, seenOver, visible, reads, speed };
+    numbers[`${before ? 'ringBefore' : 'ring'}${tag}`] = { moon, up: high.up, inside, over, seenIn, seenOver, visible, reads, speed, turned, readsTurned, speedTurned, points };
     const saw = `${visible.onScreen} lit motes on the screen (circled): ${visible.plain} plain to see (a step of 24 or more in 255 at the mote, where nothing else moved), ${visible.faint} faint (8 to 23), the step at a mote ${visible.median} on the median, ${visible.most} at most`;
     const need = tag ? 4 : 6;
     const read = reads && `flown 2 along the ring, its turn held (a point at infinity moved ${reads.stars} px): ${reads.near} lit motes within a quarter of the screen's height of the hull and not behind it, ${reads.moved} of them moved ${MOVE} px or more (the least ${reads.least}); ${need} wanted; the plain frame at speed ${speed}`;
     if (before) console.log(`note on main, ${read}`);
     if (before) return console.log(`ok   on main, in ${moon.id}'s ring: ${inside.calls} draws, ${inside.triangles} triangles, ${inside.ms} ms a frame, ${saw}; over it: ${over.calls}, ${over.triangles}, ${over.ms} ms`);
     console.log(`note in the ring, ${saw}`);
+    // (the trail, at the turned heading: within 15° of the way back along each counted mote's motion; the largest point
+    // the shader can make, MOTE.px's 16 by the pixel ratio and the trail's two caps, against the chip's limit)
+    const most = (16 + 2 * 28) * points.ratio;
+    const trailLine = readsTurned && `at heading ${turned.heading} rad, ${readsTurned.moved} counted motes moved ${MOVE} px or more, their trails at most ${readsTurned.trailOff}° off the way back along their motion (${readsTurned.trails} read); a point at most ${most} px against the chip's ${points.range.join('–')}`;
+    if (readsTurned && readsTurned.trails > 0 && readsTurned.trailOff <= 15 && most < points.range[1]) pass(`the dust's trail follows its motion with the map turned${tag}: ${trailLine}`);
+    else fail(`the dust's trail with the map turned${tag}: ${trailLine ?? JSON.stringify(readsTurned)}`);
     if (reads && reads.moved >= need && reads.stars < 1) pass(`the dust reads as dust${tag}: ${read}`);
     else fail(`the dust doesn't read as dust${tag}: ${read}`);
         if (seenIn.band && seenIn.ship && seenIn.shown && seenIn.lit > 50 && seenIn.out === 0) pass(`in ${moon.id}'s ring (radius ${moon.r}; the ship ${Math.abs(seenIn.at.h)} off its middle, the clock pinned (${seenIn.dt} s on); the dust's reach ${seenIn.reach}): ${seenIn.lit} motes lit, every one inside the ring, ${seenIn.onScreen} on the screen; ${inside.calls} draws, ${inside.triangles} triangles, ${inside.ms} ms a frame`);

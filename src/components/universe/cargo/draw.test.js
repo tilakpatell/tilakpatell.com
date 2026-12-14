@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { UNIVERSE, fullSector } from '../../expanse/shared/gen';
-import { MOTE, createDriftDraw, DUST_BOX, moteLook } from './draw';
+import { MOTE, createDriftDraw, DUST_BOX, moteLook, trailOnScreen } from './draw';
 import { inRing, ringCoords, ringFrame, ringPoint } from './rigs';
 
 const moon = fullSector(UNIVERSE, 1, 0, 0, { lattice: false })
@@ -101,22 +101,61 @@ describe('a mote’s look, by how near the ship it is', () => {
     expect(draw.draws()).toBe(1);
   });
 
-  it('trails along its motion only while the ship moves, and never with motion reduced', () => {
+  it('trails along its motion only while the ship moves, and never with motion reduced: in CSS pixels at any pixel ratio', () => {
     const group = new THREE.Group();
     const draw = createDriftDraw(group);
-    const u = group.getObjectByName('cargo-dust').material.uniforms;
-    expect(u.uStreak.value).toBe(MOTE.streak.px);
-    const still = new THREE.Group();
-    expect(createDriftDraw(still, { reduced: true }) && still.getObjectByName('cargo-dust').material.uniforms.uStreak.value).toBe(0);
-    // (its velocity in the camera's frame, set as it's drawn: a ship flying on along -z, the camera looking down -z)
-    draw.dust({ x: 0, y: 0, z: 0 }, 40, null, [0, 0, -30]);
     const dust = group.getObjectByName('cargo-dust');
-    const cam = new THREE.PerspectiveCamera();
-    dust.onBeforeRender({ getDrawingBufferSize: (v) => v.set(1280, 800) }, null, cam);
+    const u = dust.material.uniforms;
+    const still = new THREE.Group();
+    createDriftDraw(still, { reduced: true });
+    const r = (ratio) => ({ getDrawingBufferSize: (v) => v.set(1280 * ratio, 800 * ratio), getPixelRatio: () => ratio });
+    still.getObjectByName('cargo-dust').onBeforeRender(r(2));
+    expect(still.getObjectByName('cargo-dust').material.uniforms.uStreak.value).toBe(0);
+    // (the ship's velocity in the map's frame, as it is: the shader turns it by the dust's own model-view)
+    draw.dust({ x: 0, y: 0, z: 0 }, 40, null, [3, 0, -30]);
+    dust.onBeforeRender(r(1));
     expect(u.uHalf.value.toArray()).toEqual([640, 400]);
-    expect(u.uVel.value.z).toBeCloseTo(-30 * MOTE.streak.s, 6);
+    expect(u.uVel.value.toArray().map((v) => +v.toFixed(6))).toEqual([3 * MOTE.streak.s, 0, -30 * MOTE.streak.s].map((v) => +v.toFixed(6)));
+    expect([u.uPx.value.x, u.uPx.value.y, u.uStreak.value]).toEqual([MOTE.px[0], MOTE.px[1], MOTE.streak.px]);
+    // (on a screen at twice the pixels, the same size and trail to the eye: twice the drawing buffer's pixels)
+    dust.onBeforeRender(r(2));
+    expect(u.uHalf.value.toArray()).toEqual([1280, 800]);
+    expect([u.uPx.value.x, u.uPx.value.y, u.uStreak.value]).toEqual([MOTE.px[0] * 2, MOTE.px[1] * 2, MOTE.streak.px * 2]);
     draw.dust({ x: 0, y: 0, z: 0 }, 40);
-    dust.onBeforeRender({ getDrawingBufferSize: (v) => v.set(1280, 800) }, null, cam);
+    dust.onBeforeRender(r(1));
     expect(u.uVel.value.length()).toBe(0);
   });
+
+  it('trails back the way a mote came on the screen, the map turned with the ship’s heading as it is in flight', () => {
+    // (the dust in the map, the map turned 90° about y as `state.yaw` turns it; the camera at the middle, looking down -z)
+    const map = new THREE.Group();
+    map.rotation.y = Math.PI / 2;
+    const dust = new THREE.Object3D();
+    map.add(dust);
+    map.updateMatrixWorld(true);
+    const camera = new THREE.PerspectiveCamera(34, 1.6, 0.06, 45000);
+    camera.updateMatrixWorld(true);
+    const modelView = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, dust.matrixWorld);
+    const half = [640, 400];
+    const screen = (p) => {
+      const v = new THREE.Vector3(...p).applyMatrix4(dust.matrixWorld).project(camera);
+      return [v.x * half[0], v.y * half[1]];
+    };
+    const vel = [4, 0.5, -2]; // (the ship's velocity in the map's frame)
+    for (const pos of [[3, -0.5, 1], [-2, 0.3, 2], [1, 0.8, -1]]) {
+      // (a moment on, the ship moved by vel·dt: the mote moved by −vel·dt against it, so it slid this way on the screen)
+      const dt = 0.01;
+      const a = screen(pos);
+      const b = screen(pos.map((v, k) => v - vel[k] * dt));
+      const moved = [b[0] - a[0], b[1] - a[1]];
+      const trail = trailOnScreen(modelView, camera.projectionMatrix, pos, vel.map((v) => v * dt), half);
+      // (the trail runs back the way it came: opposite its motion)
+      const cos = (trail[0] * moved[0] + trail[1] * moved[1]) / (Math.hypot(...trail) * Math.hypot(...moved));
+      expect(cos).toBeLessThan(-0.999);
+      // (turned by the camera alone, as the map's own turn left out, it points somewhere else)
+      const camOnly = trailOnScreen(camera.matrixWorldInverse, camera.projectionMatrix, new THREE.Vector3(...pos).applyMatrix4(dust.matrixWorld).toArray(), vel.map((v) => v * dt), half);
+      const off = (camOnly[0] * moved[0] + camOnly[1] * moved[1]) / (Math.hypot(...camOnly) * Math.hypot(...moved));
+      expect(off).toBeGreaterThan(-0.99);
+    }
+  });;
 });

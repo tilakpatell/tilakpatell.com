@@ -66,10 +66,21 @@ const DUST = 1400; // (motes in the dust: enough round the hull to read by paral
 export const DUST_BOX = 56;
 const BOX = DUST_BOX; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
 const DUST_TINT = new THREE.Color('#efe6d4'); // (under 1: drawn over the scene, not added to it, so never blown out on a lit moon or a sun)
+// where a mote's trail points on the screen, the dust's shader's sums in plain numbers (for its tests and the check):
+// its place `pos` and the ship's velocity `vel` (× MOTE.streak.s) both in the dust's own frame, the map's, turned to the
+// camera by the dust's model-view (THREE.Matrix4s), the screen's half size in pixels → [dx, dy], from the mote back
+// along where it came from (y up), its length uncapped
+export function trailOnScreen(modelView, projection, pos, vel, half) {
+  const mv = new THREE.Vector4(pos[0], pos[1], pos[2], 1).applyMatrix4(modelView);
+  const turn = new THREE.Vector3(vel[0], vel[1], vel[2]).applyMatrix3(new THREE.Matrix3().setFromMatrix4(modelView));
+  const now = mv.clone().applyMatrix4(projection);
+  const was = new THREE.Vector4(mv.x + turn.x, mv.y + turn.y, mv.z + turn.z, 1).applyMatrix4(projection);
+  return [(was.x / was.w - now.x / now.w) * half[0], (was.y / was.w - now.y / now.w) * half[1]];
+}
 // a mote's look by how near the ship it is, its own grain g (0..1) for some spread: its size in the world (drawn with
 // attenuation, so one a few units off is a soft blob and the far ones specks: parallax tells it from the stars) and
 // how solid it is, fading out to the edge of its box. Drawn on the screen MOTE.px wide at most, and at least
-export const MOTE = Object.freeze({ size: [0.014, 0.03], px: [1.5, 16], alpha: [0.3, 1], streak: { px: 28, s: 0.06 } });
+export const MOTE = Object.freeze({ size: [0.014, 0.03], px: [1.5, 16], alpha: [0.3, 1], streak: { px: 28, s: 0.06 } }); // (px: CSS pixels, scaled by the pixel ratio as it's drawn)
 export function moteLook(o, g = 1) {
   if (!(o < 1)) return { size: MOTE.size[0], alpha: 0 };
   const n = 1 - Math.max(0, o);
@@ -167,6 +178,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid', reduced =
   // ship moves a short trail behind it along its motion on the screen, MOTE.streak.px at most; none with motion
   // reduced. One draw: Points, the trail inside each one's square)
   const dustU = { uHalf: { value: new THREE.Vector2(640, 400) }, uVel: { value: new THREE.Vector3() }, uPx: { value: new THREE.Vector2(...MOTE.px) }, uStreak: { value: reduced ? 0 : MOTE.streak.px }, uOn: { value: 1 } };
+  const streakPx = reduced ? 0 : MOTE.streak.px;
   const dustMat = new THREE.ShaderMaterial({
     uniforms: dustU,
     vertexColors: true,
@@ -176,7 +188,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid', reduced =
     vertexShader: /* glsl */ `
       attribute float dSize; // (its colour three's own: vec4, the tint and how solid)
       uniform vec2 uHalf;
-      uniform vec3 uVel;
+      uniform vec3 uVel; // (the ship's velocity in the dust's own frame, the map's, × MOTE.streak.s: trailOnScreen's)
       uniform vec2 uPx;
       uniform float uStreak;
       uniform float uOn;
@@ -187,7 +199,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid', reduced =
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vec4 clip = projectionMatrix * mv;
-        vec4 was = projectionMatrix * vec4(mv.xyz + uVel, 1.0);
+        vec4 was = projectionMatrix * vec4(mv.xyz + mat3(modelViewMatrix) * uVel, 1.0);
         vec2 d = (clip.xy / clip.w - was.xy / was.w) * uHalf;
         float len = (uStreak > 0.0 && was.w > 0.0) ? min(length(d), uStreak) : 0.0;
         float px = clamp(dSize * uHalf.y * projectionMatrix[1][1] / max(-mv.z, 1e-3), uPx.x, uPx.y);
@@ -214,15 +226,17 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid', reduced =
         gl_FragColor = vec4(vColor.rgb, a);
       }`,
   });
-  const camQ = new THREE.Quaternion();
-  const viewVel = new THREE.Vector3();
-  const worldVel = new THREE.Vector3();
+  const mapVel = new THREE.Vector3();
   const dust = new THREE.Points(dustGeo, dustMat);
   // (the trail by the camera's own motion, in its frame, and the screen's size, as it's drawn)
-  dust.onBeforeRender = (renderer, scene, camera) => {
+  dust.onBeforeRender = (renderer) => {
     renderer.getDrawingBufferSize(dustU.uHalf.value).multiplyScalar(0.5);
-    camera.getWorldQuaternion(camQ).invert();
-    dustU.uVel.value.copy(viewVel.copy(worldVel).applyQuaternion(camQ).multiplyScalar(MOTE.streak.s));
+    // (MOTE's pixels are the page's, CSS pixels: the drawing buffer's are the pixel ratio's more)
+    const k = renderer.getPixelRatio?.() ?? 1;
+    dustU.uPx.value.set(MOTE.px[0] * k, MOTE.px[1] * k);
+    dustU.uStreak.value = streakPx * k;
+    // (the map's velocity as it is: the shader turns it by the dust's own model-view, the map's yaw and the camera's turn in one)
+    dustU.uVel.value.copy(mapVel).multiplyScalar(MOTE.streak.s);
   };
   dust.name = 'cargo-dust';
   dust.frustumCulled = false;
@@ -350,8 +364,8 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid', reduced =
     warm,
     // the band's dust round the ship, or none
     dust(ship, r = BOX, ring = null, vel = null) {
-      if (vel) worldVel.set(vel[0], vel[1], vel[2]);
-      else worldVel.set(0, 0, 0);
+      if (vel) mapVel.set(vel[0], vel[1], vel[2]);
+      else mapVel.set(0, 0, 0);
       dust.userData.live = Boolean(ship);
       dust.visible = Boolean(ship);
       const box = Math.min(BOX, Math.max(6, r * 1.2));

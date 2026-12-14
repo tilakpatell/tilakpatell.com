@@ -5,7 +5,8 @@
 // and not behind it (a ray from the camera to the mote meets the hull first) are counted, and how far each moved on
 // the screen. Then a picture of the two frames side by side, each counted mote's motion a line from its first place.
 //
-// parallaxOf(page, { debug, frames, sharp, step, out }) → { near, moved, least, stars, lines } | null
+// parallaxOf(page, { debug, frames, sharp, step, out }) → { near, moved, least, stars, lines, trailOff, trails } | null
+//   trailOff: the most a counted mote's trail (the dust's uniform, its shader's sums) is off the way back along its motion
 //   moved: the counted motes that moved MOVE px or more; stars: the most a point at infinity ahead moved, in px
 // atSpeed(page, { path, seconds }) → the ship's speed as the plain picture at speed is taken (the throttle held, W)
 
@@ -55,13 +56,9 @@ const read = (page, debug, world) =>
     world,
   );
 
-export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = null }) {
-  await frames(page, 3);
-  const a = await read(page, debug, null);
-  if (!a) return null;
-  const shotA = await page.screenshot();
-  // (on along the ship's nose by `step`, its turn held: the heading and pitch as they are)
-  await debug(
+// (on along the ship's nose by `step`, its turn held: the heading and pitch as they are)
+const moveOn = (page, debug, step) =>
+  debug(
     page,
     (step) => {
       const d = window.__universeDebug;
@@ -71,6 +68,25 @@ export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = n
     },
     step,
   );
+
+export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = null }) {
+  await frames(page, 3);
+  const a = await read(page, debug, null);
+  if (!a) return null;
+  const shotA = await page.screenshot();
+  // (the trail's velocity as the shader is handed it, caught as the ship moves: the dust's own uniform, the map's frame)
+  await debug(page, () => {
+    const dust = window.__universeDebug.scene.getObjectByName('cargo-dust');
+    const u = dust.material.uniforms;
+    window.__trail = null;
+    if (!u?.uVel) return;
+    const was = dust.onBeforeRender;
+    dust.onBeforeRender = (...args) => {
+      was.apply(dust, args);
+      if (u.uVel.value.length() > 0 && !window.__trail) window.__trail = u.uVel.value.toArray();
+    };
+  });
+  await moveOn(page, debug, step);
   await page.waitForTimeout(600);
   await frames(page, 4);
   const b = await read(page, debug, a.places);
@@ -78,6 +94,7 @@ export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = n
   const lines = [];
   let near = 0;
   let moved = 0;
+  const off = []; // (each counted mote's trail off the way back along its motion, in degrees)
   for (let i = 0; i < a.out.length; i++) {
     const p = a.out[i];
     const q = b.out[i];
@@ -88,6 +105,41 @@ export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = n
     if (q?.on) lines.push([p.x, p.y, q.x, q.y, Math.round(by)]);
   }
   const stars = +Math.hypot(b.sky[0] - a.sky[0], b.sky[1] - a.sky[1]).toFixed(2);
+  // (the trail against a small move, a quarter of a unit on, so each counted mote stays on the screen: its trail by the
+  // shader's own sums, with the velocity the dust was handed for that move and that frame's matrices, must run back
+  // along the way it moved)
+  const b2 = await read(page, debug, null); // (the motes as they are now, before the small move)
+  await debug(page, () => (window.__trail = null));
+  await moveOn(page, debug, 0.25);
+  await page.waitForTimeout(600);
+  await frames(page, 4);
+  const c = await read(page, debug, b2.places);
+  // (each mote's trail by the shader's own sums, trailOnScreen, with the caught velocity and the frame's own matrices)
+  const trails = await debug(
+    page,
+    async (places) => {
+      const d = window.__universeDebug;
+      const v = window.__trail;
+      if (!v) return null;
+      const { trailOnScreen } = await import('/src/components/universe/cargo/draw.js');
+      const dust = d.scene.getObjectByName('cargo-dust');
+      const mv = new d.THREE.Matrix4().multiplyMatrices(d.camera.matrixWorldInverse, dust.matrixWorld);
+      const inv = new d.THREE.Matrix4().copy(dust.matrixWorld).invert();
+      const half = [window.innerWidth / 2, window.innerHeight / 2];
+      return places.map((w) => (w ? trailOnScreen(mv, d.camera.projectionMatrix, new d.THREE.Vector3(...w).applyMatrix4(inv).toArray(), v, half) : null));
+    },
+    b2.places,
+  );
+  for (let i = 0; i < b2.out.length; i++) {
+    const q = b2.out[i];
+    const r = c.out[i];
+    const t = trails?.[i];
+    if (!q?.on || q.behind || q.fromHull > 0.25 || !r?.on || !t) continue; // (near the hull and not behind it, as the move starts)
+    const m = [r.x - q.x, -(r.y - q.y)]; // (the motion in y-up pixels, as the trail is)
+    if (Math.hypot(...m) < 1) continue;
+    const cos = -(t[0] * m[0] + t[1] * m[1]) / (Math.hypot(...t) * Math.hypot(...m));
+    off.push((Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI);
+  }
   if (out) {
     const { width: W, height: H } = await sharp(shotA).metadata();
     const svg = (dx) =>
@@ -105,7 +157,7 @@ export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = n
       .toBuffer();
     await writeFile(out, both);
   }
-  return { near, moved, least: lines.length ? Math.min(...lines.map((l) => l[4])) : null, stars, lines: lines.length, hull: a.hullMeshes };
+  return { near, moved, least: lines.length ? Math.min(...lines.map((l) => l[4])) : null, stars, lines: lines.length, hull: a.hullMeshes, trailOff: off.length ? +Math.max(...off).toFixed(1) : null, trails: off.length };
 }
 
 // a plain frame at speed, unmarked: the ship flown on a few seconds, the throttle held, the picture taken while it
