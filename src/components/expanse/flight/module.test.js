@@ -404,7 +404,7 @@ describe('a flight sent to a spot', () => {
     const world = await flight.create(rt, { spec, landing });
     const first = { ...world.ship };
     const said = [];
-    // (the first ground never comes here: firstGround's three seconds, then the warm draw)
+    // (the first ground never comes here: firstGround's bounded wait, then the warm draw)
     await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
     expect(said).toEqual([[0, 'load'], [0.7, 'first draw'], [1, 'first draw']]);
     expect(world.ship).toEqual(first);

@@ -152,7 +152,7 @@ const BOUNCE_FS = /* glsl */ `
 // out, and says so in `swapped`.
 // (`form: false`: the flat shade, for a material whose shade has its form
 // another way: lib/three/light/finish.js's)
-export function houseShader({ vertexShader, fragmentShader }, { fog = true, ground = false, form = true } = {}, chunks = THREE.ShaderChunk) {
+export function houseShader({ vertexShader, fragmentShader, defines }, { fog = true, ground = false, form = true } = {}, chunks = THREE.ShaderChunk) {
   const swapped = { look: false, fog: false, ground: false };
   if (!fragmentShader.includes('#include <opaque_fragment>')) return { vertexShader, fragmentShader, swapped };
   let vs = vertexShader;
@@ -168,7 +168,11 @@ export function houseShader({ vertexShader, fragmentShader }, { fog = true, grou
   }
   const chunk = chunks.fog_fragment;
   if (fog && typeof chunk === 'string' && chunk.includes(FOG_LINE) && fs.includes('#include <fog_fragment>')) {
-    fs = fs.replace('#include <fog_fragment>', chunk.replace(FOG_LINE, FOG_SKY));
+    // A streamed disc can end in plain sight at the sides of a wide view
+    // if only camera depth counts. Measure the radius at the fragment:
+    // a four-corner sea has no vertices anywhere near the camera.
+    const fogChunk = defines?.HOUSE_RADIAL_FOG ? chunk.replaceAll('vFogDepth', 'length( vViewPosition )') : chunk;
+    fs = fs.replace('#include <fog_fragment>', fogChunk.replace(FOG_LINE, FOG_SKY));
     swapped.fog = true;
   }
   return { vertexShader: vs, fragmentShader: fs, swapped };

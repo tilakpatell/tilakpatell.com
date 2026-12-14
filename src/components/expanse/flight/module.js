@@ -38,7 +38,7 @@
 //
 // Its `prepare` waits for the first ground and draws the whole scene once
 // out of sight, so the first frame shown makes no shader (./firstGround.js);
-// between them it waits, KIT_WAIT at most, for the kit's trees and rocks
+// alongside it the flight waits, KIT_WAIT at most, for the kit’s trees and rocks
 // (./kitClutter.js), so none stands as its code-built stand-in at the start.
 // Come from the universe's dive with `props.arrival` ('smooth' or 'crash'), it
 // readies the way in flown before that draw (./arrive/run.js), and the flight
@@ -435,11 +435,13 @@ export default {
           view.place(ship, rt.origin?.at ?? [0, 0, 0]);
         }
         const ask = () => ground.update(run ? run.focus(ship, landing.phase) : ship);
-        await firstGround({ ask, leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
-        if (!on()) return;
-        // the kit's trees and rocks in under the cover, KIT_WAIT at most (./kitClutter.js): none is drawn as
-        // its code-built stand-in and then swapped as you watch; the clutter already in put in again as of them
-        await Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]);
+        // Keep the terrain queue moving while the models and scans arrive.
+        // An uncovered tile behind the ship can otherwise leave rocks in midair.
+        const coverWait = spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
+        await Promise.all([
+          firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait }),
+          Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]),
+        ]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
         onProgress?.(0.7, 'first draw');

@@ -84,7 +84,11 @@ function tableOf(spec) {
   let t = tables.get(spec);
   if (!t) {
     const tints = tintsOf(spec);
-    t = { tints, linear: tints.map(([r, g, b, k]) => [LINEAR[r], LINEAR[g], LINEAR[b], k]) };
+    // A 4K pass can paint over eight million texels from this palette.
+    const palette = (spec.ground ?? { palette: spec.palette }).palette ?? {};
+    const rockC = hexBytes(SLOT.rock(palette));
+    const sedC = hexBytes(palette.deep);
+    t = { tints, rockC, sedC, linear: tints.map(([r, g, b, k]) => [LINEAR[r], LINEAR[g], LINEAR[b], k]) };
     tables.set(spec, t);
   }
   return t;
@@ -109,9 +113,7 @@ export const MARK_PULL = { rock: 0.85, sed: 0.3 };
 export function paintOf(spec, w, rock = 0, sed = 0) {
   const base = tintOf(spec, w);
   if (!spec?.round || (!(rock > 0) && !(sed > 0))) return base;
-  const palette = (spec.ground ?? { palette: spec.palette }).palette ?? {};
-  const rockC = hexBytes(SLOT.rock(palette));
-  const sedC = palette.deep ? hexBytes(palette.deep) : null;
+  const { rockC, sedC } = tableOf(spec);
   let k = base[3];
   const c = [LINEAR[base[0]] * k, LINEAR[base[1]] * k, LINEAR[base[2]] * k];
   // (each layer laid over what is under it: the colour premultiplied by its pull)
