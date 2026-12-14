@@ -760,6 +760,16 @@
       "id": "01a1081a-85cc-75fd-876a-2c61acc7439b"
     }
   },
+  "meshy/cruiser-hq": {
+    "source": "https://polyhaven.com/a/green_metal_rust",
+    "id": "green_metal_rust",
+    "name": "Green Metal Rust",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "use": "8K colour map for the player’s cruiser, referenced by cruiser.glb."
+  },
   "meshy/cruiser-plasma": {
     "source": "https://www.blender.org/",
     "id": "cruiser-plasma",

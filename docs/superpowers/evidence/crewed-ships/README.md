@@ -132,7 +132,8 @@ These are the [cruiser](../../../assets/cruiser.md) and three figures on disk. T
 
 | File in `public/games/meshy/` | Triangles | Bytes |
 | --- | ---: | ---: |
-| `cruiser.glb` | 290,016 | 16,289,840 |
+| `cruiser.glb` | 290,016 | 10,635,452 |
+| `cruiser-hq.webp` | — | 5,654,378 |
 | `cruiser.lo.glb` | 290,016 | 4,063,060 |
 | `saucer.glb` | 26,816 | 385,136 |
 | `rick.glb` | 42,817 | 1,027,212 |

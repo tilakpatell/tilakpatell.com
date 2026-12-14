@@ -9,6 +9,7 @@ export const PACK = {
   src: ['src/components/rickmorty', 'src/pages/RickMorty.jsx', 'src/pages/Citadel.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
     '/games/meshy/cruiser-plasma.bin',
+    '/games/meshy/cruiser-hq.webp',
     '/models/albuquerque/walt.glb',
     '/models/albuquerque/jesse.glb',
     '/models/albuquerque/jesse-lab.glb',

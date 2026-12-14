@@ -7,6 +7,7 @@ export const PACK = {
     '/games/meshy/cruiser.glb',
     '/games/meshy/cruiser.lo.glb',
     '/games/meshy/cruiser-plasma.bin',
+    '/games/meshy/cruiser-hq.webp',
     '/games/meshy/saucer.glb',
     '/models/c137/rm/citadel-exterior.glb', // (the Citadel, as the map draws it: universe/citadelModel.js)
     '/models/c137/rm/gazorp-ship.glb', // (the Gazorpians' ship, the Curve's traffic and hunters: fleet.js)
