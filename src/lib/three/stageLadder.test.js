@@ -43,9 +43,9 @@ describe('the stage’s rungs', () => {
     expect(rungRatio(0.6, 0.5)).toBe(0.6);
   });
 
-  it('on a device that keeps its sharpness, sheds occlusion, bloom, shadows and the multisampling, and never the ratio', () => {
+  it('on a device that keeps its sharpness, sheds in the one order (occlusion, the multisampling, bloom, the shadows last), and never the ratio', () => {
     const rungs = stageRungs({ full: 2, occlusion: true, bloom: true, shadows: true, samples: 4, smaa: true, steady: true });
-    expect(rungs.map((r) => r.name)).toEqual(['full', 'occlusion', 'bloom', 'shadows', 'smaa']);
+    expect(rungs.map((r) => r.name)).toEqual(['full', 'occlusion', 'smaa', 'bloom', 'shadows']);
     expect(rungs.every((r) => r.ratio === 2)).toBe(true);
     expect(rungs.at(-1)).toMatchObject({ occlusion: false, bloom: false, shadows: false, samples: 0, smaa: true });
     // (a scene with nothing to shed has the one rung: it loses frames there)

@@ -25,7 +25,7 @@ describe('a planet’s night side', () => {
     expect(halo(1, '#88aaff', [16, 8]).material.fragmentShader).toContain(`${NIGHT.rim.toFixed(2)} * backlitOf(dot(-normalize(vV), vL))`);
   });
 
-  it('is a seventh of the full sun three’s Lambert gives, dimmer than the dimmest day side a world far from its star gets', () => {
+  it('is a fiftieth of the full sun three’s Lambert gives, dimmer than the dimmest day side a world far from its star gets', () => {
     expect(NIGHT_LIGHT).toEqual(nightLight(KEY / Math.PI));
     expect(luma(NIGHT_LIGHT)).toBeCloseTo((NIGHT.share * KEY) / Math.PI, 6);
     expect(NIGHT.share).toBeLessThan(WORLD_LIGHT.least);

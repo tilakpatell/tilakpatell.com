@@ -1,13 +1,18 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FACES, PAINT, aimEyes, cutOf, eyeUv, faceOf, facePlan, paintCrew, paintPlan, wearsPaint } from './crewPaint.js';
 import { dressCrew, watchCrew } from './crewSurface.js';
 
 // Vader as his GLB has him: one mesh a material, the suit's shared by its lamps
-function vader() {
+const FULL = ['mat_helmet', 'mat_body', 'mat_beltEmGreen', 'mat_glove', 'mat_cape', 'mat_innercape'];
+// (and as the lighter cut has him, Mid's and Low's: no lamps of their own, and the cape's material named after the
+// robe's, which the loader numbers)
+const LIGHT = ['mat_innercape', 'mat_helmet', 'mat_glove', 'mat_body', 'mat_innercape1'];
+function vader(names = FULL) {
   const model = new THREE.Group();
-  for (const name of Object.keys(PAINT.vader.parts).concat('mat_eyes')) model.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name })));
+  for (const name of names.concat('mat_eyes')) model.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name })));
   return model;
 }
 const load = () => vi.fn(async (url, srgb) => Object.assign(new THREE.Texture(), { url, srgb }));
@@ -18,14 +23,26 @@ describe('cutOf', () => {
     expect(cutOf([8192, 4096], 16384)).toBe(8192);
     expect(cutOf([8192, 4096], 4096)).toBe(4096);
     expect(cutOf([8192, 4096], 1024)).toBe(null);
+    expect(cutOf([8192, 4096, 1024, 512], 1024)).toBe(1024);
+    expect(cutOf([8192, 4096, 1024, 512], 512)).toBe(512);
+    expect(cutOf([8192, 4096, 1024, 512], 256)).toBe(null);
   });
 });
 
 describe('paintPlan', () => {
-  it('gives Low and Mid nothing, High the 4096 cuts and a strong card the 8192 ones', () => {
-    expect(paintPlan('vader', 'low')).toEqual([]);
-    expect(paintPlan('vader', 'mid')).toEqual([]);
-    expect(new Set(paintPlan('vader', 'high').map((p) => p.cut))).toEqual(new Set([4096]));
+  it('paints every level: Low the 512 cuts, Mid the 1024, High the 4096 and a strong card the 8192 ones', () => {
+    const parts = Object.keys(PAINT.vader.parts);
+    for (const [tier, cut] of [['low', 512], ['mid', 1024], ['high', 4096]]) {
+      const plan = paintPlan('vader', tier);
+      // (the whole figure, never a part of him painted and a part not)
+      expect(plan.map((p) => p.material)).toEqual(parts);
+      expect(new Set(plan.map((p) => p.cut))).toEqual(new Set([cut]));
+      // (and the same finish at every level: the lacquer coated, the leather and the wool not)
+      expect(Object.fromEntries(plan.map((p) => [p.material, p.coat]))).toEqual({ mat_helmet: true, mat_body: true, mat_beltEmGreen: false, mat_glove: false, mat_cape: false, mat_innercape: false, mat_innercape1: false });
+      expect(plan.find((p) => p.material === 'mat_cape').look.sheen).toBe(1);
+    }
+    // (a limit under the smallest cut: the model's own maps)
+    expect(paintPlan('vader', 'low', 256)).toEqual([]);
     const ultra = Object.fromEntries(paintPlan('vader', 'ultra', 16384).map((p) => [p.material, p.cut]));
     expect(ultra).toMatchObject({ mat_helmet: 8192, mat_body: 8192, mat_cape: 8192, mat_glove: 4096, mat_innercape: 4096 });
   });
@@ -35,7 +52,7 @@ describe('paintPlan', () => {
 });
 
 describe('PAINT', () => {
-  const CUT = { 8192: '8k', 4096: '4k' };
+  const CUT = { 8192: '8k', 4096: '4k', 1024: '1k', 512: '512' };
   const files = Object.entries(PAINT).flatMap(([kind, paint]) =>
     Object.values(paint.parts).flatMap((p) => p.sizes.flatMap((size) => ['color', 'normal', 'orm', ...(p.coat ? ['coat'] : [])].map((map) => [kind, `public${paint.dir}${map === 'orm' ? (p.orm ?? p.set) : p.set}-${map}.${CUT[size]}.webp`]))),
   );
@@ -90,6 +107,36 @@ describe('paintCrew', () => {
     expect(helmet.map.url).toBe('/models/galaxy/paint/vader/helmet-color.4k.webp');
     expect(helmet.clearcoat).toBe(0);
     expect(helmet.clearcoatMap).toBe(null);
+  });
+
+  it('lays the small cuts by their own names on Mid and Low, on the lighter body those levels load', async () => {
+    for (const [tier, cut] of [['mid', '1k'], ['low', '512']]) {
+      // (every material of the lighter cut, its cape among them: none left in the model's own maps)
+      const light = vader(LIGHT);
+      expect(await paintCrew(light, 'vader', { tier, loadTexture: load(), cache: new Map() })).toBe(LIGHT.length);
+      expect(wears(light, 'mat_innercape1').map.url).toBe(`/models/galaxy/paint/vader/cape-color.${cut}.webp`);
+      expect(wears(light, 'mat_innercape').map.url).toBe(`/models/galaxy/paint/vader/innercape-color.${cut}.webp`);
+      expect(wears(light, 'mat_innercape1').sheen).toBe(1);
+      const model = vader();
+      expect(await paintCrew(model, 'vader', { tier, loadTexture: load(), cache: new Map() })).toBe(6);
+      const helmet = wears(model, 'mat_helmet');
+      expect(helmet.isMeshPhysicalMaterial).toBe(true);
+      expect(helmet.map.url).toBe(`/models/galaxy/paint/vader/helmet-color.${cut}.webp`);
+      expect(helmet.normalMap.url).toBe(`/models/galaxy/paint/vader/helmet-normal.${cut}.webp`);
+      expect(helmet.roughnessMap.url).toBe(`/models/galaxy/paint/vader/helmet-orm.${cut}.webp`);
+      expect(wears(model, 'mat_beltEmGreen').metalnessMap.url).toBe(`/models/galaxy/paint/vader/belt-orm.${cut}.webp`);
+      expect(wears(model, 'mat_cape').sheen).toBe(1);
+    }
+  });
+
+  it('has a file for every map of every cut a part names', () => {
+    const dir = path.resolve('public/models/galaxy/paint/vader');
+    const name = { 8192: '8k', 4096: '4k', 1024: '1k', 512: '512' };
+    for (const p of Object.values(PAINT.vader.parts))
+      for (const size of p.sizes) {
+        const maps = [`${p.set}-color`, `${p.set}-normal`, `${p.orm ?? p.set}-orm`].concat(p.coat ? `${p.set}-coat` : []);
+        for (const map of maps) expect(existsSync(path.join(dir, `${map}.${name[size]}.webp`)), `${map}.${name[size]}`).toBe(true);
+      }
   });
 
   it('keeps the lamps’ glow', async () => {
@@ -170,7 +217,7 @@ describe('a hero’s face', () => {
     expect(facePlan('lando', 'ultra', 16384)).toMatchObject({ iris: 'dark', cut: 1024, aim: FACES.lando.aim });
     expect(facePlan('stormtrooper', 'ultra')).toBe(null);
     expect(wearsPaint('hanhoth', 'low')).toBe(true);
-    expect(wearsPaint('vader', 'mid')).toBe(false);
+    expect(wearsPaint('vader', 'low')).toBe(true);
     expect(wearsPaint('stormtrooper', 'ultra')).toBe(false);
   });
 
@@ -254,8 +301,8 @@ describe('the crew’s dressing, with paint', () => {
       model.children[0].onBeforeRender({ isWebGLRenderer: true });
       return dress;
     };
-    expect(draw('vader', 'high')).toHaveBeenCalledTimes(1);
-    expect(draw('vader', 'mid')).not.toHaveBeenCalled();
+    // (every level has a cut of his paint, so every level asks)
+    for (const tier of ['low', 'mid', 'high', 'ultra']) expect(draw('vader', tier)).toHaveBeenCalledTimes(1);
     expect(draw('stormtrooper', 'high')).not.toHaveBeenCalled();
     // (a hero's eyes are mended on every tier)
     expect(draw('luke', 'low')).toHaveBeenCalledTimes(1);

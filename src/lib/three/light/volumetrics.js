@@ -25,8 +25,12 @@
 // per metre and the emissive term is not cut by the depth, so the depth
 // test is done here (a volume behind a wall does not glow through it).
 //
-// Budgets (the fidelity design): CONES_LIT nearest by screen area, none on
-// mid and low; VOLUME_SCALE of the resolution; VOLUME_STEPS per volume.
+// Budgets (the fidelity design): CONES_LIT nearest by screen area, on every
+// level (four on mid, two on low); VOLUME_SCALE of the resolution;
+// VOLUME_STEPS per volume; each lit cone's spot shadow at SHADOW_MAP.
+// Low's cost, as arithmetic (not measured on a GPU): a sixteenth of the
+// frame's pixels, 0.13 M at 1080p, × 6 steps × at most 2 volumes, and two
+// 256² spot maps.
 //
 // conesFor(json, cells, camera, { max }) → [{ cell, i, area, weight }]   (pure)
 // coneLight(cone, lights) → the nearest spot within CONE_REACH of the apex, or null   (pure)
@@ -38,9 +42,9 @@
 import { CELL, cellsNear, screenArea } from './placed.js';
 import { loadThree } from './three.js';
 
-export const CONES_LIT = { ultra: 12, high: 6 };
+export const CONES_LIT = { ultra: 12, high: 6, mid: 4, low: 2 };
 export const VOLUME_SCALE = 0.25;
-export const VOLUME_STEPS = { ultra: 16, high: 10 }; // the example's 12 either side of its default
+export const VOLUME_STEPS = { ultra: 16, high: 10, mid: 8, low: 6 }; // the example's 12 either side of its default; fewer below
 export const VOLUME_LAYER = 10; // the example's layer: drawn by the volume pass only
 export const CONE_REACH = 1; // m: a spot this near a cone's apex is its light
 // VolumetricLightingModel scales what it gathers by 0.01 per metre: this
@@ -52,7 +56,7 @@ export const VOLUME_GAIN = 100;
 export const SCATTER = 0.25;
 export const BLUR = 0.6; // the example's denoise strength
 export const UPSAMPLE = { sigma: 1.2, depth: 30 }; // the fog example's joint bilateral numbers
-const SHADOW_MAP = 512;
+export const SHADOW_MAP = { ultra: 512, high: 512, mid: 512, low: 256 };
 
 const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
 
@@ -216,7 +220,7 @@ export async function createVolumetrics(scene, renderer, { tier = 'high', source
     // (a shadow map a slot is a sampler in every lit material the scene draws, the slots' layer or not:
     // on a device held to WebGPU's 16 samplers a stage the scene's own materials overflow, so none there)
     spot.castShadow = shadows;
-    spot.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    spot.shadow.mapSize.set(SHADOW_MAP[tier] ?? SHADOW_MAP.high, SHADOW_MAP[tier] ?? SHADOW_MAP.high);
     spot.shadow.camera.layers.mask = shadowMask;
     spot.shadow.autoUpdate = false;
     group.add(mesh, spot, spot.target);

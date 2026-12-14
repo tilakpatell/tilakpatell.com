@@ -169,3 +169,67 @@ describe('the fleet that keeps the hyperspace gate, drawn', () => {
     expect(parts(fleet)).toHaveLength(0);
   });
 });
+
+describe('the full Destroyers near the gate', () => {
+  const look = (fleet, at, back) => {
+    const eye = new THREE.PerspectiveCamera(65, 1.7, 1, 50000);
+    const centre = fleet.group.localToWorld(new THREE.Vector3(...at).multiplyScalar(R));
+    eye.position.copy(fleet.group.localToWorld(new THREE.Vector3(at[0], at[1] + back, at[2]).multiplyScalar(R)));
+    eye.lookAt(centre);
+    eye.updateMatrixWorld(true);
+    return eye;
+  };
+  const visible = (fleet) => fleet.group.children.filter((o) => o.name === 'gate-master' && o.visible);
+
+  it('keeps the flagship on its station as it switches to the master and back', () => {
+    const fleet = buildGateFleet(R);
+    fleet.group.rotation.set(0.4, -0.24, 1.2);
+    fleet.group.position.set(237, -193, 412);
+    fleet.mount(model());
+    const [hull] = parts(fleet);
+    const count = hull.count;
+    const before = placeOf(hull, 0).m;
+    const master = model();
+    const instances = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial(), 3);
+    master.add(instances);
+    expect(fleet.mountMaster(master)).toBe(true);
+    expect(fleet.mountMaster(model())).toBe(false);
+    const camera = look(fleet, STATIONS[0].at, 2);
+    fleet.update(0, camera);
+    const near = visible(fleet);
+    expect(near.length).toBeGreaterThan(0);
+    expect(near.length).toBeLessThanOrEqual(2);
+    expect(hull.count + near.length).toBe(count);
+    const face = near[0].getObjectByProperty('isMesh', true);
+    face.updateWorldMatrix(true, false);
+    const relative = fleet.group.matrixWorld.clone().invert().multiply(face.matrixWorld);
+    for (let i = 0; i < 16; i++) expect(relative.elements[i]).toBeCloseTo(before.elements[i], 4);
+    expect(near[0].getObjectByProperty('isInstancedMesh', true).count).toBe(3);
+    fleet.update(0, look(fleet, STATIONS[0].at, 75));
+    expect(visible(fleet)).toHaveLength(0);
+    expect(hull.count).toBe(count);
+    fleet.update(0, camera);
+    expect(visible(fleet)[0]).toBe(near[0]);
+    fleet.dispose();
+    expect(visible(fleet)).toHaveLength(0);
+  });
+
+  it('keeps the distant ships until the shared master finishes warming', async () => {
+    const fleet = buildGateFleet(R, { small: true });
+    let ready;
+    const camera = look(fleet, STATIONS[0].at, 4);
+    fleet.mountMaster(model(), { warm: () => new Promise((resolve) => { ready = resolve; }) });
+    fleet.mount(model());
+    const [hull] = parts(fleet);
+    const count = hull.count;
+    fleet.update(0, camera);
+    expect(visible(fleet)).toHaveLength(0);
+    expect(hull.count).toBe(count);
+    ready();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fleet.update(0, camera);
+    expect(visible(fleet)).toHaveLength(1);
+    expect(hull.count).toBe(count - 1);
+    fleet.dispose();
+  });
+});

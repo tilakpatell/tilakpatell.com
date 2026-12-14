@@ -5,14 +5,20 @@ import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
 import { wayOut } from '../components/worlds/worlds';
 
+const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
 // Aboard the Death Star: both battle stations walked room by room, a world
 // of its own on the runtime (../components/deathstar/inside/). Reached from
 // the Death Star, the galaxy, the command palette, or this address.
 export default function DeathStarInsidePage() {
-  const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
-  useDocumentTitle('Aboard the Death Star');
+  const { pathname, search } = useLocation();
+  const query = new URLSearchParams(search);
+  const destroyer = query.get('ship') === 'destroyer';
+  const start = query.get('view');
+  const title = destroyer ? 'Aboard the Star Destroyer' : 'Aboard the Death Star';
+  const way = wayOut(pathname); // (the way out, by the view the visitor keeps: lib/words)
+  useDocumentTitle(title);
   const navigate = useNavigate();
   const three = use3D();
   const back = () => navigate('/deathstar');
@@ -21,12 +27,12 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            <Inside mode="page" onExit={back} />
+            {destroyer ? <Interior key={start} start={start} onLeave={back} way={way} /> : <Inside mode="page" onExit={back} />}
           </Suspense>
         ) : (
           <section className="shell py-16">
-            <h1 className="title">Aboard the Death Star</h1>
-            <p className="lead mt-4 max-w-[60ch]">Both battle stations, walked room by room in 3D, which is {three.can ? 'switched off' : 'not available'} here.</p>
+            <h1 className="title">{title}</h1>
+            <p className="lead mt-4 max-w-[60ch]">This tour uses 3D, which is {three.can ? 'switched off' : 'not available'} here.</p>
             {three.can && (
               <button type="button" className="btn btn-primary mt-6" onClick={() => three.set('auto')}>
                 Turn 3D on
@@ -35,10 +41,14 @@ export default function DeathStarInsidePage() {
           </section>
         )}
       </div>
-      <section className="shell relative z-10 py-10 md:py-14" aria-label="About the station">
-        <p className="eyebrow">Star Wars · The Death Star</p>
+      <section className="shell relative z-10 py-10 md:py-14" aria-label={title}>
+        <p className="eyebrow">Star Wars · {destroyer ? 'Imperial Star Destroyer' : 'The Death Star'}</p>
         <p className="lead mt-3 max-w-[62ch]">
-          Walk the first Death Star and the second, room by room: the docking bays, the detention block, the core shaft and the throne room. Come aboard as a Rebel in borrowed armour, or serve in the garrison and catch the intruders. Follow the films’ story, or roam the station free.
+          {destroyer ? (
+            <>Orbit the hull in Exterior or explore the command bridge and walk to the aft lift. Follow the corridor to the hangar and approach a fighter to climb into its cockpit. Choose any compartment or viewpoint to go straight there.</>
+          ) : (
+            <>Walk the first Death Star and the second, room by room: the docking bays, the detention block, the core shaft and the throne room. Come aboard as a Rebel in borrowed armour, or serve in the garrison and catch the intruders. Follow the films’ story, or roam the station free.</>
+          )}
         </p>
         <p className="mt-4 max-w-[62ch] text-sm text-muted">A fan tribute, built for this site in Three.js: Star Wars and everything in it belong to Lucasfilm.</p>
         <div className="mt-6 flex flex-wrap gap-3">

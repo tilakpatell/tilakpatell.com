@@ -11,15 +11,15 @@
 //     four stripes, red the aluminium, green the plastic, blue and black the
 //     paint, picked by the second UV
 //
-//   dsiColor(params) → [r, g, b]   the paint, for the low tier's flat colour
+//   dsiColor(params) → [r, g, b]   the paint, the flat colour its masks start from
 //   dsiMetal(params) → 0 | 1       the paint's metalness (MetalOnly: 1)
 //   dsiRoughness(smoothness) → the site's roughness for a game smoothness
-//   dsiNodes(tsl, maps, params, { uv0, uv1, tier }) → { color, roughness,
+//   dsiNodes(tsl, maps, params, { uv0, uv1 }) → { color, roughness,
 //     metalness, normal (tangent space, or null), ao (or null), emissive, features }
 //
-// Tiers: low the paint alone (gameMaterial.js); mid the packed map's normal,
-// AO and strips; high and ultra the wear map's plates, dirt, soot and
-// scratches, and the id map's layers.
+// Tiers: every level draws the packed map's normal, AO and strips, the wear
+// map's plates, dirt, soot and scratches, and the id map's layers; the maps'
+// sizes are the loader's.
 
 import { DSI_COLOR, DSI_LAYER_FULL, DSI_ROUGHNESS_MIN, DSI_SCRATCH_COLOR, DSI_SCRATCH_ROUGHNESS, DSI_SMOOTH_WEIGHT, DSI_WEAR, EMISSIVE_EXPOSURE, EMISSIVE_MAX } from './families.js';
 
@@ -27,17 +27,16 @@ export const dsiColor = (p) => p?.dsi?.color ?? DSI_COLOR;
 export const dsiMetal = (p) => (p?.dsi?.metal === 'only' ? 1 : 0);
 export const dsiRoughness = (smoothness = 1) => Math.max(DSI_ROUGHNESS_MIN, Math.min(1, 1 - DSI_SMOOTH_WEIGHT * smoothness));
 
-export function dsiNodes(tsl, maps, p, { uv0, uv1, tier = 'high' }) {
+export function dsiNodes(tsl, maps, p, { uv0, uv1 }) {
   const { texture, vec3, float, mix, saturate, pow, sqrt, max, dot } = tsl;
   const d = p.dsi ?? {};
   const features = [];
-  const full = tier === 'high' || tier === 'ultra';
   let color = vec3(...dsiColor(p));
   let roughness = float(dsiRoughness(d.smoothness));
   let metalness = float(dsiMetal(p));
 
   // the layers: the id map's stripes (two-UV), else the wear map's plates
-  if (full && maps.idMap) {
+  if (maps.idMap) {
     features.push('dsiLayers');
     const id = texture(maps.idMap, uv1);
     const al = saturate(id.r);
@@ -47,7 +46,7 @@ export function dsiNodes(tsl, maps, p, { uv0, uv1, tier = 'high' }) {
     if (d.metal !== 'none') metalness = mix(metalness, float(1), al);
     metalness = mix(metalness, float(0), pl);
   }
-  const wear = full && maps.wear ? texture(maps.wear, uv0) : null;
+  const wear = maps.wear ? texture(maps.wear, uv0) : null;
   if (wear) {
     features.push('dsiWear');
     if (!maps.idMap) {

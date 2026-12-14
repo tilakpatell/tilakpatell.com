@@ -1,9 +1,10 @@
-// A crew kind's repainted maps: larger, cleaner maps laid over the ones its
-// model came with, on the tiers that can hold them (docs/assets/crew-paint.md:
-// scripts/crew-paint/ bakes them from the model's own maps and its mesh, 8192
-// at Ultra and 4096 at High; no shape, skin or clip is touched). Darth Vader
-// is painted whole (docs/assets/vader-paint.md); the other heroes' costumes
-// are, and their faces, hair and hands stay the game's own material.
+// A crew kind's repainted maps: cleaner maps laid over the ones its model
+// came with, on every tier, each at the cut its limit holds
+// (docs/assets/crew-paint.md: scripts/crew-paint/ bakes them from the model's
+// own maps and its mesh, 8192 at Ultra and 4096 at High, and reduces those to
+// 1024 for Mid and 512 for Low; no shape, skin or clip is touched). Darth
+// Vader is painted whole (docs/assets/vader-paint.md); the other heroes'
+// costumes are, and their skin, hair and hands stay the game's own material.
 // A painted material is a physical one, with the lacquer's clear coat and the
 // wool's sheen where a part has them; crewSurface.js leaves it as it is on
 // either renderer.
@@ -31,12 +32,14 @@ import { DETAIL } from '../../../lib/detail.js';
 import { ledger } from '../../../lib/cacheLedger';
 import { sharpenPack } from './level/levelGltf.js';
 
-const CUT = { 8192: '8k', 4096: '4k' };
+const CUT = { 8192: '8k', 4096: '4k', 1024: '1k', 512: '512' };
+// (the cuts under High: every part has both, so Mid and Low are painted whole, the one look at their own size)
+const SMALL = [1024, 512];
 const WOOL = { sheen: 1, sheenRoughness: 0.55, sheenColor: [0.045, 0.045, 0.055] };
 
-// (a costume part baked from a 2,048 colour map, and one from a 1,024)
-const BIG = [8192, 4096];
-const SMALL = [4096];
+// (a part baked from a 2,048 colour map, and one from a 1,024, which has no 8,192 cut)
+const BIG = [8192, 4096, ...SMALL];
+const MID = [4096, ...SMALL];
 const costume = (dir, parts) => ({
   dir: `/models/galaxy/paint/${dir}/`,
   parts: Object.fromEntries(Object.entries(parts).map(([material, [set, sizes]]) => [material, { set, sizes, coat: false, look: {} }])),
@@ -50,19 +53,22 @@ export const PAINT = {
       mat_body: { set: 'body', sizes: BIG, coat: true, look: { clearcoat: 0.5, clearcoatRoughness: 0.18 } },
       // (the belt, its boxes and its lamps are on the suit's sheet, with their own metal and their own glow)
       mat_beltEmGreen: { set: 'body', orm: 'belt', sizes: BIG, coat: false, look: {} },
-      mat_glove: { set: 'glove', sizes: SMALL, coat: false, look: {} },
+      mat_glove: { set: 'glove', sizes: MID, coat: false, look: {} },
       mat_cape: { set: 'cape', sizes: BIG, coat: false, look: WOOL },
-      mat_innercape: { set: 'innercape', sizes: SMALL, coat: false, look: WOOL },
+      mat_innercape: { set: 'innercape', sizes: MID, coat: false, look: WOOL },
+      // (the lighter cut of his body, Mid's and Low's, names its cape's material after the robe's: the loader numbers the
+      // second of a name, so this is the cape there. The fuller cuts have no such material)
+      mat_innercape1: { set: 'cape', sizes: BIG, coat: false, look: WOOL },
     },
   },
   // the heroes' costumes, by the GLB's material (scripts/crew-paint/heroes.json names the same parts)
   han: costume('han', { mat_body: ['body', BIG] }),
   luke: costume('luke', { mat_body: ['body', BIG], m_vest: ['vest', BIG] }),
   leia: costume('leia', { Leia_body_m: ['body', BIG] }),
-  chewie: costume('chewie', { M_Bag: ['bag', SMALL] }),
-  bobafett: costume('bobafett', { mat_body: ['body', BIG], mat_backpack: ['backpack', SMALL] }),
+  chewie: costume('chewie', { M_Bag: ['bag', MID] }),
+  bobafett: costume('bobafett', { mat_body: ['body', BIG], mat_backpack: ['backpack', MID] }),
   obiwan: costume('obiwan', { M_body: ['body', BIG] }),
-  lando: costume('lando', { mat_body: ['body', BIG], Cape_mat: ['cape', SMALL] }),
+  lando: costume('lando', { mat_body: ['body', BIG], Cape_mat: ['cape', MID] }),
   maul: costume('maul', { m_body: ['body', BIG] }),
   palpatine: costume('palpatine', { geo_robe_sim_Quads6_blinn: ['robe', BIG] }),
   anakin: costume('anakin', { M_body: ['body', BIG], M_Glove: ['glove', BIG] }),
@@ -94,7 +100,8 @@ export const faceOf = (kind) => {
 
 export const cutOf = (sizes, most) => sizes.filter((s) => s <= most).sort((a, b) => b - a)[0] ?? null;
 
-// (Low and Mid keep the model's own maps: their limits are under the smallest cut)
+// (every tier has a cut: Low's limit holds the 512, Mid's the 1024. A limit under the smallest, a card that
+// cannot hold 512 texels, keeps the model's own maps)
 export function paintPlan(kind, tier, most = DETAIL[tier]?.texMax ?? 0) {
   const paint = PAINT[kind];
   if (!paint) return [];

@@ -15,4 +15,8 @@ describe('the governor’s level as the world draws it', () => {
     expect(sharpnessAt(-2)).toBe(1);
     expect(sharpnessAt(1.7)).toBe(STEPS[1]);
   });
+
+  it('is 1 at every level on a device that keeps its sharpness', () => {
+    for (const l of [0, 1, 3, STEPS.length, 99, undefined]) expect(sharpnessAt(l, { held: true })).toBe(1);
+  });
 });

@@ -45,11 +45,12 @@
     "property": 68
   },
   "destroyer": {
-    "source": "game",
-    "bytes": 114904,
-    "parts": 123,
-    "radius": 0.5196,
-    "from": "levels/space/sb_endor_01/sb_endor_01#endor-isd"
+    "source": "site",
+    "bytes": 77076,
+    "parts": 5,
+    "radius": 0.5093,
+    "from": "/models/imperial/star-destroyer.glb",
+    "property": 132
   },
   "executor": {
     "source": "site",
@@ -133,14 +134,11 @@
   },
   "interceptor": {
     "source": "site",
-    "bytes": 21484,
+    "bytes": 19348,
     "parts": 1,
-    "radius": 0.6137,
-    "from": "/models/galaxy/surface/tieinterceptor.glb",
-    "property": 68,
-    "why": "the game's bolt shapes stop short of the forward wing tips the galaxy draws",
-    "game": "5.94 % off at z max 0.4406 against 0.5000 on surface/tieinterceptor.lod1.glb",
-    "publish": true
+    "radius": 0.6543,
+    "from": "/models/imperial/tie-interceptor.glb",
+    "property": 68
   },
   "interdictor": {
     "source": "site",
@@ -230,25 +228,44 @@
     "from": "gameplay/vehicles/air/slave1/vehicle_air_slave1_physics_win32"
   },
   "tie": {
-    "source": "game",
-    "bytes": 16604,
-    "parts": 3,
-    "radius": 0.8236,
-    "from": "gameplay/vehicles/air/tiefighter/vehicle_air_tiefighter_physics_win32"
+    "source": "site",
+    "bytes": 19084,
+    "parts": 1,
+    "radius": 0.8459,
+    "from": "/models/imperial/tie-fighter.glb",
+    "property": 68
   },
   "tieadvanced": {
-    "source": "game",
-    "bytes": 18148,
-    "parts": 3,
-    "radius": 0.7126,
-    "from": "gameplay/vehicles/air/tieadvancedx1/vehicle_air_tieadvancedx1_physics_win32"
+    "source": "site",
+    "bytes": 19468,
+    "parts": 1,
+    "radius": 0.7851,
+    "from": "/models/imperial/tie-advanced.glb",
+    "property": 68
   },
   "tiebomber": {
-    "source": "game",
-    "bytes": 43900,
+    "source": "site",
+    "bytes": 19732,
     "parts": 1,
-    "radius": 0.7949,
-    "from": "gameplay/vehicles/air/tiebomber/vehicle_air_tiebomber_physics_win32"
+    "radius": 0.7851,
+    "from": "/models/imperial/tie-bomber.glb",
+    "property": 68
+  },
+  "tiedefender": {
+    "source": "site",
+    "bytes": 19828,
+    "parts": 1,
+    "radius": 0.8383,
+    "from": "/models/imperial/tie-defender.glb",
+    "property": 68
+  },
+  "tiestriker": {
+    "source": "site",
+    "bytes": 19708,
+    "parts": 1,
+    "radius": 0.7273,
+    "from": "/models/imperial/tie-striker.glb",
+    "property": 68
   },
   "transport": {
     "source": "site",
