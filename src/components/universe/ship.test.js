@@ -293,7 +293,9 @@ describe('up and down, and all the way round', () => {
 
   it('comes round level at the ceiling and the floor going straight at them flat out, without a word', () => {
     for (const side of [1, -1]) {
-      const s = { ...level, pitch: side * (Math.PI / 2 - 0.01), speed: SHIP.boost };
+      // (by the ring's middle, in the room kept round what stands there, where the drive is shut and the ship is at
+      // the boost all the way up: out in home's open space the drive opens as it rounds out and carries it off)
+      const s = { ...level, x: 0, z: 120, pitch: side * (Math.PI / 2 - 0.01), speed: SHIP.boost };
       // (long enough to get there at the boost, and round out)
       const long = SHIP.ceiling / SHIP.boost + 2;
       const frames = path(s, { throttle: 1, boost: true }, long);
