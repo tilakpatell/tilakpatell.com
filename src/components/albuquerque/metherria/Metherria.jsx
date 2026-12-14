@@ -421,7 +421,7 @@ export default function Metherria({ at } = {}) {
                 </button>
               )}
               <button type="button" className="btn btn-primary wm-big" onClick={() => goTo('build', fresh)}>
-                Start {t ? `${CUSTOMERS[t.order.customer].name}’s` : 'the'} build <kbd>⏎</kbd>
+                Start {t ? `${CUSTOMERS[t.order.customer].name}’s` : 'the'} build <kbd className="hud-cap wm-key">⏎</kbd>
               </button>
             </div>
           </div>
@@ -432,13 +432,13 @@ export default function Metherria({ at } = {}) {
           <div className="wm-row">
             {ready && (
               <button type="button" className="btn btn-primary wm-big" onClick={() => serve(ready)} disabled={!!result}>
-                Hand {CUSTOMERS[ready.order.customer].name} the order <kbd>⏎</kbd>
+                Hand {CUSTOMERS[ready.order.customer].name} the order <kbd className="hud-cap wm-key">⏎</kbd>
               </button>
             )}
             {s.lobby.map((e, i) => (
               <button key={e.id} type="button" className={`btn ${!ready && i === 0 ? 'btn-primary wm-big' : 'btn-ghost'}`} onClick={() => take(e)} disabled={!!result}>
                 Take {CUSTOMERS[e.customer].name}’s order
-                {!ready && i === 0 && <kbd>⏎</kbd>}
+                {!ready && i === 0 && <kbd className="hud-cap wm-key">⏎</kbd>}
               </button>
             ))}
           </div>
@@ -675,7 +675,7 @@ export default function Metherria({ at } = {}) {
                     )}
                     <div className="wm-row">
                       <button type="button" className="btn btn-primary" onClick={afterResult} autoFocus>
-                        {shiftOver() ? 'Close up for the day' : 'Next'} <kbd>⏎</kbd>
+                        {shiftOver() ? 'Close up for the day' : 'Next'} <kbd className="hud-cap wm-key">⏎</kbd>
                       </button>
                     </div>
                   </div>
@@ -690,7 +690,7 @@ export default function Metherria({ at } = {}) {
                       <p className="wm-card-text">{HANK.raid}</p>
                       <span className="wm-raid-clock">{Math.max(0, raid.left).toFixed(1)}</span>
                       <button type="button" className="btn btn-primary wm-big" onClick={hide} autoFocus>
-                        Hide the batch <kbd>H</kbd>
+                        Hide the batch <kbd className="hud-cap wm-key">H</kbd>
                       </button>
                     </>
                   ) : (
@@ -698,7 +698,7 @@ export default function Metherria({ at } = {}) {
                       <p className="wm-card-title">{raid.done === 'hidden' ? 'He finds a lot of laundry.' : 'You dumped the batch to be safe.'}</p>
                       <p className="wm-card-text">{raid.done === 'hidden' ? HANK.hidden : 'That order starts again at the build.'}</p>
                       <button type="button" className="btn btn-primary" onClick={afterRaid} autoFocus>
-                        Back to work <kbd>⏎</kbd>
+                        Back to work <kbd className="hud-cap wm-key">⏎</kbd>
                       </button>
                     </>
                   )}

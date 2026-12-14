@@ -6087,7 +6087,7 @@ export async function create(canvas, ctx) {
     // key to press: a word on the HUD, someone talking
     if (text && !plain && !say) {
       const key = document.createElement('kbd');
-      key.className = 'hud-kbd universe-prompt-key';
+      key.className = 'hud-cap map-key universe-prompt-key';
       key.textContent = shown ?? cap;
       el.replaceChildren(key, document.createTextNode(text));
     } else el.textContent = text;

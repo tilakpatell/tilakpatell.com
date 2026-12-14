@@ -247,7 +247,7 @@ export default function CasaTranquila() {
         <div className="wm-panel">
           <div className="wm-row">
             <button type="button" className="btn btn-primary wm-big ct-ding" onClick={ring} disabled={s.phase === 'gus' || s.phase === 'boom' || s.phase === 'after'}>
-              Ding <kbd>Space</kbd>
+              Ding <kbd className="hud-cap wm-key">Space</kbd>
             </button>
           </div>
           <p className="wm-hint" role="status">

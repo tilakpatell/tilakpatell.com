@@ -491,7 +491,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     {/* (hidden until the crew are down on a planet with a world: the scene says when, and what it's called) */}
                     <button ref={enterBtn} type="button" className="universe-wayin" hidden onClick={() => view.current?.enter?.()}>
                       <span className="universe-wayin-label" />
-                      <kbd className="universe-wayin-key" aria-hidden="true">
+                      <kbd className="hud-cap map-key universe-wayin-key" aria-hidden="true">
                         Enter
                       </kbd>
                     </button>
@@ -535,7 +535,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <span className="universe-cargo-line" aria-live="polite" />
                   {/* (jettison in flight: the cheapest lot no contract wants, spilt behind the ship) */}
                   <button type="button" className="universe-cargo-dump" onClick={() => view.current?.jettison?.()} aria-keyshortcuts="K">
-                    <kbd className="hud-kbd" aria-hidden="true">
+                    <kbd className="hud-cap map-key universe-cargo-key" aria-hidden="true">
                       K
                     </kbd>
                     {CARGO.dump}
@@ -565,7 +565,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {homeIn && inStation && !homeCard && !homeHeld && !homeIn.stepping && (
                 <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
                   <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
-                  <kbd className="universe-wayin-key" aria-hidden="true">
+                  <kbd className="hud-cap map-key universe-wayin-key" aria-hidden="true">
                     R
                   </kbd>
                 </button>
