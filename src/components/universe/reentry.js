@@ -6,11 +6,15 @@
 // and past the camera, and the white-out at its thickest, the whole view
 // gone to cloud for a moment before it breaks out over the landing.
 //
+// Come down through a generated planet's own air (entry.js's descentFx), the show also holds in the
+// cloud while the ground is made: the murk (`fx.murk`), veils behind the ship that take space and the
+// ground past it into the cloud and leave the ship seen.
+//
 // Everything is in the planet's own frame (footScene adds `group` to its
 // root, whose middle is the planet's), made once with the foot scene and
 // hidden, so the first entry doesn't make shaders mid-flight. Four draws
-// while it plays (the sheath, the streaks, the clouds, the white-out), none
-// when it's done. With reduced motion the sheath's flicker is held still and
+// while it plays (the sheath, the streaks, the clouds, the white-out), and the murk's veils (four,
+// two on a phone) while there is murk; none when it's done. With reduced motion the sheath's flicker is held still and
 // the clouds don't rush: they fade in and out where they are. On phones,
 // fewer streaks and puffs.
 //
@@ -18,7 +22,7 @@
 //   update(dt, { ship, dir, up, size, cam, fx, t }), stop(), dispose() }
 // ship: the ship's middle; dir: the way it's going (unit); up: the ground's
 // normal under it (unit); size: the ship's length; cam: { pos, look, up };
-// fx: { burn, cloud, white }, 0…1 each; t: seconds since start().
+// fx: { burn, cloud, white, murk? }, 0…1 each; t: seconds since start().
 
 import * as THREE from 'three';
 
@@ -50,6 +54,16 @@ const nearGone = (size) => NEAR.gone[0] + NEAR.gone[1] * size;
 // on foot is 0.004), wide enough to fill any view up to 160 degrees across.
 const WHITE_AT = 0.02;
 const WHITE_SIZE = 2 * WHITE_AT * Math.tan((80 * Math.PI) / 180);
+
+// The murk: what is past the ship gone into the cloud, while the ship is still seen. Veils stood
+// behind the ship, facing the lens, each this many ship lengths past it, tested against depth and
+// writing none: the ship and whatever is nearer are drawn clear over them, and what is further goes
+// under one veil after another, so the ground under the ship thins away into the cloud rather than
+// ending at a wall. Their share of the view together is the show's `murk`.
+const MURK = [0.9, 2.2, 5, 11];
+// (the inside of a cloud is in its own shade: the murk a little darker than the deck's colour, so the
+// puffs rushing by, lit, are seen against it, and the cloud is seen to move)
+const MURK_SHADE = 0.8;
 
 // A streak's head, as many times its glow colour: hot enough to glare. The
 // universe's bloom (look.js's CHAIN) glares from a luminance of 1.2, its
@@ -382,8 +396,35 @@ export function createReentry({ small = false, reduced = false } = {}) {
   let seeded = false;
   let deck = 0; // where the deck is: the ship's distance from the planet's middle as it reached it
 
-  // the white-out: over everything
+  // the murk: veils behind the ship (MURK), before the puffs
   const whiteGeo = new THREE.PlaneGeometry(1, 1);
+  const murkMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthTest: true, depthWrite: false, fog: false });
+  const murkShip = new V(); // the ship's middle, in the group's frame
+  let murkSize = 1; // its length
+  const murkAt = new THREE.Matrix4();
+  const murkScale = new THREE.Matrix4();
+  const murkEye = new V();
+  const murkHull = new V();
+  const murks = (small ? MURK.filter((_, i) => i % 2 === 1) : MURK).map((lengths) => {
+    const veil = new THREE.Mesh(whiteGeo, murkMat);
+    veil.frustumCulled = false;
+    veil.visible = false;
+    veil.renderOrder = 4;
+    // (placed on the camera as it's drawn, as the white-out is: behind the ship by its own lengths,
+    // in the scene's units, and wide enough for the view there)
+    veil.onBeforeRender = (renderer, scene, camera) => {
+      murkEye.setFromMatrixPosition(camera.matrixWorld);
+      murkHull.copy(murkShip).applyMatrix4(group.matrixWorld);
+      const at = Math.min(camera.far * 0.9, murkEye.distanceTo(murkHull) + murkSize * group.matrixWorld.getMaxScaleOnAxis() * lengths);
+      const k = (WHITE_SIZE / WHITE_AT) * at;
+      murkAt.makeTranslation(0, 0, -at).multiply(murkScale.makeScale(k, k, 1));
+      veil.matrixWorld.multiplyMatrices(camera.matrixWorld, murkAt);
+    };
+    group.add(veil);
+    return veil;
+  });
+
+  // the white-out: over everything
   const whiteMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
   const white = new THREE.Mesh(whiteGeo, whiteMat);
   white.frustumCulled = false;
@@ -482,6 +523,7 @@ export function createReentry({ small = false, reduced = false } = {}) {
     streaks.visible = false;
     clouds.visible = false;
     white.visible = false;
+    for (const veil of murks) veil.visible = false;
   };
 
   return {
@@ -493,6 +535,7 @@ export function createReentry({ small = false, reduced = false } = {}) {
       clearPools();
       cloudMat.uniforms.uColor.value.set(cloud);
       whiteMat.color.set(cloud);
+      murkMat.color.set(cloud).multiplyScalar(MURK_SHADE);
       sheathMat.uniforms.uGlow.value.set(glow);
       streakMat.uniforms.uHot.value.set(glow).multiplyScalar(HEAD_HOT);
       group.visible = true;
@@ -600,7 +643,17 @@ export function createReentry({ small = false, reduced = false } = {}) {
       white.visible = whiteK > 0.001;
       if (white.visible) whiteMat.opacity = Math.min(1, whiteK);
 
-      group.visible = sheath.visible || streaks.visible || clouds.visible || white.visible;
+      // the murk: the veils behind the ship, each an equal share of what's to go
+      const murk = Math.min(1, fx.murk ?? 0);
+      const veiled = murk > 0.001;
+      if (veiled) {
+        murkShip.copy(ship);
+        murkSize = size;
+        murkMat.opacity = 1 - (1 - murk) ** (1 / murks.length);
+      }
+      for (const veil of murks) veil.visible = veiled;
+
+      group.visible = sheath.visible || streaks.visible || clouds.visible || white.visible || veiled;
     },
 
     // everything gone at once
@@ -614,7 +667,7 @@ export function createReentry({ small = false, reduced = false } = {}) {
       group.removeFromParent();
       streaks.dispose();
       clouds.dispose();
-      for (const thing of [sheathGeo, sheathMat, streakGeo, streakMat, cloudGeo, cloudMat, puffTex, whiteGeo, whiteMat]) thing.dispose();
+      for (const thing of [sheathGeo, sheathMat, streakGeo, streakMat, cloudGeo, cloudMat, puffTex, whiteGeo, whiteMat, murkMat]) thing.dispose();
     },
   };
 }
