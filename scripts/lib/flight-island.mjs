@@ -62,6 +62,8 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
+    // (the dive onto a generated planet, filmed: it fails on a loading card)
+    'scripts/descent-film.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',

@@ -551,6 +551,48 @@ describe('createRuntime', () => {
     expect(old.draw).toHaveBeenCalledTimes(4);
   });
 
+  it('a handover no longer wanted lets its new world go: the old one draws on with its keys back', async () => {
+    const { rt, loop, input } = make();
+    input.bind = vi.fn();
+    input.bindings = vi.fn(() => ({ actions: { old: ['KeyO'] }, axes: {} }));
+    const old = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'old', create: () => old }, {}, fakeHost());
+    loop.tick(0);
+    // not wanted by the time it is made
+    const first = fakeWorld();
+    const onBuilt = vi.fn();
+    expect(await rt.handover({ id: 'next', create: () => first }, {}, fakeHost(), { wanted: () => false, onBuilt })).toBe(false);
+    expect(first.dispose).toHaveBeenCalledTimes(1);
+    expect(onBuilt).not.toHaveBeenCalled();
+    expect(old.dispose).not.toHaveBeenCalled();
+    expect(rt.current.world).toBe(old);
+    expect(rt.loading).toBe(null);
+    expect(rt.status).toBe('on');
+    expect(input.bind).toHaveBeenLastCalledWith({ old: ['KeyO'] }, { axes: {} });
+    // wanted as it is made, given up while `after` is waited on
+    let on = true;
+    let done;
+    const second = fakeWorld();
+    const p = rt.handover({ id: 'next', create: () => second }, {}, fakeHost(), { wanted: () => on, after: new Promise((r) => (done = r)) });
+    await settled();
+    on = false;
+    done();
+    expect(await p).toBe(false);
+    expect(second.dispose).toHaveBeenCalledTimes(1);
+    expect(rt.gfx.snapshot).not.toHaveBeenCalled();
+    expect(rt.current.world).toBe(old);
+    loop.tick(100);
+    expect(old.draw.mock.calls.length).toBeGreaterThan(1);
+    // and one still wanted takes over as ever
+    const third = fakeWorld({ wants: () => true });
+    const q = rt.handover({ id: 'next', create: () => third }, {}, fakeHost(), { wanted: () => true });
+    await settled();
+    loop.tick(200);
+    expect(await q).toBe(true);
+    expect(rt.current.world).toBe(third);
+    expect(old.dispose).toHaveBeenCalledTimes(1);
+  });
+
   it('a handoff that throws still hands over with from null', async () => {
     const { rt } = make();
     const old = fakeWorld({ handoff: () => { throw new Error('no'); } });

@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { If, abs, cameraPosition, cameraViewMatrix, dFdx, dFdy, dot, float, length, mat2, mix, normalWorldGeometry, normalize, positionLocal, positionWorld, pow, select, sin, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
 import groundDetailUrl from './textures/ground-detail.webp?url';
+import { budget } from '../../../lib/device';
 import { createGroundMap } from '../../../lib/three/groundmapNodes';
 import { loadScan, scanOf } from '../../../lib/three/scansNodes';
 import { onColor, onNormal, onPosition } from '../../../lib/three/hookNodes';
@@ -209,7 +210,8 @@ export function createGroundMaps(land, { tier = 'high', detail = true } = {}) {
       if (!disposed) surfaceDetail.value = loaded;
     });
     detailMap.wrapS = detailMap.wrapT = THREE.RepeatWrapping;
-    detailMap.anisotropy = tier === 'low' ? 2 : 4;
+    // the tier's anisotropy (16 on a desktop): the ground is seen at a slant
+    detailMap.anisotropy = budget().aniso;
   }
   return {
     groundMap,
