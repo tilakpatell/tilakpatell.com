@@ -63,12 +63,16 @@ export const ROCKS = {
 // still baked for it: a tangent-space normal is the difference between the
 // source and the mesh that carries it, and the 250-triangle mesh is not the
 // 30,000-triangle one.
+//
+// `fine` is the samples a texel takes a side. Bennu's plates are 0.88 m; a
+// 4K texel is about 0.3 m and needs one sample, a 512 texel is about 2.4 m
+// and one sample would pick one plate of the seven under it.
 export const LADDER = [
-  { triangles: 150000, size: 4096, own: true },
-  { triangles: 30000, size: 2048, own: true },
-  { triangles: 6000, size: 1024, from: 30000 },
-  { triangles: 1200, size: 512, from: 30000 },
-  { triangles: 250, size: 512, from: 30000 },
+  { triangles: 150000, size: 4096, fine: 1, own: true },
+  { triangles: 30000, size: 2048, fine: 2, own: true },
+  { triangles: 6000, size: 1024, fine: 4, from: 30000 },
+  { triangles: 1200, size: 512, fine: 4, from: 30000 },
+  { triangles: 250, size: 512, fine: 4, from: 30000 },
 ];
 
 // how far past its target a cut may stop before the level gets its own
@@ -86,9 +90,9 @@ export function ladderFor(plates, ladder = LADDER) {
     if (level.own) return { ...level };
     if (owners.has(level.from)) return { ...level };
     const base = kept.slice(0, i).reverse().find((above) => owners.has(above.triangles));
-    if (base) return { triangles: level.triangles, size: level.size, from: base.triangles };
+    if (base) return { triangles: level.triangles, size: level.size, fine: level.fine, from: base.triangles };
     owners.add(level.triangles);
-    return { triangles: level.triangles, size: level.size, own: true };
+    return { triangles: level.triangles, size: level.size, fine: level.fine, own: true };
   });
 }
 
@@ -448,7 +452,7 @@ async function main(argv) {
       }
       clock(`level ${level.triangles} cut${level.own ? ' and unwrapped' : ` from ${level.from}`}`, started);
       started = Date.now();
-      worker('bake', '--work', work, '--level', folder(level), '--size', String(level.size), '--ao-samples', String(options.aoSamples));
+      worker('bake', '--work', work, '--level', folder(level), '--size', String(level.size), '--supersample', String(level.fine), '--ao-samples', String(options.aoSamples));
       clock(`level ${level.triangles} baked at ${level.size}`, started);
     }
   }
@@ -480,7 +484,7 @@ async function main(argv) {
       height: baked.height,
       occlusionMean: baked.occlusionMean,
     });
-    console.log(`  ${name}: ${read.triangles} triangles, ${read.vertices} vertices, ${bytes.length} bytes; normal ${read.textures.normal.size.join('x')} ${read.textures.normal.bytes} B, orm ${read.textures.orm.bytes} B, height ${read.textures.height.bytes} B; |normal| ${read.normalLength.map((v) => v.toFixed(4)).join(' to ')}; ${baked.missed} texels of ${baked.texels} found no source`);
+    console.log(`  ${name}: ${read.triangles} triangles, ${read.vertices} vertices, ${bytes.length} bytes; normal ${read.textures.normal.size.join('x')} ${read.textures.normal.bytes} B, orm ${read.textures.orm.bytes} B, height ${read.textures.height.bytes} B; |normal| ${read.normalLength.map((v) => v.toFixed(4)).join(' to ')}; ${baked.missed} samples of ${baked.samples} found no source`);
     clock(`level ${level.triangles} packed`, started);
   }
   // a charted level's count is its owner's

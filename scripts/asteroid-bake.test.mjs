@@ -49,9 +49,9 @@ describe('the ladder', () => {
 
   it('leaves out what a coarse source cannot fill, and gives the first level left the layout', () => {
     expect(ladderFor(12288)).toEqual([
-      { triangles: 6000, size: 1024, own: true },
-      { triangles: 1200, size: 512, from: 6000 },
-      { triangles: 250, size: 512, from: 6000 },
+      { triangles: 6000, size: 1024, fine: 4, own: true },
+      { triangles: 1200, size: 512, fine: 4, from: 6000 },
+      { triangles: 250, size: 512, fine: 4, from: 6000 },
     ]);
   });
 });

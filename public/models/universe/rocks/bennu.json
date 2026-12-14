@@ -1,0 +1,136 @@
+{
+  "id": "bennu",
+  "name": "101955 Bennu",
+  "source": {
+    "file": "bennu_g_00880mm_alt_obj_0000n00000_v021a.bds",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/bennu_g_00880mm_alt_obj_0000n00000_v021a.bds",
+    "bytes": 112947200,
+    "sha256": "da7f6dab511eafaee096b593a56b5aa5d10ee18011fa2a20e985e2d364e65d30",
+    "plates": 3145728,
+    "vertices": 1579014,
+    "units": "km",
+    "licence": "CC0-1.0 (NASA science data)",
+    "licenceUrl": "https://science.data.nasa.gov/about/license",
+    "credit": "Shape model: NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF"
+  },
+  "meanRadiusM": 244.621,
+  "boundingRadius": 1.18613,
+  "extent": [
+    2.32246,
+    2.04145,
+    2.23254
+  ],
+  "principalAxes": [
+    2.30639,
+    2.22191,
+    2.0415
+  ],
+  "principalAxesM": [
+    564.193,
+    543.526,
+    499.395
+  ],
+  "normalMap": "tangent",
+  "levels": [
+    {
+      "file": "bennu-150000.glb",
+      "target": 150000,
+      "triangles": 149870,
+      "vertices": 77068,
+      "bytes": 8851692,
+      "uv": "own",
+      "charts": 10,
+      "textures": {
+        "baseColour": 4,
+        "normal": 4096,
+        "orm": 4096,
+        "height": 4096
+      },
+      "height": {
+        "scale": 0.0119632,
+        "offset": -0.00548276
+      },
+      "occlusionMean": 0.886309
+    },
+    {
+      "file": "bennu-30000.glb",
+      "target": 30000,
+      "triangles": 29974,
+      "vertices": 15847,
+      "bytes": 3030372,
+      "uv": "own",
+      "charts": 12,
+      "textures": {
+        "baseColour": 4,
+        "normal": 2048,
+        "orm": 2048,
+        "height": 2048
+      },
+      "height": {
+        "scale": 0.0252597,
+        "offset": -0.0103883
+      },
+      "occlusionMean": 0.887932
+    },
+    {
+      "file": "bennu-6000.glb",
+      "target": 6000,
+      "triangles": 5746,
+      "vertices": 3416,
+      "bytes": 968584,
+      "uv": "shared with 30000",
+      "charts": 12,
+      "textures": {
+        "baseColour": 4,
+        "normal": 1024,
+        "orm": 1024,
+        "height": 1024
+      },
+      "height": {
+        "scale": 0.0343913,
+        "offset": -0.013604
+      },
+      "occlusionMean": 0.890521
+    },
+    {
+      "file": "bennu-1200.glb",
+      "target": 1200,
+      "triangles": 1162,
+      "vertices": 785,
+      "bytes": 277692,
+      "uv": "shared with 30000",
+      "charts": 12,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.062045,
+        "offset": -0.0248898
+      },
+      "occlusionMean": 0.890704
+    },
+    {
+      "file": "bennu-250.glb",
+      "target": 250,
+      "triangles": 246,
+      "vertices": 208,
+      "bytes": 238708,
+      "uv": "shared with 30000",
+      "charts": 12,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.12803,
+        "offset": -0.0506662
+      },
+      "occlusionMean": 0.890854
+    }
+  ]
+}

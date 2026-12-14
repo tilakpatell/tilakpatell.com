@@ -425,13 +425,17 @@ def sphere_directions(count):
     return np.stack([radius * np.cos(angle), y, radius * np.sin(angle)], axis=1).astype(np.float32)
 
 
-def fill_empty(image, covered):
-    """Every texel no triangle covers takes its nearest covered one, so a
-    filter or a smaller mip at a chart's edge reads the chart, not a void."""
+def fill_empty(image, covered, reach, rest):
+    """A texel no triangle covers takes its nearest covered one if that is
+    within `reach`, so a filter or a smaller mip at a chart's edge reads the
+    chart and not a void. Past that it is `rest`, one flat value: nothing
+    samples it, and a flat field costs a lossy picture nothing."""
     from scipy import ndimage
 
-    nearest = ndimage.distance_transform_edt(~covered, return_distances=False, return_indices=True)
-    return image[nearest[0], nearest[1]]
+    distance, nearest = ndimage.distance_transform_edt(~covered, return_indices=True)
+    filled = image[nearest[0], nearest[1]]
+    filled[distance > reach] = rest
+    return filled
 
 
 def cmd_bake(args):
@@ -439,6 +443,11 @@ def cmd_bake(args):
 
     started = time.time()
     size = args.size
+    # the level is sampled on a finer grid and each texel is the mean of its
+    # samples: one ray a texel on a map coarser than the source's plates
+    # picks one plate of several and the map crawls
+    fine = args.supersample
+    grid = size * fine
     positions, uvs, indices = load_level(args.level)
     normals, _ = smooth_normals(positions, indices)
     tangents = vertex_tangents(positions, uvs, indices, normals)
@@ -451,29 +460,29 @@ def cmd_bake(args):
     source_positions, source_faces = load_source(args.work)
     source_normals, face_normals = smooth_normals(source_positions, source_faces, weld=False)
     SHARED.update(
-        size=size, uvs=uvs, indices=indices,
+        size=grid, uvs=uvs, indices=indices,
         source_positions=source_positions.astype(np.float32), source_faces=source_faces.astype(np.int32),
         source_normals=source_normals.astype(np.float32), face_normals=unit(face_normals).astype(np.float32),
         sky=sphere_directions(args.ao_samples * 2),
     )
 
     with mp.get_context('fork').Pool(args.procs) as pool:
-        rows = max(16, size // 16)
-        bands = [(first, min(size, first + rows)) for first in range(0, size, rows)]
+        rows = max(16, grid // 16)
+        bands = [(first, min(grid, first + rows)) for first in range(0, grid, rows)]
         parts = pool.map(task_raster, bands)
         prim = np.concatenate([part[0] for part in parts])
         bu = np.concatenate([part[1] for part in parts])
         bv = np.concatenate([part[2] for part in parts])
-        texels = np.nonzero(prim >= 0)[0]
-        corners = indices[prim[texels]]
-        weights = np.stack([1 - bu[texels] - bv[texels], bu[texels], bv[texels]], axis=1).astype(np.float64)
+        samples = np.nonzero(prim >= 0)[0]
+        corners = indices[prim[samples]]
+        weights = np.stack([1 - bu[samples] - bv[samples], bu[samples], bv[samples]], axis=1).astype(np.float64)
         del prim, bu, bv, parts
 
         def blend(values):
             return values[corners[:, 0]] * weights[:, 0:1] + values[corners[:, 1]] * weights[:, 1:2] + values[corners[:, 2]] * weights[:, 2:3]
 
         points = blend(positions.astype(np.float64)).astype(np.float32)
-        # the renderer's frame at the texel: each of the three is blended
+        # the renderer's frame at the sample: each of the three is blended
         # across the triangle and then made unit, the bitangent from each
         # vertex's own cross product (three.js's normal map chunk)
         normal = unit(blend(normals))
@@ -481,13 +490,13 @@ def cmd_bake(args):
         bitangent = unit(blend(np.cross(normals, tangents[:, :3]) * tangents[:, 3:4]))
         rastered = time.time()
 
-        runs = [(points[first:first + CHUNK], normal[first:first + CHUNK].astype(np.float32)) for first in range(0, len(texels), CHUNK)]
+        runs = [(points[first:first + CHUNK], normal[first:first + CHUNK].astype(np.float32)) for first in range(0, len(samples), CHUNK)]
         results = pool.map(task_bake, runs, chunksize=1)
     seen_normal = np.concatenate([result[0] for result in results]).astype(np.float64)
     height = np.concatenate([result[1] for result in results])
     found = np.concatenate([result[2] for result in results])
     occlusion = np.concatenate([result[3] for result in results])
-    del results, runs
+    del results, runs, points
 
     # the map's value m is the one the renderer turns back into the source's
     # normal: normalise(tangent * m.x + bitangent * m.y + normal * m.z). The
@@ -503,9 +512,25 @@ def cmd_bake(args):
     mapped = unit(mapped)
     del tangent, bitangent, normal, seen_normal
 
+    # each texel: the mean of the samples that landed on the level inside it
+    texel_of = (samples // grid // fine) * size + (samples % grid) // fine
+    landed = np.bincount(texel_of, minlength=size * size)
+    texels = np.nonzero(landed)[0]
+
+    def mean(values):
+        return np.bincount(texel_of, values, size * size)[texels] / landed[texels]
+
+    mapped = unit(np.stack([mean(mapped[:, axis]) for axis in range(3)], axis=1))
+    # (samples so tilted that they cancel leave no direction: straight out)
+    mapped[np.linalg.norm(mapped, axis=1) < 0.5] = [0, 0, 1]
+    height = mean(height)
+    occlusion = mean(occlusion)
+    missed = int((~found).sum())
+    del texel_of, samples
+
     # height in a byte: the range the texels really span, a hair trimmed at
     # each end so one stray ray does not flatten the rest
-    low, high = (np.percentile(height[found], [0.02, 99.98]) if found.any() else (0.0, 1.0))
+    low, high = np.percentile(height, [0.02, 99.98])
     if high - low < 1e-9:
         high = low + 1e-9
     scale, offset = float(high - low), float(low)
@@ -513,11 +538,13 @@ def cmd_bake(args):
     covered = np.zeros(size * size, bool)
     covered[texels] = True
     covered = covered.reshape(size, size)
+    # far enough for the five smaller mips to stay on the chart
+    reach = max(4, size // 128)
 
-    def picture(values, channels):
+    def picture(values, channels, rest):
         image = np.zeros((size * size, channels), np.uint8)
         image[texels] = values
-        return fill_empty(image.reshape(size, size, channels), covered)
+        return fill_empty(image.reshape(size, size, channels), covered, reach, rest)
 
     normal_bytes = np.clip(np.rint((mapped * 0.5 + 0.5) * 255), 0, 255).astype(np.uint8)
     occlusion_bytes = np.clip(np.rint(occlusion * 255), 0, 255).astype(np.uint8)
@@ -525,24 +552,28 @@ def cmd_bake(args):
     # metal (none) in blue
     packed = np.stack([occlusion_bytes, np.full_like(occlusion_bytes, 255), np.zeros_like(occlusion_bytes)], axis=1)
     height_bytes = np.clip(np.rint((height - offset) / scale * 255), 0, 255).astype(np.uint8)
+    # what no chart reaches: a normal straight out, the map's own mean
+    # occlusion, the height of the level's own surface
+    level_height = int(np.clip(np.rint(-offset / scale * 255), 0, 255))
     # (a fixed, light compression: the PNGs are only the hand-over to the Node half)
-    Image.fromarray(picture(normal_bytes, 3), 'RGB').save(os.path.join(args.level, 'normal.png'), compress_level=1)
-    Image.fromarray(picture(packed, 3), 'RGB').save(os.path.join(args.level, 'orm.png'), compress_level=1)
-    Image.fromarray(picture(height_bytes[:, None], 1)[:, :, 0], 'L').save(os.path.join(args.level, 'height.png'), compress_level=1)
+    Image.fromarray(picture(normal_bytes, 3, [128, 128, 255]), 'RGB').save(os.path.join(args.level, 'normal.png'), compress_level=1)
+    Image.fromarray(picture(packed, 3, [int(round(occlusion_bytes.mean())), 255, 0]), 'RGB').save(os.path.join(args.level, 'orm.png'), compress_level=1)
+    Image.fromarray(picture(height_bytes[:, None], 1, level_height)[:, :, 0], 'L').save(os.path.join(args.level, 'height.png'), compress_level=1)
 
-    sky = SHARED['sky']
     write_json(os.path.join(args.level, 'bake.json'), {
         'size': size,
+        'supersample': fine,
         'texels': int(len(texels)),
         'coverage': float(len(texels) / (size * size)),
-        'missed': int((~found).sum()),
-        'height': {'scale': scale, 'offset': offset, 'min': float(height[found].min()) if found.any() else 0.0, 'max': float(height[found].max()) if found.any() else 0.0},
-        'occlusionMean': float(occlusion.mean()) if len(occlusion) else 1.0,
-        'normalZMean': float(mapped[:, 2].mean()) if len(mapped) else 1.0,
-        'normalZMin': float(mapped[:, 2].min()) if len(mapped) else 1.0,
-        'aoSamples': int(len(sky) // 2),
+        'samples': int(len(found)),
+        'missed': missed,
+        'height': {'scale': scale, 'offset': offset, 'min': float(height.min()), 'max': float(height.max())},
+        'occlusionMean': float(occlusion.mean()),
+        'normalZMean': float(mapped[:, 2].mean()),
+        'normalZMin': float(mapped[:, 2].min()),
+        'aoSamples': int(len(SHARED['sky']) // 2),
     })
-    log(f'bake {os.path.basename(args.level)} at {size}: {len(texels)} texels, {int((~found).sum())} missed, raster {rastered - started:.1f} s, rays {time.time() - rastered:.1f} s')
+    log(f'bake {os.path.basename(args.level)} at {size} (x{fine}): {len(texels)} texels, {len(found)} samples, {missed} missed, raster {rastered - started:.1f} s, rays {time.time() - rastered:.1f} s')
 
 
 def cmd_check(args):
@@ -595,6 +626,7 @@ def main():
     bake.add_argument('--level', required=True)
     bake.add_argument('--size', type=int, required=True)
     bake.add_argument('--ao-samples', type=int, default=64)
+    bake.add_argument('--supersample', type=int, default=1)
     bake.add_argument('--procs', type=int, default=max(1, (os.cpu_count() or 2)))
     bake.set_defaults(run=cmd_bake)
 
