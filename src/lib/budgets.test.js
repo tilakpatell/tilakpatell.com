@@ -9,9 +9,9 @@ describe('how much each quality level draws', () => {
   });
 
   it('holds the spec’s numbers', () => {
-    expect(LEVELS.map((l) => budget(l).tris)).toEqual([0.8e6, 1.5e6, 3e6, Infinity]);
-    expect(LEVELS.map((l) => budget(l).calls)).toEqual([350, 500, 700, 1500]);
-    expect(LEVELS.map((l) => budget(l).modelsMB)).toEqual([20, 40, 60, 240]);
+    expect(LEVELS.map((l) => budget(l).tris)).toEqual([0.8e6, 1.5e6, Infinity, Infinity]);
+    expect(LEVELS.map((l) => budget(l).calls)).toEqual([350, 500, Infinity, Infinity]);
+    expect(LEVELS.map((l) => budget(l).modelsMB)).toEqual([20, 40, Infinity, Infinity]);
     expect(LEVELS.map((l) => budget(l).props)).toEqual([0.5, 0.75, 1, 1.5]);
     expect(LEVELS.map((l) => budget(l).lod1)).toEqual([true, true, true, false]);
     expect(LEVELS.map((l) => budget(l).grass)).toEqual([0.25, 0.5, 1, 2]);
@@ -24,7 +24,7 @@ describe('how much each quality level draws', () => {
     expect(LEVELS.map((l) => budget(l).far)).toEqual([500, 650, 900, 1200]);
     // (lane N4: the boot slice's bytes and a visit's, in megabytes)
     expect(LEVELS.map((l) => budget(l).bootMB)).toEqual([3, 6, 12, 12]);
-    expect(LEVELS.map((l) => budget(l).visitMB)).toEqual([40, 120, 400, 1200]);
+    expect(LEVELS.map((l) => budget(l).visitMB)).toEqual([40, 120, Infinity, Infinity]);
   });
 
   it('lets a visit pull more than its boot slice, on every level', () => {
@@ -44,13 +44,16 @@ describe('how much each quality level draws', () => {
     for (const level of LEVELS) expect(budget(level).near, level).toBeLessThan(budget(level).mid);
   });
 
-  it('puts no triangle ceiling on ultra', () => {
-    expect(budget('ultra').tris).toBe(Infinity);
+  it('puts no ceiling on high or ultra, and keeps one on low and mid', () => {
+    for (const col of ['tris', 'calls', 'modelsMB', 'visitMB']) {
+      for (const level of ['high', 'ultra']) expect(budget(level)[col], `${level}.${col}`).toBe(Infinity);
+      for (const level of ['low', 'mid']) expect(Number.isFinite(budget(level)[col]), `${level}.${col}`).toBe(true);
+    }
   });
 
   it('rises from low to ultra in every number', () => {
     // (but the boot slice, the same nine cells and the same grid on high and ultra: its bytes hold there)
-    const holds = { bootMB: ['ultra'] };
+    const holds = { bootMB: ['ultra'], tris: ['ultra'], calls: ['ultra'], modelsMB: ['ultra'], visitMB: ['ultra'] }; // (no ceiling on either)
     for (const col of COLUMNS) {
       const values = LEVELS.map((l) => budget(l)[col]);
       if (typeof values[0] !== 'number') continue;

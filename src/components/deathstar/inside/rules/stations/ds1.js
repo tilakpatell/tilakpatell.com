@@ -32,7 +32,7 @@ function flight({ x, z, along, tread, width, rise, count, from = 0 }) {
   });
 }
 
-// The Falcon (34.75 m long, about 25 m wide) stands north of the bay’s
+// The Falcon (34.15 m long, about 25 m wide) stands north of the bay’s
 // centre with her nose to the field, her deck 1.6 m up; the ramp drops
 // from the hold’s hatch to the deck in seven 0.2 m steps.
 const FALCON = { x: -8, z: -2, deck: 1.6 };

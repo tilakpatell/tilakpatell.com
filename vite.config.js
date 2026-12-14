@@ -93,6 +93,7 @@ export default defineConfig({
     // is fetched only by a page that draws a letter in its unicode-range
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     rolldownOptions: {
+      input: ['index.html', 'falcon/index.html'],
       output: {
         codeSplitting: {
           groups: [
