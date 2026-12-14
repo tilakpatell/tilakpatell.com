@@ -237,9 +237,11 @@ const PLANETS = {
       };
     },
     wound: 3.2e5,
-    grain: 0.02,
+    grain: 0.018,
     streak: 0.024,
-    thin: 0.016,
+    thin: 0.022,
+    eddy: 0.5,
+    shear: 0.05,
     wander: 0.3,
     spots: [[38, 120, 1.5, 1.6, 0.05, 1.8], [-29, 250, 1.3, -1.6, -0.035, 1.5]],
     relief: 0.35,
@@ -252,13 +254,15 @@ const PLANETS = {
     // Sromovsky et al. 1993, Voyager 2, as quoted by Fitzpatrick et al. 2014 (arXiv:1312.2676, table 1)
     wind: () => (lat) => -398 + 0.188 * lat * lat - 1.2e-5 * lat ** 4,
     wound: 1.1e5,
-    grain: 0.05,
+    grain: 0.075,
     streak: 0.065,
-    thin: 0.05,
+    thin: 0.085,
+    eddy: 0.8,
+    shear: 0.06,
     wander: 0.45,
     // a dark anticyclone with bright methane cloud on its poleward edge, as Voyager's and Hubble's were; a small one south
     spots: [[-21, 205, 6.2, 1.5, -0.2, 2.0], [-54, 80, 2.0, 1.7, -0.14, 1.5], [33, 310, 1.6, -1.5, 0.1, 2.4]],
-    bright: [[-27.5, 207, 5.5, 0.9, 0.5], [-24.5, 190, 2.2, 0.5, 0.4], [28, 40, 9, 0.6, 0.22], [-42, 300, 7, 0.5, 0.22], [-70, 150, 4, 0.5, 0.28]],
+    bright: [[-27.5, 207, 5.5, 0.9, 1.1], [-24.5, 190, 2.2, 0.5, 0.9], [28, 40, 9, 0.6, 0.5], [27, 120, 6, 0.45, 0.4], [-42, 300, 7, 0.5, 0.5], [-70, 150, 4, 0.5, 0.55], [-33, 20, 5, 0.4, 0.45]],
     relief: 0.6,
   },
 };
@@ -339,8 +343,10 @@ function eddies(P, wind, name) {
         const xe = (x + 1) % G;
         const xw = (x + G - 1) % G;
         const i = s * G * GH + y * G + x;
-        u[i] = (-scale * (psi[yn * G + x] - psi[ys * G + x])) / ((ys - yn) * dy) / cl;
-        v[i] = (scale * (psi[y * G + xe] - psi[y * G + xw])) / (2 * dx * cl);
+        // (stilled toward a pole, where a degree of longitude is no distance and the grid's rows meet)
+        const still = Math.min(1, Math.max(0, (86 - Math.abs(lat)) / 8));
+        u[i] = ((-scale * (psi[yn * G + x] - psi[ys * G + x])) / ((ys - yn) * dy) / cl) * still;
+        v[i] = ((scale * (psi[y * G + xe] - psi[y * G + xw])) / (2 * dx * cl)) * still;
       }
     }
   }
@@ -364,6 +370,24 @@ async function bakePlanet(dir, name, W) {
   const first = seen.findIndex((v) => !Number.isNaN(v));
   const last = rows - 1 - [...seen].reverse().findIndex((v) => !Number.isNaN(v));
   profile = profile.map((c, i) => ((i < first || i > last) && rows - 1 - i >= first && rows - 1 - i <= last ? profile[rows - 1 - i] : c));
+  // (and the join between what was seen and what was turned over is eased across a few degrees, so no line shows)
+  if (first > 0 || last < rows - 1) {
+    const r = Math.round(rows * 0.02);
+    const eased = profile.map((c) => [...c]);
+    for (const edge of [first, last]) {
+      for (let i = Math.max(0, edge - 3 * r); i <= Math.min(rows - 1, edge + 3 * r); i++) {
+        const sum = [0, 0, 0];
+        let n = 0;
+        for (let k = -r; k <= r; k++) {
+          const row = profile[Math.min(rows - 1, Math.max(0, i + k))];
+          for (let ch = 0; ch < 3; ch++) sum[ch] += row[ch];
+          n++;
+        }
+        eased[i] = sum.map((v) => v / n);
+      }
+    }
+    profile = eased;
+  }
   // the balance: the profile's mean over the disc brought to the photograph's
   const mean = [0, 0, 0];
   let area = 0;
@@ -441,8 +465,8 @@ async function bakePlanet(dir, name, W) {
         const vv = (FV[a + i00] * w00 + FV[a + i10] * w10 + FV[a + i01] * w01 + FV[a + i11] * w11) * (1 - ft) + (FV[b + i00] * w00 + FV[b + i10] * w10 + FV[b + i01] * w01 + FV[b + i11] * w11) * ft;
         lo -= uu + drift(la);
         la -= vv;
-        if (la > 89.9) la = 89.9;
-        else if (la < -89.9) la = -89.9;
+        if (la > 89.5) la = 89.5;
+        else if (la < -89.5) la = -89.5;
       }
       const cl = Math.cos(la * D);
       const px = cl * Math.cos(lo * D);
