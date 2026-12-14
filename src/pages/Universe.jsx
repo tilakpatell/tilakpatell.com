@@ -1087,6 +1087,7 @@ export default function Universe({ ask = false }) {
           onAid={(good) => map.current.useAid?.(good) ?? null}
           leave={inStation ? { label: 'Leave the station', back: 'Back to the station', run: () => map.current?.leave?.() } : null}
           here={() => map.current.where?.()?.ship ?? null}
+          pod={() => (map.current.live ? (map.current.where?.()?.pod ?? false) : null)}
           mapKey
           paused={!online.on}
           online={online}

@@ -72,7 +72,8 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   const emptied = {};
   for (const [k, t] of Object.entries(isObject(raw.emptied) ? raw.emptied : {})) if (Number.isFinite(t)) emptied[k] = t;
   const salvagedSet = new Set(Array.isArray(raw.salvaged) ? raw.salvaged.filter((v) => typeof v === 'string').slice(-KEEP) : []);
-  const readPod = (p) => (isObject(p) && Array.isArray(p.at) && p.at.length === 3 && p.at.every(Number.isFinite) ? { crew: typeof p.crew === 'string' ? p.crew : null, at: [...p.at], sector: Array.isArray(p.sector) ? [...p.sector] : null, t: Number.isFinite(p.t) ? p.t : 0, lots: readHold(p.lots) } : null);
+  // (a pod's claim, what the insurer paid for it, and the space it went down in: none of them in an older save)
+  const readPod = (p) => (isObject(p) && Array.isArray(p.at) && p.at.length === 3 && p.at.every(Number.isFinite) ? { crew: typeof p.crew === 'string' ? p.crew : null, at: [...p.at], sector: Array.isArray(p.sector) ? [...p.sector] : null, t: Number.isFinite(p.t) ? p.t : 0, lots: readHold(p.lots), ...(Number.isFinite(p.claimed) && p.claimed > 0 ? { claimed: Math.floor(p.claimed) } : {}), ...(typeof p.space === 'string' && p.space ? { space: p.space.slice(0, 80), ...(typeof p.spaceName === 'string' ? { spaceName: p.spaceName.slice(0, 60) } : {}) } : {}) } : null);
   // a station's trade as trade.js has it (stationFor, placeMarket), kept small: its id, name, where, kind and area
   const isCube = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
   const readKnown = (s, t) =>

@@ -119,7 +119,15 @@ export function liveMarks(now) {
     ...generatedMarks(now.generated),
     // (the rich fields scanned round the ship with ore left, named “· rich”: cargo/richFields.js; a lean one never)
     ...oreMarks(now.ore, fresh),
+    // (your cargo pod, where you went down, on every level: signatures/pod.js; a course to it from the Cargo tab)
+    ...podMarks(now.pod),
   ];
+}
+
+function podMarks(pod) {
+  const a = pod?.at;
+  if (!Array.isArray(a) || a.length < 3 || !a.slice(0, 3).every(Number.isFinite)) return [];
+  return [{ id: 'pod', kind: 'pod', name: CHART_WORDS.pod(pod.units ?? 0), at: [a[0], a[1], a[2]], priority: 80, color: '#ffd166', levels: ALL, shape: 'dot', pickable: false, named: true }];
 }
 
 // (over the plainest generated planet and under a hand-made name, as a planet with traits is: places/genMarks.js)
