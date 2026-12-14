@@ -38,7 +38,7 @@ A loose texture set (colour, normal, ARM) is one entry. The score is the census'
 | 30 | `models/cybertron/truck-tfp.glb` | character at talking distance | 25000 | baseColor 64 | cybertron |
 | 30 | `models/cybertron/vehicon.glb` | character at talking distance | 11991 | baseColor 64, metallicRoughness 64, emissive 64 | cybertron |
 
-### model: same style, made again with PBR maps at a higher resolution (36)
+### model: made again with PBR maps at a higher resolution (36)
 
 | score | file | seen as | triangles | maps | where |
 | ---: | --- | --- | ---: | --- | --- |
@@ -107,7 +107,7 @@ The next 355 entries over 10 are, in order: the remaining characters at 1,024 wi
 | --- | ---: | --- | --- |
 | skies | 13 | the 4K source of each from Poly Haven (CC0), prefiltered for High and Ultra, with a 1K cut for Mid and Low; `RoomEnvironment` replaced where it is still the light | a session: the network reaches `dl.polyhaven.org` |
 | surfaces | 102 sets | CC0 4K PBR sets (Poly Haven, ambientCG), each with a 1K cut, credited | a session |
-| characters, ships, buildings | 941 | made again in their own style (a stylised cast stays stylised) with `enable_pbr: true` at 4K, or retextured where the mesh is good | the owner: credits |
+| characters, ships, buildings | 941 | made again with `enable_pbr: true` at 4K (whether a stylised cast keeps its style is the owner's decision), or retextured where the mesh is good | the owner: credits |
 | PBR maps only | 146 | Meshy's retexture on the same mesh with `enable_pbr: true`, its maps moved onto the shipped rig | the owner: credits |
 | palette models | 28 | made again with real maps (Cybertron's G1 cast, the galaxy's pickups) | the owner |
 | planets and page pictures | 54 | larger renders from their own scripts (`scripts/build-fandom-planets.mjs --ultra`, the arrival art) | a session, or the owner's desktop for 8K |

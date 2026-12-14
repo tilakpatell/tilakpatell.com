@@ -28,7 +28,7 @@ The script took 80 seconds in the container. `scripts/asset-census.mjs` reads ea
 | `areas`, `loaders` | the source files that name it (an exact path, or the longest template or folder prefix it falls under), and the world each belongs to |
 | `caps` | a runtime cut on top: the lighter cut Mid and Low fetch, a fixed fit cap, anisotropy pinned at 1 without pixel art, a material swap that keeps only the colour map of a model that has more |
 | `flattened` | what flattens its light in code: the house look of the world that loads it (`houseOn` or `adopt`), or a Lambert or toon material in its loader. `scripts/flatten-glb.mjs` leaves no mark in a file, so it is not seen here. |
-| `fix` | the group the research note reads it by; a stylised cast keeps its style, and what it lacks is PBR maps and resolution |
+| `fix` | the group the research note reads it by. It says what a file lacks; whether a stylised cast keeps its style is the owner's decision. |
 
 ### The numbers
 
@@ -39,7 +39,7 @@ The script took 80 seconds in the container. `scripts/asset-census.mjs` reads ea
 | skies (HDR, EXR) | 27 | 5.3 MiB |
 | scored above 0 | 1,497 | |
 
-884 of the 1,042 models that fall short are loaded by a world that wears the house look. By fix: 941 models want making again in their own style with PBR maps at a higher resolution; 146 have large enough colour maps but no PBR maps; 28 are coloured from a 32 or 64 px palette; 297 loose maps want a 4K CC0 surface set; 33 planet maps and 21 page pictures want larger sources; 13 skies are 512 × 256. A further 1,233 files are cuts, 772 hold clips only, 144 are named by nothing in `src/` or a manifest, and 428 already meet their target.
+884 of the 1,042 models that fall short are loaded by a world that wears the house look. By fix: 941 models want making again with PBR maps at a higher resolution; 146 have large enough colour maps but no PBR maps; 28 are coloured from a 32 or 64 px palette; 297 loose maps want a 4K CC0 surface set; 33 planet maps and 21 page pictures want larger sources; 13 skies are 512 × 256. A further 1,233 files are cuts, 772 hold clips only, 144 are named by nothing in `src/` or a manifest, and 428 already meet their target.
 
 The figures are counted at the top of each family, with no cuts or clip-only files:
 
@@ -65,4 +65,5 @@ The figures are counted at the top of each family, with no cuts or clip-only fil
 
 - **A path built at run time.** A path built by string concatenation without a literal prefix (`'/models/' + world + '/'`) is matched by its folder only. Most of the 144 files that nothing loads are animation clips or kit pieces reached through a `kit/*/index.json`. Check a row with `grep -rn '<name>' src/` before taking it out.
 - **A cap applied away from the loader.** `caps` reads only the source files that name the asset. A cut made in a shared module two calls away is not shown. That is why the code fixes in this pull request were found by reading the loaders. See the note's "Thrown away in code".
+- **A texture painted in code.** The census reads files. A generated planet's orbit map and its detail maps, the stations' painted plates and the skins painted on a canvas are drawn in the browser, so they are not in it. The audit counts the orbit map as 512 × 256 (`src/lib/land/flight/orbitMapSize.js`). A census of those needs the page, not the disk.
 - **How large a thing is on screen.** The class comes from the path, not from a measured screen size. A prop at the end of a corridor and a prop in the hand score alike.

@@ -76,7 +76,7 @@ describe('how close it is seen, and how far short it falls', () => {
   });
   it('sorts each into the fix it wants', () => {
     const r = (o) => fixFor({ kind: 'model', normal: false, mr: false, loaders: ['x'], caps: [], ...o });
-    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 1024 })).toMatch(/same style, made again with PBR maps/);
+    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 1024 })).toMatch(/made again with PBR maps at a higher resolution/);
     expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096 })).toMatch(/enable_pbr/);
     expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096, normal: true, mr: true })).toBe('none needed');
     expect(r({ file: 'kit/space/planet.glb', maxMap: 32 })).toMatch(/palette/);

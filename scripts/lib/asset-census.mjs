@@ -130,10 +130,11 @@ export function fixFor(row) {
     return 'texture: a larger source';
   }
   if (row.maxMap >= target && row.normal && row.mr) return 'none needed';
-  // (a stylised cast keeps its style: what it lacks is maps and resolution)
-  if (row.maxMap >= target) return 'model: same style, PBR maps added (enable_pbr)';
+  // (whether a stylised cast keeps its style is the owner's decision: the
+  // census says only what the file lacks)
+  if (row.maxMap >= target) return 'model: PBR maps added (enable_pbr)';
   if (row.maxMap > 0 && row.maxMap <= 64) return 'model: palette-coloured, made again with real maps';
-  return 'model: same style, made again with PBR maps at a higher resolution';
+  return 'model: made again with PBR maps at a higher resolution';
 }
 
 // The runtime cuts a source file applies: a fixed cap passed to the fit,
