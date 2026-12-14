@@ -16,20 +16,20 @@ export function canSurvey(renderer, small, level, signals) {
   return roomy(signals ?? device());
 }
 
-// The map's sky, which holds little else. Astra samples the 8192 survey on
-// every machine, and every tier here draws the measured sky, made to fit:
-// High and Ultra take the 8192 map and the 16K midplane strip wherever the
-// card holds an 8192 texture (about 420 MB with mips, so a browser that
-// reports under 8 GB keeps the 4096 map); Mid takes the 4096 map; Low, and
-// any browser that reports under 4 GB or a card under 4096, takes the same
-// file drawn down to 2048 (11 MB with mips). Data saver alone goes without.
+// The map's sky, which holds little else. Every level draws the measured
+// sky, the same one, made to fit: the 8192 map and the 16K midplane strip
+// on High and Ultra wherever the card holds an 8192 texture (about 420 MB
+// with mips, so a browser that reports under 8 GB keeps the 4096 map); the
+// 4096 map on Mid; the same file drawn down to 2048 (11 MB with mips) on
+// Low, on a small screen, under 4 GB or on a card under 4096. Data saver
+// alone goes without, since the visitor asked for less.
 // → null | { wide: the file's width, strip: whether the midplane strip is loaded, fit?: the width it is drawn down to }
 export function surveyPlan(renderer, small, level, signals) {
   const most = renderer?.capabilities?.maxTextureSize;
-  if (small || !['low', 'mid', 'high', 'ultra'].includes(level) || !(most >= 2048)) return null;
+  if (!['low', 'mid', 'high', 'ultra'].includes(level) || !(most >= 2048)) return null;
   const dev = signals ?? device();
   if (dev.phone || dev.saveData) return null;
-  if (level === 'low' || most < 4096 || (dev.memory != null && dev.memory < 4)) return { wide: 4096, strip: false, fit: 2048 };
+  if (small || level === 'low' || most < 4096 || (dev.memory != null && dev.memory < 4)) return { wide: 4096, strip: false, fit: 2048 };
   const full = level !== 'mid' && most >= 8192;
   return { wide: full && (dev.memory == null || dev.memory >= 8) ? 8192 : 4096, strip: full };
 }

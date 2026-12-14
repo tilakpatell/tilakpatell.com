@@ -35,14 +35,14 @@ describe('Astra’s Galactic survey', () => {
       expect(surveyPlan({ capabilities: { maxTextureSize: 4096 } }, false, level, {})).toEqual({ wide: 4096, strip: false });
     }
     expect(surveyPlan(r, false, 'mid', {})).toEqual({ wide: 4096, strip: false });
-    // (Low, a browser that reports under 4 GB and a card under 4096 draw the same sky from a 2048 map)
+    // (Low, a small screen, a browser that reports under 4 GB and a card under 4096 draw the same sky from a 2048 map)
     const fitted = { wide: 4096, strip: false, fit: 2048 };
     expect(surveyPlan(r, false, 'low', {})).toEqual(fitted);
     for (const level of ['low', 'mid', 'high', 'ultra']) {
+      expect(surveyPlan(r, true, level, {})).toEqual(fitted);
       expect(surveyPlan(r, false, level, { memory: 2 })).toEqual(fitted);
       expect(surveyPlan({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toEqual(fitted);
-      // (none on a small screen's baked sky, with data saver, on a phone or a card under 2048)
-      expect(surveyPlan(r, true, level, {})).toBeNull();
+      // (none with data saver, which the visitor asked for, on a phone or a card under 2048)
       for (const dev of [{ saveData: true }, { phone: true }]) expect(surveyPlan(r, false, level, dev)).toBeNull();
       expect(surveyPlan({ capabilities: { maxTextureSize: 1024 } }, false, level, {})).toBeNull();
     }
@@ -143,11 +143,11 @@ describe('Astra’s Galactic survey', () => {
     band.dispose();
   });
 
-  it('gives Mid and Low the observer sky with the survey, fewer steps through the disc, and a small screen the baked path', () => {
+  it('gives every level and a small screen the observer sky with the survey, only its samples and its plate smaller', () => {
     const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
-    for (const [level, steps] of [['mid', 5], ['low', 3]]) {
+    for (const [opts, steps] of [[{ level: 'mid' }, 5], [{ level: 'low' }, 3], [{ level: 'high', small: true }, 3], [{ level: 'low', small: true }, 3]]) {
       spy.mockClear();
-      const band = createBand({ renderer: renderer(), level });
+      const band = createBand({ renderer: renderer(), ...opts });
       expect(band.live).toBe(true);
       expect(band.mesh.material.defines.SKY_SURVEY).toBe(1);
       expect(band.mesh.material.defines.DISC_STEPS).toBe(steps);
@@ -156,13 +156,11 @@ describe('Astra’s Galactic survey', () => {
       expect(spy.mock.calls.map((call) => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
       band.dispose();
     }
-    const small = createBand({ renderer: renderer(), small: true, level: 'low' });
-    const m = small.mesh.material;
-    expect(small.live).toBeUndefined();
-    expect(m.defines.SKY_SURVEY).toBeUndefined();
-    expect(m.defines.SKY_STABLE).toBeUndefined();
-    expect(m.uniforms.uSurvey).toBeUndefined();
-    small.dispose();
+    // (the baked sky is for a caller with no level alone: a test, a tool)
+    const bare = createBand({ renderer: renderer() });
+    expect(bare.live).toBeUndefined();
+    expect(bare.mesh.material.defines.SKY_SURVEY).toBeUndefined();
+    bare.dispose();
   });
 
   it('draws Low’s survey down to 2048 once, and lets the full image go', () => {

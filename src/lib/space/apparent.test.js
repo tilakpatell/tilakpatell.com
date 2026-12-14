@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APPARENT, APPARENT_GLSL, apparentOf, apparentPx, cutOf, discWeight, fluxOf, peakOf, phaseOf, pointAcross, pointWeight, pxPerRadian } from './apparent';
+import { APPARENT, APPARENT_GLSL, apparentOf, apparentPx, discWeight, fluxOf, peakOf, phaseOf, pointAcross, pointWeight, pxPerRadian } from './apparent';
 
 // the map's lens at 1080p: 34° tall
 const P11 = 1 / Math.tan((17 * Math.PI) / 180);
@@ -48,7 +48,7 @@ describe('how a far body shows', () => {
     expect(APPARENT_GLSL).toContain('smoothstep(0.68, 5.2, px)');
   });
 
-  it('makes a point of that light: a capped middle, Astra’s sprite, nothing under the tier’s cut', () => {
+  it('makes a point of that light: a capped middle, Astra’s sprite, nothing under the one cut', () => {
     // (the least sprite’s two Gaussians: lib/three/starLook.js’s profile summed over the plane)
     expect(APPARENT.spread).toBeCloseTo(Math.PI * 9.4 ** 2 * (1 / 100 + 0.13 / 22), 12);
     expect(peakOf(APPARENT.spread)).toBeCloseTo(1, 12);
@@ -59,7 +59,8 @@ describe('how a far body shows', () => {
     expect(pointAcross(0)).toBeCloseTo(9.4, 12);
     expect(pointAcross(1)).toBeCloseTo(15.6, 12);
     expect(pointAcross(99)).toBeCloseTo(2 * (4.7 + 3.1 * Math.sqrt(3.15)), 12);
-    expect([cutOf('low'), cutOf('mid'), cutOf('high'), cutOf('ultra'), cutOf(null)]).toEqual([0.02, 0.012, 0.007, 0.007, 0.007]);
+    // (Astra’s 0.007, one number on every level: which points exist is not a level’s to change)
+    expect(APPARENT.cut).toBe(0.007);
   });
 
   it('says a sphere’s lit share by its phase', () => {
@@ -79,16 +80,17 @@ describe('how a far body shows', () => {
       expect(a.peak).toBeLessThan(0.4);
       expect(a.point).toBeLessThanOrEqual(a.peak);
     }
-    // (so small and so faint by a million units that nothing of it is drawn, on any tier)
-    for (const level of ['low', 'mid', 'high', 'ultra']) expect(apparentOf({ r: 126, d: 3e6, perRadian: K, brightness, level }).shown).toBe(false);
+    // (so small and so faint by three million units that nothing of it is drawn)
+    expect(apparentOf({ r: 126, d: 3e6, perRadian: K, brightness }).shown).toBe(false);
     // (resolved, it is its disc and no point: nothing is added to it)
     const near = apparentOf({ r: 126, d: 20000, perRadian: K, brightness });
     expect([near.disc, near.point, near.shown]).toEqual([1, 0, true]);
-    // (a weaker tier drops a faint point sooner; a thing with no disc of its own keeps its whole point)
+    // (under 0.46 of a pixel it is its point alone, while that is over the cut; a thing with no disc of its own keeps
+    // its whole point)
     const faint = { r: 126, d: 1.2e6, perRadian: K, brightness };
     expect(apparentOf(faint).px).toBeLessThan(APPARENT.least);
-    expect(apparentOf({ ...faint, level: 'ultra' }).shown).toBe(true);
-    expect(apparentOf({ ...faint, level: 'low' }).shown).toBe(false);
+    expect(apparentOf(faint).shown).toBe(apparentOf(faint).peak >= APPARENT.cut);
+    expect(apparentOf(faint).shown).toBe(true);
     const solo = apparentOf({ r: 126, d: 60000, perRadian: K, brightness, solo: true });
     expect([solo.disc, solo.point]).toEqual([0, solo.peak]);
   });

@@ -72,7 +72,6 @@ import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
 import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 import { APPARENT, APPARENT_GLSL, apparentOf, phaseOf, pxPerRadian } from '../../lib/space/apparent';
-import { device } from '../../lib/device';
 
 const REAL_REACHES = 20; // a place is real within this many of its reaches
 const REAL_LEAST = 1500; // and never less
@@ -437,7 +436,7 @@ const FRAG = /* glsl */ `
   }
 `;
 
-export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 400, discs: discCap = 0, far: farPlane = 45000, level = null }) {
+export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 400, discs: discCap = 0, far: farPlane = 45000 }) {
   const n = places.length;
   const nSlots = Math.min(FAR_SLOTS, Math.max(0, slots));
   const slotBase = n; // (places, then the slots' specks, then the discs: specks behind discs, discs drawn over)
@@ -465,7 +464,6 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
     const top = Math.max(c.r, c.g, c.b, 1e-6);
     return [c.r, c.g, c.b].map((v) => 0.49 + 0.51 * Math.sqrt(v / top)); // (Astra's companions: a point leans to white)
   });
-  const tier = level ?? device().detail;
   places.forEach((p, i) => {
     if (!world[i]) return;
     A.aR.array[i] = p.r;
@@ -696,7 +694,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         const l = world[i] ? p.light : null;
         const ll = l ? Math.hypot(l[0], l[1], l[2]) : 0;
         const phase = ll > 0 && dist > 0 ? phaseOf(-(l[0] * dx + l[1] * dy + l[2] * dz) / (ll * dist)) : 1;
-        const seen = apparentOf({ r: bodyR[i], d: dist, perRadian, brightness: APPARENT.body * tone[i] * phase, level: tier, solo: !world[i] });
+        const seen = apparentOf({ r: bodyR[i], d: dist, perRadian, brightness: APPARENT.body * tone[i] * phase, solo: !world[i] });
         const shown = here && !p.station && seen.shown ? k : 0;
         farK[i] = k;
         // (a world's ball at its true distance, within the far plane, so its size is its own)

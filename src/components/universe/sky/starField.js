@@ -55,9 +55,9 @@ void main() {
   starOut(rel / d, stops, aLook.rgb, seed, fade);
 }`;
 
-export function createStarField({ small = false, compact = small, level = null, universe = UNIVERSE, ask = null } = {}) {
-  // (Astra's travelling neighbours on every tier; a small screen alone goes without)
-  const detailed = !compact && Boolean(level);
+export function createStarField({ small = false, level = null, universe = UNIVERSE, ask = null } = {}) {
+  // (Astra's travelling neighbours on every level, a small screen too)
+  const detailed = Boolean(level);
   const book = createStarBook({ reach: starReach({ small, level }), most: LEAD });
   const geometry = new THREE.BufferGeometry();
   const attrs = { position: new THREE.BufferAttribute(book.at, 3), aCell: new THREE.BufferAttribute(book.cell, 3), aLook: new THREE.BufferAttribute(book.look, 4) };

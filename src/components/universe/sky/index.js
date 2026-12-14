@@ -1,5 +1,5 @@
-// Every tier evaluates Astra's observer sky directly (astraBand.js); a
-// small screen alone takes the fallback below, which bakes shape and noise, then calculates colour from
+// Every level evaluates Astra's observer sky directly (astraBand.js), a
+// small screen too. The fallback below is for a caller with no level (a test, a tool): it bakes shape and noise, then calculates colour from
 // the current vantage each frame. Both accept the same gas cubes. The map
 // calls bakeFace only on the fallback and setSun only on the live band.
 //
@@ -47,7 +47,7 @@ export const FINE_SCALE = Object.freeze({ a: Object.freeze([6, 11.5]), b: Object
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
 export function createBand({ renderer = null, small = false, level = null, universe, seed = 0, noise = '' } = {}) {
-  if (!small && level) return createAstraBand({ renderer, level, universe });
+  if (level) return createAstraBand({ renderer, level, small, universe });
   const size = fieldSize({ small, level });
   // (not on the weakest tier: its cubes hold every octave, read as they always were)
   const fine = !small && level !== 'low';

@@ -11,11 +11,11 @@
 // falls under a few pixels the disc hands over to a point carrying the same
 // light (Astra's hand-over, its companions.js: wholly a point by 0.68
 // pixels, wholly a disc from 5.2), and only the camera's point spread is
-// ever enlarged, never the body. A point fainter than the tier's cut is not
-// drawn at all.
+// ever enlarged, never the body. A point fainter than the cut is not drawn
+// at all.
 //
-// APPARENT → the numbers: hand [point by, disc from] (pixels across), least (the smallest disc drawn), cut { low, mid, high, ultra } (the faintest
-//   peak drawn), sun (a photosphere's surface brightness), body (a lit body's, by its tone, phase and light),
+// APPARENT → the numbers: hand [point by, disc from] (pixels across), least (the smallest disc drawn), cut (the faintest peak drawn, Astra's 0.007, on every level:
+//   which points exist is not a level's to change), sun (a photosphere's surface brightness), body (a lit body's, by its tone, phase and light),
 //   peak { body, sun } (the most a point's middle is: Astra's 3.15 for reflected light, 12 for a sun, into the
 //   bloom), wing [least, gain] (a point's sprite radius in pixels: least + gain √min(peak, peak.body), Astra's),
 //   spread (the pixels a point's light is summed over: the least sprite's two Gaussians, lib/three/starLook.js)
@@ -28,8 +28,7 @@
 // fluxOf(brightness, px) → its light summed over its face: brightness × π/4 × px²
 // peakOf(flux, most = APPARENT.peak.body) → a point's middle carrying that light, capped
 // pointAcross(peak) → the point's sprite, pixels across
-// cutOf(level) → the faintest peak drawn on a tier
-// apparentOf({ r, d, perRadian, brightness, most, level }) → { px, disc, point, flux, peak, across, shown }: `point`
+// apparentOf({ r, d, perRadian, brightness, most, solo }) → { px, disc, point, flux, peak, across, shown }: `point`
 //   the peak the point is drawn at (its share of the hand-over taken; whole when `solo`, no disc being drawn for
 //   it), `shown` whether anything of it is drawn
 
@@ -42,7 +41,7 @@ const smooth = (a, b, x) => {
 export const APPARENT = Object.freeze({
   hand: Object.freeze([0.68, 5.2]),
   least: 0.46,
-  cut: Object.freeze({ low: 0.02, mid: 0.012, high: 0.007, ultra: 0.007 }),
+  cut: 0.007,
   sun: 40,
   body: 0.8,
   peak: Object.freeze({ body: 3.15, sun: 12 }),
@@ -62,15 +61,14 @@ export const pointWeight = (px) => 1 - discWeight(px);
 export const fluxOf = (brightness, px) => brightness * (Math.PI / 4) * px * px;
 export const peakOf = (flux, most = APPARENT.peak.body) => Math.min(most, Math.max(0, flux) / APPARENT.spread);
 export const pointAcross = (peak) => 2 * (APPARENT.wing[0] + APPARENT.wing[1] * Math.sqrt(Math.min(Math.max(peak, 0), APPARENT.peak.body)));
-export const cutOf = (level) => APPARENT.cut[level] ?? APPARENT.cut.high;
 
-export function apparentOf({ r, d, perRadian, brightness, most = APPARENT.peak.body, level = 'high', solo = false }) {
+export function apparentOf({ r, d, perRadian, brightness, most = APPARENT.peak.body, solo = false }) {
   const px = apparentPx(r, d, perRadian);
   const disc = solo ? 0 : discWeight(px);
   const flux = fluxOf(brightness, px);
   const peak = peakOf(flux, most);
   const point = peak * (1 - disc);
-  const seen = point >= cutOf(level);
+  const seen = point >= APPARENT.cut;
   // (Astra's: a body is passed over only when it is under 0.46 of a pixel and its point under the cut)
   return { px, disc, point: seen ? point : 0, flux, peak, across: pointAcross(peak), shown: seen || (!solo && px >= APPARENT.least) };
 }

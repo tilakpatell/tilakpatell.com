@@ -7,15 +7,14 @@ import { PC_PER_DRIFT } from './catalogFrame';
 const field = (level = 'ultra', universe = 12n) => createStarField({ level, universe });
 const layer = sky => sky.points.getObjectByName('Astra stellar neighbours');
 
-it('spends one draw beyond the survey on every tier, Astra’s 384 a cell, and none on a small screen', () => {
-  for (const sky of [createStarField({ level: 'high', small: true }), createStarField({ level: 'low', small: true, compact: true }), createStarField({})]) {
-    expect(layer(sky)).toBeUndefined();
-    sky.dispose();
-  }
-  // (the scene calls every tier under High small; only a small screen, compact, goes without)
-  const tiered = createStarField({ level: 'mid', small: true, compact: false, universe: 12n });
-  expect(layer(tiered)).toBeDefined();
-  tiered.dispose();
+it('spends one draw beyond the survey on every level and a small screen, Astra’s 384 a cell', () => {
+  // (a caller with no level, a test or a tool, has none)
+  const bare = createStarField({});
+  expect(layer(bare)).toBeUndefined();
+  bare.dispose();
+  const tiny = createStarField({ level: 'low', small: true, universe: 12n });
+  expect(layer(tiny)).toBeDefined();
+  tiny.dispose();
   for (const level of ['low', 'mid', 'high', 'ultra']) {
     const sky = field(level);
     const stars = layer(sky);

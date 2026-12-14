@@ -433,10 +433,10 @@ describe('a far world at its true size', () => {
     return c;
   };
   const world = { id: 'w', at: [0, 0, 0], r: 80, color: '#88aaff', tones: { a: [0.5, 0.5, 0.5], b: [0.3, 0.3, 0.3], share: 0.5 }, light: [0, 0, 1] };
-  const made = (level) => createFarStars(new THREE.Group(), { places: [world], skyFar: 24000, level });
+  const made = () => createFarStars(new THREE.Group(), { places: [world], skyFar: 24000 });
 
   it('is sized from its real distance, never from the sky’s sphere, with no least size', () => {
-    const stars = made('ultra');
+    const stars = made();
     const A = stars.points.geometry.attributes;
     const K = pxPerRadian(P11, 1080);
     for (const d of [15000, 43000, 100000, 250000]) {
@@ -454,10 +454,10 @@ describe('a far world at its true size', () => {
     stars.dispose();
   });
 
-  it('is a point by its light, and nothing once that is under the tier’s cut', () => {
+  it('is a point by its light, and nothing once that is under the cut', () => {
     const K = pxPerRadian(P11, 1080);
-    const at = (level, d) => {
-      const stars = made(level);
+    const at = (d) => {
+      const stars = made();
       const A = stars.points.geometry.attributes;
       stars.update(camera(d), 1 / 60, {});
       const out = { k: A.aK.getX(0), light: Math.max(A.aColor.getX(0), A.aColor.getY(0), A.aColor.getZ(0)), across: A.aSize.getX(0) };
@@ -465,15 +465,14 @@ describe('a far world at its true size', () => {
       return out;
     };
     // (full on: the camera is on its star’s side)
-    const law = (d, level) => apparentOf({ r: 80, d, perRadian: K, brightness: APPARENT.body * 0.4, level });
-    const near = at('ultra', 250000);
+    const law = (d) => apparentOf({ r: 80, d, perRadian: K, brightness: APPARENT.body * 0.4 });
+    const near = at(250000);
     expect(near.k).toBe(1);
-    expect(near.light).toBeCloseTo(law(250000, 'ultra').peak, 4);
+    expect(near.light).toBeCloseTo(law(250000).peak, 4);
     expect(near.light).toBeLessThan(0.1);
-    expect(near.across).toBeCloseTo(law(250000, 'ultra').across, 4);
-    // (so far it is under half a pixel and its point under the cut: not drawn at all)
-    expect(law(1.2e6, 'low').shown).toBe(false);
-    expect(at('low', 1.2e6).k).toBe(0);
-    expect(at('ultra', 5e6).k).toBe(0);
+    expect(near.across).toBeCloseTo(law(250000).across, 4);
+    // (so far it is under half a pixel and its point under the cut: not drawn at all, on any level)
+    expect(law(5e6).shown).toBe(false);
+    expect(at(5e6).k).toBe(0);
   });
 });
