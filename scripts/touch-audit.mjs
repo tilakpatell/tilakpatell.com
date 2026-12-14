@@ -3,7 +3,7 @@
 // context (hasTouch), before each picture, the page as it stands is read for
 //   - each target a finger presses (a button, a link, a [role=button], an input, a tappable prompt) seen on
 //     the screen: its box, under 44 px either way, and any other target within 8 px of it (crowding);
-//   - a target covered at its middle by something else (a panel over it);
+//   - a target covered at its middle by something else (a panel over it), not one scrolled out of its panel's view;
 //   - each key named in what's seen: a <kbd>, or words like “press E”, “H for”, “J to go”, with whether the
 //     screen has a touch control beside it (a target in the same block) or none;
 //   - a panel (a dialog, the flight menu, the dock's panel) lying over the flight HUD's controls.
@@ -39,7 +39,15 @@ const read = () => {
     if (t.r.width < 44 || t.r.height < 44) small.push({ what: label(t.el), box: box(t.r), near });
     const cx = Math.min(window.innerWidth - 1, Math.max(0, (t.r.left + t.r.right) / 2));
     const cy = Math.min(window.innerHeight - 1, Math.max(0, (t.r.top + t.r.bottom) / 2));
-    const top = document.elementFromPoint(cx, cy);
+    // (a target scrolled out of its panel's view isn't covered: it's off its panel, a scroll away)
+    let clipped = false;
+    for (let p = t.el.parentElement; p && !clipped; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (!/(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) continue;
+      const pr = p.getBoundingClientRect();
+      clipped = cx < pr.left || cx > pr.right || cy < pr.top || cy > pr.bottom;
+    }
+    const top = clipped ? null : document.elementFromPoint(cx, cy);
     if (top && top !== t.el && !t.el.contains(top) && !top.contains(t.el)) covered.push({ what: label(t.el), box: box(t.r), under: label(top) });
   }
   // keys named in what's seen
