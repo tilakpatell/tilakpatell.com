@@ -28,6 +28,8 @@ import { jumpFrom, jumpStyle, rideOf, warmJump } from './components/jumps/styles
 import { setJumpCover } from './components/hyperspace3d/timeline';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
+import StrainCover from './components/jumps/StrainCover.jsx'; // strain.js sits beside it
+import { strainOf } from './components/jumps/strain';
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
 import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
 import ArrivalRoute from './components/rickmorty/ArrivalRoute';
@@ -232,6 +234,8 @@ function ScrollToTop() {
 // `taken` so the page knows it will be. It's coming from the moment it's
 // asked for, and hides the page from its flash till its way out
 // (timeline.js's setJumpCover: the universe HUD changes its skin under it).
+// A jump torn out of a black hole's grip (its detail's `strain`) carries the
+// hole on over whichever plays, till the tunnel opens (jumps/StrainCover.jsx).
 function Lightspeed() {
   const { unlock } = useAchievements();
   const [on, setOn] = useState(0);
@@ -239,6 +243,7 @@ function Lightspeed() {
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
   const [ride, setRide] = useState(null); // (the ship through a great portal with it: jumps/styles.js’s rideOf)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
+  const [strain, setStrain] = useState(0); // (a black hole's grip it was torn out of, carried on over it: jumps/strain.js)
   const seq = useRef([]);
   const waiting = useRef(null); // the page's onPeak, till it's called
   const leaving = useRef(null); // and its onExit (a crew's overlay's way out begun: jumps/styles.js)
@@ -272,6 +277,7 @@ function Lightspeed() {
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
       setRide(reduced ? null : rideOf(e?.detail?.ride));
+      setStrain(reduced ? 0 : strainOf(e?.detail?.strain));
       setQuiet(Boolean(e?.detail?.quiet));
       setOn(Date.now());
     };
@@ -307,6 +313,7 @@ function Lightspeed() {
       <Suspense fallback={null}>
         <Jump sound={!quiet} from={from} ride={ride} onPeak={flash} onExit={exit} onDone={end} />
       </Suspense>
+      {strain > 0 && <StrainCover strain={strain} from={from} />}
     </ErrorBoundary>
   );
 }
