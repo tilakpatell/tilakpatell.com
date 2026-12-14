@@ -230,7 +230,7 @@ void nearRelief(vec3 P, inout Surf s) {
 #endif`;
 
 // The night side, lit by the sky (lib/three/nightSide.js): its ground's own
-// colours and its clouds', a seventh of a full sun's on them (a sun here tops
+// colours and its clouds', a fiftieth of a full sun's on them (nightSide.js's share) (a sun here tops
 // out about 1.2, bodies.js's uSunCol), in a cool tint. Its floor was 0.018 of
 // the ground's colour, and a world seen from its dark side was a black disc.
 const NIGHT_LIGHT = nightLight(1.2);
