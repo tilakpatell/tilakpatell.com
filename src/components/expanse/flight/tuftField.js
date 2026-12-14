@@ -11,7 +11,10 @@
 // never on a stale parent or one of the stream's covers, which stand off it.
 // None while the eye is higher over the ground than the radius (nothing
 // would be in it) or faster than TUFT_FAST (a tuft would be a smear):
-// nothing is asked or drawn then. Drawn in two instanced levels: the full model within
+// nothing is asked or drawn then. A crash's way (`clear`, ./ground.js's
+// onClear: its capsules and circles, held for the visit) takes the tufts in
+// it, by groundCore's own inClearing, so a tree and a tuft go by one shape;
+// a chunk that comes in later is cleared as it is drawn. Drawn in two instanced levels: the full model within
 // tuftFull (20 m, Mid's 10), its LOD1 beyond, each tuft scaled in over the last metres
 // before its own `appear` (none blinks into place). They take the ground's
 // shadows and cast none, and are no solids: nothing stands on them.
@@ -29,7 +32,7 @@
 import * as THREE from 'three';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 import { TUFT, fadeOf, tuftBase, tuftFull, tuftRadius } from '../../../lib/land/flight/tufts';
-import { WORKER } from './groundCore';
+import { WORKER, inClearing } from './groundCore';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 
 // behind the ground's leaves (their depth, 0…6), its covers and the map's rasters (20)
@@ -55,6 +58,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
   const moved = { x: NaN, z: NaN, t: 0 }; // where the eye was a frame ago, and when
   const drawn = [0, 0];
   let waiting = 0; // chunks within the radius not yet in
+  let clearings = []; // a crash's way: [{ a, b, r }], groundCore's shapes
   const jobs = { landed: 0, timed: 0, ms: 0, max: 0 }; // chunks come in, and the worker's time on them
   let dirty = false;
   let gone = false;
@@ -183,6 +187,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
         const d = Math.hypot(r[i] - x, r[i + 2] - z);
         const f = fadeOf(d, r[i + 5]);
         if (f <= 0) continue;
+        if (clearings.length && inClearing(r[i], r[i + 2], clearings)) continue;
         list[d < full ? 0 : 1].push(i, c);
       }
     }
@@ -250,9 +255,13 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
       dirty = false;
       write(ship.x, ship.z);
     },
+    clear(shapes = []) {
+      clearings = shapes;
+      dirty = true;
+    },
     stats() {
       const tris = (levels[0]?.tris ?? 0) * drawn[0] + (levels[1]?.tris ?? 0) * drawn[1];
-      return { chunks: chunks.size, flying: flying.size, waiting, drawn: [...drawn], tris: Math.round(tris), landed: jobs.landed, jobMs: jobs.timed ? Math.round((jobs.ms / jobs.timed) * 100) / 100 : 0, jobMax: Math.round(jobs.max * 100) / 100 };
+      return { chunks: chunks.size, flying: flying.size, waiting, drawn: [...drawn], tris: Math.round(tris), landed: jobs.landed, jobMs: jobs.timed ? Math.round((jobs.ms / jobs.timed) * 100) / 100 : 0, jobMax: Math.round(jobs.max * 100) / 100, clearings: clearings.length };
     },
     dispose() {
       gone = true;
