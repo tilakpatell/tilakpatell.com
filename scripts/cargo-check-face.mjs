@@ -10,7 +10,8 @@
 //   face (within the ship's half-length) and how far inside the ball that is
 // parkedStill(): parked where a course parks (places.parkAt, at the page's own clock) off the nearest big lone rock
 //   and ice shard, left there 10 seconds as each turns: never touching, never crashing, the shield whole, not
-//   moved; and the pictures, on a 1280×800 screen and a 744×1133 tablet
+//   moved, read every frame (software GL draws two or three a second: at least 10 read); and the pictures, on a
+//   1280×800 screen and a 744×1133 tablet
 //
 // createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, before }) → { loneRock(), parkedStill() }
 
@@ -66,7 +67,7 @@ export function createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, 
     // (heading 0 faces −z: the ship on the rock's +z side, nose on, 6 off its drawn face that way; then flown at it
     // till it comes no nearer, the nearest it comes kept frame by frame: software GL runs the game's clock slow)
     await debug(page, (r) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 6, 0, 0), rock);
-    await page.waitForTimeout(1500);
+    await until(page, (r) => { const s = window.__universeDebug.state.ship; return Boolean(window.__universeDebug.expanse.surface(r.id, [s.x, s.y, s.z])); }, rock, 30000);
     const was = await against(page, rock);
     await debug(page, ([r, by]) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 6 - by, 0, 0), [rock, was.face ?? 0]);
     await debug(page, (r) => {
@@ -153,8 +154,13 @@ export function createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, 
       await debug(page, (r) => window.__universeDebug.teleport(r.at[0], r.at[1], r.at[2] + r.skin + 30, 0, 0), thing);
       await page.waitForTimeout(2000);
       const park = await parkThere(page, thing);
+      const drawn = await until(page, (r) => { const s = window.__universeDebug.state.ship; return Boolean(window.__universeDebug.expanse.surface(r.id, [s.x, s.y, s.z])); }, thing, 30000);
       await page.waitForTimeout(500);
       const at = await against(page, thing);
+      if (!drawn || at.face === null) {
+        fail(`the lone ${kind} ${thing.id} never drawn at its park: ${JSON.stringify({ park, at })}`);
+        continue;
+      }
       await watch(page);
       await page.waitForTimeout(10000);
       const still = await debug(page, () => {
@@ -167,7 +173,7 @@ export function createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, 
       seen[kind] = { id: thing.id, ball: +thing.skin.toFixed(1), park, face: +at.face.toFixed(2), offBall: +at.ball.toFixed(2), faceAfter: +end.face.toFixed(2), ...still };
       const line = `parked as a course parks off a lone ${kind} (${thing.id}, its ball ${seen[kind].ball}): ${seen[kind].face} off its drawn face, ${seen[kind].offBall} off its ball; left 10 s (${still.frames} frames): touching it in ${still.touched}, ${still.crash ? 'crashed' : 'no crash'}, the shield ${still.shield} at its least ${still.low}, moved ${still.moved}, ${seen[kind].faceAfter} off the face after; “${still.prompt}”`;
       if (before) console.log(`note on main, ${line}`);
-      else if (still.frames > 30 && !still.touched && !still.crash && still.low >= still.shield && still.moved < 1e-3 && at.face > 0.15 && /Mine/.test(still.prompt)) pass(line);
+      else if (still.frames >= 10 && !still.touched && !still.crash && still.low >= still.shield && still.moved < 1e-3 && at.face > 0.15 && /Mine/.test(still.prompt)) pass(line);
       else fail(line);
     }
     numbers[before ? 'stillBefore' : 'still'] = seen;
