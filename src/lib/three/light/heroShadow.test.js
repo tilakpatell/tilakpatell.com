@@ -51,7 +51,7 @@ describe('createHeroShadow', () => {
   it('keeps its edge as wide on the hull whatever the map’s size', () => {
     expect(softTexels(2048)).toBeCloseTo(SOFT * 2048, 9);
     expect(softTexels(4096)).toBeCloseTo(2 * softTexels(2048), 9);
-    expect(softTexels(256)).toBe(1); // (never under the texel the filter already spreads)
+    expect(softTexels(1024)).toBe(1.5); // (a coarse map's edge kept wide enough to hide its steps)
     const light = new THREE.DirectionalLight();
     const s = createHeroShadow(light, { size: 4096 });
     expect(light.shadow.radius).toBeCloseTo(softTexels(4096), 9);
@@ -119,6 +119,16 @@ describe('heroSphere', () => {
     expect(s.r).toBeCloseTo(Math.hypot(3, 0.5, 2), 9); // (the box round all of it, corner to middle)
     expect(s.reach).toBeCloseTo(Math.hypot(3, 0.1, 0.5), 9); // (the wing’s tip)
     expect(s.reach).toBeLessThan(s.r);
+  });
+  it('reaches only what counts, when told what does: a flash round the ship widens its box, not its reach', () => {
+    const { group } = ship();
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(9, 8, 6), new THREE.MeshBasicMaterial({ transparent: true }));
+    group.add(flash);
+    const s = heroSphere(group, { at: new THREE.Vector3() }, (o) => shadowRoles(o.material).receive);
+    expect(s.r).toBeGreaterThan(9);
+    expect(s.reach).toBeCloseTo(Math.hypot(3, 0.1, 0.5), 6);
+    // (nothing counted: the whole box, never a box of no size)
+    expect(heroSphere(group, { at: new THREE.Vector3() }, () => false).reach).toBe(s.r);
   });
   it('leaves out what is hidden inside it, and is nothing with nothing in it', () => {
     const { group, wing } = ship();

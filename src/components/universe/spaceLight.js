@@ -185,6 +185,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   // still swinging into place, a material gone clear under a cloak); and
   // with them, which of its meshes cast the key's shadow and which take it
   const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, frames: 0 };
+  const takes = (o) => shadowRoles(o.material).receive;
   const shipBounds = (group) => {
     if (!group) return null;
     const sig = heroSignature(group);
@@ -192,7 +193,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       bounds.of = group;
       bounds.sig = sig;
       bounds.frames = 0;
-      heroSphere(group, bounds);
+      heroSphere(group, bounds, takes); // (its shadow's box round what takes the shadow)
       if (shadow)
         group.traverse((o) => {
           if (!o.isMesh) return;

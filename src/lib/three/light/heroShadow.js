@@ -21,12 +21,14 @@
 //   shadowBounds(lightPos, targetPos, centre, r) → { left, right, top, bottom, near, far }
 //       the box, in the view of a camera at lightPos looking at targetPos (as
 //       three's DirectionalLightShadow places it), round a sphere
-//   heroSphere(group, out) → out: { at, r, reach } in the group's own frame
+//   heroSphere(group, out, counts) → out: { at, r, reach } in the group's own frame
 //       (at: the middle of the box round its visible meshes; r: that box's
-//       corner; reach: its furthest mesh's, never more), r 0 with none
+//       corner; reach: its furthest mesh's, never more: of those `counts(mesh)`
+//       says yes to, when given, so a glow or a shield's flash round the
+//       ship doesn't widen its shadow's box), r 0 with none
 //   heroSignature(group) → a number that changes as a mesh under it comes, goes or is hidden
 //   shadowRoles(material | [materials]) → { cast, receive }: lit and solid casts, lit takes it
-//   softTexels(size) → the edge's radius in texels at a map's size (SOFT of it, a texel at least)
+//   softTexels(size) → the edge's radius in texels at a map's size (SOFT of it, a texel and a half at least)
 //   createHeroShadow(light, { size }) → { fit(centre, r), setSize(n), size }
 
 import * as THREE from 'three';
@@ -65,7 +67,7 @@ const whole = new THREE.Box3();
 const part = new THREE.Box3();
 const corner = new THREE.Vector3();
 
-export function heroSphere(group, out) {
+export function heroSphere(group, out, counts = null) {
   group.updateWorldMatrix(true, true);
   inv.copy(group.matrixWorld).invert();
   const boxOf = (o) => {
@@ -81,6 +83,7 @@ export function heroSphere(group, out) {
   // (each mesh's own box, its corners turned into the ship's frame: the furthest of them)
   let far = 0;
   meshes(group, (o) => {
+    if (counts && !counts(o)) return;
     const b = boxOf(o);
     local.multiplyMatrices(inv, o.matrixWorld);
     for (let i = 0; i < 8; i++) {
@@ -88,7 +91,7 @@ export function heroSphere(group, out) {
       far = Math.max(far, corner.distanceToSquared(out.at));
     }
   });
-  out.reach = Math.min(out.r, Math.sqrt(far));
+  out.reach = far > 0 ? Math.min(out.r, Math.sqrt(far)) : out.r; // (nothing counted: the whole box)
   return out;
 }
 
@@ -109,9 +112,10 @@ export function shadowRoles(material) {
   return { cast: receive && mats.every((m) => !m.transparent), receive };
 }
 
-// the edge's half-width as a share of the box: two texels of a 2,048 map
+// the edge's half-width as a share of the box: two texels of a 2,048 map;
+// a texel and a half at least, under which a coarse map's edge shows its steps
 export const SOFT = 2 / 2048;
-export const softTexels = (size) => Math.max(1, SOFT * size);
+export const softTexels = (size) => Math.max(1.5, SOFT * size);
 const SPARE = 1.05; // the box, a twentieth past the sphere
 
 export function createHeroShadow(light, { size = 2048 } = {}) {
