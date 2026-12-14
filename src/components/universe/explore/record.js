@@ -25,7 +25,10 @@ import { countScans, mark, markThing, readSector, scanned, thingScanned } from '
 
 export const EXPLORE_KEY = 'tp-explore';
 export const KEEP = 4000; // (charted sectors kept with their scans; the counts go on past it)
-export const LONE_KEEP = 256; // (the newest sectors keeping their rich lone rocks' marks: about 0.8 KB a sector at most)
+// (the newest sectors keeping their rich lone rocks' marks: measured, every rich lone rock of a sector marked is
+// about 3.5 KB of the save (some 860 rich of 5,800 lone, a bit each in 32-bit words, each word about 15 B of
+// JSON), so at most about 225 KB; 40 pulses in one sector about 2.1 KB)
+export const LONE_KEEP = 64;
 const SAVE_AFTER = 500;
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);

@@ -12,6 +12,10 @@ const memory = (init = {}) => {
 const open = (local, now = () => 1000) => createRecord({ saves: createSaves({ local, session: memory() }), now, later: (fn) => (fn(), 1), cancel: () => {} });
 
 describe('a rich lone rock in the record', () => {
+  it('is kept for the newest 64 sectors: a change to that is a decision (about 3.5 KB a sector at most, 225 KB in all)', () => {
+    expect(LONE_KEEP).toBe(64);
+  });
+
   it('is marked once, paying nothing, and read back by its wonder index after a reload', () => {
     const local = memory();
     const r = open(local);
