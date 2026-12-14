@@ -93,7 +93,7 @@ const QUIET = { keys: new Set(), pressed: new Set(), action: () => false, axis: 
 
 const HUD_EVERY = 0.1; // s
 const CAM_PAD = 1.5; // m wider than a rock's footprint the chase camera keeps over it
-const KIT_WAIT = 6000; // ms prepare waits for the kit's models at most (one slower comes in as you fly)
+const KIT_WAIT = 8000; // ms prepare waits for the kit's models at most (one slower comes in as you fly; P1 timed High at 5.6–6.7 s)
 // said once a flight, the first time the lift jets take the ship
 export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
 // the HUD's mode: hovering once the jets hold most of it, burning past the top speed

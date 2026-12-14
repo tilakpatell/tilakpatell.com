@@ -77,6 +77,24 @@ describe('the flight’s camera', () => {
     view.dispose();
   });
 
+  it('holds the boom in a moment after the rock has passed, so trees going by don’t pump it', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const s = view.ship.position.clone();
+    const mid = view.camera.position.clone().lerp(s, 0.5);
+    view.setFloor((x, z) => (Math.hypot(x - mid.x, z - mid.z) < 3 ? 312 : 280));
+    view.place(ship, at, 1 / 30);
+    const near = view.camera.position.distanceTo(s);
+    view.setFloor(() => 280);
+    // (inside the hold: still in)
+    for (let t = 0; t < BOOM.hold - 0.15; t += 0.1) view.place(ship, at, 0.1);
+    expect(view.camera.position.distanceTo(s)).toBeCloseTo(near, 5);
+    // (past it: out on the chase's lag)
+    for (let i = 0; i < 4; i++) view.place(ship, at, 0.1);
+    expect(view.camera.position.distanceTo(s)).toBeGreaterThan(near + 2);
+    view.dispose();
+  });
+
   it('takes a view’s own lens when it brings one, and gives the chase’s back with the chase', () => {
     const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
     view.place(ship, at, 0);

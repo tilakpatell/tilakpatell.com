@@ -58,7 +58,8 @@ const CHASE = { back: 26, up: 7 }; // m: the chase camera behind the ship and ov
 const CAM_CLEAR = 1.5; // m the chase camera keeps over the ground and the clutter under it (setFloor)
 // the boom from the ship to the chase camera, read at BOOM.steps points: where the ground or a rock
 // stands across it, the camera comes in to just short of it, never nearer the ship than BOOM.min m
-export const BOOM = { steps: 16, min: 4 };
+// (and stays in, BOOM.hold s after the last thing across it, so a run low through trees doesn't pump it in and out)
+export const BOOM = { steps: 16, min: 4, hold: 0.6 };
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the ship: a wedge of a hull, swept wings, a canopy and two engines, about
@@ -180,6 +181,8 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   const eye = new THREE.Vector3();
   const look = new THREE.Vector3();
   let primed = false;
+  let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
+  let holdFor = 0;
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
   let seated = false; // from the cockpit (V)
@@ -235,12 +238,22 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
         const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
         // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
         const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
-        if (!primed || eye.distanceTo(want) > 400) eye.copy(want);
+        if (!primed || eye.distanceTo(want) > 400) {
+          eye.copy(want);
+          holdFor = 0;
+        }
         else eye.lerp(want, k);
         // (the ship never hidden behind a rock: in at once to short of whatever stands across the boom,
         // back out on the chase's own lag; then never inside the ground or a rock, over the top of
         // whatever stands under it, `floor`'s)
-        if (floor) boomIn(eye, x, y, z, floor);
+        if (floor && boomIn(eye, x, y, z, floor)) {
+          held = eye.distanceTo(ship.position);
+          holdFor = BOOM.hold;
+        } else if (holdFor > 0) {
+          holdFor -= dt;
+          const d = eye.distanceTo(ship.position);
+          if (d > held) eye.sub(ship.position).multiplyScalar(held / d).add(ship.position);
+        }
         const f = floor?.(eye.x, eye.z);
         if (Number.isFinite(f) && eye.y < f + CAM_CLEAR) eye.y = f + CAM_CLEAR;
         primed = true;
