@@ -63,6 +63,8 @@ export const ISLAND = {
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
     'scripts/flight-survey-shot.mjs',
+    // (the soils its generated ground wears, fetched once from Poly Haven, and what was fetched)
+    'scripts/flight-soils.mjs',
     // (the dive onto a generated planet, filmed: it fails on a loading card)
     'scripts/descent-film.mjs',
     // (the wonders' Meshy lane, and its tasks)
