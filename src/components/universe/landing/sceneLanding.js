@@ -313,7 +313,7 @@ export function createSceneLanding(deps = {}) {
 
   // The generated bodies: too fast into one the flight lands on, the same dive out of hand
   // (roughFx), its line said, and on into the flight to crash there (its route's `arrival`,
-  // 'crash': expanse/flight/arrive/); too fast into anything else, said so, and on it goes into
+  // 'crash'); too fast into anything else, said so, and on it goes into
   // the solid; a giant, anything the flight won't land, or anything in a pocket universe, its
   // line said and the plunge to its crash; with no flight, a rocky body's air takes nothing
   // (its solid does); else, down

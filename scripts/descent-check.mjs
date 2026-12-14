@@ -113,6 +113,7 @@ if (gas) {
   ok(far !== null && far >= 1, `${gas}: the ship back out past its air (${far?.toFixed(2)} of its top)`);
 }
 
+// planet flight: begin (scripts/flight-island.mjs removes this block: with no flight, a rocky body hit at the boost is the map's crash)
 // 3. The nearest rocky body, at the boost: the hot dive, and on into its flight to crash there
 const rock = (await findBody('rock')).found;
 ok(Boolean(rock), `a rocky body found (${rock})`);
@@ -133,6 +134,7 @@ if (rock) {
   const state = await page.evaluate(() => window.history.state?.usr ?? null);
   ok(state?.arrival === 'crash' && state?.from === 'universe', `${rock}: the flight asked for the crash's way in (${JSON.stringify({ arrival: state?.arrival, from: state?.from })})`);
 }
+// planet flight: end
 
 console.log(errors.length ? `${errors.length} errors:\n${[...new Set(errors)].slice(0, 30).join('\n')}` : 'no errors');
 await browser.close();
