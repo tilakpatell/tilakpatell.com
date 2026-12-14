@@ -19,7 +19,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mkdir } from 'node:fs/promises';
 import { dirname, join as joinPath } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { at, bakeTexels, byFace, join, lathe, loft, mapped, mirrorZ, pipe, prep, rod, swatch, webp, writeGlb } from './rv/kit.mjs';
+import { at, bakeTexels, byFace, flip, glassMaps, join, lathe, loft, mapped, mirrorZ, pipe, prep, rod, swatch, webp, writeGlb } from './rv/kit.mjs';
 import { A, BODY_PX, SWATCH, WA, WING_PX, WSWATCH, paintBody, paintWing } from './rv/paint.mjs';
 import { ARCH, AXLE_Y, BODY, DOOR, TYRE, WHEELS, WINDOWS, WING } from './rv/plan.mjs';
 
@@ -72,6 +72,32 @@ function section(x, inset = 0) {
   arc(hw - rb, y0 + rb, rb, (3 * Math.PI) / 2);
   return ring;
 }
+// a window's opening: a rounded rectangle about (x, y)
+function opening(x, y, w, h, r = 0.05) {
+  const s = new THREE.Shape();
+  s.moveTo(x - w / 2 + r, y - h / 2);
+  s.lineTo(x + w / 2 - r, y - h / 2);
+  s.absarc(x + w / 2 - r, y - h / 2 + r, r, -Math.PI / 2, 0);
+  s.lineTo(x + w / 2, y + h / 2 - r);
+  s.absarc(x + w / 2 - r, y + h / 2 - r, r, 0, Math.PI / 2);
+  s.lineTo(x - w / 2 + r, y + h / 2);
+  s.absarc(x - w / 2 + r, y + h / 2 - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x - w / 2, y - h / 2 + r);
+  s.absarc(x - w / 2 + r, y - h / 2 + r, r, Math.PI, Math.PI * 1.5);
+  return s;
+}
+// a flat shape in the x, y plane stood at z, facing the way of `face` (±1)
+function standing(shape, z, face) {
+  const g = new THREE.ShapeGeometry(shape, 6).toNonIndexed();
+  g.computeVertexNormals();
+  if (g.attributes.normal.array[2] * face < 0) flip(g);
+  return g.translate(0, 0, z);
+}
+// The shell, and the glass in it. The loft's flat sides are left out and
+// stood again as walls with the windows cut through them, and the flat of
+// the windscreen's slope is left out for its two panes, so the inside shows.
+const glass = [];
+const SIDE = { 1: [35, 0], [-1]: [18, 17] }; // a section's points where a side wall starts (low) and ends (high)
 function shell() {
   const xs = new Set();
   for (let x = -BODY.half + 0.03; x <= BODY.half - 0.03 + 1e-6; x += 0.12) xs.add(+x.toFixed(4));
@@ -80,21 +106,100 @@ function shell() {
   xs.add(BODY.screenTop[0]);
   const list = [...xs].sort((a, b) => a - b);
   const rings = [section(-BODY.half, 0.03), section(-BODY.half + 0.012, 0.006), ...list.map((x) => section(x)), section(BODY.half - 0.012, 0.006), section(BODY.half, 0.03)];
-  const g = loft(rings, { capStart: true, capEnd: true });
+  const real = (i) => i >= 2 && i + 1 <= rings.length - 3; // (between two whole sections, not the ends' bevels)
+  const screen = (i) => real(i) && list[i - 1] <= BODY.screenTop[0] + 1e-6;
+  const g = loft(rings, { capStart: true, capEnd: true, skip: (i, j) => (real(i) && (j === 35 || j === 17)) || (screen(i) && j === 8) });
   const { left, right, roof, front, rear } = A;
   const under = SWATCH.under;
-  return prep(
-    g,
-    byFace((n) => {
-      const ax = Math.abs(n.x);
-      const ay = Math.abs(n.y);
-      const az = Math.abs(n.z);
-      if (n.y < -0.45 && ay >= az) return () => [under.x + 48, under.y + 48];
-      if (az >= ax && az >= ay) return n.z > 0 ? (p) => [left.X(p.x), left.Y(p.y)] : (p) => [right.X(p.x), right.Y(p.y)];
-      if (ay >= ax) return (p) => [roof.X(p.x), roof.Y(p.z)];
-      return n.x < 0 ? (p) => [front.X(p.z), front.Y(p.y)] : (p) => [rear.X(p.z), rear.Y(p.y)];
-    }, BODY_PX),
-  );
+  const sideUv = (s) => (s > 0 ? (p) => [left.X(p.x), left.Y(p.y)] : (p) => [right.X(p.x), right.Y(p.y)]);
+  const out = [
+    prep(
+      g,
+      byFace((n) => {
+        const ax = Math.abs(n.x);
+        const ay = Math.abs(n.y);
+        const az = Math.abs(n.z);
+        if (n.y < -0.45 && ay >= az) return () => [under.x + 48, under.y + 48];
+        if (az >= ax && az >= ay) return sideUv(n.z);
+        if (ay >= ax) return (p) => [roof.X(p.x), roof.Y(p.z)];
+        return n.x < 0 ? (p) => [front.X(p.z), front.Y(p.y)] : (p) => [rear.X(p.z), rear.Y(p.y)];
+      }, BODY_PX),
+    ),
+  ];
+  const whole = rings.slice(2, rings.length - 2);
+  for (const s of [1, -1]) {
+    const [lo, hi] = SIDE[s];
+    const wall = new THREE.Shape();
+    whole.forEach((r, i) => (i ? wall.lineTo(r[lo].x, r[lo].y) : wall.moveTo(r[lo].x, r[lo].y)));
+    for (let i = whole.length - 1; i >= 0; i--) wall.lineTo(whole[i][hi].x, whole[i][hi].y);
+    for (const [x, y, w, h] of WINDOWS[s > 0 ? 'left' : 'right']) {
+      wall.holes.push(new THREE.Path(opening(x, y, w, h).getPoints(6).reverse()));
+      glass.push(standing(opening(x, y, w, h), s * (HW - 0.012), s));
+    }
+    out.push(prep(standing(wall, s * HW, s), mapped((p) => sideUv(s)(p), BODY_PX)));
+    // the same wall from inside, a hand in from the skin
+    interior.push(prep(standing(wall, s * (HW - 0.035), -s), sw('inner')));
+  }
+  // the windscreen: the slope's flat, pane by pane (the post between them is a part of its own)
+  const pane = [];
+  for (let i = 2; screen(i); i++) {
+    const [a, b, c, d] = [rings[i][8], rings[i][9], rings[i + 1][8], rings[i + 1][9]];
+    pane.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, a.x, a.y, a.z, d.x, d.y, d.z, c.x, c.y, c.z);
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.Float32BufferAttribute(pane, 3));
+  pg.computeVertexNormals();
+  if (pg.attributes.normal.array[0] > 0) flip(pg); // (it looks forward, to −x)
+  glass.push(pg);
+  return out;
+}
+
+// What shows through the glass: the walls' inner faces (shell's), the floor,
+// the ceiling and the back wall, the dashboard and the two front seats, and
+// the living quarters behind them in blocks of the right size and colour.
+const interior = [];
+function inside() {
+  const add = (g, name) => interior.push(prep(g, sw(name)));
+  const plane = (w, d) => new THREE.PlaneGeometry(w, d);
+  add(at(plane(9.0, 2.3).rotateX(-Math.PI / 2), 0.1, 0.99, 0), 'floor');
+  add(at(plane(9.0, 2.3).rotateX(Math.PI / 2), 0.1, 2.86, 0), 'inner');
+  add(at(plane(2.3, 1.9).rotateY(-Math.PI / 2), 4.62, 1.93, 0), 'inner');
+  // the cab: the dashboard under the windscreen, the wheel, the hump, two seats
+  add(at(rbox(0.5, 0.62, 2.3, 0.06), -4.5, 1.3, 0), 'dash');
+  add(at(rbox(0.3, 0.1, 2.2, 0.04), -4.3, 1.62, 0), 'dash');
+  add(at(new THREE.TorusGeometry(0.19, 0.016, 8, 28).rotateY(Math.PI / 2).rotateZ(-0.5), -4.12, 1.78, 0.62), 'black');
+  add(rod([-4.12, 1.78, 0.62], [-4.4, 1.55, 0.62], 0.02, 8), 'black');
+  add(at(rbox(0.9, 0.3, 0.6, 0.08), -4.0, 1.14, 0), 'dash');
+  for (const z of [0.62, -0.62]) {
+    add(at(rbox(0.52, 0.14, 0.52, 0.05), -3.72, 1.4, z), 'seat');
+    add(at(rbox(0.14, 0.72, 0.5, 0.05).rotateZ(-0.16), -3.44, 1.8, z), 'seat');
+    add(at(rbox(0.1, 0.2, 0.26, 0.04), -3.38, 2.26, z), 'seat');
+    add(rod([-3.72, 1.0, z], [-3.72, 1.34, z], 0.05, 8), 'black');
+  }
+  // behind them: the sofa along the driver's side, the dinette across from it, the galley, the bath's wall, the bed
+  add(at(rbox(1.7, 0.42, 0.62, 0.06), -1.75, 1.2, 0.82), 'seat');
+  add(at(rbox(1.7, 0.5, 0.16, 0.05), -1.75, 1.62, 1.06), 'seat');
+  add(at(rbox(0.8, 0.05, 0.6, 0.015), -0.75, 1.72, -0.82), 'wood');
+  add(rod([-0.75, 1.0, -0.82], [-0.75, 1.7, -0.82], 0.03, 8), 'steel');
+  for (const x of [-1.35, -0.15]) {
+    add(at(rbox(0.42, 0.42, 0.62, 0.05), x, 1.2, -0.82), 'seat');
+    add(at(rbox(0.12, 0.55, 0.62, 0.04), x + (x < -0.75 ? -0.16 : 0.16), 1.65, -0.82), 'seat');
+  }
+  add(at(rbox(1.5, 0.92, 0.6, 0.02), 0.5, 1.45, 0.84), 'wood');
+  add(at(rbox(1.5, 0.04, 0.64, 0.01), 0.5, 1.93, 0.84), 'white');
+  add(at(rbox(0.6, 1.85, 0.62, 0.02), 0.9, 1.92, -0.84), 'wood'); // the fridge's tall cupboard
+  for (const s of [1, -1]) add(at(rbox(5.2, 0.34, 0.34, 0.02), -0.3, 2.68, s * 0.98), 'wood'); // the lockers over the windows
+  add(at(rbox(0.05, 1.86, 1.5, 0.01), 1.75, 1.93, 0.38), 'wood');
+  add(at(rbox(1.95, 0.45, 1.5, 0.08), 3.55, 1.22, 0), 'curtain');
+  add(at(rbox(0.3, 0.12, 0.5, 0.05), 4.3, 1.5, 0.35), 'white');
+  add(at(rbox(0.3, 0.12, 0.5, 0.05), 4.3, 1.5, -0.35), 'white');
+  // curtains, half drawn, inside each living-room window
+  for (const [name, s] of [['left', 1], ['right', -1]])
+    for (const [x, y, w, h] of WINDOWS[name]) {
+      if (w < 0.6 || x < -3.5) continue;
+      for (const e of [-1, 1]) add(at(rbox(w * 0.2, h + 0.1, 0.03, 0.01), x + e * w * 0.42, y, s * (HW - 0.07)), 'curtain');
+      add(at(rbox(w + 0.16, 0.05, 0.05, 0.01), x, y + h / 2 + 0.06, s * (HW - 0.07)), 'wood');
+    }
 }
 
 // a ring (a frame round a window) in the x, y plane, standing `d` proud
@@ -154,7 +259,9 @@ function wheel() {
 }
 
 function bodyParts() {
-  body.push(shell());
+  body.push(...shell());
+  inside();
+  body.push(...interior);
   // the windows' frames, and the bar a sliding one closes on
   for (const [name, s] of [['left', 1], ['right', -1]])
     for (const [x, y, w, h] of WINDOWS[name]) {
@@ -207,6 +314,10 @@ function bodyParts() {
     put(body, rod([w0[0] - 0.012, 1.58, s * 0.2], w0, 0.012, 6), sw('steel'));
   }
   put(body, at(rbox(0.035, 1.24, 0.05, 0.012).rotateZ(Math.atan2(BODY.screenTop[0] + BODY.half, BODY.screenTop[1] - BODY.noseTop) * -1), (fx + BODY.screenTop[0]) / 2 - 0.012, (BODY.noseTop + BODY.screenTop[1]) / 2 + 0.03, 0), sw('black')); // the post between the panes
+  // (its gasket: along the bottom and the top, and down each side)
+  const [g0, g1] = [[fx + 0.03, topAt(fx + 0.03)], BODY.screenTop];
+  for (const [gx, gy] of [g0, g1]) put(body, rod([gx, gy, -HW + 0.15], [gx, gy, HW - 0.15], 0.016, 8), sw('black'));
+  for (const z of [-HW + 0.15, HW - 0.15]) put(body, rod([g0[0], g0[1], z], [g1[0], g1[1], z], 0.016, 8), sw('black'));
   put(body, at(rbox(0.18, 0.2, 2.52, 0.05, 4), fx - 0.1, 0.56, 0), sw('chrome'));
   for (const s of [1, -1]) put(body, at(rbox(0.05, 0.26, 0.09, 0.02), fx - 0.2, 0.56, s * 0.62), sw('rubber'));
   put(body, at(rbox(0.012, 0.15, 0.3, 0.004, 1), fx - 0.195, 0.56, 0), sw('white'));
@@ -405,19 +516,22 @@ const wingSide = [...w.parts, ...m];
 // the light: every texel of the shell, of a wing's skin, of its pod and pylon, open to the sky or shut, by rays cast
 // against the whole RV (the parts that share a swatch of plain finish keep the corners' own bake, scripts/bake-ao.mjs)
 const scene = [...body, ...wingSide, ...wingSide.map(mirrorZ)];
-const bodyTraced = bakeTexels({ mapped: [body[0]], scene, grid: 1024 });
-const wingTraced = bakeTexels({ mapped: w.traced, scene, grid: 768 });
-console.log('traced', JSON.stringify({ body: [bodyTraced.texels, bodyTraced.rays], wing: [wingTraced.texels, wingTraced.rays] }));
-const bodyMaps = await paintBody(bodyTraced); // (one at a time: a layer at 8,192 is 200 MB as it is painted)
-const wingMaps = await paintWing(wingTraced);
+// (RV_DRAFT=1: a look at the shapes in a minute, no rays cast and the maps at the atlases' own sizes; never committed)
+const DRAFT = Boolean(process.env.RV_DRAFT);
+const bodyTraced = DRAFT ? null : bakeTexels({ mapped: body.slice(0, 3), scene, grid: 1024 }); // (the shell and its two walls)
+const wingTraced = DRAFT ? null : bakeTexels({ mapped: w.traced, scene, grid: 768 });
+if (!DRAFT) console.log('traced', JSON.stringify({ body: [bodyTraced.texels, bodyTraced.rays], wing: [wingTraced.texels, wingTraced.rays] }));
+const bodyMaps = await paintBody(bodyTraced, DRAFT ? BODY_PX : undefined); // (one at a time: a layer at 8,192 is 200 MB as it is painted)
+const wingMaps = await paintWing(wingTraced, DRAFT ? WING_PX : undefined);
 const fly = { body: fitted([...body, ...wingSide, ...wingSide.map(mirrorZ)], { jet: w.jet, tip: w.tip }, 'z') };
 // (the two sets of the whole RV, cut by the same fit)
 const whole = join([...body]);
 const wingsBoth = join([...wingSide, ...wingSide.map(mirrorZ)]);
+const panes = join(glass.map((g) => prep(g, (q) => swatch({ x: 0, y: 0, w: 1, h: 1 }, 1)(q))));
 const all = join([whole, wingsBoth]);
 all.computeBoundingBox();
 const c = all.boundingBox.getCenter(new THREE.Vector3());
-for (const g of [whole, wingsBoth]) g.translate(-c.x, -c.y, -c.z).scale(fly.body.k, fly.body.k, fly.body.k);
+for (const g of [whole, wingsBoth, panes]) g.translate(-c.x, -c.y, -c.z).scale(fly.body.k, fly.body.k, fly.body.k);
 await mkdir(joinPath(OUT, 'universe'), { recursive: true });
 await mkdir(joinPath(OUT, 'cockpit'), { recursive: true });
 const bodyWebp = await webp(bodyMaps);
@@ -425,8 +539,9 @@ const wingWebp = await webp(wingMaps);
 await writeGlb(joinPath(OUT, 'universe', 'rv-wings.glb'), 'RV', [
   { name: 'RV_Body', geometry: whole, maps: bodyWebp },
   { name: 'RV_Wings', geometry: wingsBoth, maps: wingWebp },
+  { name: 'RV_Glass', geometry: panes, maps: await glassMaps(), glass: true },
 ]);
-console.log('universe/rv-wings.glb', JSON.stringify({ size: fly.body.size, ...fly.body.raw, metres: +(1 / fly.body.k).toFixed(4), tris: (whole.attributes.position.count + wingsBoth.attributes.position.count) / 3 }));
+console.log('universe/rv-wings.glb', JSON.stringify({ size: fly.body.size, ...fly.body.raw, metres: +(1 / fly.body.k).toFixed(4), tris: (whole.attributes.position.count + wingsBoth.attributes.position.count + panes.attributes.position.count) / 3 }));
 // the one wing, the right one: its root at +z and its tip at −z, its leading edge at −x
 const right = w.parts.map(mirrorZ);
 const one = fitted(right, { jet: [w.jet[0], w.jet[1], -w.jet[2]], tip: [w.tip[0], w.tip[1], -w.tip[2]], top: [0, w.top, 0] }, 'z');

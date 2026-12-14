@@ -181,13 +181,13 @@ The [RV](../../../assets/rv.md) and its one wing, before and after `scripts/buil
 | File | Triangles | Bytes | Maps |
 | --- | ---: | ---: | --- |
 | `universe/rv-wings.glb`, before | 13,306 | 862,660 | 2,048 colour |
-| `universe/rv-wings.glb` | 139,370 | 20,199,236 | six of 8,192: colour, normal and ORM for the body and for the wings |
+| `universe/rv-wings.glb` | 165,773 | 20,401,956 | six of 8,192: colour, normal and ORM for the body and for the wings; two of 16 for the glass |
 | `universe/rv-wings.lo.glb`, before | 13,306 | 609,396 | 1,024 colour |
-| `universe/rv-wings.lo.glb` | 139,370 | 1,907,032 | six of 1,024 |
+| `universe/rv-wings.lo.glb` | 165,773 | 2,089,824 | six of 1,024, two of 16 |
 | `cockpit/rv-wing.glb`, before | 4,803 | 216,616 | 1,024 colour |
 | `cockpit/rv-wing.glb` | 6,841 | 8,048,608 | three of 8,192 |
 | `cockpit/rv-wing.lo.glb`, new | 6,841 | 455,584 | three of 1,024 |
 
-The WebP maps inside the full RV are 2.72, 6.16 and 1.62 MiB for the body’s colour, normal and ORM and 1.97, 4.52 and 1.13 MiB for the wings’. As RGBA8 with mips the six take about 2 GiB on the card and the lighter cut’s six about 32 MiB. Occlusion is ray traced into the atlases at build time, 820,660 texels of the body and 493,787 of the wings at 32 rays each. The corners’ bake (`scripts/bake-ao.mjs`) has a mean of 0.873 over 121,382 corners. A pilot near you used to draw `saucer.glb` (26,816 triangles, 512 colour, no normal) and now draws `cruiser.lo.glb` (290,016 triangles, 4,063,060 bytes, maps of 1,024 and 512), the file a Mid or Low visitor flying the cruiser has already fetched.
+The WebP maps inside the full RV are 2.72, 6.16 and 1.62 MiB for the body’s colour, normal and ORM and 1.97, 4.52 and 1.13 MiB for the wings’. As RGBA8 with mips the six take about 2 GiB on the card and the lighter cut’s six about 32 MiB. Occlusion is ray traced into the atlases at build time, 737,684 texels of the body and 493,787 of the wings at 32 rays each. The corners’ bake (`scripts/bake-ao.mjs`) has a mean of 0.726 over 136,651 corners, the inside’s shut corners among them, so the map raises the RV’s ambient by its cap of 1.35. A pilot near you used to draw `saucer.glb` (26,816 triangles, 512 colour, no normal) and now draws `cruiser.lo.glb` (290,016 triangles, 4,063,060 bytes, maps of 1,024 and 512), the file a Mid or Low visitor flying the cruiser has already fetched.
 
 Looked at in headless Chromium with software GL: the model from eight sides beside the old one (`scripts/glb-shot.mjs`), the map’s exhaust sheet (`scripts/exhaust-shots.mjs rv`, flames at both pods at idle and on boost) and the launch from the driver’s seat on Ultra (`scripts/cockpit-shots.mjs rv`, the wing through the side window and the RV from outside with its jets and wingtip lamps in place). Frame times and texture memory on a real GPU are not measured.

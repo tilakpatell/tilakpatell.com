@@ -29,7 +29,7 @@ export const A = {
   awning: region(R(2040, 3470, 1024, 120), 0, 1, 0, 1),
 };
 const SW = {};
-['chrome', 'rubber', 'black', 'alu', 'steel', 'red', 'amber', 'white', 'glass', 'under', 'shroud', 'plate', 'mirror', 'rust'].forEach((k, i) => (SW[k] = R(1530 + (i % 10) * 104, 3850 + Math.floor(i / 10) * 104, 96, 96)));
+['chrome', 'rubber', 'black', 'alu', 'steel', 'red', 'amber', 'white', 'glass', 'under', 'shroud', 'plate', 'mirror', 'rust', 'seat', 'wood', 'inner', 'curtain', 'dash', 'floor'].forEach((k, i) => (SW[k] = R(1530 + (i % 10) * 104, 3850 + Math.floor(i / 10) * 104, 96, 96)));
 export const SWATCH = SW;
 const LOOKS = {
   chrome: { c: '#d9dce0', r: 0.16, m: 1 },
@@ -46,6 +46,13 @@ const LOOKS = {
   plate: { c: '#8b8d90', r: 0.45, m: 1 },
   mirror: { c: '#9fb0c0', r: 0.04, m: 1 },
   rust: { c: '#6b3d22', r: 0.85, m: 0.3 },
+  // the inside, seen through the glass
+  seat: { c: '#6b4a2e', r: 0.8, m: 0 },
+  wood: { c: '#7a5232', r: 0.5, m: 0 },
+  inner: { c: '#b9a888', r: 0.8, m: 0 },
+  curtain: { c: '#9a8a6c', r: 0.9, m: 0 },
+  dash: { c: '#5a4632', r: 0.6, m: 0 },
+  floor: { c: '#4a3d30', r: 0.9, m: 0 },
 };
 
 function glass(p, x, y, w, h, rx) {
@@ -65,9 +72,9 @@ function side(p, G, right) {
   const { X, Y, k, R: r } = G;
   p.clip(r);
   const W = (m) => m * k;
-  p.rect(r.x, r.y, r.w, r.h, { c: CREAM, h: 0.5, r: 0.42, m: 0, a: 1 });
+  p.rect(r.x, r.y, r.w, r.h, { c: CREAM, h: 0.5, r: 0.3, m: 0, a: 1 }); // (gelcoat: glossier than house paint)
   // the lower panels: ribbed aluminium, a shade darker, with the lockers in them
-  p.rect(r.x, Y(1.1), r.w, Y(0.38) - Y(1.1), { c: LOWER, r: 0.5 });
+  p.rect(r.x, Y(1.1), r.w, Y(0.38) - Y(1.1), { c: LOWER, r: 0.4 });
   for (let y = 0.44; y < 1.09; y += 0.036) p.line(r.x, Y(y), r.x + r.w, Y(y), 3.2, { h: 0.36, c: '#6b5f48', o: 0.22 });
   for (const [x0, x1] of right ? [[-1.9, -0.9], [-0.7, 0.6], [0.8, 1.6], [3.1, 4.1]] : [[-2.6, -1.5], [-1.3, -0.1], [0.1, 1.3], [3.1, 3.8], [3.95, 4.5]]) {
     p.rect(X(x0), Y(1.03), W(x1 - x0), Y(0.5) - Y(1.03), { h: 0.22, c: '#2a241b', o: 0.55, stroke: 3 }, 6);
@@ -76,7 +83,7 @@ function side(p, G, right) {
     p.circle(X((x0 + x1) / 2), Y(0.97) + 5.5, 3, { c: '#1a1a1a', h: 0.4 });
   }
   // the stripes
-  for (const [y0, y1, c] of STRIPES) p.rect(r.x, Y(y1), r.w, Y(y0) - Y(y1), { c, r: 0.46 });
+  for (const [y0, y1, c] of STRIPES) p.rect(r.x, Y(y1), r.w, Y(y0) - Y(y1), { c, r: 0.32 });
   // the skin's seams, riveted
   for (let x = -4.2; x < 4.8; x += 1.22) {
     p.seam(X(x), Y(3.0), X(x), Y(1.13));
@@ -139,9 +146,9 @@ function ends(p, G, front) {
   const { X, Y, k, R: r } = G;
   const KY = r.h / 2.68;
   p.clip(r);
-  p.rect(r.x, r.y, r.w, r.h, { c: CREAM, h: 0.5, r: 0.42, m: 0, a: 1 });
-  p.rect(r.x, Y(1.1), r.w, Y(0.38) - Y(1.1), { c: LOWER, r: 0.5 });
-  for (const [y0, y1, c] of STRIPES) if (front || y1 < 1.7) p.rect(r.x, Y(y1), r.w, Y(y0) - Y(y1), { c, r: 0.46 });
+  p.rect(r.x, r.y, r.w, r.h, { c: CREAM, h: 0.5, r: 0.3, m: 0, a: 1 });
+  p.rect(r.x, Y(1.1), r.w, Y(0.38) - Y(1.1), { c: LOWER, r: 0.4 });
+  for (const [y0, y1, c] of STRIPES) if (front || y1 < 1.7) p.rect(r.x, Y(y1), r.w, Y(y0) - Y(y1), { c, r: 0.32 });
   if (front) {
     // the windscreen, two panes in a rubber gasket, tinted along the top
     for (const s of [-1, 1]) {
@@ -186,7 +193,7 @@ function tyre(p, G) {
   p.circle(cx, cy, 0.25 * k, { c: '#5a3a22', o: 0.22, blur: 9, stroke: 22 }); // brake dust and rust on the rim
 }
 
-export async function paintBody(traced = null) {
+export async function paintBody(traced = null, px = MAP_PX) {
   const p = painter(BODY_PX);
   side(p, A.left, false);
   side(p, A.right, true);
@@ -216,7 +223,7 @@ export async function paintBody(traced = null) {
   for (let i = 0; i < 40; i++) p.line(aw.x + i * 26, aw.y, aw.x + i * 26 + 8, aw.y + aw.h, 2, { h: 0.42, c: '#40382a', o: 0.2 });
   p.clip();
   for (const [name, s] of Object.entries(SW)) p.rect(s.x - 4, s.y - 4, s.w + 8, s.h + 8, { ...LOOKS[name], h: 0.5, a: 1 });
-  return p.render(MAP_PX / BODY_PX, traced);
+  return p.render(px / BODY_PX, traced);
 }
 
 // ── the wings' atlas ──
@@ -245,7 +252,7 @@ function wingFace(p, G, top) {
   const { X, R: r } = G;
   p.clip(r);
   const V = (f) => r.y + f * r.h; // f: 0 the leading edge … 1 the trailing
-  p.rect(r.x, r.y, r.w, r.h, { c: top ? CREAM : '#d6cfbc', h: 0.5, r: 0.44, m: 0, a: 1 });
+  p.rect(r.x, r.y, r.w, r.h, { c: top ? CREAM : '#d6cfbc', h: 0.5, r: 0.32, m: 0, a: 1 });
   // sheets of different batches
   for (const [s0, s1, f0, f1, c] of [[0.65, 1.3, 0.1, 0.62, '#d8cfb6'], [2.6, 3.25, 0.25, 0.72, '#ece6d6'], [3.9, 4.55, 0.02, 0.25, '#cfc6ae']]) p.rect(X(s0), V(f0), X(s1) - X(s0), V(f1) - V(f0), { c, o: 0.7 });
   // the bare leading edge
@@ -285,7 +292,7 @@ function wingFace(p, G, top) {
   p.rect(r.x, V(0.82), r.w, r.h * 0.18, { c: p.gradient([[0, '#55493a', 0], [1, '#55493a', 0.3]]) });
 }
 
-export async function paintWing(traced = null) {
+export async function paintWing(traced = null, px = MAP_PX) {
   const p = painter(WING_PX);
   wingFace(p, WA.top, true);
   wingFace(p, WA.bottom, false);
@@ -313,5 +320,5 @@ export async function paintWing(traced = null) {
   p.rivets(y.x + 26, y.y + y.h - 26, y.x + y.w - 26, y.y + y.h - 26, 20, 2);
   p.clip();
   for (const [name, s] of Object.entries(WS)) p.rect(s.x - 4, s.y - 4, s.w + 8, s.h + 8, { ...WLOOKS[name], h: 0.5, a: 1 });
-  return p.render(MAP_PX / WING_PX, traced);
+  return p.render(px / WING_PX, traced);
 }

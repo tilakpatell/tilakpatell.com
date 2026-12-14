@@ -15,7 +15,9 @@ import { bakeOcclusion, buildBVH, multiBounce } from '../../src/lib/three/light/
 // ── geometry ──
 
 // a closed loft through rings of the same count (each ring closed); smooth
-export function loft(rings, { capStart = false, capEnd = false } = {}) {
+// (`skip(i, j)`: a quad left out, between ring i and the next, from point j to the next: its place is another part's.
+// It is left out after the normals are taken, so the faces beside it shade as if it were there)
+export function loft(rings, { capStart = false, capEnd = false, skip = null } = {}) {
   const n = rings[0].length;
   const pos = [];
   for (const r of rings) for (const p of r) pos.push(p.x, p.y, p.z);
@@ -32,6 +34,11 @@ export function loft(rings, { capStart = false, capEnd = false } = {}) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  if (skip) {
+    const kept = [];
+    for (let i = 0, q = 0; i + 1 < rings.length; i++) for (let j = 0; j < n; j++, q++) if (!skip(i, j)) kept.push(...idx.slice(q * 6, q * 6 + 6));
+    g.setIndex(kept);
+  }
   const out = [g.toNonIndexed()];
   const cap = (ring, flip) => {
     const c = ring.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / n);
@@ -516,7 +523,11 @@ export async function writeGlb(file, name, sets) {
     if (!seen.has(s.maps)) {
       const tex = (k) => doc.createTexture(`${s.name}_${k}`).setImage(s.maps[k]).setMimeType('image/webp');
       const orm = tex('orm');
-      seen.set(s.maps, doc.createMaterial(s.name).setBaseColorTexture(tex('colour')).setNormalTexture(tex('normal')).setMetallicRoughnessTexture(orm).setOcclusionTexture(orm).setRoughnessFactor(1).setMetallicFactor(1));
+      const mat = doc.createMaterial(s.name).setBaseColorTexture(tex('colour')).setMetallicRoughnessTexture(orm).setRoughnessFactor(1).setMetallicFactor(1);
+      // (glass: blended, no relief; everything else takes its normal map and its occlusion)
+      if (s.glass) mat.setAlphaMode('BLEND').setDoubleSided(false);
+      else mat.setNormalTexture(tex('normal')).setOcclusionTexture(orm);
+      seen.set(s.maps, mat);
     }
     const g = s.geometry;
     const acc = (attr, type) => doc.createAccessor().setType(type).setArray(new Float32Array(g.attributes[attr].array)).setBuffer(buffer);
@@ -526,4 +537,12 @@ export async function writeGlb(file, name, sets) {
   await doc.transform(weld(), dedup(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 10 }));
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
   await io.write(file, doc);
+}
+
+// Tinted glass's two little maps: its colour and how much of what is behind it shows, and a smooth, unworn
+// finish (a map, so the hull's profile leaves its roughness alone: lib/three/gltf.js's tune)
+export async function glassMaps({ tint = [14, 22, 28], alpha = 0.62, rough = 0.03 } = {}) {
+  const px = 16;
+  const flat = (rgba) => sharp({ create: { width: px, height: px, channels: rgba.length, background: rgba.length === 4 ? { r: rgba[0], g: rgba[1], b: rgba[2], alpha: rgba[3] } : { r: rgba[0], g: rgba[1], b: rgba[2] } } }).webp({ lossless: true }).toBuffer();
+  return { colour: await flat([...tint, alpha]), orm: await flat([255, Math.round(rough * 255), 0]) };
 }
