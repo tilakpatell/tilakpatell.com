@@ -125,3 +125,50 @@ The stations from the seat, 1280×720, one frame’s draws at each of `crew-shot
 
 The aim straight ahead looks at whatever of the map is there as the preview flies on, so its draws follow the map. A frame with a retake’s face in it adds that face: one background draw and the station’s draws within it, the 9 more at the RV’s second aim. No errors in either run. The cruiser’s station with Morty flying and Morty at the gun (`__universeDebug.gunner('cruiser', aim, { pw: 'morty', gw: 'morty' })`) showed Morty’s face in both places and “You’re Morty, on Morty’s guns”.
 
+
+## The cruiser and its crew, 2026-12-14
+
+These are the [cruiser](../../../assets/cruiser.md) and three figures on disk. The two ship counts exclude the occupants, live controls and flight effects. The figure counts exclude wardrobe accessories.
+
+| File in `public/games/meshy/` | Triangles | Bytes |
+| --- | ---: | ---: |
+| `cruiser.glb` | 290,016 | 10,635,452 |
+| `cruiser-hq.webp` | — | 5,654,378 |
+| `cruiser.lo.glb` | 290,016 | 4,063,060 |
+| `saucer.glb` | 26,816 | 385,136 |
+| `rick.glb` | 42,817 | 1,027,212 |
+| `rick.lo.glb` | 31,991 | 668,116 |
+| `morty.glb` | 39,888 | 908,544 |
+| `morty.lo.glb` | 29,328 | 582,408 |
+| `evilmorty.glb` | 27,890 | 489,316 |
+
+The previous `cruiser.glb` was 235,040 bytes. The previous `saucer.glb`, also used for the pilot’s ship, was 388,616 bytes. The new cruiser’s six [WebP maps](../../../assets/cruiser.md) would take **576 MiB** decoded as RGBA8 at full size and **18 MiB** in the lighter file. A full mip chain brings those estimates to about 768 and 24 MiB respectively. The calculation below assumes four bytes per texel before any device reduction. It excludes geometry, temporary copies, the crew and the rest of the scene.
+
+For a first visit on High, `WORLD_MB` in `src/components/worlds/worlds.js` estimates **24 MiB** for `/curve` and **42 MiB** for `/c-137`, including the detailed ship in each estimate. The full C-137 install list counts every quality level together. `listedBytes` in `scripts/pack-check.mjs` reports 284.76 MiB for the list in `src/components/rickmorty/pack.js`. An actual install selects files for one level with `src/lib/packLevels.js`.
+
+The 29 other full models listed below use 748,978 triangles and 16,537,868 bytes in total. To repeat the counts from the repository root, decode the files with the same reader the asset tests use.
+
+```sh
+node --input-type=module - <<'JS'
+import { inspect } from './scripts/ai-e2e/assets/glb.mjs';
+for (const name of ['cruiser', 'cruiser.lo', 'saucer', 'rick', 'rick.lo', 'morty', 'morty.lo', 'evilmorty']) {
+  const { tris, bytes, textures } = await inspect('public/games/meshy/' + name + '.glb');
+  const baseMiB = textures.reduce((sum, { w, h }) => sum + w * h * 4, 0) / 2 ** 20;
+  console.log(name, tris, bytes, textures.map(t => t.w), baseMiB, baseMiB * 4 / 3);
+}
+const cast = [
+  'beth', 'bigmorty', 'birdperson', 'campaignmorty', 'constructionrick', 'cop', 'copmorty',
+  'councilrick-a', 'councilrick-b', 'councilrick-c', 'cowboyrick', 'detectiverick', 'evilrick',
+  'factoryrick', 'jerry', 'meeseeks', 'mortyjr', 'pickle', 'poopybutthole', 'rickd3', 'rickprime',
+  'simplerick', 'slickmorty', 'spacebeth', 'squanchy', 'suitrick', 'summer', 'sweaterrick', 'tinyrick',
+];
+let triangles = 0;
+let size = 0;
+for (const name of cast) {
+  const { tris, bytes } = await inspect('public/games/meshy/' + name + '.glb');
+  triangles += tris;
+  size += bytes;
+}
+console.log(cast.length, triangles, size);
+JS
+```

@@ -26,12 +26,23 @@ const context = (canvas, opts) => {
   return { gl: canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts), webgl2: false };
 };
 
+// Read this before releasing the probe context. A lost context or a
+// browser hiding the limit can still tell us which chip it found.
+function textureLimit(gl) {
+  try {
+    const size = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    return Number.isInteger(size) && size > 0 ? size : null;
+  } catch {
+    return null;
+  }
+}
+
 // Look once, on a throwaway canvas, then let the context go. The first ask
 // refuses anything with a major performance caveat; when hardware
 // acceleration is off that refusal is all a browser gives, so a second,
 // relaxed ask on a fresh canvas finds the software WebGL behind it.
 export function probe(doc = typeof document !== 'undefined' ? document : undefined) {
-  const none = { webgl: false, webgl2: false, renderer: '', software: false, caveat: false, ok: false };
+  const none = { webgl: false, webgl2: false, renderer: '', maxTextureSize: null, software: false, caveat: false, ok: false };
   if (!doc?.createElement) return none;
   try {
     let caveat = false;
@@ -43,9 +54,10 @@ export function probe(doc = typeof document !== 'undefined' ? document : undefin
     if (!gl) return none;
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const renderer = String((info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+    const maxTextureSize = textureLimit(gl);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     const software = caveat || classify(renderer).software;
-    return { webgl: true, webgl2, renderer, software, caveat, ok: !software };
+    return { webgl: true, webgl2, renderer, maxTextureSize, software, caveat, ok: !software };
   } catch {
     return none;
   }

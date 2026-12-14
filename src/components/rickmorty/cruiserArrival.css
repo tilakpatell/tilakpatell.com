@@ -51,6 +51,9 @@
   animation: rm-arrival-brake var(--arrival-time) linear both;
   animation-play-state: var(--arrival-play);
 }
+.rm-arrival-cruiser[data-ship='cruiser'] .rm-arrival-exhaust {
+  background: radial-gradient(ellipse at right, #f4fcff 5%, #50dfffd9 15%, #4684ff91 30%, #8365ff52 46%, transparent 72%);
+}
 .rm-arrival-dust {
   height: calc(var(--ship-width) * 0.16);
   background: radial-gradient(ellipse at 50% 75%, #e0b998b3, #d4ba9d44 44%, transparent 73%);
