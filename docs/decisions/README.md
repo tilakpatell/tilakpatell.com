@@ -240,4 +240,5 @@ Why the site works the way it does.
 | 2026-12-14 | [The planet flight’s fog is the depth of its air](2026-12-14-the-flights-fog-is-its-airs-depth.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
 | 2026-12-14 | [A hero ship is the same model on every tier, its cuts chosen by device and distance](2026-12-14-the-hero-ships-on-every-tier.md) |
+| 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
