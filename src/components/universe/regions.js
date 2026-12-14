@@ -112,6 +112,11 @@ const nameOf = (id) => byId(id)?.world ?? byId(id)?.label ?? wonderById(id)?.nam
 // fights are shared online by the beacons' ids: waypoints.js); its hub is
 // its members' middle, lifted and pushed clear (a region of one: out from
 // its place toward home).
+// where Earth was laid while it was Earthside's world (neighbourhoods.js had it at the centre and this offset)
+const EARTH_WAS = (() => {
+  const n = NEIGHBOURHOODS.find((x) => x.id === 'earthside');
+  return { id: EARTH, neighbourhood: n.id, at: [n.centre[0] + 3640, n.centre[1] + 560, n.centre[2] - 7280], reach: REACH[EARTH] };
+})();
 const CORE_GROUPS = 2; // how many regions the places left round the Core make
 export const REGION_COUNT = NEIGHBOURHOODS.length + CORE_GROUPS; // (besides the home system's)
 
@@ -120,12 +125,14 @@ export const REGION_COUNT = NEIGHBOURHOODS.length + CORE_GROUPS; // (besides the
 const LATER_SUNS = new Set(WONDERS.filter((w) => w.sun).map((w) => w.id));
 // (`by`: the landmark a neighbourhood's beacon stands by, neighbourhoods.js's `beacon`: out from it toward home, as a
 // lone place's is, where the middle of its members would stand on the ring one of them goes round)
-function regionOf(all, name, i, by = null) {
+// (`was`: places that stood in the region when its beacon was laid and have left it, weighed in its middle still, so
+// the beacon stays where it was: Earth, which was Earthside's and is home now)
+function regionOf(all, name, i, by = null, was = []) {
   const first = all.filter((p) => !LATER_SUNS.has(p.id));
   const g = first.length ? first : all;
   const biggest = g.reduce((a, b) => (b.reach > a.reach ? b : a));
   const mark = by && all.find((p) => p.id === by);
-  const at = mark ? toward(mark, ALONE) : g.length > 1 ? centroid(g) : toward(g[0], ALONE);
+  const at = mark ? toward(mark, ALONE) : g.length + was.length > 1 ? centroid([...g, ...was]) : toward(g[0], ALONE);
   const lifted = [at[0], at[1] + (i % 2 ? -HUB_LIFT : HUB_LIFT), at[2]];
   return { id: biggest.id, name: name ?? `Near ${nameOf(biggest.id).replace(/^The /, 'the ')}`, members: all.map((p) => p.id), hub: clearOf(lifted) };
 }
@@ -137,7 +144,7 @@ function build() {
   const rest = rows
     .map((r) => ({ ...r, mid: centroid(r.g) }))
     .sort((a, b) => Math.atan2(a.mid[2], a.mid[0]) - Math.atan2(b.mid[2], b.mid[0]))
-    .map((r, i) => ({ ...regionOf(r.g, r.name, i, r.by), neighbourhood: r.neighbourhood }));
+    .map((r, i) => ({ ...regionOf(r.g, r.name, i, r.by, r.neighbourhood === EARTH_WAS.neighbourhood ? [EARTH_WAS] : []), neighbourhood: r.neighbourhood }));
   const home = { id: 'home', name: 'The home system', members: STATIONS, hub: [0, 0, HOME_RADIUS + 240], neighbourhood: null };
   return [home, ...rest];
 }
