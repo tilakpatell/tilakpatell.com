@@ -11,6 +11,9 @@ const inMain = (at) => sectorOf(...at) === 'main';
 // jump leaves you, a few thousand out from it on the side home is, facing it
 // (from home it's a jump, nav.js: free flight there is minutes)
 const NEAR_OUT = 6000;
+// (a spot in home's open space to fly a ship from: past the stations' ring and their reach, short of the belt.
+// The map's middle is Earth now, a world with air to land in, and no place to try how a ship handles)
+const CLEAR = 350;
 const outside = (at) => sectorOf(...at).startsWith('E:'); // (out in the Expanse: a neighbourhood)
 const startFor = (id, ship = spawn(null)) => {
   const at = GOALS[id]?.at;
@@ -51,15 +54,15 @@ describe('flying the ship', () => {
   });
 
   it('goes the way it points, and turns right when told to', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0 };
+    const s = { ...spawn(null), x: 0, z: CLEAR, heading: 0 };
     const ahead = fly(s, { throttle: 1 }, 0.5, []).ship;
-    expect(ahead.z).toBeLessThan(0); // heading 0 is −z
+    expect(ahead.z).toBeLessThan(CLEAR); // heading 0 is −z
     const right = fly(s, { throttle: 1, turn: 1 }, 0.5, []).ship;
     expect(forward(right.heading)[0]).toBeGreaterThan(0); // nose toward +x
   });
 
   it('rolls into a turn and out of it, leaning with it, rather than snapping', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0 };
+    const s = { ...spawn(null), x: 0, z: CLEAR, heading: 0 };
     // the first few frames turn less than a full-rate turn would
     const early = fly(s, { throttle: 1, turn: 1 }, 0.05, []).ship;
     expect(Math.abs(early.heading)).toBeLessThan(SHIP.turn * 0.05 * 0.6);
@@ -78,7 +81,7 @@ describe('flying the ship', () => {
   it('leans into a turn on a spring: past where it settles, and back', () => {
     // (held at a steady turn the lean's target stands still; the lean
     // overshoots it a little and rings back, which reads as the ship's weight)
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.cruise };
+    const s = { ...spawn(null), x: 0, z: CLEAR, heading: 0, speed: SHIP.cruise };
     let w = s;
     let peak = 0;
     for (let t = 0; t < 3; t += 1 / 60) {
@@ -101,8 +104,8 @@ describe('flying the ship', () => {
     expect(turnAt(SHIP.cruise)).toBe(1);
     expect(turnAt(SHIP.boost)).toBeCloseTo(SHIP.turnFast, 6);
     expect(turnAt(SHIP.pulse)).toBeLessThan(SHIP.turnFast);
-    const slow = fly({ ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.cruise }, { throttle: 1, turn: 1 }, 1, []).ship;
-    const fast = fly({ ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.boost }, { throttle: 1, boost: true, turn: 1 }, 1, []).ship;
+    const slow = fly({ ...spawn(null), x: 0, z: CLEAR, heading: 0, speed: SHIP.cruise }, { throttle: 1, turn: 1 }, 1, []).ship;
+    const fast = fly({ ...spawn(null), x: 0, z: CLEAR, heading: 0, speed: SHIP.boost }, { throttle: 1, boost: true, turn: 1 }, 1, []).ship;
     expect(Math.abs(fast.heading)).toBeLessThan(Math.abs(slow.heading) * 0.75);
   });
 
@@ -156,7 +159,7 @@ describe('flying the ship', () => {
   });
 
   it('turns, pitches and rolls quicker with the sensitivity turned up', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.cruise };
+    const s = { ...spawn(null), x: 0, z: CLEAR, heading: 0, speed: SHIP.cruise };
     const turned = (k) => fly(s, { throttle: 1, turn: 1, turnRate: k }, 0.5, []).ship.heading;
     expect(Math.abs(turned(1.5))).toBeGreaterThan(Math.abs(turned(1)) * 1.3);
     const pitched = (k) => fly(s, { throttle: 1, climb: 1, pitchRate: k }, 0.15, []).ship.pitch;
@@ -167,7 +170,7 @@ describe('flying the ship', () => {
 });
 
 describe('up and down, and all the way round', () => {
-  const level = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, speed: SHIP.cruise };
+  const level = { ...spawn(null), x: 0, y: 0, z: CLEAR, heading: 0, speed: SHIP.cruise };
   // the ship's path, frame by frame
   const path = (s, input, seconds) => {
     const out = [];
@@ -231,10 +234,10 @@ describe('up and down, and all the way round', () => {
   });
 
   it('turns about on the spot, stopped, without going anywhere', () => {
-    const s = { ...spawn(null), x: 0, y: 0, z: 0 };
+    const s = { ...spawn(null), x: 0, y: 0, z: CLEAR };
     expect(fly(s, { climb: 1 }, 0.6, []).ship.pitch).toBeGreaterThan(0.6);
     const { ship } = fly(s, { climb: 1, turn: 1, roll: 1 }, 0.6, []);
-    expect(Math.hypot(ship.x, ship.y, ship.z)).toBeLessThan(1e-9);
+    expect(Math.hypot(ship.x - s.x, ship.y - s.y, ship.z - s.z)).toBeLessThan(1e-9);
   });
 
   it('rolls right over with the roll, and with self-levelling off flies on upside down', () => {
@@ -304,7 +307,7 @@ describe('up and down, and all the way round', () => {
   });
 
   it('is eased back in from past the ceiling, even stopped', () => {
-    const s = { ...spawn(null), x: 0, z: 0, y: SHIP.ceiling + 6 };
+    const s = { ...spawn(null), x: 0, z: CLEAR, y: SHIP.ceiling + 6 };
     const { ship } = fly(s, {}, 6, []);
     expect(ship.y).toBeLessThan(SHIP.ceiling + 0.5);
   });
@@ -565,7 +568,7 @@ describe('deep space', () => {
   });
 
   it('turns quicker with thrusters fitted, and cruises faster with racing exhausts', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0 };
+    const s = { ...spawn(null), x: 0, z: CLEAR, heading: 0 };
     const stock = fly(s, { throttle: 1, turn: 1 }, 1, []).ship;
     const agile = fly(s, { throttle: 1, turn: 1, tune: { agility: 1.3 } }, 1, []).ship;
     expect(Math.abs(agile.rate)).toBeGreaterThan(Math.abs(stock.rate) * 1.25);
@@ -738,7 +741,7 @@ describe('coming in to land', () => {
   });
 
   it('cruises at its cruise everywhere else, and at part throttle near a world too', () => {
-    const open = { ...spawn(null), x: 0, z: 0, y: SHIP.ceiling - 6, heading: 0 };
+    const open = { ...spawn(null), x: 0, z: CLEAR, y: SHIP.ceiling - 6, heading: 0 };
     expect(step({ ...open, speed: SHIP.cruise }, { throttle: 1 }, 1 / 60).ship.speed).toBeCloseTo(SHIP.cruise, 6);
     const p = LANDABLE[0];
     const k = parkAt(p.id);
@@ -1068,7 +1071,7 @@ describe('open space', () => {
     expect(roof).toBe(ceilingAt);
     expect('roof' in roofless).toBe(false);
     for (const side of [1, -1]) {
-      let s = { ...up(side), x: 0, z: 0, speed: SHIP.boost };
+      let s = { ...up(side), x: 0, z: CLEAR, speed: SHIP.boost };
       let top = 0;
       for (let t = 0; t < SHIP.ceiling / SHIP.boost + 2; t += 1 / 60) {
         s = step(s, { throttle: 1, boost: true }, 1 / 60, [], roofless).ship;
