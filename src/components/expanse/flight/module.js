@@ -50,6 +50,7 @@
 
 import * as THREE from 'three';
 import { PHYSICAL, houseOn } from '../../../lib/three/house';
+import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
@@ -259,11 +260,14 @@ export default {
     });
 
     // (declared before the models' fetches above resolve; assigned here)
-    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, ...PHYSICAL } });
+    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, ...PHYSICAL } });
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
+    // the air between the eye and the ground (./aerial.js): the planet's own, thinning with height; the
+    // fog's far as it stands now is the clear day's, and anything nearer the weather's or an event's haze
+    house.air({ ...aerialUniforms(aerialOf(spec, view.scene.fog.far)), fade: FADE, clear: view.scene.fog.far });
     // the meter: bright ground (snow, salt) held under the tone map's shoulder, every tier; then
     // on High and Ultra the sun's shadows and the sky as the light (./flightLight.js)
     meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
@@ -290,8 +294,14 @@ export default {
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
       clock += dt;
+      // (the air thins from where the eye is: the camera's height over the datum)
+      house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
-      if (climate) view.climate?.(climate, dt, view.eventLight);
+      if (climate && view.climate) {
+        view.climate(climate, dt, view.eventLight);
+        // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
+        house.sky({ low: view.air.low });
+      }
     };
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to

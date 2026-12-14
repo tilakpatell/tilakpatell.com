@@ -50,12 +50,12 @@ describe('the near maps, loaded and swapped', () => {
     const near = createNearMaps({ level: 'high', maxTextureSize: 8192, load, forget });
     const earth = planet('travel', 3);
     earth.nearSet = vi.fn(() => [
-      { name: 'earth', file: '/astra/explorer/assets/earth.jpg', fallback: 'earth-hq.webp', colour: true },
-      { name: 'earth-bump', file: '/astra/explorer/assets/topo.jpg', colour: false },
+      { name: 'earth', file: '/astra/explorer/assets/sun.webp', fallback: 'earth-hq.webp', colour: true },
+      { name: 'earth-normal', file: 'earth-normal-4k.webp', colour: false },
     ]);
     near.update([0, 0, 0], [earth]);
     expect(earth.nearSet).toHaveBeenCalledWith('high', { maxTextureSize: 8192 });
-    expect(calls.map((c) => c.url)).toEqual(['/astra/explorer/assets/earth.jpg', '/astra/explorer/assets/topo.jpg']);
+    expect(calls.map((c) => c.url)).toEqual(['/astra/explorer/assets/sun.webp', '/textures/universe/earth-normal-4k.webp']);
     calls[0].reject();
     calls[1].resolve();
     await flush();
@@ -64,9 +64,9 @@ describe('the near maps, loaded and swapped', () => {
     await flush();
     const installed = earth.swapMaps.mock.calls[0][0];
     near.dispose();
-    expect(installed['earth-bump'].disposed).toBe(true);
+    expect(installed['earth-normal'].disposed).toBe(true);
     expect(installed.earth.disposed).toBe(true);
-    expect(forget.mock.calls.flat().sort()).toEqual(['/astra/explorer/assets/topo.jpg', '/textures/universe/earth-hq.webp']);
+    expect(forget.mock.calls.flat().sort()).toEqual(['/textures/universe/earth-hq.webp', '/textures/universe/earth-normal-4k.webp']);
   });
 
   it('wraps a near cloud map round before it goes up, as the far one does', async () => {

@@ -29,8 +29,11 @@ export const PACK = {
     '/models/meshy/optimus-prime.glb',
     '/models/meshy/megatron.glb',
     '/games/hdri/jasper.hdr',
+    '/games/hdri/jasper-hq.hdr',
     '/games/hdri/kaon.hdr',
+    '/games/hdri/kaon-hq.hdr',
     '/games/hdri/mission.hdr',
+    '/games/hdri/mission-hq.hdr',
   ], // single files
   globs: [
     '/models/cybertron/*.glb',

@@ -231,7 +231,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     sky,
     envSky,
     fronts: own?.fronts,
-    climate: localClimate(skyLook, sky, scene.fog, sun),
+    climate: localClimate(skyLook, sky, scene.fog, sun, air),
     sunDir,
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
