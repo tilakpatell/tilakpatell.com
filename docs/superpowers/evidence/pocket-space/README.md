@@ -12,7 +12,9 @@ Each view is `<view>-before.jpg` and `<view>-after.jpg` from the same camera on 
 | `curve-night` | Bird World from its night side |
 | `curve-wall` | the wall, from 800 inside it |
 | `curve-portal` | Rick’s portal open ahead |
-| `map-vault`, `map-vault-far` | the Vault from beside it, and from 2,400 out under its beacon |
+| `curve-window` | one of the wall’s 42 windows from 2,500 out (the after frame is from the lane’s working harness, which leaves a pale strip along its top) |
+| `curve-sun-film-after` | the sun through the map’s film curve (#2512), before the windows’ change is merged into the same tree |
+| `map-vault`, `map-vault-far`, `map-vault-hoop` | the Vault from beside it, from 2,400 out under its beacon, and close on its hoops and lamps |
 | `map-rift` | the Curve Rift on the map |
 | `map-home` | the map where a visit starts, for comparison |
 | `galaxy-<system>`, `galaxy-<system>-night` | a system’s planet from the sun’s side and from its night side |
