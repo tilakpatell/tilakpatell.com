@@ -44,4 +44,17 @@ describe('a scene come back to where it started', () => {
   it('keeps nothing with no scene playing', () => {
     expect(returned({ id: 1, from: '/universe', left: true }, { id: null, pathname: '/universe' })).toEqual({ track: null, end: false });
   });
+
+  it('ends on a step back onto the page it was played from, though the world’s address was never seen', () => {
+    // (the router's change to a lazy world is a transition: React's location stayed on the map throughout)
+    let track = null;
+    let r = returned(track, { id: 4, from: '/universe', pathname: '/universe' });
+    expect(r.end).toBe(false);
+    track = r.track;
+    r = returned(track, { id: 4, from: '/universe', pathname: '/universe', popped: true });
+    expect(r.end).toBe(true);
+    // (a step that lands anywhere else is no return)
+    expect(returned(track, { id: 4, from: '/universe', pathname: '/middle-earth/shire', popped: true }).end).toBe(false);
+  });
 });
+

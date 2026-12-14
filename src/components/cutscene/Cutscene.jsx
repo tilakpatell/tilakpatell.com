@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import ErrorBoundary from '../ErrorBoundary';
-import { isMapPath } from '../../lib/view';
+import { addressNow, isMapPath } from '../../lib/view';
 import { handheld } from '../../lib/handheld';
 import { cutscene, endCutscene, onCutscene } from './store';
 import { returned } from './returned';
@@ -30,9 +30,16 @@ export default function Cutscene() {
   // its overlay has mounted or not: it can mount after the Back, and never see the address leave
   const track = useRef(null);
   useEffect(() => {
-    const r = returned(track.current, { id: scene?.id ?? null, from: scene?.from ?? null, pathname });
-    track.current = r.track;
-    if (r.end) endCutscene(scene.id);
+    const look = (popped = false) => {
+      const r = returned(track.current, { id: scene?.id ?? null, from: scene?.from ?? null, pathname: popped ? (addressNow() ?? pathname) : pathname, popped });
+      track.current = r.track;
+      if (r.end) endCutscene(scene.id);
+    };
+    look();
+    // (and the window's own step back: React's location may never have shown the world's address)
+    const popped = () => look(true);
+    window.addEventListener('popstate', popped);
+    return () => window.removeEventListener('popstate', popped);
   }, [scene, pathname]);
   useEffect(() => {
     if (!map || handheld()) return undefined;

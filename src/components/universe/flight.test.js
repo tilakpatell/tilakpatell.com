@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { ORDER, REACH } from './layout';
-import { beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, divingNow, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
+import { backOnMap, beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, divingNow, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
 import { byId } from './universes';
 
 const gap = (a, b) => Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]) + Math.abs(Math.log(a.dist / b.dist)) + Math.abs(a.pitch - b.pitch);
@@ -193,5 +194,38 @@ describe('a universe’s centre, written in place', () => {
     expect(worldPos('marvel', 0.7, out)).toBe(out);
     expect(out).toEqual(worldPos('marvel', 0.7));
     expect(worldPos('marvel', 0.7)).not.toBe(worldPos('marvel', 0.7));
+  });
+});
+
+describe('the map thawed on coming back before the world went up', () => {
+  const DIVE = { id: 'middleearth', mode: 'dive' };
+
+  it('thaws once the leave’s route has gone and the address is the map’s again: Back before the world is up', () => {
+    expect(backOnMap({ leaving: DIVE, asked: true, map: true })).toBe(true);
+  });
+
+  it('never thaws a dive under way: its leave set, its route not yet asked, the address still the map’s', () => {
+    expect(backOnMap({ leaving: DIVE, asked: false, map: true })).toBe(false);
+    // (nor once its route has gone and the address is the world's)
+    expect(backOnMap({ leaving: DIVE, asked: true, map: false })).toBe(false);
+  });
+
+  it('leaves a leave for home alone, there and back', () => {
+    expect(backOnMap({ leaving: { id: 'station', mode: 'home' }, asked: true, map: true })).toBe(false);
+    expect(backOnMap({ leaving: null, asked: true, map: true })).toBe(false);
+  });
+
+  it('lets a second dive after the quick Back go as the first should have', () => {
+    // (thawed, `asked` is let go with `leaving`: the second dive's leave, set on the map, is under way till its route goes)
+    expect(backOnMap({ leaving: DIVE, asked: false, map: true })).toBe(false);
+    expect(backOnMap({ leaving: DIVE, asked: true, map: false })).toBe(false);
+  });
+
+  it('reads the window’s own address and its step back, lets the leave’s timer go and `asked` with it, so no route goes once you are back', () => {
+    const page = readFileSync(new URL('../../pages/Universe.jsx', import.meta.url), 'utf8');
+    const thaw = page.slice(page.indexOf('const look = () => {\n      if (!backOnMap('), page.indexOf('}, [leaving, pathname]);'));
+    expect(thaw).toMatch(/backOnMap\(\{ leaving, asked: asked\.current, map: isMapPath\(addressNow\(\) \?\? pathname\) \}\)/);
+    expect(thaw).toMatch(/clearTimeout\(timer\.current\);\s*asked\.current = false;\s*setLeaving\(null\);/);
+    expect(thaw).toMatch(/window\.addEventListener\('popstate', look\);/);
   });
 });

@@ -14,12 +14,9 @@
 //   cutscene() → { id, to, script, way, landing, card, firstVisit, dress, colour, arrival, level, tier, taken, from } | null
 //   onCutscene(fn) → off()
 
+import { addressNow } from '../../lib/view';
+
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-// (the router's address now, under the window's hash: the page a scene is played from, before it navigates)
-const hereNow = () => {
-  const h = globalThis.location?.hash ?? '';
-  return h.startsWith('#/') ? h.slice(1).replace(/[?#].*$/, '') : null;
-};
 
 let playing = null;
 let ids = 0;
@@ -35,7 +32,7 @@ export function onCutscene(fn) {
   return () => fns.delete(fn);
 }
 
-export function playCutscene({ to, script, way = 'dive', landing = null, card = null, firstVisit = false, dress, colour, arrival = null, level = 'high', tier = 'high', from = hereNow() }) {
+export function playCutscene({ to, script, way = 'dive', landing = null, card = null, firstVisit = false, dress, colour, arrival = null, level = 'high', tier = 'high', from = addressNow() }) {
   playing = { id: ++ids, to, script, way, landing, card, firstVisit: Boolean(firstVisit), dress, colour: colour ?? script?.colour ?? '#000', arrival, level, tier, taken: now(), from };
   tell();
   return playing.id;

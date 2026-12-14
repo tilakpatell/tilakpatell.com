@@ -216,3 +216,17 @@ export function divingNow(was, e) {
   if (e.what === 'begin') return e.id ?? was;
   return e.what === 'hand' || e.what === 'cancel' || e.what === 'crash' ? null : was;
 }
+
+// Back on the map before the world went up: the page that left for it stays mounted under the
+// world's until that world is up, frozen while it is `leaving`; a Back (or the map's address
+// opened again) before then comes back to that same page, which nothing else thaws. This says
+// when to: the leave's route has been asked of the router (`asked`) and the address is the map's
+// again. React's location can't say the address left (the router's change is a transition, and a
+// lazy world's page that never committed leaves the map's location showing throughout), so the
+// route asked stands for having left. A leave whose route hasn't gone (the address on the map, a
+// dive under way) is never thawed; 'home' (the station's page, which keeps its own map) never is.
+//   backOnMap({ leaving, asked, map }) → whether to thaw: leaving the page's ({ id, mode } | null),
+//     asked its leave's route asked of the router, map the address the map's now
+export function backOnMap({ leaving, asked, map }) {
+  return Boolean(leaving && leaving.mode !== 'home' && asked && map);
+}
