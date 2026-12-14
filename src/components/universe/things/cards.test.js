@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GARGANTUAN_FORMS, KINDS, THING_KINDS, UNIVERSE, fullSector, gargantuanKeeps, rowAt, rowSolids, thingRow, traitsOf } from '../../expanse/shared/gen';
-import { parkPlace } from '../places/park';
+import { LONE_KINDS, parkPlace } from '../places/park';
+import { faceSoon } from '../../expanse/shared/loneShape';
+import { PARK_GAP } from '../ship';
 import { atTime } from '../places/ids';
 import { resolvePlace } from '../places/resolve';
 import { THING_CARDS, placeCard } from '../places/cards';
@@ -103,7 +105,14 @@ describe('every kind of thing in space', () => {
         const park = parkPlace(dest, [sec.origin[0] + 50000, sec.origin[2]], 0);
         expect(park, row.id).not.toBeNull();
         const solids = row.gargantuan ? gargantuanKeeps(row) : rowSolids(row, rowAt(row, 0));
-        for (const so of solids) expect(Math.hypot(park.x - so.at[0], park.y - so.at[1], park.z - so.at[2]) - so.r, row.id).toBeGreaterThanOrEqual(1);
+        // (a lone rock or ice shard is met at the face it's drawn with, inside its ball, and parked PARK_GAP.near off that,
+        // read a minute ahead along the park's line: places/park.js; anything else a unit or more off each solid)
+        for (const so of solids) {
+          const off = Math.hypot(park.x - so.at[0], park.y - so.at[1], park.z - so.at[2]);
+          const dir = [(park.x - so.at[0]) / off, (park.y - so.at[1]) / off, (park.z - so.at[2]) / off];
+          if (LONE_KINDS.has(row.kind)) expect(off - so.r * faceSoon(row.kind, so.at, 0, dir), row.id).toBeGreaterThanOrEqual(PARK_GAP.near - 1e-9);
+          else expect(off - so.r, row.id).toBeGreaterThanOrEqual(1);
+        }
       }
     }
     expect(gargantuans).toBeGreaterThan(0);
