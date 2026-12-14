@@ -1,6 +1,6 @@
 # The corridor kit
 
-The Star Destroyer’s deck you walk as Vader is built from one third-party kit, a set of corridor pieces from a Republic cruiser. The owner supplied it on 2026-12-14 for the ship’s inside. It is used as it came: nothing is repainted, and the rooms the set has no pieces for are stood from copies of its own.
+The Star Destroyer’s deck you walk as Vader is built from one third-party kit, a set of corridor pieces from a Republic cruiser. The owner supplied it on 2026-12-14 for the ship’s inside. It is used as it came: nothing is repainted, and the one room the set has no pieces for is stood from copies of its own.
 
 ## The kit
 
@@ -31,7 +31,7 @@ The set is laid out by its author as a preview, at a person’s scale, 31.2 by 2
 `src/components/universe/aboard/destroyer.js` says it, and `kitScene.js` draws it ([the architecture entry](../architecture/universe-space.md)):
 
 - The set as it came is the main passage, its three bulkheads, the junction and the passage off it, turned half round and stood on the floor.
-- The turbolift’s lobby is the side passage’s first four panels a side and its roof, turned half round across the junction, with the set’s end wall as the lift’s door.
-- The two cabins behind the middle section’s small doors are that section of the passage again, moved over by its own width, with the set’s end walls at their ends.
-- A copy is a piece moved and turned by quarter turns, never mirrored or stretched. The decks of the three new rooms are the kit’s own floor material, its tiles carried on at their size.
-- The set’s other six small doors open on nothing: they are dressed shut.
+- The turbolift’s lobby is the side passage’s first four panels a side and its roof, turned half round across the junction and stood twice over, with the set’s end wall as the lift’s door. The turbolift’s car is the lobby’s own walls again, shut in at both ends.
+- A copy is a piece moved and turned by quarter turns, never mirrored or stretched. The lobby’s deck is the kit’s own floor material, its tiles carried on at their size.
+- The floor is polished: its material is drawn at 0.55 of its own roughness map (`POLISH`), so the wall lights lie in it. No other value of the kit’s is changed.
+- The set’s eight small doors open on nothing yet: they are dressed shut.

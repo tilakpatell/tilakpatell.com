@@ -76,7 +76,8 @@ export const PARTY = {
   ],
   // (the Star Destroyer's: Vader, the game's own body and its clips, and the officer of his bridge)
   destroyer: [
-    { id: 'vader', name: 'Vader', ...castSpec('vader'), gun: null, bolt: null },
+    // (his blade, lit and swung aboard his own ship: places/dockScene.js; the galaxy's hero row has the same)
+    { id: 'vader', name: 'Vader', ...castSpec('vader'), gun: null, bolt: null, saber: { color: '#ff3b3b', hilt: 'vader', stance: 'single' } },
     { id: 'officer', name: 'Officer', ...castSpec('officer'), gun: 'blaster', bolt: '#ff3b30' },
   ],
 };

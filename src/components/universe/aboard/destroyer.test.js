@@ -32,8 +32,9 @@ describe('the Star Destroyer’s deck', () => {
     const moved = Object.values(LEAVES).flatMap((l) => l.leaves);
     expect(new Set(moved).size).toBe(moved.length);
     for (const name of SEALED) expect(moved).not.toContain(name);
-    // (the set has eight small leaves and five pairs of large ones: each is moved or sealed, none left over)
-    expect(moved.filter((n) => n.startsWith('Venator_Door')).length + SEALED.length).toBe(8);
+    // (the set has eight small leaves, all sealed, and five pairs of large ones, all moved: none left over)
+    expect(moved.filter((n) => n.startsWith('Venator_Door'))).toEqual([]);
+    expect(SEALED).toHaveLength(8);
     expect(moved.filter((n) => n.startsWith('L_Door_Part')).length).toBe(10);
   });
 
@@ -48,8 +49,8 @@ describe('the Star Destroyer’s deck', () => {
     for (const no of ['Small_DoorFrame3', 'Venator_Door2', 'LargeDoorFrame1', 'L_Door_Part1', 'pPlane28', 'LargeDoor_End']) expect(COPIED.test(no), no).toBe(false);
   });
 
-  it('floors the rooms the set has no deck for, under the whole room', () => {
-    for (const id of ['lift', 'ready', 'quarters']) {
+  it('floors the room the set has no deck for, under the whole of it', () => {
+    for (const id of ['lift']) {
       const r = layout.rooms.get(id);
       const f = FLOORS.find((x) => x.room === id);
       expect(f, id).toBeTruthy();
@@ -58,15 +59,9 @@ describe('the Star Destroyer’s deck', () => {
     }
   });
 
-  it('lines the walls without closing a doorway', () => {
-    for (const d of DECK.doors) {
-      for (const l of LININGS) {
-        const inX = d.x > l.box.x0 && d.x < l.box.x1;
-        const inZ = d.z >= l.box.z0 - 1e-9 && d.z <= l.box.z1 + 1e-9;
-        expect(inX && inZ && d.axis === 'x', `${d.id} behind a lining of ${l.room}`).toBe(false);
-      }
-    }
-    // (a lining stands in the room it names)
+  it('lines the main passage’s long walls, both sides of each section', () => {
+    expect(LININGS).toHaveLength(6);
+    // (a lining stands in the room it names, and leaves the passage its panels' width)
     for (const l of LININGS) expect(layout.roomAt((l.box.x0 + l.box.x1) / 2, 0.5, (l.box.z0 + l.box.z1) / 2)).toBe(l.room);
   });
 

@@ -3,17 +3,20 @@
 // (kitScene.js), and its lamps (../places/homeLamps.js on the deck's own rows). Which ships have decks to
 // walk is index.js's DECKS: the Star Destroyer alone.
 //
-//   PLANS: { [ship kind]: { deck, lights, grade } }, a row for every one of DECKS
-//   buildShip(station, { tier }) → { layout, inside, lamps, spots, solids, ready, board, stepOut } | null
+//   PLANS: { [ship kind]: { deck, lights, grade, lift } }, a row for every one of DECKS
+//   buildShip(station, { tier }) → { layout, inside, lamps, spots, solids, ready, boardAt, stepOut, reflect } | null
+//     boardAt: { x, z, reach }, where E takes the turbolift back up; stepOut: 0, you stand where the lift leaves you;
+//     reflect({ renderer, scene }) → deckProbe.js's probe of the room you stand in, or null where there is none
 
 import { buildLayout } from '../../../lib/rooms/layout';
 import { createHomeLamps } from '../places/homeLamps';
-import { DECK, GRADE, LIGHTS } from './destroyer';
+import { DECK, GRADE, LIFT_DOOR, LIGHTS } from './destroyer';
+import { createDeckProbe } from './deckProbe';
 import { DECKS } from './index';
 import { createShipInside } from './kitScene';
 
 export const PLANS = Object.freeze({
-  destroyer: Object.freeze({ deck: DECK, lights: LIGHTS, grade: GRADE }),
+  destroyer: Object.freeze({ deck: DECK, lights: LIGHTS, grade: GRADE, lift: LIFT_DOOR }),
 });
 
 // (nothing aboard is set out by homePlan.js: no props, panels or spots of a home station's)
@@ -27,6 +30,10 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
   const inside = createShipInside(layout, { tier, ...(opts.load ? { load: opts.load } : {}), ...(opts.forget ? { forget: opts.forget } : {}) });
   const lamps = createHomeLamps({ id: station.ship, lights: ship.lights, grade: ship.grade }, { tier, glow, plan: ship.deck, things: NOTHING });
   inside.root.add(lamps.root);
-  // (board: how near the turbolift's door its prompt comes up; stepOut: you stand where the lift leaves you)
-  return { layout, inside, lamps, spots: [], solids: [], ready: inside.ready, board: 1.9, stepOut: 0 };
+  const reflect = ({ renderer, scene }) => {
+    const probe = createDeckProbe({ renderer, scene, layout, tier });
+    probe?.fit(inside.root);
+    return probe;
+  };
+  return { layout, inside, lamps, spots: [], solids: [], ready: inside.ready, boardAt: ship.lift, stepOut: 0, reflect };
 }

@@ -32,7 +32,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { forgetGLTF, loadGLTF } from '../../../lib/three/gltfCache';
 import { plan } from '../../../lib/rooms/stream';
-import { COPIED, COPIES, DECK, FLOORS, H, KIT, KIT_TO_DECK, LEAF, LEAVES, LININGS, roomOfKit } from './destroyer';
+import { COPIED, COPIES, DECK, FLOORS, H, KIT, KIT_TO_DECK, LEAF, LEAVES, LININGS, POLISH, roomOfKit } from './destroyer';
 
 const nameOf = (o) => o.name.replace(/_Venator.*$/, '');
 const FLOOR = /^pPlane/;
@@ -91,8 +91,8 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
   // the ride's light: the shaft's lamps going by the car's door, a real light on the car and whoever rides
   const passing = new THREE.PointLight('#dfe9ff', 0, 9, 1.6);
   passing.name = 'ship-turbolift-passing';
-  const steady = new THREE.PointLight('#dfe9ff', 9, 7, 1.8);
-  steady.position.set(0, H - 0.35, 0);
+  const steady = new THREE.PointLight('#dfe9ff', 22, 8, 1.8);
+  steady.position.set(0, H - 0.45, -0.4);
   lift.add(passing, steady);
   let rideT = 0;
 
@@ -147,6 +147,7 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
     }
     // the decks the set has no plane for: the kit's own deck material, its tiles carried on
     const deckMat = byName.get('pPlane28')?.mesh.material ?? null;
+    if (deckMat) deckMat.roughness = POLISH;
     if (deckMat && floorUv) for (const f of FLOORS) put(f.room, deckMat, floorOf(f, floorUv));
 
     counts = { rooms: 0, draws: 0, triangles: 0 };
@@ -182,9 +183,8 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       if (!p || !d) continue;
       const along = say.axis === 'x' ? 'x' : 'z';
       const from = p.at[along] - d[along];
-      const big = say.leaves.length > 1;
-      const sign = big ? Math.sign(from) || 1 : (say.way ?? 1);
-      const shut = big ? sign * LEAF.shut - from : 0;
+      const sign = Math.sign(from) || 1;
+      const shut = sign * LEAF.shut - from;
       const base = moved(along === 'x' ? shut : 0, 0, along === 'z' ? shut : 0).multiply(p.matrix);
       const mesh = new THREE.Mesh(p.mesh.geometry, p.mesh.material);
       mesh.name = `ship-leaf-${doorId}-${name}`;
@@ -193,7 +193,7 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       mesh.castShadow = casts;
       mesh.receiveShadow = true;
       root.add(mesh);
-      leaves.push({ mesh, door: doorId, a: d.a, b: d.b, base, along, sign, slide: big ? LEAF.slide : LEAF.small });
+      leaves.push({ mesh, door: doorId, a: d.a, b: d.b, base, along, sign, slide: LEAF.slide });
       counts.draws++;
     }
     // the turbolift's car: the lobby's own walls and roof again, shut in by its end wall on both sides, about its own middle
@@ -212,6 +212,16 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       lift.add(shutIn);
     }
     passing.position.set(0, 1.2, r.d / 2 - 0.4);
+    // what is behind a gap between two pieces: the ship's own dark, never the map's sky. One shell round the deck,
+    // seen from inside, a hand's breadth past the furthest wall
+    const all = new THREE.Box3();
+    for (const rm of DECK.rooms) all.expandByPoint(new THREE.Vector3(rm.x - rm.w / 2, -0.4, rm.z - rm.d / 2)).expandByPoint(new THREE.Vector3(rm.x + rm.w / 2, H + 0.9, rm.z + rm.d / 2));
+    all.expandByScalar(1.2);
+    const size = all.getSize(new THREE.Vector3());
+    const hull = new THREE.Mesh(keep(new THREE.BoxGeometry(size.x, size.y, size.z)), keep(new THREE.MeshStandardMaterial({ color: '#07080a', roughness: 1, metalness: 0, side: THREE.BackSide, envMapIntensity: 0 })));
+    hull.name = 'ship-hull-dark';
+    hull.position.copy(all.getCenter(new THREE.Vector3()));
+    root.add(hull);
     show();
   };
 

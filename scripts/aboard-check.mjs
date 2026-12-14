@@ -1,3 +1,4 @@
+/* global window, document */
 // Your own ship's decks looked at in a browser (src/components/universe/aboard/): the Star Destroyer's
 // passage, walked as Vader. It starts its own dev server, waits for the map, goes below (the dock's
 // `aboard`, as L does), rides the turbolift, and stands you in each room in turn (the dock's `put`), a
@@ -5,7 +6,7 @@
 // to the flying. A page error, a ride that never ends on the deck or one that never comes back fails it.
 //
 //   node scripts/aboard-check.mjs [--kind destroyer] [--quality high] [--ship xwing] [--out lab/aboard]
-//     [--port 5297] [--rooms mid,cross] [--at "x,z,yaw;…"] [--eyes] [--walk]
+//     [--port 5297] [--rooms mid,cross] [--at "x,z,yaw;…"] [--eyes] [--walk] [--blade] [--front]
 //
 // --ship is the ship flown as the map opens (its own L is used when it has decks; otherwise the decks
 // of --kind are gone down to by the debug hook, the walker --kind's lead). --at adds views of your own.
@@ -125,6 +126,15 @@ try {
   await page.waitForTimeout(2500);
   if (args.eyes) await page.evaluate(() => window.__universeDebug.dock.first());
   await shot('arrival');
+  if (args.front) {
+    // (who walks, from the front and the unlit side)
+    for (const [name, a] of [['front', Math.PI], ['left', Math.PI / 2], ['right', -Math.PI / 2]]) {
+      await page.evaluate((a) => window.__universeDebug.dock.orbit(a), a);
+      await page.waitForTimeout(900);
+      await shot(`lead-${name}`);
+    }
+    await page.evaluate(() => window.__universeDebug.dock.orbit(0));
+  }
   const me = await page.evaluate(() => window.__universeDebug.dock.now().me);
   const put = async (x, z, yaw) => {
     if (!(await page.evaluate(([x, z, yaw]) => window.__universeDebug.dock.put(x, z, yaw), [x, z, yaw]))) return false;
@@ -157,8 +167,30 @@ try {
     }
     await page.keyboard.up('w');
   }
+  if (args.blade) {
+    // F: the lead's lightsaber lit in the main passage, its light on the deck and the walls; F again, a stroke
+    await put(2.2, 0, -Math.PI / 2);
+    await shot('blade-dark', { armed: await page.evaluate(() => window.__universeDebug.dock.armed()) });
+    await page.keyboard.press('f');
+    await page.waitForTimeout(1600);
+    await shot('blade-lit', { armed: await page.evaluate(() => window.__universeDebug.dock.armed()) });
+    // (and from the front and the side, the camera brought round them: the blade itself, and its light on them)
+    for (const [name, a] of [['front', Math.PI], ['side', Math.PI / 2]]) {
+      await page.evaluate((a) => window.__universeDebug.dock.orbit(a), a);
+      await page.waitForTimeout(900);
+      await shot(`blade-${name}`);
+    }
+    await page.evaluate(() => window.__universeDebug.dock.orbit(0));
+    await page.waitForTimeout(600);
+    await page.keyboard.press('f');
+    await page.waitForTimeout(350);
+    await shot('blade-stroke');
+    await page.keyboard.press('r');
+    await page.waitForTimeout(1200);
+  }
   // back up: at the turbolift's door, E
-  await put(me.pad.x, me.pad.z, Math.PI);
+  const door = me.boardAt ?? me.pad;
+  await put(door.x, door.z, Math.PI);
   await shot('at-the-lift', { near: await page.evaluate(() => window.__universeDebug.dock.now().info?.near ?? null) });
   if (!(await page.evaluate(() => window.__universeDebug.dock.board()))) fail('E at the turbolift did not board');
   await page.waitForTimeout(1500);

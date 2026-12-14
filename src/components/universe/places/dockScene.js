@@ -146,6 +146,7 @@ import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
+const CLOSE = 0.75; // metres from your lead's head, aboard your own ship: a camera pulled in nearer leaves them out
 const WALL_CLEAR = 1.1; // metres the walk's camera keeps off a wall it is pulled in to (the slab and the kit's units on it)
 const PITCH = 0.18; // the look's rest, a little down
 const BOARD = 13; // metres from the pad's middle: by the ship (where you step out, and a little more)
@@ -171,7 +172,7 @@ const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 // shaft (down and up), or the rooms (and the page gone into through the screen)
 const placeOf = (phase, from) => (phase === 'lift' || phase === 'rise' ? 'lift' : phase === 'inside' || (phase === 'page' && from === 'inside') ? 'rooms' : 'map');
 
-export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), decks = () => import('../aboard/shipDock'), tier = 'high', reduced = false, inside: insideOpts = {}, renderer = null, env: envMaker = renderer ? createIndoorEnv(renderer) : null }) {
+export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), decks = () => import('../aboard/shipDock'), blades = () => import('../../galaxy/shared/blade'), tier = 'high', reduced = false, inside: insideOpts = {}, renderer = null, env: envMaker = renderer ? createIndoorEnv(renderer) : null }) {
   let s = null; // dockStates.js's
   let clock = 0;
   let path = null;
@@ -202,10 +203,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let yaw = 0;
   let pitch = PITCH;
   let eyes = false;
+  let round = 0; // (the checks': the walk's camera brought round your lead by this much, to shoot them from the front; orbit())
   let eased = null;
   let room = null;
   let roomAt = -Infinity;
   let figure = null;
+  let blade = null; // (a lead's lightsaber, aboard their own ship: galaxy/shared/blade.js's, in their own hand)
+  let arming = 0;
+  let drawn = false; // (lit, by F: the saber's own `lit` follows the blade as it comes out)
   let asking = null; // (the figure's fetch: { kind, done }, made as a walk's build starts, so it comes behind the run in and the lift)
   let warmed = false; // (the build's shaders made: a figure that comes after it readies its own)
   let gone = false;
@@ -225,6 +230,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const box = new THREE.Box3();
   const v = new THREE.Vector3();
   const ahead = new THREE.Vector3();
+  const eyeAt = new THREE.Vector3();
   // what metal reflects indoors (insideLight.js's room, made as the inside is built), worn by what's drawn in the
   // hangar (the rooms, the lift, who walks, the ship lent) while it hides the map, never put on the scene; the
   // ship's own reflections, the space's, given back as it shows the map. Put on again now and then (envAt), for
@@ -340,21 +346,84 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (!ship) return send('fail');
         const { layout, inside, lamps } = ship;
         scene.add(inside.root, inside.lift, lamps.pool);
-        built = { layout, inside, lamps, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: ship.spots, goods: null, goodsRooms: [], crates: ship.solids, nav: createNav(layout), haul: createHaul(), sleds: null, own: true, board: ship.board, stepOut: ship.stepOut };
+        built = { layout, inside, lamps, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: ship.spots, goods: null, goodsRooms: [], crates: ship.solids, nav: createNav(layout), haul: createHaul(), sleds: null, own: true, boardAt: ship.boardAt, stepOut: ship.stepOut, reflect: null, first: null };
         makeIndoor(built.look.glow);
         if (!map.visible) ride();
-        readyBuild(ship.ready, mine, () => lamps.adopt([inside.root, inside.lift], holder));
+        readyBuild(ship.ready, mine, () => {
+          lamps.adopt([inside.root, inside.lift], holder);
+          // (what the deck reflects is the deck: a cube of the room you stand in, ../aboard/deckProbe.js; the first
+          // of the lobby, taken with the shaders behind the turbolift's ride)
+          built.reflect = renderer ? ship.reflect({ renderer, scene }) : null;
+          built.first = firstCube;
+          return arm(); // (their blade and its light before the deck's shaders are made, so lighting it makes none again)
+        });
       })
       .catch(() => mine === wanted && send('fail'));
+  };
+  // a lead who carries a lightsaber (footFigures.js's PARTY: `saber`) has it in hand aboard their own ship: dark
+  // and out of sight till F lights it, then swung by F; its light is saberLight.js's, a real one on the deck
+  const arm = () => {
+    const say = figure?.spec?.saber;
+    if (!built?.own || !figure || blade || !say) return null;
+    const mine = ++arming;
+    const root = built.inside.root;
+    return Promise.resolve(blades())
+      .then(({ bladeInHand }) => {
+        if (mine !== arming || gone || built?.inside.root !== root || !figure || blade) return;
+        holder.updateMatrixWorld(true);
+        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id });
+        if (!blade) return;
+        blade.light(false);
+        blade.gun.visible = false;
+      })
+      .catch(() => null);
+  };
+  const disarm = () => {
+    arming++;
+    blade?.dispose();
+    blade = null;
+    drawn = false;
+  };
+  // the deck's own reflections worn in the hangar's place (wearEnv, as any indoor's are)
+  const wearCube = (texture) => {
+    if (!texture || indoor?.texture === texture) return;
+    envOut();
+    indoor?.dispose();
+    indoor = { texture, dispose() {} }; // (the probe's own, freed with it: unbuild)
+  };
+  // the lobby's cube, whole, before you step out into it: its room shown and its lamps lit for the six faces
+  const firstCube = () => {
+    if (!built?.reflect) return;
+    const { inside, lamps, layout } = built;
+    const pad = inside.pieces.pad;
+    const me = { x: pad.x, z: pad.z, room: layout.roomAt(pad.x, 0, pad.z) };
+    const was = [inside.root.visible, inside.lift.visible];
+    inside.root.visible = true;
+    inside.lift.visible = false;
+    inside.stream(me.room, () => false);
+    lamps.update(1, me, () => true);
+    let texture = null;
+    for (let i = 0; i < 6 && !texture; i++) texture = built.reflect.step({ room: me.room, doors: 0, hide: [holder] });
+    // (and once more wearing the first: what the walls give back of each other's light, a second bounce)
+    if (texture) {
+      wearCube(texture);
+      wearEnv([inside.root], texture, worn);
+      texture = null;
+      for (let i = 0; i < 6 && !texture; i++) texture = built.reflect.step({ room: me.room, doors: -1, hide: [holder] });
+    }
+    lamps.update(0, null);
+    [inside.root.visible, inside.lift.visible] = was;
+    wearCube(texture);
   };
   // the turbolift's ride, your own ship's lift and rise: whoever walks stands in its car, facing its doors
   const ride = () => {
     if (!built?.own || (s?.phase !== 'lift' && s?.phase !== 'rise')) return;
-    built.inside.lift.visible = true;
+    // (the car is the kit's own pieces: not shown till their shaders are made, the black held till then)
+    built.inside.lift.visible = warmed;
     built.inside.lift.add(holder);
     holder.position.set(0, 0, 0.35);
     holder.rotation.set(0, Math.PI, 0);
-    holder.visible = true;
+    holder.visible = Boolean(figure?.body?.visible); // (nobody's stand-in rides: the car is empty till they come)
     if (figure?.body) figure.body.position.y = 0;
   };
   const unbuild = () => {
@@ -365,8 +434,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     after = [];
     dolly = null;
     through = null;
+    disarm();
     built?.dress?.dispose();
     built?.lamps?.dispose();
+    built?.reflect?.dispose();
     for (const r of onHide.splice(0)) r();
     built?.goods?.dispose();
     built?.sleds?.dispose();
@@ -410,6 +481,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         b.visible = false;
         holder.add(b);
         got.body = b;
+        got.spec = crew.find((c) => !c.src?.built && got) ?? crew[0];
         figure = got;
         // (come after the build's shaders were made: its own made before it's seen, the stand-in walking on)
         if (warmed) Promise.resolve(prepare([b], () => !gone && figure === got)).then(showFigure, showFigure);
@@ -426,6 +498,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     built?.lamps?.adopt([], holder); // (lane F3: your lead throws a shadow)
     figure.body.visible = true;
     stand.visible = false;
+    if (built?.own && (s?.phase === 'lift' || s?.phase === 'rise')) holder.visible = true; // (in the turbolift's car, once they have come)
+    if (built?.own && warmed) arm(); // (one who came after the deck's shaders: their blade now)
   };
   // the kit (or a home station's things) and the lead, as long as KIT_WAIT at most, then the shaders of the
   // inside, the lift and who walks, behind the lift's frames
@@ -441,13 +515,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       .then(() => {
         clearTimeout(late);
         if (mine !== wanted || gone) return null;
-        made();
-        const ready = () => (mine !== wanted || gone ? null : prepare([built.inside.root, built.inside.lift, holder], () => mine === wanted && !gone));
-        return built.lamps ? hidden().then(ready) : ready();
+        const kept = made();
+        const ready = () => (mine !== wanted || gone ? null : (built.first?.(), prepare([built.inside.root, built.inside.lift, holder], () => mine === wanted && !gone)));
+        return Promise.resolve(kept).then(() => (built.lamps ? hidden().then(ready) : ready()));
       })
       .then(() => {
         if (mine !== wanted) return;
         warmed = true;
+        ride();
         showFigure();
         send('ready');
       })
@@ -529,7 +604,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (!hide) envOut();
     envAt = 0; // (what this phase shows wears the hangar's at once)
     if (built) {
-      built.inside.lift.visible = p === 'lift' || p === 'rise';
+      built.inside.lift.visible = (p === 'lift' || p === 'rise') && (!built.own || warmed);
       built.inside.root.visible = p === 'inside' || indoors;
       ride();
     }
@@ -659,6 +734,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r), built.dress?.lit?.()); // (lane F3: the pool to the lamps nearest; a lamp that moves on the station’s clock)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
+    // (your own ship's: the room's cube taken again, a face a frame, when you change rooms or a door of yours moves)
+    if (built.reflect) {
+      const here = layout.rooms.get(room ?? body.room);
+      wearCube(built.reflect.step({ room: here?.id, doors: (here?.doors ?? []).reduce((n, id, i) => n + (open(id) ? 1 << i : 0), 0), hide: [holder] }));
+    }
     built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
     // (the stalls' goods only while a room they stand in is in sight: from the bay they're walls away)
     if (built.goods) built.goods.mesh.visible = built.goodsRooms.some((r) => built.inside.shows(r));
@@ -674,9 +754,17 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const move = Math.min(1, (Math.abs(speed) + Math.abs(side)) / BODY.run);
       const motion = { speed: speed * METRE, side: side * METRE, turn: -(input.turn ?? 0) * TURN, air: Math.max(0, body.y - (body.ground ?? 0)), hurt: 0, knock: 0.5, down: 0 };
       figure.update(dt, move, motion);
+      // (a lit blade's guard under the clips, as the galaxy's duellists stand)
+      if (blade && (drawn || blade.busy)) blade.stand(dt, clock, move);
       // (posed on top once it's placed, as the planet flight's walker poses its own: its feet to the floor)
       holder.updateMatrixWorld(true);
       figure.after?.(dt, motion, { forward: ahead.set(f[0], 0, f[1]), up: UP });
+      if (blade) {
+        const eye = eased ? eyeAt.set(...eased.pos) : null;
+        if (drawn || blade.busy) blade.pose(dt, clock, { forward: ahead, up: UP, me: null, dir: null, targets: [], eye });
+        else blade.out(dt, clock, { forward: ahead, up: UP, eye });
+        blade.gun.visible = Boolean(drawn || blade.lit || blade.busy);
+      }
       const drop = figure.loco?.drop ?? 0;
       figure.body.position.y = drop > 1e-7 ? -drop / METRE : 0;
     }
@@ -687,7 +775,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (dolly) return dollyView(dt);
     const tall = eyes ? BODY.eyes : BODY.h;
     const head = [body.x, body.y + tall * 0.9, body.z];
-    const want = chaseView({ head, n: [0, 1, 0], f: [-Math.sin(yaw), 0, -Math.cos(yaw)], pitch, first: eyes, metre: 1 });
+    const want = chaseView({ head, n: [0, 1, 0], f: [-Math.sin(yaw + round), 0, -Math.cos(yaw + round)], pitch, first: eyes, metre: 1 });
     const a = { x: head[0], y: head[1], z: head[2] };
     const b = { x: want.pos[0], y: want.pos[1], z: want.pos[2] };
     if (!eyes && !lineClear(built.layout, open, a, b)) {
@@ -705,7 +793,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const top = built.layout.rooms.get(room);
     if (top) want.pos[1] = Math.min(want.pos[1], top.y + top.h - 0.4);
     eased = easeView(eased, want, dt, EASE, reduced);
-    holder.visible = !eyes;
+    // (aboard your own ship, in passages a camera's length wide: pulled in to within arm's reach of your lead, they
+    // are left out of the picture, as through your own eyes, never a cape across the lens)
+    holder.visible = !eyes && !(built.own && Math.hypot(eased.pos[0] - a.x, eased.pos[1] - a.y, eased.pos[2] - a.z) < CLOSE);
     return eased;
   };
 
@@ -892,6 +982,19 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       }
       return true;
     },
+    // F aboard your own ship, a lead with a lightsaber: lights it, and once lit swings it; R puts it out
+    strike() {
+      if (s?.phase !== 'inside' || !blade) return false;
+      if (!drawn) blade.light((drawn = true));
+      else blade.swing(clock, { heavy: false });
+      return true;
+    },
+    sheathe() {
+      if (s?.phase !== 'inside' || !blade || !drawn) return false;
+      blade.light((drawn = false));
+      return true;
+    },
+    armed: () => (blade ? { lit: drawn } : null),
     // (the black still lifting after the dock has let go of the picture: its view is asked for till it has)
     fading: () => !s && blink.on,
     way(w) {
@@ -1080,7 +1183,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     info() {
       if (!s) return null;
       const pad = built?.inside.pieces.pad;
-      const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < (built.board ?? BOARD) : false;
+      // (by the ship on its pad; aboard your own, at the turbolift's door)
+      const by = built?.boardAt ?? pad;
+      const near = s.phase === 'inside' && body && by ? Math.hypot(body.x - by.x, body.z - by.z) < (by.reach ?? BOARD) : false;
       return { phase: s.phase, station: s.station, failed: s.failed, goes: liftGoes(s), lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
     },
     // E at a thing to use in a home station (homePlan.js's use spots): the station's own scene answers
@@ -1106,6 +1211,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     first() {
       eyes = !eyes;
       return eyes;
+    },
+    // (the checks': the camera round your lead, radians from behind them; they walk and face as they did)
+    orbit(a = 0) {
+      round = Number.isFinite(a) ? a : 0;
+      eased = null;
+      return round;
     },
     light(key, fill, ambient) {
       if (!this.hides()) {
@@ -1147,7 +1258,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // who walks, once their figure has come (not the stand-in): for a picture of them (leadShot.js)
     lead: () => (figure && holder.parent ? holder : null),
     // where you are and which way you face, and the rooms (the checks' and the probe's)
-    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, spots: built.spots, sleds: sledsOf(built.haul), folk: built.dress?.folk?.debug() ?? null } : null),
+    debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: built.inside.pieces.pad, boardAt: built.boardAt ?? null, spots: built.spots, sleds: sledsOf(built.haul), folk: built.dress?.folk?.debug() ?? null } : null),
     put({ x, z, yaw: to = yaw } = {}) {
       // (the room there on the ground, else one on a deck above it: a home station’s upper rooms)
       const over = () => [...built.layout.rooms.values()].find((r) => built.layout.roomAt(x, r.y, z) === r.id)?.id ?? null;
