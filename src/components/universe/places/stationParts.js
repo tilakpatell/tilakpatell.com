@@ -18,6 +18,9 @@
 //     → { at, face, r } in the hull's space
 // bayHousing(h, { w, hgt, depth, wall, paint })  a bay in its own shell of four slabs and a back, plated outside
 //     → its mouth, as bay's
+// drum(h, r, len, opts)           a round hab along y: plated in curved panels, ribbed, a band of windows
+// ringHab(h, R, w, hgt, opts)      a wheel about y: a plated band, windows round its rim, spokes to a hub
+// greenhouse, furnace, solarWing, turret, spire, pod, hulk: an archetype's own parts
 // strut, mast, dish, tank, cargoRack, flood, navLight, truss, pipe, radiator, approach: the smaller things
 
 const lin = (hex) => {
@@ -36,6 +39,9 @@ export const PAINT = Object.freeze({
   amber: lin(0xd98a1e),
   red: lin(0xa8281e),
   hazard: lin(0xe0b020),
+  rust: lin(0x8a5a3c),
+  olive: lin(0x6f7460),
+  navy: lin(0x2c3a52),
 });
 // what gives light, in the scene's own units: over the bloom's threshold where it should flare
 export const LIGHT = Object.freeze({
@@ -468,4 +474,249 @@ export function approach(h, w, len, { light = LIGHT.white } = {}) {
     for (let i = 1; i <= n; i++) h.at([x, 0.3, (len * i) / n], null, (q) => q.box('blink', [0.3, 0.2, 0.3], { bevel: 0.04, color: light }));
     h.at([x, 0.3, len + 0.4], null, (q) => q.box('glow', [0.4, 0.3, 0.4], { bevel: 0.05, color: LIGHT.amber }));
   }
+}
+
+const TAU = Math.PI * 2;
+
+// Curved plates round a drum of radius r, between y0 and y1: `cols` round by `rows` up, each raised a
+// little by its own amount, a gap between them, so the drum under them shows as seams; `skip` the share
+// of them missing.
+export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = 0.16, tone = 0.08, arc = TAU, start = 0, skip = 0 } = {}) {
+  const [da, dy] = [arc / cols, (y1 - y0) / rows];
+  const g = gap / r;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      if (skip && h.rand() < skip) continue; // (a plate gone: a wreck's)
+      // (a course of plates is laid half a plate round from the one under it, as plating is)
+      const a0 = start + da * (i + (j % 2) * 0.5);
+      const t = 0.1 + h.rand() * 0.22;
+      const k = 1 - tone + h.rand() * tone * 2;
+      const [ya, yb] = [y0 + dy * j + gap / 2, y0 + dy * (j + 1) - gap / 2];
+      const c = Math.min(0.08, t * 0.5);
+      h.lathe(
+        'plating',
+        [
+          [r, ya],
+          [r + t, ya + c],
+          [r + t, yb - c],
+          [r, yb],
+        ],
+        { seg: Math.max(2, Math.round((48 * da) / TAU)), arc: da - g, start: a0 + g / 2, color: [color[0] * k, color[1] * k, color[2] * k] },
+      );
+    }
+}
+
+// Windows round a drum at height y: `n` panes on its skin, in runs of lit and dark, as windows() lays them.
+export function windowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGHT.window, rows = 1 } = {}) {
+  const w = (TAU * r) / n;
+  let dark = 0;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < n; i++) {
+      if (dark > 0) dark--;
+      else if (h.rand() > lit) dark = 1 + Math.floor(h.rand() * 3);
+      const a = (i / n) * TAU;
+      const k = 0.18 + h.rand() * h.rand() * 0.82;
+      const tone = h.rand() < 0.2 ? LIGHT.cool : light;
+      if (h.detail < 0.6 && i % 2) continue; // (every other pane on the lightest cuts, the same ones lit)
+      const yy = y + (j - (rows - 1) / 2) * (hgt + 0.25);
+      h.at([Math.sin(a) * (r + 0.03), yy, Math.cos(a) * (r + 0.03)], [0, a, 0], (q) => q.box(dark === 0 ? 'glow' : 'pane', [w * 0.62, hgt, 0.04], { bevel: 0, color: dark === 0 ? times(tone, k * 0.8) : [0.02, 0.025, 0.03] }));
+    }
+}
+
+// A round hab along y: a dark drum under curved plates, a rib ring at each end and between its
+// courses, a recessed belt of windows round its middle, an accent band.
+export function drum(h, r, len, { paint = PAINT.white, accent = PAINT.teal, light = LIGHT.window, belt = 0.22, cols = Math.max(8, Math.round((TAU * r) / 4)), caps = true, window = true } = {}) {
+  const y = len / 2;
+  h.cyl('plating', r, len, { seg: 40, color: times(paint, 0.4), bevel: Math.min(0.5, r * 0.08), open: !caps });
+  const b = (len * belt) / 2;
+  drumPlates(h, r, -y + 0.5, -b, { cols, rows: Math.max(1, Math.round((y - b) / 4)), color: paint });
+  drumPlates(h, r, b, y - 0.5, { cols, rows: Math.max(1, Math.round((y - b) / 4)), color: paint });
+  h.cyl('dark', r + 0.03, b * 2 - 0.2, { seg: 40, color: PAINT.graphite, open: true, bevel: 0 });
+  if (window) windowRing(h, r + 0.05, 0, { n: Math.max(10, Math.round((TAU * r) / 1.05)), rows: b * 2 > 2.2 ? 2 : 1, hgt: Math.min(0.7, b * 0.7), light });
+  for (const yy of [-y + 0.3, -b - 0.2, b + 0.2, y - 0.3]) h.at([0, yy, 0], null, (q) => q.ring('worn', r + 0.25, 0.5, 0.4, { seg: 40, color: PAINT.steel }));
+  h.at([0, b + 0.65, 0], null, (q) => q.ring('plating', r + 0.34, 0.2, 0.36, { seg: 40, color: accent }));
+}
+
+// A wheel about y: a band w wide (out from the axis) and hgt deep at radius R, plated outside and
+// in, windows round its rim, `spokes` to a hub of radius `hub`.
+export function ringHab(h, R, w, hgt, { paint = PAINT.white, accent = PAINT.teal, spokes = 4, hub = 0, light = LIGHT.window, lit = 0.6 } = {}) {
+  h.ring('plating', R, w, hgt, { seg: 64, color: times(paint, 0.4), bevel: Math.min(w, hgt) * 0.12 });
+  const [ro, ri] = [R + w / 2, R - w / 2];
+  const cols = Math.max(12, Math.round((TAU * ro) / 5));
+  // the rim's plates over and under a window belt, the inner face's, the two flat faces'
+  drumPlates(h, ro, -hgt / 2 + 0.3, -hgt * 0.14, { cols, rows: 1, color: paint });
+  drumPlates(h, ro, hgt * 0.14, hgt / 2 - 0.3, { cols, rows: 1, color: paint });
+  h.cyl('dark', ro + 0.03, hgt * 0.28 - 0.2, { seg: 64, color: PAINT.graphite, open: true, bevel: 0 });
+  windowRing(h, ro + 0.05, 0, { n: Math.round((TAU * ro) / 1.05), hgt: Math.min(0.7, hgt * 0.16), light, lit });
+  h.at([0, hgt * 0.14 + 0.3, 0], null, (q) => q.ring('plating', ro + 0.3, 0.2, 0.3, { seg: 64, color: accent }));
+  for (const s of [-1, 1]) {
+    // (a flat face: a course of plates laid as rings of arcs)
+    const n = Math.max(12, Math.round((TAU * R) / 6));
+    for (let i = 0; i < n; i++) {
+      const t = 0.1 + h.rand() * 0.2;
+      const k = 0.92 + h.rand() * 0.16;
+      const a = (i / n) * TAU;
+      const y0 = (s * hgt) / 2;
+      const prof = s > 0
+        ? [
+            [ro - 0.5, y0 + t],
+            [ri + 0.5, y0 + t],
+          ]
+        : [
+            [ri + 0.5, y0 - t],
+            [ro - 0.5, y0 - t],
+          ];
+      h.lathe('plating', prof, { seg: 3, arc: TAU / n - 0.16 / R, start: a, color: [paint[0] * k, paint[1] * k, paint[2] * k] });
+    }
+  }
+  for (let i = 0; i < spokes; i++) {
+    const a = (i / spokes) * TAU + TAU / (spokes * 2);
+    const [sx, sz] = [Math.sin(a), Math.cos(a)];
+    h.beam('worn', [sx * hub, 0, sz * hub], [sx * ri, 0, sz * ri], Math.min(1.6, hgt * 0.22), { square: true, color: PAINT.steel });
+    h.fine((f) => {
+      for (const y of [-1, 1]) f.beam('dark', [sx * hub, y * hgt * 0.3, sz * hub], [sx * ri, y * hgt * 0.12, sz * ri], 0.16, { seg: 6, color: PAINT.graphite });
+    });
+  }
+}
+
+// A greenhouse along x: a glass vault over a long tray of crops, ribbed, lit green by its grow lamps.
+export function greenhouse(h, len, r, { light = LIGHT.grow } = {}) {
+  h.at([0, -0.3, 0], null, (q) => q.box('plating', [len, 0.6, r * 2 + 0.6], { bevel: 0.15, color: PAINT.white }));
+  h.at([0, 0.15, 0], null, (q) => q.box('glow', [len - 1, 0.1, r * 1.6], { bevel: 0, color: times([0.2, 1, 0.3], 0.55) })); // (the crop, under its lamps)
+  // the vault: glass between ribs, turned about x, its panes lit from within by the lamps over the crop
+  const n = Math.max(3, Math.round(len / 3));
+  h.at([0, 0, 0], [0, 0, Math.PI / 2], (q) => {
+    for (let i = 0; i < n; i++) {
+      const [y0, y1] = [-len / 2 + (len * i) / n + 0.2, -len / 2 + (len * (i + 1)) / n - 0.2];
+      q.lathe(
+        'glow',
+        [
+          [r, y0],
+          [r, y1],
+        ],
+        { seg: 14, arc: Math.PI, start: -Math.PI / 2, color: times([0.42, 1, 0.55], 0.1 + q.rand() * 0.07) },
+      );
+    }
+    for (let i = 0; i <= n; i++) q.at([0, -len / 2 + (len * i) / n, 0], null, (m) => m.ring('worn', r + 0.05, 0.24, 0.3, { seg: 14, arc: Math.PI, start: -Math.PI / 2, color: PAINT.steel }));
+  });
+  // (glazing bars along the vault)
+  for (const a of [-0.9, -0.3, 0.3, 0.9]) h.beam('worn', [-len / 2, Math.cos(a) * (r + 0.06), Math.sin(a) * (r + 0.06)], [len / 2, Math.cos(a) * (r + 0.06), Math.sin(a) * (r + 0.06)], 0.07, { seg: 5, color: PAINT.steel });
+  for (const z of [-r * 0.5, 0, r * 0.5]) h.beam('glow', [-len / 2 + 1, r * 0.72 - Math.abs(z) * 0.35, z], [len / 2 - 1, r * 0.72 - Math.abs(z) * 0.35, z], 0.07, { seg: 5, color: light });
+  for (const s of [-1, 1]) h.at([(s * len) / 2, r * 0.3, 0], null, (q) => q.box('plating', [0.5, r * 1.5, r * 2 + 0.4], { bevel: 0.12, color: PAINT.bone }));
+}
+
+// A furnace along y: a dark banded drum with glowing slots round it and a bright throat at each end.
+export function furnace(h, r, len, { light = LIGHT.forge } = {}) {
+  h.cyl('dark', r, len, { seg: 32, color: PAINT.graphite, bevel: 0.4 });
+  for (let i = -2; i <= 2; i++) h.at([0, (i * len) / 5.2, 0], null, (q) => q.ring('worn', r + 0.2, 0.5, 0.5, { seg: 32, color: PAINT.steel }));
+  const n = 14;
+  for (let j = -1; j <= 1; j += 2)
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      h.at([Math.sin(a) * (r + 0.04), (j * len) / 10.4, Math.cos(a) * (r + 0.04)], [0, a, 0], (q) => q.box('glow', [0.34, len / 7, 0.06], { bevel: 0, color: times(light, 0.5 + h.rand() * 0.8) }));
+    }
+  for (const s of [-1, 1]) h.at([0, s * (len / 2 + 0.02), 0], null, (q) => q.cyl('glow', r * 0.5, 0.06, { seg: 20, color: times(light, 1.4), bevel: 0 }));
+}
+
+// A solar wing out along +x: a boom, and dark blue panels in a frame either side of it.
+export function solarWing(h, len, w, { panels = Math.max(2, Math.round(len / 5)) } = {}) {
+  const cell = lin(0x0c1a3a);
+  h.beam('worn', [0, 0, 0], [len, 0, 0], 0.2, { square: true, color: PAINT.steel });
+  const pl = (len - 1) / panels;
+  for (let i = 0; i < panels; i++)
+    for (const s of [-1, 1])
+      h.at([1 + pl * (i + 0.5), 0, s * (w / 4 + 0.25)], null, (q) => {
+        q.box('pane', [pl - 0.25, 0.08, w / 2 - 0.2], { bevel: 0.02, color: cell });
+        q.fine((f) => {
+          for (let k = 1; k < 4; k++) f.at([-pl / 2 + (pl * k) / 4, 0.05, 0], null, (m) => m.box('worn', [0.05, 0.03, w / 2 - 0.2], { bevel: 0, color: PAINT.steel }));
+          f.at([0, 0.05, 0], null, (m) => m.box('worn', [pl - 0.25, 0.03, 0.05], { bevel: 0, color: PAINT.steel }));
+        });
+      });
+}
+
+// A gun turret up +y: a low drum, a faceted house on it, two barrels along +z, a red lamp.
+export function turret(h, r, { color = PAINT.steel } = {}) {
+  h.cyl('worn', r, r * 0.5, { seg: 18, color, bevel: r * 0.08 });
+  h.at([0, r * 0.55, 0], null, (q) => q.box('plating', [r * 1.5, r * 0.7, r * 1.7], { bevel: r * 0.22, color: PAINT.graphite }));
+  for (const s of [-1, 1]) {
+    h.beam('dark', [s * r * 0.32, r * 0.6, r * 0.6], [s * r * 0.32, r * 0.6, r * 2.6], r * 0.11, { seg: 8, color: PAINT.dark });
+    h.at([s * r * 0.32, r * 0.6, r * 2.6], [Math.PI / 2, 0, 0], (q) => q.cyl('dark', r * 0.16, r * 0.3, { seg: 8, color: PAINT.graphite }));
+  }
+  h.at([0, r * 0.98, -r * 0.5], null, (q) => q.box('blink', [r * 0.16, r * 0.12, r * 0.16], { bevel: 0.02, color: LIGHT.red }));
+}
+
+// A sensor spire up +y: a tapering stack of drums, collars between them, antennas off its sides, a strobe on top.
+export function spire(h, height, r, { paint = PAINT.white } = {}) {
+  const steps = 5;
+  let y = 0;
+  for (let i = 0; i < steps; i++) {
+    const [r0, r1, len] = [r * (1 - i / (steps + 1.5)), r * (1 - (i + 1) / (steps + 1.5)), height / steps];
+    h.at([0, y + len / 2, 0], null, (q) => q.cyl('plating', r0, len, { seg: 20, r2: r1, color: i % 2 ? PAINT.bone : paint, bevel: 0.1 }));
+    h.at([0, y + len, 0], null, (q) => q.ring('dark', r1 + 0.1, 0.3, 0.3, { seg: 20, color: PAINT.graphite }));
+    h.fine((f) => {
+      for (let k = 0; k < 3; k++) {
+        const a = h.rand() * TAU;
+        f.beam('dark', [Math.sin(a) * r1, y + len * 0.6, Math.cos(a) * r1], [Math.sin(a) * (r1 + 2 + h.rand() * 3), y + len * (0.6 + h.rand() * 0.5), Math.cos(a) * (r1 + 2 + h.rand() * 3)], 0.05, { seg: 5, color: PAINT.steel });
+      }
+    });
+    y += len;
+  }
+  h.at([0, height + 0.3, 0], null, (q) => q.box('blink', [0.4, 0.5, 0.4], { bevel: 0.08, color: LIGHT.white }));
+}
+
+// A small pod: a capsule along y with one band of windows and a hatch ring at its foot.
+export function pod(h, r, len, { paint = PAINT.white, light = LIGHT.cool } = {}) {
+  tank(h, r, len, { color: paint });
+  windowRing(h, r + 0.04, len * 0.12, { n: Math.max(8, Math.round((TAU * r) / 1.1)), hgt: 0.5, light, lit: 0.7 });
+  h.at([0, -len / 2 - r * 0.6, 0], null, (q) => q.cyl('dark', r * 0.45, 0.6, { seg: 12, color: PAINT.graphite }));
+}
+
+// A hulk along x: a broken ship's hull, its bow at −x. A ribbed shell cut open along its top, its frames
+// and two decks showing, plates gone from its skin in patches, engine bells at its stern, a bridge blister
+// and a fin, scorched; a few lamps still lit in it.
+export function hulk(h, len, r, { paint = PAINT.bone, lamps = 3 } = {}) {
+  const [y0, y1] = [-len / 2 + r * 0.9, len / 2 - 0.4];
+  h.at([0, 0, 0], [0, 0, Math.PI / 2], (q) => {
+    // (three quarters of a shell: the rest was cut away), dark inside
+    q.lathe(
+      'dark',
+      [
+        [r * 0.3, -len / 2],
+        [r * 0.72, -len / 2 + r * 0.4],
+        [r, y0],
+        [r, y1],
+        [r * 0.9, len / 2],
+      ],
+      { seg: 22, arc: TAU * 0.74, start: 0.4, color: times(paint, 0.35) },
+    );
+    q.lathe(
+      'dark',
+      [
+        [r * 0.86, len / 2],
+        [r * 0.96, y1],
+        [r * 0.96, y0],
+        [r * 0.68, -len / 2 + r * 0.4],
+      ],
+      { seg: 22, arc: TAU * 0.74, start: 0.4, color: PAINT.dark },
+    );
+    // its skin: plates over the shell, a third of them gone
+    drumPlates(q, r + 0.02, y0, y1, { cols: 9, rows: Math.max(2, Math.round(len / 5)), color: paint, arc: TAU * 0.74, start: 0.4, skip: 0.3, tone: 0.2 });
+    const n = Math.max(3, Math.round(len / 3.2));
+    for (let i = 0; i <= n; i++) q.at([0, y0 + ((y1 - y0) * i) / n, 0], null, (m) => m.ring('dark', r * 0.93, 0.5, 0.3, { seg: 22, color: PAINT.graphite }));
+    for (let i = 0; i < lamps; i++) {
+      const a = 0.6 + h.rand() * TAU * 0.6;
+      q.at([Math.cos(a) * (r + 0.34), y0 + h.rand() * (y1 - y0), Math.sin(a) * (r + 0.34)], [0, -a + Math.PI / 2, 0], (m) => m.box('glow', [0.5, 0.3, 0.05], { bevel: 0, color: times(LIGHT.window, 0.3 + h.rand() * 0.6) }));
+    }
+    // the engine bells at the stern
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU + 0.5;
+      q.at([Math.cos(a) * r * 0.42, len / 2 + r * 0.3, Math.sin(a) * r * 0.42], null, (m) => m.cyl('dark', r * 0.2, r * 0.8, { seg: 14, r2: r * 0.34, color: PAINT.graphite, bevel: 0.05 }));
+    }
+  });
+  // its decks, seen through the open top, and the longerons along it
+  for (const y of [-r * 0.25, r * 0.3]) h.at([r * 0.3, y, 0], null, (q) => q.box('worn', [len - r * 2.2, 0.2, r * 1.5], { bevel: 0.04, color: times(paint, 0.6) }));
+  for (const z of [-r * 0.5, r * 0.5]) h.beam('dark', [-len / 2 + r, r * 0.8, z], [len / 2, r * 0.8, z], 0.14, { seg: 6, color: PAINT.steel });
+  // a bridge blister forward and a fin aft, on its keel side
+  h.at([-len * 0.22, -r * 0.92, 0], null, (q) => q.box('plating', [r * 1.4, r * 0.5, r * 0.9], { bevel: r * 0.14, color: paint }));
+  h.at([len * 0.3, -r * 1.3, 0], [0, 0, -0.3], (q) => q.box('worn', [r * 1.3, r * 1.1, 0.3], { bevel: 0.08, color: times(paint, 0.8) }));
 }

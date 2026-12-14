@@ -5,6 +5,7 @@
 //
 //   node scripts/space-exteriors-shots.mjs [--quality high|mid|low] [--views station,vault,…]
 //     [--tag before|after] [--out docs/superpowers/evidence/space-exteriors] [--port 5312] [--size 1280x720]
+//     [--dress st-own-military,st-own-farming,…]
 //
 // A view puts the ship where the camera wants it (__universeDebug.teleport,
 // the chase camera behind it), waits for what it looks at to be in, hides the
@@ -17,6 +18,10 @@
 //   vault          the Vault, from outside its hoops
 //   gate           the Star Wars gate's ring
 //   graveyard      the wreck field, from its star's side
+//
+// --dress: then, at the station view's station, every station dressed as each model named in turn
+// (__universeDebug.places.lookAs), the ship put before its mouth as the station view puts it, and a shot
+// of each, <out>/station-<family>-<archetype>[-<quality>]-<tag>.jpg: the twenty kinds from one place.
 //
 // Headless Chromium draws in software here: a view takes a minute or more,
 // and no frame time read in it says anything of a graphics chip.
@@ -70,7 +75,7 @@ const VIEWS = {
   gate: placeView(`(await import('/src/components/universe/layout.js')).POSITIONS.starwars`, [160, 50, 420]),
   graveyard: placeView(wonder('graveyard'), [50, 25, 50], [300, 0, 300]),
 };
-const views = String(args.views ?? Object.keys(VIEWS).join(',')).split(',');
+const views = args.views === 'none' ? [] : String(args.views ?? Object.keys(VIEWS).join(',')).split(',');
 for (const v of views) if (!VIEWS[v]) throw new Error(`no view ${v}: ${Object.keys(VIEWS).join(', ')}`);
 await mkdir(out, { recursive: true });
 
@@ -127,6 +132,26 @@ try {
     row.shot = `${name}${quality === 'high' ? '' : `-${quality}`}-${tag}.jpg`;
     await page.screenshot({ path: join(out, row.shot), quality: 86, type: 'jpeg' });
     console.log(JSON.stringify({ view: name, ...row }));
+  }
+  // every station dressed as each model asked for, from the station view's camera
+  const dress = args.dress ? String(args.dress).split(',') : [];
+  if (dress.length) {
+    const view = VIEWS.station;
+    await page.evaluate(([x, y, z]) => window.__universeDebug.teleport(x, y, z, 0, 0), view.sector.map((n) => n * SECTOR));
+    if (!(await until(() => window.__universeDebug.places.stations().length > 0, null, 180000))) throw new Error('no station loaded');
+    for (const model of dress) {
+      const row = (report.views[model] = {});
+      await page.evaluate((m) => window.__universeDebug.places.lookAs(m), model);
+      await page.waitForTimeout(1500);
+      Object.assign(row, await page.evaluate(view.place));
+      row.in = await until(() => Object.keys(window.__universeDebug.places.drawn()).length > 0, null, quality === 'low' ? 20000 : 180000);
+      await page.waitForTimeout(Number(args.settle ?? 30000));
+      Object.assign(row, await page.evaluate(() => ({ calls: window.__universeDebug.renderer.info.render.calls, triangles: window.__universeDebug.renderer.info.render.triangles })));
+      row.shot = `station-${model.replace(/^st-/, '')}${quality === 'high' ? '' : `-${quality}`}-${tag}.jpg`;
+      await page.screenshot({ path: join(out, row.shot), quality: 86, type: 'jpeg' });
+      console.log(JSON.stringify({ view: model, ...row }));
+    }
+    await page.evaluate(() => window.__universeDebug.places.lookAs(null));
   }
 } catch (e) {
   report.error = String(e);
