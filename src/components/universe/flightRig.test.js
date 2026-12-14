@@ -31,11 +31,13 @@ describe('the flight rig, every map’s', () => {
     expect(big.dist).toBeCloseTo(dist * 3.5);
     expect(big.target.y).toBeCloseTo(2 + CHASE.up * 3.5);
     expect(big.target.z).toBeCloseTo(3 - CHASE.ahead * 3.5);
-    // (a broad hull stood further off still: the distance alone, the aim where its size put it)
-    const far = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size: 3.5, reach: 1.5 });
-    expect(far.dist).toBeCloseTo(dist * 3.5 * 1.5);
-    expect(far.target.toArray()).toEqual(big.target.toArray());
+    // (a capital ship's own framing: nearer by its reach, the aim lower over it by its rise, nothing else moved)
+    const near = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size: 3.5, reach: 0.58, rise: 0.14 });
+    expect(near.dist).toBeCloseTo(dist * 3.5 * 0.58);
+    expect(near.target.y).toBeCloseTo(2 + CHASE.up * 3.5 * 0.14);
+    expect(near.target.z).toBeCloseTo(big.target.z);
     for (const reach of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, reach }).dist).toBeCloseTo(dist);
+    for (const rise of [undefined, 1, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, rise }).target.y).toBeCloseTo(one.target.y);
     // (no size, or a size that isn't one, is a fighter's)
     for (const size of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size }).dist).toBeCloseTo(dist);
   });

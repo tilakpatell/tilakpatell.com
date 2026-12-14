@@ -62,12 +62,16 @@ export const LENGTH = 0.26;
 // those could not come in to a station half its size). A garage build is 1.
 export const SHIP_SIZE = Object.freeze({ cruiser: 1, xwing: 1, falcon: 1, rv: 1, destroyer: 3.5 });
 export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : 1);
-// How far back the chase camera stands off a ship, times what its size alone would set (flightRig.js's
-// chaseViewOf). A fighter is 1. The Star Destroyer is 1.5: by its size alone the camera sat as close to its stern as
-// to a fighter's tail, and a wedge 970 across where a fighter is an exhaust or two filled the foot of the view,
-// behind the flight panel at 720 px high. From half as far again the whole dagger reads, its stern clear of the panel.
-export const CHASE_REACH = Object.freeze({ destroyer: 1.5 });
-export const chaseReachOf = (kind) => (typeof kind === 'string' && Object.hasOwn(CHASE_REACH, kind) ? CHASE_REACH[kind] : 1);
+// How the chase camera frames a ship beside what its size alone would set (flightRig.js's chaseViewOf): `reach`
+// times as far back, and its aim `rise` times as far over the ship. A fighter is 1 and 1. By its size alone the Star
+// Destroyer was framed as a fighter is, four lengths off with the aim well over it: a small dagger low in the view,
+// its stern behind the flight panel at 720 px high. The owner, 2026-12-14: “Bring the camera closer for driving
+// star destroyer”. So it is flown from 0.58 of that distance, a little over two lengths, where its stern is some
+// 450 px across, and the aim comes down to the hull (0.14 of the height over it), which lifts the whole ship
+// into the middle of the view, clear of the panel.
+export const CHASE_FIT = Object.freeze({ destroyer: Object.freeze({ reach: 0.58, rise: 0.14 }) });
+const FIGHTER_FIT = Object.freeze({ reach: 1, rise: 1 });
+export const chaseFitOf = (kind) => (typeof kind === 'string' && Object.hasOwn(CHASE_FIT, kind) ? CHASE_FIT[kind] : FIGHTER_FIT);
 export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
 export const WORLD_SCALE = 4.5;

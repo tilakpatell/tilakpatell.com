@@ -3,7 +3,7 @@
    part of the HUD, so a part says where you are before its words do.
      xwing       Artoo's targeting computer: hairline squares, a bracket at
                  each corner, scanlines; a reticle radar with its sweep
-     destroyer   a bridge's displays: black glass, a white rule under each,
+     destroyer   Vader's: black lacquer, his chest box's lamps, the blade's red under each,
                  one red mark at its corner
      falcon      the hull's plating: every corner cut, brushed metal, a rivet
                  in each corner, an amber stencil bar; a sensor sweep
@@ -106,20 +106,24 @@
 :root[data-hud-skin='destroyer'] {
   --fr-r: 0;
   --fr-btn-r: 0;
-  --fr-ink: #eef1f4;
+  --fr-ink: #f6eeee;
+  /* (his chest box's three lamps at the head of every frame, red, green and blue; the blade's red along its foot,
+     dying away; and its light coming up off that edge) */
   --fr-img:
-    linear-gradient(#d2262b 0 0) left top / 28px 2px no-repeat border-box,
-    linear-gradient(rgb(226 232 238 / 0.5) 0 0) left bottom / 100% 1px no-repeat border-box,
-    linear-gradient(180deg, rgb(226 232 238 / 0.06), transparent 55%);
-  --fr-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
-  --fr-radar-shadow: 0 0 10px rgb(226 232 238 / 0.2);
+    linear-gradient(#ff3b3b 0 0) left 0 top 0 / 14px 3px no-repeat border-box,
+    linear-gradient(#35d07f 0 0) left 18px top 0 / 6px 3px no-repeat border-box,
+    linear-gradient(#4d8dff 0 0) left 28px top 0 / 6px 3px no-repeat border-box,
+    linear-gradient(90deg, #ff3b3b, rgb(255 59 59 / 0.12)) left bottom / 100% 1px no-repeat border-box,
+    linear-gradient(0deg, rgb(255 40 40 / 0.12), transparent 48%);
+  --fr-shadow: 0 0 0 1px rgb(0 0 0 / 0.72), 0 8px 24px -10px rgb(255 40 40 / 0.5);
+  --fr-radar-shadow: 0 0 12px rgb(255 59 59 / 0.3);
   --radar-face: reticle;
   --radar-sweep: 1;
-  --radar-ring: rgb(226 232 238 / 0.38);
-  --radar-wedge: rgb(226 232 238 / 0.08);
-  --radar-ship: #eef1f4;
-  --radar-ink: #9aa3ad;
-  --radar-mark: #d2262b;
+  --radar-ring: rgb(255 59 59 / 0.5);
+  --radar-wedge: rgb(255 59 59 / 0.12);
+  --radar-ship: #f6eeee;
+  --radar-ink: #bba6a6;
+  --radar-mark: #ffffff;
 }
 :root[data-hud-skin='falcon'] {
   --fr-r: 0;
