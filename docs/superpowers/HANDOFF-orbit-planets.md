@@ -1,0 +1,37 @@
+# Hand-off: a generated planet seen from space
+
+A lane of the photoreal push: a generated planet from the far map down to the moment the flight’s ground takes over, held against Astra (`tilakpatell/astra-universe`) as the baseline. Its files are `src/components/galaxy/bodies.js`, `astraOrbit.js`, `astraShell.js` and `astraGiantDeck.js`, `src/lib/land/flight/orbitMapSize.js`, `src/components/expanse/flight/astraGiant.js` and the orbit map’s row of `src/components/universe/budget.js`. Today every level wears the Astra orbit shading with maps of its own size; the resolution, the air, the giants’ pressure cells and a system’s own shadows are still as the audit found them.
+
+## The designs
+
+- `specs/2026-12-14-orbit-planets-design.md`: what was asked, the audit against Astra checked line by line, and the work by pull request.
+- `../decisions/2026-12-14-the-universe-is-photoreal.md`: the rule this lane serves.
+- `../decisions/2026-12-14-astra-planet-fields.md`: one elevation field for flight, collision and orbit, which is why the orbit view bakes more instead of marching every pixel.
+- `../decisions/2026-12-14-native-texture-detail.md`: how a level’s texture size is chosen.
+- `evidence/orbit-planet/README.md`: the before and after pictures’ rows.
+
+## Landed
+
+What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+
+## Left
+
+- **Resolution.** `orbitMapSize.js` still gives Low and Mid 256 × 128 and High and Ultra 2048 × 1024 with 4096 × 2048 only at 750 pixels. Wanted: 1024 × 512, 2048 × 1024, 4096 × 2048 and 8192 × 4096 by level, a finer tile baked round the point under the camera (`src/lib/land/flight/orbitMaps.js` and its worker), the relief kept as height so ridges shadow the terminator, and a rounder limb. `src/lib/land/flight/orbitMap.js` is also changed by pull request #2438: add to it, and merge after it.
+- **The air.** The shell is 7 steps, 14 on Ultra (`bodies.js`’s `createAtmosphere`, `src/lib/three/atmosphere.js`); the cloud column 3 samples, 6 on High and Ultra. Astra’s is three ordered intervals, 9 to 42 samples from orbit (`src/air.js` there). Wanted: that march, with a terminator, a limb and a twilight band.
+- **Giants.** Astra’s 7 pressure cells (`src/terrain.js` there, `trGas`) are not in `astraGiantDeck.js`, which has the 4 storm tracks; `astraGiant.js`’s `gasSteps` is 8, 13, 21 and 29.
+- **A system’s own shadows.** Up to 5 siblings on each other with a penumbra, the ring’s shadow on its planet, the planet’s on its rings, inside the orbit shader. The traced light keeps the Universe map’s shadows (`src/lib/three/light/traced.js`, pull request #2451): agree with that lane before a generated planet is darkened twice.
+- **Past Astra**, each proposed to the owner before it is built: city lights on the night side of inhabited worlds, lightning in storm systems from orbit, aurora ovals.
+- **A real chip.** Nothing here has a frame time: the pictures are software GL’s. The 25 MB erosion master on High, the 8 MB and 2 MB tiles on Mid and Low, and every later size want a look on an M-series Mac, an RTX card and a supported tablet.
+- **The node renderer.** `src/components/galaxy/nodes/bodies.js` takes the same maps and has none of the Astra orbit shading.
+
+## Checks
+
+- `npx vitest run src/components/galaxy/astraOrbit.test.js src/components/galaxy/bodies.test.js`: each level’s maps, one program for every level, what a body compiles.
+- `node scripts/astra-assets.mjs`: every Astra map’s size, bytes, fingerprint and seams.
+- `node scripts/orbit-planet-shots.mjs --quality high` and `--quality low`: a rocky world, an ocean world and a giant, each filling the frame and at half phase, with their rows; `--probe` lists the worlds it finds.
+
+## The owner’s rules
+
+- 2026-12-14: “fix all of those gaps so it matches astra and goes beyond. Astra is baseline we want it tobe even better ventually”.
+- 2026-12-14: “All textures in the universe should be high res … Also the generated planets”.
+- 2026-12-14: “Give low everything too just make it work … just increase performance or lower draw distance etc”: Low and Mid get the same features sized by resolution, never a stand-in or a missing one.
