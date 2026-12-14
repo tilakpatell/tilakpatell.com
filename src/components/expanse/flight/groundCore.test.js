@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COVER, IN_FLIGHT, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
+import { COVER, IN_FLIGHT, REDO, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
 import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
 
 const CELL = sizeAt(MAX_DEPTH);
@@ -171,6 +171,39 @@ describe('the ground on the page', () => {
     expect(shown.length).toBe(sink.meshes.size);
     expect(sink.clutter.size).toBe(shown.filter((m) => m.leaf.d >= 5).length);
     expect(core.stats()).toMatchObject({ leaves: sink.meshes.size, flying: 0, pending: 0, clutter: sink.clutter.size });
+  });
+
+  it('puts a shown leaf’s clutter in again once a kit’s model is in, REDO leaves a frame', async () => {
+    const workers = fakeWorkers();
+    const sink = fakeSink();
+    let epoch = 0;
+    sink.clutterEpoch = () => epoch;
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    const ship = { x: 10, z: 10 };
+    await settle(core, workers, ship);
+    const before = new Set(sink.clutter);
+    const leaves = [...sink.meshes.values()].filter((m) => m.visible && m.leaf.d >= 5).length;
+    expect(before.size).toBeGreaterThan(0);
+    expect(leaves).toBeGreaterThan(REDO);
+    // (nothing new in: no leaf's clutter touched)
+    core.update(ship);
+    expect(sink.clutter).toEqual(before);
+    // a model in: the leaves already shown take theirs again, a few a frame, till all have
+    expect(core.stats().stale).toBe(0);
+    epoch = 1;
+    expect(core.stats().stale).toBe(leaves);
+    core.update(ship);
+    expect(core.stats().stale).toBe(leaves - REDO);
+    const fresh = [...sink.clutter].filter((id) => !before.has(id)).length;
+    expect(fresh).toBe(REDO);
+    for (let i = 0; i < leaves; i++) core.update(ship);
+    expect(sink.clutter.size).toBe(before.size);
+    expect([...sink.clutter].some((id) => before.has(id))).toBe(false);
+    expect(core.stats()).toMatchObject({ clutter: sink.clutter.size, stale: 0 });
+    // (and then left alone)
+    const after = new Set(sink.clutter);
+    core.update(ship);
+    expect(sink.clutter).toEqual(after);
   });
 
   it('swaps a split with its parent still drawn until the children are in', async () => {

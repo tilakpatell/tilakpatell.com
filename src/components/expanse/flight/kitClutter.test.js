@@ -58,6 +58,32 @@ describe('createKitClutter', () => {
     for (const p of f.made) expect(p.keys.has(got.key)).toBe(false);
   });
 
+  it('moves its epoch on as each kind comes in, so the ground can put stand-ins right', async () => {
+    const f = fakes();
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
+    expect(kc.epoch()).toBe(0);
+    await flush();
+    expect(kc.epoch()).toBe(kc.stats().ready);
+    expect(kc.epoch()).toBeGreaterThan(0);
+  });
+
+  it('keeps its epoch still where no model comes in, and is settled all the same', async () => {
+    const f = fakes({ fail: true });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
+    await kc.settled;
+    expect(kc.epoch()).toBe(0);
+    warn.mockRestore();
+  });
+
+  it('is settled once every kind is in', async () => {
+    const f = fakes();
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
+    expect(kc.stats().ready).toBe(0);
+    await kc.settled;
+    expect(kc.stats().ready).toBe(Object.keys(clutterKitOf(forest)).length);
+  });
+
   it('loads each pack once', async () => {
     const f = fakes();
     createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
