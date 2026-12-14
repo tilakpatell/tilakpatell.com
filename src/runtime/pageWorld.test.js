@@ -231,6 +231,9 @@ describe('a scene’s renderer, a view of the world’s', () => {
     expect(gl.renderer.getPixelRatio()).toBe(view.ratio);
     const into = { set: (a, b) => [a, b] };
     expect(gl.renderer.getSize(into)).toEqual([300, 150]);
+    // (its pixels too, outside a draw: a scene sizes a shader from them as it's resized)
+    view.ratio = 1.25;
+    expect(gl.renderer.getDrawingBufferSize(into)).toEqual([375, 187]);
     view.ratio = 0.5;
     expect(gl.ratio).toBe(0.5);
     expect(gl.drawnAt).not.toBe(gl.ratio);
