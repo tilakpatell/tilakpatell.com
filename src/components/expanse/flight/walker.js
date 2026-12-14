@@ -51,7 +51,8 @@
 //
 //   GROUND_CLEAR → m
 //   createWalker(root, { footing, load, warm }) → { kind (null until the crew face is in),
-//     begin() (out of the ship: shown), update(dt, w, at, p?), view(dt, w, at, p?, first?) → { pos, look, up }
+//     begin() (out of the ship: shown), update(dt, w, at, p?), view(dt, w, at, p?, first?, rig?) → { pos, look, up }
+//     (rig: lib/footCamera.js's camera, its pitch and its distance behind, where the pointer moves the view)
 //     less `at`, end(), dispose(), crew() → { who, mate, armed }, swap() → the name now played | null,
 //     fire(shot) → whether a shot's on its way (shot({ from, dir, flat }) as it leaves), harvest(),
 //     muzzle(w, at, p?) → { from, dir, flat } | null }   (p: footing.at(w), worked out here when it isn't handed in)
@@ -318,11 +319,12 @@ export function createWalker(root, { footing, load = () => import('../../univers
         }
       }
     },
-    view(dt, w, at, p = footing.at(w), first = false) {
+    view(dt, w, at, p = footing.at(w), first = false, rig = null) {
       // (stepping out in first person there is nothing to blend from: at their eyes at once)
       eyes = easeBlend(eyes, first, dt);
       holder.visible = out && !hidden(eyes);
-      const want = chaseView({ ...footing.frame(w, tall(), p, yawOf(w)), pitch: first ? EYES_PITCH : PITCH, first, metre: 1 });
+      // (the pointer's tilt and the wheel's distance, where the flight has a camera for them: lib/footCamera.js)
+      const want = chaseView({ ...footing.frame(w, tall(), p, yawOf(w)), pitch: rig ? rig.pitch : first ? EYES_PITCH : PITCH, first, metre: 1, dist: rig && !first ? rig.dist : undefined });
       over(want.pos);
       prev = easeView(prev, want, dt, EASE);
       // (and the eased one: eased between two points over a ridge, it could dip under it)

@@ -78,6 +78,8 @@ import { createFlightPadGate } from './padGate';
 import { WALK_KEYS, createFlightLanding, pressed } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { createLook } from '../../../runtime/look';
+import { createFootCamera, firstPerson, lookPrefs, turnCamera, zoomCamera } from '../../../lib/footCamera';
 import { ARMS, createWalkerArms } from './walkerArms';
 import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
 import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
@@ -354,6 +356,33 @@ export default {
     // waits on them; where nobody gets out, none is made, readied or drawn)
     const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene));
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
+    // out on foot the pointer moves the view (runtime/look.js: a click locks it, Esc lets go, a drag
+    // where the lock is refused) and the wheel pulls it in to their eyes and out: lib/footCamera.js
+    const footCam = createFootCamera();
+    const store = typeof window !== 'undefined' ? window.localStorage : null;
+    const lookHost = walkable ? (rt.gfx?.canvas ?? null) : null;
+    const looker = lookHost?.addEventListener
+      ? createLook({
+          host: lookHost,
+          active: () => landing.phase === 'walk',
+          onTurn(dx, dy) {
+            landing.turn(turnCamera(footCam, dx, dy, lookPrefs(store)));
+            rt.invalidate?.();
+          },
+        })
+      : null;
+    let wheeled = 0;
+    const onWheel = (e) => {
+      if (landing.phase !== 'walk') return;
+      e.preventDefault();
+      // (a notch a flick: a trackpad sends dozens of wheel events for one)
+      if (e.timeStamp - wheeled < 120) return;
+      wheeled = e.timeStamp;
+      zoomCamera(footCam, Math.sign(e.deltaY));
+      rt.invalidate?.();
+    };
+    looker?.attach();
+    if (looker) lookHost.addEventListener('wheel', onWheel, { passive: false });
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
     const flown = createFlownShip(view, { load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
@@ -634,7 +663,7 @@ export default {
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
           walker.update(dt, w, at, me);
-          view.look(walker.view(dt, w, at, me, firstNow()));
+          view.look(walker.view(dt, w, at, me, firstNow() || firstPerson(footCam), footCam));
           // (into the open portal: out by the parked ship, where they first got out)
           outAt ??= [me[0], me[2]];
           const gate = arms?.portal();
@@ -738,6 +767,8 @@ export default {
         unOrigin();
         unView();
         rt.input.unbind();
+        looker?.detach();
+        if (looker) lookHost.removeEventListener('wheel', onWheel);
         walker.dispose();
         arms?.dispose();
         fx.dispose();
