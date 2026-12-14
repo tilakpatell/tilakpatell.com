@@ -37,7 +37,9 @@ The libraries under `src/lib/` that more than one area reads: the AI, the animat
   - `hold(id)` keeps a figure the anim budget skips from writing anything.
   - `fixture.js` is the tests’ skinned chain.
   - `scripts/twin-parity/cases/fl6-figures.js` holds the batch to three’s own skin (fixture chains 63.2 dB, two posed Meshy dancers 61.9 dB, 0 % off).
-  - No world uses it yet. `animator.js` and `rig.js` are unchanged by it: their world reads (`getWorldPosition`, `getWorldQuaternion`) climb a figure’s own parents, in a scene or not.
+  - A batch can draw with a material it is given, patched in place (one, or an array for the geometry’s groups), and can place a figure by a matrix the caller keeps up.
+  - The skin turns positions, normals and, where there are any, tangents, as three’s own skinning does.
+  - The Death Star’s inside draws its figures this way (`scene/figures.js`, `docs/architecture/galaxy.md`). `animator.js` and `rig.js` are unchanged by it: their world reads (`getWorldPosition`, `getWorldQuaternion`) climb a figure’s own parents, in a scene or not.
 
   `census.js` (pure, tested) is the census’s: `countGraph(root)` (objects, the visible, meshes, skinned meshes, bones, lights) and `census(models)` (each scene holding live figures, counted once). Read by `scripts/world-census.mjs --graph on`, which serves the dev server and adds a 5 s CPU profile of the main thread’s script, three’s matrix walk, the mixers and `animator.js`.
 - `src/lib/three/grain.js` (tested) — the house finish for what code builds ([the decision](../decisions/2026-12-06-the-house-style.md)): `grain(material, kind)` puts a tiling relief and a varying roughness (stone, bark, leaf, plaster, metal, cloth, ground, ice; made in the page, once a kind) on a material with no maps of its own, on either renderer; `creased()` is flat shading’s replacement (sharp where a shape turns hard, round where it curves); `rounded()` and `lumpy()` stand where a polyhedron of no detail stood. The measure’s `faceted` (`scripts/health/faceted.mjs`) counts what is left, a `faceted:` comment marking what is faceted because the thing is.

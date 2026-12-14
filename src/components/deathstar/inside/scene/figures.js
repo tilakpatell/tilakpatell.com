@@ -25,6 +25,7 @@
 // model stands in, as above.
 //
 //   PEOPLE                 kind → { url, tall, game? }: the heroes and the stormtrooper (game: its cast table row)
+//   FIGURE_SKIN            { gpu }: whether a figure made from now on is skinned on the GPU (below)
 //   ALIAS                  the rules’ older clip names to the library’s (hit, die, dieFwd, dieBlown, taunt)
 //   PRELOAD                the clips fetched up front, so the first fight isn’t late
 //   motionOf(speed, side = 0, turn = 0) → { move, speed, side, turn }   pure: the animator’s motion for a
@@ -48,11 +49,14 @@
 //       carries the gun low
 //     fall: let go as a ragdoll (lib/three/ragdollPhysics.js) from the pose it is in, { collide, push,
 //       speed, velocity }; false for a figure that can’t (a stand-in); settled once it lies still
+//     attach(bone, object): a prop hung on a bone (a helmet on the head), carried with it however the
+//       figure is drawn
 //     update: motion as motionOf’s, or a speed ahead in m/s; without it, how far the object moved
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createAnimator } from '../../../../lib/three/animator';
+import { createFigureBatch } from '../../../../lib/three/gpuFigures/batch';
 import { RICK_HIPS, borrowClips, faceForward, heading, preload, retarget } from '../../../../lib/three/clipLibrary';
 import { loadGltf } from '../../../../lib/three/gltf';
 import { rigRagdoll } from '../../../../lib/three/ragdollPhysics';
@@ -177,6 +181,128 @@ function turnWorld(bone, axis, angle) {
   bone.quaternion.premultiply(local);
 }
 
+// ── its skin on the GPU (lane FL6) ──
+// (docs/superpowers/plans/2026-12-14-engine-floor-laneFL6-figures.md)
+// A figure's bones are 89% of the station's scene graph, and the frame used
+// to walk and recompose every one of them. Here its model stays where it is,
+// but the frame's walk stops at the model: its own world matrix is kept, its
+// bones' are made only when something asks (getWorldPosition and its kin
+// climb and make the chain, as the aim, the look, the hand and a ragdoll
+// do). The model itself isn't drawn; each of its skinned meshes is, by a
+// batch (lib/three/gpuFigures/batch.js) beside it, the model's own matrix its
+// instance's, skinned on the GPU from the bones as the animator left them.
+// A material the figure owns is drawn with as it is (its fade stays its
+// own); a shared one is cloned for the batch. A body's cut swapped onto its
+// bones (gameBody.js's swapBody) is drawn anew. A prop hung on a bone goes
+// through attach(). Every figure made here comes this way; a figure added
+// later must too. ?gpuskin=off draws them as before, to compare (and
+// FIGURE_SKIN.gpu, read as each figure is made, for a tool's two pictures).
+export const FIGURE_SKIN = { gpu: typeof location === 'undefined' || !/[?&#]gpuskin=off\b/.test(`${location.search}${location.hash}`) };
+const _rn = new THREE.Matrix4();
+// a node's matrix relative to the model, from the locals up to it
+function relTo(model, node, out) {
+  out.identity();
+  for (let n = node; n && n !== model; n = n.parent) {
+    if (n.matrixAutoUpdate) n.updateMatrix();
+    out.premultiply(n.matrix);
+  }
+  return out;
+}
+
+function gpuSkin(model, owned) {
+  const holder = model.parent;
+  if (!FIGURE_SKIN.gpu || !holder) return null;
+  const found = [];
+  model.traverse((o) => o.isSkinnedMesh && found.push(o));
+  if (!found.length || found.some((m) => m.bindMode !== THREE.AttachedBindMode || m.morphTargetInfluences?.length)) return null;
+  // (the frame's walk stops here: the model's world, never its bones')
+  model.updateMatrixWorld = function (force) {
+    if (this.matrixAutoUpdate) this.updateMatrix();
+    if (this.matrixWorldNeedsUpdate || force) {
+      if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+      else this.matrixWorld.copy(this.matrix);
+      this.matrixWorldNeedsUpdate = false;
+    }
+  };
+  model.visible = false;
+  let batches = [];
+  let tracked = [];
+  let clones = [];
+  const riders = [];
+  const build = () => {
+    for (const { b } of batches) {
+      b.mesh.removeFromParent();
+      b.dispose();
+    }
+    for (const c of clones) c.dispose();
+    batches = [];
+    clones = [];
+    tracked = [];
+    const mine = new Set(owned);
+    model.traverse((o) => o.isSkinnedMesh && tracked.push(o));
+    for (const m of tracked) {
+      const mats = [].concat(m.material).map((x) => {
+        if (mine.has(x)) return x;
+        const c = x.clone();
+        clones.push(c);
+        return c;
+      });
+      const b = createFigureBatch({ mesh: m, max: 1, material: Array.isArray(m.material) ? mats : mats[0], castShadow: m.castShadow, receiveShadow: m.receiveShadow });
+      b.mesh.name = `${m.name || 'skin'}-gpu`;
+      // (the batch's mesh where the skinned mesh was, and its instance the way back to the model: a
+      // transparent figure's parts are sorted, and so drawn, in the order they were)
+      const at = relTo(model, m, new THREE.Matrix4());
+      b.mesh.matrixAutoUpdate = false;
+      b.add(model, m, { matrix: at.clone().invert() });
+      // (the bounds three sorts a transparent part by: the skinned mesh's own, from its pose when it is
+      // first drawn, as three made them for it then; the bones walked once, for this)
+      b.mesh.boundingSphere = null;
+      b.mesh.computeBoundingSphere = () => {
+        THREE.Object3D.prototype.updateMatrixWorld.call(model, true);
+        m.skeleton.update();
+        m.computeBoundingSphere();
+        b.mesh.boundingSphere = m.boundingSphere.clone();
+      };
+      holder.add(b.mesh);
+      batches.push({ b, at });
+    }
+  };
+  build();
+  return {
+    attach(bone, object) {
+      const carrier = new THREE.Object3D();
+      carrier.matrixAutoUpdate = false;
+      carrier.name = `on-${bone.name}`;
+      carrier.add(object);
+      holder.add(carrier);
+      riders.push({ bone, carrier });
+      model.updateMatrix();
+      carrier.matrix.multiplyMatrices(model.matrix, relTo(model, bone, _rn)); // (where it is now, not a frame late)
+    },
+    draw() {
+      if (tracked.some((m) => !m.parent)) build(); // (a cut swapped onto the bones)
+      model.updateMatrix();
+      for (const e of batches) {
+        e.b.mesh.matrix.multiplyMatrices(model.matrix, e.at);
+        e.b.mesh.matrixWorldNeedsUpdate = true;
+        e.b.update();
+      }
+      for (const r of riders) {
+        r.carrier.matrix.multiplyMatrices(model.matrix, relTo(model, r.bone, _rn));
+        r.carrier.matrixWorldNeedsUpdate = true;
+      }
+    },
+    dispose() {
+      for (const { b } of batches) {
+        b.mesh.removeFromParent();
+        b.dispose();
+      }
+      for (const c of clones) c.dispose();
+      for (const r of riders) r.carrier.removeFromParent();
+    },
+  };
+}
+
 // ── a person ──
 
 function finishes() {
@@ -194,7 +320,7 @@ const MESHY = { spine: SPINE, neck: 'neck', clip: (name) => ALIAS[name] ?? name,
 // keep its own clock on how far it has gone, and move on its animator.
 // `rig`: its skeleton’s chest and neck, the clip a name of the rules’ is on
 // it (null: a still), and how it falls (null: on its clip alone).
-function personOf({ object, kind, tall, hand, anim = null, bones = {}, owned, rig = MESHY }) {
+function personOf({ object, kind, tall, hand, anim = null, bones = {}, owned, rig = MESHY, skin = null }) {
   const finish = finishes();
   const aim = { yaw: 0, pitch: 0, wantYaw: 0, wantPitch: 0, raised: true };
   let gun = null;
@@ -274,6 +400,10 @@ function personOf({ object, kind, tall, hand, anim = null, bones = {}, owned, ri
       aim.wantPitch = clamp(pitch || 0, -AIM.pitch, AIM.pitch);
       aim.raised = raised;
     },
+    attach(bone, prop) {
+      if (skin) skin.attach(bone, prop);
+      else bone.add(prop);
+    },
     hold(kind) {
       if (kind === gunKind) return;
       if (gun) {
@@ -334,6 +464,7 @@ function personOf({ object, kind, tall, hand, anim = null, bones = {}, owned, ri
     update(dt, motion) {
       if (rag) {
         rag.step(dt);
+        skin?.draw();
         return;
       }
       if (motion === undefined) {
@@ -354,9 +485,11 @@ function personOf({ object, kind, tall, hand, anim = null, bones = {}, owned, ri
       }
       pose(dt);
       carry();
+      skin?.draw();
     },
     dispose() {
       anim?.dispose();
+      skin?.dispose();
       person.hold(null);
       object.removeFromParent();
       for (const mat of owned) mat.dispose();
@@ -416,7 +549,7 @@ function rig(model, walkClips, { kind, tall, tint, dye, gloss, key }) {
   object.add(turn);
   // one animator a figure; copies of one model at one height share its strides and its clips
   const anim = hips && Object.keys(own).length ? createAnimator(model, { clips: own, hipsY, up: upLocal, key: `ds:${key}:${tall.toFixed(3)}`, seed: Math.floor(Math.random() * 1e6), unit: 1 }) : null;
-  return personOf({ object, kind, tall, hand: bones.RightHand ?? null, anim, bones, owned });
+  return personOf({ object, kind, tall, hand: bones.RightHand ?? null, anim, bones, owned, skin: gpuSkin(model, owned) });
 }
 
 // a plain capsule and head for a model that didn’t load: white for a trooper,
@@ -574,6 +707,7 @@ export async function loadGame(game, { kind = game, tall, tint = null, dye = nul
     anim,
     bones,
     owned,
+    skin: gpuSkin(model, owned),
     rig: {
       spine: GAME_SPINE,
       neck: 'Neck',
