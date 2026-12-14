@@ -25,7 +25,7 @@ export default function Manager({ p, act, owner }) {
         <p className="tf-kicker">The manager</p>
         <h2 className="tf-title">Day {j.day} is on</h2>
         <button type="button" className="tf-btn tf-wide" onClick={() => act('quit')}>
-          <RiLogoutBoxRLine aria-hidden="true" /> Hang up the apron <kbd className="hud-cap">Y</kbd>
+          <RiLogoutBoxRLine aria-hidden="true" /> Hang up the apron <kbd className="hud-cap tf-key">Y</kbd>
         </button>
       </section>
     );
@@ -35,11 +35,11 @@ export default function Manager({ p, act, owner }) {
       <h2 className="tf-title">{p.save.day > 1 ? `Day ${p.save.day}` : 'Ask for a job'}</h2>
       <div className="tf-manager-go">
         <button type="button" className="tf-btn tf-next tf-wide" onClick={() => act('manager')}>
-          <kbd className="hud-cap">F</kbd> {p.save.day > 1 ? `Work day ${p.save.day}` : 'Start'} <RiArrowRightLine aria-hidden="true" />
+          <kbd className="hud-cap tf-key">F</kbd> {p.save.day > 1 ? `Work day ${p.save.day}` : 'Start'} <RiArrowRightLine aria-hidden="true" />
         </button>
         {owner && (
           <button type="button" className="tf-btn tf-owner tf-wide" onClick={() => act('owner')} title="Work a day as the Owner: every dish and every piece of decor open">
-            <RiVipCrownFill aria-hidden="true" /> Start as Owner <kbd className="hud-cap">Y</kbd>
+            <RiVipCrownFill aria-hidden="true" /> Start as Owner <kbd className="hud-cap tf-key">Y</kbd>
           </button>
         )}
       </div>
@@ -60,7 +60,7 @@ function Shelf({ p, act }) {
       <p className="tf-kicker">The manager</p>
       <Shop shop={p.shop} next={p.next} day={p.save.day} act={act} bare firstBuy />
       <button type="button" className="tf-btn tf-wide" data-pad-back onClick={() => act('shelf', false)}>
-        Done <kbd className="hud-cap">B</kbd>
+        Done <kbd className="hud-cap tf-key">B</kbd>
       </button>
     </section>
   );

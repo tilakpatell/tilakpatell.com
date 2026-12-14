@@ -386,7 +386,7 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
         <div ref={prompt} className="me-prompt">
           <div className="me-prompt-row">
             <button type="button" className="btn btn-primary btn-sm" onClick={() => onGo(here.id)}>
-              {playLabel(here.id)} {!touch && <kbd>⏎</kbd>}
+              {playLabel(here.id)} {!touch && <kbd className="hud-cap me-key">⏎</kbd>}
             </button>
             {/* (the Road from this place's stage: the films' moments on the way) */}
             {passage && (
