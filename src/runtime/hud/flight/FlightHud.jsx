@@ -258,12 +258,21 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       btn.style.setProperty('--home-x', `${Math.round(r.right - f.left + 8)}px`);
       btn.style.setProperty('--home-y', `${Math.round(r.top - f.top + (r.height - 44) / 2)}px`);
       btn.style.setProperty('--home-shift', '0 0');
+      // (and where it ends, 8 px on, on the page: what shares the top line after it starts there, the galaxy's war line)
+      const b = btn.getBoundingClientRect();
+      const pr = page?.getBoundingClientRect();
+      if (page && pr && b.width > 0) page.style.setProperty('--home-end', `${Math.round(b.right - pr.left + 8)}px`);
     };
+    const page = btn.closest('.universe-page');
     const watch = new ResizeObserver(fit);
     watch.observe(row);
     watch.observe(frame);
+    watch.observe(btn);
     fit();
-    return () => watch.disconnect();
+    return () => {
+      watch.disconnect();
+      page?.style.removeProperty('--home-end');
+    };
   }, [homeOn]);
   // the thumbs' size (--thumbs-h, --thumbs-w) on the page, for what sits over them on a touch screen (the prompt, the jump, the
   // way in, what you've just earned) and the first-flight hint beside them; nothing on a desktop, where the grid has no box

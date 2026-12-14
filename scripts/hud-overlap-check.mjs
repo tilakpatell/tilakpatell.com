@@ -16,7 +16,7 @@
 //     seen, apart; and the nose's two buttons 8 px apart or more, the touch rule's. The names on the sky are the
 //     scene's, not the HUD's, and are left out.
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many FAILs.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { openGalaxy, openUniverse } from './lib/flight-open.mjs';
 
@@ -40,9 +40,28 @@ const asked = argv.filter((a, i) => a in RUNS && !String(argv[i - 1] ?? '').star
 // the states in which the reticle must be drawn: every state but a visit's first moments, where the scene is only
 // coming up and what's measured is the way home (they are new; every state that had the gate keeps it)
 const RETICLE_GATED = new Set(['calm', 'a fight', 'a missile on you']);
+// The war's line at its longest (the galaxy, on a tablet on its side, where it sits after the way home): its two rows built
+// from the words the war can say, read from their sources: a battle's own line (its kinds' words, or who won at the
+// longest system's name), and the stage's row (the longest objective, or how many of them, opening, and what's next)
+async function longestWarLines() {
+  const read = (f) => readFile(new URL(`../src/components/galaxy/${f}`, import.meta.url), 'utf8');
+  const [battles, plans, text, sides, systems] = await Promise.all([read('battles.js'), read('battlePlans.js'), read('warText.js'), read('sides.js'), read('systems.js')]);
+  const all = (src, re) => [...src.matchAll(re)].map((m) => m[1]);
+  const longest = (list) => list.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const plural = (n) => (/s$/.test(n) ? n : /[^aeiou]y$/i.test(n) ? `${n.slice(0, -1)}ies` : `${n}s`);
+  const kinds = [...all(battles, /attack: '([^']+)'/g), ...all(battles, /defend: '([^']+)'/g)];
+  const kindNames = all(battles, /\bname: '([^']+)'/g);
+  const shorts = all(sides, /short: '([^']+)'/g);
+  const systemName = longest(all(systems, /\bname: '([^']+)'/g));
+  const line = longest([...kinds.map((k) => `${k} · 10:00 left`), ...kindNames.map((k) => `${k}: regrouping, the next in 12:00`), ...shorts.map((s) => `The ${s} won at ${systemName} · next battle in 12:00`)]);
+  const objective = longest(all(plans, /\bname: '([^']+)'/g));
+  const next = longest(all(text.slice(text.indexOf('const NEXT')), /: '([^']+)'/g).slice(0, 3));
+  const stage = longest([`Stage 10 of 10 · ${objective} opens in 10:00`, `Stage 10 of 10 · 10 of 10 ${plural(objective)} opens in 10:00`]) + ` · ${next} in 10:00`;
+  return { line, stage };
+}
 const RING = 68; // px: the outer edge of the ring round the reticle (frame.js's hit arc, the lock's ring)
 // the HUD's panels, as a player sees them by touch (each its own box; a reticle's own marks, which follow it, are not)
-const PANELS = ['.universe-cargo', '.hud-vitals-block', '.fc-radar-place', '.universe-line', '.universe-prompt', '.universe-jump', '.universe-wayin', '.universe-warn', '.universe-alt', '.universe-wanted', '.universe-earn', '.universe-hint', '.universe-weapon-sleep', '.fc-target', '.galaxy-jumpbtn', '.universe-siege'];
+const PANELS = ['.universe-cargo', '.hud-vitals-block', '.fc-radar-place', '.universe-line', '.universe-prompt', '.universe-jump', '.universe-wayin', '.universe-warn', '.universe-alt', '.universe-wanted', '.universe-earn', '.universe-hint', '.universe-weapon-sleep', '.fc-target', '.galaxy-jumpbtn', '.universe-siege', '.galaxy-warhud'];
 let failed = 0;
 const say = (ok, what) => {
   if (!ok) failed++;
@@ -145,6 +164,49 @@ async function run(name) {
     await page.waitForTimeout(400);
     await frames(1);
     await look('a fight');
+    // the war's line at its longest, beside the way home (its words set straight into it, and measured at once,
+    // before the page writes its own again): wrapped where it must, it meets nothing and keeps off the reticle's ring
+    if (galaxy) {
+      const words = await longestWarLines();
+      const got = await page.evaluate(({ words, ring }) => {
+        const hud = document.querySelector('.galaxy-warhud:not([data-sf])');
+        if (!hud) return { skipped: 'no war line up' };
+        // (both its rows, the stage's added if the war is between fights and has none up: its widest and tallest)
+        if (hud.querySelectorAll('p').length < 2) {
+          const st = document.createElement('p');
+          st.className = 'galaxy-warhud-stage';
+          hud.append(st);
+        }
+        const rows = hud.querySelectorAll('p');
+        rows[0].textContent = words.line;
+        rows[1].textContent = words.stage;
+        const r = hud.getBoundingClientRect();
+        const b = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+        const meets = (a, o) => Math.min(a.r, o.r) - Math.max(a.l, o.l) > 0 && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 0;
+        const shown = (el) => {
+          const cs = getComputedStyle(el);
+          const q = el.getBoundingClientRect();
+          return cs.visibility === 'visible' && cs.display !== 'none' && Number(cs.opacity) >= 0.3 && q.width > 2 && q.height > 2;
+        };
+        const over = [];
+        for (const e of document.querySelectorAll('body *')) {
+          if (e === hud || hud.contains(e) || e.contains(hud) || e.closest('canvas') || !shown(e)) continue;
+          const q = e.getBoundingClientRect();
+          if (q.width > innerWidth * 0.8) continue;
+          if (meets(b, { l: q.left, t: q.top, r: q.right, b: q.bottom })) over.push(typeof e.className === 'string' ? e.className.split(' ')[0] : e.tagName);
+        }
+        const ret = document.querySelector('.universe-reticle')?.getBoundingClientRect();
+        const c = ret ? { x: (ret.left + ret.right) / 2, y: (ret.top + ret.bottom) / 2 } : null;
+        const onRing = c ? Math.hypot(Math.max(b.l - c.x, 0, c.x - b.r), Math.max(b.t - c.y, 0, c.y - b.b)) < ring : false;
+        const lines = [...rows].map((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight || '16') || 1));
+        return { box: [b.l, b.t, b.r, b.b].map(Math.round), over: [...new Set(over)], onRing, inside: b.l >= 0 && b.r <= innerWidth, lines };
+      }, { words, ring: RING });
+      if (got.skipped) say(false, `${label}, the war’s line at its longest: ${got.skipped}`);
+      else {
+        say(got.over.length === 0 && got.inside, `${label}, the war’s line at its longest (${got.box.join(', ')}, its rows ${got.lines.join(' and ')} lines): meets nothing, inside the screen${got.over.length ? ` (${got.over.join(', ')})` : ''}`);
+        say(!got.onRing, `${label}, the war’s line at its longest: off the reticle’s ring`);
+      }
+    }
     // a missile on you: a missile boat's pack till its missile is on you, then held still a little ahead
     const got = await page.evaluate(async (galaxy) => {
       const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
@@ -170,23 +232,24 @@ async function run(name) {
     }, galaxy);
     if (got.skipped) say(false, `${label}, a missile on you: ${got.skipped}`);
     else await look('a missile on you');
-    // the galaxy's first moments: the way home says its longer words for 8 s as the flying begins, once a visit
-    // (homeGate.js's HOME_NOTE_KEY): the visit begun again, measured as it first shows and 2 s on
+    // the galaxy's first moments: the page says the way home for 8 s as the flying begins, once a visit (homeGate.js's
+    // HOME_NOTE_KEY; the desk's strip in its longer words): the visit begun again, measured as it first shows and 2 s on
     if (galaxy) {
       await page.evaluate(() => window.sessionStorage.removeItem('tp-galaxy-home'));
       await page.reload({ waitUntil: 'domcontentloaded' });
+      // (as soon as the way home is out: by touch it says its short word from the start, the longer words the desk's)
       let up = false;
       for (let i = 0; i < 3000 && !up; i++) {
-        up = await page.evaluate(() => /·/.test(document.querySelector('.fc-home-touch')?.textContent ?? ''));
+        up = await page.evaluate(() => (document.querySelector('.fc-home-touch')?.getBoundingClientRect().width ?? 0) > 0);
         if (!up) await page.waitForTimeout(100);
       }
-      if (!up) say(false, `${label}, the first moments: the way home’s longer words never showed`);
+      if (!up) say(false, `${label}, the first moments: the way home never showed`);
       else {
         await look('the first moments');
         await page.waitForTimeout(2000);
         await look('the first moments, 2 s on');
       }
-      // and its word back once the war's banner goes (taken off the page here: the glyph alone is only while it's up)
+      // and the same width without the war's line as with it (taken off the page here: the line makes room, the button doesn't)
       const back = await page.evaluate(async () => {
         const banner = document.querySelector('.galaxy-warhud');
         const homeEl = document.querySelector('.fc-home-touch');
@@ -197,7 +260,7 @@ async function run(name) {
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         return { banner: true, before, after: Math.round(homeEl.getBoundingClientRect().width) };
       });
-      if (back?.banner) say(back.after > 44, `${label}: the way home with the war’s banner up ${back.before} px wide, and without it ${back.after} px, its word`);
+      if (back?.banner) say(back.after > 44 && back.before === back.after, `${label}: the way home with the war’s line up ${back.before} px wide, and without it ${back.after} px, its word both ways`);
     }
   } catch (e) {
     say(false, `${label}: ${String(e.message ?? e).split('\n')[0]}`);
