@@ -179,6 +179,35 @@ On the branch, each box but the band’s holds 2 canvases (the scene’s and the
 - On High, the first frame is the same: 1556 ms averaged against 1555.
 - On Low, the hero’s mist draws its first frame about 0.3 s later on a fresh load: 1275 ms averaged against 1001. Its box is on screen from the start, so the pages’ world is made before it draws, where `main`’s mist made a small renderer of its own. The CSS fog is there meanwhile, and the page isn’t held.
 
+## The ambience: measured, and kept out
+
+2026-12-14, against `main` at `a586a323`. The ambience is the fan themes’ scene, full-screen behind every portfolio page. Its move was two lines: `ambience/Layer.jsx` called `usePageScene` in place of `useScene`, and `kit.js`’s one renderer was `(ctx.createRenderer ?? createRenderer)(canvas, …)`. That change was built and measured, then dropped ([the decision](../../../../decisions/2026-12-14-the-ambience-keeps-its-own-renderer.md)). The tools stay:
+- `tools/probe.mjs --scene ambience` (or `ambience-travel`) `--theme jedi`: the theme pinned for the session (`tp-theme-pin`, a plain id), the ambience’s first frame, then the page scrolled with its own scenes over it. The ambience is off on Low, so it runs `--tiers mid,high`.
+- `tools/pages-shots.mjs --scenes ambience`: four families (Star Wars, Stark, Dunder Mifflin, Middle-earth) on `/resume`, a page with no scene of its own.
+
+### The probe
+
+`--built`, 10 s, `main` and the branch interleaved. All numbers are from **software GL** in the container, where `views.js`’s copy of a view is a readback.
+
+| page | | first frame, mid (ms) | first frame, High (ms) | frames a second, mid | frames a second, High | worst gap (ms) | WebGL contexts |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/experience` (2 runs) | main | 1265, 1275 | 1134, 1306 | 45.4, 43.2 | 29.5, 33.1 | 1017–1117 | 4 |
+| | branch | 1338, 1320 | 1433, 1309 | 43.6, 48.4 | 33.0, 28.7 | 1000–1083 | 3 |
+| `/travel` (4 runs) | main | 1323, 1131, 1531, 1447 | 1682, 1638, 1291, 1344 | 22.5, 26.3, 22.8, 21.6 | 19.1, 20.5, 20.2, 17.8 | 333–467 | 4 |
+| | branch | 1830, 1672, 2004, 1757 | 1738, 1768, 1801, 1976 | 22.7, 22.2, 23.3, 23.1 | 17.7, 17.2, 19.1, 18.2 | 317–450 | 3 |
+
+- On `/experience` it was even: a context fewer, and the same pace.
+- On `/travel`, the scroll at High ran 7% slower (19.4 → 18.1 frames a second averaged). The ambience’s first frame came 0.46 s later at mid (1358 → 1816 ms) and 0.33 s later at High (1489 → 1821 ms). It waited for the pages’ world to be made, where on `main` it made a small renderer of its own.
+- Why: the ambience covers the screen, so as a view it becomes the world’s lead. The hero’s mist, which led before, is then shown by the per-frame copy, as are the band’s mist, the globe, the lamplight and Akshardham.
+
+### The pictures
+
+`tools/pages-shots.mjs --scenes ambience --runs high,mid,high-still,phone-on --frames 20`, `main` against the branch. On a phone’s width, all four families were 0 px off (each keeps its own renderer there). Elsewhere the Middle-earth shots were 0 to 4 px off. The others were 13 to 9,945 px off in 1,024,000, at thin lines and edges, by up to 150. That is most likely the multisampling: the world’s canvas takes the tier’s, while the ambience multisamples only Middle-earth, and only at High. It was not run down further once the change was dropped.
+
+### What would reopen it
+
+A measurement on a real graphics chip, where the copy is not a readback, or the pages’ world asked for as a page opens, so that a scene in view on load does not wait for it.
+
 ## Left
 
-The rest of the page scenes, a pull request a group: the ambience last. A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Each opts in with `usePageScene` and `ctx.createRenderer`. Phones are the owner’s ruling.
+The page scenes are done but the ambience, which stays on its own renderer on measurement (above). A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Phones are the owner’s ruling.
