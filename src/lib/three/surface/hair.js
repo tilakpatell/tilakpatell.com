@@ -53,14 +53,9 @@ export function tipWeight(v, min, max) {
 // Blinn-Phong's exponent for a smoothness (2 / α⁴ − 2, α = 1 − smoothness)
 const exponentOf = (smoothness) => Math.max(2, 2 / Math.max(1e-3, (1 - smoothness) ** 4) - 2);
 
-export function hairMaterial(recipe, maps = {}, { tier = 'high', three, sun = null } = {}) {
+export function hairMaterial(recipe, maps = {}, { three, sun = null } = {}) {
   const { THREE, tsl } = three;
   const game = { family: 'hair', features: [], parallaxSteps: 0 };
-  if (tier === 'low') {
-    const m = fromGlb(THREE, maps.glb, false);
-    m.userData.game = game;
-    return m;
-  }
   const { texture, uv, vec3, vec4, float, mix, max, dot, normalize, pow, sqrt, saturate, normalView, positionView, positionViewDirection, cameraViewMatrix, dFdx, dFdy } = tsl;
   const p = recipe.params ?? {};
   const h = p.hair ?? {};
@@ -128,7 +123,8 @@ export function headMaterial(recipe, maps = {}, { tier = 'high', three, sun = nu
   const { tsl } = three;
   // (physical: the RSSSAO map's red is its specularIntensity)
   const m = createGameMaterial(recipe, maps, { tier, three, sun, physical: true });
-  if (tier === 'low' || tier === 'mid' || !maps.sss) return m;
+  // (every level scatters: one more sample of a map the loader sized for it)
+  if (!maps.sss) return m;
   const { texture, uv, vec3, float, max, dot, saturate, normalWorld, mix } = tsl;
   const glb = maps.glb;
   const rsssao = texture(maps.sss, uv(0));

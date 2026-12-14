@@ -102,10 +102,11 @@ export function create(canvas, ctx) {
   scene.add(camera); // (it carries the speed's streaks)
   const size = { w: 1, h: 1 };
   // the lens, the universe map's (universe/post.js): the scene drawn into its half-float picture, the bloom chain,
-  // the exposure and the tone map in its last pass, brought up or folded down to the canvas by its finish. Drawn
-  // at the most the runtime's quality gives, asked each frame; the pace's steps come off it (lowerQuality)
+  // the exposure and the map's film in its last pass (`film`: lib/three/filmTone.js), brought up or folded down
+  // to the canvas by its finish. Drawn at the most the runtime's quality gives, asked each frame; the pace's
+  // steps come off it (lowerQuality)
   const mostRatio = () => ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2);
-  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, hole: false });
+  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, hole: false });
   post.exposure(EXPOSURE);
   // the visitor's video settings, as the universe map and the galaxy take them (lib/videoLook.js)
   let video = universeVideo(ctx.rt?.video, qualityNow().level);
@@ -145,7 +146,7 @@ export function create(canvas, ctx) {
   scene.add(sunLight, sunLight.target);
 
   const sky = createSky(scene, { small, level: detail });
-  const wall = createWall(scene, bubbles());
+  const wall = createWall(scene, bubbles(), { small });
   const sun = createSun(scene, { small });
   // what metal reflects, and what lights a hull's shade: the sky's own band, with its sun where the sun is from
   // the ship (universe/spaceEnvironment.js, the map's). The Curve is small against its sun's distance, so the

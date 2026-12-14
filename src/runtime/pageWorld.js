@@ -20,6 +20,7 @@
 //   the animation on can't be).
 
 import * as THREE from 'three';
+import { holdsSharp } from '../lib/device';
 import { guardOf } from '../lib/three/frameGuard';
 import { maxRatio } from '../lib/three/renderer';
 import { arrive, leave } from './pageWants';
@@ -190,7 +191,8 @@ export function viewRenderer(world, el, { alpha = true, ratio = 2, toneMapping =
   };
   const off = world.stage({
     setLevel(l) {
-      const s = STEP_SCALE[Math.min(l, STEP_SCALE.length - 1)];
+      // (a device that keeps its sharpness, High and Ultra: the scene's onSlow sheds, the view stays)
+      const s = holdsSharp() ? 1 : STEP_SCALE[Math.min(l, STEP_SCALE.length - 1)];
       if (l >= STEP_SCALE.length) onSlow?.();
       if (s === scale) return;
       scale = s;
