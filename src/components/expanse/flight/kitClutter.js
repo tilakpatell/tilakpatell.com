@@ -39,6 +39,18 @@ import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 const BANDS = [150, 900];
 const CAP = 256; // a pool's instances to start (it grows)
 
+// a kit model's solid as drawn at `size`, a row's scale 1: a rock's { r, h }, solid from its foot; a
+// tree's (a manifest `trunk`) its trunk, `core`, from its foot and its crown, lib/three/puffs.js's
+// sphere of `radius` under its `height`, from `b` up; a crown that reaches the ground (a pine's, a
+// bush's) is a `cone`, its top falling from `h` at its middle to nothing at `r`
+export function dimsOf({ radius, height, trunk = 0 }, size = 1) {
+  const r = radius * size, h = height * size;
+  if (!(trunk > 0)) return { r, h };
+  const b = Math.max(0, height - 2 * radius) * size;
+  const core = Math.min(trunk, 0.3 * radius) * size;
+  return b > 0 ? { r, h, b, core } : { r, h, b, core, cone: true };
+}
+
 export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, makePool = createPool, makePuff = puffFor } = {}) {
   const table = tier === 'low' ? {} : clutterKitOf(spec);
   const look = floraLookOf(spec);
@@ -74,7 +86,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
         if (gone || !entry.pool) return;
         // (its footprint and height as drawn, a row's scale 1: the chase camera keeps over it)
         const m = kit.info?.(row.name);
-        entry.dims = m && Number.isFinite(m.radius) && Number.isFinite(m.height) ? { r: m.radius * entry.size, h: m.height * entry.size } : null;
+        entry.dims = m && Number.isFinite(m.radius) && Number.isFinite(m.height) ? dimsOf(m, entry.size) : null;
         entry.ready = true;
         epoch++;
       })
