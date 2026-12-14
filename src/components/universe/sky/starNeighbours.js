@@ -3,6 +3,7 @@
 // Keep these faint stars below the navigable systems and out of their ID book.
 import * as THREE from 'three';
 import { ASTRA_SKY_LIGHT } from './astraLight';
+import { STAR_POWER } from '../../../lib/three/starLook';
 import { PC_PER_DRIFT } from './catalogFrame';
 import { BAND_DRIFT } from './place';
 import { skyMaterial } from './shaders';
@@ -31,7 +32,8 @@ void main() {
   float mag = absolute + 5. * log2(d * .1) * .30103;
   float flux = exp2(clamp((5.1 - mag) * .904, -11., 7.));
   float life = 1. - smoothstep(59.,79.,d);
-  float energy = min(2.25,flux) * life * .55 * uResidents.x * uResidents.y;
+  // (Astra's: its star intensity, 1.55, by .55)
+  float energy = min(2.25,flux) * life * ${(STAR_POWER * 0.55).toFixed(4)} * uResidents.x * uResidents.y;
   if (energy < .018) {
     gl_Position = vec4(3.,3.,3.,1.);
     gl_PointSize = 1.;

@@ -19,6 +19,7 @@
 // and not a twinkle (held bright, not beating, at uLive 0).
 //
 // STAR_SPRITE → how many times a star's size its sprite is across
+// STAR_POWER → Astra's star intensity, 1.55, on every catalogue and neighbour star's amplitude
 // ASTRA_SKY_LIGHT → GLSL: vec3 astraSkyLight(vec3 image), Astra's decode of its sky into linear light
 // STAR_PROFILE → GLSL: float starProfile(vec2 p, float across), the amplitude at `p` pixels from a star whose
 //   sprite is `across` pixels wide (the catalogue's and the far places' stars draw by it too)
@@ -33,6 +34,9 @@
 import { SKY_STAR } from '../space/starSky';
 
 export const STAR_SPRITE = 3.9;
+// Astra's star intensity (its main.js: stars 1.55), which scales every star's amplitude before the decode: with
+// the catalogue's .66 it makes a gain of 1.023, and the neighbours' energy is 1.55 × .55.
+export const STAR_POWER = 1.55;
 
 export const ASTRA_SKY_LIGHT = /* glsl */ `
 vec3 astraSkyLight(vec3 image) {

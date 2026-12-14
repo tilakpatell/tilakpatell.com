@@ -6,7 +6,7 @@ The owner, on the Ultra pairs of [a star is Astra’s point](2026-12-14-stars-ar
 
 ## Decision
 
-Astra’s numbers, as written there. `lib/three/starLook.js`’s `STAR_PROFILE` is Astra’s two Gaussians with a sprite of `max(1, …)` and no least core; every star draw (the catalogue, the navigable systems, the far places and specks) passes its amplitude through `ASTRA_SKY_LIGHT`, as the neighbours, the deep field and the galaxies’ stars already did. The catalogue’s amplitude is `min(2.1, flux) × 0.66 × the survey’s gain`, drawn to 0.021. The band lays Astra’s black (0.005, 0.007, 0.011) under its light before the decode. The neighbours are 384 a cell on every tier. The survey’s LODs are biased by `log2(8192 / plate width)`, so a 4096 or 2048 plate reads the angular scales Astra reads.
+Astra’s numbers, as written there. `lib/three/starLook.js`’s `STAR_PROFILE` is Astra’s two Gaussians with a sprite of `max(1, …)` and no least core; every star draw (the catalogue, the navigable systems, the far places and specks) passes its amplitude through `ASTRA_SKY_LIGHT`, as the neighbours, the deep field and the galaxies’ stars already did. The catalogue’s amplitude is `min(2.1, flux) × Astra’s star intensity (1.55, `STAR_POWER`) × 0.66 × the survey’s gain`, drawn to 0.021; the neighbours’ energy takes the same 1.55 (found a day’s work later, against Astra’s own build: the first cut left it out and drew every such star at 0.38 of its light). The band lays Astra’s black (0.005, 0.007, 0.011) under its light before the decode. The neighbours are 384 a cell on every tier. The survey’s LODs are biased by `log2(8192 / plate width)`, so a 4096 or 2048 plate reads the angular scales Astra reads.
 
 ## Consequences
 

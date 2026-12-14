@@ -29,6 +29,8 @@ it('spends one draw beyond the survey on every level and a small screen, Astraâ€
     sky.setVantage(vantageAt(HEART));
     expect(stars.visible).toBe(true);
     expect(stars.geometry.attributes.position.count).toBe(125 * 384);
+    // (skyfield.js: energy = min(2.25, flux) * life * uPower * .55 â€¦, uPower Astra's 1.55)
+    expect(stars.material.vertexShader).toContain('life * 0.8525 * uResidents.x');
     expect(reservedIn(stars.material.vertexShader + stars.material.fragmentShader)).toEqual([]);
     expect(stars.material.depthWrite).toBe(false);
     expect(stars.material.uniforms.uResidents.value.y).toBeCloseTo(2);

@@ -1,7 +1,7 @@
 // Astra's HYG point photometry and OpenNGC apparent ellipses. The catalogues
 // are already in the Galactic texture's frame, with angles and sizes intact.
 import * as THREE from 'three';
-import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../../lib/three/starLook';
+import { ASTRA_SKY_LIGHT, STAR_POWER, STAR_PROFILE, starQuad } from '../../../lib/three/starLook';
 import { skyMaterial } from './shaders';
 
 const starVertex = /* glsl */ `
@@ -17,8 +17,8 @@ void main() {
   float mag = aAbsolute + 5.0 * log2(pc * 0.1) / log2(10.0);
   float flux = exp2(clamp((5.7 - mag) * 0.81, -12.0, 6.6));
   float radius = 1.3 + min(7.0, pow(flux, 0.46));
-  // Astra's amplitude: min(2.1, flux) at its gain of .66, drawn down to .021.
-  float amp = min(2.1, flux) * 0.66 * uGain;
+  // Astra's amplitude: min(2.1, flux) at its gain, starPower × .66 × the survey's, drawn down to .021.
+  float amp = min(2.1, flux) * ${(STAR_POWER * 0.66).toFixed(3)} * uGain;
   vLight = aTint * amp;
   // Astra's sprite, max(1, uPixel r 2.4).
   float natural = uRatio * radius * 2.4;

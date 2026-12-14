@@ -107,7 +107,8 @@ it('takes the whole of HYG as one draw, and refuses a plate of the wrong length'
   // (Astra’s, exactly: its amplitude at its gain of .66 by the survey’s, drawn to .021, a sprite of a pixel at
   // least, and its decode over the two Gaussians)
   const { vertexShader: v, fragmentShader: f } = stars.material;
-  expect(v).toContain('float amp = min(2.1, flux) * 0.66 * uGain;');
+  // (render.js: uGain = v.starPower * .66 * surveyGain, with main.js's stars: 1.55)
+  expect(v).toContain('float amp = min(2.1, flux) * 1.023 * uGain;');
   expect(v).toContain('amp >= 0.021 ?');
   expect(v).toContain('gl_PointSize = max(1.0, natural);');
   expect(v).not.toContain('max(5.0');
