@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
 import { nebulaBudget } from '../budget';
-import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, PAINT_OUT, checkDesc, detailAt, paintAt, envelope, fogLayers, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, slotShare, stepsAt, youngStars } from './rules';
+import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, envelope, fogLayers, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, slotShare, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
 describe('where a nebula is drawn', () => {
@@ -139,7 +139,7 @@ describe('where the march’s samples fall along a chord', () => {
     expect(marchStart(3)).toBe(1);
   });
   it('has steps whose lengths add up to the chord left, whatever their number', () => {
-    for (const steps of [4, 12, 107, 146]) {
+    for (const steps of [4, 36, 107, 146]) {
       for (const u0 of [-1, -0.4, 0, 0.6]) {
         const lengths = marchLengths(u0, steps);
         expect(lengths).toHaveLength(steps);
@@ -154,7 +154,7 @@ describe('where the march’s samples fall along a chord', () => {
 });
 
 describe('the steps of a cloud past its near reach', () => {
-  it('are sixteen drawn straight to the screen, and a quarter of the near steps in a slot', () => {
+  it('are sixteen drawn straight to the screen, and a quarter of the near steps in a slot, never fewer than tell the threads apart', () => {
     for (const tier of ['low', 'mid', 'high', 'ultra']) {
       const row = nebulaBudget(tier);
       expect(midSteps(row, false)).toBe(Math.min(MID_STEPS, row.nearSteps));
@@ -162,6 +162,7 @@ describe('the steps of a cloud past its near reach', () => {
       expect(midSteps(row, true)).toBeLessThanOrEqual(row.nearSteps);
     }
     expect(midSteps(nebulaBudget('high'), true)).toBe(37);
+    expect(midSteps(nebulaBudget('low'), true)).toBe(SLOT_STEPS);
     expect(midSteps(nebulaBudget('ultra'), true)).toBe(37);
     expect(midSteps({ nearSteps: 10 }, true)).toBe(10);
   });

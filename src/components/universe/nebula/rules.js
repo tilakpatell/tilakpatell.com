@@ -181,13 +181,15 @@ export function frontMean(f, f0, k, sharp = 1, before = null) {
 // The steps a cloud beyond its near reach is marched at while it still
 // fills the view (an ionised cloud's filaments, out to MID_OUT radii):
 // MID_STEPS drawn straight to the screen, a quarter of the near steps (never
-// fewer than MID_STEPS, never more than the near) where the cloud has a
-// slot of its own (index.js: the clouds nearest, marched apart at a share
-// of the frame), tapering to the far steps by MID_OUT radii.
+// fewer than SLOT_STEPS, enough to tell the gas's broad threads apart,
+// never more than the near) where the cloud has a slot of its own
+// (index.js: the clouds nearest, marched apart at a share of the frame),
+// tapering to the far steps by MID_OUT radii.
 export const MID_STEPS = 16;
+export const SLOT_STEPS = 24;
 export const MID_IN = 4;
 export const MID_OUT = 12;
-export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(MID_STEPS, Math.round(row.nearSteps / 4)) : MID_STEPS);
+export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(SLOT_STEPS, Math.round(row.nearSteps / 4)) : MID_STEPS);
 // The share of the frame, each way, a slot is: the row's scaleOut while its
 // cloud takes no more than those steps (seen whole from outside, its edge
 // and a shell's holes hard), and the smaller scale once it takes more (near

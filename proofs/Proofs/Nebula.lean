@@ -233,7 +233,7 @@ theorem front_le_sharp {m S : ℝ} (hm : 0 < m) (hS : 0 < S) {a b : ℝ} (h : a 
 /-- A near cloud's cost to the frame: its steps over the share of the pixels it is marched at. -/
 noncomputable def cost (steps scale : ℝ) : ℝ := steps * scale ^ 2
 
-theorem cost_low : cost 12 (9 / 25) ≤ 12 := by unfold cost; norm_num
+theorem cost_low : cost 36 (3 / 10) ≤ 12 := by unfold cost; norm_num
 
 theorem cost_mid : cost 107 (9 / 25) ≤ 20 := by unfold cost; norm_num
 

@@ -391,6 +391,7 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   float at = nebAt(u0);
   // (nursery.js's nebFront: each sample is told the front at the one before)
   nebBefore = 1e9;
+  nebThreadWas = 1e9;
   for (int i = 0; i < MAX_STEPS; i++) {
     if (float(i) >= steps || trans < 0.01) break;
     float u = u0 + du * float(i);
@@ -402,7 +403,10 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
     vec3 f, c;
     nebSample(form, p, vSeed.xyz, vDetail, vC0, vC1, vC2, f, c);
     #ifdef ASTRA_NURSERY
-    if (form <= 2) nebBefore = f.y;
+    if (form <= 2) {
+      nebBefore = f.y;
+      nebThreadWas = nebThread;
+    }
     #endif
     // (from inside, the gas beyond the fog half as thick: the old sky and its
     // stars show through it, the owner's ask, rather than a wall of colour)

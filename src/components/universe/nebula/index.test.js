@@ -201,6 +201,9 @@ it('marches the clouds nearest in slots of their own, and the rest in the frame'
   expect(n.group.getObjectByName('nebula-fog').material.defines.NEB_SHARP).toBeUndefined();
   expect(march.material.fragmentShader).toMatch(/nebBefore = f\.y/);
   expect(march.material.fragmentShader).toMatch(/rim=nebFront\(front,-\.021,15\.\)/);
+  // (and its threads: the gas gathered into sheets, the field's value handed on a sample to the next)
+  expect(march.material.fragmentShader).toMatch(/emission \*= nebThreads\(/);
+  expect(march.material.fragmentShader).toMatch(/nebThreadWas = nebThread;/);
   expect(march.geometry.instanceCount).toBe(1);
   expect(Array.from(march.geometry.attributes.aCentre.array)).toEqual(attr(n, 'aCentre', rows[2]));
   expect(march.material.uniforms.uTime).toBe(clouds(n).material.uniforms.uTime);

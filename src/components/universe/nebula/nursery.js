@@ -27,6 +27,23 @@ export const SHADE = 1.6;
 // finest octave has a cell a texel). The fog and the sky's gas, which have
 // no sample before, keep Astra's.
 export const SHARP = 2;
+// And its threads. A photograph of a nebula is full of fine bright threads:
+// shock fronts and sheets of gas a hair thick, seen where the line of sight
+// runs along them. Main's had them by accident, the slices of too few
+// steps; with steps enough they went, and the gas read soft. So the gas
+// itself is gathered into sheets: a share of its light (THREADS.share) is
+// given off only where a smooth field crosses nought (a gyroid and a lesser
+// one, bent by the broad gas so no two clouds' lie alike; smooth, so there
+// is no texel grid to show through a sheet, as there is in the volume), and
+// that many times brighter there, so the cloud gives off what it did. The
+// sheets are counted by the same closed form as the fronts (the field's
+// value at the sample before in nebThreadWas), so a thread is whole at any
+// step, brightest where the ray grazes its sheet, and fades into the even
+// gas where the steps are too long to tell one sheet from the next.
+// THREADS: the share; how many waves of the field a radius holds; how thin
+// a sheet is (as k is for a front). With no sample before (the fog, the
+// sky's gas) the gas is even: never sliced.
+export const THREADS = Object.freeze({ share: 0.4, waves: 4.5, k: 24 });
 const SOURCES = [
   { centre: [0, 0.076, 0.08], turn: [0, 1, 2], spread: 0.19 },
   { centre: [-0.43, -0.17, -0.14], turn: [2, 0, 1], spread: 0.22 },
@@ -57,19 +74,41 @@ float nebBefore = 1e9;
 #ifndef NEB_SHARP
 #define NEB_SHARP 1.
 #endif
+#ifndef NEB_THREAD_K
+#define NEB_THREAD_K ${THREADS.k.toFixed(1)}
+#endif
 // A front's light at a sample: 2^(−k |f − f0|), Astra's. With a sample
 // before it, the mean of the sheet NEB_SHARP times thinner and as many times
 // brighter, for f from that sample's to this one's: with
 // G(f) = sign(f − f0) (1 − 2^(−K |f − f0|)), K = k · NEB_SHARP, it is
 // (G(f) − G(before)) / (k ln 2 (f − before)).
-float nebFront(float f, float f0, float k) {
-  if (nebBefore > 1e8) return exp2(-k * abs(f - f0));
-  float K = k * float(NEB_SHARP);
-  float span = f - nebBefore;
-  if (abs(span) < 1e-4) return float(NEB_SHARP) * exp2(-K * abs(f - f0));
-  float ga = sign(nebBefore - f0) * (1. - exp2(-K * abs(nebBefore - f0)));
+float nebBand(float f, float was, float f0, float k, float sharp) {
+  float K = k * sharp;
+  float span = f - was;
+  if (abs(span) < 1e-4) return sharp * exp2(-K * abs(f - f0));
+  float ga = sign(was - f0) * (1. - exp2(-K * abs(was - f0)));
   float gb = sign(f - f0) * (1. - exp2(-K * abs(f - f0)));
   return (gb - ga) / (k * .6931472 * span);
+}
+float nebFront(float f, float f0, float k) {
+  if (nebBefore > 1e8) return exp2(-k * abs(f - f0));
+  return nebBand(f, nebBefore, f0, k, float(NEB_SHARP));
+}
+// The threads' field at the sample before (past 1e8: none), and at this one
+// (set by nebIonised for the march to hand back).
+float nebThreadWas = 1e9;
+float nebThread = 0.;
+float nebGyroid(vec3 x) { return dot(sin(x), cos(x.yzx)); }
+// How much of its even light the gas gives off at a sample, its threads
+// counted: the sheet where the field crosses nought, its mean since the
+// sample before, over the sheets' mean across the field's whole range
+// (about three: a gyroid and a lesser one), for the share that is in
+// sheets. One with no sample before.
+float nebThreads(float h) {
+  nebThread = h;
+  if (nebThreadWas > 1e8) return 1.;
+  float even = 2. / (float(NEB_THREAD_K) * .6931472 * 3.);
+  return 1. + ${THREADS.share.toFixed(2)} * (nebBand(h, nebThreadWas, 0., float(NEB_THREAD_K), 1.) / even - 1.);
 }
 // Shape the turbulence around a different axis in each cloud.
 vec3 nebTurned(int form, vec3 p, vec3 seed) {
@@ -166,6 +205,9 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   vec3 zone=mix(hydrogen,sulfur,smoothstep(.19,1.,light));
   vec3 emission=inner*(cavity*.465+.063)+zone*(wall*.95+rim*(.95+thread));
   emission+=hydrogen*.57*exp2(-2.78*abs(front-.23));
+  // The threads: the gas gathered into sheets of a smooth field, bent by the broad gas.
+  vec3 bent = q*${(THREADS.waves * 6.2832).toFixed(3)} + 5.5*a.xyz + 2.2*b.yzx + seed*17.;
+  emission *= nebThreads(nebGyroid(bent) + .45*nebGyroid(bent.zxy*2.3+1.7));
   // Shared march expects gas density and dust separately and multiplies
   // emissivity by the optical depth of the emitting gas in each step.
   field=vec3(.5*fill,front,dust);

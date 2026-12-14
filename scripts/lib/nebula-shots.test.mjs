@@ -12,10 +12,12 @@ afterEach(() => vi.unstubAllGlobals());
 // fixed in the frame's middle. In the nebula, the fog over the top `fog` of the frame. `far`: the veil-side pose that
 // far off, not 8,000. `stuck`: a view the roll's turn doesn't take (its quaternion's multiply does nothing). `lags`: the
 // share of the camera's move since its pose that the cloud keeps up with across its plane (none: a place, still).
+// `late`: a sky that is not all there when a pose is held, a glow behind everything that takes that many frames after
+// the pose to arrive (none: a black sky from the start).
 const W = 640;
 const H = 360;
 const F = 360;
-function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0 } = {}) {
+function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0, late = 0 } = {}) {
   const camera = new THREE.PerspectiveCamera((2 * Math.atan(H / 2 / F) * 180) / Math.PI, W / H, 1, 1e7);
   const veil = new THREE.Object3D();
   veil.name = 'deep-veil';
@@ -30,7 +32,9 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     'veil-side': () => view.target.copy(veil.position), // (face on, 8,000 off)
     'in-nebula': () => view.target.copy(veil.position).add(new THREE.Vector3(0, 0, 8000)), // (the camera at its middle)
   };
+  let since = 0; // (frames since the pose)
   const frame = () => {
+    since++;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(view.quat);
     camera.position.copy(view.target).addScaledVector(fwd, -view.dist);
     camera.quaternion.copy(view.quat);
@@ -60,7 +64,8 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
       for (let x = 0; x < W; x++) {
         const i = (y * W + x) * 4;
         const lit = !nebulae.visible ? 0 : pose === 'in-nebula' ? (y < fog * H ? 40 : 0) : cloudAt(x, y);
-        d[i] = d[i + 1] = d[i + 2] = Math.round(lit);
+        const sky = late ? 80 * Math.min(1, since / late) : 0;
+        d[i] = d[i + 1] = d[i + 2] = Math.round(Math.max(lit, sky * (1 - lit / 160)));
         d[i + 3] = 255;
       }
     return sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
@@ -71,6 +76,7 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     __universe: () => ({
       pose: (name) => {
         pose = name;
+        since = 0;
         eye = null;
         view.quat.identity();
         view.dist = name === 'veil-side' ? far : 8000;
@@ -110,8 +116,18 @@ describe('lane 1’s three measures', () => {
     expect(Math.abs(out.roll.turn)).toBeCloseTo(30, 0);
     expect(Math.abs(out.roll.cloud - out.roll.turn)).toBeLessThanOrEqual(3);
     expect(out.inside).toEqual({ ok: true, share: 1 });
-    expect(kept).toHaveLength(page.shots); // (each shot kept as it's taken)
-    expect(page.shots).toBe(10); // (on and off: twice for the parallax, twice for the roll, once inside)
+    expect(kept).toHaveLength(10); // (each measure's shot kept as it's taken: on and off, twice for the parallax, twice for the roll, once inside)
+    expect(page.shots).toBe(20); // (and two more each time the view is set, five times: the sky looked at till it is still, none of them kept)
+  });
+  it('let the sky arrive before they shoot: a glow that comes over the frames after a pose is in both of a measure’s shots', async () => {
+    // (unsettled, the cloud's shot would have less of the sky behind it than the shot without the cloud, and the
+    // difference would be the whole frame, not the cloud)
+    const page = nebulaPage({ late: 5 });
+    const { out, said, kept } = await measured(page);
+    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true]]);
+    expect(Math.abs(out.parallax.measured - out.parallax.predicted)).toBeLessThan(2);
+    expect(kept).toHaveLength(10);
+    expect(page.shots).toBeGreaterThan(20);
   });
   it('fail a picture riding the camera, which neither moves nor turns, and a thin fog', async () => {
     const { out, said } = await measured(nebulaPage({ rides: true, fog: 0.3 }));

@@ -35,9 +35,10 @@ export const showAround = (page) => page.evaluate((id) => document.getElementByI
 
 export async function measureNebulae(page, { width: W, height: H, verdict = () => {}, keep = null }) {
   // the map's canvas alone, as raw RGBA
-  const shot = async () => {
+  // (kept: a measure's own shot, handed to `keep`; the settle's shots are only looked at)
+  const shot = async (kept = true) => {
     const png = await page.screenshot({ type: 'png', timeout: 180000 });
-    if (keep) await keep(png);
+    if (keep && kept) await keep(png);
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     if (info.width !== W || info.height !== H) throw new Error(`a shot of ${info.width} × ${info.height}`);
     return data;
@@ -78,7 +79,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     let last = null;
     for (let i = 0; i < SETTLE_MOST; i++) {
       await frames(4);
-      const now = await shot();
+      const now = await shot(false);
       if (last) {
         let sum = 0;
         for (let p = 0; p < now.length; p += 4) sum += Math.abs(0.2126 * (now[p] - last[p]) + 0.7152 * (now[p + 1] - last[p + 1]) + 0.0722 * (now[p + 2] - last[p + 2]));

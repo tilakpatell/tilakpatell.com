@@ -6,7 +6,7 @@ const numbers = (row) => Object.entries(row).filter(([, v]) => typeof v === 'num
 
 describe('the budget table', () => {
   it('holds the numbers the lanes read', () => {
-    expect(BUDGET.low).toMatchObject({ systemsBuilt: 1, discs: 400, workers: 1, traffic: 2, events: 1, nebula: { volume: 32, nearSteps: 12, lightSteps: 1, scale: 0.36 }, gargantuan: 'low', planetMap: [256, 128] });
+    expect(BUDGET.low).toMatchObject({ systemsBuilt: 1, discs: 400, workers: 1, traffic: 2, events: 1, nebula: { volume: 32, nearSteps: 36, lightSteps: 1, scale: 0.3 }, gargantuan: 'low', planetMap: [256, 128] });
     expect(BUDGET.mid).toMatchObject({ systemsBuilt: 1, discs: 1200, thingsNear: 32, workers: 2, expanseMs: 1.5, nebula: { volume: 48, nearSteps: 107, lightSteps: 2, scale: 0.36 } });
     expect(BUDGET.high).toMatchObject({ systemsBuilt: 2, discs: 2500, beyondRings: 2, planetMap: [2048, 1024] });
     expect(BUDGET.ultra.planetMap).toEqual([2048, 1024]);
