@@ -4,7 +4,7 @@
 // is ./levels.js's alone: the tiles' size, the reach, the grid. The bank, the bed's depth and the
 // weather's silt are the liquid's own (../liquidSurface.js's chunks, ../liquidContact.js's chart).
 //
-//   seaSurface(scene, spec, mesh, size, level, { detail }?) → { place(ship, x, z, t, weather), tiles, state(), dispose() }
+//   seaSurface(scene, spec, mesh, size, level, { load, switches }?) → { place(ship, x, z, t, weather), tiles, state(), dispose() }
 //     place returns the sea's roughness, 0…1; x, z the sheet's own place; t the flight clock's seconds
 //   WRAP: the metres the tiles' anchor wraps at (every reading of every tile a whole number of tiles there)
 //   SEA_VERTEX, SEA_LIGHT: the GLSL, for the tests
@@ -17,6 +17,7 @@ import { teachShade } from '../flightShade';
 import { seaGrid } from './seaGrid';
 import { seaOf } from './seaState';
 import { CASCADES, swellPhase } from './spectrum';
+import { SEA_OWN } from './switches';
 import { waveTiles } from './waveTiles';
 
 const U = (value) => ({ value });
@@ -68,6 +69,7 @@ uniform vec4 uWaterWeather; // rain, snow, runoff, dust
 uniform vec3 uUnpackG, uSlopeVar;
 uniform vec4 uSeaForce; // how readily it breaks, its roughness, a tile's texels, a lake's 1
 uniform vec4 uTrain;    // two long trains' phases here, and the first's wavenumber
+uniform vec2 uSeaSwitch; // 1 the mean Fresnel, 0 Schlick's; 1 foam as the tiles give it, 0 scaled by the state's breaking
 ` + TILES;
 
 export const SEA_LIGHT = /* glsl */ `
@@ -121,7 +123,7 @@ export const SEA_LIGHT = /* glsl */ `
   // seen (Bruneton and others' fit), by the slopes the pixel has averaged away and, at a grazing
   // look, those its waves hide.
   float eyeUp = clamp((vec4(eye, 0.) * viewMatrix).y, 0., 1.);
-  float sigma = sqrt(variance + .5 * dot(uSlopeVar, vec3(1.)) * (1. - eyeUp) * (1. - eyeUp));
+  float sigma = uSeaSwitch.x * sqrt(variance + .5 * dot(uSlopeVar, vec3(1.)) * (1. - eyeUp) * (1. - eyeUp));
   float liquidFresnel = .0204 + .9796 * pow(1. - mu, 5. * exp(-2.69 * sigma)) / (1. + 22.7 * pow(sigma, 1.5));
   float elevation = (vec4(reflect(-eye, normal), 0.) * viewMatrix).y;
   // (a reflection aimed under the horizon sees the next wave, not the sky)
@@ -131,7 +133,7 @@ export const SEA_LIGHT = /* glsl */ `
   float bubbles = mix(clamp(.3 + 4. * uMetres.z * length((ch.gb - uPackBias) * uUnpackG.z), 0., 1.), .48 * a.b + .52 * b.b, uMapsReady);
   // (the more a crest has folded, the more of the bubbles' lace shows: a fresh break is solid at its
   // heart and torn at its edge, and what lingers thins to threads before it goes)
-  float cap = max(se.a, .72 * ch.a);
+  float cap = max(se.a, .72 * ch.a) * mix(.12 + .88 * uSeaForce.x, 1., uSeaSwitch.y);
   // (what lingers thins fast: only a fresh break is near whole)
   cap *= cap;
   float edge = 1.3 - .95 * cap;
@@ -179,10 +181,10 @@ export const SEA_LIGHT = /* glsl */ `
 }
 `;
 
-export function seaSurface(scene, spec, mesh, size, level, { load } = {}) {
+export function seaSurface(scene, spec, mesh, size, level, { load, switches = SEA_OWN } = {}) {
   const maps = liquidMaps(false, load, level.detail);
   const field = liquidContact(scene, spec.water.level, { depth: true });
-  const tiles = waveTiles(level);
+  const tiles = waveTiles(level, switches);
   const mat = mesh.material;
   mesh.geometry.dispose();
   mesh.geometry = seaGrid(level, size);
@@ -196,6 +198,7 @@ export function seaSurface(scene, spec, mesh, size, level, { load } = {}) {
     uReach: U(new T.Vector4(level.reach, 0, level.tile, 0)),
     uSeaForce: U(new T.Vector4(state.breaking, state.roughness, level.tile, state.fresh ? 1 : 0)),
     uTrain: U(new T.Vector4()),
+    uSeaSwitch: U(new T.Vector2(switches.fresnel === 'mean' ? 1 : 0, switches.foam === 'wind' ? 1 : 0)),
     uChop: U(state.roughness),
     uWaterWeather: U(new T.Vector4(0, 0, 0, 0)),
     uDeepSea: U(new T.Color(spec.water.deep ?? spec.water.colour ?? '#165a72')),
@@ -227,7 +230,7 @@ export function seaSurface(scene, spec, mesh, size, level, { load } = {}) {
   };
   const train = [0, 0, 0, 0];
   // (for the checks' scripts: the sea's state and its tiles, read off the sheet)
-  mesh.userData.sea = { state: () => state, tiles, uniforms: u };
+  mesh.userData.sea = { state: () => state, tiles, uniforms: u, switches };
   return {
     tiles,
     state: () => state,

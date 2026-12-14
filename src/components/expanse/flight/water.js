@@ -11,13 +11,14 @@
 // sheet, snapped to whole kilometres. A sea's shore foam is the ground's own (./shore.js), which
 // still reads the old wave tile (./waveMap.js) at TILE metres, drifting by DRIFT.
 //
-//   createWater(scene, spec, { tier, touch }?) → { mesh, sea, place(ship, at, t?, weathering?), dispose() } | null (no water)
+//   createWater(scene, spec, { tier, touch, switches }?) → { mesh, sea, place(ship, at, t?, weathering?), dispose() } | null (no water)
 
 import * as THREE from 'three';
 import { WATER_LOOKS as LOOKS } from '../../../lib/land/flight/planetTables';
 import { liquidSurface } from './liquidSurface';
 import { oceanLevel } from './ocean/levels';
 import { seaSurface } from './ocean/seaSurface';
+import { seaSwitches } from './ocean/switches';
 
 const SNAP = 1000;
 // (the shore's wave tile's metres, and its drift in tiles a second: ./shore.js)
@@ -30,7 +31,7 @@ export const SEA_SNAP = 4;
 export const touchScreen = () =>
   typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches;
 
-export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() } = {}) {
+export function createWater(scene, spec, { tier = 'mid', touch = touchScreen(), switches = seaSwitches() } = {}) {
   const w = spec.water;
   const look = w && LOOKS[w.kind];
   if (!look) return null;
@@ -56,7 +57,7 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
   mesh.renderOrder = 1;
   const generated = Boolean(spec.round || spec.astra);
   const level = oceanLevel(tier, touch);
-  const sea = own && (generated || typeof w.chop === 'number') ? seaSurface(scene, spec, mesh, size, level) : null;
+  const sea = own && (generated || typeof w.chop === 'number') ? seaSurface(scene, spec, mesh, size, level, { switches }) : null;
   const liquid = !sea && rich && generated && w.kind === 'lava' ? liquidSurface(scene, spec, mesh) : null;
   const snap = sea ? level.cell * SEA_SNAP : SNAP;
   scene.add(mesh);

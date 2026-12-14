@@ -6,15 +6,17 @@
 // After Astra's `waveFields` (astra-universe, src/ocean.js). Each wave's phase is taken here in
 // doubles and wrapped, so an hour's flying keeps the same precision as the first second.
 //
-//   waveTiles(level) → { textures: [swell, sea, chop] (null until first drawn), metres: [3],
+//   waveTiles(level, switches?) → { textures: [swell, sea, chop] (null until first drawn), metres: [3],
 //       unpackH: [3], unpackG: [3], bias, slopeVar: [3], sea: for ./spectrum.js's heightAt,
 //       update(state, t), draw(renderer), dispose() }
+//   breakOf(switches, state, cover, slopeVar, short) → [start, whole]: Astra's own rule or the wind's (./switches.js)
 //   thresholdOf(cover, slopeVar, short?) → the squeeze a crest breaks at, for that share of the sea to be breaking
 //   PACK: how a tile without float targets packs height and slope into a byte
 
 import * as THREE from 'three';
 import { FOAM_MOST, foamCover, probit } from './seaState';
 import { CASCADES, MODES, PHASE_STEP, lattice, metresOf, shapeModes } from './spectrum';
+import { SEA_OWN } from './switches';
 
 const TAU = 2 * Math.PI;
 // (height's and slope's scale into 0…1 about a half, where a float target isn't to be had)
@@ -36,7 +38,8 @@ const FRAG = /* glsl */ `precision highp float;
 in vec2 uv; out vec4 result;
 uniform vec4 uModes[${MODES}];
 uniform highp sampler2D uPrevious;
-uniform float uWave, uShort, uSkew, uPersistence, uThreshold, uAmplitude;
+uniform float uWave, uShort, uSkew, uPersistence, uAmplitude;
+uniform vec2 uBreak;
 uniform vec3 uPack;
 void main() {
   float h = 0.; vec2 grad = vec2(0.); vec3 strain = vec3(0.);
@@ -52,18 +55,29 @@ void main() {
   // (under a steepening crest the surface is squeezed sideways: where that folds, it breaks)
   float J = (1. - 2.1 * strain.x) * (1. - 2.1 * strain.y) - 4.41 * strain.z * strain.z;
   float compression = (1. - J) * mix(1., .64, uShort) + .051 * h * uAmplitude * mix(1., 7., uShort);
-  // (how hard it must be squeezed to break is set from the wind: ./waveTiles.js's thresholdOf)
-  float fresh = smoothstep(.86 * uThreshold, 1.16 * uThreshold, compression);
+  // (the squeeze it starts to break at and the squeeze it is wholly broken at: ./waveTiles.js's breakOf)
+  float fresh = smoothstep(uBreak.x, uBreak.y, compression);
   float old = uPersistence > 0. ? textureLod(uPrevious, uv, 0.).a * uPersistence : 0.;
   grad *= 1. + 2. * h * uSkew;
   h += uSkew * h * h;
   result = vec4(uPack.z + h * uPack.x, uPack.z + grad * uPack.y, max(old, fresh));
 }`;
 
-export function waveTiles(level) {
+// The two squeezes a crest starts and ends breaking between. Astra's own (ocean.js:113-114): about
+// .443 less .194 of the state's `breaking`. The sea's: about the threshold the wind's cover sets.
+export function breakOf(switches, state, cover, slopeVar, short) {
+  if (switches.foam === 'astra') {
+    const threshold = 0.443 - 0.194 * state.breaking;
+    return [threshold - 0.072, threshold + 0.087];
+  }
+  const threshold = thresholdOf(cover, slopeVar, short);
+  return [0.86 * threshold, 1.16 * threshold];
+}
+
+export function waveTiles(level, switches = SEA_OWN) {
   const scene = new THREE.Scene(), camera = new THREE.Camera();
   const uniforms = { uModes: { value: null }, uPrevious: { value: null }, uWave: { value: 1 }, uShort: { value: 0 }, uSkew: { value: 0 },
-    uPersistence: { value: 0 }, uThreshold: { value: 1 }, uAmplitude: { value: 1 }, uPack: { value: new THREE.Vector3(1, 1, 0) } };
+    uPersistence: { value: 0 }, uBreak: { value: new THREE.Vector2(1, 2) }, uAmplitude: { value: 1 }, uPack: { value: new THREE.Vector3(1, 1, 0) } };
   const material = new THREE.RawShaderMaterial({ uniforms, glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, vertexShader: VERT, fragmentShader: FRAG });
   material.name = 'flight-wave-tile';
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
@@ -75,7 +89,9 @@ export function waveTiles(level) {
     textures: [null, null, null], metres: [0, 0, 0], unpackH: [1, 1, 1], unpackG: [1, 1, 1], bias: 0, slopeVar: [0, 0, 0],
     sea: CASCADES.map((cascade, i) => ({ cascade, modes: null, metres: 0, index: i })),
   };
-  let targets = null, float = true, bases = null, shaped = null, seed = null, shape = '', cover = 0;
+  let targets = null, float = true, bases = null, shaped = null, seed = null, shape = '', cover = 0, sea = null;
+  // (Astra's two tiles: the swell's tile is neither weighted nor drawn)
+  const skip = (c) => switches.cascades === 2 && c.name === 'swell';
   let time = 0, drawn = null, ping = 0, frame = 0, dirty = false;
 
   function build(renderer) {
@@ -111,13 +127,14 @@ export function waveTiles(level) {
         shapeModes(bases[i], shaped[i], c, state);
         let variance = 0;
         for (let j = 0; j < MODES * 4; j += 4) variance += 0.5 * (shaped[i][j + 3] * (TAU / c.period) * Math.hypot(shaped[i][j], shaped[i][j + 1])) ** 2;
-        out.metres[i] = metresOf(c, state);
+        out.metres[i] = skip(c) ? 0 : metresOf(c, state);
         out.slopeVar[i] = variance * out.metres[i] ** 2;
         out.sea[i].modes = shaped[i];
         out.sea[i].metres = out.metres[i];
       });
     }
     cover = foamCover(state);
+    sea = state;
     time = t;
     dirty = true;
   };
@@ -136,6 +153,7 @@ export function waveTiles(level) {
     // (the frame's own count of draws and triangles goes on through the tiles': three more draws, never a reset)
     renderer.info.autoReset = false;
     CASCADES.forEach((c, i) => {
+      if (skip(c)) return;
       const m = modes[i], s = shaped[i];
       for (let j = 0, n = 0; j < MODES * 4; j += 4, n++) {
         m[j] = s[j];
@@ -149,15 +167,17 @@ export function waveTiles(level) {
       uniforms.uShort.value = c.name === 'chop' ? 1 : 0;
       uniforms.uSkew.value = c.skew;
       uniforms.uAmplitude.value = out.metres[i];
-      uniforms.uThreshold.value = thresholdOf(cover, out.slopeVar[i], c.name === 'chop');
+      uniforms.uBreak.value.fromArray(breakOf(switches, sea, cover, out.slopeVar[i], c.name === 'chop'));
       uniforms.uPack.value.set(h, g, out.bias);
       uniforms.uPrevious.value = targets[i][1 - ping].texture;
       // (the harder it breaks the more air goes under, and the longer its foam lies on the water)
-      uniforms.uPersistence.value = dt > 0 && dt < 3 ? Math.exp(-dt / (LINGER[c.name] * (1 + 2 * cover / FOAM_MOST))) : 0;
+      uniforms.uPersistence.value = dt > 0 && dt < 3 ? Math.exp(-dt / (LINGER[c.name] * (switches.foam === 'astra' ? 1 : 1 + 2 * cover / FOAM_MOST))) : 0;
       renderer.setRenderTarget(targets[i][ping]);
       renderer.render(scene, camera);
       out.textures[i] = targets[i][ping].texture;
     });
+    // (a tile not drawn reads as the sea's, weighted nothing, so no sampler is left unbound)
+    if (!out.textures[0]) out.textures[0] = out.textures[1];
     ping = 1 - ping;
     renderer.info.autoReset = counts;
     renderer.xr.enabled = xr;

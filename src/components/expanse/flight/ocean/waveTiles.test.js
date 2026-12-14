@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LINGER, PACK, thresholdOf, waveTiles } from './waveTiles';
+import { LINGER, PACK, breakOf, thresholdOf, waveTiles } from './waveTiles';
+import { SEA_ASTRA, SEA_OWN } from './switches';
 import { OCEAN_LEVELS } from './levels';
 import { seaState } from './seaState';
 import { CASCADES, heightAt } from './spectrum';
@@ -89,10 +90,29 @@ describe('the sea’s wave tiles', () => {
       tiles.update(seaState({ seed: 9.5, g: 9.81, pressure: 1 }, wind), 1);
       tiles.draw(r);
       tiles.dispose();
-      return r.drawn[1].u.uThreshold / Math.sqrt(tiles.slopeVar[1]);
+      return r.drawn[1].u.uBreak.x / Math.sqrt(tiles.slopeVar[1]);
     };
     expect(at(0.5)).toBeGreaterThan(1e5);
     expect(at(20)).toBeLessThan(at(9));
+  });
+
+  it('at Astra’s switches draws Astra’s two tiles with Astra’s own breaking rule and plain lingering', () => {
+    const tiles = waveTiles(OCEAN_LEVELS.mid, SEA_ASTRA), r = fakeRenderer();
+    tiles.update(state, 10);
+    tiles.draw(r);
+    expect(r.drawn).toHaveLength(2);
+    expect(tiles.metres[0]).toBe(0);
+    expect(tiles.slopeVar[0]).toBe(0);
+    // (the swell's sampler is still bound, to the sea's tile, weighted nothing)
+    expect(tiles.textures[0]).toBe(tiles.textures[1]);
+    const threshold = 0.443 - 0.194 * state.breaking;
+    expect(r.drawn[0].u.uBreak.x).toBeCloseTo(threshold - 0.072, 6);
+    expect(r.drawn[0].u.uBreak.y).toBeCloseTo(threshold + 0.087, 6);
+    tiles.update(state, 10.1);
+    tiles.draw(r);
+    expect(r.drawn[2].u.uPersistence).toBeCloseTo(Math.exp(-0.1 / LINGER.sea), 6);
+    expect(breakOf(SEA_OWN, state, 0.01, 0.01, false)).toEqual([0.86 * thresholdOf(0.01, 0.01), 1.16 * thresholdOf(0.01, 0.01)]);
+    tiles.dispose();
   });
 
   it('redraws every other frame on Low, every frame above', () => {

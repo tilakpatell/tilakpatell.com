@@ -3,6 +3,7 @@ import * as T from 'three';
 import { createWater } from '../water';
 import { OCEAN_LEVELS } from './levels';
 import { SEA_LIGHT, SEA_VERTEX } from './seaSurface';
+import { SEA_ASTRA, SEA_OWN } from './switches';
 
 const spec = { round: {}, seed: 741, palette: { accent: '#337799', skyLow: '#99aaee', skyHigh: '#224477' } };
 const make = (kind, extra = {}, astra) => ({ ...spec, astra, water: { kind, level: 0, ...extra } });
@@ -94,6 +95,21 @@ describe('the spectral sea’s surface', () => {
     w.place({ x: 0, z: 0, y: 60 }, [0, 0, 0], 1);
     expect(u.uReach.value.y).toBe(0);
     w.dispose();
+  });
+
+  it('carries its switches to the shader and the tiles: the sea’s own by default, Astra’s when asked', () => {
+    const own = createWater(new T.Scene(), make('sea', { chop: .5 }), { tier: 'mid', touch: false, switches: SEA_OWN });
+    expect(compile(own.mesh.material).uniforms.uSeaSwitch.value.toArray()).toEqual([1, 1]);
+    own.dispose();
+    const astra = createWater(new T.Scene(), make('sea', { chop: .5 }), { tier: 'mid', touch: false, switches: SEA_ASTRA });
+    const u = compile(astra.mesh.material).uniforms;
+    expect(u.uSeaSwitch.value.toArray()).toEqual([0, 0]);
+    astra.place({ x: 0, z: 0, y: 50 }, [0, 0, 0], 1);
+    expect(u.uMetres.value.x).toBe(0);
+    expect(astra.mesh.userData.sea.switches).toBe(SEA_ASTRA);
+    // (one program either way: a switch is a uniform)
+    expect(astra.mesh.material.customProgramCacheKey()).toBe(own.mesh.material.customProgramCacheKey());
+    astra.dispose();
   });
 
   it('draws its tiles as the sheet is drawn, once a frame, and hands them to the shader', () => {
