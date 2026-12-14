@@ -20,7 +20,8 @@
 //
 //   TUFT: { cell, chunk, near, keepFar, fade } (metres, the share)
 //   tuftRadius(tier, touch) → metres (0: none), tuftFull(tier, touch) → metres
-//   tuftBase(spec, tier, touch) → 0…1, the share of cells with a tuft at the eye (0: none)
+//   grassBase(spec, tier) → 0…1, share of cells with a root at the eye
+//   tuftBase(spec, tier, touch) → 0…1, the share allowed to grow larger plants
 //   tuftKindOn(coverName, tier, touch) → whether that kind is tufted there (TUFT_WHERE)
 //   tuftRow(spec) → the cover's row (debris, `dry`) | null
 //   tuftsFor(spec, chunk { ix, iz }, { field, tier, n, touch }) → Float32Array
@@ -70,6 +71,10 @@ export function tuftBase(spec, tier, touch = false) {
   return Math.round(base * 1000) / 1000;
 }
 
+// Low draws no blades. Other devices keep the same roots and reduce
+// geometry per root and range instead of punching holes in the meadow.
+export const grassBase = (spec, tier) => tier === 'low' ? 0 : tuftBase(spec, 'high');
+
 // the farthest the eye can be for a cell whose threshold is u: within NEAR
 // every cell under the base, thinning to KEEP_FAR of it at the radius
 export function appearOf(u, base, radius) {
@@ -111,7 +116,7 @@ function growthAt(x, z, salt, soil) {
 export function tuftsFor(spec, chunk, { field, tier = 'mid', n = 33, touch = false }) {
   const row = tuftRow(spec);
   const radius = tuftRadius(tier, touch);
-  const base = tuftBase(spec, tier, touch);
+  const base = grassBase(spec, tier);
   if (!row || !base || !field) return new Float32Array(0);
   // (the drawn ground's grid: the finest leaf's, its vertices read as leafMesh reads them)
   const step = sizeAt(MAX_DEPTH) / (n - 1);

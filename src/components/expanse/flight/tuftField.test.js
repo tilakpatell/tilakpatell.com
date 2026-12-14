@@ -62,6 +62,24 @@ describe('the tuft field', () => {
     field.dispose();
   });
 
+  it('reduces expensive fern models independently of the grass on touch', async () => {
+    const { workers, field } = make({ tier: 'mid', touch: true });
+    const eye = { x: 15, z: 15 };
+    const rnd = seeded(32);
+    const rows = [];
+    for (let i = 0; i < 100; i++) rows.push(1.5 + 3 * (i % 10), 0, 1.5 + 3 * Math.floor(i / 10), rnd() * Math.PI * 2, 1, 20);
+    field.update(eye);
+    workers.asked[0].resolve({ tufts: new Float32Array(rows) });
+    await tick(8);
+    field.update(eye);
+    const { grass, grassFar, drawn } = field.stats();
+    expect(grass).toBe(100);
+    expect(grassFar).toBe(0);
+    expect(drawn[0] + drawn[1]).toBeGreaterThan(0);
+    expect(drawn[0] + drawn[1]).toBeLessThan(23);
+    field.dispose();
+  });
+
   it('grows a meadow on a vegetated shore without asking for the opaque grass model', async () => {
     const shore = { ...spec, type: 'ocean', flora: { family: 'ocean', density: 1, pick: 0 }, weather: { kind: 'none' } };
     expect(clutterKitOf(shore).debris.name).toMatch(/^Grass_/);

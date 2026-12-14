@@ -100,7 +100,7 @@ describe('tufts', () => {
     }
     expect([tuftKindOn('Clover_1', 'high'), tuftKindOn('Clover_1', 'ultra')]).toEqual([true, true]);
     expect([tuftKindOn('Clover_1', 'mid'), tuftKindOn('Clover_1', 'high', true), tuftKindOn('Grass_Common_Short', 'low')]).toEqual([false, false, false]);
-    // (by the world's cover, whatever the world: a clover world has none on Mid, a fern world has)
+    // Clover plants stay off on Mid. Their understory still grows blades.
     const many = randomSystems(1500, 11).flat();
     const more = lookupOf(many);
     const find = (re) => {
@@ -116,8 +116,23 @@ describe('tufts', () => {
     expect(tuftBase(clover, 'mid')).toBe(0);
     expect(tuftBase(clover, 'high', true)).toBe(0);
     expect(tuftBase(clover, 'high')).toBeGreaterThan(0);
-    expect(tuftsFor(clover, { ix: 0, iz: 0 }, { field: planetField(clover), tier: 'mid' }).length).toBe(0);
+    const flat = { heightAt: () => 40 };
+    const onMeadow = { ...clover, pois: [], water: null };
+    expect(tuftsFor(onMeadow, { ix: 0, iz: 0 }, { field: flat, tier: 'mid' }).length).toBeGreaterThan(0);
     expect(tuftBase(fern, 'mid')).toBeGreaterThan(0);
+  });
+
+  it('keeps the same root positions on light and heavy hardware, with a shorter draw on touch', () => {
+    const forest = { ...planetSpecOf('e:1,0:0:1'), pois: [], water: null };
+    const roots = (tier, touch) => tuftsFor(forest, { ix: 0, iz: 0 }, { field: { heightAt: () => 40 }, tier, touch });
+    const desktop = roots('ultra', false);
+    const tablet = roots('mid', true);
+    expect(tablet.length / 6).toBeGreaterThan(45);
+    expect(tablet.length).toEqual(desktop.length);
+    for (let i = 0; i < tablet.length; i += 6) {
+      expect(tablet.slice(i, i + 5)).toEqual(desktop.slice(i, i + 5));
+      expect(tablet[i + 5]).toBe(20);
+    }
   });
 
   it('is the same on every load, one a cell at most, each in its own cell and chunk', () => {

@@ -2,7 +2,7 @@
 // the cover's own model, the kit's (./kitClutter.js loaded it, recoloured),
 // and blades in two levels of detail (./tuftGrass.js). A grass cover grows just
 // the blades here. Its heavier kit model stays in the sparse clutter.
-// a tuft a 3 m cell within 90 m on High and Ultra, 0.4 as thick within
+// A tuft per 3 m cell within 90 m on High and Ultra, lighter blades within
 // 20 m on Mid and a touch screen, thinning toward the edge, none on Low. Made a 30 m chunk at a
 // time by the terrain worker under groundCore's WORKER, asked behind every
 // leaf, cover and map raster (TUFT_PRIORITY), one at a time: the pool never
@@ -33,7 +33,7 @@
 
 import * as THREE from 'three';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
-import { TUFT, fadeOf, tuftBase, tuftFull, tuftRadius } from '../../../lib/land/flight/tufts';
+import { TUFT, fadeOf, grassBase, tuftBase, tuftFull, tuftRadius } from '../../../lib/land/flight/tufts';
 import { WORKER, inClearing } from './groundCore';
 import { tuftGrass } from './tuftGrass';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
@@ -50,9 +50,10 @@ const keyOf = (ix, iz) => `tuft:${ix}:${iz}`;
 
 export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null, depthUnder = () => MAX_DEPTH, heightUnder = () => NaN } = {}) {
   const full = tuftFull(tier, touch);
-  const base = tuftBase(spec, tier, touch);
+  const base = grassBase(spec, tier);
+  const kitShare = base ? tuftBase(spec, tier, touch) / base : 0;
   const row = base > 0 ? clutterKitOf(spec)?.debris : null;
-  const grassOnly = row?.name.startsWith('Grass_');
+  const grassOnly = row && (!kitShare || row.name.startsWith('Grass_'));
   const flowering = /^(Plant|Clover)_/.test(row?.name);
   const kit = row && !grassOnly ? kitOf(row.kit, row.name) : null;
   const grass = grassOnly || kit ? tuftGrass(spec, tier, touch, heightUnder) : null;
@@ -200,9 +201,11 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
         if (f <= 0) continue;
         if (clearings.length && inClearing(r[i], r[i + 2], clearings)) continue;
         grass.add(c, i, d);
+        // Limit expensive plant models independently from grass on tablets.
+        if (!kit || (kitShare < 1 && (r[i + 3] * 127) % 1 >= kitShare)) continue;
         // Keep the fern floor. Flowers occupy one in three patches, chosen
         // from the low bits of each cell's seeded yaw at both detail levels.
-        if (kit && (!flowering || Math.floor(r[i + 3] * 65536) % 3 === 0)) list[d < full ? 0 : 1].push(i, c);
+        if (!flowering || Math.floor(r[i + 3] * 65536) % 3 === 0) list[d < full ? 0 : 1].push(i, c);
       }
     }
     grass.finish();
