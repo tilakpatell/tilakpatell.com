@@ -38,7 +38,7 @@
 //
 // Its `prepare` waits for the first ground and draws the whole scene once
 // out of sight, so the first frame shown makes no shader (./firstGround.js);
-// between them it waits, KIT_WAIT at most, for the kit's trees and rocks
+// alongside it the flight waits, KIT_WAIT at most, for the kit’s trees and rocks
 // (./kitClutter.js), so none stands as its code-built stand-in at the start.
 // Come from the universe's dive with `props.arrival` ('smooth' or 'crash'), it
 // readies the way in flown before that draw (./arrive/run.js), and the flight
@@ -190,11 +190,16 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
-    const tier = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    // High and Ultra share a device tier. On desktop use the chosen
+    // detail for Astra’s terrain, vegetation and sky. Tablets keep the
+    // shorter view and lighter materials of their existing tier.
+    const coarse = touchScreen();
+    const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
     const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
-    const plan = shadowPlan(budget(), { coarse: touchScreen() });
+    const plan = shadowPlan(budget(), { coarse });
     // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
     // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
     // (./horizon.js, ./flightShade.js), so nothing is baked again as it goes
@@ -309,7 +314,7 @@ export default {
     };
     let castIn = 0;
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
-    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
+    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, touch: coarse, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
@@ -513,11 +518,13 @@ export default {
           view.place(ship, rt.origin?.at ?? [0, 0, 0]);
         }
         const ask = () => ground.update(run ? run.focus(ship, landing.phase) : ship);
-        await firstGround({ ask, leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
-        if (!on()) return;
-        // the kit's trees and rocks in under the cover, KIT_WAIT at most (./kitClutter.js): none is drawn as
-        // its code-built stand-in and then swapped as you watch; the clutter already in put in again as of them
-        await Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]);
+        // Keep the terrain queue moving while the models and scans arrive.
+        // An uncovered tile behind the ship can otherwise leave rocks in midair.
+        const coverWait = spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
+        await Promise.all([
+          firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait }),
+          Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]),
+        ]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
         onProgress?.(0.7, 'first draw');

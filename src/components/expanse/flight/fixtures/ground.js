@@ -46,7 +46,8 @@ export function fakeWorkers({ answer = answerFor } = {}) {
     answerAll() {
       for (const [key, { msg, resolve }] of [...jobs]) {
         jobs.delete(key);
-        resolve(answer(msg));
+        // The same worker serves ground leaves and nearby grass chunks.
+        resolve(msg.type === 'tufts' ? { tufts: new Float32Array(0) } : answer(msg));
       }
     },
   };
