@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAchievements } from '../Achievements';
 import { audioContext } from '../../lib/audio';
+import { holdsSharp } from '../../lib/device';
 import { local, prefersReducedMotion } from '../../lib/hooks';
 import { SCRIPTS } from '../../fun/scripts';
 import { HURT, TRENCH, boundsAt, endRun, fireTorpedo, newRun, portZ, stepRun, toggleComputer, trenchStart, zoneAt } from './trench';
@@ -1042,7 +1043,7 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
       if (pad.computer) controls.current.switchComputer();
       if (pad.pause) controls.current.pause();
       // a slow machine (no GPU) drops to one canvas pixel per CSS pixel
-      if (g.status === 'running' && !fx.current.lowered && size.dpr > 1) {
+      if (g.status === 'running' && !fx.current.lowered && size.dpr > 1 && !holdsSharp()) {
         perf.acc += ms;
         perf.n += 1;
         if (perf.n >= 90) {

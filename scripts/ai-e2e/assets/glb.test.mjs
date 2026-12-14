@@ -27,6 +27,12 @@ describe('inspecting a GLB', () => {
     expect(m.meshopt).toBe(true);
     expect(m.scenes).toBe(1);
   });
+  it('names each material map by its slot, the colour map among them', async () => {
+    const m = await inspect(XWING(''));
+    expect(m.maps.length).toBeGreaterThan(0);
+    expect(m.maps.map((x) => x.slot)).toContain('baseColor');
+    for (const x of m.maps) expect(['baseColor', 'normal', 'metallicRoughness', 'occlusion', 'emissive']).toContain(x.slot);
+  });
   it('gives the bounding box in metres, as [x, y, z] sizes', async () => {
     const { bbox } = await inspect(XWING(''));
     expect(bbox).toHaveLength(3);

@@ -1,0 +1,256 @@
+{
+  "tier": "high",
+  "viewport": [
+    1280,
+    720
+  ],
+  "level": 0,
+  "poses": {
+    "falcon-sun": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "transformers",
+        "marvel",
+        "invincible"
+      ],
+      "star": {
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "r": 109.99999999999999
+      },
+      "fix": [
+        1,
+        1,
+        1
+      ],
+      "calls": {
+        "off": 96,
+        "on": 97
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 100.36,
+        "on": 100.35
+      },
+      "moved": 1.285,
+      "changedShare": 0.0615
+    },
+    "belt": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "transformers",
+        "marvel",
+        "invincible"
+      ],
+      "star": {
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "r": 109.99999999999999
+      },
+      "fix": [
+        1,
+        1,
+        1
+      ],
+      "calls": {
+        "off": 67,
+        "on": 67
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 53.94,
+        "on": 53.78
+      },
+      "moved": 17.398,
+      "changedShare": 0.4264
+    },
+    "station": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "transformers",
+        "marvel",
+        "invincible"
+      ],
+      "star": {
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "r": 109.99999999999999
+      },
+      "fix": [
+        1,
+        1,
+        1
+      ],
+      "calls": {
+        "off": 99,
+        "on": 99
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 115.57,
+        "on": 116.53
+      },
+      "moved": 10.915,
+      "changedShare": 0.3594
+    },
+    "middleearth-limb": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "middleearth",
+        "potter",
+        "rickmorty"
+      ],
+      "star": {
+        "at": [
+          -275500,
+          0,
+          133900
+        ],
+        "r": 140
+      },
+      "fix": [
+        1,
+        1,
+        1
+      ],
+      "calls": {
+        "off": 45,
+        "on": 45
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 57.93,
+        "on": 57.9
+      },
+      "moved": 1.136,
+      "changedShare": 0.0768
+    },
+    "middleearth-night": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "middleearth",
+        "potter",
+        "rickmorty"
+      ],
+      "star": {
+        "at": [
+          -275500,
+          0,
+          133900
+        ],
+        "r": 140
+      },
+      "fix": [
+        1,
+        1,
+        1
+      ],
+      "calls": {
+        "off": 69,
+        "on": 48
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 65.28,
+        "on": 65.28
+      },
+      "moved": 1.026,
+      "changedShare": 0.0618
+    },
+    "umbra-middleearth": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "middleearth",
+        "potter",
+        "rickmorty"
+      ],
+      "star": {
+        "at": [
+          -275500,
+          0,
+          133900
+        ],
+        "r": 140
+      },
+      "fix": [
+        16.667,
+        20,
+        20
+      ],
+      "calls": {
+        "off": 46,
+        "on": 45
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 68.94,
+        "on": 68.03
+      },
+      "moved": 2.388,
+      "changedShare": 0.0661
+    },
+    "umbra-caribbean": {
+      "on": [
+        true,
+        true
+      ],
+      "casters": [
+        "caribbean",
+        "travel",
+        "office"
+      ],
+      "star": {
+        "at": [
+          137084,
+          -25,
+          242979
+        ],
+        "r": 158
+      },
+      "fix": [
+        20,
+        20,
+        20
+      ],
+      "calls": {
+        "off": 47,
+        "on": 46
+      },
+      "passesAdded": 0,
+      "mean": {
+        "off": 55.13,
+        "on": 55.12
+      },
+      "moved": 3.775,
+      "changedShare": 0.1324
+    }
+  },
+  "errors": []
+}

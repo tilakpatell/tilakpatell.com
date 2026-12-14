@@ -19,7 +19,7 @@ import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
-import { pixelRatio } from '../../lib/device';
+import { holdsSharp, pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { loadGltfFile } from '../../lib/three/gltf';
 import { sharpen } from '../../lib/three/textures';
@@ -843,7 +843,8 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   // Frames that really can't keep up (the runtime's governor, ./module.js's
   // lowerQuality): the pixel ratio first, then bloom, as its own watchdog had it
   const setLevel = (level) => {
-    const r = level >= 1 ? Math.min(1, maxRatio) : maxRatio;
+    // (a device that keeps its sharpness, High and Ultra, sheds the bloom alone)
+    const r = level >= 1 && !holdsSharp() ? Math.min(1, maxRatio) : maxRatio;
     post.setBloom(level < 2);
     if (r !== ratio) {
       ratio = r;
