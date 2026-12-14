@@ -1037,7 +1037,7 @@ export default function Universe({ ask = false }) {
             {FLY_PAST.pill(touring.i + 1, touring.n, touring.next)}
           </span>
           <button type="button" onClick={stopTour}>
-            Stop <kbd className="hud-cap map-key">Esc</kbd>
+            Stop <kbd className="hud-cap map-key universe-tour-key">Esc</kbd>
           </button>
         </div>
       )}
