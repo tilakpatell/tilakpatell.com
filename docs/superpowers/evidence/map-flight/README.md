@@ -490,4 +490,6 @@ The three crossing cases fail on `main`.
 | boost | FAIL: the map’s crash into the moon, after 1 frame | the dive (the rough one, too fast to land), after 1 frame |
 | cruise | — | the dive, after 3 frames, as before |
 
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `b928d802`, three alternated pairs (the machine slower this hour): 38.1, 31.1 and 29.1 here against 37.9, 31.4 and 35.6 on `main`, so 32.8 against 35.0 ms, inside the spread. A frame adds one look through the step’s events, which is most frames an empty list; the segment is asked only in a frame that met a solid at a crash’s speed.
+
 No page errors. Pictures: [after](air-crossing-after.jpg), the dive’s white-out into the moon’s deck; [before](air-crossing-before.jpg), the crash beside it.
