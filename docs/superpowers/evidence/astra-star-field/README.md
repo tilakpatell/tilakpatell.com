@@ -31,6 +31,19 @@ The headless browser reported an 8192 texture limit and 16 GB.
 - The big lights with a glare or a cross in every picture are `farStars.js`’s places (worlds and suns as beacons), which this change stills but does not redraw. They are the next pull request.
 - Mid and Low were not shot. Mid’s survey and both tiers’ catalogue are held by tests (`sky/survey.test.js`, `sky/catalogSky.test.js`).
 
+## Ultra, both pull requests together
+
+Ultra, 1280 × 720, software GL. The before is `main` at the day’s head without #2463; the after is #2463 and #2477 together. Ultra already had the whole catalogue and the 8192 survey, so what changes here is the stars themselves.
+
+| view | before | after |
+| --- | --- | --- |
+| `home` | ![before](ultra-home-before.jpg) | ![after](ultra-home-after.jpg) |
+| `core` | ![before](ultra-core-before.jpg) | ![after](ultra-core-after.jpg) |
+| `anti` | ![before](ultra-anti-before.jpg) | ![after](ultra-anti-after.jpg) |
+| `pole` | ![before](ultra-pole-before.jpg) | ![after](ultra-pole-after.jpg) |
+
+Three times life size, before on the left: ![core](ultra-core-zoom.jpg) ![home](ultra-home-zoom.jpg). The far place with a cross of spikes is a round point; the catalogue’s stars are a little finer. The blue glare and the warm disc are a landmark and a sun’s corona, which are not this lane’s and are unchanged. The page asked for the same four plates before and after. Frame time in software GL was the same within the noise of two runs at once (1.57 to 1.88 s both).
+
 ## What is left
 
 A small screen’s baked sky; 384 neighbours a cell on High (`sky/starNeighbours.js`); `sky/galaxyField.js`’s march on every tier; `lib/three/starLookNodes.js` to Astra’s profile; the film tone’s reference levels.
