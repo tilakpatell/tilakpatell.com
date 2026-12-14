@@ -9,18 +9,19 @@ import { PLAN, aoOf, createSpaceLight, shed, tracePlan, worldLight } from './spa
 const close = (a, b, eps = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < eps);
 
 describe('what the space light keeps as the pace steps down', () => {
-  it('lets the probe and the traced reflection go first, then the shadow’s sharpness and the traced shadow, then the lights', () => {
+  it('lets the probe go first, then the shadow’s sharpness, then the lights, and traces a world fewer, never none', () => {
     const high = PLAN.high;
-    expect(shed(high, 0)).toEqual({ probe: true, shadow: 2048, lights: 4, traceShadows: true, traceReflect: true });
-    expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, traceShadows: true, traceReflect: false });
-    expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, traceShadows: false, traceReflect: false });
-    expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, traceShadows: false, traceReflect: false });
-    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 0, lights: 0, traceShadows: false, traceReflect: false });
-    expect(shed(PLAN.mid, 0).traceShadows).toBe(false);
+    expect(shed(high, 0)).toEqual({ probe: true, shadow: 2048, lights: 4, trace: 3 });
+    expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, trace: 2 });
+    expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, trace: 1 });
+    expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 0, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 3).trace).toBe(1);
+    expect(shed(PLAN.mid, 0).trace).toBe(2);
   });
-  it('traces on High and Ultra alone, and never on a touch screen', () => {
-    expect(['low', 'mid', 'high', 'ultra'].map((d) => tracePlan(d).trace)).toEqual([false, false, true, true]);
-    expect(tracePlan('ultra', true).trace).toBe(false);
+  it('traces on every level, against fewer worlds on a weaker one and on a touch screen', () => {
+    expect(['low', 'mid', 'high', 'ultra'].map((d) => tracePlan(d).trace)).toEqual([1, 2, 3, 3]);
+    expect(tracePlan('ultra', true).trace).toBe(TRACE.touch);
     expect(tracePlan('ultra', true).shadow).toBe(PLAN.ultra.shadow);
   });
   it('traces with the eclipse’s own overlap of two discs', () => {
@@ -100,7 +101,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, touch = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -142,7 +143,7 @@ function setUp(detail, { worldKey, world: given, touch = false } = {}) {
     detail,
     hero: () => ship,
     hide: () => [],
-    worlds: { near: () => [world], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
+    worlds: { near: () => (also ? [world, also] : [world]), sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
     engine: () => exhaust,
     blasts,
     reflect,
@@ -281,22 +282,42 @@ describe('the light traced against the worlds', () => {
     expect(TRACED.uSlWorld.value[1].w).toBe(0);
     light.dispose();
   });
-  it('traces nothing at mid, on a touch screen, with the part off, or past the pace’s steps', () => {
+  it('traces on low, mid, by touch and past the pace’s steps, a world fewer each time; nothing with the part off', () => {
+    // (two worlds near, so a count of one is seen as the second slot left empty)
+    const two = () => {
+      const a = ball();
+      const b = ball();
+      b.p.id = 'office';
+      b.p.group.position.set(400, 80, -900);
+      return [a, b];
+    };
     const seen = (o, step = 0, part = true) => {
-      const { light } = setUp(o.detail, { world: ball(), touch: o.touch });
+      const [a, b] = two();
+      const { light } = setUp(o.detail, { world: a, also: b, touch: o.touch });
       light.setStep(step);
       light.parts({ trace: part });
       light.frame({ yaw: 0 });
-      let on = null;
-      light.draw(() => (on = TRACED.uSlTrace.value.toArray()));
+      let got = null;
+      light.draw(() => (got = { on: TRACED.uSlTrace.value.toArray(), n: TRACED.uSlWorld.value.filter((w) => w.w > 0).length }));
       light.dispose();
-      return on;
+      return got;
     };
-    expect(seen({ detail: 'mid' })).toEqual([0, 0]);
-    expect(seen({ detail: 'ultra', touch: true })).toEqual([0, 0]);
-    expect(seen({ detail: 'ultra' }, 0, false)).toEqual([0, 0]);
-    expect(seen({ detail: 'ultra' }, TRACE.reflectFrom)).toEqual([1, 0]);
-    expect(seen({ detail: 'ultra' }, TRACE.shadowsFrom)).toEqual([0, 0]);
+    expect(seen({ detail: 'low' })).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'mid' })).toEqual({ on: [1, 1], n: 2 });
+    expect(seen({ detail: 'ultra' })).toEqual({ on: [1, 1], n: 2 });
+    expect(seen({ detail: 'ultra', touch: true })).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'ultra' }, 2)).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'low' }, 3)).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'ultra' }, 0, false).on).toEqual([0, 0]);
+  });
+  it('leaves the low level’s light from the sky as it was: no world’s glow on it', () => {
+    const plain = setUp('low');
+    plain.light.frame({ yaw: 0 });
+    const was = shMean(plain.light.probe.sh.coefficients.map((v) => v.toArray()));
+    const traced = setUp('low', { world: ball() });
+    traced.light.frame({ yaw: 0 });
+    expect(close(shMean(traced.light.probe.sh.coefficients.map((v) => v.toArray())), was, 1e-12)).toBe(true);
+    for (const o of [plain, traced]) o.light.dispose();
   });
   it('leaves a station’s sign and a hidden ball out of the casters', () => {
     const w = ball();
