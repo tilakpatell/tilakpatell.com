@@ -27,7 +27,7 @@
 .tb2-pads .tabla-pad[data-drum='dayan bayan']::before { background: linear-gradient(90deg, #b77a3f 50%, #7b8fa6 50%); }
 .tb2-pads .tabla-pad:active { transform: translateY(1px); }
 /* on a phone there are no keys: four across, the commonest bols first, each big enough for a thumb */
-@media (max-width: 639px) { .tb2-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tb2-pads .tabla-pad { grid-row: auto; grid-column: auto; order: var(--n); min-height: 58px; } .tb2-pads .palette-kbd { display: none; } }
+@media (max-width: 639px) { .tb2-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tb2-pads .tabla-pad { grid-row: auto; grid-column: auto; order: var(--n); min-height: 58px; } .tb2-pads .tabla-key { display: none; } }
 /* the keys for the theka's controls, shown where there is a keyboard to press them on */
 .tb2-keys { display: inline-flex; align-items: center; gap: 0.25rem; }
 .tb2-keys-in { margin-left: 0.4rem; }

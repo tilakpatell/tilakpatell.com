@@ -7,7 +7,7 @@ import { ARSENAL, LINES, WEAPONS, armsView, byCode, createArmory, fan, nextBarre
 describe('the armoury, as the HUD shows it', () => {
   it('names the line picked, with the ordnance rack whichever it is (it’s the one count of the rounds)', () => {
     const a = createArmory('xwing');
-    expect(armsView(a)).toEqual({ name: 'Laser cannons', line: 'primary', index: 0, ammo: 4, max: 4, filling: 0 });
+    expect(armsView(a)).toEqual({ name: 'Laser cannons', line: 'primary', index: 0, ammo: 4, max: 4, filling: 0, sleep: '', why: '' });
     a.select(2);
     expect(armsView(a)).toMatchObject({ name: 'Proton torpedoes', line: 'ordnance', index: 2, ammo: 4, max: 4 });
   });

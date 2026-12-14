@@ -81,7 +81,7 @@
 .wm .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
 .wm .btn[disabled] { opacity: 0.4; cursor: not-allowed; }
 .wm .btn[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #fff; }
-.wm kbd { margin-left: 0.45rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.7; }
+.wm-key { margin-left: 0.45rem; opacity: 0.7; } /* (the house HUD cap, kbd.hud-cap, quieter) */
 .wm-big { min-height: 48px; padding-inline: 1.2rem; font-size: 1rem; }
 .wm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--wm-line); background: var(--wm-panel); font: 600 0.85rem/1.2 var(--font-mono); }
 .wm-day { color: var(--wm-hi); }
@@ -254,7 +254,7 @@
   .wm-card, .wm-callout, .wm-pay { animation: none; }
   .wm-canvas, .wm-tag-bar span { transition: none; }
 }
-@media (hover: none) and (pointer: coarse) { .wm kbd { display: none; } }
+@media (hover: none) and (pointer: coarse) { .wm-key { display: none; } }
 
 /* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
 @keyframes said { from { transform: scale(0.8); opacity: 0; } }

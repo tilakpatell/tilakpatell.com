@@ -43,26 +43,10 @@
   .universe-page:has(.universe-map[data-ship]) .view-switch[data-size='hud'] { display: none; }
 }
 
-/* A key cap on the HUD: flat, the keymap's and the hint's. (The site's raised
-   .kbd belongs to the light pages; on dark glass a flat cap reads better.) */
-.hud-kbd,
-.universe-hint kbd,
-.universe-keys kbd,
-.universe-keymap kbd,
-.universe-tour kbd,
-.universe-wayin-key {
-  display: inline-block;
-  min-width: 1.5em;
-  padding: 0 0.35em;
-  border: 1px solid var(--border);
-  border-radius: min(5px, var(--r-chip));
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--hud-fs-label);
-  font-style: normal;
-  line-height: 1.5;
-  text-align: center;
-}
+/* A key cap on the HUD: the house HUD cap, kbd.hud-cap (src/index.css),
+   flat on the glass. .map-key gives it the map's quieter line and corner,
+   the keymap's, the hint's and the prompt's alike. */
+.map-key { --hud-key-radius: min(5px, var(--r-chip)); border-color: var(--border); color: var(--text); }
 
 /* A sheet that opens from a button in the corner: the flight settings. The
    ship's engine tints its edge; its corners, glass and shadow are the
@@ -257,7 +241,7 @@
 @media (pointer: coarse) {
   .universe-cargo { bottom: calc(var(--hud-pad-b, 12px) + 168px); min-width: 132px; }
   .universe-cargo-dump { min-height: 44px; padding-inline: 14px; }
-  .universe-cargo-dump kbd { display: none; }
+  .universe-cargo-key { display: none; }
 }
 
 /* the attack sight (AttackSight.jsx; the scene writes it, cataclysm/sight.js):
@@ -306,7 +290,7 @@
 .universe-sight[data-state='active'][data-power='payload'] .universe-sight-fire { display: none; }
 @media (pointer: coarse) {
   .universe-sight-buttons button { min-height: 44px; }
-  .universe-sight-buttons kbd { display: none; }
+  .universe-sight-key { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .universe-sight[data-state='locked'] .universe-sight-mark > i { animation: universe-sight-lock 1.2s ease-in-out infinite; }
