@@ -71,7 +71,7 @@ Every model the census marks short is made again in high definition: a mesh dens
 | 20 | other casts | 25 | 1,100 | space-bridge, civ-c, civ-a, civ-b |
 | 21 | other casts | 11 | 484 | mauler, leia, barricade, walt |
 
-The Rick and Morty worlds come to 270 models and 11,200 credits, and the other casts to 211 models and 9,284 credits. That is 20,484 in all, before the ships, buildings and capital ships above. A batch is made with the world's own script (`scripts/meshy.mjs`, with its `rm` tables, for C-137 and the Citadel) at `enable_pbr: true`, `texture_resolution: '4k'` and its class's triangle target. `scripts/lighter-cuts.mjs` then makes the `.lo.glb` for Mid and Low. Nothing was spent and no desktop job was started.
+The Rick and Morty worlds come to 270 models and 11,200 credits, and the other casts to 211 models and 9,284 credits. That is 20,484 in all, before the ships, buildings and capital ships above. A batch is made with the world's own script (`scripts/meshy.mjs`, with its `rm` tables, for C-137 and the Citadel) at `enable_pbr: true`, `texture_resolution: '4k'` and its class's triangle target. `scripts/lighter-cuts.mjs` then makes the `.lo.glb` for Mid and Low. Nothing was spent and no desktop job was started. Batch 1's generation briefs and how a result is accepted or rejected are in `docs/superpowers/plans/2026-12-14-remake-batch-1.md`: what changes in `scripts/meshy.mjs`, each model's subject, triangle target and rig, and the check before the next batch is spent. It comes to 1,075 credits, five of the 25 having no rig.
 
 ### The scripts that ask for no PBR
 
