@@ -51,7 +51,7 @@ export function nightLayers(chart, renderer, tier, visible) {
   if (!chart) return null;
   const { eye, site, core } = chart;
   const use = visible && surveyGain(site)>0 && canSurvey(renderer, touchScreen(), tier);
-  const survey = use && typeof document!=='undefined' ? createSurvey(renderer) : null;
+  const survey = use && typeof document!=='undefined' ? createSurvey(renderer, tier) : null;
   // The star field, unlike a local weather seed, is common to nearby
   // worlds. Distant systems see a different path through the disc.
   const stars = new Vector4(...site.drift.map((c) => c%1024),site.band);

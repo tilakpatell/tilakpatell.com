@@ -7,6 +7,8 @@
 // in metres. The chart, the orbit map and collision all ask the same field.
 import { cells3For, noise3For } from './fnl.js';
 import { FIB_512 } from './characters.js';
+import { volcanicHeight } from './astraVolcano.js';
+import { plateGeology } from './astraTectonics.js';
 
 const { abs, min, max } = Math;
 const smooth = (lo, hi, x) => {
@@ -53,10 +55,33 @@ export function astraGroundOf(spec, shore) {
   const crater = character.kind === 'craters' && cells3For(seed + 83, { frequency: unit * 0.32 });
   const terraces = character.kind === 'mesas' || character.kind === 'plateaus';
   const dunes = character.kind === 'dunes';
+  const ventScale = Math.min(.024, 1200 / round.radius);
+  const ventMetres = ventScale * round.radius;
+  const faults = plateGeology(spec);
+  function withPlates(dir, h, marks) {
+    if (!faults) return h;
+    let uplift = faults.offset(dir);
+    if (water) {
+      const above = h - water.level;
+      // Let seafloor ridges approach the surface on the shelf without
+      // erasing a coast. On dry land the faults lift and cut the ranges.
+      if (above < 0) return h + smooth(6, 160, -above) * Math.min(-above * .74, .62 * uplift);
+      uplift *= smooth(shore, shore + 138, above);
+      uplift = max(-.6 * above, uplift);
+    }
+    if (marks && uplift > 0) marks.rock = max(marks.rock, smooth(24, 130, uplift));
+    return h + uplift;
+  }
+  function withVents(dir, h, marks) {
+    if (water?.kind !== 'lava') return h;
+    const delta = volcanicHeight(dir, astra.seed, n, ventScale, (h - water.level) / ventMetres);
+    if (marks && delta > 0) marks.rock = max(marks.rock, min(1, delta * 5));
+    return h + ventMetres * delta;
+  }
 
   return (dir, weights, marks, island = 0) => {
     const q = shelf(dir) - datum + 0.52 * island;
-    if (water && q <= 0) return water.level + q * 250;
+    if (water && q <= 0) return withVents(dir, withPlates(dir, water.level + q * 250, marks), marks);
     const [x, y, z] = dir;
     const belt = max(0, 1 - 3 * abs(n(6.3 * x + s, 6.3 * y - s, 6.3 * z + 2 * s)));
     const high = min(0.78, q * (0.25 + 0.73 * belt));
@@ -93,7 +118,7 @@ export function astraGroundOf(spec, shore) {
     // are applied once by the caller, after the full displacement.
     const h = water ? water.level + max(high * 85, high * vertical + rugged * metres)
       : high * vertical + metres;
-    return h + relief(dir, h, weights, marks);
+    return withVents(dir, withPlates(dir, h + relief(dir, h, weights, marks), marks), marks);
   };
 }
 

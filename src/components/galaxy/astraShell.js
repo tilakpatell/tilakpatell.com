@@ -65,28 +65,7 @@ void astraClouds(vec3 P,vec3 eyeDir,inout Surf s,inout float thick) {
   if(k<=0.)return;
   float clock=uTime*max(.00024,abs(uCloud.z))*.21*uAstraAir.w;
   vec3 n=spinY(P,clock);
-  float seed=uAstraWorld.x;
-  vec3 off=fract(vec3(.021,.031,.013)*seed);
-  if(uAstraWorld.y>=3. && uAstraWorld.y<=5.){
-    // Opposing zonal jets stretch the cellular deck. Coherent vortices
-    // corotate with the latitude band containing each storm.
-    float belt=sin(33.*n.y+seed*.16)+.43*sin(93.*n.y+2.5*sin(11.*n.y));
-    vec3 p=spinY(n,.044*belt+.028*sin(clock*.7+15.*P.y));
-    vec3 axis=normalize(vec3(cos(seed),.29*sin(seed*.731),sin(seed)));
-    float r=length(vec2(dot(p,cross(axis,vec3(0.,1.,0.))),1.68*(p.y-axis.y)));
-    float vortexMask=step(0.,dot(p,axis))*(1.-smoothstep(.052,.21,r));
-    p=whirl(p,axis,.011,3.16+.26*sin(clock*6.));
-    vec2 billow=airNoise(p*9.+off);
-    vec2 small=airNoise(p*61.+.28*billow.x+off);
-    float filaments=dot(billow,vec2(.41,.27))+dot(small,vec2(.24,.14))*fade(80.);
-    vec3 cloud=s.alb*(1.+.122*belt+filaments);
-    float roll=sin(144.*r+5.*billow.x+small.y);
-    cloud=mix(cloud,cloud*vec3(1.17,.77,.59)+vec3(.094,.031,.014),vortexMask*(.66+.25*roll));
-    s.alb=mix(s.alb,max(vec3(.001),cloud),k);
-    s.cloud*=1.-.77*k;
-    s.grad*=1.-.83*k;
-    return;
-  }
+  vec3 off=fract(vec3(.021,.031,.013)*uAstraWorld.x);
   if(uAstraAir.x<=0.||uAstraAir.z<.005)return;
   float NdotL=dot(P,gSunObj);
   float cover=clamp(uAstraAir.z*4.5,0.,1.);

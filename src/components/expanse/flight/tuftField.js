@@ -50,7 +50,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
   const full = tuftFull(tier, touch);
   const base = tuftBase(spec, tier, touch);
   const row = base > 0 ? clutterKitOf(spec)?.debris : null;
-  const kit = row ? kitOf(row.kit) : null;
+  const kit = row ? kitOf(row.kit, row.name) : null;
   const chunks = new Map(); // key → { ix, iz, rows: Float32Array | null, fine: on the finest ground }
   const flying = new Set();
   const levels = [null, null]; // [{ parts, meshes, tris }], once the model is in
@@ -178,7 +178,9 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
 
   function write(x, z) {
     if (!levels[0] || !levels[1]) return;
-    const size = row.size ?? 1;
+    // A decorative Astra plant grows to its own metre height. The scattered
+    // clutter still fills the kit's established footprint for camera contact.
+    const size = kit.tuftScale ?? row.size ?? 1;
     const list = [[], []];
     for (const c of chunks.values()) {
       const r = c.rows;

@@ -21,6 +21,7 @@
 //   eventsFor(spec, life?, { expanse }) → [{ kind, line, play, ttl, cooldown, weight, … }]
 
 import { isDead, lifeFor, systemOf } from './lifeTables.js';
+import { plateGeology } from './astraTectonics.js';
 
 const weather = (fall, vis, tint, ttl, more = {}) => ({ play: 'weather', fall, vis, tint, ttl, ...more });
 
@@ -240,5 +241,6 @@ export function eventsFor(spec, life = null, { expanse = null } = {}) {
   life ??= lifeFor(spec, { expanse });
   // (a dead world: its weather, and the dust)
   const rows = isDead(life) ? weatherOf(spec.type) : (WORLD_EVENTS[spec.id] ?? expanseEvents(spec, systemOf(spec.id, { expanse })));
-  return rows.map((row) => ({ ...EVENTS[row.kind], ...row }));
+  const choices = plateGeology(spec) ? [...rows, e('quake', 'Seismic activity detected.', { play:'seismic' })] : rows;
+  return choices.map((row) => ({ ...EVENTS[row.kind], ...row }));
 }

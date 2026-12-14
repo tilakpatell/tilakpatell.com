@@ -83,6 +83,20 @@ it('gives a near nebula its young stars, and a far one none', () => {
   n.update(cam([0, 0, 60000], [0, 0, -1]));
   expect(clouds(n).geometry.instanceCount).toBe(1);
 });
+
+it('draws the nursery’s three ionising sources at the cavities that they illuminate', () => {
+  const { n } = made('high');
+  n.add({ ...VEIL, form: 'nursery', at: [0, 0, -3000] });
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  expect(clouds(n).geometry.instanceCount).toBe(4);
+  for (let i = 1; i <= 3; i++) {
+    expect(attr(n, 'aKind', i)[0]).toBe(2);
+    const star = attr(n, 'aCentre', i);
+    const origin = attr(n, 'aCentre', 0);
+    attr(n, 'aC1', i).forEach((k, axis) => expect(k).toBeCloseTo((star[axis] - origin[axis]) / VEIL.r, 5));
+  }
+  n.dispose();
+});
 it('forgives handles: twice, stale, the same id twice, after dispose', () => {
   const { parent, n } = made();
   const a = n.add(VEIL), b = n.add(VEIL);

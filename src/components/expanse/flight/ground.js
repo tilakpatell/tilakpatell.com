@@ -335,7 +335,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
     return p;
   });
   // the kits' models for the kinds the planet names one for (./kitClutter.js): the rest stay code-built
-  const kits = kitsOf?.(root, { spec, tier }) ?? null;
+  const kits = kitsOf?.(root, { spec, tier, touch: touch ?? touchScreen() }) ?? null;
   // the film-made tower, once it's in (heroTower): the city's nearest leaves wear it
   let hero = null;
   const boxes = new Map(); // kind → the code-built shape's { r, h }, a row's scale 1
@@ -436,7 +436,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
       root.position.set(-at[0], -at[1], -at[2]);
     },
     tick: (ship) => kits?.update(ship),
-    kitOf: (pack) => kits?.kit?.(pack) ?? null,
+    kitOf: (pack, name) => kits?.kit?.(pack, name) ?? null,
     kitStats: () => kits?.stats() ?? null,
     // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
     clutterEpoch: () => kits?.epoch?.() ?? 0,

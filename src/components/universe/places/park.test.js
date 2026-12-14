@@ -76,8 +76,24 @@ describe('parking at a generated place', () => {
       expect(r).toBeCloseTo(gapRadius(sys, d.reach + PARK_GAP.deep, PARK_GAP.deep + 40), 6);
       expect(r).toBeCloseTo(parkDistance(d), 6);
       expect(park.y).toBe(sys.at[1]);
-      for (const p of sys.planets) expect(Math.abs(r - p.orbit)).toBeGreaterThanOrEqual(extentOf(p) + PARK_GAP.deep + 40 - 1e-6);
+      for (const p of sys.planets) {
+        const inner = p.orbit * (1 - (p.inwardShare ?? 0));
+        expect(Math.max(inner - r, r - p.orbit)).toBeGreaterThanOrEqual(extentOf(p) + PARK_GAP.deep + 40 - 1e-6);
+      }
     }
+  });
+  it('keeps a circular park and clears the full sweep of an eccentric neighbour', () => {
+    const circle = { orbit: 100, radius: 10 };
+    expect(gapRadius({ planets: [circle] }, 80, 5)).toBe(80);
+    expect(gapRadius({ planets: [circle] }, 90, 5)).toBe(115);
+    expect(gapRadius({ planets: [{ ...circle, inwardShare: .2 }] }, 80, 5)).toBe(115);
+
+    const d = resolvePlace('E:4,0:0', { t: 0 });
+    const p = d.src.row.planets[1];
+    expect(p.inwardShare).toBeGreaterThan(0);
+    // The inner margin crosses the park that the old circular test accepted.
+    const r = parkDistance(d);
+    expect(r).toBeGreaterThanOrEqual(p.orbit + extentOf(p) + PARK_GAP.deep + 40 - 1e-6);
   });
   it('parks a place in a gargantuan’s solid part out past it, level with the place, facing it and the part', () => {
     // (the ship's step pushes a park in a solid out onto its skin wherever it went in, away from the place: main's
