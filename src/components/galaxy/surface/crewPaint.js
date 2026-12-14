@@ -1,7 +1,8 @@
-// A crew kind's repainted maps: larger, cleaner maps laid over the ones its
-// model came with, on the tiers that can hold them. Darth Vader is the first
-// (docs/assets/vader-paint.md: scripts/vader/ bakes them from his own maps and
-// his mesh, 8192 at Ultra and 4096 at High; his shape is not touched).
+// A crew kind's repainted maps: cleaner maps laid over the ones its model
+// came with, on every tier, each at the cut its limit holds. Darth Vader is
+// the first (docs/assets/vader-paint.md: scripts/vader/ bakes them from his
+// own maps and his mesh, 8192 at Ultra and 4096 at High, and reduces those
+// to 1024 for Mid and 512 for Low; his shape is not touched).
 // A painted material is a physical one with the lacquer's clear coat and the
 // wool's sheen; crewSurface.js leaves it as it is on either renderer.
 //
@@ -17,27 +18,33 @@ import { DETAIL } from '../../../lib/detail.js';
 import { ledger } from '../../../lib/cacheLedger';
 import { sharpenPack } from './level/levelGltf.js';
 
-const CUT = { 8192: '8k', 4096: '4k' };
+const CUT = { 8192: '8k', 4096: '4k', 1024: '1k', 512: '512' };
+// (the cuts under High: every part has both, so Mid and Low are painted whole, the one look at their own size)
+const SMALL = [1024, 512];
 const WOOL = { sheen: 1, sheenRoughness: 0.55, sheenColor: [0.045, 0.045, 0.055] };
 
 export const PAINT = {
   vader: {
     dir: '/models/galaxy/paint/vader/',
     parts: {
-      mat_helmet: { set: 'helmet', sizes: [8192, 4096], coat: true, look: { clearcoat: 1, clearcoatRoughness: 0.06 } },
-      mat_body: { set: 'body', sizes: [8192, 4096], coat: true, look: { clearcoat: 0.5, clearcoatRoughness: 0.18 } },
+      mat_helmet: { set: 'helmet', sizes: [8192, 4096, ...SMALL], coat: true, look: { clearcoat: 1, clearcoatRoughness: 0.06 } },
+      mat_body: { set: 'body', sizes: [8192, 4096, ...SMALL], coat: true, look: { clearcoat: 0.5, clearcoatRoughness: 0.18 } },
       // (the belt, its boxes and its lamps are on the suit's sheet, with their own metal and their own glow)
-      mat_beltEmGreen: { set: 'body', orm: 'belt', sizes: [8192, 4096], coat: false, look: {} },
-      mat_glove: { set: 'glove', sizes: [4096], coat: false, look: {} },
-      mat_cape: { set: 'cape', sizes: [8192, 4096], coat: false, look: WOOL },
-      mat_innercape: { set: 'innercape', sizes: [4096], coat: false, look: WOOL },
+      mat_beltEmGreen: { set: 'body', orm: 'belt', sizes: [8192, 4096, ...SMALL], coat: false, look: {} },
+      mat_glove: { set: 'glove', sizes: [4096, ...SMALL], coat: false, look: {} },
+      mat_cape: { set: 'cape', sizes: [8192, 4096, ...SMALL], coat: false, look: WOOL },
+      mat_innercape: { set: 'innercape', sizes: [4096, ...SMALL], coat: false, look: WOOL },
+      // (the lighter cut of his body, Mid's and Low's, names its cape's material after the robe's: the loader numbers the
+      // second of a name, so this is the cape there. The fuller cuts have no such material)
+      mat_innercape1: { set: 'cape', sizes: [8192, 4096, ...SMALL], coat: false, look: WOOL },
     },
   },
 };
 
 export const cutOf = (sizes, most) => sizes.filter((s) => s <= most).sort((a, b) => b - a)[0] ?? null;
 
-// (Low and Mid keep the model's own maps: their limits are under the smallest cut)
+// (every tier has a cut: Low's limit holds the 512, Mid's the 1024. A limit under the smallest, a card that
+// cannot hold 512 texels, keeps the model's own maps)
 export function paintPlan(kind, tier, most = DETAIL[tier]?.texMax ?? 0) {
   const paint = PAINT[kind];
   if (!paint) return [];

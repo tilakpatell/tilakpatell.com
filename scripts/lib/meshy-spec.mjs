@@ -83,7 +83,9 @@ export function modelBody({ close = false, glow = false, target = 0, ...rest } =
 
 export function retextureBody({ close = false, glow = false, ...rest } = {}) {
   if (!rest.input_task_id && !rest.model_url) throw new Error('Meshy: an input_task_id or model_url is needed');
-  const body = { ai_model: MODEL, texture_model: TEXTURE_MODEL, enable_pbr: true, enable_original_uv: true, texture_resolution: close && !glow ? '8k' : '4k', target_formats: ['glb'], ...rest };
+  // (/retexture names its texture model by ai_model, and takes only meshy-7 or
+  // latest for 4K and 8K with PBR: docs.meshy.ai, 2026-12-14)
+  const body = { ai_model: TEXTURE_MODEL, enable_pbr: true, enable_original_uv: true, texture_resolution: close && !glow ? '8k' : '4k', target_formats: ['glb'], ...rest };
   const bad = problems({ ...body, should_texture: true }).filter((p) => !p.startsWith('ai_model'));
   if (bad.length) throw new Error(`Meshy settings refused: ${bad.join('; ')}`);
   return body;
