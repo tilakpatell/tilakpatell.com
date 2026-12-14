@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILM, FILM_GLSL, GREY, METER, cardExposure, film, filmInverse, glareLine, meteredExposure, toeReach, toeSlope } from './filmTone';
+import { ASTRA, FILM, FILM_GLSL, GREY, METER, cardExposure, exposureOf, unitOf, film, filmInverse, glareLine, meteredExposure, toeReach, toeSlope } from './filmTone';
 
 describe('the film curve', () => {
   it('maps nothing to nothing, never falls and never passes white', () => {
@@ -37,22 +37,27 @@ describe('the film curve', () => {
 
 describe('the metered exposure', () => {
   const full = 2.35;
-  it('puts a grey card in the key’s full light at middle grey', () => {
+  it('puts a grey card in the key’s full light at middle grey, when a scene meters by the card', () => {
     const k = cardExposure(full);
     expect(film((GREY * full * k) / Math.PI)).toBeCloseTo(GREY, 6);
-    expect(meteredExposure({ key: full, full, last: 1, dt: 100 })).toBeCloseTo(k, 6);
   });
 
-  it('leaves a white hull under white and a sun over it', () => {
-    const k = cardExposure(full);
-    const hull = film((0.8 * full * k) / Math.PI);
-    expect(hull).toBeGreaterThan(0.55);
-    expect(hull).toBeLessThan(0.85);
-    expect(film(40 * k)).toBeGreaterThan(0.99);
+  it('holds a white face where Astra does: its exposure on the scene’s own unit', () => {
+    expect(unitOf(Math.PI)).toBe(1);
+    expect(exposureOf(Math.PI)).toBeCloseTo(ASTRA.exposure, 6);
+    // (a white face square on to the key, exposed: Astra's 0.84, whatever the key's intensity)
+    expect(unitOf(full) * exposureOf(full)).toBeCloseTo(ASTRA.exposure, 6);
+    expect(meteredExposure({ key: full, full, last: 1, dt: 100 })).toBeCloseTo(exposureOf(full), 6);
+    const white = film(ASTRA.white * ASTRA.exposure);
+    expect(white).toBeGreaterThan(0.7);
+    expect(white).toBeLessThan(0.85);
+    // (its sun's core is past what the film holds, its brightest star's point at the film's shoulder)
+    expect(film(ASTRA.sunCore * ASTRA.exposure)).toBeGreaterThan(0.999);
+    expect(film(ASTRA.starCap * ASTRA.exposure)).toBeGreaterThan(0.9);
   });
 
   it('holds one exposure wherever the key and the sun are, as Astra does', () => {
-    const k = cardExposure(full);
+    const k = exposureOf(full);
     expect(METER.follow).toBe(0);
     expect(METER.sun).toBe(0);
     expect(meteredExposure({ key: full / 4, full, last: 1, dt: 100 })).toBeCloseTo(k, 6);
@@ -64,9 +69,9 @@ describe('the metered exposure', () => {
     expect(up).toBeCloseTo(0.1 * 2 ** (METER.rise * 0.1), 6);
     const down = meteredExposure({ key: full, full, last: 2, dt: 0.1 });
     expect(down).toBeCloseTo(2 * 2 ** (-METER.fall * 0.1), 6);
-    expect(meteredExposure({ key: full, full, last: 3, dt: 0.001, reduced: true })).toBeCloseTo(cardExposure(full), 6);
+    expect(meteredExposure({ key: full, full, last: 3, dt: 0.001, reduced: true })).toBeCloseTo(exposureOf(full), 6);
     // (never past where it is going)
-    expect(meteredExposure({ key: full, full, last: cardExposure(full) * 1.001, dt: 1 })).toBeCloseTo(cardExposure(full), 6);
+    expect(meteredExposure({ key: full, full, last: exposureOf(full) * 1.001, dt: 1 })).toBeCloseTo(exposureOf(full), 6);
   });
 
   it('puts the glare’s line where the film is all but white, whatever the exposure', () => {

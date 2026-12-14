@@ -19,21 +19,37 @@
 // filmInverse(y) → the light that lands on y
 // toeSlope(), toeReach() → the dark end's slope, and how far film(x) ≥ slope·x holds
 // FILM_GLSL → `vec3 film(vec3 x)`, the same numbers
+// The picture's reference levels are Astra's (ASTRA), in Astra's unit: 1 is a
+// white face square on to its star. Every world that draws through this
+// film writes its light in one scene-linear unit and balances its sun, its
+// stars, its sky and its lit ground against each other by these, never each
+// by eye:
+// unitOf(full) → that unit in a scene lit by a three.js key of intensity
+//   `full` (a white Lambert face sends back full / π): an Astra level times
+//   it is the scene's light
+// exposureOf(full) → the one exposure such a scene is held at: Astra's 0.84
+//   on that unit, so a white face lands where Astra puts it
 // cardExposure(full) → the exposure at which a grey card (18 %) lit by a key
-//   of intensity `full` (three's: a white face square on to it sends back
-//   full / π) lands on middle grey
+//   of intensity `full` lands on middle grey (a third of a stop under
+//   exposureOf: a meter's answer, kept for a scene that wants one)
 // meteredExposure({ key, full, sunShare, last, dt, reduced }) → the next
-//   exposure: the card's, opened by METER.follow of the stops the key has
-//   fallen from `full`, within METER.down and METER.up stops, less METER.sun
-//   stops for a sun that fills the frame (both shares nought today: one
-//   exposure everywhere, as Astra holds one); eased in stops (METER.rise a second up, METER.fall
-//   down), at once under reduced motion
+//   exposure: exposureOf(full), opened by METER.follow of the stops the key
+//   has fallen from `full`, within METER.down and METER.up stops, less
+//   METER.sun stops for a sun that fills the frame (both shares nought
+//   today: one exposure everywhere, as Astra holds one); eased in stops
+//   (METER.rise a second up, METER.fall down), at once under reduced motion
 // glareLine(exposure) → the scene light over which the lens's glare starts:
 //   where the film is METER.white at that exposure, so what glares is what
 //   the picture cannot hold, not a number painted on a material
 
 export const FILM = Object.freeze({ a: 2.51, b: 0.07, c: 2.43, d: 0.59, e: 0.14 });
 export const GREY = 0.18;
+// Astra's own levels (public/astra/explorer/explorer.mjs, pinned in scripts/astra-explorer.mjs), a white face
+// square on to its star 1: the exposure every view is shown at; its sun's core; the most a star's point is
+// drawn at; and its sky's plate, gain · image ^ power + floor · image
+export const ASTRA = Object.freeze({ exposure: 0.84, white: 1, sunCore: 8, starCap: 2.1, sky: Object.freeze({ gain: 0.48, power: 2.2, floor: 0.009 }) });
+export const unitOf = (full) => full / Math.PI;
+export const exposureOf = (full) => ASTRA.exposure / unitOf(full);
 // (follow and sun are nought on the owner's word, "like Astra": Astra holds one exposure, so the map's
 // picture never pumps; the meter is the card's alone until they are raised)
 export const METER = Object.freeze({ follow: 0, down: 1.5, up: 2, sun: 0, rise: 1.5, fall: 4, white: 0.92, least: 0.05 });
@@ -66,7 +82,7 @@ export const cardExposure = (full) => (filmInverse(GREY) * Math.PI) / (GREY * fu
 export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60, reduced = false }) {
   const fallen = Math.log2(full / Math.max(key, full * 1e-9));
   const stops = clamp(METER.follow * fallen, -METER.down, METER.up) - METER.sun * clamp(sunShare, 0, 1);
-  const target = cardExposure(full) * 2 ** stops;
+  const target = exposureOf(full) * 2 ** stops;
   if (reduced || !(last > 0)) return target;
   const gap = Math.log2(target / last);
   const step = (gap > 0 ? METER.rise : METER.fall) * Math.max(0, dt);

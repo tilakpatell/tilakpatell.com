@@ -136,7 +136,7 @@ import { orbits } from './stationOrbits';
 import { createLensCover, lensStar } from './stellarLens';
 import { createFlare, flareWeight } from '../../lib/three/flare';
 import { sunShareOf } from '../../lib/three/exposure';
-import { cardExposure, meteredExposure } from '../../lib/three/filmTone';
+import { exposureOf, meteredExposure } from '../../lib/three/filmTone';
 import { frameFade } from '../../lib/three/light/shafts';
 import { DUST, createDustLight, gainOf, mediumAt } from './dustLight';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
@@ -6189,9 +6189,9 @@ export async function create(canvas, ctx) {
   const starAt = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
-  // (metered, lib/three/filmTone.js: a grey card in the key's full light on middle grey, and held there: one
-  // exposure everywhere, as Astra holds one)
-  const CARD = cardExposure(KEY_FULL);
+  // (lib/three/filmTone.js: Astra's exposure on the map's own unit, a white face in the key's full light, and
+  // held there: one exposure everywhere, as Astra holds one)
+  const CARD = exposureOf(KEY_FULL);
   let exposure = CARD;
   // the key star's light in the dust round you, and the shadows through it of what stands in that light
   // (dustLight.js, lib/three/light/shafts.js): whole in the belt and a nebula's gas, a trace in open space;
