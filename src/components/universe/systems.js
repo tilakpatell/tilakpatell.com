@@ -173,12 +173,18 @@ export function yearWords(seconds) {
 // its system in a sentence, for its card: whose it is and how far out, to the nearest hundred (ten,
 // under a thousand: a station's 210), and its year once it has one ('' for a world with no star, and
 // for a station held still: its card is its page's)
-const starName = (id) => (id === 'sun' ? 'the home sun' : (WONDERS.find((w) => w.id === id)?.name ?? id));
+const starName = (id) => (id === 'sun' ? 'the Sun' : (WONDERS.find((w) => w.id === id)?.name ?? id));
+const rounded = (d) => {
+  const to = d < 1000 ? 10 : 100;
+  return (Math.round(d / to) * to).toLocaleString('en-GB');
+};
 export function systemLine(id) {
   const row = ROWS.get(id);
   if (!row?.star || (row.kind === 'station' && !row.round)) return '';
-  const to = row.out < 1000 ? 10 : 100;
-  const out = (Math.round(row.out / to) * to).toLocaleString('en-GB');
+  // (what goes round home goes round Earth: a station, and till it goes to its own host a wonder that went round the
+  // home sun while it stood there. Its distance is its ring's, from Earth, not the Sun's)
+  if (row.ring && row.ring.centre[0] === HOME_AT[0] && row.ring.centre[2] === HOME_AT[2] && id !== 'travel') return `Round Earth, ${rounded(row.ring.r)} out${row.round ? `, ${yearWords(row.year)}` : ''}.`;
+  const out = rounded(row.out);
   const name = starName(row.star);
   return `In ${name}${name.endsWith('s') ? '’' : '’s'} system, ${out} out from its star${row.round ? `, ${yearWords(row.year)}` : ''}.`;
 }
