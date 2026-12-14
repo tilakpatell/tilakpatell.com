@@ -20,7 +20,7 @@
 // nearest member within LINK of it (past that member's own reach), or null
 // out in the void between them.
 
-import { HOME_RADIUS, ORDER, POSITIONS, REACH, SUN, mapSectorOf } from './layout';
+import { EARTH, HOME_RADIUS, ORDER, POSITIONS, REACH, SUN, mapSectorOf } from './layout';
 import { DEEP_SOLIDS, PLACES, WONDERS, wonderById } from './deep';
 import { byId } from './universes';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from './neighbourhoods';
@@ -36,8 +36,9 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // among them); the Rick and Morty sector is through its portal
 // (the Vault is left out: a sealed pocket is in no region and has no beacon, so the Core's two groups, their hubs
 // and the lanes laid from them are as they were before it was put there)
-const FAR = PLACES.filter((p) => p.kind !== 'station' && p.kind !== 'vault' && mapSectorOf(...p.at) === 'main');
-const STATIONS = ORDER.filter((id) => byId(id).kind === 'core');
+// (Earth is home: the middle of the stations' ring, layout.js's EARTH, a member of the home system and no far place)
+const FAR = PLACES.filter((p) => p.kind !== 'station' && p.kind !== 'vault' && p.id !== EARTH && mapSectorOf(...p.at) === 'main');
+const STATIONS = [...ORDER.filter((id) => byId(id).kind === 'core'), EARTH];
 
 // what a hub must stay out of: every place by CLEAR of its reach, and
 // everything solid (a sun's planets, the binary's second sun, the Citadel's
