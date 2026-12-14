@@ -102,7 +102,6 @@ const SHAPES = {
   outpost: (tier) => [
     {
       name: 'hub',
-      prop: 'outpost',
       geometry: merged([box(0.6, 0.35, 0.6), box(1.4, 0.08, 0.12), box(0.12, 0.08, 1.4), new THREE.CylinderGeometry(0.06, 0.06, 0.9, 16).translate(0.3, 0.5, 0.3)]),
       material: lit('outpost', { metalness: 0.5 }),
       tier,
@@ -111,7 +110,6 @@ const SHAPES = {
   relay: () => [
     {
       name: 'mast',
-      prop: 'relay',
       geometry: merged([new THREE.CylinderGeometry(0.05, 0.08, 1.2, 16), new THREE.SphereGeometry(0.5, 32, 12, 0, Math.PI * 2, 0, 0.9).rotateX(-0.5).translate(0, 0.7, 0)]),
       material: lit('relay', { side: THREE.DoubleSide, metalness: 0.6 }),
     },
@@ -119,7 +117,7 @@ const SHAPES = {
   ],
   monolith: () => [{ name: 'slab', geometry: box(0.28, 1.2, 0.7), material: new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.15, metalness: 0.8 }) }],
   beacon: () => [
-    { name: 'body', prop: 'beacon', geometry: merged([new THREE.SphereGeometry(0.3, 28, 18).scale(1, 1.35, 1), new THREE.CylinderGeometry(0.03, 0.03, 1.6, 12)]), material: lit('beacon', { color: '#8a8f99' }) },
+    { name: 'body', geometry: merged([new THREE.SphereGeometry(0.3, 28, 18).scale(1, 1.35, 1), new THREE.CylinderGeometry(0.03, 0.03, 1.6, 12)]), material: lit('beacon', { color: '#8a8f99' }) },
     { name: 'lamp', geometry: PLANE(), material: puff(KINDS.beacon.color, 3, 0.9), additive: true, billboard: true },
   ],
   comet: () => [
@@ -141,7 +139,7 @@ const SHAPES = {
   ],
   rig: (tier) => [
     { name: 'rock', prop: 'asteroid', geometry: stone(11, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier })), tint: KINDS.rock.color },
-    { name: 'tower', prop: 'rig', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 16).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
+    { name: 'tower', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 16).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
     { name: 'lights', geometry: new THREE.SphereGeometry(0.05, 6, 4).translate(0, 1.5, 0), material: glow(KINDS.rig.color, 3), additive: true },
     { name: 'haulers', prop: 'hauler', geometry: hullGeometry(), material: lit('fleet'), many: 'haulers' },
   ],
@@ -154,8 +152,8 @@ const SHAPES = {
   ],
   // (its body is lane 1's nebula volume, the storm's own cloud: here only the lightning inside it)
   storm: () => [{ name: 'sparks', geometry: PLANE(), material: puff('#e8f4ff', 3, 0.9), additive: true, many: 'sparks', billboard: true }],
-  // (a lattice derelict: lane 2's broken hull, drawn here so Meshy's wreck stands in it from mid up, when one's first near)
-  derelict: () => [{ name: 'hull', prop: 'derelict', lazy: true, geometry: new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2), material: lit('derelict', { roughness: 0.55, metalness: 0.6 }) }],
+  // (a lattice derelict: lane 2's broken hull; built.js's hulk stands in its place on every level)
+  derelict: () => [{ name: 'hull', geometry: new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2), material: lit('derelict', { roughness: 0.55, metalness: 0.6 }) }],
   // (a herd is one of three kinds, by where it lives (creatures.js): each its own part, the one its
   // herd is drawn in; built here nose −z, back up, as their models are turned to)
   herd: () => [
