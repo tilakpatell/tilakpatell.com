@@ -145,6 +145,10 @@ export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = ho
     caster.shadow.normalBias = 0.02;
     caster.shadow.radius = 3;
     caster.shadow.intensity = 0;
+    // (its map drawn once from the start: where it throws nothing it is never drawn again (autoUpdate, below), and
+    // a map never drawn has no depth to read, so on the WebGL2 backend every room that takes shadows went undrawn,
+    // “Mismatch between texture format and sampler type”: a bay with no lamp near on high, its walls the stars; lane Z)
+    caster.shadow.needsUpdate = true;
   }
 
   // ── each lamp’s look, a room at a time ──
