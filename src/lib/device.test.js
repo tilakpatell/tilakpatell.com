@@ -170,7 +170,15 @@ describe('budgets', () => {
   it('step down with the tier', () => {
     expect(budget('high').ratio).toBeGreaterThan(budget('mid').ratio);
     expect(budget('mid').ratio).toBeGreaterThan(budget('low').ratio);
-    expect(budget('low')).toMatchObject({ shadows: false, bloom: 0, samples: 0, antialias: false });
+    // (no row leaves a feature out: Low has each at its least amount)
+    expect(budget('low')).toMatchObject({ shadows: true, shadowMap: 512, bloom: 0.25, samples: 2, antialias: true, ratio: 1 });
+    for (const level of ['low', 'mid', 'high', 'ultra']) {
+      const row = budget(level);
+      expect(row.shadows, level).toBe(true);
+      expect(row.antialias, level).toBe(true);
+      expect(row.bloom, level).toBeGreaterThan(0);
+      expect(row.samples, level).toBeGreaterThan(0);
+    }
     expect(budget('nonsense')).toBe(BUDGETS.high);
   });
 
