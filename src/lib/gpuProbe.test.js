@@ -179,7 +179,8 @@ describe('a weak chip by its name, the reason kept, and a lost device', () => {
     expect(nameScore(R740M, 'amd')).toBe(40);
     expect(nameScore(R740M, '')).toBe(40); // (an adapter that will not say: the name stands)
     expect(nameScore(R5090, 'intel')).toBe(null);
-    expect(nameScore('AMD Radeon(TM) Graphics', 'amd')).toBe(null); // (no model: the probe decides)
+    expect(nameScore('Apple GPU', 'apple')).toBe(null); // (a name that says nothing: the probe decides)
+    expect(nameScore('AMD Radeon(TM) Graphics', 'amd')).toBe(25); // (no model, but a Ryzen's own chip: weak by its kind, lib/gpuGrade's BUILT_IN)
   });
 
   it('is T0 by name under the high grade, with the reason', () => {

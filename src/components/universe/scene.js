@@ -110,7 +110,7 @@ import { foreground } from '../../lib/foreground';
 import { forgetShip, shipMounted, shipPending } from '../../lib/shipReady';
 import { setJumpShip } from '../../lib/jumpShip';
 import { settle as settleWithin } from '../../lib/settle';
-import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
+import { device, holdMeasured, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
@@ -7745,7 +7745,11 @@ export async function create(canvas, ctx) {
       return;
     }
     setLevel(level);
-    if (!(shared || foreground())) remember(key, level);
+    // (and Auto follows what was measured: a chip that needed the soft steps is named so in the panel, lib/device's holdMeasured)
+    if (!(shared || foreground())) {
+      remember(key, level);
+      holdMeasured(level);
+    }
     calibrated = level;
   };
 
@@ -7869,6 +7873,8 @@ export async function create(canvas, ctx) {
       }
       ctx.invalidate();
     },
+    // (the pixels drawn for each of the page's, softened as it is now: the settings panel says it)
+    drawnRatio: () => post.ratio,
     // The picture controls apply in place, including after the loading screen.
     onVideo(values) {
       videoValues = values;

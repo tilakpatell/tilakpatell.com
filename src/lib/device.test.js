@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDGETS, budget, classifyDevice, device, holdAuto, holdsSharp, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
+import { BUDGETS, MEASURED_DAYS, budget, capStands, classifyDevice, device, holdAuto, holdMeasured, holdsSharp, measuredAuto, noteGpu, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
@@ -276,13 +276,13 @@ describe('the quality mode the visitor chose', () => {
   });
 
   it('is Auto with nothing kept, at what Auto picks here', () => {
-    expect(quality()).toEqual({ mode: 'auto', level: 'high', auto: 'high', pinned: false });
+    expect(quality()).toEqual({ mode: 'auto', level: 'high', auto: 'high', pinned: false, why: null });
   });
 
   it('keeps a picked level, says so, and tells the page', () => {
     setQuality('mid');
     expect(store.get('tp-quality')).toBe('mid');
-    expect(quality()).toEqual({ mode: 'mid', level: 'mid', auto: 'high', pinned: false });
+    expect(quality()).toEqual({ mode: 'mid', level: 'mid', auto: 'high', pinned: false, why: null });
     expect(events.at(-1).type).toBe('tp:quality');
     expect(events.at(-1).detail).toBe('mid');
   });
@@ -371,5 +371,117 @@ describe('which devices keep their sharpness under load', () => {
     expect(holdsSharp(classifyDevice({ ua: WIN, memory: 16, cores: 12, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11)', hold: 'low' }))).toBe(false);
     expect(holdsSharp(classifyDevice({ ua: WIN, memory: 16, cores: 12, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11)' }))).toBe(true);
     expect(holdsSharp(classifyDevice({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', memory: 16, cores: 10, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)' }))).toBe(true);
+  });
+});
+
+// (the owner, 2026-12-14: the panel said High on a weak laptop with built-in
+// graphics, whose picture the map had quietly softened to its last step.
+// What the map measures as it loads is truer than a name: Auto follows it)
+describe('Auto held by what the map measured', () => {
+  const NAMELESS = 'ANGLE (Vendor, Some Chip Nobody Scored Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  const DAY = 86400000;
+
+  it('says which level a calibrated step earns', () => {
+    // (the two sharpest steps carry the level)
+    for (const detail of ['low', 'mid', 'high', 'ultra']) for (const step of [0, 1]) expect(measuredAuto(detail, step), `${detail} ${step}`).toBe(null);
+    // (High softened part of the way is Medium; at its last step, Low)
+    expect(measuredAuto('high', 2)).toBe('mid');
+    expect(measuredAuto('high', 3)).toBe('mid');
+    expect(measuredAuto('high', 4)).toBe('low');
+    expect(measuredAuto('high', 2, 2)).toBe('low');
+    // (a strong card's name is believed a level at a time)
+    for (const step of [2, 3, 4]) expect(measuredAuto('ultra', step)).toBe('high');
+    // (Medium and Low are a tier's, not a name's guess: left alone)
+    for (const step of [2, 3, 4]) for (const detail of ['low', 'mid']) expect(measuredAuto(detail, step)).toBe(null);
+    expect(measuredAuto('high', Number.NaN)).toBe(null);
+    expect(measuredAuto('high', null)).toBe(null);
+  });
+
+  it('holds Auto there for that chip, says why, and never over a hand pick', () => {
+    const cap = { renderer: NAMELESS, level: 'low', why: 'measured', at: 0 };
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: NAMELESS, cap })).toMatchObject({ tier: 'high', detail: 'low', auto: 'low', autoWhy: 'measured' });
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: RTX5090, cap })).toMatchObject({ detail: 'ultra', autoWhy: null });
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: NAMELESS, cap, override: 'high' })).toMatchObject({ detail: 'high', auto: 'low', autoWhy: 'measured' });
+    // (the other reasons Auto is under the name's level)
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: RTX5090, cap: { renderer: RTX5090, level: 'high' } }).autoWhy).toBe('struggled');
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: RTX5090, hold: 'low' }).autoWhy).toBe('tier');
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: RTX5090 }).autoWhy).toBe(null);
+    // (a cap no lower than the level the name gives holds nothing, and says nothing)
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: UHD620, cap: { renderer: UHD620, level: 'mid', why: 'measured', at: 0 } })).toMatchObject({ detail: 'low', autoWhy: null });
+  });
+
+  it('is measured again after a month: one slow load never holds a chip for good', () => {
+    const cap = { renderer: NAMELESS, level: 'low', why: 'measured', at: 1000 };
+    expect(capStands(cap, 1000 + (MEASURED_DAYS - 1) * DAY)).toBe(true);
+    expect(capStands(cap, 1000 + MEASURED_DAYS * DAY)).toBe(false);
+    // (a measure with no date is not trusted; the cap a strong card earned by struggling has none and stands)
+    expect(capStands({ renderer: NAMELESS, level: 'low', why: 'measured' }, 5)).toBe(false);
+    expect(capStands({ renderer: RTX5090, level: 'high' }, 1e15)).toBe(true);
+    expect(capStands(null, 0)).toBe(false);
+  });
+
+  describe('on the page', () => {
+    const store = new Map();
+    const page = (search = '') => {
+      vi.stubGlobal('window', {
+        location: { search, hash: '' },
+        localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+        navigator: { userAgent: WINDOWS, deviceMemory: 16, hardwareConcurrency: 8 },
+        screen: { width: 1920, height: 1080 },
+        innerWidth: 1920,
+        dispatchEvent: () => {},
+      });
+      resetDevice();
+    };
+    beforeEach(() => {
+      store.clear();
+      page();
+      noteGpu({ renderer: NAMELESS, software: false });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      noteGpu(null);
+      resetDevice();
+    });
+
+    it('keeps the level the map’s last step earned, for this chip, and the panel hears why', () => {
+      expect(quality()).toMatchObject({ mode: 'auto', level: 'high', auto: 'high', why: null });
+      const now = Date.now();
+      expect(holdMeasured(4, { now })).toBe('low');
+      expect(JSON.parse(store.get('tp-detail-cap'))).toEqual({ renderer: NAMELESS, level: 'low', why: 'measured', at: now });
+      expect(quality()).toMatchObject({ mode: 'auto', level: 'low', auto: 'low', why: 'measured' });
+      expect(holdsSharp()).toBe(false);
+      // (the next page reads it back)
+      resetDevice();
+      expect(device()).toMatchObject({ detail: 'low', autoWhy: 'measured' });
+    });
+
+    it('steps High to Medium for a middle step, and leaves a chip that carries its level alone', () => {
+      expect(holdMeasured(1)).toBe(null);
+      expect(store.has('tp-detail-cap')).toBe(false);
+      expect(holdMeasured(3)).toBe('mid');
+      expect(quality()).toMatchObject({ level: 'mid', auto: 'mid', why: 'measured' });
+      // (Medium is not a guess from a name: measured there, it stays)
+      expect(holdMeasured(4)).toBe(null);
+      expect(quality().level).toBe('mid');
+    });
+
+    it('never moves a level the visitor picked, in the panel or in the address', () => {
+      setQuality('high');
+      expect(holdMeasured(4)).toBe(null);
+      expect(store.has('tp-detail-cap')).toBe(false);
+      expect(quality()).toMatchObject({ mode: 'high', level: 'high', auto: 'high' });
+      setQuality('auto');
+      page('?quality=high');
+      noteGpu({ renderer: NAMELESS, software: false });
+      expect(holdMeasured(4)).toBe(null);
+      expect(store.has('tp-detail-cap')).toBe(false);
+    });
+
+    it('forgets a measure a month old, and the chip is measured afresh', () => {
+      store.set('tp-detail-cap', JSON.stringify({ renderer: NAMELESS, level: 'low', why: 'measured', at: Date.now() - (MEASURED_DAYS + 1) * DAY }));
+      resetDevice();
+      expect(quality()).toMatchObject({ level: 'high', auto: 'high', why: null });
+    });
   });
 });
