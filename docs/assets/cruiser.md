@@ -4,6 +4,8 @@ The player’s ship supplies both the exterior and the [pilot’s view](../archi
 
 The [shared texture policy](../decisions/2026-12-14-native-texture-detail.md) determines which maps fit the device. The [asset measurements](../superpowers/evidence/crewed-ships/README.md#the-cruiser-and-its-crew-2026-12-14) distinguish file size, estimated memory and the first visit to a world.
 
+The Curve install lists both crew members, the clips for sitting and facing forward, and the two reactions. Keep the list in `src/components/curve/pack.js` in step with `cruiser3dCore.js`. The loader lives outside the folders the pack checker scans. The C-137 install includes those files and the landing art. The service worker can answer requests for installed pictures under `/art/curve/` from the current pack.
+
 ## Materials
 
 The ship uses three surfaces adapted from Poly Haven. Their [CC0 1.0 licence](https://polyhaven.com/license) covers the source textures. The model credits are in `public/games/credits.json`.
