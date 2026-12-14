@@ -335,6 +335,7 @@ export default function Universe({ ask = false }) {
       clearTimeout(timer.current);
       asked.current = false;
       setLeaving(null);
+      map.current?.undive?.(); // (and the scene's own dive let go: its camera back where it began, the ship flying again)
     };
     look();
     window.addEventListener('popstate', look);

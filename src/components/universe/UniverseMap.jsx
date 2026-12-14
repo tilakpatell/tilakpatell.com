@@ -333,6 +333,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     handle.current = {
       live: on,
       dive: (id) => view.current?.dive?.(id) ?? 0,
+      undive: () => view.current?.undive?.() ?? false, // (back on the map before the world went up: the dive let go, ./dive.js)
       shipDress: () => view.current?.shipDress?.() ?? null, // (what the ship was dressed from: the entry cutscene dresses it the same)
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,

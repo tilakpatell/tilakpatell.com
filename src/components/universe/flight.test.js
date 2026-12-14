@@ -227,5 +227,6 @@ describe('the map thawed on coming back before the world went up', () => {
     expect(thaw).toMatch(/backOnMap\(\{ leaving, asked: asked\.current, map: isMapPath\(addressNow\(\) \?\? pathname\) \}\)/);
     expect(thaw).toMatch(/clearTimeout\(timer\.current\);\s*asked\.current = false;\s*setLeaving\(null\);/);
     expect(thaw).toMatch(/window\.addEventListener\('popstate', look\);/);
+    expect(thaw).toMatch(/setLeaving\(null\);\s*map\.current\?\.undive\?\.\(\);/);
   });
 });

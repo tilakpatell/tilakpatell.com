@@ -114,6 +114,7 @@ import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
+import { diveOf, undiveOf } from './dive';
 import { createChaseFollow } from './chaseFollow';
 import { SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
 import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
@@ -8026,11 +8027,28 @@ export async function create(canvas, ctx) {
       powers.cancel();
       unique.clear();
       approach = null;
-      state.dive = { id, start: performance.now(), from: { ...state.pose, target: [...state.pose.target] } };
+      // (what it changes kept, for undive: ./dive.js)
+      state.dive = diveOf({ id, now: performance.now(), pose: state.pose, flight: state.flight, model: state.model ? state.model.group.position.toArray() : null });
       state.flight = null;
       engine?.set({ speed: SHIP.boost, boost: true });
       ctx.invalidate();
       return DIVE_MS;
+    },
+    // back on the map before the world it dove into went up (pages/Universe.jsx's thaw): the dive let
+    // go, and what it changed given back (./dive.js); a landing's dive, or none, is false and changes nothing
+    undive() {
+      const back = undiveOf(state.dive);
+      if (!back) return false;
+      state.dive = null;
+      state.flight = back.flight;
+      state.pose = back.pose;
+      state.blend = null;
+      apply(back.pose);
+      state.cam = viewOfPose(back.pose);
+      if (back.model && state.model && !flying()) state.model.group.position.fromArray(back.model);
+      if (!flying()) engine?.set({ speed: 0, boost: false, on: !document.hidden && state.shown });
+      ctx.invalidate();
+      return true;
     },
     dispose() {
       disposed = true;
