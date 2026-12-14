@@ -11,9 +11,9 @@
 // A rung that changes nothing for this scene (no occlusion asked for, no
 // shadows, a ratio already at the floor) is left out, so each step is felt.
 // With `steady` (a device that keeps its sharpness, lib/device's holdsSharp:
-// High and Ultra) no rung lowers the ratio: the ladder sheds occlusion,
-// bloom, shadows and the multisampling's cost, in that order, and at its
-// last rung the scene loses frames at the sharpness it started with.
+// High and Ultra) no rung lowers the ratio: the ladder sheds in lib/shed's
+// order (occlusion, bloom, the multisampling, and the shadows last), and at
+// its last rung the scene loses frames at the sharpness it started with.
 //
 // The watchdog. The first `warm` ms of frames are not judged (shaders
 // compile, the scene loads in: one slow window there cost a scene its
@@ -34,6 +34,8 @@
 // `hold(level)` puts it at that rung at least, and it never climbs above it
 // (a scene, or a soft stage, that asks for less).
 
+import { shedOrder } from '../shed.js';
+
 export const RATIO_FLOOR = 0.75;
 
 // The ratio at a sharpness rung: `k` of the start, never under the floor
@@ -52,6 +54,12 @@ export function stageRungs({ full = 1, occlusion = false, bloom = true, shadows 
     out.push(next);
     at = next;
   };
+  if (steady) {
+    // (lib/shed's rows this ladder can turn off, in its order)
+    const change = { occlusion: { occlusion: false }, bloom: { bloom: false }, msaa: { samples: 0, smaa: !!smaa }, shadows: { shadows: false } };
+    for (const r of shedOrder(change)) step(r.key === 'msaa' ? 'smaa' : r.key, change[r.key]);
+    return out;
+  }
   step('occlusion', { occlusion: false });
   step('bloom', { bloom: false });
   step('ratio', { ratio: rungRatio(full, 0.85, floor) });
