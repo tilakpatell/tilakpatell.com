@@ -13,23 +13,19 @@
 // TIE Advanced comes in over you with his wingmen, and spins away at the end.
 
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { HouseBloomPass } from '../../lib/three/bloomPass';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { gen3dUrlChecked } from '../../lib/three/gen3d';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
-import { precompile, precompilePasses } from '../../lib/three/renderer';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
 import { device, pixelRatio } from '../../lib/device';
-import { createHouse, houseOn } from '../../lib/three/house';
+import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { loadGltfFile } from '../../lib/three/gltf';
 import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { BLOOMS } from './look';
+import { chain, pointCloud, roomLambert, roomLight } from './nodes';
 
 const LENGTH = 340; // how much station to build, in units
 const SHIP_AHEAD = 0.55; // the X-wing sits this far ahead of the simulation's z
@@ -49,7 +45,7 @@ function texture(canvas, repeatX, repeatY, renderer, srgb = true) {
   const t = new THREE.CanvasTexture(canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeatX, repeatY);
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.anisotropy = Math.min(8, renderer.getMaxAnisotropy?.() ?? renderer.capabilities?.getMaxAnisotropy?.() ?? 1);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -63,10 +59,10 @@ function buildXwing() {
   const g = new THREE.Group();
   const shell = new THREE.Group();
   g.add(shell);
-  const hull = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 0.25, roughness: 0.55 });
-  const grey = new THREE.MeshStandardMaterial({ color: 0x8a9098, metalness: 0.4, roughness: 0.5 });
-  const red = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.6 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.4, metalness: 0.5 });
+  const hull = new MeshStandardNodeMaterial({ color: 0xdfe3e8, metalness: 0.25, roughness: 0.55 });
+  const grey = new MeshStandardNodeMaterial({ color: 0x8a9098, metalness: 0.4, roughness: 0.5 });
+  const red = new MeshStandardNodeMaterial({ color: 0xc0392b, roughness: 0.6 });
+  const dark = new MeshStandardNodeMaterial({ color: 0x23272d, roughness: 0.4, metalness: 0.5 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.065, 0.52), hull);
   shell.add(body);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.22, 4), hull);
@@ -77,7 +73,7 @@ function buildXwing() {
   const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.1), dark);
   canopy.position.set(0, 0.045, -0.05);
   shell.add(canopy);
-  const droid = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new THREE.MeshStandardMaterial({ color: 0x3a6ad8, roughness: 0.4 }));
+  const droid = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new MeshStandardNodeMaterial({ color: 0x3a6ad8, roughness: 0.4 }));
   droid.position.set(0, 0.045, 0.08);
   shell.add(droid);
   const glowMat = new THREE.MeshBasicMaterial({ color: hot(0xff8a5a, 3), toneMapped: false });
@@ -233,10 +229,10 @@ function tieParts() {
     bentPanel: new THREE.BoxGeometry(0.012, 0.2, 0.4),
     midPanel: new THREE.BoxGeometry(0.012, 0.16, 0.4),
     spar: new THREE.BoxGeometry(0.02, 0.16, 0.02),
-    hull: new THREE.MeshStandardMaterial({ color: 0xaab1ba, metalness: 0.6, roughness: 0.32 }),
-    frame: new THREE.MeshStandardMaterial({ color: 0x8f97a1, metalness: 0.65, roughness: 0.35 }),
-    solar: new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide }),
-    darkGlass: new THREE.MeshStandardMaterial({ color: 0x06080b, metalness: 0.9, roughness: 0.12 }),
+    hull: new MeshStandardNodeMaterial({ color: 0xaab1ba, metalness: 0.6, roughness: 0.32 }),
+    frame: new MeshStandardNodeMaterial({ color: 0x8f97a1, metalness: 0.65, roughness: 0.35 }),
+    solar: new MeshStandardNodeMaterial({ map: tex, color: 0xffffff, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide }),
+    darkGlass: new MeshStandardNodeMaterial({ color: 0x06080b, metalness: 0.9, roughness: 0.12 }),
   };
 }
 function buildTie(P) {
@@ -365,6 +361,7 @@ function mountTie(t, model) {
 // (`world`: the page's world, up)
 export function createTrench3D(canvas, { world, onLost } = {}) {
   const renderer = world.renderer;
+  const gfx = world.rt.gfx;
   const maxRatio = pixelRatio(1.75); // lib/device: lower on a phone or a weak device
   let ratio = maxRatio;
   // (the tone is the house’s, as houseOn, below, gave its own renderer: Neutral,
@@ -386,9 +383,8 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x04050a);
   // something for metal to reflect: a soft studio, dimmed for the dark of space
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  // (the room the metal sees: ./nodes.js's roomLight)
+  const envMap = roomLight(renderer);
   scene.environment = envMap;
   scene.environmentIntensity = 0.32;
   scene.fog = new THREE.FogExp2(0x05060c, 0.038);
@@ -406,12 +402,13 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
 
   // ── the station ──
   // painted plating with real relief (normal and roughness maps), sized to the device
-  const big = renderer.capabilities.maxTextureSize >= 4096 && !(window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  // (the node renderer has no capabilities to ask: WebGPU's least is 8192)
+  const big = (renderer.capabilities?.maxTextureSize ?? 8192) >= 4096 && !(window.matchMedia?.('(pointer: coarse)').matches ?? false);
   const tex = big ? 1024 : 512;
   const surf = paintPlating({ seed: 7, size: tex, kind: 'surface' });
   const side = paintPlating({ seed: 19, size: tex, kind: 'wall' });
   const plating = (p, rx, ry, extra = {}) =>
-    new THREE.MeshStandardMaterial({
+    new MeshStandardNodeMaterial({
       map: texture(p.color, rx, ry, renderer),
       normalMap: texture(p.normal, rx, ry, renderer, false),
       roughnessMap: texture(p.rough, rx, ry, renderer, false),
@@ -446,7 +443,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   {
     const pipeGeo = new THREE.CylinderGeometry(0.035, 0.035, 6, 10, 1, true);
     const collarGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.08, 10);
-    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8c939c, metalness: 0.7, roughness: 0.35 });
+    const pipeMat = new MeshStandardNodeMaterial({ color: 0x8c939c, metalness: 0.7, roughness: 0.35 });
     const runs = [];
     for (const sd of [-1, 1]) for (const y of [0.55, -0.35, -0.72]) runs.push([sd, y]);
     const per = Math.ceil(LENGTH / 6);
@@ -493,7 +490,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   {
     const rand = rng(31);
     const box = new THREE.BoxGeometry(1, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.62, normalMap: texture(surf.normal, 0.5, 0.5, renderer, false) });
+    const mat = new MeshStandardNodeMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.62, normalMap: texture(surf.normal, 0.5, 0.5, renderer, false) });
     const wallCount = 900;
     const surfCount = 700;
     const inst = new THREE.InstancedMesh(box, mat, wallCount + surfCount);
@@ -540,13 +537,11 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
       const tint = rand();
       col.set(tint < 0.15 ? [k, k * 0.85, k * 0.7] : tint < 0.3 ? [k * 0.8, k * 0.9, k] : [k, k, k], i * 3);
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const sprite = new THREE.CanvasTexture(starSprite());
     sharpen(sprite);
     sprite.colorSpace = THREE.SRGBColorSpace;
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, map: sprite, transparent: true, alphaTest: 0.02 }));
+    // (a Points' sized points, on the node renderer: ./nodes.js)
+    const pts = pointCloud({ pos, col }, { size: 2.4, sizeAttenuation: false, fog: false, depthWrite: false, map: sprite, transparent: true, alphaTest: 0.02 });
     scene.add(pts);
     return pts;
   })();
@@ -557,10 +552,10 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     const giantTex = new THREE.CanvasTexture(paintGasGiant({ w: big ? 1024 : 512, h: big ? 512 : 256 }));
     sharpen(giantTex);
     giantTex.colorSpace = THREE.SRGBColorSpace;
-    const giant = new THREE.Mesh(new THREE.SphereGeometry(26, 48, 32), new THREE.MeshLambertMaterial({ map: giantTex, fog: false }));
+    const giant = new THREE.Mesh(new THREE.SphereGeometry(26, 48, 32), roomLambert({ map: giantTex, fog: false }, envMap, scene.environmentIntensity));
     giant.rotation.z = 0.3;
     giant.position.set(46, 30, -120);
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), new THREE.MeshLambertMaterial({ color: 0x6f8f62, fog: false }));
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), roomLambert({ color: 0x6f8f62, fog: false }, envMap, scene.environmentIntensity));
     moon.position.set(14, 22, -96);
     const glow = new THREE.Mesh(new THREE.SphereGeometry(27.5, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.08, side: THREE.BackSide, fog: false, depthWrite: false }));
     glow.position.copy(giant.position);
@@ -572,7 +567,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   const port = new THREE.Group();
   {
     const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), new THREE.MeshBasicMaterial({ color: 0x020203 }));
-    const rim = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 32), new THREE.MeshStandardMaterial({ color: 0xb8c0c8, metalness: 0.7, roughness: 0.35 }));
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 32), new MeshStandardNodeMaterial({ color: 0xb8c0c8, metalness: 0.7, roughness: 0.35 }));
     port.add(hole, rim);
     port.rotation.x = -Math.PI / 2;
     port.position.set(0, -0.985, -portZ());
@@ -593,12 +588,17 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   // doesn't stall a frame
   let disposed = false;
   let house = null; // (the house look, set below once the scene is built)
+  // (its shaders linked by the runtime, into the chain's scene pass, as the run draws it)
+  const linkModel = (model) => {
+    world.views.enter(canvas);
+    return gfx.compile(model, camera, scene);
+  };
   gen3dUrlChecked('x-wing') // the cut for this device's detail level (its .ultra one where it has one)
     .then((url) => loadGltfFile(url))
     .then(async ({ scene: model }) => {
       if (disposed || lost) return disposeModel(model);
       house?.adopt(model); // (in the house look, as the rest)
-      await precompile(renderer, model, camera, scene, composer.readBuffer); // (drawn through the composer)
+      await linkModel(model);
       if (disposed || lost) return disposeModel(model);
       mountXwing(xw, model);
     })
@@ -631,7 +631,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
       .then(async ({ scene: model }) => {
         if (disposed || lost) return disposeModel(model);
         house?.adopt(model);
-        await precompile(renderer, model, camera, scene, composer.readBuffer);
+        await linkModel(model);
         if (disposed || lost) return disposeModel(model);
         for (const t of ships) mountTie(t, model.clone());
       })
@@ -723,10 +723,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   scene.add(shock);
   const sparks = (() => {
     const n = 140;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const pts = pointCloud({ pos: new Float32Array(n * 3), col: new Float32Array(n * 3) }, { size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     pts.frustumCulled = false;
     scene.add(pts);
     return pts;
@@ -736,12 +733,12 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   const course = new THREE.Group();
   scene.add(course);
   const shared = {
-    catwalk: new THREE.MeshStandardMaterial({ color: 0xb8bec6, metalness: 0.45, roughness: 0.5 }),
-    band: new THREE.MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.4, roughness: 0.6 }),
-    wall: new THREE.MeshStandardMaterial({ color: 0x8e949c, metalness: 0.35, roughness: 0.6 }),
-    tower: new THREE.MeshStandardMaterial({ color: 0x7c828a, metalness: 0.35, roughness: 0.6 }),
+    catwalk: new MeshStandardNodeMaterial({ color: 0xb8bec6, metalness: 0.45, roughness: 0.5 }),
+    band: new MeshStandardNodeMaterial({ color: 0x3a3f47, metalness: 0.4, roughness: 0.6 }),
+    wall: new MeshStandardNodeMaterial({ color: 0x8e949c, metalness: 0.35, roughness: 0.6 }),
+    tower: new MeshStandardNodeMaterial({ color: 0x7c828a, metalness: 0.35, roughness: 0.6 }),
     gun: new THREE.MeshBasicMaterial({ color: hot(0xff6a4a, 3.4), toneMapped: false }),
-    turret: new THREE.MeshStandardMaterial({ color: 0x5c626c, metalness: 0.5, roughness: 0.5 }),
+    turret: new MeshStandardNodeMaterial({ color: 0x5c626c, metalness: 0.5, roughness: 0.5 }),
   };
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   const gunGeo = new THREE.SphereGeometry(0.035, 8, 6);
@@ -809,24 +806,18 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   };
 
   // ── post: bloom for everything that glows ──
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new HouseBloomPass(new THREE.Vector2(256, 256), BLOOMS.trench.strength, BLOOMS.trench.radius, BLOOMS.trench.threshold);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  let useBloom = true;
+  // (the runtime's node chain, ./nodes.js)
+  const post = chain(gfx, scene, camera, BLOOMS.trench);
 
   let size = { w: 1, h: 1 };
-  let drawnAt = 0; // (the view's ratio the composer was last sized at)
+  let drawnAt = 0; // (the view's ratio the picture was last sized at)
   const resize = (w, h) => {
     size = { w: Math.max(1, w), h: Math.max(1, h) };
     view.setRatio(ratio);
     view.resize(size.w, size.h);
     // (drawn at the view's own ratio: what fits of the one it asked for)
+    // (the chain's buffers are the view's: it sizes them as it draws)
     drawnAt = view.ratio;
-    composer.setPixelRatio(drawnAt);
-    composer.setSize(size.w, size.h);
-    bloom.resolution.set(size.w / 2, size.h / 2);
     camera.aspect = size.w / size.h;
     camera.updateProjectionMatrix();
   };
@@ -838,7 +829,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   // lowerQuality): the pixel ratio first, then bloom, as its own watchdog had it
   const setLevel = (level) => {
     const r = level >= 1 ? Math.min(1, maxRatio) : maxRatio;
-    useBloom = level < 2;
+    post.setBloom(level < 2);
     if (r !== ratio) {
       ratio = r;
       resize(size.w, size.h);
@@ -975,8 +966,8 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     for (; bi < bolts.length; bi++) bolts[bi].visible = false;
 
     // explosions: the simulation's sparks, and a flash of light at the newest
-    const pos = sparks.geometry.attributes.position;
-    const col = sparks.geometry.attributes.color;
+    const pos = sparks.geometry.attributes.aPos;
+    const col = sparks.geometry.attributes.aColor;
     let si = 0;
     let newest = null;
     for (const f of g.fx ?? []) {
@@ -1081,13 +1072,10 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     // (the view's ratio moves when the runtime's buffer grows to fit it, after
     // the picture was sized: drawn at the ratio it has now)
     if (view.ratio !== drawnAt) resize(size.w, size.h);
-    view.draw(() => {
-      if (useBloom) composer.render();
-      else renderer.render(scene, camera);
-    });
+    view.draw(post.render);
   }
 
-  // every shader (the scene's, into the composer's buffer, and the passes')
+  // every shader (the scene's, into the chain's scene pass, and the chain's)
   // linked in the background: the run waits for this before its first 3D frame
   // the house look (lib/three/house): the shade one colour from the light
   // out here, under the house tone mapper (its exposure lifted from ACES;
@@ -1095,7 +1083,11 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   house = houseOn({ renderer, scene, sun, hemi: trHemi, ambient: trAmbient, toneMap: false, look: { fog: false } });
   // (linked under the view's look: its tone map)
   world.views.enter(canvas);
-  const ready = Promise.all([precompile(renderer, scene, camera, scene, composer.readBuffer), precompilePasses(renderer, composer, camera)]);
+  const ready = post.post.ready.then(() => {
+    if (lost) return null;
+    world.views.enter(canvas);
+    return Promise.all([gfx.compile(scene, camera, scene), post.post.compile()]);
+  });
 
   // where a point in the world is on screen, in CSS pixels
   const project = (x, y, z) => {
@@ -1116,7 +1108,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
         m.dispose?.();
       }
     });
-    composer.dispose?.();
+    post.dispose();
     envMap.dispose();
   };
 

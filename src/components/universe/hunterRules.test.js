@@ -1432,3 +1432,17 @@ describe('anywhere, at any height', () => {
     }
   });
 });
+
+describe('a pack that brings someone back (the living cast’s returner)', () => {
+  it('puts the brought kind at its head, once, keeping the pack’s size', () => {
+    const plain = createHunt({ rand: seeded(11) }).pack('empire', start(), { size: 3, ace: false });
+    const hunt = createHunt({ rand: seeded(11) });
+    const got = hunt.pack('empire', start(), { size: 3, ace: false, bring: ['missileboat'] });
+    expect(got.length).toBe(plain.length);
+    expect(got[0].kind).toBe('missileboat');
+    expect(got.filter((h) => h.kind === 'missileboat').length).toBeGreaterThanOrEqual(1);
+    // one the pack already has stays where it is; a kind nobody knows is dropped
+    const again = createHunt({ rand: seeded(11) }).pack('empire', start(), { size: 3, ace: false, bring: [plain[1].kind, 'nothing'] });
+    expect(again.map((h) => h.kind)).toEqual(plain.map((h) => h.kind));
+  });
+});

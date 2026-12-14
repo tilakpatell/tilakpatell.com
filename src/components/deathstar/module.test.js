@@ -25,9 +25,9 @@ const make = (rt = fakeRt()) => {
 afterEach(reset);
 
 describe('the Death Star module', () => {
-  it('is a glsl module the runtime takes, its size from the worlds’ table', () => {
+  it('is a nodes module the runtime takes, its size from the worlds’ table', () => {
     const mod = validateModule(deathStar);
-    expect(mod).toMatchObject({ id: 'deathstar', shading: 'glsl', mb: WORLD_MB['/deathstar'], sharpness: 'own', calibrate: false, ratio: 1.75 });
+    expect(mod).toMatchObject({ id: 'deathstar', shading: 'nodes', mb: WORLD_MB['/deathstar'], sharpness: 'own', calibrate: false, ratio: 1.75 });
   });
 
   it('makes a world with what the runtime draws with', () => {

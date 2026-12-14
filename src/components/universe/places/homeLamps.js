@@ -145,6 +145,10 @@ export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = ho
     caster.shadow.normalBias = 0.02;
     caster.shadow.radius = 3;
     caster.shadow.intensity = 0;
+    // (its map drawn once now, whatever it throws: a receiver samples it from its first frame, and a depth map
+    // never drawn is refused on WebGL 2, every lit mesh of the rooms with it, until a spot first throws your
+    // shadow; found by lane Z, 2026-12-14)
+    caster.shadow.needsUpdate = true;
   }
 
   // ── each lamp’s look, a room at a time ──
