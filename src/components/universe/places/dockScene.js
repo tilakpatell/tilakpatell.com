@@ -763,12 +763,16 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (blade && (drawn || blade.busy)) blade.stand(dt, clock, move);
       // (posed on top once it's placed, as the planet flight's walker poses its own: its feet to the floor)
       holder.updateMatrixWorld(true);
+      // (a cape of cloth, footFigures.js's: stepped by `after`, unless a blade's arms are laid on after it; then here,
+      // once they are, so the cloth hangs from the pose that is drawn)
+      if (figure.cape) figure.cape.late = Boolean(blade);
       figure.after?.(dt, motion, { forward: ahead.set(f[0], 0, f[1]), up: UP });
       if (blade) {
         const eye = eased ? eyeAt.set(...eased.pos) : null;
         if (drawn || blade.busy) blade.pose(dt, clock, { forward: ahead, up: UP, me: null, dir: null, targets: [], eye });
         else blade.out(dt, clock, { forward: ahead, up: UP, eye });
         blade.gun.visible = Boolean(drawn || blade.lit || blade.busy);
+        figure.cape?.step(dt, { up: UP, moving: move > 0.05 || Math.abs(input.turn ?? 0) > 0.05 });
       }
       const drop = figure.loco?.drop ?? 0;
       figure.body.position.y = drop > 1e-7 ? -drop / METRE : 0;
