@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import { reliefOf } from './astraRelief';
+import { astraGroundOf, reliefOf } from './astraRelief';
 import { dirOfUv } from './sphere';
 import { randomDirs, roundSpec } from './fixtures/generated';
 
 const spec = {
   ...roundSpec({ type: 'forest', kind: 'continents' }),
   astra: { seed: 246.125, k: 1, gravity: 9.81 },
-  biomes: [{ id: 'plains', rough: 0.6 }, { id: 'range', rough: 2.2 }, { id: 'rivers', rough: 0.5 }],
+  biomes: [{ id: 'plains', base: 10, rough: 0.6 }, { id: 'range', base: 80, rough: 2.2 }, { id: 'rivers', base: 0, rough: 0.5 }],
 };
 
 it('folds higher ranges and cuts deeper river beds with silt on the floor and rock on the spines', () => {
@@ -51,4 +51,39 @@ it('erodes wet shelf joints most where seasons cross the freezing point', () => 
     wear += permafrost(d, 310, w) - freeze(d, 310, w);
   }
   expect(wear).toBeGreaterThan(200);
+});
+
+it('separates mesa caps from plateau scarps even with identical elevation and climate', () => {
+  const make = (kind, seed) => astraGroundOf({
+    ...roundSpec({ kind, seed, peaks: 120 }), astra: { ...spec.astra, k: 0 },
+    biomes: spec.biomes,
+  }, 36);
+  const mesa = make('mesas', 7), plateau = make('plateaus', 7), other = make('mesas', 17);
+  let kinds = 0, worlds = 0;
+  for (const d of randomDirs(900, 73)) {
+    const w = [1, 0, 0];
+    const contact = mesa(d, w);
+    const a = {}, b = {}, c = {};
+    if (mesa(d, w, a) !== contact || plateau(d, w, b) !== contact || other(d, w, c) !== contact)
+      throw Error('the surface material moved the ground');
+    if (Math.abs(a.rock - b.rock) > .25) kinds++;
+    if (Math.abs(a.rock - c.rock) + Math.abs(a.sed - c.sed) > .05) worlds++;
+  }
+  expect(kinds).toBeGreaterThan(30);
+  expect(worlds).toBeGreaterThan(30);
+});
+
+it('keeps every deposit bounded and continuous where the orbital map wraps', () => {
+  for (const kind of ['craters', 'dunes', 'mesas', 'plateaus', 'continents', 'ridges', 'canyons', 'archipelago']) {
+    const ground = astraGroundOf({ ...roundSpec({ kind }), astra: spec.astra, biomes: spec.biomes }, 36);
+    for (let i = 0; i <= 64; i++) {
+      const west = {}, east = {};
+      ground(dirOfUv(0, i / 64), [0, 1, 0], west);
+      ground(dirOfUv(1, i / 64), [0, 1, 0], east);
+      for (const key of ['rock', 'sed']) {
+        if (!(west[key] >= 0 && west[key] <= 1)) throw Error(kind + ' ' + key);
+        expect(west[key]).toBeCloseTo(east[key], 6);
+      }
+    }
+  }
 });

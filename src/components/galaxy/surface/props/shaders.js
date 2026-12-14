@@ -54,3 +54,40 @@ void main() {
       side: THREE.DoubleSide,
     });
 }
+
+// a flame's look on the classic renderer: ./generic.js's flameMaterial, the same sums in GLSL
+// (yellow-white at the cone's root, its colour up it and gone at its tip, soft where its side
+// turns from the eye). The kit hands it to the props as `looks.flame` (../kit.js).
+export function flameMaterial(color, heat = 1.5) {
+  return new THREE.ShaderMaterial({
+    toneMapped: false,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uColour: { value: new THREE.Color(color) }, uHeat: { value: heat } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vFlameNormal, vFlameView;
+      void main() {
+        vUv = uv;
+        vec4 at = modelViewMatrix * vec4(position, 1.);
+        vFlameNormal = normalMatrix * normal;
+        vFlameView = -at.xyz;
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColour;
+      uniform float uHeat;
+      varying vec2 vUv;
+      varying vec3 vFlameNormal, vFlameView;
+      void main() {
+        float up = vUv.y;
+        float along = smoothstep(0., .12, up) * pow(1. - up, 1.4);
+        float edge = pow(abs(dot(normalize(vFlameNormal), normalize(vFlameView))), 1.5);
+        vec3 tint = mix(uColour, vec3(1., .86, .6), pow(1. - up, 3.) * .6);
+        gl_FragColor = vec4(tint * along * edge * uHeat, 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
