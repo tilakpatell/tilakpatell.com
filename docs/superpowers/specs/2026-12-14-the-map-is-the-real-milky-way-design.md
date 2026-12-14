@@ -54,7 +54,7 @@ What it gives the Solar System:
 | Venus | 83 | 123,500 | 29 s at its nearest |
 | Earth | 86 | 150,000 | home |
 | Moon | 39 | 1,006 from Earth | 1 s (3 s at the pulse drive) |
-| Mars | 59 | 193,200 | 48 s at its nearest |
+| Mars | 59 | 193,100 | 48 s at its nearest |
 | the main belt | | 240,700 to 301,400 | 1 min 41 s |
 | Jupiter | 362 | 403,500 | 4 min 42 s |
 | Saturn | 324 | 582,000 | the jump |
