@@ -28,6 +28,7 @@
 //     (`sun`, the way to the sun as [x, y, z], or null: each leaf is asked with its own shade
 //     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
+//     topUnder(x, z, pad) → metres | NaN (the ground and every piece of clutter over it: the chase camera's floor),
 //     origin(at), setTier(tier), stats() →
 //     { leaves, flying, pending, clutter, failed, holes, under, stale (shown leaves whose
 //     clutter is older than the kit's last model) }, dispose() }
@@ -38,7 +39,8 @@
 //   under the ship is the real ground's or none)
 //   wholeAnswer(answer, n) → whether a worker's answer can become a mesh
 //   sink: { add(leaf, answer) → mesh, show(mesh, on), remove(mesh),
-//     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at), clutterEpoch?() → a count }
+//     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at), clutterEpoch?() → a count,
+//     extentOf?(kind) → { r, h } as drawn, a row's scale 1 | null }
 
 import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree.js';
 import { createLeafStream } from '../../../lib/land/flight/stream.js';
@@ -271,6 +273,38 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
               if (!solid) continue;
               const sc = rows[r + 4];
               if (Math.abs(x - rows[r]) < solid.r * sc && Math.abs(z - rows[r + 2]) < solid.r * sc) h = Math.max(h, rows[r + 1] + solid.h * sc);
+            }
+          }
+        return h;
+      }
+      return NaN;
+    },
+
+    // what a camera at (x, z) must keep over: the finest leaf shown there and
+    // the top of every piece of its clutter (and its eight neighbours') whose
+    // footprint, `pad` metres wider, covers the point, a rock as a tower: the
+    // sink's `extentOf(kind)` as drawn ({ r, h }, a row's scale 1), a city's
+    // towers as SOLID. NaN where nothing is shown
+    topUnder(x, z, pad = 0) {
+      const extentOf = (kind) => SOLID_AT[kind] ?? sink.extentOf?.(kind) ?? null;
+      for (let d = MAX_DEPTH; d >= 0; d--) {
+        const s = sizeAt(d);
+        const ix = Math.floor(x / s), iz = Math.floor(z / s);
+        const m = meshes.get(keyOf(d, ix, iz));
+        if (!m?.shown || m.cover) continue;
+        let h = heightOn(m.leaf, m.answer.heights, m.answer.n, x, z);
+        for (let dz = -1; dz <= 1; dz++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const k = meshes.get(keyOf(d, ix + dx, iz + dz));
+            const rows = k?.shown ? k.answer.clutter : null;
+            if (!rows) continue;
+            for (let r = 0; r < rows.length; r += 6) {
+              const e = extentOf(rows[r + 5]);
+              if (!e) continue;
+              const sc = rows[r + 4];
+              const reach = e.r * sc + pad;
+              const ox = x - rows[r], oz = z - rows[r + 2];
+              if (ox * ox + oz * oz < reach * reach) h = Math.max(h, rows[r + 1] + e.h * sc);
             }
           }
         return h;

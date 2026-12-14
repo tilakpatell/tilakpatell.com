@@ -84,6 +84,19 @@ describe('createKitClutter', () => {
     expect(kc.stats().ready).toBe(Object.keys(clutterKitOf(forest)).length);
   });
 
+  it('gives each kind’s size as drawn once its model is in, a row’s scale 1, and none before', async () => {
+    const f = fakes();
+    const info = vi.fn(() => ({ radius: 2, height: 5 }));
+    const load = vi.fn((pack) => ({ pack, info, manifest: Promise.resolve({}), dispose: vi.fn() }));
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load, makePool: f.makePool });
+    expect(kc.extent(ROCK)).toBe(null);
+    await kc.settled;
+    const size = clutterKitOf(forest).rock.size;
+    expect(kc.extent(ROCK)).toEqual({ r: expect.closeTo(2 * size, 5), h: expect.closeTo(5 * size, 5) });
+    // (a kind with no model: the ground measures its code-built shape)
+    expect(kc.extent(DEBRIS)).toBe(null);
+  });
+
   it('loads each pack once', async () => {
     const f = fakes();
     createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
