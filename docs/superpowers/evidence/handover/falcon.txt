@@ -1,5 +1,4 @@
 HAND-OVER: the Falcon lane (pointer in first person; touring the ship). 2026-12-14.
-
 WHAT THE LANE IS FOR
 The owner: "in first person millennium falcon the pointer is not correct and we can't tour the ship".
 Then: "we want it accurate accuracy is key". Two pull requests, the pointer first (small), then the tour.
@@ -8,16 +7,12 @@ The tour: leave the seat and walk the Falcon in first person, accurate to the sh
 wells with ladders, the ramp, back to the seat. Photoreal under the shared picture (joinPicture,
 docs/superpowers/HANDOFF-one-picture.md), sized to the hull's true length (the ships lane's table,
 session_01HdSkfBZ7QdVotuwArbfz8t). Touch as a tablet. Hand heads to the captain; never merge.
-
 THE POINTER: FOUND (measured in software GL, 1280 x 720, Falcon, before any change)
 - Chase: the mark was the nose's point 6 map units out (runtime/hud/flight/frame.js); the camera is above
   the hull, so it drew 50 px under a bolt's end (51 units) and 45 px under a target 25 units off.
 - Seat: the mark was true to 5 px, but the pilot's eye is 0.42 m left of the canopy's axis
   (cockpit/vehicles/falcon.js EYE, AXIS at x = 0), so it sat on the canopy's front ring, 133 px left of the
   front port. (The view's optical centre is state.rect's, 28 px under the screen's: not a fault.)
-- No pointer lock is used; keys fly, the mouse toward an edge turns the head. Stock Falcon has no muzzles
-  (modules.muzzles empty): bolts leave the ship's middle along the nose.
-
 THE POINTER: DONE on branch claude/falcon-first-person-pointer (WIP commit, not yet a pull request)
 - lib/combat/flight/targeting.js: AIM.converge (40), aimPoint, convergeFrom (tested).
 - runtime/hud/flight/frame.js: fillFlight's `reach` (default 6; the universe passes AIM.converge) (tested).
@@ -31,20 +26,17 @@ THE POINTER: DONE on branch claude/falcon-first-person-pointer (WIP commit, not 
   window.__tpNoLive).
 - Checks: lint green. npm test ran 375 s but its pass/fail line was NOT read: run it again. build,
   health and docs-check NOT run. The touched files' tests pass (146).
-- Pictures (not in the repo, remake): before/after seat on High holding F; chase before/after on Mid.
-
 THE TOUR: FOUND, nothing built
 - No walkable ship interior exists. "Interiors" landed so far are seated cockpits
   (specs/2026-12-09-ship-interiors-and-crewed-ships-design.md) and gun stations.
 - src/components/falcon/ is the Shipyard's explorer (own document, /falcon/index.html): a modelled cabin
   (public/falcon/cockpit/cabin.bin, 598k triangles) and a code-built main hold (falcon/hold/*.js, CC0
-  scans, baked shade) looked round from six fixed stations, never walked. docs/assets/millennium-falcon.md.
+  scans) looked round from six fixed stations, never walked. docs/assets/millennium-falcon.md.
 - Why it cannot be toured: in the seat V only swaps to chase; there is no stand-up key or prompt, no room
   graph for this hull, no walker started from the seat.
 - What to build on: src/lib/rooms/ (layout, walker, doors, nav: pure, tested); the docks' walk
   (universe/places/dockScene.js, 1,105 lines, tied to the bay, lift and lent ship: scene.js calls it in
   about 66 places, onFoot() = footOn() || dock.hides()); footInput(), FootHint, the thumbs for touch.
-
 NEXT THREE STEPS
 1. Pointer: npm test, build, health --check --skip build, docs-check; remake the before/after pair; open
    the pull request; hand the head to the captain (session_01HdSkfDQSaGRStJy86gr7Xx).
@@ -53,19 +45,15 @@ NEXT THREE STEPS
    so scene.js's onFoot() paths serve it) against a station kind inside dockScene.js (riskier).
 3. Build rooms from falcon/hold's parts and kit plus new corridor, wells and ramp; lamps and window light;
    stand-up prompt in the seat; tablet touch; three frames inside.
-
 LEARNED THE HARD WAY
 - Software GL runs the map's clock at about 0.14 x: the head's glance at Chewie after sitting (43 degrees)
   lasts over 30 s of wall time, and the cabin is built late on High. Measure only once the camera is back
   within 3 degrees of the nose AFTER having been over 10 off (cabin built), a frame-synced read.
 - Wait for `.universe-reticle` before driving the page: state.ship exists long before the map shows.
-- __universeDebug gives state, camera, THREE; state.model.group.parent is the map (localToWorld).
-
 FAULT LIST
 - Mid, Falcon's seat, live reflections on: the cabin and glass draw black in software GL (64 cube,
   seatProbe.js SEAT_PROBE.size.mid). Right with __tpNoLive; at 128 lit, but the glass washed cream. Not
   fixed, not seen on a real chip; another lane's (crewed ships). Recommendation: no live probe on Mid
   until seen on a chip.
 - No bolts were visible in my firing frames (short hold in slow GL): the "impact point" frame still owes.
-- Galaxy flight keeps the 6 unit mark. Cruiser, RV, X-wing say no sight.
 - I ran one probe twice by mistake and spent long on the Mid probe; the tour was not started.
