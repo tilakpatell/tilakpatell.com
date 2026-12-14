@@ -107,7 +107,8 @@ function poolTexture() {
 }
 
 export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = homeInteriorOf(id), things = null } = {}) {
-  const station = stationOf(id);
+  // (a home station by its id; or a place with rows of its own, given whole with its plan and things: a ship's decks, ../aboard/)
+  const station = typeof id === 'string' ? stationOf(id) : id;
   const lamps = lampsOf(station, plan, things ?? homeThingsOf(id, plan, station), glow);
   // (no more lights than its rows can use: a station with two spots has two, one with no lamps none, each for good)
   const most = poolOf(tier);

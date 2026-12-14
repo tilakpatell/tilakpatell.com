@@ -74,6 +74,11 @@ export const PARTY = {
     { id: 'luke', name: 'Luke', ...castSpec('luke'), gun: 'blaster', bolt: '#ff3b30' },
     { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' }, gun: null, bolt: null },
   ],
+  // (the Star Destroyer's: Vader, the game's own body and its clips, and the officer of his bridge)
+  destroyer: [
+    { id: 'vader', name: 'Vader', ...castSpec('vader'), gun: null, bolt: null },
+    { id: 'officer', name: 'Officer', ...castSpec('officer'), gun: 'blaster', bolt: '#ff3b30' },
+  ],
 };
 
 // ── Loading the people ──

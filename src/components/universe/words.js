@@ -133,6 +133,16 @@ export const COUNTER = Object.freeze({
   }),
 });
 
+// your own ship's decks (aboard/): down from the bridge by turbolift, and back up to it
+export const ABOARD_WORDS = {
+  below: 'Go below',
+  wait: 'The turbolift is coming',
+  down: (ship) => `Turbolift · ${ship}`,
+  ready: 'Making the deck ready',
+  up: 'Turbolift · the bridge',
+  bridge: 'Take the turbolift to the bridge',
+  failed: 'The turbolift is out: back to the bridge',
+};
 export const DOCK_WORDS = {
   dock: (station) => `Dock · ${station}`,
   docking: (station) => `Docking · ${station}`,
