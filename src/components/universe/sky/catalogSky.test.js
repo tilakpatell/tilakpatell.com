@@ -113,9 +113,14 @@ it('takes the whole of HYG as one draw, and refuses a plate of the wrong length'
   const stars = sky.group.children[0];
   expect(stars.isPoints).toBe(true);
   expect(stars.geometry.getAttribute('position').count).toBe(109400);
-  // (Astra’s floor: a point to .021 of its amplitude at its gain of .66, and a sprite of one pixel)
-  expect(stars.material.vertexShader).toContain('min(2.1, flux) * 0.66 >= 0.021');
-  expect(stars.material.vertexShader).toContain('max(1.0, uRatio * radius * 2.4)');
-  expect(stars.material.vertexShader).not.toContain('max(5.0');
+  // (Astra’s, exactly: its amplitude at its gain of .66 by the survey’s, drawn to .021, a sprite of a pixel at
+  // least, and its decode over the two Gaussians)
+  const { vertexShader: v, fragmentShader: f } = stars.material;
+  expect(v).toContain('float amp = min(2.1, flux) * 0.66 * uGain;');
+  expect(v).toContain('amp >= 0.021 ?');
+  expect(v).toContain('gl_PointSize = max(1.0, natural);');
+  expect(v).not.toContain('max(5.0');
+  expect(f).toContain('astraSkyLight(vLight * starProfile(');
+  expect(f).toContain('.48 * pow(max(image, vec3(0.)), vec3(2.2)) + .009 * image');
   sky.dispose();
 });

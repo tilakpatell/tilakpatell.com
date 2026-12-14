@@ -78,7 +78,7 @@ describe('the map’s sky', () => {
     expect(stub.setSystem).toHaveBeenCalledWith(expect.objectContaining({ id: 'kashyyyk', suns: [] }));
     expect(createBand).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low', seed: 17.5, noise: 'NOISE' });
     expect(createGasPass).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low' });
-    expect(createStarField).toHaveBeenCalledWith({ small: true, level: 'low', ask: null }); // (no asker yet: the Expanse's pool is not up)
+    expect(createStarField).toHaveBeenCalledWith({ small: true, compact: true, level: 'low', ask: null }); // (no asker yet: the Expanse's pool is not up)
     expect(createGalaxyField).toHaveBeenCalledWith({ small: true, level: 'low' });
     expect(stub.group.children).toContain(stars.points);
     expect(stars.setPlace).toHaveBeenCalledWith([0, 0, 0]);
@@ -104,7 +104,7 @@ describe('the map’s sky', () => {
     // (and given the Expanse's asker for the far stars, its stars have it)
     const lead = vi.fn();
     createMapSky(new THREE.Group(), { renderer: null, post: { ratio: 1 }, lead });
-    expect(createStarField).toHaveBeenLastCalledWith({ small: false, level: null, ask: lead });
+    expect(createStarField).toHaveBeenLastCalledWith({ small: false, compact: false, level: null, ask: lead });
   });
 
   it('holds home to where Kashyyyk is in the galaxy', () => {

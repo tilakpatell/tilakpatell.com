@@ -5,8 +5,6 @@ import * as THREE from 'three';
 import { budget, device } from '../../../lib/device';
 import { HOME_GALAXY } from './place';
 
-export { STAR_WIDTH } from '../../../lib/three/starLook'; // Gaussian e-folding radius in pixels
-
 const roomy = (dev) => !dev.phone && !dev.saveData && (dev.memory == null || dev.memory >= 4);
 
 // A landing's night sky: High and Ultra alone, beside its terrain.

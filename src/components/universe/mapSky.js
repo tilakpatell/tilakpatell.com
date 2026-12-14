@@ -57,7 +57,7 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
   // Mid uses fewer disc samples even though its other layers have small budgets.
   const band = createBand({ renderer, small: compact, level, universe, seed: sky.seed, noise: sky.noise });
   const gas = createGasPass({ renderer, small, level });
-  const stars = createStarField({ small, level, ask: lead, universe });
+  const stars = createStarField({ small, compact, level, ask: lead, universe });
   stars.setOut(out);
   const galaxies = createGalaxyField({ small, level });
   const deep = createDeepField({ small, level });

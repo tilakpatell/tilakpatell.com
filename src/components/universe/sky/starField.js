@@ -9,7 +9,7 @@
 // each answer goes into its own blocks alone.
 //
 // Each system keeps the same light, focus beat and point on all tiers:
-// Astra’s (lib/three/starLook.js). High and Ultra add its faint travelling
+// Astra’s (lib/three/starLook.js). Every tier adds its faint travelling
 // neighbours beyond the local HYG survey (./starNeighbours.js).
 //
 // starCount({ small, level }) → how many stars the book holds a tier
@@ -55,8 +55,9 @@ void main() {
   starOut(rel / d, stops, aLook.rgb, seed, fade);
 }`;
 
-export function createStarField({ small = false, level = null, universe = UNIVERSE, ask = null } = {}) {
-  const detailed = !small && (level === 'high' || level === 'ultra');
+export function createStarField({ small = false, compact = small, level = null, universe = UNIVERSE, ask = null } = {}) {
+  // (Astra's travelling neighbours on every tier; a small screen alone goes without)
+  const detailed = !compact && Boolean(level);
   const book = createStarBook({ reach: starReach({ small, level }), most: LEAD });
   const geometry = new THREE.BufferGeometry();
   const attrs = { position: new THREE.BufferAttribute(book.at, 3), aCell: new THREE.BufferAttribute(book.cell, 3), aLook: new THREE.BufferAttribute(book.look, 4) };
@@ -78,7 +79,7 @@ export function createStarField({ small = false, level = null, universe = UNIVER
   points.frustumCulled = false;
   points.renderOrder = -19;
   const u = material.uniforms;
-  const neighbours = detailed ? createNeighbours(level, universe, u.uDpr) : null;
+  const neighbours = detailed ? createNeighbours(universe, u.uDpr) : null;
   if (neighbours) points.add(neighbours.points);
   let gone = false;
   let flying = false; // an ask out

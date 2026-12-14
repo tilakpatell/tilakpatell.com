@@ -165,7 +165,7 @@ describe('the twinkle', () => {
     const m = stars.points.material;
     expect(m.fragmentShader).toContain(STAR_PROFILE);
     // (in its own colour by its light; a place at Astra’s most for a star, the aimed-at one a little brighter)
-    expect(m.fragmentShader).toContain('return vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw;');
+    expect(m.fragmentShader).toContain('return astraSkyLight(vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw);');
     // (none bigger or brighter for being aimed at)
     expect(m.vertexShader).toContain('float pulse = 1.0;');
     const starOf = m.fragmentShader.slice(m.fragmentShader.indexOf('vec3 starOf'), m.fragmentShader.indexOf('void main()'));
@@ -411,7 +411,7 @@ describe('the far layer of the endless space', () => {
     const m = make().points.material;
     expect(m.vertexShader).toContain(`lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m)`);
     expect(m.vertexShader).toContain(`size = ${SPECK_LOOK.px[0].toFixed(1)} + ${(SPECK_LOOK.px[1] - SPECK_LOOK.px[0]).toFixed(1)} * sqrt(lum)`);
-    expect(m.fragmentShader).toContain('* vLum * vTw');
+    expect(m.fragmentShader).toContain('* vLum * vTw)');
   });
 
   it('adds a star’s light and draws a disc over, by premultiplied blending, from the same rules', () => {

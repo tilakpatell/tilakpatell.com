@@ -70,7 +70,7 @@ import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
-import { STAR_PROFILE, starQuad } from '../../lib/three/starLook';
+import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 import { APPARENT, APPARENT_GLSL, apparentOf, phaseOf, pxPerRadian } from '../../lib/space/apparent';
 import { device } from '../../lib/device';
 
@@ -280,6 +280,7 @@ const FRAG = /* glsl */ `
   // (a world's night side lit by the sky, as it is up close: lib/three/nightSide.js; its full sun here is 1)
   ${NIGHT_GLSL}
   const vec3 NIGHT_LIGHT = vec3(${FAR_NIGHT});
+  ${ASTRA_SKY_LIGHT}
   ${STAR_PROFILE}
   float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) {
@@ -315,7 +316,7 @@ const FRAG = /* glsl */ `
   // the interface's to say (sky/twinkle.js draws its ring over it).
   vec3 starOf(vec2 q) {
     if (length(q) > 1.0) return vec3(0.0);
-    return vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw;
+    return astraSkyLight(vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw);
   }
   void main() {
     if (vK <= 0.0) discard;

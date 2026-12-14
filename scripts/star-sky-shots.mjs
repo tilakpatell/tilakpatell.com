@@ -5,10 +5,10 @@
 //
 //   node scripts/star-sky-shots.mjs <out dir> [--quality high] [--set sky|far] [--root <a checkout to serve: main's, for the before>]
 //
-// The ship is put at one place above the home system and turned four ways:
-// `home` (the sun and a planet in the frame), `core` and `anti` (along the
-// galactic plane, toward the heart's bearing and away), `pole` (up out of
-// it). `--set far` shoots the far worlds instead: from home toward Marvel
+// The ship is put at one place above the home system and turned five ways:
+// `home` (the sun and a planet in the frame), `core` and `anti` (toward the
+// galactic heart, sky/place.js's HOME_BEARING, and away), `side` (a quarter
+// turn off that line) and `pole` (up out of the plane). `--set far` shoots the far worlds instead: from home toward Marvel
 // and toward Middle-earth, and from beside Marvel toward Invincible (the
 // places from universe/layout.js). Each is the canvas itself, read after a drawn frame (a page
 // screenshot of a software-drawn canvas can catch half a frame), written as
@@ -28,7 +28,9 @@ const QUALITY = args.quality ?? 'high';
 const ROOT = resolve(args.root ?? fileURLToPath(new URL('..', import.meta.url)));
 // (one place, so two runs frame the same sky; the map's own units)
 const AT = [1110, 380, 531];
-const VIEWS = { home: [-0.9, -0.43, 0], core: [0.5, 0.86, 0], anti: [-0.5, -0.86, 0], pole: [0, -1, 1.2] };
+// (the heart lies along sky/place.js's HOME_BEARING from home: `core` faces it, `anti` away, `side` across the plane's
+// line; `home` has the sun and a planet in the frame)
+const VIEWS = { home: [-0.9, -0.43, 0], core: [-0.9374, 0.3482, 0], anti: [0.9374, -0.3482, 0], side: [0.5, 0.86, 0], pole: [0, -1, 1.2] };
 
 const FAR = args.set === 'far';
 
