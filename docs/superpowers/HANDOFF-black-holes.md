@@ -18,7 +18,6 @@ What has landed here is recorded in [`landed/black-holes.md`](landed/black-holes
 - **Seen only in the container’s software renderer**: the trace’s cost on a real GPU at each tier (`TRACE.steps`, `TRACE_PACE`), and how the photon ring and the disk’s lanes read at full resolution. Measure a frame close in at high and low before the roaming work adds to it.
 - **A cusp at either side of the shadow**, seen from near the disk’s plane: the disk’s inner edge, bent, comes to a thin point there. Softened (`holeLens.js`’s `edges` runs in past the last stable orbit), not gone.
 - **The galaxy’s Maw is one hole**, not the cluster the atlas calls it. (A jump fired in a galaxy hole’s grip strains against it as the map’s does since 2026-12-13, “The galaxy plays the strain” in [the record](landed/black-holes.md).)
-- **The jump’s overlay doesn’t know it was strained**: the strain is the scene’s (`escape.js`’s `strainFor`), the overlay (`jumps/`) plays as ever after it.
 
 ## Checks
 
