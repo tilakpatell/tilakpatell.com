@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createHeroShadow, shadowBounds } from './heroShadow';
+import { SOFT, createHeroShadow, heroSignature, heroSphere, shadowBounds, shadowRoles, softTexels } from './heroShadow';
 
 // three's own shadow camera, as DirectionalLightShadow.updateMatrices places it
 function shadowCamera(light, b) {
@@ -45,7 +45,18 @@ describe('createHeroShadow', () => {
     s.fit(new THREE.Vector3(10, 0, 5), 0.2);
     expect(light.position.toArray()).toEqual([0, 50, 0.1]);
     expect(light.shadow.camera.right - light.shadow.camera.left).toBeCloseTo(0.42, 6);
-    expect(light.shadow.normalBias).toBeCloseTo(0.4 / 1024, 9);
+    // (a texel of the box across, in the world's units)
+    expect(light.shadow.normalBias).toBeCloseTo(0.42 / 1024, 9);
+  });
+  it('keeps its edge as wide on the hull whatever the map’s size', () => {
+    expect(softTexels(2048)).toBeCloseTo(SOFT * 2048, 9);
+    expect(softTexels(4096)).toBeCloseTo(2 * softTexels(2048), 9);
+    expect(softTexels(256)).toBe(1); // (never under the texel the filter already spreads)
+    const light = new THREE.DirectionalLight();
+    const s = createHeroShadow(light, { size: 4096 });
+    expect(light.shadow.radius).toBeCloseTo(softTexels(4096), 9);
+    s.setSize(2048);
+    expect(light.shadow.radius).toBeCloseTo(softTexels(2048), 9);
   });
   it('fits where the light is now, though it moved since it was last drawn', () => {
     const light = new THREE.DirectionalLight();
@@ -71,5 +82,81 @@ describe('createHeroShadow', () => {
     expect(light.shadow.map).toBe(null);
     expect(light.shadow.mapSize.x).toBe(1024);
     expect(light.castShadow).toBe(true);
+  });
+});
+
+// a hull four long with a wing across it, and a pane of glass
+function ship() {
+  const group = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial());
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(6, 0.2, 1), new THREE.MeshStandardMaterial());
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 0.1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 8), new THREE.MeshBasicMaterial());
+  group.add(hull, wing, glass, glow);
+  return { group, hull, wing, glass, glow };
+}
+
+describe('heroSphere', () => {
+  it('is the same ball in the ship’s own frame however the ship is turned, scaled or placed', () => {
+    const a = ship();
+    const b = ship();
+    b.group.position.set(900, -40, 1200);
+    b.group.rotation.set(0.4, 0.9, -0.6, 'YXZ');
+    b.group.scale.setScalar(0.07);
+    const parent = new THREE.Group();
+    parent.rotation.y = 2.2;
+    parent.add(b.group);
+    const sa = heroSphere(a.group, { at: new THREE.Vector3() });
+    const sb = heroSphere(b.group, { at: new THREE.Vector3() });
+    expect(sb.at.distanceTo(sa.at)).toBeLessThan(1e-4);
+    expect(sb.r).toBeCloseTo(sa.r, 4);
+    expect(sb.reach).toBeCloseTo(sa.reach, 4);
+  });
+  it('reaches its furthest part and no further: tighter than the box’s own corner', () => {
+    const { group } = ship();
+    const s = heroSphere(group, { at: new THREE.Vector3() });
+    expect(s.at.length()).toBeLessThan(1e-9);
+    expect(s.r).toBeCloseTo(Math.hypot(3, 0.5, 2), 9); // (the box round all of it, corner to middle)
+    expect(s.reach).toBeCloseTo(Math.hypot(3, 0.1, 0.5), 9); // (the wing’s tip)
+    expect(s.reach).toBeLessThan(s.r);
+  });
+  it('leaves out what is hidden inside it, and is nothing with nothing in it', () => {
+    const { group, wing } = ship();
+    wing.visible = false;
+    expect(heroSphere(group, { at: new THREE.Vector3() }).reach).toBeCloseTo(Math.hypot(1, 0.5, 2), 9);
+    group.visible = false; // (the ship itself hidden, in the seat: still measured)
+    expect(heroSphere(group, { at: new THREE.Vector3() }).r).toBeGreaterThan(0);
+    expect(heroSphere(new THREE.Group(), { at: new THREE.Vector3() }).r).toBe(0);
+  });
+});
+
+describe('heroSignature', () => {
+  it('changes as a mesh comes, goes or is hidden, and not otherwise', () => {
+    const { group, wing } = ship();
+    const was = heroSignature(group);
+    group.rotation.y = 1;
+    group.visible = false;
+    expect(heroSignature(group)).toBe(was);
+    const model = new THREE.Group();
+    model.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    group.add(model);
+    const mounted = heroSignature(group);
+    expect(mounted).not.toBe(was);
+    wing.visible = false;
+    expect(heroSignature(group)).not.toBe(mounted);
+    wing.visible = true;
+    expect(heroSignature(group)).toBe(mounted);
+  });
+});
+
+describe('shadowRoles', () => {
+  it('casts from what is lit and solid, and falls on whatever is lit: glass takes it and casts none', () => {
+    const { hull, glass, glow } = ship();
+    expect(shadowRoles(hull.material)).toEqual({ cast: true, receive: true });
+    expect(shadowRoles(glass.material)).toEqual({ cast: false, receive: true });
+    expect(shadowRoles(glow.material)).toEqual({ cast: false, receive: false });
+    expect(shadowRoles([hull.material, glass.material])).toEqual({ cast: false, receive: true });
+    expect(shadowRoles([hull.material, glow.material])).toEqual({ cast: false, receive: false });
+    expect(shadowRoles(null)).toEqual({ cast: false, receive: false });
   });
 });

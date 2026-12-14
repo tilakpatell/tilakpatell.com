@@ -14,6 +14,9 @@ describe('what the space light keeps as the pace steps down', () => {
     expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4 });
     expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0 });
     expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 0, lights: 0 });
+    // (a strong card's map is twice as fine, and halves as any other does)
+    expect(shed(PLAN.ultra, 0).shadow).toBe(4096);
+    expect(shed(PLAN.ultra, 2).shadow).toBe(2048);
   });
 });
 
@@ -203,6 +206,41 @@ describe('the space light on the map', () => {
     expect(mid.map.children.find((o) => o.isPointLight).intensity).toBeGreaterThan(0);
     const sh = mid.light.probe.sh.coefficients.map((v) => v.toArray());
     expect(shIrradiance(sh, 0, -1, 0)[1]).toBeGreaterThan(shIrradiance(sh, 0, 1, 0)[1]);
+  });
+
+  it('gives a model its shadow in the frame it is mounted, glass taking it and casting none, the glow left out', () => {
+    const { light, ship, hull, key } = setUp('high');
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(hull.castShadow && hull.receiveShadow).toBe(true);
+    const model = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial());
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 0.1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.2, 8), new THREE.MeshBasicMaterial());
+    model.add(body, glass, glow);
+    hull.visible = false; // (the stand-in goes as its model comes: shipModelsCore.js's mount)
+    ship.add(model);
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect([body.castShadow, body.receiveShadow]).toEqual([true, true]);
+    expect([glass.castShadow, glass.receiveShadow]).toEqual([false, true]);
+    expect([glow.castShadow, glow.receiveShadow]).toEqual([false, false]);
+    expect(key.shadow.radius).toBeGreaterThan(0);
+    light.dispose();
+  });
+
+  it('frames the shadow as tightly round the ship whichever way it is turned', () => {
+    const { light, ship, key } = setUp('high');
+    const wide = () => {
+      light.frame({ yaw: 0 });
+      light.draw(() => null);
+      return key.shadow.camera.right - key.shadow.camera.left;
+    };
+    const straight = wide();
+    expect(straight).toBeCloseTo(2 * 1.05 * Math.hypot(1, 0.5, 2), 6); // (the hull's own corner, a twentieth to spare)
+    ship.rotation.set(0.3, Math.PI / 4, -0.5, 'YXZ');
+    expect(wide()).toBeCloseTo(straight, 6);
+    light.dispose();
   });
 
   it('steps the probe round the ship just after the frame is drawn, the ship and the camera left out, and remakes the environment when it’s whole', () => {

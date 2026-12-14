@@ -5,10 +5,29 @@
 // moves with the ship, not snapped to texels: a moving ship's own shadow
 // stays still on it that way. The design: docs/superpowers/specs/2026-12-11-space-light-design.md (C).
 //
+// The sphere is measured in the ship's own frame (heroSphere), so the box is
+// as wide however the ship is turned: measured in the world's axes it grew
+// by up to two thirds as the ship yawed, the map's texels with it, and
+// jumped each time it was measured again. It reaches the ship's furthest
+// part, not its box's corner: the RV's wing tip, a fifth nearer.
+//
+// What casts is drawn from its far side (three's own choice for a one-sided
+// material), so a lit face never shades itself and the bias has only the
+// faces turned from the light to keep clean: one texel along the normal, and
+// a little in depth. The edge is five taps on a disc (three's PCF) whose
+// width is a share of the box, SOFT, not a count of texels: a finer map
+// draws the same edge with less grain, not a thinner one.
+//
 //   shadowBounds(lightPos, targetPos, centre, r) → { left, right, top, bottom, near, far }
 //       the box, in the view of a camera at lightPos looking at targetPos (as
 //       three's DirectionalLightShadow places it), round a sphere
-//   createHeroShadow(light, { size, radius }) → { fit(centre, r), setSize(n), size }
+//   heroSphere(group, out) → out: { at, r, reach } in the group's own frame
+//       (at: the middle of the box round its visible meshes; r: that box's
+//       corner; reach: its furthest mesh's, never more), r 0 with none
+//   heroSignature(group) → a number that changes as a mesh under it comes, goes or is hidden
+//   shadowRoles(material | [materials]) → { cast, receive }: lit and solid casts, lit takes it
+//   softTexels(size) → the edge's radius in texels at a map's size (SOFT of it, a texel at least)
+//   createHeroShadow(light, { size }) → { fit(centre, r), setSize(n), size }
 
 import * as THREE from 'three';
 
@@ -30,10 +49,75 @@ export function shadowBounds(lightPos, targetPos, centre, r) {
   return { left: x - r, right: x + r, bottom: y - r, top: y + r, near: depth - r, far: depth + r };
 }
 
-export function createHeroShadow(light, { size = 2048, radius = 4 } = {}) {
+// the ship's visible meshes, whether or not the ship itself is shown (in the seat it is hidden, and comes back)
+function meshes(group, each) {
+  const walk = (o) => {
+    if (!o.visible) return;
+    if (o.isMesh && o.geometry?.attributes?.position) each(o);
+    for (const c of o.children) walk(c);
+  };
+  for (const c of group.children) walk(c);
+}
+
+const inv = new THREE.Matrix4();
+const local = new THREE.Matrix4();
+const whole = new THREE.Box3();
+const part = new THREE.Box3();
+const corner = new THREE.Vector3();
+
+export function heroSphere(group, out) {
+  group.updateWorldMatrix(true, true);
+  inv.copy(group.matrixWorld).invert();
+  const boxOf = (o) => {
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    return part.copy(o.geometry.boundingBox);
+  };
+  whole.makeEmpty();
+  meshes(group, (o) => whole.union(boxOf(o).applyMatrix4(local.multiplyMatrices(inv, o.matrixWorld))));
+  out.r = out.reach = 0;
+  if (whole.isEmpty()) return out;
+  whole.getCenter(out.at);
+  out.r = whole.min.distanceTo(whole.max) / 2;
+  // (each mesh's own box, its corners turned into the ship's frame: the furthest of them)
+  let far = 0;
+  meshes(group, (o) => {
+    const b = boxOf(o);
+    local.multiplyMatrices(inv, o.matrixWorld);
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(local);
+      far = Math.max(far, corner.distanceToSquared(out.at));
+    }
+  });
+  out.reach = Math.min(out.r, Math.sqrt(far));
+  return out;
+}
+
+export function heroSignature(group) {
+  let n = 0;
+  meshes(group, (o) => (n = (Math.imul(n, 31) + o.id + 1) | 0));
+  return n;
+}
+
+const lit = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial));
+
+// Glass takes the shadow (a pane in the wing's shade has none of the star's
+// glint) and casts none: a blended pane in the depth pass is a solid sheet,
+// and would black out the cabin behind it.
+export function shadowRoles(material) {
+  const mats = Array.isArray(material) ? material : [material];
+  const receive = mats.length > 0 && mats.every(lit);
+  return { cast: receive && mats.every((m) => !m.transparent), receive };
+}
+
+// the edge's half-width as a share of the box: two texels of a 2,048 map
+export const SOFT = 2 / 2048;
+export const softTexels = (size) => Math.max(1, SOFT * size);
+const SPARE = 1.05; // the box, a twentieth past the sphere
+
+export function createHeroShadow(light, { size = 2048 } = {}) {
   light.castShadow = true;
   light.shadow.mapSize.set(size, size);
-  light.shadow.radius = radius;
+  light.shadow.radius = softTexels(size);
   light.shadow.bias = -0.0004;
   const lp = new THREE.Vector3();
   const tp = new THREE.Vector3();
@@ -47,7 +131,7 @@ export function createHeroShadow(light, { size = 2048, radius = 4 } = {}) {
       light.target.updateMatrixWorld();
       lp.setFromMatrixPosition(light.matrixWorld);
       tp.setFromMatrixPosition(light.target.matrixWorld);
-      const b = shadowBounds(lp, tp, centre, r * 1.05);
+      const b = shadowBounds(lp, tp, centre, r * SPARE);
       cam.left = b.left;
       cam.right = b.right;
       cam.top = b.top;
@@ -55,13 +139,14 @@ export function createHeroShadow(light, { size = 2048, radius = 4 } = {}) {
       cam.near = b.near;
       cam.far = b.far;
       cam.updateProjectionMatrix();
-      light.shadow.normalBias = (2 * r) / me.size;
+      light.shadow.normalBias = (2 * r * SPARE) / me.size; // (a texel across, in the world's units)
     },
     // a sharper or a softer map, at once (nothing recompiles: the old one's freed)
     setSize(n) {
       if (n === me.size) return;
       me.size = n;
       light.shadow.mapSize.set(n, n);
+      light.shadow.radius = softTexels(n);
       light.shadow.map?.dispose();
       light.shadow.map = null;
     },
