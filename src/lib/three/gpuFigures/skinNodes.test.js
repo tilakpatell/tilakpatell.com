@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFigureBatch } from './batch';
 import { fixtureFigure } from './fixture';
 import { createPalette } from './palette';
@@ -28,6 +28,22 @@ describe('withSkinNodes', () => {
     expect(n.isNodeMaterial).toBe(true);
     expect(Object.hasOwn(n, 'setupPosition')).toBe(true);
     expect(n.positionNode).toBe(null); // (not the positionNode: that comes after the instancing)
+  });
+
+  it('takes a batch’s instance matrices as an attribute, so batches share a program', () => {
+    const palette = createPalette({ bones: 3, max: 1 });
+    const proto = Object.getPrototypeOf(withSkinNodes(new THREE.MeshLambertMaterial(), palette));
+    const own = vi.spyOn(proto, 'setupPosition').mockImplementation(function (b) {
+      return b.getUniformBufferLimit();
+    });
+    try {
+      const n = withSkinNodes(new THREE.MeshLambertMaterial(), palette);
+      const builder = { object: new THREE.Mesh(), geometry: new THREE.BufferGeometry(), getUniformBufferLimit: () => 16384 };
+      expect(n.setupPosition(builder)).toBe(0); // (three's own sees no room for a uniform buffer)
+      expect(own).toHaveBeenCalledTimes(1);
+    } finally {
+      own.mockRestore();
+    }
   });
 
   it('is a batch’s skin on the node renderer, its shadows the material’s own', () => {

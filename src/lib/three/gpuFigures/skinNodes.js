@@ -78,6 +78,11 @@ export function withSkinNodes(material, palette) {
   const skin = skinOf(palette.texture);
   const own = Object.getPrototypeOf(made).setupPosition;
   made.setupPosition = function (builder) {
+    // (a batch's few instance matrices would go in a uniform buffer named
+    // by its own node, a program a batch: as an instanced attribute, the
+    // way three takes many, every batch of a kind shares one program. Only
+    // instancing, ranges and three's own skinning read this limit.)
+    builder.getUniformBufferLimit = () => 0;
     const { object, geometry } = builder;
     if (!morphedOf(geometry)) {
       skin();
