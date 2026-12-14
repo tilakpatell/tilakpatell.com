@@ -506,7 +506,7 @@ export const MARKET = {
     short: 'The goods for it aren’t all aboard.',
   },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
-  tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
+  tip: ({ sell, label, d, pocket, seen }) => `${credits(sell)} at ${charted(label, seen) ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
   why: {
     shop: 'The market’s opening…',
     unsold: 'They don’t sell that here.',
@@ -559,18 +559,21 @@ export const AIDS = {
 };
 
 // the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
+// a station you know only as the scan charted it (market/store.js's see: never docked at), said as such
+export const charted = (label, seen = false) => (seen ? `${label ?? 'A station'} (charted)` : label);
+
 export const CARGO_TAB = {
   empty: 'Nothing in the hold. What you mine, salvage and buy to trade is kept here, and a station’s works make it into more.',
   tradeHere: (name) => `Trade here · ${name ?? 'this station'}`,
   worth: (n) => `worth ${credits(n)}`,
   fill: (used, room) => `${used} of ${room} units of room used`,
   base: (n) => `${credits(n)} a unit`,
-  best: ({ sell, label }) => `${credits(sell)} at ${label ?? 'a station you know'}`,
+  best: ({ sell, label, seen }) => `${credits(sell)} at ${charted(label, seen) ?? 'a station you know'}`,
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
   // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
   // else the areas by name; and the kinds of station that need it), or null where nowhere does
   // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
-  wantedAt: (label, d, short = null) => `Nearest you know: ${label ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
+  wantedAt: (label, d, short = null, seen = false) => `Nearest you know: ${charted(label, seen) ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
   wantedNone: 'Nearest you know: not charted yet',
   wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {

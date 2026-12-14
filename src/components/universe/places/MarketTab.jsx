@@ -96,7 +96,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const wayOf = (good) => {
     const t = Date.now();
     const way = market ? bestKnown(good, [...market.known(), ...placeMarkets()], { sector: station.sector, pocket: station.pocket ?? null }, { liveOf: (st) => (st.stationId === station.stationId ? null : shortAt(market, st, good, t)) }) : null;
-    return way ? CARGO_TAB.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, t) } : null) : CARGO_TAB.wantedNone;
+    return way ? CARGO_TAB.wantedAt(way.station.label, way.d, way.short ? { mul: way.short.mul, min: minutesLeft(way.short.until, t) } : null, way.station.seen) : CARGO_TAB.wantedNone;
   };
   // (into the trade log, as docked here: its name and where, for the tips at the other stations;
   // the late jobs dropped, and any due here delivered)

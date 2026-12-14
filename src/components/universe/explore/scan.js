@@ -8,7 +8,7 @@
 //
 // GARGANTUAN_KINDS: the extras kinds a scan reads as a gargantuan
 // sweep({ sectors, at, reach, t, record, rowAt, areaOf, left }) → { systems,
-//   things, surveyed, paid, survey, ore }: how many of each the pulse scanned for the first
+//   things, surveyed, paid, survey, ore, stations }: how many of each the pulse scanned for the first
 //   time, the data it paid and the local sector’s progress and next contact; ore: the asteroid and
 //   ice fields in reach with ore left (`left(id)`, the market's: true unless mined out), each with
 //   its grade (market/yields.js's gradeOf: null for an ice field), the rich first (among them a field
@@ -17,6 +17,8 @@
 //   them, walked ungraded and only those graded (at Mk III and up the reach is the whole sector, some
 //   5,800 of them: grading every one cost 2.3 ms a pulse). Each { id, name, grade, kind, at }: kind
 //   the thing's ('field', 'icefield', 'rock', 'ice'), an ice shard's and an ice field's grade null
+//   stations: the generated stations of the systems in reach, scanned before or not, each { id, label,
+//   sector } (the market's to know as charted: market/store.js's see)
 // oreName(ore) → how the readout names it: its name, “· rich” for a rich one (never “· lean”), “· ice” for
 //   a lone ice shard
 // LONE_NEAREST: the lone rocks and shards nearest the ship a pulse grades
@@ -47,12 +49,13 @@ export function sweep(options) {
   const out = { systems: 0, things: 0, surveyed: 0, paid: 0 };
   if (!record || !Array.isArray(at)) return out;
   const ore = [];
+  const stations = [];
   // (the sectors read twice, the lists' and the lattice's: the scanner hands an iterator, a Map's values())
   const sectors = [...(options.sectors ?? [])];
-  const run = () => scanLoaded({ ...options, sectors }, out, ore);
+  const run = () => scanLoaded({ ...options, sectors }, out, ore, stations);
   const result = record.batch ? record.batch(run) : run();
   loneOre({ ...options, sectors }, ore);
-  return { ...result, ore: ore.sort((a, b) => richFirst(a) - richFirst(b) || fieldFirst(a) - fieldFirst(b) || a.d - b.d).slice(0, ORE_SHOWN).map(({ id, name, grade, kind, at: p }) => ({ id, name, grade, kind, at: p })) };
+  return { ...result, ore: ore.sort((a, b) => richFirst(a) - richFirst(b) || fieldFirst(a) - fieldFirst(b) || a.d - b.d).slice(0, ORE_SHOWN).map(({ id, name, grade, kind, at: p }) => ({ id, name, grade, kind, at: p })), stations };
 }
 
 // the lattice's lone rocks and ice shards in reach: the nearest LONE_NEAREST, found by the lattice's cells
@@ -115,7 +118,7 @@ function loneOre({ sectors, at, reach, left = () => true }, ore) {
   }
 }
 
-function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, areaOf, left = () => true }, out, ore) {
+function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, areaOf, left = () => true }, out, ore, stations = []) {
   const here = sectorAt(...at);
   let local = null;
   const whole = !Number.isFinite(reach);
@@ -140,7 +143,9 @@ function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, ar
         }
         continue;
       }
-      const station = (s.stations ?? []).some((st) => st.i === sys.i);
+      const st = (s.stations ?? []).find((x) => x.i === sys.i);
+      const station = Boolean(st);
+      if (st?.id) stations.push({ id: st.id, label: st.name ?? null, sector: [...cube] });
       const worth = worthOf('system', d, rich) + (sys.planets?.length ?? 0) * worthOf('planet', d, rich) + (station ? worthOf('station', d, rich) : 0);
       const n = record.scanSystem(cube, sys.i, worth);
       if (n) (out.systems++, (out.paid += n));

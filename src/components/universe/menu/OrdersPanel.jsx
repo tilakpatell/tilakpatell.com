@@ -5,7 +5,7 @@ import { goodName } from '../market/goods';
 import { placeMarkets as places } from '../market/trade';
 import { whereOf } from '../ships/sheet';
 import { AREAS } from '../market/areas';
-import { MARKET } from '../words';
+import { MARKET, charted } from '../words';
 import GoodIcon from './GoodIcon';
 
 // The Cargo tab's orders at the stations you know (market/contracts.js's
@@ -32,7 +32,7 @@ export default function OrdersPanel({ crew = null, room = 0, from = null, onFly 
   // (two stations of one name, the two smugglers' posts: each told apart by its area)
   const named = new Map();
   for (const x of list) named.set(x.station.label, (named.get(x.station.label) ?? 0) + 1);
-  const labelOf = (st) => (st.label && named.get(st.label) > 1 && AREAS[st.area?.id] ? `${st.label}, ${AREAS[st.area.id].name}` : st.label);
+  const labelOf = (st) => charted(st.label && named.get(st.label) > 1 && AREAS[st.area?.id] ? `${st.label}, ${AREAS[st.area.id].name}` : st.label, st.seen);
   const take = (x) => {
     const r = takeOrder({ market, economy, crew, room, station: x.station, offer: x.order, t: Date.now() });
     onSaid?.(r.ok ? MARKET.tookOrderFar(x.order, goodName(x.order.good, x.order.n), labelOf(x.station)) : r.why === 'gone' ? MARKET.orderGone : MARKET.jobWhy[r.why]);
