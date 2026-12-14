@@ -40,7 +40,21 @@ What it measured (its `report.json`):
 
 What is not better:
 
-- The chest box’s blue button and the belt’s green lamps are darker in the paint than in the model’s own maps. That is so at High too (the 4,096 cut has them dark); the small cuts did not add it, and they do not mend it.
 - A first try wrote every small map lossy, and the helmet’s highlights broke into squares at 512. The lacquered parts’ normal, `orm` and `coat` maps are lossless now, which is most of the cuts’ weight: 4.1 MB for Mid and 1.1 MB for Low.
 - A physical material costs more than a standard one a pixel. That cost on a weak chip is not measured: these are software frames.
+
+## 2026-12-14: the lamps
+
+Found while shooting the pairs above: the chest box’s blue and dim red buttons and the belt’s green lamps were darker in the paint than in the game’s own map, at every cut. The bake deepens the suit’s blacks by how dark the map is round a texel, and a lamp is a few bright texels in a black box. `scripts/vader/lamps.mjs` lays the game’s own lamp texels back over the paint’s colour maps ([the asset page](../../../assets/vader-paint.md), step 5).
+
+| Pair | What to look at |
+| --- | --- |
+| `lamps-before.jpg`, `lamps-after.jpg` | the chest box and the belt’s boxes at High, 1,280 by 720, the 4,096 cut. The square button at the box’s top right is black before and blue after; the one under it is a deeper red; the belt’s four lamps are a clearer green |
+
+```
+VITE_ASSET_BASE=https://assets.tilakpatell.com node scripts/crew-paint-shots.mjs --tiers high --views chest --size 1280x720
+```
+
+- 18,874 texels of the 4,096 map changed (0.11%) and 78,179 of the 8,192 one. Outside them the re-written map is 53.6 dB from the first.
+- The lamps are as bright as the game’s own map has them, which is dim: in the game they glow by an emissive the exported file does not carry. They are lit by the scene’s light alone here, as they were before the paint. A glow of their own is not made.
 
