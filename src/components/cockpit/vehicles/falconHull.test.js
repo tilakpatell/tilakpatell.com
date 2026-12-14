@@ -3,13 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { hullForSeat } from './falconHull';
 
 describe('the hull seen through the Falcon’s canopy', () => {
-  it('leaves low and mid on the built-in hull, and falls back if the file is missing', async () => {
+  it('cuts the size of ship the tier flies, and leaves the built-in hull for a file that never comes', async () => {
     const load = vi.fn(async () => null);
-    for (const tier of ['low', 'mid']) expect(await hullForSeat(tier, load)).toBeNull();
-    expect(load).not.toHaveBeenCalled();
-    for (const tier of ['high', 'ultra']) expect(await hullForSeat(tier, load)).toBeNull();
-    expect(load).toHaveBeenCalledTimes(2);
-    expect(load).toHaveBeenCalledWith('/models/universe/arrivals/falcon.glb');
+    for (const tier of ['low', 'mid', 'high', 'ultra', undefined]) expect(await hullForSeat(tier, load)).toBeNull();
+    expect(load.mock.calls.map(([file]) => file)).toEqual([
+      '/models/universe/arrivals/falcon-sm.glb',
+      '/models/universe/arrivals/falcon-sm.glb',
+      '/models/universe/arrivals/falcon.glb',
+      '/models/universe/arrivals/falcon.glb',
+      '/models/universe/arrivals/falcon-sm.glb',
+    ]);
   });
 
   it('keeps the forward plates and their paint, clear of the seat, without changing the shared ship', async () => {

@@ -30,7 +30,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { device } from '../../lib/device';
-import { FLEET_FALCON } from '../../lib/heroFile';
+import { FLEET_FALCON, heroFile } from '../../lib/heroFile';
 import { gen3dUrl } from '../../lib/three/gen3d';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { fitScale } from '../universe/shipFit';
@@ -246,6 +246,8 @@ export const withHq = (models, detail) =>
         ...Object.fromEntries(Object.entries(HQ).filter(([k]) => models[k]).map(([k, d]) => [k, { url: d.url, nose: d.nose, hq: true }])),
         ...Object.fromEntries(Object.entries(HIGH_CUTS).filter(([k]) => models[k]).map(([k, d]) => [k, { ...models[k], url: d.url, nose: d.nose, farNose: models[k].nose }])),
         ...over(models, ULTRA),
+        // (the whole Falcon near the camera, the one you fly: lib/heroFile.js; its far copy is the small cut’s on every tier)
+        ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
       }
     : LIGHT_DETAILS.has(detail)

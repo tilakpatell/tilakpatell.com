@@ -1,19 +1,21 @@
 // The Falcon round its cockpit, out of the glass (./falcon.js puts it in,
 // with the cabin, so it flies with you): the saucer away to the left, its
 // upper hull rising to the middle, and the starboard mandible reaching on
-// ahead past the canopy, low on the left. On high and ultra, the same ship
-// as the map's. Otherwise, plated as the cabin is, one draw;
-// boxes of machinery on the mandible's back and round the saucer's front
-// rim, one more (not at the lowest level). In metres, in the cockpit's
-// space: the cockpit hangs off the saucer's starboard side on its tube.
+// ahead past the canopy, low on the left. The same ship as the map's, at the
+// size the tier flies (lib/heroFile.js): the plates the seat can see, cut
+// from its file. The hull built here in code is only what stands in if that
+// file never comes: plated as the cabin is, one draw; boxes of machinery on
+// the mandible's back and round the saucer's front rim, one more (not at the
+// lowest level). In metres, in the cockpit's space: the cockpit hangs off
+// the saucer's starboard side on its tube.
 //
-//   hullForSeat(tier) → Promise<Group | null>, the map's ship where available
-//   falconHull({ mat, greeble, lite }) → { group }, the built-in hull
+//   hullForSeat(tier) → Promise<Group | null>, the map's ship, or null if its file failed
+//   falconHull({ mat, greeble, lite }) → { group }, the stand-in built in code
 //     mat: the plated hull's material (plates a metre or so across, by its
 //     own uv in metres); greeble: the machinery's
 
 import * as THREE from 'three';
-import { FULL } from '../../../lib/heroFile';
+import { FULL, heroFile } from '../../../lib/heroFile';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 import { rng } from '../kit';
 import { lathe, merged } from './falconParts';
@@ -65,8 +67,8 @@ function forwardPlates(geometry, toSeat) {
 }
 
 export async function hullForSeat(tier, load = loadGLTF) {
-  if (tier !== 'high' && tier !== 'ultra') return null;
-  const model = await load(FULL);
+  // (the file the map already flies at this tier: lib/heroFile.js)
+  const model = await load(heroFile('falcon', FULL, tier));
   if (!model?.scene) return null;
   const group = new THREE.Group();
   // Align the 34.15 m ship's starboard window axis and its front ring to

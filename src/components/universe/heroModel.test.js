@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { heroFile, loadHeroModel } from './heroModel';
+import { AGAIN, heroFile, loadHeroModel } from './heroModel';
 import { shipAhead, takeShip } from './shipLoad';
 import { FAR_FALCON as far, FLEET_FALCON as fleet, FULL as full, SMALL as small } from '../../lib/heroFile';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
@@ -8,7 +8,7 @@ vi.mock('../../lib/detail', async (actual) => ({ ...await actual(), detailLevel:
 vi.mock('../../lib/three/gltfCache', () => ({ cloneScene: vi.fn((g) => ({ copy: g })), loadGLTF: vi.fn() }));
 
 describe('the model of the ship you fly', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.resetAllMocks());
 
   it('uses the device’s detail without a level from the caller', async () => {
     const file = heroFile('falcon', fleet);
@@ -41,10 +41,21 @@ describe('the model of the ship you fly', () => {
     expect(loadGLTF.mock.calls).toEqual([[full], [small], [far]]);
   });
 
-  it('leaves the stand-in up when neither file comes', async () => {
-    loadGLTF.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
-    expect(await loadHeroModel(small)).toBeNull();
-    expect(loadGLTF.mock.calls).toEqual([[small], [far]]);
+  it('asks again after each pause, and takes the stand-in’s place as soon as a file comes', async () => {
+    const original = {};
+    const wait = vi.fn(async () => {});
+    loadGLTF.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(original);
+    expect(await loadHeroModel(full, { wait })).toEqual({ copy: original });
+    expect(wait.mock.calls).toEqual([[AGAIN[0]]]);
+    expect(loadGLTF.mock.calls).toEqual([[full], [small], [far], [full]]);
+  });
+
+  it('leaves the stand-in up only once every try has come to nothing', async () => {
+    const wait = vi.fn(async () => {});
+    loadGLTF.mockResolvedValue(null);
+    expect(await loadHeroModel(small, { wait })).toBeNull();
+    expect(wait.mock.calls).toEqual(AGAIN.map((ms) => [ms]));
+    expect(loadGLTF.mock.calls).toEqual([[small], [far], [small], [far], [small], [far]]);
     expect(cloneScene).not.toHaveBeenCalled();
   });
 

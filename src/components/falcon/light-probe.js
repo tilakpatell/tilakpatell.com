@@ -1,26 +1,14 @@
 import * as T from 'three'
 import {asset} from './asset.js'
 
-// The north pole is at the top of the log-encoded JPEG. Three reads a
-// DataTexture from the other end, so reverse rows while integrating them.
-// Average radiance in linear space to preserve the energy of tiny LEDs.
-async function decodeProbe(bitmap, width){
-  const sourceWidth=bitmap.width, sourceHeight=bitmap.height
-  const height=width/2, block=sourceWidth/width
-  if(!Number.isInteger(block)||sourceHeight!==sourceWidth/2||block<1) throw Error('Invalid flight deck light probe')
-  const tile=document.createElement('canvas')
-  tile.width=sourceWidth
-  // Avoid creating an extra full-size canvas and 128 MB pixel array.
-  tile.height=128
-  const ctx=tile.getContext('2d',{alpha:false,willReadFrequently:true})
-  const rgb16=new Uint16Array(width*height*4)
-  const lookup=Float32Array.from({length:256},(_,i)=>(2**(14*i/255)-1)/256)
-  const toHalf=T.DataUtils.toHalfFloat
-  const one=toHalf(1)
-  for(let y=0;y<sourceHeight;y+=tile.height){
-    ctx.drawImage(bitmap,0,y,sourceWidth,tile.height,0,0,sourceWidth,tile.height)
-    const bytes=ctx.getImageData(0,0,sourceWidth,tile.height).data
-    for(let j=0;j<tile.height;j+=block){
+// One byte of the JPEG holds fourteen stops: 0 is black, 255 is 64.
+export const radiance=i=>(2**(14*i/255)-1)/256
+
+// Fold `rows` rows of RGBA bytes, the capture's rows from `y` down, into
+// the probe: each block × block square averaged as light, written to the
+// row counted from the other end.
+export function foldRows(bytes,sourceWidth,rows,block,y,width,height,rgb16,lookup,toHalf,one){
+    for(let j=0;j<rows;j+=block){
       const v=height-1-(j+y)/block
       let out=v*width*4
       for(let x=0;x<sourceWidth;x+=block){
@@ -39,6 +27,28 @@ async function decodeProbe(bitmap, width){
         rgb16[out++]=one
       }
     }
+}
+
+// The north pole is at the top of the log-encoded JPEG. Three reads a
+// DataTexture from the other end, so reverse rows while integrating them.
+// Average radiance in linear space to preserve the energy of tiny LEDs.
+async function decodeProbe(bitmap, width){
+  const sourceWidth=bitmap.width, sourceHeight=bitmap.height
+  const height=width/2, block=sourceWidth/width
+  if(!Number.isInteger(block)||sourceHeight!==sourceWidth/2||block<1) throw Error('Invalid flight deck light probe')
+  const tile=document.createElement('canvas')
+  tile.width=sourceWidth
+  // Avoid creating an extra full-size canvas and 128 MB pixel array.
+  tile.height=128
+  const ctx=tile.getContext('2d',{alpha:false,willReadFrequently:true})
+  const rgb16=new Uint16Array(width*height*4)
+  const lookup=Float32Array.from({length:256},(_,i)=>radiance(i))
+  const toHalf=T.DataUtils.toHalfFloat
+  const one=toHalf(1)
+  for(let y=0;y<sourceHeight;y+=tile.height){
+    ctx.drawImage(bitmap,0,y,sourceWidth,tile.height,0,0,sourceWidth,tile.height)
+    const bytes=ctx.getImageData(0,0,sourceWidth,tile.height).data
+    foldRows(bytes,sourceWidth,tile.height,block,y,width,height,rgb16,lookup,toHalf,one)
     if(y%1024===0)await new Promise(resolve=>setTimeout(resolve,0))
   }
   tile.width=tile.height=1

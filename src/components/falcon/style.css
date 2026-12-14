@@ -1,17 +1,12 @@
-@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:400;font-display:swap;src:url('./fonts/space-grotesk-latin-400-normal.woff2') format('woff2')}
-@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url('./fonts/space-grotesk-latin-500-normal.woff2') format('woff2')}
-@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url('./fonts/space-grotesk-latin-600-normal.woff2') format('woff2')}
-@font-face{font-family:'Orbitron';font-style:normal;font-weight:800;font-display:swap;src:url('./fonts/orbitron-latin-800-normal.woff2') format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url('./fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2')}
-
-:root{font-family:"Space Grotesk",sans-serif;--gold:#ffcf63;--glass:rgba(12,16,23,.81);--line:1px solid #c7d9f532;--x:clamp(24px,3.2vw,72px);--mono:"IBM Plex Mono",monospace;color:#f9fafb;background:#04070d;color-scheme:dark;-webkit-font-smoothing:antialiased}
+/* The Falcon explorer’s own sheet: a document of its own (falcon/index.html), so none of the shell’s tokens reach it. Its faces are the site’s (./viewer.js imports them). */
+:root{font-family:"Archivo Variable",system-ui,sans-serif;--gold:#ffcf63;--glass:rgba(12,16,23,.81);--line:1px solid #c7d9f532;--x:clamp(24px,3.2vw,72px);--mono:"JetBrains Mono",ui-monospace,monospace;color:#f9fafb;background:#04070d;color-scheme:dark;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button{display:flex;align-items:center;justify-content:center;color:inherit;cursor:pointer;font:inherit;font-weight:500;border:none;padding:0;background:none;white-space:nowrap;transition:color .18s,background .18s,border-color .18s}
 button:hover,a:hover{color:var(--gold)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-svg{width:20px;height:20px;flex-shrink:0;stroke-width:1.75}
+svg{width:20px;height:20px;flex-shrink:0}
 #stage,#shade,#markers,#viewport,#poster{position:absolute;inset:0;width:100%;height:100%;display:block}
 #stage{touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
@@ -21,7 +16,7 @@ svg{width:20px;height:20px;flex-shrink:0;stroke-width:1.75}
 #shade,#markers{pointer-events:none}
 #shade{background:linear-gradient(#03060bed 0,rgba(3,6,11,.35) 12%,transparent 23%,transparent 71%,#03060b96 84%,#03060bf5),radial-gradient(ellipse at center,transparent 49%,#02050b66 100%)}
 header,footer,aside,#shade,.footbutton,#markers{transition:opacity .24s}
-header{position:absolute;top:clamp(22px,3.8vh,54px);left:var(--x);right:var(--x);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{position:absolute;top:clamp(22px,3.8dvh,54px);left:var(--x);right:var(--x);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 header>*{pointer-events:auto}
 .brand{text-align:left;gap:13px}
 .brand img{width:51px;height:51px;object-fit:contain;transform:scale(1.16)}
@@ -32,7 +27,7 @@ header>*{pointer-events:auto}
 nav,.icon,.rail,#panel,#status{border:var(--line);background:var(--glass);backdrop-filter:blur(20px);box-shadow:0 6px 24px #02050a22}
 nav{display:flex;align-items:center;position:absolute;left:50%;transform:translateX(-50%);border-radius:30px;padding:4px;gap:2px}
 nav button{height:40px;border-radius:24px;min-width:122px;gap:10px;font-size:14px;color:#c1c8d3;font-weight:600}
-nav button svg{width:18px;height:18px;stroke-width:2}
+nav button svg{width:18px;height:18px}
 nav [aria-pressed=true],.options [aria-pressed=true]{background:var(--gold);color:#191714}
 .actions,.rail{display:flex;gap:10px}
 .icon{width:44px;height:44px;border-radius:50%}
@@ -46,10 +41,10 @@ hr{border:0;border-top:var(--line);margin:4px 5px}
 [data-tip]::after{content:attr(data-tip);position:absolute;right:calc(100% + 17px);font-size:12px;border:var(--line);border-radius:7px;background:#0c1018;padding:6px 11px;color:white;opacity:0;pointer-events:none;transition:opacity .12s}
 .actions [data-tip]::after{top:calc(100% + 12px);right:50%;transform:translateX(50%)}
 @media (hover:hover){[data-tip]:hover:not(.active)::after{opacity:1;transition-delay:.32s}}
-footer{position:absolute;bottom:clamp(20px,3vh,60px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.6vh,28px)}
+footer{position:absolute;bottom:clamp(20px,3dvh,60px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.6dvh,28px)}
 .shots{display:flex;justify-content:center;gap:clamp(10px,1vw,22px)}
 .shots button{flex-direction:column;gap:9px;font-size:13px;letter-spacing:.014em;color:#b9c0cd;text-shadow:0 1px 3px black}
-.shots img{display:block;width:clamp(90px,min(8.5vw,14vh),170px);aspect-ratio:1.75;object-fit:cover;border-radius:9px;border:1px solid #a7b9d450;transition:filter .16s,border .16s;filter:brightness(.83)}
+.shots img{display:block;width:clamp(90px,min(8.5vw,14dvh),170px);aspect-ratio:1.75;object-fit:cover;border-radius:9px;border:1px solid #a7b9d450;transition:filter .16s,border .16s;filter:brightness(.83)}
 .shots button[aria-pressed=true],.shots button:hover{color:var(--gold)}
 .shots button:hover img{filter:none;border-color:#cbd6e9}
 .shots button[aria-pressed=true] img{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 18px #ffbd381a;filter:none}
@@ -58,15 +53,15 @@ footer{position:absolute;bottom:clamp(20px,3vh,60px);left:50%;transform:translat
 .hints>span+span:before{content:"";height:10px;border-left:1px solid #8999b55c;margin:0 14px 0 22px}
 .hints svg,.footbutton svg{width:16px;height:16px}
 .touch{display:none}
-.footbutton{position:absolute;bottom:clamp(20px,3vh,60px);color:#bcc4d0}
+.footbutton{position:absolute;bottom:clamp(20px,3dvh,60px);color:#bcc4d0}
 #information{left:var(--x)}
 #clean{right:var(--x)}
 #restore{position:absolute;bottom:20px;right:20px;display:none}
 .clean :is(header,footer,aside,#markers,.footbutton,#shade){visibility:hidden;opacity:0;pointer-events:none}
 .clean #restore{display:flex;opacity:.36}
 .clean #restore:hover{opacity:1}
-#panel{position:absolute;right:calc(var(--x) + 70px);top:46%;transform:translateY(-50%);width:min(325px,88vw);border-radius:19px;background:#0c111af5;box-shadow:0 22px 95px #0008;padding:20px 22px 23px;max-height:80vh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-#panel.settings{right:var(--x);top:calc(90px + 3.8vh);transform:none}
+#panel{position:absolute;right:calc(var(--x) + 70px);top:46%;transform:translateY(-50%);width:min(325px,88vw);border-radius:19px;background:#0c111af5;box-shadow:0 22px 95px #0008;padding:20px 22px 23px;max-height:80dvh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#panel.settings{right:var(--x);top:calc(90px + 3.8dvh);transform:none}
 #panel.info{width:min(450px,90vw);top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax #01051088}
 .row,.setting,label{display:flex;align-items:center;justify-content:space-between;gap:7px}
 #close{width:30px;height:30px;border-radius:50%;background:#ffffff0b}
@@ -88,7 +83,7 @@ input[type=checkbox]{width:17px;height:17px}
 .cta:hover{background:#ffe4a2;color:black}
 .link{background:#ffffff0c;color:white}
 .marker{position:absolute;transform:translate(-50%,-50%);border:1px solid var(--gold);border-radius:100%;background:#0c0d10c9;box-shadow:0 0 0 5px #ffc86233,0 0 10px #0009;width:23px;height:23px;pointer-events:auto;color:var(--gold)}
-.marker svg{width:15px;height:15px;stroke-width:2.1}
+.marker svg{width:15px;height:15px}
 .marker:hover{color:black;background:var(--gold)}
 #status{position:absolute;top:18%;left:50%;transform:translate(-50%,-50%);color:#e1e6f0;padding:9px 15px;font-size:13px;border-radius:18px;pointer-events:none;text-align:center;max-width:94vw;width:max-content}
 #status:empty{display:none}
@@ -124,7 +119,18 @@ input[type=checkbox]{width:17px;height:17px}
   nav{padding:3px}nav button{min-width:96px;font-size:12px;height:32px}
   .icon{width:33px;height:33px}.rail{padding:3px;gap:0}.rail button{width:31px;height:31px}
   aside{top:48%}svg{width:17px;height:17px}
-  .shots img{width:min(11vw,16vh);border-radius:6px}.shots button{font-size:10px;gap:4px}
+  .shots img{width:min(11vw,16dvh);border-radius:6px}.shots button{font-size:10px;gap:4px}
   footer,.footbutton{bottom:10px}.hints{display:none}
-  #panel.settings{top:52px}#panel{max-height:77vh}
+  #panel.settings{top:52px}#panel{max-height:77dvh}
+}
+/* by touch a control takes the press on 44 px, whatever it is drawn at */
+@media (pointer:coarse){
+  .icon,.rail button{width:44px;height:44px}
+  nav button{height:44px}
+  #close{width:44px;height:44px}
+  .options button,.shots button,.footbutton{min-height:44px}
+  .footbutton{min-width:44px}
+  .marker::before{content:"";position:absolute;inset:-11px}
+  input[type=range]{height:44px;margin-top:0}
+  .hints{display:none}.touch{display:flex}.touch b{margin:0 3px;color:#6c778b}
 }

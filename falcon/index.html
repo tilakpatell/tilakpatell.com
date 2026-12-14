@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05080d">
-  <title>Millennium Falcon · 3D Explorer</title>
+  <title>Millennium Falcon · 3D explorer</title>
   <link rel="icon" href="./falcon.svg">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="/src/components/falcon/style.css">
 </head>
 <body>
   <main id="stage" aria-label="Millennium Falcon 3D viewer">
@@ -21,44 +21,44 @@
       <span><strong>Millennium Falcon</strong><small>YT-1300 <b></b> Light freighter</small></span>
     </button>
     <nav aria-label="Explore ship">
-      <button id="exterior" aria-pressed="true"><i data-icon="Box"></i>Exterior</button>
-      <button id="interior" aria-pressed="false"><i data-icon="DoorOpen"></i>Interior</button>
+      <button id="exterior" aria-pressed="true"><i data-icon="Exterior"></i>Exterior</button>
+      <button id="interior" aria-pressed="false"><i data-icon="Interior"></i>Interior</button>
     </nav>
     <div class="actions">
-      <button class="icon" id="leave" data-tip="Return to flight" aria-label="Return to flight"><i data-icon="ArrowLeft"></i></button>
-      <button class="icon" id="audio" data-tip="Sound off" aria-label="Enable ambient sound"><i data-icon="VolumeX"></i></button>
+      <button class="icon" id="leave" data-tip="Return to flight" aria-label="Return to flight"><i data-icon="Back"></i></button>
+      <button class="icon" id="audio" data-tip="Sound off" aria-label="Enable ambient sound"><i data-icon="SoundOff"></i></button>
       <button class="icon" id="settings" data-tip="Settings" aria-label="Settings"><i data-icon="Settings"></i></button>
-      <button class="icon" id="fullscreen" data-tip="Fullscreen" aria-label="Toggle fullscreen"><i data-icon="Maximize"></i></button>
+      <button class="icon" id="fullscreen" data-tip="Fullscreen" aria-label="Toggle fullscreen"><i data-icon="Fullscreen"></i></button>
     </div>
   </header>
   <aside aria-label="View tools">
     <div class="rail">
-      <button id="lighting" data-tip="Lighting" aria-label="Lighting"><i data-icon="Sun"></i></button>
-      <button id="hotspots" data-tip="Show hotspots" aria-label="Toggle hotspots" aria-pressed="false"><i data-icon="ScanEye"></i></button>
-      <button id="capture" data-tip="Save image" aria-label="Save image"><i data-icon="Camera"></i></button>
+      <button id="lighting" data-tip="Lighting" aria-label="Lighting"><i data-icon="Lighting"></i></button>
+      <button id="hotspots" data-tip="Show hotspots" aria-label="Toggle hotspots" aria-pressed="false"><i data-icon="Hotspots"></i></button>
+      <button id="capture" data-tip="Save image" aria-label="Save image"><i data-icon="Capture"></i></button>
       <hr>
       <button id="plus" data-tip="Zoom in" aria-label="Zoom in"><i data-icon="Plus"></i></button>
       <button id="minus" data-tip="Zoom out" aria-label="Zoom out"><i data-icon="Minus"></i></button>
-      <button id="reset" data-tip="Reset view" aria-label="Reset view"><i data-icon="RotateCcw"></i></button>
+      <button id="reset" data-tip="Reset view" aria-label="Reset view"><i data-icon="Reset"></i></button>
     </div>
   </aside>
   <footer>
     <div class="shots" role="group" aria-label="Camera views"></div>
     <div class="hints">
       <span><i data-icon="Orbit"></i><span id="drag">Drag to rotate</span></span>
-      <span><i data-icon="Mouse"></i>Scroll to zoom</span>
-      <span id="pan"><i data-icon="Hand"></i>Right-drag to pan</span>
+      <span><i data-icon="Scroll"></i>Scroll to zoom</span>
+      <span id="pan"><i data-icon="Pan"></i>Right-drag to pan</span>
     </div>
     <div class="touch">Drag to explore <b>·</b> Pinch to zoom</div>
   </footer>
   <button id="information" class="footbutton"><i data-icon="Info"></i>Ship info</button>
-  <button id="clean" class="footbutton">Hide UI<i data-icon="EyeOff"></i></button>
-  <button id="restore" class="icon" aria-label="Show controls"><i data-icon="Eye"></i></button>
+  <button id="clean" class="footbutton">Hide UI<i data-icon="Hide"></i></button>
+  <button id="restore" class="icon" aria-label="Show controls"><i data-icon="Show"></i></button>
   <section id="panel" hidden aria-label="Viewer options">
-    <div class="row"><h2></h2><button id="close" aria-label="Close"><i data-icon="X"></i></button></div>
+    <div class="row"><h2></h2><button id="close" aria-label="Close"><i data-icon="Close"></i></button></div>
     <div id="contents"></div>
   </section>
   <div id="status" role="status"></div>
-  <script type="module" src="./enter.js"></script>
+  <script type="module" src="/src/components/falcon/enter.js"></script>
 </body>
 </html>

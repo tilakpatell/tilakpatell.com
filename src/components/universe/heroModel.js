@@ -1,18 +1,38 @@
 // When a Falcon cannot be fetched or decoded, step down to the next smaller
-// file. The fleet’s single-mesh distant copy is the last one to try.
+// file. The fleet’s single-mesh distant copy is the last one to try, and a
+// Falcon none of them brought is asked for again after each of AGAIN’s
+// pauses, so the hull built in code (hulls.js) stands in for as long as the
+// loading takes and no longer: only a device that stays offline keeps it.
 // The cutscene worker takes its detail from the map that sent it.
 import { detailLevel } from '../../lib/detail';
 import { FAR_FALCON, FULL, SMALL, heroFile as fileAt } from '../../lib/heroFile';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 
+export const AGAIN = [1500, 6000]; // ms before the second and the third try
+
 export function heroFile(kind, file, level) {
   return fileAt(kind, file, level ?? (kind === 'falcon' ? detailLevel() : undefined));
 }
 
-// Each caller gets its own paint, with the geometry and maps shared as usual.
-export async function loadHeroModel(file) {
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function falcon(file) {
   let model = await loadGLTF(file);
   if (!model && file === FULL) model = await loadGLTF(SMALL);
-  if (!model && (file === FULL || file === SMALL)) model = await loadGLTF(FAR_FALCON);
+  return model ?? loadGLTF(FAR_FALCON);
+}
+
+// Each caller gets its own paint, with the geometry and maps shared as usual.
+export async function loadHeroModel(file, { wait = pause } = {}) {
+  if (file !== FULL && file !== SMALL) {
+    const model = await loadGLTF(file);
+    return model && cloneScene(model);
+  }
+  let model = await falcon(file);
+  for (const ms of AGAIN) {
+    if (model) break;
+    await wait(ms);
+    model = await falcon(file);
+  }
   return model && cloneScene(model);
 }

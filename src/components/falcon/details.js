@@ -1,7 +1,7 @@
 export const spots = {
  ship:[
   [[4.45,.49,-3.85],"Cockpit","The flight deck sits in a pod on the starboard side, reached through a narrow passage. From the pilot’s chair, the two mandibles lie off to the left.",0],
-  [[-1.9,1.31,-2.06],"Sensor dish","The circular dish above the port side is a hallmark of the original-trilogy Falcon. A rectangular array takes its place in The Force Awakens."],
+  [[-1.9,1.31,-2.06],"Sensor dish","The circular dish above the port side is a hallmark of the original-trilogy Falcon."],
   [[-1.64,.26,-5.88],"Cargo mandibles","The distinctive notch between the forward mandibles once housed an auxiliary craft. The open bow here follows the ship’s original-trilogy appearance."],
   [[.05,.69,3.7],"Cooling vents","Six dark circular grilles break up the plating above the drive. Look for the streaks of soot leading aft from the vents."],
   [[-5.1,0,.55],"Docking ring","The access rings sit on opposite sides of the saucer. Along the edges, ILM’s model makers used parts from tank and Ferrari kits to suggest intricate machinery."],

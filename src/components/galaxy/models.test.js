@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PUBLISHED from '../../data/galaxyAssets.json';
 import HULL_FILES from '../../data/galaxyHulls.json';
-import { FAR_FALCON, SMALL } from '../../lib/heroFile';
+import { FAR_FALCON, FULL, SMALL } from '../../lib/heroFile';
 import { hitRadius } from '../universe/hunterRules';
 import { BY_SPAN, fitScale } from '../universe/shipFit';
 import { SHIP_MODELS } from '../universe/shipModels';
@@ -95,17 +95,20 @@ describe('the galaxy’s models', () => {
       }
     });
 
-    it('flies the same small Falcon on every tier, the distant copy centred and facing the same way', () => {
+    it('flies the whole Falcon near the camera on high and ultra and the small cut below, the distant copy centred and facing the same way', () => {
       for (const detail of ['low', 'mid', 'high', 'ultra']) {
         const models = modelsAt(detail);
-        expect(models.falcon, detail).toEqual({ url: SMALL, nose: 0 });
+        expect(models.falcon, detail).toEqual({ url: detail === 'low' || detail === 'mid' ? SMALL : FULL, nose: 0 });
         expect(lodUrl('falcon', models)).toBe(FAR_FALCON);
       }
-      const near = boxOf(at(SMALL));
-      const far = boxOf(at(FAR_FALCON));
-      // Both sit in the near ship’s frame. The simplified outline can lose a little trim.
-      expect(far.min.distanceTo(near.min)).toBeLessThan(1);
-      expect(far.max.distanceTo(near.max)).toBeLessThan(1);
+      // All three sit in one frame, so a swap between them never moves the ship.
+      // The simplified outlines can lose a little trim.
+      const whole = boxOf(at(FULL));
+      for (const cut of [SMALL, FAR_FALCON]) {
+        const box = boxOf(at(cut));
+        expect(box.min.distanceTo(whole.min), cut).toBeLessThan(1);
+        expect(box.max.distanceTo(whole.max), cut).toBeLessThan(1);
+      }
     });
 
     it('flies the X-wing, the TIE interceptor, Slave I, the Scimitar and the TIE striker as lane V imported them, native', () => {

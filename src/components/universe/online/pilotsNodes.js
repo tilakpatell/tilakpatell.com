@@ -63,6 +63,7 @@ import { writeBuild } from '../shipyard/build';
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { disposeTree } from '../../../lib/three/renderer';
+import { heroFile } from '../heroModel';
 import { SHIP_MODELS, buildShip } from '../shipModelsNodes';
 import { paintById } from '../paint';
 import { PARTS_SLOTS, STOCK, STOCK_LOADOUT, partById } from '../outfit';
@@ -188,7 +189,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     const model = buildShip(kind, T, { build: hull });
     model.group.visible = false;
     parent.add(model.group);
-    const url = hull ? null : MODELS[kind]; // (a garage build is whole as it is)
+    const url = hull ? null : heroFile(kind, MODELS[kind]); // (a garage build is whole as it is; a Falcon drawn as a ship is near, so the size this device flies)
     if (url) {
       modelFor(url).then((scene) => {
         const sh = ships.get(id);

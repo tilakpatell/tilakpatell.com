@@ -2,8 +2,11 @@ import {asset} from './asset.js'
 import * as T from 'three'
 import {MeshoptDecoder as decoder} from 'three/addons/libs/meshopt_decoder.module.js'
 const loadTexture = file => new T.TextureLoader().loadAsync('art/'+file+'.jpg')
-async function hull(){
-  const [buffer] = await Promise.all([fetch(asset('art/ship.bin')).then(r=>r.arrayBuffer()),decoder.ready])
+// The hull file: three counts (vertices, indices, the vertex block's bytes),
+// then meshopt's vertex and index streams. A vertex is 16 bytes: a position
+// in 1/3400 m as three int16, the surface id and its tint, a normal as three
+// int8, and the baked cavity.
+export function readHull(buffer,decoder){
   const [count,length,offset]=new Uint32Array(buffer,0,3)
   const verts=new Uint8Array(count*16), index=new Uint32Array(length)
   decoder.decodeVertexBuffer(verts,count,16,new Uint8Array(buffer,12,offset))
@@ -23,6 +26,10 @@ async function hull(){
   geo.setAttribute('surface',new T.BufferAttribute(surface,3))
   geo.setIndex(new T.BufferAttribute(index,1))
   return geo
+}
+async function hull(){
+  const [buffer] = await Promise.all([fetch(asset('art/ship.bin')).then(r=>r.arrayBuffer()),decoder.ready])
+  return readHull(buffer,decoder)
 }
 
 export async function starField(){

@@ -9,18 +9,10 @@ const cameraStations = [
   {name:'Pilots',position:[0,1.40,-1.68],target:[0,1.184,-.30],fov:50}
 ];
 
-// Typed buffers contain one draw call for each finish, including the fine hardware.
-async function cabin(){
-  const response = await fetch(asset(base+'cabin.bin'));
-  if (!response.ok) throw new Error('Could not load flight deck');
-  let bytes;
-  if ('DecompressionStream' in globalThis) {
-    const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
-    bytes=await new Response(stream).arrayBuffer();
-  } else {
-    const {gunzipSync}=await import('three/addons/libs/fflate.module.js');
-    bytes=gunzipSync(new Uint8Array(await response.arrayBuffer())).buffer;
-  }
+// The cabin file, unzipped: one block a finish. Three counts (the finish's
+// id, vertices, indices), then positions in 1/10000 m, normals, colours
+// (stored as their square roots), texture coordinates in 1/4096 and indices.
+export function readCabin(bytes){
   let start = 0;
   function read(Type, size){
     const a = new Type(bytes, start, size);
@@ -44,6 +36,21 @@ async function cabin(){
     meshes[id]=geo;
   }
   return meshes;
+}
+
+// Typed buffers contain one draw call for each finish, including the fine hardware.
+async function cabin(){
+  const response = await fetch(asset(base+'cabin.bin'));
+  if (!response.ok) throw new Error('Could not load flight deck');
+  let bytes;
+  if ('DecompressionStream' in globalThis) {
+    const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+    bytes=await new Response(stream).arrayBuffer();
+  } else {
+    const {gunzipSync}=await import('three/addons/libs/fflate.module.js');
+    bytes=gunzipSync(new Uint8Array(await response.arrayBuffer())).buffer;
+  }
+  return readCabin(bytes);
 }
 
 async function surface(name,tint,metalness,roughness,normalScale){

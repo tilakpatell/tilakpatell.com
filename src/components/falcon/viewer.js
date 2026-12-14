@@ -1,6 +1,12 @@
 import * as T from 'three'
-import {createIcons, createElement, ArrowLeft, Box, DoorOpen, VolumeX, Volume2, Settings, Maximize, Minimize, Sun, ScanEye, Camera, Plus, Minus, RotateCcw, Orbit, Mouse, Hand, Info, EyeOff, Eye, X} from './icons.js'
-import {exterior,interior} from './views'
+import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/orbitron/800.css'
+import {createLoop} from '../../lib/three/loop'
+import {createRenderer} from '../../lib/three/renderer'
+import {ICONS,createDrawer} from './icons.js'
+import {exterior,interior,entryView,frameOf,posterOf} from './views'
+import {MODES,QUALITIES,bufferSize,crowded,relight,stillTiles,TILE} from './viewerRules'
 import {controller} from './controls'
 import {buildExterior,starField} from './exterior'
 import {asset} from './asset.js'
@@ -9,12 +15,13 @@ import {spots,info} from './details'
 const $=id=>document.getElementById(id)
 const panel=$('panel'), body=$('contents'), canvas=$('viewport'), poster=$('poster')
 const shots=document.querySelector('.shots')
-createIcons({icons:{ArrowLeft, Box, DoorOpen, VolumeX, Settings, Maximize, Sun, ScanEye, Camera, Plus, Minus, RotateCcw, Orbit, Mouse, Hand, Info, EyeOff, Eye, X},nameAttr:'data-icon'})
-const icon=(id,svg)=>$(id).replaceChildren(createElement(svg))
+const {svg,drawIcons}=createDrawer()
+drawIcons()
+const icon=(id,name)=>$(id).replaceChildren(svg(ICONS[name]))
 const press=(el,value)=>el.setAttribute('aria-pressed',String(value))
 let active='',current,inside=false,selection=0,key='',ticket=0,mark=false,clean=false,busy=false,loading=false
 let software=false
-let renderer,sky,quality=0,exportSize=3840,lastMessage,queued=false
+let renderer,sky,quality=0,exportSize=3840,lastMessage
 const camera=new T.PerspectiveCamera(34,1,.012,220)
 const controls=controller(canvas,camera,requestRender)
 const loaded={}
@@ -31,16 +38,19 @@ function status(text,delay=2200){
 }
 function init(){
   T.DefaultLoadingManager.setURLModifier(asset)
-  const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})
-  if(!gl)return
-  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true})
+  // The site's renderer (lib/three/renderer). The viewer sizes its own
+  // buffer, for the 4K and 8K choices, so the ratio is left at one.
+  try{
+    renderer=createRenderer(canvas,{alpha:false,toneMapping:T.ACESFilmicToneMapping,
+      onLost:()=>status('Graphics interrupted. Restoring the viewer…',0)}).renderer
+  }catch{return}
+  renderer.setPixelRatio(1)
+  const gl=renderer.getContext()
   const debug=gl.getExtension('WEBGL_debug_renderer_info')
   software=debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();status('Graphics interrupted. Restoring the viewer…',0)})
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
 }
 function cameraRail(){
@@ -48,7 +58,7 @@ function cameraRail(){
   shots.replaceChildren()
   views().forEach((v,i)=>{
     const b=document.createElement('button')
-    b.innerHTML='<img alt="" src="'+asset('/art/view'+(inside?6+i:i)+'.jpg')+'"><span>'+v.name+'</span>'
+    b.innerHTML='<img alt="" src="'+asset('/art/view'+frameOf(inside,i)+'.jpg')+'"><span>'+v.name+'</span>'
     b.onclick=()=>choose(inside,i)
     shots.append(b)
   })
@@ -71,18 +81,8 @@ function updateLight(){
     const source=current.original[i]
     lamp.intensity=source.intensity
     lamp.color.copy(source.color)
-    if(inside){
-      if(mode===1){lamp.intensity*=1.45;lamp.color.lerp(new T.Color(0xd9eeff),.65)}
-      if(mode===2){lamp.color.setHex(i<=1?0x544458:0xff3116);lamp.intensity*=i<=1?.52:1.3}
-    }else{
-      if(mode===1){
-        lamp.color.setHex(i===1?0xd3dfff:0xfff8ef)
-        lamp.intensity=[3.2,1.49,1.25,1.45][i]
-      }
-      if(mode===2){
-        lamp.color.setHex([0x728ab6,0x698bce,0xffb16b,0x607da5][i])
-        lamp.intensity=[1.24,.48,6.65,1][i]
-      }
+    relight(lamp,i,mode,inside)
+    if(!inside){
       const prev=lamp.position.clone()
       lamp.position.copy(source.position).applyAxisAngle(new T.Vector3(0,1,0),T.MathUtils.degToRad(rotation))
       if(i===0&&!prev.equals(lamp.position))renderer.shadowMap.needsUpdate=true
@@ -104,8 +104,7 @@ async function choose(toInside,index){
   shots.children[selection].scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'})
   const config=views()[selection]
   const place=config.place||'ship'
-  const frame=inside?index+6:index
-  const fallback=frame===0?'/art/overview.jpg':'/art/view'+frame+'.jpg'
+  const fallback=posterOf(inside,index)
   if(!renderer){
     poster.src=asset(fallback)
     status('WebGL 2 unavailable. Showing still previews.',0)
@@ -137,21 +136,20 @@ async function choose(toInside,index){
     }
   }finally{clearTimeout(notice)}
 }
+// One frame a request, on the site's loop (lib/three/loop).
+const loop=createLoop(()=>{
+  if(loading||busy||!current)return false
+  const [w,h]=bufferSize(quality,innerWidth,innerHeight,devicePixelRatio)
+  if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false)
+  controls.apply(w,h,clean)
+  renderer.render(current.scene,camera)
+  positionMarkers()
+  poster.classList.add('done')
+  return false
+})
 function requestRender(){
-  if(queued||busy||!current||loading)return
-  queued=true
-  requestAnimationFrame(()=>{
-    queued=false
-    if(loading||busy)return
-    let scale=quality?quality/Math.max(innerWidth,innerHeight):devicePixelRatio
-    scale=Math.min(scale,7680/Math.max(innerWidth,innerHeight),Math.sqrt(33177600/(innerWidth*innerHeight)))
-    const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
-    if(canvas.width!==w||canvas.height!==h) renderer.setSize(w,h,false)
-    controls.apply(w,h,clean)
-    renderer.render(current.scene,camera)
-    positionMarkers()
-    poster.classList.add('done')
-  })
+  if(busy||!current||loading)return
+  loop.kick()
 }
 function showMarkers(){
   $('markers').replaceChildren()
@@ -161,7 +159,7 @@ function showMarkers(){
   for(const entry of spots[key]){
     const b=document.createElement('button')
     b.className='marker'
-    b.append(createElement(Plus))
+    b.append(svg(ICONS.Plus))
     b.dataset.tip=entry[1]
     b.setAttribute('aria-label',entry[1])
     b.point=new T.Vector3(...entry[0])
@@ -178,10 +176,9 @@ function positionMarkers(){
   for(const b of $('markers').children){
     const pt=b.point.clone().project(camera)
     const x=(pt.x+1)*innerWidth/2,y=(1-pt.y)*innerHeight/2
-    b.hidden=pt.z>1||pt.z<0||x<20||x>innerWidth-35||y<74||y>innerHeight-95||
-      (!inside&&b.point.dot(camera.position)<-3.5)||
+    b.hidden=(!inside&&b.point.dot(camera.position)<-3.5)||
       (key==='hold'&&(selection===5)!==(b.point.z< -4))||
-      prev.some(([a,b])=>Math.hypot(a-x,b-y)<42)
+      crowded(x,y,pt.z,innerWidth,innerHeight,prev)
     if(!b.hidden)prev.push([x,y])
     b.style.left=x+'px';b.style.top=y+'px'
   }
@@ -234,7 +231,7 @@ function action(text,fn,secondary=false){
 $('lighting').onclick=()=>{
   open('lighting','Lighting','')
   if(!active)return
-  options(inside?['Original','Bright','Alert']:['Cinematic','Studio','Eclipse'],light().mode,i=>{light().mode=i;updateLight()})
+  options(inside?MODES.inside:MODES.outside,light().mode,i=>{light().mode=i;updateLight()})
   slider('Exposure','exposure',25,200,'%')
   if(!inside)slider('Light direction','rotation',-180,180,'°')
   slider(inside?'Instrument lights':'Engine glow','power',0,200,'%')
@@ -246,7 +243,7 @@ $('lighting').onclick=()=>{
 $('settings').onclick=()=>{
   open('settings','Settings','<h3>Render resolution</h3>')
   if(!active)return
-  options(['Native','4K','8K'],[0,3840,7680].indexOf(quality),i=>{quality=[0,3840,7680][i];requestRender()})
+  options(['Native','4K','8K'],QUALITIES.indexOf(quality),i=>{quality=QUALITIES[i];requestRender()})
   body.insertAdjacentHTML('beforeend','<small>4K and 8K render at 3,840 or 7,680 pixels on the long edge. High resolutions need more GPU memory.</small><h3>Shortcuts</h3><p>Arrow keys to look around<br>+ / − to zoom<br>R to reset the camera<br>H to hide or show controls<br>F for fullscreen</p>')
   action('Ship info & credits',showInfo,true)
 }
@@ -263,7 +260,7 @@ async function capture(){
   if(!renderer){status('WebGL 2 is required for export.');return}
   if(!current||busy||loading){status('Wait for the scene to finish loading.');return}
   busy=true;close()
-  const w=exportSize,h=w*9/16
+  const {w,h,tiles}=stillTiles(exportSize)
   status('Rendering '+(w===3840?'4K':'8K')+' image…',0)
   await new Promise(resolve=>setTimeout(resolve,80))
   try{
@@ -272,9 +269,9 @@ async function capture(){
     const context=target.getContext('2d',{alpha:false})
     const cam=camera.clone()
     controls.apply(w,h,true,cam)
-    const cw=3840,ch=2160
+    const [cw,ch]=TILE
     renderer.setSize(cw,ch,false)
-    for(let y=0;y<h;y+=ch)for(let x=0;x<w;x+=cw){
+    for(const [x,y] of tiles){
       cam.setViewOffset(w,h,x,y,cw,ch)
       renderer.render(current.scene,cam)
       context.drawImage(canvas,x,y)
@@ -315,7 +312,7 @@ $('fullscreen').onclick=async()=>{
   catch{status('Fullscreen is unavailable here. Try opening in a new tab.')}
 }
 document.onfullscreenchange=()=>{
-  icon('fullscreen',document.fullscreenElement?Minimize:Maximize)
+  icon('fullscreen',document.fullscreenElement?'Windowed':'Fullscreen')
   $('fullscreen').dataset.tip=document.fullscreenElement?'Exit fullscreen':'Fullscreen'
 }
 let audio
@@ -339,7 +336,7 @@ $('audio').onclick=async()=>{
   }else if(audio.state==='running')await audio.suspend()
   else await audio.resume()
   const enabled=audio.state==='running'
-  icon('audio',enabled?Volume2:VolumeX);press($('audio'),enabled)
+  icon('audio',enabled?'SoundOn':'SoundOff');press($('audio'),enabled)
   $('audio').dataset.tip=enabled?'Sound on':'Sound off'
   $('audio').setAttribute('aria-label',enabled?'Mute ambient sound':'Enable ambient sound')
 }
@@ -355,8 +352,6 @@ addEventListener('keydown',e=>{
 })
 addEventListener('resize',requestRender)
 init()
-const params=new URLSearchParams(location.search)
-const initial=params.get('inside') || params.get('view')
-const entry={cockpit:0,pilots:1,controls:2,hold:3,dejarik:4,corridor:5}[initial]
-if(Number.isInteger(entry))choose(true,entry)
-else choose(false,0)
+const entry=entryView(location.search)
+if(entry===null)choose(false,0)
+else choose(true,entry)

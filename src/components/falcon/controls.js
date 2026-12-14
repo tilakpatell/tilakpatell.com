@@ -1,7 +1,8 @@
 import * as T from 'three'
 const v=(...a)=>new T.Vector3(...a)
 const clamp=T.MathUtils.clamp
-export function controller(canvas,camera,redraw){
+// `view` is what the canvas fills: the window, whose size the drags are measured against.
+export function controller(canvas,camera,redraw,view=window){
  let inside=false,pose,focus=v(),angle=new T.Spherical(),pointers=new Map(),zoom=1
  const up=v(0,1,0)
  function reset(view=pose,interior=inside){
@@ -24,13 +25,13 @@ export function controller(canvas,camera,redraw){
  }
  function pan(dx,dy){
    if(inside)return
-   const factor=2*angle.radius*Math.tan(T.MathUtils.degToRad(camera.fov/2))/innerHeight
+   const factor=2*angle.radius*Math.tan(T.MathUtils.degToRad(camera.fov/2))/view.innerHeight
    focus.addScaledVector(v(1,0,0).applyQuaternion(camera.quaternion),-dx*factor)
    focus.addScaledVector(up.clone().applyQuaternion(camera.quaternion),dy*factor)
    focus.clampLength(0,9)
  }
  function orbit(dx,dy){
-   const factor=inside?camera.fov*.019/innerHeight:4/Math.min(innerWidth,innerHeight)
+   const factor=inside?camera.fov*.019/view.innerHeight:4/Math.min(view.innerWidth,view.innerHeight)
    angle.theta-=dx*factor
    angle.phi=clamp(angle.phi-dy*factor,.0001,Math.PI-.0001)
    redraw()
@@ -43,7 +44,7 @@ export function controller(canvas,camera,redraw){
      zoom=clamp(zoom*factor,.072,2.65)
      if(x&&y&&zoom<prev){
        const k=1-zoom/prev
-       pan(-(x-innerWidth*.5)*k,-(y-innerHeight*.435)*k)
+       pan(-(x-view.innerWidth*.5)*k,-(y-view.innerHeight*.435)*k)
      }
    }
    redraw()
