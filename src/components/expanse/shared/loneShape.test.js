@@ -47,6 +47,26 @@ describe('a lone rock’s drawn shape and its face', () => {
     }
   });
 
+  it('reads the same face as a raycast against every triangle, any way at all: the poles and the seam too', () => {
+    // (faceRadius tests only the triangles filed by the way it looks: none may be missed)
+    const at = [0, 0, 0];
+    const q = loneTurn(at, 0).invert();
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    for (const kind of LONE_SHAPES) {
+      const mesh = new THREE.Mesh(loneShape(kind), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const ways = [[0, 1, 0], [0, -1, 0], [-1, 0, 1e-9], [-1, 0, -1e-9], [-1, 1e-3, 0]];
+      while (ways.length < 2000) ways.push([rand(), rand(), rand()]);
+      for (const w of ways) {
+        // (the way in the shape's own frame, turned back into the map's for faceRadius)
+        const own = new THREE.Vector3(...w).normalize();
+        const map = own.clone().applyQuaternion(q.clone().invert());
+        const hit = new THREE.Raycaster(own.clone().multiplyScalar(2), own.clone().negate(), 0, 2).intersectObject(mesh, false)[0];
+        expect(faceRadius(kind, at, 0, map.toArray()), `${kind} ${w}`).toBeCloseTo(2 - hit.distance, 6);
+      }
+    }
+  });
+
   it('takes the face at its most over the next minute, one look a second', () => {
     expect(FACE_AHEAD / (FACE_STEPS - 1)).toBe(1);
     for (const kind of LONE_SHAPES) {
