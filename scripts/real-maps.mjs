@@ -9,6 +9,7 @@
 //                                                 fails on a size or a hash that differs)
 //   node scripts/real-maps.mjs verify <folder>    only check what is there
 //   node scripts/real-maps.mjs bake <folder> [earth] [scans] [--16k]
+//   node scripts/real-maps.mjs bake <folder> solar [moon] [mars] …   the other bodies, under public/textures/solar/
 //                                                 write the maps under public/textures/universe/
 //                                                 (--16k also bakes earth-16k.ktx2 through
 //                                                 scripts/ktx2.mjs and lists it in real16.json;
@@ -39,6 +40,7 @@ import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { heights } from './lib/int16-tiff.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'textures', 'universe');
@@ -216,6 +218,41 @@ async function bakeScans(dir) {
   await save(open(dir, 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif').resize(4096, 2048, { kernel: 'lanczos3' }).greyscale(), 'scan-mercury.webp', { quality: 86 });
 }
 
+// The Solar System's other bodies, as bodies: colour and, where a survey
+// measured the ground, normals, under public/textures/solar/, every level
+// cut from the source and none brought up (docs/assets/solar-bodies.md).
+// `steep`: how much steeper than life the slopes are baked, as Earth's are.
+const SOLAR = join(ROOT, 'public', 'textures', 'solar');
+const BODIES = {
+  moon: { colour: 'lroc_color_poles_16k.tif', widths: [8192, 4096, 2048, 1024], float: 'ldem_16.tif', metres: 1000, radius: 1737400, steep: 5, relief: [4096, 2048, 1024] },
+  mars: { colour: 'mars_viking_mdim21_clrmosaic_1km.jpg', widths: [8192, 4096, 2048, 1024], int16: 'Mars_MGS_MOLA_DEM_mosaic_global_463m.tif', metres: 1, radius: 3396190, steep: 8, relief: [8192, 4096, 2048, 1024] },
+  mercury: { colour: 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif', widths: [8192, 4096, 2048, 1024], int16: 'Mercury_Messenger_USGS_DEM_Global_665m_v2.tif', metres: 0.5, radius: 2439400, steep: 5, relief: [8192, 4096, 2048, 1024] },
+  venus: { colour: 'Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m.tif', widths: [8192, 4096, 2048, 1024], int16: 'Venus_Magellan_Topography_Global_4641m_v02.tif', metres: 1, radius: 6051000, steep: 10, relief: [8192, 4096, 2048, 1024] },
+  jupiter: { colour: 'PIA07782.tif', widths: [3601, 2048, 1024] },
+};
+const LABEL = { 8192: '8k', 4096: '4k', 3601: '3k', 2048: '2k', 1024: '1k' };
+async function bakeSolar(dir, only) {
+  await mkdir(SOLAR, { recursive: true });
+  const put = async (img, file, opts) => {
+    await img.webp({ effort: 6, ...opts }).toFile(join(SOLAR, file));
+    const { width, height } = await sharp(join(SOLAR, file)).metadata();
+    console.log(`  solar/${file}  ${width} × ${height}  ${((await stat(join(SOLAR, file))).size / 1048576).toFixed(2)} MB`);
+  };
+  for (const [name, b] of Object.entries(BODIES)) {
+    if (only.length && !only.includes(name)) continue;
+    console.log(name);
+    for (const w of b.widths) {
+      await put(open(dir, b.colour).resize(w, Math.round(w / 2), { kernel: 'lanczos3' }), `${name}-${LABEL[w]}.webp`, { quality: w >= 8192 ? 88 : 86 });
+    }
+    for (const w of b.relief ?? []) {
+      const h = b.int16 ? heights(join(dir, b.int16), w) : await elevation(dir, b.float, w);
+      if (b.metres !== 1) for (let i = 0; i < h.length; i++) h[i] *= b.metres;
+      const rgb = normals(h, w, { radius: b.radius, steep: b.steep });
+      await put(sharp(rgb, { raw: { width: w, height: w / 2, channels: 3 }, limitInputPixels: false }), `${name}-normal-${LABEL[w]}.webp`, { quality: 92 });
+    }
+  }
+}
+
 // The smaller levels of every scan, for Mid (2,048) and Low (1,024): the
 // measured three cut from their sources, the other five from Astra's files
 // (INOVE's, CC BY 4.0: docs/assets/astra-resolution.md).
@@ -251,7 +288,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const only = rest.filter((a) => !a.startsWith('--'));
     await mkdir(OUT, { recursive: true });
     if (!only.length || only.includes('earth')) await bakeEarth(dir, { big: rest.includes('--16k') });
-    if (!only.length || only.includes('scans')) {
+    if (only.includes('solar')) await bakeSolar(dir, only.filter((a) => a !== 'solar'));
+    else if (!only.length || only.includes('scans')) {
       await bakeScans(dir);
       await bakeScanLevels(dir);
     }
