@@ -11,6 +11,12 @@
 // flyCheck({ a, b, relays, durable, base, check, waitFor }) → the numbers measured
 
 const CELL = 2048;
+// a change of cell sends the next bundle at once, at most once a second
+// (nostr.js's HURRY_MS), and a relay's round trip is well under half a second:
+// heard within 1.5 s of the change, or the room is late
+const NET_S = 1.5;
+// to Alpha's frame drawing them, both pages' clocks
+const SEEN_S = 2.5;
 const ROOM_TOPIC = 'tilakpatel-portfolio-flight/fly-v1:hoth';
 const hex = (n) => [...Array(n)].map(() => Math.floor(Math.random() * 16).toString(16)).join('');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -79,8 +85,13 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
   // first two stages are read off the pages' own clocks (the room's stats: Bravo's
   // change of cell, Alpha first hearing their ship), not the step that saw them: a step waits
   // on both pages' frames, and a runner drawing a frame a second made a crossing of a
-  // moment's poses read as two steps. The last, Alpha's frame drawing their ship, is
-  // the step's time, and the one held to the bound
+  // moment's poses read as two steps. The last, Alpha's frame first drawing their
+  // ship, is read off Alpha's clock too (the shared world's stats().drawnAt, peers.js):
+  // read by the step instead, CI's slowest of 46 runs from 13 December heard the pose
+  // in half a second and read the ship seen two seconds later, Alpha's frame and the
+  // harness's polling between them, not to be told apart. Each leg has its bound:
+  // the room's (Bravo's change of cell to Alpha hearing their pose) NET_S, and the
+  // whole, to Alpha's frame drawing them, SEEN_S; the frame's leg between is said
   const heard0 = (await stats(a)).room.poses;
   const t1 = Date.now();
   const since = (ms) => (ms - t1) / 1000;
@@ -91,13 +102,15 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
     const [sa1, sb1] = await Promise.all([stats(a), stats(b)]);
     if (at.cell == null && sb1.cell === 'hoth/1,1') at.cell = since(sb1.room.crossed);
     if (at.heard == null && sa1.room.poses > heard0) at.heard = since(sa1.room.met);
-    if (sa1.peers > 0) at.seen = since(Date.now());
+    if (sa1.peers > 0 && sa1.drawnAt != null && sa1.drawnAt >= t1) at.seen = since(sa1.drawnAt);
     else await sleep(100);
   }
   numbers.crossed = at.seen;
   numbers.stages = at;
   const stage = (v) => (v == null ? '–' : `${v.toFixed(1)} s`);
-  check(numbers.crossed <= 2.5, `Bravo at 1,1: Alpha sees their ship in ${numbers.crossed.toFixed(1)} s (Bravo says its cell at ${stage(at.cell)}, Alpha hears its pose at ${stage(at.heard)})`);
+  const net = at.cell != null && at.heard != null ? at.heard - at.cell : null;
+  check(net != null && net <= NET_S, `Bravo at 1,1: Alpha hears their pose ${stage(net)} after Bravo’s change of cell (of ${NET_S} s)`);
+  check(at.seen <= SEEN_S, `Bravo at 1,1: Alpha’s frame draws their ship ${stage(at.seen)} after (of ${SEEN_S} s; the frame’s leg ${stage(at.heard != null ? at.seen - at.heard : null)}; Bravo says its cell at ${stage(at.cell)}, Alpha hears its pose at ${stage(at.heard)})`);
 
   numbers.two = await rate(a, b, { a: A, b: NEAR }, 5000);
   console.log(`ok   poses a second Alpha takes, two pilots: ${numbers.two.toFixed(1)}`);

@@ -95,4 +95,25 @@ describe('the other pilots’ ships', () => {
       peers.dispose();
     });
   });
+
+  it('keeps when a pilot’s wedge first took a slot, and only then', () => {
+    const clock = { t: 1000 };
+    const peers = createPeers(new THREE.Group(), palette, () => clock.t);
+    peers.draw([], [0, 0, 0]);
+    expect(peers.drawnAt()).toBeNull(); // (nobody near: nothing kept)
+    peers.draw([{ id: 'b', pose: pose(1) }], [0, 0, 0]);
+    expect(peers.drawnAt()).toBe(1000);
+    clock.t = 2000;
+    peers.draw([{ id: 'b', pose: pose(2) }], [0, 0, 0]);
+    expect(peers.drawnAt()).toBe(1000); // (the same pilot, drawn again)
+    clock.t = 3000;
+    peers.draw([{ id: 'b', pose: pose(2) }, { id: 'c', pose: pose(3) }], [0, 0, 0]);
+    expect(peers.drawnAt()).toBe(3000);
+    // (gone and back: a newcomer again)
+    peers.draw([], [0, 0, 0]);
+    clock.t = 4000;
+    peers.draw([{ id: 'b', pose: pose(1) }], [0, 0, 0]);
+    expect(peers.drawnAt()).toBe(4000);
+    peers.dispose();
+  });
 });
