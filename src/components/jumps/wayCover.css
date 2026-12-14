@@ -135,3 +135,9 @@ html[data-arrive='fly'] #main {
   .way-card, .way-card-was, .way-card-as, .way-card-in { animation: none; }
   html[data-arrive='fly'] #main { animation: none; }
 }
+
+/* a slow world's own loading veil, in the colour the way was taken in rather than its own dark
+   (WayCover.jsx's carry, wayCover.js's carriesOn): the screen stays the cloud's, and the card sits on
+   glass so its words read on any colour. A world that draws a backdrop of its own keeps it. */
+html[data-way-carried] main .loading-veil:not(.has-backdrop) { background: var(--way-carried); }
+html[data-way-carried] main .loading-veil:not(.has-backdrop) .loading-veil-card { padding: 1.25rem 1.5rem; border-radius: var(--r-card); background: color-mix(in srgb, var(--glass-solid) 88%, transparent); }
