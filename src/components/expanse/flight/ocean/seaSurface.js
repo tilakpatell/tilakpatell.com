@@ -156,12 +156,15 @@ export const SEA_LIGHT = /* glsl */ `
   float bubbles = smoothstep(.27, .64, detailZ + .07 * eddy + .06 * windrow);
   float tip = 2.214 * chopH + .59 * (detailZ - .38);
   float activeCrest = smoothstep(.054, .252, .23 * seaH + .043 * eddy + .054 * pulse + .26 * tip);
-  float cap = max(activeCrest * (.32 + .68 * se.a), .68 * se.a + .26 * ch.a);
+  // (a high crest foams by how readily the sea is breaking, as Astra's does; what the tiles say was
+  // squeezed has had the wind's say already where the wind set its threshold)
+  float breaks = .12 + .88 * uSeaForce.x;
+  float cap = max(activeCrest * (.32 + .68 * se.a) * breaks, (.68 * se.a + .26 * ch.a) * mix(breaks, 1., uSeaSwitch.y));
   float lace = 1. - smoothstep(.016, .19, abs(.47 * eddy + .21 * front + .36 * windrow + .63 * tip - .19));
   float threads = smoothstep(.27, .72, windrow + .58 * tip + .25 * pulse) * (1. - smoothstep(1.2, 5.8, px));
   float windFoam = smoothstep(.13, .98, uSeaForce.y);
   // (Astra scales the whole by the state's breaking; the wind-set threshold has done that already)
-  float whitecap = cap * (.17 + .81 * bubbles + .34 * lace + .17 * windrow) * mix(.12 + .88 * uSeaForce.x, 1., uSeaSwitch.y);
+  float whitecap = cap * (.17 + .81 * bubbles + .34 * lace + .17 * windrow);
   whitecap += threads * (.09 * windFoam + .34 * cap) * (.41 + .59 * lace);
   whitecap = clamp(whitecap * mix(1., .061, uSeaForce.w), 0., 1.);
   // Light through the water (ocean.js:389-392): a crest standing between the eye and the sun glows
@@ -233,6 +236,15 @@ export const SEA_LIGHT = /* glsl */ `
   // (three's roughness is the square root of the lobe's width)
   float width = mix(fitted, sqrt(pow2(roughnessFactor * roughnessFactor) + 2. * variance), uSeaSwitch.z);
   roughnessFactor = mix(sqrt(clamp(width, .0025, .5)), .55, froth);
+  // A wave's face that would mirror something under the horizon mirrors the sea beyond it, which
+  // is the low sky's colour: never the ground half of the sky's cube, whose sand and rock put red
+  // in every trough. The normal is turned just enough to lift its reflection to the horizon.
+  vec3 mirrored = reflect(-eye, normal);
+  vec3 mirroredWorld = (vec4(mirrored, 0.) * viewMatrix).xyz;
+  if (mirroredWorld.y < .03) {
+    mirroredWorld = normalize(vec3(mirroredWorld.x, .03, mirroredWorld.z));
+    normal = normalize(eye + mat3(viewMatrix) * mirroredWorld);
+  }
 }
 `;
 
