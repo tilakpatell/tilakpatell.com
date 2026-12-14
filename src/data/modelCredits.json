@@ -2436,35 +2436,51 @@
       "galaxy"
     ]
   },
-  "galaxy-falcon": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the Millennium Falcon in flight",
-    "file": "/models/galaxy/falcon.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "arrivals-falcon": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh, with the Hoth vehicle’s paint, normal and surface maps",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
     "where": "universe",
-    "as": "the Millennium Falcon arriving: on a page, at a station and in the arrival films",
+    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting",
     "file": "/models/universe/arrivals/falcon.glb",
     "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+      "galaxy",
+      "galaxy-surface",
+      "hogwarts"
+    ]
+  },
+  "arrivals-falcon-sm": {
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
+    "where": "universe",
+    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting at reduced detail",
+    "file": "/models/universe/arrivals/falcon-sm.glb",
+    "also": [
+      "galaxy",
+      "galaxy-surface",
+      "hogwarts"
+    ]
+  },
+  "galaxy-far-falcon": {
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
+    "where": "galaxy",
+    "as": "the Millennium Falcon, far off. Reduced to one mesh with its paint baked into vertex colours (the far copy of arrivals/falcon-sm.glb, scripts/galaxy-lod.mjs)",
+    "file": "/models/galaxy/lod/falcon.glb",
+    "also": [
+      "universe"
+    ]
   },
   "galaxy-far-interceptor": {
     "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tieinterceptor/vehicle_air_tieinterceptor_static_donotuse_mesh",
