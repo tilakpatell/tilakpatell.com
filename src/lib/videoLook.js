@@ -12,6 +12,7 @@
 //   1 or 0; bloom: on or off; samples: the most a pixel the map multisamples
 //   with (Infinity: as post.js's samplesAt has it)
 
+import { holdsSharp } from './device.js';
 import { presetValues } from './video.js';
 
 const GRAIN = { off: 0, low: 0.5, full: 1 };
@@ -31,6 +32,10 @@ export function fromVideo(values, level = 'high') {
 }
 
 // The Universe's controls use the same defaults at every quality level.
+// `fixedResolution`: the visitor's Fixed, or a level that keeps its sharpness
+// (lib/device's holdsSharp, High and Ultra), where Adaptive has nothing to
+// lower: the map and the galaxy then pin their sharpness and take no
+// calibrated step.
 export function universeVideo(values, level) {
   const shared = fromVideo(values, level);
   const bloomAmount = BLOOM[values?.universeBloom] ?? 1;
@@ -39,7 +44,7 @@ export function universeVideo(values, level) {
     grain: 0.6 * shared.grain,
     bloom: shared.bloom && bloomAmount > 0,
     bloomAmount,
-    fixedResolution: values?.universeResolution === 'fixed',
+    fixedResolution: values?.universeResolution === 'fixed' || holdsSharp({ detail: level }),
     flightBlur: BLUR[values?.universeBlur] ?? 0,
     cornerBlur: BLUR[values?.universeDefocus] ?? 0,
   };
