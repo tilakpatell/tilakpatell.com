@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ShaderLib } from 'three';
 import { planetSpecOf } from './planets';
-import { astraSurface, localPhase, scanFor, surfaceGrain } from './astraSurface';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
+import { astraSurface, localPhase, scanFor, scanReach, surfaceGrain } from './astraSurface';
 import { iceFrame } from './astraGlacier';
 import { groundMaterial } from '../../../lib/three/groundLook';
 import { siteOf } from './ground';
@@ -90,15 +92,57 @@ describe('Astra generated land', () => {
     expect(heights.size).toBe(11);
   });
 
-  it('keeps template worlds, soft cloud decks, touch and lower tiers out of the 4K download', () => {
+  it('keeps template worlds and soft cloud decks out of the scans, and gives every level the pair at its own size', () => {
     expect(scanFor(planetSpecOf('hoth'), 'ultra', false)).toBeNull();
     expect(scanFor({ ...planet, soft: true }, 'ultra', false)).toBeNull();
-    expect(scanFor(planet, 'ultra', true)).toBeNull();
-    expect(scanFor(planet, 'mid', false)).toBeNull();
-    expect(scanFor(planet, 'low', false)).toBeNull();
     expect(scanFor(planet, 'high', false)).toEqual(['forestfloor','forestnormal']);
     expect(scanFor({ ...planet, type: 'lava' }, 'high', false)).toEqual(['melt','meltgrain']);
     expect(scanFor({ ...planet, type: 'desert' }, 'ultra', false)).toEqual(['strata','stratanormal']);
+    // Mid and Low draw the same maps two and three mips down (1024 and 512, lib/detail.js's sizes).
+    expect(scanFor(planet, 'mid', false)).toEqual(['forestfloor-md','forestnormal-md']);
+    expect(scanFor(planet, 'low', false)).toEqual(['forestfloor-sm','forestnormal-sm']);
+    expect(scanFor({ ...planet, type: 'lava' }, 'low', false)).toEqual(['melt-sm','meltgrain-sm']);
+    expect(scanFor({ ...planet, type: 'ice' }, 'mid', false)).toEqual(['strata-md','stratanormal-md']);
+    // A tablet never takes the 4096 pair, whatever its level.
+    expect(scanFor(planet, 'ultra', true)).toEqual(['forestfloor-md','forestnormal-md']);
+    expect(scanFor(planet, 'high', true)).toEqual(['forestfloor-md','forestnormal-md']);
+    expect(scanFor(planet, 'low', true)).toEqual(['forestfloor-sm','forestnormal-sm']);
+  });
+
+  it('ships every map a level can ask for, each the size its name says and never larger than its master', async () => {
+    const sizes = { '': 4096, '-md': 1024, '-sm': 512 };
+    for (const type of ['forest', 'lava', 'rock']) {
+      for (const [tier, touch] of [['ultra', false], ['high', false], ['mid', false], ['low', false], ['high', true]]) {
+        for (const name of scanFor({ ...planet, type }, tier, touch)) {
+          const tag = /-(md|sm)$/.exec(name)?.[0] ?? '';
+          const meta = await sharp(resolve('public/astra', name + '.webp')).metadata();
+          expect([name, meta.width, meta.height]).toEqual([name, sizes[tag], sizes[tag]]);
+        }
+      }
+    }
+  });
+
+  it('wears the same ground on Low as on Ultra, its scans fading out sooner', async () => {
+    const reach = {};
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const { layer, shader, material } = prepare(planet, async (url) => url, tier);
+      expect(layer, tier).not.toBeNull();
+      await layer.ready;
+      expect(shader.uniforms.asScan.value).toBe('/astra/' + scanFor(planet, tier, false)[0] + '.webp');
+      expect(material.defines.AS_SCANNED).toBe(1);
+      expect(material.defines.AS_GLACIER).toBe(1);
+      expect(shader.fragmentShader).toContain('void asStone(');
+      expect(shader.fragmentShader).toContain('smoothstep(120.*asReach, 780.*asReach, distanceM)');
+      reach[tier] = shader.uniforms.asReach.value;
+      expect(reach[tier]).toBe(scanReach(tier));
+      layer.dispose();
+      material.dispose();
+    }
+    expect(reach.low).toBeGreaterThan(0.3);
+    expect(reach.low).toBeLessThan(reach.mid);
+    expect(reach.mid).toBeLessThan(reach.high);
+    expect(reach.high).toBe(1);
+    expect(reach.ultra).toBe(1);
   });
 
   it('preserves the biome and horizon shaders, loads exactly the selected pair, and keeps its origin steady', async () => {
@@ -183,9 +227,10 @@ describe('Astra generated land', () => {
     expect(wet.shader.uniforms.asIce.value.z).toBeGreaterThan(0);
     expect(cold.shader.uniforms.asScan.value).toBeNull();
     expect(cold.shader.fragmentShader).toContain('asGlacier(place, vGround.y, seaHeight');
+    // Mid draws the same glacier: the flow is worked out per pixel, with no download behind it.
     expect(cold.shader.vertexShader).toEqual(mid.shader.vertexShader);
-    expect(mid.material.defines.AS_GLACIER).toBeUndefined();
-    expect(mid.shader.uniforms.asIce).toBeUndefined();
+    expect(mid.material.defines.AS_GLACIER).toBe(1);
+    expect(mid.shader.uniforms.asIce.value.toArray()).toEqual(cold.shader.uniforms.asIce.value.toArray());
     for (const { layer, material } of [cold, wet, mid]) {
       layer.dispose();
       material.dispose();
