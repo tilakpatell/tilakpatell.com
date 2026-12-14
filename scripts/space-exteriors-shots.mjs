@@ -20,7 +20,7 @@
 //   graveyard      the wreck field, from its star's side
 //
 // --dress: then, at the station view's station, every station dressed as each model named in turn
-// (__universeDebug.places.lookAs), the ship put before its mouth as the station view puts it, and a shot
+// (__universeDebug.places.lookAs), the ship put off its mouth's three-quarter, and a shot
 // of each, <out>/station-<family>-<archetype>[-<quality>]-<tag>.jpg: the twenty kinds from one place.
 //
 // Headless Chromium draws in software here: a view takes a minute or more,
@@ -136,7 +136,7 @@ try {
   // every station dressed as each model asked for, from the station view's camera
   const dress = args.dress ? String(args.dress).split(',') : [];
   if (dress.length) {
-    const view = VIEWS.station;
+    const view = stationView(2.4, 1.5, 0.5); // (from three quarters on: a long station is not seen end on)
     await page.evaluate(([x, y, z]) => window.__universeDebug.teleport(x, y, z, 0, 0), view.sector.map((n) => n * SECTOR));
     if (!(await until(() => window.__universeDebug.places.stations().length > 0, null, 180000))) throw new Error('no station loaded');
     for (const model of dress) {
