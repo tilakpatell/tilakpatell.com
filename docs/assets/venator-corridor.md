@@ -33,5 +33,5 @@ The set is laid out by its author as a preview, at a person’s scale, 31.2 by 2
 - The set as it came is the main passage, its three bulkheads, the junction and the passage off it, turned half round and stood on the floor.
 - The turbolift’s lobby is the side passage’s first four panels a side and its roof, turned half round across the junction and stood twice over, with the set’s end wall as the lift’s door. The turbolift’s car is the lobby’s own walls again, shut in at both ends.
 - A copy is a piece moved and turned by quarter turns, never mirrored or stretched. The lobby’s deck is the kit’s own floor material, its tiles carried on at their size.
-- The floor is polished: its material is drawn at 0.55 of its own roughness map (`POLISH`), so the wall lights lie in it. No other value of the kit’s is changed.
+- The floor is polished: its material is drawn at 0.42 of its own roughness map (`POLISH`) and reads the deck’s mirror, so the wall lights lie in it as streaks. No other value of the kit’s is changed.
 - The set’s eight small doors open on nothing yet: they are dressed shut.
