@@ -1,25 +1,26 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { shownLoop } from '../../lib/shownLoop';
 import { STRAIN, strainAt, strainOf } from './strain';
 
 // The black hole a strained jump was torn out of, over the page's jump
 // (strain.js says what and when): drawn by App.jsx's Lightspeed beside
 // whichever crew's overlay plays, just over it, from the same point on the
-// timeline (`from`). Its own frames, on its own clock; nothing with no strain.
+// timeline (`from`). Its frames lib/shownLoop.js's, on the jump's clock; nothing with no strain.
 // <StrainCover strain={0.6} from={0} />
 export default function StrainCover({ strain, from = 0 }) {
   const box = useRef(null);
   const k = strainOf(strain);
   useEffect(() => {
-    if (!k) return undefined;
+    const el = box.current;
+    if (!k || !el) return undefined;
     const start = performance.now() - from;
-    let raf = 0;
+    let loop = null;
     const draw = () => {
-      const el = box.current;
-      if (!el) return;
       const f = strainAt(k, performance.now() - start);
       if (f.gone) {
         el.style.opacity = '0';
+        loop?.stop();
         return;
       }
       const m = Math.min(window.innerWidth, window.innerHeight);
@@ -36,10 +37,9 @@ export default function StrainCover({ strain, from = 0 }) {
       }
       el.style.opacity = String(f.show);
       el.style.background = layers.length ? layers.join(', ') : 'none';
-      raf = window.requestAnimationFrame(draw);
     };
-    raf = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(raf);
+    loop = shownLoop(el, draw);
+    return () => loop.stop();
   }, [k, from]);
   if (!k) return null;
   return createPortal(<div ref={box} className="jump-strain" aria-hidden="true" />, document.body);
