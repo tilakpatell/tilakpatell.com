@@ -63,6 +63,10 @@ export const ISLAND = {
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
     'scripts/flight-survey-shot.mjs',
+    // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
+    // Astra's bundled build: both stand on the flight's field and its row maker)
+    'scripts/astra-seed-compare.mjs',
+    'scripts/orbit-planet-astra-side.mjs',
     // (the dive onto a generated planet, filmed: it fails on a loading card)
     'scripts/descent-film.mjs',
     // (the wonders' Meshy lane, and its tasks)
