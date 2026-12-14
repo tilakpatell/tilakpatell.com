@@ -1,0 +1,459 @@
+{
+  "rev": "a9405eea79a0c5eb35ab15815c33041b133496f2",
+  "assets": [
+    {
+      "path": "assets/ash.webp",
+      "url": "../woodland/ash.webp",
+      "bytes": 143282,
+      "sha256": "fbca1b68a6d685200a1481b00c971ee8d522b389b473c0dfd9a34a839d330026"
+    },
+    {
+      "path": "assets/bark.webp",
+      "url": "../woodland/bark.webp",
+      "bytes": 3355130,
+      "sha256": "b401dc7686298fa434565386fdb289bddc4a92d7bcca1e160adc064db73802bb"
+    },
+    {
+      "path": "assets/barknormal.webp",
+      "url": "../woodland/barknormal.webp",
+      "bytes": 5647742,
+      "sha256": "c90b313618c739374b570effba1b03c11d50c2624c2304e593820bdef3352b73"
+    },
+    {
+      "path": "assets/bayou.webp",
+      "url": "assets/bayou.webp",
+      "bytes": 72376,
+      "sha256": "a1966aafd35a135972d0b906bc338449a0b5ca68c001aa8f370754ec50ae532a"
+    },
+    {
+      "path": "assets/discAnerilas.webp",
+      "url": "assets/discAnerilas.webp",
+      "bytes": 1782,
+      "sha256": "04250264331d421ca5a883e7a958b5dba0e939d9fa3483d59d25cafa2754b8bc"
+    },
+    {
+      "path": "assets/discAnines.webp",
+      "url": "assets/discAnines.webp",
+      "bytes": 1738,
+      "sha256": "419464f46e18a030f87fcf2fe9d488e61af6e25fe8db186081473f85317b4830"
+    },
+    {
+      "path": "assets/discAsterin.webp",
+      "url": "assets/discAsterin.webp",
+      "bytes": 568,
+      "sha256": "ba5b4ff9992aba13144761844c98fde44608335e584ab8de9be49d82baf7b9bb"
+    },
+    {
+      "path": "assets/discCyrene.webp",
+      "url": "assets/discCyrene.webp",
+      "bytes": 2214,
+      "sha256": "18084afcecb41eae67a2f4e9d5fb690136d540297b07788d2cd9e3c566ce3dd0"
+    },
+    {
+      "path": "assets/discEdisa.webp",
+      "url": "assets/discEdisa.webp",
+      "bytes": 1544,
+      "sha256": "5fc1130ad878490b1b6466238e06dc7c2854641bede767c867d0d2f2ac6c9ed6"
+    },
+    {
+      "path": "assets/discElan.webp",
+      "url": "assets/discElan.webp",
+      "bytes": 1784,
+      "sha256": "ef9287645f9a16e745a47ab3e0f7e222658b1d6d55840cca81dc0ede91961389"
+    },
+    {
+      "path": "assets/discHalirara.webp",
+      "url": "assets/discHalirara.webp",
+      "bytes": 940,
+      "sha256": "10adea196850ebf0912887334f824f27e287aefd78d2a8f35ccb8f456804922e"
+    },
+    {
+      "path": "assets/discIrid.webp",
+      "url": "assets/discIrid.webp",
+      "bytes": 1630,
+      "sha256": "2db39f502511a7547a0c518b7c8b84fe76ba0f80323be57ea978b411b31cc35e"
+    },
+    {
+      "path": "assets/discKora.webp",
+      "url": "assets/discKora.webp",
+      "bytes": 1812,
+      "sha256": "2ad630a4659753711b08666a3e05383e69249210c32993a2477637313cef8d65"
+    },
+    {
+      "path": "assets/discLyrix.webp",
+      "url": "assets/discLyrix.webp",
+      "bytes": 1466,
+      "sha256": "fee21934bde4fb515d9e6d7cd6360a9244c6a344cb547a89457c0c68e1a3bb8b"
+    },
+    {
+      "path": "assets/discLysanus.webp",
+      "url": "assets/discLysanus.webp",
+      "bytes": 1812,
+      "sha256": "7eafef93e12e070273c3b337e002c656f033b72a80fb9773226865a490bf8707"
+    },
+    {
+      "path": "assets/discNeris.webp",
+      "url": "assets/discNeris.webp",
+      "bytes": 1914,
+      "sha256": "a732a11b21819a52150c3eafd059a01960c0588b824b4f748afa48148d7db05d"
+    },
+    {
+      "path": "assets/discOrven.webp",
+      "url": "assets/discOrven.webp",
+      "bytes": 1788,
+      "sha256": "fa8064d6db8058b0b8e4f146f2dc142044934d4b3f2b0e07edc526e27c5caaba"
+    },
+    {
+      "path": "assets/discOssa.webp",
+      "url": "assets/discOssa.webp",
+      "bytes": 2752,
+      "sha256": "4df9f92cffeda7216ec66bd9bb0d55fef08aacd0390bd5a557ed95195f3a2fa5"
+    },
+    {
+      "path": "assets/discPelara.webp",
+      "url": "assets/discPelara.webp",
+      "bytes": 3016,
+      "sha256": "e6da922bb5346b7f95fc68eb1d081aee6b3efee0944d81eb96b8bf22df156ac5"
+    },
+    {
+      "path": "assets/discThaliorus.webp",
+      "url": "assets/discThaliorus.webp",
+      "bytes": 1636,
+      "sha256": "a219d9fd037ee2f852ce65320740246ce2686b1143f4861bdf90e52dea0285d7"
+    },
+    {
+      "path": "assets/discUlavor.webp",
+      "url": "assets/discUlavor.webp",
+      "bytes": 1740,
+      "sha256": "f20495e7b3421de587ac7e02f5a4ca52599b7456ea5d5a9ff6ff2dcaeb88a770"
+    },
+    {
+      "path": "assets/discUlorath.webp",
+      "url": "assets/discUlorath.webp",
+      "bytes": 2152,
+      "sha256": "88892928fd4fe9d7f49c2bd7eb0ea046c4833507419ff84808b5dc214c5c709a"
+    },
+    {
+      "path": "assets/discVey.webp",
+      "url": "assets/discVey.webp",
+      "bytes": 2448,
+      "sha256": "39d24b51410349b60f999926e40e8e37648250b6c658d236fbf632c8ce17a475"
+    },
+    {
+      "path": "assets/discZerison.webp",
+      "url": "assets/discZerison.webp",
+      "bytes": 1256,
+      "sha256": "6d5318d2a85a302d55fd5eeaf56b0cbbe00a0854765b68f62daab4ee5a243d92"
+    },
+    {
+      "path": "assets/earth.jpg",
+      "url": "assets/earth.jpg",
+      "bytes": 4565076,
+      "sha256": "88ab060b6e7d241cfc590c69f528fab2b3247b738d40124cb590999a6fe44abc"
+    },
+    {
+      "path": "assets/earth_nightmap.webp",
+      "url": "assets/earth_nightmap.webp",
+      "bytes": 885302,
+      "sha256": "83e667390db98daa52cdb23b4fe2438c61a8868344e625e20002aa8acb4ea54f"
+    },
+    {
+      "path": "assets/earthdem.gz",
+      "url": [
+        "assets/earthdem-0.bin",
+        "assets/earthdem-1.bin",
+        "assets/earthdem-2.bin"
+      ],
+      "bytes": 48972626,
+      "sha256": "b9bd50efc01b10340f3f3f759697a5e9c833680b4f35ebdc59ef795a95402cac"
+    },
+    {
+      "path": "assets/everest.webp",
+      "url": "assets/everest.webp",
+      "bytes": 8522340,
+      "sha256": "022c6ecda44dd9f7f2abc0732c4b610174bfc9014806c1d67a834c26a1b6d93d"
+    },
+    {
+      "path": "assets/exoplanets.gz",
+      "url": "assets/exoplanets.bin",
+      "bytes": 281625,
+      "sha256": "7ffcb896a261d9193cf0283f7e79070db296a025338ffa977f4a30433af48d3d"
+    },
+    {
+      "path": "assets/field0-0.webp",
+      "url": "assets/field0-0.webp",
+      "bytes": 24386,
+      "sha256": "23111d0cbd7f8b95670b1dbe17d434cc7aaac61a2ebad2a4e588012ea3675921"
+    },
+    {
+      "path": "assets/field0-3-1.webp",
+      "url": "assets/field0-3-1.webp",
+      "bytes": 11936,
+      "sha256": "e7843ec2b7336593c40ad3e6474b4465870504b4ae63d82997c47ef1ae7a5ccb"
+    },
+    {
+      "path": "assets/field0-6.webp",
+      "url": "assets/field0-6.webp",
+      "bytes": 16382,
+      "sha256": "4a0e8b56a16be446991b9844a7bda22e071f72acf3d30f33012da03767446cc9"
+    },
+    {
+      "path": "assets/field109-6-1.webp",
+      "url": "assets/field109-6-1.webp",
+      "bytes": 13312,
+      "sha256": "237d85df9476d72e59a39a59dec6a3991eeb6fd4289210d5f60645a13929d12d"
+    },
+    {
+      "path": "assets/field13-2.webp",
+      "url": "assets/field13-2.webp",
+      "bytes": 25254,
+      "sha256": "4ca961636ebefc1b9b9a6e3e8aa119795a47f02cd5353f3ea88f9f0b8012aa94"
+    },
+    {
+      "path": "assets/field15-0.webp",
+      "url": "assets/field15-0.webp",
+      "bytes": 8654,
+      "sha256": "9c41b0ca565e0b0900f03f541c3b0fb547bf8a7b55f0224455610e5f25cdaf24"
+    },
+    {
+      "path": "assets/field295-0.webp",
+      "url": "assets/field295-0.webp",
+      "bytes": 17360,
+      "sha256": "b1985eb63b6b29922c598199622872f5a4ae384e9e61d584e15c8ac8f46e018b"
+    },
+    {
+      "path": "assets/field3-3.webp",
+      "url": "assets/field3-3.webp",
+      "bytes": 18656,
+      "sha256": "3be5281fbc22547e306a1fe875c0c5db00591c2da93e07c5ab4a8f36fcfa2c9a"
+    },
+    {
+      "path": "assets/field3-4.webp",
+      "url": "assets/field3-4.webp",
+      "bytes": 13634,
+      "sha256": "2844289f0b0bd2f13b7a29116e8820b95b15136d613d72f27f743f5a5ddcf108"
+    },
+    {
+      "path": "assets/field47-0.webp",
+      "url": "assets/field47-0.webp",
+      "bytes": 16678,
+      "sha256": "ecae0494fb254163f75edca6e9d638220e3a89a2463e16149f7f3fd170447ebc"
+    },
+    {
+      "path": "assets/forestfloor.webp",
+      "url": "../forestfloor.webp",
+      "bytes": 4207348,
+      "sha256": "eec174d85a838410d1ca6fd42608a5824a38f9b7fb4742458e765dec28f0909c"
+    },
+    {
+      "path": "assets/forestnormal.webp",
+      "url": "../forestnormal.webp",
+      "bytes": 7674090,
+      "sha256": "afb452a2b70d37f3882a4c1e43f11e5d795061decb3c39d4e49a2dce80cc6246"
+    },
+    {
+      "path": "assets/galactic16.webp",
+      "url": "../galactic16.webp",
+      "bytes": 8789202,
+      "sha256": "b9728d382782c4ee9f3852cd4bfff7e49eb94b6486d6adab75a1e86a4eabc305"
+    },
+    {
+      "path": "assets/galaxies.gz",
+      "url": "assets/galaxies.bin",
+      "bytes": 227524,
+      "sha256": "de7b8d455d33fa3d32e00f08f2b13f79ba9c0eecc8c76141d19c69a2c8fb51a1"
+    },
+    {
+      "path": "assets/glaciers.png",
+      "url": "assets/glaciers.png",
+      "bytes": 441765,
+      "sha256": "9209b7ec2e6e338f131429d52633f39e95427dce92108c42a2586db445066bd0"
+    },
+    {
+      "path": "assets/horizon.webp",
+      "url": "assets/horizon.webp",
+      "bytes": 115162,
+      "sha256": "7770b708379e64951b3904791c2900834c7e2320d4cc2750d28c517be9f46613"
+    },
+    {
+      "path": "assets/hyg.gz",
+      "url": "assets/hyg.bin",
+      "bytes": 3866769,
+      "sha256": "c30538b030f0bfe473ebf792a8c22381db92511941f2dafe4056ca65a1c2e6d3"
+    },
+    {
+      "path": "assets/jupiter.webp",
+      "url": "assets/jupiter.webp",
+      "bytes": 558276,
+      "sha256": "44a284225f382cbe23733d5099a2a5dac46fe31af74135f3f9c3c107588461ad"
+    },
+    {
+      "path": "assets/khumbu.png",
+      "url": "assets/khumbu.png",
+      "bytes": 255652,
+      "sha256": "bcc707373ecd7e8e8b8b2a6f3689667160409f8e7ec6726d4db40a2d254c5fd8"
+    },
+    {
+      "path": "assets/manrope.ttf",
+      "url": "assets/manrope.ttf",
+      "bytes": 164700,
+      "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6"
+    },
+    {
+      "path": "assets/mars.webp",
+      "url": "assets/mars.webp",
+      "bytes": 2588820,
+      "sha256": "4a362c1f02c96402eb0dcdca035205a9d307b44a787e41c14be4999da68fdfa6"
+    },
+    {
+      "path": "assets/melt.webp",
+      "url": "../melt.webp",
+      "bytes": 6331570,
+      "sha256": "567e11bb734e193b4d24ee05f5e8151cf9a197c45f7f7441d275b0d3dde16993"
+    },
+    {
+      "path": "assets/meltgrain.webp",
+      "url": "../meltgrain.webp",
+      "bytes": 12676096,
+      "sha256": "a862573fdca56c1a171896795f8da81af4d62ec0d83f24d8f5e40f5e61111d79"
+    },
+    {
+      "path": "assets/mercury.webp",
+      "url": "assets/mercury.webp",
+      "bytes": 2231894,
+      "sha256": "123ff61bffa922c0ea3fbc151dc9941c7d6fb367217c7f66bdce57bffe99d658"
+    },
+    {
+      "path": "assets/moon.webp",
+      "url": "assets/moon.webp",
+      "bytes": 2996152,
+      "sha256": "ef8b83f75618e3860cd02212dedf29ece28dbf6cdfbb8d22b6417484c2303ec4"
+    },
+    {
+      "path": "assets/neptune.webp",
+      "url": "assets/neptune.webp",
+      "bytes": 473430,
+      "sha256": "cf4b6fa6335de02d095d8617e91c0ddb874049705a489747f1f5e4bdf7c1d19d"
+    },
+    {
+      "path": "assets/oak.webp",
+      "url": "../woodland/oak.webp",
+      "bytes": 230666,
+      "sha256": "29bf5a25edc5b3cdb51a0e86347e5e2d32997542d0a0f84641271918876c88fc"
+    },
+    {
+      "path": "assets/pine.webp",
+      "url": "../woodland/pine.webp",
+      "bytes": 354476,
+      "sha256": "6984ba69bfc944bf77dbd347296957abaa83d2e6d7df0f7aab60adc93e9a8675"
+    },
+    {
+      "path": "assets/quasars.gz",
+      "url": "assets/quasars.bin",
+      "bytes": 549879,
+      "sha256": "de8a55184f0cc6cdb31dc76e0cf698f22f47b69dfa0e5f7606794c5afd21c23b"
+    },
+    {
+      "path": "assets/relief.webp",
+      "url": "assets/relief.webp",
+      "bytes": 7374012,
+      "sha256": "54453db39454341c52a1c622c930af0dd4d2989c80157b3c155f8e0b0a20b181"
+    },
+    {
+      "path": "assets/rings.png",
+      "url": "assets/rings.png",
+      "bytes": 64790,
+      "sha256": "f1f826933c9ff87d64ecf0518d6256b8ed990b003722794f67e96e3d2b876ae4"
+    },
+    {
+      "path": "assets/saturn.webp",
+      "url": "assets/saturn.webp",
+      "bytes": 139666,
+      "sha256": "3643718f16c881d60d9506b7f08f661d9f134f30406f6659b2b7deae00b98c3b"
+    },
+    {
+      "path": "assets/seadetail.webp",
+      "url": "../seadetail.webp",
+      "bytes": 5862004,
+      "sha256": "189d9d595247feb616fd4f6d4e4d82a0e1d63595cadfa1b9bcf40103f0d40209"
+    },
+    {
+      "path": "assets/slough.webp",
+      "url": "assets/slough.webp",
+      "bytes": 51834,
+      "sha256": "f373e65ae6be8939b6ce57db0a49fd14ad26b95791a076633e18ba95a6987809"
+    },
+    {
+      "path": "assets/stars_milky_way.webp",
+      "url": "../sky/milky-way-8k.webp",
+      "bytes": 5363896,
+      "sha256": "89f2f37f56fdd1dbe0f1fad47c0e9be1ee3af91cc29f83eee46d248c910fbfa7"
+    },
+    {
+      "path": "assets/strata.webp",
+      "url": "../strata.webp",
+      "bytes": 5105160,
+      "sha256": "87551c421c4ecb510678a2f9203f1e396e4f28aa1b208bc5a77f3ca7196b86a1"
+    },
+    {
+      "path": "assets/stratanormal.webp",
+      "url": "../stratanormal.webp",
+      "bytes": 6824572,
+      "sha256": "27b1b86f85973ad8119acb75dbec35788a3b1e04d113e7216be62e9fda2c8dfc"
+    },
+    {
+      "path": "assets/sun.webp",
+      "url": "assets/sun.webp",
+      "bytes": 594542,
+      "sha256": "0302eced4e3200fe5fed916b26de85d70dd34b8890b3c9710afe162bb67f682b"
+    },
+    {
+      "path": "assets/topo.jpg",
+      "url": "assets/topo.jpg",
+      "bytes": 413118,
+      "sha256": "078ce6b67ad45594bda48e5c98a60b68375174a8142f613ca4fd6041c8439341"
+    },
+    {
+      "path": "assets/uranus.webp",
+      "url": "assets/uranus.webp",
+      "bytes": 188050,
+      "sha256": "8507accec20dcb5ae957354074fb3bade449bab3957828f251445d8214c40b2e"
+    },
+    {
+      "path": "assets/vent0.webp",
+      "url": "assets/vent0.webp",
+      "bytes": 49632,
+      "sha256": "98fca73581f932ff7c48d73edafc6a8f5f57b0869804b8ad37ccd539e61e8d22"
+    },
+    {
+      "path": "assets/vent1.webp",
+      "url": "assets/vent1.webp",
+      "bytes": 30680,
+      "sha256": "8a2d3a075b7c3922207b0af726bf26614bbeda0d948eefb18a01de70eeb8ac9a"
+    },
+    {
+      "path": "assets/vent2.webp",
+      "url": "assets/vent2.webp",
+      "bytes": 48270,
+      "sha256": "904a8f02197697c12bb97bba4c67fcb87924d6e63c132da16de2e3f42dd5d7e9"
+    },
+    {
+      "path": "assets/vent3.webp",
+      "url": "assets/vent3.webp",
+      "bytes": 54710,
+      "sha256": "6914c4adddfa5835e3bdc0b87e9a6b4706bf9f81bbdd0d46af2ff6debf6f8bca"
+    },
+    {
+      "path": "assets/vent4.webp",
+      "url": "assets/vent4.webp",
+      "bytes": 27440,
+      "sha256": "f4869e5615d09f7b069fe254fef7e5169f42d699651329de34ae73da179af2c8"
+    },
+    {
+      "path": "assets/venus_atmosphere.webp",
+      "url": "assets/venus_atmosphere.webp",
+      "bytes": 167298,
+      "sha256": "6022e8fc9f310e6e5d6756d3ac6966100614adbcaf5161735dbb82e5643f1ee4"
+    }
+  ]
+}

@@ -133,7 +133,8 @@ import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
 import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
-import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
+import { createLensCover, lensStar } from './stellarLens';
+import { createFlare, flareWeight } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { frameFade } from '../../lib/three/light/shafts';
 import { DUST, createDustLight, gainOf, mediumAt } from './dustLight';
@@ -518,7 +519,7 @@ export async function create(canvas, ctx) {
   // (./loadSteps.js; the runtime's 'prepare' events, which the runtime only
   // starts to pass on at the prepare, after the shaders made before it)
   const steps = loadSteps((value, step) => !disposed && ctx.rt?.events?.emit?.('prepare', { module: 'universe', value, step }));
-  const T = await loadTextures({ small: smallMaps, onStep: steps.maps });
+  const T = await loadTextures({ small: smallMaps, maxTextureSize: renderer.capabilities?.maxTextureSize, onStep: steps.maps });
   // The making below in parts, the page given a turn between them once a
   // part has run 12 ms (lib/breathe): made all at once it was one task of
   // 1.5 s in software GL as the front door's welcome came up (the spare
@@ -585,7 +586,8 @@ export async function create(canvas, ctx) {
   let skyLead = null;
   const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
   let disturbed = null; // (what has the generated worlds and stars: the physics and the Maw, set further down)
-  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
+  const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
+  const mapSky = createMapSky(map, { renderer, universe, small, compact, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
   const { sky, followDrawn } = mapSky;
   // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
   const reflectAt = reflectTier({ small, level: device().detail });
@@ -702,7 +704,6 @@ export async function create(canvas, ctx) {
   };
   const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, ...bodyOf(p.id), group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
   // the endless space (expanse/scene/expanse.js) round the camera, the site's own places kept clear; lane 4a's things drawn near
-  const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
   const thingDrawers = createThingDrawers({ budget: () => spaceBudget, tier }); // (lane 4a's things drawn near; its black hole's lens: bend)
   // the black holes out in the generated universe near enough to be drawn, as wells (maw.js: the Maw's rules at their
   // own sizes), for what pulls the ship (pullScene.js). A well is made once a hole, and the list is one kept
@@ -1166,7 +1167,7 @@ export async function create(canvas, ctx) {
   };
   // A mid-tier desktop can stream the sharper maps for one nearby planet
   // while keeping its lower-resolution maps across the rest of the sky.
-  const near = createNearMaps({ small: isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
+  const near = createNearMaps({ small: isPhone, maxTextureSize: renderer.capabilities?.maxTextureSize, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map, { tier, flakes: true, warm: (o) => sendAndWarm(o) }); // (what a place throws up that is its own: crashFlavour.js)
   // through a planet's rings (ringScene.js): its ice, grit or notes off the hull, carried on round with it; the rattle, the shake and the drag of as much as was met
   // (the hull's velocity is the wall clock's, as the ship steps; the spray steps on the frame's, so on a slow frame it's catchUp times as much)
@@ -6182,12 +6183,7 @@ export async function create(canvas, ctx) {
   for (const f of flares) camera.add(f.group);
   const starOf = Object.fromEntries(LIT_STARS.map((st) => [st.id, st]));
   const shipSolid = { at: [0, 0, 0], r: 0 };
-  // (what can hide each star: everything but the star itself, made once a star)
-  const hiders = new Map();
-  const hidersOf = (id) => {
-    if (!hiders.has(id)) hiders.set(id, [...SOLIDS.filter((o) => o.id !== id), shipSolid, play.eclipseSolid]);
-    return hiders.get(id);
-  };
+  const lensCover = createLensCover([...SOLIDS, shipSolid, play.eclipseSolid], () => expanse.bodies());
   const starAt = new THREE.Vector3();
   const eyeAt = new THREE.Vector3();
   const halfTan = () => Math.tan((camera.fov * Math.PI) / 360);
@@ -6213,7 +6209,8 @@ export async function create(canvas, ctx) {
     let shaftWant = 0;
     let shaftStar = null;
     [litBy.key, litBy.fill].forEach((light, i) => {
-      const star = light && starOf[light.id];
+      const star = lensStar(light, starOf, lightsNow);
+      let size = 0;
       let ndc = [0, 0];
       let weight = 0;
       if (star && !onFoot()) {
@@ -6222,8 +6219,8 @@ export async function create(canvas, ctx) {
         starAt.project(camera);
         if (starAt.z < 1) {
           ndc = [starAt.x, starAt.y];
-          const size = star.r / Math.max(dist, star.r) / halfTan();
-          const hidden = occluded({ from: eye, to: star.at, solids: hidersOf(star.id) });
+          size = star.r / Math.sqrt(Math.max(1e-6, dist * dist - star.r * star.r)) / halfTan();
+          const hidden = lensCover(eye, star);
           // (as strong as its light is here: a far star a glint, not a glare)
           const k = Math.min(1, light.strength / KEY_FULL);
           share += sunShareOf({ ndc, size }) * (1 - hidden) * k;
@@ -6241,7 +6238,7 @@ export async function create(canvas, ctx) {
           }
         }
       }
-      flares[i]?.set({ ndc, weight, colour: star?.colour ?? null, camera });
+      flares[i]?.set({ ndc, size, weight, colour: star?.colour ?? null, camera });
     });
     // on foot, the landing's sun glares in the lens by day (landings/sky.js:
     // its disc a little over 0.03 radians across), the first flare's
@@ -6329,6 +6326,8 @@ export async function create(canvas, ctx) {
     const nova = nv && nv.k > 0.05 ? { at: nv.at.toArray ? nv.at.toArray() : nv.at, colour: '#ffffff', strength: 3 * nv.k } : null;
     const l = lightAt(camLocal.toArray(camAt), { nova, stars: lightsHere(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
     litBy = l;
+    const keyStar = starOf[l.key.id] ?? lightsNow.find((o) => o.id === l.key.id) ?? null;
+    mapSky.setSun(l.key, keyStar, camAt);
     // what metal reflects made again round the new key when the star that
     // lights you changes (a few ms, and only crossing from one star's
     // neighbourhood to another's): its glow where the star is, in its colour
@@ -6363,7 +6362,7 @@ export async function create(canvas, ctx) {
     shadeEye[0] = sh ? sh.x : camAt[0];
     shadeEye[1] = sh ? sh.y : camAt[1];
     shadeEye[2] = sh ? sh.z : camAt[2];
-    const shadow = keyShade.update({ eye: shadeEye, star: footOn() ? null : (starOf[l.key.id] ?? lightsNow.find((o) => o.id === l.key.id) ?? null), dt, reduced });
+    const shadow = keyShade.update({ eye: shadeEye, star: footOn() ? null : keyStar, dt, reduced });
     key.color.copy(keyFull.color).multiply(shadow.colour);
     key.intensity = keyFull.intensity * Math.max(0.01, shadow.gain);
     keyFix.value.setRGB(fixOf('r'), fixOf('g'), fixOf('b'));

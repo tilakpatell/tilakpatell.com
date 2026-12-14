@@ -20,6 +20,9 @@
 //   its star from the planet, a unit vector the caller turns each frame)
 
 import * as THREE from 'three';
+import { loadTexture } from '../../../lib/three/textures';
+
+const RING_ATLAS = '/astra/sky/ring-bands.webp';
 
 export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, clumps: 9, shadow: 0.08, scatter: 0.9 });
 
@@ -50,6 +53,8 @@ export const RING_FRAG = /* glsl */ `
   uniform float uSeed;
   uniform float uDim;
   uniform float uBand;
+  uniform sampler2D uRingAtlas;
+  uniform float uRingSurvey;
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
@@ -94,6 +99,18 @@ export const RING_FRAG = /* glsl */ `
     float clump = mix(0.45 + 0.8 * (0.6 * vw(way * ${f(RING.clumps)}, ${f(RING.clumps)}) + 0.4 * vw(way * ${f(RING.clumps * 5)} + 3.0, ${f(RING.clumps * 5)})), 1.0, uBand);
     float soft = mix(smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.65, 1.0, u)), 1.0, uBand);
     float a = (0.3 + 0.68 * b) * mix(0.1, 1.0, gap) * edge * clump * soft;
+    vec3 ringPigment = vec3(1.0);
+    if(uRingSurvey > 0.0) {
+      // Retain the atlas's narrow resolved gaps, with seed-specific
+      // changes to their spacing and a fade to the analytic belt.
+      float lane = clamp(u + (h(46.0)-0.5)*0.13*sin(3.14159265*u),0.0,1.0);
+      float lod = max(0.0,log2(max(1.0,px*8192.0)));
+      vec4 atlas = textureLod(uRingAtlas,vec2(lane,0.5),lod);
+      float dust = atlas.a;
+      ringPigment = mix(vec3(1.0), 0.6 + min(vec3(1.2),2.4*atlas.rgb), uRingSurvey);
+      a = mix(a, edge*dust*(0.75+0.35*b), uRingSurvey*0.91);
+      b = mix(b,smoothstep(0.02,0.81,dust),0.62*uRingSurvey);
+    }
     // the planet's shadow: behind it from its star, inside its outline
     vec3 rel = vW - vMid;
     float along = dot(rel, uSun);
@@ -109,13 +126,13 @@ export const RING_FRAG = /* glsl */ `
     float ice = h(41.0) - 0.5;
     col *= 1.0 + uBand * ice * vec3(-0.16, 0.0, 0.18);
     a *= 1.0 - uBand * 0.45 * h(37.0) * (0.5 - ice);
-    gl_FragColor = vec4(col * mix(${f(RING.shadow)}, 1.0, lit), a * uDim);
+    gl_FragColor = vec4(ringPigment * col * mix(${f(RING.shadow)}, 1.0, lit), a * uDim);
     #include <colorspace_fragment>
   }
 `;
 
-export function createRingMaterial({ colours, inner, outer, radius, seed = 0, dim = 1, band = 1 }) {
-  return new THREE.ShaderMaterial({
+export function createRingMaterial({ colours, inner, outer, radius, seed = 0, dim = 1, band = 1, survey = false }) {
+  const mat = new THREE.ShaderMaterial({
     vertexShader: RING_VERT,
     fragmentShader: RING_FRAG,
     uniforms: {
@@ -127,10 +144,28 @@ export function createRingMaterial({ colours, inner, outer, radius, seed = 0, di
       uSeed: { value: seed },
       uDim: { value: dim },
       uBand: { value: band },
+      uRingSurvey: { value: 0 },
+      uRingAtlas: { value: null },
       uSun: { value: new THREE.Vector3(1, 0, 0) },
     },
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
+  if (survey && band > 0 && typeof document !== 'undefined') {
+    let gone = false;
+    mat.addEventListener('dispose', () => { gone = true; });
+    let asked = false;
+    mat.onBeforeRender = (renderer) => {
+      if (asked || gone) return;
+      asked = true;
+      if (renderer.capabilities.maxTextureSize < 8192) return;
+      loadTexture(RING_ATLAS, { color: true, wrap: false, aniso: 4 }).then((tex) => {
+        if (!tex || gone) return;
+        mat.uniforms.uRingAtlas.value = tex;
+        mat.uniforms.uRingSurvey.value = 1;
+      }).catch(() => {});
+    };
+  }
+  return mat;
 }

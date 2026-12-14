@@ -90,7 +90,10 @@ const near = (a, b, r) => {
 function gridOf() {
   const cells = new Map();
   const cellOf = (at) => at.map((v) => Math.floor(v / GAP));
-  const key = (x, y, z) => `${x},${y},${z}`;
+  // Each sector spans 20 cells per axis. Include the one-cell search
+  // border and all three coordinates still fit in five bits each. This
+  // map belongs to one sector, so the same key elsewhere cannot collide.
+  const key = (x, y, z) => ((x & 31) << 10) | ((y & 31) << 5) | (z & 31);
   return {
     add(at) {
       const k = key(...cellOf(at));
@@ -102,8 +105,10 @@ function gridOf() {
       const [cx, cy, cz] = cellOf(at);
       for (let x = cx - 1; x <= cx + 1; x++)
         for (let y = cy - 1; y <= cy + 1; y++)
-          for (let z = cz - 1; z <= cz + 1; z++)
-            for (const o of cells.get(key(x, y, z)) ?? []) if (near(at, o, GAP)) return false;
+          for (let z = cz - 1; z <= cz + 1; z++) {
+            const list = cells.get(key(x, y, z));
+            if (list) for (const o of list) if (near(at, o, GAP)) return false;
+          }
       return true;
     },
   };

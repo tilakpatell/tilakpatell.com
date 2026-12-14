@@ -16,6 +16,30 @@ describe('the ground on the page', () => {
     expect(gridFor('ultra')).toBe(65);
   });
 
+  it('streams the extended horizon while keeping the landing ready across a detail change', async () => {
+    const workers = fakeWorkers();
+    const ship = { x: 10, z: 10 };
+    const core = createGroundCore({
+      workers, sink: fakeSink(), tier: 'ultra',
+      spec: { ...spec, astra: {}, round: { radius: 22000 } },
+    });
+    await settle(core, workers, ship);
+    expect(workers.asked[0].key).toBe(keyOf(MAX_DEPTH, 0, 0));
+    expect(core.stats()).toMatchObject({ holes: 0, under: true, pending: 0 });
+    expect(core.depthUnder(38000, 10)).toBeGreaterThanOrEqual(0);
+    const count = core.stats().leaves;
+    const height = core.heightUnder(ship.x, ship.z);
+    core.setTier('mid');
+    core.update(ship);
+    expect(core.heightUnder(ship.x, ship.z)).toBe(height);
+    await settle(core, workers, ship);
+    expect(core.stats().leaves).toBeLessThan(count);
+    expect(core.stats()).toMatchObject({ holes: 0, under: true });
+    expect(core.depthUnder(38000, 10)).toBeGreaterThanOrEqual(0);
+    expect(core.heightUnder(ship.x, ship.z)).toBe(height);
+    core.dispose();
+  });
+
   it('asks for the ship’s own ground first, then the covers, then the rest coarse to fine', async () => {
     const workers = fakeWorkers();
     const core = createGroundCore({ workers, sink: fakeSink(), spec, tier: 'mid' });

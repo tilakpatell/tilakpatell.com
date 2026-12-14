@@ -187,6 +187,7 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
         {!meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}
+          seismic={Boolean(spec.round && spec.astra && !spec.soft)}
           way={wayOut(pathname)}
           planets={NEXT.filter((p) => p.id !== spec.id)}
           onPlanet={(id) => navigate(`/fly/${id}`)}

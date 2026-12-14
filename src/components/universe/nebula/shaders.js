@@ -11,6 +11,8 @@
 // the forms' numbers (rules.js's FORMS, as uniforms) and the field: the
 // envelope is rules.js's envelope, line for line
 import { VORTEX } from './rules';
+import { NURSERY } from './nursery';
+import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 
 // (exported: the sky's gas is marched by this same field, ../sky/gasPass.js)
 export const FIELD = /* glsl */ `
@@ -86,18 +88,59 @@ vec3 nebColour(int form, vec3 p, vec3 f, vec3 c0, vec3 c1, vec3 c2) {
   return c * (1.0 + (uCore[form] - 1.0) * heart);
 }
 
+${NURSERY}
+${ASTRA_SKY_LIGHT}
+void nebSample(int form, vec3 p, vec3 seed, float detail, vec3 c0, vec3 c1, vec3 c2, out vec3 field, out vec3 colour) {
+  #ifdef ASTRA_NURSERY
+  if (form <= 2) {
+    nebIonised(form, p, seed, c0, c1, c2, field, colour);
+    #ifdef GAS_STEPS
+    // The sky raises each density to a regional power (up to three).
+    // Map the raw Astra volume to that pass's [0,1] range first, so
+    // the brightest shell retains its filaments instead of clipping.
+    field.x = field.x / (1. + field.x);
+    float peak = max(colour.r, max(colour.g, colour.b));
+    colour /= 1. + .55 * peak;
+    #endif
+    return;
+  }
+  #endif
+  field = nebField(form, p, seed, detail);
+  colour = nebColour(form, p, field, c0, c1, c2);
+}
+
 // interleaved gradient noise: the march's jitter, so too few steps read as
 // grain, not as slices
 float nebJitter(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }
 `;
 
 export const CLOUD_VERT = /* glsl */ `
+#ifdef ASTRA_NURSERY
+${FIELD}
+// Integrate extinction to the star, never through the gas behind it.
+// Evaluate this per billboard corner as in Astra's point shader. Even a
+// large diffraction halo has the same transmission across all its pixels.
+vec3 nebStarTransmission(vec3 star, vec3 eye, vec4 key) {
+  vec3 ray = eye - star;
+  float dist = length(ray);
+  float ds = min(dist, 2.) / 12.;
+  vec3 stepDir = ray * (ds / max(dist,.0001));
+  float tau = 0.;
+  for (int i=0; i<12; i++) {
+    vec3 field, unused;
+    vec3 p = star + stepDir * (float(i)+.5);
+    nebIonised(int(key.w+.5), p, key.xyz, vec3(0.), vec3(0.), vec3(0.), field, unused);
+    tau += ds*(.54*field.x+3.4*field.z);
+  }
+  return exp(-tau*vec3(.65,.93,1.21)) * smoothstep(.005,.028,dist);
+}
+#endif
 attribute vec3 aCentre;  // its middle less the camera, scaled (map axes)
 attribute float aRadius; // scaled
 attribute float aDist;   // its true distance
 attribute float aDetail; // 0 far … 1 near
 attribute float aStart;  // where the march starts along the ray, scaled (past the fog); 0 outside
-attribute float aKind;   // 0 a cloud, 1 a young star
+attribute float aKind;   // 0 cloud, 1 young star, 1.5 embedded, 2 ionising source
 attribute vec3 aC0;
 attribute vec3 aC1;
 attribute vec3 aC2;
@@ -137,8 +180,12 @@ void main() {
   vec2 tanHalf = vec2(1.0 / projectionMatrix[0][0], 1.0 / projectionMatrix[1][1]);
   if (aKind > 0.5) {
     // a young star: a sprite at its place, sized as deepspace.js's sparks
+    #ifdef ASTRA_NURSERY
+    if (aKind > 1.25) vC0 *= nebStarTransmission(aC1, aC2, aSeed);
+    #endif
     vec4 clip = projectionMatrix * vec4(c, 1.0);
     float px = clamp(aSteps.y * uScale / max(aDist, 0.1), 2.0, 30.0);
+    if (aKind > 1.75) px = clamp(px * 4., 12., 112.);
     clip.xy += position.xy * px / uViewport * clip.w;
     vView = vec3(0.0);
     gl_Position = clip;
@@ -298,7 +345,16 @@ void main() {
     float r2 = dot(vCorner, vCorner);
     float a = exp(-r2 * 30.0) * 1.6 + exp(-r2 * 5.0) * 0.35;
     a *= 1.0 - smoothstep(0.6, 1.0, r2);
-    gl_FragColor = vec4(vC0 * a * vDetail, 0.0);
+    vec3 light = vC0 * a;
+    #ifdef ASTRA_NURSERY
+    if (vKind > 1.75) {
+      float r = sqrt(r2);
+      float l = exp(-r2*110.)+.19*exp(-9.*r)+.04*exp(-4.*r);
+      l += .17*exp(-53.*min(abs(vCorner.x),abs(vCorner.y))-4.*r);
+      light = vC0*l*(1.-smoothstep(.61,1.,r));
+    }
+    #endif
+    gl_FragColor = vec4(light * vDetail, 0.0);
     #include <colorspace_fragment>
     return;
   }
@@ -318,6 +374,9 @@ void main() {
   // far off, the painting; within FAR_IN radii the volume, crossfaded over
   // the radii between (by distance alone: nothing pops as you come in)
   float far = smoothstep(FAR_IN, FAR_OUT, length(vCentre) / vRadius);
+  #ifdef ASTRA_NURSERY
+  if (form <= 2) far = 0.; // keep each dust lane at the same bearing on approach
+  #endif
   vec4 painted = vec4(0.0);
   if (far > 0.001) {
     vec3 dir = normalize(vCentre);
@@ -336,26 +395,36 @@ void main() {
   }
   vec3 o = toMap * (-vCentre) * k;
   vec3 dirMap = toMap * rd * k;
-  float steps = max(vSteps, 1.0);
+  float steps = max(floor(vSteps + .5), 1.);
   float dt = (t1 - t0) / steps;
   float dtR = dt / vRadius;
-  float t = t0 + dt * nebJitter(gl_FragCoord.xy);
+  float jitter = nebJitter(gl_FragCoord.xy);
+  #ifdef ASTRA_NURSERY
+  // Astra centres samples with a small dither. A full-step shift makes
+  // its fine filaments sparkle as the viewer crosses a pixel boundary.
+  if (form <= 2) jitter = .5 + .06 * (jitter - .5);
+  #endif
+  float t = t0 + dt * jitter;
   vec3 light = vec3(0.0);
   float trans = 1.0;
   for (int i = 0; i < MAX_STEPS; i++) {
     if (float(i) >= steps || trans < 0.02) break;
     vec3 p = o + dirMap * t;
-    vec3 f = nebField(form, p, vSeed.xyz, vDetail);
+    vec3 f, c;
+    nebSample(form, p, vSeed.xyz, vDetail, vC0, vC1, vC2, f, c);
     // (from inside, the gas beyond the fog half as thick: the old sky and its
     // stars show through it, the owner's ask, rather than a wall of colour)
     float sigma = (f.x * uAbsorb + f.z * 3.0) * (vStart > 0.0 ? 0.5 : 1.0);
     float a = 1.0 - exp(-sigma * dtR);
-    vec3 c = nebColour(form, p, f, vC0, vC1, vC2) * uEmit;
+    c *= uEmit;
     // emitted light where the gas is, dimmed by the dust in it
     light += trans * a * c * (f.x / max(sigma, 1e-4)) * uAbsorb;
     trans *= 1.0 - a;
     t += dt;
   }
+  #ifdef ASTRA_NURSERY
+  if (form <= 2) light = astraSkyLight(1. - exp(-1.59*light));
+  #endif
   gl_FragColor = mix(vec4(light, 1.0 - trans), painted, far);
   #include <colorspace_fragment>
 }`;
@@ -393,7 +462,8 @@ void main() {
   float s2 = dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz);
   vec3 centre = (modelViewMatrix * vec4(uCentre, 1.0)).xyz;
   vec3 p = toMap * (vView - centre) / (s2 * uRadius);
-  vec3 f = nebField(form, p, uSeed.xyz, 1.0);
+  vec3 f, c;
+  nebSample(form, p, uSeed.xyz, 1.0, uC0, uC1, uC2, f, c);
   // wisps at the ship's own scale: the gas tapped again every 350 units of
   // the world, whatever the cloud's size, so a vast cloud streams past in
   // threads, not one smooth wash
@@ -402,7 +472,10 @@ void main() {
   // never quite clear inside: a floor of haze, so a gap in the gas is thin, not empty
   float dens = max(f.x * mix(0.45, 1.3, wisp), 0.04 * nebEnvelope(form, p));
   float a = (1.0 - exp(-(dens * uAbsorb + f.z * 2.0) * vLayer.y / uRadius)) * uDepth;
-  vec3 c = nebColour(form, p, f, uC0, uC1, uC2) * uEmit;
+  c *= uEmit;
+  #ifdef ASTRA_NURSERY
+  if (form <= 2) c = astraSkyLight(1. - exp(-1.59*c));
+  #endif
   // the ship's lights, scattering in the gas just ahead of the eye
   vec3 ship = vView - vec3(0.0, 0.0, -2.0);
   c += uGlow * dens * exp(-dot(ship, ship) / 36.0);

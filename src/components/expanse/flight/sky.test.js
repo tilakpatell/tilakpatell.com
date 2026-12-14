@@ -5,7 +5,6 @@ import { noonOf, skyLookOf } from './skyLook';
 import { createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
 import { planetsOf } from '../../../lib/land/flight/planetSpec';
-import { SEEDED_EXPANSE } from '../../../lib/space/worldTables.js';
 import { STRIP } from './look';
 
 const XIEEQUU = 'e:-13,-19:0:1';
@@ -124,11 +123,11 @@ describe('a generated planet’s sky, drawn', () => {
     old.dispose();
   });
 
-  it('hands the house’s fog the fifty’s horizon in the screen’s numbers too, so no band lies along it', () => {
+  it('hands the house’s fog the authored horizon in the screen’s numbers too, so no band lies along it', () => {
     // (the fog mixes after the tone map: handed the scene's numbers, the far ground fogged darker
-    // than the dome it met. The dome, the light and the scene's fog are the fifty's own still)
-    const roster = [...planetsOf().map((w) => w.id), ...SEEDED_EXPANSE.map(([id]) => id)].map((id) => planetSpecOf(id));
-    expect(roster.length).toBe(50);
+    // than the dome it met. The dome, the light and the scene's fog are the named worlds' own still)
+    const roster = planetsOf().map((w) => planetSpecOf(w.id));
+    expect(roster.length).toBe(37);
     expect(roster.every((world) => skyLookOf(world, {}) === null)).toBe(true);
     for (const world of roster) {
       const { skyLow, skyHigh, low } = world.palette;

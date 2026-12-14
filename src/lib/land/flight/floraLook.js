@@ -9,7 +9,7 @@
 // `{ recolour }`), so the leaf's own painting is kept. Far off a tree is
 // its puff (lib/three/puffs), made from two tones: the crown's, in shade
 // and in light. Only a round planet (a generated one, `spec.round`) has a
-// look: the fifty wear their kits as they always did.
+// look. The 37 authored worlds keep their original kit colours.
 //
 // Pure: runs in Node and in a worker; the drawing is expanse/flight/kitClutter.js's.
 //

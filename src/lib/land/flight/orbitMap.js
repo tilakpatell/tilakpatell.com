@@ -14,7 +14,7 @@
 //
 // Three kinds of spec: a round one (a generated planet's: its sphere, ./sphereField.js);
 // a gas giant (bands, as a cloud deck's plane is one colour); any other plane
-// (the fifty: a window of its plane round the flight's origin, its edges not
+// (an authored world: a window around the flight's origin, its edges not
 // meeting, which is accepted).
 //
 // The layout is ./sphere.js's (the landings', three's SphereGeometry): u from

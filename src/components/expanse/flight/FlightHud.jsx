@@ -53,7 +53,7 @@ function ViewSwitch({ walking }) {
   return <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} words={walking ? VIEW_WORDS : SEAT_WORDS} />;
 }
 
-export default function FlightHud({ name, way, planets = [], onPlanet, toast, contact = null, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null, menu = null }) {
+export default function FlightHud({ name, way, planets = [], onPlanet, toast, contact = null, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null, menu = null, seismic = false }) {
   const phase = landing?.phase ?? 'fly';
   const can = landing?.can ?? {};
   const take = shared?.unbuild ? <Prompt k="X" verb="Take down" thing="your turret" touch={touch} onClick={() => onShared('unbuild')} /> : null;
@@ -90,6 +90,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
           {online && <PlayersChip item count={shared?.others ?? 0} allies={shared?.allies ?? 0} on={online.on} onJoin={online.onJoin} noun="pilots" />}
           <ViewSwitch walking={phase === 'walk'} />
           {menu && <WorldMenuItem menu={menu} />}
+          {seismic && <MenuItem onClick={() => onLanding('quake')}>Simulate earthquake{touch ? '' : ' (Y)'}</MenuItem>}
           {can.leave && <MenuItem onClick={() => onLanding('takeoff')}>{FOOT_WORDS.takeoff}</MenuItem>}
           {planets.map((p) => (
             <MenuItem key={p.id} onClick={() => onPlanet(p.id)}>

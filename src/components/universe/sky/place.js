@@ -87,6 +87,7 @@ export function vantageAt(point) {
     old: [...g.old],
     young: [...g.young],
     galaxy: g.id,
+    disc: { eye: v.map((x) => -x / g.reach), reach: g.reach, seed: g.seed, arms: g.arms, wind: g.wind, kind: g.kind },
     axis: g.axis,
   };
 }

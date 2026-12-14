@@ -354,6 +354,10 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
             , MIT): soft shadows baked into the ground, a bounce of the ground’s colour on everything, and a soft blob under whatever moves, rendered once in your browser as each world opens.
           </p>
           <ModelCredits where="universe" className="universe-credit universe-models" />
+          <p className="universe-credit">
+            Local sky by Ernie Wright, NASA/Goddard SVS and ESA/Gaia/DPAC. Stellar and galaxy catalogues adapted from David Nash’s HYG and Mattia Verga’s OpenNGC (CC BY-SA 4.0).{' '}
+            <a href="/astra/sky/CREDITS.md" target="_blank" rel="noopener noreferrer">Sky data credits and licences</a>
+          </p>
         </details>
         <Exits onClassic={onClassic} />
       </aside>

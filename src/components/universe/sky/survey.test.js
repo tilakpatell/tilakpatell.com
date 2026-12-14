@@ -20,8 +20,19 @@ describe('Astra’s Galactic survey', () => {
       expect(canSurvey(r, false, level, {})).toBe(true);
       expect(canSurvey(r, true, level, {})).toBe(false);
       for (const dev of [{ saveData: true }, { phone: true }, { memory: 2 }]) expect(canSurvey(r, false, level, dev)).toBe(false);
-      expect(canSurvey({ capabilities: { maxTextureSize: 4096 } }, false, level, {})).toBe(false);
+      expect(canSurvey({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toBe(false);
     }
+  });
+
+  it('uses a 4K survey alone when the atlas cannot fit on the card', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const r = renderer();
+    r.capabilities.maxTextureSize = 4096;
+    const band = createBand({ renderer: r, level: 'high' });
+    band.bake();
+    band.setVantage(home);
+    expect(spy.mock.calls.map(call => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
+    band.dispose();
   });
 
   it('yields to the model on the journey to the heart and stays out of other galaxies', () => {
@@ -50,12 +61,19 @@ describe('Astra’s Galactic survey', () => {
     expect(spy).not.toHaveBeenCalled();
     band.setVantage(home);
     band.setVantage(home);
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(2);
     expect(spy.mock.calls[0][0]).toBe('/astra/galactic16.webp');
+    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-4k.webp');
     const texture = new THREE.Texture({ width: 8192, height: 5504 });
     const dispose = vi.spyOn(texture, 'dispose');
     const clock = vi.spyOn(performance, 'now').mockReturnValue(200);
     spy.mock.calls[0][1](texture);
+    const base = new THREE.Texture({ width: 4096, height: 2048 });
+    const freeBase = vi.spyOn(base, 'dispose');
+    spy.mock.calls[1][1](base);
+    expect(u.uAllSky.value).toBe(base);
+    expect(base.wrapS).toBe(THREE.RepeatWrapping);
+    expect(base.wrapT).toBe(THREE.ClampToEdgeWrapping);
     expect(u.uSurvey.value).toBe(texture);
     expect(texture.minFilter).toBe(THREE.LinearMipmapLinearFilter);
     expect(texture.wrapS).toBe(THREE.ClampToEdgeWrapping);
@@ -63,10 +81,13 @@ describe('Astra’s Galactic survey', () => {
     clock.mockReturnValue(2200);
     band.setVantage(home);
     expect(u.uSurveyGain.value).toBe(1);
+    expect(u.uAllSkyGain.value).toBe(1);
     band.setVantage(vantageAt(HEART));
     expect(u.uSurveyGain.value).toBe(0);
+    expect(u.uAllSkyGain.value).toBe(0);
     band.dispose();
     expect(dispose).toHaveBeenCalledOnce();
+    expect(freeBase).toHaveBeenCalledOnce();
   });
 
   it('never binds a late texture to a discarded sky', () => {

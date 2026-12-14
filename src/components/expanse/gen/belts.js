@@ -53,7 +53,7 @@ const PLAIN = Object.freeze({ share: 1, kind: 'rock', wide: 1 });
 export function gapsOf(system) {
   // each planet's band, its reach and the clear margin either side; a giant's can swallow a small
   // neighbour's whole, so the room is what no band covers, not what lies between two neighbours
-  const bands = (system.planets ?? []).map((p) => [p.orbit - extentOf(p) - BELT.clear, p.orbit + extentOf(p) + BELT.clear]).sort((a, b) => a[0] - b[0]);
+  const bands = (system.planets ?? []).map((p) => [p.orbit * (1 - (p.inwardShare ?? 0)) - extentOf(p) - BELT.clear, p.orbit + extentOf(p) + BELT.clear]).sort((a, b) => a[0] - b[0]);
   const gaps = [];
   let covered = bands.length ? bands[0][1] : 0;
   for (let i = 1; i < bands.length; i++) {

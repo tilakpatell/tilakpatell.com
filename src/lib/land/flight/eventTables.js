@@ -21,6 +21,7 @@
 //   eventsFor(spec, life?, { expanse }) → [{ kind, line, play, ttl, cooldown, weight, … }]
 
 import { isDead, lifeFor, systemOf } from './lifeTables.js';
+import { plateGeology } from './astraTectonics.js';
 
 const weather = (fall, vis, tint, ttl, more = {}) => ({ play: 'weather', fall, vis, tint, ttl, ...more });
 
@@ -222,13 +223,29 @@ const LINES = {
   fog: 'Fog.',
   ruststorm: 'A rust storm.',
 };
-const weatherOf = (type) => {
+const weatherOf = ({ type, astra }) => {
   const kind = TYPE_WEATHER[type] ?? 'dust';
+  // Use the world's mean climate for shared events, so every pilot has
+  // the same list. The local, moving precipitation is sampled separately.
+  if (astra) {
+    const { air, pressure, temp, cloud, haze, condensate } = astra;
+    if (!air || !pressure) return [];
+    if (kind === 'rain' || kind === 'storm' || kind === 'blizzard' || type === 'ringed') {
+      if (cloud > 0 && temp < 273.15) return [e('blizzard', LINES.blizzard, { weight: 2 })];
+      // Approximate water saturation pressure in bar (Clausius–Clapeyron).
+      const saturation = .00612 * Math.exp(5423 * (1 / 273.15 - 1 / temp));
+      if (cloud > 0 && condensate?.includes('Water') && temp >= 273.15 && temp < 373.15 && pressure > saturation) {
+        const liquid = kind === 'rain' ? 'rain' : 'storm';
+        return [e(liquid, LINES[liquid], { weight: 2 })];
+      }
+      return haze > 0 || cloud > 0 ? [e('fog', LINES.fog)] : [];
+    }
+  }
   return [e(kind, LINES[kind], { weight: 2 }), ...(kind === 'dust' ? [] : [e('dust', LINES.dust)])];
 };
 
 function expanseEvents(spec, system) {
-  const out = weatherOf(spec.type);
+  const out = weatherOf(spec);
   if (system?.hazard === 'pirates') out.push(e('ambush', 'Pirates: an ambush from the ground.', { model: 'mercenary', n: 5 }), e('raid', 'Pirate gunboats come for you.', { model: 'gunboat', n: 2 }));
   if ((system?.traffic ?? 0) > 0.3) out.push(e('convoy', 'A convoy passes.', { model: 'freighter' }));
   return out;
@@ -238,7 +255,11 @@ function expanseEvents(spec, system) {
 export function eventsFor(spec, life = null, { expanse = null } = {}) {
   if (!spec?.id) return [];
   life ??= lifeFor(spec, { expanse });
-  // (a dead world: its weather, and the dust)
-  const rows = isDead(life) ? weatherOf(spec.type) : (WORLD_EVENTS[spec.id] ?? expanseEvents(spec, systemOf(spec.id, { expanse })));
-  return rows.map((row) => ({ ...EVENTS[row.kind], ...row }));
+  const rows = isDead(life) ? weatherOf(spec) : (WORLD_EVENTS[spec.id] ?? expanseEvents(spec, systemOf(spec.id, { expanse })));
+  const choices = [...rows];
+  if (plateGeology(spec)) choices.push(e('quake', 'Seismic activity detected.', { play: 'seismic' }));
+  if (spec.astra && spec.round && spec.water?.kind === 'lava') {
+    choices.push(e('eruption', 'A nearby vent erupts.', { play: 'vent', ttl: 54, weight: 3 }));
+  }
+  return choices.map((row) => ({ ...EVENTS[row.kind], ...row }));
 }

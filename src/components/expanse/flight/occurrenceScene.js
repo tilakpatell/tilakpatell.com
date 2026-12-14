@@ -123,7 +123,7 @@ function createAtmosphere(view) {
   };
   const restore = () => {
     if (!looked) return;
-    looked = false;
+    looked = view.eventLight = false;
     if (fog) {
       fog.near = base.near;
       fog.far = base.far;
@@ -142,7 +142,7 @@ function createAtmosphere(view) {
     apply(look, k) {
       if (!look || k <= 0) return restore();
       if (!looked) find();
-      looked = true;
+      looked = view.eventLight = true;
       if (fog && look.vis) {
         fog.far = base.far + (look.vis - base.far) * k;
         fog.near = base.near + (Math.min(base.near, look.vis * 0.08) - base.near) * k;
@@ -222,6 +222,7 @@ export function createOccurrenceDraw(view, { spec, field }) {
     camera: view.camera,
     field,
     spec,
+    observer: () => view.lastObserver,
     fire: (from, to) => live.length < BOLT.cap && live.push({ from, to, age: 0 }),
     crater: (x, y, z) => holes.length < CRATERS && holes.push([x, y + 0.3, z]),
   };
@@ -336,6 +337,7 @@ export function withOccurrences(spec, view) {
   view.place = (s, at, dt = 0, observer = s) => {
     place(s, at, dt, observer);
     view.lastShip = s;
+    view.lastObserver = observer;
     const t0 = performance.now();
     try {
       layer.step(s, at, dt);

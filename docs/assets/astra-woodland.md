@@ -1,0 +1,15 @@
+# Astra woodland
+
+Generated forest flights draw two species from Astra’s eighteen woodland forms. The source is `grove.js` (`buildTree`) and `woodland.js` in the editable Astra archive. The close mesh has tapered forks, roots and folded shoots. The middle mesh keeps the same branching pattern with fewer faces. Both fit the original flight tree’s height and crown radius. High and Ultra desktop visits load the two selected models and share their bark maps. Other device tiers draw their existing kit trees.
+
+Generated worlds with planted cover select from sixteen undergrowth forms in Astra’s `jungle.js` and `flowers.js`. Ferns retain their arching fronds. Seed and climate guide the other plants, including trillium in temperate forests, irises on wet ground and succulents on desert worlds. One GLB supplies vertex colours and both detail levels. Decorative tufts use the source plant’s height in metres. Scattered plants fit the flight’s established collision solids.
+
+- Rebuild with `node scripts/astra-woodland.mjs <Astra source directory>` after installing the standalone archive’s dependencies. Check the committed meshes, maps, notices and normalised bounds with `node scripts/astra-assets.mjs`.
+- The two 4096 × 4096 bark maps are Astra’s original copies of Rob Tuytel’s Bark Brown 01 colour and OpenGL normal scans, released by Poly Haven under CC0. [Bark Brown 01](https://polyhaven.com/a/bark_brown_01) · [Poly Haven licence](https://polyhaven.com/license).
+- The ash, oak and pine cutouts are Astra’s original 1024 × 1024 textures from Daniel Greenheck’s EZ Tree. Flight gives each crown a subtle planetary tint. The original MIT notice ships in `public/astra/woodland/EZ-Tree-LICENSE.txt`. [EZ Tree source](https://github.com/dgreenheck/ez-tree/tree/dcf309bd86bd521083d9c70f01f2de45fdc7c457/src/app/public/textures/leaves) · [MIT notice](https://github.com/dgreenheck/ez-tree/blob/dcf309bd86bd521083d9c70f01f2de45fdc7c457/LICENSE).
+
+## Trunk detail by climate
+
+The near and middle tree models share a single colour and OpenGL normal pair per world. The bark is chosen from the generated climate at load time. Cold stands use [Pine Bark](https://polyhaven.com/a/pine_bark), wet temperate stands use [Bark Willow](https://polyhaven.com/a/bark_willow), and warm wet cypress stands use [Metasequoia Bark](https://polyhaven.com/a/metasequoia_bark). Other stands keep Astra’s Bark Brown 01. A storm cannot switch a tree’s species or replace a texture in flight.
+
+These additional [CC0 scans from Poly Haven](https://polyhaven.com/license) live in `public/astra/bark/`. The [files API](https://api.polyhaven.com/files/pine_bark) lists each set by its page slug. The source is the 4K JPG of `Diffuse` and `nor_gl` for each slug. Check the API’s file length and MD5 before encoding with Sharp’s WebP writer, quality 88 for colour or 94 for normals, effort 5 and smart subsampling. No resize. Each file retains its original 4096 × 4096 grid. The normal map is linear, the colour map sRGB. Keep Astra’s leaf cutouts on its existing mesh UVs. A leaf atlas with a different layout needs matching geometry.

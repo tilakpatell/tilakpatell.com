@@ -20,7 +20,7 @@
 //   as E's is); one the NX-5 removed, said so; too fast, said so, and on it
 //   goes to crash
 // - a generated body's (the registry's), and a rogue world's (one of the near
-//   things the expanse lends, a ball of its size, its type its traits'): too
+//   things the expanse lends, a ball of its size, its type from its seed): too
 //   fast into one the flight lands on, the dive out of hand and on into the
 //   flight to crash there; too fast into anything else, said so, and on into
 //   its solid; a giant (gas, ringed, a gas rogue, or
@@ -74,7 +74,7 @@
 // past; rumble(k) the camera's shake while it does (0 … 1, the scene's shake); prepare(o) readies a thing's shaders; model() is the ship's model; begin(id) and end()
 // start and end the scene's dive; crash({ id, speed, ball }) starts the scene's crash where the
 // ship is (ball: the body's { at, r }, should the scene have no solid for it); clock() is the
-// wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row }] in the map's frame. link undefined is the flight's own; a test hands a fake,
+// wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row?, wonder? }] in the map's frame. link undefined is the flight's own; a test hands a fake,
 // or null for none. workers and tier are read on the flight's marked line alone, so
 // with it gone nothing is left unused.
 
@@ -84,7 +84,7 @@ import { AIR, DIVE, ENTRY, LANDABLE, LIVE_CRASH, airTop, crossing, crushFx, crus
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
-import { traitsOf } from '../../expanse/shared/gen';
+import { rogueContext } from '../../expanse/shared/rogues';
 
 const GIANTS = new Set(['gas', 'ringed']);
 // what a body is, read without the flight: a rogue's type rides in its context (its row has
@@ -222,17 +222,10 @@ export function createSceneLanding(deps = {}) {
     return true;
   };
   const centreOf = (body) => (centreInto(body) ? [v.x, v.y, v.z] : null);
-  // A rogue world, as the expanse lends it: the lattice's row (a legacy wonder's has none), a
-  // ball of its size where it is; its context made once a row, its type its traits'
-  const rogues = new WeakMap(); // row → its context
-  const rogueOf = (t) => {
-    if (t?.kind !== 'rogue' || !t.row || !(t.size > 0)) return null;
-    let of = rogues.get(t.row);
-    if (!of) rogues.set(t.row, (of = { id: t.row.id, row: t.row, rogue: true, type: traitsOf(t.row).type ?? null }));
-    return of;
-  };
+  // Stand-ins use the same context as the near body, including a legacy wonder's radius.
+  const rogueOf = (t) => t?.kind === 'rogue' && t.size > 0 ? rogueContext(t) : null;
   const lentRogue = (id) => {
-    for (const t of things()) if (t?.row?.id === id && rogueOf(t)) return t;
+    for (const t of things()) if (t?.id === id && rogueOf(t)) return t;
     return null;
   };
   // the generated bodies and the rogues as entry.js reads a planet: { id, at, r }, with their
@@ -493,7 +486,7 @@ export function createSceneLanding(deps = {}) {
     }
     if (map) map.getWorldQuaternion(mapQ);
     else mapQ.identity();
-    // (a rogue's own frame is the map's: it wears no map for a turn to move)
+    // (only a stand-in has no turning body, so its own frame is the map's)
     if (d.body) d.body.group.getWorldQuaternion(bodyQ).premultiply(mapQ.invert()).invert();
     else bodyQ.identity();
     const dir = step.set(...d.spot.n).applyQuaternion(bodyQ).toArray();

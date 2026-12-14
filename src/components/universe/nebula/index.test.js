@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
 import { nebulaAtStep, nebulaBudget } from '../budget';
 import { createNebulae } from './index';
@@ -83,6 +83,20 @@ it('gives a near nebula its young stars, and a far one none', () => {
   n.update(cam([0, 0, 60000], [0, 0, -1]));
   expect(clouds(n).geometry.instanceCount).toBe(1);
 });
+
+it('draws the nursery’s three ionising sources at the cavities that they illuminate', () => {
+  const { n } = made('high');
+  n.add({ ...VEIL, form: 'nursery', at: [0, 0, -3000] });
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  expect(clouds(n).geometry.instanceCount).toBe(4);
+  for (let i = 1; i <= 3; i++) {
+    expect(attr(n, 'aKind', i)[0]).toBe(2);
+    const star = attr(n, 'aCentre', i);
+    const origin = attr(n, 'aCentre', 0);
+    attr(n, 'aC1', i).forEach((k, axis) => expect(k).toBeCloseTo((star[axis] - origin[axis]) / VEIL.r, 5));
+  }
+  n.dispose();
+});
 it('forgives handles: twice, stale, the same id twice, after dispose', () => {
   const { parent, n } = made();
   const a = n.add(VEIL), b = n.add(VEIL);
@@ -142,9 +156,72 @@ it('marches fewer steps near at the pace’s softer steps, and breathes on the c
   expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
 });
 
+it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the current quality step', form => {
+  for (const tier of ['mid', 'high', 'ultra']) {
+    const { n } = made(tier);
+    const row = nebulaBudget(tier);
+    n.add({ ...VEIL, form, at: [0, 0, 0] });
+    const samples = radii => {
+      n.update(cam([0, 0, VEIL.r * radii], [0, 0, 0]));
+      return attr(n, 'aSteps', 0)[0];
+    };
+    expect(samples(1)).toBe(row.nearSteps);
+    expect(samples(4)).toBe(16);
+    expect(samples(8)).toBeGreaterThan(row.farSteps);
+    expect(samples(8)).toBeLessThan(16);
+    expect(samples(15)).toBe(row.farSteps);
+    n.setLevel(4);
+    const reduced = nebulaAtStep(row, 4);
+    expect(samples(1)).toBe(reduced.nearSteps);
+    expect(samples(4)).toBe(Math.min(16, reduced.nearSteps));
+    expect(samples(15)).toBe(reduced.farSteps);
+    expect(clouds(n).material.fragmentShader).not.toContain('steps = max(steps,');
+    n.dispose();
+  }
+});
+
 it('paints a far cloud as the landmarks did, its crossfade and light from rules.js and tone.js', () => {
   const m = clouds(made().n).material;
   expect(m.defines).toMatchObject({ NEB_FAR_IN: '1.500', NEB_FAR_OUT: '3.000' });
   expect(m.fragmentShader).toMatch(/nebPainted\(/);
   expect(m.fragmentShader).toMatch(/smoothstep\(FAR_IN, FAR_OUT/);
+});
+
+it.each(['cloud', 'shell', 'nursery'])('renders %s with the same Astra volume in cloud, fog and stellar extinction', form => {
+  let worker;
+  vi.stubGlobal('Worker', class {
+    constructor() { worker = this; }
+    postMessage() {}
+    terminate() {}
+  });
+  const { n } = made('high');
+  try {
+    n.add({ ...VEIL, form, at: [0, 0, -600] });
+    n.update(cam([0, 0, 0], [0, 0, -1]));
+    const cloud = clouds(n).material;
+    const fog = n.group.getObjectByName('nebula-fog').material;
+    expect(worker).toBeDefined();
+    worker.onmessage({ data: new Uint8Array(64 ** 3 * 4) });
+    expect(cloud.uniforms.uNurseryReady.value).toBe(1);
+    expect(fog.uniforms.uNurseryNoise.value).toBe(cloud.uniforms.uNurseryNoise.value);
+    expect(cloud.uniforms.uNurseryNoise.value.image.width).toBe(64);
+    const star = clouds(n).geometry.instanceCount - 1;
+    expect(attr(n, 'aKind', star)[0]).toBeGreaterThan(0);
+    expect(attr(n, 'aSeed', star)).toEqual(attr(n, 'aSeed', 0));
+    expect(attr(n, 'aC2', star)[2]).toBeCloseTo(600 / VEIL.r);
+    expect(cloud.vertexShader).toContain('nebStarTransmission');
+  } finally {
+    n.dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps the inexpensive gas and original star light for the smallest tier', () => {
+  const { n } = made('low');
+  n.add({ ...VEIL, at: [0, 0, -600] });
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  expect(clouds(n).material.uniforms.uNurseryNoise).toBeUndefined();
+  expect(clouds(n).material.defines.ASTRA_NURSERY).toBeUndefined();
+  expect(attr(n, 'aKind', 1)[0]).toBe(1);
+  n.dispose();
 });

@@ -132,6 +132,7 @@ describe('sphereField', () => {
       const moved = sphereField(chartedAt(s, [0, 1, 0]));
       expect(moved.heightAt(d)).toBe(survey.heightAt(d));
       expect(moved.heightAt(d)).toBe(sphereField(s).heightAt(d));
+      expect(sphereField({ ...s, buildable: true }).groundAt(d)).toEqual(survey.groundAt(d));
       expect(moved.heightAt(d)).toBeGreaterThan(s.water.level + 3);
       checked++;
     }

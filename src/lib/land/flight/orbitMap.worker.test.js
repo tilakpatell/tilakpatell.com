@@ -1,6 +1,7 @@
+import { Buffer } from 'node:buffer';
 import { afterAll, describe, expect, it } from 'vitest';
 import { MOONS, roundSpec } from './fixtures/generated';
-import { bakeOrbitMap } from './orbitMap';
+import { bakeOrbitMap, bakeOrbitStrip } from './orbitMap';
 import { planetSpecOf } from './planetSpec';
 
 // the worker as the page sees it: a message in, one answer out
@@ -37,6 +38,30 @@ describe('the orbit-map worker', () => {
     expect(out.data).toMatchObject({ key: 'm', width: 16, height: 8 });
     expect(out.transfer).toEqual([out.data.rgba.buffer, out.data.biome.buffer, out.data.relief.buffer]);
     expect(out.data.rgba).toEqual(bakeOrbitMap(planetSpecOf(MOONS[0].id, { expanse: MOONS }), { width: 16, height: 8 }).rgba);
+  });
+
+  it('samples the same terrain at preview, 2K and 4K, even on neighbouring forests', () => {
+    const forest = { id: 'e:2,-7:2:1', name: 'Test', seed: '197403838342', type: 'forest', radius: 30, moons: 0, rings: false };
+    const sibling = { ...forest, id: 'e:2,-7:2:2' };
+    for (const width of [512, 2048, 4096]) {
+      const height = width / 2;
+      const range = { width, height, start: height / 2, rows: 2, skinReady: true };
+      const read = (row) => ask({ key: 'band', row, ...range }).data;
+      const spec = planetSpecOf(forest.id, { expanse: [forest] });
+      const reference = bakeOrbitStrip(spec, { ...range, skinReady: false });
+      const band = read(forest);
+      for (const [src, dst] of [[0, width], [width, 0]]) {
+        const slice = (a, pos) => Buffer.from(a.buffer, pos * 4, width * 4);
+        expect(slice(band.relief, dst).equals(slice(reference.relief, src))).toBe(true);
+        const expected = Buffer.from(slice(reference.rgba, src));
+        for (let i = 3; i < expected.length; i += 4) expected[i] = 255 - expected[i];
+        expect(slice(band.rgba, dst).equals(expected)).toBe(true);
+      }
+      const other = read(sibling);
+      expect(Buffer.from(other.rgba).equals(band.rgba)).toBe(false);
+      expect(Buffer.from(other.relief).equals(band.relief)).toBe(false);
+      expect(Buffer.from(read(forest).rgba).equals(band.rgba)).toBe(true);
+    }
   });
 
   it('answers null for a row with no spec, or of another shape, and never throws', () => {

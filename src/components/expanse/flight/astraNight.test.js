@@ -54,6 +54,16 @@ describe('sky above a generated flight', () => {
     expect(nightChart(planetSpecOf('hoth'),null)).toBeNull();
   });
 
+  it('projects the orbit band in planet radii and uses the same twenty seed bits', () => {
+    const row = { ...source.row, seed: 0x100001n, radius: 20, ringBand: { inner: 30, outer: 42 } };
+    const chart = nightChart(world, { ...source, row });
+    expect(chart.ring.toArray()).toEqual([1.5, 2.1, 1 / 1048576, 0]);
+    const layer = nightLayers(chart, {}, 'mid', false, true);
+    expect(layer.uniforms.asRing.value).toBe(chart.ring);
+    expect(layer.uniforms.asRingAtlas).toBeUndefined();
+    layer.dispose();
+  });
+
   it('anchors weather relative to the true camera position through an origin shift', () => {
     const chart = nightChart(world,source);
     const look = skyLookOf(world,{ star:starOf(world,source) });

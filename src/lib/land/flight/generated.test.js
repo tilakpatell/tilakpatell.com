@@ -3,8 +3,8 @@ import { POI_NAMES, chartedAt, groundRadius } from './generated';
 import { sphereField } from './sphereField';
 import { angleBetween, dirOfUv } from './sphere';
 import { planetSpecOf as specWith } from './planetSpec';
-import { MOONS, lookupOf, randomSystems } from './fixtures/generated';
-import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
+import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated';
+import { EXPANSE, planetSpecOf } from './fixtures/expanse.js';
 import { TYPE_LOOK } from './planetTables';
 import { generatedSpecOf } from './generated';
 import { planetLook } from '../../space/planetLook.js';
@@ -47,8 +47,34 @@ describe('generatedSpecOf', () => {
     }
   });
 
-  it('gives the seeded thirteen no new places', () => {
-    for (const p of PLANETS.slice(37)) expect(planetSpecOf(p.id).pois).toEqual([]);
+  it('uses the same seeded geography and places on the thirteen buildable Expanse worlds', () => {
+    let places = 0;
+    for (const row of EXPANSE) {
+      const s = planetSpecOf(row.id);
+      expect(s).toEqual({ ...generatedSpecOf(row, row.type), buildable: true });
+      if (s.soft) continue;
+      const field = sphereField(s);
+      for (const poi of s.pois) {
+        expect(poi.name).toBe(POI_NAMES[poi.kind]);
+        expect(field.heightAt(poi.dir)).toBeGreaterThan((s.water?.level ?? -Infinity) + 3);
+        places++;
+      }
+    }
+    expect(places).toBeGreaterThan(0);
+  });
+
+  it('sets the high and low colour bands from the terrain actually flown', () => {
+    for (const row of EXPANSE) {
+      const s = planetSpecOf(row.id);
+      if (s.soft) continue;
+      const { hLow, hHigh } = s.ground.palette;
+      const field = sphereField(s);
+      const land = randomDirs(512, s.seed).map(field.heightAt).filter((h) => !s.water || h >= s.water.level);
+      // A second, independent survey should put most dry land inside
+      // the colour ramp, with some terrain reaching its upper colour.
+      expect(land.filter((h) => h >= hLow && h <= hHigh).length, row.id).toBeGreaterThan(0.5 * land.length);
+      expect(Math.max(...land), row.id).toBeGreaterThan(hHigh);
+    }
   });
 
   it('charts again at any spot: the origin and the POIs move, nothing else', () => {
@@ -79,16 +105,14 @@ describe('generatedSpecOf', () => {
     const giants = randomSystems(200, 9).flat().filter((r) => r.type === 'gas' || r.type === 'ringed').slice(0, 30);
     const giantLookup = lookupOf(randomSystems(200, 9).flat());
     expect(giants.length).toBe(30);
-    for (const g of giants) {
-      const s = specWith(g.id, { expanse: giantLookup });
+    for (const g of [...giants, ...EXPANSE.filter((p) => p.type === 'gas')]) {
+      const s = planetSpecOf(g.id) ?? specWith(g.id, { expanse: giantLookup });
       const { pal } = planetLook({ ...g, id: String(g.id).toLowerCase(), seed: String(g.seed), moons: g.moons ?? 0, rings: Boolean(g.rings) });
       expect(s.palette).toMatchObject({ low: pal.band1, high: pal.band2, rock: pal.band4, accent: pal.band5, deep: pal.band4 });
       expect(s.ground.palette).toMatchObject({ low: pal.band1, high: pal.band2 });
       expect(s.sky.cloudColour).toBe(pal.band2);
       expect([s.sky.low, s.sky.high]).toEqual([s.palette.skyLow, s.palette.skyHigh]);
     }
-    // (the seeded giant the roster flies keeps its template's deck: ROSTER_LOCK holds it)
-    expect(planetSpecOf('e:1,0:0:0').palette).toEqual(TYPE_LOOK.gas.palette);
   });
 
   // (both found on claude/trusting-sagan-tda0fm: an ocean's sea painted as puddles on its beaches,
