@@ -33,7 +33,7 @@ import { coverOf } from './landmarkTables.js';
 import { MAX_DEPTH, sizeAt } from './quadtree.js';
 
 export const TUFT = { cell: 3, chunk: 30, near: 25, keepFar: 0.25, fade: 9 };
-// (Mid's and a touch screen's are lighter: 0.4 as thick, to 30 m, the full model to 10 m, within a
+// (Mid's and a touch screen's are lighter: 0.4 as thick, to 20 m, the full model to 10 m, within a
 // software frame's budget; High's and Ultra's the whole field)
 const LIGHT = 0.4;
 // (how much of a family's ground is tufted at the eye, before its flora's own density: a desert's a scrub)
@@ -46,7 +46,7 @@ const whole = (tier, touch) => !touch && (tier === 'high' || tier === 'ultra');
 
 export function tuftRadius(tier, touch = false) {
   if (tier === 'low') return 0;
-  return whole(tier, touch) ? 90 : 30;
+  return whole(tier, touch) ? 90 : 20;
 }
 
 // the distance within which a tuft is its full model, its LOD1 beyond
@@ -84,7 +84,9 @@ export function appearOf(u, base, radius) {
   if (!(base > 0) || u >= base) return -1;
   const r = u / base;
   if (r < TUFT.keepFar) return radius;
-  return TUFT.near + ((1 - r) / (1 - TUFT.keepFar)) * (radius - TUFT.near);
+  // (a field no wider than NEAR keeps every cell under the base to its edge)
+  const near = Math.min(TUFT.near, radius);
+  return near + ((1 - r) / (1 - TUFT.keepFar)) * (radius - near);
 }
 
 export function fadeOf(d, appear) {

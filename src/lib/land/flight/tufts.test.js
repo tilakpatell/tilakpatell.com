@@ -37,10 +37,10 @@ describe('tufts', () => {
   it('grows on a generated world with cover only, never on low, none on the fifty', () => {
     expect(specs.length).toBeGreaterThan(10);
     expect(tuftRadius('low')).toBe(0);
-    expect(tuftRadius('mid')).toBe(30);
+    expect(tuftRadius('mid')).toBe(20);
     expect(tuftRadius('high')).toBe(90);
     expect(tuftRadius('ultra')).toBe(90);
-    expect(tuftRadius('high', true)).toBe(30);
+    expect(tuftRadius('high', true)).toBe(20);
     expect([tuftFull('high'), tuftFull('ultra'), tuftFull('mid'), tuftFull('high', true)]).toEqual([20, 20, 10, 10]);
     // (Mid's 0.4 as thick as High's, before the tier's own density)
     expect(tuftBase(wet, 'mid') / tuftBase(wet, 'high')).toBeCloseTo(0.4 * 0.7, 2);
@@ -115,14 +115,14 @@ describe('tufts', () => {
 
   it('thins by each cell’s own threshold: a tuft shown at a distance shows at every nearer one, and fades in', () => {
     const base = 0.8;
-    for (const radius of [30, 90])
+    for (const radius of [20, 30, 90])
       for (let u = 0; u < 1; u += 0.013) {
         const appear = appearOf(u, base, radius);
         if (u >= base) {
           expect(appear).toBe(-1);
           continue;
         }
-        expect(appear).toBeGreaterThanOrEqual(TUFT.near - 1e-9);
+        expect(appear).toBeGreaterThanOrEqual(Math.min(TUFT.near, radius) - 1e-9);
         expect(appear).toBeLessThanOrEqual(radius);
         let was = 0;
         for (let d = radius + 5; d >= 0; d -= 0.5) {
