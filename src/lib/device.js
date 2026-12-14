@@ -17,9 +17,10 @@
 //             (lib/gpuGrade): 'ultra', 'high', 'mid', or null where the name
 //             doesn't say (and on a phone, where the tier already does)
 //   detail    the quality level in force: 'low', 'mid', 'high' or 'ultra'.
-//             Auto gives a laptop or desktop with a graphics chip 'ultra',
-//             but by the chip's name (lib/gpuGrade's score, AUTO_BY_SCORE)
-//             a weak one 'low'; a phone or a small computer its tier, software WebGL
+//             Auto gives a laptop or desktop with a graphics chip the level
+//             its name earns (lib/gpuGrade's score, AUTO_BY_SCORE): a
+//             strong one 'ultra', a good one 'high', a weak one 'low', and
+//             'high' where the name doesn't say; a phone or a small computer its tier, software WebGL
 //             'low'; and 'low' for a chip the renderer tier kept as weak,
 //             slow or lost (lib/gpuProbe's tierHold: the owner's word on
 //             2026-10-13, a weak chip or none is Low under Auto).
@@ -43,7 +44,7 @@
 // picked by hand is never capped. ?quality=low (or mid, high, ultra) in the
 // address pins one for that visit, over what is kept.
 
-import { gpuGrade, gpuScore } from './gpuGrade';
+import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -72,22 +73,28 @@ export const BUDGETS = {
 };
 
 // Auto by the chip's score where its name gives one (lib/gpuGrade, a GTX
-// 1060 at 100): under 50 (old and basic built-in graphics, the Radeon 740M,
-// Iris Xe) Low. _source: the every-chip-plays design (2026-10-13): a 740M
-// given High hung its GPU in Hoth; the owner: a weak chip is Low. (A band
-// at Mid for 50 to 100 would take the entry discrete cards too, the GTX
-// 1650 and the RTX 3050 laptop's: not asked for.)
-const AUTO_BY_SCORE = [[50, 'low']];
+// 1060 at 100), on the grade's own lines (GRADE_AT), so the level Auto
+// names is the one the readout's grade says: under 50 (old and basic
+// built-in graphics, the Radeon 740M, Iris Xe) Low, under 280 (a GTX 1060,
+// an M1, a Radeon 780M) High, and Ultra from there (about an RTX 3060 Ti).
+// _source: the every-chip-plays design (2026-10-13): a 740M given High hung
+// its GPU in Hoth; the owner: a weak chip is Low. And the owner on
+// 2026-12-14: Auto said Ultra on a weak work computer; it follows the chip
+// (docs/decisions/2026-12-14-auto-follows-the-chips-grade.md).
+const AUTO_BY_SCORE = [[GRADE_AT.high, 'low'], [GRADE_AT.ultra, 'high']];
+// A chip whose name gives no score (Firefox's rounded names, Safari's
+// "Apple GPU", a built-in chip with no model): High, never Ultra on a guess.
+const AUTO_UNGRADED = 'high';
 
 // What Auto picks from the tier and the chip: a laptop or desktop with a
-// graphics chip ultra, unless its score says Low (AUTO_BY_SCORE);
-// anything else its tier. A hold from the renderer tier (lib/gpuProbe's
-// tierHold) and a cap (`{ renderer, level }`, kept when this chip struggled
-// at ultra) hold it down, the cap for that chip only.
+// graphics chip the level its score earns (AUTO_BY_SCORE), High where the
+// name gives none; anything else its tier. A hold from the renderer tier
+// (lib/gpuProbe's tierHold) and a cap (`{ renderer, level }`, kept when
+// this chip struggled at ultra) hold it down, the cap for that chip only.
 const lower = (a, b) => (LEVELS.indexOf(b) < LEVELS.indexOf(a) ? b : a);
 function detailOf(tier, score, renderer, cap, hold) {
   let detail = tier;
-  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([under]) => score < under)?.[1] ?? 'ultra') : 'ultra';
+  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([under]) => score < under)?.[1] ?? 'ultra') : AUTO_UNGRADED;
   if (LEVELS.includes(hold)) detail = lower(detail, hold);
   if (cap && cap.renderer === renderer && LEVELS.includes(cap.level)) detail = lower(detail, cap.level);
   return detail;
@@ -287,7 +294,7 @@ export function capDetail(level = 'high') {
 }
 
 // The renderer's numbers. With no tier given, this device's: the ultra row
-// for a strong card, otherwise its tier's.
+// for a strong card, otherwise its level's.
 // (the detail level's row: it is the tier's, or ultra on a strong card, or
 // lower where Auto held it: a held Low draws Low's row)
 export const budget = (tier, video = videoValues()) => {
