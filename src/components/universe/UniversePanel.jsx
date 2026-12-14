@@ -311,7 +311,7 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
                 <div key={does}>
                   <dt>
                     {keys.map((k) => (
-                      <kbd key={k}>{k}</kbd>
+                      <kbd key={k} className="hud-cap map-key">{k}</kbd>
                     ))}
                   </dt>
                   <dd>{does}</dd>

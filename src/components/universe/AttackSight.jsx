@@ -51,13 +51,13 @@ export default function AttackSight({ ship, reduced, rootRef, onFire, onCancel }
         </span>
         <div className="universe-sight-buttons">
           <button type="button" className="universe-sight-fire" onPointerDown={(e) => (e.preventDefault(), onFire?.())} onClick={(e) => e.detail === 0 && onFire?.()} aria-keyshortcuts={key}>
-            <kbd className="hud-cap" aria-hidden="true">
+            <kbd className="hud-cap universe-sight-key" aria-hidden="true">
               {key}
             </kbd>
             <span className="universe-sight-fire-word">{ATTACK.fire}</span>
           </button>
           <button type="button" className="universe-sight-cancel" onClick={() => onCancel?.()} aria-keyshortcuts="Escape">
-            <kbd className="hud-cap" aria-hidden="true">
+            <kbd className="hud-cap universe-sight-key" aria-hidden="true">
               Esc
             </kbd>
             {ATTACK.cancel}

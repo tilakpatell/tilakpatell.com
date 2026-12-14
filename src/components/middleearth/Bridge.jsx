@@ -358,10 +358,10 @@ export default function Bridge() {
           {fighting ? (
             <>
               <button type="button" className="btn btn-ghost" onClick={raise} disabled={phase !== 'coming'}>
-                Raise the staff <kbd className="bridge-kbd">Space</kbd>
+                Raise the staff <kbd className="hud-cap bridge-key">Space</kbd>
               </button>
               <button type="button" className="btn btn-primary" onClick={stand}>
-                You shall not pass! <kbd className="bridge-kbd">Enter</kbd>
+                You shall not pass! <kbd className="hud-cap bridge-key">Enter</kbd>
               </button>
             </>
           ) : grey === 'gone' ? (

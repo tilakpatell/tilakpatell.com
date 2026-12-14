@@ -42,8 +42,8 @@
 .bridge-will { fill: #2a2420; stroke: #6b5d50; stroke-width: 1; transition: fill 0.2s ease; }
 .bridge-will[data-on] { fill: #fdfbf2; stroke: #fff; filter: drop-shadow(0 0 4px #fff); }
 .bridge-stage[data-whip='up'] { box-shadow: 0 0 0 2px rgba(255, 140, 40, 0.65), var(--shadow-card); }
-.bridge-kbd { margin-left: 0.45rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.7; }
-@media (hover: none) and (pointer: coarse) { .bridge-kbd { display: none; } }
+.bridge-key { margin-left: 0.45rem; opacity: 0.7; } /* (the house HUD cap, kbd.hud-cap, quieter) */
+@media (hover: none) and (pointer: coarse) { .bridge-key { display: none; } }
 .staff-flash { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: staff-flash 0.7s ease-out; }
 
 /* the One Ring */
@@ -200,7 +200,7 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 .me-prompt { position: fixed; left: 0; top: 0; z-index: 3; will-change: transform; }
 .me-prompt-row { position: absolute; left: 0; bottom: 0; translate: -50% 0; display: flex; gap: 0.4rem; white-space: nowrap; animation: me-bubble-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
 .me-prompt .btn { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3); }
-.me-prompt kbd { margin-left: 0.35rem; padding: 0 0.3rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font-size: 0.72rem; opacity: 0.8; }
+.me-key { margin-left: 0.35rem; opacity: 0.8; } /* (the house HUD cap, kbd.hud-cap, quieter) */
 .me-hint { width: 100%; margin: 0 0 0.25rem; font-size: 0.8rem; color: var(--me-ink-soft); }
 .me-credit { order: 9; width: 100%; margin: 0; font-size: 0.7rem; line-height: 1.4; color: var(--me-ink-soft); }
 .me-credit a { text-decoration: underline; text-underline-offset: 2px; }

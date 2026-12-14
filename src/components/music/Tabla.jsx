@@ -417,7 +417,7 @@ export default function Tabla({ onPlay }) {
               onClick={(e) => { if (e.detail === 0) strike(p.bol); }}
             >
               <span className="text-base font-semibold text-ink">{p.bol}</span>
-              <kbd className="palette-kbd">{p.key === ';' ? ';' : p.key.toUpperCase()}</kbd>
+              <kbd className="kbd tabla-key" data-size="sm">{p.key === ';' ? ';' : p.key.toUpperCase()}</kbd>
             </button>
           ))}
         </div>
@@ -431,8 +431,8 @@ export default function Tabla({ onPlay }) {
             </button>
           ))}
           <span className="tb2-keys" aria-hidden="true">
-            <kbd className="palette-kbd">,</kbd>
-            <kbd className="palette-kbd">.</kbd>
+            <kbd className="kbd" data-size="sm">,</kbd>
+            <kbd className="kbd" data-size="sm">.</kbd>
           </span>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -440,13 +440,13 @@ export default function Tabla({ onPlay }) {
             {playing ? <RiPauseFill className="h-4 w-4" aria-hidden="true" /> : <RiPlayFill className="h-4 w-4" aria-hidden="true" />}
             {playing ? 'Stop' : `Play ${t.name}`}
             <span className="tb2-keys tb2-keys-in" aria-hidden="true">
-              <kbd className="palette-kbd">Space</kbd>
+              <kbd className="kbd" data-size="sm">Space</kbd>
             </span>
           </button>
           <button type="button" className="btn btn-ghost" onClick={askTihai} disabled={!playing || tihaiState !== null}>
             {tihaiState ? 'Tihai coming…' : 'Land a tihai'}
             <span className="tb2-keys tb2-keys-in" aria-hidden="true">
-              <kbd className="palette-kbd">T</kbd>
+              <kbd className="kbd" data-size="sm">T</kbd>
             </span>
           </button>
           <div className="seg" role="group" aria-label="Laya: bols to a beat">
@@ -458,7 +458,7 @@ export default function Tabla({ onPlay }) {
               <button key={id} type="button" aria-pressed={laya === id} onClick={() => pickLaya(id)}>
                 {name}
                 <span className="tb2-keys tb2-keys-in" aria-hidden="true">
-              <kbd className="palette-kbd">{key}</kbd>
+              <kbd className="kbd" data-size="sm">{key}</kbd>
             </span>
               </button>
             ))}
@@ -478,8 +478,8 @@ export default function Tabla({ onPlay }) {
           />
           <span className="mono w-16 text-right tabular-nums">{bpm} bpm</span>
           <span className="tb2-keys" aria-hidden="true">
-            <kbd className="palette-kbd">−</kbd>
-            <kbd className="palette-kbd">=</kbd>
+            <kbd className="kbd" data-size="sm">−</kbd>
+            <kbd className="kbd" data-size="sm">=</kbd>
           </span>
         </label>
         <ol className="taal-grid tb2-grid mt-6" aria-label={`${t.name}: ${t.theka.length} beats`} style={{ '--beats': Math.min(t.theka.length, 8) }} data-tihai={tihaiState === 'set' || undefined}>
