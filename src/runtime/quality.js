@@ -66,7 +66,7 @@
 // as it builds a chain; 0 on the classic renderer). `fps: 30` (a visitor
 // who pins 30) budgets the controller 33.3 ms.
 
-import { BUDGETS, device, holdsSharp, sharpness } from '../lib/device';
+import { BUDGETS, device, holdsSharp, rowOf, sharpness } from '../lib/device';
 import { setMipState } from '../lib/three/mipBias';
 import { STEPS, createPace } from '../lib/three/pace';
 import { createDynres, dynresFor } from './dynres';
@@ -100,7 +100,8 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   // high tier: a laptop Auto holds at Low is drawn on the low tier)
   detail ??= tier ?? device().detail;
   tier ??= tierOf(detail);
-  let budget = BUDGETS[detail] ?? BUDGETS[tier] ?? BUDGETS.high;
+  // (the level's row as this device draws it, lib/device's rowOf: Low on a software renderer has no multisampling)
+  let budget = rowOf(detail) ?? rowOf(tier) ?? BUDGETS.high;
   let k = sharp;
   // the screen's ratio, or the budget row's least where that's more (its
   // own row's unless given); a sharpness the visitor set scales the
@@ -145,7 +146,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   };
   setSource(asked, { gpuTime, fps });
   const retune = (level) => {
-    budget = BUDGETS[level] ?? BUDGETS.high;
+    budget = rowOf(level) ?? BUDGETS.high;
     // (the level stepsAt reads, and whether it keeps its sharpness; and the
     // tier a world built from here reads for its chain, its cut and its boot)
     detail = level;
