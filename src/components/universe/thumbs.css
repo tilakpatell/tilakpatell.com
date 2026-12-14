@@ -203,6 +203,7 @@
     display: grid;
     justify-items: end;
     gap: 1px;
+    width: max-content; /* (anchored by its right edge outside the grid, it would shrink to a word a line) */
     max-width: 11rem;
     padding: 4px 8px;
     border-radius: var(--r-panel, 8px);

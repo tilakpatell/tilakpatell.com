@@ -398,3 +398,25 @@ Also `yardRows.test.js` (the row’s word). The model keeps its launcher’s loo
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five warmed pairs were run on one dev server, its checkout switched against `main` at `da488a41`, the order alternating: 28.8, 28.1, 26.5, 27.6 and 31.0 here against 26.5, 25.6, 26.8, 30.7 and 26.0 on `main`. That makes 28.4 against 27.1 on average, inside each side’s spread of 4 to 5 ms; the branch was the slower in four of the five. Nothing in this slice runs a frame: the armoury’s clock is read as it fires, and the live skills are worked out on a refit. The branch also carries slice 7 (#2347), not yet on `main` when these ran.
 
 The pictures: the Shipyard [on a desk](dormant-yard.jpg) and [on a tablet](dormant-tablet.jpg).
+
+## The dormant unique said on the weapon line (2026-12-14)
+
+Lane 2’s slice 9, the first of the coordinator’s order after slice 8. With a unique part dormant, the weapon line names what fires, the stock weapon, and beside it a dimmed mark names the part and why, in the Shipyard’s words from one place (`outfit.js`’s `DORMANT`).
+
+**The guard**, `weapons.dormant.test.js`, covers every ship and every unique, beside every other part with no skills and with all of them, plus a loadout per ship and unique that fills its reactor but for the unique. Every line is selected in turn: the name shown is the weapon the armoury fires, and a dormant unique’s mark is its part’s name and `DORMANT[why]`. All three states are met: live, dormant for its skill, dormant for power. On #2350’s head (0e7c9f32, slice 8) it fails on the mark (`expected [ undefined, undefined ] to deeply equal [ '', '' ]`, and no `DORMANT`); the name already matched what fires there, since `linesOf` falls back to the crew’s stock name. `cluster.test.js` and `flightHud.test.js` cover the two writers.
+
+**Found on the way: the quiet HUD’s guns and powers, cut away on a desk.** With a HUD skin on (`frames.css`, since 2026-12-07), the instruments’ strip wore its frame as a `clip-path` and a `mask` on the strip itself. The guns and the powers come out beside it for a fight, outside its box (the arms at 126–413 px, the strip at 422–858 px at 1280 wide), so they were clipped away. The fight’s data was right (`data-fight` set), but nothing was drawn. The frame is now a layer behind the strip (`::before`), the strip looking as it did; the pictures below show the guns and powers out beside it. The galaxy wears no skin and was not affected. On a desk at 1280 wide the guns, out, sit over the hold’s panel (their key hints make them that wide, mark or no mark): left for the HUD’s overlap sweep, which is next in the order.
+
+**In a browser**, `node scripts/dormant-check.mjs hud galaxy-hud hud-tablet hud-portrait galaxy-hud-tablet` against a dev server at low, in software GL. Each run uses the tight loadout on the ordnance line, dormant first for its skill, then for power. On a desk a hit brings the quiet HUD’s guns out; by touch the rocker is out (A and D at Strafe):
+
+| run | the line’s name | the mark | seen | clear of |
+| --- | --- | --- | --- | --- |
+| universe, 1280 × 720 | Concussion missiles | Blue sky cluster · Needs its skill / · Needs power | yes, both | the reticle’s ring |
+| galaxy, 1280 × 720 | Proton torpedoes | the same | yes, both | the reticle’s ring |
+| universe, 1024 × 768, touch | Concussion missiles | the same | yes, both | the ring, the rocker, every button |
+| universe, 744 × 1133, touch | Concussion missiles | the same | yes, both | the ring, the rocker, every button |
+| galaxy, 1024 × 768, touch | Proton torpedoes | the same | yes, both | the ring, the rocker, every button |
+
+That is 67 of 67, no page errors. “Seen” is a box inside the screen, displayed and visible, opacity above 0.3 down its parents, and on top at its middle by `elementFromPoint`. Before `width: max-content` the touch mark wrapped a word a line; the pictures are after.
+
+The pictures: [a desk, for its skill](mark-desk-skill.jpg), [a desk, for power](mark-desk-power.jpg), [a tablet, for its skill](mark-tablet-skill.jpg), [a tablet, for power](mark-tablet-power.jpg), [a tablet upright](mark-portrait-skill.jpg), [the galaxy on a tablet](mark-galaxy-tablet-power.jpg).
