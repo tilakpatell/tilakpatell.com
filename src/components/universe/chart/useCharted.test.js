@@ -138,6 +138,15 @@ describe('the nav map’s asks of the scene', () => {
     expect(out.more.map((d) => d.id)).toEqual(['E:1,0:3', 'E:2,0:1']);
     expect(out.marks.map((m) => m.id)).toEqual(['E:1,0:3']);
   });
+  it('lists what the Maw has torn up last, finds it by id with how long till it re-forms, and marks none of it', () => {
+    const t = { ...chartRow({ ...r1, id: 'E:3,0:7', name: 'Ledex' }), torn: { back: 7200 } };
+    const out = run({ chart: () => ({ rows: [r1], known: [], torn: [t] }), view: view(0), ship, clock });
+    expect(out.torn).toEqual([t]);
+    expect(out.more.map((d) => d.id)).toEqual(['E:1,0:3', 'E:3,0:7']);
+    expect(out.marks.map((m) => m.id)).toEqual(['E:1,0:3']);
+    expect([out.tornOf('e:3,0,0:7'), out.tornOf('E:1,0:3')]).toEqual([{ back: 7200 }, null]);
+    expect(out.rowOf('E:3,0:7')).toBe(t);
+  });
   it('with no scene, asks nothing and has nothing', () => {
     const out = run({ chart: null, view: view(0), ship, clock });
     vi.advanceTimersByTime(1000);

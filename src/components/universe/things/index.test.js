@@ -191,6 +191,22 @@ describe('mining at a rock', () => {
     expect(Math.hypot(o.at[0] - st.ship.x, o.at[1] - st.ship.y, o.at[2] - st.ship.z)).toBeLessThan(10);
     expect(o.toward[0]).toBeGreaterThan(0.5);
   });
+  it('mines a field rock from its 0.9 ball, not the drawn lumps a shot meets: in ROCKS.reach of it, and no further', async () => {
+    // (a bolt meets a field rock where it's drawn, cargo/rockShape.js; E's reach is the ball it always was, 0.9 of it)
+    const f = field();
+    const { ROCKS, fieldRocksAt } = await import('../cargo/rocks');
+    const rocks = fieldRocksAt(f);
+    for (const r of rocks) expect(r.r).toBeCloseTo(r.drawn * 0.9, 9);
+    // (the rock whose +x side is clear of every other rock's reach, so the one in reach is this one)
+    const rock = rocks.find((r) => rocks.every((o) => o === r || Math.hypot(o.at[0] - (r.at[0] + r.r + ROCKS.reach), o.at[1] - r.at[1], o.at[2] - r.at[2]) - o.r > ROCKS.reach + 1));
+    expect(rock).toBeTruthy();
+    const { p } = play({ stow: vi.fn(() => 'stowed') });
+    const at = (gap) => ship([rock.at[0] + rock.r + gap, rock.at[1], rock.at[2]]);
+    p.update(at(ROCKS.reach - 0.05), 0.3, 0);
+    expect(p.near()).toMatchObject({ id: f.id, verb: 'mine' });
+    p.update(at(ROCKS.reach + 0.05), 0.3, 0);
+    expect(p.near()?.verb === 'mine' && p.near()?.id === f.id).toBe(false);
+  });
   it('breaks a mined-out moon’s workings loose at the rig nearest the ship, carrying the moon’s spin', () => {
     const t = 1234;
     const stow = vi.fn(() => 'salvage');

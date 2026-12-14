@@ -47,7 +47,7 @@
 // in range, so the chart never draws more than it can name (Review Focus 3).
 //
 // createSceneChart({ places, sectors, workers = null, universe = UNIVERSE,
-//   shared = true, store = null, t = () => 0, clock, giants, rim, isGone }) → {
+//   shared = true, store = null, t = () => 0, clock, giants, rim, isGone, torn }) → {
 //   ready, heard(e), named(ids), rows(q), debug, dispose() }
 //   places() → lane 3's scene places (resolve, missing); sectors() → lane
 //   2's loaded sectors; workers: the runtime's pool (none: nothing fetched);
@@ -56,7 +56,11 @@
 //   show); store: the table's (runtime/local.js's universeStore()); t() →
 //   the shared clock; clock() → seconds, when to ask again; isGone(row) → a
 //   place gone for this visitor (a star blown, a world broken, a place the Maw
-//   has torn up: ./gone.js), left out of every answer, the place still known
+//   has torn up: ./gone.js), left out of every answer, the place still known;
+//   torn(row) → seconds till a place the Maw has torn up re-forms, 0 for one it
+//   hasn't (mawEats.js's until): of what's gone, those it has are the answer's
+//   `torn` too, each { ...row, torn: { back } }, for the nav map's list and card
+//   (chart/useCharted.js), never drawn
 // heard(e): a place arrived at or docked at ({ type: 'place', what: 'arrive'
 //   | 'dock', id }) is visited, and its system with it
 // named(ids): the ids newly named in flight, known by name when knowable
@@ -129,7 +133,7 @@ const timed = (list, ms) => {
   if (list.length > TIMED) list.shift();
 };
 
-export function createSceneChart({ places, sectors, workers = null, universe = UNIVERSE, shared = true, store = null, t = () => 0, clock = () => performance.now() / 1000, giants = CHARTED.giants, rim = CHARTED.rim, isGone = null }) {
+export function createSceneChart({ places, sectors, workers = null, universe = UNIVERSE, shared = true, store = null, t = () => 0, clock = () => performance.now() / 1000, giants = CHARTED.giants, rim = CHARTED.rim, isGone = null, torn = null }) {
   const known = shared ? createKnown({ store }) : null;
   const ready = known ? known.ready : Promise.resolve();
   const found = new Map(); // id → ChartRow: the known places found, and the gargantuans fetched
@@ -417,7 +421,23 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
   // ── the answer ──
   // (what's gone left out as it's answered: a star blown is known, and shows again if it's back)
   const still = (rows) => rows.filter((r) => !isGone(r));
-  const without = (a) => (typeof isGone === 'function' ? { ...a, rows: still(a.rows), known: still(a.known), rim: still(a.rim) } : a);
+  // (of what's gone, what the Maw has torn up, once each, with how long till it re-forms)
+  const tornOf = (lists) => {
+    if (typeof torn !== 'function') return NONE;
+    const out = [];
+    const seen = new Set();
+    for (const list of lists) {
+      for (const r of list) {
+        if (seen.has(r.id) || !isGone(r)) continue;
+        const back = torn(r);
+        if (!(back > 0)) continue;
+        seen.add(r.id);
+        out.push({ ...r, torn: { back: Math.round(back) } });
+      }
+    }
+    return out;
+  };
+  const without = (a) => (typeof isGone === 'function' ? { ...a, rows: still(a.rows), known: still(a.known), rim: still(a.rim), torn: tornOf([a.rows, a.known, a.rim]) } : a);
   function work(q) {
     sync();
     const focus = q.focus;

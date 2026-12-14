@@ -83,13 +83,14 @@ async function shockFlight({ page, size, check, until, shot }) {
 }
 
 export async function checkShockDocked({ page, market, size, check, until, shot }) {
-  // (a good of one of the four events with a Buy at the exchange, and that event)
+  // (a good of one of the four events with a Buy at the exchange, and that event: one no live event has shocked, as
+  // the store extends a shock still on rather than starting a fresh one, so the step's own would end at the live one's)
   const pick = await page.evaluate(async () => {
     const { EVENT_SHOCKS } = await import('/src/components/universe/market/events.js');
     for (const [id, e] of Object.entries(EVENT_SHOCKS))
       for (const g of e.goods) {
         const li = document.querySelector(`.universe-market-rows li[data-good="${g}"]`);
-        if (li && [...li.querySelectorAll('button')].some((b) => /^Buy ·/.test(b.textContent))) return { id, good: g, mul: e.mul, minutes: e.minutes };
+        if (li && window.__universeDebug.market().dearOf('home', g) === 1 && [...li.querySelectorAll('button')].some((b) => /^Buy ·/.test(b.textContent))) return { id, good: g, mul: e.mul, minutes: e.minutes };
       }
     return null;
   });
@@ -108,7 +109,7 @@ export async function checkShockDocked({ page, market, size, check, until, shot 
     const m = window.__universeDebug.market();
     const s = eventShock({ market: m, id: p.id, stationId: 'home', t: Date.now() - p.minutes * 60000 + 8000 });
     m.changed();
-    return s?.until ?? 0;
+    return m.dearAt('home', p.good)?.until ?? s?.until ?? 0; // (the end the store holds for the good, as the row reads it)
   }, pick);
   const sel = `.universe-market-rows li[data-good="${pick.good}"] [data-dear]`;
   await until(page, (q) => Boolean(document.querySelector(q)), sel, 6000);

@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { destinationById } from '../nav';
 import { levelOf, project, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn } from './place';
+import { wakeDiscs } from './wake';
 import { REGIONS, REGION_OF, isLive } from './marks';
 import { parseSpaceId } from '../../../lib/space/address';
 import { STAGE, horizonAt, lightAt, northOf, scaleBar, shipRings, stageDust, stageFrame, stageGrid } from './stage';
@@ -104,7 +105,7 @@ const TICKS = Array.from({ length: 36 }, (_, i) => {
 
 const pct = (frame, x, y) => ({ left: `${(x / frame.w) * 100}%`, top: `${(y / frame.h) * 100}%` });
 // the live marks named on the chart but no place to pick: a label each, in its own colour (navmap.css)
-const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname', pod: 'navmap-eventname' }; // (your cargo pod: marks.js's podMarks)
+const LABELS = { fight: 'navmap-fightname', event: 'navmap-eventname', came: 'navmap-eventname', pod: 'navmap-eventname', wake: 'navmap-eventname' }; // (your cargo pod: marks.js's podMarks; the Maw's wake: wake.js)
 const labelOnly = (mark) => Object.hasOwn(LABELS, mark.kind) && !mark.pickable;
 // (the generated places give way to the hand-made core, hidden under its names and dots and every live
 // mark's name, never under the dot of what moves: `over` speaks for the dots, `cover` for the names; what
@@ -180,7 +181,7 @@ function quietOf(placed, keep, lightOf, first, { mute = new Set(), captions = ne
   return { quiet, heap };
 }
 
-export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onArea, onSpot = null, out = null, tools = null, readout = null, focusName = null, focusHelp = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null, helmHeld = false }) {
+export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRAME, covers = [], ship = null, shipKind = null, course = null, pick = null, here = null, hover = null, dim = null, onChoose, onGo, onRegion, onArea, onSpot = null, out = null, tools = null, readout = null, focusName = null, focusHelp = null, handlers = {}, boxRef = null, dragging = false, shipLook = null, driving = false, helmNote = null, helmHeld = false }) {
   const own = useRef(null);
   const box = boxRef ?? own;
   const canvas = useRef(null);
@@ -338,12 +339,15 @@ export default function NavChart({ view, marks, frame = DEFAULT_FRAME, covers = 
       ...REGIONS.filter((r) => r.id === 'belt' && r.levels.includes(level) && lit(r.centre, r.radius)).map((r) => ringAt(r.id, r.centre, r.radius)),
       ...GROUPS.filter((g) => states.get(g.id).shown && !openOf(g.id) && states.get(g.id).px >= RING_PX && lit(g.at, g.radius)).map((g) => ringAt(g.id === 'chart:home' ? 'home' : 'group', g.at, g.radius)),
     ];
+    // (the Maw's wake: its discs where any of one is in the light, filled as one shape: wake.js)
+    const near = wakeDiscs(wake).filter((c) => Math.hypot(c[0] - fx, c[2] - fz) - wake.r < STAGE.far * 0.6 * view.range);
+    if (near.length) regions.push({ id: 'wake', discs: near.map((c) => ringOn(view, c, wake.r, 24).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r])) });
     // the ship's reach on the plane: a ring or two round it at round distances, each saying how far
     const rings = shipAt && !edgeShip && ship ? shipRings(view, frame, ship).map((r) => ({ ...r, text: CHART_WORDS.scale(r) })) : [];
     const rule = scaleBar(view.range, frame.r);
     // (and which of the page's fonts the names were measured in: none yet, or all of them)
     return { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, shipBox, lightOf, captions, towards, width, courseAt, tagAt, tagBox, quiet, placed, listed, regions, rings, rule, fonts };
-  }, [box, view, marks, frame, covers, pose, way, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
+  }, [box, view, marks, wake, frame, covers, pose, way, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
   const { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, captions, towards, courseAt, tagAt, placed, listed, rule } = laid;
   const picked = pick ? placed.find((p) => p.id === pick) : null;
 
