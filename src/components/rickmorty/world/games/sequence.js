@@ -14,11 +14,14 @@
 //   stepSequence(game, { use, start, ready }, dt) → game   use: a set's id, or null; start: the start spot pressed; ready: the place's say-so, kept once given
 //     events: start | wait (the start pressed before it's ready) | early { id } (a set used before the countdown) | on { id } | dark { id } | won | lost { why: 'time' }
 //   runningOrder(items, n, rand) → n of the sets, in a running order drawn by rand
+//   memoryOrder(items, n, rand) → a replay's order: runningOrder's, draw for draw, while n is no more than
+//     the sets; past them, sets again, drawn by rand, never the one just before (Simon's)
 //   sequenceNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   sequenceReadout(snapshot, labels, words) → { on, vitals, line }   for the HUD's meter
 //   litSets(game, done) → the sets whose lights are on
 //   showing(game) → the set its order's showing now, or null;  hidden(game) → its order shown and hidden
-//   showLength(game) → seconds it shows its order for;  memoryLength({ need, items, wins }) → a replay's length
+//   showLength(game) → seconds it shows its order for;  memoryLength({ need, items, wins }) → a replay's length,
+//     a set longer a win, up to TUNING.most (past the place's sets: Heist-Con's four booths grew no further)
 //
 // With `show` (seconds a set: a replay's, ../dimensions/stage.js), it's a
 // memory game: from the start it shows its running order a set at a time,
@@ -37,6 +40,7 @@ export const TUNING = Object.freeze({
   low: 0.25, // the meter's warning, as a share of the clock
   show: 0.8, // seconds a set's lit while a memory game shows its order
   gap: 0.6, // seconds after the last set's shown before the order's hidden and the clock runs
+  most: 8, // sets at most in a replay's order, past the place's own count (its sets come again)
 });
 
 // what the HUD's line says: the next set, with how many are on; after a
@@ -88,7 +92,7 @@ export function stepSequence(prev, { use = null, start = false, ready = false } 
         g.events.push({ type: 'won' });
         return g;
       }
-    } else if (g.order.slice(0, g.on).includes(use)) g.last = 'again';
+    } else if (again(g, use)) g.last = 'again';
     else {
       Object.assign(g, { on: 0, last: 'dark' });
       g.events.push({ type: 'dark', id: use });
@@ -103,6 +107,13 @@ export function stepSequence(prev, { use = null, start = false, ready = false } 
   return g;
 }
 
+// A set used again that costs nothing: one already on, as ever. In an order
+// whose sets come again (a long replay's), nearly every set has been on by the
+// end, so that would forgive nearly every wrong press: there only the set just
+// used is let off (a second press of the same booth).
+const repeats = (order) => new Set(order).size < order.length;
+const again = (g, use) => (repeats(g.order) ? g.on > 0 && g.order[g.on - 1] === use : g.order.slice(0, g.on).includes(use));
+
 // a shuffle of the sets by `rand` (Fisher and Yates'), its first n; the sets as they were
 export function runningOrder(items, n, rand) {
   const a = [...items];
@@ -111,6 +122,18 @@ export function runningOrder(items, n, rand) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a.slice(0, n);
+}
+
+// A replay's order: a running order while it fits the sets, draw for draw as
+// runningOrder's; past them, the sets again, each drawn by `rand` from all but
+// the one just before (a booth twice running would read as one press)
+export function memoryOrder(items, n, rand) {
+  const order = runningOrder(items, Math.min(n, items.length), rand);
+  while (order.length < n && items.length > 1) {
+    const from = items.filter((id) => id !== order[order.length - 1]);
+    order.push(from[Math.min(from.length - 1, Math.floor(rand() * from.length))]);
+  }
+  return order;
 }
 
 // won: say so every frame till the task's kept (a frame in a fade is lost);
@@ -137,7 +160,7 @@ export const showLength = (g) => (g?.show ? g.order.length * g.show + TUNING.gap
 const showStep = (g) => Math.min(g.order.length - 1, Math.floor(g.shown / g.show + 1e-9));
 export const showing = (g) => (g?.show && g.phase === 'run' && g.shown < g.order.length * g.show - 1e-9 ? g.order[showStep(g)] : null);
 export const hidden = (g) => Boolean(g?.show) && g.phase === 'run' && g.shown >= showLength(g);
-export const memoryLength = ({ need, items, wins = 0 }) => Math.min(items, need + Math.max(0, Math.floor(wins)));
+export const memoryLength = ({ need, items, wins = 0 }) => Math.min(Math.max(TUNING.most, items), need + Math.max(0, Math.floor(wins)));
 export const litSets = (g, done) => {
   if (done) return [...g.items];
   const s = showing(g);
