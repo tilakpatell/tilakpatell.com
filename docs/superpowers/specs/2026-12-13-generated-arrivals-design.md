@@ -23,7 +23,13 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 - the crash’s speed, ±10 %;
 - the side its camera watches from.
 
-**Smooth, about 6 s.** One quintic from the pose out of the cloud to `ARRIVE`’s exactly:
+**Set down, about 6.6 s to the ground, parked: a calm dive's way in since 2026-12-14** (`ARRIVE_IN.smooth.ends` `'land'`; `'fly'` gives the flown-on smooth arrival below, as it was, and is reversible by that one constant). Hogwarts’ non-crash sets down, and the owner asked for the same two kinds as Hogwarts’, so a calm dive sets down too:
+- **The site** (`landSpot`): the nearest dry point, within 1,350 m of an aim 700 to 1,100 m ahead, whose ground 25 m round it at eight points is within 0.08 of its middle’s. Rings 40 m apart: at most 9 reads a point, 3,577 points (32,193 reads at most). Measured in Node on real planets: 13 to 697 reads and at most 4.6 ms where a site was found; 3,578 to 7,481 reads and 8 to 28 ms for the whole calm arrival where none was.
+- **The way down** is Hogwarts’ own (`hogwarts/rules/landing.js`’s smooth keys) turned onto the site and the dive’s way, through `lib/landing.js`’s smooth plan, unchanged: down out of the cloud, slowed to a hover, turned 0.9 to 1.6 rad (seeded either way), gear down, set down at 6.6 s in its own downwash. Its approach must keep 6 m over the ground till 4.25 s; it is tried along the dive’s way, then 0.5 and 1 rad off it either way.
+- **Its end** is the flight’s `'down'` phase, parked, as a crash’s: Get out, Rise and Take off. The site is cleared of clutter for the visit (`clearingOf`), as a crash’s plough is.
+- **No site**, or no clear approach: the smooth arrival flown on, below. Motion calmed: parked there at once.
+
+**Smooth, flown on, about 6 s** (`ends` `'fly'`, or nowhere to set down). One quintic from the pose out of the cloud to `ARRIVE`’s exactly:
 - It comes out pitched −0.75 at 230 m/s, and its place is as far back and up as the two speeds carry it over the time, about 900 m up and 830 m back, so the path neither overshoots nor sags.
 - Nose, bank and speed come from how the path goes, its bank from the rate of turn.
 - The ground is kept 60 m under it.

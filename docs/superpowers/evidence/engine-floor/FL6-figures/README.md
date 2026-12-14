@@ -103,3 +103,18 @@ Every stage is within 19 px of 172,800, at 64.7 dB or better. The comparison fou
 - **Script a frame:** 24% less at Low (2.24 → 1.70 ms averaged) and 22% less at High (2.73 → 2.12). The gate was at most 2.0 at Low and 2.3 at High, and every run meets it.
 - **The walk a frame:** under 0.3 ms at High, as the gate asked.
 - **The objects.** The gate’s “under 500 objects” stood for what the frame walks and draws, which fell from about 1,640 to about 125. The bones are still in the tree, neither walked nor drawn, so every world read stays current; the tree gained 35 (the batches’ meshes and the helmets’ carriers). The gate now reads “visible (walked and drawn) objects under 500” (the plan’s Task 3), and both counts are given here: the tree 3,380 → 3,415, the visible 1,640 → 125.
+
+## The node renderer’s skin
+
+2026-12-14. `lib/three/gpuFigures/skinNodes.js`, the classic skin’s TSL twin, is for the galaxy surface, which draws on the node renderer. A node material’s `positionNode` is applied after three’s instancing, so the skin goes where three’s own does: inside the material’s `setupPosition`, before it.
+
+`node scripts/twin-parity.mjs fl6-figures`, the node side on WebGL 2, in software:
+
+| case | the node side | the classic side | PSNR | off |
+| --- | --- | --- | --- | --- |
+| `chains` | `SkinnedMesh` | the batch, the classic skin | 63.2 dB | 0.00 % |
+| `dancers` | `SkinnedMesh` | the batch, the classic skin | 61.9 dB | 0.00 % |
+| `chains-nodes` | the batch, `skinNodes` | `SkinnedMesh` | 63.2 dB | 0.00 % |
+| `dancers-nodes` | the batch, `skinNodes` | `SkinnedMesh` | 61.9 dB | 0.00 % |
+
+Each pair differs only by the two renderers drawing the same scene, so both skins land where three’s does. The node side’s pictures were looked at: the dancers posed, the chains bent.

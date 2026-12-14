@@ -18,7 +18,7 @@ const failed = (gates) => gates.filter((g) => !g.ok).map((g) => g.gate);
 describe('the arrivals’ check matrix', () => {
   it('flies every case on the three tablets by touch, the desktop the notched crash alone, never a phone', () => {
     const runs = runsOf();
-    expect(runs).toHaveLength(13);
+    expect(runs).toHaveLength(16);
     for (const c of CASES) for (const s of ['tablet', 'tablet-portrait', 'tablet-landscape']) expect(runs.some((r) => r.case.id === c.id && r.size.id === s)).toBe(true);
     expect(runs.filter((r) => r.size.id === 'desktop').map((r) => r.case.id)).toEqual(['crash-slope']);
     expect(byId(SIZES, 'tablet-landscape')).toMatchObject({ width: 1133, height: 744, touch: true });
@@ -69,6 +69,17 @@ describe('the arrivals’ gates', () => {
     const run = clean({ buttons: { getOut: false, thumbs: false } });
     expect(failed(judge(run, crash, tablet))).toEqual(['wreck buttons']);
     expect(failed(judge(run, crash, byId(SIZES, 'desktop')))).toEqual([]);
+  });
+
+  it('gates a calm dive set down as a crash is parked: down by its still, Get out by touch, the ship in frame', () => {
+    const land = byId(CASES, 'land');
+    const sights = clean().sights;
+    const l = clean({ arrival: { kind: 'land', given: null, T: 9.4, still: 6.6 }, handover: { phase: 'down', t: 6.7 }, furrow: null, sights });
+    expect(failed(judge(l, land, tablet))).toEqual([]);
+    expect(failed(judge({ ...l, handover: { phase: 'fly', t: 6.7 } }, land, tablet))).toEqual(['handed over']);
+    expect(failed(judge({ ...l, handover: { phase: 'down', t: 7.8 } }, land, tablet))).toEqual(['handed over']);
+    expect(failed(judge({ ...l, buttons: { getOut: false } }, land, tablet))).toEqual(['wreck buttons']);
+    expect(failed(judge({ ...l, sights: [] }, land, tablet))).toEqual(['ship in frame at rest']);
   });
 
   it('gates a smooth arrival on its end and a skim on the stick at its bottom', () => {
