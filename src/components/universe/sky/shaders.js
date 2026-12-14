@@ -504,13 +504,14 @@ void main() {
       vec2 n0 = texture(uVolume, p * 0.19 + uKind[i].zxy).rg;
       vec2 n1 = texture(uVolume, p * 0.19 + uKind[i].yzx + 0.37).rg;
       p = p * 1.5 + (vec3(n0.r, n0.g, n1.r) - 0.5) * 0.9;
-      vec3 f = nebField(form, p, uKind[i].xyz, 1.0);
+      vec3 f, col;
+      nebSample(form, p, uKind[i].xyz, 1.0, uC0[i], uC1[i], uC2[i], f, col);
       // (raised to its power, and made up for what the power takes)
       float gas = pow(f.x, uTraits[i].x) * (0.6 + 0.7 * uTraits[i].x);
       float dust = f.z * uTraits[i].y * 3.0;
       float sigma = gas * uAbsorb + dust;
       float a = 1.0 - exp(-sigma * dtR);
-      vec3 col = nebColour(form, p, f, uC0[i], uC1[i], uC2[i]) * uEmit * uTraits[i].z;
+      col *= uEmit * uTraits[i].z;
       light += trans * a * col * (gas / max(sigma, 1e-4)) * uAbsorb;
       trans *= exp(-(gas * uAbsorb + dust * vec3(0.62, 0.95, 1.5)) * dtR);
       t += dt;

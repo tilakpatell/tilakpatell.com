@@ -1167,6 +1167,8 @@ const BUILDERS = {
     p.body.material = new THREE.MeshStandardMaterial({
       map: T.earth ?? null,
       color: T.earth ? '#ffffff' : u.palette.base,
+      bumpMap: T['earth-bump'] ?? null,
+      bumpScale: r * 0.002,
       roughnessMap: T['earth-rough'] ?? null,
       roughness: T['earth-rough'] ? 1 : 0.85,
       metalness: 0,
@@ -1387,7 +1389,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     flare: p.flare ?? null, // (the gate's: flare(k), 0 … 1, its mouth lit as a ship comes out of it, on top of its own fleet's)
     body,
     swapMaps,
-    nearSet: (level) => (core ? [] : nearSet(u.id, level)),
+    nearSet: (level, options) => (core ? [] : nearSet(u.id, level, options)),
     nearGeometry,
     nearShapes,
     get air() {

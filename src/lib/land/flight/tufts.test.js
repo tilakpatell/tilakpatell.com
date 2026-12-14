@@ -34,7 +34,7 @@ const around = (spec, f, reach = 4) => {
 };
 
 describe('tufts', () => {
-  it('grows on a generated world with cover only, never on low, none on the fifty', () => {
+  it('grows on a generated world with cover only, never on low or on hand-built terrain', () => {
     expect(specs.length).toBeGreaterThan(10);
     expect(tuftRadius('low')).toBe(0);
     expect(tuftRadius('mid')).toBe(20);
@@ -48,6 +48,9 @@ describe('tufts', () => {
     expect(tuftsFor(wet, { ix: 0, iz: 0 }, { field, tier: 'low' }).length).toBe(0);
     expect(tuftBase(wet, 'mid', true)).toBeCloseTo(tuftBase(wet, 'mid') / 2, 2);
     for (const id of ['endor', 'tatooine', 'kashyyyk']) expect(tuftRow(planetSpecOf(id))).toBe(null);
+    const forest = planetSpecOf('e:1,0:0:1');
+    expect(tuftRow(forest)).toMatchObject({ kind: 'debris', dry: true });
+    expect(tuftBase(forest, 'high')).toBeGreaterThan(0);
     const bare = { ...wet, clutter: wet.clutter.map((c) => ({ ...c, dry: false })) };
     expect(tuftsFor(bare, { ix: 0, iz: 0 }, { field, tier: 'high' }).length).toBe(0);
   });

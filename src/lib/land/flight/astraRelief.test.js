@@ -41,3 +41,14 @@ it('preserves the shore, wraps at the date line and varies with the full Astra s
   }
   expect(changed).toBeGreaterThan(30);
 });
+
+it('erodes wet shelf joints most where seasons cross the freezing point', () => {
+  const climate = (temp) => reliefOf({ ...spec, astra: { ...spec.astra, air: .02, temp, tilt: 23, cloud: .5 } });
+  const freeze = climate(261), permafrost = climate(190);
+  let wear = 0;
+  for (const d of randomDirs(1200, 917)) {
+    const w = [0, 1, 0];
+    wear += permafrost(d, 310, w) - freeze(d, 310, w);
+  }
+  expect(wear).toBeGreaterThan(200);
+});

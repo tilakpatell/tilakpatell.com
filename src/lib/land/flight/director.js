@@ -30,6 +30,7 @@
 //   ev: { id, kind, at: [x, z], t0, ttl, seed, line, play, mine, …its row }
 
 import { NET_CELL } from '../../net/cells.js';
+import { eruptionVent } from './astraVolcano.js';
 import { eventsFor } from './eventTables.js';
 import { rngOf } from './routes.js';
 
@@ -68,7 +69,18 @@ export function createFlightDirector({ spec, list = eventsFor(spec), now = () =>
     const phase = (((t + offset) / DAY) % 1 + 1) % 1;
     return { phase, night: phase >= SUNDOWN || phase < NIGHT_END, dusk: phase >= SUNDOWN && phase < SUNDOWN + 0.08 };
   };
+  // Roll only where there is a real vent. The cell, common to pilots,
+  // selects it once, independent of frame rate and of the camera's pose.
+  let ventCell = null;
+  let ventAt = null;
   const fits = (row, c, t) => {
+    if (row.play === 'vent') {
+      if (ventCell !== ctx.cell) {
+        ventCell = ctx.cell;
+        ventAt = eruptionVent(spec, cellAt(ventCell))?.at;
+      }
+      if (!ventAt) return false;
+    }
     if (row.night && !c.night) return false;
     if (row.biome && !row.biome.some((b) => ctx.biomes.has(b))) return false;
     const last = cool.get(row.kind);
@@ -78,7 +90,8 @@ export function createFlightDirector({ spec, list = eventsFor(spec), now = () =>
     const id = idOf(t0, row.kind, cell);
     const r = rngOf(seed, cell, id);
     const [cx, cz] = cellAt(cell);
-    return { ...row, id, t0, cell, at: at ?? [cx + (r() - 0.5) * NET_CELL * 0.6, cz + (r() - 0.5) * NET_CELL * 0.6], seed: s ?? hashOf(id), mine };
+    const spot = at ?? (row.play === 'vent' ? ventAt : row.play === 'seismic' ? [...ctx.at] : [cx + (r() - 0.5) * NET_CELL * 0.6, cz + (r() - 0.5) * NET_CELL * 0.6]);
+    return { ...row, id, t0, cell, at: spot, seed: s ?? hashOf(id), mine };
   };
   const end = (t) => {
     const ev = current;
@@ -169,12 +182,16 @@ export function createFlightDirector({ spec, list = eventsFor(spec), now = () =>
     wire: (ev) => ({ id: ev.id, kind: ev.kind, at: [Math.round(ev.at[0]), Math.round(ev.at[1])], t: Math.max(0, Math.round((secs() - ev.t0) * 10) / 10), seed: ev.seed }),
     clock: () => clock(),
     // (the checks: start one of this planet's kinds now, as if rolled here)
-    force(kind) {
+    force(kind, at = null) {
       const row = byKind.get(kind);
       if (!row) return null;
+      if (row.play === 'vent') {
+        at = eruptionVent(spec, at ?? ctx.at)?.at;
+        if (!at) return null;
+      }
       if (current) replaced.push(end(secs()));
       cool.delete(kind);
-      current = make(row, secs(), ctx.cell, true, row.at ? ctx.at : null);
+      current = make(row, secs(), ctx.cell, true, at ?? (row.at ? ctx.at : null));
       return current;
     },
     clear() {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SHARED_KEYS, createSharedWorld } from './shared';
 import { TERRAIN_VERSION, planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { planetField } from '../../../lib/land/flight/field';
+import { flightRoute } from './planets';
 import { BOLT, TURRET } from './turretRules';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -206,6 +207,24 @@ describe('what others build', () => {
     w.loader.emit({ type: 'change', entity: now });
     expect(w.draw.structures.get(saved.id)).toEqual(now);
     w.shared.dispose();
+  });
+
+  it('re-seats a saved roster turret at the same height from every new approach', () => {
+    const id = 'e:1,0:0:1';
+    const saved = Object.freeze({ id: 'old', type: 'turret', owner: 'you', x: 1048, z: -2601, y: -800, terrainVersion: 6 });
+    const base = flightRoute(id).spec;
+    expect(base.buildable).toBe(true);
+    const y = planetField(base).heightAt(saved.x, saved.z);
+    for (const search of ['?at=12,-40,90', '?at=-12,140,0']) {
+      const { spec, landing } = flightRoute(id, { search });
+      expect(landing.chart).toBeNull();
+      const w = world({ spec, groundAt: planetField(spec).heightAt });
+      w.loader.emit({ type: 'add', entity: saved });
+      expect(w.draw.structures.get(saved.id)).toEqual({ ...saved, terrainVersion: TERRAIN_VERSION, y });
+      expect(w.loader.get(saved.id)).toBe(saved);
+      expect(w.loader.placed).toHaveLength(0);
+      w.shared.dispose();
+    }
   });
 });
 

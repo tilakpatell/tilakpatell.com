@@ -2,7 +2,7 @@
 // from the generator by the planet's own id, so a row kept from the
 // universe's page and one made here name the same star. A moon's is its
 // planet's; a rogue world, alone between the stars, has none, and neither
-// has anything the fifty's roster flies.
+// has anything the authored roster flies.
 //
 // A binary's or trinary's companions (../gen/companions.js) come with it: each
 // where it stands off its star as seen from the planet, at the shared clock's

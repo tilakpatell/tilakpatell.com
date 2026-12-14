@@ -60,6 +60,7 @@ import { DEEP_SOLIDS, PULSAR_GLARE, WONDERS } from './deep';
 import { SPREAD } from './scale';
 import { NEIGHBOURHOODS, offsetFrom } from './neighbourhoods';
 import { STARLIGHT, lightShare } from '../../lib/space/starlight';
+import { starSpectrum } from '../../lib/space/starSpectrum';
 import { linearOf, luma } from '../../lib/colour';
 
 const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
@@ -77,7 +78,7 @@ const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 // as they are, light little past their own fields)
 export const FULL = Object.freeze({ sun: 1000, star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
 export const STARS = [
-  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#ffd6a8', strength: 1, reach: 9000 * SPREAD, full: FULL.sun },
+  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: 9000 * SPREAD, full: FULL.sun },
   // (a star can light further, as the home sun does, `light` says: the Rick and Morty sector's sun lights all of its sector, deep.js)
   ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD, full: w.light?.full ?? (w.sector ? FULL.curve : FULL.star) })),
   ...WONDERS.filter((w) => w.kind === 'binary').flatMap((w) => [
@@ -165,18 +166,22 @@ function ranked(point, stars) {
 export const SPACE = Object.freeze({ ambient: 0.45, lift: 0.25, fill: 0.4 });
 const toward = (a, b, k) => a.map((c, i) => c + (b[i] - c) * k);
 
+// Use the orbital and atmospheric spectrum for generated lights. Named
+// stars retain their art direction and the home sun approaches solar white.
+const incident = s => starSpectrum(s.system?.star?.class) ?? linearOf(s.colour);
+
 export function lightAt(point, { stars = LIGHTS, nova = null, space = null } = {}) {
   const all = nova ? [...stars, { id: 'nova', at: nova.at, r: 1, colour: nova.colour, strength: nova.strength, reach: 4000 * SPREAD }] : stars;
   const [first, second] = ranked(point, all);
   const key = {
     id: first.s.id,
     dir: unit(sub(point, first.s.at)),
-    colour: linearOf(first.s.colour),
+    colour: incident(first.s),
     strength: first.uncut ? FLOOR : Math.max(FLOOR, KEY * shareOf(first.s, point)),
   };
   const fill =
     second && !second.uncut && second.w > first.w * 0.1
-      ? { id: second.s.id, dir: unit(sub(point, second.s.at)), colour: linearOf(second.s.colour), strength: Math.min(1.2, Math.max(FILL.strength, KEY * shareOf(second.s, point) * 0.5)) }
+      ? { id: second.s.id, dir: unit(sub(point, second.s.at)), colour: incident(second.s), strength: Math.min(1.2, Math.max(FILL.strength, KEY * shareOf(second.s, point) * 0.5)) }
       : // (else the map's cool fill: from the far side of the key, and from below)
         { id: null, dir: unit([-key.dir[0], 0.6 - key.dir[1] * 0.5, -key.dir[2]]), colour: linearOf(FILL.colour), strength: FILL.strength };
   // the ambient, a quarter of the way toward the colour of a nebula you're in

@@ -35,10 +35,15 @@ const named = (scene, name) => {
 };
 
 describe('a planet’s weather and its sky', () => {
-  it('gives the fifty no weather and their own sky', () => {
+  it('keeps authored weather and applies generated skies on the Expanse roster', () => {
     expect(PLANETS.length).toBe(50);
     for (const p of PLANETS) {
       const spec = planetSpecOf(p.id);
+      if (p.id.startsWith('e:')) {
+        expect(skyOf(spec).clouds.cover).toBe(spec.sky.clouds);
+        expect(spec.weather).toBeTruthy();
+        continue;
+      }
       expect([p.id, weatherOf(spec), skyOf(spec)]).toEqual([p.id, null, null]);
       expect(createPlanetWeather(new THREE.Group(), spec, { small: false })).toBe(null);
     }
@@ -75,6 +80,39 @@ describe('a planet’s weather and its sky', () => {
     expect(group.children[0].material.uniforms.uCam.value.toArray()).toEqual([5, 300, 7]);
     w.dispose();
     expect(named(root, 'weather')).toEqual([]);
+  });
+
+  it('samples one climate across a floating origin shift and stops the fall above the deck', () => {
+    const spec = { ...planetSpecOf('e:1,0:1:1'), weather: { kind: 'none', amount: 0 } };
+    const root = new THREE.Group();
+    const w = createPlanetWeather(root, spec);
+    const other = createPlanetWeather(new THREE.Group(), spec);
+    const camera = new THREE.PerspectiveCamera();
+    const shifted = camera.clone();
+    camera.position.set(5100, 1150, -3800);
+    const origin = [5000, 1000, -4000];
+    shifted.position.copy(camera.position).sub(new THREE.Vector3(...origin));
+    const kinds = new Set();
+    for (let t = 0; t < 1200; t += 10) {
+      const c = w.update(t, camera, () => 0, 800);
+      expect(other.update(t, shifted, () => -1000, 800, origin)).toEqual(c);
+      kinds.add(c.kind);
+      const active = root.children.filter(g => g.visible);
+      expect(active).toHaveLength(c.kind === 'none' ? 0 : 1);
+      if (active.length) {
+        const { uDrop, uAlpha } = active[0].children[0].material.uniforms;
+        expect(uDrop.value.toArray().every(Number.isFinite)).toBe(true);
+        expect(uAlpha.value).toBeGreaterThan(0);
+      }
+    }
+    expect(kinds.has('none')).toBe(true);
+    expect(kinds.has('snow') || kinds.has('rain')).toBe(true);
+    camera.position.y = 6000;
+    expect(w.update(1201, camera, () => 0, 800).strength).toBe(0);
+    expect(root.children.every(g => !g.visible)).toBe(true);
+    w.dispose();
+    other.dispose();
+    expect(root.children).toHaveLength(0);
   });
 
   it('puts its clouds, rings and moons in its sky', () => {
@@ -147,7 +185,7 @@ describe('a planet’s weather and its sky', () => {
     clear.dispose();
   });
 
-  it('falls in a generated planet’s flight, and in none of the fifty’s', async () => {
+  it('falls in a generated planet’s flight and leaves Hoth alone', async () => {
     const world = await flight.create(fakeRt(), { spec: generated() });
     const [group] = named(world.scene, 'weather');
     expect(group.children.length).toBe(1);

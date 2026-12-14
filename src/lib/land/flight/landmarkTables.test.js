@@ -13,7 +13,7 @@ const kitHas = ({ kit, name }) => {
 };
 
 describe('the landmark tables', () => {
-  it('gives every POI planetTables doesn’t build a site place or a list of its own, never both', () => {
+  it('gives each place a single source of landmarks, including generated kits', () => {
     let n = 0;
     for (const { id } of PLANETS) {
       const spec = planetSpecOf(id);
@@ -21,7 +21,11 @@ describe('the landmark tables', () => {
       for (const poi of spec.pois) {
         const site = SITE_PLACES[id]?.[poi.id];
         const own = LANDMARKS[id]?.[poi.id];
-        if (built.has(poi.id)) expect(Boolean(site || own), `${id}/${poi.id} is lane A's`).toBe(false);
+        if (spec.round) {
+          expect(site || own, id).toBeUndefined();
+          expect(landmarkRowsOf(spec, poi)).toBe(POI_KITS[poi.kind]);
+          expect(landmarkRowsOf(spec, poi).length).toBeGreaterThanOrEqual(LANDMARK_MIN);
+        } else if (built.has(poi.id)) expect(Boolean(site || own), `${id}/${poi.id} is lane A's`).toBe(false);
         else expect(Boolean(site) !== Boolean(own), `${id}/${poi.id}`).toBe(true);
         n++;
       }

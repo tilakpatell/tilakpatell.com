@@ -29,7 +29,7 @@ describe('the map’s sky', () => {
     const r = fakeRenderer();
     const b = band({ renderer: r });
     expect(b.parts).toBe(1);
-    expect(band({ small: false, level: 'high' }).parts).toBe(4);
+    expect(band({ small: false, level: 'high' }).live).toBe(true);
     for (let i = 0; i < 12; i++) b.bakeFace(i, [0, 0, 0], undefined, [0, 2]);
     expect(r.render).toHaveBeenCalledTimes(12);
     expect(r.strips.every((s) => s && s[3] === fieldSize({ small: true }) / 2)).toBe(true);
@@ -95,22 +95,22 @@ describe('the map’s sky', () => {
     expect(small.mesh.frustumCulled).toBe(false);
     expect(small.mesh.material.side).toBe(THREE.BackSide);
     expect(small.mesh.material.defines.SKY_FINE).toBeUndefined();
-    const high = band({ small: false, level: 'high' });
-    expect(high.mesh.material.defines.SKY_FINE).toBe(1);
-    expect(Number(high.mesh.material.defines.FINE_EDGE)).toBe(LOOK.fineEdge);
-    expect(high.mesh.material.defines.FINE_EDGE).toMatch(/\./); // (a float in GLSL)
+    const fallback = band({ small: false, level: null });
+    expect(fallback.mesh.material.defines.SKY_FINE).toBe(1);
+    expect(Number(fallback.mesh.material.defines.FINE_EDGE)).toBe(LOOK.fineEdge);
+    expect(fallback.mesh.material.defines.FINE_EDGE).toMatch(/\./); // (a float in GLSL)
     // (the octaves its cubes hold, and the noise that adds the rest: on the weakest tier, neither)
-    expect(high.mesh.material.defines.HELD_A).toBe(4);
-    expect(high.mesh.material.defines.HELD_B).toBe(3);
-    expect(high.mesh.material.uniforms.uFine.value.isData3DTexture).toBe(true);
+    expect(fallback.mesh.material.defines.HELD_A).toBe(4);
+    expect(fallback.mesh.material.defines.HELD_B).toBe(3);
+    expect(fallback.mesh.material.uniforms.uFine.value.isData3DTexture).toBe(true);
     expect(small.mesh.material.defines.HELD_A).toBeUndefined();
     expect(small.mesh.material.uniforms.uFine).toBeUndefined();
-    expect(high.mesh.material.defines.GAS_EDGE).toBe('6.0');
+    expect(fallback.mesh.material.defines.GAS_EDGE).toBe('6.0');
     // (the thin scatter of stars over the dark, at the Star Wars galaxy's strength, on every tier)
     expect(LOOK.scatter).toBe(0.16);
-    for (const b of [small, high]) expect(b.mesh.material.defines.SCATTER).toBe(`${LOOK.scatter}`);
+    for (const b of [small, fallback]) expect(b.mesh.material.defines.SCATTER).toBe(`${LOOK.scatter}`);
     small.dispose();
-    high.dispose();
+    fallback.dispose();
   });
 
   it('does nothing once disposed, or with no renderer', async () => {

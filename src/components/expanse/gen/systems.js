@@ -34,6 +34,7 @@
 //   centre, revs, moonList and ringBand; nothing it had changes
 
 import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
+import { extentOf } from "./extent";
 import { inStep } from "./moonLanes";
 import { designation, nameOf } from "./names";
 import { revsFor } from "./orbits";
@@ -479,6 +480,26 @@ export const systemReach = (system) => reachBy(system, false);
 // were spaced out and formed by their star's light, so nothing the generator places by it moved)
 export const systemClaim = (system) => reachBy(system, true);
 
+// The old chart radius is the apocentre. Eccentricity only spends spare
+// room on its inner side and never pushes a planet out of the system. The
+// inner planet keeps the circle that sets binary and station clearance.
+export function archOrbits(planets) {
+  let past = 0;
+  for (const [i, planet] of planets.entries()) {
+    const extent = extentOf(planet);
+    const clearance = planet.orbit - extent - past - LAW.clear;
+    const slotClearance = planet.orbit - (planet.slot ?? planet.orbit * .9);
+    if (i > 0 && clearance > 0 && slotClearance > 0) {
+      // This reads the body's existing seed without consuming another draw.
+      const fraction = Number(BigInt(planet.seed ?? 0) & 255n) / 255;
+      const inward = Math.min(.14 * planet.orbit, .5 * clearance, slotClearance) * (.25 + .75 * fraction ** 2);
+      if (inward > .5) planet.inwardShare = inward / planet.orbit;
+    }
+    past = Math.max(past, Math.hypot(planet.orbit, planet.at[1] - planet.centre[1]) + extent);
+  }
+  return planets;
+}
+
 export function addBodies(sector) {
   return {
     ...sector,
@@ -494,6 +515,7 @@ export function addBodies(sector) {
           ringBand: made ? made.ringBand : ringBandOf(p),
         };
       });
+      if (!s.host && !ROSTER_SYSTEMS.has(String(s.id).toLowerCase()) && !/^e:0,0:/i.test(String(s.id))) archOrbits(planets);
       const withBodies = { ...s, planets };
       return { ...withBodies, reach: systemReach(withBodies), claim: systemClaim(withBodies) };
     }),

@@ -24,6 +24,7 @@ import { GALAXY_CELL, galaxyCell } from '../../../lib/space/galaxies';
 import { DEEP_GLSL, bandWidth, deepBuild, deepMost, deepRings } from './deep';
 import { HOME_GALAXY } from './place';
 import { skyMaterial } from './shaders';
+import { ASTRA_SKY_LIGHT } from './astraLight';
 
 const SKY_R = 5200 * 0.98; // (behind the near field's galaxies, at 0.985, inside the band's sphere)
 const KIND = { spiral: 0, barred: 1, elliptical: 2, ring: 3 };
@@ -48,6 +49,9 @@ varying vec4 vShape;
 varying vec3 vOld;
 varying vec3 vYoung;
 varying float vShow;
+#ifdef ASTRA_DEEP
+uniform vec2 uViewport;
+#endif
 ${DEEP_GLSL}
 void main() {
   vUv = position.xy;
@@ -69,10 +73,22 @@ void main() {
   float cloud = step(1.5, aShape.x) * step(aShape.x, 2.5);
   float ratio = max(face, mix(0.28, 0.65, cloud));
   float size = tan(deepDrawn(span)) * ${glsl(SKY_R)};
+  #ifdef ASTRA_DEEP
+  // Astra's unresolved catalog galaxies. Convert the angular radius to a
+  // representative distance in millions of light-years for its flux law.
+  float distanceMly = .05 / max(tan(span), .00001);
+  float luminosity = floor(9. * aShape.w) / 6.;
+  float flux = clamp(.25 / (.001 + distanceMly * distanceMly * .003), .015, 15.) * (.3 + luminosity);
+  float pixels = max(.74, uViewport.y / 1220.) * (1.3 + min(7., pow(flux,.46))) * 2.4;
+  vec4 p = projectionMatrix * mv;
+  p.xy += (along * position.x + vec2(-along.y, along.x) * position.y * max(.67, ratio)) * pixels / uViewport * p.w;
+  vShow = min(2.1, flux) * show;
+  #else
   mv.xy += (along * position.x + vec2(-along.y, along.x) * position.y * ratio) * size;
   // (as much light in less sky, edge on: lifted, as the near field's are)
   vShow = show / max(ratio, 0.45);
   vec4 p = projectionMatrix * mv;
+  #endif
   gl_Position = show > 0.002 ? vec4(p.xy, p.w * 0.99999, p.w) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
@@ -83,9 +99,14 @@ varying vec4 vShape;
 varying vec3 vOld;
 varying vec3 vYoung;
 varying float vShow;
+${ASTRA_SKY_LIGHT}
 void main() {
   float r = length(vUv);
   if (r >= 1.0) discard;
+  #ifdef ASTRA_DEEP
+  float profile = exp(-r*r*25.) + .13*exp(-r*r*5.5);
+  gl_FragColor = vec4(astraSkyLight(vec3(.87,.81,.74)*profile*vShow) * uGain, 1.);
+  #else
   float kind = vShape.x;
   float cloud = step(1.5, kind) * step(kind, 2.5);
   // its heart's old light, most of it in the middle, and round it its disc's, faint: young where it has arms,
@@ -104,10 +125,12 @@ void main() {
     col += mix(vYoung, vec3(1.0), 0.3) * (disc * arm * arm * arm * (1.0 - step(2.5, kind)) + ring * 0.4) * seen * 0.3;
   }
   gl_FragColor = vec4(col * vShow * uGain, 1.0);
+  #endif
   #include <colorspace_fragment>
 }`;
 
 export function createDeepField({ small = false, level = null } = {}) {
+  const aperture = !small && ['mid', 'high', 'ultra'].includes(level);
   const rings = deepRings({ small, level });
   const most = deepMost(rings);
   const geometry = new THREE.InstancedBufferGeometry();
@@ -126,7 +149,9 @@ export function createDeepField({ small = false, level = null } = {}) {
     name: 'sky.deep',
     vertexShader: DEEP_VERT,
     fragmentShader: DEEP_FRAG,
+    defines: aperture ? { ASTRA_DEEP: 1 } : {},
     uniforms: {
+      ...(aperture && { uViewport: { value: new THREE.Vector2(1, 1) } }),
       uPlace: { value: new THREE.Vector3() },
       uReach: { value: rings * GALAXY_CELL * SECTOR },
       uAxis: { value: new THREE.Vector3(0, 1, 0) },
@@ -142,6 +167,12 @@ export function createDeepField({ small = false, level = null } = {}) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -19.7;
+  if (aperture) mesh.onBeforeRender = (renderer) => {
+    const target = renderer.getRenderTarget();
+    const size = material.uniforms.uViewport.value;
+    if (target) size.set(target.width, target.height);
+    else renderer.getDrawingBufferSize(size);
+  };
   let gone = false;
   let rows = [];
   let origin = null; // (the place the rows drawn were made from)

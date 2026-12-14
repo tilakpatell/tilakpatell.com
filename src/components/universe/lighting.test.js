@@ -295,3 +295,11 @@ describe('the colour a world is lit in', () => {
     expect(hueOf(null)).toBeNull();
   });
 });
+
+it('uses the same adapted stellar spectrum as generated orbit and daylight', () => {
+  const key = type => lightAt([200, 0, 0], { stars: [{ ...STARS[0], system: { star: { class: type } } }] }).key;
+  expect(key('G').colour).toEqual([1, 1, 1]);
+  expect(key('M').colour[0]).toBeGreaterThan(key('M').colour[2]);
+  expect(key('B').colour[2]).toBeGreaterThan(key('B').colour[0]);
+  expect(key('B').strength).toBeCloseTo(key('M').strength);
+});

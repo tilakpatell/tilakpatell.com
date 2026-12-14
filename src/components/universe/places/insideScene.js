@@ -59,7 +59,7 @@ export const LOOKS = Object.freeze({
 const UV = 2; // metres a grain tile
 const LEAF = 0.12; // a door leaf's thickness
 const SKY = 600; // metres: the sky's sphere, round the biggest station
-const skyUrl = (tier) => `/textures/universe/sky${tier === 'low' ? '-sm' : ''}.webp`;
+const skyUrl = tier => tier === 'low' ? '/textures/universe/sky-sm.webp' : '/astra/sky/milky-way-4k.webp';
 
 // one box as a geometry, its UVs in metres over UV
 function boxGeometry(b) {
@@ -154,6 +154,7 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
     dome.visible = false; // (till its picture is in)
     root.add(dome);
     (async () => loadTexture(skyUrl(tier)))()
+      .catch(() => loadTexture('/textures/universe/sky.webp'))
       .then((t) => {
         if (!dome.parent) return;
         // (seen from inside, the picture the right way round)

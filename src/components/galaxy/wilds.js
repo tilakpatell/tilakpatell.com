@@ -181,17 +181,6 @@ const norm = (a) => {
 };
 
 // ── Planets ──
-// the canon looks each family is made from (bodies.js's LOOKS, shifted in
-// hue and tone, so a world's like its kind and not the same as any)
-export const LOOK_BASES = Object.freeze({
-  desert: ['tatooine', 'geonosis', 'kessel', 'jedha', 'utapau', 'wobani', 'arvala'],
-  ice: ['hoth', 'mygeeto'],
-  lush: ['naboo', 'endor', 'kashyyyk', 'dagobah', 'lothal', 'felucia', 'saleucami', 'dantooine', 'corvus', 'plazir', 'eadu', 'scarif', 'kamino'],
-  city: ['coruscant', 'fondor'],
-  lava: ['mustafar', 'sullust', 'nevarro'],
-  gas: ['yavin', 'bespin', 'najedha', 'koliben'],
-  moon: ['polismassa', 'kafrene'],
-});
 // the atlas's worlds canon shows: their own kind of world (and, for an ocean world, an ocean's look), not the seed's
 export const KNOWN_WORLDS = Object.freeze({
   Ilum: ['ice', 'hoth'],
@@ -228,30 +217,25 @@ function familyFor(rand, temp, region) {
   for (const k of Object.keys(w)) w[k] = Math.max(0.5, w[k]);
   return pickW(rand, w);
 }
-const MOON_LOOKS = { hot: ['moon-dust', 'moon-rust', 'moon-grey'], cold: ['moon-ice', 'moon-grey'] };
-
-function bodyFor(rand, family, known = null) {
-  const bases = LOOK_BASES[family];
-  const picked = bases[Math.floor(rand() * bases.length)];
-  const base = known ?? picked;
-  const gas = family === 'gas';
+// Keep the four appearance draws in their original order so names, sizes
+// and moon orbits stay put. Only known worlds use the authored colours.
+// The last two of the thirteen lush slots were the water worlds.
+function bodyFor(rand, family, base, wild) {
+  const slot = rand();
+  const hue = between(rand, -HUE[family], HUE[family]);
+  const sat = between(rand, 0.75, 1.2);
+  const light = between(rand, 0.85, 1.12);
+  const type = family === 'lush' ? (slot >= 11 / 13 ? 'ocean' : 'forest') : family === 'moon' ? 'rock' : family;
   return {
-    look: {
-      base,
-      // (hue turned a little round, as far as its kind allows; colour and light a little either way)
-      hue: Math.round(between(rand, -HUE[family], HUE[family]) * 1000) / 1000,
-      sat: Math.round(between(rand, 0.75, 1.2) * 100) / 100,
-      light: Math.round(between(rand, 0.85, 1.12) * 100) / 100,
-    },
-    r: Math.round(gas ? between(rand, 34, 52) : between(rand, 16, 34)),
+    look: base ? { base, hue: Math.round(hue * 1000) / 1000, sat: Math.round(sat * 100) / 100, light: Math.round(light * 100) / 100 } : { wild, type },
+    r: Math.round(family === 'gas' ? between(rand, 34, 52) : between(rand, 16, 34)),
   };
 }
-function moonsFor(rand, body, temp) {
+function moonsFor(rand, body, temp, wild) {
   const gas = body.r > 33;
   const n = Math.floor(rand() * (gas ? 4 : 3));
-  const looks = temp < 0.35 ? MOON_LOOKS.cold : MOON_LOOKS.hot;
   return Array.from({ length: n }, (_, i) => ({
-    look: looks[Math.floor(rand() * looks.length)],
+    look: { wild, moon: i, type: rand() < 0.5 && temp < 0.35 ? 'icy' : 'rocky' },
     r: Math.round(between(rand, 1.2, gas ? 4 : 3) * 10) / 10,
     orbit: Math.round(body.r * 2.2 + 26 * (i + 1) + rand() * 14),
     speed: Math.round(between(rand, 0.004, 0.012) * 10000) / 10000,
@@ -349,7 +333,7 @@ function makeSystem(id, pos, rand, listed = null) {
   const known = listed ? (KNOWN_WORLDS[listed.name] ?? null) : null;
   const picked = familyFor(rand, temp, region);
   const family = known?.[0] ?? picked;
-  const body = bodyFor(rand, family, known?.[1] ?? null);
+  const body = bodyFor(rand, family, known?.[1], id);
   const name = listed?.name ?? nameFor(rand);
   const stars = describeStars(suns);
   return {
@@ -371,7 +355,7 @@ function makeSystem(id, pos, rand, listed = null) {
     ],
     accent: suns[0].color,
     body,
-    moons: moonsFor(rand, body, temp),
+    moons: moonsFor(rand, body, temp, id),
     suns: suns.map(({ dir, color, size }) => ({ dir, color, size })),
     stars: suns.map((s) => s.kind),
     pieces: [],

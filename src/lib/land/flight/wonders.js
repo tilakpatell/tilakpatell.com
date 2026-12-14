@@ -6,8 +6,8 @@
 // each kind in the planet's own colours and at a scale of its own; a gas
 // giant has no ground, so only what floats. They stand on a grid of cells
 // round the ship, a cell's few placed from the cell's own seed, so a wonder
-// is where it was on every visit and for every pilot. The fifty named
-// worlds have their own canon look and none of this.
+// is where it was on every visit and for every pilot. The 37 authored
+// worlds keep their own landmarks.
 //
 // Pure: runs in Node and in a worker; a plan is plain data.
 //

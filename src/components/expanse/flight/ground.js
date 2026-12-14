@@ -59,7 +59,7 @@ export function siteOf(spec) {
 // (a generated planet's round ground leans toward its biomes' tints, each
 // leaf's vertices carrying them: lib/land/flight/biomeTint.js)
 // (and a generated sea's shore, foam along the ground's own waterline: ./shore.js)
-function groundMaterial(spec, tier, touch) {
+function groundMaterial(spec, tier, touch, fronts) {
   const site = siteOf(spec);
   const scans = scanFor(spec, tier, touch ?? touchScreen());
   // One scan set per flight. The older surfaces retain their own scans.
@@ -69,7 +69,7 @@ function groundMaterial(spec, tier, touch) {
   // A cloud deck has no opaque floor. Keep the leaf and its heights alive
   // for navigation while the sky integrates the gas along the whole ray.
   if (cloudWorld(spec)) material.visible = false;
-  const surface = astraSurface(material, spec, { tier, scans });
+  const surface = astraSurface(material, spec, { tier, scans, fronts });
   const shore = shoreBand(material, spec, { tier, ...(touch === undefined ? {} : { touch }) });
   return { material, surface, shore };
 }
@@ -307,11 +307,11 @@ function counted(p) {
   return p;
 }
 
-function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
+function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
-  const { material, surface, shore } = groundMaterial(spec, tier, touch);
+  const { material, surface, shore } = groundMaterial(spec, tier, touch, fronts);
   // (its own shade, and the shadow map's edge, before its first draw: chained after the look and the shore)
   const lit = Boolean(sun) && teachShade(material, { horizon: true });
   const biome = Boolean(spec.round);
@@ -335,7 +335,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
     return p;
   });
   // the kits' models for the kinds the planet names one for (./kitClutter.js): the rest stay code-built
-  const kits = kitsOf?.(root, { spec, tier }) ?? null;
+  const kits = kitsOf?.(root, { spec, tier, touch: touch ?? touchScreen() }) ?? null;
   // the film-made tower, once it's in (heroTower): the city's nearest leaves wear it
   let hero = null;
   const boxes = new Map(); // kind → the code-built shape's { r, h }, a row's scale 1
@@ -436,7 +436,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
       root.position.set(-at[0], -at[1], -at[2]);
     },
     tick: (ship) => kits?.update(ship),
-    kitOf: (pack) => kits?.kit?.(pack) ?? null,
+    kitOf: (pack, name) => kits?.kit?.(pack, name) ?? null,
     kitStats: () => kits?.stats() ?? null,
     // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
     clutterEpoch: () => kits?.epoch?.() ?? 0,
@@ -470,16 +470,17 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
 // (the kits' maps are read on a canvas: with no page, in Node, the clutter stays code-built)
 const pageKits = (root, opts) => (typeof document === 'undefined' ? null : createKitClutter(root, opts));
 
-export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits, touch }) {
+export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits, touch, fronts }) {
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
-  const sink = three(scene, spec, tier, palette, kits, sun, touch);
-  const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
+  const coarse = touch ?? touchScreen();
+  const sink = three(scene, spec, tier, palette, kits, sun, coarse, fronts);
+  const core = createGroundCore({ workers: rt.workers, sink, spec, tier, touch: coarse, sun, warn });
   // the clearings (clear()), held for the visit, and every other layer that clears by them (onClear)
   let held = [];
   const clearers = new Set();
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
-  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: touch === undefined ? touchScreen() : Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
+  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: coarse, n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
   // (the tufts cleared by a crash's way as the clutter is: one of the layers onClear tells)
   clearers.add(tufts.clear);
   return {

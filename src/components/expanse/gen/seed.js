@@ -42,7 +42,8 @@ export function hash64(...parts) {
     lo = (lo ^ (bytes ? bytes[i] : str.charCodeAt(i))) >>> 0;
     const l = lo * 0x1b3; // (< 2^41: exact)
     const carry = Math.floor(l / 4294967296);
-    hi = (hi * 0x1b3 + carry + ((lo << 8) >>> 0)) % 4294967296;
+    // The high word wraps at 32 bits. Only the low product needs its carry.
+    hi = (Math.imul(hi, 0x1b3) + carry + (lo << 8)) >>> 0;
     lo = l >>> 0;
   }
   return (BigInt(hi) << 32n) | BigInt(lo);
@@ -81,7 +82,7 @@ function mul64(ah, al, bh, bl) {
   const b0 = bl & 0xffff;
   const b1 = bl >>> 16;
   const mid = a1 * b0 + a0 * b1; // (< 2^33)
-  const low = a0 * b0 + (mid % 65536) * 65536; // (< 2^33)
+  const low = a0 * b0 + (mid & 0xffff) * 65536; // (< 2^33)
   MUL_LO = low >>> 0;
   MUL_HI = (a1 * b1 + Math.floor(mid / 65536) + Math.floor(low / TWO32) + Math.imul(ah, bl) + Math.imul(al, bh)) >>> 0;
 }

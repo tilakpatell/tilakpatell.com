@@ -14,15 +14,15 @@
 //   createFlightLink({ workers, tier = 'mid', maps }) → link (no workers, no maps):
 //     rowFor(of) → the flight's row, or null. `of` is a build's context, the generator's own
 //       rows: { id, row, system } for a planet, and its `planet` too for a moon; for a rogue
-//       world, the lattice's row with its traits' type, { id, row, rogue: true, type }. The
+//       world, the context from shared/rogues.js, { id, row, rogue: true, type }. The
 //       last 128 kept.
 //     landable(of) → a moon, or a planet or rogue whose family isn't a giant's (gas, ringed)
 //     orbit(of) → { map: Promise<map | null>, fine, ultra, glow } | null:
 //       the map baked from its ground (on High and Ultra its first, 512 × 256), the ask for its
-//       finer one (High and Ultra's 1,024 × 512, asked by the body once it is big on the screen;
+//       finer one (High and Ultra's 2,048 × 1,024, asked by the body once it is big on the screen;
 //       null on a tier with one map), ultra() for its 4K close view on those
-//       same tiers, and whether what's wet glows (lava). None for a giant (a gas rogue too), a moon mined out (it
-//       wears its own mined look), with no maps, or once disposed. A rocky rogue wears one, as a
+//       same tiers, and whether what's wet glows (lava). None for a giant (a gas rogue too),
+//       with no maps, or once disposed. A rocky rogue wears one, as a
 //       planet does: it is a body of its own near (expanse/scene/rogues.js).
 //     release(of, { fine, ultra }): one orbit(of)'s map no longer wanted (its body went before it came):
 //       once no ask waits on it, its bake is let go and its map settles null; with fine, one
@@ -69,7 +69,7 @@ function bearingOf(dir, track) {
   return (Math.atan2(e, n) * 180) / Math.PI;
 }
 
-export function createFlightLink({ workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers }) : null } = {}) {
+export function createFlightLink({ workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers, textureOrder: true }) : null } = {}) {
   let open = maps;
   const kept = new Map(); // id → { row, variety }, the most recent last
 
@@ -107,9 +107,8 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     rowFor,
     landable,
     orbit(of) {
-      // (none for a moon mined out: its look is main's planetLook.js's mined one, stripped dark and cut by
-      // the workings, which the ground a map is baked from knows nothing of)
-      if (!open || of?.row?.mined === true || !landable(of)) return null;
+      // Mined moons keep the rigs and tailings on top of the same terrain as the landing.
+      if (!open || !landable(of)) return null;
       const row = rowFor(of);
       const maps = open;
       return {

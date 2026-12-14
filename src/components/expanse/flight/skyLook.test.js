@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LIGHT, hourOf, noonOf, skyLookOf, skyOf, sunOver } from './skyLook';
-import { PLANETS, planetSpecOf } from './planets';
+import { PLANETS, flightRoute, planetSpecOf } from './planets';
+import { spotQuery } from '../../../lib/land/flight/spot';
 import { chartedAt } from '../../../lib/land/flight/generated';
+import { linearOf, luma } from '../../../lib/colour';
 
 // Vaeselil, a forest under spores (Xieequu, e:-13,-19:0:1, was, till its planets formed by their star's light)
 const VAESELIL = 'e:1,0:6:0';
@@ -23,10 +25,28 @@ const at = (h) => {
 const weathered = (s, weather, sky = {}) => ({ ...s, weather, sky: { ...s.sky, ...sky } });
 
 describe('a planet’s sky, as numbers', () => {
-  it('gives the fifty no look, and a generated planet one', () => {
-    for (const p of PLANETS) expect([p.id, skyLookOf(planetSpecOf(p.id), { star: STAR })]).toEqual([p.id, null]);
+  it('keeps authored skies and gives each generated roster world its own sky', () => {
+    for (const p of PLANETS) {
+      const world = planetSpecOf(p.id);
+      const sky = skyLookOf(world, { star: STAR });
+      if (p.id.startsWith('e:')) expect(sky.astra).toEqual(world.astra);
+      else expect(sky, p.id).toBeNull();
+    }
     expect(skyLookOf(spec, { star: STAR })).not.toBe(null);
     expect(skyOf(planetSpecOf('hoth'))).toBe(null);
+  });
+
+  it('uses the actual landing horizon across a buildable planet’s single chart', () => {
+    const id = 'e:1,0:0:1';
+    const noon = { lat: 32, lon: 146 };
+    for (const [lat, lon, height] of [[32, 146, 1], [-32, -34, -1], [0, 56, 0]]) {
+      const search = '?' + spotQuery({ lat, lon, bearing: 0, noon });
+      const { spec, landing } = flightRoute(id, { search });
+      expect(landing.chart).toBeNull();
+      const sun = sunOver(spec);
+      expect(sun.h).toBeCloseTo(height, 7);
+      expect(len(sun.dir)).toBeCloseTo(1, 10);
+    }
   });
 
   it('stands its sun over one spot of the planet, the same every visit', () => {
@@ -157,6 +177,44 @@ describe('a planet’s sky, as numbers', () => {
     expect(red.sun.colour).toBe('#ffb56c');
     expect(blue.sun.size).toBeGreaterThan(red.sun.size);
     expect(blue.light.colour).not.toBe(red.light.colour);
+  });
+
+  it('partly adapts to the incident flux and preserves stellar colour in linear light', () => {
+    const clear = weathered(at(1), { kind: 'none' }, { clouds: 0, haze: 0 });
+    const under = (flux, spectral = 'G') => {
+      const astra = { ...clear.astra, air: 0, flux };
+      return skyLookOf({ ...clear, astra }, { star: { ...STAR, class: spectral } });
+    };
+    const power = ({ light }) => luma(linearOf(light.colour)) * light.strength / LIGHT.sun;
+    const levels = [1e-14, .25, 1, 4, 1e12].map(flux => power(under(flux)));
+    expect(levels[2]).toBeCloseTo(1, 9);
+    expect(levels[0]).toBeGreaterThan(2 ** -.77);
+    expect(levels[4]).toBeLessThan(2 ** .77);
+    expect(levels.slice(1).every((v,i) => v > levels[i])).toBe(true);
+    const blue = under(1, 'O'), red = under(1, 'M');
+    for (const sky of [blue, red]) expect(power(sky)).toBeCloseTo(1, 2);
+    const warmth = ({ light }) => {
+      const [r,,b] = linearOf(light.colour);
+      return r - b;
+    };
+    expect(warmth(red)).toBeGreaterThan(0);
+    expect(warmth(blue)).toBeLessThan(0);
+    expect(red.clouds.lit).not.toBe(blue.clouds.lit);
+  });
+
+  it('attenuates a low sun through the local column and leaves the night floor alone', () => {
+    const sky = (h, air, flux) => {
+      const astra = { ...spec.astra, air, ray: [.05, .12, .27], haze: 0, flux };
+      return skyLookOf({ ...at(h), astra }, { star: STAR });
+    };
+    const throughAir = sky(.22, .012, 1).light;
+    const vacuum = sky(.22, 0, 1).light;
+    const watts = (light) => linearOf(light.colour).map(c => c * light.strength);
+    const transmitted = watts(throughAir).map((c,i) => c / watts(vacuum)[i]);
+    expect(transmitted[2]).toBeLessThan(transmitted[1]);
+    expect(transmitted[1]).toBeLessThan(transmitted[0]);
+    expect(transmitted[0]).toBeLessThan(1);
+    expect(sky(-.6, .012, 1e-9).light).toEqual(sky(-.6, .012, 1e9).light);
   });
 
   it('hangs a binary’s other stars beside its sun, each its own colour and size, and none without', () => {

@@ -69,6 +69,25 @@ describe('the flare’s sprites', () => {
     const back = f.centres[0].clone().applyMatrix4(camera.matrixWorld).project(camera); // (the halo, along 1: on the star itself)
     expect(back.x).toBeCloseTo(ndc.x, 5);
     expect(back.y).toBeCloseTo(ndc.y, 5);
+    const mesh = f.group.children[0];
+    const atlas = mesh.material;
+    const size = .032;
+    f.set({ ndc: [ndc.x, ndc.y], weight: .4, size, camera, colour: '#ffe0ad' });
+    const glow = mesh.material;
+    expect(glow.uniforms.uSource.value.distanceTo(star.clone().normalize())).toBeLessThan(1e-8);
+    expect(glow.uniforms.uSunSize.value).toBeCloseTo(size / camera.projectionMatrix.elements[5]);
+    expect(glow.uniforms.uStrength.value).toBe(.4);
+    expect(glow.uniforms.uTint.value.r).toBeGreaterThan(glow.uniforms.uTint.value.b);
+    expect(mesh.geometry.drawRange.count).toBe(6);
+    f.set({ ndc: [ndc.x, ndc.y], weight: 0, size, camera });
+    expect(f.group.visible).toBe(false);
+    f.set({ ndc: [ndc.x, ndc.y], weight: .8, size: size / 4, camera });
+    expect(mesh.material).toBe(glow);
+    expect(glow.uniforms.uSunSize.value).toBeCloseTo(size / 4 / camera.projectionMatrix.elements[5]);
+    f.set({ ndc: [ndc.x, ndc.y], weight: 1, camera });
+    expect(mesh.material).toBe(atlas);
+    expect(mesh.geometry.drawRange.count).toBe(6 * PARTS.length);
+    f.dispose();
     delete globalThis.document;
   });
 });

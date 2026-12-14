@@ -13,8 +13,9 @@
 // A generated planet's trees and boulders wear its own colours
 // (lib/land/flight/floraLook.js): the kit is loaded with the look's
 // recolours for its leaves and its rocks, and a tree's far stand-in is a
-// puff made in the crown's tones, never the kit's own green one. The fifty
-// have no look and load their kits as they did.
+// puff made in the crown's tones. Generated forests on High and Ultra
+// use Astra's forked stems and folded leaf shoots inside 48 m, then its
+// simpler branches out to 210 m. Both fit the same kit collision solid.
 //
 // Under the ground's root, in world metres (the root moves with the
 // origin), so its pools sort by the ship's own place.
@@ -35,6 +36,7 @@ import { floraLookOf } from '../../../lib/land/flight/floraLook';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 import { canopyOf, secondTree, understoryOf } from './canopy';
+import { astraTreeKit, astraCoverKit } from './astraTrees';
 
 // [near, mid]: the full model within near, its LOD1 to mid, its puff to
 // twice that; the clutter lives on the two finest leaves, within a few
@@ -56,7 +58,7 @@ export function dimsOf({ radius, height, trunk = 0 }, size = 1) {
   return b > 0 ? { r, h, b, core } : { r, h, b, core, cone: true };
 }
 
-export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, makePool = createPool, makePuff = puffFor } = {}) {
+export function createKitClutter(root, { spec, tier = 'mid', touch = false, load = loadKit, makePool = createPool, makePuff = puffFor } = {}) {
   const table = tier === 'low' ? {} : clutterKitOf(spec);
   const look = floraLookOf(spec);
   const puffs = []; // the puffs made here: the kit frees only its own
@@ -70,10 +72,17 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   const waits = []; // each kind's loading, settled either way
 
   const forest = spec.astra && spec.type === 'forest' && table.trunk?.kit === 'naturemega';
+  const native = spec.astra && !spec.soft && !touch && (tier === 'high' || tier === 'ultra');
+  let cover = null;
   const seed = spec.astra?.seed ?? spec.seed;
   const trees = tier === 'high' || tier === 'ultra'
     ? { bands: [155, 530], reach: 2400, shadows: true }
     : { bands: [85, 345], reach: 1250, shadows: false };
+  // Keep Astra branches in view for longer on approach. Beyond the
+  // second band, shaded crowns carry the canopy to the outer hill tiles.
+  const woodland = tier === 'ultra'
+    ? { bands: [90, 365], reach: 3000, lod1: true }
+    : { bands: [70, 300], reach: 2600, lod1: true };
   const models = Object.entries(table).map(([kind, row]) => [kind, row, CLUTTER_KINDS.indexOf(kind)]).filter(([, , i]) => i >= 0);
   if (forest) models.push(['trunk', understoryOf(table.trunk.name, seed), UNDERSTORY]);
   function species(index, x, z) {
@@ -84,6 +93,9 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
     if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, look?.tints[row.kit] ? { tint: look.tints[row.kit] } : {}));
     const kit = kits.get(row.kit);
     const entry = { pool: null, size: row.size, ready: false, dims: null };
+    if (native && kind === 'debris' && row.kit === 'naturemega' && /^(Clover|Fern|Grass|Plant)_/.test(row.name)) {
+      cover = entry.astra = astraCoverKit(kit, row.name, spec);
+    }
     kinds.set(index, entry);
     const loading = Promise.resolve(kit.manifest)
       .then(() => {
@@ -95,7 +107,15 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
           ? canopyOf(model, row.name, look?.tones ?? model.tones, seed ^ index)
           : model?.tones ? makePuff(look.tones, { radius: model.radius, height: model.height, trunk: model.trunk, seed: index + 1 }) : null;
         if (puff) puffs.push(puff);
-        entry.pool = makePool(kit, row.name, { bands: BANDS, cap: CAP, shadows: false, ...(wood ? trees : {}), ...(puff ? { puff } : {}) });
+        if (wood && native) {
+          entry.astra = astraTreeKit(kit, row.name, spec, look?.tones ?? model.tones);
+        }
+        entry.pool = makePool(entry.astra ?? kit, row.name, {
+          bands: BANDS, cap: CAP, shadows: false,
+          ...(wood ? trees : {}),
+          ...(wood && native ? woodland : {}),
+          ...(puff ? { puff } : {}),
+        });
         root.add(entry.pool.group);
         return entry.pool.ready;
       })
@@ -117,7 +137,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   const settled = Promise.all(waits).then(() => undefined);
 
   return {
-    kit: (pack) => (gone ? null : (kits.get(pack) ?? null)),
+    kit: (pack, name) => gone ? null : (cover && pack === table.debris.kit && name === table.debris.name ? cover : kits.get(pack) ?? null),
     add(rows) {
       let kitted = 0;
       const by = new Map(); // kind index → items
@@ -168,7 +188,10 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
     },
     dispose() {
       gone = true;
-      for (const e of kinds.values()) e.pool?.dispose();
+      for (const e of kinds.values()) {
+        e.pool?.dispose();
+        e.astra?.dispose();
+      }
       kinds.clear();
       for (const kit of kits.values()) kit.dispose?.();
       kits.clear();

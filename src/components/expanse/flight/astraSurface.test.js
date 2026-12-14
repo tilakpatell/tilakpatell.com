@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ShaderLib } from 'three';
 import { planetSpecOf } from './planets';
 import { astraSurface, localPhase, scanFor } from './astraSurface';
+import { iceFrame } from './astraGlacier';
 import { groundMaterial } from '../../../lib/three/groundLook';
 import { siteOf } from './ground';
 import { teachShade } from './flightShade';
@@ -13,11 +14,11 @@ import { sphereField } from '../../../lib/land/flight/sphereField';
 import { chartOf } from '../../../lib/land/flight/sphere';
 
 const planet = planetSpecOf('e:1,0:6:0');
-function prepare(spec, load) {
+function prepare(spec, load, tier = 'high') {
   const site = siteOf(spec);
   site.ground.detail = null;
   const { material } = groundMaterial(site, { biome: true });
-  const layer = astraSurface(material, spec, { tier: 'high', scans: scanFor(spec, 'high', false), load });
+  const layer = astraSurface(material, spec, { tier, scans: scanFor(spec, tier, false), load });
   teachShade(material, { horizon: true });
   const shader = { ...ShaderLib.standard, uniforms: {} };
   material.onBeforeCompile(shader);
@@ -25,7 +26,8 @@ function prepare(spec, load) {
 }
 
 describe('Astra generated land', () => {
-  it('dresses all eleven seeded solid worlds while leaving their plane coordinates intact', async () => {
+  it('dresses all eleven solid Expanse roster worlds on their own generated relief', async () => {
+    const heights = new Set();
     for (const [system, count] of [[0, 7], [1, 3], [2, 3]]) {
       for (let i = 0; i < count; i++) {
         const spec = planetSpecOf(`e:1,0:${system}:${i}`);
@@ -34,11 +36,13 @@ describe('Astra generated land', () => {
           expect(scans).toBeNull();
           continue;
         }
-        expect(spec.round).toBeNull();
+        expect(spec.round).toBeTruthy();
+        const field = sphereField(spec);
+        heights.add(field.heightAt([1, 0, 0]));
         expect(scans).toHaveLength(2);
         const site = siteOf(spec);
         site.ground.detail = null;
-        const { material } = groundMaterial(site, { biome: false });
+        const { material } = groundMaterial(site, { biome: true });
         const layer = astraSurface(material, spec, { tier: 'ultra', scans, load: async () => ({}) });
         const shader = { ...ShaderLib.standard, uniforms: {} };
         material.onBeforeCompile(shader);
@@ -46,10 +50,12 @@ describe('Astra generated land', () => {
         expect(shader.uniforms.asScan.value).toBeTruthy();
         expect(shader.uniforms.asFinish.value).toBeTruthy();
         expect(material.defines.AS_SCANNED).toBe(1);
+        expect(shader.vertexShader).toContain('vTint = aTint');
         layer.dispose();
         material.dispose();
       }
     }
+    expect(heights.size).toBe(11);
   });
 
   it('keeps template worlds, soft cloud decks, touch and lower tiers out of the 4K download', () => {
@@ -102,6 +108,72 @@ describe('Astra generated land', () => {
       expect(shader.uniforms.asScan.value).toBeNull();
       material.dispose();
     }
+  });
+
+  it('anchors seeded ice streams and crevasse rows to the same chart after each origin shift', () => {
+    const axes = new Set();
+    for (const seed of [0, .125, 12.98, 81, 242.25, 368.93, 799.1, 1023.5]) {
+      const [x, z, rate, temp] = iceFrame({ k: 6, seed, air: .1, temp: 290 });
+      expect([rate, temp]).toEqual([0, 0]);
+      axes.add([x,z].join());
+      for (const m of [x,z]) {
+        const shift = m * 32768;
+        expect(Number.isInteger(shift / 4096)).toBe(true);
+        expect(Number.isInteger(.75 * shift / 1024)).toBe(true);
+        expect(Number.isInteger(.75 * shift / 32 / 32)).toBe(true);
+      }
+    }
+    expect(axes.size).toBeGreaterThan(4);
+    const wet = { k: 1, seed: 253.5, air: .012, temp: 277 };
+    const [, , rate, temp] = iceFrame(wet);
+    expect(rate).toBeGreaterThanOrEqual(3.8);
+    expect(rate).toBeLessThan(7.2);
+    expect(temp).toBe(277);
+    expect(iceFrame({ ...wet, air: 0 })[3]).toBe(0);
+    expect(iceFrame({ ...wet, k: 2 })).toBeNull();
+  });
+
+  it('keeps glaciers on the fragment side of generated ice and snowy highlands without requiring a download', async () => {
+    const icy = { ...planet, type: 'ice', astra: { ...planet.astra, k: 6, temp: 151 } };
+    const offline = async () => null;
+    const cold = prepare(icy, offline, 'ultra');
+    const mid = prepare(icy, offline, 'mid');
+    const wet = prepare(planet, offline);
+    await Promise.all([cold.layer.ready, wet.layer.ready]);
+    expect(cold.material.defines.AS_GLACIER).toBe(1);
+    expect(cold.shader.uniforms.asIce.value.z).toBe(0);
+    expect(wet.shader.uniforms.asIce.value.z).toBeGreaterThan(0);
+    expect(cold.shader.uniforms.asScan.value).toBeNull();
+    expect(cold.shader.fragmentShader).toContain('asGlacier(place, vGround.y, seaHeight');
+    expect(cold.shader.vertexShader).toEqual(mid.shader.vertexShader);
+    expect(mid.material.defines.AS_GLACIER).toBeUndefined();
+    expect(mid.shader.uniforms.asIce).toBeUndefined();
+    for (const { layer, material } of [cold, wet, mid]) {
+      layer.dispose();
+      material.dispose();
+    }
+  });
+
+  it('separates rainfall, deposited snow, residual wetness and runoff across a freeze and thaw', () => {
+    const { layer, shader, material } = prepare(planet, async () => null);
+    const { asDeposit, asClimate, asShadow } = shader.uniforms;
+    const sky = { sun: { dir: [.5,.5,.3] }, clouds: { drift: .002, cover: .8 } };
+    const update = (t, weathering) => layer.set(t, [0,0,0], { ...sky, weathering });
+    update(0, { wet:.8, snow:0, runoff:.4, dust:0, rain:.9, temp:9, wind:.7 });
+    expect(asShadow.value.w).toBe(.9);
+    expect(asDeposit.value.toArray()).toEqual([.8,0,.4,0]);
+    update(8, { wet:.65, snow:.26, runoff:.15, dust:0, rain:0, temp:-4, wind:.3 });
+    expect(asShadow.value.w).toBe(0);
+    expect(asDeposit.value.toArray()).toEqual([.65,.26,.15,0]);
+    expect(asClimate.value.y).toBe(-4);
+    expect(asClimate.value.z).toBe(.3);
+    update(25, { wet:.2, snow:.08, runoff:.35, dust:0, temp:7 });
+    expect(asDeposit.value.toArray()).toEqual([.2,.08,.35,0]);
+    update(60, { wind:2, wet:-.1, dust:.42, temp:21 });
+    expect(asDeposit.value.toArray()).toEqual([0,0,0,.42]);
+    expect(asClimate.value.z).toBe(1);
+    layer.dispose();
+    material.dispose();
   });
 
   it('shares the actual climate sample and a single transferable buffer with the biome tint', () => {

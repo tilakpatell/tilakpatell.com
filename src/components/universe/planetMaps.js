@@ -3,7 +3,7 @@
 // and the finer set a planet wears near (nearMaps.js), swapped in place.
 //
 //   mapFile(name, level) → the file for a planet map at lib/detail's level
-//   loadTextures({ small, level, onStep, only }) → the textures (any that fail are just missing;
+//   loadTextures({ small, level, maxTextureSize, onStep, only }) → the textures (any that fail are just missing;
 //     onStep(k) hears the share of them in, 0 to 1, for the map's loading screen)
 //   mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near
 //   mapSwapper(group, T, names) → swap(T2 | null)
@@ -11,11 +11,14 @@
 //     one it wore, as the near one goes on (fadeStep says how far by when)
 
 import * as THREE from 'three';
-import { MAP_SLOTS, loadTexture } from '../../lib/three/textures';
+import { MAP_SLOTS, loadTexture, sharpen } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
+import { device } from '../../lib/device';
 import K8_BAKED from '../../../public/textures/universe/k8.json';
 
 const BASE = '/textures/universe/';
+const ASTRA = '/astra/explorer/assets/';
+const EARTH = { earth: 'earth.jpg', 'earth-night': 'earth_nightmap.webp' };
 // Each map: whether it's a colour (sRGB) or data (normals, roughness, a
 // cloud's alpha), and which sizes it comes in: `sm`, a half-size copy for a
 // phone or a weak device; `hq`, a copy at twice the texels for a strong
@@ -61,7 +64,7 @@ export const MAP_NAMES = Object.keys(MAPS);
 // wrapping it was sent with (clamped, its last column smeared into stripes
 // along the latitudes past the turn). wrapRound(name, texture) → texture
 export function wrapRound(name, t) {
-  if (t && (name.endsWith('-clouds') || name === 'sun')) t.wrapS = THREE.RepeatWrapping;
+  if (t && (name.endsWith('-clouds') || name === 'sun' || name === 'earth-bump')) t.wrapS = THREE.RepeatWrapping;
   return t;
 }
 
@@ -94,57 +97,87 @@ export const K8 = new Set(K8_BAKED);
 const MAP_PREFIX = { travel: 'earth' };
 export function mapsOf(id) {
   const pre = MAP_PREFIX[id] ?? id;
-  return MAP_NAMES.filter((n) => n === pre || n.startsWith(`${pre}-`));
+  const names = MAP_NAMES.filter((n) => n === pre || n.startsWith(`${pre}-`));
+  if (id === 'travel') names.push('earth-bump');
+  return names;
 }
 
-// What a planet wears near (nearMaps.js), at a detail level: the finer copy
-// of each of its maps that has one, never the file it already wears (the
-// loader's cache would hand back that very texture). A strong card's near
-// set is the -xl colour maps (the -hq it wears already the fallback); a
-// desktop's, the -hq copies; a weak card's desktop, the standard ones over
-// its -sm. Nothing on low. At ultra a map baked at 8192 (`k8`) is asked
-// for first, its -xl the fallback. Cybertron's `wide` maps start a desktop
-// on their half, so its near set there is the standard 2048.
-export function nearSet(id, level, { k8 = K8 } = {}) {
-  const set = finerSet(id, level);
-  if (level !== 'ultra') return set;
-  const big = (name) => `${name}-8k.ktx2`;
-  // (a map with no -xl, Earth's, has nothing finer at ultra but its -8k)
-  const more = mapsOf(id).filter((name) => k8.has(name) && !set.some((m) => m.name === name)).map((name) => ({ name, file: big(name), colour: MAPS[name].colour }));
-  return [...set.map((m) => (k8.has(m.name) ? { name: m.name, file: big(m.name), fallback: m.file, colour: m.colour } : m)), ...more];
+// At Mid, distinguish a desktop choosing lighter effects from a phone or
+// a small computer. Even a manual override must fit the graphics device.
+// Two mipmapped 8K images alone take about 341 MiB of GPU memory. Keep
+// those for desktops with ample RAM or an otherwise ungraded Ultra card.
+function mapLimits(level, maxTextureSize, { phone, memory, saveData, detail, auto }) {
+  const manualMid = level === 'mid' && detail === 'mid' && (auto === 'high' || auto === 'ultra');
+  const desktop = level === 'high' || level === 'ultra' || manualMid;
+  const large = desktop && !phone && !saveData && (memory == null || memory > 4) && maxTextureSize >= 4096;
+  const native = large && !manualMid && maxTextureSize >= 8192 && (memory >= 8 || (memory == null && auto === 'ultra'));
+  return { large, native, manualMid };
 }
-function finerSet(id, level) {
+
+function farFile(name, level, large) {
+  // Earth's -hq pair is itself 4096 wide. Never ask for it above the limit.
+  const size = EARTH[name] && level === 'ultra' && !large ? 'high' : level;
+  return mapFile(name, size, { xl: false, far: true });
+}
+
+// The ten authored colour maps stay their own even at 4096. Earth uses
+// Astra's day, night and relief sources. A local fallback must never alias
+// the resident far texture, which stays alive when the near set is freed.
+export function nearSet(id, level, { k8 = K8, maxTextureSize = Infinity, hardware = device() } = {}) {
   if (level === 'low') return [];
-  const far = (name) => mapFile(name, level, { xl: false, far: true });
-  const files = (name) => (level === 'ultra' ? [mapFile(name, 'ultra'), mapFile(name, 'ultra', { xl: false })] : [mapFile(name, level === 'mid' ? 'high' : 'ultra', { xl: false })]);
-  return mapsOf(id)
-    .map((name) => ({ name, colour: MAPS[name].colour, files: [...new Set(files(name))].filter((f) => f !== far(name)) }))
-    .filter((m) => m.files.length)
-    .map(({ name, colour, files: [file, fallback] }) => ({ name, file, ...(fallback ? { fallback } : {}), colour }));
+  const { large, native } = mapLimits(level, maxTextureSize, hardware);
+  const set = [];
+  for (const name of mapsOf(id)) {
+    if (name === 'earth-bump') {
+      if (large) set.push({ name, file: ASTRA + 'topo.jpg', colour: false });
+      continue;
+    }
+    const { colour, xl } = MAPS[name];
+    const standard = (level === 'mid' || EARTH[name]) && !large;
+    const files = [mapFile(name, standard ? 'high' : 'ultra', { xl: false })];
+    if (large && xl) files.unshift(mapFile(name, 'ultra'));
+    if (large && name === 'earth-clouds') files.unshift('earth-clouds-4k.webp');
+    if (large && level === 'ultra' && maxTextureSize >= 8192 && k8.has(name)) files.unshift(`${name}-8k.ktx2`);
+    else if (native && EARTH[name]) files.unshift(ASTRA + EARTH[name]);
+    const far = farFile(name, level, large);
+    const [file, fallback] = files.filter((f) => f !== far);
+    if (file) set.push({ name, file, ...(fallback ? { fallback } : {}), colour });
+  }
+  return set;
 }
 
-export async function loadTextures({ small = false, level = small ? 'mid' : detailLevel(), onStep = null, only = null } = {}) {
+export async function loadTextures({ small = false, level = small ? 'mid' : detailLevel(), maxTextureSize = Infinity, hardware = device(), onStep = null, only = null } = {}) {
   const T = { small }; // (and whether this is a phone, for the builders)
-  const get = async (name, file, colour, fallback = null) => {
-    try {
-      // (decoded off the main thread, as sharp as the device's tier allows,
-      // and shared with any other scene that wants the same map)
-      T[name] = wrapRound(name, await loadTexture(BASE + file, { color: colour }));
-    } catch {
-      // missing: the standard file where a sharper set was asked for, else whoever wanted it does without
-      if (fallback) await get(name, fallback, colour);
+  const { large, manualMid } = mapLimits(level, maxTextureSize, hardware);
+  const get = async (name, colour) => {
+    const file = farFile(name, level, large);
+    const standard = mapFile(name, 'high');
+    const urls = [BASE + file];
+    if (file !== standard) urls.push(BASE + standard);
+    // The sun has no planet-style near swap. Use Astra's native 4096×2048
+    // solar map on capable desktops and keep the site's own sizes as fallbacks.
+    if (name === 'sun' && large && (!small || manualMid)) urls.unshift(ASTRA + 'sun.webp');
+    for (const url of urls) {
+      try {
+        T[name] = wrapRound(name, await loadTexture(url, { color: colour }));
+        return;
+      } catch {
+        // Try the next size. The shader provides a fallback if none load.
+      }
     }
   };
   // (`only`: these names alone, for one who draws a ship and no planet: heroShip.js)
   const all = Object.entries(MAPS).filter(([name]) => !only || only.includes(name));
   let done = 0;
   await Promise.all(
-    all.map(([name, { colour }]) => {
-      const file = mapFile(name, level, { xl: false, far: true });
-      const standard = mapFile(name, 'high');
-      return get(name, file, colour, file !== standard ? standard : null).then(() => onStep?.(++done / all.length));
-    }),
+    all.map(([name, { colour }]) => get(name, colour).then(() => onStep?.(++done / all.length))),
   );
+  // Compile the ground's relief path once. A single flat texel lives on
+  // the far globe and is restored when the 4K height field is evicted.
+  if (T.earth && large) {
+    const flat = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat);
+    T['earth-bump'] = wrapRound('earth-bump', sharpen(flat, { color: false }));
+  }
   return T;
 }
 

@@ -2,6 +2,8 @@
 
 Everything in this folder is CC0 (public domain): free to use, no credit required.
 
+- `../astra/woodland/bark.webp` and `barknormal.webp` are Rob Tuytel’s Bark Brown 01 colour and OpenGL normal maps, reduced from Astra’s 4K masters for the two tree species on a generated forest flight. [Poly Haven](https://polyhaven.com/a/bark_brown_01) · [Forest asset sources and licences](../../docs/assets/astra-woodland.md).
+
 - `lab.exr`, `workshop.exr`, `studio.exr`: HDRIs from [Poly Haven](https://polyhaven.com/hdris), resized to 512x256 and DWAB-compressed by [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0. Used as image-based lighting and reflections in the 3D games.
 - `cloud.webp`: a soft cloud puff from @pmndrs/assets, used for steam and smoke.
 - `materials/<name>/{color,normal,arm}.webp`: 1K PBR sets (colour, OpenGL normal, and AO/roughness/metalness packed in R/G/B).
@@ -77,3 +79,5 @@ In `../models/sketchfab/`. Each is its author's, used under [CC BY 4.0](https://
 - `optimus-transform.glb`: [Bumblebee - Optimus Prime Transform Animation](https://sketchfab.com/models/35f9cb09b1b248c7bd6b12912ac8cd3a) by dioiiiii2. Optimus's truck, his robot, and the whole change between them, on the Cybertron page.
 
 Megatron's own change on that page uses two models the site owner made with Meshy for Roll out (`../games/meshy/rollout/seeker.glb`, the jet, and `megatron.glb` with `megatron-idle.glb`, rigged): `src/components/cybertron/transform3d.js` animates between them, and builds his fusion cannon.
+
+The optional [Astra explorer](../astra/explorer/index.html) includes its own [data and software notices](../astra/explorer/credits.txt). Those sources have individual terms, including the Copernicus licence, the Open Font License and the Three.js MIT notice.

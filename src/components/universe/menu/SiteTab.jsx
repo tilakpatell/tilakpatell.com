@@ -43,6 +43,10 @@ export default function SiteTab({ where = 'universe', only = null, onLeave }) {
   return (
     <div className="fm-site">
       <nav className="fm-pages" aria-label="The site’s pages">
+        <a href="/astra/explorer/index.html" className="fm-page">
+          <b className="fm-title">Astra</b>
+          <span className="fm-muted">Explore the night sky and photograph planets</span>
+        </a>
         {PAGES.map(([to, label, line]) => (
           <Link key={to} to={to} className="fm-page" onClick={() => onLeave?.()}>
             <b className="fm-title">{label}</b>

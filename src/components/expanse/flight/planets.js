@@ -6,9 +6,8 @@
 //   EXPANSE → the thirteen Expanse rows the roster flies, in sector order
 //   expanseRow(id) → any Expanse planet's, moon's or rogue world's row, or null (a typed
 //     /fly/e:… URL reaches past the thirteen, as it always has; any layer of the space,
-//     through the generator's placeOf). A rogue is a lattice thing of kind 'rogue', its
-//     type its traits' (gen/catalogue.js): a rocky one lands, a gas one is its cloud deck,
-//     as a gas giant is. Any other wonder is null.
+//     through the generator's placeOf). Rogues keep the type and radius drawn in orbit,
+//     including the original middle-layer wonders. A gas rogue has only a cloud deck.
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
 //     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
@@ -29,7 +28,7 @@
 import { makeSector } from '../gen/sector.js';
 import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
-import { traitsOf } from '../gen/catalogue.js';
+import { rogueContext } from '../shared/rogues.js';
 import { parseSpaceId, sameSpaceId } from '../../../lib/space/address.js';
 import { systemAtNumber } from '../../../lib/space/families';
 import { canonicalId } from '../../../lib/land/flight/expanse';
@@ -55,8 +54,10 @@ export function expanseRow(id) {
   if (kept.has(canon)) return kept.get(canon);
   const a = parseSpaceId(canon);
   if (a.wonder !== undefined) {
-    const thing = placeOf(UNIVERSE, canon);
-    return thing?.kind === 'thing' && thing.row.kind === 'rogue' ? rogueRowOf(thing.row, traitsOf(thing.row).type) : null;
+    const place = placeOf(UNIVERSE, canon);
+    if (place?.kind !== 'thing' && place?.kind !== 'wonder') return null;
+    const rogue = rogueContext(place.kind === 'wonder' ? { wonder: place.row } : { row: place.row });
+    return rogue ? rogueRowOf(rogue.row, rogue.type) : null;
   }
   const place = placeOf(UNIVERSE, a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':')));
   if (place?.kind !== 'planet') return null;
