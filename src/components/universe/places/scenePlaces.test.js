@@ -441,12 +441,14 @@ describe('the scene’s generated places', () => {
       const [first] = route.shown.at(-1);
       expect(first.mark).toEqual({ bracket: 0, size: 22, tick: false });
       for (const r of route.shown.at(-1)) expect(r.mark.bracket).toBe(0);
-      // going to one, it does; with no lens the bracket cannot fade and there is no tick
+      // going to one, it does (the lens is the update's own camera where the scene hands none)
       route.tick(far, { going: first.id });
       const marked = route.shown.at(-1).filter((r) => r.mark.bracket > 0);
       expect(marked.map((r) => r.id)).toEqual([first.id]);
       expect(marked[0].mark).toMatchObject({ bracket: 1, tick: false });
-      // with the lens, the place the ship is parked at is wide on the screen and has lost its bracket
+      // the place the ship is parked at is wide on the screen and has lost its bracket, by either lens
+      route.tick({ ...park, speed: 0 }, { going: st.id });
+      expect(route.shown.at(-1).find((r) => r.id === st.id).mark.bracket).toBe(0);
       let mode = 'route';
       const m = make({ markers: () => mode, lens: () => tan });
       m.tick({ ...park, speed: 0 }, { going: st.id });

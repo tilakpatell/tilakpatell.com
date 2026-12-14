@@ -19,6 +19,9 @@
 // markOf({ mode, route, across, peak }) → { bracket: 0 … 1 (how much of it shows), size (px across), tick: bool }
 //   route: the place is on the route (picked, aimed at, going to); across: its body's width on the screen in
 //   pixels, or null where the caller cannot say (then the bracket never fades and there is no tick)
+// markersNow() → the mode the visitor has chosen, as the page last told it (setMarkersNow, called by
+//   useControls.js as the settings are read and on every change): what the places read each frame where
+//   the scene hands them no setting of its own, so the choice is live without a read of storage
 // sunName(name, worlds) → a sun's name with the worlds that go round it: 'Vesper · Middle-earth'
 
 export const MARKERS = Object.freeze(['route', 'all', 'off']);
@@ -50,5 +53,11 @@ export function markOf({ mode = 'route', route = false, across = null, peak = 0 
     tick: known && route && wide < TICK.under && !(peak >= TICK.faint),
   };
 }
+
+let now = 'route';
+export const markersNow = () => now;
+export const setMarkersNow = (mode) => {
+  now = MARKERS.includes(mode) ? mode : 'route';
+};
 
 export const sunName = (name, worlds = []) => (worlds.length ? `${name} · ${worlds.join(', ')}` : name);

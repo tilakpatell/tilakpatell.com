@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRACKET, MARKERS, MARKER_HINT, MARKER_LABEL, TICK, markOf, nextMarkers, sunName } from './finding';
+import { BRACKET, MARKERS, MARKER_HINT, MARKER_LABEL, TICK, markOf, markersNow, nextMarkers, setMarkersNow, sunName } from './finding';
 
 describe('the three modes', () => {
   it('are Route first, then All, then Off, and one key steps round them', () => {
@@ -13,6 +13,18 @@ describe('the three modes', () => {
       expect(MARKER_LABEL[m]).toBeTruthy();
       expect(MARKER_HINT[m]).toBeTruthy();
     }
+  });
+});
+
+describe('the mode the places read', () => {
+  it('is the route until the page says otherwise, what it last said after, and never a mode nothing knows', () => {
+    expect(markersNow()).toBe('route');
+    setMarkersNow('all');
+    expect(markersNow()).toBe('all');
+    setMarkersNow('off');
+    expect(markersNow()).toBe('off');
+    setMarkersNow('loud');
+    expect(markersNow()).toBe('route');
   });
 });
 
