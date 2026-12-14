@@ -292,18 +292,19 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
   };
 
   // a pilot gone: a saved ally's last seen is now
-  const gone = (p) => {
+  // (`swept`: gone quiet, not said goodbye: the party may yet hear them back)
+  const gone = (p, swept = false) => {
     peers.delete(p.id);
     if (allies?.isAlly(p.id)) allies.seenAlly(p.id, p.name);
     if (p.name && !p.blocked) feed(`${p.name} went offline`, 'info');
-    link.gone(p);
+    link.gone(p, { swept });
     x.gone(p.id);
     roster();
   };
   // anyone gone quiet is gone (a missed goodbye, or a tab that froze)
   const sweep = () => {
     const t = now();
-    for (const p of [...peers.values()]) if (t - p.seen > QUIET_MS) gone(p);
+    for (const p of [...peers.values()]) if (t - p.seen > QUIET_MS) gone(p, true);
   };
 
   const near = (a, b) => Boolean(a && b) && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= GUARD.range * 1.5;
