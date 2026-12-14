@@ -235,9 +235,9 @@ noncomputable def cost (steps scale : ℝ) : ℝ := steps * scale ^ 2
 
 theorem cost_low : cost 12 (9 / 25) ≤ 12 := by unfold cost; norm_num
 
-theorem cost_mid : cost 48 (9 / 20) ≤ 20 := by unfold cost; norm_num
+theorem cost_mid : cost 107 (9 / 25) ≤ 20 := by unfold cost; norm_num
 
-theorem cost_high : cost 96 (9 / 20) ≤ 32 := by unfold cost; norm_num
+theorem cost_high : cost 146 (37 / 100) ≤ 32 := by unfold cost; norm_num
 
 end
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
 import { nebulaBudget } from '../budget';
-import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, PAINT_OUT, checkDesc, detailAt, paintAt, envelope, fogLayers, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, stepsAt, youngStars } from './rules';
+import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, PAINT_OUT, checkDesc, detailAt, paintAt, envelope, fogLayers, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, slotShare, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
 describe('where a nebula is drawn', () => {
@@ -41,7 +41,7 @@ describe('its levels', () => {
     expect(detailAt(8400, 5500)).toBe(0);
     expect(detailAt(5000, 5500)).toBe(1);
     expect(stepsAt(0, nebulaBudget('high'))).toBe(8);
-    expect(stepsAt(1, nebulaBudget('high'))).toBe(96);
+    expect(stepsAt(1, nebulaBudget('high'))).toBe(146);
   });
 });
 describe('its shape', () => {
@@ -139,7 +139,7 @@ describe('where the march’s samples fall along a chord', () => {
     expect(marchStart(3)).toBe(1);
   });
   it('has steps whose lengths add up to the chord left, whatever their number', () => {
-    for (const steps of [4, 24, 96, 146]) {
+    for (const steps of [4, 12, 107, 146]) {
       for (const u0 of [-1, -0.4, 0, 0.6]) {
         const lengths = marchLengths(u0, steps);
         expect(lengths).toHaveLength(steps);
@@ -154,15 +154,29 @@ describe('where the march’s samples fall along a chord', () => {
 });
 
 describe('the steps of a cloud past its near reach', () => {
-  it('are sixteen drawn straight to the screen, and a third of the near steps in a slot', () => {
+  it('are sixteen drawn straight to the screen, and a quarter of the near steps in a slot', () => {
     for (const tier of ['low', 'mid', 'high', 'ultra']) {
       const row = nebulaBudget(tier);
       expect(midSteps(row, false)).toBe(Math.min(MID_STEPS, row.nearSteps));
       expect(midSteps(row, true)).toBeGreaterThanOrEqual(midSteps(row, false));
       expect(midSteps(row, true)).toBeLessThanOrEqual(row.nearSteps);
     }
-    expect(midSteps(nebulaBudget('ultra'), true)).toBe(49);
+    expect(midSteps(nebulaBudget('high'), true)).toBe(37);
+    expect(midSteps(nebulaBudget('ultra'), true)).toBe(37);
     expect(midSteps({ nearSteps: 10 }, true)).toBe(10);
+  });
+  it('gives a slot the larger share of the frame while its cloud is seen whole, the smaller once it takes more steps', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const row = nebulaBudget(tier);
+      expect(slotShare(row, row.farSteps)).toBe(row.scaleOut);
+      expect(slotShare(row, midSteps(row, true))).toBe(row.scaleOut);
+      expect(slotShare(row, midSteps(row, true) + 1)).toBe(row.scale);
+      expect(slotShare(row, row.nearSteps)).toBe(row.nearSteps > midSteps(row, true) ? row.scale : row.scaleOut);
+    }
+    // (what a slot costs the frame, its steps over its pixels, is under the 32 full steps High took, either side of the switch)
+    const high = nebulaBudget('high');
+    expect(midSteps(high, true) * high.scaleOut ** 2).toBeLessThan(32);
+    expect(high.nearSteps * high.scale ** 2).toBeLessThan(32);
   });
 });
 

@@ -180,14 +180,20 @@ export function frontMean(f, f0, k, sharp = 1, before = null) {
 
 // The steps a cloud beyond its near reach is marched at while it still
 // fills the view (an ionised cloud's filaments, out to MID_OUT radii):
-// MID_STEPS drawn straight to the screen, a third of the near steps (never
+// MID_STEPS drawn straight to the screen, a quarter of the near steps (never
 // fewer than MID_STEPS, never more than the near) where the cloud has a
-// slot of its own (index.js: the clouds nearest, marched apart at the row's
-// scale), tapering to the far steps by MID_OUT radii.
+// slot of its own (index.js: the clouds nearest, marched apart at a share
+// of the frame), tapering to the far steps by MID_OUT radii.
 export const MID_STEPS = 16;
 export const MID_IN = 4;
 export const MID_OUT = 12;
-export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(MID_STEPS, Math.round(row.nearSteps / 3)) : MID_STEPS);
+export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(MID_STEPS, Math.round(row.nearSteps / 4)) : MID_STEPS);
+// The share of the frame, each way, a slot is: the row's scaleOut while its
+// cloud takes no more than those steps (seen whole from outside, its edge
+// and a shell's holes hard), and the smaller scale once it takes more (near
+// or inside, where the gas fills the frame and is soft). So what a slot
+// costs, its steps over its pixels, is held on both sides of the switch.
+export const slotShare = (row, steps) => (steps > midSteps(row, true) ? row.scale : row.scaleOut);
 
 // the cloud you are in, the deepest of those that hold you, and how deep
 // (its gas where you are); null outside every one

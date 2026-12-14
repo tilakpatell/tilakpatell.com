@@ -355,10 +355,12 @@ varying float vSteps;
 varying float vKind;
 varying float vSlot;
 varying vec2 vCorner;
+uniform float uStepCap; // the most steps this pass may take (a probe's capture takes fewer)
 #ifndef NEB_MARCH_PASS
 uniform sampler2D uMarch0;
 uniform sampler2D uMarch1;
 uniform vec2 uViewport;
+uniform float uSlots;   // 0 in a pass that has no slots (a probe's capture): every cloud marched in its pixels
 #endif
 
 const int MAX_STEPS = NEB_MAX_STEPS;
@@ -371,7 +373,7 @@ const float FAR_OUT = NEB_FAR_OUT;
 // view's units); t0 where the march starts (the chord's near end, or past the fog).
 // Returns the light, premultiplied, and how much of what is behind is hidden.
 vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0) {
-  float steps = max(floor(vSteps + .5), 1.);
+  float steps = max(min(floor(vSteps + .5), uStepCap), 1.);
   // (rules.js's marchStart: where on the curve the march starts)
   float y = clamp((t0 - middle) / reach, -1., 1.);
   float u0 = y;
@@ -512,7 +514,7 @@ void main() {
     }
   }
   vec4 marched;
-  if (vSlot > -0.5) {
+  if (vSlot > -0.5 && uSlots > 0.5) {
     // (marched already, in its slot: read back where this pixel is)
     vec2 uv = gl_FragCoord.xy / uViewport;
     if (vSlot < 0.5) marched = nebSlot(uMarch0, uv);

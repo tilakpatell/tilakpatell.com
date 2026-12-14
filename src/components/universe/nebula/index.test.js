@@ -224,26 +224,47 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
     shadowMap: { autoUpdate: true },
     info: { autoReset: true },
     getRenderTarget: () => target,
-    setRenderTarget: (t) => { target = t; calls.push(['target', t]); },
+    getActiveCubeFace: () => 3,
+    getActiveMipmapLevel: () => 0,
+    setRenderTarget: (t, face) => { target = t; calls.push(['target', t, face]); },
     getClearAlpha: () => 1,
     getClearColor: (c) => c.set(0x112233),
     setClearColor: (c, a) => calls.push(['clear colour', typeof c === 'number' ? c : c.getHex(), a]),
     clear: () => calls.push(['clear', target]),
     render: (scene) => calls.push(['render', scene.children.filter((m) => m.visible).map((m) => m.name), r.info.autoReset]),
   };
+  const u = clouds(n).material.uniforms;
   clouds(n).onBeforeRender(r, null, camera);
-  const slot = clouds(n).material.uniforms.uMarch0.value;
+  const slot = u.uMarch0.value;
   expect(slot).toBeTruthy();
-  expect([slot.image.width, slot.image.height]).toEqual([832, 468]); // (High, from outside the cloud: 0.65 of the frame each way)
-  expect(clouds(n).material.uniforms.uViewport.value.toArray()).toEqual([1280, 720]);
+  // (near, at its near steps: the smaller share, 0.37 of the frame each way on High)
+  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
+  expect([slot.image.width, slot.image.height]).toEqual([474, 266]);
+  expect(u.uViewport.value.toArray()).toEqual([1280, 720]);
+  expect([u.uSlots.value, u.uStepCap.value]).toEqual([1, nebulaBudget('high').nearSteps]);
   expect(calls.filter((c) => c[0] === 'render')).toEqual([['render', ['nebula-slot-0'], false]]);
   expect(calls.at(-1)).toEqual(['clear colour', 0x112233, 1]);
+  expect(calls.filter((c) => c[0] === 'target').at(-1)).toEqual(['target', frame, 3]);
   expect(target).toBe(frame);
   expect(r).toMatchObject({ autoClear: false, xr: { enabled: true }, shadowMap: { autoUpdate: true }, info: { autoReset: true } });
-  // from inside it, the smaller share (0.45): the same target, resized
-  n.update(cam([0, 0, -1500 + 100], [0, 0, -1500]));
+  // seen whole from four radii off, a quarter of the near steps: the larger share (0.55), the same target resized
+  n.update(cam([0, 0, -1500 + 4 * VEIL.r], [0, 0, -1500]));
+  expect(attr(n, 'aSteps', 0)[0]).toBe(midSteps(nebulaBudget('high'), true));
   clouds(n).onBeforeRender(r, null, camera);
-  expect([slot.image.width, slot.image.height]).toEqual([576, 324]);
+  expect(u.uMarch0.value).toBe(slot);
+  expect([slot.image.width, slot.image.height]).toEqual([704, 396]);
+  // a probe's capture (a cube's face) has no slots: its clouds marched in its own pixels, in fewer steps, the slot left alone
+  calls.length = 0;
+  target = { width: 256, height: 256, isWebGLCubeRenderTarget: true };
+  clouds(n).onBeforeRender(r, null, camera);
+  expect(calls).toEqual([]);
+  expect([u.uSlots.value, u.uStepCap.value]).toEqual([0, MID_STEPS]);
+  expect(u.uViewport.value.toArray()).toEqual([256, 256]);
+  expect([slot.image.width, slot.image.height]).toEqual([704, 396]);
+  // and the frame's next draw has them again
+  target = frame;
+  clouds(n).onBeforeRender(r, null, camera);
+  expect([u.uSlots.value, u.uStepCap.value]).toEqual([1, nebulaBudget('high').nearSteps]);
   // with nothing near, nothing is marched apart
   n.update(cam([0, 0, 60000], [0, 0, 0]));
   calls.length = 0;

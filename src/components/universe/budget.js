@@ -19,14 +19,14 @@
 //   events        events at once
 //   nebula        the nebula renderer's row (./nebula/): { volume: the noise
 //                 volume's side in voxels, farSteps and nearSteps: the march's
-//                 steps at the far and the near level (Ultra's near is Astra's
-//                 most, 146), lightSteps: the steps from a sample toward the
+//                 steps at the far and the near level (High's and Ultra's near
+//                 are Astra's most, 146), lightSteps: the steps from a sample toward the
 //                 star that lights it, for the shadows the gas casts on itself,
 //                 starSteps: the steps from a young star to the eye, for the
 //                 dust that dims it, scale and scaleOut: the share of the
 //                 frame's pixels, each way, a near cloud is marched at (its
-//                 own target, then drawn over the scene), with the camera in
-//                 the cloud and outside it, nearMax: clouds near at once, each
+//                 own target, then drawn over the scene), near or inside it
+//                 and seen whole from outside, nearMax: clouds near at once, each
 //                 with such a target, fog: the fog's layers round the ship
 //                 inside a cloud, stars: the young stars a near cloud shows,
 //                 drawn: the most clouds drawn at once }. Every level marches
@@ -55,19 +55,23 @@
 //   never fewer than the far; the rest of the row stays, made once at the
 //   tier's
 
-// (2026-12-14, the owner's photoreal push: the near steps were 12, 20 and 32,
-// Ultra reading High's, and Low marched a plainer gas. A near cloud is now
-// marched in a target of its own at `scale` of the frame each way (from
-// inside the cloud, where it fills the frame), so High's 96 steps over a
-// fifth of the pixels are 19 steps' worth of the frame, under the 32 it
-// took before; Ultra's 146 are Astra's most. Low takes Astra's gas
-// too, in its 12 steps over an eighth of the pixels: a sample of that gas
-// is dearer than the plain gas Low drew. Not timed on a real GPU:
-// docs/superpowers/landed/universe.md has what software GL measured.)
+// (2026-12-14, the owner's order: Astra is the baseline, exactly. The near
+// steps were 12, 20 and 32, Ultra reading High's, and Low marched a plainer
+// gas. Now High and Ultra march Astra's 146 (nebula.js:97 at quality 1) and
+// Mid its 107 (quality 0.59, Astra's Auto); a star is dimmed over Astra's
+// 24 steps on every level (nebula.js:152). What makes that affordable is
+// the slot: a near cloud is marched in a target of its own at `scale` of
+// the frame each way, so High's 146 steps over a seventh of the pixels are
+// 20 steps' worth of the frame, under the 32 it took before. Low takes the
+// same gas in its 12 steps, the fronts counted in closed form (nursery.js's
+// nebFront), where Astra's Eco takes 72: a sample of that gas is dearer
+// than the plain gas Low drew, and 72 would be six times Low's old frame.
+// Not timed on a real GPU: docs/superpowers/landed/universe.md has what
+// software GL measured.)
 const NEBULA = {
-  low: Object.freeze({ volume: 32, farSteps: 4, nearSteps: 12, lightSteps: 1, starSteps: 12, scale: 0.36, scaleOut: 0.36, nearMax: 1, fog: 2, stars: 16, drawn: 8 }),
-  mid: Object.freeze({ volume: 48, farSteps: 6, nearSteps: 48, lightSteps: 2, starSteps: 16, scale: 0.45, scaleOut: 0.55, nearMax: 1, fog: 3, stars: 32, drawn: 12 }),
-  high: Object.freeze({ volume: 64, farSteps: 8, nearSteps: 96, lightSteps: 2, starSteps: 24, scale: 0.45, scaleOut: 0.65, nearMax: 2, fog: 4, stars: 64, drawn: 16 }),
+  low: Object.freeze({ volume: 32, farSteps: 4, nearSteps: 12, lightSteps: 1, starSteps: 24, scale: 0.36, scaleOut: 0.36, nearMax: 1, fog: 2, stars: 16, drawn: 8 }),
+  mid: Object.freeze({ volume: 48, farSteps: 6, nearSteps: 107, lightSteps: 2, starSteps: 24, scale: 0.36, scaleOut: 0.5, nearMax: 1, fog: 3, stars: 32, drawn: 12 }),
+  high: Object.freeze({ volume: 64, farSteps: 8, nearSteps: 146, lightSteps: 2, starSteps: 24, scale: 0.37, scaleOut: 0.55, nearMax: 2, fog: 4, stars: 64, drawn: 16 }),
   ultra: Object.freeze({ volume: 64, farSteps: 10, nearSteps: 146, lightSteps: 4, starSteps: 24, scale: 0.6, scaleOut: 0.8, nearMax: 2, fog: 6, stars: 96, drawn: 16 }),
 };
 
