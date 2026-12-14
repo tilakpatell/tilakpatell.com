@@ -253,3 +253,4 @@ Why the site works the way it does.
 | 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |
 | 2026-12-14 | [The Projects station’s inside is the owner’s reference station, converted one for one](2026-12-14-the-projects-station-is-the-owners-reference.md) |
 | 2026-12-14 | [A station with a berth lands its ships in its own hangar](2026-12-14-a-station-lands-its-ships-in-its-own-hangar.md) |
+| 2026-12-14 | [A ship in a station’s hangar is its true size, and the hangar is built for it](2026-12-14-a-ship-in-a-hangar-is-its-true-size.md) |

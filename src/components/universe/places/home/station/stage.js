@@ -30,6 +30,7 @@ import { DETAIL_U, PLANAR_U, createZone } from '../../../../../lib/three/built/r
 import { fontsReady, setAniso } from '../../../../../lib/three/built/signs';
 import { lerp } from '../../../../../lib/three/built/kit';
 import { BAYS, SUN, buildBay, buildDeck, buildHangar, buildPromenade, buildSky } from './world';
+import { HANGAR } from './plan';
 import { exDeck, exDevspace, exGPU, exGameBoy, exOpenSource } from './exhibits';
 import { buildExterior } from './exterior';
 import { dressBays, dressDeck, dressPromenade } from './dress';
@@ -56,7 +57,8 @@ export async function createStation({ renderer, scene, root = scene, level, act 
 
   await step(0.38, 'Assembling the hangar');
   const Z = ctx.zones;
-  Z.hangar = createZone('hangar', [-22, 0, -30], [22, 16, 30], [0, 7, 8], { exposure: 1.0 });
+  // (the hangar’s room is plan.js’s HANGAR: its cube is taken a third of the way up, over pad 01)
+  Z.hangar = createZone('hangar', [HANGAR.x0, 0, HANGAR.z0], [HANGAR.x1, HANGAR.h, HANGAR.z1], [HANGAR.pads[0].x, HANGAR.h * 0.42, HANGAR.pads[0].z + 14], { exposure: 1.0 });
   Z.prom = createZone('prom', [23, 0, 8], [74, 5, 16], [48, 2.6, 12], { exposure: 1.0 });
   for (const k of Object.keys(BAYS)) {
     const B = BAYS[k];
@@ -125,7 +127,7 @@ export async function createStation({ renderer, scene, root = scene, level, act 
     const inv = cam.matrixWorld.clone().invert();
     const b = new THREE.Box3();
     const v = new THREE.Vector3();
-    for (const x of [-58, 103]) for (const y of [-8, 35]) for (const z of [-40, 33]) b.expandByPoint(v.set(x, y, z).applyMatrix4(inv));
+    for (const x of [HANGAR.x0 - 36, 103]) for (const y of [-8, HANGAR.h + 19]) for (const z of [-40, HANGAR.z1 + 3]) b.expandByPoint(v.set(x, y, z).applyMatrix4(inv));
     cam.left = b.min.x;
     cam.right = b.max.x;
     cam.bottom = b.min.y;

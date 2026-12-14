@@ -114,9 +114,7 @@ export const HOOKS = Object.freeze({
   normal: '#include <normal_fragment_maps>',
   scaled: SCALED,
   end: '#include <lights_fragment_end>',
-  out: '#include <opaque_fragment>',
 });
-const HOT = 14;
 
 const ZONE_OF = new WeakMap();
 function compileHook(shader) {
@@ -129,10 +127,7 @@ function compileHook(shader) {
     .replace(HOOKS.pars, `${PARS}\n${THREE.ShaderChunk.envmap_physical_pars_fragment.replace(UNBOXED, BOXED)}`)
     .replace(HOOKS.rough, `${HOOKS.rough}\n${ROUGH}`)
     .replace(HOOKS.normal, THREE.ShaderChunk.normal_fragment_maps.replace(SCALED, LEAN))
-    .replace(HOOKS.end, `${REFLECT}\n${HOOKS.end}`)
-    // (no brighter than the reference let anything be before its bloom, its clamp pass: a glint of the sun off a
-    // floor is thousands, and a bloom fed that is a white ball)
-    .replace(HOOKS.out, `${HOOKS.out}\n  gl_FragColor.rgb = min( gl_FragColor.rgb, vec3( ${HOT.toFixed(1)} ) );`);
+    .replace(HOOKS.end, `${REFLECT}\n${HOOKS.end}`);
 }
 
 function patch(material, zone) {

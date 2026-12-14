@@ -140,8 +140,8 @@ import { createHaul, haulTrade, sledsOf, stepHaul } from './haul';
 import { createSleds } from './haulDraw';
 import { cutCrate } from './kitCrate';
 import { lookOf } from '../market/looks';
-import { CUT, STEP, berthOf, buildHome, createBlink, createStep, hopOf } from './homeDock';
-import { hangarMouth, stageOf, stopOf } from './hangarRun';
+import { CUT, STEP, berthOf, buildHome, glareOf, createBlink, createStep, hopOf } from './homeDock';
+import { hangarMouth, hullOf, padFor, stageOf, stopOf } from './hangarRun';
 import { homeSpotNear } from './homePlan';
 import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
 
@@ -200,6 +200,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let pace = 1;
   let held = 0;
   let stood = null;
+  // (a ship in a station’s own hangar is its true size: `hull`, how much bigger than the map draws it, by its
+  // length against its own measured box; `reach`, its radius in the map’s units, for the shots and the sparks)
+  let hull = 1;
+  let reach = Z;
   const flight = new THREE.Group();
   flight.name = 'dock-flight';
   scene.add(flight);
@@ -240,6 +244,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   holder.add(stand);
   const box = new THREE.Box3();
   const v = new THREE.Vector3();
+  const turned = new THREE.Quaternion();
   const ahead = new THREE.Vector3();
   // what metal reflects indoors (insideLight.js's room, made as the inside is built), worn by what's drawn in the
   // hangar (the rooms, the lift, who walks, the ship lent) while it hides the map, never put on the scene; the
@@ -463,14 +468,22 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // (where the ship stands inside: the station's pad, or where a ship flown into its own hangar stopped)
   const padNow = () => stood ?? built?.inside.pieces.pad ?? null;
   // how far a ship's middle is over what it stands on, metres (measured as it is flown, for a berth's deck)
-  const rideOf = (m) => {
+  // and how long it is drawn, metres (its own box, as the map draws it: what a true length is set against)
+  const sizeOf = (m) => {
     const g = m?.group;
-    if (!g) return 2;
+    if (!g) return { ride: 2, long: (Z * 2) / METRE };
+    // (square to the axes while it is measured: a box round a hull turned on its heading is longer than the hull)
+    turned.copy(g.quaternion);
+    g.quaternion.identity();
     g.updateMatrixWorld(true);
     box.setFromObject(g);
-    if (box.isEmpty()) return 2;
+    g.quaternion.copy(turned);
+    g.updateMatrixWorld(true);
+    if (box.isEmpty()) return { ride: 2, long: (Z * 2) / METRE };
     const k = 1 / (METRE * (g.parent?.getWorldScale(v).x || 1));
-    return Math.max(0.2, (g.getWorldPosition(v).y - box.min.y) * k);
+    const ride = Math.max(0.2, (g.getWorldPosition(v).y - box.min.y) * k);
+    box.getSize(v);
+    return { ride, long: Math.max(0.5, Math.max(v.x, v.z) * k) };
   };
   // the map's space where the station draws it now (the bay goes round with its station: drift)
   const placeFlight = () => {
@@ -485,7 +498,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (!model) return;
     placeFlight();
     flight.add(model.group);
-    model.group.scale.setScalar(1);
+    model.group.scale.setScalar(hull);
     model.group.visible = true;
     model.park?.(false);
   };
@@ -606,6 +619,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       berth = null;
       stage = null;
       stood = null;
+      hull = 1;
+      reach = Z;
       entering = false;
       pace = 1;
       way = 'walk';
@@ -619,7 +634,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // out beside the ship, facing in
   const stepOut = () => {
     const pad = padNow() ?? { x: 0, z: 0, yaw: 0 };
-    const x = pad.x + (pad.side ?? 1) * STEP_OUT;
+    const x = pad.x + (pad.side ?? 1) * (pad.step ?? STEP_OUT);
     body = createBody({ x, y: 0, z: pad.z, yaw: 0, room: built.layout.roomAt(x, 0, pad.z) ?? 'bay' });
     walkSolids = null;
     jumpPress.reset();
@@ -637,7 +652,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   const shipSolid = () => {
     // (where it lies on its pad: off the middle, a ship that slid in)
     const at = stood ?? lain(lying('inside'), padNow() ?? { x: 0, z: 0 });
-    return { circle: { x: at.x, z: at.z, r: Math.min(built.ship?.r ?? 5, STEP_OUT - 1.5), y0: 0, y1: 8 } };
+    return { circle: { x: at.x, z: at.z, r: Math.min(built.ship?.r ?? 5, (stood?.step ?? STEP_OUT) - 1.5), y0: 0, y1: 8 } };
   };
   const open = (id) => passable(built.doors, id);
   const ajar = (id) => (built.doors[id]?.open ?? 0) > 0; // (a door seen through: its leaves apart at all)
@@ -852,11 +867,11 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // sparks off the deck under a ship that skids in, and off the doors one clips going out (bayFx.js's, carried
   // with the bay): `was` where it was a frame ago, for the way it goes
   const sparks = (ship, was, dt) => {
-    if (scrape) return fx.skid({ at: scrape.at, dir: mouth.face, speed: 4 + 6 * scrape.k, size: Z, k: 0.6 + scrape.k, floor: scrape.at[1] - 4 * Z }, dt);
+    if (scrape) return fx.skid({ at: scrape.at, dir: mouth.face, speed: 4 + 6 * scrape.k, size: reach, k: 0.6 + scrape.k, floor: scrape.at[1] - 4 * reach }, dt);
     if (ship?.touch !== 'bay' || !decked()) return;
     const d = was ? [ship.x - was.x, 0, ship.z - was.z] : [-mouth.face[0], 0, -mouth.face[2]];
     const floor = mouth.at[1] - mouth.deck - (mouth.rest ?? REST);
-    fx.skid({ at: [ship.x, floor + 0.04 * Z, ship.z], dir: Math.hypot(d[0], d[2]) > 1e-6 ? d : [-mouth.face[0], 0, -mouth.face[2]], speed: ship.speed ?? 0, size: Z, floor }, dt);
+    fx.skid({ at: [ship.x, floor + 0.04 * reach, ship.z], dir: Math.hypot(d[0], d[2]) > 1e-6 ? d : [-mouth.face[0], 0, -mouth.face[2]], speed: ship.speed ?? 0, size: reach, floor }, dt);
   };
 
   // the launch's shot: off to one side outside the mouth, looking at it, in the map's space (a home station's bay,
@@ -865,7 +880,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     const ship = flown ?? outPose(null);
     // (from deep in it: out after the ship, from where the doors were watched opening, dockRun.js's chaseOut)
     if (s?.station?.type === 'home') {
-      const v = carriedView({ ...(deepIn() ? chaseOut(outPose(null), ship, mouth, { size: Z, side }) : launchShot(ship, mouth)), map: true });
+      const v = carriedView({ ...(deepIn() ? chaseOut(outPose(null), ship, mouth, { size: reach, side }) : launchShot(ship, mouth)), map: true });
       return staging ? stage.view(v, drift) : v;
     }
     const f = mouth.face;
@@ -890,8 +905,21 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (s || !station || !m || !ship) return false;
       // (a station that lands its ships in its own hangar: the run in worked out for its door, in metres)
       berth = berthOf(station);
-      mouth = berth ? hangarMouth(m, berth, rideOf(md)) : m;
-      stage = berth ? stageOf(mouth, berth) : null;
+      hull = 1;
+      reach = Z;
+      if (berth) {
+        // (its true length, where its kind has one, against the box the map draws: the hull grown by that, and its
+        // pad the smallest that holds it; a hull no pad holds does not come in: refuses())
+        const drawn = sizeOf(md);
+        const length = hullOf(k)?.length ?? drawn.long;
+        const own = hangarMouth(m, berth, { ride: (drawn.ride * length) / drawn.long, length });
+        if (!own) return false;
+        hull = length / drawn.long;
+        reach = (length / 2) * METRE;
+        m = own;
+      }
+      mouth = m;
+      stage = berth ? stageOf(mouth) : null;
       staging = false;
       entering = false;
       pace = 1;
@@ -905,7 +933,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       clock = 0;
       runT = 0;
       way = w === 'page' && station.type === 'home' ? 'page' : 'walk';
-      path = dockPath(ship, mouth);
+      path = dockPath(ship, mouth, berth ? { size: reach } : undefined);
       rest = null;
       side = sideOf(path, mouth);
       shot = null;
@@ -1014,15 +1042,17 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         }
         sparks(ship, flown, dt);
         // (a wreck smokes from where it first hit the deck)
-        if (path.entry === 'hot' && decked() && (ship.touch === 'bay' || smoking)) fx.wreck(null, (smoking = { at: [ship.x, ship.y, ship.z], size: Z * 0.5, heat: 1 }));
+        if (path.entry === 'hot' && decked() && (ship.touch === 'bay' || smoking)) fx.wreck(null, (smoking = { at: [ship.x, ship.y, ship.z], size: reach * 0.5, heat: 1 }));
         flown = ship;
         if (runT >= path.arrive) {
           parked = { ...ship, speed: 0, touch: null, shake: 0 };
           rest = restOf(path.settle);
           // (its own hangar: where it stopped is where it stands, and you step out on the side with room)
           if (staging) {
-            const at = stopOf(mouth, berth, ship);
-            stood = { ...at, side: at.x > berth.pad.x + 0.5 ? -1 : 1 };
+            // (and how far out: clear of its beam, a hull’s length being more than its width)
+            const at = stopOf(mouth, ship);
+            const r = reach / METRE;
+            stood = { ...at, r, step: Math.max(STEP_OUT, r * 0.8 + 4), side: at.x > mouth.pad.x + 0.5 ? -1 : 1 };
           }
           send('arrived');
         }
@@ -1131,7 +1161,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     info() {
       if (!s) return null;
       const pad = padNow();
-      const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < BOARD : false;
+      const near = s.phase === 'inside' && body && pad ? Math.hypot(body.x - pad.x, body.z - pad.z) < Math.max(BOARD, (pad.step ?? 0) + 2) : false;
       return { phase: s.phase, station: s.station, failed: s.failed, goes: liftGoes(s), lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
     },
     // E at a thing to use in a home station (homePlan.js's use spots): the station's own scene answers
@@ -1198,6 +1228,18 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // whether what is drawn is a station's own space: its rooms, or a landing in its own hangar (hangarRun.js)
     indoors() {
       return Boolean(this.hides() || staging);
+    },
+    // why a ship of this kind cannot come into this station, or null: a hull no pad of its hangar holds (a Star
+    // Destroyer and a door fifty metres across) holds off outside
+    refuses(station, k) {
+      const b = berthOf(station);
+      const length = hullOf(k)?.length;
+      return b && length && !padFor(b, length) ? `${station.name ?? 'This station'}’s bay cannot take a hull ${Math.round(length)} m long. Holding off outside.` : null;
+    },
+    // the share of the map's glare this place is drawn under (a home station's own, home/index.js's `glare`): 1
+    // anywhere but in a station that says so (post.js's place())
+    glare() {
+      return this.indoors() && s?.station ? glareOf(s.station) : 1;
     },
     // who walks, once their figure has come (not the stand-in): for a picture of them (leadShot.js)
     lead: () => (figure && holder.parent ? holder : null),

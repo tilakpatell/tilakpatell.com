@@ -5713,6 +5713,12 @@ export async function create(canvas, ctx) {
       state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
       return true;
     }
+    // (a hull the station's own hangar has no pad for does not come in: it holds off, and says why)
+    const tooBig = dock.refuses(b.station, state.kind);
+    if (tooBig) {
+      state.note = { text: tooBig, until: wall() + 4 };
+      return true;
+    }
     const entrySpeed = state.ship?.speed ?? null;
     if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: homeLand.way, moves: homeLand.moves(b.station.id) })) return false;
     homeEntrySpeed = entrySpeed;
@@ -6269,7 +6275,10 @@ export async function create(canvas, ctx) {
     } else post.shafts(null);
     share = Math.min(1, share);
     exposure = meteredExposure({ key: litBy.key.strength, full: KEY_FULL, sunShare: share, last: exposure, dt, reduced });
-    ownLook.exposure = onFoot() ? (dock.exposure() ?? 1) * CARD : exposure; // (in a home station: its room's grade, places/homeLights.js)
+    // (in a home station: its room's grade, places/homeLights.js; and while a ship lands in a station's own hangar,
+    // drawn in the station's space with the ship still flown: the dock's indoors(), with the place's own glare)
+    ownLook.exposure = onFoot() || dock.indoors() ? (dock.exposure() ?? 1) * CARD : exposure;
+    post.place(dock.glare() ?? 1);
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
@@ -6807,7 +6816,7 @@ export async function create(canvas, ctx) {
     map.worldToLocal(camLocal.copy(eye.position));
     lights(dt);
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
-    spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides()), dt }); // (the probe's light from them: ./spaceLight.js)
+    spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides() || dock.indoors()), dt }); // (the probe's light from them: ./spaceLight.js)
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });

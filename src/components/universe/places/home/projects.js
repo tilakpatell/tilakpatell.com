@@ -14,10 +14,10 @@
 // What the dock’s three indoor lights give here is nothing (`grade`): the
 // station has no ambient light, as the reference has none.
 
-import { BERTH, DOORS, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
+import { BERTH, DOORS, HANGAR, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
 
 // (the hangar’s name board, on its back wall: the way into the page, as the other stations’ screens are)
-const BOARD = toDock([-4, 8.6, 29.9]);
+const BOARD = toDock(HANGAR.board);
 // the picture’s exposure a room, the reference’s own (its zones’)
 const EXPOSURE = Object.freeze({ bay: 1, prom: 1, bayA: 1, bayB: 1, bayC: 1.12, bayD: 1.12, deck: 1.1 });
 const DARK = Object.freeze({ key: 0, fill: 0, ambient: 0, haze: 0, strips: 0, reflections: 1 });
@@ -27,8 +27,11 @@ export default Object.freeze({
   staged: true,
   // (and its ships land in its own hangar: places/hangarRun.js)
   berth: BERTH,
+  // (the reference’s bloom against the map’s glare: its 0.22 on three r170 is 0.145 of what is over the line,
+  // the map’s 1.8; places/dockScene.js’s glare())
+  glare: 0.08,
   // (homePlan.js lays a hall on the spine where a station has no plan; this one has, and no hall)
-  hall: Object.freeze({ kind: 'bay', w: 44, d: 60, h: 16 }),
+  hall: Object.freeze({ kind: 'bay', w: HANGAR.x1 - HANGAR.x0, d: HANGAR.z1 - HANGAR.z0, h: HANGAR.h }),
   kinds: KINDS,
   plan: () => ({ rooms: ROOMS, doors: DOORS, pad: PAD }),
   screen: Object.freeze({ room: 'bay', x: BOARD[0], y: BOARD[1], z: BOARD[2] }),

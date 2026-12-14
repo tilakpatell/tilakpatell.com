@@ -12,12 +12,33 @@
 //     middle of the wall it shares with the next, so a doorway stands on both
 //   DOORS: [{ id, a, b, x, z, axis, w, h }] the six doorways, open arches
 //   KINDS: the rooms’ kinds beyond the spine’s
-//   PAD: { room, x, z, yaw } where the ship stands (the reference’s pad 01)
+//   HANGAR: the hangar’s ship volume, the reference’s frame (its room, its door, its pads)
+//   PAD: { room, x, z, yaw } pad 01’s middle; BERTH: where a ship comes in, and how (places/hangarRun.js)
 //   POCKETS: [{ room, box }] the walls’ own thickness inside those boxes, as solids to the walker
 //   solidsOf(blocks) → [{ room, circle }] the reference’s own blocks ([x, y, z, r], its frame) as the walker’s
 
+// The hangar’s ship volume, the reference’s own frame, metres. The reference drew its bay round a twelve-metre
+// fighter (44 by 60 m under 16, a door 32 by 12, a pad of 7.5 m). The site’s ships are their true size (the owner,
+// 2026-12-14: “Scale the ship correctly in the hangars”), and a light freighter is 35 m long: so the bay is built
+// longer, wider and taller from the same panels, ribs and lamps, nothing in it scaled. Its east wall, where the
+// promenade leaves, and its door’s wall stand where the reference’s stood; it grows west and back.
+//   x0 … x1, z0 … z1, h: the room; cx: its middle line; door: half its width and its height;
+//   board: the name board’s middle, on the back wall; pads: where ships stand, the largest first (r: the pad’s radius; a pad takes a hull whose length its paint holds)
+export const HANGAR = Object.freeze({
+  x0: -50,
+  x1: 22,
+  z0: -30,
+  z1: 74,
+  h: 24,
+  cx: -14,
+  door: Object.freeze({ half: 25, h: 16 }),
+  board: Object.freeze([-14, 8.6, 73.9]), // (the name board on the back wall, its middle)
+  pads: Object.freeze([Object.freeze({ id: '01', x: -14, z: 8, r: 21 }), Object.freeze({ id: '02', x: 1, z: 52, r: 9 }), Object.freeze({ id: '03', x: -29, z: 52, r: 9 })]),
+});
+
 export const TURN = Math.PI;
-export const AT = Object.freeze([0, 0, 30]);
+// (turned half round and moved so the hangar’s middle line is the dock’s, its back wall at z 0 and its door the mouth)
+export const AT = Object.freeze([HANGAR.cx, 0, HANGAR.z1]);
 
 export const toDock = ([x, y, z]) => [-x + AT[0], y + AT[1], -z + AT[2]];
 export const fromDock = toDock; // (a half turn and a move: its own inverse)
@@ -25,7 +46,7 @@ export const yawToDock = (yaw) => yaw + TURN;
 
 // the reference’s boxes, its own frame: [x0, x1, z0, z1, height]
 const OWN = Object.freeze({
-  bay: [-22, 22, -30, 30, 16],
+  bay: [HANGAR.x0, HANGAR.x1, HANGAR.z0, HANGAR.z1, HANGAR.h],
   prom: [22, 74, 8, 16, 5], // (its own from x 23: the metre of wall at the hangar’s end is the doorway’s)
   bayA: [28, 44, -6, 8, 6.5], // (its own to z 7.4: the wall to the promenade is 0.6 thick)
   bayB: [50, 66, -6, 8, 6.5],
@@ -33,7 +54,15 @@ const OWN = Object.freeze({
   bayD: [50, 66, 16, 30, 6.5],
   deck: [74, 100, -2, 26, 8],
 });
-const NAMES = Object.freeze({ bay: 'Hangar bay 01', prom: 'Promenade', bayA: 'Bay A · Game Boy emulator', bayB: 'Bay B · Open source', bayC: 'Bay C · GPU checkpoint-restart', bayD: 'Bay D · Devspace', deck: 'Observation deck' });
+const NAMES = Object.freeze({
+  bay: 'Hangar bay 01',
+  prom: 'Promenade',
+  bayA: 'Bay A · Game Boy emulator',
+  bayB: 'Bay B · Open source',
+  bayC: 'Bay C · GPU checkpoint-restart',
+  bayD: 'Bay D · Devspace',
+  deck: 'Observation deck',
+});
 const KIND = Object.freeze({ bay: 'bay', prom: 'promenade', bayA: 'projectbay', bayB: 'projectbay', bayC: 'projectbay', bayD: 'projectbay', deck: 'observation' });
 export const KINDS = Object.freeze(['promenade', 'projectbay', 'observation']);
 
@@ -67,21 +96,27 @@ export const DOORS = Object.freeze(
   }),
 );
 
-// (the ship on the reference’s pad 01, its nose as the reference’s ship stands)
-const PAD_AT = toDock([-2, 0, -3]); // (pad 01’s middle)
+// (a ship on pad 01, its nose as the reference’s ship stood: where a station with no berth would stand one)
+const PAD_AT = toDock([HANGAR.pads[0].x, 0, HANGAR.pads[0].z]);
 export const PAD = Object.freeze({ room: 'bay', x: PAD_AT[0], z: PAD_AT[2], yaw: yawToDock(2.5) });
-// Where a ship comes in, and how (places/hangarRun.js's berth): through the hangar's door on pad 01's line, the
-// middle of the door's twelve metres; a gentle landing stops on the pad, a fast one skids on past it, a crash
-// slides most of the way to the back wall. Metres, and metres a second.
+// Where a ship comes in, and how (places/hangarRun.js’s berth), the dock’s frame, metres and metres a second:
+// through the door at half its height, on the line of the pad its length takes (the smallest that holds it: pad 01
+// the largest the bay admits, 02 and 03 a fighter’s); a gentle landing stops on the pad, a fast one skids on past
+// it, a crash slides on toward the back wall, each by the hull’s own length (hangarRun.js’s landsOf). A hull no
+// pad holds does not come in.
+const DOOR_Z = toDock([0, 0, HANGAR.z0])[2] + 1;
 export const BERTH = Object.freeze({
-  door: Object.freeze([PAD_AT[0], 6, 61]),
+  door: Object.freeze({ y: HANGAR.door.h / 2, z: DOOR_Z }),
   yaw: 0,
   reach: 30,
-  room: 48,
-  pad: Object.freeze({ x: PAD_AT[0], z: PAD_AT[2] }),
+  back: 0, // (the back wall, the dock’s z: nothing stops nearer it than half its length and four metres)
+  pads: Object.freeze(HANGAR.pads.map((p) => Object.freeze({ id: p.id, x: toDock([p.x, 0, p.z])[0], z: toDock([p.x, 0, p.z])[2], r: p.r }))),
   speeds: Object.freeze({ slow: 25, fast: 60, hot: 110 }),
-  lands: Object.freeze({ slow: Object.freeze({ stop: 61 - PAD_AT[2] }), fast: Object.freeze({ stop: 37, bounce: 0.5, drift: 2 }), hot: Object.freeze({ stop: 45, bounce: 1.6, drift: 4 }) }),
-  launch: Object.freeze({ slow: Object.freeze({ accel: 12, speed: 45, rise: 1.6 }), fast: Object.freeze({ accel: 60, speed: 150, rise: 0.7 }), burst: Object.freeze({ accel: 60, speed: 150, rise: 0.7 }) }),
+  launch: Object.freeze({
+    slow: Object.freeze({ accel: 12, speed: 45, rise: 1.6 }),
+    fast: Object.freeze({ accel: 60, speed: 150, rise: 0.7 }),
+    burst: Object.freeze({ accel: 60, speed: 150, rise: 0.7 }),
+  }),
 });
 
 // the walls’ thickness that the rooms’ boxes take in (so their doorways meet): solid, but for the doorways

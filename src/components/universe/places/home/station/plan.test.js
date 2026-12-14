@@ -1,23 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { buildLayout, validateStation } from '../../../../../lib/rooms/layout';
 import { homeInteriorOf } from '../../homePlan';
-import { AT, DOORS, PAD, POCKETS, ROOMS, TURN, fromDock, solidsOf, toDock, yawToDock } from './plan';
+import { AT, BERTH, DOORS, HANGAR, PAD, POCKETS, ROOMS, TURN, fromDock, solidsOf, toDock, yawToDock } from './plan';
 
 describe('the Projects station, stood in the dock', () => {
   it('is turned half round and moved: its door to space at the dock’s mouth, its back wall at the dock’s', () => {
     expect(TURN).toBe(Math.PI);
-    expect(toDock([0, 0, -30])).toEqual([AT[0], 0, 60]);
-    expect(toDock([0, 0, 30])).toEqual([0, 0, 0]);
-    expect(toDock([22, 3, 12])).toEqual([-22, 3, 18]);
+    // (the hangar’s middle line the dock’s, its door at the far end of the bay, its back wall at z 0)
+    expect(AT).toEqual([HANGAR.cx, 0, HANGAR.z1]);
+    expect(toDock([HANGAR.cx, 0, HANGAR.z0])).toEqual([0, 0, HANGAR.z1 - HANGAR.z0]);
+    expect(toDock([HANGAR.cx, 0, HANGAR.z1])).toEqual([0, 0, 0]);
+    expect(toDock([22, 3, 12])).toEqual([-36, 3, 62]);
     // (a half turn and a move is its own inverse)
     for (const p of [[1, 2, 3], [-40, 0, 17.5], [100, 8, -2]]) expect(fromDock(toDock(p))).toEqual(p);
     expect(yawToDock(0.5) - 0.5).toBeCloseTo(Math.PI, 12);
   });
 
-  it('has the reference’s seven rooms, the hangar the dock’s bay: 44 by 60 m under 16', () => {
+  it('has the reference’s seven rooms, the hangar the dock’s bay, built for a ship its true size: 72 by 104 m under 24', () => {
     expect(ROOMS.map((r) => r.id)).toEqual(['bay', 'prom', 'bayA', 'bayB', 'bayC', 'bayD', 'deck']);
     const bay = ROOMS[0];
-    expect([bay.x0, bay.z0, bay.w, bay.d, bay.h]).toEqual([-22, 0, 44, 60, 16]);
+    expect([bay.x0, bay.z0, bay.w, bay.d, bay.h]).toEqual([-36, 0, 72, 104, 24]);
+    // (the east wall, where the promenade leaves, and the door’s wall stand where the reference’s stood)
+    expect([HANGAR.x1, HANGAR.z0]).toEqual([22, -30]);
+    // (a door a 35 m freighter’s 26 m beam goes through with room, twice as tall as it is)
+    expect(HANGAR.door.half * 2).toBeGreaterThanOrEqual(50);
+    expect(HANGAR.door.h).toBeGreaterThanOrEqual(16);
     const deck = ROOMS.find((r) => r.id === 'deck');
     expect([deck.w, deck.d, deck.h]).toEqual([26, 28, 8]);
     // the front bays (their windows to space) toward the mouth’s side, the back ones toward the back wall
@@ -37,17 +44,30 @@ describe('the Projects station, stood in the dock', () => {
     }
   });
 
-  it('stands the ship on the reference’s pad 01, in the bay', () => {
-    expect([PAD.x, PAD.z]).toEqual([2, 33]);
-    expect(PAD.room).toBe('bay');
+  it('has pad 01 on the middle line for the largest ship the bay admits, and two a fighter’s size behind it', () => {
+    expect([PAD.x, PAD.z, PAD.room]).toEqual([0, 66, 'bay']);
     expect(PAD.yaw).toBeCloseTo(2.5 + Math.PI, 12);
+    expect(BERTH.pads.map((p) => [p.id, p.r])).toEqual([['01', 21], ['02', 9], ['03', 9]]);
+    const bay = ROOMS[0];
+    for (const p of BERTH.pads) {
+      // every pad’s paint inside the room, off its walls
+      expect(p.x - p.r, p.id).toBeGreaterThan(bay.x0 + 3);
+      expect(p.x + p.r, p.id).toBeLessThan(bay.x0 + bay.w - 3);
+      expect(p.z - p.r, p.id).toBeGreaterThan(bay.z0 + 3);
+      // and on a line through the door (a ship comes in on its pad’s line)
+      expect(Math.abs(p.x), p.id).toBeLessThan(HANGAR.door.half - p.r * 0.5);
+    }
+    // no two pads’ paint overlap
+    for (const a of BERTH.pads) for (const b of BERTH.pads) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.z - b.z), a.id + b.id).toBeGreaterThan(a.r + b.r);
+    // the door stands just outside the bay’s far end, a ship crossing it at half its height
+    expect(BERTH.door).toEqual({ y: 8, z: 105 });
   });
 
   it('fills the walls’ own thickness inside the rooms’ boxes, but for the doorways', () => {
     // (the promenade’s box takes in the metre of wall at the hangar’s end: solid either side of the doorway)
     const prom = POCKETS.filter((p) => p.room === 'prom').map((p) => p.box);
     expect(prom).toHaveLength(2);
-    for (const b of prom) expect([b.x0, b.x1]).toEqual([-23, -22]);
+    for (const b of prom) expect([b.x0, b.x1]).toEqual([-37, -36]);
     const open = DOORS.find((d) => d.id === 'bay-prom');
     for (const b of prom) expect(b.z1 <= open.z - open.w / 2 + 1e-9 || b.z0 >= open.z + open.w / 2 - 1e-9).toBe(true);
     // a bay’s wall to the promenade, 0.6 m, either side of its 8.6 m doorway
@@ -61,6 +81,6 @@ describe('the Projects station, stood in the dock', () => {
   it('hands the reference’s own blocks to the walker, each in the room it stands in', () => {
     const s = solidsOf([[-2, 0, -3, 4.2], [36, 0, 0.5, 1.5], [87, 0, 12, 2]]);
     expect(s.map((x) => x.room)).toEqual(['bay', 'bayA', 'deck']);
-    expect(s[0].circle).toMatchObject({ x: 2, z: 33, r: 4.2 });
+    expect(s[0].circle).toMatchObject({ x: -12, z: 77, r: 4.2 });
   });
 });

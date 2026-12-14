@@ -24,7 +24,8 @@ const arg = (name, fallback) => {
 };
 const OUT = arg('out', 'lab/station');
 const TIER = arg('tier', 'high');
-const VIEWS = String(arg('views', 'hangar')).split(',');
+// (a view of your own has commas in it, `@x,y,z,yaw,pitch`: with one in the list, the views are parted by semicolons)
+const VIEWS = String(arg('views', 'hangar')).split(/[;@%]/.test(String(arg('views', ''))) ? ';' : ',');
 const MORE = arg('more', '');
 const TAG = arg('tag', '');
 const AGAINST = arg('against', '');

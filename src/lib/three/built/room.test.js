@@ -116,7 +116,7 @@ describe('the library', () => {
 
 describe('a room', () => {
   it('leans on lines three’s own shader still has, each once: an upgrade that moves one fails here', () => {
-    for (const k of ['pars', 'rough', 'normal', 'end', 'out']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
+    for (const k of ['pars', 'rough', 'normal', 'end']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
     expect([count(THREE.ShaderChunk.envmap_physical_pars_fragment, HOOKS.unboxed), count(THREE.ShaderChunk.normal_fragment_maps, HOOKS.scaled)]).toEqual([1, 1]);
     // (the cube’s ray is boxed where a surface’s reflection is read; the mirror is mixed into what three then hands the surface)
     expectInOrder(THREE.ShaderChunk.envmap_physical_pars_fragment, ['vec3 getIBLRadiance(', HOOKS.unboxed, 'textureCubeUV( envMap, envMapRotation * reflectVec, roughness )']);
@@ -137,7 +137,7 @@ describe('a room', () => {
     const s = compiled(deck);
     const f = s.fragmentShader;
     expect(s.vertexShader).toBe(THREE.ShaderLib.physical.vertexShader);
-    expect([HOOKS.pars, HOOKS.normal, HOOKS.rough, HOOKS.end, HOOKS.out].map((line) => count(f, line))).toEqual([0, 0, 1, 1, 1]);
+    expect([HOOKS.pars, HOOKS.normal, HOOKS.rough, HOOKS.end].map((line) => count(f, line))).toEqual([0, 0, 1, 1]);
     // the room’s box, declared after what it reads and before three’s own reading of the cube, which it bends
     expectInOrder(f, ['varying vec3 vViewPosition;', '#ifdef BOX_ENV', 'uniform vec3 uBoxMin; uniform vec3 uBoxMax; uniform vec3 uProbePos;', 'vec3 boxProject( vec3 dir ) {', 'vec3 getIBLRadiance(']);
     expectInOrder(f, ['vec3 getIBLRadiance(', HOOKS.unboxed, '#ifdef BOX_ENV', 'reflectVec = boxProject( reflectVec );', 'textureCubeUV( envMap, envMapRotation * reflectVec, roughness )']);
@@ -149,13 +149,6 @@ describe('a room', () => {
     expect([count(f, 'reflectVec = boxProject('), count(f, 'textureLod( tPlanar,')]).toEqual([1, MIRROR.taps.length]);
     expect(Object.keys(s.uniforms).sort().join()).toBe('tDetail,tPlanar,uBoxMax,uBoxMin,uDetail,uPlanarMatrix,uPlanarStrength,uProbePos');
     expect(['uBoxMin', 'uBoxMax', 'uProbePos', 'uDetail'].flatMap((k) => s.uniforms[k].value.toArray())).toEqual([-10, 0, -20, 10, 8, 20, 0, 3, 2, 16, 0.1, 0.05]);
-  });
-
-  it('writes nothing brighter than 14 into the picture: a clamp straight after three’s own output, before the tone is mapped', () => {
-    const f = compiled(hangar().own(place().L.gloss)).fragmentShader;
-    expectInOrder(f, [HOOKS.out, 'gl_FragColor.rgb = min( gl_FragColor.rgb, vec3( 14.0 ) );', '#include <tonemapping_fragment>']);
-    expect(f.split(HOOKS.out)[1].trimStart().startsWith('gl_FragColor.rgb = min( gl_FragColor.rgb, vec3( 14.0 ) );')).toBe(true);
-    expect(THREE.ShaderChunk.opaque_fragment).toContain('gl_FragColor = vec4( outgoingLight, diffuseColor.a );');
   });
 
   it('only a floor takes the mirror, only what has a normal map the grain, and a lamp is left as it is', () => {

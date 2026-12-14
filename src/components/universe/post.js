@@ -689,8 +689,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   let glow = true; // bloom, until lite() takes it off
   let glowAmount = 1;
   let flareScale = 1;
+  let placeGlow = 1; // (a place's own share of the glare: place())
   const syncBloom = () => {
-    const scale = glowAmount * flareScale;
+    const scale = glowAmount * flareScale * placeGlow;
     if (CH) bloom.scale = scale;
     else bloom.strength = BLOOM.strength * scale;
   };
@@ -871,6 +872,15 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // Scale both glare and veil independently of brief flashes.
     bloomAmount(amount) {
       glowAmount = Number.isFinite(amount) ? Math.max(0, amount) : 1;
+      if (glow) syncBloom();
+    },
+    // A place's own glare, a share of the map's (1: the map's). Space is black with a few hot points, and its
+    // glare is set for that; a lit room exposed for its lamps has a sun's patch on its floor many times over the
+    // line, and under the map's glare that patch is a white pool (a home station's own hangar: places/dockScene.js's glare()).
+    place(k = 1) {
+      const to = Number.isFinite(k) ? Math.max(0, k) : 1;
+      if (to === placeGlow) return;
+      placeGlow = to;
       if (glow) syncBloom();
     },
     // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas

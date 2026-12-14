@@ -47,7 +47,8 @@ export function buildHangarControls(ctx) {
   // lighting console
   let night = 0,
     nv = 0;
-  const c1 = consoleProp(ctx, Z, 8.6, 13.4, 0.68, '#ffb454', 'BAY LIGHTS', 'day shift / night shift');
+  // (by the promenade’s door, clear of pad 01’s paint: the reference’s stood where the bigger pad now is)
+  const c1 = consoleProp(ctx, Z, 12, 20, 0.68, '#ffb454', 'BAY LIGHTS', 'day shift / night shift');
   hot(
     ctx,
     'hangar',

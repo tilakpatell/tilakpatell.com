@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { createBuilder, mesh, glow, screenMat, TAU, paintDecal, canvasTex, FONT_D, seeded } from '../../../../../lib/three/built/kit';
 import { BAYS, SUN } from './world';
+import { HANGAR } from './plan';
 
 export function buildExterior(ctx) {
   const { L, zones } = ctx,
@@ -13,19 +14,30 @@ export function buildExterior(ctx) {
     P = L.plating,
     D = L.platingDark,
     Y0 = -1.2;
-  // ---- hangar shell (interior x +-22, z +-30, h 16; door x +-16, y 0..12 on the -z face)
-  b.bb(P, -23.8, 23.8, 17, 17.35, -31.8, 31.8);
-  b.bb(P, -23.8, -23, Y0, 17.35, -31.8, 31.8).bb(P, -23.8, 23.8, Y0, 17.35, 31, 31.8);
-  b.bb(P, -23.8, -16, Y0, 17.35, -31.8, -31).bb(P, 16, 23.8, Y0, 17.35, -31.8, -31).bb(P, -16, 16, 12.05, 17.35, -31.8, -31);
-  b.bb(P, 23, 23.8, Y0, 17.35, -31.8, 7.1).bb(P, 23, 23.8, Y0, 17.35, 16.9, 31.8).bb(P, 23, 23.8, 5.9, 17.35, 7.1, 16.9);
-  b.bb(D, -23.8, 23.8, -1.6, Y0, -37.4, 31.8);
+  // ---- hangar shell, round plan.js’s HANGAR (the reference’s was x ±22, z ±30, h 16, its door x ±16, y 0..12:
+  // the same plating over the longer, wider, taller room the site’s ships need)
+  const { x0: XW, x1: XE, z0: ZD, z1: ZB, h: H, cx: CX } = HANGAR;
+  const DH = HANGAR.door.half;
+  const DT = HANGAR.door.h;
+  const MX = (XW + XE) / 2;
+  const MZ = (ZD + ZB) / 2;
+  const TOP = H + 1.35;
+  b.bb(P, XW - 1.8, XE + 1.8, H + 1, TOP, ZD - 1.8, ZB + 1.8);
+  b.bb(P, XW - 1.8, XW - 1, Y0, TOP, ZD - 1.8, ZB + 1.8).bb(P, XW - 1.8, XE + 1.8, Y0, TOP, ZB + 1, ZB + 1.8);
+  b.bb(P, XW - 1.8, CX - DH, Y0, TOP, ZD - 1.8, ZD - 1)
+    .bb(P, CX + DH, XE + 1.8, Y0, TOP, ZD - 1.8, ZD - 1)
+    .bb(P, CX - DH, CX + DH, DT + 0.05, TOP, ZD - 1.8, ZD - 1);
+  b.bb(P, XE + 1, XE + 1.8, Y0, TOP, ZD - 1.8, 7.1)
+    .bb(P, XE + 1, XE + 1.8, Y0, TOP, 16.9, ZB + 1.8)
+    .bb(P, XE + 1, XE + 1.8, 5.9, TOP, 7.1, 16.9);
+  b.bb(D, XW - 1.8, XE + 1.8, -1.6, Y0, -37.4, ZB + 1.8);
   // door surround: heavy collar with guide lights
   for (const s of [-1, 1]) {
-    b.bb(D, s * 17.6 - 0.9, s * 17.6 + 0.9, Y0, 13.6, -32.6, -31.8);
-    for (let y = 1; y < 12; y += 2.2) b.box(glow(0xbfe8ff, 5), 0.16, 0.7, 0.08, s * 17.6, y, -32.64);
+    b.bb(D, CX + s * (DH + 1.6) - 0.9, CX + s * (DH + 1.6) + 0.9, Y0, DT + 1.6, -32.6, -31.8);
+    for (let y = 1; y < DT; y += 2.2) b.box(glow(0xbfe8ff, 5), 0.16, 0.7, 0.08, CX + s * (DH + 1.6), y, -32.64);
   }
-  b.bb(D, -18.5, 18.5, 12.6, 14.2, -32.6, -31.8);
-  for (let x = -15; x <= 15; x += 3) b.box(glow(0xffb454, 5), 0.7, 0.16, 0.08, x, 13.4, -32.64);
+  b.bb(D, CX - DH - 2.5, CX + DH + 2.5, DT + 0.6, DT + 2.2, -32.6, -31.8);
+  for (let x = CX - DH + 1; x <= CX + DH - 1; x += 3) b.box(glow(0xffb454, 5), 0.7, 0.16, 0.08, x, DT + 1.4, -32.64);
   // ---- promenade
   b.bb(P, 23.8, 73.1, 5.6, 5.9, 7.1, 16.9);
   for (const [x0, x1] of [
@@ -100,8 +112,8 @@ export function buildExterior(ctx) {
       } else b.box(t < 0.6 ? P : D, w, h, d, x, y + h / 2, z);
     }
   };
-  scatter(-22, 22, -30, -1.5, 17.35, 34);
-  scatter(-22, 22, 9.5, 30, 17.35, 22);
+  scatter(XW, XE, ZD, -1.5, TOP, 56);
+  scatter(XW, XE, 9.5, ZB, TOP, 120);
   scatter(25, 72, 8, 16, 5.9, 18);
   for (const k of Object.keys(BAYS)) {
     const B = BAYS[k];
@@ -110,36 +122,40 @@ export function buildExterior(ctx) {
   scatter(75, 99, -1, 25, 8.9, 26);
   // edge rails along the hangar roof
   for (const s of [-1, 1]) {
-    b.box(D, 0.5, 0.5, 63, s * 23.4, 17.6, 0);
-    b.box(D, 47, 0.5, 0.5, 0, 17.6, s * 31.4);
+    b.box(D, 0.5, 0.5, ZB - ZD + 3, (s < 0 ? XW : XE) + s * 1.4, TOP + 0.25, MZ);
+    b.box(D, XE - XW + 3, 0.5, 0.5, MX, TOP + 0.25, (s < 0 ? ZD : ZB) + s * 1.4);
   }
   // lit ports along the hull sides
   const port = glow(0xffe1b0, 2.6);
-  for (const y of [5.5, 9.5, 13.5])
-    for (let z = -27; z <= 27; z += 3) {
-      if (R() < 0.68) b.box(port, 0.06, 0.55, 1.1, -23.83, y, z);
-      if (R() < 0.6 && (z < 5 || z > 19 || y > 7)) b.box(port, 0.06, 0.55, 1.1, 23.83, y, z);
+  const ROWS = [];
+  for (let y = 5.5; y < H - 2; y += 4) ROWS.push(y);
+  for (const y of ROWS)
+    for (let z = ZD + 3; z <= ZB - 3; z += 3) {
+      if (R() < 0.68) b.box(port, 0.06, 0.55, 1.1, XW - 1.83, y, z);
+      if (R() < 0.6 && (z < 5 || z > 19 || y > 7)) b.box(port, 0.06, 0.55, 1.1, XE + 1.83, y, z);
     }
-  for (const y of [5.5, 9.5, 13.5]) for (let x = -20; x <= 20; x += 3) if (R() < 0.65) b.box(port, 1.1, 0.55, 0.06, x, y, 31.83);
+  for (const y of ROWS) for (let x = XW + 2; x <= XE - 2; x += 3) if (R() < 0.65) b.box(port, 1.1, 0.55, 0.06, x, y, ZB + 1.83);
   for (let x = 2; x <= 86; x += 3.5) if (R() < 0.7) b.box(port, 1.3, 0.5, 0.06, x, -3.6, 1.97);
   // ---- mid-scale structure: ribs, a service trench, tanks, engines, the hoop
-  for (let z = -27; z <= 27.1; z += 9) {
-    b.bb(D, -24.2, -23.8, Y0, 17.6, z - 0.35, z + 0.35);
-    if (z < 5 || z > 19) b.bb(D, 23.8, 24.2, z > 19 ? Y0 : 7.6, 17.6, z - 0.35, z + 0.35);
+  for (let z = ZD + 3; z <= ZB - 2.9; z += 9) {
+    b.bb(D, XW - 2.2, XW - 1.8, Y0, TOP + 0.25, z - 0.35, z + 0.35);
+    if (z < 5 || z > 19) b.bb(D, XE + 1.8, XE + 2.2, z > 19 ? Y0 : 7.6, TOP + 0.25, z - 0.35, z + 0.35);
   }
-  for (let x = -18; x <= 18.1; x += 9) b.bb(D, x - 0.35, x + 0.35, Y0, 17.6, 31.8, 32.2);
-  b.bb(D, -24.05, -23.8, 7.4, 8.6, -31.8, 31.8).bb(D, -23.8, 23.8, 7.4, 8.6, 31.8, 32.05);
-  for (const y of [4.2, 11.6]) {
-    b.cyl(P, 2.7, 38, -27.6, y, -1, { rx: Math.PI / 2, seg: 32 });
-    for (const s2 of [-1, 1]) b.geo(P, new THREE.SphereGeometry(2.7, 32, 12, 0, TAU, 0, Math.PI / 2), -27.6, y, -1 + s2 * 19, { rx: (s2 * Math.PI) / 2, sy: 0.7 });
-    for (const z of [-15, -6, 4, 13]) {
-      b.cyl(L.foil, 2.76, 1.1, -27.6, y, z, { rx: Math.PI / 2, seg: 32 });
-      b.box(D, 2.4, 0.5, 0.5, -25.2, y, z + 1.6);
+  for (let x = XW + 4; x <= XE - 3.9; x += 9) b.bb(D, x - 0.35, x + 0.35, Y0, TOP + 0.25, ZB + 1.8, ZB + 2.2);
+  b.bb(D, XW - 2.05, XW - 1.8, 7.4, 8.6, ZD - 1.8, ZB + 1.8).bb(D, XW - 1.8, XE + 1.8, 7.4, 8.6, ZB + 1.8, ZB + 2.05);
+  // (the reference’s two tanks on the west side, the size it made them, and a second pair along the longer hull)
+  for (const tz of [-1, 45])
+    for (const y of [4.2, 11.6]) {
+      b.cyl(P, 2.7, 38, XW - 5.6, y, tz, { rx: Math.PI / 2, seg: 32 });
+      for (const s2 of [-1, 1]) b.geo(P, new THREE.SphereGeometry(2.7, 32, 12, 0, TAU, 0, Math.PI / 2), XW - 5.6, y, tz + s2 * 19, { rx: (s2 * Math.PI) / 2, sy: 0.7 });
+      for (const z of [-14, -5, 5, 14]) {
+        b.cyl(L.foil, 2.76, 1.1, XW - 5.6, y, tz + z, { rx: Math.PI / 2, seg: 32 });
+        b.box(D, 2.4, 0.5, 0.5, XW - 3.2, y, tz + z + 1.6);
+      }
     }
-  }
-  for (const x of [-12, 0, 12]) {
-    b.cyl(D, 3.4, 2.2, x, 8, 32.9, { rx: Math.PI / 2, seg: 32 }).cyl(L.hull, 4.3, 4.6, x, 8, 36.2, { rx: -Math.PI / 2, seg: 40, r2: 2.4, open: true });
-    b.cyl(glow(0x7fb8ff, 2.2), 2.3, 0.1, x, 8, 34.6, { rx: Math.PI / 2, seg: 32 });
+  for (const x of [CX - 24, CX - 8, CX + 8, CX + 24]) {
+    b.cyl(D, 3.4, 2.2, x, H / 2, ZB + 2.9, { rx: Math.PI / 2, seg: 32 }).cyl(L.hull, 4.3, 4.6, x, H / 2, ZB + 6.2, { rx: -Math.PI / 2, seg: 40, r2: 2.4, open: true });
+    b.cyl(glow(0x7fb8ff, 2.2), 2.3, 0.1, x, H / 2, ZB + 4.6, { rx: Math.PI / 2, seg: 32 });
   }
   const ring = new THREE.TorusGeometry(33, 1.25, 14, 160),
     ruv = ring.attributes.uv;
@@ -156,15 +172,17 @@ export function buildExterior(ctx) {
     b.box(D, 2.6, 2.6, 2.6, 48, 4 + cy * 33, 12 + cz * 33, { rx: -a });
   }
   // ---- solar wing on a mast above the hangar
-  b.cyl(L.steel, 0.7, 12, 0, 23, 22, { seg: 16 })
-    .cyl(L.hull, 1.1, 1.2, 0, 17.9, 22, { seg: 16 })
-    .cyl(L.steel, 0.42, 112, 0, 28.4, 22, { rz: Math.PI / 2, seg: 14 });
+  const UP = H - 16; // (what stood on the reference’s roof stands on this one)
+  b.cyl(L.steel, 0.7, 12, CX, 23 + UP, 22, { seg: 16 })
+    .cyl(L.hull, 1.1, 1.2, CX, 17.9 + UP, 22, { seg: 16 })
+    .cyl(L.steel, 0.42, 112, CX, 28.4 + UP, 22, { rz: Math.PI / 2, seg: 14 });
   const tilt = Math.atan2(SUN.y, -SUN.z);
-  for (const x of [-45, -24.5, 24.5, 45]) {
-    b.box(L.solar, 18.5, 11, 0.14, x, 28.4, 22, { rx: tilt });
-    b.box(L.steel, 18.9, 0.3, 0.3, x, 28.4, 22, { rx: tilt })
-      .box(L.steel, 0.3, 11.3, 0.26, x - 9.3, 28.4, 22, { rx: tilt })
-      .box(L.steel, 0.3, 11.3, 0.26, x + 9.3, 28.4, 22, { rx: tilt });
+  for (const dx of [-45, -24.5, 24.5, 45]) {
+    const x = CX + dx;
+    b.box(L.solar, 18.5, 11, 0.14, x, 28.4 + UP, 22, { rx: tilt });
+    b.box(L.steel, 18.9, 0.3, 0.3, x, 28.4 + UP, 22, { rx: tilt })
+      .box(L.steel, 0.3, 11.3, 0.26, x - 9.3, 28.4 + UP, 22, { rx: tilt })
+      .box(L.steel, 0.3, 11.3, 0.26, x + 9.3, 28.4 + UP, 22, { rx: tilt });
   }
   // radiators over the promenade
   for (const x of [30, 40, 54, 64]) {
@@ -200,7 +218,7 @@ export function buildExterior(ctx) {
     );
   const dm = (t) =>
     new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.55, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  mesh(G, new THREE.PlaneGeometry(18, 3), dm(txt('TP-01', 230, 1536, 256, '#15171a')), 0, 15.55, -31.82, { ry: Math.PI, cast: false });
+  mesh(G, new THREE.PlaneGeometry(18, 3), dm(txt('TP-01', 230, 1536, 256, '#15171a')), CX, (DT + 2.2 + TOP) / 2, ZD - 1.82, { ry: Math.PI, cast: false });
   const rg = new THREE.PlaneGeometry(42, 7);
   rg.rotateX(-Math.PI / 2);
   const roofTx = canvasTex(2048, 341, (c, w, h) => {
@@ -211,8 +229,8 @@ export function buildExterior(ctx) {
     c.textBaseline = 'middle';
     c.fillText('TILAK PATEL', w / 2, h / 2 + 12);
   });
-  b2.box(D, 44, 0.5, 9, 0, 17.6, 4).finish();
-  const rm = mesh(G, rg, screenMat(roofTx, 1.5, { side: THREE.FrontSide }), 0, 17.87, 4, { ry: Math.PI, cast: false });
+  b2.box(D, 44, 0.5, 9, CX, TOP + 0.25, 4).finish();
+  const rm = mesh(G, rg, screenMat(roofTx, 1.5, { side: THREE.FrontSide }), CX, TOP + 0.52, 4, { ry: Math.PI, cast: false });
   rm.renderOrder = 3;
   ctx.noAO.push(rm);
   mesh(G, new THREE.PlaneGeometry(9, 1.5), dm(txt('MISSION LOG', 150, 1536, 256, '#15171a')), 87, 8.0, -2.92, { ry: Math.PI, cast: false });
@@ -221,11 +239,11 @@ export function buildExterior(ctx) {
     grn = new THREE.MeshBasicMaterial({ color: 0x20ff50 }),
     wht = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const sp = new THREE.SphereGeometry(0.34, 12, 8);
-  mesh(G, sp, red, -56.2, 28.4, 22);
-  mesh(G, sp, grn, 56.2, 28.4, 22);
+  mesh(G, sp, red, CX - 56.2, 28.4 + UP, 22);
+  mesh(G, sp, grn, CX + 56.2, 28.4 + UP, 22);
   mesh(G, sp, wht, 92, 22, 20);
-  mesh(G, sp, wht, 0, 29.4, 22);
-  mesh(G, sp, red, -23.6, 17.9, -31.6);
+  mesh(G, sp, wht, CX, 29.4 + UP, 22);
+  mesh(G, sp, red, XW - 1.6, TOP + 0.55, ZD - 1.6);
   mesh(G, sp, grn, 100.7, 9.2, -2.7);
   Z.tick.push((t) => {
     const k = 1.5 + Math.pow(Math.max(0, Math.sin(t * 2.2)), 8) * 16,

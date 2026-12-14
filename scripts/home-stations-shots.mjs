@@ -14,7 +14,7 @@
 //     [--station home|experience|projects|resume|contact|terminal|all] [--quality high,low]
 //     [--views door,middle,bay] [--out docs/superpowers/evidence/home-stations]
 //     [--ship falcon] [--port 5310] [--size 1600x900] [--at "name:x,z,yaw;…"]
-//     [--film] [--launch] [--every 6] [--speed 0]   (the landing and the launch filmed: a picture every few frames, the ship pressed at a speed)
+//     [--third] [--film] [--launch] [--every 6] [--speed 0]   (the landing and the launch filmed: a picture every few frames, the ship pressed at a speed)
 //
 // A picture is `<station>-<view>-<tag>.jpg` at High and `<station>-<view>-<level>-<tag>.jpg`
 // at any other level, each a JPEG under 1 MB (docs/health/RULES.md, “Evidence is pictures
@@ -187,7 +187,8 @@ async function visit(id, quality) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(2500);
     await page.evaluate(() => window.__universe().frames(4));
-    if (!(await page.evaluate(() => window.__universeDebug.dock.first()))) await page.evaluate(() => window.__universeDebug.dock.first());
+    // (--third: from behind whoever walks, so they are in the picture for scale; else through your own eyes)
+    if (!args.third && !(await page.evaluate(() => window.__universeDebug.dock.first()))) await page.evaluate(() => window.__universeDebug.dock.first());
     // (the HUD out of the picture: the room is what is compared)
     await page.addStyleTag({ content: '.universe-map > :not(canvas), .universe-map ~ *, #root > :not(:has(canvas)) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
     const rooms = Object.fromEntries((await page.evaluate(() => window.__universeDebug.dock.now().me.layout.rooms)).map((r) => [r.id, r]));

@@ -56,6 +56,8 @@ export const CUT = Object.freeze({ out: 0.2, hold: 0.12, in: 0.42 });
 const TURN = 7; // the yaw’s ease, a second, while your lead is walked
 const OVER = 1.01; // the screen a hair past the view’s edges at the end, so no frame shows
 
+// the share of the map’s glare a station’s inside is drawn under (its `glare`), 1 for one that says nothing
+export const glareOf = (station) => (station?.type === 'home' ? (stationOf(station.home)?.glare ?? 1) : 1);
 // a station that lands its ships in its own hangar (hangarRun.js): its berth, or null
 export const berthOf = (station) => (station?.type === 'home' ? (stationOf(station.home)?.berth ?? null) : null);
 

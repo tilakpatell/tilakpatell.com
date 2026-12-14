@@ -51,6 +51,10 @@ His chain is clamp, ambient occlusion, bloom, tone curve, grade. The map’s is 
 - In a browser: `node scripts/station-check.mjs --views hangar --against <his pictures>` (the station alone, a count of pixels apart), and `node scripts/home-stations-shots.mjs --tag after --station projects` with `--film` and `--launch` for the landing and the way out.
 - Everything measured so far is software GL. Nothing here says what a graphics chip draws, or how fast.
 
+### The ship’s size
+
+[The decision](../../decisions/2026-12-14-a-ship-in-a-hangar-is-its-true-size.md), made on the owner’s word after the first picture in the dock. The landed ship is its true length, and the hangar’s ship volume is built for it from the same parts (`home/station/plan.js`’s `HANGAR`), with pads by class.
+
 ## Not in scope here
 
 The other five stations (next, as a family on the kit); the node renderer’s twin of the room’s patches; the reference’s hull as the bay on the map; an occlusion pass and a place’s own glare in the map’s chain; people in the station.

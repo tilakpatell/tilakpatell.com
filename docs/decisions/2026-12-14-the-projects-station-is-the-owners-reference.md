@@ -17,10 +17,11 @@ The Projects station’s inside is his station, converted one for one: the same 
 - No model is downloaded for the inside: 18 MB of the foundry’s files leave `public/`. The cost moves to the page: the surfaces are painted as the inside is built, behind the run in.
 - One look on every level: a level changes sizes (the painted maps, the cubes, the mirror, the shadows), never whether a thing is there (`src/lib/three/built/roomRules.js`).
 - It is drawn by the classic renderer only, as the dock is. The kit’s three shader patches have no node twin yet.
-- The picture is not yet his: the map’s chain has no ambient occlusion pass and a glare about twelve times his bloom, so the sun’s patch on the hangar floor blooms wider than in his pictures. The station’s own pixels are clamped at 14 before the bloom, as his clamp pass did.
+- The picture is not yet his: the map’s chain has no ambient occlusion pass. Its glare is about twelve times his bloom, so a station says its own share of it (`glare: 0.08`, `universe/post.js`’s `place()`): without that the sun’s patch on the hangar floor was a white pool.
+- The hangar is his parts over a larger plan, since the site’s ships are their true size ([the decision](2026-12-14-a-ship-in-a-hangar-is-its-true-size.md)).
 - Nobody stands in it. His station has no people, and the foundry’s cast and its things to do went with it.
 - The other five stations still stand on the old kit, and are to be built on this one as a family.
 
 ## Revisit when
 
-The dock is drawn by the node renderer; a graphics chip has timed the build and a frame; the owner wants people in it; or the map’s chain gains an occlusion pass and a glare a place can set.
+The dock is drawn by the node renderer; a graphics chip has timed the build and a frame; the owner wants people in it; or the map’s chain gains an occlusion pass.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createDock } from './dockScene';
+import { HULLS } from './hangarRun';
 import { BERTH } from './home/station/plan';
 
 // The Projects station lands its ships in its own hangar (hangarRun.js): played through the dock with no
@@ -10,7 +11,7 @@ const yaw = 0.6;
 const mouth = { at: [40, -20, 90], face: [Math.sin(yaw), 0, Math.cos(yaw)], r: 3.1, deck: 2.3, room: 7 };
 const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
 
-function rig(speed = 0) {
+function rig(speed = 0, kind = 'falcon') {
   const scene = new THREE.Scene();
   const map = new THREE.Group();
   scene.add(map);
@@ -29,8 +30,15 @@ function rig(speed = 0) {
     } else dock.frame(dt, {});
     return dock.view(dt);
   };
-  return { scene, map, model, dock, ship, tick };
+  return { scene, map, model, dock, ship, tick, kind };
 }
+// (a hull’s length as it stands, metres: its own box’s longest side, by the scale the world draws it at)
+const lengthOf = (group) => {
+  const mesh = group.children[0];
+  mesh.geometry.computeBoundingBox();
+  const size = mesh.geometry.boundingBox.getSize(new THREE.Vector3());
+  return Math.max(size.x, size.z) * group.getWorldScale(new THREE.Vector3()).x;
+};
 const flush = async () => {
   for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
 };
@@ -63,15 +71,16 @@ describe('a landing in the Projects station’s own hangar', () => {
     view = tick();
     expect(view.map).toBeFalsy();
     // (the camera is in metres, about the hangar: no further than a few hundred from its door)
-    expect(Math.hypot(view.pos[0] - BERTH.door[0], view.pos[2] - BERTH.door[2])).toBeLessThan(400);
+    expect(Math.hypot(view.pos[0], view.pos[2] - BERTH.door.z)).toBeLessThan(400);
     // (and it lands: inside at once, no doors and no lift, the ship left on pad 01 where it stopped)
     for (let i = 0; i < 2000 && dock.phase === 'runIn'; i++) tick();
     expect(dock.phase).toBe('inside');
     tick();
     const at = model.group.getWorldPosition(new THREE.Vector3());
-    expect(at.x).toBeCloseTo(BERTH.pad.x, 1);
-    expect(at.z).toBeCloseTo(BERTH.pad.z, 1);
-    expect(model.group.getWorldScale(new THREE.Vector3()).x).toBeCloseTo(1 / 0.027, 3);
+    expect(at.x).toBeCloseTo(BERTH.pads[0].x, 1);
+    expect(at.z).toBeCloseTo(BERTH.pads[0].z, 1);
+    // (and its true size: the hull the map drew 0.26 long is the freighter’s 34.75 m here)
+    expect(lengthOf(model.group)).toBeCloseTo(HULLS.falcon, 1);
     expect(dock.info().near).toBe(true);
   });
 
@@ -87,8 +96,8 @@ describe('a landing in the Projects station’s own hangar', () => {
     tick();
     // (a crash: past the pad, toward the back wall, and askew)
     const at = model.group.getWorldPosition(new THREE.Vector3());
-    expect(BERTH.door[2] - at.z).toBeGreaterThan(BERTH.lands.fast.stop);
-    expect(BERTH.door[2] - at.z).toBeLessThanOrEqual(BERTH.room + 1e-6);
+    expect(at.z).toBeLessThan(BERTH.pads[0].z - HULLS.falcon * 0.6);
+    expect(at.z - HULLS.falcon / 2).toBeGreaterThan(BERTH.back);
     expect(dock.board()).toBe(true);
     tick();
     expect(dock.phase).toBe('launch');
@@ -101,5 +110,28 @@ describe('a landing in the Projects station’s own hangar', () => {
     expect(map.visible).toBe(true);
     expect(model.group.parent).toBe(map);
     expect(model.group.scale.x).toBe(1);
+  });
+
+  it('stands a fighter its own size on a fighter’s pad, and holds a Star Destroyer off outside', async () => {
+    const { model, dock, ship, tick } = rig(0, 'xwing');
+    expect(dock.refuses(station, 'xwing')).toBeNull();
+    expect(dock.start({ station, mouth, ship, model, kind: 'xwing' })).toBe(true);
+    await flush();
+    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) {
+      tick();
+      if (i % 10 === 0) await flush();
+    }
+    expect(dock.phase).toBe('inside');
+    tick();
+    const at = model.group.getWorldPosition(new THREE.Vector3());
+    const pad = BERTH.pads.find((p) => Math.hypot(p.x - at.x, p.z - at.z) < 0.5);
+    expect(['02', '03']).toContain(pad?.id);
+    expect(lengthOf(model.group)).toBeCloseTo(HULLS.xwing, 1);
+    dock.abort();
+    // (no pad holds 1,600 m: it does not come in, and the dock says why)
+    const big = rig(0, 'destroyer');
+    expect(big.dock.refuses(station, 'destroyer')).toMatch(/1600 m long/);
+    expect(big.dock.start({ station, mouth, ship: big.ship, model: big.model, kind: 'destroyer' })).toBe(false);
+    expect(big.dock.phase).toBeNull();
   });
 });
