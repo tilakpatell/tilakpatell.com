@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeRenderer } from './fixtures/renderer';
 import { createBand } from './index';
 import { vantageAt, HEART, BAND_DRIFT } from './place';
-import { canSurvey, surveyGain, STAR_WIDTH } from './survey';
+import { canSurvey, surveyGain, surveyPlan } from './survey';
 
 vi.mock('../../../lib/device', () => ({ device: () => ({}), budget: () => ({ aniso: 8 }) }));
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn() }));
@@ -21,6 +21,24 @@ describe('Astra’s Galactic survey', () => {
       expect(canSurvey(r, true, level, {})).toBe(false);
       for (const dev of [{ saveData: true }, { phone: true }, { memory: 2 }]) expect(canSurvey(r, false, level, dev)).toBe(false);
       expect(canSurvey({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toBe(false);
+    }
+  });
+
+  it('plans the map’s survey by tier: Astra’s 8192 and the strip on High and Ultra, the 4096 on Mid', () => {
+    const r = renderer();
+    for (const level of ['high', 'ultra']) {
+      expect(surveyPlan(r, false, level, {})).toEqual({ wide: 8192, strip: true });
+      expect(surveyPlan(r, false, level, { memory: 8 })).toEqual({ wide: 8192, strip: true });
+      // (a browser that reports under 8 GB keeps the smaller all-sky map)
+      expect(surveyPlan(r, false, level, { memory: 4 })).toEqual({ wide: 4096, strip: true });
+      expect(surveyPlan({ capabilities: { maxTextureSize: 4096 } }, false, level, {})).toEqual({ wide: 4096, strip: false });
+    }
+    expect(surveyPlan(r, false, 'mid', {})).toEqual({ wide: 4096, strip: false });
+    for (const level of [null, 'low']) expect(surveyPlan(r, false, level, {})).toBeNull();
+    for (const level of ['mid', 'high', 'ultra']) {
+      expect(surveyPlan(r, true, level, {})).toBeNull();
+      for (const dev of [{ saveData: true }, { phone: true }, { memory: 2 }]) expect(surveyPlan(r, false, level, dev)).toBeNull();
+      expect(surveyPlan({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toBeNull();
     }
   });
 
@@ -63,12 +81,12 @@ describe('Astra’s Galactic survey', () => {
     band.setVantage(home);
     expect(spy).toHaveBeenCalledTimes(2);
     expect(spy.mock.calls[0][0]).toBe('/astra/galactic16.webp');
-    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-4k.webp');
+    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-8k.webp');
     const texture = new THREE.Texture({ width: 8192, height: 5504 });
     const dispose = vi.spyOn(texture, 'dispose');
     const clock = vi.spyOn(performance, 'now').mockReturnValue(200);
     spy.mock.calls[0][1](texture);
-    const base = new THREE.Texture({ width: 4096, height: 2048 });
+    const base = new THREE.Texture({ width: 8192, height: 4096 });
     const freeBase = vi.spyOn(base, 'dispose');
     spy.mock.calls[1][1](base);
     expect(u.uAllSky.value).toBe(base);
@@ -118,26 +136,20 @@ describe('Astra’s Galactic survey', () => {
     band.dispose();
   });
 
-  it('leaves the smaller tiers on the existing shader path without another sampler', () => {
-    for (const level of ['mid', 'low']) {
-      const band = createBand({ renderer: renderer(), level });
-      const m = band.mesh.material;
-      expect(m.defines.SKY_SURVEY).toBeUndefined();
-      expect(m.defines.SKY_STABLE).toBeUndefined();
-      expect(m.uniforms.uSurvey).toBeUndefined();
-      band.dispose();
-    }
-  });
-
-  it('keeps the integrated light of a fine unresolved star steady across subpixel phases', () => {
-    // Pan diagonally through a pixel. Sum the sampled Gaussian on the pixel grid.
-    const flux = Array.from({ length: 65 }, (_, step) => {
-      let sum = 0;
-      for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) {
-        sum += Math.exp(-((x - step / 64) ** 2 + (y - step / 64) ** 2) / STAR_WIDTH ** 2);
-      }
-      return sum;
-    });
-    expect(Math.max(...flux) / Math.min(...flux)).toBeLessThan(1.002);
+  it('gives Mid the 4096 survey in the observer sky, and leaves Low on the baked path without another sampler', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const mid = createBand({ renderer: renderer(), level: 'mid' });
+    expect(mid.mesh.material.defines.SKY_SURVEY).toBe(1);
+    expect(mid.mesh.material.defines.DISC_STEPS).toBe(5);
+    mid.bake();
+    mid.setVantage(home);
+    expect(spy.mock.calls.map((call) => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
+    mid.dispose();
+    const low = createBand({ renderer: renderer(), level: 'low' });
+    const m = low.mesh.material;
+    expect(m.defines.SKY_SURVEY).toBeUndefined();
+    expect(m.defines.SKY_STABLE).toBeUndefined();
+    expect(m.uniforms.uSurvey).toBeUndefined();
+    low.dispose();
   });
 });

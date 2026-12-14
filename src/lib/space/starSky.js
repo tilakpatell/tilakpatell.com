@@ -2,7 +2,7 @@
 // stars reads this: the universe map's far stars are the Expanse's own
 // systems (components/universe/sky/), the Star Wars galaxy's are its atlas's
 // (components/galaxy/skyStars.js), and one rule says how bright and how big
-// each is from where you are, how it shimmers and which of them the nose is
+// each is from where you are and which of them the nose is
 // on. Nothing here is a picture: a star's light is its own (its class's, by
 // its size) falling with the square of how far it is, so most are faint and
 // a few are bright, the count a real sky has, and flying at one brings it
@@ -13,11 +13,12 @@
 // SKY_STAR → the numbers the shaders and starSeen share
 // starStops(lum, dist, light) → how many doublings of light arrive: log2(lum × light / dist²); `light` is the sky's own
 //   exposure, in its own units of distance squared (a doubling of it is a stop on every star)
-// starSeen(stops) → { bright (0 … SKY_STAR.bright[2]), size (pixels), big (0 … 1: how much of a halo and spikes) }
+// starSeen(stops) → { bright (0 … SKY_STAR.bright[2]), size (pixels), big (0 … 1: how much one of the big ones) }
 // starTint(hex) → linear [r, g, b], its brightest channel 1, its tint told apart (a blue star bluer, a gold one more gold)
 // starHue(tint, bright) → the colour a star is drawn in: its tint toward white by how faint it is (SKY_STAR.sat), as
 //   the eye sees a faint star white and a bright one coloured; never the whole of the told-apart tint
-// SHIMMER → { amp, rate, hue }: how far a star's light wavers, how fast, and how far its colour leans as it does
+// SHIMMER → { amp, rate, hue }: how far a star's light wavers (0: not at all, since 2026-12-14), how fast, and how far
+//   its colour leans as it does (0)
 // shimmerAt(seed, t) → { light: 1 ± amp, lean: −1 … 1 }: a star's waver at a time (the shader's own sums; seed 0 … 1)
 // pickSeen(nose, stars, { within, keep, stick, hold }) → { id, angle } | null: the star the nose is on, of
 //   [{ id, dir: [x, y, z] (unit), seen (its brightness) }]: within the cone, the one that stands out most for
@@ -34,7 +35,7 @@ export const SKY_STAR = Object.freeze({
   // brightness and size from the light that arrives: each a floor and a gain a doubling, and a most
   bright: [0.24, 0.18, 1.15],
   size: [0.8, 0.42, 3.6],
-  // the size a star has a halo and spikes from, and has them whole by
+  // the size a star counts as one of the big ones from (brighter, and the one the nose is on), and wholly by
   big: [2.3, 3.4],
   // the least light worked with (under it a star is not there)
   least: 1e-4,
@@ -79,10 +80,9 @@ export function starHue(tint, bright) {
   return [0, 1, 2].map((i) => grey + (tint[i] - grey) * sat);
 }
 
-// (a waver of an eighth either way at most, two slow sines of the star's own so no two keep time and none
-// repeats soon; there is no air out here to make a star dance, so this is the slow breath of a far light,
-// not a flicker)
-export const SHIMMER = Object.freeze({ amp: 0.13, rate: [0.9, 2.3], hue: 0.07 });
+// (none: a star in a vacuum is steady, as Astra's are, there being no air out here to make it dance. The
+// rates are kept for the worlds that word their shaders by them; amp and hue at 0 hold every star still)
+export const SHIMMER = Object.freeze({ amp: 0, rate: [0.9, 2.3], hue: 0 });
 
 const fract = (v) => v - Math.floor(v);
 export function shimmerAt(seed, t) {
