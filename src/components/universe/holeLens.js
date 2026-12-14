@@ -52,6 +52,7 @@ uniform vec3 uU;
 uniform float uRs;
 uniform float uInner, uOuter, uBound;
 uniform float uTime, uMix, uSteps, uDisk, uFront;
+uniform float uDiskPixel;
 uniform vec4 uGlint;
 uniform float uGlintSpread;
 varying vec2 vUv;
@@ -82,18 +83,45 @@ float vnoise(vec3 p) {
     mix(mix(hash13(i + vec3(0.0, 0.0, 1.0)), hash13(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash13(i + vec3(0.0, 1.0, 1.0)), hash13(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
     f.z);
 }
-// the gas at an angle round the disk and a radius: long streaks round it, finer threads in them
-float gas(float a, float rho) {
-  float lr = log(rho);
-  // (wound a little into a spiral, as gas sheared by its orbit is, and broken into arcs rather than a record's grooves)
-  float sa = a + lr * 1.7;
-  vec2 c = vec2(cos(sa), sin(sa));
-  // (the noise's lattice turned off the disk's axes: a lattice plane at one radius is a thin ring round it)
-  const mat3 TURN = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
-  float big = vnoise(TURN * vec3(c * 2.6, lr * 7.0));
-  float mid = vnoise(TURN * vec3(c * 7.0, lr * 22.0 + 3.1));
-  float fine = vnoise(TURN * vec3(c * 19.0, lr * 58.0 + 7.7));
-  return big * 0.5 + mid * 0.32 + fine * 0.18;
+float turbulence(vec3 p) {
+  // Turn the lattice off the disk's axes, where intersections with a
+  // noise cell would otherwise form sharp concentric rings.
+  const mat3 turn = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
+  return 2.0 * vnoise(turn * p) - 1.0;
+}
+float gaussian(float x) { return exp(-x*x); }
+// Astra's staggered parcels model flow through the disk. They shear at
+// different rates from the inner plunge to the outer filaments. Later
+// crossings show a slightly older parcel and resolve fewer fine threads.
+vec2 plasma(float angle, float q, float rho, float clock, float pixel) {
+  float lr = log(rho / uInner);
+  float shear = q * sqrt(q);
+  float phase = fract(clock / 14.0);
+  float w = 0.5 - 0.5 * cos(6.2831853 * phase);
+  float winding = lr * 3.8 + 0.13 * sin(3.2 * lr - 0.23 * clock);
+  float a = angle + winding - 14.0 * (phase - 0.5) * (shear - 0.25);
+  float b = angle + winding - 14.0 * (fract(phase + 0.5) - 0.5) * (shear - 0.25) + 1.64;
+  vec3 p = vec3(4.9*cos(a), 4.9*sin(a), lr*17.6);
+  vec3 p2 = vec3(4.9*cos(b), 4.9*sin(b), lr*17.6 + 7.4);
+  float cell = mix(turbulence(p2*.49),turbulence(p*.49),w);
+  vec3 curl = vec3(.10*winding,.3,cell*.66);
+  float ribbon = mix(turbulence(p2+curl),turbulence(p+curl),w);
+  float detail = 1.0 - smoothstep(.002,.051,pixel);
+  float filament = 0.84 * cell + .93 * ribbon;
+  if (detail > .001) {
+    float warp = .88*cell + .32*ribbon;
+    p.z += warp; p2.z += warp;
+    float strands = mix(turbulence(p2*2.13),turbulence(p*2.13),w);
+    float knots = mix(turbulence(p2*4.39+.23*strands),turbulence(p*4.39+.23*strands),w);
+    filament += (.74*strands+.48*knots)*detail;
+  }
+  float threads = sin(63.*lr+1.9*ribbon+4.7*cell);
+  float wisp = exp(clamp(filament-.20,-2.8,1.37))*(1.+.24*detail*threads);
+  float hotA = cos(angle-.57*clock+.17*ribbon);
+  float hotB = sin(angle-.21*clock+.16*cell);
+  float hot = exp(-12.*(1.-hotA))*gaussian((lr-.195-.034*cell)/.16)
+           + .63*exp(-23.*(1.-hotB))*gaussian((lr-.65-.053*ribbon)/.19);
+  return vec2(wisp*(1.+hot), hot);
 }
 // heat to colour: embers, orange, gold, white, blue-white
 vec3 ramp(float t) {
@@ -106,25 +134,21 @@ vec3 ramp(float t) {
 // other; near: how far the ray had come, a share of the way out to the camera, 0 at it). Its light is nearly all in
 // close: the outer disk cool, thin and dark, the sky through it, so a supermassive one's wide disk is a glowing
 // ring in the dark, not an orange wall; and thin close to the camera, should the camera be in or by it
-vec4 disk(vec3 p, float rho, vec3 v, float near) {
+vec4 disk(vec3 p, float rho, vec3 v, float path, float near, float order) {
   vec3 e2 = cross(uN, uU);
   float a = atan(dot(p, e2), dot(p, uU));
   float q = uInner / rho;
-  // round faster further in, as Kepler has it; two layers, each starting over before it winds too tight
-  float om = 0.5 * q * sqrt(q);
-  float ph = uTime / 14.0;
-  float fa = fract(ph);
-  float fb = fract(ph + 0.5);
-  float wa = 1.0 - abs(2.0 * fa - 1.0);
-  float n = mix(gas(a - om * fb * 14.0, rho), gas(a - om * fa * 14.0, rho), wa);
+  float incidence = max(.08,abs(dot(v,uN)));
+  float pixel = uDiskPixel * path * (1.0 + 4.0 * order) / (rho * incidence);
+  vec2 field = plasma(a, q, rho, uTime - .92 * order, pixel);
   float heat = pow(q, 0.75);
   // coming at you, or going away: its orbit's speed, and its light climbing out of the well
   vec3 orbit = normalize(cross(uN, p));
   float beta = min(sqrt(0.5 / max(rho - 1.0, 0.6)), 0.62);
   float g = sqrt(1.0 - beta * beta) / (1.0 - beta * dot(orbit, -v)) * sqrt(max(1.0 - 1.0 / rho, 0.05));
   float seen = mix(1.0, g, 0.55);
-  vec3 col = ramp(heat * mix(1.0, g, 0.4));
-  float dens = 0.15 + 1.1 * smoothstep(0.3, 0.8, n);
+  vec3 col = ramp(heat * mix(1.0, g, 0.4) + .11*field.y);
+  float dens = .16 + .88 * min(1.75,field.x);
   // (in past its last stable orbit the gas is falling, not going round: it thins out there, no hard edge to it,
   // which bent round the shadow would be a hard-edged spike at either side of it)
   float edges = smoothstep(uInner * 0.72, uInner * 1.35, rho) * (1.0 - smoothstep(uOuter * 0.3, uOuter, rho));
@@ -191,6 +215,7 @@ void main() {
       float alpha = 0.0;
       int fate = 0; // 0 away, 1 caught, 2 reached what's drawn here, 3 the disk's opaque
       float ring = 0.0; // how long it skimmed the photon sphere: the thin bright ring at the shadow's edge
+      float order = 0.0;
       for (int i = 0; i < ${MOST_STEPS}; i++) {
         float r = length(x);
         float rr = (r - 1.5) / 0.09;
@@ -211,7 +236,8 @@ void main() {
           vec3 p = mix(x, xn, yPrev / (yPrev - y));
           float rho = length(p);
           if (rho > uInner * 0.72 && rho < uOuter) {
-            vec4 e = disk(p, rho, normalize(v), path / r0);
+            vec4 e = disk(p, rho, normalize(v), path, path / r0, order);
+            order += 1.0;
             col += (1.0 - alpha) * e.rgb;
             alpha += (1.0 - alpha) * e.a;
             if (alpha > 0.985) { fate = 3; break; }
@@ -268,6 +294,7 @@ export class HoleTracePass extends Pass {
       uOuter: { value: 20 },
       uBound: { value: 30 },
       uTime: { value: 0 },
+      uDiskPixel: { value: 0.001 },
       uMix: { value: 0 },
       uSteps: { value: 120 },
       uDisk: { value: 1 },
@@ -284,6 +311,7 @@ export class HoleTracePass extends Pass {
   render(renderer, writeBuffer, readBuffer) {
     this.uniforms.tDiffuse.value = readBuffer.texture;
     this.uniforms.tDepth.value = readBuffer.depthTexture;
+    this.uniforms.uDiskPixel.value = 2 / Math.max(1, readBuffer.height) / this.uniforms.uProj.value.elements[5];
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);
   }

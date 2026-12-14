@@ -4,7 +4,7 @@
 // swatch, the one the universe draws it in) and as big as it is for how far
 // out it goes round. Over a moon, its planet, big and high, and the moons it
 // goes round with. Where they stand in the sky is the sky's own seeded places
-// (skyLook.js's skyOf); a rogue world and the fifty have none of this.
+// (skyLook.js's skyOf); a rogue world and the authored planets have none of this.
 //
 //   moonsSeen(spec) → [{ colour: '#rrggbb', size (its angular radius, radians), planet? }] | null
 //     (null: nothing known, so the sky keeps its seeded moons; [] a planet with none)

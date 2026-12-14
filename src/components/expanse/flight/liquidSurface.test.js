@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import * as T from 'three';
-import { createWater } from './water';
+import { createWater, FOAM_FROM, waveScale } from './water';
 import { shoreBand } from './shore';
 import { liquidMaps } from './liquidSurface';
 
@@ -47,6 +47,7 @@ it('keeps hot seams, chilled edges and reflected light separate from water foam'
   expect(sh.fragmentShader).toContain('lavaSpectrum');
   expect(sh.uniforms.uHull.value.isVector2).toBe(true);
   expect(sh.fragmentShader).not.toContain('whitecap');
+  expect(sh.uniforms.uWaterWeather).toBeUndefined();
   const bank = new T.MeshStandardMaterial();
   const shore = shoreBand(bank, lava, { tier: 'ultra', touch: false });
   shore.set(25, [50000, 16, -50000]);
@@ -57,6 +58,33 @@ it('keeps hot seams, chilled edges and reflected light separate from water foam'
     expect(compile(plain.mesh.material).fragmentShader).toBe(T.ShaderLib.standard.fragmentShader);
     plain.dispose();
   }
+});
+
+it('raises wind-driven whitecaps and stirs up silt without moving a crest or changing the mean level', () => {
+  const sea = { ...make('sea', { chop: .21 }), astra: { gravity: 10 } };
+  const w = createWater(new T.Scene(), sea, { tier: 'high', touch: false });
+  const material = w.mesh.material;
+  const { uniforms: u, fragmentShader } = compile(material);
+  const place = weather => w.place({ x: 80, z: -20 }, [0, 3, 0], 71, weather);
+  place();
+  const calm = u.uSwellA.value.clone();
+  const drift = u.uAdvection.value.clone();
+  expect(u.uFoamChop.value).toBeLessThan(FOAM_FROM);
+  place({ wind: .9, wet: .68, runoff: .72, snow: .2, dust: .13 });
+  expect(u.uSwellA.value.w).toBeGreaterThan(calm.w);
+  expect(u.uSwellA.value.z).toBe(calm.z);
+  expect(u.uAdvection.value).toEqual(drift);
+  expect(w.mesh.position.y).toBe(-3);
+  expect(u.uChop.value).toBeGreaterThan(FOAM_FROM);
+  expect(u.uFoamChop.value).toBe(u.uChop.value);
+  expect(material.normalScale.x).toBeCloseTo(waveScale(u.uChop.value));
+  expect(u.uWaterWeather.value.toArray()).toEqual([.68, .2, .72, .13]);
+  expect(fragmentShader).toContain('silt');
+  place();
+  expect(u.uSwellA.value).toEqual(calm);
+  expect(u.uFoamChop.value).toBe(sea.water.chop);
+  expect(u.uWaterWeather.value.toArray()).toEqual([0, 0, 0, 0]);
+  w.dispose();
 });
 
 it('installs the terrain cache’s paired maps together and ignores late and failed loads', async () => {
@@ -100,4 +128,19 @@ it('slows swell on a low-gravity world without altering mean water level', () =>
     return z;
   };
   expect(measure(2)).toBeCloseTo(measure(8) / 2);
+});
+
+it('reads physical depth for nearby water while keeping lava on the one-channel contact texture', () => {
+  for (const kind of ['sea', 'lake', 'lava']) {
+    const w = createWater(new T.Scene(), make(kind, { chop: .37 }), { tier: 'ultra', touch: false });
+    const sh = compile(w.mesh.material);
+    expect(sh.uniforms.uContact.value.format).toBe(kind === 'lava' ? T.RedFormat : T.RGFormat);
+    if (kind === 'lava') expect(sh.fragmentShader).not.toContain('waterPath');
+    else {
+      expect(sh.fragmentShader).toContain('waterPath');
+      expect(sh.fragmentShader).toContain('transmittance');
+      expect(sh.fragmentShader).toContain('float shore = contact.x');
+    }
+    w.dispose();
+  }
 });

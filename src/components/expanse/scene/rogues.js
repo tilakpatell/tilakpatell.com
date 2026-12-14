@@ -16,7 +16,7 @@
 // readied, is a plain ball in its look's colour (one instanced draw, none
 // when there are none), so a rogue is never missing where its disc gave way.
 // A middle-layer wonder's rogue has no lattice row: it takes its type from
-// its seed, wears its look, and is handed to no landing.
+// its seed and lands at its drawn radius (shared/rogues.js).
 //
 // It is nearThings.js's drawer for the kind 'rogue':
 // createRogues(group, { make, prepare, tier, most, starFor, step, space }) → { update(rows, camera, t, surfaceTime), built() → ids, dispose() }
@@ -30,11 +30,11 @@
 //   share, 0: none), key, back }: what lights a rogue at e.at, as numbers (key and back:
 //   spaceSuns's, which a rogue works out once: it stays where it is)
 // rogueOf(entry) → { thing: { id, seed, size }, type, of } | null: what a near entry's look and
-//   context are made from (of: null for a wonder's)
+//   context are made from
 
 import * as THREE from 'three';
-import { traitsOf } from '../gen/catalogue';
-import { planetLook, rogueLookRow, rogueTypeOf } from '../../../lib/space/planetLook';
+import { rogueContext } from '../shared/rogues';
+import { planetLook, rogueLookRow } from '../../../lib/space/planetLook';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
 import { lightShare, spaceSuns } from '../../../lib/space/starlight';
 
@@ -58,13 +58,8 @@ const HOME = new THREE.Vector3(0, 0, 0);
 const STAND_INS = 16; // (rogues near at once are a handful: the lattice has one in thirty of its things)
 
 export function rogueOf(e) {
-  if (e?.row?.kind === 'rogue' && e.row.seed != null) {
-    const type = traitsOf(e.row).type ?? 'rock';
-    return { thing: e.row, type, of: { id: e.row.id, row: e.row, rogue: true, type } };
-  }
-  // (a wonder's: pickNear lends it as it is)
-  if (e?.wonder?.seed != null) return { thing: { id: e.wonder.id, seed: e.wonder.seed, size: e.size }, type: rogueTypeOf(e.wonder.seed), of: null };
-  return null;
+  const of = rogueContext(e);
+  return of ? { thing: of.row, type: of.type, of } : null;
 }
 
 export function createRogues(group, { make, prepare = null, tier = 'mid', most = 2, starFor = () => null, step = () => 0, space = () => null } = {}) {
@@ -105,7 +100,7 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
 
   const build = (id, r, e) => {
     const look = planetLook(rogueLookRow(r.thing, r.type));
-    const body = make(look, { r: e.size, tier, ...(r.of ? { of: r.of } : {}) });
+    const body = make(look, { r: e.size, tier, of: r.of });
     body.group.name = `rogue:${id}`;
     body.group.visible = false;
     group.add(body.group);
@@ -133,8 +128,9 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
       const detail = 1 - Math.max(0, Math.min(3, step() | 0)) * 0.25;
       for (let i = 0; i < rows.length; i++) {
         const e = rows[i];
-        const r = rogueOf(e);
-        let rec = r && i < most ? (bodies.get(e.id) ?? build(e.id, r, e)) : null;
+        let rec = i < most ? bodies.get(e.id) : null;
+        const r = rec ? null : rogueOf(e);
+        if (r && i < most) rec = build(e.id, r, e);
         if (rec) {
           seen.add(e.id);
           const { body } = rec;

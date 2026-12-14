@@ -16,5 +16,8 @@ describe('starLookNodes, the twin of starLook', () => {
     const { vertexNode, colorNode } = starNodes(5096, starNodeUniforms());
     expect(vertexNode.isNode).toBe(true);
     expect(colorNode.isNode).toBe(true);
+    // (with a fade of its own, as the universe map's sky passes one)
+    const faded = starNodes(5096, starNodeUniforms(), { fade: 0.5 });
+    expect([faded.vertexNode.isNode, faded.colorNode.isNode]).toEqual([true, true]);
   });
 });

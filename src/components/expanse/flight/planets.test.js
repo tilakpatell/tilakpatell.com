@@ -10,9 +10,14 @@ import { FIGURES, GALAXY_KINDS, SURFACE_MODELS } from '../../galaxy/shared/model
 import { SITES } from '../../galaxy/shared/ground';
 import { BUILT_KINDS } from '../../universe/shared/flying';
 import { chartedAt } from '../../../lib/land/flight/generated';
+import { planetField } from '../../../lib/land/flight/field';
+import { sphereField } from '../../../lib/land/flight/sphereField';
+import { astraOf } from '../../../lib/space/astra';
+import { rogueTypeOf } from '../../../lib/space/planetLook';
+import { WONDER_DRAWN } from '../gen/tables';
 import { planetSpecOf as specWith } from '../../../lib/land/flight/planetSpec';
 import { chartCellOf, windowPoint } from '../../../lib/land/flight/arrival';
-import { dirOfLatLon } from '../../../lib/land/flight/sphere';
+import { chartOf, dirOfLatLon } from '../../../lib/land/flight/sphere';
 import { fullSector, placeOf } from '../gen/space.js';
 import { thingRow } from '../gen/things.js';
 import { traitsOf } from '../gen/catalogue.js';
@@ -88,11 +93,31 @@ describe('the flight’s planets, composed', () => {
     expect(expanseRow(`${p.id}:${moonsOf(p).length}`)).toBeNull();
   });
 
+  it('keeps each mined moon’s own relief from orbit through landing and a direct visit', () => {
+    const heights = [];
+    for (const id of ['e:1,0:4:2:0', 'e:1,0:5:2:1', 'e:1,0:5:4:3']) {
+      const moon = placeOf(UNIVERSE, id).row;
+      expect(moon.mined).toBe(true);
+      const row = expanseRow(id);
+      expect(row.seed).toBe(String(moon.seed));
+      const search = '?at=17,-43,51';
+      const typed = flightRoute(id, { search });
+      const { spec, landing } = flightRoute(id, { search, state: { row } });
+      expect(spec).toEqual(typed.spec);
+      expect(spec.kind).toBe('moon');
+      expect(spec.astra).toEqual(astraOf(row));
+      const height = planetField(spec).heightAt(...landing.start);
+      expect(height).toBeCloseTo(sphereField(spec).heightAt(dirOfLatLon(17, -43)), 5);
+      heights.push(height);
+    }
+    expect(new Set(heights).size).toBe(heights.length);
+  });
+
   it('reads an Expanse planet’s life from its system', () => {
     for (const p of PLANETS.slice(37)) {
       const spec = planetSpecOf(p.id);
       const [sx, sz, i] = p.id.slice(2).split(/[,:]/).map(Number);
-      expect(lifeOf(spec)).toEqual(expanseLife(spec.type, spec.biomes, makeSector(UNIVERSE, sx, sz).systems[i]));
+      expect(lifeOf(spec)).toEqual(expanseLife(spec.type, spec.biomes, makeSector(UNIVERSE, sx, sz).systems[i], spec.fauna));
     }
   });
 
@@ -133,7 +158,7 @@ describe('a rogue world', () => {
   const things = Array.from({ length: sector.things.count }, (_, i) => thingRow(sector, i));
   const rogue = (type) => things.find((r) => r.kind === 'rogue' && traitsOf(r).type === type);
 
-  it('reads a rocky rogue as a planet to fly over, and refuses a gas one', () => {
+  it('reads a rocky rogue as a planet to land on, and a gas one as a cloud deck', () => {
     const rock = rogue('rock');
     expect(rock).toBeTruthy();
     const id = rock.id.toLowerCase();
@@ -148,6 +173,26 @@ describe('a rogue world', () => {
     expect(gas).toBeTruthy();
     expect(expanseRow(gas.id)).toEqual(rogueRowOf(gas, 'gas'));
     expect(planetSpecOf(gas.id)).toMatchObject({ id: gas.id.toLowerCase(), soft: true, round: null });
+  });
+
+  it.each(['e:2,0:w0', 'e:1,3:w1'])('matches the type, size and seed of legacy rogue %s in orbit', (id) => {
+    const { kind, row: wonder } = placeOf(UNIVERSE, id);
+    expect(kind).toBe('wonder');
+    expect(wonder.kind).toBe('rogue');
+    const row = rogueRowOf({ ...wonder, size: wonder.size * WONDER_DRAWN.rogue }, rogueTypeOf(wonder.seed));
+    expect(expanseRow(id)).toEqual(row);
+    const search = '?at=-36,125,90';
+    const route = flightRoute(id, { search });
+    expect(route).toEqual(flightRoute(id, { search, state: { row } }));
+    expect(route.spec.astra).toEqual(astraOf(row));
+    expect(route.spec.astra.flux).toBe(0);
+    if (row.type === 'gas') {
+      expect(route.spec.soft).toBe(true);
+      expect(route.landing).toBeNull();
+    } else {
+      const h = planetField(route.spec).heightAt(...route.landing.start);
+      expect(h).toBeCloseTo(sphereField(route.spec).heightAt(dirOfLatLon(-36, 125)), 5);
+    }
   });
 
   it('still refuses a wonder id that isn’t a rogue', () => {
@@ -212,7 +257,9 @@ describe('the row the universe sends, and the spot', () => {
 
   it('reads its route from the router’s search and state', () => {
     const seeded = planetSpecOf('e:1,0:0:1');
-    expect(flightRoute('e:1,0:0:1', { search: '?at=12,-40,90' }).landing.start).toEqual(windowPoint(12, -40));
+    const start = chartOf(seeded.round.at, seeded.round.radius).toChart(dirOfLatLon(12, -40));
+    expect(flightRoute(seeded.id, { search: '?at=12,-40,90' }).landing).toMatchObject({ start, chart: null });
+    expect(flightRoute('hoth', { search: '?at=12,-40,90' }).landing.start).toEqual(windowPoint(12, -40));
     for (const search of ['', '?at=junk', '?at=120,0,0']) {
       const r = flightRoute('e:1,0:0:1', { search });
       expect(r.landing, search).toBeNull();
@@ -231,7 +278,7 @@ describe('the row the universe sends, and the spot', () => {
     const id = makeSector(UNIVERSE, 1, 0)
       .systems.flatMap((s) => s.planets)
       .map((p) => p.id)
-      .find((pid) => planetSpecOf(pid)?.round && planetSpecOf(pid).pois.length > 0);
+      .find((pid) => !EXPANSE.some((r) => r.id === pid.toLowerCase()) && planetSpecOf(pid)?.round && planetSpecOf(pid).pois.length > 0);
     expect(id).toBeTruthy();
     const plain = planetSpecOf(id);
     const r = flightRoute(id, { search: '?at=12,-40,90' });

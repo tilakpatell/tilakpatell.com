@@ -9,14 +9,13 @@
 // FOAM_FROM, whitecaps on its crests, in clumps, torn close by. Its shore's foam is the ground's own
 // (./shore.js). Never on the low tier or a touch screen, nor on the fifty's or a site's water.
 //
-//   createWater(scene, spec, { tier, touch }?) → { place(ship, at, t?), dispose() } | null (no water)
+//   createWater(scene, spec, { tier, touch }?) → { place(ship, at, t?, weathering?), dispose() } | null (no water)
 
 import * as THREE from 'three';
 import { WATER_LOOKS as LOOKS } from '../../../lib/land/flight/planetTables';
 import { WAVE_SIZE, waveMap } from './waveMap';
 import { liquidSurface } from './liquidSurface';
 
-const SIZE = 60000; // m: past the fog's far edge either way
 const SNAP = 1000;
 // (a wave tile's metres: the 1 km snap is 25 whole tiles, so the sheet's jump never shows)
 export const TILE = 40;
@@ -38,6 +37,8 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
   const w = spec.water;
   const look = w && LOOKS[w.kind];
   if (!look) return null;
+  const rich = !touch && (tier === 'high' || tier === 'ultra');
+  const size = rich && spec.astra ? 80000 : 60000; // m, beyond the fog even at a 500 m snap offset
   // (a generated sea of its own, lib/space/variety.js's `sea`: its shallows' colour, its glint by its
   // chop, its clarity; only a sea or lake's, never lava's or a swamp's)
   const own = w.kind === 'sea' || w.kind === 'lake';
@@ -54,10 +55,11 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
   const waves = own && typeof w.chop === 'number' && tier !== 'low' && !touch ? waveMap() : null;
   let foam = null;
   if (waves) {
-    waves.repeat.set(SIZE / TILE, SIZE / TILE);
+    waves.repeat.set(size / TILE, size / TILE);
     material.normalMap = waves;
     material.normalScale = new THREE.Vector2(waveScale(w.chop), waveScale(w.chop));
-    if (w.chop > FOAM_FROM) {
+    // Wind can carry even a normally calm sea past FOAM_FROM.
+    if (w.chop > FOAM_FROM || (rich && spec.astra)) {
       // (whitecaps where the texture's crests rise past what the chop leaves calm; the chop a
       // uniform and the key a constant, so every foaming sea shares one program)
       foam = { uFoamChop: { value: w.chop } };
@@ -93,20 +95,24 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen() }
       material.customProgramCacheKey = () => 'flight-water-foam';
     }
   }
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE, 1, 1), material);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 1, 1), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.name = 'flight-water';
   // (drawn after the ground, so the shallows show what's under them)
   mesh.renderOrder = 1;
-  const enhanced = (spec.round || spec.astra) && !touch && (tier === 'high' || tier === 'ultra') && (waves || w.kind === 'lava' || (own && spec.astra));
-  const liquid = enhanced ? liquidSurface(scene, spec, mesh, SIZE) : null;
+  const enhanced = rich && (spec.round || spec.astra) && (waves || w.kind === 'lava' || (own && spec.astra));
+  const liquid = enhanced ? liquidSurface(scene, spec, mesh, size) : null;
   scene.add(mesh);
   return {
     mesh,
-    place(ship, at, t = 0) {
+    place(ship, at, t = 0, weathering) {
       const x = Math.round(ship.x / SNAP) * SNAP, z = Math.round(ship.z / SNAP) * SNAP;
       mesh.position.set(x - at[0], w.level - at[1], z - at[2]);
-      liquid?.place(ship, x, z, t);
+      const chop = liquid?.place(ship, x, z, t, spec.astra && weathering);
+      if (waves && chop != null) {
+        material.normalScale.setScalar(waveScale(chop));
+        if (foam) foam.uFoamChop.value = chop;
+      }
       // (the swell drifting by the scene's time alone, wrapped so a long flight keeps its fine steps: at
       // 25 tiles, the snap's, so the whitecaps' larger and finer readings never jump at a wrap)
       if (waves) waves.offset.set((t * DRIFT[0]) % 25, (t * DRIFT[1]) % 25);

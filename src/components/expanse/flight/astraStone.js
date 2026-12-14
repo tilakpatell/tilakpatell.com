@@ -1,12 +1,17 @@
 import { cloudSurvey } from './astraAir';
+import { glacierFunctions } from './astraGlacier';
 
 // Adapted from Astra terrain.js trScan, glacier.js and lava.js. Spatial
 // inputs are now metres in the streamed chart. No displacement is applied
 // here, so walking, rubble and landing still meet the worker's triangles.
 export const surfaceFunctions = /* glsl */ `
 varying vec4 vClimate; // normalized temperature, moisture, rock, sediment
-uniform vec4 asChart, asClimate, asWeather, asShadow;
+uniform vec4 asChart, asWeather;
+uniform vec4 asShadow; // sun offsets, strength, current rainfall
+uniform vec4 asClimate; // baseline cold, ground temperature (C), wind, sea level
+uniform vec4 asDeposit; // retained water, snow, runoff, dust
 ${cloudSurvey}
+${glacierFunctions}
 float asAmbient = 1.;
 float asKey = 1.;
 vec3 asGlow = vec3(0.);
@@ -156,33 +161,13 @@ export const surfacePatch = /* glsl */ `
   asAmbient *= 1. - (.11+.13*ridge)*shadow;
   asKey *= 1. - .12*shadow*closeMask;
   if (asShadow.z>.001 && asWeather.w>.015) {
-    vec2 over = place + asShadow.xy * max(0.,asShadow.w-vGround.y);
+    vec2 over = place + asShadow.xy * max(0.,1460.+390.*asWeather.w-vGround.y);
     vec2 uv = asCloudUV(over,timeS,asWeather.y,asWeather.z);
-    float coverage = asCoverage(textureLod(uNoise,uv,.9),asWeather.w);
+    float coverage = asCoverage(asBank(uNoise,uv,.9),asWeather.w);
     asKey *= 1.-.4*coverage*asShadow.z;
     asAmbient *= 1.-.062*coverage;
   }
 
-  #if defined(AS_FOREST) || defined(AS_COAST)
-    // Orographic rain and the soil water table darken sheltered ground.
-    // Rain rings grow outwards and fade, with one event per wet patch.
-    float rain = asClimate.y;
-    float pooling = smoothstep(.68,.98,flatness) * smoothstep(.45,.89,moisture + .63*rain - .35*seams.r);
-    float wet = clamp(.28*moisture*soil + .55*pooling*rain + .4*rain*soil,0.,1.);
-    wet = max(wet, (1.-smoothstep(.05,1.65,seaHeight+seams.b))*soil);
-    base *= mix(vec3(1.),vec3(.48,.54,.57),wet);
-    roughnessFactor = mix(roughnessFactor,.175,wet);
-    if (rain>.001 && px<.042) {
-      vec2 asPatch = place*2.;
-      float birth = gHash(mod(floor(asPatch),512.));
-      float life = fract(2.35*timeS+birth*9.);
-      vec2 drop = fract(asPatch)-.5;
-      float r = length(drop);
-      float ring = (r-.31*life);
-      float ripple = exp(-430.*ring*ring) * sin(ring*64.) * (1.-life) * (1.-smoothstep(.008,.042,px));
-      tilt += drop / max(.02,r) * (.17*rain*pooling*ripple);
-    }
-  #endif
   #ifdef AS_DUNES
     float wave = dot(place,vec2(.75,.5))*6.2831853 + 11.*seams.g + 2.*grains.r;
     float dune = soil * (1.-smoothstep(.10,.53,px)) * (1.-.55*moisture);
@@ -214,15 +199,18 @@ export const surfacePatch = /* glsl */ `
   #if defined(AS_ICE) || defined(AS_FOREST) || defined(AS_COAST)
     // A cooler, wetter highland retains firn. Exposed ridges shed snow.
     float frost = asClimate.x*.51 + (1.-vClimate.x)*.54 + vGround.y*.00041
-                  + .28*asClimate.z + .13*moisture + .21*region.g + .14*seams.b;
+                  + .13*moisture + .21*region.g + .14*seams.b;
     float cover = smoothstep(.79,1.04,frost) * (1.-.77*ridge);
     #ifdef AS_ICE
       cover = max(cover, .91-.65*ridge);
+    #endif
+    #ifdef AS_GLACIER
+      asGlacier(place, vGround.y, seaHeight, length(worldN.xz), cover, region, seams,
+                grains, px, timeS, base, tilt, asSlope, roughnessFactor, asAmbient);
+    #elif defined(AS_ICE)
       float fineIce = 1.-smoothstep(1.2,5.7,px);
-      // Broken transverse fractures and debris streaks. Longitudinal
-      // advection follows a constant flow so the chart cannot stretch.
-      float advance = timeS*.018;
-      vec2 chart = vec2(place.x+.5*place.y, place.y-.5*place.x-advance);
+      // A fixed, cheaper fracture field on cold shells at lower quality.
+      vec2 chart = vec2(place.x+.5*place.y, place.y-.5*place.x);
       float row = chart.y/32. + .8*region.b+.35*seams.r+.086*grains.b;
       float slot = floor(row+.5);
       float cut = 2.*(row-slot);
@@ -259,12 +247,6 @@ export const surfacePatch = /* glsl */ `
     asGlow += vec3(.31,.055,.009) * toast * max(.17,1.-flatness);
     roughnessFactor = mix(roughnessFactor,.49,.6*contact);
   #endif
-  vec3 perturb = vec3(tilt.x,0.,tilt.y) + asSlope * (.58*scan);
-  perturb -= worldN*dot(worldN,perturb);
-  normal = normalize(normal + (viewMatrix * vec4(perturb,0.)).xyz);
-  // Specular antialiasing. Unresolved slope variance widens the lobe.
-  float variance = dot(dFdx(normal),dFdx(normal))+dot(dFdy(normal),dFdy(normal));
-  roughnessFactor = sqrt(clamp(roughnessFactor*roughnessFactor + min(.18,.23*variance),.015,1.));
   #ifdef AS_COAST
     // Let weathered ledges show through steep, densely tinted greens.
     vec3 exposed = max(uRock,vec3(.089,.078,.061));
@@ -272,6 +254,54 @@ export const surfacePatch = /* glsl */ `
     base = mix(base, exposed*(.97+.36*region.g+.48*seams.b+.13*bands),ledge*.58);
     asGlow += base*.04*asAmbient*asShadow.z;
   #endif
+  // Wind scours exposed ridges. Lee pockets keep dust and snow longer,
+  // and retain water in rock fissures as the open ground dries.
+  float windExposure = clamp(1.-flatness+.36*ridge+.25*region.b+.32*seams.r,0.,1.);
+  float shelter = (1.-windExposure*asClimate.z)*smoothstep(.25,.95,flatness);
+  float dust = asDeposit.w*shelter*(1.-asDeposit.x)*(.63+.39*seams.b);
+  base = mix(base,mix(uHigh,vec3(.37,.28,.18),.4),dust);
+  roughnessFactor = mix(roughnessFactor,.9,dust);
+  #ifndef AS_LAVA
+    float land = smoothstep(-.25,.65,seaHeight);
+    float frozen = 1.-smoothstep(-2.,2.,asClimate.y+1.7*region.g);
+    float fissure = smoothstep(.11,.42,-seams.y-.48*grains.z-.21*bands);
+    float pooling = smoothstep(.68,.98,flatness)*smoothstep(.45,.89,moisture+.63*asDeposit.x-.35*seams.r);
+    float film = asDeposit.x*(.37+.32*shelter+.44*pooling+.28*fissure);
+    float channel = asDeposit.z*smoothstep(.25,.88,fissure+.52*sediment);
+    float wet = clamp(film+channel,0.,1.)*land;
+    #if defined(AS_FOREST) || defined(AS_COAST)
+      wet = max(wet,soil*max(.28*moisture,1.-smoothstep(.05,1.65,seaHeight+seams.b)));
+    #endif
+    base *= mix(vec3(1.),vec3(.46,.53,.58),wet);
+    base = mix(base,vec3(.32,.53,.65),.53*wet*frozen);
+    roughnessFactor = mix(roughnessFactor,mix(.23,.075,max(frozen,channel)),wet);
+    asSlope *= 1.-.64*wet*max(channel,pooling);
+    // Only active rainfall disturbs unfrozen puddles. Retained wetness
+    // and runoff have separate decay times in the scene's weather.
+    float rain = asShadow.w*(1.-frozen);
+    if (rain>.001 && px<.042) {
+      vec2 asPatch = place*2.;
+      float birth = gHash(mod(floor(asPatch),512.));
+      float life = fract(2.35*timeS+birth*9.);
+      vec2 drop = fract(asPatch)-.5;
+      float r = length(drop);
+      float ring = r-.31*life;
+      float ripple = exp(-430.*ring*ring)*sin(ring*64.)*(1.-life)*(1.-smoothstep(.008,.042,px));
+      tilt += drop/max(.02,r)*(.17*rain*pooling*ripple);
+    }
+    float packSnow = asDeposit.y*land*shelter*(.62+.38*frozen);
+    float blanket = smoothstep(.04,.78,packSnow*(1.1+.44*region.a+.49*seams.g+.33*fissure));
+    base = mix(base,vec3(.73,.82,.9)*(1.+.22*grains.r+.12*seams.b),blanket);
+    roughnessFactor = mix(roughnessFactor,.54,blanket);
+    asSlope *= 1.-.79*blanket;
+    tilt *= 1.-.68*blanket;
+  #endif
+  vec3 perturb = vec3(tilt.x,0.,tilt.y) + asSlope * (.58*scan);
+  perturb -= worldN*dot(worldN,perturb);
+  normal = normalize(normal + (viewMatrix * vec4(perturb,0.)).xyz);
+  // Specular antialiasing. Unresolved slope variance widens the lobe.
+  float variance = dot(dFdx(normal),dFdx(normal))+dot(dFdy(normal),dFdy(normal));
+  roughnessFactor = sqrt(clamp(roughnessFactor*roughnessFactor + min(.18,.23*variance),.015,1.));
   diffuseColor.rgb = max(base,vec3(.001));
 }
 `;

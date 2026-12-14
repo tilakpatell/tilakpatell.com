@@ -235,6 +235,44 @@ describe('the gas pass', () => {
     p.dispose();
   });
 
+  it.each(['cloud', 'shell', 'nursery'].flatMap(form =>
+    ['between faces', 'after all faces'].map(timing => [form, timing])
+  ))('refreshes a stationary %s once when its worker finishes %s', (form, timing) => {
+    let worker;
+    vi.stubGlobal('Worker', class {
+      constructor() { worker = this; }
+      postMessage() {}
+      terminate() {}
+    });
+    const r = fakeRenderer();
+    const p = createGasPass({ renderer: r, level: 'high' });
+    try {
+      p.want({ key: form, bodies: [body({ form })] });
+      p.step(.016, r, true);
+      const u = uniformsOf(r);
+      const initial = u.uNurseryNoise.value;
+      expect(u.uNurseryReady.value).toBe(0);
+      if (timing === 'after all faces') p.finish();
+      worker.onmessage({ data: new Uint8Array(64 ** 3 * 4) });
+      expect(u.uNurseryNoise.value).toBe(initial);
+      expect(u.uNurseryReady.value).toBe(0);
+      if (timing === 'between faces') p.finish();
+      expect(r.render).toHaveBeenCalledTimes(6);
+      for (let i = 0; i < 6; i++) {
+        expect(p.step(.016, r, true)).toBe(true);
+        expect(u.uNurseryReady.value).toBe(1);
+        expect(u.uNurseryNoise.value).not.toBe(initial);
+      }
+      expect(r.faces.map((f) => f.face)).toEqual([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]);
+      p.step(1);
+      expect(p.step(.016)).toBe(false);
+      expect(p.shown()).toBe(form);
+    } finally {
+      p.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('frees both cubes mid-making, and does nothing after', async () => {
     const r = fakeRenderer();
     const p = pass(r);

@@ -190,7 +190,7 @@ export default {
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse: touchScreen() });
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null, fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec, { tier });
@@ -283,7 +283,8 @@ export default {
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
       clock += dt;
-      weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+      const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
+      if (climate) view.climate?.(climate, dt, view.eventLight);
     };
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
@@ -359,6 +360,12 @@ export default {
     // held still under the page's menu, offline (./still.js): one frame owed, then none asked for
     const still = createStill();
     let padOn = false; // a controller in the last snapshot: its Start shuts the menu through the step
+    const quake = () => {
+      if (!spec.astra || !spec.round || spec.soft) return;
+      const [x, y, z] = landing.at() ?? [ship.x, ship.y, ship.z];
+      if (y - groundAt(x, z) < 1000) view.occurrences.force('quake', [x, z]);
+      else tell('toast', { text: 'Descend below 1 km to simulate an earthquake.' });
+    };
     const world = {
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
@@ -377,6 +384,7 @@ export default {
       },
       // the HUD's buttons and the checks: as the keys do (./landing.js)
       landing: {
+        quake,
         get phase() {
           return landing.phase;
         },
@@ -473,6 +481,7 @@ export default {
         if (choice.owns) snap = { ...snap, pad: null, tapped: {} };
         // (V in any phase: a press is read off the snapshot, as the landing reads its own)
         if (snap?.pressed?.has?.(VIEW_CODE) || snap?.tapped?.r3) turnView();
+        if (snap?.pressed?.has?.('KeyY')) quake();
         if (landing.phase === 'walk' && snap?.tapped?.up) tell('pad-harvest', {});
         view.seat(firstNow());
         // after a crash, back up 200 m over the ground drawn, never under it:
@@ -555,7 +564,7 @@ export default {
         }
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
-        water?.place(ship, at, clock);
+        water?.place(ship, at, clock, view.skyLook?.weathering);
         ground.setTime(clock, at, view.skyLook);
         hudIn -= dt;
         if (hudIn <= 0) {

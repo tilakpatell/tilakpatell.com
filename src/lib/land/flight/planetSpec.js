@@ -3,8 +3,8 @@
 // the galaxy's 17 worlds, the Rick and Morty sector's 10, the universe map's
 // 10 fandom planets (each written out in ./planetTables.js: its biomes,
 // POIs, pits, palette, clutter, and `step` or `soft` where it has them),
-// then 13 of the Expanse's generated planets, each through its type's stacks
-// (TYPE_BIOMES, the galaxy's worlds as templates), its own seed and no POIs.
+// then 13 of the Expanse's generated planets. These keep their build
+// addresses and use the same world generator as the wider Expanse.
 // The Expanse is given, as rows (expanse/flight/planets.js makes them from
 // the generator): lib knows no page, and the flight can go without the
 // Expanse noticing.
@@ -33,9 +33,7 @@ import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
 import { hash64 } from './hash.js';
 import { generatedSpecOf } from './generated.js';
-import { astraOf } from '../../space/astra.js';
-import { varietyOf } from './variety.js';
-import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, familyOf } from './planetTables.js';
+import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } from './planetTables.js';
 
 // The ground's version, for what's built on it (the shared world's
 // terrain_version): bumped by hand whenever this file or ./planetTables.js
@@ -50,13 +48,16 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, 
 // ./characters.js's scale. The fifty's ground did not move.)
 // (5: Astra's ridges, shelves and erosion on generated spherical terrain.
 // The fifty keep their planes, including the thirteen seeded Expanse sites.)
-export const TERRAIN_VERSION = 5;
+// (6: tectonic margins, volcanic provinces and spillways on generated spheres.)
+// (7: the 13 seeded roster sites now use their generated surfaces and decks.
+// Shared builds keep their local coordinates and resample their height.)
+export const TERRAIN_VERSION = 7;
 
 export { TYPE_BIOMES };
 
 const CLIMATE = PLANE_CLIMATE;
 
-// what the fifty carry beside their own fields: nothing new, and they may be built on
+// the handcrafted worlds keep their fixed fields and build rights
 export const ROSTER_EXTRA = { kind: 'planet', parent: null, buildable: true, round: null, character: null, sky: null, weather: null, flora: null, fauna: null, exotic: null };
 
 const SEEDED = new Set(SEEDED_EXPANSE.map(([id]) => id));
@@ -94,12 +95,6 @@ const specOf = ({ id, name, type, seed }, w) => ({
   suns: w.suns ?? null,
 });
 
-// an Expanse row through its type's template: the seeded thirteen's ground, as it always was
-const templateSpec = (id, p, type) => {
-  const look = TYPE_LOOK[type];
-  return specOf({ id, name: p.name, type, seed: expanseSeed(p) }, { biomes: TYPE_BIOMES[type], palette: look.palette, clutter: look.clutter, soft: look.soft, ground: look.ground, water: look.water });
-};
-
 export function planetSpecOf(planetId, { expanse = null } = {}) {
   if (typeof planetId !== 'string') return null;
   const named = planetId.toLowerCase();
@@ -110,20 +105,10 @@ export function planetSpecOf(planetId, { expanse = null } = {}) {
   const p = expanseLookup(expanse)(id);
   // (a wonder's id is flown only as a rogue world, and only from a rogue's row)
   if (!p || /:w\d+$/.test(id) !== (p.rogue === true)) return null;
-  if (SEEDED.has(id)) {
-    if (!TYPE_BIOMES[p.type]) return null;
-    // These rows predate spherical landings. Keep the original field and
-    // coordinates for builds and routes, but give the renderer the same
-    // physical profile it reads in orbit. A giant draws the matching sky
-    // over its old deck, whose colours and play area also stay as saved.
-    const legacy = { ...templateSpec(id, p, p.type), ...ROSTER_EXTRA };
-    const row = { ...p, id };
-    if (!legacy.soft) return { ...legacy, astra: astraOf(row), astraSky: varietyOf(row).sky };
-    const { astra, sky } = generatedSpecOf(row, p.type);
-    return { ...legacy, astra, gasSky: sky };
-  }
   const family = familyOf(p.type);
   if (!TYPE_BIOMES[family]) return null;
   const moon = id.split(':').length === 5;
-  return generatedSpecOf({ ...p, id, parent: moon ? (p.parent ?? id.slice(0, id.lastIndexOf(':'))) : null }, family);
+  const spec = generatedSpecOf({ ...p, id, parent: moon ? (p.parent ?? id.slice(0, id.lastIndexOf(':'))) : null }, family);
+  // The roster determines build rights, never the shape of a generated world.
+  return SEEDED.has(id) ? { ...spec, buildable: true } : spec;
 }

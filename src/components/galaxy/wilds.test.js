@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ATLAS_REGION, KNOWN_STARS, KNOWN_WORLDS, LOOK_BASES, STAR_CLASSES, WILD_COUNTS, allWilds, describeStars, isWild, wildById, wildsIn, wildsNear } from './wilds';
+import { ATLAS_REGION, KNOWN_STARS, KNOWN_WORLDS, STAR_CLASSES, WILD_COUNTS, allWilds, describeStars, isWild, wildById, wildsIn, wildsNear } from './wilds';
 import { REGIONS, SYSTEMS, gridAt, liftOf, parseSystem, regionAt, systemById } from './systems';
-import { LOOKS, lookOf } from './bodies';
+import { FAMILIES, LOOKS, buildBody, lookOf } from './bodies';
+import { lookOf as nodeLookOf } from './nodes/bodies';
 import { SECTORS, sectorOf } from './holo/sectors';
 
 const all = allWilds();
@@ -92,16 +93,47 @@ describe('the galaxy’s other systems', () => {
     expect(describeStars([{ kind: 'G' }, { kind: 'K' }]).short).toBe('Binary: yellow star and orange star');
   });
 
-  it('make their worlds from real looks, each a little its own', () => {
-    for (const [family, bases] of Object.entries(LOOK_BASES)) for (const b of bases) expect(LOOKS[b]?.family, `${family} ${b}`).toBe(family);
-    const s = all.find((w) => w.body.look.base === 'tatooine') ?? all[0];
-    const L = lookOf(s.body.look);
-    const B = LOOKS[s.body.look.base];
-    expect(L.family).toBe(B.family);
-    expect(L.skin).toBeUndefined();
-    expect(Object.keys(L.pal)).toEqual(Object.keys(B.pal));
-    expect(lookOf(s.body.look)).toBe(L);
-    for (const w of all) for (const m of w.moons) expect(LOOKS[m.look], m.look).toBeTruthy();
+  it('keep only small look descriptors on the atlas and generate every family on demand', () => {
+    const examples = new Map();
+    for (const s of all) {
+      for (const { look } of [s.body, ...s.moons]) {
+        if (look.base) {
+          expect(look.base).toBe(KNOWN_WORLDS[s.name]?.[1]);
+          continue;
+        }
+        expect(look.wild).toBe(s.id);
+        expect(look.astra).toBeUndefined();
+        examples.set(look.type, look);
+      }
+    }
+    const families = { rock: 'moon', desert: 'desert', forest: 'lush', ocean: 'lush', city: 'city', ice: 'ice', gas: 'gas', lava: 'lava', icy: 'moon', rocky: 'moon' };
+    expect(new Set(examples.keys())).toEqual(new Set(Object.keys(families)));
+    for (const [type, look] of examples) {
+      const L = lookOf(look);
+      expect(nodeLookOf(look)).toEqual(L);
+      expect(L.family).toBe(families[type]);
+      expect(L.skin).toBeUndefined();
+      for (const slot of FAMILIES[L.family].slots) expect(L.pal[slot]).toMatch(/^#[0-9a-f]{6}$/i);
+      for (const param of FAMILIES[L.family].params) expect(Number.isFinite(L.p[param])).toBe(true);
+      const body = buildBody(look, { tier: 'high', small: true, load: () => { throw new Error('unexpected texture request'); } });
+      expect(body.surface.material.uniforms.uAstraWorld.value.x).toBe(L.astra.seed);
+      body.dispose();
+    }
+  });
+
+  it('keeps the uncharted and listed coordinates and gives sibling moons their own faces', () => {
+    for (const [id, pos, r, orbits] of [['w-G4-3', [6.847, 3.351], 17, [68, 103]], ['w-M1-1', [12.69, 0.268], 24, [82, 107]]]) {
+      const s = wildById(id);
+      expect(s.pos).toEqual(pos);
+      expect(s.body.r).toBe(r);
+      expect(s.moons.map(m => m.orbit)).toEqual(orbits);
+      const looks = [s.body, ...s.moons].map(b => lookOf(b.look));
+      expect(new Set(looks.map(l => l.name)).size).toBe(3);
+      expect(new Set(looks.map(l => l.astra.age)).size).toBe(1);
+      expect(looks[1].p).not.toEqual(looks[2].p);
+      expect(looks[1].astra.k).toBe(6);
+      expect(lookOf(s.moons[0].look)).toEqual(looks[1]);
+    }
   });
 
   it('hand back what’s near a point, nearest first', () => {
@@ -150,6 +182,7 @@ describe('the atlas’s worlds canon shows', () => {
       expect(s.body.look.base, name).toBe(base);
       expect(LOOKS[base].family, name).toBe(family);
       expect(Math.abs(s.body.look.hue), name).toBeLessThanOrEqual(0.14);
+      expect(lookOf(s.body.look).astra, name).toBeUndefined();
     }
   });
 });

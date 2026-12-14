@@ -15,17 +15,19 @@
 // pixels dimmed rather than widened.
 //
 // starNodeUniforms() → { uDpr, uTime, uLive, uFocus }: uniform nodes, fresh (starLook.js's starUniforms)
-// starNodes(radius, u) → { vertexNode, colorNode }: for a MeshBasicNodeMaterial over an
+// starNodes(radius, u, { fade }) → { vertexNode, colorNode }: for a MeshBasicNodeMaterial over an
 //   InstancedBufferGeometry with `aCorner` (vec2, per vertex) and, per instance, `position`
 //   (the star's way, a unit vec3), `aStops`, `aColor` (its tint) and `aSeed`; `radius` how
-//   far out the stars sit (starLook.js's starDefines(radius))
+//   far out the stars sit (starLook.js's starDefines(radius)); `fade` (a number or a node,
+//   1 by default, as the galaxy's sky passes it) dims each star's light as starOut's does,
+//   before its colour is told by it (the universe map's sky passes one of its own)
 
 import { Fn, abs, attribute, cameraProjectionMatrix, clamp, dot, exp, float, fract, instanceIndex, length, max, min, mix, modelViewMatrix, select, sin, smoothstep, step, uniform, vec2, vec3, vec4, viewportSize } from 'three/tsl';
 import { SHIMMER, SKY_STAR } from '../space/starSky';
 
 export const starNodeUniforms = () => ({ uDpr: uniform(1), uTime: uniform(0), uLive: uniform(1), uFocus: uniform(-1) });
 
-export function starNodes(radius, u) {
+export function starNodes(radius, u, { fade = 1 } = {}) {
   const dir = attribute('position', 'vec3');
   const stops = attribute('aStops', 'float');
   const tint = attribute('aColor', 'vec3');
@@ -33,7 +35,7 @@ export function starNodes(radius, u) {
   const corner = attribute('aCorner', 'vec2');
 
   // (starOut: per star, in the vertex stage)
-  const bright0 = clamp(float(SKY_STAR.bright[0]).add(stops.mul(SKY_STAR.bright[1])), 0, SKY_STAR.bright[2]);
+  const bright0 = clamp(float(SKY_STAR.bright[0]).add(stops.mul(SKY_STAR.bright[1])), 0, SKY_STAR.bright[2]).mul(fade);
   const size0 = clamp(float(SKY_STAR.size[0]).add(max(stops, 0).mul(SKY_STAR.size[1])), SKY_STAR.size[0], SKY_STAR.size[2]);
   // its colour: toward white by how faint it is (lib/space/starSky.js's starHue)
   const grey = vec3(dot(tint, vec3(1 / 3)));

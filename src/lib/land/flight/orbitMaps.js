@@ -18,12 +18,12 @@
 // asks for maps carries none of the field, the noise or the planet tables.
 //
 // A tier with a first map (High and Ultra: ./orbitMapSize.js) is asked for
-// it with `{ first: true }`, at the pool's first priority; its own, four
+// it with `{ first: true }` at the pool's first priority. Its own, sixteen
 // times the texels, goes to the pool behind every first map waiting
 // (priority 1), so a big map baking never holds up a world's first picture
 // by more than the one bake in hand. On a tier with none, the first and the
 // own are one map and one bake. The cap counts maps of 512 × 256 or under as
-// one each and bigger ones by their texels (a 1,024 × 512 is four).
+// one each and bigger ones by their texels (a 2,048 × 1,024 is sixteen).
 // The optional { ultra: true } refinement is for the one world filling
 // the view. A separate group bakes it by latitude and is terminated on
 // release or completion. No 4K map enters the ordinary cache. The workers
@@ -31,17 +31,33 @@
 // never copies the two 32 MiB textures in the frame they arrive.
 //
 //   ORBIT_WORKER → the pool's name for it; makeOrbitWorker() → the worker
-//   createOrbitMaps({ workers, make, cap = 16 }) → { get(spec, tier, { first }) → Promise<map | null>,
+//   createOrbitMaps({ workers, make, cap = 16, textureOrder = false }) → { get(spec, tier, { first }) → Promise<map | null>,
 //     forRow(row, tier, { first }) → Promise<map | null>, peek(spec | row, tier, { first }) → map | null,
 //     release(spec | row, tier, { first }): one waiting ask no longer wants its map (it settles
 //     null once none does), stats() → { cached, flying }, dispose() }
-//   (a map: { width, height, rgba (sRGB bytes, alpha 0 under water), biome, relief (a normal's tilt) })
+//   (a map: { width, height, rgba, biome, relief }. Alpha is 0 under water
+//   except on skinReady maps, where the rows and alpha are in texture order.)
 
 import { hasFirstMap, orbitMapSize } from './orbitMapSize.js';
 
 export const ORBIT_WORKER = 'flight-orbit-map';
 export const ORBIT_ULTRA_WORKER = 'flight-orbit-close';
 export const makeOrbitWorker = () => new Worker(new URL('./orbitMap.worker.js', import.meta.url), { type: 'module' });
+
+// Both refinements use the same native terrain samples and texture order.
+// Each strip is copied once when it arrives. The draw thread never flips
+// the entire planet or inverts a full alpha plane during a texture swap.
+function addStrip(out, part, width, height, start, rows) {
+  const pixels = width * rows;
+  if (!part?.skinReady || part.width !== width || part.height !== height || part.start !== start || part.rows !== rows ||
+    part.rgba?.length !== 4 * pixels || part.biome?.length !== pixels || part.relief?.length !== 4 * pixels) return null;
+  out ??= { width, height, skinReady: true, rgba: new Uint8Array(width * height * 4), biome: new Uint8Array(width * height), relief: new Uint8Array(width * height * 4) };
+  const offset = (height - start - rows) * width;
+  out.rgba.set(part.rgba, offset * 4);
+  out.biome.set(part.biome, offset);
+  out.relief.set(part.relief, offset * 4);
+  return out;
+}
 
 // A complete map weighs 72 MiB. Only one can be under construction. Each
 // lane has one strip on the wire, so it never queues up returned buffers.
@@ -67,16 +83,8 @@ function closeMaps(workers, make) {
         const key = `${row.id}:${width}x${height}:${start}`;
         const part = await workers.request(ORBIT_ULTRA_WORKER, { key, row, width, height, start, rows, skinReady: true });
         if (active !== job) return;
-        const pixels = width * rows;
-        if (!part?.skinReady || part.start !== start || part.rgba?.length !== 4 * pixels || part.biome?.length !== pixels || part.relief?.length !== 4 * pixels) {
-          stop();
-          return;
-        }
-        out ??= { width, height, skinReady: true, rgba: new Uint8Array(width * height * 4), biome: new Uint8Array(width * height), relief: new Uint8Array(width * height * 4) };
-        const offset = (height - start - rows) * width;
-        out.rgba.set(part.rgba, offset * 4);
-        out.biome.set(part.biome, offset);
-        out.relief.set(part.relief, offset * 4);
+        out = addStrip(out, part, width, height, start, rows);
+        if (!out) { stop(); return; }
       }
     };
     await Promise.all(Array.from({ length: size }, lane));
@@ -103,7 +111,7 @@ function closeMaps(workers, make) {
   };
 }
 
-export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16 } = {}) {
+export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16, textureOrder = false } = {}) {
   workers.define(ORBIT_WORKER, make, { size: 1 });
   const close = closeMaps(workers, make);
   const cached = new Map(); // key → map, the most recent last
@@ -135,6 +143,23 @@ export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16 } = 
     return map;
   };
 
+  // Only one 18 MiB intermediate map is assembled at a time.
+  let fineTail = Promise.resolve();
+  // Yield the worker after each band so a new preview can overtake a fine
+  // pass, and a world that has gone away never holds up a whole 2K bake.
+  async function fineMap(msg, job) {
+    const { width, height, key } = msg;
+    let out = null;
+    for (let start = 0; start < height; start += 64) {
+      const rows = Math.min(64, height - start);
+      const part = await workers.request(ORBIT_WORKER, { ...msg, start, rows, skinReady: true });
+      if (flying.get(key) !== job) return null;
+      out = addStrip(out, part, width, height, start, rows);
+      if (!out) return null;
+    }
+    return out;
+  }
+
   // `of` is the spec or the row; `what` the message's own field for it
   function bake(of, tier, what, first) {
     if (typeof of?.id !== 'string' || !of.id || disposed) return Promise.resolve(null);
@@ -147,7 +172,15 @@ export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16 } = 
     }
     // (a bake let go, or a page gone, before its ask reached the pool is never sent)
     const job = Promise.resolve()
-      .then(() => (flying.get(key) === job ? workers.request(ORBIT_WORKER, { key, [what]: of, width, height, ...(!first && hasFirstMap(tier) ? { priority: 1 } : {}) }) : null))
+      .then(() => {
+        if (flying.get(key) !== job) return null;
+        const fine = !first && hasFirstMap(tier);
+        const msg = { key, [what]: of, width, height, ...(fine ? { priority: 1 } : {}) };
+        if (!textureOrder || !fine) return workers.request(ORBIT_WORKER, msg);
+        const next = fineTail.then(() => flying.get(key) === job ? fineMap(msg, job) : null);
+        fineTail = next.then(() => {}, () => {});
+        return next;
+      })
       .catch(() => null)
       .then((answer) => {
         // (a bake let go, or one that comes back after dispose, is kept by no one)
@@ -155,7 +188,7 @@ export function createOrbitMaps({ workers, make = makeOrbitWorker, cap = 16 } = 
         flying.delete(key);
         waiting.delete(key);
         if (!answer?.rgba || disposed) return null;
-        const out = { width: answer.width, height: answer.height, rgba: answer.rgba, biome: answer.biome, relief: answer.relief };
+        const out = answer.skinReady ? answer : { width: answer.width, height: answer.height, rgba: answer.rgba, biome: answer.biome, relief: answer.relief };
         cached.set(key, out);
         held += weightOf(out);
         while (held > cap && cached.size > 1) forget(cached.keys().next().value);

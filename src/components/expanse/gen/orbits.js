@@ -59,6 +59,23 @@ function rotate(v, n, theta) {
   ];
 }
 
+// Solve Kepler's equation relative to apoapsis, where the saved orbit starts.
+// The outputs scale the original radial vector and its tangent. The outer
+// radius is one. Four steps reach floating-point accuracy for these orbits.
+function apoapsisPosition(turn, inwardShare) {
+  const eccentricity = inwardShare / (2 - inwardShare);
+  const major = 1 / (1 + eccentricity);
+  let anomaly = turn;
+  for (let i = 0; i < 4; i++) {
+    const cos = Math.cos(anomaly);
+    anomaly -= (anomaly + eccentricity * Math.sin(anomaly) - turn) / (1 + eccentricity * cos);
+  }
+  return [
+    major * (Math.cos(anomaly) + eccentricity),
+    major * Math.sqrt(1 - eccentricity * eccentricity) * Math.sin(anomaly),
+  ];
+}
+
 export function orbitAt(planet, t) {
   const { at, centre } = planet;
   const r0 = [at[0] - centre[0], at[1] - centre[1], at[2] - centre[2]];
@@ -68,7 +85,16 @@ export function orbitAt(planet, t) {
   const m = [r0[1] * yx[2] - r0[2] * yx[1], r0[2] * yx[0] - r0[0] * yx[2], r0[0] * yx[1] - r0[1] * yx[0]];
   const ml = Math.hypot(m[0], m[1], m[2]);
   const n = ml > 0 ? [m[0] / ml, m[1] / ml, m[2] / ml] : [0, 1, 0];
-  const p = rotate(r0, n, turnAt(planet.revs, t));
+  const angle = turnAt(planet.revs, t);
+  if (ml > 0 && planet.inwardShare > 0) {
+    const [along, across] = apoapsisPosition(angle, planet.inwardShare);
+    return [
+      centre[0] + r0[0] * along + (n[1] * r0[2] - n[2] * r0[1]) * across,
+      centre[1] + r0[1] * along + (n[2] * r0[0] - n[0] * r0[2]) * across,
+      centre[2] + r0[2] * along + (n[0] * r0[1] - n[1] * r0[0]) * across,
+    ];
+  }
+  const p = rotate(r0, n, angle);
   return [centre[0] + p[0], centre[1] + p[1], centre[2] + p[2]];
 }
 

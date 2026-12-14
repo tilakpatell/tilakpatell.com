@@ -192,6 +192,24 @@ describe('the ground with kit clutter', () => {
     const palette = { low: '#5a3f7a', high: '#9a7fc0', rock: '#40304c', accent: '#b060d0', deep: '#2a1840' };
     const violet = { id: 'e:9,9:0:1', type: 'forest', round: { radius: 20000, at: [0, 1, 0] }, palette, ground: { palette }, flora: { family: 'forest', density: 1, pick: 0.1 } };
 
+    it('keeps full branches and distant crowns longer on Ultra desktop without expanding tablet view', async () => {
+      const spec = { ...violet, astra: { seed: 29 } };
+      for (const touch of [false, true]) {
+        const f = fakes();
+        const info = () => ({ radius: 4, height: 15, trunk: 0.3, tones: [[0.1, 0.3, 0.1], [0.2, 0.5, 0.2]] });
+        const load = (pack) => ({ ...f.load(pack), info });
+        const kc = createKitClutter(new THREE.Group(), { spec, tier: 'ultra', touch, load, makePool: f.makePool });
+        await kc.settled;
+        const trees = f.makePool.mock.calls.filter(([, , options]) => options.puff);
+        expect(trees.length).toBe(2);
+        for (const [, , options] of trees) {
+          expect(options.reach).toBe(touch ? 2400 : 3000);
+          if (!touch) expect(options.bands).toEqual([90, 365]);
+        }
+        kc.dispose();
+      }
+    });
+
     it('mixes two modelled species, with lightweight shaded distant crowns, on an Astra forest', async () => {
       const f = fakes();
       const spec = { ...violet, astra: { seed: 29 } };
@@ -207,8 +225,8 @@ describe('the ground with kit clutter', () => {
       const disposals = [];
       for (const [, name, { puff, bands, reach, shadows }] of trees) {
         expect(shadows).toBe(true);
-        expect(bands[1]).toBeLessThan(650);
-        expect(reach).toBeGreaterThanOrEqual(2200);
+        expect(bands).toEqual([70, 300]);
+        expect(reach).toBe(2600);
         expect(puff.material.vertexColors).toBe(true);
         const map = puff.material.map;
         expect(map.image.width).toBeGreaterThanOrEqual(256);

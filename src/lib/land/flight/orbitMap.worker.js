@@ -1,7 +1,6 @@
-// A planet's orbit map (./orbitMap.js) made off the main thread: a 1,024 × 512
-// bake is seconds of noise (its first, 512 × 256, a quarter of that). One
-// job at a time (runtime/workers.js gives a worker one), so a cancel never reaches a job here but the one being
-// made, whose answer the pool then ignores; the cancel itself is ignored.
+// Generate orbit maps off the draw thread. The close and intermediate
+// passes run one latitude strip at a time. The pool can cancel a job or
+// prioritise another world's preview between requests.
 // Its buffers go back transferred, without a copy.
 //
 // Given a spec, it bakes it. Given the planet's row (an Expanse row, as
@@ -25,8 +24,8 @@ const specOfRow = (row) => {
   }
 };
 
-// Reuse one spec per worker while it visits several latitudes of a 4K
-// body. This worker group is closed as soon as the globe is ready.
+// Reuse one spec per worker between strips. A preview for another
+// world can run in the same worker before the next strip is requested.
 let active = null;
 self.onmessage = (e) => {
   const msg = e.data;
@@ -40,6 +39,10 @@ self.onmessage = (e) => {
     return;
   }
   if (strip && msg.row) active = { id: msg.row.id, seed: msg.row.seed, spec };
-  const map = strip ? bakeOrbitStrip(spec, msg) : bakeOrbitMap(spec, { width, height });
+  // Sample spherical previews once per texel, like the 2K and 4K passes.
+  // Hand-painted worlds and cloud decks retain their own sampling paths.
+  const map = strip ? bakeOrbitStrip(spec, msg)
+    : spec.round && width >= 512 ? bakeOrbitStrip(spec, { width, height, start: 0, rows: height })
+    : bakeOrbitMap(spec, { width, height });
   self.postMessage({ key, ...map }, [map.rgba.buffer, map.biome.buffer, map.relief.buffer]);
 };

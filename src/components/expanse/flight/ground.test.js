@@ -219,7 +219,7 @@ describe('a generated planet’s ground', () => {
     return meshes;
   };
 
-  it('tints a generated planet’s ground and no roster planet’s', async () => {
+  it('tints a generated planet’s ground and keeps Hoth’s authored colours', async () => {
     expect(forest.round).toBeTruthy();
     const scene = new THREE.Scene();
     // (every answer the pool gave a leaf: one may be asked again)
@@ -271,12 +271,10 @@ describe('a generated planet’s ground', () => {
     expect(colourOf(forest).equals(new THREE.Color(forest.ground.palette.accent))).toBe(true);
     const own = { ...forest, ground: { ...forest.ground, palette: { ...forest.ground.palette, accent: '#123456' } } };
     expect(colourOf(own).equals(new THREE.Color('#123456'))).toBe(true);
-    // the fifty and the seeded worlds' plane ground keep their trees in the high
-    for (const id of ['kashyyyk', 'e:1,0:0:1']) {
-      const spec = planetSpecOf(id);
-      expect(spec.round, id).toBeFalsy();
-      expect(colourOf(spec).equals(new THREE.Color(spec.palette.high)), id).toBe(true);
-    }
+    const authored = planetSpecOf('kashyyyk');
+    expect(colourOf(authored).equals(new THREE.Color(authored.palette.high))).toBe(true);
+    const seeded = planetSpecOf('e:1,0:0:1');
+    expect(colourOf(seeded).equals(new THREE.Color(seeded.ground.palette.accent))).toBe(true);
   });
 });
 

@@ -4,6 +4,8 @@ import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
 import { THING_KINDS } from '../gen/things';
 import { orbitAt } from '../gen/orbits';
+import { giantTracks } from '../../../lib/space/giantWeather';
+import { astraOf } from '../../../lib/space/astra';
 import { companionsOf } from '../gen/companions';
 import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
 import { createDiscs, pickDiscs } from './discs';
@@ -27,7 +29,7 @@ const writer = () => {
   return {
     got,
     begin: () => (got.length = 0),
-    push: (x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key, rough) => got.push({ at: [x, y, z], r, c: [cr, cg, cb], l: [lx, ly, lz], alpha, key, rough }),
+    push: (x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key, rough, weather) => got.push({ at: [x, y, z], r, c: [cr, cg, cb], l: [lx, ly, lz], alpha, key, rough, weather }),
     end() {},
   };
 };
@@ -168,6 +170,31 @@ describe('the discs fed', () => {
     expect(liftOf(2)).toBeCloseTo(0.08, 6);
   });
 
+  it('carries each generated giant’s Astra jets and largest storm in its existing disc', () => {
+    const planets = ['gas', 'ringed', 'rock'].map((type, i) => planet(`E:5,0:7:${i}`, type, [390400 + 500 * i, 0, 0]));
+    const sector = addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [{ ...HAND.systems[0], id: 'E:5,0:7', planets }], wonders: [] });
+    const w = writer();
+    const view = createDiscs(w);
+    const feed = (t) => {
+      view.feed([sector], [390000, 300, -1500], t);
+      return w.got.map((d) => d.weather);
+    };
+    const start = feed(0);
+    expect(start).toHaveLength(4);
+    expect(start[0]).toBeNull();
+    expect(start[3]).toBeNull();
+    for (const i of [0, 1]) {
+      const profile = astraOf(planets[i]);
+      const [storm] = giantTracks(profile);
+      expect(start[i + 1]).toMatchObject({ seed: profile.seed, longitude: storm.longitude, y: Math.sin(storm.latitude), r: storm.radius / profile.radiusKm });
+      expect(Math.sign(start[i + 1].bands)).toBe(profile.k === 4 ? -1 : 1);
+    }
+    expect(start[1]).not.toEqual(start[2]);
+    const later = feed(913);
+    expect(later[1]).toBe(start[1]);
+    expect(later[2]).toBe(start[2]);
+  });
+
   it('colours a rogue world’s disc as the look it is built with, dim: it has no star', () => {
     const rogue = (seed) => addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [], wonders: [{ id: 'E:5,0:w7', kind: 'rogue', at: [392000, 0, -22000], size: 400, ...(seed == null ? {} : { seed }) }] });
     const discOf = (sector) => {
@@ -180,6 +207,11 @@ describe('the discs fed', () => {
     const hex = rogueSwatch('E:5,0:w7', 5n, rogueTypeOf(5n));
     // (the look's own colour, in the light of space: it has no star, so three tenths of a lit world's)
     expect(a.c.map((v) => Math.round((v / 0.3) * 255))).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
+    const seeds = Array.from({ length: 64 }, (_, i) => BigInt(i));
+    const gas = seeds.find((seed) => rogueTypeOf(seed) === 'gas');
+    const rock = seeds.find((seed) => rogueTypeOf(seed) === 'rock');
+    expect(discOf(rogue(gas)).weather.seed).toBe(astraOf({ id: 'E:5,0:w7', seed: gas, type: 'gas', rogue: true }).seed);
+    expect(discOf(rogue(rock)).weather).toBeNull();
     expect(discOf(rogue(6n)).c).not.toEqual(a.c);
     // (one with no seed to make a look from keeps the kind's own brown)
     expect(discOf(rogue(null)).c).not.toEqual(a.c);

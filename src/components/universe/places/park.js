@@ -20,8 +20,8 @@
 // star. A moon's gap is worked out exactly, not sampled: 64 points round its
 // circle miss up to a tenth of its orbit between them.
 //
-// gapRadius(system, least, margin) → the least r ≥ least with |r − orbit| ≥
-//   extentOf(planet) + margin for every planet
+// gapRadius(system, least, margin) → the least r ≥ least outside every
+//   planet's periapsis-to-apoapsis band by its extent and the margin
 // moonGap(offset, moon) → the least distance from a point (offset from the
 //   planet's middle) to the moon's whole circle
 // parkDistance(dest) → how far from the place's middle it parks (dest needs
@@ -105,7 +105,8 @@ export function gapRadius(system, least, margin) {
     moved = false;
     for (const p of system.planets ?? []) {
       const need = extentOf(p) + margin;
-      if (r > p.orbit - need && r < p.orbit + need) {
+      const periapsis = p.orbit * (1 - (p.inwardShare ?? 0));
+      if (r > periapsis - need && r < p.orbit + need) {
         r = p.orbit + need;
         moved = true;
       }

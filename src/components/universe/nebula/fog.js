@@ -21,7 +21,7 @@ export const FOG_EMIT = 0.5;
 // the ship's lights' warm white
 const GLOW = new THREE.Color(1, 0.9, 0.78).multiplyScalar(0.35);
 
-export function createFog({ volume, row }) {
+export function createFog({ volume, row, nurseryTexture = null }) {
   const geo = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(2, 2);
   geo.index = quad.index;
@@ -34,8 +34,10 @@ export function createFog({ volume, row }) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: FOG_VERT,
     fragmentShader: FOG_FRAG,
+    defines: nurseryTexture ? { ASTRA_NURSERY: 1 } : {},
     uniforms: {
       uVolume: { value: volume },
+      ...nurseryTexture?.uniforms,
       ...formUniforms(),
       uCentre: { value: new THREE.Vector3() },
       uRadius: { value: 1 },

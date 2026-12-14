@@ -402,6 +402,8 @@ function starMaterial() {
   const u = starNodeUniforms();
   const mat = additive();
   mat.uniforms = u;
+  // (never tone mapped: a tone map put on the galaxy's node pass later would squash the cores, which are linear light as the GLSL's are)
+  mat.toneMapped = false;
   const { vertexNode, colorNode } = starNodes(SKY_R * 0.98, u);
   mat.vertexNode = vertexNode;
   mat.colorNode = colorNode;

@@ -368,7 +368,7 @@ describe('a world seen from across the map', () => {
   });
 });
 
-describe('the -xl maps, 4096 on ultra', () => {
+describe('the -xl maps, 4096 near capable desktops', () => {
   it('a strong card asks for the -xl KTX2 of a baked planet’s colour map', () => {
     expect(mapFile('middleearth', 'ultra')).toBe('middleearth-xl.ktx2');
     for (const id of ['breakingbad', 'caribbean', 'rickmorty', 'office', 'music', 'marvel', 'potter', 'invincible', 'transformers']) expect(mapFile(id, 'ultra')).toBe(`${id}-xl.ktx2`);
@@ -391,8 +391,11 @@ describe('the -xl maps, 4096 on ultra', () => {
     expect(mapFile('middleearth', 'ultra', { xl: false })).toBe('middleearth-hq.webp');
     // (ultra already wears the -hq set: the -xl is all it adds, its fallback the file it wears)
     expect(nearSet('middleearth', 'ultra')).toEqual([{ name: 'middleearth', file: 'middleearth-xl.ktx2', colour: true }]);
-    // high near: the -hq copies, never the -xl
-    expect(nearSet('middleearth', 'high').map((m) => m.file)).not.toContain('middleearth-xl.ktx2');
+    // High keeps its -hq fallback in case the compressed colour fails.
+    for (const name of ['middleearth', 'breakingbad', 'caribbean', 'rickmorty', 'office', 'music', 'marvel', 'potter', 'invincible', 'transformers']) {
+      const colour = nearSet(name, 'high').find((m) => m.name === name);
+      expect(colour).toEqual({ name, file: `${name}-xl.ktx2`, fallback: mapFile(name, 'ultra', { xl: false }), colour: true });
+    }
   });
   it('at ultra, an 8192 map where one has been baked, the -xl to fall back on', async () => {
     const { nearSet } = await import('./planets');
@@ -417,22 +420,46 @@ describe('a planet’s near maps', () => {
     expect(mapsOf('travel')).toEqual(expect.arrayContaining(['earth', 'earth-clouds']));
     expect(mapsOf('home')).toEqual([]);
   });
-  it('near, a desktop gets the -hq copies of what has one, and only those', async () => {
+  it('pairs the authored 4096 colour with the sharpest available normals and clouds near a desktop', async () => {
     const { nearSet } = await import('./planets');
     const set = nearSet('middleearth', 'high');
-    expect(set.map((m) => m.file).sort()).toEqual(['middleearth-clouds-hq.webp', 'middleearth-hq.webp', 'middleearth-normal-hq.webp']);
+    expect(set.map((m) => m.file).sort()).toEqual(['middleearth-clouds-hq.webp', 'middleearth-normal-hq.webp', 'middleearth-xl.ktx2']);
     expect(set.find((m) => m.name === 'middleearth')).toMatchObject({ colour: true });
     expect(set.find((m) => m.name === 'middleearth-normal')).toMatchObject({ colour: false });
     // a weak card's desktop: the standard file over its -sm
     expect(nearSet('middleearth', 'mid').map((m) => m.file)).toContain('middleearth.webp');
-    // (Cybertron starts a desktop on its 1024 copies: near, the 2048 ones it used to start on)
+    // Cybertron uses the original 2048 image if its 4096 colour is unavailable.
     expect(nearSet('transformers', 'high')).toEqual([
       { name: 'transformers-normal', file: 'transformers-normal.webp', colour: false },
-      { name: 'transformers', file: 'transformers.webp', colour: true },
+      { name: 'transformers', file: 'transformers-xl.ktx2', fallback: 'transformers.webp', colour: true },
     ]);
     expect(nearSet('transformers', 'mid').map((m) => m.file).sort()).toEqual(['transformers-normal.webp', 'transformers.webp']);
     expect(nearSet('middleearth', 'low')).toEqual([]);
   });
+  it('restores Earth’s far map, flat relief and cloud shadows after leaving orbit', async () => {
+    const THREE = await import('three');
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const make = () => Object.fromEntries(['earth', 'earth-night', 'earth-clouds', 'earth-bump'].map((name) => [name, new THREE.Texture()]));
+    const far = make(), near = make();
+    const p = buildPlanet(byId('travel'), far);
+    const mat = p.body.material;
+    const check = (T) => {
+      expect(mat.map).toBe(T.earth);
+      expect(mat.bumpMap).toBe(T['earth-bump']);
+      expect(mat.userData.air.uNight.value).toBe(T['earth-night']);
+      expect(mat.userData.ground.uClouds.value).toBe(T['earth-clouds']);
+      expect(p.group.children.some((o) => o.material?.alphaMap === T['earth-clouds'])).toBe(true);
+    };
+    check(far);
+    const version = mat.version;
+    p.swapMaps(near);
+    check(near);
+    p.swapMaps(null);
+    check(far);
+    expect(mat.version).toBe(version);
+  });
+
   it('swaps a built planet’s maps in place and puts them back', async () => {
     const gradient = { addColorStop() {} };
     const canvas = { width: 0, height: 0, getContext: () => new Proxy({}, { get: (_, k) => (k === 'canvas' ? canvas : () => gradient), set: () => true }) };

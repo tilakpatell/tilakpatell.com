@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINE, ORBIT_CYCLE, REV_K, bodiesAt, moonAt, orbitAt, revsFor, spaceTime, turnAt } from './orbits';
 import { yearAt } from '../../../lib/space/year';
-import { WIDE_MAX } from './systems';
+import { archOrbits, WIDE_MAX } from './systems';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const planet = { id: 'E:1,0:0:0', at: [241000, 30, 5000], centre: [240000, 0, 5000], orbit: 1000, revs: revsFor(1000), radius: 40 };
@@ -83,4 +83,21 @@ describe('orbitAt', () => {
     }
   });
   it('reads the shared clock in seconds', () => expect(spaceTime(1.5e12)).toBe(1.5e9));
+
+  it('fits Astra ellipses inside the established gap and begins at the saved position', () => {
+    const outer = { ...planet, seed: 255n, at: [241500, 30, 5000], orbit: 1500, slot: 1370, revs: revsFor(1500) };
+    const [, shaped] = archOrbits([{ ...planet }, outer]);
+    const start = orbitAt(shaped, 0);
+    expect(start).toEqual(outer.at);
+    expect(shaped.inwardShare).toBeGreaterThan(.02);
+    const apoapsis = len(start, outer.centre);
+    const halfYear = ORBIT_CYCLE / (2 * outer.revs);
+    const periapsis = len(orbitAt(shaped, halfYear), outer.centre);
+    expect(periapsis / apoapsis).toBeCloseTo(1 - shaped.inwardShare, 10);
+    expect(periapsis).toBeGreaterThanOrEqual(outer.slot);
+    expect(periapsis - outer.radius - planet.radius - len(planet.at, planet.centre)).toBeGreaterThan(40);
+    expect(len(orbitAt(shaped, halfYear + 1), orbitAt(shaped, halfYear)))
+      .toBeGreaterThan(len(orbitAt(shaped, 1), start));
+    expect(orbitAt(shaped, ORBIT_CYCLE * FINE)).toEqual(start);
+  });
 });

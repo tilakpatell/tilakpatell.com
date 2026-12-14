@@ -1,16 +1,14 @@
 // Where the flight starts when a link sends it to a spot (?at=<lat>,<lon>,<bearing>,
 // ./spot.js's): low over the spot, heading the way the ship was heading.
 //
-// A round planet is flown through a chart (./sphere.js's chartOf), and the
-// chart is laid round the middle of the cell the spot is in, a cell about
-// CHART_CELL a side, not round the spot itself. So everyone who comes down in
-// one cell flies one chart, its places where everyone else's are, and meets
-// the others in one room (the room is named by the chart: the flight's
-// netKeyOf). The ship starts over the spot, within half a cell's diagonal of
-// the chart's middle. A plane planet (the seeded thirteen, the named worlds)
-// has one chart whatever the spot: the ship starts at the spot's point of the
-// window its orbit map was baked from. A gas giant's cloud deck flies as it
-// always has.
+// Most round planets use a chart (./sphere.js's chartOf) centred on the
+// spot's cell, about CHART_CELL a side. Everyone in one cell shares one
+// chart and multiplayer room (the flight's netKeyOf). Buildable planets
+// instead share one permanent chart and room for the whole planet, so
+// saved x,z positions always point to the same ground. The ship starts at
+// the spot projected into that chart. On an authored plane, the spot maps
+// into the window its orbit map was baked from. Gas giants keep their
+// cloud deck start.
 //
 // Pure: runs in Node and in a worker.
 //
@@ -19,10 +17,11 @@
 //   chartCellOf(lat, lon, radius) → { key: 'i,j', lat, lon }: the cell a spot is in, and its middle
 //   windowPoint(lat, lon) → [x, z]: a spot on a plane planet's orbit map, in the flight's metres
 //   landingOf(spec, spot) → { spec, start: [x, z], yaw, chart } | null (none to start from: no spec,
-//     no spot, or a cloud deck); `spec` is the one to fly, charted round the cell, its
+//     no spot, or a cloud deck); `spec` is the one to fly, its
 //     `round.noon` the spot under the sun as the ship dove when the spot names one (a unit
-//     vector on its sphere: ../../../components/expanse/flight/skyLook.js's noonOf), and
-//     `chart` its cell's key (null on a plane)
+//     vector on its sphere: ../../../components/expanse/flight/skyLook.js's noonOf),
+//     `round.arrival` the fixed chart's start for the sky, and
+//     `chart` its cell's key (null when the whole planet shares a room)
 //   arrivalShip({ start, yaw }, groundAt) → the ship, low over the start, nose a little down
 //   readSpot, spotQuery: ./spot.js's, so the page reads the spot and the chart from here
 
@@ -60,16 +59,17 @@ export function landingOf(spec, spot) {
   const b = ((finite(spot.bearing) ? spot.bearing : 0) * Math.PI) / 180;
   if (!spec.round) return { spec, start: windowPoint(spot.lat, spot.lon), yaw: -b + 0, chart: null };
   const { radius } = spec.round;
-  const c = chartCellOf(spot.lat, spot.lon, radius);
-  const charted = withNoon(chartedAt(spec, dirOfLatLon(c.lat, c.lon)), spot.noon);
-  const chart = chartOf(charted.round.at, radius);
+  const c = spec.buildable ? null : chartCellOf(spot.lat, spot.lon, radius);
+  const base = c ? chartedAt(spec, dirOfLatLon(c.lat, c.lon)) : spec;
+  const chart = chartOf(base.round.at, radius);
   const d = dirOfLatLon(spot.lat, spot.lon);
   const start = chart.toChart(d);
+  const charted = withNoon(c ? base : { ...base, round: { ...base.round, arrival: start } }, spot.noon);
   // the bearing read on the chart: a metre that way from the spot, charted (the flight's nose is (−sin yaw, −cos yaw))
   const { east, north } = frameAt(d);
   const step = [0, 1, 2].map((k) => (north[k] * Math.cos(b) + east[k] * Math.sin(b)) / radius);
   const [ax, az] = chart.toChart(unit([d[0] + step[0], d[1] + step[1], d[2] + step[2]]));
-  return { spec: charted, start, yaw: Math.atan2(-(ax - start[0]), -(az - start[1])), chart: c.key };
+  return { spec: charted, start, yaw: Math.atan2(-(ax - start[0]), -(az - start[1])), chart: c?.key ?? null };
 }
 
 export function arrivalShip({ start, yaw }, groundAt) {
