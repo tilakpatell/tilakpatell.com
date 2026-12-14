@@ -429,4 +429,17 @@ Before, 2 of 18 failed; after, 18 of 18. The galaxy, which has no hold, comes ou
 
 That is 67 of 67, no page errors. “Seen” is a box inside the screen, displayed and visible, opacity above 0.3 down its parents, and on top at its middle by `elementFromPoint`. Before `width: max-content` the touch mark wrapped a word a line; the pictures are after.
 
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, on one dev server with its checkout switched against `main` at `a939da79`. Five alternated pairs first: 28.0, 26.5, 27.9, 27.0 and 30.0 here against 25.8, 24.7, 26.6, 25.4 and 26.9 on `main`, slower in all five. A cost was suspected in the strip’s frame, which now lies on a layer behind the strip and repaints with it each frame, so a round robin of four rounds followed, its order turned: `main`, this branch, and this branch with `frames.css` put back as on `main`. It gave 30.0, 26.1, 24.8 and 24.9 for `main` (26.5 on average); 27.8, 30.7, 24.8 and 24.3 for the branch (26.9); 25.7, 28.7, 26.5 and 26.3 for the branch without the frame’s move (26.8). The three are inside each other’s spread, and the slowest run follows the order and the machine’s drift, not the version.
+
+What carries to a real graphics chip is what is painted, so 300 frames were traced on each (Chromium’s timeline), calm and in a fight (a hit every 60 frames):
+
+| 300 frames | paints | paint ms | layer updates | raster tasks | raster ms |
+| --- | --- | --- | --- | --- | --- |
+| `main`, calm (two runs) | 602, 602 | 42.6, 42.4 | 1801, 1801 | 300, 300 | 127.6, 125.1 |
+| branch, calm (two runs) | 602, 602 | 45.0, 43.9 | 1501, 1501 | 300, 300 | 132.0, 143.1 |
+| `main`, in a fight | 698 | 84.5 | 1980 | 494 | 320.1 |
+| branch, in a fight | 707 | 88.5 | 1675 | 528 | 367.4 |
+
+Calm, the paints are the same and the paint time within 3 ms over 300 frames; the branch updates fewer layers. In a fight the branch paints 9 more times over the 300 frames, and rasters 0.16 ms a frame more: those are the guns and the powers, drawn now, which on `main` were laid out and clipped away.
+
 The pictures: [a desk, for its skill](mark-desk-skill.jpg), [a desk, for power](mark-desk-power.jpg), [a tablet, for its skill](mark-tablet-skill.jpg), [a tablet, for power](mark-tablet-power.jpg), [a tablet upright](mark-portrait-skill.jpg), [the galaxy on a tablet](mark-galaxy-tablet-power.jpg).
