@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { ASTRA, GREY, exposureOf, film } from './filmTone';
+import { EXPOSURE, KOSCHMIEDER, MEASURE, SUN, airMass, airSigma, airThrough, envSize, groundLight, keyLevel, measureDir, shadowPlan, skyLight, skyMeasure, snapTo, sunThrough, texelOf } from './pictureRules';
+
+describe('one exposure', () => {
+  it('is the universe map’s key, so the map and every world hold the same one', () => {
+    const src = readFileSync(new URL('../../components/universe/lighting.js', import.meta.url), 'utf8');
+    expect(Number(/export const KEY = ([\d.]+)/.exec(src)[1])).toBe(SUN);
+  });
+  it('is Astra’s, on the unit where a white face square to the full sun is 1', () => {
+    expect(EXPOSURE).toBe(exposureOf(SUN));
+    expect((SUN / Math.PI) * EXPOSURE).toBeCloseTo(ASTRA.exposure, 12);
+  });
+  it('keeps white paper in the sun under the film’s white, and a grey card near the middle', () => {
+    const paper = film(((0.9 * SUN) / Math.PI) * EXPOSURE);
+    expect(paper).toBeGreaterThan(0.65);
+    expect(paper).toBeLessThan(0.85);
+    const card = film(((GREY * SUN) / Math.PI) * EXPOSURE);
+    expect(card).toBeGreaterThan(GREY);
+    expect(card).toBeLessThan(0.3);
+  });
+});
+
+describe('one sun', () => {
+  it('crosses one air overhead and far more at the horizon', () => {
+    expect(airMass(1)).toBeCloseTo(1, 3);
+    expect(airMass(0.5)).toBeCloseTo(2, 1);
+    expect(airMass(0)).toBeGreaterThan(30);
+  });
+  it('is whole overhead, never more, less the lower it stands, none under the horizon', () => {
+    expect(sunThrough(1)).toBeCloseTo(1, 3);
+    let last = 1.0001;
+    for (let s = 1; s > 0; s -= 0.05) {
+      const t = sunThrough(s);
+      expect(t).toBeLessThanOrEqual(last);
+      expect(t).toBeGreaterThan(0);
+      last = t;
+    }
+    expect(sunThrough(0)).toBe(0);
+    expect(sunThrough(-0.3)).toBe(0);
+    expect(sunThrough(0.01)).toBeLessThan(0.01);
+  });
+  it('gives the key its level: SUN overhead in clear air, less under cloud', () => {
+    expect(keyLevel({ sinEl: 1 })).toBeCloseTo(SUN, 2);
+    expect(keyLevel({ sinEl: 1, cover: 0.75 })).toBeCloseTo(SUN / 4, 2);
+    expect(keyLevel({ sinEl: 1, cover: 2 })).toBe(0);
+    expect(keyLevel({ sinEl: -1 })).toBe(0);
+  });
+});
+
+describe('one sky', () => {
+  it('is the light that photographs as the picture drawn', () => {
+    for (const c of [0.02, 0.18, 0.5, 0.9]) expect(film(skyLight(c) * EXPOSURE)).toBeCloseTo(c, 6);
+    expect(skyLight(0)).toBe(0);
+    expect(skyLight(0.6)).toBeGreaterThan(skyLight(0.3));
+    expect(Number.isFinite(skyLight(4))).toBe(true);
+  });
+  it('sends back from the ground what it takes, by its albedo', () => {
+    expect(groundLight({ albedo: 0.2, key: Math.PI, sinEl: 1, skyUp: 0 })).toBeCloseTo(0.2);
+    expect(groundLight({ albedo: 0.2, key: 0, sinEl: 1, skyUp: 0.5 })).toBeCloseTo(0.1);
+    expect(groundLight({ albedo: 0.2, key: 3, sinEl: -0.2, skyUp: 0 })).toBe(0);
+    expect(groundLight({ albedo: 1, key: 2, sinEl: 0.5, skyUp: 0.3 })).toBeLessThanOrEqual(2 / Math.PI + 0.3);
+  });
+});
+
+describe('one air', () => {
+  it('leaves two parts in a hundred of a dark thing at the visibility', () => {
+    expect(airThrough(10000, airSigma(10000))).toBeCloseTo(Math.exp(-KOSCHMIEDER), 9);
+    expect(airThrough(10000, airSigma(10000))).toBeCloseTo(0.02, 3);
+  });
+  it('takes nothing at no distance, more the further, and nothing at all in no air', () => {
+    const s = airSigma(2000);
+    expect(airThrough(0, s)).toBe(1);
+    expect(airThrough(500, s)).toBeGreaterThan(airThrough(1500, s));
+    expect(airSigma(Infinity)).toBe(0);
+    expect(airSigma(0)).toBe(0);
+    expect(airThrough(1e6, 0)).toBe(1);
+  });
+});
+
+describe('the same picture on a weaker chip', () => {
+  it('draws a smaller shadow map over a smaller square, its texel near High’s', () => {
+    const high = shadowPlan('high');
+    expect(high).toEqual({ size: 2048, span: 120, texel: texelOf(120, 2048) });
+    for (const tier of ['ultra', 'high', 'mid', 'low']) {
+      const p = shadowPlan(tier);
+      expect(p.size).toBeGreaterThanOrEqual(1024);
+      expect(p.texel).toBeLessThanOrEqual(high.texel * 1.5);
+    }
+    expect(shadowPlan('nonsense')).toEqual(high);
+    expect(shadowPlan('high', 40).span).toBe(40);
+    expect(shadowPlan('low', 1e6).span).toBe(240);
+  });
+  it('bakes a smaller sky', () => {
+    expect([envSize('ultra'), envSize('high'), envSize('mid'), envSize('low')]).toEqual([256, 128, 64, 32]);
+    expect(envSize()).toBe(128);
+  });
+  it('holds the shadow square on whole texels', () => {
+    expect(snapTo(1.26, 0.5)).toBe(1.5);
+    expect(snapTo(-0.2, 0.5)).toBe(-0);
+  });
+});
+
+describe('the sky measured', () => {
+  it('looks round the horizon and up to the zenith', () => {
+    expect(measureDir(0, 0)).toEqual([1, 0, 0]);
+    expect(measureDir(0.25, 0)[2]).toBeCloseTo(1);
+    expect(measureDir(0.3, 1)[1]).toBeCloseTo(1);
+  });
+  const paint = (fn) => {
+    const { width, height } = MEASURE;
+    const px = new Float32Array(width * height * 4);
+    for (let j = 0; j < height; j++)
+      for (let i = 0; i < width; i++) {
+        const c = fn(measureDir((i + 0.5) / width, (j + 0.5) / height));
+        px.set([c[0], c[1], c[2], 1], (j * width + i) * 4);
+      }
+    return px;
+  };
+  it('reads a sky of one colour as that colour', () => {
+    const m = skyMeasure(paint(() => [0.2, 0.4, 0.8]), MEASURE, [1, 0.3, 0]);
+    for (const c of [m.up, m.horizon, m.sunSide]) {
+      expect(c[0]).toBeCloseTo(0.2, 5);
+      expect(c[1]).toBeCloseTo(0.4, 5);
+      expect(c[2]).toBeCloseTo(0.8, 5);
+    }
+  });
+  it('weighs the high sky for a level face, and the sun’s side of the horizon toward the sun', () => {
+    const m = skyMeasure(paint((d) => (d[1] > 0.7 ? [1, 1, 1] : d[0] > 0 ? [0.5, 0, 0] : [0, 0, 0.5])), MEASURE, [1, 0.2, 0]);
+    // (the cap over sin 0.7 is half a level face's light: 1 − 0.7²)
+    expect(m.up[1]).toBeCloseTo(0.51, 1);
+    expect(m.horizon[0]).toBeCloseTo(m.horizon[2], 5);
+    expect(m.sunSide[0]).toBeGreaterThan(m.sunSide[2] * 5);
+  });
+  it('has no sun’s side without a sun, or with one overhead: the horizon’s own mean', () => {
+    const px = paint((d) => [d[0] > 0 ? 0.3 : 0.1, 0.3, 0.3]);
+    expect(skyMeasure(px).sunSide).toEqual(skyMeasure(px).horizon);
+    expect(skyMeasure(px, MEASURE, [0, 1, 0]).sunSide).toEqual(skyMeasure(px).horizon);
+  });
+});
