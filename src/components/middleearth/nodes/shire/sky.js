@@ -194,6 +194,19 @@ export function makeSky(radius) {
 // ../../shire/sky.js's, copied: the moods blended into the sky, the
 // lights, the fog and the water (a twin's water: its uniforms are nodes
 // on `material.uniforms`, written the same way).
+// The sky light as the house look should measure it (its form in shade is
+// the sky's share, lib/three/houseNodes.js's light()). A town whose sky is
+// baked (../../towns/sunlight.js) has its sky light trimmed to a share and the
+// rest of it in the environment; it leaves the pair it set on the light
+// (`userData.townSky`). Still holding that trimmed light, the look is handed
+// the pair, the environment's part too, and measures the whole sky; set afresh
+// since by the town's mood (the untrimmed sky), it's handed the light alone,
+// so the environment isn't counted twice. Either way the whole of the sky.
+const lookLight = (hemi) => {
+  const t = hemi?.userData?.townSky;
+  return t && hemi.intensity === t.hemi ? { hemi, env: t.env } : { hemi };
+};
+
 export function makeAtmosphere({ sky, sun, hemi, fog, water, stage, house = null, moods: MOODS = SHIRE_MOODS }) {
   const mix = {};
   for (const k of KEYS) mix[k] = new THREE.Color();
@@ -249,7 +262,7 @@ export function makeAtmosphere({ sky, sun, hemi, fog, water, stage, house = null
           .lerp(tmp.set(shadowFor(MOODS.night)), night)
           .lerp(tmp.set(shadowFor(MOODS.dawn)), dawn),
       });
-      house.light({ sun, hemi });
+      house.light({ sun, ...lookLight(hemi) });
       // (the sky dome's own halo round the sun, which the moon hasn't)
       halo.copy(u.uSunColour.value).multiplyScalar(0.35 * (1 - u.uMoon.value));
       house.sky({
@@ -275,7 +288,7 @@ export function lookFrom(house, { sky, sun, hemi, fog, renderer, exposure = 1 })
     shadow: shadowFor({ hemiSky: hemi.color.getHex(), hemi: hemi.intensity }),
     fogMix: out ? 1 : 0,
   });
-  house.light({ sun, hemi });
+  house.light({ sun, ...lookLight(hemi) });
   haloOf.copy(u.uSunColour.value).multiplyScalar(0.35 * (1 - (u.uMoon?.value ?? 0)));
   house.sky({
     low: u.uHorizon.value,
