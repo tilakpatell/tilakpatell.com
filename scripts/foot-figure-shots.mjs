@@ -73,6 +73,10 @@ const census = () => {
     sunHigh: up && sun ? +(up.x * sun.x + up.y * sun.y + up.z * sun.z).toFixed(3) : null,
     day: sky ? +sky.day.toFixed(2) : null,
     skyLight: d.skyLight?.() ?? null,
+    traced: (() => {
+      const t = d.light?.traced?.();
+      return t ? { on: t.on, casters: t.casters, fix: t.fix.map((v) => +v.toFixed(3)) } : null;
+    })(),
     environmentIntensity: +(scene.environmentIntensity ?? 1).toFixed(3),
     lights: (() => {
       const l = [];
