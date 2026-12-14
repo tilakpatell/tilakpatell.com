@@ -94,6 +94,12 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 - **The owner’s A-wing, what is left** (2026-12-14, [the asset](../assets/awing.md), pull request #2452): frame times on the owner’s machine, at High and Ultra, with a battle’s A-wings close (only draws, triangles and map memory were measured, in software GL). The hunters and wingmen fly the full 300,000-triangle model at every range, because `universe/glbFleet.js` has no levels; giving that fleet the slots’ LOD waits on #2442, which owns the file. The surface’s parked A-wing (`surface/awing.glb`, the game’s) is unchanged. The new hull reads darker and more weathered than the game’s in the galaxy’s light, because its painted colour is about half as bright (the evidence’s last section). Brightening it (a colour factor, or a lighter colour map from the export) is the owner’s call. The 8,192 colour map takes about 358 MB of graphics memory as an uncompressed upload; a KTX2 (UASTC) cut would take about a quarter of that. `CREDITS.md` and the README’s counts are stale on main: `npm run credits` rewrites about 370 lines that this change left out.
 
 - **Darth Vader’s painted maps** ([the asset page](../assets/vader-paint.md), `surface/crewPaint.js`) were looked at in a neutral-light render only. Left: a look on a real card in a world at Ultra and High (the lacquer’s clear coat under a world’s own light, the 8,192 cuts’ memory and load time beside the other figures’); the same bake for the other heroes, each wanting its own rows in `PAINT` and its own finishes in a baker; a block-compressed (KTX2) form of the cuts, which the 25 MiB file limit rules out at 8,192 in UASTC.
+- **The full-resolution X-wing and Jedi starfighter, what is left** (2026-12-14, [the asset](../assets/hero-ships.md)):
+  - Frame times on a graphics chip, in a battle of X-wings.
+  - The pilot’s seat still shows the game’s cockpit (`galaxy/cabs.js`); seating it in the model’s own is not done.
+  - The universe map’s X-wing traffic is still the game’s light cut (`universe/glbFleet.js`, held by #2442).
+  - The X-wing has no normal or roughness maps; the source has none.
+  - The Low Eta-2 reads flatter at 512 maps.
 
 ## Checks
 
