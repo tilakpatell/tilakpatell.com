@@ -2,7 +2,7 @@
 
 The player’s RV is the 1986 Fleetwood Bounder the show drove, as the [driver’s seat](../../src/components/cockpit/vehicles/rv.js) already had it: a Class A motorhome with a flat nose under a raked two-pane windscreen, a long rear overhang, dual rear wheels and the brown, orange and tan stripes below the windows. The map flies `public/models/universe/rv-wings.glb`. The cockpit swings `public/models/cockpit/rv-wing.glb` out of the RV’s sides and shows the whole RV from outside as it leaves the road. Both files are made here by `scripts/build-rv.mjs`. Nothing is fetched and no texture service is needed.
 
-High and Ultra load the plain files. Mid and Low load `rv-wings.lo.glb` and `rv-wing.lo.glb`, the same geometry with maps of 1,024 pixels, chosen by the [shared texture policy](../decisions/2026-12-14-native-texture-detail.md). The cockpit warms the cut its level will ask for, never both.
+The RV is one model at three levels. Ultra loads `rv-wings.hq.glb` and `rv-wing.hq.glb`, every map as painted at 8,192 pixels. High loads the plain files with the same maps at 4,096. Mid and Low load `rv-wings.lo.glb` and `rv-wing.lo.glb` at 1,024. `finest` in `src/lib/heroFile.js` picks the first, and the [shared texture policy](../decisions/2026-12-14-native-texture-detail.md) picks the last. The geometry is the same in all three. The cockpit warms the file its level will ask for, never another.
 
 ## How it is made
 
@@ -12,12 +12,15 @@ High and Ultra load the plain files. Mid and Low load `rv-wings.lo.glb` and `rv-
 
 `scripts/rv/paint.mjs` paints two atlases as layers of colour, height, roughness, metal and occlusion. `scripts/rv/kit.mjs` rasterises the layers with sharp, wears the colour with noise, takes the normal map from the height and packs occlusion, roughness and metal into one map. The body’s atlas holds both sides, the roof, the nose, the tail, a tyre, its tread, the shroud, the awning and swatches of plain finish. The wings’ atlas holds a wing’s two faces, the pod and the pylon.
 
-| Atlas | Colour | Normal | ORM | Lighter cut |
-| --- | ---: | ---: | ---: | ---: |
-| Body | 8,192 | 8,192 | 8,192 | 1,024 |
-| Wings | 8,192 | 8,192 | 8,192 | 1,024 |
+| Level | File | Each of the six maps | On the card, RGBA8 with mips | Download |
+| --- | --- | ---: | ---: | ---: |
+| Ultra | `rv-wings.hq.glb` | 8,192 | about 2,048 MiB | 20.9 MB |
+| High | `rv-wings.glb` | 4,096 | about 512 MiB | 8.8 MB |
+| Mid, Low | `rv-wings.lo.glb` | 1,024 | about 32 MiB | 2.8 MB |
 
-Every map is painted at 8,192 pixels, as the owner asked on 2026-12-14. The shapes are vectors, so nothing is enlarged: the body’s atlas is laid out at 4,096 and the wings’ at 2,048, and each is rasterised at its final size. Six such maps take about 2 GiB on the graphics card as RGBA8 with their mip chains (the [texture policy](../decisions/2026-12-14-native-texture-detail.md) gives the sum). The lighter cuts take about 32 MiB. Nothing sits between the two. If a High or Ultra visitor’s card runs out, add a 4,096 cut before lowering the originals.
+Every map is painted once at 8,192 pixels, as the owner asked on 2026-12-14, and the level below is that painting brought down, not painted again. The shapes are vectors, so nothing is enlarged: the body’s atlas is laid out at 4,096 and the wings’ at 2,048, and each is rasterised at its final size. Six maps are colour, normal and ORM for the body and for the wings. The glass adds two of 16 pixels at every level. Ultra is what Auto gives a capable desktop. A laptop on High pays a quarter of it. Maps that stay compressed on the card (KTX2) would cut each level’s memory to about a quarter again, but six 8,192 UASTC maps are far past the host’s 25 MiB a file and several times the download, so they are not used here.
+
+The paint carries years in the desert, all in the maps: the sun’s fade down from the roof and in patches on the stripes, scuffs, chips down to the primer, streaks under every window, dust caked below the belt and where the rain runs off the roof.
 
 ## Light
 
