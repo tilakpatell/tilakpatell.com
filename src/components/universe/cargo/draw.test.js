@@ -54,3 +54,20 @@ describe('a mined-out moon’s band of dust, laid in its ring', () => {
     expect(draw.dustNow().shown).toBe(false);
   });
 });
+
+describe('a rock’s chips, cleared when its rest ends', () => {
+  it('clears only that rock’s chips, and the draw with the last of them', () => {
+    const draw = createDriftDraw(new THREE.Group());
+    draw.chip({ at: [0, 0, 0], out: [0, 1, 0], size: 4, id: 'a' });
+    draw.chip({ at: [5, 0, 0], out: [0, 1, 0], size: 4, id: 'b' });
+    draw.chip({ at: [9, 0, 0], out: [1, 0, 0], size: 4, id: 'a' });
+    expect(draw.chipIds()).toEqual(['a', 'b']);
+    const before = draw.draws();
+    draw.heal('a');
+    expect(draw.chipIds()).toEqual(['b']);
+    expect(draw.draws()).toBe(before);
+    draw.heal('b');
+    expect(draw.chipIds()).toEqual([]);
+    expect(draw.draws()).toBe(before - 1);
+  });
+});
