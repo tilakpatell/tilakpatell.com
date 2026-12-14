@@ -37,7 +37,9 @@
 // the checks'); ?debug shows the ground's numbers.
 //
 // Its `prepare` waits for the first ground and draws the whole scene once
-// out of sight, so the first frame shown makes no shader (./firstGround.js).
+// out of sight, so the first frame shown makes no shader (./firstGround.js);
+// between them it waits, KIT_WAIT at most, for the kit's trees and rocks
+// (./kitClutter.js), so none stands as its code-built stand-in at the start.
 // Come from the universe's dive with `props.arrival` ('smooth' or 'crash'), it
 // readies the way in flown before that draw (./arrive/run.js), and the flight
 // begins in the landing's 'arrive' phase; none asked for, or given up, it
@@ -90,6 +92,7 @@ export { KEYS, AXES, inputOf } from './keys';
 const QUIET = { keys: new Set(), pressed: new Set(), action: () => false, axis: () => 0, stick: { x: 0, y: 0 } };
 
 const HUD_EVERY = 0.1; // s
+const KIT_WAIT = 6000; // ms prepare waits for the kit's models at most (one slower comes in as you fly)
 // said once a flight, the first time the lift jets take the ship
 export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
 // the HUD's mode: hovering once the jets hold most of it, burning past the top speed
@@ -415,8 +418,14 @@ export default {
           sync();
           view.place(ship, rt.origin?.at ?? [0, 0, 0]);
         }
-        await firstGround({ ask: () => ground.update(run ? run.focus(ship, landing.phase) : ship), leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
+        const ask = () => ground.update(run ? run.focus(ship, landing.phase) : ship);
+        await firstGround({ ask, leaves: () => ground.stats().leaves, frame: nextFrame, alive: on });
         if (!on()) return;
+        // the kit's trees and rocks in under the cover, KIT_WAIT at most (./kitClutter.js): none is drawn as
+        // its code-built stand-in and then swapped as you watch; the clutter already in put in again as of them
+        await Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]);
+        if (!on()) return;
+        for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
         onProgress?.(0.7, 'first draw');
         await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
         onProgress?.(1, 'first draw');

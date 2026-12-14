@@ -17,7 +17,8 @@
 // shadow map.
 //
 //   createGround(scene, { rt, spec, tier, palette, sun, warn, touch }) → { update(ship),
-//     heightUnder(x, z), depthUnder(x, z), setTime(t, at), stats() (groundCore's, and `geometries`: made and
+//     heightUnder(x, z), depthUnder(x, z), setTime(t, at), kitsIn() → a promise (the kit's
+//     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
 import * as THREE from 'three';
@@ -410,6 +411,9 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
     },
     tick: (ship) => kits?.update(ship),
     kitStats: () => kits?.stats() ?? null,
+    // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
+    clutterEpoch: () => kits?.epoch?.() ?? 0,
+    kitsIn: () => kits?.settled ?? Promise.resolve(),
     dispose() {
       scene.remove(root);
       kits?.dispose();
@@ -443,6 +447,8 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     setTime: (t, at) => sink.shore?.set(t, at),
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
+    // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
+    kitsIn: () => sink.kitsIn(),
     stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),
     dispose() {
       core.dispose();

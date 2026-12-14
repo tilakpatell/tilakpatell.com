@@ -12,7 +12,9 @@
 // answer becomes a mesh only when the streamer still wants it (`done`): one
 // for ground the ship has left is dropped with its buffers. A leaf's clutter
 // shows and hides with the leaf, so a parent's spires and its children's
-// never stand twice.
+// never stand twice; and when the sink's `clutterEpoch()` moves on (a kit's
+// model come in, ./kitClutter.js), a shown leaf's clutter is put in again,
+// REDO a frame, so a code-built stand-in made before the model doesn't stay.
 //
 // An answer that isn't whole (a buffer the wrong length, a number not
 // finite) is dropped and the leaf asked once more, then given up on; a
@@ -27,7 +29,8 @@
 //     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
 //     origin(at), setTier(tier), stats() →
-//     { leaves, flying, pending, clutter, failed, holes, under }, dispose() }
+//     { leaves, flying, pending, clutter, failed, holes, under, stale (shown leaves whose
+//     clutter is older than the kit's last model) }, dispose() }
 //   (the ship's own ground, its cell's leaf and the whole squares a depth up round it, is asked ahead of
 //   everything; then
 //   ground nothing has covered yet is covered coarse first: COVER's leaves, lib/land/flight/stream.js's
@@ -35,7 +38,7 @@
 //   under the ship is the real ground's or none)
 //   wholeAnswer(answer, n) → whether a worker's answer can become a mesh
 //   sink: { add(leaf, answer) → mesh, show(mesh, on), remove(mesh),
-//     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at) }
+//     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at), clutterEpoch?() → a count }
 
 import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree.js';
 import { createLeafStream } from '../../../lib/land/flight/stream.js';
@@ -47,6 +50,7 @@ const SOLID_AT = CLUTTER_KINDS.map((k) => SOLID[k] ?? null);
 
 export const WORKER = 'flight-terrain';
 export const IN_FLIGHT = 6;
+export const REDO = 4; // shown leaves a frame whose clutter is put in again once a kit's model is in
 // the depth a cover is made at: 2 km squares, eight or so over a view (lib/land/flight/stream.js)
 export const COVER = 3;
 export const UPLOADS_PER_FRAME = { low: 1, mid: 2, high: 3, ultra: 3 };
@@ -107,11 +111,21 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
   let clutter = 0;
   let disposed = false;
 
+  const epochNow = () => sink.clutterEpoch?.() ?? 0;
+  let redone = 0; // the epoch every shown leaf's clutter is as of
+  // (shown leaves whose clutter went in before the kit's last model: put in again REDO a frame)
+  const staleCount = () => {
+    const epoch = epochNow();
+    let n = 0;
+    for (const m of meshes.values()) if (m.shown && m.slots && m.epoch !== epoch) n++;
+    return n;
+  };
   const show = (m, on) => {
     if (m.shown === on) return;
     m.shown = on;
     sink.show(m.mesh, on);
     if (on && m.answer.clutter.length) {
+      m.epoch = epochNow();
       m.slots = sink.clutterAdd(m.answer.clutter, m.leaf);
       clutter += m.slots.length;
     } else if (!on && m.slots) {
@@ -208,6 +222,21 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       for (const key of drop) free(key);
       for (const key of asks) ask(key);
       for (const [key, m] of meshes) show(m, stream.shows(key));
+      // (a kit's model come in since a leaf's clutter went in: that leaf's put in again, a few a frame)
+      const epoch = epochNow();
+      let redo = epoch === redone ? 0 : REDO;
+      for (const m of meshes.values()) {
+        if (!redo) break;
+        if (!m.shown || !m.slots || m.epoch === epoch) continue;
+        sink.clutterFree(m.slots);
+        clutter -= m.slots.length;
+        m.epoch = epoch;
+        m.slots = sink.clutterAdd(m.answer.clutter, m.leaf);
+        clutter += m.slots.length;
+        redo--;
+      }
+      // (every shown leaf's clutter as of this epoch: no look till the next)
+      if (redo > 0) redone = epoch;
     },
 
     // how deep the finest leaf shown under (x, z) is, −1 where none is (the
@@ -263,7 +292,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
 
     // (`holes`: the wanted leaves with nothing drawn over their ground; `under`: whether the finest
     // wanted leaf under the ship is drawn. For the checks: worked out only when asked)
-    stats: () => ({ leaves: meshes.size, flying: stream.flying.size, pending: pending.length, clutter, failed: stream.blocked.size, holes: stream.holes().length, under: underShown() }),
+    stats: () => ({ leaves: meshes.size, flying: stream.flying.size, pending: pending.length, clutter, failed: stream.blocked.size, holes: stream.holes().length, under: underShown(), stale: staleCount() }),
 
     dispose() {
       disposed = true;
