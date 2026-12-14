@@ -487,6 +487,7 @@ export async function create(canvas, ctx) {
     return mapEye;
   };
   let dustAmount = 0;
+  const dustSun = new THREE.Vector3();
   const pulse = createArrivalPulse(); // (the arrival ring: arrivalPulse.js)
   map.add(pulse.mesh);
   // how fast feels (lib/flight/speedFeel.js, the galaxy's too): the boost,
@@ -6861,7 +6862,10 @@ export async function create(canvas, ctx) {
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
-    dust.update(camLocal, dustAmount, drawnAt);
+    // (brighter looking towards the key star, as strong as its light is here: flightDust.js, lib/three/phase.js)
+    const dustStar = dustAmount > 0.01 ? lensStar(litBy.key, starOf, lightsNow) : null;
+    if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));
+    dust.update(camLocal, dustAmount, drawnAt, dustStar ? dustSun : null);
     const beltFocal = size.h * drawnAt / (2 * tanHalf);
     belt.update(t, viewProj, beltFocal);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
