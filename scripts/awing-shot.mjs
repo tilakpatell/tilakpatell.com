@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // The A-wing in a real scene: the galaxy at Endor, the ship held still off
 // the moon on its sun side (scripts/galaxy-check.mjs's pose), and one A-wing
 // put close in front of the camera through the galaxy's own slots
@@ -7,7 +7,7 @@
 // and one from behind; one PNG each, and a line of numbers: the ship's own
 // draws, triangles and maps (its colour, normal and metal-roughness, each
 // with its mips at four bytes a texel, the upload three makes of a WebP),
-// and the whole frame's draws and triangles.
+// and which of its LOD's levels the camera is at (0: the model).
 //
 // With the dev server up (npx vite --port 5188) and Chromium:
 //   CHROME=/opt/pw-browsers/chromium node scripts/awing-shot.mjs <out dir> [--quality ultra] [--name after]
@@ -62,6 +62,8 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/endor`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => typeof window.__galaxy === 'function' && Boolean(window.__galaxy().system), null, { timeout: 600000, polling: 1000 });
 await page.waitForFunction(() => !window.__galaxy().jump, null, { timeout: 300000, polling: 1000 }).catch(() => {});
+// (and the loading veil gone: it stays up while everything goes to the graphics chip)
+await page.waitForFunction(() => (!window.__RUNTIME__ || window.__RUNTIME__.status === 'on') && !/Plotting a course/.test(document.body.innerText), null, { timeout: 1200000, polling: 2000 });
 await page.evaluate(() => {
   const { state, pin } = window.__galaxyDebug;
   const r = state.world?.body?.radius ?? 30;
@@ -94,7 +96,6 @@ for (const pose of POSES) {
   for (let i = 0; i < 600 && (await page.evaluate(() => (window.__RUNTIME__?.invalidate(), window.__tpGuardPending?.() ?? 0))); i++) await page.waitForTimeout(1000);
   await page.waitForTimeout(4000);
   const numbers = await page.evaluate(() => {
-    const { renderer } = window.__galaxyDebug;
     const slot = window.__awingSlot;
     const near = slot.inner.children.find((c) => c.isLOD)?.levels[0].object ?? slot.inner;
     let draws = 0;
@@ -112,8 +113,7 @@ for (const pose of POSES) {
       near.traverse((o) => o.isMesh && !mat && (mat = o.material));
       return { type: mat.type, roughness: mat.roughness, metalness: mat.metalness, normalScale: mat.normalScale?.toArray(), envMap: Boolean(mat.envMap), sceneEnvironment: Boolean(window.__galaxyDebug.scene.environment), side: mat.side };
     })();
-    const info = renderer.info.render;
-    return { draws, tris, textures, textureMB: +textures.reduce((n, t) => n + t.mb, 0).toFixed(1), material: m, frame: { calls: info.calls, triangles: info.triangles } };
+    return { draws, tris, textures, textureMB: +textures.reduce((n, t) => n + t.mb, 0).toFixed(1), material: m, level: slot.inner.children.find((c) => c.isLOD)?.getCurrentLevel?.() ?? null };
   });
   const file = join(out, `${name}-${quality}-${pose.id}.png`);
   await page.screenshot({ path: file });
