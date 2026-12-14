@@ -47,7 +47,7 @@ export default function HangarPanel({ open, onOpen, tab, onTab, enabled = true, 
       const el = e.target;
       const typing = el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
       if (e.key === 'Escape' && open) {
-        if (panel.current?.querySelector('.yard-record')) return; // (the record says its own)
+        if (panel.current?.querySelector('.yard-record, .yard-explorer[open]')) return;
         e.preventDefault();
         e.stopPropagation();
         onOpen(false);

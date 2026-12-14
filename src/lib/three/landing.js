@@ -35,11 +35,12 @@
 
 import * as THREE from 'three';
 import { FALCON } from '../landing';
+import { FULL, heroFile } from '../heroFile';
 import { noiseTile } from '../noise';
 import { gearOf } from './shipGear';
 import { loadGltf } from './gltf';
 
-export const FALCON_URL = '/models/universe/arrivals/falcon.glb';
+export const FALCON_URL = FULL;
 export const PUFFS = { low: 90, mid: 140, high: 200, ultra: 240 };
 const KIND = { smoke: 0, dust: 1, cloud: 2 };
 
@@ -213,7 +214,7 @@ export function puffsWith(look, { scene, tier = 'high' }) {
   };
 }
 
-export function drawLandingWith(look, { scene, renderer, landing, outcome, ground, url = FALCON_URL, tier = 'high', ship: own = true, plan: made = null, across = 2 }) {
+export function drawLandingWith(look, { scene, renderer, landing, outcome, ground, tier = 'high', url = heroFile('falcon', FALCON_URL, tier), ship: own = true, plan: made = null, across = 2 }) {
   const plan = made ?? landing.landingPlan(outcome);
   if (!plan) return null;
   const scale = landing.LIFT / FALCON.lift;

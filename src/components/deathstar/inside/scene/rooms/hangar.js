@@ -10,21 +10,20 @@
 // mouth: the bay draws it, so its own builder draws nothing. The Falcon’s
 // smuggling hold (kind 'ship') is walked inside, so it has a builder too.
 //
-//   FALCON: { url, length }   the model and the length she is drawn at
+//   dockFalcon(kit, spot, hold, hatch, deckY, renderer) → Promise<{ holder, gear, dispose } | null>
 //   buildHangar(kit, room, layout, { renderer, track }) → { group, lamps, update(t), dispose() }
 //     (`track`, the scene’s: the Falcon’s load, for the first frame to wait on, ../loads.js)
 //   buildField() → { group, lamps: [], dispose() }   (empty)
 //   buildShip(kit, room, layout, { renderer }) → { group, lamps, dispose() }
 
 import * as THREE from 'three';
+import { FULL, SMALL, heroFile } from '../../../../../lib/heroFile';
 import { loadGltf } from '../../../../../lib/three/gltf';
 import { seeded } from '../../../../../lib/seeded';
 import { sharpen } from '../../../../../lib/three/textures';
 import { starSprite } from '../../../plating';
 import { flights, roomWalls, solidRects, windowsOf } from '../kit';
 import { probeRoom } from '../probe';
-
-export const FALCON = { url: '/models/universe/falcon.glb', length: 34.75 };
 
 const COOL = 0xdfe8ff;
 const GANTRY = { y: 12, depth: 2.4, bridge: 18 };
@@ -200,6 +199,14 @@ function rampOf(kit, floors, hatch, deckY) {
   const lerp = (k, s = 0, dy = 0) => pt(from + (to - from) * k, hatch.y + (deckY + 0.02 - hatch.y) * k + dy, s);
   const parts = [kit.beam(lerp(0, 0, -0.06), lerp(1, 0, -0.06), w, 0.12, 'trim')];
   const len = Math.abs(to - from);
+  // Line the way through the belly, so the open hatch looks down the
+  // ramp to the deck rather than through the inside of the model.
+  parts.push(kit.beam(lerp(0, 0, 2.16), lerp(1, 0, 2.16), w + 0.14, 0.12, 'trim'));
+  for (const side of [-1, 1]) {
+    const edge = side * w * 0.5;
+    parts.push(kit.beam(lerp(0, edge, 1.17), lerp(1, edge, 1.17), 0.12, 2.02, 'wall'));
+    parts.push(kit.beam(lerp(0.05, edge * 0.93, 1.94), lerp(0.95, edge * 0.93, 1.94), 0.03, 0.04, 'strip'));
+  }
   for (let t = 0.3; t < len - 0.1; t += 0.4) parts.push(kit.beam(lerp(t / len, -w / 2 + 0.1, 0.015), lerp(t / len, w / 2 - 0.1, 0.015), 0.05, 0.03, 'black'));
   for (const s of [-w / 2, w / 2]) {
     parts.push(kit.beam(lerp(0, s, 0.1), lerp(1, s, 0.1), 0.08, 0.32, 'trim'));
@@ -337,13 +344,43 @@ function clampsOf(kit, spot, deckY) {
 // where her five legs stand, in her frame (right, forward): clear of the ramp and the hold
 const LEGS = [[-4.5, 8], [4.5, 8], [-8.5, -2], [8.5, -2], [0, -9.5]];
 
-// The Falcon, loaded and scaled to her length, nose along the spot’s yaw,
+// The flight model is sealed. Cut the openings in the berth's own paint
+// after the room has given it its reflections, leaving the shared hull
+// intact. The planes stay at the berth when the ship takes off.
+function openHatch(holder, hold, hatch, ramp) {
+  const b = hold.box;
+  const bay = new THREE.Vector4(b.x0, b.z0, b.x1, b.z1);
+  const passage = new THREE.Vector4(Math.min(...ramp.map((f) => f.x0)), hatch.z, Math.max(...ramp.map((f) => f.x1)), Math.max(...ramp.map((f) => f.z1)));
+  holder.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    m.customProgramCacheKey = () => 'falcon-hatch';
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uHold = { value: bay };
+      shader.uniforms.uRamp = { value: passage };
+      shader.uniforms.uRoof = { value: hold.y + hold.h + 0.25 };
+      shader.vertexShader = `varying vec3 vBay;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBay = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = `varying vec3 vBay;
+        uniform vec4 uHold, uRamp;
+        uniform float uRoof;
+        bool insideBay(vec4 b) {
+          return all(greaterThanEqual(vBay.xz, b.xy)) && all(lessThanEqual(vBay.xz, b.zw));
+        }
+        ${shader.fragmentShader}`.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (vBay.y < uRoof && (insideBay(uRamp) || insideBay(uHold))) discard;');
+    };
+    m.needsUpdate = true;
+  });
+}
+
+// The Falcon, nose along the spot’s yaw,
 // lifted on her gear until her belly sits just under the hold’s floor at
 // the hatch (read off the hull by a ray), with her own copies of the hull’s
 // material (one-sided, so it can’t show through the hold’s floor) to take
 // the bay’s reflection, and her legs built down to the deck.
-async function dockFalcon(kit, spot, hold, hatch, deckY, renderer) {
-  const got = await loadGltf(FALCON.url, { renderer, fresh: true });
+export async function dockFalcon(kit, spot, hold, hatch, deckY, renderer, load = loadGltf) {
+  const url = heroFile('falcon', FULL, kit.level);
+  const options = { renderer, fresh: true };
+  const got = (await load(url, options)) ?? (url === FULL && (await load(SMALL, options)));
   if (!got) return null;
   const model = got.scene;
   const mats = new Map();
@@ -357,20 +394,11 @@ async function dockFalcon(kit, spot, hold, hatch, deckY, renderer) {
     }
     o.material = mats.get(o.material);
   });
-  // (she comes nose to +x: a quarter turn puts it to +z)
-  const turn = new THREE.Group();
-  turn.rotation.y = -Math.PI / 2;
-  turn.add(model);
-  turn.updateMatrixWorld(true);
-  const size = new THREE.Box3().setFromObject(turn).getSize(new THREE.Vector3());
-  turn.scale.setScalar(FALCON.length / size.z);
-  turn.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(turn);
-  const centre = box.getCenter(new THREE.Vector3());
-  turn.position.set(-centre.x, -box.min.y, -centre.z);
+  // Both arrival files are centred, 34.15 m long and facing +z.
+  model.position.y -= new THREE.Box3().setFromObject(model).min.y;
   const holder = new THREE.Group();
   holder.name = 'falcon';
-  holder.add(turn);
+  holder.add(model);
   holder.rotation.y = Math.PI - spot.yaw;
   holder.position.set(spot.x, deckY, spot.z);
   holder.updateMatrixWorld(true);
@@ -428,7 +456,9 @@ export function buildHangar(kit, room, layout, { renderer = null, track = null }
 
   const parts = kit.shell(room, layout, { floor: false, ceiling: false, openings: windows, bay: 4, rib: 0.7, ribDepth: 0.55, tall: 2.4, lights: true, seed: 327 });
   parts.push(...deckOf(kit, deck, room, raised), ...ceilingOf(kit, room), ...gantriesOf(kit, room));
-  for (const f of flights(room)) parts.push(...(hatch && fromDoor(f, hatch) ? rampOf(kit, f, hatch, deck.y) : stairOf(kit, f, room, deck.y)));
+  const stairs = flights(room);
+  const ramp = hatch && stairs.find((f) => fromDoor(f, hatch));
+  for (const f of stairs) parts.push(...(f === ramp ? rampOf(kit, f, hatch, deck.y) : stairOf(kit, f, room, deck.y)));
   // the office’s glass, a hand’s breadth into the bay (the office hangs its own on its side)
   for (const w of windows) {
     const g = new THREE.PlaneGeometry(Math.hypot(w.x1 - w.x0, w.z1 - w.z0), w.y1 - w.y0);
@@ -471,6 +501,7 @@ export function buildHangar(kit, room, layout, { renderer = null, track = null }
         // the deck mirrors her once she’s in
         reflection.dispose();
         reflection = probeRoom(renderer, group, at, { lamps });
+        if (ramp) openHatch(s.holder, hold, hatch, ramp);
       })
       .catch((err) => console.error('Docking Bay 327: the Falcon could not be berthed; the bay stands without her', err));
     track?.(berthed);

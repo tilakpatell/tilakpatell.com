@@ -33,6 +33,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { seg as segments } from '../../lib/detail';
 import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
 import { sharpenMaterial } from '../../lib/three/textures';
+import { FLEET_FALCON } from '../../lib/heroFile';
 import { tiled } from './kit';
 import { buildModules } from './modules';
 import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } from './hulls';
@@ -229,7 +230,7 @@ const finish = (kind, model) =>
 // imported them (surface/, native, credited in data/modelCredits.json; lane
 // S1 put them here over the Sketchfab xwing-hd and falcon-hd), the RV built
 // here (scripts/build-rv.mjs), and their stand-ins are built whole (hulls.js)
-export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: '/models/galaxy/falcon.glb', rv: '/models/universe/rv-wings.glb' }; // (the Falcon gear up: galaxy/models.js's row)
+export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb' }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
 
 // the garage builds' panel skin (made once, in the browser)
 const buildMaps = () => (!hasCanvas() ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
@@ -260,7 +261,10 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     for (const g of ship.glow) g.mat.color.copy(g.color).multiplyScalar(k);
     for (const m of lights) {
       m.emissive.set(coat?.glow ?? (m.emissiveMap ? '#ffffff' : ship.glow[0]?.own ?? '#ffffff'));
-      m.emissiveIntensity = m.emissiveMap ? k * 0.9 : k;
+      // The grille has its own HDR lamp. Keep its full blue at idle and
+      // let the plume pick up the throttle without bleaching the slot.
+      if (kind === 'falcon' && m.name === 'Drive') m.emissiveIntensity = parked ? 0 : 6 + 2 * throttle;
+      else m.emissiveIntensity = m.emissiveMap ? k * 0.9 : k;
     }
   };
   return {
