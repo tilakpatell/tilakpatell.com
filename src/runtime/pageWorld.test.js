@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+// (a view's softer step is a weak device's, Low and Mid: these tests stand on
+// one, but for the test that says High and Ultra keep theirs)
+const dev = vi.hoisted(() => ({ sharp: false }));
+vi.mock('../lib/device', async (orig) => ({ ...(await orig()), holdsSharp: () => dev.sharp }));
 import pageWorld, { askAgain, makeWorld, onWanted, refuse, reset, viewRenderer, want, wanted, whenUp } from './pageWorld';
 
 // A renderer that records what it's asked to draw, with the state views.js
@@ -250,6 +254,24 @@ describe('a scene’s renderer, a view of the world’s', () => {
     expect(onSlow).not.toHaveBeenCalled();
     w.lowerQuality(2);
     expect(onSlow).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps its sharpness on a device that holds sharp, and still says it’s slow past the last step', () => {
+    dev.sharp = true;
+    try {
+      const { w, views } = world();
+      const onSlow = vi.fn();
+      viewRenderer(w, {}, { ratio: 1, onSlow });
+      const view = views.made[0];
+      const full = view.ratio;
+      w.lowerQuality(1);
+      expect(view.ratio).toBe(full);
+      w.lowerQuality(2);
+      expect(view.ratio).toBe(full);
+      expect(onSlow).toHaveBeenCalledTimes(1);
+    } finally {
+      dev.sharp = false;
+    }
   });
 
   it('tells the scene it’s lost when the world’s context goes, and lets its view go', () => {
