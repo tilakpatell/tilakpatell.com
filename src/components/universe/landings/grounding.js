@@ -8,7 +8,10 @@
 // which a map of a few centimetres a texel cannot hold.
 //
 // SHADE: reach (metres), the round the walker the box takes in, by detail
-//   level: wider where the map has the texels for it
+//   level: wider where the map has the texels for it; lift (metres), how
+//   far over the ground its middle is held, a head's height: the space
+//   light asks of its hero's middle whether a world stands between it and
+//   the sun, and a point on the planet's own surface is in its shadow
 // shadeReach(level) → metres
 // texel(level, size) → metres a texel of a `size` px map covers at that reach
 // SPOT: the spot under a figure, without a shadow map and with one:
@@ -19,7 +22,7 @@
 //
 // Pure: no three.js.
 
-export const SHADE = Object.freeze({ reach: Object.freeze({ low: 8, mid: 10, high: 12, ultra: 16 }) });
+export const SHADE = Object.freeze({ reach: Object.freeze({ low: 8, mid: 10, high: 12, ultra: 16 }), lift: 2 });
 export const shadeReach = (level) => SHADE.reach[level] ?? SHADE.reach.high;
 export const texel = (level, size) => (2 * shadeReach(level)) / size;
 

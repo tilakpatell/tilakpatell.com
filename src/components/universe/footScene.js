@@ -101,7 +101,7 @@ import { byId } from './universes';
 import { landingOf, seedOf as landingSeed } from './landings/landings';
 import { fromLatLon, landOn, readableMap, sampleMap, viewOf } from './landings/biomes';
 import { styleOf } from './landings/ground';
-import { SPOT, shadeReach, spotOf } from './landings/grounding';
+import { SHADE, SPOT, shadeReach, spotOf } from './landings/grounding';
 import { createSky } from './landings/sky';
 import { furnish, furnished, prefetch as prefetchLanding, within } from './landings/furnish';
 import { LAMPS, createLamps } from './landings/lamps';
@@ -2852,7 +2852,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       p.w = w;
       p.group.visible = show && !(i === S.lead && S.cam.first);
       stand(p.group, w);
-      if (i === S.lead) shade.position.copy(p.group.position);
+      // (its middle a head's height up, not on the ground: the space light also asks whether a world
+      // stands between its hero and the sun, and a point on the planet's own surface is in its shadow)
+      if (i === S.lead) shade.position.copy(p.group.position).addScaledVector(new V(...w.n), SHADE.lift * METRE);
       if (i === S.lead) {
         // (about the feet: the figure's own origin; its scale as built, times the squash)
         const [sx, sy, sz] = squash.step(dt);
