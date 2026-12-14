@@ -50,7 +50,7 @@
 
 import { LINEAR, byteOf, linearOf } from '../../colour.js';
 import { planetField } from './field.js';
-import { paintOf } from './biomeTint.js';
+import { paintOf, soilPalette } from './biomeTint.js';
 import { noise3For } from './fnl.js';
 import { dirOfUv } from './sphere.js';
 import { SLOPE_STEP, sphereField } from './sphereField.js';
@@ -81,10 +81,26 @@ const smoothstep = (a, b, x) => {
 // a spec with no colours of its own (a hand-made one) bakes grey rather than throwing
 const GREY = { low: '#6f6a64', high: '#a39383', rock: '#5c544c', accent: '#8a7f73' };
 
+// The flight's liquidContact.js measures the bed down to twelve metres.
+// Bake liquidSurface.js's calm, overhead view. Waves, light and runoff
+// belong to the live view. Cache the deep limit for the open ocean.
+const BED_LIMIT = 12;
+function waterLook({ water, round }, accent) {
+  const w = water && WATER_LOOKS[water.kind];
+  if (!w) return null;
+  const sea = round && (water.kind === 'sea' || water.kind === 'lake') && water.shallow && water.deep;
+  const colour = mix(lin(sea ? water.shallow : water.colour ?? w.color), lin(accent), 0.15);
+  const level = water.level;
+  if (!sea) return { level, colour, opacity: w.opacity, glow: w.glow ? lin(w.glow) : null };
+  const opacity = water.clear ?? w.opacity;
+  const extinction = 0.23 + 0.59 * smoothstep(0.78, 0.95, opacity);
+  const deep = mix(colour, lin(water.deep), 1 - smoothstep(0.5, 0.85, colour[1]));
+  return { level, colour, deep, extinction, through: Math.exp(-BED_LIMIT * extinction), bed: 1 - 0.28 * opacity };
+}
+
 function looksOf(spec) {
   const palette = { ...GREY, ...(spec.palette ?? {}) };
-  const p = { ...palette, ...(spec.ground?.palette ?? { hLow: 0, hHigh: 120 }) };
-  const w = spec.water && WATER_LOOKS[spec.water.kind];
+  const p = soilPalette(spec, { ...palette, ...(spec.ground?.palette ?? { hLow: 0, hHigh: 120 }) });
   return {
     low: lin(p.low),
     high: lin(p.high),
@@ -95,13 +111,7 @@ function looksOf(spec) {
     rockAt: p.rockAt ?? 0.42,
     cover: p.accentCover ?? 0,
     wet: p.wet ? { level: p.wet.level, band: p.wet.band ?? 1.5, colour: lin(p.wet.color ?? '#000000') } : null,
-    water: w && {
-      level: spec.water.level,
-      lava: Boolean(w.glow),
-      opacity: w.opacity,
-      colour: mix(lin(spec.water.colour ?? w.color), lin(palette.accent), 0.15),
-      glow: w.glow ? lin(w.glow) : null,
-    },
+    water: waterLook(spec, palette.accent),
   };
 }
 
@@ -115,7 +125,14 @@ function colourWith(L, h, slope, tint) {
   c = mix(c, L.rock, smoothstep(L.rockAt, L.rockAt + 0.14, slope));
   if (L.wet) c = mix(c, L.wet.colour, (1 - smoothstep(L.wet.level, L.wet.level + L.wet.band, h)) * 0.75);
   const w = L.water;
-  if (w && h < w.level) return { rgb: bytes(w.lava ? mix(w.colour, w.glow, 0.6) : mix(c, w.colour, w.opacity)), water: true };
+  if (w && h < w.level) {
+    if (w.deep) {
+      const depth = w.level - h;
+      const t = depth >= BED_LIMIT ? w.through : Math.exp(-depth * w.extinction);
+      c = mix(mix(w.deep, w.colour, t), c, t * w.bed);
+    } else c = w.glow ? mix(w.colour, w.glow, 0.6) : mix(c, w.colour, w.opacity);
+    return { rgb: bytes(c), water: true };
+  }
   return { rgb: bytes(c), water: false };
 }
 

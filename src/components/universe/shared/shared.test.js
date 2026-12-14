@@ -20,6 +20,7 @@ import * as foot from './foot';
 import * as crew from './crew';
 import * as cast from './cast';
 import * as ship from './ship';
+import * as hull from './hull';
 import * as dress from './dress';
 import * as paints from './paints';
 import * as market from './market';
@@ -29,9 +30,11 @@ import * as loading from './loading';
 import * as ride from './ride';
 import * as foes from './foes';
 import * as places from './places';
+import * as lens from './lens';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
+  [hull, ['heroFile', 'loadHeroModel']],
   [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate', 'useOnline']],
   [jump, ['CREW_JUMP', 'createJumpDoor', 'createJumpRun']],
   [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'createSliver', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createStruck', 'createUniqueArms', 'fan', 'gainPower', 'nextBarrel', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],
@@ -52,6 +55,7 @@ const FACE = [
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
   [places, ['MOONS', 'byId']],
+  [lens, ['createPost', 'fitCorona', 'solarSurface']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'strainFeel', 'strainFor', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 
@@ -67,7 +71,7 @@ describe('universe/shared', () => {
 // (SHIP_KEY), so they're held here rather than by FACE's types
 const LANDING = [
   [foot, ['CAM', 'FOOT', 'FOOT_FOV', 'FOOT_WORDS', 'LAND_WORDS', 'METRE', 'SHIP_NAMES', 'chaseView', 'createJump', 'easeView', 'motionOf', 'person', 'walk']],
-  [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadCrewFigure', 'parseShip']],
+  [crew, ['PARTY', 'SHIP_KEY', 'buildGun', 'builtFigure', 'createGunplay', 'loadCrewFigure', 'parseShip']],
   // (the crews as the landing draws them, in the visitor's own looks: heavy, and a toon ramp)
   [cast, ['PARTY', 'SHIP_KEY', 'builtFigure', 'crewCast', 'loadCrewFigure', 'lookFor', 'parseShip']],
   // (the ship you fly, whole: heavy too)

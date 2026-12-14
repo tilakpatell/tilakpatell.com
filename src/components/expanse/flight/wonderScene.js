@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { beacon, cloudWorld, plume } from './astraGiant';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, lumpy } from '../../../lib/three/grain';
+import { stoneDetail } from './stoneDetail';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 import { MODELLED, TURN, fitTo, lightUrl, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
@@ -191,7 +192,7 @@ function lookOf(part, k) {
   }
 }
 
-export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadGLTF, adopt = null } = {}) {
+export function createWonders(root, { spec, heightAt, tier = 'mid', touch = false, load = loadGLTF, adopt = null } = {}) {
   const plan = wondersOf(spec);
   const group = new THREE.Group();
   group.name = 'flight-wonders';
@@ -256,6 +257,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
     const tint = tintOf(plan.kinds.find((p) => p.kind === kind).colour);
     const mat = made.material.clone();
     mat.color = tint;
+    stoneDetail(mat, { tier, touch, spec });
     materials.push(mat);
     adopt?.(mat);
     k.whole = [instanced(fitTo(made.geometry, box, TURN[kind]), mat, `wonder-${kind}-model`, k.cap)];

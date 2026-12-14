@@ -116,16 +116,31 @@ describe('applyGameLight', () => {
     expect(light.parts.volumetrics.slots[0].u.lit.value).toBe(1);
     light.dispose();
     expect(scene.getObjectByName('volumetrics')).toBeFalsy();
-    const mid = await applyGameLight(new THREE.Scene(), fakeRenderer(), hoth.sunny, { tier: 'mid', camera, volumetrics });
-    expect(mid.parts.volumetrics).toBe(null);
+    // (mid and low march them too, in fewer slots; only the visitor's Off has none)
+    for (const [tier, slots] of [['mid', 4], ['low', 2]]) {
+      const lit = await applyGameLight(new THREE.Scene(), fakeRenderer(), hoth.sunny, { tier, camera, lights, volumetrics });
+      expect(lit.parts.volumetrics.slots).toHaveLength(slots);
+      expect(lit.passes.map((p) => p.kind)).toContain('volumes');
+      lit.dispose();
+    }
+    const off = await applyGameLight(new THREE.Scene(), fakeRenderer(), hoth.sunny, { tier: 'mid', camera, volumetrics, video: { volumetric: 'off' } });
+    expect(off.parts.volumetrics).toBe(null);
   });
-  it('on low: no shadow, render and bloom only', async () => {
+  it('on low: the sun casts, softly and under the clouds; only the visitor’s Off takes the shadow away', async () => {
     const renderer = fakeRenderer();
-    const light = await applyGameLight(new THREE.Scene(), renderer, {}, { tier: 'low', camera: new THREE.PerspectiveCamera() });
-    expect(renderer.shadowMap.enabled).toBe(false);
-    expect(light.parts.sun.light.castShadow).toBe(false);
-    expect(sunShadowNode(light)).toBe(null);
-    expect(light.parts.clouds).toBe(null);
-    expect(light.passes.map((p) => p.kind)).toEqual(['render', 'bloom', 'output']);
+    const light = await applyGameLight(new THREE.Scene(), renderer, hoth.sunny, { tier: 'low', camera: new THREE.PerspectiveCamera() });
+    expect(renderer.shadowMap.enabled).toBe(true);
+    expect(light.parts.sun.light.castShadow).toBe(true);
+    expect(light.parts.soft).toMatchObject({ kind: 'pcss', initial: 4, max: 8 });
+    expect(sunShadowNode(light)).toBeTruthy();
+    expect(light.parts.clouds).toBeTruthy();
+    const off = fakeRenderer();
+    const dark = await applyGameLight(new THREE.Scene(), off, {}, { tier: 'low', camera: new THREE.PerspectiveCamera(), video: { shadows: 'off' } });
+    expect(off.shadowMap.enabled).toBe(false);
+    expect(dark.parts.sun.light.castShadow).toBe(false);
+    // (ultra's passes, each at low's amount; the rays read their own small map)
+    expect(light.passes.map((p) => p.kind)).toEqual(['render', 'ssgi', 'ao', 'ssr', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'traa', 'output']);
+    expect(light.parts.sun.rays.shadow.mapSize.x).toBe(256);
+    expect(light.parts.sun.rays.shadow.autoUpdate).toBe(false);
   });
 });

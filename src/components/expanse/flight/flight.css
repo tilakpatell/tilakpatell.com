@@ -17,11 +17,14 @@
 /* (the loading line reads over it: a step over the cover) */
 .fly-cover[data-on] ~ .fly-loading { z-index: calc(var(--z-nav) - 1); }
 @media (prefers-reduced-motion: reduce) { .fly-cover { transition: none; } }
-/* the wait (worlds/LoadingVeil): over the cloud when you came in under one, its card then on glass
-   of its own; and no HUD reading zeros under it until the world has drawn */
-.fly-cover[data-on] ~ .fly-veil { z-index: calc(var(--z-nav) - 1); background: none; }
-.fly-cover[data-on] ~ .fly-veil .loading-veil-card { padding: 1.25rem 1.5rem; border-radius: var(--r-card); background: color-mix(in srgb, var(--glass-solid) 88%, transparent); }
-.fly-veil:not(.is-done) ~ .hud { visibility: hidden; }
+/* come down from the universe, the cloud is the wait: no card over it. Where it is, said to a screen
+   reader from the start; shown to the eye, a quiet line low on the cloud, only once the wait has been
+   a long one (6 s: a world made behind the dive is never waited for here at all, pages/Fly.jsx) */
+.fly-down { position: fixed; left: 50%; bottom: 12vh; z-index: calc(var(--z-nav) - 1); margin: 0; padding: 0.4rem 0.9rem; border-radius: var(--r-panel); background: rgb(255 255 255 / 0.7); color: #1a1f2b; font-size: var(--fs-sm); transform: translateX(-50%); opacity: 0; pointer-events: none; animation: fly-down-in 0.6s ease 6s forwards; }
+@keyframes fly-down-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fly-down { animation-duration: 0.01s; } }
+/* the wait every other way in has (worlds/LoadingVeil); and no HUD reading zeros until the world has drawn */
+.fly-veil:not(.is-done) ~ .hud, .fly-down ~ .hud { visibility: hidden; }
 /* (dark ink on the snow, so the glass is light: the kit's dark glass under it read as nothing;
    the accent is the flight's blue, since the kit's gold on white glass is 1.7:1, and the
    list's glass is near opaque so the minimap does not read through it) */

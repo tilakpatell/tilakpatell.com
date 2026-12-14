@@ -33,6 +33,7 @@
 // ownMaterial(m, pictures, metal) → a classic twin | null
 
 import * as THREE from 'three';
+import { lightImperial } from '../../lib/three/imperial';
 
 // a model’s metal looks black with nothing round it to reflect (no
 // environment map): kept to where it still takes the light
@@ -205,7 +206,7 @@ export function ownBones(source, root) {
 // geometries and pictures its own. `length` is how long it is along its nose,
 // in its own units; `materials` its own, each with the opacity it was made
 // with. Null for nothing to show.
-export function copyShip(object, { metal = METAL, same = false, adjust = null } = {}) {
+export function copyShip(object, { metal = METAL, same = false, adjust = null, kind = null } = {}) {
   if (!object?.isObject3D) return null;
   const root = object.clone(true);
   const skeletons = ownBones(object, root);
@@ -257,11 +258,21 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null } 
   root.visible = true;
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
+  // An exhaust mesh must fade and be freed with its ship but never
+  // contribute to the box which sets the length of a pass.
+  const exhaust = kind && lightImperial(kind, root);
+  if (exhaust) {
+    exhaust.renderOrder = GLASS;
+    materials.push([fadeable(exhaust.material), exhaust.material.opacity]);
+    geometries.push(exhaust.geometry);
+    pictures.set(exhaust.material.map, exhaust.material.map);
+  }
   const size = box.getSize(new THREE.Vector3());
   const length = size.z > 1e-6 ? size.z : Math.max(size.x, size.y, 1e-6);
   return {
     root,
     length,
+    exhaust,
     width: size.x,
     centre: box.getCenter(new THREE.Vector3()),
     materials,
@@ -272,6 +283,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null } 
     dispose() {
       root.removeFromParent();
       for (const [m] of materials) m.dispose();
+      root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
       for (const g of geometries) g.dispose();
       for (const t of pictures.values()) t.dispose();
       for (const k of skeletons) k.dispose(); // (their bone pictures, this renderer's own)

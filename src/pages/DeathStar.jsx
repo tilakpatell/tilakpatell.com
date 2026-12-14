@@ -520,6 +520,9 @@ export default function DeathStar() {
                 Go aboard
               </Link>
             )}
+            <Link to="/deathstar/inside?ship=destroyer" className="btn btn-ghost">
+              Tour the Star Destroyer
+            </Link>
             <ScriptToggle id="aurebesh" />
             <Link to="/galaxy/yavin" className="btn btn-ghost">
               Out into the galaxy

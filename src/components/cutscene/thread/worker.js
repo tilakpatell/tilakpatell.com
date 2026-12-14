@@ -283,7 +283,7 @@ function play(start) {
       tiers: dress.tiers ?? null,
       looks: dress.looks,
       exhaust: plumes.exhaust,
-      take: takeShip,
+      take: (kind) => takeShip(kind, level),
       prepare: (root) => stage.prepare(root),
       wanted: () => !hullSet,
       // (the stand-in as built, before its parts: made SHIP_M long, nose along −z as every ship is)

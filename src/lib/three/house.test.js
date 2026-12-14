@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LOOK, createHouse, envLevel, houseOn, houseShader, shadowFor } from './house';
+import { LOOK, PHYSICAL, createHouse, envLevel, houseOn, houseShader, shadowFor } from './house';
 import { createGroundMap } from './groundmap';
 
 // three's chunks as this version has them (the lines the rewrite looks for)
@@ -46,6 +46,25 @@ describe('the house look in the shader', () => {
     expect(fs).toContain('transpose(mat3(viewMatrix))');
     // (three's own fog factor, linear or exponential, is kept)
     expect(fs).toContain('smoothstep( fogNear, fogFar, vFogDepth )');
+  });
+
+  it('fogs by the air’s depth when the look is the air’s, and keeps the sky’s fog under FogExp2', () => {
+    const out = houseShader(SHADER, { air: true }, CHUNKS);
+    const fs = out.fragmentShader;
+    expect(out.swapped.fog).toBe(true);
+    expect(fs).toContain('uniform vec4 uLookAirRay;');
+    // (what comes through, a colour at a time, and the sky in the place of the rest)
+    expect(fs).toContain('exp(-lkDepth * lkD)');
+    expect(fs).toContain('gl_FragColor.rgb, lkThrough );');
+    expect(fs).toContain('#ifdef FOG_EXP2');
+    // (a look that is not the air's has none of it)
+    expect(houseShader(SHADER, {}, CHUNKS).fragmentShader).not.toContain('uLookAir');
+    const house = createHouse({ air: true });
+    house.air({ ray: [1e-5, 2e-5, 3e-5, 1 / 8000], mie: [2e-5, 1 / 1280], fade: 0.7, clear: 30000, eye: 120 });
+    expect(house.uniforms.uLookAirRay.value.toArray()).toEqual([1e-5, 2e-5, 3e-5, 1 / 8000]);
+    expect(house.uniforms.uLookAirMie.value.toArray()).toEqual([2e-5, 1 / 1280, 0.7, 30000]);
+    expect(house.uniforms.uLookAirEye.value).toBe(120);
+    expect(createHouse({}).uniforms.uLookAirRay).toBeUndefined();
   });
 
   it('leaves the fog alone when asked, or when the chunk isn’t what it expects', () => {
@@ -466,5 +485,29 @@ describe('an environment that changes (a game\u2019s sky swapped for another)', 
     expect(envLevel(pmrem)).toBe(null);
     pmrem.userData.level = new THREE.Color(0.3, 0.3, 0.4);
     expect(envLevel(pmrem).b).toBeCloseTo(0.4, 5);
+  });
+});
+
+describe('the physical look', () => {
+  it('leaves three’s own light, under the filmic tone mapper at the world’s exposure', () => {
+    const house = createHouse({ ...PHYSICAL });
+    expect(house.physical).toBe(true);
+    expect(house.uniforms.uLookMix.value).toBe(0);
+    expect(house.toneMapping).toBe(THREE.ACESFilmicToneMapping);
+    expect(house.exposure).toBe(1);
+  });
+
+  it('makes a standard material unless told otherwise', () => {
+    const house = createHouse({ ...PHYSICAL });
+    expect(house.material().isMeshStandardMaterial).toBe(true);
+    expect(house.material({ standard: null }).isMeshLambertMaterial).toBe(true);
+    expect(createHouse().material().isMeshLambertMaterial).toBe(true);
+  });
+
+  it('keeps a world’s exposure as it set it', () => {
+    const renderer = { toneMapping: THREE.NoToneMapping, toneMappingExposure: 1.2 };
+    houseOn({ renderer, scene: new THREE.Scene(), look: { ...PHYSICAL } });
+    expect(renderer.toneMapping).toBe(THREE.ACESFilmicToneMapping);
+    expect(renderer.toneMappingExposure).toBeCloseTo(1.2, 6);
   });
 });

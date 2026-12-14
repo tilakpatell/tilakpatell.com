@@ -2306,21 +2306,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "galaxy-awing": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/awing/vehicle_air_awing_01_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the A-wings",
-    "file": "/models/galaxy/awing.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "galaxy-bwing": {
     "title": "Star Wars: B-Wing",
     "author": "Daniel",
@@ -2407,21 +2392,6 @@
       "galaxy"
     ]
   },
-  "galaxy-destroyer": {
-    "title": "Star Wars Battlefront II (2017): the Imperial Star Destroyers (endor-isd: its kit as the space level places it)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the Imperial Star Destroyers",
-    "file": "/models/galaxy/destroyer.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "galaxy-executor": {
     "title": "Star Wars: Executor Class Star Destroyer",
     "author": "Daniel",
@@ -2436,48 +2406,51 @@
       "galaxy"
     ]
   },
-  "galaxy-falcon": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the Millennium Falcon in flight",
-    "file": "/models/galaxy/falcon.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "arrivals-falcon": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh, with the Hoth vehicle’s paint, normal and surface maps",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
     "where": "universe",
-    "as": "the Millennium Falcon arriving: on a page, at a station and in the arrival films",
+    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting",
     "file": "/models/universe/arrivals/falcon.glb",
     "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+      "galaxy",
+      "galaxy-surface",
+      "hogwarts"
+    ]
   },
-  "galaxy-far-interceptor": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tieinterceptor/vehicle_air_tieinterceptor_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+  "arrivals-falcon-sm": {
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
+    "where": "universe",
+    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting at reduced detail",
+    "file": "/models/universe/arrivals/falcon-sm.glb",
+    "also": [
+      "galaxy",
+      "galaxy-surface",
+      "hogwarts"
+    ]
+  },
+  "galaxy-far-falcon": {
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
     "where": "galaxy",
-    "as": "the TIE interceptors, far off (the far copy of surface/tieinterceptor.glb, scripts/galaxy-lod.mjs)",
-    "file": "/models/galaxy/lod/interceptor.glb",
-    "also": [],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+    "as": "the Millennium Falcon, far off. Reduced to one mesh with its paint baked into vertex colours (the far copy of arrivals/falcon-sm.glb, scripts/galaxy-lod.mjs)",
+    "file": "/models/galaxy/lod/falcon.glb",
+    "also": [
+      "universe"
+    ]
   },
   "galaxy-far-scimitar": {
     "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/scimitar/vehicle_air_scimitar_static_donotuse_mesh",
@@ -2489,19 +2462,6 @@
     "where": "galaxy",
     "as": "Maul’s Scimitar, far off (the far copy of surface/scimitar.glb, scripts/galaxy-lod.mjs)",
     "file": "/models/galaxy/lod/scimitar.glb",
-    "also": [],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "galaxy-far-tiestriker": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tiestriker/tiestriker_01_static_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the TIE strikers, far off (the far copy of surface/tiestriker.glb, scripts/galaxy-lod.mjs)",
-    "file": "/models/galaxy/lod/tiestriker.glb",
     "also": [],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
@@ -2692,51 +2652,6 @@
     "also": [
       "galaxy"
     ]
-  },
-  "galaxy-tie": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tiefighter/vehicle_air_tiefighter_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the TIE fighters",
-    "file": "/models/galaxy/tie.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "galaxy-tieadvanced": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tieadvancedx1/vehicle_air_tieadvancedx1_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "Vader’s TIE Advanced",
-    "file": "/models/galaxy/tieadvanced.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "galaxy-tiebomber": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tiebomber/vehicle_air_tiebomber_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the TIE bombers",
-    "file": "/models/galaxy/tiebomber.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
   "galaxy-transport": {
     "title": "Star Wars: GR-75 Medium Transport",
@@ -3222,18 +3137,6 @@
     "where": "avengers",
     "as": "Spider-Man",
     "file": "/models/marvel/spiderman.glb"
-  },
-  "star-destroyer": {
-    "title": "Star Destroyer",
-    "author": "rubaun",
-    "authorUrl": "https://sketchfab.com/rubaun",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-destroyer-aaa18e14129a461c839877389bd28504",
-    "where": "universe",
-    "as": "the Star Destroyers",
-    "file": "/models/universe/star-destroyer.glb",
-    "also": []
   },
   "surface-a280": {
     "title": "Star Wars Battlefront II (2017): gameplay/equipment/rifles/a280/a280_mesh3p_mesh",

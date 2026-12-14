@@ -31,6 +31,7 @@ import { Document, Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { FLEET_FALCON } from '../src/lib/heroFile.js';
 
 const FIGHTERS = new Set(['tiedefender', 'tiestriker', 'vwing', 'eta2', 'hyena', 'fang', 'xwing', 'interceptor', 'awing', 'ywing', 'bwing', 'uwing', 'vulture', 'trifighter', 'delta7', 'arc170', 'n1', 'slave1', 'tie', 'tiebomber', 'tieadvanced']);
 const TARGET = { fighter: 1500, other: 4000, space: 6000 };
@@ -48,6 +49,8 @@ function kinds() {
   for (const text of [readFileSync('src/components/universe/glbFleet.js', 'utf8'), at < 0 ? models : models.slice(0, at)]) {
     for (const m of text.matchAll(/^\s+(\w+): \{ url: '([^']+\.glb)'/gm)) list.set(m[1], m[2]);
   }
+  // The Falcon shares its URL with the ship you fly, outside the literal rows.
+  list.set('falcon', FLEET_FALCON);
   list.delete('deathstar'); // (a sphere far off is a sphere: the world draws its own)
   // (and the capitals' close-up cuts, galaxy/models.js's HQ: their own far-off copies)
   const hq = at < 0 ? '' : models.slice(at, models.indexOf('\n};', at));

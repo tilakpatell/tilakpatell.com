@@ -1,6 +1,6 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { main } from './bf2017-desk.mjs';
 import { byBase, cutFor, isNormal, SHIPS, slugOf, spec, toktxArgs } from './bf2017-ships.mjs';
@@ -36,12 +36,18 @@ describe('the ships job', () => {
     expect(c.slice(-3)).toEqual(['2048x2048', 'out.ktx2', 'in.png']);
   });
 
-  it("plans the Falcon from the repository's GLB, and dry-runs anywhere", async () => {
+  it('plans only the game’s own export when present and dry-runs without it', async () => {
     expect(SHIPS.map((s) => s.ship)).toEqual(['falcon']);
     const out = mkdtempSync(join(tmpdir(), 'w-ships-'));
     const r = await main(spec, ['--dry', '--out', out], { BF2_EXPORT: join(out, 'none') });
-    expect(r.items).toHaveLength(1);
-    expect(r.items[0].bytes).toBeGreaterThan(0);
+    const item = { name: 'falcon', glb: 'public/models/galaxy/falcon.glb' };
+    expect(r.items).toMatchObject([item]);
+    expect((await spec.plan({ root: out })).items).toEqual([{ ...item, bytes: null }]);
+    // Rebuilding the old export locally still lets the job cut its textures.
+    const file = join(out, SHIPS[0].glb);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, 'glTF');
+    expect((await spec.plan({ root: out })).items).toEqual([{ ...item, bytes: 4 }]);
     expect(r.checks.find((c) => c.name === 'the export').ok).toBe(false);
   });
 });
