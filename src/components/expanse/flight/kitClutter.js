@@ -72,7 +72,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   const forest = spec.astra && spec.type === 'forest' && table.trunk?.kit === 'naturemega';
   const seed = spec.astra?.seed ?? spec.seed;
   const trees = tier === 'high' || tier === 'ultra'
-    ? { bands: [110, 465], reach: 2400, shadows: true }
+    ? { bands: [155, 530], reach: 2400, shadows: true }
     : { bands: [85, 345], reach: 1250, shadows: false };
   const models = Object.entries(table).map(([kind, row]) => [kind, row, CLUTTER_KINDS.indexOf(kind)]).filter(([, , i]) => i >= 0);
   if (forest) models.push(['trunk', understoryOf(table.trunk.name, seed), UNDERSTORY]);
@@ -174,6 +174,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       kits.clear();
       for (const p of puffs) {
         p.geometry?.dispose?.();
+        p.material?.map?.dispose?.();
         p.material?.dispose?.();
       }
       puffs.length = 0;
