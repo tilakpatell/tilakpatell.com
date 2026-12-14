@@ -84,11 +84,19 @@ import { AWAY } from './where';
 const INVITE_MS = 120000; // an invite waits this long for an answer, and a yes for its roster
 const NO_AGAIN_MS = 60000; // after you turn an invite down, how long before they may ask again (as an alliance); a join turned away, before the next is answered
 const JOIN_GRACE_MS = 20000; // a new member’s hello may name no party this long (one sent before the roster reached them: a heartbeat and more)
+// One let in whose hello has never named the party may still be reading its
+// roster: a page starved for 25 s sent its hello from before the roster and
+// the one after it together, and the first, past JOIN_GRACE_MS, took them out
+// (CI's job 151397920808). Such a joiner is given as long as their own yes
+// waits for its roster (INVITE_MS, the same number), while the roster goes to
+// them again; once their hello has named it, a hello naming none is a goodbye
+// missed, after JOIN_GRACE_MS as before.
+const graceFor = (seen) => (seen ? JOIN_GRACE_MS : INVITE_MS);
 const SAY_GAP = 150; // ms between lines of chat sent: past nostr.js’s FLUSH_MS, so never two in a bundle
 // A roster to catch a pilot up goes again at most this often: under a
-// heartbeat (15 s), so a roster a new member missed is sent again once
-// before JOIN_GRACE_MS (20 s) ends, and one sent before they’d read your
-// hello is dropped.
+// heartbeat (15 s), so a roster a new member missed is sent again, each
+// heartbeat and hello, till their hello names it or INVITE_MS ends, and one
+// sent before they’d read your hello is dropped.
 const CATCH_MS = 10000;
 // A leader swept for going quiet (a page frozen loading a world, a tab put
 // away) is handed the lead back by whoever took it over, if their hello names
@@ -167,10 +175,13 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
   // (applyRoster’s: whether a leader’s here to say how the party stands; you,
   // as leader, only once what you hold is more than the store’s word)
   const present = (id) => (id === key() ? !stale : here(id));
-  // members the leader let in within JOIN_GRACE_MS whose hello hasn't named
+  // members the leader let in within INVITE_MS whose hello hasn't named
   // the party since (one whose hello did, and now names none, has left it:
   // their goodbye may be on its way, and they're owed no roster)
-  const joiners = () => (party ? party.members.map((m) => m.id).filter((id) => id !== key() && added.has(id) && !onIt.has(id) && now() - added.get(id) <= JOIN_GRACE_MS && peers.get(id)?.name) : []);
+  const joiners = () => (party ? party.members.map((m) => m.id).filter((id) => id !== key() && added.has(id) && !onIt.has(id) && now() - added.get(id) <= INVITE_MS && peers.get(id)?.name) : []);
+  // how long one let in may name no party before it's taken as their goodbye
+  // (a hello naming another party is no stale one: they're in that one)
+  const graceOf = (id, named = null) => graceFor(!added.has(id) || onIt.has(id) || named !== null);
   const nameOf = (id) => peers.get(id)?.name || party?.members.find((m) => m.id === id)?.name || 'Someone';
   const couldnt = (name) => feed(`Couldn’t join ${name}’s party`, 'info');
 
@@ -656,6 +667,8 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
         if (is) offer(p, rosterMsg(party), { arrived, out: true });
         return;
       }
+      // (a member seen naming it, whoever leads: a hello naming none from them now is a goodbye missed)
+      if (is) onIt.add(p.id);
       if (isLeader(party, key())) {
         // the leader you took over from when they went quiet, back and naming
         // it within HANDBACK_MS: they never left, so the lead goes back to
@@ -670,7 +683,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
           return;
         }
         // their hello names no party, or another: gone from it (a goodbye missed)
-        if (!is && now() - (added.get(p.id) ?? -Infinity) > JOIN_GRACE_MS) {
+        if (!is && now() - (added.get(p.id) ?? -Infinity) > graceOf(p.id, p.pt)) {
           const next = removeMember(party, p.id);
           if (next) {
             dropped.add(p.id);
@@ -681,7 +694,6 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
         }
         // (only just in, and not on it yet: the roster that lets them in, again)
         if (!is && joiners().includes(p.id)) offer(p, rosterMsg(party));
-        if (is) onIt.add(p.id);
         if (is) offer(p, rosterMsg(party), { arrived });
       } else if (p.id === party.leader && !is) lead();
       else if (is) offer(p, rosterMsg(party));
@@ -695,6 +707,8 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       p.mate = false;
       if (quiet) swept.set(p.id, now());
       else swept.delete(p.id);
+      // (one let in who said goodbye before naming it has left, not starved: JOIN_GRACE_MS for them, not INVITE_MS)
+      if (!quiet && !onIt.has(p.id)) onIt.add(p.id);
       let moved = invites.delete(p.id);
       for (const m of [asked, invited, caught, answered, turned]) m.delete(p.id);
       if (joining?.leader === p.id) {
@@ -740,7 +754,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       for (const [id, x] of invited) if (t - x.at > INVITE_MS) invited.delete(id);
       for (const [id, at] of declined) if (t - at >= NO_AGAIN_MS) declined.delete(id);
       for (const [id, at] of turned) if (t - at >= NO_AGAIN_MS) turned.delete(id);
-      for (const [id, at] of added) if (t - at > JOIN_GRACE_MS) added.delete(id);
+      for (const [id, at] of added) if (t - at > graceOf(id)) added.delete(id);
       // a yes with no roster back: given up, and said
       if (joining && t - joining.at > INVITE_MS) {
         couldnt(nameOf(joining.leader));
