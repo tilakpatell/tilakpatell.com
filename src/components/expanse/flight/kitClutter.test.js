@@ -192,6 +192,78 @@ describe('the ground with kit clutter', () => {
     const palette = { low: '#5a3f7a', high: '#9a7fc0', rock: '#40304c', accent: '#b060d0', deep: '#2a1840' };
     const violet = { id: 'e:9,9:0:1', type: 'forest', round: { radius: 20000, at: [0, 1, 0] }, palette, ground: { palette }, flora: { family: 'forest', density: 1, pick: 0.1 } };
 
+    it('keeps mineral tones and readable shadows on generated rocks across devices', async () => {
+      const palette = { ...violet.palette, rock: '#1e2f2f' };
+      const spec = { ...violet, astra: { seed: 29 }, ground: { palette } };
+      const colours = [];
+      for (const [tier, touch] of [['mid', true], ['high', false], ['ultra', false]]) {
+        const f = fakes();
+        const kc = createKitClutter(new THREE.Group(), { spec, tier, touch, load: f.load, makePool: f.makePool });
+        await kc.settled;
+        const [, { tint }] = f.load.mock.calls.find(([pack]) => pack === 'naturemega');
+        colours.push(tint.Rocks.recolour);
+        expect(tint.Grass).toEqual(floraLookOf(spec).tints.naturemega.Grass);
+        kc.dispose();
+      }
+      expect(new Set(colours).size).toBe(1);
+      const mineral = new THREE.Color(colours[0]);
+      expect(mineral.r).toBeGreaterThan(mineral.g);
+      expect(mineral.b).toBeGreaterThan(0.08);
+      expect(floraLookOf(spec).tints.naturemega.Rocks.recolour).toBe(palette.rock);
+    });
+
+    it('keeps the detailed rock on approach and smooths its UV seam without touching the kit or collision', async () => {
+      const spec = { ...violet, type: 'rock', flora: null, astra: { seed: 45 } };
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+      ], 3));
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute([
+        0, 0, 1, 0, 0, 1, 0, 0, 1, 0.6, 0, 0.8, -1, 0, 0,
+      ], 3));
+      geometry.setIndex([0, 1, 2, 3, 2, 1, 4, 1, 2]);
+      const material = new THREE.MeshLambertMaterial({ map: new THREE.Texture() });
+      const original = vi.spyOn(material, 'dispose');
+      const source = vi.spyOn(geometry, 'dispose');
+      material.onBeforeCompile = (sh) => { sh.uniforms.tint = { value: 1 }; };
+      material.customProgramCacheKey = () => 'kit-recolour';
+      const part = { geometry, material, local: new THREE.Matrix4() };
+      const info = () => ({ radius: 4, height: 3 });
+      const load = () => ({ info, manifest: Promise.resolve({}), model: async () => ({ parts: [part] }), lod1: async () => [part] });
+      const root = new THREE.Group();
+      const kc = createKitClutter(root, { spec, tier: 'ultra', load });
+      await kc.settled;
+      kc.add(rows(row(40, ROCK), row(480, ROCK), row(700, ROCK)));
+      kc.update({ x: 0, z: 0 });
+      expect(kc.stats().drawn).toEqual([2, 1, 0]);
+      const [near, far] = root.children[0].children;
+      expect(near.castShadow).toBe(true);
+      expect(far.castShadow).toBe(false);
+      expect(near.geometry.index.array).toEqual(geometry.index.array);
+      expect(near.geometry.attributes.position.array).toEqual(geometry.attributes.position.array);
+      const normals = near.geometry.attributes.normal;
+      expect(normals.getX(0)).toBeGreaterThan(0);
+      expect(normals.getX(0)).toBe(normals.getX(3));
+      expect(normals.getX(4)).toBe(-1);
+      expect(geometry.attributes.normal.getX(0)).toBe(0);
+      expect(near.material).not.toBe(material);
+      expect(near.material.map).toBe(material.map);
+      const sh = { ...THREE.ShaderLib.lambert, uniforms: {} };
+      near.material.onBeforeCompile(sh);
+      expect(sh.uniforms.tint.value).toBe(1);
+      expect(near.material.customProgramCacheKey()).toContain('kit-recolour');
+      expect(far.geometry).toBe(geometry);
+      expect(far.material).toBe(material);
+      expect(kc.extent(ROCK)).toEqual(dimsOf(info(), clutterKitOf(spec).rock.size));
+      const dispose = vi.spyOn(near.material, 'dispose');
+      const free = vi.spyOn(near.geometry, 'dispose');
+      kc.dispose();
+      expect(dispose).toHaveBeenCalledOnce();
+      expect(free).toHaveBeenCalledOnce();
+      expect(original).not.toHaveBeenCalled();
+      expect(source).not.toHaveBeenCalled();
+    });
+
     it('keeps full branches and distant crowns longer on Ultra desktop without expanding tablet view', async () => {
       const spec = { ...violet, astra: { seed: 29 } };
       for (const touch of [false, true]) {
@@ -202,6 +274,9 @@ describe('the ground with kit clutter', () => {
         await kc.settled;
         const trees = f.makePool.mock.calls.filter(([, , options]) => options.puff);
         expect(trees.length).toBe(2);
+        const [, , rocks] = f.makePool.mock.calls.find(([, name]) => name === clutterKitOf(spec).rock.name);
+        expect(rocks.bands).toEqual(touch ? [150, 900] : [540, 900]);
+        expect(rocks.shadows).toBe(!touch);
         for (const [, , options] of trees) {
           expect(options.reach).toBe(touch ? 2400 : 3000);
           if (!touch) expect(options.bands).toEqual([90, 365]);
@@ -228,6 +303,15 @@ describe('the ground with kit clutter', () => {
         expect(bands).toEqual([70, 300]);
         expect(reach).toBe(2600);
         expect(puff.material.vertexColors).toBe(true);
+        expect(puff.material.alphaToCoverage).toBe(true);
+        // The native leaf maps stay green on this planet with violet skies.
+        const colour = puff.geometry.attributes.color;
+        let green = 0, blue = 0;
+        for (let i = 0; i < colour.count; i++) {
+          green += colour.getY(i);
+          blue += colour.getZ(i);
+        }
+        expect(green).toBeGreaterThan(blue * 2);
         const map = puff.material.map;
         expect(map.image.width).toBeGreaterThanOrEqual(256);
         expect(map.generateMipmaps).toBe(true);
