@@ -7,6 +7,7 @@ import { NOISE_GLSL } from './sun';
 import { ASTRA_CORONA, ASTRA_FUSION } from '../../lib/three/astraFusion';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { UPRIGHT_GLSL } from '../../lib/three/upright';
+import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
 
 // ── GLSL shared by the shaders ──
 
@@ -306,8 +307,10 @@ void main() {
 }`;
 
 // a planet's ring, flat in its plane: ringlets from a profile, lit on its
-// sunward face and glowing through its thin parts from behind, with the
-// planet's shadow across it
+// sunward face and glowing through its thin parts from behind, by the phase
+// (brighter towards its star), with the planet's shadow across it.
+// DARK_FACE: how much of the light its thickest parts let through
+const DARK_FACE = 0.1;
 export const RING_VERT = `
 varying vec3 vLocal;
 varying vec3 vW;
@@ -334,6 +337,7 @@ varying vec3 vW;
 varying vec3 vCentre;
 varying vec3 vN;
 ${COMMON}
+${PHASE_GLSL}
 void main() {
   float rho = length(vLocal.xz);
   float u = (rho - uInner) / (uOuter - uInner);
@@ -350,8 +354,14 @@ void main() {
   float sl = dot(n, L);
   float sv = dot(n, V);
   float sun = 0.3 + 0.7 * sqrt(abs(sl));
-  // seen from its dark face, light comes through where it's thin
-  float lit = sl * sv >= 0.0 ? 1.0 : 0.25 + 0.75 * (1.0 - band.a);
+  // the phase (lib/three/phase.js): brighter looking towards the star, dimmer with it behind. Seen
+  // from its sunward face the thin parts take the lobe and the thick none (they throw light back,
+  // not on); seen from its dark face only what the thin parts let through is seen, and that is
+  // light thrown on, all lobe, so the thick parts are near dark and the thin glow towards the star
+  float c = dot(-V, L);
+  float lit = sl * sv >= 0.0
+    ? phaseLift(c, ${PHASE.deep.g}, ${PHASE.deep.weight} * (1.0 - band.a))
+    : ${DARK_FACE} + ${(1 - DARK_FACE).toFixed(2)} * (1.0 - band.a) * phaseLift(c, ${PHASE.deep.g}, ${PHASE.deep.weight});
   vec3 col = band.rgb * uLightColor * sun * lit * (0.05 + 0.95 * shadow);
   gl_FragColor = vec4(col, band.a * uOpacity);
   #include <colorspace_fragment>

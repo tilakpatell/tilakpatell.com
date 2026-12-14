@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { PHASE } from '../../lib/three/phase';
+import { RING_FRAG } from './deepspaceShaders';
+
+describe('a hand-made deep-space ring', () => {
+  it('is lit by the phase: its thin parts brighter towards its star on either face', () => {
+    expect(RING_FRAG).toContain('float hgPhase(float c, float g)');
+    expect(RING_FRAG).toContain('float c = dot(-V, L);');
+    expect(RING_FRAG).toContain(`phaseLift(c, ${PHASE.deep.g}, ${PHASE.deep.weight} * (1.0 - band.a))`);
+    expect(RING_FRAG).toContain(`(1.0 - band.a) * phaseLift(c, ${PHASE.deep.g}, ${PHASE.deep.weight})`);
+  });
+
+  it('is near dark from its unlit face where it is thick', () => {
+    expect(RING_FRAG).toMatch(/: 0\.1 \+ 0\.90 \* \(1\.0 - band\.a\)/);
+    expect(RING_FRAG).not.toContain('0.25 + 0.75 * (1.0 - band.a)');
+    // (and keeps its planet's shadow)
+    expect(RING_FRAG).toContain('smoothstep(uRadius * 0.98, uRadius * 1.04, dc)');
+  });
+});
