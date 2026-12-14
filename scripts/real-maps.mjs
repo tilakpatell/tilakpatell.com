@@ -15,7 +15,7 @@
 //                                                 scripts/ktx2.mjs and lists it in real16.json;
 //                                                 it needs about 6 GB of memory and ten minutes)
 //
-// The sources (about 4.4 GB in all, 2.9 GB of it the other bodies’ elevation):
+// The sources (about 9.5 GB in all, 8 GB of it the other bodies’):
 //   Earth by day    NASA Blue Marble Next Generation, July 2004, with topography
 //                   and bathymetry, 21,600 × 10,800 (R. Stöckli, NASA Earth Observatory)
 //   Earth by night  NASA Black Marble 2016, 13,500 × 6,750 (NASA Earth Observatory,
@@ -61,6 +61,8 @@ export const SOURCES = Object.freeze([
   { file: 'Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m.tif', bytes: 100762261, sha256: '6bfcd1ccaa79bad8b6d6943a86b6c77b65c7cf48a6ecbf900e429e334f584f43' },
   { file: 'Venus_Magellan_Topography_Global_4641m_v02.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Venus_Magellan_Topography_Global_4641m_v02.tif', bytes: 67142279, sha256: '92dd2c8850b128f9dcceb400f1367e3df96229f5309840fee4275b74f192ea11' },
   { file: 'PIA07782.tif', url: 'https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia07/pia07782/PIA07782.tif', bytes: 19456427, sha256: 'f92ffc7a2fa0235c47ec8f1f168dd36bffeb6acc318292b237878a00a48cf7d9' },
+  { file: 'Mars_Viking_ClrMosaic_global_925m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Mars_Viking_ClrMosaic_global_925m.tif', bytes: 797888177, sha256: '5b3c6bea36cec0ec65b9ce5927db6b1c555c5fae60a227c774f9fcaecdf5bb33' },
+  { file: 'Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m.tif', url: 'https://planetarymaps.usgs.gov/mosaic/Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m.tif', bytes: 4247470901, sha256: 'd4c0880c39d062994a6f02c0462ec6c87f60fdcc504546915e076e2cd472b1da' },
 ]);
 
 const sha256 = (path) =>
@@ -232,12 +234,31 @@ async function bakeScans(dir) {
 const SOLAR = join(ROOT, 'public', 'textures', 'solar');
 const BODIES = {
   moon: { colour: 'lroc_color_poles_16k.tif', widths: [8192, 4096, 2048, 1024], float: 'ldem_16.tif', metres: 1000, radius: 1737400, steep: 5, relief: [4096, 2048, 1024] },
-  mars: { colour: 'mars_viking_mdim21_clrmosaic_1km.jpg', widths: [8192, 4096, 2048, 1024], int16: 'Mars_MGS_MOLA_DEM_mosaic_global_463m.tif', metres: 1, radius: 3396190, steep: 8, relief: [8192, 4096, 2048, 1024] },
-  mercury: { colour: 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif', widths: [8192, 4096, 2048, 1024], int16: 'Mercury_Messenger_USGS_DEM_Global_665m_v2.tif', metres: 0.5, radius: 2439400, steep: 5, relief: [8192, 4096, 2048, 1024] },
+  mars: { colour: 'Mars_Viking_ClrMosaic_global_925m.tif', detail: 'mars_viking_mdim21_clrmosaic_1km.jpg', widths: [8192, 4096, 2048, 1024], int16: 'Mars_MGS_MOLA_DEM_mosaic_global_463m.tif', metres: 1, radius: 3396190, steep: 8, relief: [8192, 4096, 2048, 1024] },
+  mercury: { colour: 'Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m.tif', widths: [8192, 4096, 2048, 1024], int16: 'Mercury_Messenger_USGS_DEM_Global_665m_v2.tif', metres: 0.5, radius: 2439400, steep: 5, relief: [8192, 4096, 2048, 1024] },
   venus: { colour: 'Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m.tif', widths: [8192, 4096, 2048, 1024], int16: 'Venus_Magellan_Topography_Global_4641m_v02.tif', metres: 1, radius: 6051000, steep: 10, relief: [8192, 4096, 2048, 1024] },
   jupiter: { colour: 'PIA07782.tif', widths: [3601, 2048, 1024] },
 };
 const LABEL = { 8192: '8k', 4096: '4k', 3601: '3k', 2048: '2k', 1024: '1k' };
+// A colour mosaic given the fine detail of a sharper mosaic of the same
+// ground: each texel's colour times the sharper one's brightness over that
+// brightness smoothed (about 0.9 degrees across), so the broad colour stays
+// the colour mosaic's own and only what is finer than that comes from the
+// other. Mars: Viking's colour mosaic is soft, its MDIM 2.1 mosaic is sharp
+// and its colour is not Mars's.
+async function sharpened(colour, detail, w) {
+  const h = Math.round(w / 2);
+  const rgb = await colour.removeAlpha().toColourspace('srgb').raw().toBuffer();
+  const fine = await detail.clone().greyscale().raw().toBuffer();
+  const broad = await detail.clone().greyscale().blur(Math.max(1, w / 400)).raw().toBuffer();
+  const out = Buffer.alloc(w * h * 3);
+  for (let i = 0; i < w * h; i++) {
+    const k = Math.min(1.6, Math.max(0.55, (fine[i] + 4) / (broad[i] + 4)));
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.min(255, Math.round(rgb[i * 3 + c] * k));
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 3 }, limitInputPixels: false });
+}
+
 async function bakeSolar(dir, only) {
   await mkdir(SOLAR, { recursive: true });
   const put = async (img, file, opts) => {
@@ -249,7 +270,8 @@ async function bakeSolar(dir, only) {
     if (only.length && !only.includes(name)) continue;
     console.log(name);
     for (const w of b.widths) {
-      await put(open(dir, b.colour).resize(w, Math.round(w / 2), { kernel: 'lanczos3' }), `${name}-${LABEL[w]}.webp`, { quality: w >= 8192 ? 88 : 86 });
+      const sized = (file) => open(dir, file).resize(w, Math.round(w / 2), { kernel: 'lanczos3' });
+      await put(b.detail ? await sharpened(sized(b.colour), sized(b.detail), w) : sized(b.colour), `${name}-${LABEL[w]}.webp`, { quality: w >= 8192 ? 88 : 86 });
     }
     for (const w of b.relief ?? []) {
       const h = b.int16 ? heights(join(dir, b.int16), w) : await elevation(dir, b.float, w);
