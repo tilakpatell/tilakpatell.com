@@ -606,6 +606,10 @@ export function createSky({ small = false, level = null, renderer = null, beacon
 
   const out = {
     group,
+    // the baked sky's cube (black until the first bake), for what a system's metal reflects and its shade takes
+    get cube() {
+      return cube.texture;
+    },
     // the directions toward the system's suns, unit vectors (bodies.js lights by them)
     sunDirs,
     beacons,
