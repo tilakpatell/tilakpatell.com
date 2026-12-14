@@ -9,17 +9,18 @@
 // The node renderer’s is three’s own reflector node (./roomNodes.js).
 //
 //   mirrorPose(eye, forward, up, y) → { eye, look, up }: the camera turned over in the plane at height y (pure)
-//   createMirror(uniforms, { y, scale, every }) → {
+//   createMirror({ y, scale, every, uniforms? }) → {
 //     target: the picture’s render target;  hide: [Object3D], what is left out of it (the floors themselves,
 //       anything that is not there to be mirrored)
 //     setSize(width, height): the drawn size, of which the picture is `scale`
 //     render(renderer, scene, camera) → whether it drew: skipped with the eye under the floor, and on the
 //       frames between its draws (`every`)
 //     dispose() }
-//     uniforms: ./room.js’s mirrorUniforms(), the place’s; its strength is this file’s to set (1 once
-//     a picture is in, nought while the picture itself is drawn)
+//     uniforms: ./room.js’s PLANAR_U; its strength is this file’s to set (1 once a picture is in, nought
+//     while the picture itself is drawn)
 
 import * as THREE from 'three';
+import { PLANAR_U } from './room';
 
 const LIFT = 0.002; // metres over the floor the mirror’s clip plane stands: nothing under the floor is in the picture
 
@@ -31,7 +32,7 @@ export function mirrorPose(eye, forward, up, y = 0) {
   return { eye: at, look: [at[0] + f[0], at[1] + f[1], at[2] + f[2]], up: flip(up) };
 }
 
-export function createMirror(uniforms, { y = 0, scale = 0.5, every = 1 } = {}) {
+export function createMirror({ uniforms = PLANAR_U, y = 0, scale = 0.5, every = 1 } = {}) {
   const target = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   const cam = new THREE.PerspectiveCamera();
   const eye = new THREE.Vector3();
@@ -45,7 +46,7 @@ export function createMirror(uniforms, { y = 0, scale = 0.5, every = 1 } = {}) {
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   let frame = 0;
   let drawn = false;
-  uniforms.tMirror.value = target.texture;
+  uniforms.tPlanar.value = target.texture;
   const mirror = {
     target,
     hide: [],
@@ -58,7 +59,7 @@ export function createMirror(uniforms, { y = 0, scale = 0.5, every = 1 } = {}) {
       camera.updateMatrixWorld();
       eye.setFromMatrixPosition(camera.matrixWorld);
       if (eye.y <= y + 0.01) {
-        uniforms.uMirrorStrength.value = 0;
+        uniforms.uPlanarStrength.value = 0;
         return false;
       }
       if (drawn && frame++ % every) return false;
@@ -74,7 +75,7 @@ export function createMirror(uniforms, { y = 0, scale = 0.5, every = 1 } = {}) {
       cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
       cam.projectionMatrix.copy(camera.projectionMatrix);
       // (where a point of the world falls on the picture: read by the floor’s materials)
-      uniforms.uMirrorMatrix.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+      uniforms.uPlanarMatrix.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       // the near plane laid on the floor (Lengyel’s oblique frustum), so nothing under it leaks into the picture
       plane.setFromNormalAndCoplanarPoint(normal, point).applyMatrix4(cam.matrixWorldInverse);
       clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
@@ -94,7 +95,7 @@ export function createMirror(uniforms, { y = 0, scale = 0.5, every = 1 } = {}) {
       const due = renderer.shadowMap.needsUpdate;
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = false;
-      uniforms.uMirrorStrength.value = 0;
+      uniforms.uPlanarStrength.value = 0;
       renderer.setRenderTarget(target);
       renderer.clear();
       renderer.render(scene, cam);
@@ -104,13 +105,13 @@ export function createMirror(uniforms, { y = 0, scale = 0.5, every = 1 } = {}) {
       mirror.hide.forEach((o, i) => {
         o.visible = shown[i];
       });
-      uniforms.uMirrorStrength.value = 1;
+      uniforms.uPlanarStrength.value = 1;
       drawn = true;
       return true;
     },
     dispose() {
-      uniforms.uMirrorStrength.value = 0;
-      uniforms.tMirror.value = null;
+      uniforms.uPlanarStrength.value = 0;
+      uniforms.tPlanar.value = null;
       target.dispose();
     },
   };

@@ -8,8 +8,8 @@
 // A recipe: (S, seed?) → the painter’s build ({ size, colour, normal, orm, cut }), S the tile’s side in
 // texels; drawn in the units of a 1,024 or 512 tile (`u`), so it is the same picture at any size.
 //
-//   STRUCTURE: { [name]: { paint, tile, design, most } }: the hangar’s and the hull’s own. tile: metres a
-//     tile (0: one tile a face, a crate’s); design: texels a side at High; most: the most it is painted at
+//   STRUCTURE: { [name]: { paint, tile, size } }: the hangar’s and the hull’s own. tile: metres a tile (0: one
+//     tile a face, a crate’s); size: its side as a share of the level’s tile size (./maps.js)
 
 import { makeCanvas } from '../../canvas';
 import { createPainter, noiseField, seeded } from './paint';
@@ -504,21 +504,22 @@ function foil(S, seed = 57) {
   return p.build({ normal: 3.4 });
 }
 
-const row = (paint, tile, design, most = design * 2) => Object.freeze({ paint, tile, design, most });
+// (size: the tile’s side as a share of the level’s `tex`; 'deck' the level’s own deck size; a number of texels where it is fixed)
+const row = (paint, tile, size = 1) => Object.freeze({ paint, tile, size });
 export const STRUCTURE = Object.freeze({
-  deck: row(deck, 4, 2048, 2048),
-  wall: row(wall, 4, 1024),
-  hull: row(hull, 2, 512),
-  brushed: row(brushed, 1, 512),
-  paint: row(paint, 2, 512),
-  gloss: row(gloss, 2, 1024),
-  panel: row(panel, 2, 1024),
-  grate: row(grate, 1, 512),
-  hazard: row(hazard, 1, 512),
-  crate: row(crate, 0, 512),
-  micro: row(micro, 1, 512),
-  fabric: row(fabric, 0.5, 256, 256),
-  plating: row(plating, 9, 1024),
-  solar: row(solar, 2, 512),
-  foil: row(foil, 1.5, 512),
+  deck: row(deck, 4, 'deck'),
+  wall: row(wall, 4),
+  hull: row(hull, 2, 0.5),
+  brushed: row(brushed, 1, 0.5),
+  paint: row(paint, 2, 0.5),
+  gloss: row(gloss, 2),
+  panel: row(panel, 2),
+  grate: row(grate, 1, 0.5),
+  hazard: row(hazard, 1, 0.5),
+  crate: row(crate, 0, 0.5),
+  micro: row(micro, 1, 0.5),
+  fabric: row(fabric, 0.5, 256),
+  plating: row(plating, 9),
+  solar: row(solar, 2, 0.5),
+  foil: row(foil, 1.5, 0.5),
 });

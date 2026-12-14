@@ -3,7 +3,7 @@
 // reference station’s (its tex2.js), its numbers kept. Nothing here knows
 // three.
 //
-//   ROOMS: { [name]: { paint, tile, design, most } }, as ./surfaces.js’s STRUCTURE
+//   ROOMS: { [name]: { paint, tile, size } }, as ./surfaces.js’s STRUCTURE
 //   paintDetail(S, seed?) → a canvas: the fine grain every surface wears close to (red and green a
 //     normal’s lean, blue a roughness and colour variation about a half), tiling
 
@@ -616,19 +616,19 @@ function ceil(S, seed = 105) {
   return p.build({ normal: 2.4 });
 }
 
-const row = (paint, tile, design, most = design * 2) => Object.freeze({ paint, tile, design, most });
+const row = (paint, tile, size = 1) => Object.freeze({ paint, tile, size });
 export const ROOMS = Object.freeze({
-  fluted: row(fluted, 2, 1024),
-  terrazzo: row(terrazzo, 2, 1024),
-  pcb: row(pcb, 2, 1024),
-  molded: row(molded, 2, 1024),
-  slats: row(slats, 2, 1024),
-  planks: row(planks, 2, 1024),
-  raised: row(raised, 2, 1024),
-  mesh: row(mesh, 2, 1024),
-  stud: row(stud, 2, 1024),
-  hexfelt: row(hexFelt, 2, 1024),
-  stone: row(stone, 2, 1024),
-  carbon: row(carbon, 2, 1024),
-  ceil: row(ceil, 2, 512),
+  fluted: row(fluted, 2),
+  terrazzo: row(terrazzo, 2),
+  pcb: row(pcb, 2),
+  molded: row(molded, 2),
+  slats: row(slats, 2),
+  planks: row(planks, 2),
+  raised: row(raised, 2),
+  mesh: row(mesh, 2),
+  stud: row(stud, 2),
+  hexfelt: row(hexFelt, 2),
+  stone: row(stone, 2),
+  carbon: row(carbon, 2),
+  ceil: row(ceil, 2, 0.5),
 });

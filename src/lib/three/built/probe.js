@@ -13,12 +13,13 @@
 //   bakeRooms(renderer, scene, rooms, { size, passes, hide, mirror, light, step }) → Promise, the rooms’
 //     cubes set (room.setEnv) and kept on each as room.cube, the one before freed
 //     rooms: ./room.js’s;  hide: [Object3D] left out of the cubes (what moves, what is not the room’s);
-//     mirror: the place’s mirror uniforms, its strength nought while the cubes are taken;
-//     light(room): the lamps set for that room before its cube is taken (a pool of lights handed to the
-//     room you stand in lights one room at a time);  step(done, of): after each cube, awaited (a place to
+//     mirror: the mirror’s uniforms (./room.js’s PLANAR_U), its strength nought while the cubes are taken;
+//     light(room, pass): the lamps set for that room before its cube is taken (a pool of lights handed to the
+//     room you stand in lights one room at a time); what it hands back is called once the cube is taken;  step(done, of): after each cube, awaited (a place to
 //     let a frame through);  passes: 2
 
 import * as THREE from 'three';
+import { PLANAR_U } from './room';
 
 export function createProbe(renderer, { size = 256, near = 0.1, far = 1000 } = {}) {
   const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType });
@@ -37,21 +38,22 @@ export function createProbe(renderer, { size = 256, near = 0.1, far = 1000 } = {
   };
 }
 
-export async function bakeRooms(renderer, scene, rooms, { size = 256, passes = 2, hide = [], mirror = null, light = null, step = null, far = 1000 } = {}) {
+export async function bakeRooms(renderer, scene, rooms, { size = 256, passes = 2, hide = [], mirror = PLANAR_U, light = null, step = null, far = 1000 } = {}) {
   const probe = createProbe(renderer, { size, far });
   const shown = hide.map((o) => o.visible);
   for (const o of hide) o.visible = false;
-  const strength = mirror?.uMirrorStrength.value ?? 0;
-  if (mirror) mirror.uMirrorStrength.value = 0;
+  const strength = mirror?.uPlanarStrength.value ?? 0;
+  if (mirror) mirror.uPlanarStrength.value = 0;
   const was = renderer.getRenderTarget();
   let done = 0;
   try {
     for (let pass = 0; pass < passes; pass++) {
       const taken = [];
       for (const room of rooms) {
-        light?.(room);
+        const after = light?.(room, pass);
         renderer.shadowMap.needsUpdate = true;
         taken.push([room, probe.take(scene, room.probe)]);
+        after?.();
         await step?.(++done, rooms.length * passes);
       }
       // (all of a pass’s cubes put on together, so no room’s second cube sees another’s first half set)
@@ -66,7 +68,7 @@ export async function bakeRooms(renderer, scene, rooms, { size = 256, passes = 2
     hide.forEach((o, i) => {
       o.visible = shown[i];
     });
-    if (mirror) mirror.uMirrorStrength.value = strength;
+    if (mirror) mirror.uPlanarStrength.value = strength;
     renderer.setRenderTarget(was);
     probe.dispose();
   }

@@ -25,7 +25,8 @@
 //       env: how strongly it reads the room’s cube (1)
 //       coat: [clearcoat, its roughness]; cut: its surface’s cut-out is its alpha (a grating’s slots,
 //         real holes that light falls through); glass: its opacity (a pane, see-through, both sides)
-//   PAINTS, CRATES: the tints by name; a paint’s look is LOOKS[`paint:${name}`], a crate’s `crate:${name}`
+//   PAINTS, CRATES: the tints by name; a paint’s look is LOOKS.pYellow …, a crate’s LOOKS.crateBlue …
+//   The names are the reference’s own (its makeLib’s), so a room written for it reads the same materials.
 //   ROOM_SETS: { [kind]: { wall, floor, ceil } }: the looks a room of a kind wears, by name
 //   GRAIN_OF(look) → [scale, lean, rough] | null: the grain a look takes (its own, or by its tile and
 //     whether it is a floor), none where it has no normal map
@@ -44,14 +45,15 @@ const room = (wall, floor, ceilColour, over = {}) => ({
   floor: { surface: floor, floor: true, ...over.floor },
   ceil: { surface: 'ceil', colour: ceilColour, world: true },
 });
-// (a room’s three, under `<kind>.wall`, `<kind>.floor` and `<kind>.ceil`)
+// (a room’s three, under `rm.<kind>.wall`, `rm.<kind>.floor` and `rm.<kind>.ceil`: the promenade, the four
+// bays and the observation deck)
 const SETS = {
-  concourse: room('fluted', 'terrazzo', '#b9b2a4'),
-  handheld: room('molded', 'pcb', '#9aa08c'),
-  walnut: room('slats', 'planks', '#b8a48c', { wall: { env: 1.7, grain: [8, 0.22, 0.1] } }),
-  datahall: room('mesh', 'raised', '#8d96a3', { wall: { env: 1.5 } }),
-  studio: room('hexfelt', 'stud', '#9fa9b8', { wall: { grain: [10, 0.5, 0.1] }, floor: { grain: [8, 0.12, 0.05] } }),
-  observatory: room('carbon', 'stone', '#6a6660', { wall: { env: 1.6 } }),
+  prom: room('fluted', 'terrazzo', '#b9b2a4'),
+  bayA: room('molded', 'pcb', '#9aa08c'),
+  bayB: room('slats', 'planks', '#b8a48c', { wall: { env: 1.7, grain: [8, 0.22, 0.1] } }),
+  bayC: room('mesh', 'raised', '#8d96a3', { wall: { env: 1.5 } }),
+  bayD: room('hexfelt', 'stud', '#9fa9b8', { wall: { grain: [10, 0.5, 0.1] }, floor: { grain: [8, 0.12, 0.05] } }),
+  deck: room('carbon', 'stone', '#6a6660', { wall: { env: 1.6 } }),
 };
 
 export const LOOKS = Object.freeze({
@@ -69,9 +71,9 @@ export const LOOKS = Object.freeze({
   grate: { surface: 'grate', cut: true },
   fabric: { surface: 'fabric' },
   fabricRed: { surface: 'fabric', colour: '#9a3a2c' },
-  planking: { surface: 'planks', colour: '#d9b38c', tile: 1.2 },
-  ...Object.fromEntries(Object.entries(PAINTS).map(([k, c]) => [`paint:${k}`, paint(c)])),
-  ...Object.fromEntries(Object.entries(CRATES).map(([k, c]) => [`crate:${k}`, crate(c)])),
+  walnut: { surface: 'planks', colour: '#d9b38c', tile: 1.2 },
+  ...Object.fromEntries(Object.entries(PAINTS).map(([k, c]) => [`p${k[0].toUpperCase()}${k.slice(1)}`, paint(c)])),
+  ...Object.fromEntries(Object.entries(CRATES).map(([k, c]) => [`crate${k[0].toUpperCase()}${k.slice(1)}`, crate(c)])),
   // plain metals and plastics
   chrome: metal('#e8eaee', 0.14),
   steel: metal('#a9adb3', 0.42),
@@ -83,7 +85,7 @@ export const LOOKS = Object.freeze({
   rubber: { plain: 'bare', colour: '#0e0e10', roughness: 0.85, metalness: 0, tile: 1 },
   plasticDark: plastic('#17181b', 0.42),
   plasticGrey: plastic('#bab7af', 0.6),
-  board: plastic('#0c3b2a', 0.38, { metalness: 0.1 }),
+  pcb: plastic('#0c3b2a', 0.38, { metalness: 0.1 }),
   blackGloss: plastic('#08090b', 0.3, { coat: [1, 0.06] }),
   redGloss: plastic('#8e1414', 0.4, { metalness: 0.1, coat: [1, 0.08] }),
   whiteGloss: plastic('#d9dbde', 0.4, { coat: [1, 0.1] }),
@@ -94,10 +96,10 @@ export const LOOKS = Object.freeze({
   solar: { surface: 'solar', env: 1.4 },
   foil: { surface: 'foil', colour: '#c9a468' },
   // the rooms
-  ...Object.fromEntries(Object.entries(SETS).flatMap(([kind, set]) => Object.entries(set).map(([part, look]) => [`${kind}.${part}`, look]))),
+  ...Object.fromEntries(Object.entries(SETS).flatMap(([kind, set]) => Object.entries(set).map(([part, look]) => [`rm.${kind}.${part}`, look]))),
 });
 
-export const ROOM_SETS = Object.freeze(Object.fromEntries(Object.keys(SETS).map((kind) => [kind, Object.freeze({ wall: `${kind}.wall`, floor: `${kind}.floor`, ceil: `${kind}.ceil` })])));
+export const ROOM_SETS = Object.freeze(Object.fromEntries(Object.keys(SETS).map((kind) => [kind, Object.freeze({ wall: `rm.${kind}.wall`, floor: `rm.${kind}.floor`, ceil: `rm.${kind}.ceil` })])));
 
 // the tile a look is laid at: its own, its surface’s (the caller’s, from ./maps.js), else 1
 export const tileOf = (look, surfaceTile = 1) => look.tile ?? (look.surface ? surfaceTile : 1);
