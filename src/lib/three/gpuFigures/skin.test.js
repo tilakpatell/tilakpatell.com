@@ -13,6 +13,7 @@ describe('skinShader', () => {
     expect(s.vertexShader).toContain('objectNormal = (figM * vec4(objectNormal, 0.0)).xyz;');
     expect(s.vertexShader).toContain('transformed = (figM * vec4(transformed, 1.0)).xyz;');
     expect(s.vertexShader.match(/figSkin\(\);/g)).toHaveLength(1);
+    expect(s.vertexShader).toContain('#ifdef USE_TANGENT\nobjectTangent = (figM * vec4(objectTangent, 0.0)).xyz;');
   });
 
   it('skins the depth and distance materials (their normal is behind an #ifdef)', () => {

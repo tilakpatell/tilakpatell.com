@@ -1,5 +1,7 @@
 // The skin of a batch of figures, on the classic renderer (lane FL6): a
-// built-in material's vertex shader skinned from a palette texture, a row
+// built-in material's vertex shader skinned from a palette texture (its
+// positions, its normals and, where it has them, its tangents, as three's own
+// skinning turns them), a row
 // a figure (its instance), three texels a bone (./pose.js's rows), as
 // lib/three/crowd.js's crowdShader skins its baked clips. The instance's own
 // matrix (three's instancing) then places it. Its TSL twin, skinNodes.js,
@@ -37,7 +39,7 @@ export function skinShader(shader) {
   shader.vertexShader = v
     .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
     .replace('void main() {', 'void main() {\n  mat4 figM = figSkin();')
-    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = (figM * vec4(objectNormal, 0.0)).xyz;')
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = (figM * vec4(objectNormal, 0.0)).xyz;\n#ifdef USE_TANGENT\nobjectTangent = (figM * vec4(objectTangent, 0.0)).xyz;\n#endif')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (figM * vec4(transformed, 1.0)).xyz;');
   return shader;
 }

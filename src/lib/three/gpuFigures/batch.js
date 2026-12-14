@@ -8,11 +8,14 @@
 // instance's; the skin (./skin.js) does the rest on the GPU. On the classic
 // renderer; the node renderer's skin comes with the first world on it.
 //
-// createFigureBatch({ mesh, max = 64, castShadow, receiveShadow }) → batch
-//   mesh: a SkinnedMesh of the body (any copy: its geometry and material are
-//     shared, its material patched once)
+// createFigureBatch({ mesh, max = 64, material, castShadow, receiveShadow }) → batch
+//   mesh: a SkinnedMesh of the body (any copy: its geometry is shared)
+//   material: what the batch draws with, patched in place (one, or an array
+//     for the geometry's groups); left out, a clone of mesh's
 // batch.mesh: the InstancedMesh, for the scene
-// batch.add(model, skinned = the SkinnedMesh under model with mesh's geometry) → id
+// batch.add(model, skinned = the SkinnedMesh under model with mesh's geometry, { matrix }) → id
+//   matrix: a Matrix4 the caller keeps up, where the figure is drawn (in
+//   the batch mesh's own space); left out, the model's world matrix
 // batch.remove(id); batch.has(id)
 // batch.show(id, on): out of view, or skipped, a figure isn't drawn (and
 //   writes nothing)
@@ -37,11 +40,15 @@ const skinnedOf = (model, geometry) => {
   return found;
 };
 
-export function createFigureBatch({ mesh, max = 64, castShadow = false, receiveShadow = false }) {
+const cloneOf = (m) => (Array.isArray(m) ? m.map((x) => x.clone()) : m.clone());
+
+export function createFigureBatch({ mesh, max = 64, material: given = null, castShadow = false, receiveShadow = false }) {
   if (!mesh?.isSkinnedMesh) throw new Error('createFigureBatch: not a SkinnedMesh');
   const bones = mesh.skeleton.bones.length;
   const palette = createPalette({ bones, max });
-  const material = withSkin(mesh.material.clone(), palette);
+  const owned = !given; // (a clone the batch made is the batch's to free)
+  const chosen = given ?? cloneOf(mesh.material);
+  const material = Array.isArray(chosen) ? chosen.map((m) => withSkin(m, palette)) : withSkin(chosen, palette);
   const im = new THREE.InstancedMesh(mesh.geometry, material, max);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.count = 0;
@@ -64,11 +71,11 @@ export function createFigureBatch({ mesh, max = 64, castShadow = false, receiveS
     get count() {
       return im.count;
     },
-    add(model, skinned = skinnedOf(model, mesh.geometry)) {
+    add(model, skinned = skinnedOf(model, mesh.geometry), { matrix = null } = {}) {
       if (!skinned) throw new Error('createFigureBatch.add: no SkinnedMesh of this body under the model');
       if (skinned.skeleton.bones.length !== bones) throw new Error('createFigureBatch.add: another skeleton');
       const id = next++;
-      figures.set(id, { model, flat: flatten(model, skinned), on: true, held: false });
+      figures.set(id, { model, flat: flatten(model, skinned), on: true, held: false, matrix });
       dirty = true;
       return id;
     },
@@ -105,8 +112,11 @@ export function createFigureBatch({ mesh, max = 64, castShadow = false, receiveS
         f.held = false;
         wrote++;
         solve(f.flat, palette.data, palette.at(i));
-        f.model.updateWorldMatrix(true, false);
-        im.setMatrixAt(i, f.model.matrixWorld);
+        if (f.matrix) im.setMatrixAt(i, f.matrix);
+        else {
+          f.model.updateWorldMatrix(true, false);
+          im.setMatrixAt(i, f.model.matrixWorld);
+        }
       }
       for (const f of figures.values()) f.held = false;
       im.count = drawn.length;
@@ -117,7 +127,7 @@ export function createFigureBatch({ mesh, max = 64, castShadow = false, receiveS
     },
     dispose() {
       palette.dispose();
-      material.dispose();
+      if (owned) for (const m of [].concat(material)) m.dispose();
       im.customDepthMaterial?.dispose();
       im.customDistanceMaterial?.dispose();
       im.dispose?.();
