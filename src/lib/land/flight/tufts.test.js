@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import { TUFT, TUFT_COVERS, TUFT_WHERE, appearOf, fadeOf, tuftBase, tuftFull, tuftKindOn, tuftRadius, tuftRow, tuftsFor } from './tufts';
+import { COVER_KIT, coverOf } from './landmarkTables';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { makeLeaf } from './leafMesh';
+import { heightOn } from './sample';
+import { MAX_DEPTH, leafOf, sizeAt } from './quadtree';
+import { planetField } from './field';
+import { planetSpecOf as generatedSpecOf } from './planetSpec';
+import { planetSpecOf } from './fixtures/expanse.js';
+import { lookupOf, randomSystems } from './fixtures/generated';
+
+const rows = randomSystems(200, 7).flat();
+const lookup = lookupOf(rows);
+const all = rows.map((r) => generatedSpecOf(r.id, { expanse: lookup })).filter(Boolean);
+const specs = all.filter((s) => tuftRow(s));
+const wet = specs.find((s) => s.water && s.flora?.family === 'forest');
+const field = planetField(wet);
+// (a chunk on land with a sea near it: the first, out from the spot, that grows tufts and has a chunk that grows none)
+const land = (() => {
+  for (let r = 2; r < 200; r += 3)
+    for (let a = 0; a < 16; a++) {
+      const ix = Math.round(Math.cos((a / 16) * Math.PI * 2) * r), iz = Math.round(Math.sin((a / 16) * Math.PI * 2) * r);
+      if (tuftsFor(wet, { ix, iz }, { field, tier: 'high', n: 65 }).length > 30) return { ix, iz };
+    }
+  return { ix: 0, iz: 0 };
+})();
+// (chunks round that one)
+const around = (spec, f, reach = 4) => {
+  const out = [];
+  for (let iz = -reach; iz < reach; iz++) for (let ix = -reach; ix < reach; ix++) out.push(...tuftsFor(spec, { ix: land.ix + ix, iz: land.iz + iz }, { field: f, tier: 'high', n: 65 }));
+  return out;
+};
+
+describe('tufts', () => {
+  it('grows on a generated world with cover only, never on low, none on the fifty', () => {
+    expect(specs.length).toBeGreaterThan(10);
+    expect(tuftRadius('low')).toBe(0);
+    expect(tuftRadius('mid')).toBe(20);
+    expect(tuftRadius('high')).toBe(90);
+    expect(tuftRadius('ultra')).toBe(90);
+    expect(tuftRadius('high', true)).toBe(20);
+    expect([tuftFull('high'), tuftFull('ultra'), tuftFull('mid'), tuftFull('high', true)]).toEqual([20, 20, 10, 10]);
+    // (Mid's 0.4 as thick as High's, before the tier's own density)
+    expect(tuftBase(wet, 'mid') / tuftBase(wet, 'high')).toBeCloseTo(0.4 * 0.7, 2);
+    expect(tuftBase(wet, 'low')).toBe(0);
+    expect(tuftsFor(wet, { ix: 0, iz: 0 }, { field, tier: 'low' }).length).toBe(0);
+    expect(tuftBase(wet, 'mid', true)).toBeCloseTo(tuftBase(wet, 'mid') / 2, 2);
+    for (const id of ['endor', 'tatooine', 'kashyyyk']) expect(tuftRow(planetSpecOf(id))).toBe(null);
+    const bare = { ...wet, clutter: wet.clutter.map((c) => ({ ...c, dry: false })) };
+    expect(tuftsFor(bare, { ix: 0, iz: 0 }, { field, tier: 'high' }).length).toBe(0);
+  });
+
+  it('tufts only the covers cut out of their maps, never a grass', () => {
+    // (a cover's materials, from its file: every tufted one wears only `Leaves`, alpha-cut)
+    const root = fileURLToPath(new URL('../../../../public/kit/', import.meta.url));
+    const index = JSON.parse(readFileSync(`${root}naturemega/index.json`, 'utf8'));
+    const materialsOf = (file) => {
+      const b = readFileSync(`${root}naturemega/${file}`);
+      return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')).materials.map((m) => m.name);
+    };
+    for (const c of Object.values(COVER_KIT).flat()) {
+      const mats = materialsOf(index.models[c.name].file);
+      expect(TUFT_COVERS.test(c.name), c.name).toBe(mats.every((m) => index.materials[m]?.leaf && index.materials[m]?.alpha === 'mask'));
+    }
+    const grass = all.filter((s) => s.clutter?.some((c) => c.kind === 'debris' && c.dry) && /^Grass_/.test(coverOf(s)?.name ?? ''));
+    expect(grass.length).toBeGreaterThan(0);
+    for (const s of grass) expect(tuftRow(s)).toBe(null);
+    for (const s of specs) expect(TUFT_COVERS.test(coverOf(s).name)).toBe(true);
+  });
+
+  it('gates each kind by tier: a fern or a plant on every tier but Low, clover on High and Ultra only', () => {
+    expect(Object.keys(TUFT_WHERE).sort()).toEqual(['Clover', 'Fern', 'Plant']);
+    for (const name of ['Fern_1', 'Fern_2', 'Plant_4', 'Plant_1_Big']) {
+      for (const tier of ['mid', 'high', 'ultra']) expect(tuftKindOn(name, tier), `${name} ${tier}`).toBe(true);
+      expect(tuftKindOn(name, 'mid', true)).toBe(true);
+    }
+    expect([tuftKindOn('Clover_1', 'high'), tuftKindOn('Clover_1', 'ultra')]).toEqual([true, true]);
+    expect([tuftKindOn('Clover_1', 'mid'), tuftKindOn('Clover_1', 'high', true), tuftKindOn('Grass_Common_Short', 'high')]).toEqual([false, false, false]);
+    // (by the world's cover, whatever the world: a clover world has none on Mid, a fern world has)
+    const many = randomSystems(1500, 11).flat();
+    const more = lookupOf(many);
+    const find = (re) => {
+      for (const r of many) {
+        const s = generatedSpecOf(r.id, { expanse: more });
+        if (s && tuftRow(s) && re.test(coverOf(s).name)) return s;
+      }
+      return null;
+    };
+    const clover = find(/^Clover_/);
+    const fern = find(/^Fern_/);
+    expect(clover && fern).toBeTruthy();
+    expect(tuftBase(clover, 'mid')).toBe(0);
+    expect(tuftBase(clover, 'high', true)).toBe(0);
+    expect(tuftBase(clover, 'high')).toBeGreaterThan(0);
+    expect(tuftsFor(clover, { ix: 0, iz: 0 }, { field: planetField(clover), tier: 'mid' }).length).toBe(0);
+    expect(tuftBase(fern, 'mid')).toBeGreaterThan(0);
+  });
+
+  it('is the same on every load, one a cell at most, each in its own cell and chunk', () => {
+    const a = tuftsFor(wet, land, { field, tier: 'high', n: 65 });
+    expect(a.length).toBeGreaterThan(0);
+    expect(tuftsFor(wet, land, { field: planetField(wet), tier: 'high', n: 65 })).toEqual(a);
+    const cells = new Set();
+    for (let r = 0; r < a.length; r += 6) {
+      const cx = Math.floor(a[r] / TUFT.cell), cz = Math.floor(a[r + 2] / TUFT.cell);
+      expect(Math.floor(a[r] / TUFT.chunk)).toBe(land.ix);
+      expect(Math.floor(a[r + 2] / TUFT.chunk)).toBe(land.iz);
+      expect(cells.has(`${cx},${cz}`)).toBe(false);
+      cells.add(`${cx},${cz}`);
+    }
+    expect(cells.size).toBeLessThanOrEqual((TUFT.chunk / TUFT.cell) ** 2);
+  });
+
+  it('thins by each cell’s own threshold: a tuft shown at a distance shows at every nearer one, and fades in', () => {
+    const base = 0.8;
+    for (const radius of [20, 30, 90])
+      for (let u = 0; u < 1; u += 0.013) {
+        const appear = appearOf(u, base, radius);
+        if (u >= base) {
+          expect(appear).toBe(-1);
+          continue;
+        }
+        expect(appear).toBeGreaterThanOrEqual(Math.min(TUFT.near, radius) - 1e-9);
+        expect(appear).toBeLessThanOrEqual(radius);
+        let was = 0;
+        for (let d = radius + 5; d >= 0; d -= 0.5) {
+          const f = fadeOf(d, appear);
+          expect(f).toBeGreaterThanOrEqual(was);
+          was = f;
+        }
+        // (whole by FADE in from its appear, nothing at it)
+        expect(fadeOf(appear, appear)).toBe(0);
+        expect(fadeOf(appear - TUFT.fade, appear)).toBe(1);
+      }
+    // (the eye's share at NEAR is the base, at the radius a quarter of it)
+    const share = (d, radius) => {
+      let n = 0;
+      for (let i = 0; i < 4000; i++) if (appearOf((i + 0.5) / 4000, base, radius) > d) n++;
+      return n / 4000;
+    };
+    expect(share(TUFT.near - 1, 90)).toBeCloseTo(base, 2);
+    expect(share(89.9, 90)).toBeCloseTo(base * TUFT.keepFar, 2);
+  });
+
+  it('stands on the drawn ground, the finest leaf’s triangles', () => {
+    for (const n of [33, 65]) {
+      const t = tuftsFor(wet, land, { field, tier: n === 65 ? 'high' : 'mid', n });
+      expect(t.length).toBeGreaterThan(0);
+      const size = sizeAt(MAX_DEPTH);
+      const leaves = new Map();
+      for (let r = 0; r < t.length; r += 6) {
+        const ix = Math.floor(t[r] / size), iz = Math.floor(t[r + 2] / size);
+        const key = `${ix},${iz}`;
+        if (!leaves.has(key)) {
+          const leaf = leafOf(MAX_DEPTH, ix, iz);
+          leaves.set(key, { leaf, heights: makeLeaf(wet, leaf, { n, field, tier: 'mid' }).heights });
+        }
+        const { leaf, heights } = leaves.get(key);
+        expect(t[r + 1]).toBeCloseTo(heightOn(leaf, heights, n, t[r], t[r + 2]), 2);
+      }
+    }
+  });
+
+  it('keeps the cover’s rules: over the sea, off the steep, off the places, out of the biomes it leaves', () => {
+    const all = around(wet, field);
+    expect(all.length).toBeGreaterThan(200);
+    for (let r = 0; r < all.length; r += 6) {
+      expect(all[r + 1]).toBeGreaterThanOrEqual(wet.water.level + 0.3 - 1e-4);
+      const x = all[r], z = all[r + 2];
+      const slope = Math.hypot((field.heightAt(x + 1, z) - field.heightAt(x - 1, z)) / 2, (field.heightAt(x, z + 1) - field.heightAt(x, z - 1)) / 2);
+      expect(slope).toBeLessThanOrEqual(0.7);
+      for (const p of wet.pois ?? []) expect(Math.hypot(x - p.at[0], z - p.at[1])).toBeGreaterThanOrEqual(p.r);
+    }
+    // (a row kept from every biome grows none; one kept to all grows what it grew)
+    const ids = wet.biomes.map((b) => b.id);
+    const kept = (share) => ({ ...wet, clutter: wet.clutter.map((c) => (c.kind === 'debris' ? { ...c, where: Object.fromEntries(ids.map((id) => [id, share])) } : c)) });
+    expect(around(kept(0), field, 2).length).toBe(0);
+    expect(around(kept(1), field, 2)).toEqual(around({ ...wet, clutter: wet.clutter.map((c) => (c.kind === 'debris' ? { ...c, where: undefined } : c)) }, field, 2));
+  });
+
+  it('tufts the ground as thick as its base says, on open land', () => {
+    // (a chunk's share of cells under the base: the eye's own density, before the rules drop any)
+    const base = tuftBase(wet, 'high');
+    expect(base).toBeGreaterThan(0.2);
+    let shown = 0, cells = 0;
+    for (let iz = -4; iz < 4; iz++)
+      for (let ix = -4; ix < 4; ix++) {
+        const t = tuftsFor(wet, { ix: land.ix + ix, iz: land.iz + iz }, { field, tier: 'high', n: 65 });
+        cells += (TUFT.chunk / TUFT.cell) ** 2;
+        shown += t.length / 6;
+      }
+    expect(shown / cells).toBeLessThanOrEqual(base + 0.02);
+    expect(shown / cells).toBeGreaterThan(base * 0.3);
+  });
+});
