@@ -17,7 +17,7 @@ import { join, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { inspect } from './ai-e2e/assets/glb.mjs';
-import { flatIn, topOfFamily, mapsSummary, capsIn, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, memMiB, refsIn, score, seenOf, areaOf } from './lib/asset-census.mjs';
+import { trisTarget, flatIn, topOfFamily, mapsSummary, capsIn, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, memMiB, refsIn, score, seenOf, areaOf } from './lib/asset-census.mjs';
 import { LIGHTER } from '../src/lib/three/lighterCuts.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -125,6 +125,7 @@ async function rowOf(abs, idx) {
   }
   row.flattened = [...flat];
   row.seen = seenOf(rel).cls;
+  row.trisTarget = kind === 'model' ? trisTarget(rel) : 0;
   row.score = score(row);
   row.fix = fixFor({ ...row, caps: row.caps.filter((c) => !c.startsWith('Mid and Low')) });
   return row;
@@ -156,7 +157,7 @@ async function main() {
   });
   await Promise.all(work);
   rows.sort((a, b) => b.score - a.score || b.bytes - a.bytes || a.file.localeCompare(b.file));
-  const cols = ['score', 'file', 'kind', 'clip', 'cut', 'seen', 'tris', 'maps', 'maxMap', 'normal', 'mr', 'bytes', 'memMiB', 'areas', 'caps', 'flattened', 'fix', 'loaders'];
+  const cols = ['score', 'file', 'kind', 'clip', 'cut', 'seen', 'tris', 'trisTarget', 'maps', 'maxMap', 'normal', 'mr', 'bytes', 'memMiB', 'areas', 'caps', 'flattened', 'fix', 'loaders'];
   const cell = (r, c) => {
     const v = r[c];
     // (a cut's and a clip file's loaders are its full file's: left out, so the table stays under 1 MB)

@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<canvas id="c" width="1280" height="720"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 1280 / 720, 0.1, 100); if (q.get('close')) { cam.fov = 14; cam.updateProjectionMatrix(); cam.position.set(-1.95, 0.2, 4.2); cam.lookAt(-1.95, 0, 0); } else { cam.position.set(0, 0.6, 6); cam.lookAt(0, 0.1, 0); }
+const tex = await new HDRLoader().loadAsync(q.get('hdr'));
+tex.mapping = THREE.EquirectangularReflectionMapping;
+const pm = new THREE.PMREMGenerator(r); const env = pm.fromEquirectangular(tex).texture;
+scene.environment = env; scene.background = env; scene.backgroundBlurriness = 0;
+const geo = new THREE.SphereGeometry(0.85, 128, 64);
+const chrome = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.02 })); chrome.position.x = -1.95;
+const brushed = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 1, roughness: 0.25 }));
+const glass = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.0, transmission: 1, thickness: 1.2, ior: 1.5 })); glass.position.x = 1.95;
+scene.add(chrome, brushed, glass);
+r.render(scene, cam);
+document.title = 'done ' + tex.image.width + 'x' + tex.image.height + ' cube ' + pm._cubeSize;
+</script></body></html>
