@@ -142,7 +142,10 @@ export const ENGINES = {
   tie: at([[0, 0, -0.3]], 0.25, '#ff8a6a', true),
   interceptor: at([[0, 0, -0.3]], 0.22, '#ff8a6a', true),
   tiebomber: at([[-0.22, 0, -0.45], [0.22, 0, -0.45]], 0.18, '#ff8a6a', true),
-  awing: at([[-0.3, 0, -0.5], [0.3, 0, -0.5]], 0.16, '#9fd8ff', true),
+  // (the owner's A-wing, galaxy/hero/awing.glb: its two pods' mouths measured
+  // on the hull, 0.324 either side of its middle and 0.05 under it, 0.12 across,
+  // on a hull 2 long, docs/assets/awing.md)
+  awing: at([[-0.162, -0.025, -0.5], [0.162, -0.025, -0.5]], 0.06, '#9fd8ff', true),
   ywing: at([[-0.35, 0, -0.5], [0.35, 0, -0.5]], 0.14, '#ff9a6a', true),
   slave1: at([[-0.2, -0.3, -0.5], [0.2, -0.3, -0.5]], 0.14, '#ffb36a', true),
   corvette: at([[-0.25, 0, -0.5], [0.25, 0, -0.5], [0, 0.3, -0.5], [0, -0.3, -0.5]], 0.12, '#ff7f6a', true),
