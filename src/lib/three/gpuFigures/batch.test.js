@@ -71,6 +71,30 @@ describe('createFigureBatch', () => {
     expect(() => createFigureBatch({ mesh: new THREE.Mesh() })).toThrow();
   });
 
+  it('draws with a material given, patched in place, and places a figure by a matrix given', () => {
+    const { model, mesh } = fixtureFigure({ segments: 2 });
+    const mine = new THREE.MeshLambertMaterial();
+    const batch = createFigureBatch({ mesh, max: 2, material: mine });
+    expect(batch.mesh.material).toBe(mine);
+    expect(mine.customProgramCacheKey()).toMatch(/^gpuFigures\|/);
+    const at = new THREE.Matrix4().makeTranslation(3, 0, 0);
+    batch.add(model, mesh, { matrix: at });
+    batch.update();
+    const m = new THREE.Matrix4();
+    batch.mesh.getMatrixAt(0, m);
+    expect(m.elements[12]).toBe(3);
+    batch.dispose();
+    expect(() => mine.clone()).not.toThrow(); // (not the batch's to free)
+  });
+
+  it('patches each of an array of materials', () => {
+    const { mesh } = fixtureFigure({ segments: 2 });
+    const mats = [new THREE.MeshLambertMaterial(), new THREE.MeshBasicMaterial()];
+    const batch = createFigureBatch({ mesh, material: mats });
+    expect(batch.mesh.material).toEqual(mats);
+    for (const m of mats) expect(m.customProgramCacheKey()).toMatch(/^gpuFigures\|/);
+  });
+
   it('skins its shadows when it casts them', () => {
     const { batch } = make(1, { castShadow: true });
     expect(batch.mesh.customDepthMaterial).toBeTruthy();

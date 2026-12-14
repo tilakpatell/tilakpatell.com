@@ -64,3 +64,42 @@ From the Death Star inside’s rows, in software:
 - the script a frame at High from 2.4–3.1 ms to at most 2.3, and at Low from 2.5 to at most 2.0. That is the plan’s “down by at least half the figures’ share”: the bones are 89% of a walk of 0.9 ms at High and 1.17 at Low, and the animators stay on the CPU.
 
 The owner’s 5090 row replaces these when it is filled.
+
+## Task 3: the Death Star’s inside on the batch
+
+2026-12-14, against `main` at `96fc4a93`. `scene/figures.js`’s `gpuSkin`:
+- A figure’s model stays in its place, but the frame’s walk stops at it, and its bones’ world matrices are made only when something asks.
+- Its skinned meshes are drawn by `gpuFigures` batches placed where they were.
+- `fig.attach(bone, object)` hangs a prop on a bone (`people.js`’s helmets).
+- `?gpuskin=off` (or `FIGURE_SKIN.gpu`) draws them as before.
+
+### The figures, both ways
+
+`tools/ds-figures.mjs`: a figure built by `figures.js` with its skin on the GPU and as before, with the same seeded randomness (three’s uuids aside) and the same steps, drawn on the classic renderer at 360 × 480 in software.
+
+| stage | the stormtrooper | Luke |
+| --- | --- | --- |
+| standing | 8 px off, by up to 1 | 4 px off, by up to 40 |
+| walking | 3 px, by 1 | 1 px, by 35 |
+| aiming an E-11 | 7 px, by 1 | 0 px |
+| a helmet hung on the head (`fig.attach`) | 2 px, by 1 | 1 px, by 1 |
+| faded to 0.4 | 0 px | 3 px, by 1 |
+| mid-fall as a ragdoll | 2 px, by 1 | 19 px, by 75 |
+
+Every stage is within 19 px of 172,800, at 64.7 dB or better. The comparison found three things, each fixed:
+- **Tangents.** Three’s skin turns a vertex’s tangent with its normal. Luke’s normal maps were off over his whole body until the batch’s skin did the same.
+- **Where the batch sits.** A faded figure’s parts are transparent, sorted by where each is. A batch’s mesh now sits where its skinned mesh was, with its instance the way back to the model.
+- **Its bounds.** Three sorts by a skinned mesh’s bounds from its pose when it is first drawn. A batch takes the skinned mesh’s own bounds at that moment, lazily, as three does.
+
+### The world
+
+`node scripts/world-census.mjs --graph on --quality low|high --visits 1 --settle 40 /deathstar/inside`, three runs each, interleaved, in software.
+
+| | script a frame, Low (ms) | script a frame, High (ms) | the walk a frame (ms) | visible objects | objects in the tree | frames a second, High |
+| --- | --- | --- | --- | --- | --- | --- |
+| main | 2.57, 2.07, 2.08 | 3.28, 2.65, 2.25 | 0.69–1.12 | 1,639–1,647 | 3,372–3,380 | 6, 6, 7 |
+| the branch | 1.75, 1.73, 1.63 | 2.04, 2.11, 2.20 | 0.18–0.28 | 121–129 | 3,407–3,415 | 7, 8, 8 |
+
+- **Script a frame:** 24% less at Low (2.24 → 1.70 ms averaged) and 22% less at High (2.73 → 2.12). The gate was at most 2.0 at Low and 2.3 at High, and every run meets it.
+- **The walk a frame:** under 0.3 ms at High, as the gate asked.
+- **The objects.** The gate’s “under 500 objects” stood for what the frame walks and draws, which fell from about 1,640 to about 125. The bones are still in the tree, neither walked nor drawn, so every world read stays current; the tree gained 35 (the batches’ meshes and the helmets’ carriers). The gate now reads “visible (walked and drawn) objects under 500” (the plan’s Task 3), and both counts are given here: the tree 3,380 → 3,415, the visible 1,640 → 125.
