@@ -171,6 +171,52 @@ describe('the things drawn', () => {
     near.dispose();
   });
 
+  it('never draws a lone rock or an ice shard past its solid: every corner of it, however it is turned', () => {
+    const group = new THREE.Group();
+    const near = createNearThings(group);
+    const lumps = ['rock', 'ice'].map((kind, i) => {
+      const row = { id: `E:1,0:w${80 + i}`, kind, at: [i * 400, 0, -600], size: 31 + i * 9 };
+      return { id: row.id, kind, at: row.at, size: row.size, look: { color: '#8a8178', lit: true }, row };
+    });
+    // (several moments: a lone rock turns, and a lump that stood past its solid would come round to the ship)
+    for (const t of [0, 400, 1300, 5000]) {
+      near.update(lumps, null, t);
+      const m4 = new THREE.Matrix4();
+      const v = new THREE.Vector3();
+      const at = new THREE.Vector3();
+      for (const e of lumps) {
+        const mesh = group.getObjectByName(`things:${e.kind}`);
+        mesh.getMatrixAt(0, m4);
+        at.setFromMatrixPosition(m4);
+        const solid = near.solids().find((so) => so.id === e.id);
+        const pos = mesh.geometry.attributes.position;
+        let most = 0;
+        for (let i = 0; i < pos.count; i++) most = Math.max(most, v.fromBufferAttribute(pos, i).applyMatrix4(m4).distanceTo(at));
+        expect(most / solid.r, `${e.kind} at ${t}`).toBeLessThanOrEqual(1 + 1e-4);
+      }
+    }
+    near.dispose();
+  });
+
+  it('finds a lone rock’s drawn surface facing a point: inside its solid, on the line to it, on the mesh', () => {
+    const group = new THREE.Group();
+    const near = createNearThings(group);
+    const row = { id: 'E:1,0:w90', kind: 'rock', at: [100, -20, 300], size: 31 };
+    near.update([{ id: row.id, kind: 'rock', at: row.at, size: row.size, look: { color: '#8a8178', lit: true }, row }], null, 777);
+    const solid = near.solids().find((so) => so.id === row.id);
+    for (const dir of [[0, 0, 1], [1, 0, 0], [0, -1, 0], [0.6, 0.48, -0.64]]) {
+      const toward = row.at.map((v, k) => v + dir[k] * solid.r * 1.5);
+      const f = near.surface(row.id, toward);
+      const r = Math.hypot(...f.at.map((v, k) => v - row.at[k]));
+      expect(r).toBeLessThanOrEqual(solid.r * (1 + 1e-4));
+      expect(r).toBeGreaterThan(solid.r * 0.25);
+      // (on the line from the middle to the point, and the way out along it)
+      f.out.forEach((v, k) => expect(v).toBeCloseTo(dir[k], 3));
+    }
+    expect(near.surface('nothing', [0, 0, 0])).toBeNull();
+    near.dispose();
+  });
+
   it('makes each one solid', () => {
     const near = createNearThings(new THREE.Group());
     near.update(rows, null, 0);

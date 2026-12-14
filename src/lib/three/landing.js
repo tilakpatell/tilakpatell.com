@@ -14,7 +14,9 @@
 // ./landingNodes.js the same in TSL (a world on the node renderer: Hogwarts, the Shire). This file,
 // the rest, is the same on both and makes no shader of its own.
 //
-//   drawLandingWith(look, { scene, renderer, landing, outcome, ground, url, tier }) → {
+//   drawLandingWith(look, { scene, renderer, landing, outcome, ground, url, tier, ship, plan }) → {
+//     (ship false: no model of its own, the world drawing and posing its own ship, this the puffs and the
+//     furrow alone, `ready` at once; plan: the plan, made already, else landing.landingPlan(outcome))
 //     ready: Promise (the model in, posed on its first frame), ship (its root, once in),
 //     plan, walker: { at: [x, z], yaw } where you stand when it hands over,
 //     started, active, done, standing (you shown by the ship, as the camera comes round),
@@ -186,8 +188,8 @@ function furrowOf(points, ground, scale, look) {
   };
 }
 
-export function drawLandingWith(look, { scene, renderer, landing, outcome, ground, url = FALCON_URL, tier = 'high' }) {
-  const plan = landing.landingPlan(outcome);
+export function drawLandingWith(look, { scene, renderer, landing, outcome, ground, url = FALCON_URL, tier = 'high', ship: own = true, plan: made = null }) {
+  const plan = made ?? landing.landingPlan(outcome);
   if (!plan) return null;
   const scale = landing.LIFT / FALCON.lift;
   let ship = null;
@@ -214,7 +216,8 @@ export function drawLandingWith(look, { scene, renderer, landing, outcome, groun
     return now.camera;
   };
 
-  const ready = shipOf(renderer, url, scale)
+  // (no ship of its own: the world draws and poses its own, and this the puffs and the furrow alone)
+  const ready = (own ? shipOf(renderer, url, scale) : Promise.resolve(null))
     .then((made) => {
       ship = made;
       if (ship) scene.add(ship.root);

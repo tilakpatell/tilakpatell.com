@@ -49,6 +49,21 @@ vi.mock('./footing', async (importOriginal) => {
     },
   };
 });
+// the arrival's run as it is, unless a test asks for one whose readying fails
+const arrivalFails = vi.hoisted(() => ({ on: false, given: null }));
+vi.mock('./arrive/run', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    createArrivalRun: (opts) => {
+      const run = real.createArrivalRun(opts);
+      if (!run) return run;
+      if (arrivalFails.given) return { ...run, ready: async () => arrivalFails.given, focus: (ship) => ship, step: () => ({ dt: 1 / 30, look: null, snap: false }) };
+      if (!arrivalFails.on) return run;
+      return { ...run, ready: () => Promise.reject(new Error('a failing run')) };
+    },
+  };
+});
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 
@@ -382,6 +397,67 @@ describe('a flight sent to a spot', () => {
     expect(world.ship.y).toBeCloseTo(planetField(spec).heightAt(...landing.start) + ARRIVE.up, 6);
     world.dispose();
   });
+
+  it('prepares and starts exactly as it always has with no arrival asked for', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec, landing });
+    const first = { ...world.ship };
+    const said = [];
+    // (the first ground never comes here: firstGround's three seconds, then the warm draw)
+    await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
+    expect(said).toEqual([[0, 'load'], [0.7, 'first draw'], [1, 'first draw']]);
+    expect(world.ship).toEqual(first);
+    expect(world.landing.phase).toBe('fly');
+    expect(world.landing.arrival()).toBeNull();
+    expect(world.landing.arriving()).toBeNull();
+    world.dispose();
+  }, 30_000);
+
+  it('falls back to the old start when the arrival’s readying fails, its loader never stuck', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    const rt = fakeRt();
+    arrivalFails.on = true;
+    const world = await flight.create(rt, { spec, landing, arrival: 'crash', from: 'universe' });
+    const first = { ...world.ship };
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      const said = [];
+      await world.prepare((value, step) => said.push(step), { alive: () => true });
+      expect(said.at(-1)).toBe('first draw');
+      expect(rt.renderer.drawn).toBe(1);
+      expect(world.landing.phase).toBe('fly');
+      expect(world.ship).toEqual(first);
+      expect(world.landing.arrival()).toMatchObject({ want: 'crash' });
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('a failing run'));
+    } finally {
+      arrivalFails.on = false;
+      log.mockRestore();
+      world.dispose();
+    }
+  }, 30_000);
+
+  it('shows the arrival’s climb on the HUD as it dives', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    const rt = fakeRt();
+    // (an arrival handed in whole: diving at 60 m/s, the flight's own chase)
+    const dive = (t) => ({ ship: { x: landing.start[0], y: 900 - 60 * t, z: landing.start[1] + 100 * t, pitch: -0.5, yaw: 0, roll: 0, speed: 120, vy: -60 }, camera: null, beat: 'dive' });
+    arrivalFails.given = { kind: 'smooth', T: 30, still: null, at: dive, end: { phase: 'fly', ship: dive(30).ship } };
+    const world = await flight.create(rt, { spec, landing, arrival: 'smooth', from: 'universe' });
+    const climbs = [];
+    rt.events.on('hud', (e) => climbs.push(e.climb));
+    try {
+      await world.prepare(null, { alive: () => true });
+      expect(world.landing.phase).toBe('arrive');
+      for (let i = 0; i < 12; i++) world.step(1 / 30, snap());
+      expect(world.landing.phase).toBe('arrive');
+      expect(climbs.length).toBeGreaterThan(0);
+      expect(climbs.every((c) => c === -60)).toBe(true);
+    } finally {
+      arrivalFails.given = null;
+      world.dispose();
+    }
+  }, 30_000);
 
   it('starts where it always has with no spot', async () => {
     const spec = planetSpecOf('hoth');

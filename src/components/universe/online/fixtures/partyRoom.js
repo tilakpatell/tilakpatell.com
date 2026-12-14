@@ -32,8 +32,13 @@ export function createRoom() {
   let t = 1000;
   const pilots = new Map();
   const sent = []; // everything said: { from, ns, data, to }
+  let losing = null; // a word to lose on its way (lose()), once
   const deliver = (from, ns, data, to) => {
     sent.push({ from, ns, data, to: to ?? null });
+    if (losing?.({ from, ns, data, to: to ?? null })) {
+      losing = null;
+      return;
+    }
     for (const o of [...pilots.values()]) {
       if (o.id === from || (to && to !== o.id)) continue;
       o.actions[ns]?.onMessage?.(JSON.parse(JSON.stringify(data)), { peerId: from });
@@ -90,6 +95,8 @@ export function createRoom() {
         o.link.gone(row);
       }
     },
+    // the next word that `which({ from, ns, data, to })` picks never arrives (a slow or lost one)
+    lose: (which) => (losing = which),
     // a word straight from `from` (a pilot with a link or none), to one or all
     say: (from, ns, data, to) => deliver(from, ns, data, to),
     tick: (ms) => (t += ms),

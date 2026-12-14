@@ -9,8 +9,8 @@
 //   WITHIN → ms: all the steps together wait at most this
 //   readyArrival(steps, { within, wait, log, alive, progress, from, to }) → Promise<value of the last
 //     step | null>
-//     steps: [{ name, run: (got) → value | Promise<value> }], run in order, each handed what the one
-//       before gave
+//     steps: [{ name, run: (got, signal) → value | Promise<value> }], run in order, each handed what
+//       the one before gave, and a signal that aborts once it is settled (a step that loops stops on it)
 //     wait(ms, signal) → Promise that settles after ms (setTimeout's, for the page), its timer
 //       cleared once `signal` aborts: the time is let go as soon as it is settled
 //     log(text): told once a visit, when it gives up
@@ -69,7 +69,7 @@ async function ready(steps, { within = WITHIN, wait = waitFor, log = (t) => cons
     if (over) return give(`the arrival took over ${within} ms, at ${step.name}`);
     let r;
     try {
-      r = await Promise.race([Promise.resolve().then(() => step.run(got)), out]);
+      r = await Promise.race([Promise.resolve().then(() => step.run(got, signal)), out]);
     } catch (e) {
       return give(`${step.name} failed: ${e?.message ?? e}`);
     }

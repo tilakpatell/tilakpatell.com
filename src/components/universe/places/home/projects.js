@@ -72,14 +72,15 @@ export const SET = Object.freeze({
 
 // the benches, a project each: [slot, wall, along it, the model on it, its turn on the desk]
 const BENCHES = [
-  ['project0', 's', -8, 'books', 0],
-  ['project1', 's', 8, 'laptop', 0],
-  ['project2', 's', -14, 'instrument', 0],
-  ['other0', 's', 14, 'drawers', 0],
-  ['other1', 's', 20, 'multimeter', 0],
-  ['other2', 'w', Z0 + 11, 'register', 0],
-  ['other3', 'e', Z0 + 15, 'stapler', 0],
-  ['other4', 'n', 6, 'board', 0],
+  // (each the station’s own, made with Meshy for its project: scripts/meshy-home-projects.mjs)
+  ['project0', 's', -8, 'translator', 0],
+  ['project1', 's', 8, 'devspace', 0],
+  ['project2', 's', -14, 'copilot', 0],
+  ['other0', 's', 14, 'fusefs', 0],
+  ['other1', 's', 20, 'shell', 0],
+  ['other2', 'w', Z0 + 11, 'finance', 0],
+  ['other3', 'e', Z0 + 15, 'summarizer', 0],
+  ['other4', 'n', 6, 'gpu', 0],
 ];
 const DESK = Object.freeze({ w: 2.4, d: 1.14, h: 0.95 });
 
@@ -184,8 +185,16 @@ export default Object.freeze({
     spot('hall', SET.stack.x, SET.stack.z, [SET.stack.x, 1.4, SET.stack.z], { angle: 0.26 });
     spot('hall', SET.mill.x, SET.mill.z + 2.2, [SET.mill.x, 1.4, SET.mill.z + 0.8]);
     spot('hall', SET.press.x, SET.press.z + 2, [SET.press.x, 1.2, SET.press.z]);
-    // the welders’ orange, and cyan where a machine is lit from inside
-    for (const a of SET.arms.filter((x) => x.job === 'weld')) rows.push({ kind: 'point', room: 'hall', at: [(a.x + SET.cell.x) / 2, 1.9, a.z], colour: '#ff9a3c', strength: 26, reach: 7, glow: 0.05, pool: 0.5 });
+    // the crane’s lamp, going where the trolley goes (projectsScene.js’s `lit()` says where its lens is: the
+    // scene draws its lens, its cone and its pool, so the row draws none)
+    const cr = SET.crane;
+    const lens = [cr.drop[0] + 0.55, cr.y - 0.7, cr.drop[1] + 0.5];
+    rows.push({ kind: 'spot', room: 'hall', at: lens, to: [lens[0], 0, lens[2]], colour: COLD, strength: 1100, reach: 13, angle: 0.24, soft: 0.5, fitting: false, cone: 0, pool: 0, path: (_t, said) => (said.crane ? { at: said.crane } : {}) });
+    // the welders’ orange, at each arc’s tip while it is struck, flickering (the scene’s `arcs`: where and how
+    // strong; its bead and its wash on the floor are the scene’s), and cyan where a machine is lit from inside
+    SET.arms
+      .filter((x) => x.job === 'weld')
+      .forEach((a, j) => rows.push({ kind: 'point', room: 'hall', at: [(a.x + SET.cell.x) / 2, 1.9, a.z], colour: '#ff9a3c', strength: 30, reach: 7, glow: 0, pool: 0, pulse: { period: 0.45, depth: 0.5, shape: 'flicker', phase: j * 0.37 }, path: (_t, said) => said.arcs?.[j] ?? {} }));
     rows.push({ kind: 'point', room: 'hall', at: [SET.mill.x - 0.5, 1.6, SET.mill.z + SET.mill.d / 2 + 0.5], colour: CYAN, strength: 9, reach: 5, glow: 0.04, pool: 0.6 });
     rows.push({ kind: 'point', room: 'hall', at: [SET.conveyor.x0 + 0.6, 1.7, SET.conveyor.z], colour: CYAN, strength: 9, reach: 5, glow: 0.04, pool: 0 });
     // a line of light along the belt’s foot

@@ -1,0 +1,187 @@
+// A generated planet's arrival in the flight (../module.js's): readied under the page's cover, then
+// flown frame by frame. ./plan.js says where the ship and the camera are; this asks the ground for the
+// strike, makes the plan on the heights drawn, waits for the hull, and draws the puffs and the furrow
+// in the planet's colours (./look.js, lib/three/landingClassic.js's classicWith, no ship of its own:
+// the flight's own is the one posed).
+//
+// The ground: a crash streams round its strike while it falls, not round the ship, so the ground it
+// strikes and ploughs is the finest there is, real leaves and never covers (groundCore's `under`: the
+// finest wanted leaf under the focus drawn), and the plan is made again on them, the strike held.
+// A smooth arrival streams round the ship as the flight does, its first pose's ground (none of it
+// missing: groundCore's `holes`) in before the cover lifts.
+//
+//   createArrivalRun({ want, spec, landing, ground, groundAt, flown, renderer, scene, tier, reduced,
+//     cover, view, compile }) → {   (compile(object): its shaders made, the module's renderer's)
+//     ready({ alive, progress, frame }) → Promise<arrival | null>: readied, all within prepare.js's
+//       WITHIN, or given up (the flight's old start)
+//     arrival: the arrival readied (or null)
+//     focus(ship, phase) → { x, y, z }: where the ground streams round this frame
+//     step(dt, at, arriving, ship) → { dt, look: { pos, look, up, fov, near } | null, snap }: the seconds the
+//       chase eases by (the arrival's own while it flies), and the camera's view
+//       relative to the origin while the arrival holds the camera; `snap` once, on the frame it lets go
+//       (the chase put straight where it sits, no glide from where it last was)
+//     info() → { want, kind, given, hit, T, still, drawn } (the checks'; drawn: its puffs and furrow
+//       still in the scene, let go LET_GO.s after the hand-over or LET_GO.m away)
+//     dispose() }
+//   want: the page's `arrival` prop, 'smooth' or 'crash' (anything else: none is made)
+
+import * as THREE from 'three';
+import { arrivalOf } from './plan';
+import { lookOf } from './look';
+import { givenUp, readyArrival } from './prepare';
+import { classicWith } from '../../../../lib/three/landingClassic';
+import { drawLandingWith } from '../../../../lib/three/landing';
+import { chartOf } from '../../../../lib/land/flight/sphere';
+import { paintAt } from '../../../../lib/land/flight/biomeTint';
+import { nextFrame } from '../../../../lib/three/gpuWork';
+import { FALCON } from '../../../../lib/landing';
+
+// the flight's chase, as ../scene.js sits it (CHASE, of a worn ship's ../flownShip.js CHASE), and its lens
+export const CHASE_VIEW = { back: 26 * 0.72, up: 7 * 0.72, fov: 62, near: 1 };
+const HULL = 17; // m: about the length of a hull the flight wears (the Falcon's FALCON.long)
+const PLOUGH_LOOK = 4; // points along the plough checked for real leaves
+// the wreck's smoke thins over a minute and a half (lib/landing.js's smokeAt): its draw let go after
+// that, or once the ship is this far from it
+export const LET_GO = { s: 100, m: 5000 };
+
+export function createArrivalRun({ want, spec, landing, ground, groundAt, flown, renderer, scene, tier = 'mid', reduced = false, cover = null, view = CHASE_VIEW, compile = null }) {
+  if (want !== 'smooth' && want !== 'crash') return null;
+  if (!landing?.start) return null;
+  let arrival = null;
+  let drawn = null; // the puffs and the furrow (lib/three/landing.js's), a crash's
+  const group = new THREE.Group();
+  group.name = 'flight-arrival';
+  let held = false; // the arrival holds the camera
+  let strike = null; // a crash's strike, held as the plan is made again
+  let lastT = null;
+  let since = 0; // seconds since the arrival let the camera go: its drawing let go at LET_GO
+ // the arrival's seconds at the last step: the chase eased by them, as the ship moves by them
+
+  const make = (opts = {}) => arrivalOf({ outcome: want, landing, spec, groundAt, water: spec.water ?? null, scale: HULL / FALCON.long, view: { back: view.back, up: view.up, fov: view.fov }, reduced, ...opts });
+
+  // the finest ground under the strike and along its plough: real leaves, the finest wanted there
+  const groundIn = (a) => {
+    const [hx, hz] = a.hit;
+    const r = a.plan.rest.at;
+    const d = ground.depthUnder(hx, hz);
+    if (d < 0 || !ground.stats().under) return false;
+    for (let i = 1; i <= PLOUGH_LOOK; i++) {
+      const k = i / PLOUGH_LOOK;
+      if (ground.depthUnder(hx + (r[0] - hx) * k, hz + (r[2] - hz) * k) < d) return false;
+    }
+    return true;
+  };
+
+  const steps = [
+    { name: 'plan', run: () => make() },
+    {
+      // the ground in round where the arrival is watched from: a crash's strike, its finest leaves under
+      // it and its plough; a smooth one's first pose, 900 m up, with nothing missing in the view
+      name: 'ground',
+      run: async (a, signal) => {
+        const crash = a.kind === 'crash';
+        if (crash) strike = a.hit;
+        const first = a.at(0).ship;
+        const at = crash ? { x: a.hit[0], y: first.y, z: a.hit[1] } : first;
+        while (!(crash ? groundIn(a) : true) || ground.stats().holes > 0 || ground.stats().leaves <= 0) {
+          if (signal?.aborted) return null;
+          ground.update(at);
+          await nextFrame();
+        }
+        // (a crash made again on the heights drawn, the strike held where it was)
+        return crash ? (make({ strike }) ?? null) : a;
+      },
+    },
+    {
+      name: 'hull',
+      run: async (a) => {
+        await flown.ready;
+        return a;
+      },
+    },
+  ];
+
+  // the puffs and the furrow: in a group the origin moves, the planet's colours
+  const dress = (a) => {
+    if (a.kind !== 'crash' || !a.landing) return;
+    let paint = null;
+    if (spec.round) {
+      const chart = chartOf(spec.round.at, spec.round.radius);
+      paint = paintAt(spec, chart.toDir(a.hit[0], a.hit[1]));
+    }
+    const look = lookOf(spec, { cover, ground: paint });
+    drawn = drawLandingWith(classicWith(look), { scene: group, renderer, landing: a.landing, outcome: 'crash', ground: groundAt, tier, ship: false, plan: a.plan });
+    drawn?.start();
+    // (with motion calmed the wreck is found at rest: its smoke already rising)
+    if (drawn && a.T <= 0) {
+      drawn.seek(a.plan.T);
+      drawn.step(0);
+    }
+    scene.add(group);
+    // (their shaders made under the cover, what is hidden till the strike too: never mid-frame)
+    if (compile) {
+      const hidden = [];
+      group.traverse((o) => {
+        if (!o.visible) {
+          hidden.push(o);
+          o.visible = true;
+        }
+      });
+      compile(group);
+      for (const o of hidden) o.visible = false;
+    }
+  };
+
+  return {
+    get arrival() {
+      return arrival;
+    },
+    async ready({ alive = () => true, progress = null, from = 0, to = 0.7, wait } = {}) {
+      const got = await readyArrival(steps, { alive, progress, from, to, ...(wait ? { wait } : {}) });
+      arrival = got;
+      if (got) dress(got);
+      return got;
+    },
+    focus(ship, phase) {
+      if (phase === 'arrive' && arrival?.kind === 'crash' && strike) return { x: strike[0], y: ship.y, z: strike[1] };
+      return ship;
+    },
+    step(dt, at, arriving, ship = null) {
+      group.position.set(-at[0], -at[1], -at[2]);
+      if (drawn) {
+        if (arriving) {
+          since = 0;
+          drawn.seek(arriving.t);
+          drawn.step(0);
+        } else {
+          since += dt;
+          const far = ship && arrival?.hit ? Math.hypot(ship.x - arrival.hit[0], ship.z - arrival.hit[1]) > LET_GO.m : false;
+          if (since > LET_GO.s || far) {
+            drawn.dispose();
+            drawn = null;
+            group.removeFromParent();
+          } else drawn.after(dt);
+        }
+      }
+      // (the arrival flies on the wall clock: the chase eases by the same seconds, not the frame's, which
+      // the runtime caps, or a slow frame leaves the camera hundreds of metres behind a diving ship)
+      const span = arriving && lastT != null ? Math.max(0, arriving.t - lastT) : dt;
+      lastT = arriving ? arriving.t : null;
+      const cam = arriving?.camera;
+      if (cam) {
+        held = true;
+        return { dt: span, look: { pos: [cam.at[0] - at[0], cam.at[1] - at[1], cam.at[2] - at[2]], look: [cam.look[0] - at[0], cam.look[1] - at[1], cam.look[2] - at[2]], up: [0, 1, 0], fov: cam.fov ?? view.fov, near: view.near }, snap: false };
+      }
+      const snap = held;
+      held = false;
+      return { dt: span, look: null, snap };
+    },
+    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null, drawn: Boolean(drawn) }),
+    dispose() {
+      drawn?.dispose();
+      drawn = null;
+      group.removeFromParent();
+    },
+  };
+}
+

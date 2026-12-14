@@ -30,7 +30,7 @@
 //   Maw's tearing, universe/mawEats.js; null, none); a star it calls gone has its far speck put out too (far.setSpeck);
 //   a near thing, rogue or gargantuan where its optional eaten(at) says so is not drawn, solid or handed to things()
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
-//       nearestSystem(at), things(), stars(), solids(), bodies(), rings(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
+//       nearestSystem(at), things(), stars(), solids(), surface(id, toward), bodies(), rings(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   bodies() → near.js's: the built planets and moons, each with its body, row and system
 //   things() → [{ id, kind, at, size, row, … }]: the near things drawn this frame, the rows pickNear
 //     handed nearThings.js (the same array; empty while hidden), so a landing can read a rogue world
@@ -441,6 +441,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     things: () => nearRows,
     stars: () => starList,
     solids: () => solidList,
+    surface: (id, toward) => things.surface(id, toward), // (a lone rock's drawn surface facing a point: nearThings.js)
     bodies: () => near.bodies(),
     rings: () => near.rings(), // (the built systems' rings, for a ship to fly through: universe/ringScene.js)
     built: () => near.built(),

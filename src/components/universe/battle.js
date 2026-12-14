@@ -98,7 +98,7 @@
 // how far the frame's past the last step, and each fighter's and runner's
 // `seen` is where it is by then (drawn there, locked on to there).
 // Events: { type: 'down', team, kind, role, at, mine, ace? }, { type: 'hurt', damage,
-// kind }, { type: 'sub', sub, kind, phase, at, mine }, { type: 'phase',
+// kind, from }, { type: 'sub', sub, kind, phase, at, mine }, { type: 'phase',
 // phase }, { type: 'shield', down: true }, { type: 'capital', id, kind,
 // team, at }, { type: 'arrive', team, kind, at }, { type: 'impact', at,
 // size, shield }, { type: 'over', winner, why }, { type: 'turret', id, cap,
@@ -441,7 +441,7 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
       }
       // you
       if (!done && youOk && o.team !== b.you.team && sweptHit(p0, p1, b.you.prev, b.you.pos, 0.3) !== null) {
-        out.push({ type: 'hurt', damage: BATTLE.youHurt[o.kind], kind: o.kind });
+        out.push({ type: 'hurt', damage: BATTLE.youHurt[o.kind], kind: o.kind, from: copy(v3(), p0) }); // (from: where the shot was a frame ago, its side)
         done = true;
       }
       // a battery a fighter's strafing (one of the plan's only lights up: its hp's the director's)

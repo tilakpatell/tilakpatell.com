@@ -25,7 +25,7 @@ import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
 import { SET } from './projects';
 import { ARM, BELT, armAt, beltAt, craneAt, pressAt, printAt, targetAt } from './projectsMoves';
-import { createUse, dressUse } from './projectsUse';
+import { createUse, dressUse, standOwn } from './projectsUse';
 
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const hex = (h) => new THREE.Color(h);
@@ -649,8 +649,10 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
       inRoom('arcade', wash);
     }
   }
-  // the cabinets, two makes in turn
-  const cabs = SET.arcade.cabinets;
+  // the cabinet that plays is the station’s own (projectsUse.js), the keepsake by it; the rest two makes in turn
+  const own = standOwn({ cut: CUTS[tier] ?? '', modelIn, setAll, put, cabinet: SET.arcade.cabinets[0], bed: [f.x + f.w / 2 - 0.75, BED, f.z + f.d / 2 - 0.75] });
+  loads.push(...own.loads);
+  const cabs = SET.arcade.cabinets.slice(1);
   for (const [k, url] of ['/models/c137/arcade.glb', '/models/c137/roy-cabinet.glb'].entries()) {
     const mine = cabs.filter((_, i) => i % 2 === k);
     loads.push(
@@ -665,6 +667,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
   // ══ stepped with who walks ══
   let t = 0;
   const tipAt = new THREE.Vector3();
+  const arcs = []; // where each welder’s arc is and how strong, for its light (lit())
+  const craneLens = [0, 0, 0]; // where the crane’s lamp is, for its light
   function stepArms() {
     let w = 0;
     SET.arms.forEach((a, i) => {
@@ -684,6 +688,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
       if (a.job !== 'weld') return;
       tipAt.set(a.x - sy * r2, y2 - ARM.tool, a.z - cy * r2);
       const on = calm && p.spark > 0 ? 0.6 : p.spark;
+      arcs[w] = { at: [tipAt.x, tipAt.y, tipAt.z], k: Math.min(1, on) }; // (its light, projects.js’s row)
       bead.setMatrixAt(w, put(tipAt.x, tipAt.y, tipAt.z, 0, on > 0 ? 0.5 + on : 0));
       washes?.setMatrixAt(w, put(tipAt.x, 0.37, tipAt.z, 0, on > 0 ? 0.6 + on * 0.5 : 0));
       for (let k = 0; k < SPARKS; k++) {
@@ -704,6 +709,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
     const p = craneAt(t);
     bridge.position.x = p.x;
     trolley.position.z = p.z;
+    craneLens.splice(0, 3, p.x + 0.55, cr.y - 0.7, p.z + 0.5);
     // the hook: up under the hoist, or down so the crate it holds stands on the chute or the stack
     const up = cr.y - 2.3;
     const down = TOP + 1.4;
@@ -747,6 +753,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
   }
   function stepFab() {
     const p = printAt(t - using.printFrom());
+    own.show(Boolean(doing?.seen('use', 'print')) && (using.printFrom() === 0 || p.done >= 1));
     const top = BED + PRINT_H * p.done;
     gantry.position.z = f.z + p.z;
     head.position.x = p.x;
@@ -778,6 +785,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, d
     },
     use: (spot) => using.use(spot),
     offers: (spot) => using.offers(spot),
+    // what its lamps read (projects.js’s rows): the crane’s lamp where it is, each welder’s arc
+    lit: () => ({ t, crane: craneLens, arcs }),
     dispose() {
       gone = true;
     },

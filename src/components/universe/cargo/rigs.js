@@ -19,9 +19,17 @@
 //   face: the face's point, out: the way out of it (a unit vector), r: the
 //   part's size, carry: the spin's speed at the face ([x, y, z], map units a second)
 // SPIN_UP: the axis a moon's spin leans from (near.js's UP for a moon)
+// And its ring of tailings, where its dust is (cargo/draw.js's dust): the drawn ring (expanse/gen/workings.js's
+// ring, a flat band about a tilted axis, its pieces within its thickness) turned by the moon's spin as near.js
+// turns it, in the map's frame:
+// ringFrame(moon, centre, t) → { centre, axis, u, v (unit vectors: the axis, and two in its plane), inner, outer
+//   (its radii), half (half its thickness, its pieces' largest with it) } | null (a moon not mined)
+// ringCoords(frame, p) → { a, b, h, rho }: p in the ring's frame (a, b in its plane, h along the axis, rho how
+//   far out); ringPoint(frame, a, b, h) → [x, y, z]; inRing(frame, p, pad = 0) → whether p is in the ring's
+//   volume, or within pad of it
 
 import { SPIN_CYCLE, spinAngle, spinAxis, spinOf, spinQuat } from '../../../lib/space/spin';
-import { workingsOf } from '../../expanse/shared/gen';
+import { WORKINGS, workingsOf } from '../../expanse/shared/gen';
 import { DRIFT } from './drift';
 import { faceOf } from './rocks';
 
@@ -67,3 +75,33 @@ export function struckAt(moon, centre, ship, t = 0) {
   const at = d > SHED_MOST ? [s[0] + (gap[0] / d) * SHED_MOST, s[1] + (gap[1] / d) * SHED_MOST, s[2] + (gap[2] / d) * SHED_MOST] : face.at;
   return { at, face: face.at, out: face.out, r: best.r, carry, part: best.part };
 }
+
+export function ringFrame(moon, centre, t = 0) {
+  const w = moon?.mined ? workingsOf(moon) : null;
+  if (!w || !Array.isArray(centre)) return null;
+  const R = moon.radius;
+  const spin = spinOf(moon.id, { kind: 'moon' });
+  const q = spinQuat(spin, spinAngle(spin, t), SPIN_UP);
+  const n = w.ring.axis;
+  // (two unit vectors square to the axis, as workings.js lays its ring, then turned with it)
+  const c = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const raw = [c[1] * n[2] - c[2] * n[1], c[2] * n[0] - c[0] * n[2], c[0] * n[1] - c[1] * n[0]];
+  const l = Math.hypot(raw[0], raw[1], raw[2]);
+  const u0 = [raw[0] / l, raw[1] / l, raw[2] / l];
+  const v0 = [n[1] * u0[2] - n[2] * u0[1], n[2] * u0[0] - n[0] * u0[2], n[0] * u0[1] - n[1] * u0[0]];
+  return { centre: [centre[0], centre[1], centre[2]], axis: turn(q, n), u: turn(q, u0), v: turn(q, v0), inner: w.ring.inner * R, outer: w.ring.outer * R, half: (WORKINGS.ring.thick + WORKINGS.piece[1]) * R };
+}
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export function ringCoords(f, p) {
+  const d = [p[0] - f.centre[0], p[1] - f.centre[1], p[2] - f.centre[2]];
+  const a = dot(d, f.u);
+  const b = dot(d, f.v);
+  return { a, b, h: dot(d, f.axis), rho: Math.hypot(a, b) };
+}
+export const ringPoint = (f, a, b, h) => [0, 1, 2].map((k) => f.centre[k] + f.u[k] * a + f.v[k] * b + f.axis[k] * h);
+export function inRing(f, p, pad = 0) {
+  const c = ringCoords(f, p);
+  return c.rho >= f.inner - pad && c.rho <= f.outer + pad && Math.abs(c.h) <= f.half + pad;
+}
+

@@ -21,11 +21,12 @@ describe('a generated planet’s arrival in its own colours', () => {
     expect(lookOf(SPEC).dust).toBe(lookOf(SPEC, { ground: null }).dust);
   });
 
-  it('smokes dark, a little of its sky in it; sprays its water’s colour, paler', () => {
+  it('smokes a grey, never a black hole in pale ground, a little of its sky in it; sprays its water’s colour, paler', () => {
     const { smoke } = lookOf(SPEC);
-    expect(smoke).not.toBe(SMOKE);
-    expect(lum(smoke)).toBeLessThan(lum('#808080'));
-    expect(lookOf({ palette: {} }).smoke).toBe(SMOKE);
+    const plain = lookOf({ palette: {} }).smoke;
+    expect(smoke).not.toBe(plain);
+    expect(lum(plain)).toBeGreaterThan(lum(SMOKE) + 120);
+    expect(lum(plain)).toBeLessThan(lum('#a0a0a0'));
     expect(lum(lookOf({ ...SPEC, water: { level: 0, colour: '#204060' } }).spray)).toBeGreaterThan(lum('#204060'));
   });
 

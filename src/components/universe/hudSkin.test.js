@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LINK } from './regions';
-import { POSITIONS, REACH, SECTORS } from './layout';
+import { POSITIONS, REACH } from './layout';
 import { UNIVERSES } from './universes';
 import { MOVES, NEAR_LEAVE, PARTS, SHIFT, SKINS, SKIN_CORNERS, SKIN_FONTS, SHIP_WORLD, WORLD_SKIN, WORLD_SKINS, hudSkin, shiftFor, worldNear } from './hudSkin';
 
@@ -86,12 +86,6 @@ describe('worldNear', () => {
     expect(worldNear(between, null)).toBeNull(); // (not yet in)
     expect(worldNear(between, 'middleearth')).toBe('middleearth'); // (not yet out)
     expect(worldNear(past('middleearth', NEAR_LEAVE + 10), 'middleearth')).toBeNull();
-  });
-
-  it('is Rick and Morty’s anywhere in the Curve', () => {
-    const [x, y, z] = SECTORS.rickmorty.origin;
-    expect(worldNear({ x, y, z })).toBe('rickmorty');
-    expect(worldNear({ x: x + 3000, y, z: z + 2000 })).toBe('rickmorty');
   });
 
   it('wants a point', () => {

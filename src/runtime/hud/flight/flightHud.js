@@ -71,6 +71,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       lockName: q('.universe-lock-name'),
       lockDist: q('.universe-lock-dist'),
       lead: q('.universe-lead'),
+      incoming: q('.universe-incoming'),
+      arc: q('.universe-hitarc'),
+      incomingDist: q('.universe-incoming-dist'),
+      warn: q('.universe-warn'),
       nav: q('.universe-nav'),
       navName: q('.universe-nav-name'),
       navDist: q('.universe-nav-dist'),
@@ -178,6 +182,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     if (sized && p.r) prop(b, '--r', Math.round(p.r), px);
   };
 
+  const LOW = 48; // (px from the open area's foot: an arrow this low has its range above it)
   function place(r, f) {
     hud.writes = 0;
     if (!r) return;
@@ -221,6 +226,35 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
           if (lock.tough) prop(e.lock, '--hp', Math.round(lock.hp * 1000), share);
         }
       }
+    }
+    // where a hit came from (lane 2, slice 7): an arc round the reticle on that side, turned once a hit (its angle in
+    // thousandths of a radian, written only when it changes)
+    if (e.arc) {
+      flag(e.arc, 'data-on', f.arc.on);
+      if (f.arc.on) {
+        if (reticle.on) move(e.arc, tenths(reticle.x), tenths(reticle.y));
+        prop(e.arc, '--a', Math.round(f.arc.angle * 1000), rad);
+      }
+    }
+    // a missile on you (lane 2, slice 6): its mark, or an arrow at the edge, and the warning with what to do about it
+    const inc = f.incoming;
+    if (e.incoming) {
+      flag(e.incoming, 'data-on', inc.on);
+      if (inc.on) {
+        mark(e.incoming, inc, f.rect, false);
+        dist(e.incomingDist, inc);
+        // (an arrow by the bottom edge has its range above it, not cut off below: flight.css)
+        flag(e.incoming, 'data-low', !onScreen(inc, f.rect) && edge.y > f.rect.y + f.rect.h - LOW);
+      }
+    }
+    if (e.warn) {
+      flag(e.warn, 'data-on', inc.on || inc.shaken);
+      // (under the reticle, wherever the map has it: the galaxy's sits high; flight.css puts it a little below)
+      if (inc.on || inc.shaken) {
+        const c = reticle.on ? reticle : f.rect ? { x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 } : null;
+        if (c) move(e.warn, tenths(c.x), tenths(c.y));
+      }
+      flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
     }
     if (f.threats) {
       for (let i = 0; i < e.threats.length; i++) {
