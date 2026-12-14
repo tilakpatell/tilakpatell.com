@@ -148,10 +148,10 @@ export default function FactCheck({ onDone } = {}) {
           <p className="factcheck-q mt-5">{f.q}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-ghost" aria-pressed={answer === true} disabled={answer !== null} onClick={() => pick(true)}>
-              Fact <kbd className="palette-kbd">F</kbd>
+              Fact <kbd className="kbd" data-size="sm">F</kbd>
             </button>
             <button type="button" className="btn btn-ghost" aria-pressed={answer === false} disabled={answer !== null} onClick={() => pick(false)}>
-              False <kbd className="palette-kbd">X</kbd>
+              False <kbd className="kbd" data-size="sm">X</kbd>
             </button>
           </div>
           <div className="fc-answer mt-5 min-h-[5rem]" aria-live="polite">
