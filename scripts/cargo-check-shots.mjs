@@ -204,13 +204,13 @@ export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before 
     let shot = 0;
     for (let i = 0; i < 12; i++) {
       const n = await debug(page, () => window.__lump.hits.length);
-      await page.screenshot({ path: join(OUT, `lump-${i}${tag}.png`) });
+      await page.screenshot({ path: join(OUT, `lump-${i}${tag}.jpg`), type: 'jpeg', quality: 82 });
       shot = i;
       if (n) break;
       await page.waitForTimeout(250);
     }
     await page.waitForTimeout(150);
-    await page.screenshot({ path: join(OUT, `lump${tag}.png`) });
+    await page.screenshot({ path: join(OUT, `lump${tag}.jpg`), type: 'jpeg', quality: 82 });
     const got = await debug(page, () => {
       const w = window.__lump;
       window.__universeDebug.cargo.hit = w.hit;
