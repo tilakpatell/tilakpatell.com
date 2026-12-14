@@ -1,0 +1,69 @@
+HAND-OVER: planet flight (the way out of a generated planet, and the descent doing the loading)
+Written 2026-12-14. Branch claude/planet-exit-one-flight, cut from main at ccab5003. No pull request yet.
+
+THE OWNER'S WORDS: "exiting and flying out of a generated planet is messed up and the ship doesn't render
+and there are problems with it. Also the point of the animation into the planet is that on the background
+the world loads if there's a loading screen after that there's no point". Two pull requests, the way out first.
+
+THE WAY OUT, REPRODUCED ON MAIN (Low, WebGL, software GL, Falcon saved; in order):
+1. Take off (T, or Take off parked): liftPath rises 240 m in 7 s, then phase 'leave' FREEZES the ship
+   (landing.js "held where it was"), toast "Leaving <planet>'s air".
+2. Fly.jsx puts up a flat cover in the cloud's colour (0.6 s) and navigates to /universe/<id>: a cut.
+3. The flight took the one renderer, so the map was let go: it is built again from nothing under the full
+   "Charting the universe" card (about 20 s here).
+4. The map comes up with the ship at the HOME system, not the planet: arrival/start.js's fromLink gets no
+   park because the planet's sector is not at hand at the spawn, so it answers startAt + travel.
+5. firstMinute.started then calls travel(link,'hyper'): "Coming round to jump", the ship drawn as a streak
+   and then not at all through the tunnel (the "ship doesn't render"), 131,000 units to a park beside it.
+All by design of the route-change exit, not a regression of the day's merges; nothing bisected. The ship
+model itself is in each scene and visible at every sample (flight-ship / flight-ship-worn; the map's
+state.model). No console error on the way out. Not run: High way out, node renderer, the 6-planet case.
+Also seen: at High in software GL the held dive INTO a planet gave up after about 60 s (sceneLanding
+HELD.most) with 176 holes left, and the ship was put back over the air: the build outlasts the hold.
+On foot the walker drew as a plain capsule (first run, no ship saved): the ships lane's, not told yet.
+
+THE FIX, AS FAR AS WRITTEN (uncommitted pages; code committed WIP, unit tests green, NOT yet run in a browser):
+- lib/land/flight/touchdown.js climbOn + tests; landing.js 'leave' climbs on instead of freezing.
+- universe/arrival/rise.js risePose + tests: the ship over the planet's air, day side, nose 0.9 rad off the
+  horizon, at cruise. start.js `risen` (rose / rise) + tests; firstMinute `rise` dep + test;
+  scenePlaces.rise; scene.js riseTo (fetch the sector, place the ship, ready and prepare wait on it,
+  RISE_WAIT 20 s, else the jump); UniverseMap `risen` prop; Universe.jsx reads state.from === 'fly'.
+NEXT THREE STEPS:
+1. Write expanse/flight/ascent.js (mirror universe/landing/descent.js, tested with fakes) and a face
+   universe/shared/mapWorld.js giving { module: universe/module, props: { reduced, selected: null, ship,
+   loadout, build, startAt: place, risen: true, frozen: false } } from heroShip.js's heroFit and the saved
+   ship (none picked: no hand-over). In Fly.jsx on 'leave': runtime().handover(module, props, host,
+   { fade: 900, held: true, after: a least climb }) then navigate(universePathFor, { state: { from: 'fly' } });
+   refused or failed: the old cover and route. Precedent: pages/GalaxySurface.jsx flyOut. Touch keeps the route.
+2. Run it in a browser (below), fix what the scene does with the few props, take the four frames.
+3. scripts/fly-exit-check.mjs with a pure tested judge (scripts/lib/): one visible ship in whichever scene
+   draws at every 100 ms sample, no card, no cover, the map's first ship within the planet's reach.
+   Then the docs: architecture/runtime.md (the flight's entry), universe-flight.md, a decision, the hand-off
+   and record; five checks; hand to the captain as a live fix.
+
+DRIVING IT HERE: npx vite --port 5173 --host 127.0.0.1; Playwright from inside the repo (.scratch/ is
+ignored), scripts/lib/chromium.mjs's findChromium/launchArgs/angleFor. localStorage: tp-intro 1, tp-tour
+skipped, tp-sound off, tp-worlds "load", tp-start "universe", tp-universe-ship "falcon".
+Straight in: /?quality=low#/fly/e:1,0:0:1?arrival=smooth (dev only; counts as from the universe). Wait for
+window.__FLIGHT__ and __RUNTIME__.status 'on'; __FLIGHT__.landing.land()/out()/board()/takeoff(), .phase,
+.ship, .scene, stats().holes. Map: window.__universeDebug (state.ship, state.model, expanse.sector(),
+landing.diveAt(id), teleport) and scripts/lib/endless-gas.mjs's bodyFinder to find a rocky body (diveAt on
+an id not built answers false). Low straight in: 100 s the whole trip. From the map at High: over 12 min.
+
+SECOND PULL REQUEST (not begun): main already makes the flight's world behind the dive (#2450,
+universe/landing/descent.js, decision 2026-12-14 one-shot). What still shows a cover: touch screens and
+less motion (descent's can()/reduced keep the route and Fly.jsx's cloud cover with "Coming down over"),
+a hand-over refused, and a hold that runs out. firstGround's 8 s / 24 s wait is inside prepare, so behind
+the dive when handed over, under the cover otherwise.
+READINESS CONTRACT, draft, NOT yet sent to the ground lane (session_01HdSkfCeWPAXCxhbCb1vUGB):
+  must be ready: a mesh under the ship and no hole to the horizon (coarse counts); shaders warmed by one
+  draw; the ship's flight form worn; sky and weather made. reported: world.prepare(onProgress, { alive })
+  resolves when ready, progress 0..1, and stats() → { leaves, under, holes }. the animation waits: the
+  runtime's handover holds the old world drawing until prepare resolves; the dive holds in cloud
+  (sceneLanding hold/release); on failure it turns back over the air with a line, never a cover.
+
+THREE FAULTS HANDED ON (node-material prop, wind reading, black rock on Low): never reached this session;
+ask the orchestrator for them.
+
+LEARNED THE HARD WAY: editing src while the dev server runs reloads the page under a running probe; a
+pipe into tail hides a probe's output, write the log to a file; never wait on a probe at High from the map.

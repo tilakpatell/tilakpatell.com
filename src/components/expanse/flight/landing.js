@@ -10,7 +10,8 @@
 // The phases: 'fly' (the module flies the ship as ever; this only reads L
 // and T), 'land' (landPath on the wall clock), 'down' (parked), 'walk' (out
 // of the ship, on foot), 'lift' (liftPath, bound for 'fly' or 'leave') and
-// 'leave' (held: the page covers itself and goes back to the universe).
+// 'leave' (it climbs on, touchdown.js's climbOn, while the page makes the map behind it and goes
+// back to the universe: ./ascent.js).
 // A pilot may also let the ship down by hand (touch): hovered slow and level
 // onto dry flat ground (flightRules.js's settles, touchdown.js's flatUnder),
 // it settles there (touchPath) through 'land' as L's does, and is parked.
@@ -59,7 +60,7 @@
 
 import { AXES, KEYS, SHARED_KEYS } from './keys';
 import { SHIP, settles } from './flightRules';
-import { TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
+import { TOUCH_SLOPE, canLand, climbOn, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
 
 export const LEAVE_FADE = 0.6;
@@ -327,7 +328,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       around[0].z = rest.z;
       put(footing.step(walker, walkInput(snap, jump), dt, around));
       if (pressed(snap, WALK_KEYS.board) || snap?.tapped?.x) board();
-    } else s = seen ?? ship; // ('leave': held where it was)
+    } else s = climbOn(seen ?? ship, dt, SHIP.speedMin); // ('leave': it climbs on, while the page makes the map behind it)
     seen = s;
     touched = touch;
     report(dt);
