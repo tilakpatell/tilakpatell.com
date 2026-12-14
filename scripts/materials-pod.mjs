@@ -188,8 +188,15 @@ async function visit({ browser, base, size, check, until, shot }) {
     const text = shown ? (await line.locator('span').first().innerText()).trim() : '';
     check(/^Your cargo pod: \d+ units?, worth .+, \d+ sectors? off$/.test(text), `${size.name}: the Cargo tab says it: “${text}”`);
     const go = line.locator('.fm-good-go');
-    const box = await go.boundingBox().catch(() => null);
-    check(Boolean(box) && (!size.hasTouch || (box.width >= 44 && box.height >= 44)), `${size.name}: its Fly there ${box ? `${Math.round(box.width)}×${Math.round(box.height)} px` : 'missing'}${size.hasTouch ? ', a finger’s size' : ''}`);
+    // (measured once the tab has settled: two reads 100 ms apart the same, not mid-way through its opening)
+    let box = null;
+    for (let i = 0; i < 30; i++) {
+      const a = await go.boundingBox().catch(() => null);
+      await page.waitForTimeout(100);
+      box = await go.boundingBox().catch(() => null);
+      if (a && box && a.width === box.width && a.height === box.height && a.x === box.x && a.y === box.y) break;
+    }
+    check(Boolean(box) && (!size.hasTouch || (box.width >= 44 && box.height >= 44)), `${size.name}: its Fly there ${box ? `${box.width.toFixed(1)}×${box.height.toFixed(1)} px` : 'missing'}${size.hasTouch ? ', a finger’s size' : ''}`);
     await line.scrollIntoViewIfNeeded().catch(() => {});
     await shot(page, `pod-cargo-${size.name}`);
     if (!size.fly) {
