@@ -4,6 +4,7 @@ import { galaxyById } from '../../../lib/space/galaxies';
 import { UNIVERSE, leadSystem } from '../../expanse/shared/gen';
 import { GALAXY_SKY, galaxyDrawn, galaxyFade, galaxyLight, galaxyMost, galaxyPort, galaxySky, galaxyTargets } from './galaxies';
 import { SKY_STAR } from '../../../lib/space/starSky';
+import { STAR_SPRITE } from '../../../lib/three/starLook';
 import { FOV } from '../flight';
 import { BAND_OUT, HEART, HOME_GALAXY, REACH, vantageAt } from './place';
 
@@ -13,9 +14,9 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const homeIn = (rows) => rows.find((r) => r.id === HOME_GALAXY.id);
 
 describe('how big a galaxy is drawn, and how bright', () => {
-  // (the map's view: FOV degrees high on a 720-pixel screen; the biggest star's sprite, its halo and spikes, across)
+  // (the map's view: FOV degrees high on a 720-pixel screen; the biggest star's light across: its wide lobe to 1/e, lib/three/starLook.js's profile)
   const PX = 360 / Math.tan(((FOV / 2) * Math.PI) / 180);
-  const STAR_MOST = SKY_STAR.size[2] * (1 + 2.2);
+  const STAR_MOST = (SKY_STAR.size[2] * STAR_SPRITE * 2) / Math.sqrt(22);
 
   it('is drawn as big as it is from near on, and bigger than it is further off, the farther the more', () => {
     for (const span of [GALAXY_SKY.near, 0.3, 1]) expect(galaxyDrawn(span)).toBe(span);

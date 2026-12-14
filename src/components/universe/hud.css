@@ -192,6 +192,41 @@
 .universe-place-tag small { font-size: 1em; color: #9fd8ff; opacity: 0.7; }
 .universe-place-tag small:empty { display: none; } /* (no distance once it would read 0: the gap goes with it, placeTags.js's farText) */
 
+/* The marks that find a place (finding.js, drawn by places/placeTags.js): four corners round its true spot and,
+   where the body is too small and faint to see, a tick on the spot itself. Plainly the HUD's: hairlines in the
+   tags' own blue, never a disc. Its size, place and how much of it shows (--bracket) are set by the tags. No
+   pointer: the name beside it is what is clicked */
+.universe-place-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.universe-place-mark[data-on] { display: block; }
+.universe-place-mark > i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 0 solid rgb(159 216 255 / 0.86);
+  opacity: var(--bracket, 1);
+}
+.universe-place-mark > i:nth-child(1) { left: 0; top: 0; border-left-width: 1.5px; border-top-width: 1.5px; }
+.universe-place-mark > i:nth-child(2) { right: 0; top: 0; border-right-width: 1.5px; border-top-width: 1.5px; }
+.universe-place-mark > i:nth-child(3) { left: 0; bottom: 0; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+.universe-place-mark > i:nth-child(4) { right: 0; bottom: 0; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+.universe-place-mark > u {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  transform: translate(-50%, -50%);
+  background: #e6f4ff;
+  text-decoration: none;
+}
+.universe-place-mark[data-tick] > u { display: block; }
+
 /* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
    block, label and bar, bottom left while you fly, so the cluster's row
    keeps its width; its bar in the ship's engine colour, amber near full,
