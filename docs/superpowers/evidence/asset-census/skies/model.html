@@ -1,0 +1,30 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<canvas id="c" width="1280" height="720"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// One model on its own at a fixed pose and light: the file a level fetched
+// before against the one it fetches now (the archive's keepsakes, #2453).
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+r.toneMapping = THREE.NeutralToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1c1a18);
+const env = await new HDRLoader().loadAsync('/public/hq/sky/hall/env-hq.hdr');
+env.mapping = THREE.EquirectangularReflectionMapping;
+const pm = new THREE.PMREMGenerator(r);
+scene.environment = pm.fromEquirectangular(env).texture;
+const key = new THREE.DirectionalLight(0xfff1dd, 2.2); key.position.set(3, 4, 2); scene.add(key);
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(q.get('glb'));
+const m = gltf.scene; scene.add(m);
+let tris = 0; m.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+const cam = new THREE.PerspectiveCamera(30, 1280 / 720, 0.01, 100);
+const d = Math.max(size.x, size.y, size.z) * 2.1;
+cam.position.set(c.x + d * 0.55, c.y + d * 0.25, c.z + d * 0.85); cam.lookAt(c);
+r.render(scene, cam);
+document.title = 'done ' + Math.round(tris);
+</script></body></html>

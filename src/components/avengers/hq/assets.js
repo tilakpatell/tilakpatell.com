@@ -9,6 +9,8 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { loadGltfFile } from '../../../lib/three/gltf';
 import { loadTexture, sharpen, sharpenMaterial, warm } from '../../../lib/three/textures';
 import { IMPOSTORS, MODELS, SKIES, TEXTURES } from './catalog';
+import { envFile } from './skyFile';
+import { detailLevel } from '../../../lib/detail';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}hq/`;
 const cache = new Map();
@@ -106,12 +108,18 @@ const skyPhoto = (name) =>
 export function loadSky(name, { background = true } = {}) {
   const meta = SKIES[name] ?? { sun: null, horizon: [0.5, 0.5, 0.5], sky: false };
   const hdr = once(`sky:${name}`, async () => {
-    const t = await new HDRLoader().loadAsync(`${BASE}sky/${name}/env.hdr`).catch(() => {
-      // no sky file: a plain grey one, so the scene still lights
-      const g = new THREE.DataTexture(new Float32Array([0.5, 0.5, 0.5, 1]), 1, 1, THREE.RGBAFormat, THREE.FloatType);
-      g.needsUpdate = true;
-      return g;
-    });
+    // (High's and Ultra's 2,048 copy, ./skyFile.js; the 512 file if that one fails)
+    const file = envFile(name, { level: detailLevel() });
+    const plain = `${BASE}sky/${name}/env.hdr`;
+    const load = (url) => new HDRLoader().loadAsync(url);
+    const t = await load(`${BASE}${file}`)
+      .catch(() => (`${BASE}${file}` === plain ? Promise.reject() : load(plain)))
+      .catch(() => {
+        // no sky file: a plain grey one, so the scene still lights
+        const g = new THREE.DataTexture(new Float32Array([0.5, 0.5, 0.5, 1]), 1, 1, THREE.RGBAFormat, THREE.FloatType);
+        g.needsUpdate = true;
+        return g;
+      });
     t.mapping = THREE.EquirectangularReflectionMapping;
     return t;
   });
