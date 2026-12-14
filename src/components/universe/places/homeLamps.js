@@ -39,7 +39,7 @@
 // meshes take shadows only on those levels, told so before their shaders
 // are made (adopt).
 //
-//   createHomeLamps(id, { tier, glow, plan?, things? }) → {
+//   createHomeLamps(id, { tier, glow, plan?, things?, pool?, shadowSize? }) → {   (pool: { spots, points, shadow } in homeLights.js's POOL's place)
 //     root      each lamp’s look, to stand under the rooms (insideScene.js’s root)
 //     pool      the real lights, to stand in the scene; visible while the map is hidden
 //     lamps, count: { spots, points, shadow }
@@ -106,12 +106,13 @@ function poolTexture() {
   return t;
 }
 
-export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = homeInteriorOf(id), things = null } = {}) {
+export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = homeInteriorOf(id), things = null, pool: said = null, shadowSize = SHADOW.size } = {}) {
   // (a home station by its id; or a place with rows of its own, given whole with its plan and things: a ship's decks, ../aboard/)
   const station = typeof id === 'string' ? stationOf(id) : id;
   const lamps = lampsOf(station, plan, things ?? homeThingsOf(id, plan, station), glow);
   // (no more lights than its rows can use: a station with two spots has two, one with no lamps none, each for good)
-  const most = poolOf(tier);
+  // (a place may say its own pool and shadow map for the level: a ship's decks, ../aboard/, which keep a shadow on every level)
+  const most = said ?? poolOf(tier);
   const count = { spots: Math.min(most.spots, lamps.filter((l) => l.kind === 'spot').length), points: Math.min(most.points, lamps.filter((l) => l.kind !== 'spot').length), shadow: most.shadow };
   const heights = new Map(plan.rooms.map((r) => [r.id, r.h]));
   const own = [];
@@ -139,7 +140,7 @@ export function createHomeLamps(id, { tier = 'high', glow = '#cfe8ff', plan = ho
   const caster = count.shadow && spots.length ? spots[0] : null;
   if (caster) {
     caster.castShadow = true;
-    caster.shadow.mapSize.set(SHADOW.size, SHADOW.size);
+    caster.shadow.mapSize.set(shadowSize, shadowSize);
     caster.shadow.camera.near = 0.4;
     caster.shadow.camera.far = 20;
     caster.shadow.bias = -0.0006;

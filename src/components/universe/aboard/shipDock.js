@@ -10,7 +10,7 @@
 
 import { buildLayout } from '../../../lib/rooms/layout';
 import { createHomeLamps } from '../places/homeLamps';
-import { DECK, GRADE, LIFT_DOOR, LIGHTS } from './destroyer';
+import { DECK, GRADE, LIFT_DOOR, LIGHTS, levelOf } from './destroyer';
 import { createDeckProbe } from './deckProbe';
 import { DECKS } from './index';
 import { createShipInside } from './kitScene';
@@ -27,11 +27,12 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
   const glow = DECKS[station?.ship]?.glow;
   if (!ship) return null;
   const layout = buildLayout(ship.deck);
-  const inside = createShipInside(layout, { tier, ...(opts.load ? { load: opts.load } : {}), ...(opts.forget ? { forget: opts.forget } : {}) });
-  const lamps = createHomeLamps({ id: station.ship, lights: ship.lights, grade: ship.grade }, { tier, glow, plan: ship.deck, things: NOTHING });
+  const level = levelOf(tier); // (every level has the lamps, a shadow and the reflections: fewer, smaller)
+  const inside = createShipInside(layout, { ...(opts.load ? { load: opts.load } : {}), ...(opts.forget ? { forget: opts.forget } : {}) });
+  const lamps = createHomeLamps({ id: station.ship, lights: ship.lights, grade: ship.grade }, { tier, glow, plan: ship.deck, things: NOTHING, pool: { spots: level.spots, points: 0, shadow: true }, shadowSize: level.shadow });
   inside.root.add(lamps.root);
   const reflect = ({ renderer, scene }) => {
-    const probe = createDeckProbe({ renderer, scene, layout, tier });
+    const probe = createDeckProbe({ renderer, scene, layout, size: level.cube });
     probe?.fit(inside.root);
     return probe;
   };

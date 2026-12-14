@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
-import { DECK, H } from './destroyer';
+import { DECK, H, LEVELS, levelOf } from './destroyer';
 import { PROBE, createDeckProbe, probeBox, wantsTake } from './deckProbe';
 
 const layout = buildLayout(DECK);
@@ -27,9 +27,21 @@ describe('the deck’s reflections', () => {
     expect(wantsTake({ room: 'mid', doors: 0 }, { room: 'mid', doors: 4 })).toBe(true);
   });
 
-  it('are not made where there is no live probe: no renderer, the low level, the node renderer', () => {
-    expect(createDeckProbe({ renderer: null, scene: {}, layout, tier: 'high' })).toBeNull();
-    expect(createDeckProbe({ renderer: { capabilities: {} }, scene: {}, layout, tier: 'low' })).toBeNull();
-    expect(createDeckProbe({ renderer: { isWebGPURenderer: true }, scene: {}, layout, tier: 'ultra' })).toBeNull();
+  it('are not made with no renderer, nor on the node renderer', () => {
+    expect(createDeckProbe({ renderer: null, scene: {}, layout, size: 256 })).toBeNull();
+    expect(createDeckProbe({ renderer: { isWebGPURenderer: true }, scene: {}, layout, size: 256 })).toBeNull();
+    expect(createDeckProbe({ renderer: {}, scene: null, layout, size: 256 })).toBeNull();
+  });
+
+  it('have a cube on every level, the lamps a shadow, smaller where the level is', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const l = levelOf(tier);
+      expect(l.cube).toBeGreaterThan(0);
+      expect(l.shadow).toBeGreaterThan(0);
+      expect(l.spots).toBeGreaterThanOrEqual(2);
+    }
+    expect(LEVELS.low.cube).toBeLessThan(LEVELS.high.cube);
+    expect(LEVELS.low.spots).toBeLessThan(LEVELS.ultra.spots);
+    expect(levelOf('nonsense')).toBe(LEVELS.high);
   });
 });

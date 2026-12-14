@@ -14,7 +14,7 @@
 // destroyer.js's rows, and what the walls give back (shipDock.js).
 //
 // It answers the dock as insideScene.js's inside does:
-//   createShipInside(layout, { tier, load?, forget? }) → {
+//   createShipInside(layout, { load?, forget? }) → {
 //     root, lift          the deck, and the turbolift's car for the ride (each shown by the dock)
 //     pieces: { pad }     where you step out, and back in
 //     kit: { items }      (nothing to trade aboard: no stalls)
@@ -64,14 +64,13 @@ export function bake(geometry, matrix) {
 const quarter = (turn) => new THREE.Matrix4().makeRotationY((turn * Math.PI) / 2);
 const moved = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 
-export function createShipInside(layout, { tier = 'high', load = loadGLTF, forget = forgetGLTF } = {}) {
+export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF } = {}) {
   const root = new THREE.Group();
   root.name = 'ship-inside';
   root.visible = false;
   const lift = new THREE.Group();
   lift.name = 'ship-turbolift';
   lift.visible = false;
-  const casts = tier === 'high' || tier === 'ultra'; // (the levels the lamps' pool throws a shadow on: ../places/homeLights.js's POOL)
   const own = []; // (geometries made here, freed at dispose; the materials and maps are the kit's, freed with it)
   const keep = (x) => (own.push(x), x);
   const rooms = new Map(DECK.rooms.map((r) => [r.id, new THREE.Group()]));
@@ -166,7 +165,7 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
           mesh.name = `ship-${roomId}-${material.name}`;
           mesh.matrixAutoUpdate = false;
           mesh.receiveShadow = true;
-          mesh.castShadow = casts;
+          mesh.castShadow = true;
           group.add(mesh);
           counts.draws++;
           counts.triangles += g.index.count / 3;
@@ -190,7 +189,7 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       mesh.name = `ship-leaf-${doorId}-${name}`;
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(base);
-      mesh.castShadow = casts;
+      mesh.castShadow = true;
       mesh.receiveShadow = true;
       root.add(mesh);
       leaves.push({ mesh, door: doorId, a: d.a, b: d.b, base, along, sign, slide: LEAF.slide });

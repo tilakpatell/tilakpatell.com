@@ -24,6 +24,7 @@
 //   LININGS → [{ room, box }]    what the walls stand out from their rooms' lines, for the walker
 //   LIGHTS(tools) → rows         ../places/homeLights.js's rows: the wall lights and the roof's bars
 //   GRADE, POLISH                the three scene lights turned down to what the lamps leave; the deck's shine
+//   LEVELS, levelOf(tier)        what a detail level spends: lit lamps at once, the shadow map, the reflection cube
 //   roomOfKit(x, z) → room id    which room a piece of the set at (x, z) on the deck belongs to
 //   deckProblems() → [message]   the rooms library's validator, and this file's own checks
 
@@ -145,6 +146,16 @@ export const LIGHTS = () => [
 // (a warship's passage: no roof key but what throws your shadow, and no fill; the lamps and what the
 // walls give back, kitScene.js's own reflections, are the light)
 export const GRADE = Object.freeze({ base: { key: 0.22, keyColour: COLD, fill: 0.05, fillColour: COLD, ambient: 0.14, ambientColour: '#aab6d0', haze: 0, exposure: 1.5, strips: 1, reflections: 1.5 } });
+// The deck on every level (the owner, 2026-12-14: “Give low everything too just make it work”): the same lamps,
+// shadow, reflections and blade light, fewer and smaller. A level's row: how many of the lamps' real lights are
+// lit at once (the nearest), the shadow map's side, the reflection cube's side.
+export const LEVELS = Object.freeze({
+  low: Object.freeze({ spots: 2, shadow: 512, cube: 64 }),
+  mid: Object.freeze({ spots: 3, shadow: 512, cube: 128 }),
+  high: Object.freeze({ spots: 5, shadow: 1024, cube: 256 }),
+  ultra: Object.freeze({ spots: 8, shadow: 2048, cube: 256 }),
+});
+export const levelOf = (tier) => LEVELS[tier] ?? LEVELS.high;
 // the deck is polished: the kit's floor at this share of its own roughness map, so the wall lights lie in it
 export const POLISH = 0.55;
 

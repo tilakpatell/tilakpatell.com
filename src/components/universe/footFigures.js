@@ -242,6 +242,9 @@ async function gameFigure(spec, loadBody) {
   const { model, clips, sockets } = await loadBody(first).catch((e) => (first === spec.src.url ? Promise.reject(e) : loadBody(spec.src.url)));
   // (turned to face the way it goes: the game's clips face +x, lib/three/walrus.js's faceAlongZ)
   faceAlongZ(model);
+  // (a kind with repainted maps wears them here as on the galaxy's worlds: one Vader, galaxy/shared/paint.js; fetched
+  // only for a 2017 crew file, and nothing done for a kind without paint)
+  if (/\/bf2017\/crew\//.test(spec.src.url)) import('../galaxy/shared/paint').then(({ wearPaint }) => wearPaint(model, spec.src.url)).catch(() => null);
   // (each mesh's materials, the copy's own, returned for the figure to free)
   const dress = (root) => {
     const mats = [];

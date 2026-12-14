@@ -8,18 +8,18 @@
 // A new cube is taken a face a frame when you go into another room, or a
 // door of the room you are in has opened or shut; standing still, none.
 //
-//   PROBE: { size: by tier, eye (metres up) }
+//   PROBE: { eye (metres up) }
 //   probeBox(room) → { centre: [x, y, z], half: [x, y, z] }   a room's box, from the rooms library's layout. Pure.
 //   wantsTake(held, now) → bool   held, now: { room, doors (a number: which are ajar) }; held null: yes. Pure.
-//   createDeckProbe({ renderer, scene, layout, tier }) → { texture, fit(root), step({ room, doors, hide }) → texture | null, dispose() } | null
-//     null on the levels and renderers with no live probe (../seatProbe.js's seatProbeLevel)
+//   createDeckProbe({ renderer, scene, layout, size }) → { texture, fit(root), step({ room, doors, hide }) → texture | null, dispose() } | null
+//     size: the cube's side (destroyer.js's LEVELS: every level has one); null with no renderer, or on the node
+//     renderer (the probe's materials are GLSL's, as the seat's: ../seatProbe.js)
 //     step: takes the next face when a cube is wanted; `hide`: what is not to be in it (whoever walks)
 
 import * as THREE from 'three';
 import { createLiveProbe } from '../../cockpit/liveProbe';
-import { seatProbeLevel } from '../seatProbe';
 
-export const PROBE = Object.freeze({ size: Object.freeze({ mid: 128, high: 256, ultra: 256 }), eye: 1.5 });
+export const PROBE = Object.freeze({ eye: 1.5 });
 
 export function probeBox(room) {
   if (!room?.box) return null;
@@ -31,10 +31,10 @@ export function probeBox(room) {
 
 export const wantsTake = (held, now) => !held || held.room !== now.room || held.doors !== now.doors;
 
-export function createDeckProbe({ renderer, scene, layout, tier = 'high' }) {
-  if (!seatProbeLevel(tier, renderer) || !scene) return null;
+export function createDeckProbe({ renderer, scene, layout, size = 128 }) {
+  if (!renderer || renderer.isWebGPURenderer || !scene || !(size > 0)) return null;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const live = createLiveProbe({ renderer, pmrem, size: PROBE.size[tier] ?? 128 });
+  const live = createLiveProbe({ renderer, pmrem, size });
   const nothing = new THREE.Scene(); // (past the deck: a ship's inside has no sky)
   nothing.background = new THREE.Color(0x000000);
   const at = new THREE.Vector3();

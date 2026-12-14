@@ -371,7 +371,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       .then(({ bladeInHand }) => {
         if (mine !== arming || gone || built?.inside.root !== root || !figure || blade) return;
         holder.updateMatrixWorld(true);
-        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id });
+        // (its light on every level aboard, as the lamps' are: the one blade's point light, at the High level's strength below it)
+        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id, tier: tier === 'ultra' ? 'ultra' : 'high' });
         if (!blade) return;
         blade.light(false);
         blade.gun.visible = false;

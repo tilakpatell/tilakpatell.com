@@ -49,7 +49,7 @@ describe('footFigures, the crews’ figures without the ground', () => {
     expect(classic.loadSharedFigure).toBe(figures.loadSharedFigure);
     expect(classic.templateIn).toBe(figures.templateIn);
     expect(typeof classic.loadPartyFigure).toBe('function');
-    expect(Object.keys(figures.PARTY)).toEqual(['cruiser', 'rv', 'falcon', 'xwing']);
+    expect(Object.keys(figures.PARTY)).toEqual(['cruiser', 'rv', 'falcon', 'xwing', 'destroyer']);
   });
 
   it('dresses a look with the wardrobe it was handed, and takes it off again', async () => {
