@@ -538,6 +538,9 @@ Archivo, Bebas Neue, Cinzel, Cinzel Decorative, Courier Prime, JetBrains Mono, L
 
 ## Data and imagery
 
+- **Astra’s local Galactic survey** uses Ernie Wright’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/), NASA/Goddard Space Flight Center Scientific Visualization Studio, with data from ESA/Gaia/DPAC. `public/astra/galactic16.webp` holds two overlapping tone-mapped strips from the 16K Galactic image.
+- **Astra’s ground materials** use Rob Tuytel’s [Rocks Ground 06](https://polyhaven.com/a/rocks_ground_06) and [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) from Poly Haven and ambientCG’s [Lava 001](https://ambientcg.com/view?id=Lava001) and [Lava 005](https://ambientcg.com/view?id=Lava005), all [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The 4K packs separate colour, slope, roughness and emission data. The erosion, cloud fields and surface wave detail are generated.
+
 - **Earth's globe:** NASA Earth Observatory's Blue Marble Next Generation, Black Marble 2016, cloud and GEBCO images (public domain).
 - **The universe map's planets and sun:** [Solar System Scope](https://www.solarsystemscope.com/textures/)'s maps (CC BY 4.0) for Earth, its night lights (which Marvel's Earth-616 and C-137's Earth wear too) and the sun, and laid under the Death Star's plates. The other fandoms' planets (Middle-earth from Tolkien's own map, New Mexico, the Caribbean, Scranton's Pennsylvania, Hogwarts' world, the music room's giant, and Earth-616 and C-137's Earth on Natural Earth's coasts, public domain, via world-atlas) are made in code by `scripts/build-fandom-planets.mjs`.
 - **The universe map's Milky Way:** [ESO/S. Brunier](https://www.eso.org/public/images/eso0932a/)'s all-sky panorama (CC BY 4.0), its stars taken out for the sky's own (`scripts/bake-universe-sky.mjs`).

@@ -43,7 +43,7 @@ const FACE = [
   [walletHooks, ['tellSkills', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['coreOf', 'statsOf', 'tiersOf', 'useShipyardPage']],
-  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
+  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'WONDERS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],

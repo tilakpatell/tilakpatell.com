@@ -186,6 +186,21 @@ describe('the flight’s face for the universe', () => {
     expect(createFlightLink({ workers: pool, tier: 'mid' }).orbit(ofType('rock')).fine).toBeNull();
   });
 
+  it('offers the last 4K level on demand on the two highest tiers alone', async () => {
+    const maps = { forRow: vi.fn(() => Promise.resolve(null)), release: vi.fn(), dispose: vi.fn() };
+    const rock = ofType('rock');
+    for (const tier of ['low', 'mid']) expect(createFlightLink({ tier, maps }).orbit(rock).ultra).toBeNull();
+    for (const tier of ['high', 'ultra']) {
+      const link = createFlightLink({ tier, maps });
+      const orbit = link.orbit(rock);
+      expect(maps.forRow).toHaveBeenLastCalledWith(link.rowFor(rock), tier, { first: true });
+      await orbit.ultra();
+      expect(maps.forRow).toHaveBeenLastCalledWith(link.rowFor(rock), tier, { ultra: true });
+      link.release(rock, { ultra: true });
+      expect(maps.release).toHaveBeenLastCalledWith(link.rowFor(rock), tier, { ultra: true });
+    }
+  });
+
   it('lets a big map go when its body goes before it comes', async () => {
     const held = new Map();
     pool.request = vi.fn((name, msg) => new Promise((r) => held.set(msg.key, r)));

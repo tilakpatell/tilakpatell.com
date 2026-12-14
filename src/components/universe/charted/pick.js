@@ -263,7 +263,7 @@ function gather(sectors, f, t, range, level) {
   for (const sector of sectorsOf(sectors)) {
     if (!sector || !reaches(sector, f, range, true)) continue;
     if (level === 'neighbourhood') {
-      for (const sys of sector.systems ?? []) if (across(sys.at, f) <= range) add(SYSTEMS, sys.id, sys.at, away(sys.at, f));
+      for (const sys of sector.systems ?? []) if (!sys.host && across(sys.at, f) <= range) add(SYSTEMS, sys.id, sys.at, away(sys.at, f));
       for (const w of sector.wonders ?? []) addThing(THINGS, w, f, t, range);
     }
     // (a list's rows are numbered on from its base, so its first says which

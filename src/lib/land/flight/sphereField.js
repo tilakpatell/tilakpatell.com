@@ -1,8 +1,7 @@
 // A round planet's ground, as functions of a direction on its unit sphere:
 // its climate (colder toward the poles), the biomes that climate places,
-// its height (the character's land, ./characters.js, plus each biome's base
-// and roughness, the kind's share of the hills, detail, and a shore where it
-// has water) and its places levelled in, as
+// its height (Astra's shelves and folded ranges on generated worlds,
+// ./characters.js on the original survey) and its places levelled in, as
 // lib/land/flats.js levels the plane planets' POIs but measured along the
 // sphere. The flight reads it through a chart (./sphere.js chartOf,
 // ./field.js); the orbit map bakes it (./orbitMap.js). One field, both.
@@ -18,14 +17,17 @@
 //   sphereField(spec) → { heightAt(dir), biomeAt(dir), climateAt(dir) → [t, m],
 //     sample(dir, step = SLOPE_STEP, grain = 0) → { h, slope (1 − normal.y, read over ±step), biome, w, rock, sed },
 //     groundAt(dir, grain = 0) → { h: heightAt(dir), w: the biomes' weights it was made with,
+//       warm, moist: the climate behind those weights, both 0…1,
 //       rock, sed: 0…1, the character's marks there (./characters.js), as a sampler `grain`
 //       metres coarse keeps them } } (cached by spec)
 //   SHORE, shoreOf(d) → a shore's height over the water, from the land's
 
-import { ROLL, groundOf, markFade } from './characters.js';
+import { FIB_512, ROLL, groundOf, markFade } from './characters.js';
+import { seeded } from '../../seeded.js';
+import { astraGroundOf } from './astraRelief.js';
 import { noise3For } from './fnl.js';
 import { weightsAt } from './biomes.js';
-import { angleBetween, chartOf } from './sphere.js';
+import { angleBetween, chartOf, unit } from './sphere.js';
 
 export const CLIMATE_SPHERE = { frequency: 1.6, octaves: 3, stretch: 1.5 };
 // (32 m: the slope a landing pad and an orbit texel see; at 8 m the ridges' finest creases
@@ -33,6 +35,11 @@ export const CLIMATE_SPHERE = { frequency: 1.6, octaves: 3, stretch: 1.5 };
 export const SLOPE_STEP = 32;
 // metres of rolling hills a biome of roughness 1 wears
 const HILLS = 60;
+// Room to meet a surveyed landing pad from a different mountain height.
+const APPROACH = 850;
+// Raise the shelf around surveyed places on ocean worlds so a dry landing
+// sits on an island with room for nearby landmarks.
+const ISLAND = 2900;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smoothstep = (a, b, x) => {
@@ -65,6 +72,34 @@ const heaviest = (w) => {
   return best;
 };
 
+// On worlds with no POI, chartedAt replaces the only copy of the original
+// landing direction. Replay generated.js's candidate order from the seed
+// so a change of chart can never move the home island. No new save field.
+function landingOfSurvey(spec) {
+  const survey = sphereField({ ...spec, astra: null });
+  const rnd = seeded(spec.seed ^ 0x51ed2701);
+  const u = rnd(), a = 2 * Math.PI * rnd(), b = 2 * Math.PI * rnd();
+  const x = Math.sqrt(1 - u) * Math.sin(a), y = Math.sqrt(1 - u) * Math.cos(a);
+  const z = Math.sqrt(u) * Math.sin(b), w = Math.sqrt(u) * Math.cos(b);
+  const dirs = FIB_512.slice(0, 256);
+  for (let i = dirs.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+  }
+  let first;
+  for (const [i, j, k] of dirs) {
+    const dir = unit([
+      (1 - 2 * (y * y + z * z)) * i + 2 * (x * y - z * w) * j + 2 * (x * z + y * w) * k,
+      2 * (x * y + z * w) * i + (1 - 2 * (x * x + z * z)) * j + 2 * (y * z - x * w) * k,
+      2 * (x * z - y * w) * i + 2 * (y * z + x * w) * j + (1 - 2 * (x * x + y * y)) * k,
+    ]);
+    first ??= dir;
+    const { h, slope } = survey.sample(dir);
+    if (h > (spec.water?.level ?? -Infinity) + 4 && slope < 0.12) return dir;
+  }
+  return first;
+}
+
 function build(spec) {
   const { seed, biomes, character } = spec;
   const rough = character.rough ?? 1;
@@ -93,6 +128,10 @@ function build(spec) {
   const detail = noise3For(seed + 6, { frequency: 1 / 70, octaves: 3 });
   const roll = HILLS * rough * (ROLL[character.kind] ?? 1);
   const sea = spec.water ? spec.water.level : null;
+  // generated.js surveys the bare spec before assigning its palette and
+  // places. Preserve that survey and every pad's original centre height.
+  const terrain = spec.astra && spec.palette ? astraGroundOf(spec, SHORE) : null;
+  const islandRadius2 = terrain && spec.water ? (ISLAND / R) ** 2 : 0;
   const weightsOf = (dir) => weightsAt(biomes, ...climateAt(dir));
   // the land at dir before its places, and into `g` what it was made of (its rock and silt)
   const rawWith = (dir, w, g = null) => {
@@ -111,18 +150,49 @@ function build(spec) {
 
   const pads = (spec.pois ?? []).map((p) => {
     const edge = p.edge ?? Math.max(8, p.r * 0.6);
-    return { dir: p.dir, r: p.r, edge, reach: (p.r + edge) / R, h: raw(p.dir) };
+    const reach = (p.r + edge + (terrain ? APPROACH : 0)) / R;
+    return { dir: p.dir, r: p.r, edge, reach, h: raw(p.dir) };
   });
+  if (terrain && !pads.length && spec.buildable === false) {
+    // Keep the unmarked landing's original slope and ground cover too.
+    pads.push({ dir: landingOfSurvey(spec), r: 0, edge: 0, reach: APPROACH / R });
+  }
   // the land at dir, the places levelled in (a place's ground is its own: no rock, no silt)
-  const levelled = (dir, h, g = null) => {
+  const levelled = (dir, w, g = null) => {
+    let strength = terrain ? 1 : 0;
+    let island = 0;
+    let pad = null, distance = 0;
     for (const p of pads) {
       // (a cheap test first: the chord is shorter than the arc)
       const dx = dir[0] - p.dir[0], dy = dir[1] - p.dir[1], dz = dir[2] - p.dir[2];
-      if (dx * dx + dy * dy + dz * dz >= p.reach * p.reach * 1.0001) continue;
+      const chord2 = dx * dx + dy * dy + dz * dz;
+      if (chord2 < islandRadius2) island = Math.max(island, 1 - chord2 / islandRadius2);
+      if (chord2 >= p.reach * p.reach * 1.0001) continue;
       const d = angleBetween(dir, p.dir) * R;
-      if (d >= p.r + p.edge) continue;
-      const k = 1 - smoothstep(p.r, p.r + p.edge, d);
-      h += (p.h - h) * k;
+      if (terrain) strength = Math.min(strength, smoothstep(p.r + p.edge, p.r + p.edge + APPROACH, d));
+      if (d < p.r + p.edge) {
+        pad = p;
+        distance = d;
+      }
+    }
+    // The survey is sampled only on the approach to a saved place, never
+    // under the rest of the generated planet.
+    let h = 0;
+    if (strength > 0) {
+      h = terrain(dir, w, g, island * island);
+      if (sea !== null) h = sea + shoreOf(h - sea);
+      if (strength === 1) return soft(h);
+    }
+    const rock = g?.rock, sed = g?.sed;
+    const old = rawWith(dir, w, g);
+    h = old + strength * (h - old);
+    if (g && strength > 0) {
+      g.rock += strength * (rock - g.rock);
+      g.sed += strength * (sed - g.sed);
+    }
+    if (pad) {
+      const k = 1 - smoothstep(pad.r, pad.r + pad.edge, distance);
+      h += (pad.h - h) * k;
       if (g) {
         g.rock *= 1 - k;
         g.sed *= 1 - k;
@@ -130,14 +200,15 @@ function build(spec) {
     }
     return soft(h);
   };
-  const heightAt = (dir) => levelled(dir, raw(dir));
+  const heightAt = (dir) => levelled(dir, weightsOf(dir));
   // (the height, its weights and its marks from one read of the climate and the land: a leaf's
   // vertex and an orbit texel want them all, ./biomeTint.js)
   // (grain: metres between the asker's samples, 0 for the land itself; coarser than a mark is
   // wide, the mark fades, ./characters.js's markFade)
   const groundAt = (dir, grain = 0) => {
-    const g = { h: 0, w: weightsOf(dir), rock: 0, sed: 0 };
-    g.h = levelled(dir, rawWith(dir, g.w, g), g);
+    const [warm, moist] = climateAt(dir);
+    const g = { h: 0, w: weightsAt(biomes, warm, moist), rock: 0, sed: 0, warm, moist };
+    g.h = levelled(dir, g.w, g);
     if (grain > 0) {
       // (a planet whose shapes stand wider has its marks wider too: ./characters.js's scale)
       const keep = markFade(character.kind, grain / (character.scale ?? 1));

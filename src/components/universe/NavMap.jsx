@@ -4,6 +4,7 @@ import { RiArrowLeftLine, RiArrowRightLine, RiCloseLine, RiEyeLine, RiFlashlight
 import { CHART_VIEWS, DESTINATIONS, DRIVES, KINDS, destinationById, distanceTo, driveById, formatDistance, formatTime, goalOf, legOf, parkFor, speedWord } from './nav';
 import { mapSectorOf } from './layout';
 import { sectorAt, sectorKey } from '../../lib/space/address';
+import { familyOf } from '../../lib/space/families';
 import { LENGTH } from './scale';
 import { STAGE } from './chart/stage';
 import { levelOf } from './chart/projection';
@@ -11,7 +12,7 @@ import { areaView } from './chart/areaMarks';
 import { HAND_MARKS, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { wakeMark } from './chart/wake';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
+import { cameraGoes, dimOf, familyView, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
 import { useCharted } from './chart/useCharted';
 import { useWide } from './chart/useWide';
 import { canonicalPlace, isPlaceId } from './places/ids';
@@ -207,6 +208,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const found = useMemo(() => ({ place: (id) => rowOf(id) ?? lookup.place?.(id) ?? null }), [rowOf, lookup]); // (and what the scene has)
   const dest = (id) => destinationById(id, lookup) ?? rowOf(id);
   const picked = pick ? pickedOf(pick, { look: lookup, rowOf }) : null;
+  const family = familyOf(pick);
+  const sun = family && destinationById(family.sun);
   const flying = Boolean(now?.ship);
   const looking = searching && charted.left > 0; // (places you know the scene is still finding)
 
@@ -390,6 +393,15 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // to a place picked from the list or the search: the chart goes to it (a station brings the home
   // system in; a place you know far off, by its light row)
   const reveal = (d) => chart.show(markFor(d.via ?? d.id, { merged: marks, rowOf }));
+  // The same public star and world ids work in every pocket. A sibling
+  // may be in a sector still in flight. Frame its star until the worker
+  // supplies the real position, which is the only one we use for travel.
+  const chooseOrbit = (id) => {
+    setPick(id);
+    setHover(null);
+    setPreview(family.sector);
+    chart.goTo(familyView(chart.view, sun, destinationById(family.world)));
+  };
   // the way out of the home system, along the chart's foot
   const out = preset === 'home' ? { label: NAV.out, onClick: () => showPreset('all') } : null;
 
@@ -571,44 +583,66 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             <p className="navmap-drive-about">{driveById(drive).about}</p>
             {fallsBack && flying && <p className="navmap-note">{hyper.why === 'charging' ? `The jump is charging (${Math.ceil(hyper.wait)} s)` : JAMMED.long.replace(/\.[^.]*\.$/, '')}: till it’s ready, you’ll go at super speed.</p>}
 
-            {picked ? (
-              <div className="navmap-pick" style={{ '--c': picked.color }}>
+            {picked || sun ? (
+              <div className="navmap-pick" style={{ '--c': picked?.color ?? sun.color }}>
                 <button type="button" className="navmap-back" onClick={() => setPick(null)}>
                   <RiArrowLeftLine className="h-3.5 w-3.5" aria-hidden="true" /> All places
                 </button>
-                <p className="navmap-kicker">{kindOf(picked)}</p>
-                <h3 className="navmap-place-name" style={{ color: picked.color }}>
-                  {picked.name}
-                </h3>
-                {pickTorn ? (
-                  <p className="navmap-about">{CHART_WORDS.tornAbout}</p>
-                ) : (
-                  <p className="navmap-about">{picked.about}</p>
+                {sun && (
+                  <div className="navmap-orbits" role="group" aria-label={`${sun.name} system`}>
+                    <button type="button" className="navmap-sun" aria-pressed={pick === sun.id || pick === family.id} onClick={() => chooseOrbit(sun.id)}>
+                      <span style={{ color: sun.color }} aria-hidden="true">✦</span> {sun.name}
+                    </button>
+                    {family.slots.map(({ id, number }) => {
+                      const named = id === family.world;
+                      const place = dest(id);
+                      const label = place?.name ?? `${sun.name} ${number}`;
+                      if (!named && !fetchPlace && !place) return null;
+                      return (
+                        <button key={id} type="button" aria-pressed={pick === id} title={label} aria-label={label} onClick={() => chooseOrbit(id)}>
+                          {named ? label : number}
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
-                {flying && (
-                  <dl className="navmap-stats">
-                    <div>
-                      <dt>Distance</dt>
-                      <dd>{formatDistance(distanceTo(now.ship, picked.id, found))}</dd>
-                    </div>
-                    <div>
-                      <dt>By {driveById(fallsBack ? 'super' : drive).name.toLowerCase()}</dt>
-                      <dd>{at(picked.id) ? 'You’re here' : formatTime(times[fallsBack ? 'super' : drive])}</dd>
-                    </div>
-                  </dl>
-                )}
-                <button type="button" className="btn btn-primary navmap-go" onClick={() => go()} disabled={!goable(picked)}>
-                  {verb(picked)} {goable(picked) && <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />}
-                </button>
-                {picked.to && onEnter && (
-                  <button type="button" className="btn btn-ghost navmap-enter" onClick={() => onEnter(picked.id)}>
-                    {picked.via ? `Jump straight to ${picked.name}` : at(picked.id) ? 'Go in' : 'Skip the trip: straight in'}
-                  </button>
-                )}
-                {linkTo(picked) && (
-                  <button type="button" className="navmap-copy" onClick={() => copy(picked)} title={linkTo(picked)}>
-                    <RiLinkM className="h-3.5 w-3.5" aria-hidden="true" /> {copied === picked.id ? 'Link copied' : copied === `fail:${picked.id}` ? `Couldn’t copy: ${linkTo(picked)}` : 'Copy a link here'}
-                  </button>
+                {!picked ? <p role="status" className="navmap-about">Finding the planet’s orbit…</p> : (
+                  <>
+                    <p className="navmap-kicker">{kindOf(picked)}</p>
+                    <h3 className="navmap-place-name" style={{ color: picked.color }}>
+                      {picked.name}
+                    </h3>
+                    {pickTorn ? (
+                      <p className="navmap-about">{CHART_WORDS.tornAbout}</p>
+                    ) : (
+                      <p className="navmap-about">{picked.about}</p>
+                    )}
+                    {flying && (
+                      <dl className="navmap-stats">
+                        <div>
+                          <dt>Distance</dt>
+                          <dd>{formatDistance(distanceTo(now.ship, picked.id, found))}</dd>
+                        </div>
+                        <div>
+                          <dt>By {driveById(fallsBack ? 'super' : drive).name.toLowerCase()}</dt>
+                          <dd>{at(picked.id) ? 'You’re here' : formatTime(times[fallsBack ? 'super' : drive])}</dd>
+                        </div>
+                      </dl>
+                    )}
+                    <button type="button" className="btn btn-primary navmap-go" onClick={() => go()} disabled={!goable(picked)}>
+                      {verb(picked)} {goable(picked) && <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                    {picked.to && onEnter && (
+                      <button type="button" className="btn btn-ghost navmap-enter" onClick={() => onEnter(picked.id)}>
+                        {picked.via ? `Jump straight to ${picked.name}` : at(picked.id) ? 'Go in' : 'Skip the trip: straight in'}
+                      </button>
+                    )}
+                    {linkTo(picked) && (
+                      <button type="button" className="navmap-copy" onClick={() => copy(picked)} title={linkTo(picked)}>
+                        <RiLinkM className="h-3.5 w-3.5" aria-hidden="true" /> {copied === picked.id ? 'Link copied' : copied === `fail:${picked.id}` ? `Couldn’t copy: ${linkTo(picked)}` : 'Copy a link here'}
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             ) : (
