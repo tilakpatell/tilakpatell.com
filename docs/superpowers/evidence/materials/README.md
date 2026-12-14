@@ -420,3 +420,22 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 | `shock-note-laptop.jpg`, `shock-note-tablet.jpg` | in flight beside Selumenclix Station, a meteor shower forced by the scene’s debug: its iron dearer ×1.3, and once the arrival’s line had gone the note line “Selumenclix Station is short of ore and ice with the meteors about: they cost ×1.3 there for 10 min”, wrapped clear of the hold’s gauge |
 
 `scripts/materials-shock.mjs`, in the main run: the laptop 86 of 86 (the note clear of the gauge, 260–764 px against its 184) and the tablet 96 of 96, with the shock over and the row as it was.
+
+## Materials in depth: a station the scan charts is known
+
+2026-12-14. Z’s pulse makes the generated stations it reaches known as charted (`explore/scan.js`’s `stations`, `market/store.js`’s `see`). A charted station is a place you know of, not its live state. It shows at its plain price, with no shock, shortage, “Dearer here” or order of its own until you dock. It is a way there, a delivery’s destination and a Fly there, said “(charted)”.
+
+**The save.** With 60 charted (`SEEN_KEEP`), the charted part of `tp-market` is 3.5 KB as `[id, label, t]`, the sector, area and kind worked out from the id. Whole rows, as a docked station’s are kept, would be 12.2 KB, over the 8 KB line.
+
+**The pacing.** No price moves, and trade’s model already assumes a known buyer on every run. The worst ratio is unchanged: the RV at Mk III, 2.981, held in `pacing.test.js`.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `charted-desktop.jpg`, `charted-laptop-touch.jpg`, `charted-tablet.jpg` | back home after Z charted Clisdia Exchange two sectors out: the components’ card says “Nearest you know: Clisdia Exchange (charted), 2 sectors off” beside the iron’s “Nearest you know: The Core’s exchange, this sector”, as it was; each Fly there 98×44 px |
+
+`scripts/materials-check.mjs --only charted`, the desktop at 1280×800, 1024×768 on touch and the tablet at 744×1133, 23 of 23:
+- Z charts the station, and a second Z adds no second row.
+- The card says “(charted)”, and the docked station’s line beside it doesn’t.
+- On the desktop, Fly there took the ship the two sectors to Clisdia Exchange and docked (`E:2,0:w10109`), its row then the docked one, once.
