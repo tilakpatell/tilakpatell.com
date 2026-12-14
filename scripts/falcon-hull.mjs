@@ -166,7 +166,17 @@ async function build(small) {
       uv[2*i+1] = (z + 8.5) / 15;
     }
     if (small && s < 3) {
-      [indices] = MeshoptSimplifier.simplifyWithAttributes(indices, xyz, 3, n, 3, [0.003, 0.003, 0.003], null, Math.floor(indices.length / 24) * 3, 0.035, ['Permissive', 'Prune']);
+      // Weigh the normals and the baked shade with the shape, and keep the
+      // hard edges whole: a collapse across one lays a greeble's normal and
+      // its cavity's dark over a whole plate, which reads as wet metal.
+      const held = new Float32Array(ids.length * 6);
+      for (let i = 0; i < ids.length; i++) for (let k = 0; k < 3; k++) {
+        held[i*6+k] = n[i*3+k];
+        held[i*6+3+k] = colours[i*3+k] / 255;
+      }
+      // A sixteenth of the triangles at most, and no edge moved more than a
+      // fiftieth of the ship: past that the docking rings lose their caps.
+      [indices] = MeshoptSimplifier.simplifyWithAttributes(indices, xyz, 3, held, 6, [0.5, 0.5, 0.5, 0.3, 0.3, 0.3], null, Math.floor(indices.length / 16) * 3, 0.02, ['Prune']);
     }
     const primitive = doc.createPrimitive().setMaterial(material).setIndices(attr('SCALAR', indices))
       .setAttribute('POSITION', attr('VEC3', xyz)).setAttribute('NORMAL', attr('VEC3', n));

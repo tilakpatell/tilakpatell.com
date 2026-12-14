@@ -16,7 +16,7 @@ export const WORLDS = UNIVERSES.filter((u) => u.world).flatMap((u) => [{ to: u.t
 // adds 10 MB over the previous 5.5 MB hull on the map, 13 MB over the
 // Galaxy’s 2 MB one, and 9.5 MB over the 5.5 MB one Hogwarts’ landing drew.
 // A pack lists both sizes and an install takes its level’s alone
-// (lib/packLevels.js): Mid and Low fetch the 1.8 MB cut and the far copy.
+// (lib/packLevels.js): Mid and Low fetch the 2.5 MB cut and the far copy.
 // The optional inspector fetches its own rooms only when opened.
 export const WORLD_MB = {
   '/universe': 43, // not a world (nothing gates it), but the map's own download and the most a home station adds as you dock, for lib/device's worldCheck on a tablet or a computer (a phone never opens the map: Classic only): measured whole by scripts/home-inside-check.mjs's `bytes` at mid on a 1280 × 800 screen, 2026-12-14 (lane Z; docs/superpowers/evidence/home-six-together/README.md), the map's own 11.93 MB before the press and Contact's visit 20.42 MB after it, the largest of the six (the inside kit, the clips and the lead's figure in it as well as its own), rounded up. It was 21: the map's own at a phone's size, 5.7 MB (2026-10-21, lane C2), and Contact's own files summed at mid (2026-12-13)

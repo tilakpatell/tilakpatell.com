@@ -6,7 +6,9 @@ const base = 'cockpit/';
 const cameraStations = [
   {name:'Cockpit',position:[0,1.58,1.045],target:[0,1.17,-1.34],fov:74},
   {name:'Flight controls',position:[-.284,1.36,-.13],target:[-.12,1.076,-1.53],fov:68},
-  {name:'Pilots',position:[0,1.40,-1.68],target:[0,1.184,-.30],fov:50}
+  // From over the console's far edge, high enough that the hyperdrive
+  // levers (their tops 1.29 m up, 0.3 m from here) stay under the frame.
+  {name:'Pilots',position:[0,1.7,-1.62],target:[0,1.2,-.2],fov:60}
 ];
 
 // The cabin file, unzipped: one block a finish. Three counts (the finish's

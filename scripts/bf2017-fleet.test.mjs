@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PUBLISHED from '../src/data/galaxyAssets.json';
-import { FLEET_FALCON } from '../src/lib/heroFile.js';
+import { FLEET_FALCON, heroFile } from '../src/lib/heroFile.js';
 import { HQ, ULTRA, lodUrl, modelsAt } from '../src/components/galaxy/models.js';
 import { MODELS as VEHICLES } from '../src/components/galaxy/surface/catalog/bf2017-vehicles.js';
 import { FLEET, writtenTurn } from './bf2017-fleet.mjs';
@@ -83,7 +83,7 @@ describe('the fleets on the game’s ships', () => {
         const { url } = models[kind];
         const credit = byFile.get(url.replace(/\.(lod1|ultra)\.glb$/, '.glb'));
         if (kind === 'falcon') {
-          expect(url, detail).toBe(FLEET_FALCON);
+          expect(url, detail).toBe(heroFile('falcon', FLEET_FALCON, detail)); // (the whole hull near the camera on high and ultra)
           expect(credit?.license, detail).toBe('CC-BY-4.0');
         } else expect(credit?.author, `${kind} at ${detail}: ${url}`).toBe('EA DICE');
         expect(existsSync(at(lodUrl(kind, models))), `${kind}'s far copy`).toBe(true);

@@ -15,10 +15,10 @@ The Falcon you fly, the fleet’s and other pilots’ Falcons, the one in the De
 | --- | --- | --- | --- | --- |
 | `public/falcon/art/ship.bin` | the explorer’s hull, with its two 4096² deck maps and wear map beside it | 590,911 | 5,891,873 | the explorer, when opened |
 | `public/models/universe/arrivals/falcon.glb` | the whole hull as a GLB, 4096² maps | 591,103 | 14,988,096 | High and Ultra |
-| `public/models/universe/arrivals/falcon-sm.glb` | the small cut, 1024² maps | 77,634 | 1,811,832 | Mid and Low |
+| `public/models/universe/arrivals/falcon-sm.glb` | the small cut, 1024² maps | 102,865 | 2,495,352 | Mid and Low |
 | `public/models/galaxy/lod/falcon.glb` | the far copy: one mesh, its paint in vertex colours | 3,784 | 38,072 | every tier, far off; the last file tried when the others fail |
 
-`scripts/falcon-hull.mjs` builds the two GLBs from the explorer’s art folder; `scripts/galaxy-lod.mjs` bakes the far copy from the small cut. `src/lib/heroFile.js` (tested) chooses the size by detail level, and `src/lib/packLevels.js` (tested) tags the two sizes so an installed world holds only its level’s. The triangle counts are the GLBs’ index counts; the bytes are the files’ sizes on 2026-12-14.
+`scripts/falcon-hull.mjs` builds the two GLBs from the explorer’s art folder; `scripts/galaxy-lod.mjs` baked the far copy from the small cut as it was first made (commit 356b3d39); baked from today’s small cut it prunes the dish and the mandibles’ tips, so the far copy was kept (the universe’s hand-off, “The Falcon’s seats”). `src/lib/heroFile.js` (tested) chooses the size by detail level, and `src/lib/packLevels.js` (tested) tags the two sizes so an installed world holds only its level’s. The triangle counts are the GLBs’ index counts; the bytes are the files’ sizes on 2026-12-14.
 
 ## Where the credit is shown
 
