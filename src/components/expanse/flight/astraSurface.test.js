@@ -84,7 +84,7 @@ describe('Astra generated land', () => {
     expect(shader.fragmentShader.indexOf('base = mix(base,stone,ledge')).toBeLessThan(shader.fragmentShader.indexOf('float frost ='));
     expect(shader.fragmentShader).toContain('vec2 asCloudUV(');
     expect(shader.fragmentShader).toContain('totalEmissiveRadiance += asGlow;');
-    expect(shader.fragmentShader).toContain('directLight.color *= vFlightLight.x;');
+    expect(shader.fragmentShader).toContain('directLight.color *= FLIGHT_SUN;');
     expect(shader.uniforms.asFinish.value).toBe('/astra/forestnormal.webp');
     for (const x of [0,50000,-100000,150000]) {
       layer.set(4,[x,0,-x]);

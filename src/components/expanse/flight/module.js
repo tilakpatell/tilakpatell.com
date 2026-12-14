@@ -64,7 +64,9 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { shadowPlan } from './lightRules';
+import { adaptOf, albedoOf, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
+import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
@@ -193,7 +195,19 @@ export default {
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse: touchScreen() });
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null, fronts: view.fronts });
+    // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
+    // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
+    // (./horizon.js, ./flightShade.js), so nothing is baked again as it goes
+    const day = dayOf(spec);
+    const turning = Boolean(view.skyLook?.sun) && Number.isFinite(day.period);
+    const ways = turning ? sunWays(spec) : null;
+    const shadeSun = turning ? { value: new THREE.Vector4() } : null;
+    const shadeNow = () => {
+      const s = view.skyLook.sun;
+      shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
+    };
+    if (turning) shadeNow();
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec, { tier });
@@ -265,8 +279,27 @@ export default {
     house.air({ ...aerialUniforms(aerialOf(spec, view.scene.fog.far)), fade: FADE, clear: view.scene.fog.far });
     // the meter: bright ground (snow, salt) held under the tone map's shoulder, every tier; then
     // on High and Ultra the sun's shadows and the sky as the light (./flightLight.js)
-    meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
+    const albedo = albedoOf(siteOf(spec).ground.palette);
+    const exposure0 = renderer.toneMappingExposure;
+    // (the light on a sunward face at an hour's look, clear of any weather)
+    const litOf = (look) => faceLight({ sun: lumaOf(linearOf(look.light.colour)) * look.light.strength, sunEl: Math.asin(Math.max(-1, Math.min(1, look.sun.h))), sky: lumaOf(linearOf(look.light.sky)) * look.light.skyStrength });
+    // (the planet's own noon, the spot under the sun: what the day's exposure opens against)
+    const noonLit = turning ? litOf(view.lookFor(spec.round.at)) : 0;
+    const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
+    if (turning) renderer.toneMappingExposure = exposureGoal();
+    else meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
     const light = createFlightLight({ renderer, view, plan, tier });
+    // the day's clock: seconds since the visit began, and the moment the sky was last asked
+    let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
+    const relook = () => {
+      lookedT = dayT;
+      view.relook(noonAt(spec, dayT));
+      shadeNow();
+      light.relight();
+      house.sky(view.air);
+      house.air({ clear: view.clearFar() });
+      goal = exposureGoal();
+    };
     // (what stands casts: the ship, whatever it wears; the clutter, the wonders and the models on
     // the ground; the POIs' buildings. Looked for again each second, as they stream in)
     const casters = () => {
@@ -283,12 +316,20 @@ export default {
     // (as `create` made it, for the checks)
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
+    // radians of the sun's way round between two looks at the sky (0.086°: under a second of a day)
+    const DAY_STEP = 0.0015;
     let down = false; // crashed: put back up once the ground under it is in
     const foot = { x: 0, y: 0, z: 0 }; // where the walker is, for the ground to stream round
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
       clock += dt;
+      if (turning) {
+        if (!dayHeld) dayT += dt;
+        // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
+        if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
+        renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
+      }
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
@@ -642,6 +683,25 @@ export default {
       lowerQuality(level) {
         ground.setTier(tierAt(tier, level));
         light.level(level);
+      },
+      // the day, for the checks and the shots: its period (s; Infinity where the planet never turns),
+      // its clock, `at(t)` to put the clock there and take that hour's sky at once (the exposure
+      // with it), and `hold(on)` to stop it turning
+      day: {
+        period: turning ? day.period : Infinity,
+        get t() {
+          return dayT;
+        },
+        at(t) {
+          if (!turning) return;
+          dayT = t;
+          relook();
+          renderer.toneMappingExposure = goal;
+        },
+        hold(on) {
+          dayHeld = Boolean(on);
+        },
+        sun: () => view.skyLook?.sun ?? null,
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
