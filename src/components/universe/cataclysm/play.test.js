@@ -143,5 +143,12 @@ describe('the planet powers played', () => {
     make(true).tear({ id: row.id, at: [1500, 0, 0], r: 40, torn: true });
     expect(notes.length).toBe(1);
     expect(shakes.length).toBe(1);
+    // (a star it tears up near the ship goes, named; a thing breaks up unnamed; neither as it comes back)
+    p.tear({ id: 'E:1,0:3', at: [1500, 0, 0], r: 40, torn: true, kind: 'star', name: 'Ledex' });
+    p.tear({ id: 'E:1,0:3', at: [1500, 0, 0], r: 40, torn: true, kind: 'star' });
+    p.tear({ id: 'E:1,0:w9', at: [1500, 0, 0], r: 9000, torn: true, kind: 'thing' });
+    p.tear({ id: 'E:1,0:w9', at: [1500, 0, 0], r: 9000, torn: false, kind: 'thing' });
+    expect(notes).toEqual(['Testworld was torn up by the Maw', 'Ledex was torn up by the Maw', 'A star was torn up by the Maw']);
+    expect(shakes.length).toBe(4);
   });
 });
