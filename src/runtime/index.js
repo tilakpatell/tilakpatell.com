@@ -16,7 +16,8 @@ import { readFps } from './cadence';
 import { RUNTIME_STEPS, RUNTIME_WAIT, createPace } from '../lib/three/pace';
 import { createGpuTime } from '../lib/three/gpuTime';
 import { caughtUp } from '../lib/three/caughtUp';
-import { createSampler, keepHeadroom, noteRun, readHeadroom, screenKey, wanted } from '../lib/headroom';
+import { createSampler, keepHeadroom, lineMs, noteRun, raises, readHeadroom, screenKey, wanted } from '../lib/headroom';
+import { createMeasure, showOn, wantsMeasure } from './measure';
 import { gpuScore } from '../lib/gpuGrade';
 import { localSaves, universeStore, worldStore, winOf } from './local';
 import { createAssets } from './assets';
@@ -140,6 +141,65 @@ function measureRoom(rt, win) {
   };
 }
 
+// The owner's measure (./measure.js), behind ?measure: a block a world of
+// what it is drawn at and what its frames cost. The renderer's counts are
+// summed over a frame's every pass while it runs (its autoReset off).
+function measureFrames(rt, win) {
+  if (!rt?.quality?.frame || !win || !wantsMeasure(win.location?.search ?? '', win.location?.hash ?? '')) return;
+  let info = null;
+  const counts = () => {
+    const i = rt.gfx?.renderer?.info;
+    if (!i?.render) return null;
+    const first = i !== info;
+    if (first) {
+      info = i;
+      i.autoReset = false;
+    }
+    // (the node renderer counts its render calls as `calls` and its draws as `drawCalls`)
+    const c = first ? null : { calls: i.render.drawCalls ?? i.render.calls, triangles: i.render.triangles };
+    i.reset?.();
+    return c;
+  };
+  const facts = () => {
+    const d = device();
+    const chip = gpu().renderer ?? '';
+    const canvas = rt.gfx?.canvas;
+    const kept = readHeadroom();
+    // (a world that draws its sharpness itself: what it asks its finish for,
+    // as the universe map's mostRatio does)
+    const mod = rt.current?.module;
+    const own = mod?.canvas === 'screen' && rt.gfx?.size ? rt.quality.ratioUnder(mod.ratio, { unscaled: true }) : null;
+    return {
+      inner: own ? { w: Math.floor(rt.gfx.size.w * own), h: Math.floor(rt.gfx.size.h * own), ratio: own } : null,
+      level: d.detail,
+      mode: quality().mode,
+      auto: d.auto,
+      sharp: holdsSharp(d),
+      chip,
+      score: gpuScore(chip),
+      grade: d.grade,
+      backend: rt.gfx?.backend ?? null,
+      tier: rt.tier ?? null,
+      css: rt.gfx?.size ? { w: rt.gfx.size.w, h: rt.gfx.size.h } : null,
+      dpr: win.devicePixelRatio || 1,
+      buffer: canvas ? { w: canvas.width, h: canvas.height } : null,
+      ratio: rt.gfx?.ratio ?? null,
+      internal: rt.quality.internal ?? null,
+      pace: rt.quality.level ?? null,
+      runs: kept?.chip === chip ? kept.runs : [],
+      line: lineMs(),
+      room: raises(kept, { chip, screen: screenKey(win.innerWidth, win.innerHeight, win.devicePixelRatio || 1) }),
+      ua: win.navigator?.userAgent ?? '',
+    };
+  };
+  const measure = createMeasure({ facts, counts, onBlock: showOn(win.document) });
+  const frame = rt.quality.frame.bind(rt.quality);
+  rt.quality.frame = (t) => {
+    measure.frame(t, { world: rt.current?.module?.id ?? null, ok: !rt.loading && rt.status === 'on' });
+    return frame(t);
+  };
+}
+
 export function runtime() {
   if (instance) return instance;
   const win = winOf();
@@ -223,6 +283,7 @@ export function runtime() {
   // having caught up, kept for the chip and the screen. Two runs with room
   // and the next visit's Auto is Ultra: lib/headroom, lib/device's `room`)
   measureRoom(instance, win);
+  measureFrames(instance, win);
   // a world's install (install.js): the same one the gate and /worlds use
   instance.install = installer();
   setCurrentRuntime(instance);
