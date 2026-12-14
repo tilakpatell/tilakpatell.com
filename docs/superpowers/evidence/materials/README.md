@@ -574,7 +574,7 @@ The same merge made the note line wrong. `eventShock` returned the end it asked 
 | the final, with the store’s end | installed | 16 of 20, then 20 of 20 |
 | the final | its own | 20 of 20 |
 
-**Still open, on the final head.** In each of the four misses, the whole tab showed an earlier moment for over 8 s while the model had none of those shocks: badges from earlier runs on several goods, their Buys with them. The row agreed with itself. The tab had not been drawn again, through `market.changed()` and at least one tick. It was seen only with Playwright’s installed clock, which fakes the `performance.now` that React’s scheduler reads, and never without it, but that isn’t proved.
+**Closed, the check’s clock (below, “The check’s clock”).** In each of the four misses, the whole tab showed an earlier moment for over 8 s while the model had none of those shocks: badges from earlier runs on several goods, their Buys with them. The row agreed with itself. The tab had not been drawn again, through `market.changed()` and at least one tick. It was seen only with Playwright’s installed clock, which fakes the `performance.now` that React’s scheduler reads, and never without it, but that isn’t proved.
 
 ## The works’ count a finger’s size
 
@@ -587,4 +587,43 @@ The same merge made the note line wrong. `eventShock` returned the end it asked 
 | `works-stepper-before-tablet.webp` | the works, before: − and + 32 px wide, close on the count |
 | `works-stepper-after-tablet.webp` | after: 44 px each, 8 px apart |
 | `panel-end-tablet.webp` | the dock panel scrolled to its end: “Take it” clear of “Classic site · Start over” |
+
+## The check’s clock
+
+2026-12-14. The materials check installed Playwright’s clock (`ctx.clock.install`, 1.56.0, no other clock call) on every size, so the Core’s exchange posts an order in the page’s hour. The last market fix left the shock step’s four misses open: the whole tab kept an earlier moment for over 8 s. They were found two scratch hours later, docked at the exchange at 1024 × 768, 6 runs of 3 min a time, with and without the installed clock. The real `requestAnimationFrame` and `performance.now` were kept before the clock replaced them; with it installed, `Date.now`, `performance.now`, `requestAnimationFrame` and `setTimeout` were all faked.
+
+**First hour: a change the tab must draw, every 2 real s** (a unit of iron in or out of the hold), with every commit timed:
+
+| clock | changes | commits | real frames | longest paint gap | commit gaps over 5 s |
+| --- | --- | --- | --- | --- | --- |
+| installed | 81, 82, 81 | 81, 81, 81 | 1,257 to 1,307 | 1.08 to 1.15 s | 0 |
+| its own | 81, 79, 79 | 81, 79, 79 | 409 to 474 | 0.47 to 0.52 s | 0 |
+
+No stall: the installed clock doesn’t stop React on its own.
+
+**Second hour: the shock step’s own actions.** A dear shock ends every 10 s, with `market.changed()` from `page.evaluate` and a 500 ms poll alongside. The measure is each stretch over 2 s where a row shows “Dearer here” for a shock the store no longer holds:
+
+| clock | stale stretches | their real length | the page’s time across them |
+| --- | --- | --- | --- |
+| its own | 13 | 2.0 to 4.1 s | as real |
+| installed | 19 | 2.0 to 12.8 s, five over 5 s | −0.3 to 3.3 s |
+
+**The mechanism.**
+- On its own time, the tab behaves as made: a badge outlives its shock by at most its 5 s tick, or until the market next changes.
+- Under the installed clock, the page’s time ran several times slower than real time in stretches: 12.8 real s while it moved 3.3. The tab’s tick, a faked `setInterval`, then took 15 to 20 real s.
+- The shock step worked out its shock’s end in page time but waited in real time (8,000 ms for the badge to go), and so missed.
+- The check’s clock, not the product.
+
+**The fix, the check alone.** The exchange’s order and the Cargo tab’s orders, the steps that need the order’s hour, run in a context of their own with the clock installed (`scripts/materials-orders.mjs`). The rest of the check, the shock step among it, runs on the page’s own time. `materials-check.mjs` is 751 lines from 800.
+
+**What the page’s own time showed.** The shield-cell step read the shields, then turned the tablet and took its pictures, then pressed. On the crawling installed clock the fight barely moved in between; on the page’s own time the hunter’s hits landed there: 33 % to 46 %, the cell’s 40 less the hits. A read again just before the tap still caught hits through the tap’s own wait, and holding the hunters off with `safeUntil` held off too little: the desktop’s 4 then read 44 % to 73 %. The step now reads the cell as it’s spent: the shields the frame before the cells’ count drops, kept by a frame watcher in the page, and the shields as its line says them (“Shield cell spent: the shields at N %”). The assertion is as it was, +39.5 or full.
+
+**The runs, on the final head:**
+
+| what | clean |
+| --- | --- |
+| the shock step, 20 at a time at 1024 × 768 on the page’s own time | 20 of 20, then 20 of 20 |
+| `--only tablet` | 99 of 99, the cell 10 % to 50 % as it’s spent |
+| `--only desktop` | 88 of 88, the cell 44 % to 84 % |
+| the order’s steps, in their own context | passed in both: “Wanted here: 3 drive coils”, taken, delivered for 612 ¢ |
 

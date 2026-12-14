@@ -713,6 +713,22 @@ describe('the thinning, with the generated places giving way', () => {
 describe('the chart as an instrument', () => {
   const ship = { x: 0, y: 0, z: 0, heading: 0 };
   const far = markById('marvel');
+  it('draws the helm’s course to the point clicked, with a ring where it ends, and no ring for any other course', () => {
+    const to = [400, 0, -300];
+    const html = draw({ ship, course: { to, drive: 'helm', tag: null } });
+    const line = tags(html, 'navmap-course')[0];
+    expect(line).toContain('data-drive="helm"');
+    const ring = tags(html, 'navmap-helm-goal')[0];
+    expect(ring).toBeDefined();
+    const p = project(view, to);
+    const end = toFrame(frame, [p.u, p.v], { pin: true });
+    expect(Number(/cx="([-\d.e]+)"/.exec(ring)[1])).toBeCloseTo(end.x, 4);
+    expect(Number(/cy="([-\d.e]+)"/.exec(ring)[1])).toBeCloseTo(end.y, 4);
+    expect(Number(/x2="([-\d.e]+)"/.exec(line)[1])).toBeCloseTo(end.x, 4);
+    expect(tags(html, 'navmap-eta')).toHaveLength(0);
+    expect(tags(draw({ ship, course: { to, drive: 'plot', tag: null } }), 'navmap-helm-goal')).toHaveLength(0);
+    expect(tags(draw({ ship: null, course: { to, drive: 'helm', tag: null } }), 'navmap-helm-goal')).toHaveLength(0);
+  });
   it('writes the trip on the course, where the line has room for it, and keeps the names off it', () => {
     const html = draw({ ship, pick: far.id, course: { to: far.at, drive: 'plot', tag: '18 s · 5,200 ship-lengths' } });
     const tag = tags(html, 'navmap-eta')[0];

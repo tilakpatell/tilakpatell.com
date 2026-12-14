@@ -2,7 +2,9 @@
 // flown frame by frame. ./plan.js says where the ship and the camera are; this asks the ground for the
 // strike, makes the plan on the heights drawn, waits for the hull, and draws the puffs and the furrow
 // in the planet's colours (./look.js, lib/three/landingClassic.js's classicWith, no ship of its own:
-// the flight's own is the one posed). A skim throws spray off the water (./spray.js, in the puffs
+// the flight's own is the one posed). A calm dive set down (kind 'land') is drawn as the landing's own
+// smooth way down, its downwash in the ground's dust, its site ready and cleared as a crash's strike is.
+// A skim throws spray off the water (./spray.js, in the puffs
 // alone: lib/three/landing.js's puffsWith), its last puffs playing out after the hand-over.
 //
 // The ground: a crash streams round its strike while it falls, not round the ship, so the ground it
@@ -62,7 +64,8 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
   const group = new THREE.Group();
   group.name = 'flight-arrival';
   let held = false; // the arrival holds the camera
-  let strike = null; // a crash's strike, held as the plan is made again
+  let strike = null; // a crash's strike or a set-down's site, held as the plan is made again
+  let way = null; // and a set-down's way in
   let lastT = null;
   let since = 0; // seconds since the arrival let the camera go: its drawing let go at LET_GO
   let spray = null; // a skim's spray (./spray.js), in the puffs alone
@@ -89,13 +92,15 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
     { name: 'plan', run: () => make() },
     {
       // the ground in round where the arrival is watched from: a crash's strike, its finest leaves under
-      // it and its plough; a smooth one's first pose, 900 m up, with nothing missing in the view
+      // it and its plough, or a set-down's site; a smooth one flown on, its first pose, 900 m up, with
+      // nothing missing in the view
       name: 'ground',
       run: async (a, signal) => {
-        const crash = a.kind === 'crash';
+        const crash = a.kind === 'crash' || a.kind === 'land';
         if (crash) strike = a.hit;
-        // (a crash's plough and rest cleared of clutter before the leaves there come in: it comes to
-        // rest in the open, not inside a crown or a rock)
+        if (a.kind === 'land') way = a.way;
+        // (a crash's plough and rest, or a set-down's site, cleared of clutter before the leaves there
+        // come in: it comes to rest in the open, not inside a crown or a rock)
         if (crash) ground.clear?.(clearingOf(a));
         const first = a.at(0).ship;
         const at = crash ? { x: a.hit[0], y: first.y, z: a.hit[1] } : first;
@@ -108,7 +113,7 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
         // (a crash made again on the heights drawn, the strike held where it was, so its clearing is
         // the first one's but for the slew: set again, not waited on, since groundCore's `stale`
         // counts the kit's models coming in too, which would hold the cover past WITHIN)
-        const again = make({ strike });
+        const again = make({ strike, way });
         if (again) ground.clear?.(clearingOf(again));
         return again ?? null;
       },
@@ -133,14 +138,14 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       compile?.(group);
       return;
     }
-    if (a.kind !== 'crash' || !a.landing) return;
+    if ((a.kind !== 'crash' && a.kind !== 'land') || !a.landing) return;
     let paint = null;
     if (spec.round) {
       const chart = chartOf(spec.round.at, spec.round.radius);
       paint = paintAt(spec, chart.toDir(a.hit[0], a.hit[1]));
     }
     const look = lookOf(spec, { cover, ground: paint });
-    drawn = drawLandingWith(classicWith(look), { scene: group, renderer, landing: a.landing, outcome: 'crash', ground: groundAt, tier, ship: false, plan: a.plan, across: FURROW_ACROSS });
+    drawn = drawLandingWith(classicWith(look), { scene: group, renderer, landing: a.landing, outcome: a.kind === 'land' ? 'smooth' : 'crash', ground: groundAt, tier, ship: false, plan: a.plan, across: FURROW_ACROSS });
     drawn?.start();
     // (with motion calmed the wreck is found at rest: its smoke already rising)
     if (drawn && a.T <= 0) {
@@ -173,7 +178,7 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       return got;
     },
     focus(ship, phase) {
-      if (phase === 'arrive' && arrival?.kind === 'crash' && strike) return { x: strike[0], y: ship.y, z: strike[1] };
+      if (phase === 'arrive' && (arrival?.kind === 'crash' || arrival?.kind === 'land') && strike) return { x: strike[0], y: ship.y, z: strike[1] };
       return ship;
     },
     step(dt, at, arriving, ship = null) {
